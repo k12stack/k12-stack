@@ -3,6 +3,9 @@
 // Server functions are recorded in window.__calls and answer "allowed".
 const T = await (await fetch('/app/tests/snapshot.json')).json();
 const { RPC } = await import(location.origin + '/app/tests/rpc-fixtures.js');
+// Rows a migration added after the snapshot was taken. Rebuilding it (scripts/app-snapshot.sh) brings them in, and then these do nothing
+if (!T.capabilities.some(c => c.key === 'campus.desk.manage')) T.capabilities.push({ key: 'campus.desk.manage', app_id: 'campus', area: 'Set up', label: 'Set up leave, substitutes and calendars', description: 'Works only while the Human Resource Stack is off.', sensitive: true, sort: 50 });
+for (const s of T.settings || []) if (/^subs_/.test(s.key) || ['hr_leave_default_order', 'hr_leave_round_to'].includes(s.key)) s.category = 'Leave and substitutes';
 let persona = null;
 window.__calls = [];
 

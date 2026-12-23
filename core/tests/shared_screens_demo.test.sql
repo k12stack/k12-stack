@@ -19,8 +19,8 @@ create function sh_screens() returns text[] language sql as $$
    where s ->> 'screen' in ('Settings', 'Import', 'Signatures', 'Setup') $$;
 grant execute on function sh_as(text), sh_screens() to authenticated;
 
-select t_ok((select count(*) from app_screens where may = '_app_shared_may(text,text)'::regprocedure) = 32,
-            'Thirty-two shared screens are registered: 16 Settings, 15 Bulk import and the Safety setup');
+select t_ok((select count(*) from app_screens where may = '_app_shared_may(text,text)'::regprocedure) = 34,
+            'Thirty-four shared screens are registered: 17 Settings, 16 Bulk import and the Safety setup');
 select t_ok(not exists (select 1 from app_screens where screen = 'Signatures'), 'Signatures is not a screen in any stack''s Areas (0299)');
 set role authenticated;
 

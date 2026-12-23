@@ -81,6 +81,11 @@ end $do$;
 insert into app_shared_screens (stack, screen, area, needs, sort) values
   ('campus', 'Settings', 'Employee', array['campus.desk.manage']::text[], 900),
   ('campus', 'Import', 'Employee', array['campus.desk.manage']::text[], 910);
+-- With Human Resource on, its own Settings and Import are the place, so these two stay away, for the superintendent too
+do $do$ begin
+  perform pg_temp.swap('_app_shared_may(text,text)', $x$  parts := coalesce(stack_parts(p_stack), '[]');$x$, $x$  if p_stack = 'campus' and p_screen in ('Settings', 'Import') and not _desk_on() then return false; end if;
+  parts := coalesce(stack_parts(p_stack), '[]');$x$);
+end $do$;
 select _register_app_screen('campus', 'Settings', 'Employee', 'Settings', 'gearshape', '_app_shared_may(text,text)', 900);
 select _register_app_screen('campus', 'Import', 'Employee', 'Bulk import', 'square.and.arrow.down.on.square', '_app_shared_may(text,text)', 910);
 
