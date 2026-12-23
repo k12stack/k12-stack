@@ -22,6 +22,10 @@ begin
     select n.id into v from venues n join records l on l.id = n.location where n.org_id = t and n.name = x.venue and l.key = x.loc;
     continue when v is null;
     s := ((now() at time zone _rentals_app_tz())::date - x.ago + make_time(x.hr, 0, 0)) at time zone _rentals_app_tz();
+    -- An older load of this demo may have the room booked that day: take the nearest earlier day it was free
+    while exists (select 1 from reservations where venue = v and status = 'Approved' and during && tstzrange(s, s + make_interval(hours => x.hrs))) loop
+      s := s - interval '1 day';
+    end loop;
     insert into reservations (org, venue, event_name, attendance, during, quote, requested_by_staff, created_at, org_id)
       values (x.org, v, x.ev, x.att, tstzrange(s, s + make_interval(hours => x.hrs)), rental_quote(v, x.org, tstzrange(s, s + make_interval(hours => x.hrs))), clerk, s - interval '25 days', t) returning * into r;
     update reservations set status = 'Approved', decided_by = boss, decided_at = s - interval '20 days' where id = r.id returning * into r;
