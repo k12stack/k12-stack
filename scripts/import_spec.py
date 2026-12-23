@@ -886,4 +886,31 @@ KINDS = [
     col("route", False, "route name", "Only needed when two runs share a name.", ""),
     col("stop", True, "stop name", "A stop the run makes.", "Elm and 3rd"),
     col("starts_on", False, "date YYYY-MM-DD", "Blank means today.", "2026-08-12")]},
+ # Help for staff (0358, 0359): how-to guides, work phones and rooms, and links to the district's other systems.
+ {"kind": "staff_guides", "title": "How-to guides", "who": "Anyone in the department; a second person in it approves",
+  "description": "How-to guides staff can search. Every guide waits until a second person in the department approves it. The same department and title is the same guide: a changed row becomes its next version, and a row already on file is left alone.",
+  "columns": [
+    col("department", True, "department or campus", "Its name or short id.", "Information Technology"),
+    col("title", True, "text", "The way someone would ask for it, up to 120 letters.", "Connect a laptop to a classroom projector"),
+    col("steps", True, "text", "Plain text, a step to a line. In a CSV, a | also starts a new line.", "1. Plug in the HDMI cable.|2. Press the Windows key and P.|3. Choose Duplicate."),
+    col("other_names", False, "text", "Other words people use for it, with commas between.", "screen, display, HDMI, board"),
+    col("link", False, "https address", "A video or a longer page.", "")]},
+ {"kind": "staff_contacts", "title": "Work phones and rooms", "who": "Human Resources or Technology (Specialist and above)",
+  "description": "What the staff directory shows beside a person's work email. Work numbers only: never a home or personal phone, or a home address. A row replaces what is on file for that person, and a blank cell clears it.",
+  "columns": [
+    col("email", True, "email", "Their work email, as on Staff and accounts.", "dana.reyes@district.example"),
+    col("work_phone", False, "phone", "With the area code.", "(555) 555-0100"),
+    col("extension", False, "digits", "", "4410"),
+    col("room", False, "text", "Room or office, up to 80 letters.", "Front office")]},
+ {"kind": "district_links", "title": "Links to other systems", "who": "Technology (Manager and above)",
+  "description": "Links to the district's other systems, shown on the App's home. Leave departments, campuses and jobs blank for everyone. Each one filled in has to match. The same name is the same link.",
+  "columns": [
+    col("name", True, "text", "What staff call it.", "Library catalog"),
+    col("address", True, "https address", "The page staff start on. https only.", "https://library.district.example/"),
+    col("about", False, "text", "A few words, up to 160 letters.", "Find and hold books"),
+    col("departments", False, "departments, with ; between", "Names or short ids.", ""),
+    col("campuses", False, "campuses, with ; between", "Names, short ids or location keys.", "RBE; LMS"),
+    col("jobs", False, "job titles, with ; between", "As on Job titles.", "Teacher"),
+    col("order", False, "number", "Low numbers come first. Blank means 100.", "10"),
+    col("in_use", False, "Yes | No", "Blank means Yes.", "Yes")]},
 ]

@@ -4895,5 +4895,148 @@
     "example": "2026-08-12"
    }
   ]
+ },
+ {
+  "kind": "staff_guides",
+  "title": "How-to guides",
+  "who": "Anyone in the department; a second person in it approves",
+  "description": "How-to guides staff can search. Every guide waits until a second person in the department approves it. The same department and title is the same guide: a changed row becomes its next version, and a row already on file is left alone.",
+  "columns": [
+   {
+    "name": "department",
+    "required": true,
+    "type": "department or campus",
+    "help": "Its name or short id.",
+    "example": "Information Technology"
+   },
+   {
+    "name": "title",
+    "required": true,
+    "type": "text",
+    "help": "The way someone would ask for it, up to 120 letters.",
+    "example": "Connect a laptop to a classroom projector"
+   },
+   {
+    "name": "steps",
+    "required": true,
+    "type": "text",
+    "help": "Plain text, a step to a line. In a CSV, a | also starts a new line.",
+    "example": "1. Plug in the HDMI cable.|2. Press the Windows key and P.|3. Choose Duplicate."
+   },
+   {
+    "name": "other_names",
+    "required": false,
+    "type": "text",
+    "help": "Other words people use for it, with commas between.",
+    "example": "screen, display, HDMI, board"
+   },
+   {
+    "name": "link",
+    "required": false,
+    "type": "https address",
+    "help": "A video or a longer page.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "staff_contacts",
+  "title": "Work phones and rooms",
+  "who": "Human Resources or Technology (Specialist and above)",
+  "description": "What the staff directory shows beside a person's work email. Work numbers only: never a home or personal phone, or a home address. A row replaces what is on file for that person, and a blank cell clears it.",
+  "columns": [
+   {
+    "name": "email",
+    "required": true,
+    "type": "email",
+    "help": "Their work email, as on Staff and accounts.",
+    "example": "dana.reyes@district.example"
+   },
+   {
+    "name": "work_phone",
+    "required": false,
+    "type": "phone",
+    "help": "With the area code.",
+    "example": "(555) 555-0100"
+   },
+   {
+    "name": "extension",
+    "required": false,
+    "type": "digits",
+    "help": "",
+    "example": "4410"
+   },
+   {
+    "name": "room",
+    "required": false,
+    "type": "text",
+    "help": "Room or office, up to 80 letters.",
+    "example": "Front office"
+   }
+  ]
+ },
+ {
+  "kind": "district_links",
+  "title": "Links to other systems",
+  "who": "Technology (Manager and above)",
+  "description": "Links to the district's other systems, shown on the App's home. Leave departments, campuses and jobs blank for everyone. Each one filled in has to match. The same name is the same link.",
+  "columns": [
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "What staff call it.",
+    "example": "Library catalog"
+   },
+   {
+    "name": "address",
+    "required": true,
+    "type": "https address",
+    "help": "The page staff start on. https only.",
+    "example": "https://library.district.example/"
+   },
+   {
+    "name": "about",
+    "required": false,
+    "type": "text",
+    "help": "A few words, up to 160 letters.",
+    "example": "Find and hold books"
+   },
+   {
+    "name": "departments",
+    "required": false,
+    "type": "departments, with ; between",
+    "help": "Names or short ids.",
+    "example": ""
+   },
+   {
+    "name": "campuses",
+    "required": false,
+    "type": "campuses, with ; between",
+    "help": "Names, short ids or location keys.",
+    "example": "RBE; LMS"
+   },
+   {
+    "name": "jobs",
+    "required": false,
+    "type": "job titles, with ; between",
+    "help": "As on Job titles.",
+    "example": "Teacher"
+   },
+   {
+    "name": "order",
+    "required": false,
+    "type": "number",
+    "help": "Low numbers come first. Blank means 100.",
+    "example": "10"
+   },
+   {
+    "name": "in_use",
+    "required": false,
+    "type": "Yes | No",
+    "help": "Blank means Yes.",
+    "example": "Yes"
+   }
+  ]
  }
 ]

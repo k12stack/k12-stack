@@ -495,6 +495,23 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case pause_access
     case resume_access
     case tick_departure_item
+    // Help for every employee: my tickets and guides (0358), the directory and links to other systems (0359)
+    case reply_it_ticket
+    case close_my_ticket
+    case find_guides
+    case guides_for_request
+    case read_guide
+    case mark_guide
+    case guide_desk
+    case save_guide
+    case decide_guides
+    case retire_guide
+    case staff_directory
+    case save_staff_contact
+    case leave_out_of_directory
+    case my_links
+    case links_kept
+    case save_link
     // Working as System Architect, from Settings (0354)
     case my_architect
     case start_architect

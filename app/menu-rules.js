@@ -63,7 +63,7 @@ export default {
       'Special programs', 'Data protection']),
   },
   elevate: { brief: ['Overview', 'Command center', 'Reports'] },
-  technology: { brief: ['Overview', 'Tickets', 'Replacement plan', 'Cybersecurity'] },
+  technology: { needs: { Links: MG }, brief: ['Overview', 'Tickets', 'Replacement plan', 'Cybersecurity'] },
   // Closed sessions stays with the board office's managers on the menu; the server decides who reads one.
   governance: {
     needs: { ...each(CAB, ['Workspace', 'Meeting briefing', 'Agendas']),

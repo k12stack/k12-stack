@@ -818,7 +818,8 @@ export default {
         "time_punches",
         "employees",
         "pay_rates",
-        "employment_contracts"
+        "employment_contracts",
+        "staff_contacts"
       ],
       "settingsCategories": [
         "Human Resources"
@@ -888,6 +889,9 @@ export default {
           "My HR",
           "Absences",
           "My team",
+          "My tickets",
+          "How-to guides",
+          "Directory",
           "Subs",
           "Staff",
           "Access"
@@ -1260,6 +1264,7 @@ export default {
           "Cybersecurity",
           "Team",
           "Automations",
+          "Links",
           "Import",
           "Settings"
         ]
@@ -1270,7 +1275,9 @@ export default {
         "Import": "technology.device.manage"
       },
       "importKinds": [
-        "devices"
+        "devices",
+        "staff_guides",
+        "district_links"
       ],
       "settingsCategories": [
         "Technology"
@@ -1293,7 +1300,8 @@ export default {
         "demo_it.sql",
         "demo_it_network.sql",
         "demo_it_cyber.sql",
-        "demo_procedures.sql"
+        "demo_procedures.sql",
+        "demo_help_desk.sql"
       ],
       "demoRoles": [
         "Director of Technology",

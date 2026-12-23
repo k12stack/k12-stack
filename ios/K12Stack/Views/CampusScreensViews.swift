@@ -421,6 +421,7 @@ struct CampusQuickRequestForm: View {
     @Environment(\.dismiss) private var dismiss
     @State private var draft: CampusScreens.QuickRequest
     @State private var options: CampusScreens.RequestOptions?
+    @State private var guides: [StaffHelp.Guide] = []
     @State private var confirming = false
     @State private var working = false
     @State private var problem: String?
@@ -465,6 +466,9 @@ struct CampusQuickRequestForm: View {
                          ? "Critical means a safety problem: water, gas, power, a broken lock on an outside door. Maintenance sets the response time from how urgent it is."
                          : "Never put a password in a ticket. For a locked account, choose Account and access.")
                 }
+                GuideSuggestionsSection(guides: guides) {
+                    onSent("Glad that worked. Nothing was sent.")
+                }
                 let problems = draft.problems
                 if !problems.isEmpty {
                     Section {
@@ -494,6 +498,9 @@ struct CampusQuickRequestForm: View {
             }
         }
         .task { await loadOptions() }
+        .task(id: "\(draft.title)|\(draft.detail)") {
+            if let found = await GuideSuggestionsSection.look(title: draft.title, detail: draft.detail, workOrder: kind == .workOrder) { guides = found }
+        }
         .confirmationDialog(draft.readBack(campusName: campusName), isPresented: $confirming, titleVisibility: .visible) {
             Button(kind == .workOrder ? "Send to Maintenance" : "Send to IT") {
                 Task { await send() }

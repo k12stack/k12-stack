@@ -134,6 +134,14 @@ const SIGNING = new Set(['core.signatures', 'people.timesheet_sign', 'learning.a
 const workRow = () => { const l = myStacks(state.me); if (!l.length) return '';
   const nav = `<nav class="me-work" aria-label="Stacks">${l.map(id => `<a href="/#/${esc(id)}">${esc(STACK_NAMES[id].replace(/ Stack$/, ''))}</a>`).join('')}</nav>`;
   return l.length > 8 ? `<details class="me-stacks"><summary>Stacks <span class="muted">${l.length}</span></summary>${nav}</details>` : `<h2 class="me-workhead">Stacks</h2>${nav}`; };
+// Help for every employee, and the district's other systems (0358, 0359). Technology keeps the list and says who sees each
+// link; a link opens that system's own page, and this page sends it nothing.
+const helpRow = () => `<h2 class="me-helphead">Help and people</h2><nav class="me-help" aria-label="Help and people"><a href="/#/campus/my-tickets">My tickets</a><a href="/#/campus/how-to-guides">How-to guides</a><a href="/#/campus/directory">Directory</a></nav>`;
+async function links(at) {
+  let l = []; try { l = await rpc('my_links'); } catch { return; }   // a server without them yet shows none
+  l = (Array.isArray(l) ? l : []).filter(x => /^https:\/\//i.test(x.address)); if (!l.length || !at) return;
+  at.innerHTML = `<h2 class="me-helphead">Other systems</h2><nav class="me-help" aria-label="Other systems">${l.map(x => `<a href="${esc(x.address)}" target="_blank" rel="noopener noreferrer" title="${esc([x.about, x.host].filter(Boolean).join(' · '))}">${esc(x.name)}<span class="sr"> (opens another site)</span></a>`).join('')}</nav>`;
+}
 function toDos(w) {
   const items = Array.isArray(w.items) ? w.items : [];
   dueStyles();
@@ -146,10 +154,10 @@ function toDos(w) {
     ${(w.unavailable || []).length ? `<div class="notice">Not shown right now: ${esc(w.unavailable.map(u => u.label).join('; '))}.</div>` : ''}
     <div class="me-list">${items.length ? items.map(row).join('') : w.problem ? '' : '<p class="me-empty">Nothing is waiting on you.</p>'}</div>
     <p class="me-scan"><button type="button" class="primary" id="scandoc">Scan a document</button></p>
-    <p class="small muted">A to-do leaves this list when the work is done in its stack. Open one to finish it. A signature you need to give is here too.</p>${workRow()}
+    <p class="small muted">A to-do leaves this list when the work is done in its stack. Open one to finish it. A signature you need to give is here too.</p>${helpRow()}<div id="links"></div>${workRow()}
     <p class="small"><a id="sentdocs" href="/#/signatures">Documents you sent or signed</a></p><div id="phone"></div><div id="model"></div>`;
   $('#sentdocs')?.addEventListener('click', () => keep.set('k12.from', 'app'));
-  phoneRow($('#phone')); modelRow($('#model'));
+  phoneRow($('#phone')); modelRow($('#model')); links($('#links'));
   $('#scandoc').addEventListener('click', async () => (await import('../doc-scan.js')).scanDocument({ demo: !isDistrict(state.me) }));   // 0310
   document.querySelectorAll('.me-list a.me-todo').forEach(a => a.addEventListener('click', e => { e.preventDefault();
     card(items.find(i => i.source === a.dataset.source && String(i.key) === a.dataset.key)); }));

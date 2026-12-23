@@ -70,6 +70,8 @@ enum Route: Hashable {
     /// IT tickets (Technology 0253): my list, and one ticket worked from start to resolved.
     case tickets
     case ticket(String)
+    /// A ticket the person sent to IT: where it stands, the replies, and answering (0358).
+    case myTicket(String)
     /// Business and Finance (0254): coding a requisition, and resolving an invoice exception.
     case coding(String)
     case invoiceException(String)
@@ -181,6 +183,8 @@ final class AppModel {
     private(set) var workOrders: WorkOrderList?
     /// The person's IT tickets (Technology 0253), when the Technology department is theirs.
     private(set) var itTickets: ITTicketList?
+    /// The district's other systems, for this person (my_links, 0359).
+    private(set) var otherSystems: [StaffHelp.SystemLink] = []
     /// Set while the phone has no signal and the app shows what the server sent last (Offline.swift).
     private(set) var offlineWords: String?
     /// Work order changes made offline, waiting for a signal.
@@ -464,6 +468,7 @@ final class AppModel {
         entries = []
         workOrders = nil
         itTickets = nil
+        otherSystems = []
         areas = []
         sharing = nil
         path = []
@@ -540,9 +545,11 @@ final class AppModel {
         }
         let workOrdersLoaded = Task { await loadWorkOrders() }
         let ticketsLoaded = Task { await loadITTickets() }
+        let linksLoaded = Task { await loadOtherSystems() }
         await loadSharing()
         await workOrdersLoaded.value
         await ticketsLoaded.value
+        await linksLoaded.value
         await areasLoaded.value
         guard stillSignedIn(generation) else { return }
         showDueMileage()
@@ -730,6 +737,19 @@ final class AppModel {
         if !campusesIndexed {
             campusesIndexed = true
             await SpotlightIndex.update(campuses: await campuses())
+        }
+    }
+
+    // MARK: Links to other systems (Technology 0359)
+
+    private func loadOtherSystems() async {
+        let generation = signInGeneration
+        do {
+            let found = StaffHelp.SystemLink.list(try await backend.call(.my_links, .object([:])))
+            guard stillSignedIn(generation) else { return }
+            otherSystems = found
+        } catch {
+            // Offline, or a server without them yet: keep what was shown.
         }
     }
 

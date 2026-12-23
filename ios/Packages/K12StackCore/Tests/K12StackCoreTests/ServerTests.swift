@@ -217,6 +217,8 @@ final class ServerTests: XCTestCase {
             "pir_review_items", "pir_save_connector", "pir_verify_connector", "pir_save_source", "pir_retire_source",
             "mfa_status", "mfa_verified", "mfa_turn_off", "mfa_rules", "mfa_resets_list", "mfa_reset_request", "mfa_reset_decide",
             "backup_overview",
+            "reply_it_ticket", "close_my_ticket", "find_guides", "guides_for_request", "read_guide", "mark_guide", "guide_desk", "save_guide",
+            "decide_guides", "retire_guide", "staff_directory", "save_staff_contact", "leave_out_of_directory", "my_links", "links_kept", "save_link",
         ])
     }
 

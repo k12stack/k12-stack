@@ -1473,6 +1473,31 @@ await page.waitForFunction(() => window.__calls.some(c => c.fn === 'campus_post_
 const posted = (await calls('campus_post_job'))[0].params;
 ok(posted.p_position && posted.p_reason === 'Vacancy' && ![0, 6].includes(new Date(posted.p_starts + 'T12:00').getDay()), 'Posting a sub job sends the position, the reason and a weekday');
 await shot('campus-post-job');
+
+// Help for every employee (0358, 0359): my tickets, guides offered before a ticket is sent, the directory, and Technology's links
+await page.goto(base + '/#/campus/my-day'); await settled();
+await page.selectOption('#role', 'campus_teacher'); await settled();
+await page.goto(base + '/#/campus/my-tickets'); await page.waitForSelector('main [data-tk]');
+ok(/IT is waiting on your answer/.test(await page.textContent('main')), 'My tickets lists what a teacher sent and says when IT waits on them'); await shot('campus-my-tickets');
+await page.click('main [data-tk] >> nth=0'); await page.waitForSelector('#reply'); await shot('campus-ticket');
+await page.fill('#reply textarea[name=b]', 'Only over wireless.'); await page.click('#reply button.primary');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'reply_it_ticket'));
+ok((await calls('reply_it_ticket'))[0].params.p_body === 'Only over wireless.' && (await calls('reply_it_ticket'))[0].params.p_then === null, 'A reply goes to IT in the person\'s own words');
+await page.waitForSelector('#reply'); await page.click('#dlg .x');
+await page.click('#newtk'); await page.waitForSelector('#dlgform'); await page.fill('#dlgform input[name=t]', 'Projector has no picture'); await page.waitForSelector('[data-solved]', { state: 'attached' });
+await page.click('#dlgform details summary'); await shot('campus-ticket-guides'); await page.click('[data-solved]');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'mark_guide' && c.params.p_before_ticket === true));
+ok((await calls('create_it_ticket')).every(c => c.params.p_title !== 'Projector has no picture'), 'A guide that helped is counted, and no ticket is sent');
+await page.goto(base + '/#/campus/how-to-guides'); await page.waitForSelector('main [data-g]'); await shot('campus-guides');
+await page.click('main [data-g] >> nth=0'); await page.waitForSelector('#yes');
+ok(await page.locator('#dlg .guide ol li').count() > 2, 'A guide opens as numbered steps'); await shot('campus-guide'); await page.click('#dlg .x');
+await page.goto(base + '/#/campus/directory'); await page.waitForSelector('#hits tbody tr');
+ok(await page.locator('#hits a[href^="tel:"]').count() > 0 && await page.locator('[data-edit]').count() === 0, 'The directory shows work phones, and a teacher changes nothing in it'); await shot('campus-directory');
+await page.goto(base + '/#/technology/tickets'); await settled(); await page.selectOption('#role', 'it_director'); await settled();
+await page.goto(base + '/#/technology/links'); await page.waitForSelector('main [data-l]'); await shot('it-links');
+await page.click('#add'); await page.waitForSelector('#lf'); await page.fill('#lf input[name=n]', 'Bus lookup'); await page.fill('#lf input[name=a]', 'https://bus.example/'); await page.check('#lf input[name=c] >> nth=0'); await shot('it-link');
+await page.click('#lf button.primary'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'save_link'));
+ok((await calls('save_link'))[0].params.p_campuses.length === 1 && (await calls('save_link'))[0].params.p_jobs.length === 0, 'A link is saved for the campus that was ticked');
 await page.goto(base + '/#/accept/demo-org.secret'); await page.waitForSelector('.acceptwrap h1');
 ok(/want this job/.test(await page.textContent('h1')) && !(await page.locator('.side').count()), 'A sub job link opens without signing in');
 await page.click('#yes');
@@ -2084,7 +2109,10 @@ if (SHOTS) await shot('app-me-todos');
   await page.selectOption('#actas', { label: 'Superintendent' }); await page.waitForSelector('.me-stacks');
   ok(await page.locator('.me-stacks[open]').count() === 0 && await page.locator('.me-stacks a').count() > 10, 'App: the superintendent\'s stacks are folded into one line'); await shot('app-me-stacks');
   await page.click('.me-stacks summary'); ok(await page.locator('.me-stacks a').first().isVisible(), 'and open with a tap');
-  await page.selectOption('#actas', { label: 'Director of Maintenance' }); await page.waitForSelector('.me-workhead'); }
+  await page.selectOption('#actas', { label: 'Director of Maintenance' }); await page.waitForSelector('.me-workhead'); await page.waitForSelector('#links a');
+  // Help for every employee, and the district's other systems (0358, 0359)
+  ok(await page.locator('nav[aria-label="Help and people"] a').count() === 3 && await page.locator('#links a[href^="https://"][rel="noopener noreferrer"][target="_blank"]').count() === await page.locator('#links a').count(),
+     'App: my tickets, guides and the directory are one tap away, and links to other systems open their own page'); await shot('app-me-links'); }
 // Dashboard: the stacks' own measures; the App computes nothing and saves only the person's choice
 await page.locator('[data-tab="dash"]').click();
 await page.waitForSelector('.me-tile');

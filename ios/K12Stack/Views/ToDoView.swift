@@ -313,6 +313,24 @@ struct ToDoView: View {
             } footer: {
                 Text("Say who worked. A confirmed day goes to payroll at the substitute's daily rate.")
             }
+        case let .myTicket(id):
+            Section {
+                NavigationLink(value: Route.myTicket(id)) {
+                    Label("Read it and answer", systemImage: "bubble.left.and.bubble.right")
+                }
+            } footer: {
+                Text("IT can't go on until you answer. Your reply puts the ticket back to work.")
+            }
+        case .guideDesk:
+            Section {
+                NavigationLink {
+                    GuideDeskView()
+                } label: {
+                    Label("Open the guides on the way", systemImage: "text.book.closed")
+                }
+            } footer: {
+                Text("Read each one, then approve it or say what to change. Never one you wrote.")
+            }
         case .myTeam:
             Section {
                 NavigationLink {

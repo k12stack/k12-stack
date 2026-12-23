@@ -148,6 +148,9 @@ const MAY_CALL = [
   'ss_file_evidence', 'ss_remove_evidence',
   // People leaving (0350)
   'people_leaving', 'record_departure_notice', 'change_last_day', 'cancel_notice', 'end_access_now', 'pause_access', 'resume_access', 'tick_departure_item',
+  // Help for every employee: my tickets and guides (0358), the directory and links to other systems (0359)
+  'reply_it_ticket', 'close_my_ticket', 'find_guides', 'guides_for_request', 'read_guide', 'mark_guide', 'guide_desk', 'save_guide', 'decide_guides', 'retire_guide',
+  'staff_directory', 'save_staff_contact', 'leave_out_of_directory', 'my_links', 'links_kept', 'save_link',
   // Working as System Architect, from Settings (0354)
   'my_architect', 'start_architect', 'stop_architect', 'architects_overview', 'name_architect', 'end_architect',
   // Time and pay (0320-0323): jobs, shifts, My team, substitutes' days, grant time records and the kiosk's kept punches
