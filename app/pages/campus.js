@@ -313,7 +313,7 @@ export default {
         <p class="small muted">${from(d, 'pay') || 'Loaded from payroll after each pay run.'} <a href="#/campus/my-hr">How my pay is figured</a></p>`) +
       card('Required training', table(tr, [{ h: 'Training', html: x => `${esc(x.title)}<div class="small muted">${esc(x.basis || '')}</div>` },
           { h: 'Due', v: x => x.status === 'Complete' ? `Done ${day(x.completed_on)}` : day(x.due) }, { h: '', html: x => pill(x.status, TRAIN_TONE[x.status]) }],
-        { empty: 'No required training set up.', search: false })) + `</div>` +
+        { empty: 'No required training set up.', search: false }) + '<p><a href="#/campus/my-courses">My courses</a></p>') + `</div>` +
       card('My certificates and licenses', table(creds, [{ h: 'Credential', k: 'credential' }, { h: 'Number', v: c => c.number || '' }, { h: 'Expires', v: c => c.expires ? day(c.expires) : 'Doesn\'t expire' },
         { h: '', html: c => pill(c.status || 'Current', ['Expired', 'Critical'].includes(c.status) ? 'bad' : c.status === 'Warning' ? 'warn' : 'ok') }], { empty: 'None on file.', search: false })) +
       (list(d.favorites).length ? card('My favorite subs', `<p class="small muted">Your favorites get the first look at your sub jobs before they go to every sub.</p>

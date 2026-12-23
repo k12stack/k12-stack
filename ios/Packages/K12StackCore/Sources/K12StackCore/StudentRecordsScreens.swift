@@ -396,10 +396,13 @@ public enum StudentRecordsScreens {
         public var requirements: [Requirement]
         public var codes: [Code]
         public var students: [Option]
+        /// Read beside the overview: pairs that could be one student, and who a registration could already be.
+        public var twins: [Twin] = []
+        public var matches: [Match] = []
 
         public static func == (a: EnrollmentScreen, b: EnrollmentScreen) -> Bool {
             a.registrations == b.registrations && a.years == b.years && a.requests == b.requests && a.students == b.students
-                && a.canManage == b.canManage && a.notEnrolled == b.notEnrolled
+                && a.canManage == b.canManage && a.notEnrolled == b.notEnrolled && a.twins == b.twins && a.matches == b.matches
         }
 
         public init(json: JSONValue) {
@@ -504,14 +507,28 @@ public enum StudentRecordsScreens {
              })
     }
 
-    public static func decideForm(_ r: Registration) -> Form {
-        Form("Decide: \(r.name)", intro: "Approving creates the student and enrolls them. A denial needs a reason, and the family is told it in the family portal.",
-             fields: [Field("approve", "Decision", .choice([Option("yes", "Approve and enroll"), Option("no", "Deny")]), required: true),
-                      Field("note", "Note", .longText, help: "Needed to deny, or to enroll while a required document is missing.")],
-             submit: "Decide",
-             steps: { v in
-                 [Step(.decide_registration, .object(["p_id": str(r.id), "p_approve": .bool(answer(v, "approve") == "yes"), "p_note": opt(v, "note")]))]
-             }, done: { reply in text(reply["status"]) ?? "Decided." })
+    /// With students already here who look the same, the person deciding says which one it is, or that it is someone new.
+    public static func decideForm(_ r: Registration, alike: [Match] = []) -> Form {
+        var who: [Option] = alike.filter(\.canUse).map { Option($0.id, "Coming back: \($0.name), \($0.number ?? "no number")") }
+        who.append(Option("new", "Someone new"))
+        var fields = [Field("approve", "Decision", .choice([Option("yes", "Approve and enroll"), Option("no", "Deny")]), required: true)]
+        if !alike.isEmpty { fields.append(Field("who", "Who is this?", .choice(who), help: "Needed to approve. Bringing a student back keeps their number, grades and history.")) }
+        fields.append(Field("note", "Note", .longText, help: "Needed to deny, or to enroll while a required document is missing."))
+        var intro = "Approving creates the student and enrolls them. A denial needs a reason, and the family is told it in the family portal."
+        if !alike.isEmpty {
+            let lines: [String] = alike.map { "\($0.name), \($0.line): \($0.why.lowercased())." }
+            intro = "This may be a student we already have. " + lines.joined(separator: " ")
+            if alike.contains(where: { $0.status == "enrolled" }) { intro += " A student who is enrolled now is transferred instead, and this one denied." }
+        }
+        return Form("Decide: \(r.name)", intro: intro, fields: fields, submit: "Decide",
+                    steps: { v in
+                        let yes = answer(v, "approve") == "yes"
+                        let picked = answer(v, "who")
+                        if yes && !alike.isEmpty && picked == nil { return nil }
+                        let same: JSONValue = picked == nil || picked == "new" ? .null : opt(v, "who")
+                        return [Step(.decide_registration, .object(["p_id": str(r.id), "p_approve": .bool(yes), "p_note": opt(v, "note"),
+                                                                    "p_same": same, "p_new": .bool(picked == "new")]))]
+                    }, done: { reply in text(reply["status"]) ?? "Decided." })
     }
 
     public static func withdrawForm(_ e: EnrollmentScreen, today: String) -> Form {
@@ -899,9 +916,14 @@ public enum StudentRecordsScreens {
         public var seats: Int
         public var filled: Int
         public var status: String
+        public var campusID: String = ""
+        public var courseID: String?
+        public var teacherID: String?
+        public var termID: String?
+        public var term: String?
         public var full: Bool { filled >= seats && seats > 0 }
         public var label: String { "\(course) · P\(period) · sec \(section) (\(filled)/\(seats))" }
-        public var seatsWords: String { "Period \(period) · \(filled) of \(seats) seats" + (full ? " · full" : "") }
+        public var seatsWords: String { "Period \(period)" + (term.map { ", \($0)" } ?? "") + " · \(filled) of \(seats) seats" + (full ? " · full" : "") }
         public var more: String {
             [teacher ?? "No teacher of record yet", room.map { "Room \($0)" }, campus, status].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
         }
@@ -936,6 +958,9 @@ public enum StudentRecordsScreens {
         public var courses: [Option]
         public var teachers: [Option]
         public var students: [Option]
+        public var canTerms: Bool
+        public var terms: [Term]
+        public var clashes: [Clash]
 
         public init(json: JSONValue) {
             allowed = StudentRecordsScreens.flag(json["allowed"])
@@ -952,7 +977,19 @@ public enum StudentRecordsScreens {
                                section: StudentRecordsScreens.text(s["section"]) ?? "", period: StudentRecordsScreens.text(s["period"]) ?? "",
                                teacher: StudentRecordsScreens.text(s["teacher"]), room: StudentRecordsScreens.text(s["room"]),
                                seats: StudentRecordsScreens.int(s["seats"]), filled: StudentRecordsScreens.int(s["filled"]),
-                               status: StudentRecordsScreens.text(s["status"]) ?? "")
+                               status: StudentRecordsScreens.text(s["status"]) ?? "", campusID: campus, courseID: StudentRecordsScreens.id(s["course_id"]),
+                               teacherID: StudentRecordsScreens.id(s["teacher_id"]), termID: StudentRecordsScreens.id(s["term_id"]),
+                               term: StudentRecordsScreens.text(s["term"]))
+            }
+            canTerms = StudentRecordsScreens.flag(json["can_terms"])
+            terms = StudentRecordsScreens.rows(json["terms"]).compactMap { t in
+                guard let id = StudentRecordsScreens.id(t["id"]) else { return nil }
+                return Term(id: id, name: StudentRecordsScreens.text(t["name"]) ?? "Term", startsOn: StudentRecordsScreens.text(t["starts_on"]),
+                            endsOn: StudentRecordsScreens.text(t["ends_on"]), sections: StudentRecordsScreens.int(t["sections"]))
+            }
+            clashes = StudentRecordsScreens.rows(json["clashes"]).map { c in
+                Clash(what: StudentRecordsScreens.text(c["what"]) ?? "", kind: StudentRecordsScreens.text(c["kind"]) ?? "", period: StudentRecordsScreens.text(c["period"]) ?? "",
+                      one: StudentRecordsScreens.text(c["one"]) ?? "", two: StudentRecordsScreens.text(c["two"]) ?? "")
             }
             demand = StudentRecordsScreens.rows(json["demand"]).map { d in
                 Demand(course: StudentRecordsScreens.text(d["course"]) ?? "", requests: StudentRecordsScreens.int(d["requests"]),
@@ -981,6 +1018,7 @@ public enum StudentRecordsScreens {
         public var nextWords: String {
             guard yearID != nil else { return "Set up the school year first, under Enrollment." }
             var out: [String] = []
+            if !clashes.isEmpty { out.append("\(StudentRecordsScreens.count(clashes.count, "double booking", "double bookings")) to sort out.") }
             if !unfilled.isEmpty { out.append("\(StudentRecordsScreens.count(unfilled.count, "request is", "requests are")) unfilled.") }
             if short > 0 { out.append("\(StudentRecordsScreens.count(short, "course is", "courses are")) short of seats.") }
             if draft > 0 { out.append("\(StudentRecordsScreens.count(draft, "section is", "sections are")) not yet published to Teaching and Learning.") }
@@ -1003,18 +1041,18 @@ public enum StudentRecordsScreens {
              done: { reply in "\(int(reply["sections"])) sections sent to Teaching and Learning." })
     }
 
-    public static func sectionForm(_ s: ScheduleScreen) -> Form {
-        Form("Add a section",
-             fields: [Field("campus", "Campus", .choice(s.campuses), required: true), Field("course", "Course", .choice(s.courses), required: true),
-                      Field("section", "Section", required: true, help: "Such as 01."), Field("period", "Period", required: true),
-                      Field("teacher", "Teacher of record", .choice(s.teachers), help: "Leave it to decide later."), Field("room", "Room"),
-                      Field("seats", "Seats", .number)],
-             submit: "Add",
-             steps: { v in
-                 [Step(.save_schedule_section, .object(["p_year": SafetyScreens.opt(s.yearID), "p_campus": opt(v, "campus"), "p_course": opt(v, "course"),
-                                                        "p_section": opt(v, "section"), "p_period": opt(v, "period"), "p_teacher": opt(v, "teacher"),
-                                                        "p_room": opt(v, "room"), "p_seats": whole(v, "seats")]))]
-             }, done: { _ in "Added." })
+    public static func sectionForm(_ s: ScheduleScreen, _ x: ClassSection? = nil) -> Form {
+        var fields = [Field("campus", "Campus", .choice(s.campuses), required: true, value: x?.campusID), Field("course", "Course", .choice(s.courses), required: true, value: x?.courseID),
+                      Field("section", "Section", required: true, help: "Such as 01.", value: x?.section), Field("period", "Period", required: true, value: x?.period)]
+        if !s.terms.isEmpty { fields.append(Field("term", "When", .choice(s.terms.map { Option($0.id, $0.name) }), help: "Leave it for a class that runs all year.", value: x?.termID)) }
+        fields += [Field("teacher", "Teacher of record", .choice(s.teachers), help: "Leave it to decide later.", value: x?.teacherID), Field("room", "Room", value: x?.room),
+                   Field("seats", "Seats", .number, value: x.map { "\($0.seats)" })]
+        return Form(x.map { "Change \($0.course) section \($0.section)" } ?? "Add a section", fields: fields, submit: x == nil ? "Add" : "Save",
+                    steps: { v in
+                        [Step(.save_schedule_section, .object(["p_year": SafetyScreens.opt(s.yearID), "p_campus": opt(v, "campus"), "p_course": opt(v, "course"),
+                                                               "p_section": opt(v, "section"), "p_period": opt(v, "period"), "p_teacher": opt(v, "teacher"),
+                                                               "p_room": opt(v, "room"), "p_seats": whole(v, "seats"), "p_id": SafetyScreens.opt(x?.id), "p_term": opt(v, "term")]))]
+                    }, done: { _ in x == nil ? "Added." : "Saved." })
     }
 
     public static func courseRequestForm(_ s: ScheduleScreen) -> Form {
@@ -1260,9 +1298,11 @@ public enum StudentRecordsScreens {
         public var attempted: Double
         public var earned: Double
         public var transferFrom: String?
-        public var id: String { title + "\(attempted)" + (transferFrom ?? "") }
+        public var mark: String?
+        public var term: String?
+        public var id: String { title + (term ?? "") + "\(attempted)" + (transferFrom ?? "") }
         public var line: String {
-            "\(grade.map { StudentRecordsScreens.figure($0) } ?? "No grade") · \(StudentRecordsScreens.figure(earned)) of \(StudentRecordsScreens.figure(attempted)) credit"
+            (term.map { "\($0) · " } ?? "") + "\(grade.map { StudentRecordsScreens.figure($0) } ?? mark ?? "No grade") · \(StudentRecordsScreens.figure(earned)) of \(StudentRecordsScreens.figure(attempted)) credit"
                 + (transferFrom.map { " · from \($0)" } ?? "")
         }
     }
@@ -1297,7 +1337,8 @@ public enum StudentRecordsScreens {
                  entries: StudentRecordsScreens.rows(y["entries"]).map { e in
                      TranscriptEntry(title: StudentRecordsScreens.text(e["title"]) ?? "Course", grade: StudentRecordsScreens.number(e["grade"]),
                                      attempted: StudentRecordsScreens.number(e["attempted"]) ?? 0, earned: StudentRecordsScreens.number(e["earned"]) ?? 0,
-                                     transferFrom: StudentRecordsScreens.text(e["source"]) == "transfer" ? (StudentRecordsScreens.text(e["school"]) ?? "Transfer") : nil)
+                                     transferFrom: StudentRecordsScreens.text(e["source"]) == "transfer" ? (StudentRecordsScreens.text(e["school"]) ?? "Transfer") : nil,
+                                     mark: StudentRecordsScreens.text(e["mark"]), term: StudentRecordsScreens.text(e["term"]))
                  })
             }
             average = StudentRecordsScreens.number(json["gpa"]?["average"])

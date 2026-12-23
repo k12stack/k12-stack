@@ -193,6 +193,15 @@ const MAY_CALL = [
   'my_classes', 'my_grading_alerts', 'class_gradebook', 'campus_grading_timeliness', 'my_progress_notices', 'notice_tracker',
   'eligibility_watch', 'curriculum_library', 'curriculum_item', 'materials_coverage', 'material_reviews', 'class_tools',
   'my_connections', 'learning_app_teks', 'learning_app_courses', 'grade_work', 'save_assignment', 'publish_assignment',
+  // Course pages, Grade work, Rubrics and Quizzes (0400 to 0403)
+  'class_page', 'save_class_page', 'save_unit', 'post_unit', 'remove_unit', 'save_class_item', 'remove_class_item',
+  'arrange_class_page', 'post_class_update', 'remove_class_update', 'course_sources', 'copy_class',
+  'undo_course_import', 'my_grading_queue', 'grading_desk', 'student_work', 'return_work', 'add_work_comment',
+  'remove_work_comment', 'forget_saved_comment', 'enter_scores', 'set_assignment_files', 'set_assignment_rubric',
+  'my_rubrics', 'save_rubric', 'retire_rubric', 'learning_file_path', 'add_learning_file', 'my_quizzes',
+  'quiz_results', 'quiz_attempt', 'score_quiz_answer', 'allow_quiz_try', 'set_extra_time', 'preview_quiz',
+  'check_quiz_preview', 'quiz_editor', 'save_quiz', 'my_question_banks', 'question_bank', 'save_question_bank',
+  'retire_question_bank', 'save_questions', 'retire_question',
   'release_grades', 'draft_progress_notices', 'update_progress_notice', 'record_handwritten_notice', 'exempt_progress_notice', 'draft_twelve_week_notices',
   'decide_eligibility', 'fork_curriculum_item', 'use_curriculum_item', 'submit_curriculum_item', 'decide_curriculum_item', 'finish_development_request',
   'respond_supplemental_agreement', 'save_curriculum_item', 'request_material_development', 'offer_supplemental_agreement', 'record_materials_certification', 'decide_material_review',
@@ -227,6 +236,12 @@ const MAY_CALL = [
   'check_out', 'check_in', 'checkout_overview', 'checkout_students', 'checkout_student', 'checkout_item',
   'record_item_loss', 'take_back_item_loss', 'start_item_count', 'count_items', 'item_count', 'close_item_count',
   'checkout_lists', 'save_material_title', 'save_material_copies', 'save_checkout_price', 'set_checkout_campus',
+  // Next year, look-alike students, terms and Compare (0404 to 0407)
+  'next_year_overview', 'plan_next_year', 'set_campus_feeder', 'set_next_year', 'approve_next_year', 'rehearse_next_year', 'start_next_year', 'undo_next_year',
+  'registration_matches', 'same_students', 'mark_students_differ', 'save_school_term', 'remove_school_term', 'comparison_history', 'compare_students', 'finish_comparison',
+  'student_schedule', 'suggest_schedule', 'place_student',
+  // Courses for staff (0409)
+  'staff_courses_overview', 'staff_course_edit', 'save_staff_course', 'set_staff_course_status', 'staff_course_people', 'my_staff_courses', 'staff_course', 'start_staff_course', 'do_course_step',
   // Batch 6 screens: Technology (0298). Marking an order placed and a collector's setup code stay on the website.
   'technology_app_overview', 'technology_app_supplies', 'technology_app_replacement', 'technology_app_plan_lines', 'technology_app_purchasing', 'technology_app_team',
   'technology_app_automations', 'equipment_search', 'save_device', 'request_restock', 'adjust_it_stock', 'create_replacement_plan',

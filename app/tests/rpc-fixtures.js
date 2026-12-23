@@ -36,6 +36,7 @@ import { WORK_ORDERS } from './work-orders-fixtures.js';
 import { DOCUMENTS } from './document-fixtures.js';
 import { TIME } from './time-fixtures.js';
 import { SCREENS, CONTRACTOR, BIDDER } from './shared-screen-fixtures.js';
+import { STAFF_COURSES } from './staff-courses-fixtures.js';
 import { LEAVING } from './leaving-fixtures.js';
 import { GOV_DESK } from './gov-desk-fixtures.js';
 import { FOLLOW_UP } from './follow-up-fixtures.js';
@@ -67,6 +68,7 @@ export const RPC = {
   ...DOCUMENTS,
   ...TIME,
   shared_screen: SCREENS, contractor: CONTRACTOR, bidder: BIDDER,
+  ...STAFF_COURSES,
   ...LEAVING,
   ...GOV_DESK,
   // 0362: a paper to open, in Board Services' packet and in the trustee's
@@ -491,3 +493,6 @@ Object.assign(RPC, {
   RPC.trustee_home = { ...RPC.trustee_home, closed_papers: [{ id: 'c-1', title: 'Memo on the site (demo)', date: '2026-12-17', kind: 'Regular' }] }; }
 // Downloads, full copies, the reporting copy, depreciation, the asset list and old checks (0368 to 0370)
 Object.assign(RPC, COPIES_ASSETS);
+// The class page, grading, rubrics and quizzes (0400 to 0403), recorded from the demo district (scripts/classroom-fixtures.mjs)
+import { CLASSROOM } from './classroom-fixtures.js';
+Object.assign(RPC, CLASSROOM);

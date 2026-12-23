@@ -192,7 +192,7 @@ struct SafetyFormView: View {
     }
 }
 
-private struct SafetyFieldRow: View {
+struct SafetyFieldRow: View {
     let field: SafetyScreens.Field
     @Binding var value: String
 

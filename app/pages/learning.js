@@ -48,7 +48,8 @@ async function myClasses() {
        Families and students are waiting. <a href="#/learning/grading-alerts">See what to grade</a></div>` : '') +
     (c.teaching.length ? `<div class="classgrid">${c.teaching.map(k => `<a class="card classcard" href="#" data-open="${esc(k.id)}">
         <h2>${esc(strip(k.name))}</h2><p class="small">${esc(strip(k.campus))}${k.period ? ` · Period ${esc(k.period)}` : ''}</p>
-        <p>${k.students} student${k.students === 1 ? '' : 's'}${k.to_grade ? ` · <b>${k.to_grade} to grade</b>` : ''}</p></a>`).join('')}</div>`
+        <p>${k.students} student${k.students === 1 ? '' : 's'}${k.to_grade ? ` · <b>${k.to_grade} to grade</b>` : ''}</p></a>`).join('')}</div>
+      <p class="formactions"><a class="btn ghost" href="#/learning/course-pages">Course pages</a><a class="btn ghost" href="#/learning/grade-work">Grade work</a><a class="btn ghost" href="#/learning/quizzes">Quizzes</a></p>`
       : card('', '<p>You don\'t teach any classes this term. Campus schedulers assign teachers to classes.</p>')) +
     (c.campus?.length ? card('Every class at your campus', table(c.campus, [{ h: 'Class', html: k => `<a href="#" data-open="${esc(k.id)}">${esc(strip(k.name))}</a>` },
       { h: 'Teacher', v: k => strip(k.teacher) }, { h: 'Period', v: k => k.period }, { h: 'Campus', v: k => strip(k.campus) }]) +
@@ -109,12 +110,14 @@ async function newAssignment(g) {
     { name: 's', label: 'TEKS (hold Ctrl or ⌘ to pick several)', type: 'select', full: true, options: teks.filter(x => x.active).map(x => ({ value: x.id,
         label: `${x.code}${x.staar_designation ? ' · ' + x.staar_designation : ''} · ${String(x.statement).slice(0, 80)}` })) },
     { name: 'i', label: 'Instructions', type: 'textarea', full: true },
+    { name: 'x', label: 'Files, links or a rubric?', type: 'select', options: [{ value: 'no', label: 'No' }, { value: 'yes', label: 'Add them next' }] },
     { name: 'pub', label: 'Post now?', type: 'select', options: [{ value: 'yes', label: 'Post to students now' }, { value: 'no', label: 'Save as a draft' }] }],
     'Save', async f => {
       const picked = [...document.querySelectorAll('#dlgform select[name=s] option:checked')].map(o => o.value);
       act('save_assignment', { p_class: g.class.id, p_title: f.t, p_instructions: f.i || null, p_category: f.c || null, p_points: f.p === '' ? null : +f.p,
-        p_due_date: f.d || null, p_standards: picked, p_publish: f.pub === 'yes', p_submission_type: f.k }, f.pub === 'yes' ? 'Posted' : 'Saved as a draft');
-    });
+        p_due_date: f.d || null, p_standards: picked, p_publish: f.pub === 'yes', p_submission_type: f.k }, f.pub === 'yes' ? 'Posted' : 'Saved as a draft')
+        .then(async r => { if (r && f.x === 'yes') (await import('./classroom.js')).setUpWork(r.id); });
+    }, 'For a quiz that marks itself, use <a href="#/learning/quizzes">Quizzes</a>.');
   document.querySelector('#dlgform select[name=s]')?.setAttribute('multiple', '');
 }
 
@@ -122,7 +125,10 @@ function assignmentMenu(g, a) {
   openDialog(a.title, `<p class="small">${esc(a.category || 'No category')} · ${a.points ?? 'not scored'} pts · ${esc(TURNED_IN[a.submission_type] || '')} · ${a.due_at ? 'due ' + esc(when(a.due_at)) : 'no due date'}</p>
     ${list(a.teks).length ? `<p class="small">TEKS: ${list(a.teks).map(esc).join(', ')}</p>` : ''}
     <p class="formactions">${a.status === 'draft' ? '<button class="primary" id="pub">Post to students</button>' : ''}
+      <a class="btn ghost" href="#/learning/${a.kind === 'quiz' ? 'quizzes' : 'grade-work'}/${esc(a.id)}">${a.kind === 'quiz' ? 'Open the quiz' : 'Grade the work'}</a>${a.kind === 'quiz' ? '' : '<button class="ghost" id="files">Files and rubric</button>'}
       ${!a.released ? '<button class="ghost" id="rel">Release grades to students and families</button>' : ''}</p>`, d => {
+    d.querySelector('a.btn').addEventListener('click', closeDialog);
+    d.querySelector('#files')?.addEventListener('click', async () => (await import('./classroom.js')).setUpWork(a.id));
     d.querySelector('#pub')?.addEventListener('click', () => act('publish_assignment', { p_id: a.id }, 'Posted'));
     d.querySelector('#rel')?.addEventListener('click', () => act('release_grades', { p_assignment: a.id }, 'Released'));
   });

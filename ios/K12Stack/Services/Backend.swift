@@ -248,6 +248,24 @@ actor Backend: ServerTransport {
         }
     }
 
+    /// Store one file of a class (Teaching and Learning 0400) at the place the server named, as the signed-in person.
+    /// The same file twice is the same file, so the bucket's "already there" is a yes.
+    func uploadClassFile(_ data: Data, path: String) async throws {
+        let requests = try endpoints()
+        let token = try await accessToken()
+        guard let made = requests.uploadClassFile(data, path: path, accessToken: token) else { throw ServerError.unreadable }
+        do {
+            _ = try await Self.send(made, on: slowNetwork)
+        } catch let error as ServerError {
+            guard case let .rejected(status, _, message) = error else { throw error }
+            if status == 409 || message.localizedCaseInsensitiveContains("already exists") || message.localizedCaseInsensitiveContains("duplicate") { return }
+            guard status == 401 else { throw error }
+            let fresh = try await accessToken(forceRefresh: true)
+            guard let again = requests.uploadClassFile(data, path: path, accessToken: fresh) else { throw ServerError.unreadable }
+            _ = try await Self.send(again, on: slowNetwork)
+        }
+    }
+
     /// One of a district's public pages: as the person when there is a session, and with no sign-in when there is none.
     func publicPage(_ function: ServerCall, _ args: JSONValue) async throws -> JSONValue {
         if session() != nil { return try await call(function, args) }
@@ -312,6 +330,26 @@ actor Backend: ServerTransport {
             let fresh = try await accessToken(forceRefresh: true)
             guard let again = requests.uploadRelease(data, path: path, accessToken: fresh) else { throw ServerError.unreadable }
             _ = try await Self.send(again, on: slowNetwork)
+        }
+    }
+
+    /// Read one file of a class, as the signed-in person. The bucket's own rule checks them again. A made-up file of
+    /// the demo district is kept with the district's own website, and holds nothing about anyone.
+    func downloadClassFile(_ file: Classroom.ClassFile) async throws -> Data {
+        if file.sample != nil {
+            guard let url = file.sampleURL(web: LocalSettings.serverAddress?.web) else { throw ServerError.unreadable }
+            return try await Self.send(URLRequest(url: url), on: network)
+        }
+        let requests = try endpoints()
+        let token = try await accessToken()
+        guard let made = requests.downloadClassFile(path: file.path, accessToken: token) else { throw ServerError.unreadable }
+        do {
+            return try await Self.send(made, on: slowNetwork)
+        } catch let error as ServerError {
+            guard case let .rejected(status, _, _) = error, status == 401 else { throw error }
+            let fresh = try await accessToken(forceRefresh: true)
+            guard let again = requests.downloadClassFile(path: file.path, accessToken: fresh) else { throw ServerError.unreadable }
+            return try await Self.send(again, on: slowNetwork)
         }
     }
 

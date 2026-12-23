@@ -750,81 +750,19 @@ export default {
       "sort": 20,
       "defaultChief": "chro",
       "inCatalog": true,
-      "modules": [
-        "People",
-        "Positions",
-        "Hiring",
-        "Credentials",
-        "Clearances",
-        "Calendars",
-        "Pay rates",
-        "Leave",
-        "Time",
-        "Jobs and shifts",
-        "Kiosk",
-        "Relations",
-        "Onboarding",
-        "My HR"
-      ],
+      "modules": ["People", "Positions", "Hiring", "Credentials", "Staff courses", "Clearances", "Calendars", "Pay rates", "Leave", "Time", "Jobs and shifts", "Kiosk", "Relations", "Onboarding", "My HR"],
       "menus": {
-        "default": [
-          "Overview",
-          "People",
-          "Positions",
-          "Hiring",
-          "Credentials",
-          "Clearances",
-          "Calendars",
-          "Pay rates",
-          "Leave",
-          "Substitutes",
-          "Time",
-          "Jobs and shifts",
-          "Kiosk",
-          "Relations",
-          "Onboarding",
-          "My HR",
-          "Settings",
-          "Import"
-        ],
-        "employee": [
-          "My HR",
-          "Jobs",
-          "My hiring"
-        ]
+        "default": ["Overview", "People", "Positions", "Hiring", "Credentials", "Staff courses", "Clearances", "Calendars", "Pay rates", "Leave", "Substitutes", "Time", "Jobs and shifts", "Kiosk", "Relations", "Onboarding", "My HR", "Settings", "Import"],
+        "employee": ["My HR", "Jobs", "My hiring"]
       },
       "menuNeeds": {
         "Substitutes": "hr.sub.manage"
       },
-      "importKinds": [
-        "credential_types",
-        "positions",
-        "credentials",
-        "clearances",
-        "leave_balances",
-        "substitutes",
-        "pay_stubs",
-        "training_requirements",
-        "training_records",
-        "time_punches",
-        "employees",
-        "pay_rates",
-        "employment_contracts",
-        "staff_contacts"
-      ],
-      "settingsCategories": [
-        "Human Resources"
-      ],
-      "folders": [
-        "stacks/people"
-      ],
-      "dbModules": [
-        "people"
-      ],
-      "pages": [
-        "app/pages/hr.js",
-        "app/pages/hiring.js"
-      ],
+      "importKinds": ["credential_types", "positions", "credentials", "clearances", "leave_balances", "substitutes", "pay_stubs", "training_requirements", "training_records", "time_punches", "employees", "pay_rates", "employment_contracts", "staff_contacts"],
+      "settingsCategories": ["Human Resources"],
+      "folders": ["stacks/people"],
+      "dbModules": ["people"],
+      "pages": ["app/pages/hr.js", "app/pages/hiring.js", "app/pages/staff-courses.js"],
       "mounts": [
         {
           "view": "Substitutes",
@@ -835,22 +773,15 @@ export default {
           "view": "Jobs and shifts",
           "from": "app/time-screens.js",
           "export": "hrJobsPage"
+        },
+        {
+          "view": "Staff courses",
+          "from": "app/pages/staff-courses.js",
+          "export": "staffCoursesPage"
         }
       ],
-      "seeds": [
-        "demo.sql",
-        "demo_hiring.sql",
-        "demo_time_off.sql",
-        "demo_time_pay.sql",
-        "demo_leaving.sql"
-      ],
-      "demoRoles": [
-        "Director of Human Resources",
-        "HR Specialist",
-        "HR Clerk",
-        "HR chief",
-        "Employee (teacher)"
-      ],
+      "seeds": ["demo.sql", "demo_hiring.sql", "demo_time_off.sql", "demo_time_pay.sql", "demo_leaving.sql", "demo_staff_courses.sql"],
+      "demoRoles": ["Director of Human Resources", "HR Specialist", "HR Clerk", "HR chief", "Employee (teacher)"],
       "tryThis": "Switch to Employee (teacher) and open My HR: a teacher hired mid-year reads exactly how their pay was figured."
     },
     {
@@ -863,45 +794,10 @@ export default {
       "sort": 25,
       "defaultChief": "chro",
       "inCatalog": true,
-      "modules": [
-        "My day",
-        "My requests",
-        "My HR",
-        "Absences",
-        "My team",
-        "Subs",
-        "Staff",
-        "Access",
-        "Sub jobs",
-        "My schedule",
-        "District policies",
-        "Grievances",
-        "Legal holds"
-      ],
+      "modules": ["My day", "My requests", "My HR", "My courses", "Absences", "My team", "Subs", "Staff", "Access", "Sub jobs", "My schedule", "District policies", "Grievances", "Legal holds"],
       "menus": {
-        "default": [
-          "My day",
-          "My requests",
-          "My HR",
-          "Absences",
-          "My team",
-          "My tickets",
-          "How-to guides",
-          "Directory",
-          "Forms",
-          "Subs",
-          "Staff",
-          "Access",
-          "District policies",
-          "Grievances",
-          "Legal holds"
-        ],
-        "sub": [
-          "Forms",
-          "Sub jobs",
-          "My schedule",
-          "My profile"
-        ]
+        "default": ["My day", "My requests", "My HR", "My courses", "Absences", "My team", "My tickets", "How-to guides", "Directory", "Forms", "Subs", "Staff", "Access", "District policies", "Grievances", "Legal holds"],
+        "sub": ["Forms", "Sub jobs", "My schedule", "My courses", "My profile"]
       },
       "menuNeeds": {
         "Subs": "campus.sub.fill",
@@ -910,16 +806,9 @@ export default {
       },
       "importKinds": [],
       "settingsCategories": [],
-      "folders": [
-        "stacks/employee"
-      ],
-      "dbModules": [
-        "employee"
-      ],
-      "pages": [
-        "app/pages/campus.js",
-        "app/pages/gov-staff.js"
-      ],
+      "folders": ["stacks/employee"],
+      "dbModules": ["employee"],
+      "pages": ["app/pages/campus.js", "app/pages/gov-staff.js"],
       "mounts": [
         {
           "view": "My HR",
@@ -930,30 +819,22 @@ export default {
           "view": "My team",
           "from": "app/time-screens.js",
           "export": "teamPage"
+        },
+        {
+          "view": "My courses",
+          "from": "app/pages/staff-courses.js",
+          "export": "myCoursesPage"
         }
       ],
-      "seeds": [
-        "demo_campus.sql",
-        "demo_forms.sql"
-      ],
-      "demoRoles": [
-        "Teacher",
-        "Principal",
-        "Assistant Principal",
-        "Administrative Assistant",
-        "Attendance Clerk",
-        "Counselor",
-        "Custodian",
-        "Substitute",
-        "HR chief"
-      ],
+      "seeds": ["demo_campus.sql", "demo_forms.sql"],
+      "demoRoles": ["Teacher", "Principal", "Assistant Principal", "Administrative Assistant", "Attendance Clerk", "Counselor", "Custodian", "Substitute", "HR chief"],
       "tryThis": "Switch to the Substitute and accept a job the way a sub would from a text message."
     },
     {
       "id": "learning",
       "name": "Teaching and Learning Stack",
-      "tag": "Classes, TEKS and grades",
-      "blurb": "The LMS in Texas terms: classes and rosters, assignments aligned to the TEKS, a gradebook with averages and TEKS mastery from the same grades, grading alerts when work waits more than a week, a student to-do list, and grades in the family portal. Work not yet graded never counts against a student.",
+      "tag": "Classes, quizzes, TEKS and grades",
+      "blurb": "The LMS in Texas terms: a page for every class, work turned in as files, photos or links, rubrics, quizzes that mark themselves, assignments aligned to the TEKS, a gradebook with averages and TEKS mastery from the same grades, grading alerts when work waits more than a week, a student to-do list, and grades in the family portal. Work not yet graded never counts against a student.",
       "group": "academics",
       "status": "live",
       "sort": 26,
@@ -961,7 +842,11 @@ export default {
       "inCatalog": true,
       "modules": [
         "My classes",
+        "Course pages",
         "Gradebook",
+        "Grade work",
+        "Quizzes",
+        "Rubrics",
         "Grading alerts",
         "Progress notices",
         "Eligibility",
@@ -975,7 +860,11 @@ export default {
       "menus": {
         "default": [
           "My classes",
+          "Course pages",
           "Gradebook",
+          "Grade work",
+          "Quizzes",
+          "Rubrics",
           "Grading alerts",
           "Progress notices",
           "Library",
@@ -1009,39 +898,20 @@ export default {
           "learning.library.approve"
         ],
         "Class tools": "learning.class.teach",
+        "Grade work": "learning.class.teach",
+        "Quizzes": ["learning.class.teach", "learning.content.manage"],
+        "Rubrics": ["learning.class.teach", "learning.content.manage"],
         "Rosters": "learning.content.manage",
         "Courses": "learning.content.manage"
       },
-      "importKinds": [
-        "courses",
-        "standards",
-        "academic_sessions",
-        "classes",
-        "enrollments",
-        "library_items"
-      ],
-      "settingsCategories": [
-        "Teaching and Learning"
-      ],
-      "folders": [
-        "stacks/learning"
-      ],
-      "dbModules": [
-        "learning"
-      ],
-      "pages": [
-        "app/pages/learning.js",
-        "app/pages/connections.js"
-      ],
+      "importKinds": ["courses", "standards", "academic_sessions", "classes", "enrollments", "library_items"],
+      "settingsCategories": ["Teaching and Learning"],
+      "folders": ["stacks/learning"],
+      "dbModules": ["learning"],
+      "pages": ["app/pages/learning.js", "app/pages/classroom.js", "app/pages/quizzes.js", "app/pages/connections.js"],
       "mounts": [],
-      "seeds": [
-        "demo_learning.sql"
-      ],
-      "demoRoles": [
-        "Teacher",
-        "Principal",
-        "Academic chief"
-      ],
+      "seeds": ["demo_learning.sql", "demo_classroom.sql"],
+      "demoRoles": ["Teacher", "Principal", "Academic chief"],
       "tryThis": "As the Teacher, open Grading alerts: work waiting more than a week shows up before a parent asks."
     },
     {
@@ -1054,9 +924,9 @@ export default {
       "sort": 27,
       "defaultChief": "cao",
       "inCatalog": true,
-      "modules": ["Students", "Families", "Enrollment", "Transfers", "Enrollment outlook", "Attendance areas", "Attendance", "Scheduling", "Report cards", "Discipline", "Special programs", "Athletics", "Check-out", "Data protection"],
+      "modules": ["Students", "Families", "Enrollment", "Next year", "Transfers", "Enrollment outlook", "Attendance areas", "Attendance", "Scheduling", "Report cards", "Discipline", "Special programs", "Athletics", "Check-out", "Compare", "Data protection"],
       "menus": {
-        "default": ["Students", "Families", "Enrollment", "Transfers", "Enrollment outlook", "Attendance areas", "Attendance", "Scheduling", "Report cards", "Discipline", "Special programs", "Athletics", "Check-out", "Data protection", "Settings", "Import"]
+        "default": ["Students", "Families", "Enrollment", "Next year", "Transfers", "Enrollment outlook", "Attendance areas", "Attendance", "Scheduling", "Report cards", "Discipline", "Special programs", "Athletics", "Check-out", "Compare", "Data protection", "Settings", "Import"]
       },
       "menuNeeds": {
         "Students": "campus.students.view",
@@ -1065,6 +935,7 @@ export default {
         "Enrollment": "campus.students.view",
         "Enrollment outlook": "sis.outlook.manage",
         "Attendance areas": "sis.outlook.manage",
+        "Next year": "sis.enroll.manage",
         "Attendance": "sis.attendance.take",
         "Scheduling": "sis.schedule.manage",
         "Report cards": "sis.grades.post",
@@ -1072,13 +943,14 @@ export default {
         "Special programs": "sis.programs.refer",
         "Transfers": "campus.students.view",
         "Athletics": "sis.athletics.view",
-        "Check-out": "sis.checkout.manage"
+        "Check-out": "sis.checkout.manage",
+        "Compare": "sis.calendar.manage"
       },
-      "importKinds": ["students", "student_families", "school_calendar", "enrollment_codes", "registration_requirements", "transfer_seats", "attendance_codes", "discipline_codes", "graduation_requirements", "book_copies", "student_checkouts", "enrollment_history", "enrollment_births", "planning_blocks"],
+      "importKinds": ["students", "student_families", "school_calendar", "enrollment_codes", "registration_requirements", "transfer_seats", "attendance_codes", "discipline_codes", "graduation_requirements", "book_copies", "student_checkouts", "enrollment_history", "enrollment_births", "planning_blocks", "past_enrollments", "past_grades", "past_absences", "schedule_sections", "course_requests"],
       "settingsCategories": ["Parent portal", "Student data protection", "Enrollment", "Attendance", "Scheduling", "Grades and transcripts", "Discipline", "Athletics"],
       "folders": ["stacks/student"],
       "dbModules": ["student"],
-      "pages": ["app/pages/student-records.js", "app/pages/sis.js", "app/pages/transfers.js", "app/pages/forecast.js"],
+      "pages": ["app/pages/student-records.js", "app/pages/sis.js", "app/pages/transfers.js", "app/pages/forecast.js", "app/pages/next-year.js"],
       "mounts": [
         {
           "view": "Check-out",
@@ -1086,7 +958,7 @@ export default {
           "export": "checkoutPage"
         }
       ],
-      "seeds": ["demo_students.sql", "demo_sis.sql", "demo_learning_screens.sql", "demo_attendance_follow_up.sql", "demo_rentals_transfers.sql", "demo_checkout.sql", "demo_forecast.sql"],
+      "seeds": ["demo_students.sql", "demo_sis.sql", "demo_student_record.sql", "demo_learning_screens.sql", "demo_attendance_follow_up.sql", "demo_rentals_transfers.sql", "demo_checkout.sql", "demo_forecast.sql"],
       "demoRoles": ["Campus office", "General Counsel", "Principal", "Director of Student Services"],
       "tryThis": "As Principal, open Discipline and read an incident: the narrative is decrypted for you and the opening is logged against every student in it. Then open Data protection as Director of Student Services to see that log."
     },

@@ -54,13 +54,13 @@ export default {
   campus: { needs: { 'My team': 'part:supervisor', Grievances: 'part:hearer', 'Legal holds': 'part:custodian' }, brief: ['My day', 'Absences', 'Staff'] },   // people or a job under them (0323)
   learning: {
     brief: ['Campus', 'Notice tracker', 'Eligibility', 'TEKS coverage'],
-    notice: student(['My classes', 'Gradebook', 'Grading alerts', 'Progress notices', 'Campus', 'Notice tracker', 'Eligibility',
+    notice: student(['My classes', 'Course pages', 'Gradebook', 'Grade work', 'Quizzes', 'Grading alerts', 'Progress notices', 'Campus', 'Notice tracker', 'Eligibility',
       'Class tools', 'Rosters']),
   },
   student_records: {
     brief: ['Students', 'Enrollment', 'Attendance', 'Discipline'],
-    notice: student(['Students', 'Families', 'Enrollment', 'Transfers', 'Attendance', 'Scheduling', 'Report cards', 'Discipline',
-      'Special programs', 'Athletics', 'Check-out', 'Data protection']),
+    notice: student(['Students', 'Families', 'Enrollment', 'Next year', 'Transfers', 'Attendance', 'Scheduling', 'Report cards', 'Discipline',
+      'Special programs', 'Athletics', 'Check-out', 'Compare', 'Data protection']),
   },
   elevate: { brief: ['Overview', 'Command center', 'Reports'] },
   technology: { needs: { Links: MG }, brief: ['Overview', 'Tickets', 'Replacement plan', 'Cybersecurity'], notice: student(['Check-out']) },

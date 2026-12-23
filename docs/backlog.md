@@ -264,11 +264,10 @@ Work that is worth doing and is not in the current work order. One line each. No
 - SIS: the attendance rule for class credit, and the committee that decides (Tex. Educ. Code ch. 25: UNVERIFIED — LEGAL REVIEW REQUIRED).
 - SIS: hearings, appeals, alternative placement and expulsion; the review for a student with a disability before a long removal (Tex. Educ. Code ch. 37).
 - SIS: a suspension marks the student's attendance.
-- SIS: year-end rollover (promote grades, close the year, roll enrollments forward) and a walk-in scheduler for one new student.
 - SIS: a teacher's "Post grades" and "Take roll" buttons inside Teaching and Learning's own class page; today both are on Student Records screens.
 - SIS: fees, immunisations and health records (a nurse's screen); not in this work order.
 - SIS: goal progress reports to parents on the report card cycle, and a signature captured in the family portal rather than recorded by staff.
-- SIS: import kinds for grading periods, program deadline clocks, course requests and prior-year transcript entries (migration from an old SIS).
+- SIS: import kinds for grading periods and program deadline clocks (migration from an old SIS). Earlier enrollments, grades and absences: 0407; the master schedule and course requests: 0408.
 - Energy: natural gas and water interval detectors beyond overnight use (flow that never reaches zero, a sudden step).
 - Energy: a meter replacement screen (close one meter, open the next, keep the history joined); today the columns exist and only Import fills them.
 - Energy: the "Run the checks now" button for a visitor's sandbox is the only sweep there; the hourly job skips sandboxes on purpose.
@@ -366,7 +365,7 @@ One line each; none is built or promised. Each becomes a work order only when th
 - Records management: retention schedules, disposition approvals and the destruction log, on the Texas records knowledge base.
 - Policy and contract library: adopted policies with versions and attestations (principle 5), contracts with renewal dates.
 - Assessment data and early warning: local assessment results, state results as files, attendance and grades into one early-warning view.
-- Professional learning catalogue and registration: sessions, sign-in, credit hours (Elevate records learning; it does not schedule it).
+- Professional learning catalogue and registration: sessions, sign-in, credit hours (Elevate records learning; it does not schedule it). Short courses staff take on their own: 0409.
 - Volunteer and visitor management: applications, approvals, hours.
 - Before and after school care: enrollment, attendance, billing.
 - The district website and mass notification (Communications sends; it does not host a site).

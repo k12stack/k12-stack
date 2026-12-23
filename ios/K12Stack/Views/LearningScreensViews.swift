@@ -11,7 +11,7 @@ import UniformTypeIdentifiers
 
 // MARK: - Shared pieces
 
-private func leTone(_ tone: String) -> Color {
+func leTone(_ tone: String) -> Color {
     switch tone {
     case "ok": return Color.green
     case "warn": return Color.orange
@@ -21,7 +21,7 @@ private func leTone(_ tone: String) -> Color {
 }
 
 /// A row's title over one or two quieter lines.
-private struct LERow: View {
+struct LERow: View {
     let title: String
     var detail: String = ""
     var more: String = ""
@@ -41,7 +41,7 @@ private struct LERow: View {
     }
 }
 
-private struct LEIntro: View {
+struct LEIntro: View {
     let text: String
 
     var body: some View {
@@ -50,7 +50,7 @@ private struct LEIntro: View {
 }
 
 /// Why a screen isn't open to this person, in the server's own words.
-private struct LEClosed: View {
+struct LEClosed: View {
     let text: String
 
     var body: some View {
@@ -59,7 +59,7 @@ private struct LEClosed: View {
 }
 
 /// A step the district keeps on the website, said where the button would be.
-private struct LEOnWebsite: View {
+struct LEOnWebsite: View {
     let text: String
 
     var body: some View {
@@ -67,17 +67,17 @@ private struct LEOnWebsite: View {
     }
 }
 
-@MainActor private func leCall(_ call: ServerCall, _ args: JSONValue = .object([:])) async throws -> JSONValue {
+@MainActor func leCall(_ call: ServerCall, _ args: JSONValue = .object([:])) async throws -> JSONValue {
     try await Backend.shared.call(call, args)
 }
 
 /// The classes the person teaches and, for a campus leader, the rest of the campus (my_classes).
-@MainActor private func leClasses() async throws -> LearningScreens.MyClasses {
+@MainActor func leClasses() async throws -> LearningScreens.MyClasses {
     LearningScreens.MyClasses(json: try await leCall(.my_classes))
 }
 
 /// A picker of classes, shown when there is more than one.
-private struct LEClassPicker: View {
+struct LEClassPicker: View {
     let classes: [LearningScreens.ClassCard]
     @Binding var pick: String
 
@@ -97,7 +97,7 @@ private struct LEClassPicker: View {
 /// The district's notice, before a screen that opens student records, as the website shows it (app/menu-rules.js
 /// marks My classes, Gradebook, Grading alerts, Progress notices, Campus, Notice tracker, Eligibility, Class tools and
 /// Rosters). The yes is logged; the screen then opens.
-private struct LENoticeGate<Content: View>: View {
+struct LENoticeGate<Content: View>: View {
     let title: String
     @ViewBuilder var content: () -> Content
     @State private var notice: TRRecordNotice?

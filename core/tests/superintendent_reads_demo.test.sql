@@ -10,6 +10,8 @@
 \i supabase/seed/demo_students.sql
 \i supabase/seed/demo_learning.sql
 \i supabase/seed/demo_sis.sql
+\i supabase/seed/demo_student_record.sql
+\i supabase/seed/demo_staff_courses.sql
 \i supabase/seed/demo_comms.sql
 \i supabase/seed/demo_payroll.sql
 \i supabase/seed/demo_energy.sql
@@ -107,9 +109,7 @@ create temp view sr_marked as
                    and b.proargtypes = p.proargtypes);
 select t_ok(
   (select coalesce(array_agg(name order by name), '{}') from sr_marked)
-  = array['athletic_team', 'attendance_follow_up_student', 'attendance_letter', 'attendance_packet', 'campus_absences', 'campus_fill_board', 'campus_grading_timeliness', 'campus_job_subs', 'campus_overview', 'campus_staff_list',
-          'class_gradebook', 'cyber_audit_run', 'cyber_overview', 'eligibility_watch', 'family_registration_status', 'form_answer', 'hr_subs',
-          'incident_detail', 'net_discovered_list', 'net_discovery_state', 'program_case_detail', 'restraint_detail', 'reveal_student_field', 'transfer_detail'],
+  = array['athletic_team', 'attendance_follow_up_student', 'attendance_letter', 'attendance_packet', 'campus_absences', 'campus_fill_board', 'campus_grading_timeliness', 'campus_job_subs', 'campus_overview', 'campus_staff_list', 'class_gradebook', 'class_page', 'cyber_audit_run', 'cyber_overview', 'eligibility_watch', 'family_registration_status', 'form_answer', 'grading_desk', 'hr_subs', 'incident_detail', 'net_discovered_list', 'net_discovery_state', 'program_case_detail', 'quiz_attempt', 'quiz_results', 'restraint_detail', 'reveal_student_field', 'student_work', 'transfer_detail'],
   'Only the reviewed views that read and log carry the reading mark: '
   || (select coalesce(string_agg(name, ', ' order by name), 'none') from sr_marked));
 

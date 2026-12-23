@@ -96,7 +96,7 @@ knowledge base's GOVERNANCE.md procedure; this report adds nothing to the baseli
 | Educ. Code § 21.211 | `app/pages/hr.js:646`, `supabase/migrations/0022_hr_relations.sql:10`, `supabase/migrations/0022_hr_relations.sql:278` |
 | Educ. Code § 21.409 | `supabase/migrations/0019_hr_leave.sql:19`, `supabase/migrations/0019_hr_leave.sql:57`, `supabase/migrations/0320_time_core.sql:356` |
 | Educ. Code § 21.451 | `supabase/migrations/0062_staff_subs_tables.sql:27` |
-| Educ. Code § 21.4045 | `app/pages/learning.js:269`, `app/pages/learning.js:302`, `app/pages/learning.js:308` and 11 more |
+| Educ. Code § 21.4045 | `app/pages/learning.js:275`, `app/pages/learning.js:308`, `app/pages/learning.js:314` and 11 more |
 | Educ. Code § 22.003 | `app/pages/campus.js:309`, `app/pages/hr.js:381`, `supabase/migrations/0019_hr_leave.sql:13` and 9 more |
 | Educ. Code § 22.083 | `app/pages/hr.js:225`, `supabase/migrations/0016_hr.sql:19`, `supabase/migrations/0016_hr.sql:193` and 3 more |
 | Educ. Code § 22.0831 | `app/pages/hr.js:186`, `app/pages/hr.js:241`, `supabase/migrations/0016_hr.sql:18` and 5 more |
@@ -107,25 +107,25 @@ knowledge base's GOVERNANCE.md procedure; this report adds nothing to the baseli
 | Educ. Code § 22A.055 | `app/careers.js:223`, `app/careers.js:245`, `app/careers.js:462` and 18 more |
 | Educ. Code § 22A.151 | `app/pages/hr.js:186`, `app/pages/hr.js:231`, `app/pages/hr.js:236` and 9 more |
 | Educ. Code § 22A.157 | `supabase/migrations/0311_contract_review.sql:132` |
-| Educ. Code § 26.006 | `app/pages/learning.js:318`, `app/portal.js:516`, `supabase/migrations/0079_learning_library.sql:12` and 8 more |
-| Educ. Code § 26.0061 | `app/pages/learning.js:393`, `app/pages/learning.js:400`, `app/pages/learning.js:420` and 11 more |
+| Educ. Code § 26.006 | `app/pages/learning.js:324`, `app/portal.js:521`, `supabase/migrations/0079_learning_library.sql:12` and 8 more |
+| Educ. Code § 26.0061 | `app/pages/learning.js:399`, `app/pages/learning.js:406`, `app/pages/learning.js:426` and 11 more |
 | Educ. Code § 26A.001 | `supabase/migrations/0363_grievances.sql:46`, `supabase/migrations/0363_grievances.sql:577`, `supabase/migrations/0363_grievances.sql:578` |
 | Educ. Code § 26A.002 | `supabase/migrations/0363_grievances.sql:47`, `supabase/migrations/0363_grievances.sql:48`, `supabase/migrations/0363_grievances.sql:49` and 6 more |
 | Educ. Code § 26A.003 | `supabase/migrations/0363_grievances.sql:44` |
 | Educ. Code § 28.002 | `supabase/migrations/0078_learning_notices_eligibility.sql:151`, `supabase/migrations/0078_learning_notices_eligibility.sql:425` |
-| Educ. Code § 28.022 | `app/pages/learning.js:424`, `app/pages/learning.js:432`, `app/pages/learning.js:444` and 17 more |
-| Educ. Code § 28.0216 | `app/pages/learning.js:85`, `supabase/migrations/0077_learning_classroom.sql:4`, `supabase/migrations/0077_learning_classroom.sql:208` |
+| Educ. Code § 28.022 | `app/pages/learning.js:430`, `app/pages/learning.js:438`, `app/pages/learning.js:450` and 17 more |
+| Educ. Code § 28.0216 | `app/pages/learning.js:86`, `supabase/migrations/0077_learning_classroom.sql:4`, `supabase/migrations/0077_learning_classroom.sql:208` |
 | Educ. Code § 29.003 | `supabase/migrations/0237_transportation_rules.sql:81`, `supabase/migrations/0237_transportation_rules.sql:115` |
 | Educ. Code § 31.022 | `supabase/migrations/0079_learning_library.sql:90`, `supabase/migrations/0079_learning_library.sql:791` |
-| Educ. Code § 31.154 | `app/pages/learning.js:365`, `supabase/migrations/0079_learning_library.sql:22` |
-| Educ. Code § 31.0252 | `app/pages/learning.js:393`, `app/pages/learning.js:412`, `supabase/migrations/0079_learning_library.sql:20` and 2 more |
-| Educ. Code § 31.1011 | `app/pages/learning.js:368`, `supabase/migrations/0079_learning_library.sql:24`, `supabase/migrations/0079_learning_library.sql:599` and 2 more |
+| Educ. Code § 31.154 | `app/pages/learning.js:371`, `supabase/migrations/0079_learning_library.sql:22`, `supabase/migrations/0401_learning_course_pages.sql:8` |
+| Educ. Code § 31.0252 | `app/pages/learning.js:399`, `app/pages/learning.js:418`, `supabase/migrations/0079_learning_library.sql:20` and 2 more |
+| Educ. Code § 31.1011 | `app/pages/learning.js:374`, `supabase/migrations/0079_learning_library.sql:24`, `supabase/migrations/0079_learning_library.sql:599` and 2 more |
 | Educ. Code § 32.104 | `supabase/migrations/0038_it_cyber_catalog.sql:26` |
 | Educ. Code § 32.151 | `app/pages/it-cyber.js:392`, `supabase/migrations/0038_it_cyber_catalog.sql:24`, `supabase/migrations/0311_contract_review.sql:217` |
 | Educ. Code § 32.153 | `app/pages/connections.js:48`, `app/pages/connections.js:63`, `supabase/migrations/0080_learning_connections.sql:11` and 2 more |
 | Educ. Code § 32.156 | `app/pages/connections.js:48`, `app/pages/connections.js:71`, `supabase/migrations/0080_learning_connections.sql:15` and 3 more |
 | Educ. Code § 32.1021 | `supabase/migrations/0038_it_cyber_catalog.sql:25` |
-| Educ. Code § 33.081 | `app/pages/learning.js:85`, `app/pages/learning.js:491`, `app/pages/learning.js:505` and 7 more |
+| Educ. Code § 33.081 | `app/pages/learning.js:86`, `app/pages/learning.js:497`, `app/pages/learning.js:511` and 7 more |
 | Educ. Code § 34.003 | `supabase/migrations/0245_transportation_trips.sql:5` |
 | Educ. Code § 34.007 | `supabase/migrations/0237_transportation_rules.sql:139` |
 | Educ. Code § 34.015 | `app/pages/transportation.js:208`, `supabase/migrations/0246_transportation_special.sql:18`, `supabase/migrations/0246_transportation_special.sql:495` and 1 more |
@@ -173,7 +173,7 @@ knowledge base's GOVERNANCE.md procedure; this report adds nothing to the baseli
 | Gov't Code § 2063.302 | `supabase/migrations/0038_it_cyber_catalog.sql:16`, `supabase/migrations/0038_it_cyber_catalog.sql:17`, `supabase/migrations/0038_it_cyber_catalog.sql:20` |
 | Gov't Code § 2251.021 | `app/pages/construction.js:156`, `supabase/migrations/0010_capital_phase2.sql:18`, `supabase/migrations/0085_procurement_basis.sql:12` and 3 more |
 | Gov't Code § 2252.032 | `app/pages/construction.js:2`, `app/pages/construction.js:118`, `supabase/migrations/0010_capital_phase2.sql:15` |
-| H.B. 1605 | `app/pages/learning.js:245`, `supabase/migrations/0079_learning_library.sql:1`, `supabase/migrations/0079_learning_library.sql:7` |
+| H.B. 1605 | `app/pages/learning.js:251`, `supabase/migrations/0079_learning_library.sql:1`, `supabase/migrations/0079_learning_library.sql:7` |
 | H.B. 2087 | `supabase/migrations/0080_learning_connections.sql:12`, `supabase/migrations/0080_learning_connections.sql:15` |
 | H.B. 3512 | `supabase/migrations/0038_it_cyber_catalog.sql:12` |
 | Lab. Code § 406.096 | `supabase/migrations/0311_contract_review.sql:161` |
@@ -204,7 +204,7 @@ knowledge base's GOVERNANCE.md procedure; this report adds nothing to the baseli
 | 19 TAC § 150.1041 | `supabase/migrations/0196_elevate_incentive_allotment.sql:2`, `supabase/migrations/0196_elevate_incentive_allotment.sql:108` |
 | 34 CFR § 99.3 | `supabase/migrations/0073_students_guardians.sql:46`, `supabase/migrations/0073_students_guardians.sql:157`, `supabase/migrations/0073_students_guardians.sql:373` and 6 more |
 | 34 CFR § 99.4 | `app/portal.js:334`, `supabase/migrations/0073_students_guardians.sql:7`, `supabase/migrations/0073_students_guardians.sql:263` and 3 more |
-| 34 CFR § 99.32 | `app/pages/learning.js:55`, `supabase/migrations/0152_sis_safeguards.sql:11` |
+| 34 CFR § 99.32 | `app/pages/learning.js:56`, `supabase/migrations/0152_sis_safeguards.sql:11` |
 | 34 CFR § 300.624 | `supabase/migrations/0071_legal_disposition.sql:94` |
 | Educ. Code § 21.351 | `supabase/migrations/0186_elevate_foundation.sql:90` |
 | Educ. Code § 21.352 | `app/pages/elevate-year.js:89`, `app/pages/elevate-year.js:305`, `supabase/migrations/0186_elevate_foundation.sql:93` and 5 more |

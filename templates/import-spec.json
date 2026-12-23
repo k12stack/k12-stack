@@ -3242,6 +3242,291 @@
   ]
  },
  {
+  "kind": "past_enrollments",
+  "title": "Earlier enrollments",
+  "who": "Student Services (Assistant Director and above)",
+  "description": "Where each student was enrolled in years that are over. Load Students and add the earlier school years under Enrollment first. The current year isn't touched. A row for the same student, year and first day replaces what is on file.",
+  "columns": [
+   {
+    "name": "student_number",
+    "required": true,
+    "type": "text",
+    "help": "The district's student number.",
+    "example": "S-1001"
+   },
+   {
+    "name": "school_year",
+    "required": true,
+    "type": "text",
+    "help": "The year's name on the Enrollment screen.",
+    "example": "2025-26"
+   },
+   {
+    "name": "campus_key",
+    "required": true,
+    "type": "location key",
+    "help": "",
+    "example": "RBE"
+   },
+   {
+    "name": "grade",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "3"
+   },
+   {
+    "name": "entered_on",
+    "required": true,
+    "type": "date",
+    "help": "First day.",
+    "example": "2025-08-13"
+   },
+   {
+    "name": "exited_on",
+    "required": true,
+    "type": "date",
+    "help": "Last day.",
+    "example": "2026-05-28"
+   },
+   {
+    "name": "entry_code",
+    "required": false,
+    "type": "text",
+    "help": "The district's own code.",
+    "example": ""
+   },
+   {
+    "name": "exit_code",
+    "required": false,
+    "type": "text",
+    "help": "The district's own code.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "past_grades",
+  "title": "Earlier final grades and credit",
+  "who": "Student Services (Assistant Director and above)",
+  "description": "Final grades and credit from earlier years, for transcripts, averages and graduation plans. Add the earlier school years under Enrollment first. One row for each course, or for each semester when credit is given by semester. A letter or pass mark is kept as it is and never averaged. A row for the same student, year, term and course replaces what is on file.",
+  "columns": [
+   {
+    "name": "student_number",
+    "required": true,
+    "type": "text",
+    "help": "The district's student number.",
+    "example": "S-1001"
+   },
+   {
+    "name": "school_year",
+    "required": true,
+    "type": "text",
+    "help": "The year's name on the Enrollment screen. Any name when the credit came from another school.",
+    "example": "2025-26"
+   },
+   {
+    "name": "term",
+    "required": false,
+    "type": "text",
+    "help": "Only when credit is by semester.",
+    "example": ""
+   },
+   {
+    "name": "course_code",
+    "required": false,
+    "type": "text",
+    "help": "The code in the course catalogue. Leave blank for a course it no longer has.",
+    "example": "ALG1"
+   },
+   {
+    "name": "course_title",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Algebra I"
+   },
+   {
+    "name": "subject",
+    "required": false,
+    "type": "text",
+    "help": "The subject graduation plans count it under.",
+    "example": "Mathematics"
+   },
+   {
+    "name": "final_grade",
+    "required": false,
+    "type": "number, letter or mark",
+    "help": "",
+    "example": "88"
+   },
+   {
+    "name": "credit_attempted",
+    "required": true,
+    "type": "number",
+    "help": "",
+    "example": "1"
+   },
+   {
+    "name": "credit_earned",
+    "required": true,
+    "type": "number",
+    "help": "",
+    "example": "1"
+   },
+   {
+    "name": "school",
+    "required": false,
+    "type": "text",
+    "help": "Another school's name when the credit came from there.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "past_absences",
+  "title": "Earlier absences",
+  "who": "Student Services (Assistant Director and above)",
+  "description": "Daily absences and tardies from years that are over. Load Attendance codes first. The current year isn't touched.",
+  "columns": [
+   {
+    "name": "student_number",
+    "required": true,
+    "type": "text",
+    "help": "The district's student number.",
+    "example": "S-1001"
+   },
+   {
+    "name": "day",
+    "required": true,
+    "type": "date",
+    "help": "",
+    "example": "2025-10-14"
+   },
+   {
+    "name": "code",
+    "required": true,
+    "type": "attendance code",
+    "help": "The district's own code.",
+    "example": "UA"
+   },
+   {
+    "name": "minutes_late",
+    "required": false,
+    "type": "number",
+    "help": "",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "schedule_sections",
+  "title": "Master schedule",
+  "who": "Campus schedulers",
+  "description": "Sections for the master schedule, before students are placed. Load Courses first, and add the year and any terms on the Scheduling screen. A teacher or room booked twice is refused, as on the screen. The same course and section number again is a change to that section, and a cell left blank keeps what is there.",
+  "columns": [
+   {
+    "name": "school_year",
+    "required": true,
+    "type": "text",
+    "help": "The year's name on the Enrollment screen.",
+    "example": "2027-28"
+   },
+   {
+    "name": "campus_key",
+    "required": true,
+    "type": "location key",
+    "help": "",
+    "example": "FHS"
+   },
+   {
+    "name": "course_code",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "ALG2"
+   },
+   {
+    "name": "section",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "01"
+   },
+   {
+    "name": "period",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "3"
+   },
+   {
+    "name": "term",
+    "required": false,
+    "type": "text",
+    "help": "A term on the Scheduling screen. Blank for a class that runs all year.",
+    "example": ""
+   },
+   {
+    "name": "teacher_email",
+    "required": false,
+    "type": "email",
+    "help": "The teacher of record.",
+    "example": "teacher@district.example"
+   },
+   {
+    "name": "room",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Room 204"
+   },
+   {
+    "name": "seats",
+    "required": false,
+    "type": "number",
+    "help": "Defaults to the district's setting.",
+    "example": "28"
+   }
+  ]
+ },
+ {
+  "kind": "course_requests",
+  "title": "Course requests",
+  "who": "Campus schedulers and counselors",
+  "description": "What each student asked to take in the year being planned. Load Students and Courses first. The scheduler fills first choices before alternates. A row for the same student and course replaces what is on file.",
+  "columns": [
+   {
+    "name": "student_number",
+    "required": true,
+    "type": "text",
+    "help": "The district's student number.",
+    "example": "S-1001"
+   },
+   {
+    "name": "course_code",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "ALG2"
+   },
+   {
+    "name": "priority",
+    "required": false,
+    "type": "number",
+    "help": "1 is first. Defaults to 1.",
+    "example": "1"
+   },
+   {
+    "name": "alternate",
+    "required": false,
+    "type": "yes | no",
+    "help": "Yes for a second choice, used only when a first choice doesn't fit.",
+    "example": "no"
+   }
+  ]
+ },
+ {
   "kind": "planning_priorities",
   "title": "Strategic priorities",
   "who": "Planning and Accountability (Manager and above)",
