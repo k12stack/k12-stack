@@ -1411,6 +1411,23 @@ await page.click('main [data-team]'); await page.waitForSelector('#back');
 { const t = await page.textContent('main');
   ok(/Expired/.test(t) && /Missing/.test(t) && /UNVERIFIED/.test(t) && /No grade is shown here/.test(t), 'Athletics: a team shows what is on file, says the state rules are unverified, and shows no grade'); }
 
+// Check-out (0378): who has what, a cart out and in, the count, and the district's lists. Student Records and Technology share it
+await page.goto(base + '/#/student_records/check-out'); await settled();
+{ const t = await page.textContent('main'); ok(/Theo Marsh/.test(t) && /Was due/.test(t) && /Nothing is charged here/.test(t), 'Check-out: students who left come first, late items are marked, and nothing is charged'); }
+await page.click('#out'); await page.waitForSelector('#cls');
+await page.selectOption('#cls', { index: 1 }); await page.waitForFunction(() => /Next scan goes to/.test(document.querySelector('main').textContent));
+await page.fill('#tag', 'CB-RBE-0514'); await page.press('#tag', 'Enter'); await page.waitForSelector('main [data-rm]');
+await page.click('#go'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'check_out'));
+{ const p = (await calls('check_out'))[0].params; ok(p.p_lines.length === 1 && p.p_lines[0].code === 'CB-RBE-0514' && p.p_lines[0].accessories.includes('Charger') && p.p_due === null, 'Check-out: a scan and Enter gives the item to the next student in the class'); }
+await page.click('#cback'); await page.waitForSelector('#in'); await page.click('#in'); await page.waitForSelector('#tag');
+await page.fill('#tag', 'CB-RBE-0501'); await page.press('#tag', 'Enter'); await page.waitForSelector('main [data-cond]');
+await page.selectOption('main [data-cond]', 'Damaged'); await page.uncheck('main [data-back]'); await page.click('#go'); await page.waitForSelector('main [data-dam]');
+ok((await calls('check_in'))[0].params.p_lines[0].condition === 'Damaged' && /Not back: Charger/.test(await page.textContent('main')), 'Check-in: the condition and what did not come back are sent, and damage can be recorded next');
+await page.click('#cback'); await page.waitForSelector('main [data-count]'); await page.click('main [data-count]'); await page.waitForSelector('#close');
+ok(/Belongs somewhere else/.test(await page.textContent('main')) && /Missing/.test(await page.textContent('main')), 'Count: what is missing and what belongs somewhere else, with a person who didn’t count to close it');
+await page.goto(base + '/#/technology/check-out'); await settled(); await page.click('#lists'); await page.waitForSelector('#ntitle');
+ok(/Who in Technology covers which campus/.test(await page.textContent('main')) && /UNVERIFIED/.test(await page.textContent('main')), 'Lists: titles, prices, and the campuses each person in Technology covers');
+
 // Projects: open a project
 await page.goto(base + '/#/projects/projects'); await settled();
 await page.click('[data-p="CP-DEMO1"]');
@@ -1933,6 +1950,7 @@ ok(await page.locator('.stucard .area.on').count() > 0 && /Rosa Rivera/.test(awa
 await page.locator('[data-bus]').first().click(); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'tr_family_bus'));
 await page.waitForSelector('#transfercard [data-yes]');
 ok(/place is offered/.test(await page.textContent('#transfercard')) && /First day at the new campus/.test(await page.textContent('#transfercard')), 'Family portal: an offer of another campus shows its reason and first day, and waits for a yes (0374)');
+ok(/Chromebook 0506/.test(await page.textContent('#itemscard')) && !/\$/.test(await page.textContent('#itemscard')), 'Family portal: what the student has from school, with no amount (0378)');
 await page.click('#transfercard [data-yes]');
 await page.waitForFunction(() => window.__calls.some(c => c.fn === 'answer_transfer'));
 ok((await calls('answer_transfer'))[0].params.p_accept === true, 'Family portal: saying yes sends the answer');
