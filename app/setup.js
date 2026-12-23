@@ -115,7 +115,7 @@ async function recent(box, kinds = null) {
 async function loading(me, app, kind) {
   const practice = !!me.org?.practice, k = (await sel('import_kinds', 'kind,title,description,who,columns,in_pieces,no_undo', q => q.eq('kind', kind)))[0];
   if (!k) throw new Error('There is no such sheet.');
-  shell(me, head(k.title, esc(k.description), `<button class="ghost" id="tpl">Blank sheet (CSV)</button>`) + nav + card('Your file', `<p>Use the export you already have. Its columns can have any names.</p><p><label>CSV, Excel, Word or PDF<input type="file" id="file" accept="${TAKES}"></label></p>
+  shell(me, head(k.title, esc(k.description), `<button class="ghost" id="tpl">Blank sheet (CSV)</button>`) + nav + card('Your file', `<p>Use the export you already have. Its columns can have any names.</p><p><label>CSV, Excel, Word or PDF<input type="file" id="file" ${practice ? 'data-local' : ''} accept="${TAKES}"></label></p>
     ${practice ? '<p class="small"><b>Your file stays on your device.</b> A practice district loads our made-up rows.</p><p><button class="primary" id="sample">Load our made-up rows</button></p>' : `<p class="small muted">Who can load it: ${esc(k.who)}. Your file is read on your device. Only the columns you match are sent.</p>`}`) + '<div id="flow" role="status"></div><div id="recent"></div>');
   recent($('#recent'), [kind]);
   $('#tpl').onclick = () => save(`${kind}.csv`, csv(k.columns.map(c => c.name), [Object.fromEntries(k.columns.map(c => [c.name, c.example]))]));

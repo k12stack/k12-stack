@@ -25,6 +25,10 @@ async function load(path: string): Promise<Uint8Array> {
     return new Uint8Array(await r.arrayBuffer());
   }
   const { data, error } = await admin.storage.from(BUCKET).download(path);
+  if (error || !data) {   // a demo visitor used one of our papers: it is never stored, and the website serves it (0548)
+    const { data: ours } = await admin.from('made_up_files').select('file').eq('sha256', path.match(/([0-9a-f]{64})\.pdf$/)?.[1] ?? '').maybeSingle();
+    if (ours?.file) return load(`sample:${ours.file}`);
+  }
   if (error || !data) throw new Error('File not found');
   return new Uint8Array(await data.arrayBuffer());
 }

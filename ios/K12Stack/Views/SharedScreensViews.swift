@@ -221,6 +221,7 @@ private enum StackSettingWords {
 /// Load a whole sheet at once. Check runs every row through the same rules as the screens and saves nothing; Load
 /// saves only if every row passes. A person can load only what they could enter by hand.
 struct BulkImportView: View {
+    @Environment(AppModel.self) private var model
     let stack: String
     @State private var kinds: [ImportKind]?
     @State private var reason: String?
@@ -235,6 +236,7 @@ struct BulkImportView: View {
     @State private var sending = ""
 
     private var kind: ImportKind? { kinds?.first { $0.kind == chosen } ?? kinds?.first }
+    private var visitor: Bool { model.me?.visitor == true }
 
     var body: some View {
         List {
@@ -258,17 +260,23 @@ struct BulkImportView: View {
                             }
                         }
                         Section("Your sheet") {
-                            Button {
-                                picking = true
-                            } label: {
-                                Label(fileName.isEmpty ? "Choose a CSV file" : fileName, systemImage: "doc.badge.plus")
+                            if visitor {
+                                Button("Use our made-up rows") { Task { await ours(kind) } }
+                                    .disabled(working)
+                                NoFilesOfYourOwn()
+                            } else {
+                                Button {
+                                    picking = true
+                                } label: {
+                                    Label(fileName.isEmpty ? "Choose a CSV file" : fileName, systemImage: "doc.badge.plus")
+                                }
+                                NavigationLink { SetupFileView(kind: kind.kind, app: stack) { await loadFiles() } } label: {
+                                    Label("Load an Excel, Word or PDF list", systemImage: "tablecells")
+                                }
+                                Text("A CSV with these column names loads here. A list with other column names, or in Excel, Word or PDF, is matched for you first.")
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
                             }
-                            NavigationLink { SetupFileView(kind: kind.kind, app: stack) { await loadFiles() } } label: {
-                                Label("Load an Excel, Word or PDF list", systemImage: "tablecells")
-                            }
-                            Text("A CSV with these column names loads here. A list with other column names, or in Excel, Word or PDF, is matched for you first.")
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
                             NavigationLink { RecentLoadsView(kinds: [kind.kind]) { await loadFiles() } } label: {
                                 Label("Files loaded lately", systemImage: "clock.arrow.circlepath")
                             }
@@ -389,6 +397,21 @@ struct BulkImportView: View {
             reason = found.reason
             if chosen.isEmpty { chosen = found.kinds.first?.kind ?? "" }
             problem = nil
+        } catch {
+            problem = Assistant.message(error)
+        }
+    }
+
+    /// The made-up rows of this sheet, checked and loaded by the same function as a district's own.
+    private func ours(_ kind: ImportKind) async {
+        result = nil
+        rows = nil
+        working = true
+        defer { working = false }
+        do {
+            rows = MadeUpFile.rows(try await Backend.shared.call(.made_up_rows, .object(["p_kind": .string(kind.kind)])))
+            fileName = String(localized: "made-up rows")
+            problem = rows == nil ? String(localized: "There are no made-up rows for this sheet. Try Schools and buildings, or Vendors.") : nil
         } catch {
             problem = Assistant.message(error)
         }

@@ -203,6 +203,8 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case start_practice
     case use_practice
     case load_sample
+    case made_up_papers
+    case made_up_rows
     case setup_hint
     case match_file
     case save_match

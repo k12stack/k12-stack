@@ -37,6 +37,8 @@ Deno.serve(async (req) => {
   // deno-lint-ignore no-explicit-any
   const serviceRpc = async (name: string, args: any) => { const { data, error } = await admin.rpc(name, args); if (error) throw new Error(error.message); return data; };
   try {
+    // A demo visitor's own photo goes nowhere (0548)
+    if (body?.image && await rpc('demo_files_closed', {}).catch(() => true)) return reply(403, { error: 'The demo doesn\'t take a photo of your own. Ask in words, and the answer comes from the made-up work order.' });
     const r = await rpc('ai_route', {}).catch(() => null);
     const mine = r?.allowed && r.personal?.allowed && r.personal?.has_key
       ? await serviceRpc('ai_key_for_call', { p_org: r.org, p_person: r.person, p_source: 'personal' }).catch(() => null) : null;
