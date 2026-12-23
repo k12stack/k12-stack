@@ -254,5 +254,29 @@ select _register_app_screen('learning', 'Grade work', 'Teaching and Learning', '
 select _register_app_screen('learning', 'Quizzes', 'Teaching and Learning', 'Quizzes', 'questionmark.bubble', '_app_menu_may(text,text)', 24);
 select _register_app_screen('learning', 'Rubrics', 'Teaching and Learning', 'Rubrics', 'square.grid.3x2', '_app_menu_may(text,text)', 26);
 
-revoke all on function _tally(jsonb, jsonb), _may_copy(uuid) from public, anon, authenticated;
+-- ---------------------------------------------------------------- a private copy of the demo
+-- Opening the demo copies the district with new ids (0013). Ids kept inside a list of files, a paper or a set of TEKS
+-- levels have to move with them, or a pinned comment loses its file and a level loses its TEKS.
+create or replace function _clone_learning_ids() returns trigger language plpgsql security definer set search_path = public as $$
+declare col text; j jsonb := to_jsonb(new); t text; x text; was text;
+begin
+  if current_setting('k12.cloning', true) is distinct from 'on' or to_regclass('pg_temp._clone_map') is null then return new; end if;
+  foreach col in array tg_argv loop
+    t := j ->> col; was := t;
+    continue when t is null or length(t) < 36;
+    for x in select distinct m[1] from regexp_matches(t, '"([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})"', 'g') m loop
+      t := replace(t, x, coalesce((select c.new from pg_temp._clone_map c where c.old = x and c.tbl = any (array['learning_files', 'standards', 'question_banks', 'questions']::regclass[]) limit 1), x));
+    end loop;
+    if t <> was then j := jsonb_set(j, array[col], t::jsonb); end if;
+  end loop;
+  return jsonb_populate_record(new, j);
+end $$;
+do $do$ declare r record; begin
+  for r in select * from (values ('assignments', 'files, rubric'), ('submissions', 'files'), ('submission_versions', 'files'), ('grades', 'standard_levels'), ('rubrics', 'criteria'),
+      ('class_items', 'files'), ('class_updates', 'files'), ('questions', 'question'), ('quizzes', 'items'), ('quiz_attempts', 'paper')) v(tbl, cols) loop
+    execute format('create trigger a_clone_learning_ids before insert on %I for each row when (current_setting(''k12.cloning'', true) = ''on'') execute function _clone_learning_ids(%s)', r.tbl, r.cols);
+  end loop;
+end $do$;
+
+revoke all on function _tally(jsonb, jsonb), _may_copy(uuid), _clone_learning_ids() from public, anon, authenticated;
 select _hand_functions_to_app();
