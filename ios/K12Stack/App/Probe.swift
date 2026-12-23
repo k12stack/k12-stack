@@ -44,7 +44,7 @@ enum Probe {
         walk(window)
         if now != last { last = now; say(now) }
     }
-    final class Ticker: NSObject {
+    @MainActor final class Ticker: NSObject {
         var link: CADisplayLink?
         override init() { super.init(); link = CADisplayLink(target: self, selector: #selector(tick)); link?.add(to: .main, forMode: .common) }
         @objc func tick() { Probe.look() }
