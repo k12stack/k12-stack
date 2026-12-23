@@ -109,6 +109,12 @@ export function createClient() {
       if (fn === 'import_rows') return { data: { status: params.p_commit ? 'Committed' : 'Checked', rows: params.p_rows.length, errors: 0, results: params.p_rows.map((r, i) => ({ row: i + 1, ok: true, message: 'ok' })) }, error: null };
       if (fn === 'request_reservation') return { data: { allowed: true, dates: [{ starts: params.p_starts, created: true, id: 'RES-9', total: 300 }] }, error: null };
       if (fn === 'rental_quote') return { data: { hours: 2, rate_class: 'Nonprofit', hourly: 50, rent: 100, equipment: 0, layout: 0, custodial: 120, deposit: 100, total: 320 }, error: null };
+      if (fn === 'shared_screen') return { data: structuredClone(RPC.shared_screen[`${params.p_stack}/${params.p_screen}${params.p_ref && RPC.shared_screen[`${params.p_stack}/${params.p_screen}#`] ? '#' : ''}`] || { allowed: false, reason: 'Not recorded' }), error: null };   // 0450, app/tests/shared-screen-fixtures.js
+      if (fn === 'bidder_home') return { data: structuredClone(RPC.bidder.home), error: null };
+      if (fn === 'public_bids') return { data: structuredClone(RPC.bidder.board), error: null };
+      if (fn === 'bidder_screen') return { data: structuredClone(RPC.bidder.screens[params.p_ref ? 'Out for bid#' : params.p_tab]), error: null };
+      if (fn === 'contractor_home') return { data: structuredClone(RPC.contractor.home), error: null };
+      if (fn === 'contractor_screen') return { data: structuredClone(RPC.contractor.tabs[params.p_tab]), error: null };
       const fk = [`${fn}^${params?.p_screen}^${params?.p_ref}`, `${fn}^${params?.p_screen}@${persona}`, `${fn}^${params?.p_screen}`, `${fn}#${params?.p_id}`, `${fn}~${params?.p_req}`, `${fn}|${params?.p_name}`, `${fn}@${persona}`, `${fn}:${params?.p_app}`, `${fn}/${params?.p_op}`, fn].find(k => k in RPC);   // a recorded false or [] is an answer too
       if (fk) return { data: structuredClone(RPC[fk]), error: null };
       if (fn === 'employee_ids') return { data: (T.people || []).filter(p => p.employee_id).map(p => ({ person: p.id, employee_id: p.employee_id })), error: null };

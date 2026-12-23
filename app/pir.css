@@ -11,7 +11,7 @@
 .pirbox.hint { background: rgb(255 196 0 / .35); outline: 2px dashed #8a5a00; }
 .pirbox.new { background: rgb(0 0 0 / .4); outline-style: dashed; }
 .pirbox.at { outline: 4px solid #0066cc; }
-.pirnum { position: absolute; right: 4px; bottom: -20px; font-size: 13px; color: var(--ink-muted); }
+.pirnum { position: absolute; right: 4px; bottom: -20px; font-size: 13px; padding: 0 4px; background: var(--surface-subtle); color: var(--ink-secondary); }
 .pirlist { list-style: none; margin: 0; padding: 0; }
 .pirlist li { padding: 8px 0; border-top: 1px solid var(--line); }
 .pirlist li:first-child { border-top: 0; }

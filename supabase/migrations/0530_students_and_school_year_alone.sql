@@ -259,16 +259,16 @@ $x$);
   -- The class list is shared: roll is taken in it. Teaching and Learning builds it when it hears of the schedule; with that stack
   -- off, publishing builds it here, by the same function. The event still goes out for a classroom program elsewhere, with the
   -- numbers and emails such a program can match, and no names.
-  perform pg_temp.swap('publish_schedule(uuid,uuid)', $x$declare y school_years; payload jsonb; n int;$x$, $x$declare y school_years; payload jsonb; n int; ev bigint; alone boolean := not _stack_on('learning');$x$);
-  perform pg_temp.swap('publish_schedule(uuid,uuid)', $x$'starts_on', t.starts_on, 'ends_on', t.ends_on)$x$, $x$'starts_on', t.starts_on, 'ends_on', t.ends_on)
+  perform pg_temp.swap('_send_sections(uuid,uuid,uuid[])', $x$declare y school_years; payload jsonb; n int;$x$, $x$declare y school_years; payload jsonb; n int; ev bigint; alone boolean := not _stack_on('learning');$x$);
+  perform pg_temp.swap('_send_sections(uuid,uuid,uuid[])', $x$jsonb_build_object('student', t.student, 'starts_on', t.starts_on, 'ends_on', t.ends_on)$x$, $x$jsonb_build_object('student', t.student, 'starts_on', t.starts_on, 'ends_on', t.ends_on)
              || case when alone then jsonb_build_object('student_id', (select local_id from students where id = t.student)) else '{}' end$x$);
-  perform pg_temp.swap('publish_schedule(uuid,uuid)', $x$from schedule_seats t where t.section = s.id))), count(*)$x$, $x$from schedule_seats t where t.section = s.id))
+  perform pg_temp.swap('_send_sections(uuid,uuid,uuid[])', $x$from schedule_seats t where t.section = s.id))), count(*)$x$, $x$from schedule_seats t where t.section = s.id))
            || case when alone then jsonb_build_object('course_code', (select code from courses where id = s.course), 'campus_key', (select key from records where id = s.campus), 'teacher_email', (select email from people where id = s.teacher)) else '{}' end), count(*)$x$);
-  perform pg_temp.swap('publish_schedule(uuid,uuid)', $x$  perform _publish('student.schedule.published'$x$, $x$  ev := _publish('student.schedule.published'$x$);
-  perform pg_temp.swap('publish_schedule(uuid,uuid)', $x$  perform write_audit('sis.schedule.publish'$x$, $x$  if alone then perform learning_on_schedule_published(ev); end if;
-  perform write_audit('sis.schedule.publish'$x$);
-  perform pg_temp.swap('publish_schedule(uuid,uuid)', $x$jsonb_build_object('allowed', true, 'sections', n)$x$, $x$jsonb_build_object('allowed', true, 'sections', n, 'alone', alone)$x$);
-  perform pg_temp.swap('schedule_overview(uuid)', $x$jsonb_build_object('allowed', true, 'year'$x$, $x$jsonb_build_object('allowed', true, 'alone', not _stack_on('learning'), 'can_add_course', not _stack_on('learning') and _keeps_courses(), 'year'$x$);
+  perform pg_temp.swap('_send_sections(uuid,uuid,uuid[])', $x$  perform _publish('student.schedule.published'$x$, $x$  ev := _publish('student.schedule.published'$x$);
+  perform pg_temp.swap('_send_sections(uuid,uuid,uuid[])', $x$payload), null);$x$, $x$payload), null);
+  if alone then perform learning_on_schedule_published(ev); end if;$x$);
+  perform pg_temp.swap('publish_schedule(uuid,uuid)', $x$jsonb_build_object('allowed', true, 'sections', n)$x$, $x$jsonb_build_object('allowed', true, 'sections', n, 'alone', not _stack_on('learning'))$x$);
+  perform pg_temp.swap('schedule_overview(uuid)', $x$jsonb_build_object('allowed', true, 'can_terms'$x$, $x$jsonb_build_object('allowed', true, 'alone', not _stack_on('learning'), 'can_add_course', not _stack_on('learning') and _keeps_courses(), 'can_terms'$x$);
 
   perform pg_temp.swap('grades_overview()', $x$'passing', me.pass, 'year', me.y,$x$, $x$'passing', me.pass, 'year', me.y, 'gradebook', _stack_on('learning'),
     -- with no gradebook, a teacher types a class's grades here, and the office may for its campuses

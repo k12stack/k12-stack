@@ -235,8 +235,21 @@ the state means the digit for a grant's award year. Tests: `stacks/finance/tests
 - **Parallel run.** The old system's trial balance for a month (and budget, if given); `parallel_run_diff(month)` lists each account that differs, with the month's entries behind it.
 - **Cut-over checklist.** Freeze, final import, tie-out (no differences for the last month), sign-off by the chief over finance. Signing files the checklist as a sealed document.
 
+## Forecast, cash flow and similar districts (0452 to 0455)
+Described once by the server (`shared_screen`, 0450). Accounting drafts on the website, the finance chief shares, and the copy the Board
+sees needs a second person. The phone shows all three to read.
+- **Forecast:** up to five years from a budget version and closed years. Every assumption has a value, a source and who entered it; one left
+  out is held flat, and the screen says so. K12 Stack supplies no rate and does not work out state aid: the district enters the totals.
+- **The first year with a gap** leaves out one-time money. Students by year come from Student Records by event, as district totals.
+- **Cash flow:** each month from past years' shape, payroll dates, debt dates and entered state payments. Actuals replace the plan as they come.
+- **Similar districts:** the district loads the State's published files itself (`peer_districts`, `peer_money`). Budget and actual are never
+  mixed; the middle district is the median.
+
+Tests: `core/tests/forecast_screens_demo.test.sql`.
+
 ## Not yet ported
 Payroll (its own work order), the state budget and actual files (BF-29, BF-30, needing V-01), the AFR data feed (V-02) and the financial rating worksheet (BF-32, V-13). Lease amortization waits for V-10. Depreciation is built (0369), but the accountant confirms its lives and accounts, because the FASRG capital asset section isn't supplied. See `docs/backlog.md`.
+Payroll (its own work order), the AFR data feed (V-02) and the financial rating worksheet (BF-32, V-13). Lease amortization and depreciation wait for V-10 and the FASRG capital asset section. See `docs/backlog.md`.
 
 ## Client
 `stacks/finance/index.js`. Tests: `stacks/finance/tests/finance.test.sql`, `stacks/finance/tests/chart-of-accounts.test.sql`, `stacks/finance/tests/journal.test.sql`, `stacks/finance/tests/closed-period.test.sql`, `stacks/finance/tests/bank-accounts.test.sql`, `stacks/finance/tests/bank-reconciliation.test.sql`, `stacks/finance/tests/receipts-deposits.test.sql`, `stacks/finance/tests/switching-over.test.sql`, `stacks/finance/tests/assets_and_old_checks_demo.test.sql`.

@@ -23,12 +23,34 @@ body.me { background: var(--canvas); }
 h1.me-tab, .me-tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--brand); }
 h1.me-tab { cursor: default; }
 .me-dashhead { border-top: 0; }
-.me-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-.me-tile { display: block; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); text-decoration: none; }
-.me-tile:hover { border-color: var(--line-strong); }
-.me-tile span { display: block; font-size: 13px; line-height: 18px; color: var(--ink-secondary); }
-.me-tile b { display: block; font-size: 26px; line-height: 32px; font-weight: 600; }
-.me-tile b.bad { color: var(--danger); } .me-tile b.warn { color: var(--warning); }
+/* Dashboard (docs/design/goal-dashboards.md): the person's goals, and under each its measures. Color never stands alone:
+   a word and a mark say the same thing. A person's own number is never red. */
+.me-lead { margin: 12px 0 8px; } .me-lead h2 { margin: 0; font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: 0; }
+.me-focus, .me-next { display: block; width: 100%; margin: 12px 0 0; padding: 12px 14px; border: 0; border-radius: 10px; background: var(--brand-subtle); color: var(--ink); font: inherit; text-align: left; }
+button.me-focus { min-height: 44px; cursor: pointer; } button.me-focus:hover { background: color-mix(in srgb, var(--brand) 14%, var(--surface)); }
+.me-focus span, .me-next span { display: block; font-size: 13px; line-height: 18px; color: var(--ink-secondary); } .me-focus b, .me-next b { font-size: 16px; line-height: 22px; font-weight: 600; }
+.me-goals { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 24px 16px; margin-top: 24px; } .me-goal { display: flex; flex-direction: column; min-width: 0; } .me-goal.many { grid-column: 1 / -1; } .me-goal .me-tiles { flex: 1; }
+.me-thankbox { margin-top: 20px; } .me-thanks { margin: 0 0 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--success-subtle); } .me-thanks p { margin: 0 0 4px; font-size: 16px; line-height: 22px; font-weight: 600; } .me-thanks footer { font-size: 13px; line-height: 18px; color: var(--ink-secondary); } .me-thankbox summary { min-height: 44px; line-height: 44px; cursor: pointer; font-size: 14px; }
+.me-form textarea { width: 100%; max-width: 480px; min-height: 88px; font: inherit; }
+.me-form label { display: block; margin: 16px 0 6px; font-size: 14px; line-height: 20px; font-weight: 600; } .me-form input, .me-form select { width: 100%; max-width: 480px; min-height: 44px; } .me-form button { min-height: 44px; } .me-form .me-cardact { margin-top: 16px; }
+.me-goal h3, .me-gh { margin: 0 0 4px; font-size: 18px; line-height: 24px; font-weight: 600; letter-spacing: 0; } .me-goal .small { margin: 0 0 8px; }
+.me-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 8px; }
+.me-tile { display: flex; flex-direction: column; align-items: flex-start; min-height: 44px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.me-tile:hover { border-color: var(--line-strong); background: var(--surface); }
+.me-tile .me-tl { font-size: 15px; line-height: 20px; font-weight: 600; } .me-tile .me-who, .me-tile .me-aim, .me-note { display: block; font-size: 13px; line-height: 18px; color: var(--ink-secondary); }
+.me-tile b { margin: 4px 0 2px; font-size: 30px; line-height: 36px; font-weight: 600; } .me-tile b.none { font-size: 20px; line-height: 36px; color: var(--ink-secondary); }
+.me-tile .me-note { margin-top: auto; padding-top: 6px; }
+.me-meter { display: block; width: 100%; height: 8px; margin: 4px 0; border-radius: 9999px; background: color-mix(in srgb, var(--brand) 18%, var(--surface)); overflow: hidden; }
+.me-meter i { display: block; height: 100%; border-radius: 9999px; background: var(--brand); } .me-meter.ok { background: color-mix(in srgb, var(--success) 18%, var(--surface)); } .me-meter.ok i { background: var(--success); }
+.me-chip { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; padding: 2px 8px; border-radius: 9999px; font-size: 13px; line-height: 18px; font-weight: 600; white-space: nowrap; background: var(--surface-subtle); color: var(--ink); }
+.me-chip svg { width: 14px; height: 14px; } .me-chip.ok { background: var(--success-subtle); color: var(--success); } .me-chip.go { background: var(--brand-subtle); color: var(--ink); } .me-chip.bad { background: var(--danger-subtle); color: var(--danger); }
+.me-private { margin: 20px 0 8px; }
+.me-big { margin: 4px 0; } .me-big b { font-size: 48px; line-height: 56px; font-weight: 600; margin-right: 8px; } .me-big .me-chip { vertical-align: 10px; margin: 0; }
+.me-bars { margin: 16px 0; } .me-bars svg { display: block; width: 100%; max-width: 480px; height: auto; } .me-bars text { font: 500 11px var(--body); fill: var(--ink-secondary); } .me-bars .val { font-weight: 700; font-size: 13px; fill: var(--ink); }
+.me-bars .ax { stroke: var(--line); stroke-width: 1; } .me-bars .tg { stroke: var(--ink-secondary); stroke-width: 1.5; stroke-dasharray: 6 4; } .me-bars .was { fill: color-mix(in srgb, var(--brand) 38%, var(--surface)); } .me-bars .now { fill: var(--brand); }
+.me-bars summary { min-height: 44px; line-height: 44px; cursor: pointer; font-size: 14px; } .me-bars table { width: 100%; } .me-bars :is(td, th) { font-weight: 400; text-align: left; padding: 6px 0; border-top: 1px solid var(--line); font-size: 14px; } .me-bars td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.me-gcard { border-top: 1px solid var(--line); padding: 4px 0; } .me-gcard summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 8px 0; cursor: pointer; } .me-gcard summary b { display: block; font-size: 16px; line-height: 22px; }
+.me-gcard .me-row { padding-left: 12px; }
 .me-count { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 9999px; background: var(--danger); color: var(--surface);
   font-size: 13px; line-height: 22px; font-weight: 700; text-align: center; }
 .me-tools { margin-left: auto; display: flex; align-items: center; }

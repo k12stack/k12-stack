@@ -77,7 +77,7 @@ export function myTicketsPage(newTicket) {
       { h: 'Where it stands', html: t => `${status(t.status)}<div class="small">${esc(strip(t.next))}</div>` }, { h: 'Replies', num: true, html: t => list(t.replies).length ? `<button class="linkbtn" data-tk="${esc(t.id)}" aria-label="${list(t.replies).length} replies on ${esc(t.id)}">${list(t.replies).length}</button>` : '' },
       { h: 'Sent', v: t => day(t.created_at) }];
     main().innerHTML = head('My tickets', 'What you asked IT for, where each one stands, and what was said. You are told when IT answers or fixes it.', '<button class="primary" id="newtk">New tech ticket</button>') +
-      (waiting.length ? `<div class="notice">IT is waiting on your answer: ${waiting.map(t => `<button class="linkbtn" data-tk="${esc(t.id)}">${esc(t.id)}</button>`).join(', ')}</div>` : '') +
+      (waiting.length ? `<p><b>IT is waiting on your answer:</b> ${waiting.map(t => `<button class="linkbtn" data-tk="${esc(t.id)}">${esc(t.id)}</button>`).join(', ')}</p>` : '') +
       card('Open', table(open, cols, { empty: 'Nothing open.' })) + card('Fixed or closed', table(done, cols, { empty: 'None yet.' })) +
       `<p class="small muted">${r.works_tickets ? 'Tickets you work are in the Technology stack, under My work. ' : ''}<a href="#/campus/how-to-guides">How-to guides</a> may have the answer already. Work orders are in the Work Order stack.</p>`;
     bind('#newtk', 'click', newTicket);

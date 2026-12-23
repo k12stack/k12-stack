@@ -158,9 +158,9 @@ select set_config('request.jwt.claim.sub', :'TOM', false);
 select t_ok(not exists (select 1 from jsonb_array_elements(my_work() -> 'items') x where x ->> 'source' = 'facilities.cleanliness'), 'It is not a to-do for a technician');
 select t_ok(not exists (select 1 from jsonb_array_elements(my_measures() -> 'items') x where x ->> 'id' like 'facilities.cleanliness:%'), 'Nor is cleanliness among a technician''s numbers');
 select set_config('request.jwt.claim.sub', :'DANA', false);
-select t_ok((select count(*) from jsonb_array_elements(my_measures() -> 'items') x where x ->> 'id' like 'facilities.cleanliness:%' and not (x ->> 'shown')::boolean
-               and x ->> 'link' = '#/work_orders/cleanliness') = 2,
-  'A director can add the two cleanliness numbers to their dashboard; nobody''s dashboard changes until they do');
+select t_ok((select count(*) from jsonb_array_elements(my_measures() -> 'items') x where x ->> 'id' like 'facilities.cleanliness:%'
+               and x ->> 'link' = '#/work_orders/cleanliness') = 3,
+  'A director is offered the three cleanliness totals, and each opens the inspections');
 
 -- ===== "How clean are our campuses" =====
 select set_config('request.jwt.claim.sub', :'MIKE', false);

@@ -46,6 +46,14 @@ Work that is worth doing and is not in the current work order. One line each. No
 - `invoice_upload_form()` (0250) picks the invoice it names as already entered with `limit 1` and no order, so when two
   share a number (one marked a possible duplicate) either may be named. Order it, the one that isn't a duplicate first.
 
+- Kahua, Forecast5 and Kronos gaps (the plan of 2026-12-22), not built:
+  - Counsel first: whether and how a district may take sealed bids electronically (0481 is off by default); the terms a contractor (0462)
+    and a bidder accept, and how long their records are kept; whether trimming a State file for comparison fits the State's rule on partial copies (0454).
+  - Read the State's rule on long-range facility plans at its official source, then check the parts 0470 lists.
+  - A district's own forms, once stacks share one approval engine; student analytics when a pilot asks; an export to outside dashboards with personal details removed.
+  - A 3D model viewer. Today a project keeps a link to the contractor's own.
+  - `core/tests/push.test.sql` fails if it runs in the one minute before midnight, Central (quiet hours of 00:00 to 23:59).
+
 - Contract review (0311) follow-ons, one line each, not built:
   - Read the agency rules (Texas Ethics Commission on Form 1295, TEA, Workers' Compensation), FASRG Module 5 and the federal acquisition threshold, and add what they require.
   - Confirm with counsel or the grant office whether the Executive Order 11246 clause (2 CFR 200 Appendix II(C)) is still required, then change its row from Not confirmed.
@@ -256,11 +264,10 @@ Work that is worth doing and is not in the current work order. One line each. No
 - SIS: the attendance rule for class credit, and the committee that decides (Tex. Educ. Code ch. 25: UNVERIFIED — LEGAL REVIEW REQUIRED).
 - SIS: hearings, appeals, alternative placement and expulsion; the review for a student with a disability before a long removal (Tex. Educ. Code ch. 37).
 - SIS: a suspension marks the student's attendance.
-- SIS: year-end rollover (promote grades, close the year, roll enrollments forward) and a walk-in scheduler for one new student.
 - SIS: a teacher's "Post grades" and "Take roll" buttons inside Teaching and Learning's own class page; today both are on Student Records screens.
 - SIS: fees, immunisations and health records (a nurse's screen); not in this work order.
 - SIS: goal progress reports to parents on the report card cycle, and a signature captured in the family portal rather than recorded by staff.
-- SIS: import kinds for grading periods, program deadline clocks, course requests and prior-year transcript entries (migration from an old SIS).
+- SIS: import kinds for grading periods and program deadline clocks (migration from an old SIS). Earlier enrollments, grades and absences: 0407; the master schedule and course requests: 0408.
 - Energy: natural gas and water interval detectors beyond overnight use (flow that never reaches zero, a sudden step).
 - Energy: a meter replacement screen (close one meter, open the next, keep the history joined); today the columns exist and only Import fills them.
 - Energy: the "Run the checks now" button for a visitor's sandbox is the only sweep there; the hourly job skips sandboxes on purpose.
@@ -358,7 +365,7 @@ One line each; none is built or promised. Each becomes a work order only when th
 - Records management: retention schedules, disposition approvals and the destruction log, on the Texas records knowledge base.
 - Policy and contract library: adopted policies with versions and attestations (principle 5), contracts with renewal dates.
 - Assessment data and early warning: local assessment results, state results as files, attendance and grades into one early-warning view.
-- Professional learning catalogue and registration: sessions, sign-in, credit hours (Elevate records learning; it does not schedule it).
+- Professional learning catalogue and registration: sessions, sign-in, credit hours (Elevate records learning; it does not schedule it). Short courses staff take on their own: 0409.
 - Volunteer and visitor management: applications, approvals, hours.
 - Before and after school care: enrollment, attendance, billing.
 - The district website and mass notification (Communications sends; it does not host a site).
@@ -395,3 +402,7 @@ One line each; none is built or promised. Each becomes a work order only when th
 - Old checks (0370): letters to owners and the State's report file, once counsel confirms Texas Property Code chapters 72 to 76.
 - Purchasing with lines (0379): an order across two funds; lines for a construction project's requisition and for a scanned quote; picking a stocked item for a line; restock orders billed in parts; sharing freight or a discount over lines; cancelling a whole order; printing an order or sending it to the vendor.
 - Accounts Payable: an order with one amount leaves what was not billed set aside when its invoice is paid for less (`release_payment_run`, 0003). Orders with lines let it go. Decide whether the old kind should too.
+- Goal dashboards (0380 to 0384), left for later: setting many targets from a file; payments corrected, beside days to
+  pay; meals served, once a food service stack exists; a person choosing to share a number with their supervisor; a
+  first-month set of learning goals for new hires; the same page as a one-page report for the Board; a short question
+  each month on whether the page helps or adds stress.

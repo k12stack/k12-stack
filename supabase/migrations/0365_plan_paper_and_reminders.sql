@@ -52,7 +52,7 @@ begin
   if exists (select 1 from pf_needs where plan = p_plan) then
     b := b || _paper('h2', 'What the plan is built on');
     for r in select * from pf_needs where plan = p_plan order by priority desc, category, created_at loop
-      b := b || _paper('h4', r.category || case when r.priority then ' (a priority)' else '' end) || _paper('p', r.statement) || _paper_facts('Where the finding comes from', r.data_source, 'Why, as the committee sees it', r.root_cause);
+      b := b || _paper('h3', r.category || case when r.priority then ' (a priority)' else '' end) || _paper('p', r.statement) || _paper_facts('Where the finding comes from', r.data_source, 'Why, as the committee sees it', r.root_cause);
     end loop;
   end if;
   for g in select x.*, (select name from pf_priorities where id = x.priority) as pri, (select title from pf_goals where id = x.supports) as sup from pf_goals x where x.plan = p_plan order by x.seq, x.created_at, x.id loop

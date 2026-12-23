@@ -393,6 +393,22 @@ export default {
    {
     "kind": "contracts",
     "why": "Contracts bring change orders and pay applications to life."
+   },
+   {
+    "kind": "unit_costs",
+    "why": "What work costs for each unit, for the capital plan."
+   },
+   {
+    "kind": "facility_needs",
+    "why": "What an assessment said each building needs."
+   },
+   {
+    "kind": "campus_capacity",
+    "why": "How many students each campus was built for."
+   },
+   {
+    "kind": "handover_equipment",
+    "why": "The contractor's equipment list when a project closes out."
    }
   ],
   "settings": [
@@ -1169,6 +1185,22 @@ export default {
    {
     "kind": "open_order_lines",
     "why": "Open orders that have more than one line. Use this or Open purchase orders for an order, not both."
+   },
+   {
+    "kind": "finance_history",
+    "why": "Years already closed, for the forecast."
+   },
+   {
+    "kind": "cash_months",
+    "why": "Cash by month, for the cash flow forecast."
+   },
+   {
+    "kind": "peer_districts",
+    "why": "Districts like yours, to compare with."
+   },
+   {
+    "kind": "peer_money",
+    "why": "What those districts spend, from public figures."
    }
   ],
   "settings": [
@@ -2410,6 +2442,38 @@ export default {
    {
     "kind": "student_checkouts",
     "why": "Devices and books students already have."
+   },
+   {
+    "kind": "past_enrollments",
+    "why": "Where each student was in earlier years, for transcripts."
+   },
+   {
+    "kind": "past_grades",
+    "why": "Earlier final grades and credit, for transcripts and graduation plans. Use this or Past courses and credits, not both."
+   },
+   {
+    "kind": "past_absences",
+    "why": "Attendance from years that are over."
+   },
+   {
+    "kind": "schedule_sections",
+    "why": "Next year's sections, before students are placed."
+   },
+   {
+    "kind": "course_requests",
+    "why": "What each student asked to take."
+   },
+   {
+    "kind": "enrollment_history",
+    "why": "Past counts by campus and grade, so next year can be projected."
+   },
+   {
+    "kind": "enrollment_births",
+    "why": "Births in your area, to project kindergarten."
+   },
+   {
+    "kind": "planning_blocks",
+    "why": "Counts of students by small area, to draw attendance areas."
    }
   ],
   "settings": [

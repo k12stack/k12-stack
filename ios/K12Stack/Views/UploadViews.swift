@@ -226,6 +226,8 @@ struct DocumentPickerSection: View {
     var office = false
     /// One large Scan button first, where picking the file is what the screen is for.
     var prominent = false
+    /// What happens to the file, said under the buttons.
+    var says: LocalizedStringKey = "The page is read on your phone to fill in the form. The file is kept with the record in your district's K12 Stack."
     let read: (PickedDocument) -> Void
 
     @State private var scanning = false
@@ -279,7 +281,7 @@ struct DocumentPickerSection: View {
         } header: {
             Text(title)
         } footer: {
-            Text("The page is read on your phone to fill in the form. The file is kept with the record in your district's K12 Stack.")
+            Text(says)
         }
         .fullScreenCover(isPresented: $scanning) {
             DocumentCamera { pages in

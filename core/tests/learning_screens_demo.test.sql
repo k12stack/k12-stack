@@ -10,6 +10,8 @@
 \i supabase/seed/demo_students.sql
 \i supabase/seed/demo_learning.sql
 \i supabase/seed/demo_sis.sql
+\i supabase/seed/demo_student_record.sql
+\i supabase/seed/demo_staff_courses.sql
 \i supabase/seed/demo_learning_screens.sql
 
 select set_config('k12.org', 'a0000000-0000-0000-0000-000000000001', false);
@@ -17,7 +19,7 @@ insert into auth.users (id, is_anonymous) select md5('le5' || key)::uuid, true f
 insert into demo_sessions (auth_user_id, persona) select md5('le5' || key)::uuid, key from demo_personas where person is not null;
 create function le5_as(p_persona text) returns void language sql as $$
   select set_config('request.jwt.claim.sub', md5('le5' || p_persona)::uuid::text, false) $$;
--- The person's Teaching and Learning screens, by their website menu name (the stack's own fifteen, not the shared ones).
+-- The person's Teaching and Learning screens, by their website menu name (the stack's own nineteen, not the shared ones).
 create function le5_screens() returns text[] language sql as $$
   select coalesce(array_agg(s.v ->> 'screen' order by a.n, s.n), '{}')
     from jsonb_array_elements(my_app_areas()) with ordinality a(v, n), jsonb_array_elements(a.v -> 'screens') with ordinality s(v, n)
@@ -44,7 +46,7 @@ grant execute on function le5_as(text), le5_screens(), le5_count(text), le5_clas
                           le5_enrolled(uuid) to authenticated;
 
 create temp table le5_all (screen text, sort int);
-insert into le5_all values ('My classes', 10), ('Gradebook', 20), ('Grading alerts', 30), ('Progress notices', 40), ('Library', 50),
+insert into le5_all values ('My classes', 10), ('Course pages', 15), ('Gradebook', 20), ('Grade work', 22), ('Quizzes', 24), ('Rubrics', 26), ('Grading alerts', 30), ('Progress notices', 40), ('Library', 50),
   ('Campus', 60), ('Notice tracker', 70), ('Eligibility', 80), ('TEKS coverage', 90), ('Material reviews', 100), ('Class tools', 110),
   ('Rosters', 120), ('Connections', 130), ('TEKS', 140), ('Courses', 150);
 grant select on le5_all to authenticated;
@@ -53,10 +55,10 @@ grant select, insert on le5_seen to authenticated;
 
 -- ===================================================================== Registration
 select t_ok((select count(*) from app_screens a join le5_all x on x.screen = a.screen and x.sort = a.sort
-              where a.stack = 'learning' and a.area = 'Teaching and Learning' and a.may = '_app_menu_may(text,text)'::regprocedure) = 15,
-            'Fifteen Teaching and Learning screens are registered, each shown as the website''s menu shows it');
+              where a.stack = 'learning' and a.area = 'Teaching and Learning' and a.may = '_app_menu_may(text,text)'::regprocedure) = 19,
+            'Nineteen Teaching and Learning screens are registered, each shown as the website''s menu shows it');
 select t_ok((select array_agg(screen order by sort) from app_screens where stack = 'learning')
-              = array['My classes', 'Gradebook', 'Grading alerts', 'Progress notices', 'Library', 'Campus', 'Notice tracker', 'Eligibility',
+              = array['My classes', 'Course pages', 'Gradebook', 'Grade work', 'Quizzes', 'Rubrics', 'Grading alerts', 'Progress notices', 'Library', 'Campus', 'Notice tracker', 'Eligibility',
                       'TEKS coverage', 'Material reviews', 'Class tools', 'Rosters', 'Connections', 'TEKS', 'Courses',
                       'Settings', 'Import'],
             'in the website''s menu order, in the same area as Settings and Import (Signatures is in the work list, 0299)');
@@ -87,7 +89,7 @@ set role authenticated;
 select le5_as('learning_teacher');
 insert into le5_seen values ('teacher', le5_screens());
 select t_ok((select screens from le5_seen where persona = 'teacher')
-              = array['My classes', 'Gradebook', 'Grading alerts', 'Progress notices', 'Library', 'Class tools', 'Connections', 'TEKS'],
+              = array['My classes', 'Course pages', 'Gradebook', 'Grade work', 'Quizzes', 'Rubrics', 'Grading alerts', 'Progress notices', 'Library', 'Class tools', 'Connections', 'TEKS'],
             'The teacher gets the teacher''s screens, as the website''s menu shows them');
 select t_ok(not ((select screens from le5_seen where persona = 'teacher') && array['Campus', 'Notice tracker', 'Eligibility', 'TEKS coverage',
                                                                                    'Material reviews', 'Rosters', 'Courses']),
@@ -147,11 +149,11 @@ select t_ok(not t_allowed(oneroster_import('{}'::jsonb, true)), 'and so does the
 select le5_as('learning_principal');
 insert into le5_seen values ('principal', le5_screens());
 select t_ok((select screens from le5_seen where persona = 'principal')
-              = array['My classes', 'Gradebook', 'Grading alerts', 'Progress notices', 'Library', 'Campus', 'Notice tracker', 'Eligibility',
+              = array['My classes', 'Course pages', 'Gradebook', 'Grading alerts', 'Progress notices', 'Library', 'Campus', 'Notice tracker', 'Eligibility',
                       'TEKS coverage', 'Material reviews', 'Connections', 'TEKS'],
             'The principal gets the campus leader''s screens');
-select t_ok(not ((select screens from le5_seen where persona = 'principal') && array['Class tools', 'Rosters', 'Courses']),
-            'and not Class tools (they teach no class) or Curriculum and Instruction''s Rosters and Courses');
+select t_ok(not ((select screens from le5_seen where persona = 'principal') && array['Class tools', 'Grade work', 'Quizzes', 'Rubrics', 'Rosters', 'Courses']),
+            'and not Class tools or grading (they teach no class) or Curriculum and Instruction''s Rosters and Courses');
 
 create temp table le5_p_classes as select my_classes() r;
 select t_ok((select (select array_agg((x ->> 'id')::uuid order by x ->> 'id') from jsonb_array_elements(r -> 'campus') x)
@@ -190,8 +192,8 @@ select t_ok(not t_allowed(class_tools(le5_class('Math, Grade 3'))), 'Class tools
 -- ===================================================================== The Chief Academic Officer
 select le5_as('learning_cao');
 insert into le5_seen values ('cao', le5_screens());
-select t_ok((select screens from le5_seen where persona = 'cao') @> (select array_agg(screen) from le5_all where screen <> 'Class tools'),
-            'The Chief Academic Officer gets every screen but Class tools, which is a teacher''s');
+select t_ok((select screens from le5_seen where persona = 'cao') @> (select array_agg(screen) from le5_all where screen not in ('Class tools', 'Grade work')),
+            'The Chief Academic Officer gets every screen but Class tools and Grade work, which are a teacher''s');
 select t_ok(t_allowed(materials_coverage()) and jsonb_array_length(materials_coverage() -> 'courses') > 0
               and jsonb_array_length(material_reviews() -> 'requests') > 0 and (material_reviews() ->> 'can_decide')::boolean,
             'with the district''s TEKS coverage and the review requests to decide');

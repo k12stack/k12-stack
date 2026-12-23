@@ -237,7 +237,10 @@ select t_ok(not exists (
                            -- Code: what each stack needs to start, the words other programs use for our columns, our made-up rows
                            -- (0540 to 0542, from stacks/start.js), and the lists that can leave the app (0543). The same for every
                            -- district, written only by migrations. A district's progress, matches and exports are behind the wall.
-                           'setup_stacks', 'setup_items', 'setup_choices', 'setup_screens', 'setup_edges', 'setup_counts', 'setup_aliases', 'setup_samples', 'feeds')
+                           'setup_stacks', 'setup_items', 'setup_choices', 'setup_screens', 'setup_edges', 'setup_counts', 'setup_aliases', 'setup_samples', 'feeds',
+                           -- Code: the starter goals of each stack and the measures that serve them (0380 to 0383), the same for
+                           -- every district, written only by migrations. A district's own goals and targets are behind the wall.
+                           'goal_library', 'measure_library')
      and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname
                        and p.policyname = 'org_wall' and p.permissive = 'RESTRICTIVE')),
   'Every district table has the organization wall');

@@ -16,6 +16,15 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case my_work
     case my_work_review
     case my_measures
+    // The Dashboard (0380): one measure in full, the person's choice, and the district's goals and targets
+    case my_measure
+    case save_my_measures
+    case goals_board
+    case save_goal
+    case save_measure_target
+    // A signed thank-you (0384): the person's own, and a leader's to someone who reports to them
+    case my_thanks
+    case send_thanks
     case my_processes
     case process_step
     case my_answers
@@ -697,6 +706,52 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case materials_coverage
     case material_reviews
     case class_tools
+    // Course pages, Grade work, Rubrics and Quizzes (0400 to 0403)
+    case class_page
+    case save_class_page
+    case save_unit
+    case post_unit
+    case remove_unit
+    case save_class_item
+    case remove_class_item
+    case arrange_class_page
+    case post_class_update
+    case remove_class_update
+    case course_sources
+    case copy_class
+    case undo_course_import
+    case my_grading_queue
+    case grading_desk
+    case student_work
+    case return_work
+    case add_work_comment
+    case remove_work_comment
+    case forget_saved_comment
+    case enter_scores
+    case set_assignment_files
+    case set_assignment_rubric
+    case my_rubrics
+    case save_rubric
+    case retire_rubric
+    case learning_file_path
+    case add_learning_file
+    case my_quizzes
+    case quiz_results
+    case quiz_attempt
+    case score_quiz_answer
+    case allow_quiz_try
+    case set_extra_time
+    case preview_quiz
+    case check_quiz_preview
+    case quiz_editor
+    case save_quiz
+    case my_question_banks
+    case question_bank
+    case save_question_bank
+    case retire_question_bank
+    case save_questions
+    case retire_question
+    // Teaching and Learning screens (0293), continued
     case my_connections
     case learning_app_teks
     case learning_app_courses
@@ -871,6 +926,36 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case save_attendance_letter
     case save_attendance_template
     case save_student_limit
+    // Next year, look-alike students, terms and Compare (0404 to 0407)
+    case next_year_overview
+    case plan_next_year
+    case set_campus_feeder
+    case set_next_year
+    case approve_next_year
+    case rehearse_next_year
+    case start_next_year
+    case undo_next_year
+    case registration_matches
+    case same_students
+    case mark_students_differ
+    case save_school_term
+    case remove_school_term
+    case comparison_history
+    case compare_students
+    case finish_comparison
+    case student_schedule
+    case suggest_schedule
+    case place_student
+    // Courses for staff (0409)
+    case staff_courses_overview
+    case staff_course_edit
+    case save_staff_course
+    case set_staff_course_status
+    case staff_course_people
+    case my_staff_courses
+    case staff_course
+    case start_staff_course
+    case do_course_step
     // Technology screens (0298)
     case technology_app_overview
     case technology_app_supplies
@@ -1006,6 +1091,61 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case verify_law_change
     case withdraw_agenda_item
     case withdraw_board_packet
+    // Screens described once for the website and the phone (0450): the reader, then the website's own steps
+    case start_attendance_map
+    case save_attendance_area
+    case remove_attendance_area
+    case load_attendance_areas
+    case put_away_attendance_map
+    case adopt_attendance_map
+    case count_homes_into_blocks
+    case save_facility_need
+    case close_facility_need
+    case find_facility_needs
+    case save_unit_cost
+    case save_capital_plan
+    case set_plan_money
+    case pick_plan_need
+    case share_capital_plan
+    case save_campus_capacity
+    case save_facility_plan_part
+    case remove_facility_plan_part
+    case record_plan_presentation
+    case save_project_cash
+    case load_schedule
+    case mark_key_date
+    case start_closeout
+    case save_closeout_item
+    case decide_closeout_item
+    case save_handover_equipment
+    case hand_over_equipment
+    case save_field_report
+    case sign_field_report
+    case add_field_report_note
+    case save_field_item
+    case fix_field_item
+    case close_field_item
+    case withdraw_field_item
+    case add_project_file
+    case save_site_meeting
+    case save_site_action
+    case finish_site_action
+    case save_site_material
+    case add_drawing_sheet
+    case share_drawing_sheet
+    case add_drawing_mark
+    case remove_drawing_mark
+    case save_model_link
+    case remove_model_link
+    case invite_contractor
+    case change_contractor_access
+    case resend_contractor_invite
+    case save_sub_payment
+    case shared_screen
+    case start_enrollment_outlook
+    case change_enrollment_figure
+    case save_enrollment_births
+    case share_enrollment_outlook
     case hold_meeting
     // Planning and Funding and Public Information screens (0300): the two readers, and each website function the
     // screens' steps call (each checks again who may)
@@ -1455,19 +1595,73 @@ public struct ServerRequests: Sendable, Equatable {
         return made
     }
 
+    // MARK: Class files
+
+    /// The bucket for files of a class (Teaching and Learning 0400): what a teacher hands out and a student turns in.
+    public static let classFileBucket = "learning-files"
+
+    /// A storage path learning_file_path gave: "<org>/<class>/shared/<sha256>.<ext>" for a file of the class, or
+    /// "<org>/<class>/work/<assignment>/<student>/<sha256>.<ext>" for a student's work. Nothing else.
+    public static func isClassFilePath(_ path: String) -> Bool {
+        let parts = path.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
+        guard parts.count == 4 || parts.count == 6, UUID(uuidString: parts[0]) != nil, UUID(uuidString: parts[1]) != nil else { return false }
+        if parts.count == 4 {
+            guard parts[2] == "shared" else { return false }
+        } else {
+            guard parts[2] == "work", UUID(uuidString: parts[3]) != nil, UUID(uuidString: parts[4]) != nil else { return false }
+        }
+        return parts[parts.count - 1].range(of: #"^[0-9a-f]{64}\.[a-z0-9]{2,5}$"#, options: .regularExpression) != nil
+    }
+
+    /// Store one file of a class at the path the server gave. The same file twice is the same file, and the bucket
+    /// says so with a conflict. Nil if the path is not one.
+    public func uploadClassFile(_ data: Data, path: String, accessToken: String) -> URLRequest? {
+        guard Self.isClassFilePath(path) else { return nil }
+        let ext = path.split(separator: ".").last.map(String.init) ?? ""
+        var made = request("POST", endpoint("/storage/v1/object/\(Self.classFileBucket)/\(path)"), accessToken: accessToken)
+        made.setValue(UploadedDocument.mimeType(ext), forHTTPHeaderField: "Content-Type")
+        made.httpBody = data
+        made.timeoutInterval = Self.functionTimeout
+        return made
+    }
+
+    /// Read one file of a class, as the signed-in person. The bucket's own rule checks them again. Nil if the path is
+    /// not one.
+    public func downloadClassFile(path: String, accessToken: String) -> URLRequest? {
+        guard Self.isClassFilePath(path) else { return nil }
+        var made = request("GET", endpoint("/storage/v1/object/authenticated/\(Self.classFileBucket)/\(path)"), accessToken: accessToken)
+        made.setValue("*/*", forHTTPHeaderField: "Accept")
+        return made
+    }
+
     // MARK: Documents
 
     /// The bucket for a district's documents (Core 0125): pay applications, invoices and quotes sent from the phone.
     public static let documentBucket = "district-documents"
 
     /// A storage path document_upload_path gave: "<org>/<sha256>.<ext>" with a kind the bucket takes, nothing else.
+    /// A made-up drawing of the demo district ships with the website, so it opens in every copy of the demo. Nil for any
+    /// other path.
+    public static func sampleURL(_ path: String) -> URL? {
+        guard path.range(of: #"^sample/[a-z0-9-]+\.pdf$"#, options: .regularExpression) != nil else { return nil }
+        return URL(string: "https://app.k12stack.org/app/samples/" + path.dropFirst(7))
+    }
+
     public static func isDocumentPath(_ path: String) -> Bool {
-        let parts = path.split(separator: "/", omittingEmptySubsequences: false)
+        // "<org>/<sha256>.<ext>", or a contractor's own folder between the two (0462)
+        var parts = path.split(separator: "/", omittingEmptySubsequences: false)
+        if parts.count == 3, UUID(uuidString: String(parts[1])) != nil { parts.remove(at: 1) }
         guard parts.count == 2, UUID(uuidString: String(parts[0])) != nil else { return false }
         let file = parts[1].split(separator: ".", omittingEmptySubsequences: false)
         guard file.count == 2, file[0].count == 64, file[0].allSatisfy({ $0.isHexDigit && !$0.isUppercase }),
               UploadedDocument.extensions.contains(String(file[1])) else { return false }
         return true
+    }
+
+    /// A file on an opened bid (0481): "sealed-bids/<org>/<firm>/<sha256>.<ext>", in a bucket of its own.
+    public static func isBidPath(_ path: String) -> Bool {
+        let parts = path.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
+        return parts.count == 4 && parts[0] == "sealed-bids" && UUID(uuidString: parts[2]) != nil && isDocumentPath(parts[1] + "/" + parts[3])
     }
 
     /// Store one document at the path document_upload_path gave, as the signed-in person. The bucket's own rule
@@ -1523,6 +1717,11 @@ public struct ServerRequests: Sendable, Equatable {
     /// Read one stored document, as the signed-in person. The bucket's own rule keeps it inside the person's district.
     /// Nil if the path is not one.
     public func downloadDocument(path: String, accessToken: String) -> URLRequest? {
+        if Self.isBidPath(path) {
+            var made = request("GET", endpoint("/storage/v1/object/authenticated/\(path)"), accessToken: accessToken)
+            made.timeoutInterval = Self.functionTimeout
+            return made
+        }
         guard Self.isDocumentPath(path) else { return nil }
         var made = request("GET", endpoint("/storage/v1/object/authenticated/\(Self.documentBucket)/\(path)"), accessToken: accessToken)
         made.setValue("*/*", forHTTPHeaderField: "Accept")
@@ -1564,7 +1763,8 @@ public struct ServerRequests: Sendable, Equatable {
         guard let name = file.sampleName, let web = address.webLink("#/") else { return nil }
         var parts = URLComponents(url: web, resolvingAgainstBaseURL: false)
         parts?.fragment = nil
-        parts?.path = (parts?.path ?? "").replacingOccurrences(of: #"/+$"#, with: "", options: .regularExpression) + "/app/samples/" + name
+        let folder = (parts?.path ?? "").replacingOccurrences(of: #"/+$"#, with: "", options: .regularExpression)
+        parts?.path = folder + "/app/samples/" + name
         guard let url = parts?.url else { return nil }
         var made = URLRequest(url: url)
         made.timeoutInterval = 20

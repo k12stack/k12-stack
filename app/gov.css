@@ -17,3 +17,4 @@
 .govcue { display: grid; grid-template-columns: 64px 1fr auto; gap: 10px; padding: 8px 6px; border-top: 1px solid var(--line); }
 .govcue.on { background: var(--brand-subtle); box-shadow: inset 3px 0 0 var(--brand); } .govt { color: var(--brand); text-decoration: none; }
 .govnote { border-left: 3px solid var(--brand); background: var(--brand-subtle); padding: 10px 12px; border-radius: 6px; margin: 12px 0; } .govnote :is(.small, .muted) { color: var(--ink-secondary); }
+[data-field][hidden] { display: none; }   /* a question that doesn't apply yet; a label is a grid, so it needs saying */

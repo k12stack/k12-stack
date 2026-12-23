@@ -132,7 +132,12 @@ For each department a chief owns, the workspace shows:
 | `learning.grade.entered` | Teaching and Learning (teacher) | Released grades reach the family portal |
 | `learning.grades.released` | Teaching and Learning (teacher) | Held grades reach students and families |
 | `learning.grading.overdue` | Teaching and Learning (daily sweep) | The teacher is reminded by email; the principal's campus view shows it |
+| `learning.work.returned` | Teaching and Learning (teacher, 0400) | The student's list shows the work sent back, with what to fix; family digests may say so |
+| `learning.class.updated` | Teaching and Learning (teacher, 0401) | Students and families of the class see the update; the payload carries only the class |
+| `learning.course.imported` | Teaching and Learning (teacher, 0403) | A course file came in as drafts; carries the class and the import, never what was in it |
+| `student.year.started` / `.undone` | Student Records (Student Services, 0404) | Teaching and Learning puts last year's classes away, or brings them back. Carries the two years and a count, never a student |
 | `learning.enrollment.added` | Teaching and Learning (campus scheduler) | The student sees the class; its teachers see the student |
+| `learning.enrollment.ended` | Teaching and Learning (campus scheduler, 0408) | Student Records ends the student's seat, so the next schedule that goes out doesn't put them back |
 | `learning.notice.sent` | Teaching and Learning (teacher or campus office) | Parents are emailed a link to sign (TEC §28.022); the tracker counts it |
 | `learning.notice.acknowledged` | Teaching and Learning (parent or campus office) | The teacher sees the signature and any conference request |
 | `learning.eligibility.decided` | Teaching and Learning (campus leader) | Coaches and sponsors can be told who may participate (TEC §33.081) |
@@ -191,6 +196,12 @@ For each department a chief owns, the workspace shows:
 | `finance.opening_balance.posted` | Finance (0141, MG-01) | Nothing yet. Raised when a second person posts a fund's opening balance brought over from the district's current system |
 | `finance.cutover.signed` | Finance (0141, MG-03) | Nothing yet. Raised when the chief over finance signs off the cut-over checklist; the checklist is filed and hashed |
 | `capital.commitment.made` / `capital.budget.transferred` | Capital Projects | Program summary and BAC reporting refresh |
+| `capital.equipment.handed_over` | Capital Projects (0471) | Facilities makes the asset, with its warranty dates and preventive work |
+| `capital.campus_capacity.saved` | Capital Projects (0470) | Student Records keeps how many students each campus holds, for attendance areas |
+| `capital.field_report.signed` / `capital.field_item.raised` / `capital.question.asked` / `capital.drawing.added` / `capital.schedule.loaded` / `capital.plan.shared` | Capital Projects (0460 to 0471) | Nothing yet |
+| `student.enrollment_outlook.shared` | Student Records (0451) | Finance keeps the district's totals by year, for the forecast |
+| `student.attendance_map.adopted` | Student Records (0480) | Nothing yet. Raised when a person records that the Board adopted a map; it moves no student |
+| `procurement.bids.posted` / `procurement.bids.opened` | Procurement (0481) | Nothing yet. Raised when a bid package goes online, and when two people open its bids; carries the count and no firm or amount |
 | `communications.message.sent` / `communications.delivery.failed` | Communications (0147, CM-03) | Nothing yet. Raised when a message or alert goes out, and when a delivery fails |
 | `governance.item.proposed` | Board and Governance (0167) | Nothing yet. Raised when a rule proposes a Board item from another stack's event; the item is on no agenda |
 | `governance.policy.adopted` | Board and Governance (0169) | Nothing yet. Raised when a person records the carried motion that adopted a policy revision |

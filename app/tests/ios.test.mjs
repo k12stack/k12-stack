@@ -34,6 +34,8 @@ const MAY_CALL = [
   'whoami', 'check_sign_in', 'switch_hat', 'demo_people', 'start_demo', 'end_demo', 'reset_sandbox',
   'my_work', 'my_work_review', 'my_measures', 'my_processes', 'process_step', 'my_answers', 'answer_step',
   'ai_check',
+  // The Dashboard (Core 0380): one measure in full, the person's own choice, and a leader's goals and targets
+  'my_measure', 'save_my_measures', 'goals_board', 'save_goal', 'save_measure_target', 'my_thanks', 'send_thanks',
   // Any document, recognized, and its next step (0310); a contract sent in for review, and read (0311)
   'recognize_document', 'receipt_form', 'submit_receipt', 'attach_card_receipt', 'delivery_form', 'record_delivery', 'order_lines', 'record_return', 'vendor_matches',
   'file_vendor_paper', 'keep_document', 'contract_review_form', 'submit_contract_review', 'contract_review',
@@ -200,6 +202,15 @@ const MAY_CALL = [
   'my_classes', 'my_grading_alerts', 'class_gradebook', 'campus_grading_timeliness', 'my_progress_notices', 'notice_tracker',
   'eligibility_watch', 'curriculum_library', 'curriculum_item', 'materials_coverage', 'material_reviews', 'class_tools',
   'my_connections', 'learning_app_teks', 'learning_app_courses', 'grade_work', 'save_assignment', 'publish_assignment',
+  // Course pages, Grade work, Rubrics and Quizzes (0400 to 0403)
+  'class_page', 'save_class_page', 'save_unit', 'post_unit', 'remove_unit', 'save_class_item', 'remove_class_item',
+  'arrange_class_page', 'post_class_update', 'remove_class_update', 'course_sources', 'copy_class',
+  'undo_course_import', 'my_grading_queue', 'grading_desk', 'student_work', 'return_work', 'add_work_comment',
+  'remove_work_comment', 'forget_saved_comment', 'enter_scores', 'set_assignment_files', 'set_assignment_rubric',
+  'my_rubrics', 'save_rubric', 'retire_rubric', 'learning_file_path', 'add_learning_file', 'my_quizzes',
+  'quiz_results', 'quiz_attempt', 'score_quiz_answer', 'allow_quiz_try', 'set_extra_time', 'preview_quiz',
+  'check_quiz_preview', 'quiz_editor', 'save_quiz', 'my_question_banks', 'question_bank', 'save_question_bank',
+  'retire_question_bank', 'save_questions', 'retire_question',
   'release_grades', 'draft_progress_notices', 'update_progress_notice', 'record_handwritten_notice', 'exempt_progress_notice', 'draft_twelve_week_notices',
   'decide_eligibility', 'fork_curriculum_item', 'use_curriculum_item', 'submit_curriculum_item', 'decide_curriculum_item', 'finish_development_request',
   'respond_supplemental_agreement', 'save_curriculum_item', 'request_material_development', 'offer_supplemental_agreement', 'record_materials_certification', 'decide_material_review',
@@ -234,6 +245,12 @@ const MAY_CALL = [
   'check_out', 'check_in', 'checkout_overview', 'checkout_students', 'checkout_student', 'checkout_item',
   'record_item_loss', 'take_back_item_loss', 'start_item_count', 'count_items', 'item_count', 'close_item_count',
   'checkout_lists', 'save_material_title', 'save_material_copies', 'save_checkout_price', 'set_checkout_campus',
+  // Next year, look-alike students, terms and Compare (0404 to 0407)
+  'next_year_overview', 'plan_next_year', 'set_campus_feeder', 'set_next_year', 'approve_next_year', 'rehearse_next_year', 'start_next_year', 'undo_next_year',
+  'registration_matches', 'same_students', 'mark_students_differ', 'save_school_term', 'remove_school_term', 'comparison_history', 'compare_students', 'finish_comparison',
+  'student_schedule', 'suggest_schedule', 'place_student',
+  // Courses for staff (0409)
+  'staff_courses_overview', 'staff_course_edit', 'save_staff_course', 'set_staff_course_status', 'staff_course_people', 'my_staff_courses', 'staff_course', 'start_staff_course', 'do_course_step',
   // Batch 6 screens: Technology (0298). Marking an order placed and a collector's setup code stay on the website.
   'technology_app_overview', 'technology_app_supplies', 'technology_app_replacement', 'technology_app_plan_lines', 'technology_app_purchasing', 'technology_app_team',
   'technology_app_automations', 'equipment_search', 'save_device', 'request_restock', 'adjust_it_stock', 'create_replacement_plan',
@@ -282,6 +299,17 @@ const MAY_CALL = [
   'pir_release', 'pir_file_path', 'pir_file_add', 'pir_file_treat', 'pir_file_remove', 'pir_mark_add',
   'pir_mark_change', 'pir_released_copy', 'pir_set_submit', 'pir_set_take_back', 'pir_save_withhold_reason', 'pir_retire_withhold_reason',
   'pir_set_decide', 'pir_deliver', 'pir_delivery_end', 'pir_set_pull_back',
+  'shared_screen', 'start_enrollment_outlook', 'change_enrollment_figure', 'save_enrollment_births', 'share_enrollment_outlook',
+  'save_field_report', 'sign_field_report', 'add_field_report_note', 'save_field_item', 'fix_field_item', 'close_field_item',
+  'withdraw_field_item', 'add_project_file', 'save_site_meeting', 'save_site_action', 'finish_site_action', 'save_site_material',
+  'add_drawing_sheet', 'share_drawing_sheet', 'add_drawing_mark', 'remove_drawing_mark', 'save_model_link', 'remove_model_link',
+  'invite_contractor', 'change_contractor_access', 'resend_contractor_invite', 'save_sub_payment',
+  'save_facility_need', 'close_facility_need', 'find_facility_needs', 'save_unit_cost', 'save_capital_plan', 'set_plan_money',
+  'pick_plan_need', 'share_capital_plan', 'save_campus_capacity', 'save_facility_plan_part', 'remove_facility_plan_part', 'record_plan_presentation',
+  'save_project_cash', 'load_schedule', 'mark_key_date', 'start_closeout', 'save_closeout_item', 'decide_closeout_item',
+  'save_handover_equipment', 'hand_over_equipment',
+  'start_attendance_map', 'save_attendance_area', 'remove_attendance_area', 'load_attendance_areas', 'put_away_attendance_map', 'adopt_attendance_map',
+  'count_homes_into_blocks',
   // A second sign-in step (0288): the person's own status, recording a code that checked out, turning it off before the
   // last app goes, the district's rule to read, and resets two administrators approve. The authenticator apps
   // themselves are added and removed through the sign-in service's own MFA API, as the person.

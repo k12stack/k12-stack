@@ -16,6 +16,36 @@ final class OfflineTests: XCTestCase {
         XCTAssertFalse(Outbox.mayWait(.issue_part, WorkOrderArgs.issuePart("WO-7", item: "BELT", quantity: 1)))
     }
 
+    func testADailyReportAndASiteItemMayWaitWithTheirOwnReference() {
+        XCTAssertTrue(Outbox.mayWait(.save_field_report, .object(["p_client": .string("r1"), "p_day": .string("2026-12-01")])))
+        XCTAssertTrue(Outbox.mayWait(.save_field_item, .object(["p_client": .string("i1")])))
+        XCTAssertFalse(Outbox.mayWait(.save_field_item, .object(["p_client": .null])), "Without its reference it could be made twice")
+        XCTAssertFalse(Outbox.mayWait(.sign_field_report, .object(["p_id": .string("DR-1")])), "Signing needs a signal")
+        XCTAssertFalse(Outbox.mayWait(.close_field_item, .object(["p_id": .string("FI-1")])))
+        let report = PendingChange(call: .save_field_report, args: .object(["p_client": .string("r1")]))
+        XCTAssertEqual(Outbox.sent(report, reply: json(#"{"allowed": false, "reason": "The report is signed."}"#)),
+                       .refused("Your daily report was not saved: The report is signed."))
+        let written = PendingChange(call: .save_field_report, args: .object(["p_fields": .object(["work": .string("Poured the slab.")])]))
+        XCTAssertEqual(Outbox.withWords(written, "It was not saved."), "It was not saved.\nWhat you wrote: Poured the slab.")
+        XCTAssertEqual(Outbox.withWords(report, "It was not saved."), "It was not saved.")
+    }
+
+    func testAJobSiteScreenIsKeptOnlyWhenTheServerSaysSo() {
+        var copy = OfflineCopy(name: "A", roleLabel: "", district: "", email: nil, person: "p1")
+        let key = OfflineCopy.screenKey("projects", "Site items", nil)
+        copy.keep(screen: json(#"{"allowed": true}"#), for: key)
+        XCTAssertNil(copy.screens?[key])
+        copy.keep(screen: json(#"{"allowed": true, "offline": true}"#), for: key)
+        XCTAssertNotNil(copy.screens?[key])
+        let day = Date(timeIntervalSince1970: 1_800_000_000)
+        for n in 1...20 { copy.keep(screen: json(#"{"allowed": true, "offline": true}"#), for: "x\(n)", at: day.addingTimeInterval(Double(n) * 60)) }
+        XCTAssertEqual(copy.screens?.count, OfflineCopy.mostScreens)
+        XCTAssertNotNil(copy.screens?["x20"])
+        XCTAssertEqual(copy.screenTimes?["x20"], day.addingTimeInterval(1200), "each one keeps its own time")
+        XCTAssertNil(copy.screens?["x2"], "the one read longest ago goes first")
+        XCTAssertNotNil(copy.screens?["x15"])
+    }
+
     func testOnlyAMissingSignalCountsAsOffline() {
         XCTAssertTrue(Outbox.isOffline(ServerError.transport("The Internet connection appears to be offline.")))
         XCTAssertFalse(Outbox.isOffline(ServerError.rejected(status: 400, code: nil, message: "No")))

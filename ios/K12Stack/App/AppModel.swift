@@ -95,6 +95,10 @@ enum Route: Hashable {
     case appraisal(String)
     case visitFeedback(String)
     case elevateConference(WorkItem)
+    /// The Dashboard (Core 0380): the person's goals and measures, one measure in full, and the district's goals and targets.
+    case dashboard
+    case measure(String)
+    case goals
     /// One of the website's screens the phone has natively, from the person's Stacks list (0272).
     case screen(AppArea.Screen)
     /// Payroll (0272): one pay run, and one person's part of Payroll. To read: Payroll's steps are on the website.
@@ -201,6 +205,8 @@ final class AppModel {
     private(set) var waitingChanges = 0
     /// What the server said about a change that waited, when it refused it.
     var offlineProblem: String?
+    /// One send at a time, so two never take the same change.
+    @ObservationIgnored private var sendingWaiting = false
     /// True when the last act was kept on the phone to send later, so the screen says so instead of done.
     private(set) var lastActWaited = false
     /// Campuses go into Spotlight once each time the app opens.
@@ -450,28 +456,24 @@ final class AppModel {
     /// Sends the work order changes made offline, in the order they were made. Stops at the first that still
     /// cannot reach the server, so none jumps ahead of an earlier one.
     func sendWaiting() async {
-        guard architectUntil == nil else { return }
-        var waiting = OfflineStore.pending
-        guard !waiting.isEmpty else {
-            waitingChanges = 0
-            return
-        }
+        guard architectUntil == nil, !sendingWaiting else { return }
+        sendingWaiting = true
+        defer { sendingWaiting = false }
         var refused: [String] = []
-        while let change = waiting.first, let call = change.serverCall {
+        // Read again each time round: something may be saved while one is on its way, and it must not be lost
+        while let change = OfflineStore.pending.first, let call = change.serverCall {
             do {
                 let reply = try await backend.call(call, change.args)
-                if case let .refused(why) = Outbox.sent(change, reply: reply) { refused.append(why) }
-                waiting.removeFirst()
-                OfflineStore.pending = waiting
+                if case let .refused(why) = Outbox.sent(change, reply: reply) { refused.append(Outbox.withWords(change, why)) }
+                OfflineStore.pending = OfflineStore.pending.filter { $0.id != change.id }
             } catch where Outbox.isOffline(error) {
                 break
             } catch {
-                refused.append("A change made offline was not saved: " + Assistant.message(error))
-                waiting.removeFirst()
-                OfflineStore.pending = waiting
+                refused.append(Outbox.withWords(change, "A change made offline was not saved: " + Assistant.message(error)))
+                OfflineStore.pending = OfflineStore.pending.filter { $0.id != change.id }
             }
         }
-        waitingChanges = waiting.count
+        waitingChanges = OfflineStore.pending.count
         if !refused.isEmpty { offlineProblem = refused.joined(separator: "\n") }
     }
 
@@ -1373,6 +1375,21 @@ final class AppModel {
         }
     }
 
+    /// Keeps a job site screen the server just sent, when the server says it may be kept (0460).
+    func keepScreen(_ reply: JSONValue, for key: String) {
+        guard reply["offline"]?.bool == true else { return }
+        keepCopy { $0.keep(screen: reply, for: key) }
+    }
+
+    /// A job site screen as last read, and when, for a phone with no signal.
+    func keptScreen(_ key: String) -> (JSONValue, Date)? {
+        guard let copy = OfflineStore.copy, copy.isUsable(), copy.belongs(to: me?.person), let kept = copy.screens?[key] else { return nil }
+        return (kept, copy.screenTimes?[key] ?? copy.savedAt)
+    }
+
+    /// Keeps a daily report or a site item on the phone until there is a signal. Returns what stopped it, or nil when kept.
+    func keepForLater(_ call: ServerCall, _ args: JSONValue) -> String? { wait(call, args) }
+
     /// Runs one of the stack's own functions. Returns what stopped it, in the stack's words, or nil when it was done.
     func act(_ call: ServerCall, _ args: JSONValue) async -> String? {
         lastActWaited = false
@@ -1390,7 +1407,7 @@ final class AppModel {
         }
     }
 
-    /// Keeps a work order change on the phone until there is a signal. Returns what stopped it, or nil when kept.
+    /// Keeps a change on the phone until there is a signal. Returns what stopped it, or nil when kept.
     private func wait(_ call: ServerCall, _ args: JSONValue) -> String? {
         guard Outbox.mayWait(call, args) else { return Outbox.notWhileOfflineWords }
         guard let list = Outbox.adding(PendingChange(call: call, args: args), to: OfflineStore.pending) else {

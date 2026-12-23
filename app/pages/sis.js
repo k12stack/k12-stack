@@ -81,8 +81,11 @@ const DOC = { Missing: 'bad', Received: 'warn', Verified: 'ok' };
 export const pick = (rows, label = x => x.name, value = x => x.id) => rows.map(x => ({ value: value(x), label: label(x) }));
 export const send = async (fn, params, ok, again) => { try { const x = await rpc(fn, params); if (x && x.allowed === false) return toast(x.reason, 'bad'); closeDialog(); toast(typeof ok === 'function' ? ok(x) : ok, 'ok'); again(); } catch (e) { toast(e.message, 'bad'); } };
 
+const AWAY = 'A student at another campus';
+const twin = t => `${t.mine ? `<a href="#/student_records/students/${t.id}">${esc(t.name)}</a>` : `<b>${AWAY}</b>`}<div class="small muted">${esc([t.number, t.grade ? 'Grade ' + t.grade : '', t.campus, t.status].filter(Boolean).join(' · '))}</div>`;
 async function enrollmentPage() {
   const r = await load('Enrollment', 'enrollment_overview'); if (!r) return;
+  const twins = r.can_manage ? list((await rpc('same_students'))?.pairs) : [];
   const regs = list(r.registrations), years = list(r.years), camps = list(r.campuses), reqs = list(r.requests), kids = list(r.students);
   const cur = years.find(y => y.status === 'Current'); const waiting = regs.filter(x => x.status === 'Submitted');
   const again = enrollmentPage;
@@ -105,6 +108,10 @@ async function enrollmentPage() {
           : x.status === 'Submitted' ? (x.mine ? '<span class="small muted">Someone else decides</span>' : `<button class="primary sm" data-decide="${x.id}" data-name="${esc(x.name)}">Decide</button>`) : '' }],
       { empty: 'No registrations waiting.' }) +
       `<p class="small muted">Online registration is <b>${r.registration_open ? 'open' : 'closed'}</b> (Settings › Enrollment). Whoever enters a registration can't approve it.</p>`) +
+    (twins.length ? card('Could these be the same student?', table(twins, [
+      { h: 'One', html: t => twin(t.a) }, { h: 'The other', html: t => twin(t.b) }, { h: 'Why we ask', v: t => t.why },
+      { h: '', html: t => `<button class="ghost sm" data-differ="${t.a.id}|${t.b.id}" aria-label="${esc(t.a.name || t.b.name)}: these are two students">Two students</button>` }], { search: false }) +
+      '<p class="small muted">Records are never joined automatically. If it is one student, withdraw the extra record and keep working on the other one.</p>') : '') +
     card('Entries and exits, last 30 days', table(list(r.moves), [{ h: 'Student', v: m => m.student }, { h: 'Campus', v: m => m.campus }, { h: 'Grade', v: m => m.grade || '' },
       { h: 'Entered', v: m => day(m.entered_on) }, { h: 'Left', v: m => m.exited_on ? day(m.exited_on) : '' }, { h: 'Code', v: m => m.code || '' }], { empty: 'No one entered or left in the last 30 days.' }),
       r.can_manage ? '<button class="ghost sm" id="withdraw">Withdraw</button> <button class="ghost sm" id="transfer">Transfer</button>' : '') +
@@ -117,7 +124,7 @@ async function enrollmentPage() {
       { h: 'Instruction days', v: y => y.instruction_days || 'Calendar not built' }, { h: 'Next days off', v: y => list(y.days_off).map(d => `${day(d.day)}${d.note ? ' ' + d.note : ''}`).join('; ') },
       { h: 'Status', html: y => status(y.status) },
       { h: '', html: y => !r.can_calendar ? '' : `${y.instruction_days ? '' : `<button class="ghost sm" data-build="${y.id}">Build calendar</button> `}<button class="ghost sm" data-dayoff="${y.id}">Mark a day</button>
-          ${y.status === 'Planning' ? ` <button class="ghost sm" data-current="${y.id}">Make current</button> <button class="ghost sm" data-rereg="${y.id}">Open re-registration</button>` : ''}` }],
+          ${y.status === 'Planning' ? ` ${cur ? '<a class="btn ghost sm" href="#/student_records/next-year">Move students up</a>' : `<button class="ghost sm" data-current="${y.id}">Make current</button>`} <button class="ghost sm" data-rereg="${y.id}">Open re-registration</button>` : ''}` }],
       { search: false, empty: 'No school year yet.' }), r.can_calendar ? '<button class="ghost sm" id="newyear">Add a year</button>' : '') +
     `<div class="cols">${card('What registration asks for', table(list(r.requirements), [{ h: 'Document', html: q => `<b>${esc(q.label)}</b>${q.basis ? `<div class="small muted">${esc(q.basis)}</div>` : ''}` },
         { h: 'For', v: q => ({ all: 'Everyone', new: 'New students', returning: 'Returning students' })[q.applies_to] }, { h: 'Required', v: q => q.required ? 'Yes' : 'No' }],
@@ -137,10 +144,18 @@ async function enrollmentPage() {
   bind('[data-doc]', 'click', (e, a) => { e.preventDefault(); const [reg, req, st] = a.dataset.doc.split('|');
     formDialog('Document', [{ name: 'status', label: 'Status', type: 'select', options: ['Missing', 'Received', 'Verified'], value: st }, { name: 'note', label: 'Note' }], 'Save',
       f => send('check_registration_document', { p_registration: reg, p_requirement: req, p_status: f.status, p_note: f.note }, 'Saved', again)); });
-  bind('[data-decide]', 'click', (e, b) => formDialog(`Decide: ${b.dataset.name}`, [
-    { name: 'approve', label: 'Decision', type: 'select', options: [{ value: 'yes', label: 'Approve and enroll' }, { value: 'no', label: 'Deny' }] },
-    { name: 'note', label: 'Note', type: 'textarea', full: true, help: 'Needed to deny, or to enroll while a required document is missing.' }], 'Decide',
-    f => send('decide_registration', { p_id: b.dataset.decide, p_approve: f.approve === 'yes', p_note: f.note }, x => x.status, again)));
+  bind('[data-differ]', 'click', (e, b) => { const [x, y] = b.dataset.differ.split('|'); send('mark_students_differ', { p_a: x, p_b: y }, 'Kept as two students', again); });
+  bind('[data-decide]', 'click', async (e, b) => {
+    let alike = []; try { alike = list((await rpc('registration_matches', { p_id: b.dataset.decide }))?.matches); } catch (err) { return toast(err.message, 'bad'); }
+    const usable = alike.filter(m => m.can_use);
+    formDialog(`Decide: ${esc(b.dataset.name)}`, [
+      { name: 'approve', label: 'Decision', type: 'select', options: [{ value: 'yes', label: 'Approve and enroll' }, { value: 'no', label: 'Deny' }] },
+      ...(alike.length ? [{ name: 'who', label: 'Who is this?', type: 'select', blank: 'Choose', full: true, options: [...usable.map(m => ({ value: m.id, label: `Coming back: ${m.name || AWAY}, ${m.number || m.campus || 'no number'}, ${m.status}${m.left_on ? ' ' + day(m.left_on) : ''}` })), { value: 'new', label: 'Someone new. None of these is the same student.' }] }] : []),
+      { name: 'note', label: 'Note', type: 'textarea', full: true, help: 'Needed to deny, or to enroll while a required document is missing.' }], 'Decide',
+      f => f.approve === 'yes' && alike.length && !f.who ? toast('Say whether this is a student we already have.', 'bad')
+        : send('decide_registration', { p_id: b.dataset.decide, p_approve: f.approve === 'yes', p_note: f.note, p_same: f.who && f.who !== 'new' ? f.who : null, p_new: f.who === 'new' }, x => x.status, again),
+      alike.length ? `<b>This may be a student we already have.</b> ${alike.map(m => `${esc(m.name || AWAY)}, ${esc(m.campus || '')}, ${esc(m.status)}: ${esc(m.why.toLowerCase())}.${m.status === 'enrolled' ? ' Enrolled now, so transfer them instead and deny this one.' : ''}`).join(' ')} Bringing a student back keeps their number, grades and history.` : '');
+  });
   const student = { name: 'student', label: 'Student', type: 'select', options: pick(kids) };
   bind('#withdraw', 'click', () => formDialog('Withdraw a student', [student, { name: 'on', label: 'Last day', type: 'date', value: new Date().toISOString().slice(0, 10) },
     { name: 'code', label: 'Exit code', type: 'select', blank: 'None', options: list(r.codes).filter(c => c.kind === 'exit').map(c => ({ value: c.code, label: `${c.code} ${c.label}` })) }, { name: 'note', label: 'Note', full: true }],
@@ -235,7 +250,7 @@ async function attendancePage(dayArg) {
 // ---------------------------------------------------------------- Scheduling (0155)
 async function schedulingPage(year) {
   const r = await load('Scheduling', 'schedule_overview', { p_year: year || null }); if (!r) return;
-  const secs = list(r.sections), camps = list(r.campuses), demand = list(r.demand), unfilled = list(r.unfilled), again = () => schedulingPage(r.year?.id);
+  const secs = list(r.sections), camps = list(r.campuses), demand = list(r.demand), unfilled = list(r.unfilled), terms = list(r.terms), clashes = list(r.clashes), again = () => schedulingPage(r.year?.id);
   const campName = id => camps.find(c => c.id === id)?.name || '';
   const secOpts = secs.map(x => ({ value: x.id, label: `${x.course} · P${x.period} · sec ${x.section} (${x.filled}/${x.seats})` }));
   const campusPick = { name: 'campus', label: 'Campus', type: 'select', options: pick(camps) };
@@ -246,14 +261,20 @@ async function schedulingPage(year) {
     kpis([{ label: 'Sections', value: secs.length, sub: `${secs.filter(x => x.status === 'Draft').length} not yet published` },
           { label: 'Seats filled', value: secs.reduce((a, x) => a + x.filled, 0), sub: `of ${secs.reduce((a, x) => a + x.seats, 0)}` },
           { label: 'Requests unfilled', value: unfilled.length, tone: unfilled.length ? 'warn' : 'ok' },
+          { label: 'Double-booked', value: clashes.length, tone: clashes.length ? 'bad' : 'ok' },
           { label: 'Courses short of seats', value: demand.filter(d => d.short > 0).length, tone: demand.some(d => d.short > 0) ? 'warn' : 'ok' }]) +
+    (clashes.length ? card('Double-booked', table(clashes, [{ h: 'What', html: c => `<b>${esc(c.what)}</b> <span class="small muted">${{ room: 'Room', teacher: 'Teacher' }[c.kind] || 'In both classes'}</span>` }, { h: 'Period', v: c => c.period }, { h: 'Class', v: c => c.one }, { h: 'And', v: c => c.two }], { search: false })) : '') +
     card('Master schedule', table(secs, [{ h: 'Course', html: x => `<b>${esc(x.course)}</b><div class="small muted">Section ${esc(x.section)} · ${esc(campName(x.campus))}</div>` }, { h: 'Period', v: x => x.period },
-      { h: 'Teacher of record', html: x => x.teacher ? esc(x.teacher) : pill('None yet', 'warn') }, { h: 'Room', v: x => x.room || '' },
-      { h: 'Seats', html: x => `${x.filled} of ${x.seats}${x.filled >= x.seats ? ' ' + pill('Full', 'warn') : ''}` }, { h: 'Status', html: x => status(x.status) }],
-      { empty: 'No sections yet. Add one, or look at demand below to see what is needed.' }), (r.can_add_course ? '<button class="ghost sm" id="newcourse">Add a course</button> ' : '') + '<button class="ghost sm" id="newsec">Add a section</button>') +
+      ...(terms.length ? [{ h: 'When', v: x => x.term || 'All year' }] : []), { h: 'Teacher of record', html: x => x.teacher ? esc(x.teacher) : pill('None yet', 'warn') }, { h: 'Room', v: x => x.room || '' },
+      { h: 'Seats', html: x => `${x.filled} of ${x.seats}${x.filled >= x.seats ? ' ' + pill('Full', 'warn') : ''}` }, { h: 'Status', html: x => status(x.status) },
+      { h: '', html: x => x.status === 'Draft' ? `<button class="ghost sm" data-sec="${x.id}" aria-label="Change ${esc(x.course)} section ${esc(x.section)}">Change</button>` : '' }],
+      { empty: 'No sections yet. Add one, or look at demand below to see what is needed.' }), (r.can_add_course ? '<button class="ghost sm" id="newcourse">Add a course</button> ' : '') + '<button class="ghost sm" id="walkin">Schedule one student</button> <button class="ghost sm" id="newsec">Add a section</button>') +
     `<div class="cols">${card('Demand by course', table(demand, [{ h: 'Course', v: d => d.course }, { h: 'Requests', v: d => d.requests }, { h: 'Sections', v: d => d.sections }, { h: 'Seats', v: d => d.seats },
         { h: 'Short', html: d => d.short ? pill(d.short, 'bad') : '' }], { search: false, empty: 'No course requests entered.' }), '<button class="ghost sm" id="newreq2">Add a request</button>')}
       ${card('Conflict report', table(unfilled, [{ h: 'Student', v: u => u.student }, { h: 'Course', v: u => u.course }, { h: 'Why', v: u => u.why }], { empty: 'Every first-choice request is scheduled.' }))}</div>` +
+    card('Terms', table(terms, [{ h: 'Term', html: t => `<b>${esc(t.name)}</b>` }, { h: 'First day', v: t => day(t.starts_on) }, { h: 'Last day', v: t => day(t.ends_on) }, { h: 'Sections', v: t => t.sections },
+      { h: '', html: t => r.can_terms ? `<button class="ghost sm" data-term="${t.id}" aria-label="Change ${esc(t.name)}">Change</button>${t.sections ? '' : ` <button class="ghost sm" data-unterm="${t.id}" aria-label="Remove ${esc(t.name)}">Remove</button>`}` : '' }],
+      { search: false, empty: 'Every class runs all year. Add semesters to run half-year classes, two to a room and period.' }), r.can_terms ? '<button class="ghost sm" id="newterm">Add a term</button>' : '') +
     card('Schedule changes', table(list(r.changes), [{ h: 'When', v: c => when(c.at) }, { h: 'Student', v: c => c.student }, { h: 'From', v: c => c.from || '' }, { h: 'To', v: c => c.to || '' }, { h: 'Why', v: c => c.reason }, { h: 'By', v: c => c.by || '' }],
       { empty: 'No changes.' }) + '<p class="small muted">Class-size limits in law, certification for a course and state course codes are not built in: Pause and confirm.</p>', '<button class="ghost sm" id="chgsched">Change a schedule</button>');
   bind('#schedyear', 'change', (e, el) => schedulingPage(el.value));
@@ -263,14 +284,53 @@ async function schedulingPage(year) {
   bind('#newcourse', 'click', () => formDialog('Add a course', [{ name: 'code', label: 'Course number', required: true }, { name: 'title', label: 'Title', required: true }, { name: 'subject', label: 'Subject' },
     { name: 'credit', label: 'High school credit', type: 'number', step: '0.5', min: 0 }], 'Add', f => send('save_course', { p_code: f.code, p_title: f.title, p_subject: f.subject || null, p_credit: f.credit ? +f.credit : null }, 'Added', again),
     'Use the same number again to change a course. A whole catalog loads on Import.'));
-  bind('#newsec', 'click', () => formDialog('Add a section', [campusPick, { name: 'course', label: 'Course', type: 'select', options: pick(list(r.courses)) }, { name: 'section', label: 'Section', required: true, placeholder: '01' },
-    { name: 'period', label: 'Period', required: true }, { name: 'teacher', label: 'Teacher of record', type: 'select', blank: 'Decide later', options: pick(list(r.teachers)) }, { name: 'room', label: 'Room' }, { name: 'seats', label: 'Seats', type: 'number', min: 1 }],
-    'Add', f => send('save_schedule_section', { p_year: r.year.id, p_campus: f.campus, p_course: f.course, p_section: f.section, p_period: f.period, p_teacher: f.teacher || null, p_room: f.room, p_seats: f.seats ? +f.seats : null }, 'Added', again)));
+  const section = x => formDialog(x ? `Change ${esc(x.course)} section ${esc(x.section)}` : 'Add a section', [{ ...campusPick, value: x?.campus }, { name: 'course', label: 'Course', type: 'select', options: pick(list(r.courses)), value: x?.course_id },
+    { name: 'section', label: 'Section', required: true, placeholder: '01', value: x?.section }, { name: 'period', label: 'Period', required: true, value: x?.period },
+    ...(terms.length ? [{ name: 'term', label: 'When', type: 'select', blank: 'All year', options: pick(terms), value: x?.term_id }] : []),
+    { name: 'teacher', label: 'Teacher of record', type: 'select', blank: 'Decide later', options: pick(list(r.teachers)), value: x?.teacher_id }, { name: 'room', label: 'Room', value: x?.room }, { name: 'seats', label: 'Seats', type: 'number', min: 1, value: x?.seats }],
+    x ? 'Save' : 'Add', f => send('save_schedule_section', { p_year: r.year.id, p_campus: f.campus, p_course: f.course, p_section: f.section, p_period: f.period, p_teacher: f.teacher || null, p_room: f.room, p_seats: f.seats ? +f.seats : null, p_id: x?.id || null, p_term: f.term || null }, x ? 'Saved' : 'Added', again),
+    'Two classes can share a teacher, a room and a period when they run in different terms. Rooms that hold several classes are listed in Settings.');
+  bind('#newsec', 'click', () => section());
+  bind('#walkin', 'click', () => walkIn(r, again));
+  bind('[data-sec]', 'click', (e, b) => section(secs.find(x => x.id === b.dataset.sec)));
+  const term = t => formDialog(t ? `Change ${esc(t.name)}` : 'Add a term', [{ name: 'name', label: 'Name', required: true, placeholder: 'Fall', value: t?.name }, { name: 's', label: 'First day', type: 'date', required: true, value: t?.starts_on }, { name: 'e', label: 'Last day', type: 'date', required: true, value: t?.ends_on }],
+    'Save', f => send('save_school_term', { p_year: r.year.id, p_name: f.name, p_starts: f.s, p_ends: f.e, p_id: t?.id || null }, 'Saved', again));
+  bind('#newterm', 'click', () => term());
+  bind('[data-term]', 'click', (e, b) => term(terms.find(t => t.id === b.dataset.term)));
+  bind('[data-unterm]', 'click', (e, b) => send('remove_school_term', { p_id: b.dataset.unterm }, 'Removed', again));
   const student = { name: 'student', label: 'Student', type: 'select', options: pick(list(r.students)) };
   bind('#newreq2', 'click', () => formDialog('Add a course request', [student, { name: 'course', label: 'Course', type: 'select', options: pick(list(r.courses)) }, { name: 'priority', label: 'Priority', type: 'number', value: 1, min: 1 },
     { name: 'alt', label: 'Alternate', type: 'select', options: ['No', 'Yes'] }], 'Add', f => send('save_course_request', { p_student: f.student, p_course: f.course, p_priority: +f.priority || 1, p_alternate: f.alt === 'Yes' }, 'Added', again)));
   bind('#chgsched', 'click', () => formDialog('Change a schedule', [student, { name: 'from', label: 'Leave', type: 'select', blank: 'Nothing', options: secOpts }, { name: 'to', label: 'Join', type: 'select', blank: 'Nothing', options: secOpts },
     { name: 'reason', label: 'Why', required: true, full: true }], 'Change', f => send('change_schedule', { p_student: f.student, p_from: f.from || null, p_to: f.to || null, p_reason: f.reason }, x => x.note || 'Changed', again)));
+}
+
+// One student, all at once (0408): pick the courses, see the classes that fit together, then place them.
+function walkIn(r, again) {
+  const kids = list(r.students), courses = list(r.courses);
+  openDialog('Schedule one student', `<form id="wf"><div class="grid2"><label>Student<select name="student" required><option value="">Choose</option>${kids.map(k => `<option value="${k.id}">${esc(k.name)}</option>`).join('')}</select></label>
+      <label>Year<input value="${esc(r.year.name)}" readonly></label></div>
+      <fieldset><legend>Courses</legend>${courses.map(c => `<label class="check inline"><input type="checkbox" name="c" value="${c.id}"> ${esc(c.name)}</label>`).join('') || '<p class="muted">No courses in the catalogue.</p>'}</fieldset>
+      <p class="formactions"><button class="primary">Find classes that fit</button></p></form><div id="wout" role="status"></div>`, d => {
+    const f = d.querySelector('#wf'), out = d.querySelector('#wout');
+    // The courses the student asked for are ticked already
+    f.student.addEventListener('change', async () => { const who = f.student.value; out.innerHTML = ''; let asked = []; try { asked = list((await rpc('student_schedule', { p_student: who }))?.requests).filter(q => !q.alternate && q.year_id === r.year.id).map(q => q.course_id); } catch { /* none to tick */ }
+      if (f.student.value !== who) return;
+      f.querySelectorAll('[name=c]').forEach(x => { x.checked = asked.includes(x.value); }); });
+    f.addEventListener('change', e => { if (e.target.name === 'c') out.innerHTML = ''; });
+    f.addEventListener('submit', async e => { e.preventDefault();
+      const want = [...f.querySelectorAll('[name=c]:checked')].map(x => x.value), who = f.student.value; if (!want.length) return toast('Tick at least one course.', 'bad');
+      let x; try { x = await rpc('suggest_schedule', { p_student: who, p_year: r.year.id, p_courses: want }); } catch (err) { return toast(err.message, 'bad'); }
+      if (f.student.value !== who) return;            // someone else was picked while it looked
+      if (x.allowed === false) return toast(x.reason, 'bad');
+      const got = list(x.classes), left = list(x.left_out);
+      out.innerHTML = (got.length ? table(got, [{ h: 'Period', v: c => c.period }, { h: 'Class', html: c => `<b>${esc(c.course)}</b> <span class="small muted">${esc(c.number)}${c.term ? ', ' + esc(c.term) : ''}</span>` }, { h: 'Teacher', v: c => c.teacher || 'None yet' }, { h: 'Seats left', v: c => c.left }], { search: false }) : '<p>None of these fit.</p>') +
+        (left.length ? `<p><b>Left out:</b> ${left.map(c => `${esc(c.course)} (${esc(c.why.charAt(0).toLowerCase() + c.why.slice(1))})`).join(', ')}.</p>` : '') +
+        (got.length ? '<form id="wp"><label>Why<input name="reason" required value="New to the campus"></label><p class="formactions"><button class="primary">Place the student</button></p></form>' : '');
+      out.querySelector('#wp')?.addEventListener('submit', ev => { ev.preventDefault();
+        send('place_student', { p_student: who, p_sections: got.map(c => c.section), p_reason: ev.target.reason.value }, y => `Placed in ${y.classes} classes.${y.sent ? ` ${y.sent} on the teachers' rosters now.` : ''}${y.waiting ? ` ${y.waiting} wait for the schedule to be published.` : ''}`, again); });
+    });
+  });
 }
 
 // ---------------------------------------------------------------- Report cards and transcripts (0156)
@@ -280,7 +340,7 @@ function printable(title, html) { const w = window.open('', '_blank'); if (!w) r
 const transcriptHtml = t => `<h2>${esc(t.student?.name)} <small>${esc(t.student?.number || '')}</small></h2>
   <p>${esc(t.student?.campus || '')} · Grade ${esc(t.student?.grade || '')}</p>
   ${list(t.years).map(y => `<h3>${esc(y.year)}</h3><table class="worktable"><thead><tr><th>Course</th><th>Grade</th><th>Credit</th><th>From</th></tr></thead><tbody>${list(y.entries).map(e =>
-    `<tr><td>${esc(e.title)}</td><td>${e.grade ?? ''}</td><td>${e.earned} of ${e.attempted}</td><td>${e.source === 'transfer' ? esc(e.school || 'Transfer') : ''}</td></tr>`).join('')}</tbody></table>`).join('') || '<p>No final grades yet.</p>'}
+    `<tr><td>${esc(e.title)}${e.term ? ` <span class="muted">${esc(e.term)}</span>` : ''}</td><td>${e.grade ?? esc(e.mark || '')}</td><td>${e.earned} of ${e.attempted}</td><td>${e.source === 'transfer' ? esc(e.school || 'Transfer') : ''}</td></tr>`).join('')}</tbody></table>`).join('') || '<p>No final grades yet.</p>'}
   <p><b>Average:</b> ${t.gpa?.average ?? 'none'}${t.gpa?.weighted != null ? ` · <b>Weighted:</b> ${t.gpa.weighted}` : ''} · <b>Credits:</b> ${t.gpa?.credits_earned ?? 0} earned of ${t.gpa?.credits_attempted ?? 0} attempted${t.rank ? ` · <b>Rank:</b> ${t.rank.rank} of ${t.rank.of}` : ''}</p>
   ${t.plan ? `<h3>Graduation plan: ${esc(t.plan.plan)}</h3><table class="worktable"><tbody>${list(t.plan.subjects).map(q => `<tr><td>${esc(q.subject)}</td><td>${q.earned} of ${q.required} credits</td></tr>`).join('')}</tbody></table>` : ''}`;
 
@@ -511,5 +571,5 @@ async function programsPage() {
     f => send('save_program_deadline_rule', { p_program: f.program, p_from: f.from, p_to: f.to, p_days: +f.days, p_day_kind: f.day_kind, p_label: f.label, p_basis: f.basis }, 'Added', again)));
 }
 
-const pages = { Enrollment: enrollmentPage, Attendance: () => attendancePage(), Scheduling: () => schedulingPage(), 'Report cards': gradesPage, Discipline: disciplinePage, 'Special programs': programsPage, 'Data protection': protectionPage };
+const pages = { Enrollment: enrollmentPage, 'Next year': async () => (await import('./next-year.js')).nextYearPage(), Compare: async () => (await import('./next-year.js')).comparePage(), Attendance: () => attendancePage(), Scheduling: () => schedulingPage(), 'Report cards': gradesPage, Discipline: disciplinePage, 'Special programs': programsPage, 'Data protection': protectionPage };
 export default pages;

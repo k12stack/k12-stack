@@ -31,7 +31,7 @@ export default {
   },
   projects: {
     needs: { ...each(PROJ, ['Projects', 'Pay applications', 'Board report', 'Funding']),
-      ...each(ST, ['Change orders', 'RFIs and submittals', 'Import']), Settings: MG },
+      ...each(ST, ['Change orders', 'RFIs and submittals', 'Daily reports', 'Site items', 'Drawings', 'Site meetings', 'Materials', 'Contractors', 'Schedule', 'Closeout', 'Project cash', 'Capital plan', 'Facility plan', 'Import']), Settings: MG },
     brief: ['Overview', 'Projects', 'Board report', 'Funding'],
   },
   energy: {
@@ -43,9 +43,9 @@ export default {
   business_office: {
     needs: { ...each(FIN, ['Chart of accounts', 'Contracts', 'Vendors', 'Inventory', 'Accounts payable', 'Payment runs',
       'Payments by year', 'Journal', 'General ledger', 'Financial statements', 'Year end', 'Receipts', 'Receivables', 'Leases',
-      'Debt', 'Working papers', 'Board report', 'Bank accounts', 'Bank reconciliation', 'Switching over']),
-      ...each(PAY, ['Payroll', 'Pay runs', 'Payroll setup']), 'Old checks': [...FIN, PAY], Import: ST, Settings: MG },
-    brief: ['Overview', 'Budget', 'Financial statements', 'Grants', 'Board report'],
+      'Debt', 'Forecast', 'Cash flow', 'Similar districts', 'Working papers', 'Board report', 'Bank accounts', 'Bank reconciliation', 'Switching over']),
+      'Sealed bids': 'part:work:purchasing', ...each(PAY, ['Payroll', 'Pay runs', 'Payroll setup']), 'Old checks': [...FIN, PAY], Import: ST, Settings: MG },
+    brief: ['Overview', 'Budget', 'Forecast', 'Financial statements', 'Grants', 'Board report'],
   },
   transportation: { needs: { Import: ST, Settings: MG }, brief: ['Overview', 'Riders', 'Stops and routes', 'Map', 'Fleet'], notice: student(['Riders']) },
   safety: { needs: { People: ST, Setup: ST, Import: ST, Settings: MG }, brief: ['Today', 'Calendar', 'Doors', 'Drills'] },
@@ -54,13 +54,13 @@ export default {
   campus: { needs: { 'My team': 'part:supervisor', Grievances: 'part:hearer', 'Legal holds': 'part:custodian' }, brief: ['My day', 'Absences', 'Staff'] },   // people or a job under them (0323)
   learning: {
     brief: ['Campus', 'Notice tracker', 'Eligibility', 'TEKS coverage'],
-    notice: student(['My classes', 'Gradebook', 'Grading alerts', 'Progress notices', 'Campus', 'Notice tracker', 'Eligibility',
+    notice: student(['My classes', 'Course pages', 'Gradebook', 'Grade work', 'Quizzes', 'Grading alerts', 'Progress notices', 'Campus', 'Notice tracker', 'Eligibility',
       'Class tools', 'Rosters']),
   },
   student_records: {
     brief: ['Students', 'Enrollment', 'Attendance', 'Discipline'],
-    notice: student(['Students', 'Families', 'Enrollment', 'Transfers', 'Attendance', 'Scheduling', 'Report cards', 'Discipline',
-      'Special programs', 'Athletics', 'Check-out', 'Data protection']),
+    notice: student(['Students', 'Families', 'Enrollment', 'Next year', 'Transfers', 'Attendance', 'Scheduling', 'Report cards', 'Discipline',
+      'Special programs', 'Athletics', 'Check-out', 'Compare', 'Data protection']),
   },
   elevate: { brief: ['Overview', 'Command center', 'Reports'] },
   technology: { needs: { Links: MG }, brief: ['Overview', 'Tickets', 'Replacement plan', 'Cybersecurity'], notice: student(['Check-out']) },

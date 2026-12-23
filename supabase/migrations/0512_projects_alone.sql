@@ -223,7 +223,7 @@ begin
   if not _stack_on('finance') then update pay_apps set due_on = due where id = p.id; return null; end if;
   insert into invoices$x$);
   -- A sheet can stop part way, so billing waits until the lines add up to the contract
-  perform pg_temp.swap('submit_pay_app(text,date,jsonb)', $x$  -- Work to date across every line: earlier billing plus this period$x$,
+  perform pg_temp.swap('_submit_pay_app(text,date,jsonb,uuid,uuid)', $x$  -- Work to date across every line: earlier billing plus this period$x$,
     $x$  if (select sum(scheduled_value) from sov_lines where cc = p_cc and change_order is null) is distinct from c.original_amount and not exists (select 1 from pay_apps where cc = p_cc and status <> 'Returned') then
     return jsonb_build_object('allowed', false, 'reason', format('The schedule of values adds up to %s and the contract is %s. Finish it first.',
       money_text((select coalesce(sum(scheduled_value), 0) from sov_lines where cc = p_cc and change_order is null)), money_text(c.original_amount)));
