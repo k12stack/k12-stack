@@ -73,6 +73,12 @@ insert into sis_fields (tbl, col, class, label, mask) values
   ('transfer_requests', 'reason_enc', 'high', 'Why the family asked', 'hidden'), ('transfer_requests', 'office_note_enc', 'high', 'The office''s note', 'hidden'),
   ('transfer_requests', 'decision', 'restricted', 'What the family was told', 'hidden'), ('transfer_requests', 'to_campus', 'restricted', 'Campus asked for', 'hidden');
 
+-- Both encrypted columns are on the list the re-encrypt reads (0212)
+do $$ begin
+  perform pg_temp.swap('_sis_encrypted_columns()', $x$('ai_internal_servers', 'key_cipher')$x$, $x$('ai_internal_servers', 'key_cipher'),
+         ('transfer_requests', 'reason_enc'), ('transfer_requests', 'office_note_enc')$x$);
+end $$;
+
 -- One place moves a student, for the office's own transfer and for a family's
 create function _move_student(p_student uuid, p_campus uuid, p_on date) returns text
 language plpgsql security definer set search_path = public as $$
