@@ -123,6 +123,8 @@ set role authenticated;
 :as
 select t_ok((ss_door_weeks(:'RBE') #>> '{weeks,0,state}') = 'Inspected' and (ss_door_weeks(:'RBE') #>> '{weeks,0,failed}')::int = 2 and (ss_door_weeks(:'RBE') #>> '{weeks,0,by}') is not null,
             'The week now reads as inspected, by whom, with two failures');
+select t_ok(jsonb_array_length(ss_door_weeks(:'RBE') -> 'weeks') = 1, 'A campus that started here this week has no missed weeks from before (0514)');
+reset role; update org_units set created_at = now() - interval '60 days' where kind = 'campus'; set role authenticated;
 select t_ok((ss_door_weeks(:'RBE') #>> '{weeks,1,state}') = 'No inspection recorded', 'and last week, which had no walk, reads as having none');
 select t_ok(t_allowed(ss_note_week(:'RBE', current_date - 7, 'Campus closed for the break')) and (ss_door_weeks(:'RBE') #>> '{weeks,1,state}') = 'No inspection recorded'
             and (ss_door_weeks(:'RBE') #>> '{weeks,1,reason}') = 'Campus closed for the break',

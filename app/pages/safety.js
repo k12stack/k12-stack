@@ -2,7 +2,7 @@
 // inspection, reports followed to their repair and re-check, and drills. Every screen reads a server function; the browser
 // never reads an ss_ table. The words on each screen are app/safety-screens.js; this file asks the server and binds buttons.
 // Design: docs/design/safety.md. Nothing here names a student, and no screen says the district meets the law.
-import { main, esc, day, rpc, act, head, bind, openDialog, closeDialog, formDialog, toast, peopleNames, fileDocument } from '../ui.js';
+import { main, esc, stackOn, day, rpc, act, head, bind, openDialog, closeDialog, formDialog, toast, peopleNames, fileDocument } from '../ui.js';
 import * as S from '../safety-screens.js';
 import * as R from '../safety-records.js';
 import * as X from '../safety-response.js';
@@ -10,6 +10,7 @@ import * as V from '../safety-evidence.js';
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
 const blank = v => v === '' || v == null ? null : v;
+const wo = words => stackOn('work_orders') ? words : '';     // only where there is a Maintenance to hear of it
 const YES_NO = ['Yes', 'No'];
 const yn = v => v === true ? 'Yes' : v === false ? 'No' : '';
 const opt = list => list.map(([value, label]) => ({ value, label }));
@@ -43,8 +44,8 @@ async function inspectionDialog(walk, maintenance) {
     act('ss_record_inspection', { p_campus: walk.campus, p_kind: maintenance ? 'Twice-yearly maintenance check' : 'Weekly exterior doors', p_day: f.day,
       p_during_school_hours: maintenance ? true : f.hours === 'Yes', p_results: S.walkResults(walk, f, maintenance), p_note: blank(f.note) },
       r => Number(r.failed || 0) ? `Recorded. ${r.failed} problem${r.failed === 1 ? '' : 's'} reported, and the principal is told.` : 'Recorded. No problems.'),
-    maintenance ? 'Each item that does not work becomes a report, and a repair opens in Maintenance.'
-      : 'Every exterior door in use is on this list. A door that is not closed, latched and locked becomes a report, and a broken one opens a repair in Maintenance.');
+    maintenance ? `Each item that does not work becomes a report${wo(', and a repair opens in Maintenance')}.`
+      : `Every exterior door in use is on this list. A door that is not closed, latched and locked becomes a report${wo(', and a broken one opens a repair in Maintenance')}.`);
 }
 function doorDialog(r, d = {}) {
   const tri = [{ value: 'Yes', label: 'Yes' }, { value: 'No', label: 'No' }];
@@ -288,7 +289,7 @@ const pages = {
         bind('[data-recheck]', 'click', (e, el) => { const d = by[el.dataset.recheck];
           formDialog(`Re-check: ${d.what}`, [{ name: 'ok', label: 'What you found', type: 'select', options: opt([['Yes', 'It works now'], ['No', 'It still does not work']]), blank: 'Choose', required: true },
             { name: 'note', label: 'Note', type: 'textarea', full: true, help: 'Needed when it still does not work.' }], 'Record the re-check', f =>
-            act('ss_recheck_deficiency', { p_id: d.id, p_ok: f.ok === 'Yes', p_note: blank(f.note) }, r => r.status === 'Closed' ? 'Re-checked. The report is closed.' : 'Re-checked. The repair goes back to Maintenance.'),
+            act('ss_recheck_deficiency', { p_id: d.id, p_ok: f.ok === 'Yes', p_note: blank(f.note) }, r => r.status === 'Closed' ? 'Re-checked. The report is closed.' : stackOn('work_orders') ? 'Re-checked. The repair goes back to Maintenance.' : 'Re-checked. The report is open again.'),
             'Look at the door yourself. Someone other than the person who fixed it records the re-check.'); });
         bind('[data-fixed]', 'click', (e, el) => reason('Mark fixed', 'ss_mark_fixed', n => ({ p_id: el.dataset.fixed, p_note: n }), 'Marked fixed. It waits for a re-check by someone else.', 'What was done'));
         bind('[data-resend]', 'click', (e, el) => reason('Send to Maintenance again', 'ss_resend_deficiency', n => ({ p_id: el.dataset.resend, p_reason: n }), 'Sent to Maintenance'));
@@ -458,7 +459,7 @@ const pages = {
       { name: 'passed', label: 'Result', type: 'select', options: opt([['Yes', 'It works'], ['No', 'It does not work']]), blank: 'Choose', required: true },
       { name: 'note', label: 'Note', type: 'textarea', full: true, help: 'Needed when it does not work.' }], 'Record the test', f =>
       act('ss_test_equipment', { p_id: el.dataset.test, p_on: f.on, p_passed: f.passed === 'Yes', p_note: blank(f.note) },
-        r => f.passed === 'Yes' ? 'Recorded' : 'Recorded. A report is open, and a repair opens in Maintenance.')));
+        r => f.passed === 'Yes' ? 'Recorded' : `Recorded. A report is open${wo(', and a repair opens in Maintenance')}.`)));
   },
 
   async 'Threat teams'() {
@@ -635,7 +636,7 @@ const pages = {
     main().innerHTML = S.reportHtml(o);
     bind('#ssreport', 'submit', (e, el) => { const f = Object.fromEntries(new FormData(el).entries());
       act('ss_report_deficiency', { p_campus: f.campus, p_problem: f.problem, p_detail: f.detail, p_where: f.where, p_door: null },
-        'Report sent. The principal is told, and a broken door or lock opens a repair in Maintenance.'); });
+        `Report sent. The principal is told${wo(', and a broken door or lock opens a repair in Maintenance')}.`); });
   },
 
   async 'What the rules ask'() {
@@ -723,4 +724,22 @@ const pages = {
     after();
   },
 };
+// A new district has no campus on its org chart yet, and every screen below reads by campus. They say what to do first,
+// where "not yours to see" would sound like a lost permission. Asked until there is a campus, then never again.
+const NO_CAMPUS = { Today: 'Nothing is due yet. Load your schools first, then save a profile for each on Setup and build this year\'s calendar.',
+  Calendar: 'No duties yet. Load your schools first, then add this year\'s duties here.', Doors: 'No campus yet. Load your schools, then the numbered doors at each one.',
+  Drills: 'No campus yet. Load your schools, and this screen shows the drills each one owes and lets you log them.', Plans: 'No plans yet. Load your schools, then add the district plan and where it is kept.',
+  'Audits and findings': 'No audits yet. Load your schools, then record your last audit and anything still open from it.', Equipment: 'No equipment yet. Load your schools, then the panic alerts, radios and AEDs at each one.',
+  'Threat teams': 'No teams yet. Load your schools and staff, then add the members of each team.', Events: 'No events yet. Load your schools, then plan any event that needs one.',
+  Incidents: 'No incidents. Load your schools first. This screen keeps the record and does not send alerts.', Evidence: 'Nothing is filed yet. Load your schools first. Reports fill in as you record doors, drills and plans.',
+  'Report a problem': 'No campus to choose yet. Load your schools, so staff can say where the problem is.', Setup: 'No campuses yet. Load your schools first, then save a profile for each.' };
+let started = false;
+for (const [view, words] of Object.entries(NO_CAMPUS)) {
+  const show = pages[view];
+  pages[view] = async ctx => {
+    if (!started && await soft(rpc('ss_no_campus'), false) === true) { main().innerHTML = head(view, 'No campus is set up yet.') + `<div class="empty">${esc(words)} <a href="#/safety/import">Open Import</a></div>`; return; }
+    started = true;
+    return show(ctx);
+  };
+}
 export default pages;

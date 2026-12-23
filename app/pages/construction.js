@@ -3,6 +3,7 @@
 import { sigStrip, sigButton } from '../sigsend.js';
 import { main, $, esc, stackOn, money, big, day, when, pct, sel, act, rpc, bind, toast, pill, status, bar, table, kpis, head, card, tabs,
          peopleNames, formDialog, openDialog, formData } from '../ui.js';
+import { saveCsv } from '../csv.js';
 
 export const CO_REASONS = ['Owner request', 'Unforeseen condition', 'Design error or omission', 'Code or regulatory', 'Value engineering', 'Allowance reconciliation'];
 const daysTo = d => d ? Math.round((new Date(d + 'T12:00') - new Date()) / 864e5) : null;
@@ -195,7 +196,7 @@ export const constructionPages = {
     const I = Object.fromEntries(inv.map(i => [i.id, i.status]));
     const ap = stackOn('business_office'), unpaid = pas.filter(p => ap ? p.invoice && I[p.invoice] !== 'Paid' : p.status === 'Approved');
     main().innerHTML = head('Pay applications', 'Contractor billing against the schedule of values. Construction certifies the work is in place, the director approves, and ' + (ap ? 'the pay application becomes an Accounts Payable invoice' : 'your finance office pays it. Record the payment here') + ' with its prompt-payment date (Gov’t Code 2251.021).',
-        '<button class="primary" id="new">New pay application</button>') +
+        '<button class="primary" id="new">New pay application</button>' + (!ap && unpaid.length ? '<button class="ghost" id="topay">Download what to pay</button>' : '')) +
       kpis([{ label: 'To certify', value: pas.filter(p => p.status === 'Submitted').length, tone: 'warn' }, { label: 'To approve', value: pas.filter(p => p.status === 'Certified').length, tone: 'warn' },
             { label: ap ? 'In Accounts Payable' : 'Waiting to be paid', value: unpaid.length, sub: money(unpaid.reduce((a, p) => a + +p.amount_due, 0)) },
             { label: 'Past the prompt-pay date', value: unpaid.filter(p => daysTo(p.due_on) < 0).length, tone: unpaid.some(p => daysTo(p.due_on) < 0) ? 'bad' : 'ok' },
@@ -204,6 +205,9 @@ export const constructionPages = {
         { h: 'Revised', num: true, v: c => money(c.revised_amount) }, { h: 'Billed', html: c => `${bar(c.billed_to_date, c.revised_amount, 101)}<span class="small">${c.pct_complete ?? 0}%</span>` },
         { h: 'Retainage held', num: true, v: c => `${money(c.retainage_held)} (${c.retainage_pct}%)` }, { h: 'Paid', num: true, v: c => money(c.paid_to_date) }, { h: '', html: c => status(c.status) }])) +
       payAppTable(pas, ccs, inv, P);
+    const C = Object.fromEntries(ccs.map(c => [c.id, c]));
+    bind('#topay', 'click', () => saveCsv('pay-applications-to-pay.csv', [['pay_app', p => p.id], ['contract_number', p => C[p.cc]?.contract_key], ['vendor_name', p => C[p.cc]?.vendor], ['project', p => C[p.cc]?.project],
+      ['period_to', p => p.period_to], ['work_to_date', p => p.work_to_date], ['retainage_to_date', p => p.retainage_to_date], ['amount_due', p => p.amount_due], ['due_on', p => p.due_on], ['approved_at', p => String(p.approved_at || '').slice(0, 10)]], unpaid));
     bind('#new', 'click', () => newPayApp(ccs));
     bind('[data-cc]', 'click', (e, a) => contractDialog(a.dataset.cc, () => constructionPages['Pay applications']()));
     bindPayAppActions();

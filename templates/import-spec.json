@@ -5830,5 +5830,204 @@
     "example": ""
    }
   ]
+ },
+ {
+  "kind": "safety_campuses",
+  "title": "Campus safety facts",
+  "who": "Safety and Security (Manager and above)",
+  "description": "What the safety rules need to know about each campus. The year's calendar is built from it. Load schools first.",
+  "columns": [
+   {
+    "name": "campus",
+    "required": true,
+    "type": "location key or name",
+    "help": "",
+    "example": "RBE"
+   },
+   {
+    "name": "railroad_within_1000_yards",
+    "required": false,
+    "type": "yes | no",
+    "help": "Blank means not answered yet.",
+    "example": "no"
+   },
+   {
+    "name": "polling_place",
+    "required": false,
+    "type": "yes | no",
+    "help": "Blank means not answered yet.",
+    "example": "yes"
+   },
+   {
+    "name": "fire_drills_each_semester",
+    "required": false,
+    "type": "number",
+    "help": "Only when your fire authority set a number.",
+    "example": ""
+   },
+   {
+    "name": "fire_authority",
+    "required": false,
+    "type": "text",
+    "help": "Who set it. Required with a number.",
+    "example": ""
+   },
+   {
+    "name": "in_use",
+    "required": false,
+    "type": "yes | no",
+    "help": "Blank means yes.",
+    "example": "yes"
+   },
+   {
+    "name": "note",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "safety_equipment",
+  "title": "Safety equipment",
+  "who": "Safety and Security (Specialist and above)",
+  "description": "Panic alerts, radios, AEDs and the rest, at each campus. The same tag at a campus is updated, not doubled.",
+  "columns": [
+   {
+    "name": "campus",
+    "required": true,
+    "type": "location key or name",
+    "help": "",
+    "example": "RBE"
+   },
+   {
+    "name": "kind",
+    "required": true,
+    "type": "Silent panic alert | Radio | Key box | Breaching tool | Ballistic shield | Bleeding control station | AED | Opioid antagonist | 9-1-1 location data | Other",
+    "help": "Any other word is kept as Other, with your word beside it.",
+    "example": "AED"
+   },
+   {
+    "name": "location",
+    "required": true,
+    "type": "text",
+    "help": "The room or area.",
+    "example": "Front office"
+   },
+   {
+    "name": "tag",
+    "required": false,
+    "type": "text",
+    "help": "The number on it.",
+    "example": "AED-0412"
+   },
+   {
+    "name": "label",
+    "required": false,
+    "type": "text",
+    "help": "What it is, for Other.",
+    "example": ""
+   },
+   {
+    "name": "installed_on",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2025-08-01"
+   },
+   {
+    "name": "expires_on",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2027-08-01"
+   },
+   {
+    "name": "test_days",
+    "required": false,
+    "type": "number",
+    "help": "Days between tests, 7 to 400. Blank uses the district's setting.",
+    "example": "30"
+   },
+   {
+    "name": "status",
+    "required": false,
+    "type": "In service | Out of service | Removed",
+    "help": "Blank means In service.",
+    "example": "In service"
+   }
+  ]
+ },
+ {
+  "kind": "safety_drills",
+  "title": "Drills held",
+  "who": "Safety and Security. Drills from before a campus started here: Manager and above",
+  "description": "Drills already held this school year. Counts and times only, never a student's name. A drill held before the campus started here may be older than 30 days, and its notes say it came from your own records.",
+  "columns": [
+   {
+    "name": "campus",
+    "required": true,
+    "type": "location key or name",
+    "help": "",
+    "example": "RBE"
+   },
+   {
+    "name": "kind",
+    "required": true,
+    "type": "Secure | Lockdown | Evacuation | Shelter | Fire",
+    "help": "",
+    "example": "Fire"
+   },
+   {
+    "name": "day",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-09-14"
+   },
+   {
+    "name": "started_at",
+    "required": false,
+    "type": "time 09:30",
+    "help": "",
+    "example": "09:30"
+   },
+   {
+    "name": "minutes",
+    "required": true,
+    "type": "number",
+    "help": "How long it took.",
+    "example": "12"
+   },
+   {
+    "name": "participants",
+    "required": false,
+    "type": "number",
+    "help": "",
+    "example": "540"
+   },
+   {
+    "name": "announced",
+    "required": false,
+    "type": "yes | no",
+    "help": "",
+    "example": "no"
+   },
+   {
+    "name": "kept_at",
+    "required": false,
+    "type": "text",
+    "help": "Where the paper record is kept.",
+    "example": "Safety office, 2026 binder"
+   },
+   {
+    "name": "notes",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": ""
+   }
+  ]
  }
 ]

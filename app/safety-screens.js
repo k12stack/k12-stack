@@ -4,7 +4,7 @@
 // Nothing here says a district meets the law. A screen shows what is recorded and the rule that asks for it, with the
 // day that rule was read. A week with no inspection stays a week with no inspection; a reason can sit beside it.
 // No screen names a student. Door registers and reports carry the district's "Security confidential" mark.
-import { esc, day, num, pill, table, card, kpis, head, tabs, checks } from './ui.js';
+import { stackOn, esc, day, num, pill, table, card, kpis, head, tabs, checks } from './ui.js';
 
 export const SAMPLE = pill('Sample data', 'warn');
 export const TITLE = 'Safety and Security today';
@@ -150,8 +150,8 @@ export function registerHtml(r) {
 // What happens next to a report, in words. A report closes only after someone other than the fixer checks it again.
 export const reportNext = d => d.status === 'Fixed, awaiting re-check'
     ? `Fixed ${day(d.fixed_on)}${d.fixed_by ? ' by ' + d.fixed_by : ''}. Waits for a re-check by someone else${d.recheck_due ? ', due ' + day(d.recheck_due) : ''}${d.recheck_late ? ' (late)' : ''}`
-  : d.status === 'Repair opened' ? `Work order ${d.work_order || ''} is open in Maintenance`
-  : d.status === 'Reported' ? (d.needs_repair ? 'Waiting for Maintenance to open the repair' : 'A practice to correct. No repair is asked for')
+  : d.status === 'Repair opened' && stackOn('work_orders') ? `Work order ${d.work_order || ''} is open in Maintenance`
+  : d.status === 'Reported' || d.status === 'Repair opened' ? (d.needs_repair ? (stackOn('work_orders') ? 'Waiting for Maintenance to open the repair' : 'Needs a repair. Press Mark fixed when it is done') : 'A practice to correct. No repair is asked for')
   : d.status === 'Closed' ? `Re-checked ${day(d.rechecked_on)}${d.rechecked_by ? ' by ' + d.rechecked_by : ''}: works`
   : d.status === 'Not a deficiency' ? `Closed as not a deficiency: ${d.closed_reason || ''}` : '';
 export function reportsHtml(x, { show = 'Open', withCampus = false } = {}) {
@@ -167,10 +167,10 @@ export function reportsHtml(x, { show = 'Open', withCampus = false } = {}) {
       { h: 'Days open', v: d => d.days_open == null ? '' : num(d.days_open), num: true },
       { h: '', html: d => [d.status === 'Fixed, awaiting re-check' && (d.mine_to_recheck || w) ? btn('recheck', d.id, 'Re-check', 'primary') : '',
           w && (d.status === 'Reported' || d.status === 'Repair opened') ? btn('fixed', d.id, 'Mark fixed') : '',
-          w && d.status === 'Reported' && d.needs_repair ? btn('resend', d.id, 'Send again') : '',
+          w && stackOn('work_orders') && d.status === 'Reported' && d.needs_repair ? btn('resend', d.id, 'Send again') : '',
           w && d.status !== 'Closed' && d.status !== 'Not a deficiency' ? btn('notdef', d.id, 'Not a deficiency') : '', btn('steps', d.id, 'History')].filter(Boolean).join(' ') }],
       { empty: show === 'Open' ? 'No open reports.' : 'Nothing here yet.' }) +
-    `<p class="muted small">A repair is fixed when Maintenance completes its work order, and the report closes only when someone other than the fixer checks the door again${
+    `<p class="muted small">${stackOn('work_orders') ? 'A repair is fixed when Maintenance completes its work order, and the' : 'Ask whoever does your repairs, then mark it fixed here. The'} report closes only when someone other than the fixer checks the door again${
       x.recheck_days ? `, asked for within ${count(x.recheck_days, 'day', 'days')} (the district's own number)` : ''}. A re-check that fails sends the repair back.</p>`;
 }
 export function doorsHtml({ campuses = [], campus = '', tab = 'Inspections', body = '', sample = false } = {}) {
@@ -255,7 +255,7 @@ export const DRILL_FIELDS = (x, d = {}, people = []) => [
   { name: 'accommodations_count', label: 'How many accommodations were planned for', type: 'number', min: 0, help: 'A count only. Never whose.' },
   { name: 'notes', label: 'What happened', type: 'textarea', full: true, help: 'Never a student\'s name.' },
   { name: 'issue_kind', label: 'Something to fix? What kind', type: 'select', options: x.followup_kinds || [], blank: 'Nothing to fix' },
-  { name: 'issue', label: 'What needs fixing', help: 'A Building problem goes to Maintenance as a report.' },
+  { name: 'issue', label: 'What needs fixing', help: 'A Building problem becomes a report to follow until it is fixed.' },
   { name: 'issue_where', label: 'Where (for a Building problem)' }];
 const yn = v => v === 'Yes' ? true : v === 'No' ? false : null;
 export const drillFields = f => ({ day: f.day, started_at: f.started_at || null, minutes: f.minutes === '' ? null : f.minutes, announced: yn(f.announced), participants: f.participants === '' ? null : f.participants,
@@ -272,7 +272,7 @@ export function reportHtml(o) {
     <label class="full">Where it is<input name="where" required maxlength="200" placeholder="The door number if you know it, or the nearest room"></label>
     <label class="full">What you saw<textarea name="detail" rows="3" required maxlength="500"></textarea><small>One or two sentences. Never a person's name.</small></label>
     <div class="full formactions"><button class="primary">Send the report</button></div></form>
-    <p class="muted small">The principal is told. A broken door or lock becomes a work order in Maintenance, and the report closes only after someone checks it again. If someone is in danger now, call 9-1-1.</p>`);
+    <p class="muted small">The principal is told. ${stackOn('work_orders') ? 'A broken door or lock becomes a work order in Maintenance, and the' : 'The Safety office follows the repair, and the'} report closes only after someone checks it again. If someone is in danger now, call 9-1-1.</p>`);
 }
 
 // ------------------------------------------------------------------------------------------------ What the rules ask
