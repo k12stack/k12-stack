@@ -42,17 +42,20 @@ const pages = {
           d => act('request_grant_draw', { p_grant: w.grant, p_through: w.through, p_amount: +d.a }, x => `${x.id} recorded`)))); });
   },
 
-  // BF-26: the capital asset register. No depreciation: FASRG and GASB guidance (V-10) are not supplied. An asset is
-  // the shared asset record IT and Work Order use; this is its accounting view.
+  // BF-26: the capital asset register. An asset is the shared asset record IT and Work Order use; this is its accounting
+  // view. Depreciation and the one list over all three stacks are in app/asset-tools.js (0369).
   async 'Capital assets'() {
+    const T = await import('../asset-tools.js'), at = new URLSearchParams(location.hash.split('?')[1] || ''), view = at.get('view');
+    if (view === 'depreciation') return T.depreciation(+at.get('fy') || null);
+    if (view === 'every-list') return T.everyList();
     const [rows, counts, R, P, people, th] = await Promise.all([soft(sel('capital_assets', '*', q => q.order('acquired_on', { ascending: false })), []),
-      soft(sel('capital_asset_counts', '*', q => q.order('counted_at', { ascending: false })), []), records(['asset', 'location', 'account_code']), peopleNames(),
+      soft(sel('capital_asset_counts', '*', q => q.order('counted_at', { ascending: false })), []), records(['asset', 'device', 'location', 'account_code']), peopleNames(),
       soft(sel('people', 'id,full_name', q => q.eq('active', true).order('full_name')), []), soft(sel('settings', 'value', q => q.eq('key', 'capital_asset_threshold')), [])]);
     const thv = th[0]?.value, active = rows.filter(r => r.status === 'Active'), counted = new Set(counts.map(c => c.asset));
     main().innerHTML = head('Capital assets', 'The register: what the district owns above its threshold, where it is, who keeps it, and how it left. A received order at or above the threshold proposes an asset.',
-        '<button class="ghost" id="addx">Add an existing asset</button> <button class="primary" id="cnt">Count</button>') +
+        '<button class="ghost" id="addx">Add an existing asset</button> <button class="primary" id="cnt">Count</button>') + T.viewLinks('Register') +
       `<p class="pad muted small">${thv == null ? `${pill('Threshold not set', 'warn')} Set the district's capital asset threshold in Settings; nothing is proposed until then.` : `Threshold: ${money(+thv)} (the district's own).`}
-        ${pill('No depreciation', 'warn')} The FASRG capital asset section and the GASB guidance have not been supplied, so this register records cost only.</p>` +
+        The register keeps cost. What each asset has lost in value is under Depreciation.</p>` +
       kpis([{ label: 'On the register', value: num(active.length) }, { label: 'Cost', value: money(active.reduce((t, r) => t + +r.cost, 0)) },
         { label: 'Not yet counted this year', value: num(active.filter(r => !counted.has(r.asset)).length) }, { label: 'Waiting to be confirmed', value: num(rows.filter(r => r.status === 'Proposed').length) }]) +
       card('Waiting to be confirmed', table(rows.filter(r => r.status === 'Proposed'), [{ h: 'Asset', v: r => R.$name(r.asset) }, { h: 'From', k: 'source_po' }, { h: 'Cost', num: true, v: r => money(r.cost, true) },
@@ -64,7 +67,7 @@ const pages = {
     bind('[data-cf]', 'click', (e, b) => formDialog('Confirm the asset', [{ name: 'y', label: 'Is it a capital asset?', type: 'select', options: [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }] },
       { name: 't', label: 'Tag' }, { name: 'l', label: 'Where it is', type: 'select', options: locs }, { name: 'c', label: 'Custodian', type: 'select', options: ppl }, { name: 'n', label: 'Note (required if not an asset)', full: true }], 'Save',
       d => act('confirm_capital_asset', { p_asset: b.dataset.cf, p_is_asset: d.y === 'yes', p_tag: d.t || null, p_location_key: d.l || null, p_custodian: d.c || null, p_note: d.n || null }, x => x.status)));
-    bind('#addx', 'click', () => formDialog('Add an asset another stack keeps', [{ name: 'a', label: 'Asset', type: 'select', options: R.$list('asset').map(a => ({ value: a.key, label: `${a.key} ${a.name}` })) },
+    bind('#addx', 'click', () => formDialog('Add an asset another stack keeps', [{ name: 'a', label: 'Asset', type: 'select', options: [...R.$list('asset'), ...R.$list('device')].map(a => ({ value: a.key, label: `${a.key} ${a.name}` })) },
       { name: 'c', label: 'Cost', type: 'number', step: '0.01', required: true }, { name: 'd', label: 'Acquired', type: 'date', required: true }, { name: 't', label: 'Tag', required: true },
       { name: 'p', label: 'Custodian', type: 'select', options: ppl }], 'Add',
       d => act('add_capital_asset', { p_asset_key: d.a, p_cost: +d.c, p_acquired_on: d.d, p_tag: d.t, p_custodian: d.p || null }, 'Added to the register'), 'It stays the same record its own stack uses.'));

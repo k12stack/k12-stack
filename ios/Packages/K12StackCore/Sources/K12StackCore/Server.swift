@@ -909,6 +909,12 @@ public enum ServerCall: String, CaseIterable, Sendable {
     // District backups (0289): status and history to read. Run now goes through the district-backup service.
     // Keys, where copies go, approvals and downloads stay on the website.
     case backup_overview
+    // A full copy of the district's records and the reporting copy, to read (0368); a list shared as a spreadsheet, which
+    // the server allows and logs first; one search over the three asset lists, to read (0369)
+    case district_copies_overview
+    case reporting_copy_overview
+    case log_list_download
+    case asset_find
 }
 
 /// The one way the assistant reaches the server. The app's own client implements it; tests use a pretend one.

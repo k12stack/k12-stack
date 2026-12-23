@@ -86,7 +86,7 @@ final class BusinessScreensTests: XCTestCase {
     }
 
     func testTheScreensAreTheWebsitesMenuInOrderAndTheArgumentsNameOne() {
-        XCTAssertEqual(BusinessScreens.screens.count, 29)
+        XCTAssertEqual(BusinessScreens.screens.count, 30)
         XCTAssertEqual(BusinessScreens.screens.first, "Overview")
         XCTAssertEqual(BusinessScreens.screens.last, "Switching over")
         XCTAssertEqual(BusinessScreens.screens.firstIndex(of: "Contract review"), BusinessScreens.screens.firstIndex(of: "Contracts").map { $0 + 1 })

@@ -934,6 +934,7 @@ struct BackupsView: View {
         } header: {
             Text("History")
         }
+        CopiesSection()
     }
 
     private func load() async {

@@ -25,7 +25,8 @@ export function offer(stack, view, staff) {
   dl.on = !!staff && no !== '*' && !(no || []).includes(view);
 }
 
-const SKIP = 'button, input, select, textarea, svg, script, style, .tsr, .ck-sr, [hidden]';
+// .nodl marks words a file leaves out, such as who a device is assigned to: it can be a student
+const SKIP = 'button, input, select, textarea, svg, script, style, .tsr, .ck-sr, .nodl, [hidden]';
 const BLOCK = /^(DIV|P|LI|BR|SMALL|DT|DD|TR)$/;
 // A cell's words as they read on the screen: its buttons left out, and a line under another line set off by a semicolon
 export function cellText(cell) {

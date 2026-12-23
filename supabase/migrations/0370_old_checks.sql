@@ -33,8 +33,9 @@ select x.a, x.r, x.n, o.id from organizations o, (values
 
 create table old_check_steps (
   id        uuid primary key default gen_random_uuid(),
-  kind      text not null check (kind in ('Vendor', 'Payroll')),
-  check_id  text not null,
+  kind      text generated always as (case when payment is not null then 'Vendor' else 'Payroll' end) stored,
+  payment   text,
+  paycheck  text references paychecks(id),
   step      text not null check (step in ('Called', 'Letter sent', 'Owner answered', 'Could not find the owner', 'It was cashed')),
   note      text,
   done_on   date not null,
@@ -43,7 +44,9 @@ create table old_check_steps (
 );
 select _org_table('old_check_steps');
 select _legal_hold_guard_on('old_check_steps');
-create index on old_check_steps (kind, check_id);
+alter table old_check_steps add foreign key (org_id, payment) references payments (org_id, id), add constraint old_check_steps_one check (num_nonnulls(payment, paycheck) = 1);
+create index on old_check_steps (payment);
+create index on old_check_steps (paycheck);
 create policy old_check_steps_staff on old_check_steps for select to authenticated
   using ((kind = 'Vendor' and (select finance_staff())) or (kind = 'Payroll' and (select payroll_staff())));
 create policy superintendent_reads on old_check_steps for select to authenticated using ((select reads_all()));
@@ -55,13 +58,13 @@ language sql stable security definer set search_path = public as $$
   select 'Vendor', p.id, p.number, v.name, p.vendor, null::uuid, p.amount, p.paid_on, p.status, p.void_reason, p.reissued_in, r.released_by, p.voided_at::date
     from payments p join records v on v.id = p.vendor left join payment_runs r on r.id = p.run
    where p.method = 'check' and not exists (select 1 from bank_lines b where b.matched_entry = p.entry)
-     and not exists (select 1 from old_check_steps s where s.kind = 'Vendor' and s.check_id = p.id and s.step = 'It was cashed')
+     and not exists (select 1 from old_check_steps s where s.payment = p.id and s.step = 'It was cashed')
   union all
   select 'Payroll', c.id, c.number, w.full_name, null, c.person, c.net, c.pay_date, c.status, c.void_reason, c.reissued_as, r.released_by, null
     from paychecks c join people w on w.id = c.person join pay_runs r on r.id = c.run
    where c.method = 'check' and r.status = 'Released' and c.net > 0
      and not exists (select 1 from bank_lines b where b.amount = -c.net and regexp_replace(coalesce(b.reference, ''), '^\D*0*', '') = c.number::text)
-     and not exists (select 1 from old_check_steps s where s.kind = 'Payroll' and s.check_id = c.id and s.step = 'It was cashed')
+     and not exists (select 1 from old_check_steps s where s.paycheck = c.id and s.step = 'It was cashed')
 $$;
 
 create function old_checks() returns jsonb
@@ -71,12 +74,12 @@ declare fin boolean := coalesce(finance_staff(), false) or coalesce(reads_all(),
 begin
   if not fin and not pay then return jsonb_build_object('allowed', false, 'reason', 'Old checks are for Accounts Payable and Payroll.'); end if;
   return (with o as (
-      select c.*, today - c.written_on as age, (select max(s.done_on) from old_check_steps s where s.kind = c.kind and s.check_id = c.id) as last_step
+      select c.*, today - c.written_on as age, (select max(s.done_on) from old_check_steps s where c.id = case c.kind when 'Vendor' then s.payment else s.paycheck end) as last_step
         from _open_checks() c where days is not null and c.written_on <= today - days and (c.kind = 'Vendor' and fin or c.kind = 'Payroll' and pay)
-          and (c.status = 'Issued' or c.voided_on >= c.written_on + days or exists (select 1 from old_check_steps s where s.kind = c.kind and s.check_id = c.id))),
+          and (c.status = 'Issued' or c.voided_on >= c.written_on + days or exists (select 1 from old_check_steps s where c.id = case c.kind when 'Vendor' then s.payment else s.paycheck end))),
     r as (select o.*, jsonb_build_object('kind', o.kind, 'id', o.id, 'number', o.number, 'payee', o.payee, 'amount', o.amount, 'written_on', o.written_on, 'age', o.age, 'why', o.why, 'reissued_in', o.reissued_in,
         'state', case when o.status = 'Voided' and o.reissued_in is not null then 'Reissued' when o.status = 'Voided' then 'Voided' when o.last_step is null then 'Nothing done yet' else 'Being followed up' end,
-        'steps', (select coalesce(jsonb_agg(jsonb_build_object('step', s.step, 'on', s.done_on, 'note', s.note, 'by', (select full_name from people where id = s.by_)) order by s.done_on, s.at), '[]') from old_check_steps s where s.kind = o.kind and s.check_id = o.id)) as j from o)
+        'steps', (select coalesce(jsonb_agg(jsonb_build_object('step', s.step, 'on', s.done_on, 'note', s.note, 'by', (select full_name from people where id = s.by_)) order by s.done_on, s.at), '[]') from old_check_steps s where o.id = case o.kind when 'Vendor' then s.payment else s.paycheck end)) as j from o)
     select jsonb_build_object('allowed', true, 'days', days, 'statements_through', through_, 'sees', jsonb_build_object('vendor', fin, 'payroll', pay),
       'can_vendor', check_authority(me, 'finance.check.follow_up', dept_for('accounts_payable')) is null, 'can_payroll', check_authority(me, 'payroll.check.follow_up', 'payroll') is null,
       'can_days', setting_problem('old_check_days') is null,
@@ -102,7 +105,7 @@ begin
   if p_step = 'It was cashed' and (_same_person(c.released_by, current_person_id()) or _same_person(c.person, current_person_id())) then
     return refuse(case when p_kind = 'Payroll' then 'payroll.check.follow_up' else 'finance.check.follow_up' end, 'Someone else says a check was cashed: not whoever released it, and not whoever it pays.', p_check);
   end if;
-  insert into old_check_steps (kind, check_id, step, note, done_on, by_) values (p_kind, p_check, p_step, nullif(left(trim(p_note), 500), ''), coalesce(p_on, _access_today()), current_person_id());
+  insert into old_check_steps (payment, paycheck, step, note, done_on, by_) values (case when p_kind <> 'Payroll' then p_check end, case when p_kind = 'Payroll' then p_check end, p_step, nullif(left(trim(p_note), 500), ''), coalesce(p_on, _access_today()), current_person_id());
   perform write_audit(case when p_kind = 'Payroll' then 'payroll.check.follow_up' else 'finance.check.follow_up' end, 'Allowed', format('%s check %s: %s', p_kind, c.number, lower(p_step)));
   return a;
 end $$;
@@ -117,8 +120,8 @@ begin
   return jsonb_build_object('allowed', true, 'as_of', d, 'vendor_months', vm, 'payroll_months', pm, 'can_set', setting_problem('unclaimed_vendor_months') is null,
     'note', 'UNVERIFIED — LEGAL REVIEW REQUIRED. A draft for counsel and the Business Office, not a report to the State. Counsel confirms the periods, whether small amounts stay with the district, the letters to owners and the due date, all in the Texas Property Code.',
     'rows', (select coalesce(jsonb_agg(jsonb_build_object('kind', c.kind, 'id', c.id, 'number', c.number, 'owner', c.payee, 'amount', c.amount, 'written_on', c.written_on,
-        'last_letter', (select max(s.done_on) from old_check_steps s where s.kind = c.kind and s.check_id = c.id and s.step = 'Letter sent'),
-        'answered', exists (select 1 from old_check_steps s where s.kind = c.kind and s.check_id = c.id and s.step = 'Owner answered')) order by c.kind desc, c.payee, c.written_on), '[]')
+        'last_letter', (select max(s.done_on) from old_check_steps s where c.id = case c.kind when 'Vendor' then s.payment else s.paycheck end and s.step = 'Letter sent'),
+        'answered', exists (select 1 from old_check_steps s where c.id = case c.kind when 'Vendor' then s.payment else s.paycheck end and s.step = 'Owner answered')) order by c.kind desc, c.payee, c.written_on), '[]')
       from _open_checks() c where c.status = 'Issued'
        and (c.kind = 'Vendor' and fin and c.written_on <= d - make_interval(months => vm) or c.kind = 'Payroll' and pay and c.written_on <= d - make_interval(months => pm))));
 end $$;

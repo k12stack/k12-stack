@@ -119,7 +119,7 @@ const pages = {
     const [rows, cats] = await Promise.all([sel('asset_status', '*', q => q.order('next_pm')), categories()]);
     const R = await records(['location']);
     main().innerHTML = head('Assets and preventive maintenance', 'Equipment by campus with PM schedules, age against expected life, and replacement value (which feeds FCI). PM work orders open automatically ahead of the due date.',
-        '<button class="primary" id="add">Add asset</button>') +
+        '<button class="ghost" id="every">Find it on every list</button> <button class="primary" id="add">Add asset</button>') +
       kpis([{ label: 'Assets', value: rows.length }, { label: 'PM overdue', value: rows.filter(a => a.pm_state === 'PM overdue').length, tone: 'bad' },
             { label: 'PM due in 14 days', value: rows.filter(a => a.pm_state === 'PM due soon').length, tone: 'warn' },
             { label: 'Past expected life', value: rows.filter(a => a.life_used_pct >= 100).length, tone: 'warn' },
@@ -129,6 +129,7 @@ const pages = {
         { h: 'Life used', html: a => a.life_used_pct == null ? '' : `${bar(a.life_used_pct, 100, 100)}<span class="small">${a.life_used_pct}% of ${a.life_years} yrs</span>` },
         { h: 'Next PM', v: a => day(a.next_pm) }, { h: 'PM', html: a => status(a.pm_state) }, { h: 'Open work', k: 'open_work', num: true },
         { h: 'Replacement', num: true, v: a => money(a.replacement_cost) }]);
+    bind('#every', 'click', async () => (await import('../asset-tools.js')).findDialog());   // Finance's tags and Technology's devices too (0369)
     bind('#add', 'click', () => formDialog('Add an asset', [
       { name: 'k', label: 'Asset tag', required: true }, { name: 'n', label: 'Name', required: true },
       { name: 'l', label: 'Campus', type: 'select', options: R.$list('location').map(l => ({ value: l.key, label: l.name })) }, { name: 'c', label: 'Category', type: 'select', options: cats },

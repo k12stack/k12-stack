@@ -238,6 +238,8 @@ const MAY_CALL = [
   // District backups (0289): status and history to read; Run now goes through the district-backup service. Keys, where
   // copies go, approvals and downloads stay on the website.
   'backup_overview',
+  // Full copies and the reporting copy to read, a list shared as a spreadsheet (0368), one asset search (0369)
+  'district_copies_overview', 'reporting_copy_overview', 'log_list_download', 'asset_find',
 ];
 
 // The district's own services the phone may reach, as the signed-in person. Each asks the database first.

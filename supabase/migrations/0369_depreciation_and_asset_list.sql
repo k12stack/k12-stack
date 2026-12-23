@@ -210,13 +210,15 @@ end $$;
 create table capital_asset_links (
   asset      uuid not null references records(id),
   list       text not null check (list in ('Technology', 'Maintenance')),
-  ref        uuid not null,
+  record     uuid references records(id) on delete cascade,        -- a device or a piece of equipment: the shared record
+  node       uuid references net_nodes(id) on delete cascade,      -- network gear, which Technology keeps apart
   note       text,
   linked_by  uuid references people(id),
   linked_at  timestamptz not null default now()
 );
 select _org_table('capital_asset_links');
-alter table capital_asset_links add primary key (org_id, list, ref);
+alter table capital_asset_links add constraint capital_asset_links_one check (num_nonnulls(record, node) = 1);
+create unique index capital_asset_links_ref on capital_asset_links (org_id, list, coalesce(record, node));
 create policy capital_asset_links_staff on capital_asset_links for select to authenticated using ((select app_staff('business_office')));
 create policy superintendent_reads on capital_asset_links for select to authenticated using ((select reads_all()));
 create table asset_mismatch_notes (
@@ -242,9 +244,9 @@ language sql stable security definer set search_path = public as $$
          c.cost, c.status
     from capital_assets c join records r on r.id = c.asset left join asset_details d on d.asset = c.asset where c.status in ('Proposed', 'Active', 'Disposed')
   union all
-  select coalesce((select k.asset from capital_asset_links k where k.list = 'Technology' and k.ref = e.ref), e.ref), 'Technology', e.ref, e.tag, e.name, e.serial, e.site, e.cost, e.status from it_equipment e
+  select coalesce((select k.asset from capital_asset_links k where k.list = 'Technology' and coalesce(k.record, k.node) = e.ref), e.ref), 'Technology', e.ref, e.tag, e.name, e.serial, e.site, e.cost, e.status from it_equipment e
   union all
-  select coalesce((select k.asset from capital_asset_links k where k.list = 'Maintenance' and k.ref = r.id), r.id), 'Maintenance', r.id, r.key, r.name, d.serial, (select name from records where id = d.location), d.cost, 'In service'
+  select coalesce((select k.asset from capital_asset_links k where k.list = 'Maintenance' and k.record = r.id), r.id), 'Maintenance', r.id, r.key, r.name, d.serial, (select name from records where id = d.location), d.cost, 'In service'
     from records r join asset_details d on d.asset = r.id where r.kind = 'asset' and r.owner_stack is distinct from 'finance'
 $$;
 
@@ -308,10 +310,11 @@ begin
      or not exists (select 1 from _asset_lists() x where x.list = p_list and x.ref = p_ref and p_list <> 'Finance') then
     return jsonb_build_object('allowed', false, 'reason', 'Choose an asset on the register and a record on Technology''s or Maintenance''s list.');
   end if;
-  if exists (select 1 from capital_asset_links where list = p_list and ref = p_ref) or exists (select 1 from capital_assets where asset = p_ref) then
+  if exists (select 1 from capital_asset_links where list = p_list and coalesce(record, node) = p_ref) or exists (select 1 from capital_assets where asset = p_ref) then
     return jsonb_build_object('allowed', false, 'reason', 'That record is already tied to an asset on the register. Untie it there first.');
   end if;
-  insert into capital_asset_links (asset, list, ref, note, linked_by) values (p_asset, p_list, p_ref, nullif(left(trim(p_note), 300), ''), current_person_id());
+  insert into capital_asset_links (asset, list, record, node, note, linked_by) select p_asset, p_list, r.id, case when r.id is null then p_ref end, nullif(left(trim(p_note), 300), ''), current_person_id()
+    from (select p_ref as x) z left join records r on r.id = z.x;
   perform write_audit('finance.asset.manage', 'Allowed', format('Asset %s is %s''s %s', (select tag from capital_assets where asset = p_asset), p_list, (select tag from _asset_lists() x where x.list = p_list and x.ref = p_ref)));
   return a;
 end $$;
@@ -321,7 +324,7 @@ declare a jsonb; gone uuid;
 begin
   a := authorize('finance.asset.manage', dept_for('accounts_payable'));
   if not (a ->> 'allowed')::boolean then return a; end if;
-  delete from capital_asset_links where list = p_list and ref = p_ref returning asset into gone;
+  delete from capital_asset_links where list = p_list and coalesce(record, node) = p_ref returning asset into gone;
   if gone is null then return jsonb_build_object('allowed', false, 'reason', 'Those two are not tied together.'); end if;
   perform write_audit('finance.asset.manage', 'Allowed', format('Asset %s is no longer tied to %s''s record %s', (select tag from capital_assets where asset = gone), p_list, p_ref));
   return a;
@@ -355,7 +358,7 @@ begin
   select payload into e from events where id = p_event;
   if not exists (select 1 from org_stacks where stack_id = 'technology') then return; end if;
   for x in select i.ref, i.tag, i.name, i.source from it_equipment i where i.status not in ('Retired', 'Disposed')
-             and (i.ref = (e ->> 'asset')::uuid or i.ref in (select k.ref from capital_asset_links k where k.list = 'Technology' and k.asset = (e ->> 'asset')::uuid)) loop
+             and (i.ref = (e ->> 'asset')::uuid or i.ref in (select coalesce(k.record, k.node) from capital_asset_links k where k.list = 'Technology' and k.asset = (e ->> 'asset')::uuid)) loop
     if exists (select 1 from it_tickets where title = 'Retire ' || x.tag || ': Finance disposed of it' and status not in ('Resolved', 'Closed')) then continue; end if;
     insert into it_tickets (title, detail, category, priority, status, requester, channel, device, trace)
       values ('Retire ' || x.tag || ': Finance disposed of it', format('%s left the district under %s. Wipe it, take it off the network and mark it retired.', x.name, coalesce(e ->> 'board_action', 'a board action')),

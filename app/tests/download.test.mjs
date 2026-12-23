@@ -45,6 +45,19 @@ test('the screens match the server\'s list, and each is a real screen', () => {
   for (const [s, v] of Object.entries(NEVER)) if (v !== '*') for (const x of v) assert.ok(menus[s].includes(x), `${s}/${x} is not a screen`);
 });
 
+test('the phone leaves out the same screens', () => {
+  const swift = readFileSync(new URL('../../ios/Packages/K12StackCore/Sources/K12StackCore/ListDownload.swift', import.meta.url), 'utf8');
+  const phone = Object.fromEntries([...swift.slice(swift.indexOf('static let never'), swift.indexOf('public static func offered')).matchAll(/"(\w+)": \[([^\]]*)\]/g)]
+    .map(([, s, v]) => [s, v === '"*"' ? '*' : v.split(', ').map(x => x.slice(1, -1))]));
+  assert.deepEqual(phone, NEVER);
+});
+
+test('who a device is assigned to stays out of the file', () => {
+  assert.match(readFileSync(new URL('../pages/it-inventory.js', import.meta.url), 'utf8'), /class="small muted nodl">\$\{esc\(r\.assigned\)\}/);
+  const who = { ...E('DIV', 'Assigned to a student'), matches: q => q.split(', ').includes('.nodl') };
+  assert.equal(cellText(E('TD', 'Riverbend Elementary', who)), 'Riverbend Elementary');
+});
+
 // Enough of a page to read a table from
 const T = data => ({ nodeType: 3, data });
 const E = (nodeName, ...kids) => ({ nodeType: 1, nodeName, childNodes: kids.map(k => (typeof k === 'string' ? T(k) : k)),

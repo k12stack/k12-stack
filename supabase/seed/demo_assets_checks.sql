@@ -55,7 +55,7 @@ begin
               x.gone, case when x.gone is not null then 'Recycled' end, case when x.gone is not null then 'Board action of May 18, 2026 (demo)' end, case when x.gone is not null then apm end, 'Made up for the demo.') on conflict do nothing;
   end loop;
   -- The disposed firewall is one Technology still has
-  insert into capital_asset_links (org_id, asset, list, ref, note, linked_by)
+  insert into capital_asset_links (org_id, asset, list, node, note, linked_by)
     select t, c.asset, 'Technology', e.ref, 'Same serial number on the old invoice (demo)', clerk from capital_assets c, it_equipment e where c.org_id = t and c.tag = 'FA-DEMO-0007' and e.tag = 'DC-FW-2'
   on conflict do nothing;
   -- The air handler was counted at another campus than Maintenance has
@@ -85,11 +85,11 @@ begin
         from (select (select person from demo_personas where key = 'pay_specialist') a, (select person from demo_personas where key = 'pay_director') b) d where r is not null on conflict do nothing;
     insert into paychecks (org_id, id, run, person, gross, net, method, number, pay_date) select t, 'PC-DEMO-OLD', 'PR-DEMO-OLD', iris, 318.40, 291.17, 'check', 910501, today - 150 where r is not null on conflict do nothing;
   end if;
-  insert into old_check_steps (org_id, kind, check_id, step, note, done_on, by_, at)
-    select t, v.kind, v.id, v.step, v.note, today - v.ago, clerk, now() - make_interval(days => v.ago) from (values
-      ('Vendor', 'PMT-DEMO-OLD1', 'Called', 'Left a message at the front desk (demo)', 60), ('Vendor', 'PMT-DEMO-OLD1', 'Letter sent', 'To the address on the W-9 (demo)', 45),
-      ('Vendor', 'PMT-DEMO-OLD2', 'Called', 'Their bookkeeper is looking for it (demo)', 12)) v(kind, id, step, note, ago)
-     where exists (select 1 from payments where id = v.id) and not exists (select 1 from old_check_steps s where s.org_id = t and s.check_id = v.id and s.step = v.step);
+  insert into old_check_steps (org_id, payment, step, note, done_on, by_, at)
+    select t, v.id, v.step, v.note, today - v.ago, clerk, now() - make_interval(days => v.ago) from (values
+      ('PMT-DEMO-OLD1', 'Called', 'Left a message at the front desk (demo)', 60), ('PMT-DEMO-OLD1', 'Letter sent', 'To the address on the W-9 (demo)', 45),
+      ('PMT-DEMO-OLD2', 'Called', 'Their bookkeeper is looking for it (demo)', 12)) v(id, step, note, ago)
+     where exists (select 1 from payments where id = v.id) and not exists (select 1 from old_check_steps s where s.org_id = t and s.payment = v.id and s.step = v.step);
 
   -- ---------------------------------------------------------------- a full copy, asked for and waiting
   if not exists (select 1 from district_copies where org_id = t) and exists (select 1 from demo_personas where key = 'it_chief') then

@@ -1027,7 +1027,28 @@ ok(/Policy loaded/.test(await page.locator('main').innerText()) && /\(demo\)/.te
 await page.goto(base + '/#/business_office/grants'); await settled();
 ok(await page.locator('#newg').count() === 1 && /never enforced/.test(await page.locator('main').innerText()), 'Grants shows dates of availability without enforcing them (BF-25)');
 await page.goto(base + '/#/business_office/capital-assets'); await settled();
-ok(await page.locator('#cnt').count() === 1 && /No depreciation/.test(await page.locator('main').innerText()), 'Capital assets keeps the register and says there is no depreciation (BF-26)');
+ok(await page.locator('#cnt').count() === 1 && /under Depreciation/.test(await page.locator('main').innerText()), 'Capital assets keeps the register, and points to Depreciation (BF-26, 0369)');
+await page.goto(base + '/#/business_office/capital-assets?view=depreciation'); await settled();
+{ const t = await page.locator('main').innerText();
+  ok(/LEGAL REVIEW REQUIRED/.test(t) && /\$14,713\.10/.test(t) && /K12 Stack supplies none/.test(t) && await page.locator('#prop').count() === 1 && await page.locator('[data-edit]').count() === 4,
+     'Depreciation shows the year\'s schedule and the district\'s own classes, marked for review (0369)'); }
+await page.goto(base + '/#/business_office/capital-assets?view=every-list'); await settled(); await page.waitForSelector('#afq');
+ok(await page.locator('[data-link]').count() === 1 && await page.locator('[data-settle]').count() === 4 && /Technology/.test(await page.locator('#afind').innerText()),
+   'Every list: what the three lists disagree on, and one search over them (0369)');
+await page.goto(base + '/#/business_office/old-checks'); await settled();
+{ const t = await page.locator('main').innerText();
+  ok(/Nothing done yet/.test(t) && /Letter sent/.test(t) && /Empty until the finance chief enters the periods/.test(t), 'Old checks: what was done about each, and an unclaimed property draft that waits for counsel (0370)'); }
+await page.locator('[data-note]').first().click(); await page.waitForSelector('#dlgform');
+await page.click('#dlgform button.primary'); await settled();
+ok((await calls('note_old_check')).length === 1, 'Old checks: a call or a letter is recorded'); 
+// A list is downloaded from what is on the screen, after the server says yes (0368)
+await page.goto(base + '/#/business_office/vendors'); await settled();
+{ const [file] = await Promise.all([page.waitForEvent('download'), page.locator('main [data-tdl]').first().click()]);
+  const text = (await import('node:fs')).readFileSync(await file.path(), 'utf8'), asked = (await calls('log_list_download')).at(-1)?.params;
+  ok(/^vendors-\d{4}-\d\d-\d\d\.csv$/.test(file.suggestedFilename()) && asked?.p_screen === 'Vendors' && text.trim().split('\r\n').length === asked.p_rows + 1 && !/Edit|<\w/.test(text.split('\r\n')[0]),
+     'A list downloads as a spreadsheet file with the rows on the screen, and the server is told how many'); }
+await page.goto(base + '/#/business_office/payroll'); await settled();
+ok(await page.locator('main [data-tdl]').count() === 0, 'Payroll\'s lists have no download');
 await page.goto(base + '/#/business_office/leases'); await settled();
 ok(/LEGAL REVIEW REQUIRED/.test(await page.locator('main').innerText()), 'Leases shows the schedule only, labelled LEGAL REVIEW REQUIRED (BF-27)');
 await page.goto(base + '/#/business_office/debt'); await settled();
@@ -1591,6 +1612,12 @@ await page.goto(base + '/#/core/backups'); await settled();
      'Core › Backups: a new key and a new storage place each wait for a second person');
   ok(await page.locator('main [data-download]').count() === 1 && /did not answer/.test(t) && /Sunday/.test(t) && /Central/.test(t),
      'Core › Backups: the history shows what failed and offers the ready copy, and the schedule is in Central time'); }
+await page.waitForSelector('#copies [data-yes]');
+{ const t = await page.locator('#copies').innerText();
+  ok(/a third receives it/.test(t) && /Needs a backup key/.test(t) && await page.locator('#copies [data-get]').count() === 0 && await page.locator('#copies [data-view]').count() === 10 && /Off/.test(t),
+     'Core › Backups: a full copy waits for a second person, and the reporting copy is off (0368)'); }
+await page.click('#copies [data-what]'); await page.waitForSelector('#dlg table');
+ok(/Points at a student/.test(await page.locator('#dlg').innerText()), 'and the list of what would be in it marks the student tables'); await page.click('#dlg .x');
 await page.evaluate(() => { window.__calls.length = 0; });
 await page.click('main #makekey'); await page.waitForSelector('#dlgform');
 await page.click('#dlgform button.primary');
