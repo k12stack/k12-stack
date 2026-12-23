@@ -1,6 +1,6 @@
 // Any file to our sheets, on the person's own device (docs/design/start-your-district.md). A CSV, an Excel or Word file or a PDF
 // becomes a plain table here. The server is asked which sheet it is with the column names we know and the SHAPE of the values,
-// never a value and never a column name in the file's own words (match_file, 0542; sendable, 0562). Only the matched columns are ever sent. The phone does the same (ios K12StackCore SetupFiles).
+// never a value and never a column name in the file's own words (match_file, 0542; sendable, 0564). Only the matched columns are ever sent. The phone does the same (ios K12StackCore SetupFiles).
 export const TAKES = '.csv,.tsv,.txt,.xlsx,.xls,.docx,.pdf';
 const MOST = 200000;
 
@@ -57,7 +57,7 @@ const SSN = /(^|[\s,;:(])\d{3}-\d{2}-\d{4}([\s,;:).]|$)/;
 /** Columns that hold what looks like Social Security numbers. An account code can start the same way, so account columns pass. */
 export const secretColumns = t => t.headers.filter(h => !/account|budget|\bgl\b|code/i.test(h) && t.rows.some(r => SSN.test(r[h] || '')));
 
-// ---------- what the server is told a column is called (0562) ----------
+// ---------- what the server is told a column is called (0564) ----------
 const plainName = h => String(h ?? '').toLowerCase().replace(/\[[^\]]*\]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();   // as _norm_header
 // Names that say identity, bank, card or sign-in numbers (as _header_refused): those columns stay here
 const REFUSED = [[/(^| )(ssn|ssn[0-9]*|soc sec.*|social security.*|social|itin|taxpayer id.*|tax id( number| no)?$|ein|fein|tin|passport.*|visa number|alien.*number)( |$)/, 'identity numbers'],

@@ -41,7 +41,7 @@ test('empty required cells are found before anything is sent; a sheet cannot car
   assert.equal(csv(['a', 'b'], [{ a: '=1+1', b: '-5' }]), "a,b\r\n'=1+1,-5\r\n");
 });
 
-// What the server is told (0562). The names it knows come from known_headers.
+// What the server is told (0564). The names it knows come from known_headers.
 const KNOWN = { names: ['campus', 'email', 'first name', 'full name', 'last name', 'name', 'room number', 'school', 'ssn last four', 'title'], parts: ['room number', 'first name', 'last name', 'title'] };
 test('a column is called by a name we know, part of one, or its number', () => {
   const { sent, held } = sendable(['School', 'E-mail', 'Student Last Name (Legal)', 'Room_Number', 'ROOM NUMBER', 'Notes from Ms. Lopez'], { ...KNOWN, names: [...KNOWN.names, 'e mail'] });

@@ -141,7 +141,7 @@ async function recent(box, kinds = null) {
 
 // ---------- a file ----------
 const ASKED = 'To suggest where each column goes, we send two things. The first is the column names we know, such as "room number"; one we don\'t know is sent as "column 7". The second is the pattern of what is under each column, such as 99/99/9999 for a date.';
-let known = null;   // the column names K12 Stack knows (0562)
+let known = null;   // the column names K12 Stack knows (0564)
 async function loading(me, app, kind) {
   const practice = !!me.org?.practice, k = (await sel('import_kinds', 'kind,title,description,who,columns,in_pieces,no_undo', q => q.eq('kind', kind)))[0];
   if (!k) throw new Error('There is no such sheet.');

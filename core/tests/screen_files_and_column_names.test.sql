@@ -1,4 +1,4 @@
--- 0562: a screen's list leaves only through log_list_download or export_list, and the app is told which column names we know.
+-- 0564: a screen's list leaves only through log_list_download or export_list, and the app is told which column names we know.
 -- Run: core/tests/run.sh core/tests/screen_files_and_column_names.test.sql
 select t_ok(to_regprocedure('note_screen_export(text, text, int)') is null, 'The wizard''s own way out of a screen is gone');
 

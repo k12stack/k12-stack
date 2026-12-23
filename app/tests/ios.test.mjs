@@ -1007,7 +1007,7 @@ test('Start your district asks what the setup board asks, and a file is matched 
   const server = Object.fromEntries([...rows.matchAll(/^  \('([a-z_]+)', '((?:[^']|'')+)', '/gm)].map((m) => [m[1], m[2].replace(/''/g, "'")]));
   assert.equal(Object.keys(server).length, 17);
   assert.deepEqual(wants, server);
-  // What is sent to be matched is the names we know and the shapes (SetupAsk, 0562), and the rows go only from our own columns
+  // What is sent to be matched is the names we know and the shapes (SetupAsk, 0564), and the rows go only from our own columns
   const files = code(read('ios/Packages/K12StackCore/Sources/K12StackCore/SetupFiles.swift'));
   const args = /func matchArgs\([\s\S]*?\n    \}/.exec(files)?.[0] ?? '';
   assert.match(args, /_ asked: SetupAsk[\s\S]*asked\.names[\s\S]*asked\.shapes/);

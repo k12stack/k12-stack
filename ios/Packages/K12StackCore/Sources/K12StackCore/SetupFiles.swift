@@ -1,7 +1,7 @@
 import Foundation
 
 // Start your district: any file a district already has, read on the phone and matched to our sheets by the names of its
-// columns (0542). The file stays here. What goes to the server first is only the column names K12 Stack knows (0562) and the
+// columns (0542). The file stays here. What goes to the server first is only the column names K12 Stack knows (0564) and the
 // shape of what is under each ("a", "99/99/9999"), never a value and never a column name in the file's own words. When the person loads the sheet, the rows are built with our columns
 // only, so a column nobody matched never leaves the phone.
 
@@ -354,7 +354,7 @@ public enum SetupFiles {
     }
 }
 
-/// The column names K12 Stack knows, from its own sheets and other programs' exports (known_headers, 0562).
+/// The column names K12 Stack knows, from its own sheets and other programs' exports (known_headers, 0564).
 public struct KnownHeaders: Sendable, Equatable {
     public var names: Set<String>
     /// Our own columns' names, the longest first, looked for inside a longer one.
@@ -372,7 +372,7 @@ public struct KnownHeaders: Sendable, Equatable {
     }
 }
 
-/// What the server is told about a file, and nothing else (0562, the same as sendable in app/setup-files.js). A column is
+/// What the server is told about a file, and nothing else (0564, the same as sendable in app/setup-files.js). A column is
 /// called by a name K12 Stack already knows, by part of one with the column's number, or "column 7". A file with no line of
 /// column names has a person's row there, and none of it is sent.
 public struct SetupAsk: Sendable, Equatable {

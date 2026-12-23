@@ -58,7 +58,7 @@ test('no page makes a file of what is on the screen except the Download button, 
   const dir = new URL('../', import.meta.url), src = f => readFileSync(new URL(f, dir), 'utf8');
   const files = [...readdirSync(dir), ...readdirSync(new URL('pages/', dir)).map(f => `pages/${f}`)].filter(f => f.endsWith('.js'));
   assert.deepEqual(files.filter(f => /querySelectorAll\([^)]*table[^)]*\)[\s\S]{0,900}(csv|save|Blob)\(/.test(src(f)) && f !== 'download.js'), []);
-  assert.ok(!files.some(f => src(f).includes('note_screen_export')), 'the wizard\'s own way out is gone (0562)');
+  assert.ok(!files.some(f => src(f).includes('note_screen_export')), 'the wizard\'s own way out is gone (0564)');
   const d = src('download.js'), body = d.slice(d.indexOf('export async function download'));
   assert.ok(body.indexOf("await rpc('log_list_download'") > 0 && body.indexOf("await rpc('log_list_download'") < body.indexOf('new Blob('), 'the record is written before the file is made');
 });
