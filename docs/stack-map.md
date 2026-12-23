@@ -145,7 +145,7 @@ For each department a chief owns, the workspace shows:
 | `student.schedule.published` | Student Records (counselor or campus administrator, 0155) | Teaching and Learning builds its classes, teachers of record and rosters from it (`learning_on_schedule_published`) |
 | `learning.grades.posted` | Teaching and Learning (the teacher of the class, 0156) | Student Records records the grades as official for the open grading period (`student_on_grades_posted`) |
 | `student.report_cards.issued` | Student Records (closing a grading period, 0156) | The family portal shows the period's report card |
-| `student.discipline.action_assigned` | Student Records (a campus administrator, 0157) | Says only student, removal or not, first day and days; never the narrative |
+| `student.discipline.action_assigned` | Student Records (a campus administrator, 0157; after an office's yes where a limit asks for one, 0367) | Says only student, removal or not, first day and days; never the narrative. A removal that waits or is refused raises no event |
 | `student.plan.finalized` | Student Records (the case manager, 0158) | Says only that a plan was finalized for a student; never the program or its content |
 | `core.legal_baseline.changed` | Core (Superintendent, with a board reference) | Every stack re-reads rules, settings and retention series from the district's new baseline |
 | `core.legal_config.approved` | Core (legal configuration) | Stacks that use the setting re-read it from its effective date (`legal_value`) |

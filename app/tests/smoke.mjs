@@ -1384,8 +1384,12 @@ await page.click('#dlgform button.primary');
 await page.waitForFunction(() => window.__calls.some(c => c.fn === 'end_access_now'));
 ok((await calls('end_access_now'))[0].params.p_reason === 'Termination', 'End access now asks once more, then sends it');
 
-// Attendance follow-up (0366): who reached a count, a step, a letter someone else approves, and the file nobody files for them
-await page.goto(base + '/#/student_records/attendance'); await settled(); await page.selectOption('#role', 'student_records_principal'); await page.waitForSelector('#followup [data-letter]');
+// Attendance follow-up (0366): who reached a count, a step, a letter someone else approves, and the file nobody files for them.
+// Switches the person and waits for that part of the screen to be drawn again
+const sisAs = async (role, part, sel) => {
+  if (await page.inputValue('#role') !== role) { await page.evaluate(p => document.querySelector(p)?.setAttribute('data-old', '1'), part); await page.selectOption('#role', role); }
+  await page.waitForSelector(`${part}:not([data-old]) ${sel}`); await settled(); };
+await page.goto(base + '/#/student_records/attendance'); await page.waitForSelector('#role'); await settled(); await sisAs('student_records_principal', '#followup', '[data-letter]');
 { const t = await page.locator('#followup').innerText();
   ok(/Walsh, Silas/.test(t) && /Nothing yet/.test(t) && /4 unexcused absences in 30 days: notice within 5 school days/.test(t) && /Made up for the demo/.test(t) && /UNVERIFIED — LEGAL REVIEW REQUIRED/.test(t),
      'Attendance lists who reached one of the district\'s counts, what was done and what is next, and marks what nobody confirmed'); }
@@ -1406,7 +1410,7 @@ await page.click('#followup [data-packet]'); await page.waitForSelector('#dlg[op
 ok(/K12 Stack does not file this/.test(await page.textContent('#dlg')) && /Attendance record printed by the campus: missing/.test(await page.textContent('#dlg')), 'The referral file names the paper it lacks and says a person files it');
 await page.click('#dlg .x');
 // The district's own counts: entered by one person, for someone else to confirm
-await page.selectOption('#role', 'student_records_director'); await page.waitForSelector('#followup #newlimit'); await page.click('#newlimit'); await page.waitForSelector('#limform');
+await sisAs('student_records_director', '#followup', '#newlimit'); await page.click('#followup #newlimit'); await page.waitForSelector('#limform');
 await page.fill('#limform [name=absences]', '3'); await page.fill('#limform [name=basis]', 'Board policy, adopted this year'); await page.click('#limform button.primary');
 await page.waitForFunction(() => window.__calls.some(c => c.fn === 'save_student_limit'));
 { const p = (await calls('save_student_limit'))[0].params.p; ok(p.area === 'attendance' && p.kind === 'mark' && p.absences === '3' && p.step === 'Notice' && !('day_kind' in p), 'A count is entered with where it was read'); }
@@ -1417,7 +1421,7 @@ await shot('student-records-discipline-limits');
 await page.click('#dlimits [data-ans]'); await page.waitForSelector('#dlgform [name=n]'); await page.fill('#dlgform [name=n]', 'Use the lunch plan first.'); await page.click('#dlgform button.primary');
 await page.waitForFunction(() => window.__calls.some(c => c.fn === 'decide_discipline_request'));
 ok((await calls('decide_discipline_request'))[0].params.p_decision === 'Refused', 'The answer starts at no, and goes with its reason');
-await page.selectOption('#role', 'student_records_principal'); await page.waitForFunction(() => !document.querySelector('#dlimits [data-ans]') && document.querySelector('#dlimits [data-opn]'));
+await sisAs('student_records_principal', '#dlimits', '[data-opn]');
 await page.click('#dlimits [data-opn]'); await page.waitForSelector('#dlg[open] #iact');
 ok(/Waiting: Reid Pham, Out-of-school suspension, 1 day\./.test((await page.textContent('#dlg')).replace(/\s+/g, ' ')), 'The incident says a removal is waiting');
 await page.click('#iact'); await page.waitForSelector('#dlgform [name=pd0]'); await page.selectOption('#dlgform [name=action]', 'A04'); await page.fill('#dlgform [name=days]', '1');

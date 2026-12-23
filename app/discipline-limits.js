@@ -24,7 +24,7 @@ export async function disciplineLimits(box, openIncident) {
       f => send('decide_discipline_request', { p_id: w.id, p_decision: f.a, p_note: f.n }, 'Answered', again), `${esc(w.action)}, ${esc(days(w.days))} from ${esc(day(w.starts_on))}. ${esc(w.why)}`); });
   bind('[data-wd]', 'click', (e, b) => send('decide_discipline_request', { p_id: b.dataset.wd, p_decision: 'Withdrawn' }, 'Withdrawn', again), box);
   bind('[data-dn]', 'click', (e, b) => formDialog('Mark it done', [{ name: 'o', label: 'When', type: 'date', value: today(), required: true }, { name: 'n', label: 'What came of it', type: 'textarea', full: true, help: 'Encrypted.' }], 'Done',
-    f => send('complete_discipline_reminder', { p_id: b.dataset.dn, p_on: f.o, p_note: f.n || null }, 'Done', again)));
+    f => send('complete_discipline_reminder', { p_id: b.dataset.dn, p_on: f.o, p_note: f.n || null }, 'Done', again)), box);
 }
 
 /** The papers the district's limits ask for, as fields on the form that decides an action. */

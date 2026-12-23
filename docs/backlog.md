@@ -231,7 +231,11 @@ Work that is worth doing and is not in the current work order. One line each. No
 - SIS: TREx transfer file for records requests (S-02) and the Academic Achievement Record transcript format (S-03).
 - SIS: classify SIS tables by records series (`classify_record`) once the knowledge base maps student records series; legal-hold guards are on, retention is not.
 - SIS: family portal views for the schedule and for a special programs plan (needs a parent-rights portal area for each; 0073 has none).
-- SIS: the compulsory-attendance notices (S-01, Tex. Educ. Code ch. 25).
+- SIS: read the attendance and truancy numbers (Tex. Educ. Code ch. 25, Tex. Fam. Code ch. 65) and the discipline limits (ch. 37) on the official site, have counsel confirm them, and offer them as entries to confirm. 0366 and 0367 hold what a district enters; none is built in.
+- SIS: a screen where counsel confirms a count or a limit. The server lets counsel do it; today no menu takes counsel to Attendance or Discipline, so Student Services records counsel's answer.
+- SIS: the attendance rule for class credit, and the committee that decides (Tex. Educ. Code ch. 25: UNVERIFIED — LEGAL REVIEW REQUIRED).
+- SIS: hearings, appeals, alternative placement and expulsion; the review for a student with a disability before a long removal (Tex. Educ. Code ch. 37).
+- SIS: a suspension marks the student's attendance.
 - SIS: year-end rollover (promote grades, close the year, roll enrollments forward) and a walk-in scheduler for one new student.
 - SIS: a teacher's "Post grades" and "Take roll" buttons inside Teaching and Learning's own class page; today both are on Student Records screens.
 - SIS: fees, immunisations and health records (a nurse's screen); not in this work order.
