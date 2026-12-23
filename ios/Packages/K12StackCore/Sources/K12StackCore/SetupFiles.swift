@@ -246,9 +246,9 @@ public enum SetupFiles {
         return nil
     }
 
-    /// Column names are words, each said once. An email, a date, a phone number or an amount is a value.
+    /// Column names are words, most of them said once. An email, a date, a phone number or an amount is a value.
     static func looksLikeNames(_ line: [String]) -> Bool {
-        guard Set(line.map { $0.lowercased() }).count >= Int((Double(line.count) * 0.8).rounded(.up)) else { return false }
+        guard Set(line.map { $0.lowercased() }).count >= Int((Double(line.count) * 0.6).rounded(.up)) else { return false }
         let numbers = line.filter { !$0.contains(where: \.isLetter) }
         guard numbers.count * 5 <= line.count else { return false }
         return !line.contains { cell in
@@ -568,12 +568,12 @@ enum SetupWorkbook {
         }
         if parts.isEmpty { parts = zip.numbered("xl/worksheets/sheet").map { ("", $0) } }
         guard !parts.isEmpty else { throw OfficeText.Problem.notOffice }
-        var out: [(String, [[String]])] = []
+        var out: [(name: String, rows: [[String]])] = []
         for (name, path) in parts {
             guard let part = try zip.part(path) else { continue }
             let reader = CellsReader(shared: shared.strings, styles: styles, dayShift: book.from1904 ? 1462 : 0)
             try reader.read(part)
-            out.append((name, reader.rows))
+            out.append((name: name, rows: reader.rows))
         }
         return out
     }

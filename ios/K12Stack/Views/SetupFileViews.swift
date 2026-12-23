@@ -61,7 +61,7 @@ struct SetupFileView: View {
                 SetupNote(problem: problem, done: note)
                 if let match { matched(match) }
                 if let result { SetupResultSection(result: result, lines: lines) }
-                if let sending { Section { Text(LocalizedStringKey(sending)) } }
+                if let sending { Section { Text(verbatim: sending) } }
                 if loads > 0, let at {
                     Section {
                         NavigationLink { RecentLoadsView(kinds: [sheets[at].id], changed: changed) } label: {

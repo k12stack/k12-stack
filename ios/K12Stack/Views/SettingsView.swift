@@ -14,6 +14,7 @@ struct SettingsView: View {
     @State private var settingUp = false
     @State private var startingOver = false
     @State private var securityReload = 0
+    @State private var doors = SetupDoors()
 
     var body: some View {
         NavigationStack {
@@ -68,7 +69,7 @@ struct SettingsView: View {
 
                     ArchitectSection()
 
-                    SetupSection()
+                    SetupSection(doors: doors)
 
                     Section {
                         Picker("Language", selection: $language) {
@@ -220,6 +221,7 @@ struct SettingsView: View {
                     Button("Done") { dismiss() }
                 }
             }
+            .task { await doors.load() }
             .task {
                 campus = model.myRoom?.locationKey ?? ""
                 room = model.myRoom?.room ?? ""

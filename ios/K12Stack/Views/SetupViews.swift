@@ -12,7 +12,7 @@ import UniformTypeIdentifiers
 enum SetupServer {
     static func ask(_ call: ServerCall, _ args: JSONValue, patiently: Bool = false) async -> (reply: JSONValue?, problem: String?) {
         do {
-            let reply = patiently ? try await Backend.shared.callPatiently(call, args) : try await Backend.shared.call(call, args)
+            let reply = try await patiently ? Backend.shared.callPatiently(call, args) : Backend.shared.call(call, args)
             if reply["allowed"]?.bool == false {
                 return (reply, reply["reason"]?.string ?? String(localized: "K12 Stack did not allow that."))
             }
@@ -51,10 +51,10 @@ struct SetupNote: View {
 
     var body: some View {
         if let problem {
-            Section { Label(LocalizedStringKey(problem), systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
+            Section { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
         }
         if let done {
-            Section { Label(LocalizedStringKey(done), systemImage: "checkmark.circle.fill").foregroundStyle(.green) }
+            Section { Label(done, systemImage: "checkmark.circle.fill").foregroundStyle(.green) }
         }
     }
 }
@@ -630,47 +630,51 @@ struct SheetFile: Transferable, Sendable {
 
 /// Settings: setting up the district, the lists a person may send and the API, each only for those it concerns.
 struct SetupSection: View {
+    let doors: SetupDoors
     @Environment(AppModel.self) private var model
-    @State private var board = false
-    @State private var lists = false
-    @State private var api: APIScreen?
 
     var body: some View {
-        Group {
-            if board || lists || api?.concernsMe == true {
-                Section {
-                    if board {
-                        NavigationLink { SetupBoardView().environment(model) } label: { Label("Set up your district", systemImage: "checklist") }
+        if doors.board || doors.lists || doors.api?.concernsMe == true {
+            Section("Your district's setup") {
+                if doors.board {
+                    NavigationLink { SetupBoardView().environment(model) } label: { Label("Set up your district", systemImage: "checklist") }
+                }
+                if doors.lists {
+                    NavigationLink { ExportListsView(app: nil) } label: { Label("Lists to send", systemImage: "square.and.arrow.up") }
+                    NavigationLink { HandOversView(apps: Array(Set(model.areas.flatMap(\.screens).map(\.stack))).sorted()) } label: {
+                        Label("Work for another program", systemImage: "arrow.left.arrow.right")
                     }
-                    if lists {
-                        NavigationLink { ExportListsView(app: nil) } label: { Label("Lists to send", systemImage: "square.and.arrow.up") }
-                        NavigationLink { HandOversView(apps: Array(Set(model.areas.flatMap(\.screens).map(\.stack))).sorted()) } label: {
-                            Label("Work for another program", systemImage: "arrow.left.arrow.right")
+                }
+                if let api = doors.api, api.concernsMe {
+                    NavigationLink { APISettingsView() } label: {
+                        LabeledContent {
+                            if api.waitingOnMe > 0 { Text("\(api.waitingOnMe) waiting on you") }
+                        } label: {
+                            Label("API", systemImage: "key.horizontal")
                         }
                     }
-                    if let api, api.concernsMe {
-                        NavigationLink { APISettingsView() } label: {
-                            LabeledContent {
-                                if api.waitingOnMe > 0 { Text("\(api.waitingOnMe) waiting on you") }
-                            } label: {
-                                Label("API", systemImage: "key.horizontal")
-                            }
-                        }
-                    }
-                } header: {
-                    Text("Your district's setup")
                 }
             }
         }
-        .task {
-            async let asked = SetupServer.ask(.setup_board, .object([:]), patiently: true)
-            async let mine = SetupServer.ask(.my_exports, .object(["p_app": .null]))
-            async let keys = SetupServer.ask(.api_screen, .object([:]))
-            let (first, second, third) = await (asked, mine, keys)
-            board = first.reply?["allowed"]?.bool == true
-            lists = !ExportList.list(second.reply ?? .null).isEmpty
-            api = third.reply.map(APIScreen.init(json:))
-        }
+    }
+}
+
+/// Which of those concern this person. The server says; asked when Settings opens.
+@MainActor
+@Observable
+final class SetupDoors {
+    private(set) var board = false
+    private(set) var lists = false
+    private(set) var api: APIScreen?
+
+    func load() async {
+        async let asked = SetupServer.ask(.setup_board, .object([:]), patiently: true)
+        async let mine = SetupServer.ask(.my_exports, .object(["p_app": .null]))
+        async let keys = SetupServer.ask(.api_screen, .object([:]))
+        let (first, second, third) = await (asked, mine, keys)
+        board = first.reply?["allowed"]?.bool == true
+        lists = !ExportList.list(second.reply ?? .null).isEmpty
+        api = third.reply.map(APIScreen.init(json:))
     }
 }
 

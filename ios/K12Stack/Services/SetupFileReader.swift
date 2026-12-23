@@ -28,13 +28,13 @@ enum SetupFileReader {
         }
         return await Task.detached(priority: .userInitiated) { () -> (tables: [SetupTable], problem: String?) in
             do {
-                let found = ext == "pdf" ? [try pdf(data)] : try SetupFiles.tables(data, ext: ext)
+                let found = try ext == "pdf" ? [pdf(data)] : SetupFiles.tables(data, ext: ext)
                 for table in found { try SetupFiles.check(table) }
                 return (found, nil)
             } catch let problem as SetupFiles.Problem {
-                return ([], problem.words)
+                return ([], String(localized: String.LocalizationValue(problem.words)))
             } catch {
-                return ([], SetupFiles.Problem.empty.words)
+                return ([], String(localized: String.LocalizationValue(SetupFiles.Problem.empty.words)))
             }
         }.value
     }
