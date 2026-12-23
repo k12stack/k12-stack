@@ -3,6 +3,7 @@
 Work that is worth doing and is not in the current work order. One line each. Nothing here is approved to build: an item moves into a work order first.
 
 ## Core
+- Speed (0353) follow-ons: Human Resource › People a page at a time (3 MB for 5,000 staff today); measure 80,000 students, and the hosted database.
 - SR-04 First state collections (finance budget and actual, staff, payroll): need R-01, TEA's data standards. UNVERIFIED — LEGAL REVIEW REQUIRED until supplied.
 - SR-05 Reporting calendar from R-01's submission timeline; until then a district-entered due date per collection, once a collection exists.
 - Retention series for a sealed state submission (report_runs, report_files): UNVERIFIED — LEGAL REVIEW REQUIRED.
