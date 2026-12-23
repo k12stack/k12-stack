@@ -19,6 +19,7 @@ export function buildArgs(action, values) {
       const n = Number(raw.replace(/[,$]/g, ''));
       if (!Number.isFinite(n) || (as === 'int' && !Number.isInteger(n))) throw new Error(`${f.label}: write a ${as === 'int' ? 'whole ' : ''}number.`);
       set(args, arg, n);
+    } else if (as === 'iso') { const d = new Date(raw); if (Number.isNaN(+d)) throw new Error(`${f.label}: choose a day and a time.`); set(args, arg, d.toISOString());
     } else if (as === 'bool') set(args, arg, /^(true|yes|y)$/i.test(raw));
     else if (as === 'list') set(args, arg, raw.split(/[,\n]/).map(x => x.trim()).filter(Boolean));
     else if (as === 'flag') { if (/^(yes|true)$/i.test(raw)) set(args, arg, [...(get(args, arg) || []), f.item]); }

@@ -18,7 +18,8 @@ let seq = 0;
 /** A stored file's bytes: a sample drawing ships with the website; every other file is read as the signed-in person. */
 export async function getFile(path) {
   if (/^sample\/[a-z0-9-]+\.pdf$/.test(path)) { const r = await fetch('/app/samples/' + path.slice(7)); if (!r.ok) throw new Error('It is not here.'); return r.blob(); }
-  const { data, error } = await sb.storage.from('district-documents').download(path);
+  const bid = path.startsWith('sealed-bids/');   // a file on a bid (0481) has a bucket of its own
+  const { data, error } = await sb.storage.from(bid ? 'sealed-bids' : 'district-documents').download(bid ? path.slice(12) : path);
   if (error || !data) throw new Error('It is not available to you, or it is no longer there.');
   return data;
 }

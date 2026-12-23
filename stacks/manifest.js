@@ -533,6 +533,7 @@ export default {
         "Purchase orders",
         "Contracts",
         "Contract review",
+        "Sealed bids",
         "Vendors",
         "Inventory",
         "Accounts payable",
@@ -554,6 +555,7 @@ export default {
           "Contracts",
           "Contract review",
           "Procurements",
+          "Sealed bids",
           "Vendors",
           "Inventory",
           "Accounts payable",
@@ -645,7 +647,8 @@ export default {
         "demo.sql",
         "demo_payroll.sql",
         "demo_business_screens.sql",
-        "demo_contracts.sql"
+        "demo_contracts.sql",
+        "demo_bids.sql"
       ],
       "demoRoles": [
         "AP Manager",

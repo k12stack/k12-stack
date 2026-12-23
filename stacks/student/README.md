@@ -31,6 +31,9 @@ None registered for this stack yet. Work order task 10 checks every setting a fu
 | Special programs | 0158 | One case file for four programs, named access, deadline clocks, the plan writer, accommodations for teachers |
 | Data protection | 0152 | Field classes, masking and reveal, exports with a second person, shares to other stacks, the access log, access reviews |
 
+| Enrollment outlook | 0451 | Counts by campus and grade, carried forward by each grade's own past; three falls at least; a changed figure needs a reason |
+| Attendance areas | 0480 | Which campus serves which streets, and a what-if beside it. Counts come from blocks about half a mile wide that no browser reads; a group under ten is never a number; recording an adopted map moves no student |
+
 Rules for anyone adding to it:
 
 1. A new student column gets a row in `sis_fields`. Highly restricted text is `bytea` written with `sis_encrypt` and read with `sis_open` or inside a function that checks access and writes one line to `sensitive_access_log`.

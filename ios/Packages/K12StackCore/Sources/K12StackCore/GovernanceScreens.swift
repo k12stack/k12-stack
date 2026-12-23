@@ -66,7 +66,7 @@ public enum GovernanceScreens {
     /// The screens of other stacks that the server describes once for the website and the phone (0450, shared_screen),
     /// by stack and website menu name. app/tests/shared-screen.test.mjs holds this to the migrations' own list.
     public static let shared: [String: [String]] = [
-        "business_office": ["Forecast", "Cash flow", "Similar districts"],
+        "business_office": ["Forecast", "Cash flow", "Similar districts", "Sealed bids"],
         "projects": ["Daily reports", "Site items", "Drawings", "Site meetings", "Materials", "Contractors", "Schedule", "Closeout",
                      "Project cash", "Capital plan", "Facility plan"],
         "student_records": ["Enrollment outlook", "Attendance areas"],

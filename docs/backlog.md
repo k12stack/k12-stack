@@ -35,6 +35,14 @@ Work that is worth doing and is not in the current work order. One line each. No
 - `invoice_upload_form()` (0250) picks the invoice it names as already entered with `limit 1` and no order, so when two
   share a number (one marked a possible duplicate) either may be named. Order it, the one that isn't a duplicate first.
 
+- Kahua, Forecast5 and Kronos gaps (the plan of 2026-12-22), not built:
+  - Counsel first: whether and how a district may take sealed bids electronically (0481 is off by default); the terms a contractor (0462)
+    and a bidder accept, and how long their records are kept; whether trimming a State file for comparison fits the State's rule on partial copies (0454).
+  - Read the State's rule on long-range facility plans at its official source, then check the parts 0470 lists.
+  - A district's own forms, once stacks share one approval engine; student analytics when a pilot asks; an export to outside dashboards with personal details removed.
+  - A 3D model viewer. Today a project keeps a link to the contractor's own.
+  - `core/tests/push.test.sql` fails if it runs in the one minute before midnight, Central (quiet hours of 00:00 to 23:59).
+
 - Contract review (0311) follow-ons, one line each, not built:
   - Read the agency rules (Texas Ethics Commission on Form 1295, TEA, Workers' Compensation), FASRG Module 5 and the federal acquisition threshold, and add what they require.
   - Confirm with counsel or the grant office whether the Executive Order 11246 clause (2 CFR 200 Appendix II(C)) is still required, then change its row from Not confirmed.

@@ -97,7 +97,7 @@ knowledge base's GOVERNANCE.md procedure; this report adds nothing to the baseli
 | Educ. Code § 22A.055 | `app/careers.js:223`, `app/careers.js:245`, `app/careers.js:462` and 18 more |
 | Educ. Code § 22A.151 | `app/pages/hr.js:186`, `app/pages/hr.js:231`, `app/pages/hr.js:236` and 9 more |
 | Educ. Code § 22A.157 | `supabase/migrations/0311_contract_review.sql:132` |
-| Educ. Code § 26.006 | `app/pages/learning.js:317`, `app/portal.js:475`, `supabase/migrations/0079_learning_library.sql:12` and 8 more |
+| Educ. Code § 26.006 | `app/pages/learning.js:317`, `app/portal.js:477`, `supabase/migrations/0079_learning_library.sql:12` and 8 more |
 | Educ. Code § 26.0061 | `app/pages/learning.js:392`, `app/pages/learning.js:399`, `app/pages/learning.js:419` and 11 more |
 | Educ. Code § 28.002 | `supabase/migrations/0078_learning_notices_eligibility.sql:151`, `supabase/migrations/0078_learning_notices_eligibility.sql:425` |
 | Educ. Code § 28.022 | `app/pages/learning.js:423`, `app/pages/learning.js:431`, `app/pages/learning.js:443` and 17 more |
@@ -189,7 +189,7 @@ knowledge base's GOVERNANCE.md procedure; this report adds nothing to the baseli
 | 19 TAC § 150.1028 | `supabase/migrations/0193_elevate_principals.sql:114`, `supabase/migrations/0193_elevate_principals.sql:124` |
 | 19 TAC § 150.1041 | `supabase/migrations/0196_elevate_incentive_allotment.sql:2`, `supabase/migrations/0196_elevate_incentive_allotment.sql:108` |
 | 34 CFR § 99.3 | `supabase/migrations/0073_students_guardians.sql:46`, `supabase/migrations/0073_students_guardians.sql:157`, `supabase/migrations/0073_students_guardians.sql:373` and 6 more |
-| 34 CFR § 99.4 | `app/portal.js:297`, `supabase/migrations/0073_students_guardians.sql:7`, `supabase/migrations/0073_students_guardians.sql:263` and 3 more |
+| 34 CFR § 99.4 | `app/portal.js:299`, `supabase/migrations/0073_students_guardians.sql:7`, `supabase/migrations/0073_students_guardians.sql:263` and 3 more |
 | 34 CFR § 99.32 | `app/pages/learning.js:54`, `supabase/migrations/0152_sis_safeguards.sql:11` |
 | 34 CFR § 300.624 | `supabase/migrations/0071_legal_disposition.sql:94` |
 | Educ. Code § 21.351 | `supabase/migrations/0186_elevate_foundation.sql:90` |
@@ -201,7 +201,7 @@ knowledge base's GOVERNANCE.md procedure; this report adds nothing to the baseli
 | Educ. Code § 21.3521 | `app/pages/elevate-year.js:360`, `supabase/migrations/0196_elevate_incentive_allotment.sql:2`, `supabase/migrations/0196_elevate_incentive_allotment.sql:12` and 2 more |
 | Educ. Code § 21.3541 | `supabase/migrations/0186_elevate_foundation.sql:99`, `supabase/migrations/0193_elevate_principals.sql:2` |
 | Educ. Code § 26.002 | `supabase/migrations/0073_students_guardians.sql:9`, `supabase/migrations/0073_students_guardians.sql:10`, `supabase/migrations/0073_students_guardians.sql:157` and 3 more |
-| Educ. Code § 26.004 | `app/portal.js:297`, `supabase/migrations/0073_students_guardians.sql:9`, `supabase/migrations/0073_students_guardians.sql:264` |
+| Educ. Code § 26.004 | `app/portal.js:299`, `supabase/migrations/0073_students_guardians.sql:9`, `supabase/migrations/0073_students_guardians.sql:264` |
 | Educ. Code § 26.008 | `supabase/migrations/0073_students_guardians.sql:9`, `supabase/migrations/0073_students_guardians.sql:265` |
 | Fam. Code § 153.012 | `supabase/migrations/0073_students_guardians.sql:58`, `supabase/migrations/0073_students_guardians.sql:85`, `supabase/migrations/0073_students_guardians.sql:481` and 2 more |
 | Fam. Code § 153.073 | `supabase/migrations/0073_students_guardians.sql:8`, `supabase/migrations/0073_students_guardians.sql:267`, `supabase/migrations/0073_students_guardians.sql:268` |

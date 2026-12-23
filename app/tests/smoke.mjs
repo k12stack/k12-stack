@@ -1353,6 +1353,14 @@ await shot('board-report');
   await page.click('.cptabs a:text-is("Closeout")'); await page.waitForFunction(() => /still owes the district/.test(document.querySelector('#cpage')?.textContent || ''));
   ok(!/Accept it|Hand the equipment/.test(await page.textContent('#cpage')) && await page.locator('#cpage [data-act]').count() >= 1, 'Contractors: it can send what it owes and decide none of it');
   await shot('contractor');
+  await page.goto(base + '/#/d/demo/bids'); await page.waitForSelector('.cptabs');
+  ok(/Brightline Electrical/.test(await page.textContent('.hero h1')) && /Stadium lighting/.test(await page.textContent('#cpage')), 'Bids: a firm sees what is out for bid');
+  await page.goto(base + '/#/d/demo/bids?ref=SOL-DEMO-2'); await page.waitForFunction(() => /What to send/.test(document.querySelector('#cpage')?.textContent || ''));
+  ok(/Get the addendum/.test(await page.textContent('#cpage')) && !/Seal and send your bid/.test(await page.textContent('.cphead')) && !/398,?400|Pecan/.test(await page.textContent('#cpage')), 'Bids: a firm takes the addendum before it can send, and sees no other firm');
+  await shot('bids-firm');
+  await page.goto(base + '/#/business_office/sealed-bids?ref=SOL-DEMO-4'); await settled();
+  ok(/Bids, lowest first/.test(await page.textContent('main')) && /88,750/.test(await page.textContent('main')), 'Sealed bids: once two people open them, they show lowest first');
+  await shot('sealed-bids');
 }
 
 // HR leave: approve a request from the queue; an absence explains how it was counted
@@ -1727,7 +1735,7 @@ await page.evaluate(() => { window.__answers = undefined; });
 
 // District portals: the links a district puts on its website
 await page.goto(base + '/#/d/demo'); await page.waitForSelector('.portalcard');
-ok(await page.locator('.portalcard').count() === 9 && /Demo ISD/.test(await page.textContent('.hero h1')), 'A district\'s portal page lists its open portals under its own name');
+ok(await page.locator('.portalcard').count() === 11 && /Demo ISD/.test(await page.textContent('.hero h1')), 'A district\'s portal page lists its open portals under its own name');
 ok(/Teachers/.test(await page.textContent('.portalgrid')), 'including the teacher portal, open because Teaching and Learning is on (0097)');
 ok(await page.locator('.portalcard h2').allTextContents().then(x => x.slice(0, 3).join(',') === 'Students,Teachers,Family portal'),
    'and the three portals a family or a teacher uses lead the directory as one set (0097)');

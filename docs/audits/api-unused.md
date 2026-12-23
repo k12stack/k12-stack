@@ -8,7 +8,7 @@ meant for district tools that aren't built yet. Functions starting with `_` here
 row-level-security policies call, which must stay executable by signed-in users (0088); `orgs.test.sql` checks that. **The owner reviews this list**; a later migration revokes the ones
 confirmed unused. Each still passes its own authority check, so being on this list is not by itself a hole.
 
-401 functions:
+416 functions:
 
 - `_campus_learning`
 - `_enrolled`
@@ -26,6 +26,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `activity_balance`
 - `activity_in_scope`
 - `add_authority_rule`
+- `add_bid_file`
 - `add_drawing_sheet`
 - `add_field_report_note`
 - `add_journal_template_line`
@@ -38,6 +39,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `ai_internal_server_remove`
 - `ai_internal_server_save`
 - `ai_internal_server_status`
+- `answer_bid_question`
 - `answer_legal_review`
 - `answer_step`
 - `app_departments`
@@ -53,6 +55,12 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `assign_role`
 - `authorize`
 - `bank_accounts_unreconciled`
+- `bid_file_ok`
+- `bid_package_ok`
+- `bidder_add_file`
+- `bidder_ask`
+- `bidder_get_files`
+- `bidder_remove_file`
 - `blanket_left`
 - `budget_amendment_effect`
 - `business_app_gate`
@@ -206,7 +214,9 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `mark_forecast`
 - `mark_key_date`
 - `match_bank_lines`
+- `match_bid_firm`
 - `module_staff`
+- `move_bid_deadline`
 - `my_answers`
 - `my_app_areas`
 - `my_budget_orgs`
@@ -228,6 +238,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `office_staff`
 - `on_task`
 - `open_age18_reviews`
+- `open_bids`
 - `parent_permissions`
 - `payroll_app`
 - `payroll_manager`
@@ -245,6 +256,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `planning_app_screen`
 - `planning_review_form`
 - `portal_view`
+- `post_bid`
 - `project_room`
 - `propose_bill_fields`
 - `propose_forecast_version`
@@ -343,6 +355,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `save_student_family`
 - `save_sub_payment`
 - `save_unit_cost`
+- `send_sealed_bid`
 - `set_arrival_notices`
 - `set_board_threshold`
 - `set_campus_address`
@@ -376,6 +389,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `ss_grant_people`
 - `staff_map`
 - `start_attendance_map`
+- `start_bid_opening`
 - `start_closeout`
 - `start_enrollment_outlook`
 - `start_forecast`
@@ -399,6 +413,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `vendor_12mo`
 - `verify_guardian`
 - `withdraw_field_item`
+- `withdraw_sealed_bid`
 - `wo_app_assets`
 - `wo_app_campus_health`
 - `wo_app_inspections`

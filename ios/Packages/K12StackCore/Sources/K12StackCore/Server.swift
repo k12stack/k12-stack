@@ -1263,6 +1263,12 @@ public struct ServerRequests: Sendable, Equatable {
         return true
     }
 
+    /// A file on an opened bid (0481): "sealed-bids/<org>/<firm>/<sha256>.<ext>", in a bucket of its own.
+    public static func isBidPath(_ path: String) -> Bool {
+        let parts = path.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
+        return parts.count == 4 && parts[0] == "sealed-bids" && UUID(uuidString: parts[2]) != nil && isDocumentPath(parts[1] + "/" + parts[3])
+    }
+
     /// Store one document at the path document_upload_path gave, as the signed-in person. The bucket's own rule
     /// keeps it inside the person's district. Nil if the path is not one.
     public func uploadDocument(_ data: Data, path: String, accessToken: String) -> URLRequest? {
@@ -1289,6 +1295,11 @@ public struct ServerRequests: Sendable, Equatable {
     /// Read one stored document, as the signed-in person. The bucket's own rule keeps it inside the person's district.
     /// Nil if the path is not one.
     public func downloadDocument(path: String, accessToken: String) -> URLRequest? {
+        if Self.isBidPath(path) {
+            var made = request("GET", endpoint("/storage/v1/object/authenticated/\(path)"), accessToken: accessToken)
+            made.timeoutInterval = Self.functionTimeout
+            return made
+        }
         guard Self.isDocumentPath(path) else { return nil }
         var made = request("GET", endpoint("/storage/v1/object/authenticated/\(Self.documentBucket)/\(path)"), accessToken: accessToken)
         made.setValue("*/*", forHTTPHeaderField: "Accept")

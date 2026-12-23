@@ -100,6 +100,9 @@ export function createClient() {
       if (fn === 'request_reservation') return { data: { allowed: true, dates: [{ starts: params.p_starts, created: true, id: 'RES-9', total: 300 }] }, error: null };
       if (fn === 'rental_quote') return { data: { hours: 2, rate_class: 'Nonprofit', hourly: 50, rent: 100, equipment: 0, layout: 0, custodial: 120, deposit: 100, total: 320 }, error: null };
       if (fn === 'shared_screen') return { data: structuredClone(RPC.shared_screen[`${params.p_stack}/${params.p_screen}${params.p_ref && RPC.shared_screen[`${params.p_stack}/${params.p_screen}#`] ? '#' : ''}`] || { allowed: false, reason: 'Not recorded' }), error: null };   // 0450, app/tests/shared-screen-fixtures.js
+      if (fn === 'bidder_home') return { data: structuredClone(RPC.bidder.home), error: null };
+      if (fn === 'public_bids') return { data: structuredClone(RPC.bidder.board), error: null };
+      if (fn === 'bidder_screen') return { data: structuredClone(RPC.bidder.screens[params.p_ref ? 'Out for bid#' : params.p_tab]), error: null };
       if (fn === 'contractor_home') return { data: structuredClone(RPC.contractor.home), error: null };
       if (fn === 'contractor_screen') return { data: structuredClone(RPC.contractor.tabs[params.p_tab]), error: null };
       const fk = [`${fn}#${params?.p_id}`, `${fn}|${params?.p_name}`, `${fn}@${persona}`, `${fn}:${params?.p_app}`, `${fn}/${params?.p_op}`, fn].find(k => k in RPC);   // a recorded false or [] is an answer too

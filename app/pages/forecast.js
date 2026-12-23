@@ -7,6 +7,7 @@ export default {
   Forecast: sharedPage('business_office', 'Forecast'),
   'Cash flow': sharedPage('business_office', 'Cash flow'),
   'Similar districts': sharedPage('business_office', 'Similar districts'),
+  'Sealed bids': sharedPage('business_office', 'Sealed bids'),
   'Enrollment outlook': sharedPage('student_records', 'Enrollment outlook'),
   'Attendance areas': sharedPage('student_records', 'Attendance areas'),
 };

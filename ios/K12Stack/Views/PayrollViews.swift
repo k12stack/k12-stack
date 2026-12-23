@@ -197,6 +197,7 @@ struct AreaScreenView: View {
         case ("business_office", "Forecast"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("business_office", "Cash flow"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("business_office", "Similar districts"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("business_office", "Sealed bids"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("projects", "Daily reports"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("projects", "Site items"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("projects", "Drawings"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)

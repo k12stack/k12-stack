@@ -2048,7 +2048,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "8b83016d-d58d-47a0-b032-72468576da86",
+      "id": "069c2c3f-b125-4f4a-8091-c58637f2f3f2",
       "tone": "bad",
       "facts": [
        [
@@ -2072,7 +2072,7 @@ export const SCREENS = {
        {
         "id": "drop",
         "args": {
-         "p_id": "8b83016d-d58d-47a0-b032-72468576da86"
+         "p_id": "069c2c3f-b125-4f4a-8091-c58637f2f3f2"
         },
         "call": "remove_forecast_raise",
         "done": "Taken out.",
@@ -2082,7 +2082,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "55eb6ddf-40d6-433d-9be1-f0884016773e",
+      "id": "9870e7e1-cbf5-41db-b5d7-381dea3d2e5b",
       "tone": "bad",
       "facts": [
        [
@@ -2106,7 +2106,7 @@ export const SCREENS = {
        {
         "id": "drop",
         "args": {
-         "p_id": "55eb6ddf-40d6-433d-9be1-f0884016773e"
+         "p_id": "9870e7e1-cbf5-41db-b5d7-381dea3d2e5b"
         },
         "call": "remove_forecast_raise",
         "done": "Taken out.",
@@ -2116,7 +2116,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "965de403-6b56-4378-8c6f-d8702e41e37d",
+      "id": "dd379043-08ec-417d-84c5-8808775bde4d",
       "tone": "bad",
       "facts": [
        [
@@ -2144,7 +2144,7 @@ export const SCREENS = {
        {
         "id": "drop",
         "args": {
-         "p_id": "965de403-6b56-4378-8c6f-d8702e41e37d"
+         "p_id": "dd379043-08ec-417d-84c5-8808775bde4d"
         },
         "call": "remove_forecast_raise",
         "done": "Taken out.",
@@ -2234,7 +2234,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "685fab16-df65-4057-8e12-c4ee27687866",
+      "id": "78c3e07c-39c0-43fd-8f64-a8468a9f7585",
       "tone": "warn",
       "facts": [
        [
@@ -2273,7 +2273,7 @@ export const SCREENS = {
        {
         "id": "back",
         "args": {
-         "p_id": "685fab16-df65-4057-8e12-c4ee27687866",
+         "p_id": "78c3e07c-39c0-43fd-8f64-a8468a9f7585",
          "p_seal": false
         },
         "call": "decide_forecast_version",
@@ -2312,23 +2312,82 @@ export const SCREENS = {
    }
   ]
  },
+ "business_office/Sealed bids": {
+  "ref": null,
+  "note": null,
+  "intro": "Bid packages firms get online, and the bids they send back. A bid stays sealed until two people open it after the deadline.",
+  "stack": "business_office",
+  "screen": "Sealed bids",
+  "actions": [],
+  "allowed": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "SOL-DEMO-3",
+      "open": {
+       "ref": "SOL-DEMO-3"
+      },
+      "tone": "warn",
+      "title": "Roof repair at Riverbend Elementary (demo)",
+      "detail": "SOL-DEMO-3 · Was due Dec 22, 2026, 2:00 PM",
+      "status": "Sealed"
+     }
+    ],
+    "empty": "Nothing is waiting to be opened.",
+    "title": "Ready to open"
+   },
+   {
+    "rows": [
+     {
+      "id": "SOL-DEMO-2",
+      "open": {
+       "ref": "SOL-DEMO-2"
+      },
+      "tone": "warn",
+      "title": "Stadium lighting at Founders High (demo)",
+      "detail": "SOL-DEMO-2 · Due Jan 3, 2027, 2:00 PM",
+      "status": "A question needs an answer"
+     }
+    ],
+    "empty": "Nothing is out for bid.",
+    "title": "Out for bid"
+   },
+   {
+    "rows": [
+     {
+      "id": "SOL-DEMO-4",
+      "open": {
+       "ref": "SOL-DEMO-4"
+      },
+      "title": "Playground shade at three campuses (demo)",
+      "value": "4 bids",
+      "detail": "SOL-DEMO-4 · Opened Dec 23, 2026, 12:04 AM",
+      "status": "Not awarded yet"
+     }
+    ],
+    "empty": "None yet.",
+    "title": "Opened"
+   }
+  ]
+ },
  "business_office/Similar districts": {
-  "ref": "1b682394-4fca-4a8c-a50a-61bfc033eee5",
+  "ref": "473e592b-523d-4142-aa63-1c66062752bc",
   "pick": {
-   "ref": "1b682394-4fca-4a8c-a50a-61bfc033eee5",
+   "ref": "473e592b-523d-4142-aa63-1c66062752bc",
    "label": "Compare with",
    "options": [
     {
      "label": "About our size",
-     "value": "1b682394-4fca-4a8c-a50a-61bfc033eee5"
+     "value": "473e592b-523d-4142-aa63-1c66062752bc"
     },
     {
      "label": "Our region",
-     "value": "166f645d-bdde-4125-8f63-78cc081ed775"
+     "value": "972d24ec-8c40-4d9b-b7ae-a67ed26bf57a"
     },
     {
      "label": "Growing suburbs",
-     "value": "2cb71427-6723-4c91-89eb-53dc1217753a"
+     "value": "3c0ab7fe-6578-4467-ad5c-336c88be628f"
     }
    ]
   },
@@ -2478,7 +2537,7 @@ export const SCREENS = {
    {
     "id": "drop",
     "args": {
-     "p_id": "1b682394-4fca-4a8c-a50a-61bfc033eee5"
+     "p_id": "473e592b-523d-4142-aa63-1c66062752bc"
     },
     "call": "remove_peer_group",
     "done": "Taken out.",
@@ -3190,15 +3249,15 @@ export const SCREENS = {
       "options": [
        {
         "label": "Classroom addition, $410.00 for each square foot",
-        "value": "43725885-28cf-4003-82ab-ba05e09a7fb8"
+        "value": "90d71f27-994c-4517-aee3-30def255384e"
        },
        {
         "label": "Fire alarm replacement, $5.75 for each square foot",
-        "value": "db8f2355-c432-4691-a1b2-23c4f96e3f22"
+        "value": "5b4b2f5c-6b18-4446-bafa-d6b8e3e83708"
        },
        {
         "label": "Roof replacement, $24.50 for each square foot",
-        "value": "6b33c2dc-0b70-48b4-8e53-8b84631e4d07"
+        "value": "53cd9e9a-769a-4446-a0e2-cf251dbfc78d"
        }
       ],
       "required": false
@@ -4684,15 +4743,15 @@ export const SCREENS = {
           "options": [
            {
             "label": "Classroom addition, $410.00 for each square foot",
-            "value": "43725885-28cf-4003-82ab-ba05e09a7fb8"
+            "value": "90d71f27-994c-4517-aee3-30def255384e"
            },
            {
             "label": "Fire alarm replacement, $5.75 for each square foot",
-            "value": "db8f2355-c432-4691-a1b2-23c4f96e3f22"
+            "value": "5b4b2f5c-6b18-4446-bafa-d6b8e3e83708"
            },
            {
             "label": "Roof replacement, $24.50 for each square foot",
-            "value": "6b33c2dc-0b70-48b4-8e53-8b84631e4d07"
+            "value": "53cd9e9a-769a-4446-a0e2-cf251dbfc78d"
            }
           ],
           "required": false
@@ -4898,15 +4957,15 @@ export const SCREENS = {
           "options": [
            {
             "label": "Classroom addition, $410.00 for each square foot",
-            "value": "43725885-28cf-4003-82ab-ba05e09a7fb8"
+            "value": "90d71f27-994c-4517-aee3-30def255384e"
            },
            {
             "label": "Fire alarm replacement, $5.75 for each square foot",
-            "value": "db8f2355-c432-4691-a1b2-23c4f96e3f22"
+            "value": "5b4b2f5c-6b18-4446-bafa-d6b8e3e83708"
            },
            {
             "label": "Roof replacement, $24.50 for each square foot",
-            "value": "6b33c2dc-0b70-48b4-8e53-8b84631e4d07"
+            "value": "53cd9e9a-769a-4446-a0e2-cf251dbfc78d"
            }
           ],
           "required": false
@@ -5114,15 +5173,15 @@ export const SCREENS = {
           "options": [
            {
             "label": "Classroom addition, $410.00 for each square foot",
-            "value": "43725885-28cf-4003-82ab-ba05e09a7fb8"
+            "value": "90d71f27-994c-4517-aee3-30def255384e"
            },
            {
             "label": "Fire alarm replacement, $5.75 for each square foot",
-            "value": "db8f2355-c432-4691-a1b2-23c4f96e3f22"
+            "value": "5b4b2f5c-6b18-4446-bafa-d6b8e3e83708"
            },
            {
             "label": "Roof replacement, $24.50 for each square foot",
-            "value": "6b33c2dc-0b70-48b4-8e53-8b84631e4d07"
+            "value": "53cd9e9a-769a-4446-a0e2-cf251dbfc78d"
            }
           ],
           "required": false
@@ -5328,15 +5387,15 @@ export const SCREENS = {
           "options": [
            {
             "label": "Classroom addition, $410.00 for each square foot",
-            "value": "43725885-28cf-4003-82ab-ba05e09a7fb8"
+            "value": "90d71f27-994c-4517-aee3-30def255384e"
            },
            {
             "label": "Fire alarm replacement, $5.75 for each square foot",
-            "value": "db8f2355-c432-4691-a1b2-23c4f96e3f22"
+            "value": "5b4b2f5c-6b18-4446-bafa-d6b8e3e83708"
            },
            {
             "label": "Roof replacement, $24.50 for each square foot",
-            "value": "6b33c2dc-0b70-48b4-8e53-8b84631e4d07"
+            "value": "53cd9e9a-769a-4446-a0e2-cf251dbfc78d"
            }
           ],
           "required": false
@@ -5544,15 +5603,15 @@ export const SCREENS = {
           "options": [
            {
             "label": "Classroom addition, $410.00 for each square foot",
-            "value": "43725885-28cf-4003-82ab-ba05e09a7fb8"
+            "value": "90d71f27-994c-4517-aee3-30def255384e"
            },
            {
             "label": "Fire alarm replacement, $5.75 for each square foot",
-            "value": "db8f2355-c432-4691-a1b2-23c4f96e3f22"
+            "value": "5b4b2f5c-6b18-4446-bafa-d6b8e3e83708"
            },
            {
             "label": "Roof replacement, $24.50 for each square foot",
-            "value": "6b33c2dc-0b70-48b4-8e53-8b84631e4d07"
+            "value": "53cd9e9a-769a-4446-a0e2-cf251dbfc78d"
            }
           ],
           "required": false
@@ -5647,7 +5706,7 @@ export const SCREENS = {
        ],
        [
         "Confirmed",
-        "Demo Construction Director, Dec 22, 2026, 11:52 PM"
+        "Demo Construction Director, Dec 23, 2026, 12:04 AM"
        ]
       ],
       "title": "Replace Gym roof, modified bitumen",
@@ -5777,15 +5836,15 @@ export const SCREENS = {
           "options": [
            {
             "label": "Classroom addition, $410.00 for each square foot",
-            "value": "43725885-28cf-4003-82ab-ba05e09a7fb8"
+            "value": "90d71f27-994c-4517-aee3-30def255384e"
            },
            {
             "label": "Fire alarm replacement, $5.75 for each square foot",
-            "value": "db8f2355-c432-4691-a1b2-23c4f96e3f22"
+            "value": "5b4b2f5c-6b18-4446-bafa-d6b8e3e83708"
            },
            {
             "label": "Roof replacement, $24.50 for each square foot",
-            "value": "6b33c2dc-0b70-48b4-8e53-8b84631e4d07"
+            "value": "53cd9e9a-769a-4446-a0e2-cf251dbfc78d"
            }
           ],
           "required": false
@@ -5924,7 +5983,7 @@ export const SCREENS = {
        ],
        [
         "Confirmed",
-        "Demo Construction Director, Dec 22, 2026, 11:52 PM"
+        "Demo Construction Director, Dec 23, 2026, 12:04 AM"
        ]
       ],
       "title": "Secure front entry (synthetic)",
@@ -6055,15 +6114,15 @@ export const SCREENS = {
           "options": [
            {
             "label": "Classroom addition, $410.00 for each square foot",
-            "value": "43725885-28cf-4003-82ab-ba05e09a7fb8"
+            "value": "90d71f27-994c-4517-aee3-30def255384e"
            },
            {
             "label": "Fire alarm replacement, $5.75 for each square foot",
-            "value": "db8f2355-c432-4691-a1b2-23c4f96e3f22"
+            "value": "5b4b2f5c-6b18-4446-bafa-d6b8e3e83708"
            },
            {
             "label": "Roof replacement, $24.50 for each square foot",
-            "value": "6b33c2dc-0b70-48b4-8e53-8b84631e4d07"
+            "value": "53cd9e9a-769a-4446-a0e2-cf251dbfc78d"
            }
           ],
           "required": false
@@ -6202,7 +6261,7 @@ export const SCREENS = {
        ],
        [
         "Confirmed",
-        "Demo Construction Director, Dec 22, 2026, 11:52 PM"
+        "Demo Construction Director, Dec 23, 2026, 12:04 AM"
        ]
       ],
       "title": "Replace the fire alarm in the main building (synthetic)",
@@ -6329,19 +6388,19 @@ export const SCREENS = {
           "name": "p_unit",
           "none": "None",
           "label": "Or a unit cost",
-          "value": "db8f2355-c432-4691-a1b2-23c4f96e3f22",
+          "value": "5b4b2f5c-6b18-4446-bafa-d6b8e3e83708",
           "options": [
            {
             "label": "Classroom addition, $410.00 for each square foot",
-            "value": "43725885-28cf-4003-82ab-ba05e09a7fb8"
+            "value": "90d71f27-994c-4517-aee3-30def255384e"
            },
            {
             "label": "Fire alarm replacement, $5.75 for each square foot",
-            "value": "db8f2355-c432-4691-a1b2-23c4f96e3f22"
+            "value": "5b4b2f5c-6b18-4446-bafa-d6b8e3e83708"
            },
            {
             "label": "Roof replacement, $24.50 for each square foot",
-            "value": "6b33c2dc-0b70-48b4-8e53-8b84631e4d07"
+            "value": "53cd9e9a-769a-4446-a0e2-cf251dbfc78d"
            }
           ],
           "required": false
@@ -6477,7 +6536,7 @@ export const SCREENS = {
        ],
        [
         "Confirmed",
-        "Demo Construction Director, Dec 22, 2026, 11:52 PM"
+        "Demo Construction Director, Dec 23, 2026, 12:04 AM"
        ]
       ],
       "title": "Track resurfaced (synthetic)",
@@ -6607,15 +6666,15 @@ export const SCREENS = {
           "options": [
            {
             "label": "Classroom addition, $410.00 for each square foot",
-            "value": "43725885-28cf-4003-82ab-ba05e09a7fb8"
+            "value": "90d71f27-994c-4517-aee3-30def255384e"
            },
            {
             "label": "Fire alarm replacement, $5.75 for each square foot",
-            "value": "db8f2355-c432-4691-a1b2-23c4f96e3f22"
+            "value": "5b4b2f5c-6b18-4446-bafa-d6b8e3e83708"
            },
            {
             "label": "Roof replacement, $24.50 for each square foot",
-            "value": "6b33c2dc-0b70-48b4-8e53-8b84631e4d07"
+            "value": "53cd9e9a-769a-4446-a0e2-cf251dbfc78d"
            }
           ],
           "required": false
@@ -6750,7 +6809,7 @@ export const SCREENS = {
        ],
        [
         "Confirmed",
-        "Demo Construction Director, Dec 22, 2026, 11:52 PM"
+        "Demo Construction Director, Dec 23, 2026, 12:04 AM"
        ]
       ],
       "title": "Band hall sound panels (synthetic)",
@@ -6880,15 +6939,15 @@ export const SCREENS = {
           "options": [
            {
             "label": "Classroom addition, $410.00 for each square foot",
-            "value": "43725885-28cf-4003-82ab-ba05e09a7fb8"
+            "value": "90d71f27-994c-4517-aee3-30def255384e"
            },
            {
             "label": "Fire alarm replacement, $5.75 for each square foot",
-            "value": "db8f2355-c432-4691-a1b2-23c4f96e3f22"
+            "value": "5b4b2f5c-6b18-4446-bafa-d6b8e3e83708"
            },
            {
             "label": "Roof replacement, $24.50 for each square foot",
-            "value": "6b33c2dc-0b70-48b4-8e53-8b84631e4d07"
+            "value": "53cd9e9a-769a-4446-a0e2-cf251dbfc78d"
            }
           ],
           "required": false
@@ -7023,7 +7082,7 @@ export const SCREENS = {
        ],
        [
         "Confirmed",
-        "Demo Construction Director, Dec 22, 2026, 11:52 PM"
+        "Demo Construction Director, Dec 23, 2026, 12:04 AM"
        ]
       ],
       "title": "Replace Boiler B-1",
@@ -7153,15 +7212,15 @@ export const SCREENS = {
           "options": [
            {
             "label": "Classroom addition, $410.00 for each square foot",
-            "value": "43725885-28cf-4003-82ab-ba05e09a7fb8"
+            "value": "90d71f27-994c-4517-aee3-30def255384e"
            },
            {
             "label": "Fire alarm replacement, $5.75 for each square foot",
-            "value": "db8f2355-c432-4691-a1b2-23c4f96e3f22"
+            "value": "5b4b2f5c-6b18-4446-bafa-d6b8e3e83708"
            },
            {
             "label": "Roof replacement, $24.50 for each square foot",
-            "value": "6b33c2dc-0b70-48b4-8e53-8b84631e4d07"
+            "value": "53cd9e9a-769a-4446-a0e2-cf251dbfc78d"
            }
           ],
           "required": false
@@ -7296,7 +7355,7 @@ export const SCREENS = {
        ],
        [
         "Confirmed",
-        "Demo Construction Director, Dec 22, 2026, 11:52 PM"
+        "Demo Construction Director, Dec 23, 2026, 12:04 AM"
        ]
       ],
       "title": "Replace Chiller CH-1, 300 ton",
@@ -7426,15 +7485,15 @@ export const SCREENS = {
           "options": [
            {
             "label": "Classroom addition, $410.00 for each square foot",
-            "value": "43725885-28cf-4003-82ab-ba05e09a7fb8"
+            "value": "90d71f27-994c-4517-aee3-30def255384e"
            },
            {
             "label": "Fire alarm replacement, $5.75 for each square foot",
-            "value": "db8f2355-c432-4691-a1b2-23c4f96e3f22"
+            "value": "5b4b2f5c-6b18-4446-bafa-d6b8e3e83708"
            },
            {
             "label": "Roof replacement, $24.50 for each square foot",
-            "value": "6b33c2dc-0b70-48b4-8e53-8b84631e4d07"
+            "value": "53cd9e9a-769a-4446-a0e2-cf251dbfc78d"
            }
           ],
           "required": false
@@ -7573,7 +7632,7 @@ export const SCREENS = {
        ],
        [
         "Confirmed",
-        "Demo Construction Director, Dec 22, 2026, 11:52 PM"
+        "Demo Construction Director, Dec 23, 2026, 12:04 AM"
        ]
       ],
       "title": "Science rooms brought up to date (synthetic)",
@@ -7704,15 +7763,15 @@ export const SCREENS = {
           "options": [
            {
             "label": "Classroom addition, $410.00 for each square foot",
-            "value": "43725885-28cf-4003-82ab-ba05e09a7fb8"
+            "value": "90d71f27-994c-4517-aee3-30def255384e"
            },
            {
             "label": "Fire alarm replacement, $5.75 for each square foot",
-            "value": "db8f2355-c432-4691-a1b2-23c4f96e3f22"
+            "value": "5b4b2f5c-6b18-4446-bafa-d6b8e3e83708"
            },
            {
             "label": "Roof replacement, $24.50 for each square foot",
-            "value": "6b33c2dc-0b70-48b4-8e53-8b84631e4d07"
+            "value": "53cd9e9a-769a-4446-a0e2-cf251dbfc78d"
            }
           ],
           "required": false
@@ -7851,7 +7910,7 @@ export const SCREENS = {
        ],
        [
         "Confirmed",
-        "Demo Construction Director, Dec 22, 2026, 11:52 PM"
+        "Demo Construction Director, Dec 23, 2026, 12:04 AM"
        ]
       ],
       "title": "Roof over the gym and cafeteria (synthetic)",
@@ -7978,19 +8037,19 @@ export const SCREENS = {
           "name": "p_unit",
           "none": "None",
           "label": "Or a unit cost",
-          "value": "6b33c2dc-0b70-48b4-8e53-8b84631e4d07",
+          "value": "53cd9e9a-769a-4446-a0e2-cf251dbfc78d",
           "options": [
            {
             "label": "Classroom addition, $410.00 for each square foot",
-            "value": "43725885-28cf-4003-82ab-ba05e09a7fb8"
+            "value": "90d71f27-994c-4517-aee3-30def255384e"
            },
            {
             "label": "Fire alarm replacement, $5.75 for each square foot",
-            "value": "db8f2355-c432-4691-a1b2-23c4f96e3f22"
+            "value": "5b4b2f5c-6b18-4446-bafa-d6b8e3e83708"
            },
            {
             "label": "Roof replacement, $24.50 for each square foot",
-            "value": "6b33c2dc-0b70-48b4-8e53-8b84631e4d07"
+            "value": "53cd9e9a-769a-4446-a0e2-cf251dbfc78d"
            }
           ],
           "required": false
@@ -8130,7 +8189,7 @@ export const SCREENS = {
        ],
        [
         "Confirmed",
-        "Demo Construction Director, Dec 22, 2026, 11:52 PM"
+        "Demo Construction Director, Dec 23, 2026, 12:04 AM"
        ]
       ],
       "title": "Six classrooms to take the place of portables (synthetic)",
@@ -8257,19 +8316,19 @@ export const SCREENS = {
           "name": "p_unit",
           "none": "None",
           "label": "Or a unit cost",
-          "value": "43725885-28cf-4003-82ab-ba05e09a7fb8",
+          "value": "90d71f27-994c-4517-aee3-30def255384e",
           "options": [
            {
             "label": "Classroom addition, $410.00 for each square foot",
-            "value": "43725885-28cf-4003-82ab-ba05e09a7fb8"
+            "value": "90d71f27-994c-4517-aee3-30def255384e"
            },
            {
             "label": "Fire alarm replacement, $5.75 for each square foot",
-            "value": "db8f2355-c432-4691-a1b2-23c4f96e3f22"
+            "value": "5b4b2f5c-6b18-4446-bafa-d6b8e3e83708"
            },
            {
             "label": "Roof replacement, $24.50 for each square foot",
-            "value": "6b33c2dc-0b70-48b4-8e53-8b84631e4d07"
+            "value": "53cd9e9a-769a-4446-a0e2-cf251dbfc78d"
            }
           ],
           "required": false
@@ -8409,7 +8468,7 @@ export const SCREENS = {
        ],
        [
         "Confirmed",
-        "Demo Construction Director, Dec 22, 2026, 11:52 PM"
+        "Demo Construction Director, Dec 23, 2026, 12:04 AM"
        ]
       ],
       "title": "Bus and parent drives kept apart (synthetic)",
@@ -8540,15 +8599,15 @@ export const SCREENS = {
           "options": [
            {
             "label": "Classroom addition, $410.00 for each square foot",
-            "value": "43725885-28cf-4003-82ab-ba05e09a7fb8"
+            "value": "90d71f27-994c-4517-aee3-30def255384e"
            },
            {
             "label": "Fire alarm replacement, $5.75 for each square foot",
-            "value": "db8f2355-c432-4691-a1b2-23c4f96e3f22"
+            "value": "5b4b2f5c-6b18-4446-bafa-d6b8e3e83708"
            },
            {
             "label": "Roof replacement, $24.50 for each square foot",
-            "value": "6b33c2dc-0b70-48b4-8e53-8b84631e4d07"
+            "value": "53cd9e9a-769a-4446-a0e2-cf251dbfc78d"
            }
           ],
           "required": false
@@ -8677,19 +8736,19 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "43725885-28cf-4003-82ab-ba05e09a7fb8",
+      "id": "90d71f27-994c-4517-aee3-30def255384e",
       "title": "Classroom addition",
       "value": "$410.00",
       "detail": "For each square foot, 2026, Architect's estimate for Lakeview (synthetic)"
      },
      {
-      "id": "db8f2355-c432-4691-a1b2-23c4f96e3f22",
+      "id": "5b4b2f5c-6b18-4446-bafa-d6b8e3e83708",
       "title": "Fire alarm replacement",
       "value": "$5.75",
       "detail": "For each square foot, 2026, District estimate (synthetic)"
      },
      {
-      "id": "6b33c2dc-0b70-48b4-8e53-8b84631e4d07",
+      "id": "53cd9e9a-769a-4446-a0e2-cf251dbfc78d",
       "title": "Roof replacement",
       "value": "$24.50",
       "detail": "For each square foot, 2025, Bid opened for Cypress Creek (synthetic)"
@@ -8974,7 +9033,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "0a2f28b0-d6d7-4653-b462-c032a9c0c653",
+      "id": "0f0ad01d-b5a7-438f-a89c-79f372134f63",
       "body": "Every piece Maintenance will look after. Load it on this screen.",
       "tone": "warn",
       "facts": [],
@@ -8985,7 +9044,7 @@ export const SCREENS = {
        {
         "id": "ok",
         "args": {
-         "p_id": "0a2f28b0-d6d7-4653-b462-c032a9c0c653",
+         "p_id": "0f0ad01d-b5a7-438f-a89c-79f372134f63",
          "p_how": "Accepted"
         },
         "call": "decide_closeout_item",
@@ -9005,7 +9064,7 @@ export const SCREENS = {
        {
         "id": "file",
         "args": {
-         "p_ref": "0a2f28b0-d6d7-4653-b462-c032a9c0c653",
+         "p_ref": "0f0ad01d-b5a7-438f-a89c-79f372134f63",
          "p_about": "closeout"
         },
         "call": "add_project_file",
@@ -9026,7 +9085,7 @@ export const SCREENS = {
        {
         "id": "skip",
         "args": {
-         "p_id": "0a2f28b0-d6d7-4653-b462-c032a9c0c653",
+         "p_id": "0f0ad01d-b5a7-438f-a89c-79f372134f63",
          "p_how": "Not needed"
         },
         "call": "decide_closeout_item",
@@ -9045,7 +9104,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "bad1aa91-f29e-4f7a-ba5f-b0cd568f9e8d",
+      "id": "9bca3571-c2c7-4634-98a1-ddf96f81c438",
       "body": "From the city or county.",
       "tone": "warn",
       "facts": [],
@@ -9056,7 +9115,7 @@ export const SCREENS = {
        {
         "id": "ok",
         "args": {
-         "p_id": "bad1aa91-f29e-4f7a-ba5f-b0cd568f9e8d",
+         "p_id": "9bca3571-c2c7-4634-98a1-ddf96f81c438",
          "p_how": "Accepted"
         },
         "call": "decide_closeout_item",
@@ -9076,7 +9135,7 @@ export const SCREENS = {
        {
         "id": "file",
         "args": {
-         "p_ref": "bad1aa91-f29e-4f7a-ba5f-b0cd568f9e8d",
+         "p_ref": "9bca3571-c2c7-4634-98a1-ddf96f81c438",
          "p_about": "closeout"
         },
         "call": "add_project_file",
@@ -9097,7 +9156,7 @@ export const SCREENS = {
        {
         "id": "skip",
         "args": {
-         "p_id": "bad1aa91-f29e-4f7a-ba5f-b0cd568f9e8d",
+         "p_id": "9bca3571-c2c7-4634-98a1-ddf96f81c438",
          "p_how": "Not needed"
         },
         "call": "decide_closeout_item",
@@ -9116,7 +9175,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "2e6e9e85-ac55-4d59-a1df-f656f8dc8791",
+      "id": "2c2d9b94-ac98-4ae8-b9cf-5d3276f4f6a5",
       "body": "What the contract asks the contractor to leave.",
       "tone": "warn",
       "facts": [],
@@ -9127,7 +9186,7 @@ export const SCREENS = {
        {
         "id": "ok",
         "args": {
-         "p_id": "2e6e9e85-ac55-4d59-a1df-f656f8dc8791",
+         "p_id": "2c2d9b94-ac98-4ae8-b9cf-5d3276f4f6a5",
          "p_how": "Accepted"
         },
         "call": "decide_closeout_item",
@@ -9147,7 +9206,7 @@ export const SCREENS = {
        {
         "id": "file",
         "args": {
-         "p_ref": "2e6e9e85-ac55-4d59-a1df-f656f8dc8791",
+         "p_ref": "2c2d9b94-ac98-4ae8-b9cf-5d3276f4f6a5",
          "p_about": "closeout"
         },
         "call": "add_project_file",
@@ -9168,7 +9227,7 @@ export const SCREENS = {
        {
         "id": "skip",
         "args": {
-         "p_id": "2e6e9e85-ac55-4d59-a1df-f656f8dc8791",
+         "p_id": "2c2d9b94-ac98-4ae8-b9cf-5d3276f4f6a5",
          "p_how": "Not needed"
         },
         "call": "decide_closeout_item",
@@ -9187,7 +9246,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "344d49e1-87ab-4b41-b7f7-120be88b695f",
+      "id": "10d1aa1a-c93b-4767-9236-730572698f9d",
       "body": "From every subcontractor and supplier.",
       "tone": "warn",
       "facts": [],
@@ -9198,7 +9257,7 @@ export const SCREENS = {
        {
         "id": "ok",
         "args": {
-         "p_id": "344d49e1-87ab-4b41-b7f7-120be88b695f",
+         "p_id": "10d1aa1a-c93b-4767-9236-730572698f9d",
          "p_how": "Accepted"
         },
         "call": "decide_closeout_item",
@@ -9218,7 +9277,7 @@ export const SCREENS = {
        {
         "id": "file",
         "args": {
-         "p_ref": "344d49e1-87ab-4b41-b7f7-120be88b695f",
+         "p_ref": "10d1aa1a-c93b-4767-9236-730572698f9d",
          "p_about": "closeout"
         },
         "call": "add_project_file",
@@ -9239,7 +9298,7 @@ export const SCREENS = {
        {
         "id": "skip",
         "args": {
-         "p_id": "344d49e1-87ab-4b41-b7f7-120be88b695f",
+         "p_id": "10d1aa1a-c93b-4767-9236-730572698f9d",
          "p_how": "Not needed"
         },
         "call": "decide_closeout_item",
@@ -9258,7 +9317,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "16dbf221-f1a4-45ec-bc9e-2ba68b84fca7",
+      "id": "5c978f7b-f662-4a27-82e2-11ffc2411839",
       "body": "Before retainage is let go.",
       "tone": "warn",
       "facts": [],
@@ -9269,7 +9328,7 @@ export const SCREENS = {
        {
         "id": "ok",
         "args": {
-         "p_id": "16dbf221-f1a4-45ec-bc9e-2ba68b84fca7",
+         "p_id": "5c978f7b-f662-4a27-82e2-11ffc2411839",
          "p_how": "Accepted"
         },
         "call": "decide_closeout_item",
@@ -9289,7 +9348,7 @@ export const SCREENS = {
        {
         "id": "file",
         "args": {
-         "p_ref": "16dbf221-f1a4-45ec-bc9e-2ba68b84fca7",
+         "p_ref": "5c978f7b-f662-4a27-82e2-11ffc2411839",
          "p_about": "closeout"
         },
         "call": "add_project_file",
@@ -9310,7 +9369,7 @@ export const SCREENS = {
        {
         "id": "skip",
         "args": {
-         "p_id": "16dbf221-f1a4-45ec-bc9e-2ba68b84fca7",
+         "p_id": "5c978f7b-f662-4a27-82e2-11ffc2411839",
          "p_how": "Not needed"
         },
         "call": "decide_closeout_item",
@@ -9329,7 +9388,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "c5466bf9-fd99-4556-bf59-e9f1c47af7dc",
+      "id": "7dc5ec23-7037-42b5-9958-1ccff3530073",
       "body": "From each maker.",
       "tone": "warn",
       "facts": [],
@@ -9340,7 +9399,7 @@ export const SCREENS = {
        {
         "id": "ok",
         "args": {
-         "p_id": "c5466bf9-fd99-4556-bf59-e9f1c47af7dc",
+         "p_id": "7dc5ec23-7037-42b5-9958-1ccff3530073",
          "p_how": "Accepted"
         },
         "call": "decide_closeout_item",
@@ -9374,7 +9433,7 @@ export const SCREENS = {
        {
         "id": "file",
         "args": {
-         "p_ref": "c5466bf9-fd99-4556-bf59-e9f1c47af7dc",
+         "p_ref": "7dc5ec23-7037-42b5-9958-1ccff3530073",
          "p_about": "closeout"
         },
         "call": "add_project_file",
@@ -9395,7 +9454,7 @@ export const SCREENS = {
        {
         "id": "skip",
         "args": {
-         "p_id": "c5466bf9-fd99-4556-bf59-e9f1c47af7dc",
+         "p_id": "7dc5ec23-7037-42b5-9958-1ccff3530073",
          "p_how": "Not needed"
         },
         "call": "decide_closeout_item",
@@ -9420,7 +9479,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "7a6e5753-8b53-432d-9a4e-cdb93dbea88d",
+      "id": "7033663c-427d-4397-88fe-9428734733b9",
       "body": "One set for each system.",
       "tone": "warn",
       "facts": [
@@ -9436,7 +9495,7 @@ export const SCREENS = {
        {
         "id": "ok",
         "args": {
-         "p_id": "7a6e5753-8b53-432d-9a4e-cdb93dbea88d",
+         "p_id": "7033663c-427d-4397-88fe-9428734733b9",
          "p_how": "Accepted"
         },
         "call": "decide_closeout_item",
@@ -9456,7 +9515,7 @@ export const SCREENS = {
        {
         "id": "file",
         "args": {
-         "p_ref": "7a6e5753-8b53-432d-9a4e-cdb93dbea88d",
+         "p_ref": "7033663c-427d-4397-88fe-9428734733b9",
          "p_about": "closeout"
         },
         "call": "add_project_file",
@@ -9477,7 +9536,7 @@ export const SCREENS = {
        {
         "id": "back",
         "args": {
-         "p_id": "7a6e5753-8b53-432d-9a4e-cdb93dbea88d",
+         "p_id": "7033663c-427d-4397-88fe-9428734733b9",
          "p_how": "Waiting"
         },
         "call": "decide_closeout_item",
@@ -9496,7 +9555,7 @@ export const SCREENS = {
        {
         "id": "skip",
         "args": {
-         "p_id": "7a6e5753-8b53-432d-9a4e-cdb93dbea88d",
+         "p_id": "7033663c-427d-4397-88fe-9428734733b9",
          "p_how": "Not needed"
         },
         "call": "decide_closeout_item",
@@ -9521,10 +9580,10 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "w9fedda87-2152-4d60-aea7-3d22b599589b",
+      "id": "we61ac741-45e3-4a03-a146-ce203bac0a26",
       "tone": "bad",
       "title": "General warranty",
-      "detail": "From Feb 5, 2026 to Feb 5, 2027",
+      "detail": "From Feb 6, 2026 to Feb 6, 2027",
       "status": "Ends soon"
      }
     ],
@@ -9535,7 +9594,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "c007bbe6-934a-4448-bfe0-b237b12051a1",
+      "id": "4add09ab-f659-4b3e-bb40-b95a61a7a4c6",
       "tone": "warn",
       "facts": [
        [
@@ -9544,7 +9603,7 @@ export const SCREENS = {
        ],
        [
         "Went in",
-        "Feb 5, 2026"
+        "Feb 6, 2026"
        ],
        [
         "Should last",
@@ -9556,7 +9615,7 @@ export const SCREENS = {
        ],
        [
         "Warranty ends",
-        "Feb 5, 2027"
+        "Feb 6, 2027"
        ]
       ],
       "title": "CAM-SRV-1 Camera recorder, main (synthetic)",
@@ -9564,7 +9623,7 @@ export const SCREENS = {
       "status": "Ready to hand over"
      },
      {
-      "id": "7c3c9898-5db4-44e4-bc3d-c8ca5ddf3829",
+      "id": "88f6a2f2-7943-4e48-8ce8-31adca0cb2f7",
       "tone": "warn",
       "facts": [
        [
@@ -9573,7 +9632,7 @@ export const SCREENS = {
        ],
        [
         "Went in",
-        "Feb 5, 2026"
+        "Feb 6, 2026"
        ],
        [
         "Should last",
@@ -9585,7 +9644,7 @@ export const SCREENS = {
        ],
        [
         "Warranty ends",
-        "Feb 5, 2027"
+        "Feb 6, 2027"
        ]
       ],
       "title": "CAM-SW-1 Camera network switch (synthetic)",
@@ -9593,7 +9652,7 @@ export const SCREENS = {
       "status": "Ready to hand over"
      },
      {
-      "id": "d2ba8b47-f217-4719-a668-385c27658b37",
+      "id": "62cf317f-c2c3-4aa7-8f09-f8b2f0b970c0",
       "tone": "bad",
       "facts": [
        [
@@ -9610,7 +9669,7 @@ export const SCREENS = {
        ],
        [
         "Warranty ends",
-        "Feb 5, 2027"
+        "Feb 6, 2027"
        ]
       ],
       "title": "CAM-UPS-1 Battery backup for the recorder (synthetic)",
@@ -9624,7 +9683,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "9bd126f7-99d3-4bf6-a1d0-dce373d81983",
+      "id": "903f408e-1371-4ce5-adb1-124707a32cb9",
       "body": "The drawings as the building was built.",
       "tone": "ok",
       "facts": [
@@ -9640,7 +9699,7 @@ export const SCREENS = {
        {
         "id": "undo",
         "args": {
-         "p_id": "9bd126f7-99d3-4bf6-a1d0-dce373d81983",
+         "p_id": "903f408e-1371-4ce5-adb1-124707a32cb9",
          "p_how": "Waiting"
         },
         "call": "decide_closeout_item",
@@ -9659,7 +9718,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "018c53fa-63c2-4b22-825b-16b3c051b024",
+      "id": "c9661476-4c2c-4ce1-9a54-391d6ff9641c",
       "body": "What was put in, with colors and models.",
       "facts": [
        [
@@ -9678,7 +9737,7 @@ export const SCREENS = {
        {
         "id": "undo",
         "args": {
-         "p_id": "018c53fa-63c2-4b22-825b-16b3c051b024",
+         "p_id": "c9661476-4c2c-4ce1-9a54-391d6ff9641c",
          "p_how": "Waiting"
         },
         "call": "decide_closeout_item",
@@ -9697,7 +9756,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "26968ccd-5a53-4327-b6b6-bd8274bb56ea",
+      "id": "32c6cfd6-6aee-4006-ae04-4560c3a827d2",
       "body": "Heating and cooling, signed by the firm that tested it.",
       "facts": [
        [
@@ -9716,7 +9775,7 @@ export const SCREENS = {
        {
         "id": "undo",
         "args": {
-         "p_id": "26968ccd-5a53-4327-b6b6-bd8274bb56ea",
+         "p_id": "32c6cfd6-6aee-4006-ae04-4560c3a827d2",
          "p_how": "Waiting"
         },
         "call": "decide_closeout_item",
@@ -9735,7 +9794,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "a0b74296-2464-4a96-bf11-b1bd84953be9",
+      "id": "17b334b3-111f-4c50-af5e-a09646298a09",
       "body": "Counted and signed for.",
       "tone": "ok",
       "facts": [
@@ -9751,7 +9810,7 @@ export const SCREENS = {
        {
         "id": "undo",
         "args": {
-         "p_id": "a0b74296-2464-4a96-bf11-b1bd84953be9",
+         "p_id": "17b334b3-111f-4c50-af5e-a09646298a09",
          "p_how": "Waiting"
         },
         "call": "decide_closeout_item",
@@ -9770,7 +9829,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "9fedda87-2152-4d60-aea7-3d22b599589b",
+      "id": "e61ac741-45e3-4a03-a146-ce203bac0a26",
       "body": "From the contractor, for all the work.",
       "tone": "ok",
       "facts": [
@@ -9786,7 +9845,7 @@ export const SCREENS = {
        {
         "id": "undo",
         "args": {
-         "p_id": "9fedda87-2152-4d60-aea7-3d22b599589b",
+         "p_id": "e61ac741-45e3-4a03-a146-ce203bac0a26",
          "p_how": "Waiting"
         },
         "call": "decide_closeout_item",
@@ -9805,7 +9864,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "b236b87e-e382-4993-8cc9-e76b9f0f5b84",
+      "id": "3e8a6b5a-2744-4538-8c9a-bd7dfdf294be",
       "body": "From the maker, when there is roof work.",
       "facts": [
        [
@@ -9824,7 +9883,7 @@ export const SCREENS = {
        {
         "id": "undo",
         "args": {
-         "p_id": "b236b87e-e382-4993-8cc9-e76b9f0f5b84",
+         "p_id": "3e8a6b5a-2744-4538-8c9a-bd7dfdf294be",
          "p_how": "Waiting"
         },
         "call": "decide_closeout_item",
@@ -9843,7 +9902,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "75289882-4fe3-40c7-8fc8-3ee2134a4cff",
+      "id": "40492aaf-1e0e-433b-9620-ef346cac38d8",
       "body": "Who came, the day, and the recording if there is one.",
       "tone": "ok",
       "facts": [
@@ -9859,7 +9918,7 @@ export const SCREENS = {
        {
         "id": "undo",
         "args": {
-         "p_id": "75289882-4fe3-40c7-8fc8-3ee2134a4cff",
+         "p_id": "40492aaf-1e0e-433b-9620-ef346cac38d8",
          "p_how": "Waiting"
         },
         "call": "decide_closeout_item",
@@ -9878,7 +9937,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "4a2625fa-dfd9-4065-84c0-054ed52ee200",
+      "id": "feb5294f-2da2-408a-ae5b-32dd90d1b810",
       "body": "Signed by the firm that tested them.",
       "facts": [
        [
@@ -9897,7 +9956,7 @@ export const SCREENS = {
        {
         "id": "undo",
         "args": {
-         "p_id": "4a2625fa-dfd9-4065-84c0-054ed52ee200",
+         "p_id": "feb5294f-2da2-408a-ae5b-32dd90d1b810",
          "p_how": "Waiting"
         },
         "call": "decide_closeout_item",
@@ -9976,30 +10035,30 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "638b8c8e-810e-4b9d-a995-dc398250960d",
+      "id": "d2d40016-c3a3-434d-a5cf-837d21821cc6",
       "tone": "ok",
       "facts": [
        [
         "Invited",
-        "Demo Construction Director, Dec 22, 2026"
+        "Demo Construction Director, Dec 23, 2026"
        ],
        [
         "First signed in",
-        "Dec 2, 2026, 11:52 PM"
+        "Dec 3, 2026, 12:04 AM"
        ],
        [
         "Accepted the terms",
-        "Dec 2, 2026, 11:52 PM"
+        "Dec 3, 2026, 12:04 AM"
        ]
       ],
       "title": "Marisol Trent (demo)",
       "detail": "marisol.trent@gulfcoastbuilders.example",
-      "status": "Through Aug 19, 2027",
+      "status": "Through Aug 20, 2027",
       "actions": [
        {
         "id": "until",
         "args": {
-         "p_id": "638b8c8e-810e-4b9d-a995-dc398250960d"
+         "p_id": "d2d40016-c3a3-434d-a5cf-837d21821cc6"
         },
         "call": "change_contractor_access",
         "done": "Saved.",
@@ -10010,7 +10069,7 @@ export const SCREENS = {
           "kind": "date",
           "name": "p_ends_on",
           "label": "Last day",
-          "value": "2027-08-19",
+          "value": "2027-08-20",
           "required": true
          }
         ]
@@ -10018,7 +10077,7 @@ export const SCREENS = {
        {
         "id": "again",
         "args": {
-         "p_id": "638b8c8e-810e-4b9d-a995-dc398250960d"
+         "p_id": "d2d40016-c3a3-434d-a5cf-837d21821cc6"
         },
         "call": "resend_contractor_invite",
         "done": "Sent.",
@@ -10029,7 +10088,7 @@ export const SCREENS = {
        {
         "id": "end",
         "args": {
-         "p_id": "638b8c8e-810e-4b9d-a995-dc398250960d",
+         "p_id": "d2d40016-c3a3-434d-a5cf-837d21821cc6",
          "p_end": true
         },
         "call": "change_contractor_access",
@@ -10042,12 +10101,12 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "eafc878c-cc33-4d2f-9e74-5d4ca6f174b8",
+      "id": "d33303f8-1420-4d3b-bbdd-90ebb0db6a1e",
       "tone": "warn",
       "facts": [
        [
         "Invited",
-        "Demo Construction Director, Dec 22, 2026"
+        "Demo Construction Director, Dec 23, 2026"
        ]
       ],
       "title": "Owen Pike (demo)",
@@ -10057,7 +10116,7 @@ export const SCREENS = {
        {
         "id": "until",
         "args": {
-         "p_id": "eafc878c-cc33-4d2f-9e74-5d4ca6f174b8"
+         "p_id": "d33303f8-1420-4d3b-bbdd-90ebb0db6a1e"
         },
         "call": "change_contractor_access",
         "done": "Saved.",
@@ -10068,7 +10127,7 @@ export const SCREENS = {
           "kind": "date",
           "name": "p_ends_on",
           "label": "Last day",
-          "value": "2027-04-21",
+          "value": "2027-04-22",
           "required": true
          }
         ]
@@ -10076,7 +10135,7 @@ export const SCREENS = {
        {
         "id": "again",
         "args": {
-         "p_id": "eafc878c-cc33-4d2f-9e74-5d4ca6f174b8"
+         "p_id": "d33303f8-1420-4d3b-bbdd-90ebb0db6a1e"
         },
         "call": "resend_contractor_invite",
         "done": "Sent.",
@@ -10087,7 +10146,7 @@ export const SCREENS = {
        {
         "id": "end",
         "args": {
-         "p_id": "eafc878c-cc33-4d2f-9e74-5d4ca6f174b8",
+         "p_id": "d33303f8-1420-4d3b-bbdd-90ebb0db6a1e",
          "p_end": true
         },
         "call": "change_contractor_access",
@@ -10350,7 +10409,7 @@ export const SCREENS = {
    {
     "label": "People on site",
     "value": "24",
-    "detail": "On Dec 21, 2026"
+    "detail": "On Dec 22, 2026"
    },
    {
     "label": "Hours worked, 30 days",
@@ -10385,7 +10444,7 @@ export const SCREENS = {
       "kind": "date",
       "name": "p_day",
       "label": "Day",
-      "value": "2026-12-22",
+      "value": "2026-12-23",
       "required": true
      },
      {
@@ -10546,7 +10605,7 @@ export const SCREENS = {
         "detail": "Equipment"
        }
       ],
-      "title": "Dec 21, 2026",
+      "title": "Dec 22, 2026",
       "detail": "Gulf Coast Builders (demo) · 24 people · Rain in the morning",
       "status": "Not signed yet",
       "actions": [
@@ -10554,7 +10613,7 @@ export const SCREENS = {
         "id": "edit",
         "args": {
          "p_cc": "CC-100",
-         "p_day": "2026-12-21",
+         "p_day": "2026-12-22",
          "p_project": "CP-DEMO1"
         },
         "call": "save_field_report",
@@ -10702,7 +10761,7 @@ export const SCREENS = {
        ],
        [
         "Signed",
-        "Demo Construction Director, Dec 22, 2026, 11:52 PM"
+        "Demo Construction Director, Dec 23, 2026, 12:04 AM"
        ]
       ],
       "lines": [
@@ -10742,7 +10801,7 @@ export const SCREENS = {
         "detail": "Delivery"
        }
       ],
-      "title": "Dec 18, 2026",
+      "title": "Dec 21, 2026",
       "detail": "Gulf Coast Builders (demo) · 23 people · Cloudy",
       "status": "Signed",
       "actions": [
@@ -10781,7 +10840,7 @@ export const SCREENS = {
        ],
        [
         "Signed",
-        "Demo Construction Director, Dec 22, 2026, 11:52 PM"
+        "Demo Construction Director, Dec 23, 2026, 12:04 AM"
        ]
       ],
       "lines": [
@@ -10816,7 +10875,7 @@ export const SCREENS = {
         "detail": "Equipment"
        }
       ],
-      "title": "Dec 17, 2026",
+      "title": "Dec 18, 2026",
       "detail": "Gulf Coast Builders (demo) · 25 people · Clear",
       "status": "Signed",
       "actions": [
@@ -10855,7 +10914,7 @@ export const SCREENS = {
        ],
        [
         "Signed",
-        "Demo Construction Director, Dec 22, 2026, 11:52 PM"
+        "Demo Construction Director, Dec 23, 2026, 12:04 AM"
        ]
       ],
       "lines": [
@@ -10890,7 +10949,7 @@ export const SCREENS = {
         "detail": "Equipment"
        }
       ],
-      "title": "Dec 16, 2026",
+      "title": "Dec 17, 2026",
       "detail": "Gulf Coast Builders (demo) · 24 people · Clear and cold",
       "status": "Signed",
       "actions": [
@@ -10941,7 +11000,7 @@ export const SCREENS = {
        ],
        [
         "Signed",
-        "Demo Construction Director, Dec 22, 2026, 11:52 PM"
+        "Demo Construction Director, Dec 23, 2026, 12:04 AM"
        ]
       ],
       "lines": [
@@ -10981,7 +11040,7 @@ export const SCREENS = {
         "detail": "Delivery"
        }
       ],
-      "title": "Dec 15, 2026",
+      "title": "Dec 16, 2026",
       "detail": "Gulf Coast Builders (demo) · 23 people · Rain in the morning",
       "status": "3 hours lost",
       "actions": [
@@ -11020,7 +11079,7 @@ export const SCREENS = {
        ],
        [
         "Signed",
-        "Demo Construction Director, Dec 22, 2026, 11:52 PM"
+        "Demo Construction Director, Dec 23, 2026, 12:04 AM"
        ]
       ],
       "lines": [
@@ -11055,7 +11114,7 @@ export const SCREENS = {
         "detail": "Equipment"
        }
       ],
-      "title": "Dec 14, 2026",
+      "title": "Dec 15, 2026",
       "detail": "Gulf Coast Builders (demo) · 25 people · Cloudy",
       "status": "Signed",
       "actions": [
@@ -11094,7 +11153,7 @@ export const SCREENS = {
        ],
        [
         "Signed",
-        "Demo Construction Director, Dec 22, 2026, 11:52 PM"
+        "Demo Construction Director, Dec 23, 2026, 12:04 AM"
        ]
       ],
       "lines": [
@@ -11134,7 +11193,7 @@ export const SCREENS = {
         "detail": "Delivery"
        }
       ],
-      "title": "Dec 10, 2026",
+      "title": "Dec 11, 2026",
       "detail": "Gulf Coast Builders (demo) · 23 people · Clear and cold",
       "status": "Signed",
       "actions": [
@@ -11181,7 +11240,7 @@ export const SCREENS = {
        ],
        [
         "Signed",
-        "Demo Construction Director, Dec 22, 2026, 11:52 PM"
+        "Demo Construction Director, Dec 23, 2026, 12:04 AM"
        ]
       ],
       "lines": [
@@ -11216,7 +11275,7 @@ export const SCREENS = {
         "detail": "Equipment"
        }
       ],
-      "title": "Dec 9, 2026",
+      "title": "Dec 10, 2026",
       "detail": "Gulf Coast Builders (demo) · 25 people · Rain in the morning",
       "status": "3 hours lost",
       "actions": [
@@ -11259,7 +11318,7 @@ export const SCREENS = {
        ],
        [
         "Signed",
-        "Demo Construction Director, Dec 22, 2026, 11:52 PM"
+        "Demo Construction Director, Dec 23, 2026, 12:04 AM"
        ]
       ],
       "lines": [
@@ -11294,7 +11353,7 @@ export const SCREENS = {
         "detail": "Equipment"
        }
       ],
-      "title": "Dec 8, 2026",
+      "title": "Dec 9, 2026",
       "detail": "Gulf Coast Builders (demo) · 24 people · Cloudy",
       "status": "Signed",
       "actions": [
@@ -11325,8 +11384,8 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "m2026-12-11CC-100",
-      "title": "Dec 11, 2026",
+      "id": "m2026-12-14CC-100",
+      "title": "Dec 14, 2026",
       "detail": "Gulf Coast Builders (demo)"
      }
     ],
@@ -11369,7 +11428,7 @@ export const SCREENS = {
    },
    {
     "label": "Newest issue",
-    "value": "Dec 2, 2026"
+    "value": "Dec 3, 2026"
    },
    {
     "label": "Open questions and items pinned",
@@ -11529,12 +11588,12 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "0fec70c5-4fcb-47ab-ac6d-75f468aa07c7",
+      "id": "635f3da5-6a4f-4765-83c6-7f70a4a65e82",
       "open": {
-       "ref": "sheet:0fec70c5-4fcb-47ab-ac6d-75f468aa07c7"
+       "ref": "sheet:635f3da5-6a4f-4765-83c6-7f70a4a65e82"
       },
       "title": "C-100 Site and paving plan",
-      "detail": "Issued for construction, Aug 24, 2026"
+      "detail": "Issued for construction, Aug 25, 2026"
      }
     ],
     "empty": "Nothing here.",
@@ -11543,13 +11602,13 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "92aeb9ab-82ea-4343-9a30-cbfb6946bc03",
+      "id": "aabe6711-a95b-419e-9f89-20b75e33d681",
       "open": {
-       "ref": "sheet:92aeb9ab-82ea-4343-9a30-cbfb6946bc03"
+       "ref": "sheet:aabe6711-a95b-419e-9f89-20b75e33d681"
       },
       "tone": "warn",
       "title": "A-101 First floor plan, east wing",
-      "detail": "Addendum 2, Dec 2, 2026",
+      "detail": "Addendum 2, Dec 3, 2026",
       "status": "2 open pins"
      }
     ],
@@ -11559,12 +11618,12 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "fa70047c-6724-4351-b953-9e8a35654400",
+      "id": "a16195b0-c644-4263-b16b-bbfa2a464520",
       "open": {
-       "ref": "sheet:fa70047c-6724-4351-b953-9e8a35654400"
+       "ref": "sheet:a16195b0-c644-4263-b16b-bbfa2a464520"
       },
       "title": "E-101 First floor power plan",
-      "detail": "Issued for construction, Aug 24, 2026"
+      "detail": "Issued for construction, Aug 25, 2026"
      }
     ],
     "empty": "Nothing here.",
@@ -11573,14 +11632,14 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "f57872f7-740c-4634-8a7a-4850216cee0a",
+      "id": "7503439f-4eeb-4ffd-89d1-34171876ef60",
       "link": "https://k12stack.org",
       "title": "East wing model (demo)",
       "actions": [
        {
         "id": "drop",
         "args": {
-         "p_id": "f57872f7-740c-4634-8a7a-4850216cee0a"
+         "p_id": "7503439f-4eeb-4ffd-89d1-34171876ef60"
         },
         "call": "remove_model_link",
         "done": "Taken out.",
@@ -11610,11 +11669,11 @@ export const SCREENS = {
    },
    {
     "label": "Last taken to the Board",
-    "value": "Nov 17, 2025"
+    "value": "Nov 18, 2025"
    },
    {
     "label": "Five years from then",
-    "value": "Nov 17, 2030",
+    "value": "Nov 18, 2030",
     "detail": "How long the copy of the rule says a plan lasts"
    }
   ],
@@ -11927,15 +11986,15 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "72718f01-2b2c-4525-8627-978ad990a85c",
+      "id": "0a744e04-5f54-42dd-96bd-15c2b4aa25d2",
       "body": "Every elementary campus teaches prekindergarten to grade 5, with dual language at two. Career and technical programs are at the high school, with health science to be added in two years. Made up for the demo.",
       "title": "The whole district",
-      "detail": "As of Sep 23, 2026",
+      "detail": "As of Sep 24, 2026",
       "actions": [
        {
         "id": "drop",
         "args": {
-         "p_id": "72718f01-2b2c-4525-8627-978ad990a85c"
+         "p_id": "0a744e04-5f54-42dd-96bd-15c2b4aa25d2"
         },
         "call": "remove_facility_plan_part",
         "done": "Taken out.",
@@ -12012,15 +12071,15 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "70e5d5a1-0ced-4f44-aaa1-ae4d3a930fe9",
+      "id": "8bdb225d-3627-4c88-9af5-05413707e952",
       "body": "Riverbend sits on 12 acres with one shared drive. Drainage is good. The north lot floods in a hard rain. Made up for the demo.",
       "title": "Riverbend Elementary (demo)",
-      "detail": "As of Aug 24, 2026",
+      "detail": "As of Aug 25, 2026",
       "actions": [
        {
         "id": "drop",
         "args": {
-         "p_id": "70e5d5a1-0ced-4f44-aaa1-ae4d3a930fe9"
+         "p_id": "8bdb225d-3627-4c88-9af5-05413707e952"
         },
         "call": "remove_facility_plan_part",
         "done": "Taken out.",
@@ -12174,7 +12233,7 @@ export const SCREENS = {
    },
    {
     "label": "Next to order",
-    "value": "Dec 27, 2026"
+    "value": "Dec 28, 2026"
    }
   ],
   "screen": "Materials",
@@ -12295,7 +12354,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "ce40ee2d-eb70-4104-b12c-48941fef6f7b",
+      "id": "a07b3bd8-ae1e-47fa-9343-206d2ea34b47",
       "tone": "bad",
       "facts": [
        [
@@ -12304,11 +12363,11 @@ export const SCREENS = {
        ],
        [
         "Ordered",
-        "Nov 2, 2026"
+        "Nov 3, 2026"
        ],
        [
         "Expected",
-        "Mar 6, 2027"
+        "Mar 7, 2027"
        ],
        [
         "Note",
@@ -12316,13 +12375,13 @@ export const SCREENS = {
        ]
       ],
       "title": "Packaged rooftop units",
-      "detail": "Gulf Coast Builders (demo) · Needed Feb 20, 2027 · SUB-104, submitted",
+      "detail": "Gulf Coast Builders (demo) · Needed Feb 21, 2027 · SUB-104, submitted",
       "status": "Comes after it is needed",
       "actions": [
        {
         "id": "edit",
         "args": {
-         "p_id": "ce40ee2d-eb70-4104-b12c-48941fef6f7b",
+         "p_id": "a07b3bd8-ae1e-47fa-9343-206d2ea34b47",
          "p_project": "CP-DEMO1"
         },
         "call": "save_site_material",
@@ -12392,7 +12451,7 @@ export const SCREENS = {
           "kind": "date",
           "name": "p_needed_on",
           "label": "Needed on site",
-          "value": "2027-02-20",
+          "value": "2027-02-21",
           "required": false
          },
          {
@@ -12409,7 +12468,7 @@ export const SCREENS = {
           "kind": "date",
           "name": "p_ordered_on",
           "label": "Ordered",
-          "value": "2026-11-02",
+          "value": "2026-11-03",
           "required": false
          },
          {
@@ -12417,7 +12476,7 @@ export const SCREENS = {
           "kind": "date",
           "name": "p_expected_on",
           "label": "Expected",
-          "value": "2027-03-06",
+          "value": "2027-03-07",
           "required": false
          },
          {
@@ -12440,12 +12499,12 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "69ce448a-e5c6-49c0-b5f6-cd12dce979e5",
+      "id": "b2a7db2a-bd94-4c6c-bcd8-cb4478a4a61e",
       "tone": "warn",
       "facts": [
        [
         "Order by",
-        "Dec 27, 2026"
+        "Dec 28, 2026"
        ],
        [
         "Weeks from order to delivery",
@@ -12453,13 +12512,13 @@ export const SCREENS = {
        ]
       ],
       "title": "Door hardware for the secure vestibule",
-      "detail": "Gulf Coast Builders (demo) · Needed Mar 7, 2027 · SUB-103, submitted",
+      "detail": "Gulf Coast Builders (demo) · Needed Mar 8, 2027 · SUB-103, submitted",
       "status": "Order within two weeks",
       "actions": [
        {
         "id": "edit",
         "args": {
-         "p_id": "69ce448a-e5c6-49c0-b5f6-cd12dce979e5",
+         "p_id": "b2a7db2a-bd94-4c6c-bcd8-cb4478a4a61e",
          "p_project": "CP-DEMO1"
         },
         "call": "save_site_material",
@@ -12529,7 +12588,7 @@ export const SCREENS = {
           "kind": "date",
           "name": "p_needed_on",
           "label": "Needed on site",
-          "value": "2027-03-07",
+          "value": "2027-03-08",
           "required": false
          },
          {
@@ -12574,7 +12633,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "a3075705-c373-47af-9712-472a6ecdf1ea",
+      "id": "0d8e2ab3-73f0-44b4-a806-f9898c7a71b6",
       "tone": "",
       "facts": [
        [
@@ -12583,21 +12642,21 @@ export const SCREENS = {
        ],
        [
         "Ordered",
-        "Dec 12, 2026"
+        "Dec 13, 2026"
        ],
        [
         "Expected",
-        "Jan 15, 2027"
+        "Jan 16, 2027"
        ]
       ],
       "title": "Luxury vinyl tile",
-      "detail": "Gulf Coast Builders (demo) · Needed Jan 31, 2027 · SUB-105, approved",
+      "detail": "Gulf Coast Builders (demo) · Needed Feb 1, 2027 · SUB-105, approved",
       "status": "Ordered",
       "actions": [
        {
         "id": "edit",
         "args": {
-         "p_id": "a3075705-c373-47af-9712-472a6ecdf1ea",
+         "p_id": "0d8e2ab3-73f0-44b4-a806-f9898c7a71b6",
          "p_project": "CP-DEMO1"
         },
         "call": "save_site_material",
@@ -12667,7 +12726,7 @@ export const SCREENS = {
           "kind": "date",
           "name": "p_needed_on",
           "label": "Needed on site",
-          "value": "2027-01-31",
+          "value": "2027-02-01",
           "required": false
          },
          {
@@ -12684,7 +12743,7 @@ export const SCREENS = {
           "kind": "date",
           "name": "p_ordered_on",
           "label": "Ordered",
-          "value": "2026-12-12",
+          "value": "2026-12-13",
           "required": false
          },
          {
@@ -12692,7 +12751,7 @@ export const SCREENS = {
           "kind": "date",
           "name": "p_expected_on",
           "label": "Expected",
-          "value": "2027-01-15",
+          "value": "2027-01-16",
           "required": false
          },
          {
@@ -12714,7 +12773,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "ae5bc7d5-6587-4fc3-8de2-30fde40a79e5",
+      "id": "f9c9fbc1-33b9-445a-8454-02ed24d5242c",
       "tone": "ok",
       "facts": [
        [
@@ -12723,25 +12782,25 @@ export const SCREENS = {
        ],
        [
         "Ordered",
-        "Aug 14, 2026"
+        "Aug 15, 2026"
        ],
        [
         "Expected",
-        "Nov 18, 2026"
+        "Nov 19, 2026"
        ],
        [
         "Delivered",
-        "Nov 17, 2026"
+        "Nov 18, 2026"
        ]
       ],
       "title": "Structural steel",
-      "detail": "Gulf Coast Builders (demo) · Needed Nov 22, 2026 · SUB-101, approved as noted",
+      "detail": "Gulf Coast Builders (demo) · Needed Nov 23, 2026 · SUB-101, approved as noted",
       "status": "Delivered",
       "actions": [
        {
         "id": "edit",
         "args": {
-         "p_id": "ae5bc7d5-6587-4fc3-8de2-30fde40a79e5",
+         "p_id": "f9c9fbc1-33b9-445a-8454-02ed24d5242c",
          "p_project": "CP-DEMO1"
         },
         "call": "save_site_material",
@@ -12811,7 +12870,7 @@ export const SCREENS = {
           "kind": "date",
           "name": "p_needed_on",
           "label": "Needed on site",
-          "value": "2026-11-22",
+          "value": "2026-11-23",
           "required": false
          },
          {
@@ -12828,7 +12887,7 @@ export const SCREENS = {
           "kind": "date",
           "name": "p_ordered_on",
           "label": "Ordered",
-          "value": "2026-08-14",
+          "value": "2026-08-15",
           "required": false
          },
          {
@@ -12836,7 +12895,7 @@ export const SCREENS = {
           "kind": "date",
           "name": "p_expected_on",
           "label": "Expected",
-          "value": "2026-11-18",
+          "value": "2026-11-19",
           "required": false
          },
          {
@@ -12844,7 +12903,7 @@ export const SCREENS = {
           "kind": "date",
           "name": "p_delivered_on",
           "label": "Delivered",
-          "value": "2026-11-17",
+          "value": "2026-11-18",
           "required": false
          },
          {
@@ -14091,7 +14150,7 @@ export const SCREENS = {
     {
      "to": "2027-01-30",
      "was": "2027-01-06",
-     "done": 52,
+     "done": 53,
      "from": "2026-11-02",
      "tone": "warn",
      "label": "Ductwork and overhead rough-in",
@@ -14164,9 +14223,9 @@ export const SCREENS = {
    "from": "2026-06-05",
    "kind": "timeline",
    "title": "Key dates and the work around them",
-   "today": "2026-12-22"
+   "today": "2026-12-23"
   },
-  "intro": "Riverbend schedule, update 2 (synthetic).xml, as of Dec 18, 2026, from Microsoft Project. 20 tasks.",
+  "intro": "Riverbend schedule, update 2 (synthetic).xml, as of Dec 19, 2026, from Microsoft Project. 20 tasks.",
   "stack": "projects",
   "tiles": [
    {
@@ -14586,7 +14645,7 @@ export const SCREENS = {
       ],
       "title": "Ductwork and overhead rough-in",
       "value": "Jan 30, 2027",
-      "detail": "1.7 · Starts Nov 2, 2026 · 52% done",
+      "detail": "1.7 · Starts Nov 2, 2026 · 53% done",
       "status": "24 days later",
       "actions": [
        {
@@ -15168,17 +15227,17 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "120ca7b4-d93c-4c17-8c61-73882d59611c",
+      "id": "4328d572-0d88-495a-b164-022bd07fe139",
       "title": "Riverbend schedule, update 2 (synthetic).xml",
       "value": "Finishes Jul 23, 2028",
-      "detail": "As of Dec 18, 2026 · Microsoft Project · Demo Project Manager",
+      "detail": "As of Dec 19, 2026 · Microsoft Project · Demo Project Manager",
       "status": "Newest"
      },
      {
-      "id": "68d57cf4-4554-4d97-8d61-4719a0ccf8e9",
+      "id": "fb5eb018-24ee-47fe-808d-fb7dda13089c",
       "title": "Riverbend schedule, first (synthetic).xml",
       "value": "Finishes Jun 29, 2028",
-      "detail": "As of Nov 7, 2026 · Microsoft Project · Demo Project Manager"
+      "detail": "As of Nov 8, 2026 · Microsoft Project · Demo Project Manager"
      }
     ],
     "empty": "Nothing here.",
@@ -15342,11 +15401,11 @@ export const SCREENS = {
        ],
        [
         "Found by",
-        "Demo Construction Director, Dec 16, 2026"
+        "Demo Construction Director, Dec 17, 2026"
        ],
        [
         "Fixed by",
-        "Demo Project Manager, Dec 22, 2026"
+        "Demo Project Manager, Dec 23, 2026"
        ]
       ],
       "title": "Outlet cover is missing",
@@ -15437,11 +15496,11 @@ export const SCREENS = {
        ],
        [
         "Found by",
-        "Demo Construction Director, Dec 16, 2026"
+        "Demo Construction Director, Dec 17, 2026"
        ],
        [
         "Fixed by",
-        "Demo Project Manager, Dec 22, 2026"
+        "Demo Project Manager, Dec 23, 2026"
        ]
       ],
       "title": "Ceiling tile is chipped",
@@ -15538,12 +15597,12 @@ export const SCREENS = {
        ],
        [
         "Found by",
-        "Demo Construction Director, Dec 16, 2026"
+        "Demo Construction Director, Dec 17, 2026"
        ]
       ],
       "title": "Extension cord across the open corridor",
       "detail": "Issue · East corridor by the library · Gulf Coast Builders (demo)",
-      "status": "Due Dec 22, 2026",
+      "status": "Due Dec 23, 2026",
       "actions": [
        {
         "id": "fix",
@@ -15611,12 +15670,12 @@ export const SCREENS = {
       "facts": [
        [
         "Found by",
-        "Demo Construction Director, Dec 16, 2026"
+        "Demo Construction Director, Dec 17, 2026"
        ]
       ],
       "title": "Door does not latch",
       "detail": "Punch item · Room 106 · Gulf Coast Builders (demo)",
-      "status": "Late, due Dec 20, 2026",
+      "status": "Late, due Dec 21, 2026",
       "actions": [
        {
         "id": "fix",
@@ -15683,12 +15742,12 @@ export const SCREENS = {
       "facts": [
        [
         "Found by",
-        "Demo Construction Director, Dec 16, 2026"
+        "Demo Construction Director, Dec 17, 2026"
        ]
       ],
       "title": "Handrail bracket is loose",
       "detail": "Issue · Bus loop ramp · Gulf Coast Builders (demo)",
-      "status": "Due Dec 27, 2026",
+      "status": "Due Dec 28, 2026",
       "actions": [
        {
         "id": "fix",
@@ -15755,12 +15814,12 @@ export const SCREENS = {
       "facts": [
        [
         "Found by",
-        "Demo Construction Director, Dec 16, 2026"
+        "Demo Construction Director, Dec 17, 2026"
        ]
       ],
       "title": "Paint is thin above the chalk rail",
       "detail": "Punch item · Room 104, north wall · Gulf Coast Builders (demo)",
-      "status": "Due Dec 28, 2026",
+      "status": "Due Dec 29, 2026",
       "actions": [
        {
         "id": "fix",
@@ -15827,12 +15886,12 @@ export const SCREENS = {
       "facts": [
        [
         "Found by",
-        "Demo Construction Director, Dec 22, 2026"
+        "Demo Construction Director, Dec 23, 2026"
        ]
       ],
       "title": "Patch the wall at the old thermostat",
       "detail": "Punch item · Sheet A-101, Issued for construction · Gulf Coast Builders (demo)",
-      "status": "Due Dec 29, 2026",
+      "status": "Due Dec 30, 2026",
       "actions": [
        {
         "id": "fix",
@@ -15899,12 +15958,12 @@ export const SCREENS = {
       "facts": [
        [
         "Found by",
-        "Demo Construction Director, Dec 16, 2026"
+        "Demo Construction Director, Dec 17, 2026"
        ]
       ],
       "title": "Threshold sits high at the door",
       "detail": "Punch item · Main entry · Gulf Coast Builders (demo)",
-      "status": "Due Dec 31, 2026",
+      "status": "Due Jan 1, 2027",
       "actions": [
        {
         "id": "fix",
@@ -15986,15 +16045,15 @@ export const SCREENS = {
        ],
        [
         "Found by",
-        "Demo Construction Director, Dec 16, 2026"
+        "Demo Construction Director, Dec 17, 2026"
        ],
        [
         "Fixed by",
-        "Demo Project Manager, Dec 22, 2026"
+        "Demo Project Manager, Dec 23, 2026"
        ],
        [
         "Closed by",
-        "Demo Construction Director, Dec 20, 2026"
+        "Demo Construction Director, Dec 21, 2026"
        ]
       ],
       "title": "Material is stacked in front of the fire extinguisher",
@@ -16012,15 +16071,15 @@ export const SCREENS = {
        ],
        [
         "Found by",
-        "Demo Construction Director, Dec 16, 2026"
+        "Demo Construction Director, Dec 17, 2026"
        ],
        [
         "Fixed by",
-        "Demo Project Manager, Dec 22, 2026"
+        "Demo Project Manager, Dec 23, 2026"
        ],
        [
         "Closed by",
-        "Demo Construction Director, Dec 20, 2026"
+        "Demo Construction Director, Dec 21, 2026"
        ]
       ],
       "title": "Caulk is missing at the window",
@@ -16143,16 +16202,16 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "2fb65a59-45c1-42a0-a20d-1035d7e80145",
+      "id": "563751ef-042d-4cd2-9ffa-3bbaad393d0b",
       "tone": "bad",
       "title": "Send the revised schedule for the west wing",
-      "detail": "Gulf Coast Builders · Weekly site meeting, Dec 15, 2026",
-      "status": "Late, due Dec 21, 2026",
+      "detail": "Gulf Coast Builders · Weekly site meeting, Dec 16, 2026",
+      "status": "Late, due Dec 22, 2026",
       "actions": [
        {
         "id": "done",
         "args": {
-         "p_id": "2fb65a59-45c1-42a0-a20d-1035d7e80145"
+         "p_id": "563751ef-042d-4cd2-9ffa-3bbaad393d0b"
         },
         "call": "finish_site_action",
         "done": "Done.",
@@ -16162,15 +16221,15 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "d7487875-5aeb-415a-8a73-6947ae7e609a",
+      "id": "aa270c13-e8f2-495e-8bf6-5a045198618e",
       "title": "Confirm the move dates with the campus",
-      "detail": "Demo Project Manager · Weekly site meeting, Dec 15, 2026",
-      "status": "Due Dec 25, 2026",
+      "detail": "Demo Project Manager · Weekly site meeting, Dec 16, 2026",
+      "status": "Due Dec 26, 2026",
       "actions": [
        {
         "id": "done",
         "args": {
-         "p_id": "d7487875-5aeb-415a-8a73-6947ae7e609a"
+         "p_id": "aa270c13-e8f2-495e-8bf6-5a045198618e"
         },
         "call": "finish_site_action",
         "done": "Done.",
@@ -16198,7 +16257,7 @@ export const SCREENS = {
        ]
       ],
       "title": "Above-ceiling walk",
-      "detail": "Dec 24, 2026 · 1:30 PM · East wing",
+      "detail": "Dec 25, 2026 · 1:30 PM · East wing",
       "status": "Coming up",
       "actions": [
        {
@@ -16275,7 +16334,7 @@ export const SCREENS = {
           "kind": "date",
           "name": "p_held_on",
           "label": "Day",
-          "value": "2026-12-24",
+          "value": "2026-12-25",
           "required": true
          },
          {
@@ -16359,17 +16418,17 @@ export const SCREENS = {
       "lines": [
        {
         "title": "Confirm the move dates with the campus",
-        "value": "Due Dec 25, 2026",
+        "value": "Due Dec 26, 2026",
         "detail": "Demo Project Manager"
        },
        {
         "title": "Send the revised schedule for the west wing",
-        "value": "Due Dec 21, 2026",
+        "value": "Due Dec 22, 2026",
         "detail": "Gulf Coast Builders"
        }
       ],
       "title": "Weekly site meeting",
-      "detail": "Dec 15, 2026 · 9:00 AM · Site trailer",
+      "detail": "Dec 16, 2026 · 9:00 AM · Site trailer",
       "actions": [
        {
         "id": "act",
@@ -16445,7 +16504,7 @@ export const SCREENS = {
           "kind": "date",
           "name": "p_held_on",
           "label": "Day",
-          "value": "2026-12-15",
+          "value": "2026-12-16",
           "required": true
          },
          {
@@ -16525,7 +16584,7 @@ export const SCREENS = {
    "key": "AM-100Elementary",
    "areas": [
     {
-     "id": "6857e75a-de12-422f-a7d2-9774f873d3b7",
+     "id": "c768d2e3-2b2a-4638-8412-9331f21201ad",
      "name": "Cypress Creek Elementary (demo)",
      "color": 2,
      "shape": [
@@ -16548,7 +16607,7 @@ export const SCREENS = {
      ]
     },
     {
-     "id": "7027a397-0fcc-4f01-8329-9dc36b53aa80",
+     "id": "568c843f-8741-4bf6-8be4-17649d48e8a6",
      "name": "Pecan Grove Elementary (demo)",
      "color": 1,
      "shape": [
@@ -16571,7 +16630,7 @@ export const SCREENS = {
      ]
     },
     {
-     "id": "0bc557bb-c497-4a70-a744-ed27af7f51f3",
+     "id": "2a3b71f2-2808-4117-b844-b2083e84f5f0",
      "name": "Riverbend Elementary (demo)",
      "color": 0,
      "shape": [
@@ -16801,17 +16860,17 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "6857e75a-de12-422f-a7d2-9774f873d3b7",
+      "id": "c768d2e3-2b2a-4638-8412-9331f21201ad",
       "title": "Cypress Creek Elementary (demo)",
       "detail": "Elementary · 4 corners"
      },
      {
-      "id": "7027a397-0fcc-4f01-8329-9dc36b53aa80",
+      "id": "568c843f-8741-4bf6-8be4-17649d48e8a6",
       "title": "Pecan Grove Elementary (demo)",
       "detail": "Elementary · 4 corners"
      },
      {
-      "id": "0bc557bb-c497-4a70-a744-ed27af7f51f3",
+      "id": "2a3b71f2-2808-4117-b844-b2083e84f5f0",
       "title": "Riverbend Elementary (demo)",
       "detail": "Elementary · 4 corners"
      }
@@ -17898,7 +17957,7 @@ export const SCREENS = {
        ],
        [
         "On",
-        "Dec 22, 2026, 11:52 PM"
+        "Dec 23, 2026, 12:04 AM"
        ]
       ],
       "title": "Kindergarten, 2028-29",
@@ -17927,9 +17986,9 @@ export const SCREENS = {
   ]
  },
  "projects/Drawings#": {
-  "ref": "sheet:92aeb9ab-82ea-4343-9a30-cbfb6946bc03",
+  "ref": "sheet:aabe6711-a95b-419e-9f89-20b75e33d681",
   "note": null,
-  "intro": "Riverbend Elementary renovation · Architectural · Addendum 2, Dec 2, 2026",
+  "intro": "Riverbend Elementary renovation · Architectural · Addendum 2, Dec 3, 2026",
   "stack": "projects",
   "tiles": [],
   "title": "A-101 First floor plan, east wing",
@@ -17938,7 +17997,7 @@ export const SCREENS = {
    {
     "id": "share",
     "args": {
-     "p_id": "92aeb9ab-82ea-4343-9a30-cbfb6946bc03",
+     "p_id": "aabe6711-a95b-419e-9f89-20b75e33d681",
      "p_shared": false
     },
     "call": "share_drawing_sheet",
@@ -17949,11 +18008,11 @@ export const SCREENS = {
   ],
   "allowed": true,
   "drawing": {
-   "id": "92aeb9ab-82ea-4343-9a30-cbfb6946bc03",
+   "id": "aabe6711-a95b-419e-9f89-20b75e33d681",
    "pin": {
     "id": "pin",
     "args": {
-     "p_sheet": "92aeb9ab-82ea-4343-9a30-cbfb6946bc03"
+     "p_sheet": "aabe6711-a95b-419e-9f89-20b75e33d681"
     },
     "call": "add_drawing_mark",
     "done": "Pinned.",
@@ -18003,7 +18062,7 @@ export const SCREENS = {
    "draw": {
     "id": "draw",
     "args": {
-     "p_sheet": "92aeb9ab-82ea-4343-9a30-cbfb6946bc03"
+     "p_sheet": "aabe6711-a95b-419e-9f89-20b75e33d681"
     },
     "call": "add_drawing_mark",
     "done": "Kept.",
@@ -18022,7 +18081,7 @@ export const SCREENS = {
    "marks": [
     {
      "by": "Demo Construction Director",
-     "id": "06833d3c-bcec-4e4b-8027-25ccf01fe294",
+     "id": "8988a52a-2944-4b54-8409-46f7895f93b6",
      "kind": "pin",
      "note": "Which way does the vestibule door swing?",
      "page": 1,
@@ -18038,7 +18097,7 @@ export const SCREENS = {
     },
     {
      "by": "Demo Construction Director",
-     "id": "18afb699-9e0e-4fc1-ba94-2db13ca202e1",
+     "id": "adfa6efb-1715-473f-937f-6fbf2f1269dd",
      "kind": "pin",
      "note": "Patch the wall at the old thermostat",
      "page": 1,
@@ -18059,7 +18118,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "06833d3c-bcec-4e4b-8027-25ccf01fe294",
+      "id": "8988a52a-2944-4b54-8409-46f7895f93b6",
       "tone": "warn",
       "title": "Which way does the vestibule door swing?",
       "detail": "RFI-105 · Demo Construction Director",
@@ -18068,7 +18127,7 @@ export const SCREENS = {
        {
         "id": "off",
         "args": {
-         "p_id": "06833d3c-bcec-4e4b-8027-25ccf01fe294"
+         "p_id": "8988a52a-2944-4b54-8409-46f7895f93b6"
         },
         "call": "remove_drawing_mark",
         "done": "Taken off.",
@@ -18079,7 +18138,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "18afb699-9e0e-4fc1-ba94-2db13ca202e1",
+      "id": "adfa6efb-1715-473f-937f-6fbf2f1269dd",
       "tone": "bad",
       "title": "Patch the wall at the old thermostat",
       "detail": "FI-109 · Demo Construction Director",
@@ -18088,7 +18147,7 @@ export const SCREENS = {
        {
         "id": "off",
         "args": {
-         "p_id": "18afb699-9e0e-4fc1-ba94-2db13ca202e1"
+         "p_id": "adfa6efb-1715-473f-937f-6fbf2f1269dd"
         },
         "call": "remove_drawing_mark",
         "done": "Taken off.",
@@ -18105,24 +18164,255 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "92aeb9ab-82ea-4343-9a30-cbfb6946bc03",
+      "id": "aabe6711-a95b-419e-9f89-20b75e33d681",
       "tone": "ok",
       "title": "Addendum 2",
-      "detail": "Dec 2, 2026",
+      "detail": "Dec 3, 2026",
       "status": "Newest"
      },
      {
-      "id": "84277d84-b730-4bbe-9a31-554104509a97",
+      "id": "a61ed5cd-ab8a-4334-a518-ca4043743845",
       "open": {
-       "ref": "sheet:84277d84-b730-4bbe-9a31-554104509a97"
+       "ref": "sheet:a61ed5cd-ab8a-4334-a518-ca4043743845"
       },
       "title": "Issued for construction",
-      "detail": "Aug 24, 2026",
+      "detail": "Aug 25, 2026",
       "status": "Older"
      }
     ],
     "empty": "Nothing here.",
     "title": "Issues of this sheet"
+   }
+  ]
+ },
+ "business_office/Sealed bids#": {
+  "ref": "SOL-DEMO-4",
+  "note": null,
+  "intro": "Fabric shade over the playgrounds at three elementary campuses, with footings.",
+  "stack": "business_office",
+  "tiles": [
+   {
+    "label": "Bids due",
+    "value": "Dec 22, 2026, 2:00 PM"
+   },
+   {
+    "label": "Firms with the package",
+    "value": "4"
+   },
+   {
+    "label": "Bids",
+    "value": "4",
+    "detail": "Opened Dec 23, 2026, 12:04 AM"
+   }
+  ],
+  "title": "Playground shade at three campuses (demo)",
+  "screen": "Sealed bids",
+  "actions": [],
+  "allowed": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "7924adcc-ece2-46f3-951e-2619d212b239",
+      "body": "Fabric is guaranteed for ten years.",
+      "tone": "warn",
+      "facts": [
+       [
+        "Receipt",
+        "H8F2N6VD1W"
+       ],
+       [
+        "Contact",
+        "Ines Calder (demo), bids@canopyworks.example, 555-0100"
+       ]
+      ],
+      "files": [
+       {
+        "path": "sample/sample-quote.pdf",
+        "title": "Bid form"
+       }
+      ],
+      "title": "Canopy Works (demo)",
+      "value": "$88,750.00",
+      "detail": "Signed by Ines Calder (demo) · Sent Dec 19, 2026, 12:04 AM",
+      "status": "Match to a vendor",
+      "actions": [
+       {
+        "id": "match",
+        "args": {
+         "p_firm": "a2e5f5d3-ea16-496a-ac8e-405df7fa6708"
+        },
+        "call": "match_bid_firm",
+        "done": "Matched. The bid is on the procurement.",
+        "label": "Match to a vendor",
+        "fields": [
+         {
+          "arg": "p_vendor_key",
+          "kind": "choice",
+          "name": "p_vendor_key",
+          "label": "Vendor",
+          "options": [
+           {
+            "label": "Bayou Janitorial Products (demo)",
+            "value": "V-CLEANCO"
+           },
+           {
+            "label": "Brazos Design Group (demo)",
+            "value": "V-ARCH"
+           },
+           {
+            "label": "Brightline Electrical (demo)",
+            "value": "V-BRIGHT"
+           },
+           {
+            "label": "Coastal HVAC Supply (demo)",
+            "value": "V-COASTAL"
+           },
+           {
+            "label": "Gulf Coast Builders (demo)",
+            "value": "V-BUILDCO"
+           },
+           {
+            "label": "Gulf Coast Print Supply (demo)",
+            "value": "V-PRINT"
+           },
+           {
+            "label": "Lone Star School Supply (demo)",
+            "value": "V-LONESTAR"
+           },
+           {
+            "label": "Lone Star Technology Supply (demo)",
+            "value": "V-TECH"
+           },
+           {
+            "label": "Prairie Roofing (demo)",
+            "value": "V-ROOF"
+           },
+           {
+            "label": "Texas Gridline Energy (demo)",
+            "value": "V-POWER"
+           }
+          ],
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "ac95db97-498c-4e07-9c38-dc8b0aaf24d8",
+      "tone": "warn",
+      "facts": [
+       [
+        "Receipt",
+        "P5K9X3BL7J"
+       ],
+       [
+        "Contact",
+        "Marisol Trent (demo), bids@gulfcoastbuilders.example, 555-0100"
+       ],
+       [
+        "Vendor",
+        "Gulf Coast Builders (demo)"
+       ]
+      ],
+      "files": [
+       {
+        "path": "sample/sample-quote.pdf",
+        "title": "Bid form"
+       }
+      ],
+      "title": "Gulf Coast Builders (demo)",
+      "value": "$94,300.00",
+      "detail": "Signed by Marisol Trent (demo) · Sent Dec 19, 2026, 12:04 AM"
+     },
+     {
+      "id": "b82108cb-8726-4e77-8415-21ff05354286",
+      "body": "Ninety days from order to finish.",
+      "tone": "warn",
+      "facts": [
+       [
+        "Receipt",
+        "W3R6Y2HJ9S"
+       ],
+       [
+        "Contact",
+        "Lee Abbott (demo), bids@prairieroofing.example, 555-0100"
+       ],
+       [
+        "Vendor",
+        "Prairie Roofing (demo)"
+       ]
+      ],
+      "files": [
+       {
+        "path": "sample/sample-quote.pdf",
+        "title": "Bid form"
+       }
+      ],
+      "title": "Prairie Roofing (demo)",
+      "value": "$97,600.00",
+      "detail": "Signed by Lee Abbott (demo) · Sent Dec 20, 2026, 12:04 AM"
+     },
+     {
+      "id": "c994aeaf-7fc1-43d2-8e4c-dc5f60de4cbf",
+      "tone": "warn",
+      "facts": [
+       [
+        "Receipt",
+        "Z1G4T8MC5Q"
+       ],
+       [
+        "Contact",
+        "Dana Whitlock (demo), bids@brightline.example, 555-0100"
+       ],
+       [
+        "Vendor",
+        "Brightline Electrical (demo)"
+       ]
+      ],
+      "files": [
+       {
+        "path": "sample/sample-quote.pdf",
+        "title": "Bid form"
+       }
+      ],
+      "title": "Brightline Electrical (demo)",
+      "value": "$101,875.00",
+      "detail": "Signed by Dana Whitlock (demo) · Sent Dec 20, 2026, 12:04 AM"
+     }
+    ],
+    "empty": "No bids came in.",
+    "title": "Bids, lowest first",
+    "footer": "The lowest amount is not always the award. Score and award on Procurements."
+   },
+   {
+    "rows": [],
+    "text": "The bid form with one total amount.\nThe fabric maker's warranty.\nDays from order to finish.",
+    "title": "What each firm sends"
+   },
+   {
+    "rows": [],
+    "empty": "None yet.",
+    "title": "Questions",
+    "footer": "The firm that asked is not shown."
+   },
+   {
+    "rows": [
+     {
+      "id": "c5336edc-f6fc-4114-b4aa-4a00f70ebd4f",
+      "files": [
+       {
+        "path": "sample/c-100.pdf",
+        "title": "Open it"
+       }
+      ],
+      "title": "Bid form and site plan",
+      "detail": "Package · Dec 23, 2026, 12:04 AM · Taken by 4 firms"
+     }
+    ],
+    "empty": "Add the package. Firms cannot bid without one.",
+    "title": "Files"
    }
   ]
  },
@@ -18205,7 +18495,7 @@ export const SCREENS = {
    },
    "areas": [
     {
-     "id": "0524d036-aa19-4b03-86b7-afac130a494b",
+     "id": "9074a51f-0d2b-4c17-9800-68eb5c4d9caf",
      "name": "Cypress Creek Elementary (demo)",
      "color": 2,
      "shape": [
@@ -18228,7 +18518,7 @@ export const SCREENS = {
      ]
     },
     {
-     "id": "f93cde47-ae45-495a-b655-5d3f28050116",
+     "id": "19d42ef2-fcb3-497b-8a20-bafefd462ec5",
      "name": "Pecan Grove Elementary (demo)",
      "color": 1,
      "shape": [
@@ -18251,7 +18541,7 @@ export const SCREENS = {
      ]
     },
     {
-     "id": "1599f515-ef69-4687-9f4a-36607bf5e9b2",
+     "id": "ee7c304a-5373-4a44-8a22-3aa2875e3f1a",
      "name": "Riverbend Elementary (demo)",
      "color": 0,
      "shape": [
@@ -18662,14 +18952,14 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "0524d036-aa19-4b03-86b7-afac130a494b",
+      "id": "9074a51f-0d2b-4c17-9800-68eb5c4d9caf",
       "title": "Cypress Creek Elementary (demo)",
       "detail": "Elementary · 4 corners",
       "actions": [
        {
         "id": "edit",
         "args": {
-         "p_id": "0524d036-aa19-4b03-86b7-afac130a494b",
+         "p_id": "9074a51f-0d2b-4c17-9800-68eb5c4d9caf",
          "p_map": "AM-101"
         },
         "call": "save_attendance_area",
@@ -18754,7 +19044,7 @@ export const SCREENS = {
        {
         "id": "drop",
         "args": {
-         "p_id": "0524d036-aa19-4b03-86b7-afac130a494b",
+         "p_id": "9074a51f-0d2b-4c17-9800-68eb5c4d9caf",
          "p_map": "AM-101"
         },
         "call": "remove_attendance_area",
@@ -18767,14 +19057,14 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "f93cde47-ae45-495a-b655-5d3f28050116",
+      "id": "19d42ef2-fcb3-497b-8a20-bafefd462ec5",
       "title": "Pecan Grove Elementary (demo)",
       "detail": "Elementary · 4 corners",
       "actions": [
        {
         "id": "edit",
         "args": {
-         "p_id": "f93cde47-ae45-495a-b655-5d3f28050116",
+         "p_id": "19d42ef2-fcb3-497b-8a20-bafefd462ec5",
          "p_map": "AM-101"
         },
         "call": "save_attendance_area",
@@ -18859,7 +19149,7 @@ export const SCREENS = {
        {
         "id": "drop",
         "args": {
-         "p_id": "f93cde47-ae45-495a-b655-5d3f28050116",
+         "p_id": "19d42ef2-fcb3-497b-8a20-bafefd462ec5",
          "p_map": "AM-101"
         },
         "call": "remove_attendance_area",
@@ -18872,14 +19162,14 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "1599f515-ef69-4687-9f4a-36607bf5e9b2",
+      "id": "ee7c304a-5373-4a44-8a22-3aa2875e3f1a",
       "title": "Riverbend Elementary (demo)",
       "detail": "Elementary · 4 corners",
       "actions": [
        {
         "id": "edit",
         "args": {
-         "p_id": "1599f515-ef69-4687-9f4a-36607bf5e9b2",
+         "p_id": "ee7c304a-5373-4a44-8a22-3aa2875e3f1a",
          "p_map": "AM-101"
         },
         "call": "save_attendance_area",
@@ -18964,7 +19254,7 @@ export const SCREENS = {
        {
         "id": "drop",
         "args": {
-         "p_id": "1599f515-ef69-4687-9f4a-36607bf5e9b2",
+         "p_id": "ee7c304a-5373-4a44-8a22-3aa2875e3f1a",
          "p_map": "AM-101"
         },
         "call": "remove_attendance_area",
@@ -18992,7 +19282,7 @@ export const CONTRACTOR = {
    {
     "cc": "CC-100",
     "firm": "Gulf Coast Builders (demo)",
-    "ends_on": "2027-08-19",
+    "ends_on": "2027-08-20",
     "project": "Riverbend Elementary renovation"
    }
   ],
@@ -19003,7 +19293,7 @@ export const CONTRACTOR = {
   "Contract": {
    "ref": null,
    "tab": "Contract",
-   "intro": "Riverbend Elementary renovation for Demo ISD. Your access lasts through Aug 19, 2027.",
+   "intro": "Riverbend Elementary renovation for Demo ISD. Your access lasts through Aug 20, 2027.",
    "tiles": [
     {
      "label": "Contract",
@@ -19043,7 +19333,7 @@ export const CONTRACTOR = {
       {
        "id": "MT-101",
        "title": "Above-ceiling walk",
-       "detail": "Dec 24, 2026 · 1:30 PM · East wing"
+       "detail": "Dec 25, 2026 · 1:30 PM · East wing"
       },
       {
        "id": "MT-100",
@@ -19051,17 +19341,17 @@ export const CONTRACTOR = {
        "lines": [
         {
          "title": "Send the revised schedule for the west wing",
-         "value": "Due Dec 21, 2026",
+         "value": "Due Dec 22, 2026",
          "detail": "Gulf Coast Builders"
         },
         {
          "title": "Confirm the move dates with the campus",
-         "value": "Due Dec 25, 2026",
+         "value": "Due Dec 26, 2026",
          "detail": "Demo Project Manager"
         }
        ],
        "title": "Weekly site meeting",
-       "detail": "Dec 15, 2026 · 9:00 AM · Site trailer"
+       "detail": "Dec 16, 2026 · 9:00 AM · Site trailer"
       }
      ],
      "empty": "None yet.",
@@ -19409,7 +19699,7 @@ export const CONTRACTOR = {
         ]
        ],
        "title": "Which way does the vestibule door swing?",
-       "detail": "RFI-105 · Asked Dec 22, 2026",
+       "detail": "RFI-105 · Asked Dec 23, 2026",
        "status": "With the architect",
        "actions": [
         {
@@ -19818,7 +20108,7 @@ export const CONTRACTOR = {
        "kind": "date",
        "name": "p_day",
        "label": "Day",
-       "value": "2026-12-22",
+       "value": "2026-12-23",
        "required": true
       },
       {
@@ -19963,7 +20253,7 @@ export const CONTRACTOR = {
          "detail": "Equipment"
         }
        ],
-       "title": "Dec 21, 2026",
+       "title": "Dec 22, 2026",
        "detail": "Gulf Coast Builders (demo) · 24 people · Rain in the morning",
        "status": "Not signed yet",
        "actions": []
@@ -19983,7 +20273,7 @@ export const CONTRACTOR = {
         ],
         [
          "Signed",
-         "Demo Construction Director, Dec 22, 2026, 11:52 PM"
+         "Demo Construction Director, Dec 23, 2026, 12:04 AM"
         ]
        ],
        "lines": [
@@ -20023,7 +20313,7 @@ export const CONTRACTOR = {
          "detail": "Delivery"
         }
        ],
-       "title": "Dec 18, 2026",
+       "title": "Dec 21, 2026",
        "detail": "Gulf Coast Builders (demo) · 23 people · Cloudy",
        "status": "Signed",
        "actions": []
@@ -20043,7 +20333,7 @@ export const CONTRACTOR = {
         ],
         [
          "Signed",
-         "Demo Construction Director, Dec 22, 2026, 11:52 PM"
+         "Demo Construction Director, Dec 23, 2026, 12:04 AM"
         ]
        ],
        "lines": [
@@ -20078,7 +20368,7 @@ export const CONTRACTOR = {
          "detail": "Equipment"
         }
        ],
-       "title": "Dec 17, 2026",
+       "title": "Dec 18, 2026",
        "detail": "Gulf Coast Builders (demo) · 25 people · Clear",
        "status": "Signed",
        "actions": []
@@ -20098,7 +20388,7 @@ export const CONTRACTOR = {
         ],
         [
          "Signed",
-         "Demo Construction Director, Dec 22, 2026, 11:52 PM"
+         "Demo Construction Director, Dec 23, 2026, 12:04 AM"
         ]
        ],
        "lines": [
@@ -20133,7 +20423,7 @@ export const CONTRACTOR = {
          "detail": "Equipment"
         }
        ],
-       "title": "Dec 16, 2026",
+       "title": "Dec 17, 2026",
        "detail": "Gulf Coast Builders (demo) · 24 people · Clear and cold",
        "status": "Signed",
        "actions": []
@@ -20165,7 +20455,7 @@ export const CONTRACTOR = {
         ],
         [
          "Signed",
-         "Demo Construction Director, Dec 22, 2026, 11:52 PM"
+         "Demo Construction Director, Dec 23, 2026, 12:04 AM"
         ]
        ],
        "lines": [
@@ -20205,7 +20495,7 @@ export const CONTRACTOR = {
          "detail": "Delivery"
         }
        ],
-       "title": "Dec 15, 2026",
+       "title": "Dec 16, 2026",
        "detail": "Gulf Coast Builders (demo) · 23 people · Rain in the morning",
        "status": "3 hours lost",
        "actions": []
@@ -20225,7 +20515,7 @@ export const CONTRACTOR = {
         ],
         [
          "Signed",
-         "Demo Construction Director, Dec 22, 2026, 11:52 PM"
+         "Demo Construction Director, Dec 23, 2026, 12:04 AM"
         ]
        ],
        "lines": [
@@ -20260,7 +20550,7 @@ export const CONTRACTOR = {
          "detail": "Equipment"
         }
        ],
-       "title": "Dec 14, 2026",
+       "title": "Dec 15, 2026",
        "detail": "Gulf Coast Builders (demo) · 25 people · Cloudy",
        "status": "Signed",
        "actions": []
@@ -20280,7 +20570,7 @@ export const CONTRACTOR = {
         ],
         [
          "Signed",
-         "Demo Construction Director, Dec 22, 2026, 11:52 PM"
+         "Demo Construction Director, Dec 23, 2026, 12:04 AM"
         ]
        ],
        "lines": [
@@ -20320,7 +20610,7 @@ export const CONTRACTOR = {
          "detail": "Delivery"
         }
        ],
-       "title": "Dec 10, 2026",
+       "title": "Dec 11, 2026",
        "detail": "Gulf Coast Builders (demo) · 23 people · Clear and cold",
        "status": "Signed",
        "actions": []
@@ -20348,7 +20638,7 @@ export const CONTRACTOR = {
         ],
         [
          "Signed",
-         "Demo Construction Director, Dec 22, 2026, 11:52 PM"
+         "Demo Construction Director, Dec 23, 2026, 12:04 AM"
         ]
        ],
        "lines": [
@@ -20383,7 +20673,7 @@ export const CONTRACTOR = {
          "detail": "Equipment"
         }
        ],
-       "title": "Dec 9, 2026",
+       "title": "Dec 10, 2026",
        "detail": "Gulf Coast Builders (demo) · 25 people · Rain in the morning",
        "status": "3 hours lost",
        "actions": []
@@ -20407,7 +20697,7 @@ export const CONTRACTOR = {
         ],
         [
          "Signed",
-         "Demo Construction Director, Dec 22, 2026, 11:52 PM"
+         "Demo Construction Director, Dec 23, 2026, 12:04 AM"
         ]
        ],
        "lines": [
@@ -20442,7 +20732,7 @@ export const CONTRACTOR = {
          "detail": "Equipment"
         }
        ],
-       "title": "Dec 8, 2026",
+       "title": "Dec 9, 2026",
        "detail": "Gulf Coast Builders (demo) · 24 people · Cloudy",
        "status": "Signed",
        "actions": []
@@ -20473,12 +20763,12 @@ export const CONTRACTOR = {
         ],
         [
          "Found by",
-         "Demo Construction Director, Dec 16, 2026"
+         "Demo Construction Director, Dec 17, 2026"
         ]
        ],
        "title": "Extension cord across the open corridor",
        "detail": "Issue · East corridor by the library · Gulf Coast Builders (demo)",
-       "status": "Due Dec 22, 2026",
+       "status": "Due Dec 23, 2026",
        "actions": [
         {
          "id": "fix",
@@ -20531,12 +20821,12 @@ export const CONTRACTOR = {
        "facts": [
         [
          "Found by",
-         "Demo Construction Director, Dec 16, 2026"
+         "Demo Construction Director, Dec 17, 2026"
         ]
        ],
        "title": "Door does not latch",
        "detail": "Punch item · Room 106 · Gulf Coast Builders (demo)",
-       "status": "Late, due Dec 20, 2026",
+       "status": "Late, due Dec 21, 2026",
        "actions": [
         {
          "id": "fix",
@@ -20588,12 +20878,12 @@ export const CONTRACTOR = {
        "facts": [
         [
          "Found by",
-         "Demo Construction Director, Dec 16, 2026"
+         "Demo Construction Director, Dec 17, 2026"
         ]
        ],
        "title": "Handrail bracket is loose",
        "detail": "Issue · Bus loop ramp · Gulf Coast Builders (demo)",
-       "status": "Due Dec 27, 2026",
+       "status": "Due Dec 28, 2026",
        "actions": [
         {
          "id": "fix",
@@ -20645,12 +20935,12 @@ export const CONTRACTOR = {
        "facts": [
         [
          "Found by",
-         "Demo Construction Director, Dec 16, 2026"
+         "Demo Construction Director, Dec 17, 2026"
         ]
        ],
        "title": "Paint is thin above the chalk rail",
        "detail": "Punch item · Room 104, north wall · Gulf Coast Builders (demo)",
-       "status": "Due Dec 28, 2026",
+       "status": "Due Dec 29, 2026",
        "actions": [
         {
          "id": "fix",
@@ -20702,12 +20992,12 @@ export const CONTRACTOR = {
        "facts": [
         [
          "Found by",
-         "Demo Construction Director, Dec 22, 2026"
+         "Demo Construction Director, Dec 23, 2026"
         ]
        ],
        "title": "Patch the wall at the old thermostat",
        "detail": "Punch item · Sheet A-101, Issued for construction · Gulf Coast Builders (demo)",
-       "status": "Due Dec 29, 2026",
+       "status": "Due Dec 30, 2026",
        "actions": [
         {
          "id": "fix",
@@ -20759,12 +21049,12 @@ export const CONTRACTOR = {
        "facts": [
         [
          "Found by",
-         "Demo Construction Director, Dec 16, 2026"
+         "Demo Construction Director, Dec 17, 2026"
         ]
        ],
        "title": "Threshold sits high at the door",
        "detail": "Punch item · Main entry · Gulf Coast Builders (demo)",
-       "status": "Due Dec 31, 2026",
+       "status": "Due Jan 1, 2027",
        "actions": [
         {
          "id": "fix",
@@ -20827,11 +21117,11 @@ export const CONTRACTOR = {
         ],
         [
          "Found by",
-         "Demo Construction Director, Dec 16, 2026"
+         "Demo Construction Director, Dec 17, 2026"
         ],
         [
          "Fixed by",
-         "Demo Project Manager, Dec 22, 2026"
+         "Demo Project Manager, Dec 23, 2026"
         ]
        ],
        "title": "Ceiling tile is chipped",
@@ -20849,11 +21139,11 @@ export const CONTRACTOR = {
         ],
         [
          "Found by",
-         "Demo Construction Director, Dec 16, 2026"
+         "Demo Construction Director, Dec 17, 2026"
         ],
         [
          "Fixed by",
-         "Demo Project Manager, Dec 22, 2026"
+         "Demo Project Manager, Dec 23, 2026"
         ]
        ],
        "title": "Outlet cover is missing",
@@ -20875,15 +21165,15 @@ export const CONTRACTOR = {
         ],
         [
          "Found by",
-         "Demo Construction Director, Dec 16, 2026"
+         "Demo Construction Director, Dec 17, 2026"
         ],
         [
          "Fixed by",
-         "Demo Project Manager, Dec 22, 2026"
+         "Demo Project Manager, Dec 23, 2026"
         ],
         [
          "Closed by",
-         "Demo Construction Director, Dec 20, 2026"
+         "Demo Construction Director, Dec 21, 2026"
         ]
        ],
        "title": "Material is stacked in front of the fire extinguisher",
@@ -20901,15 +21191,15 @@ export const CONTRACTOR = {
         ],
         [
          "Found by",
-         "Demo Construction Director, Dec 16, 2026"
+         "Demo Construction Director, Dec 17, 2026"
         ],
         [
          "Fixed by",
-         "Demo Project Manager, Dec 22, 2026"
+         "Demo Project Manager, Dec 23, 2026"
         ],
         [
          "Closed by",
-         "Demo Construction Director, Dec 20, 2026"
+         "Demo Construction Director, Dec 21, 2026"
         ]
        ],
        "title": "Caulk is missing at the window",
@@ -20934,28 +21224,28 @@ export const CONTRACTOR = {
     {
      "rows": [
       {
-       "id": "0fec70c5-4fcb-47ab-ac6d-75f468aa07c7",
+       "id": "635f3da5-6a4f-4765-83c6-7f70a4a65e82",
        "open": {
-        "ref": "sheet:0fec70c5-4fcb-47ab-ac6d-75f468aa07c7"
+        "ref": "sheet:635f3da5-6a4f-4765-83c6-7f70a4a65e82"
        },
        "title": "C-100 Site and paving plan",
-       "detail": "Civil · Issued for construction, Aug 24, 2026"
+       "detail": "Civil · Issued for construction, Aug 25, 2026"
       },
       {
-       "id": "92aeb9ab-82ea-4343-9a30-cbfb6946bc03",
+       "id": "aabe6711-a95b-419e-9f89-20b75e33d681",
        "open": {
-        "ref": "sheet:92aeb9ab-82ea-4343-9a30-cbfb6946bc03"
+        "ref": "sheet:aabe6711-a95b-419e-9f89-20b75e33d681"
        },
        "title": "A-101 First floor plan, east wing",
-       "detail": "Architectural · Addendum 2, Dec 2, 2026"
+       "detail": "Architectural · Addendum 2, Dec 3, 2026"
       },
       {
-       "id": "fa70047c-6724-4351-b953-9e8a35654400",
+       "id": "a16195b0-c644-4263-b16b-bbfa2a464520",
        "open": {
-        "ref": "sheet:fa70047c-6724-4351-b953-9e8a35654400"
+        "ref": "sheet:a16195b0-c644-4263-b16b-bbfa2a464520"
        },
        "title": "E-101 First floor power plan",
-       "detail": "Electrical · Issued for construction, Aug 24, 2026"
+       "detail": "Electrical · Issued for construction, Aug 25, 2026"
       }
      ],
      "empty": "No sheets are shared yet.",
@@ -21053,7 +21343,7 @@ export const CONTRACTOR = {
     {
      "rows": [
       {
-       "id": "39e8ed06-b22f-4105-bc58-0bea1734ac93",
+       "id": "8be35f56-508b-4e48-92df-5090ad7b46cd",
        "tone": "ok",
        "title": "Bayou Electric (demo)",
        "value": "$608,000.00",
@@ -21061,13 +21351,13 @@ export const CONTRACTOR = {
        "status": "Certified small business"
       },
       {
-       "id": "fb9ba83d-d847-4bf3-bdb6-02b04ad11ba9",
+       "id": "cb0b82cf-c334-4c35-bec0-8c1bbf343c50",
        "title": "Coastal Mechanical (demo)",
        "value": "$1,121,000.00",
        "detail": "November 2026 · Heating and cooling"
       },
       {
-       "id": "b70b0ad2-1afe-4fd5-8286-ac17a2394ad0",
+       "id": "d33171bf-1132-4ccd-9e1a-099b74a2447d",
        "tone": "ok",
        "title": "Lone Pine Drywall (demo)",
        "value": "$675,000.00",
@@ -21075,7 +21365,7 @@ export const CONTRACTOR = {
        "status": "Certified small business"
       },
       {
-       "id": "50315217-a2ac-47a5-a911-be2add1f047b",
+       "id": "839ed564-f532-4969-8747-6b8183abca14",
        "tone": "ok",
        "title": "Prairie Concrete (demo)",
        "value": "$513,000.00",
@@ -21083,7 +21373,7 @@ export const CONTRACTOR = {
        "status": "Certified small business"
       },
       {
-       "id": "b8b4fa8f-d7ef-4977-9b07-a2f4c31da4ef",
+       "id": "020741fa-28bc-4234-b051-ebacf6bfdade",
        "tone": "ok",
        "title": "Bayou Electric (demo)",
        "value": "$672,000.00",
@@ -21091,13 +21381,13 @@ export const CONTRACTOR = {
        "status": "Certified small business"
       },
       {
-       "id": "747900d7-8d1d-4229-be0e-a07b3186c48e",
+       "id": "0cc26b99-07aa-414c-90f4-5c57c7e80619",
        "title": "Coastal Mechanical (demo)",
        "value": "$1,239,000.00",
        "detail": "October 2026 · Heating and cooling"
       },
       {
-       "id": "d10b51e7-d55e-4f3e-95d7-3af231f356e5",
+       "id": "ce82280b-8bee-4d8b-b74b-237db9e6f215",
        "tone": "ok",
        "title": "Lone Pine Drywall (demo)",
        "value": "$746,000.00",
@@ -21105,7 +21395,7 @@ export const CONTRACTOR = {
        "status": "Certified small business"
       },
       {
-       "id": "2a09647b-4e0b-49d0-950d-40903ff60417",
+       "id": "aa4212fa-266f-49da-b45b-c874653377ce",
        "tone": "ok",
        "title": "Prairie Concrete (demo)",
        "value": "$567,000.00",
@@ -21113,7 +21403,7 @@ export const CONTRACTOR = {
        "status": "Certified small business"
       },
       {
-       "id": "050b76b8-3ce0-4491-a5f8-f20765f4a198",
+       "id": "e65456da-5e10-4c3f-b1d3-62de324010b2",
        "tone": "ok",
        "title": "Bayou Electric (demo)",
        "value": "$736,000.00",
@@ -21121,13 +21411,13 @@ export const CONTRACTOR = {
        "status": "Certified small business"
       },
       {
-       "id": "661fc4bc-82de-489e-a02c-5d28e4877910",
+       "id": "6919b544-58b4-40a4-a1e2-41bc44320ea6",
        "title": "Coastal Mechanical (demo)",
        "value": "$1,357,000.00",
        "detail": "September 2026 · Heating and cooling"
       },
       {
-       "id": "2815aae7-eba1-4fbd-ba74-41ab121ae335",
+       "id": "aacaf118-eb18-4f2c-bdbd-5ce1b0393bba",
        "tone": "ok",
        "title": "Lone Pine Drywall (demo)",
        "value": "$817,000.00",
@@ -21135,7 +21425,7 @@ export const CONTRACTOR = {
        "status": "Certified small business"
       },
       {
-       "id": "3b14415c-d0aa-4939-b38c-f81802a3b9e8",
+       "id": "9e1fa0a8-a754-47b8-ae46-225e16f17092",
        "tone": "ok",
        "title": "Prairie Concrete (demo)",
        "value": "$621,000.00",
@@ -21159,7 +21449,7 @@ export const CONTRACTOR = {
     {
      "rows": [
       {
-       "id": "8c786dd8-a6a3-4a70-8514-9d5c36ecc85d",
+       "id": "1e9490f8-9726-4ea0-b82f-0f8922de065d",
        "body": "What was put in, with colors and models.",
        "tone": "warn",
        "facts": [],
@@ -21171,7 +21461,7 @@ export const CONTRACTOR = {
          "id": "file",
          "args": {
           "p_cc": "CC-100",
-          "p_ref": "8c786dd8-a6a3-4a70-8514-9d5c36ecc85d",
+          "p_ref": "1e9490f8-9726-4ea0-b82f-0f8922de065d",
           "p_about": "closeout",
           "p_district": "demo"
          },
@@ -21192,7 +21482,7 @@ export const CONTRACTOR = {
        ]
       },
       {
-       "id": "92096f0a-1ee2-479b-9120-e5acdf1e0245",
+       "id": "6b1a4041-a117-4ba5-84e2-3098dcab8fea",
        "body": "From the city or county.",
        "tone": "warn",
        "facts": [],
@@ -21204,7 +21494,7 @@ export const CONTRACTOR = {
          "id": "file",
          "args": {
           "p_cc": "CC-100",
-          "p_ref": "92096f0a-1ee2-479b-9120-e5acdf1e0245",
+          "p_ref": "6b1a4041-a117-4ba5-84e2-3098dcab8fea",
           "p_about": "closeout",
           "p_district": "demo"
          },
@@ -21225,7 +21515,7 @@ export const CONTRACTOR = {
        ]
       },
       {
-       "id": "165338ad-7f65-4216-af1d-871fb22bd451",
+       "id": "fbb2759a-8463-4397-b2c1-6f06870ed287",
        "body": "Every piece Maintenance will look after. Load it on this screen.",
        "tone": "warn",
        "facts": [],
@@ -21237,7 +21527,7 @@ export const CONTRACTOR = {
          "id": "file",
          "args": {
           "p_cc": "CC-100",
-          "p_ref": "165338ad-7f65-4216-af1d-871fb22bd451",
+          "p_ref": "fbb2759a-8463-4397-b2c1-6f06870ed287",
           "p_about": "closeout",
           "p_district": "demo"
          },
@@ -21258,7 +21548,7 @@ export const CONTRACTOR = {
        ]
       },
       {
-       "id": "52f6fca7-b17b-4ae4-97cf-d91fca266637",
+       "id": "2f529db3-ce39-4aff-ac0b-b446514fba4b",
        "body": "From each maker.",
        "tone": "warn",
        "facts": [],
@@ -21270,7 +21560,7 @@ export const CONTRACTOR = {
          "id": "file",
          "args": {
           "p_cc": "CC-100",
-          "p_ref": "52f6fca7-b17b-4ae4-97cf-d91fca266637",
+          "p_ref": "2f529db3-ce39-4aff-ac0b-b446514fba4b",
           "p_about": "closeout",
           "p_district": "demo"
          },
@@ -21291,7 +21581,7 @@ export const CONTRACTOR = {
        ]
       },
       {
-       "id": "d50c48bc-e63e-421f-9f76-38e31b1e74a7",
+       "id": "f44beef4-a43a-45ce-9112-5d9ca55b03f8",
        "body": "Signed by the firm that tested them.",
        "tone": "warn",
        "facts": [],
@@ -21303,7 +21593,7 @@ export const CONTRACTOR = {
          "id": "file",
          "args": {
           "p_cc": "CC-100",
-          "p_ref": "d50c48bc-e63e-421f-9f76-38e31b1e74a7",
+          "p_ref": "f44beef4-a43a-45ce-9112-5d9ca55b03f8",
           "p_about": "closeout",
           "p_district": "demo"
          },
@@ -21324,7 +21614,7 @@ export const CONTRACTOR = {
        ]
       },
       {
-       "id": "5c3e1aed-7221-40b9-a209-adcf0078ff99",
+       "id": "2716aedc-70c1-44ed-8324-98b2c8051bb2",
        "body": "From the contractor, for all the work.",
        "tone": "warn",
        "facts": [],
@@ -21336,7 +21626,7 @@ export const CONTRACTOR = {
          "id": "file",
          "args": {
           "p_cc": "CC-100",
-          "p_ref": "5c3e1aed-7221-40b9-a209-adcf0078ff99",
+          "p_ref": "2716aedc-70c1-44ed-8324-98b2c8051bb2",
           "p_about": "closeout",
           "p_district": "demo"
          },
@@ -21357,7 +21647,7 @@ export const CONTRACTOR = {
        ]
       },
       {
-       "id": "2db3c500-05bb-404a-90a7-303c490fa0fc",
+       "id": "47c95630-c377-49b5-90a2-fdd42f41d8ea",
        "body": "Counted and signed for.",
        "tone": "warn",
        "facts": [],
@@ -21369,7 +21659,7 @@ export const CONTRACTOR = {
          "id": "file",
          "args": {
           "p_cc": "CC-100",
-          "p_ref": "2db3c500-05bb-404a-90a7-303c490fa0fc",
+          "p_ref": "47c95630-c377-49b5-90a2-fdd42f41d8ea",
           "p_about": "closeout",
           "p_district": "demo"
          },
@@ -21390,7 +21680,7 @@ export const CONTRACTOR = {
        ]
       },
       {
-       "id": "c7beac14-9f39-4e2f-be0b-1d0177f37534",
+       "id": "890ec23e-58a1-4561-8f61-76e60c9bec43",
        "body": "One set for each system.",
        "tone": "warn",
        "facts": [],
@@ -21402,7 +21692,7 @@ export const CONTRACTOR = {
          "id": "file",
          "args": {
           "p_cc": "CC-100",
-          "p_ref": "c7beac14-9f39-4e2f-be0b-1d0177f37534",
+          "p_ref": "890ec23e-58a1-4561-8f61-76e60c9bec43",
           "p_about": "closeout",
           "p_district": "demo"
          },
@@ -21423,7 +21713,7 @@ export const CONTRACTOR = {
        ]
       },
       {
-       "id": "ba210ecd-80b5-489d-911f-eb2f9f4ea3ac",
+       "id": "b2113c5c-25a9-441a-a66b-f263ecc09569",
        "body": "The drawings as the building was built.",
        "tone": "warn",
        "facts": [],
@@ -21435,7 +21725,7 @@ export const CONTRACTOR = {
          "id": "file",
          "args": {
           "p_cc": "CC-100",
-          "p_ref": "ba210ecd-80b5-489d-911f-eb2f9f4ea3ac",
+          "p_ref": "b2113c5c-25a9-441a-a66b-f263ecc09569",
           "p_about": "closeout",
           "p_district": "demo"
          },
@@ -21456,7 +21746,7 @@ export const CONTRACTOR = {
        ]
       },
       {
-       "id": "11dd6e5d-cdfe-40c8-a830-1fa0e1be56fb",
+       "id": "259aa028-cf8c-4be8-9b70-72f5870966d9",
        "body": "From the maker, when there is roof work.",
        "tone": "warn",
        "facts": [],
@@ -21468,7 +21758,7 @@ export const CONTRACTOR = {
          "id": "file",
          "args": {
           "p_cc": "CC-100",
-          "p_ref": "11dd6e5d-cdfe-40c8-a830-1fa0e1be56fb",
+          "p_ref": "259aa028-cf8c-4be8-9b70-72f5870966d9",
           "p_about": "closeout",
           "p_district": "demo"
          },
@@ -21489,7 +21779,7 @@ export const CONTRACTOR = {
        ]
       },
       {
-       "id": "ee26197f-5459-4797-aa01-9d0a747b86ac",
+       "id": "26850190-7fc4-4709-8206-5015c1b2fa7c",
        "body": "What the contract asks the contractor to leave.",
        "tone": "warn",
        "facts": [],
@@ -21501,7 +21791,7 @@ export const CONTRACTOR = {
          "id": "file",
          "args": {
           "p_cc": "CC-100",
-          "p_ref": "ee26197f-5459-4797-aa01-9d0a747b86ac",
+          "p_ref": "26850190-7fc4-4709-8206-5015c1b2fa7c",
           "p_about": "closeout",
           "p_district": "demo"
          },
@@ -21522,7 +21812,7 @@ export const CONTRACTOR = {
        ]
       },
       {
-       "id": "8a12e4d3-aa0e-460e-9b41-63862cb88967",
+       "id": "9c7063a7-a56f-42cc-bcbe-d3ad46e45096",
        "body": "From every subcontractor and supplier.",
        "tone": "warn",
        "facts": [],
@@ -21534,7 +21824,7 @@ export const CONTRACTOR = {
          "id": "file",
          "args": {
           "p_cc": "CC-100",
-          "p_ref": "8a12e4d3-aa0e-460e-9b41-63862cb88967",
+          "p_ref": "9c7063a7-a56f-42cc-bcbe-d3ad46e45096",
           "p_about": "closeout",
           "p_district": "demo"
          },
@@ -21555,7 +21845,7 @@ export const CONTRACTOR = {
        ]
       },
       {
-       "id": "91346ed7-5074-4c3a-9374-b6bb3fe7f926",
+       "id": "219482c3-0bb5-4679-aa2f-2ae58b195734",
        "body": "Heating and cooling, signed by the firm that tested it.",
        "tone": "warn",
        "facts": [],
@@ -21567,7 +21857,7 @@ export const CONTRACTOR = {
          "id": "file",
          "args": {
           "p_cc": "CC-100",
-          "p_ref": "91346ed7-5074-4c3a-9374-b6bb3fe7f926",
+          "p_ref": "219482c3-0bb5-4679-aa2f-2ae58b195734",
           "p_about": "closeout",
           "p_district": "demo"
          },
@@ -21588,7 +21878,7 @@ export const CONTRACTOR = {
        ]
       },
       {
-       "id": "c61abc0b-7f65-4983-8cc1-3a0669c42b7f",
+       "id": "af43127b-6d3f-4fbe-bbba-70357f0c6e3f",
        "body": "Before retainage is let go.",
        "tone": "warn",
        "facts": [],
@@ -21600,7 +21890,7 @@ export const CONTRACTOR = {
          "id": "file",
          "args": {
           "p_cc": "CC-100",
-          "p_ref": "c61abc0b-7f65-4983-8cc1-3a0669c42b7f",
+          "p_ref": "af43127b-6d3f-4fbe-bbba-70357f0c6e3f",
           "p_about": "closeout",
           "p_district": "demo"
          },
@@ -21623,6 +21913,221 @@ export const CONTRACTOR = {
      ],
      "empty": "Closeout has not started on your contract.",
      "title": "Closeout"
+    }
+   ]
+  }
+ }
+};
+export const BIDDER = {
+ "home": {
+  "firm": "Brightline Electrical (demo)",
+  "open": true,
+  "found": true,
+  "terms": null,
+  "bidder": true,
+  "contact": "Dana Whitlock (demo)",
+  "terms_due": false
+ },
+ "board": {
+  "bids": [
+   {
+    "id": "SOL-DEMO-2",
+    "due": "Jan 3, 2027, 2:00 PM",
+    "title": "Stadium lighting at Founders High (demo)",
+    "method": "Invitation for bids",
+    "summary": "New LED lights on the four existing poles at the stadium, with controls and one year of service."
+   }
+  ],
+  "open": true,
+  "found": true
+ },
+ "screens": {
+  "Out for bid": {
+   "ref": null,
+   "tab": "Out for bid",
+   "intro": "What Demo ISD is buying. Open one to get its package, ask a question or send a sealed bid.",
+   "tiles": [],
+   "actions": [],
+   "allowed": true,
+   "sections": [
+    {
+     "rows": [
+      {
+       "id": "SOL-DEMO-2",
+       "open": {
+        "ref": "SOL-DEMO-2"
+       },
+       "tone": "ok",
+       "title": "Stadium lighting at Founders High (demo)",
+       "detail": "SOL-DEMO-2 · Invitation for bids · Due Jan 3, 2027, 2:00 PM"
+      }
+     ],
+     "empty": "Nothing is out for bid right now.",
+     "title": "Out for bid"
+    }
+   ]
+  },
+  "My bids": {
+   "ref": null,
+   "tab": "My bids",
+   "tiles": [],
+   "actions": [],
+   "allowed": true,
+   "sections": [
+    {
+     "rows": [
+      {
+       "id": "c994aeaf-7fc1-43d2-8e4c-dc5f60de4cbf",
+       "open": {
+        "ref": "SOL-DEMO-4"
+       },
+       "tone": "ok",
+       "title": "Playground shade at three campuses (demo)",
+       "detail": "SOL-DEMO-4 · Sent Dec 20, 2026, 12:04 AM · Receipt Z1G4T8MC5Q",
+       "status": "Opened"
+      }
+     ],
+     "empty": "Your firm has not sent a bid here.",
+     "title": "My bids"
+    }
+   ]
+  },
+  "Out for bid#": {
+   "ref": "SOL-DEMO-2",
+   "tab": "Out for bid",
+   "note": "There is an addendum you have not taken. Get it before you send your bid.",
+   "intro": "New LED lights on the four existing poles at the stadium, with controls and one year of service.",
+   "tiles": [
+    {
+     "label": "Bids due",
+     "value": "Jan 3, 2027, 2:00 PM",
+     "detail": "By the district's clock. It is now Dec 23, 2026, 12:05 AM"
+    },
+    {
+     "label": "Questions until",
+     "value": "Dec 29, 2026, 5:00 PM"
+    },
+    {
+     "label": "Your bid",
+     "value": "Not started"
+    }
+   ],
+   "title": "Stadium lighting at Founders High (demo)",
+   "actions": [
+    {
+     "id": "get",
+     "args": {
+      "p_id": "SOL-DEMO-2",
+      "p_district": "demo"
+     },
+     "call": "bidder_get_files",
+     "done": "The files are below.",
+     "label": "Get the addendum",
+     "style": "primary",
+     "fields": []
+    }
+   ],
+   "allowed": true,
+   "sections": [
+    {
+     "rows": [],
+     "text": "The bid form with one total amount.\nA bid bond.\nThree stadium jobs you finished in the last five years.",
+     "title": "What to send"
+    },
+    {
+     "rows": [],
+     "empty": "Add each file here, then seal and send.",
+     "title": "Your bid",
+     "actions": [
+      {
+       "id": "file",
+       "args": {
+        "p_id": "SOL-DEMO-2",
+        "p_district": "demo"
+       },
+       "call": "bidder_add_file",
+       "done": "Added. It is not sent until you seal your bid.",
+       "kind": "attach",
+       "label": "Add a file",
+       "accept": ".pdf,.xlsx,.docx,.png,.jpg,.jpeg",
+       "fields": [
+        {
+         "arg": "p_caption",
+         "kind": "text",
+         "name": "p_caption",
+         "label": "What it is",
+         "required": false
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "rows": [
+      {
+       "id": "7bfb73ef-467b-4e3c-9d48-ab11b25b4333",
+       "tone": "warn",
+       "files": [
+        {
+         "path": "sample/e-101.pdf",
+         "title": "Open it"
+        }
+       ],
+       "title": "Bid form and electrical plan",
+       "detail": "Package · Dec 23, 2026, 12:04 AM"
+      },
+      {
+       "id": "b5ea207b-1254-4e17-bc48-122ffaba2814",
+       "tone": "warn",
+       "title": "Addendum 1, pole footings",
+       "detail": "Addendum · Dec 23, 2026, 12:04 AM",
+       "status": "Not taken yet"
+      }
+     ],
+     "empty": "None yet.",
+     "title": "Files from the district"
+    },
+    {
+     "rows": [
+      {
+       "id": "603ff1e9-4955-4b18-82c2-54a193f27133",
+       "body": "No. An engineer checked them in October. The letter is in the addendum.",
+       "tone": "ok",
+       "title": "Do the existing poles need a new footing?",
+       "status": "Answered"
+      },
+      {
+       "id": "a37aa249-2eed-41b0-8e6a-0013d4f85a2a",
+       "tone": "warn",
+       "title": "Can the work start before the last home game?",
+       "detail": "Your question",
+       "status": "Waiting for the district"
+      }
+     ],
+     "empty": "None yet.",
+     "title": "Questions and answers",
+     "footer": "Every firm sees every answer. No firm is named.",
+     "actions": [
+      {
+       "id": "ask",
+       "args": {
+        "p_id": "SOL-DEMO-2",
+        "p_district": "demo"
+       },
+       "call": "bidder_ask",
+       "done": "Sent to Purchasing.",
+       "label": "Ask a question",
+       "fields": [
+        {
+         "arg": "p_question",
+         "kind": "long",
+         "name": "p_question",
+         "label": "Question",
+         "required": true
+        }
+       ]
+      }
+     ]
     }
    ]
   }
