@@ -208,7 +208,8 @@ begin
   if n <> p_times then raise exception 'staff courses: % changed (found % of "%"); update this migration', p_fn, n, left(p_from, 60); end if;
   execute replace(def, p_from, p_to);
 end $$;
-select pg_temp.swap('_campus_app_may(text,text)', $x$p_screen in ('My day', 'My HR', 'Absences')$x$, $x$p_screen in ('My day', 'My HR', 'My courses', 'Absences')$x$);
+select pg_temp.swap('_campus_app_may(text,text)', $x$  if p_screen in ('Sub jobs',$x$, $x$  if p_screen = 'My courses' then return true; end if;          -- substitutes too
+  if p_screen in ('Sub jobs',$x$);
 insert into app_menu_screens (stack, screen, needs) values
   ('hr', 'Staff courses', array[]::text[]),
   ('campus', 'My courses', array[]::text[]) on conflict do nothing;

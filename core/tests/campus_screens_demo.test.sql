@@ -61,7 +61,7 @@ select cp4_as('campus_principal');
 select t_ok(cp4_screens() = array['My day', 'My HR', 'My courses', 'Absences', 'My team', 'Subs', 'Staff', 'Access'],
             'The principal gets every campus screen and none of the substitute''s');
 select cp4_as('campus_sub');
-select t_ok(cp4_screens() = array['Sub jobs', 'My schedule', 'My profile'], 'A substitute gets only the substitute''s screens');
+select t_ok(cp4_screens() = array['My courses', 'Sub jobs', 'My schedule', 'My profile'], 'A substitute gets the substitute''s screens and My courses');
 select cp4_as('wo_tech');
 select t_ok(cp4_screens() = array['My day', 'My HR', 'My courses', 'Absences'], 'Any other employee gets their own My day, My HR and Absences');
 select cp4_as('supt_campus');

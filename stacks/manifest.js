@@ -806,7 +806,7 @@ export default {
       "modules": ["My day", "My HR", "My courses", "Absences", "My team", "Subs", "Staff", "Access", "Sub jobs", "My schedule"],
       "menus": {
         "default": ["My day", "My HR", "My courses", "Absences", "My team", "Subs", "Staff", "Access"],
-        "sub": ["Sub jobs", "My schedule", "My profile"]
+        "sub": ["Sub jobs", "My schedule", "My courses", "My profile"]
       },
       "menuNeeds": {
         "Subs": "campus.sub.fill",
