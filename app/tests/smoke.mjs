@@ -155,6 +155,7 @@ for (const [stack, menu] of Object.entries(MENUS)) {
   const h1 = await page.textContent('main h1');
   ok(H1[stack] instanceof RegExp ? H1[stack].test(h1) : h1 === H1[stack], `${stack}: opens on its own overview`);
   for (const v of menu) {
+    if (!await page.locator(`#nav a:text-is("${v}")`).count()) { ok(false, `${stack}: ${v} is on the menu`); continue; }   // the rest still get their look
     await page.evaluate(() => { document.querySelector('main').dataset.stale = '1'; });
     await page.click(`#nav a:text-is("${v}")`);
     await page.waitForFunction(h => location.hash.endsWith(h) && !document.querySelector('main[data-stale]'), '/' + slug(v));
