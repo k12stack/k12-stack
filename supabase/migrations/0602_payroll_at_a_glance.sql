@@ -111,6 +111,7 @@ begin
   return jsonb_build_object('allowed', true, 'counts', n, 'total', total, 'shown', coalesce(p_show, 'attention'), 'offset', greatest(coalesce(p_offset, 0), 0),
     'run', jsonb_build_object('id', r.id, 'group', r.pay_group, 'pay_date', r.pay_date, 'status', r.status, 'gross', r.gross, 'net', r.net),
     'prior', case when prior.id is not null then jsonb_build_object('id', prior.id, 'pay_date', prior.pay_date) end,
+    'sources', (select coalesce(jsonb_agg(distinct l.inputs ->> 'source'), '[]') from pay_run_lines l where l.run = p_run and l.kind = 'tax' and l.inputs ? 'source'),
     'whole_run', (select coalesce(jsonb_agg(jsonb_build_object('blocking', e.blocking, 'message', e.message) order by e.blocking desc), '[]') from pay_run_exceptions e where e.run = p_run and e.person is null),
     -- the two runs side by side; a voided check is not in the last one
     'totals', (select jsonb_agg(jsonb_build_object('name', t.name, 'now', t.now, 'last', t.last, 'change', t.now - t.last) order by t.o) from (
@@ -342,5 +343,25 @@ insert into subscriptions (stack, pattern, purpose, handler) values
   ('finance', 'payroll.owed.paid', 'Finance: clear accounts payable when withheld pay is sent on', 'finance_on_payroll_owed'),
   ('finance', 'payroll.owed.undone', 'Finance: put it back when that was recorded by mistake', 'finance_on_payroll_owed')
 on conflict (stack, pattern) do update set purpose = excluded.purpose, handler = excluded.handler;
+
+-- ------------------------------------------------------------------ the Pay runs screen, a page at a time
+-- It used to read every exception and every paycheck the district ever had. At 8,000 people that is 16,000 rows a payday.
+create function pay_runs_page() returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin
+  if not payroll_staff() then return jsonb_build_object('allowed', false, 'reason', 'Payroll staff and the chief over Payroll see this.'); end if;
+  return jsonb_build_object('allowed', true, 'runs', (select coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'pay_group', r.pay_group, 'pay_date', r.pay_date, 'kind', r.kind, 'status', r.status, 'gross', r.gross, 'net', r.net,
+      'blocking', (select count(*) from pay_run_exceptions e where e.run = r.id and e.blocking), 'owed', (select coalesce(sum(l.amount), 0) from payroll_liabilities l where l.run = r.id and l.status = 'Open')) order by r.pay_date desc, r.id desc), '[]')
+    from (select * from pay_runs order by pay_date desc, id desc limit 100) r));
+end $$;
+create function find_paychecks(p_q text default null, p_offset int default 0, p_show text default 'all') returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare q text := lower(nullif(trim(p_q), ''));
+begin
+  if not payroll_staff() then return jsonb_build_object('allowed', false, 'reason', 'Payroll staff and the chief over Payroll see this.'); end if;
+  return (with f as (select c.*, p.full_name as name from paychecks c join people p on p.id = c.person
+      where (q is null or lower(p.full_name) like '%' || q || '%' or lower(c.id) = q or lower(c.run) = q or c.number::text = q) and (coalesce(p_show, 'all') = 'all' or c.status = p_show))
+    select jsonb_build_object('allowed', true, 'total', (select count(*) from f), 'rows', (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'run', x.run, 'person', x.person, 'name', x.name, 'gross', x.gross, 'net', x.net,
+        'number', x.number, 'pay_date', x.pay_date, 'status', x.status, 'void_reason', x.void_reason, 'reissued_as', x.reissued_as)), '[]')
+      from (select * from f order by pay_date desc, number desc limit 50 offset greatest(coalesce(p_offset, 0), 0)) x)));
+end $$;
 
 select _hand_functions_to_app();
