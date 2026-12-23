@@ -4863,21 +4863,21 @@
  {
   "kind": "transportation_riders",
   "title": "Bus riders",
-  "who": "Transportation (Specialist and above)",
-  "description": "Which run and stop each student rides. Bring the riders list from Student Records and load the runs first. A student has one morning and one afternoon run; a new row for the same direction replaces the old one.",
+  "who": "Transportation (Specialist and above). Where Student Records is off, Manager and above",
+  "description": "Which run and stop each student rides. Load the runs first. A student has one morning and one afternoon run; a new row for the same direction replaces the old one. Where Student Records is on, bring the riders list from it first and leave the names blank. Where it is off, this sheet also says who the riders are: give the name, the grade and the campus, and nothing else about a student.",
   "columns": [
    {
     "name": "student_id",
     "required": true,
     "type": "text",
-    "help": "The district's student number. No names.",
+    "help": "The district's student number.",
     "example": "S100245"
    },
    {
     "name": "run",
-    "required": true,
+    "required": false,
     "type": "run name",
-    "help": "",
+    "help": "Blank for a rider with no run yet, where Student Records is off.",
     "example": "Riverbend north, morning"
    },
    {
@@ -4889,7 +4889,7 @@
    },
    {
     "name": "stop",
-    "required": true,
+    "required": false,
     "type": "stop name",
     "help": "A stop the run makes.",
     "example": "Elm and 3rd"
@@ -4900,6 +4900,41 @@
     "type": "date YYYY-MM-DD",
     "help": "Blank means today.",
     "example": "2026-08-12"
+   },
+   {
+    "name": "first_name",
+    "required": false,
+    "type": "text",
+    "help": "Only where Student Records is off.",
+    "example": ""
+   },
+   {
+    "name": "last_name",
+    "required": false,
+    "type": "text",
+    "help": "Only where Student Records is off.",
+    "example": ""
+   },
+   {
+    "name": "grade",
+    "required": false,
+    "type": "text",
+    "help": "Only where Student Records is off.",
+    "example": ""
+   },
+   {
+    "name": "campus_key",
+    "required": false,
+    "type": "location key or name",
+    "help": "Only where Student Records is off.",
+    "example": ""
+   },
+   {
+    "name": "status",
+    "required": false,
+    "type": "Enrolled | Withdrawn",
+    "help": "Only where Student Records is off. Withdrawn ends the ride.",
+    "example": ""
    }
   ]
  },
@@ -5555,6 +5590,243 @@
     "required": false,
     "type": "money",
     "help": "Checked against the amount due.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "driver_credentials",
+  "title": "Driver credentials",
+  "who": "Transportation (Manager and above), where Human Resource is off",
+  "description": "What each driver holds and when it runs out, such as a licence or a physical. Load Bus drivers first. Then name the ones a driver must have in Settings. No licence number is asked for. Where Human Resource is on, it keeps these.",
+  "columns": [
+   {
+    "name": "employee_id",
+    "required": true,
+    "type": "text",
+    "help": "HR id.",
+    "example": "E20318"
+   },
+   {
+    "name": "credential",
+    "required": true,
+    "type": "text",
+    "help": "The name you use for it.",
+    "example": "School bus certificate"
+   },
+   {
+    "name": "expires",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "Blank for one that does not run out.",
+    "example": "2027-05-31"
+   },
+   {
+    "name": "issued",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "transportation_depots",
+  "title": "Bus depots",
+  "who": "Transportation (Specialist and above)",
+  "description": "Where the buses are kept.",
+  "columns": [
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "North yard"
+   },
+   {
+    "name": "address",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "1200 Depot Road"
+   },
+   {
+    "name": "latitude",
+    "required": false,
+    "type": "number",
+    "help": "Both or neither.",
+    "example": "29.7601"
+   },
+   {
+    "name": "longitude",
+    "required": false,
+    "type": "number",
+    "help": "",
+    "example": "-95.3701"
+   }
+  ]
+ },
+ {
+  "kind": "transportation_bell_times",
+  "title": "Bell times",
+  "who": "Transportation (Specialist and above)",
+  "description": "Groups of campuses that start and end together.",
+  "columns": [
+   {
+    "name": "tier",
+    "required": true,
+    "type": "text",
+    "help": "A name for the group.",
+    "example": "Elementary"
+   },
+   {
+    "name": "morning_bell",
+    "required": false,
+    "type": "time 07:30",
+    "help": "Give one bell or both.",
+    "example": "07:45"
+   },
+   {
+    "name": "afternoon_bell",
+    "required": false,
+    "type": "time 15:30",
+    "help": "",
+    "example": "15:05"
+   },
+   {
+    "name": "campuses",
+    "required": true,
+    "type": "location keys or names",
+    "help": "Put semicolons between them.",
+    "example": "RBE;CPE"
+   },
+   {
+    "name": "note",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "transportation_checklist",
+  "title": "Bus inspection checklist",
+  "who": "Transportation (Specialist and above)",
+  "description": "What a driver checks before and after a trip. A critical item that fails takes the bus out of service.",
+  "columns": [
+   {
+    "name": "kind",
+    "required": true,
+    "type": "Pre-trip | Post-trip",
+    "help": "",
+    "example": "Pre-trip"
+   },
+   {
+    "name": "item",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Brakes hold"
+   },
+   {
+    "name": "critical",
+    "required": false,
+    "type": "yes | no",
+    "help": "Blank means no.",
+    "example": "yes"
+   },
+   {
+    "name": "order",
+    "required": false,
+    "type": "number",
+    "help": "",
+    "example": "10"
+   }
+  ]
+ },
+ {
+  "kind": "utility_bill_payments",
+  "title": "Utility bills paid",
+  "who": "Energy Management (Specialist and above), where Business and Finance is off",
+  "description": "The bills your finance office has paid. Each is marked Paid here, so it is not sent twice.",
+  "columns": [
+   {
+    "name": "account_number",
+    "required": true,
+    "type": "utility account number",
+    "help": "",
+    "example": "100045-2"
+   },
+   {
+    "name": "invoice_number",
+    "required": false,
+    "type": "text",
+    "help": "This, the last day of service, or both.",
+    "example": "INV-8841"
+   },
+   {
+    "name": "period_end",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "The last day of the service period.",
+    "example": ""
+   },
+   {
+    "name": "reference",
+    "required": true,
+    "type": "text",
+    "help": "The check, voucher or payment number.",
+    "example": "CK-90112"
+   },
+   {
+    "name": "paid_on",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "Blank means today.",
+    "example": "2026-11-18"
+   },
+   {
+    "name": "amount",
+    "required": false,
+    "type": "money",
+    "help": "Checked against the bill.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "meter_readings",
+  "title": "Meter readings",
+  "who": "Energy Management (Clerk and above)",
+  "description": "Readings for many meters at once. A reading for the same meter and time replaces the one on file.",
+  "columns": [
+   {
+    "name": "meter_number",
+    "required": true,
+    "type": "meter number",
+    "help": "",
+    "example": "M-55120"
+   },
+   {
+    "name": "read_at",
+    "required": true,
+    "type": "date and time YYYY-MM-DD HH:MM",
+    "help": "In the district's own time.",
+    "example": "2026-11-04 14:00"
+   },
+   {
+    "name": "value",
+    "required": true,
+    "type": "number",
+    "help": "",
+    "example": "42.5"
+   },
+   {
+    "name": "demand",
+    "required": false,
+    "type": "number",
+    "help": "",
     "example": ""
    }
   ]
