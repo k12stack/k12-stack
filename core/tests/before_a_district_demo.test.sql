@@ -1,5 +1,5 @@
 -- What a stranger gets from the six functions that work before a person belongs to a district (0500, docs/organizations.md), and
--- from the API's door (0545). None of them shows a district's records, its name, or whether it is here.
+-- from the API's door (0545). None of them shows a district's records or people. Which districts are here is public: the job board lists them.
 \i supabase/seed/demo.sql
 select set_config('k12.org', '', false), set_config('k12.test_door', 'closed', false);   -- the real doors, not the tests' (core/tests/helpers.sql)
 create function pg_temp.in_(p text, p_provider text default 'google', p_anon boolean default false) returns void language plpgsql as $$ declare u uuid := md5(p)::uuid; begin
@@ -45,7 +45,9 @@ select pg_temp.in_('stranger@nowhere.example');
 select create_organization('Hidden Valley ISD', array['work_orders', 'business_office'], true) as same \gset
 select create_organization('Never Seen ISD', array['work_orders', 'business_office'], true) as fresh \gset
 select t_ok((select array_agg(k order by k) from jsonb_object_keys(:'same'::jsonb) k) = (select array_agg(k order by k) from jsonb_object_keys(:'fresh'::jsonb) k)
-   and :'same'::jsonb ->> 'slug' ~ '^hidden-valley-isd-[0-9a-f]{4}$' and :'fresh'::jsonb ->> 'slug' ~ '^never-seen-isd-[0-9a-f]{4}$', 'A name that is taken gets the same answer as one that is not, so nobody learns which districts are here');
+   and :'same'::jsonb ->> 'slug' ~ '^hidden-valley-isd-[0-9a-f]{4}$' and :'same'::jsonb ->> 'org' <> :'hid', 'A name that is taken still starts a separate district. The answer holds the new one''s number and web address, and nothing else');
+-- A longer address says the plain one is taken. That is public already: the job board lists every district (approved by the owner, Nov 2026)
+select t_ok(public_districts()::text ~ 'Hidden Valley', 'which only says what the public job board says');
 do $$ declare t text; n int; begin   -- every district table, in the two new ones
   for t in select c.table_name from information_schema.columns c join information_schema.tables b using (table_schema, table_name) where c.table_schema = 'public' and c.column_name = 'org_id' and b.table_type = 'BASE TABLE' loop
     execute format('select count(*) from %I x join organizations o on o.id = x.org_id where o.created_by = md5(''stranger@nowhere.example'')::uuid and to_jsonb(x)::text ~ ''HIDDEN-''', t) into n;

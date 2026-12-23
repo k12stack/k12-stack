@@ -20,7 +20,7 @@ select t_ok(not t_allowed(create_organization('Smalltown ISD', '{purchasing}', t
 
 -- ===== Gina creates Smalltown ISD with Work Orders and Business and Finance =====
 select create_organization('Smalltown ISD', '{work_orders,business_office}', true) as made \gset
-select t_ok((:'made'::jsonb ->> 'allowed')::boolean and :'made'::jsonb ->> 'slug' ~ '^smalltown-isd-[0-9a-f]{4}$', 'Gina creates Smalltown ISD');
+select t_ok((:'made'::jsonb ->> 'allowed')::boolean and :'made'::jsonb ->> 'slug' = 'smalltown-isd', 'Gina creates Smalltown ISD');
 select :'made'::jsonb ->> 'org' as gina_org \gset
 select t_ok(current_org() = :'gina_org', 'She is working in it');
 select name_cfo('Fay Chief', 'cfo@smalltown-isd.example');

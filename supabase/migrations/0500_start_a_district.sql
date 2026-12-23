@@ -162,9 +162,9 @@ begin
   if _starting_district(null) is null then
     return jsonb_build_object('allowed', false, 'reason', 'This server has no starting district to copy, so a new one can''t start here.');
   end if;
-  loop   -- always with an ending of its own: a plain address when it is free would tell a stranger which districts are here
+  v_slug := v_base;
+  while exists (select 1 from organizations where slug = v_slug) loop
     v_slug := v_base || '-' || substr(md5(gen_random_uuid()::text), 1, 4);
-    exit when not exists (select 1 from organizations where slug = v_slug);
   end loop;
   o := _build_organization(uid, nm, v_slug, 'district', false, null, p_stacks,
          coalesce(nullif(claims #>> '{user_metadata,full_name}', ''), nullif(claims #>> '{user_metadata,name}', ''), split_part(coalesce(mail, 'Owner'), '@', 1)), mail);
