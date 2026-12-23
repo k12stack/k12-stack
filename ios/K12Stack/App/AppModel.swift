@@ -85,6 +85,10 @@ enum Route: Hashable {
     case appraisal(String)
     case visitFeedback(String)
     case elevateConference(WorkItem)
+    /// The Dashboard (Core 0380): the person's goals and measures, one measure in full, and the district's goals and targets.
+    case dashboard
+    case measure(String)
+    case goals
     /// One of the website's screens the phone has natively, from the person's Stacks list (0272).
     case screen(AppArea.Screen)
     /// Payroll (0272): one pay run, and one person's part of Payroll. To read: Payroll's steps are on the website.

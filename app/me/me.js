@@ -126,7 +126,7 @@ async function roleSide() {
       <button type="button" role="tab" class="me-tab" data-tab="dash" aria-selected="${dash}">Dashboard</button></div>${tools()}</div>
     <div id="pane"></div>`;
   document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { state.tab = b.dataset.tab; state.edit = false; state.goals = false; keep.set('k12.me.tab', state.tab); shell(); }));
-  if (dash) await dashboard(); else toDos(w);
+  if (dash) await dashboard(state, shell); else toDos(w);
 }
 // Signatures wait in this list (0299): a document, your timesheet, an agreement offered to you, and the papers signed
 // on the website. Each opens its own signing page; the envelopes a person sent are one link away.
