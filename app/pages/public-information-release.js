@@ -66,12 +66,12 @@ async function requestRelease(id) {
 
   const file = fid => s.files.find(f => f.id === fid), said = t => { const p = document.querySelector('#pirsaid'); if (p) p.textContent = t; };
   const add = (found, title) => formDialog('Add a PDF', [{ name: 'file', label: 'The record, as a PDF (50 MB at most)', type: 'file', accept: 'application/pdf', required: true, full: true }, { name: 'title', label: 'What to call it', value: title || '', required: true, full: true, help: 'The requestor sees this name. Leave out anyone\'s private details.' }], 'Add it', async () => {
-    const d = document.querySelector('#dlgform'), f = d.file.files[0], b = d.querySelector('button.primary'); if (!f) return; b.disabled = true;
+    const d = document.querySelector('#dlgform'), f = d.elements.file.files[0], b = d.querySelector('button.primary'); if (!f) return; b.disabled = true;
     try {
       const k = await kit(), bytes = new Uint8Array(await f.arrayBuffer()); let doc;
       try { doc = await k.openPdf(bytes.slice(0)); } catch { throw new Error('This PDF could not be opened. It may be damaged or locked with a password.'); }
       const pages = await k.pagesOf(doc), st = await k.store(id, bytes);
-      await act('pir_file_add', { p_request: id, p_fields: { found, title: d.title.value, pages, ...st } }, 'Added. The original is sealed as it arrived.');
+      await act('pir_file_add', { p_request: id, p_fields: { found, title: d.elements.title.value, pages, ...st } }, 'Added. The original is sealed as it arrived.');
     } catch (e) { why(e, b); }
   }, 'The original is kept exactly as you add it. Work happens on a copy.');
   bind('[data-add]', 'click', (e, b) => add(b.dataset.add, b.dataset.title)); bind('#addfile', 'click', () => add(null, ''));

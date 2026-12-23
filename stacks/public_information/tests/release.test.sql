@@ -122,11 +122,19 @@ select pg_temp.as_user(:'CLK');
 select t_ok(not t_allowed(pir_deliver(:'s1')), 'A Clerk does not send records');
 select pg_temp.as_user(:'SPC');
 select t_ok(not t_allowed(pir_deliver(:'s1', 'someone@else.example')), 'Another address needs a word on how the requestor gave it');
+reset role; select set_config('k12.org', :'ORG', false);
+update organizations set kind = 'district' where id = :'ORG';
+insert into settings (key, value, basis) values ('email_daily_limit', '0', 'Test') on conflict (org_id, key) do update set value = '0';
+set role authenticated;
+select t_ok(pir_deliver(:'s1') ->> 'reason' like '%daily email limit%' and pg_temp.set_of(:'r1') #>> '{deliveries,0,state}' = 'Ended' and pg_temp.n('select count(*) from events where name = ''public_information.request.released''') = 0, 'When the email cannot go, it says so and nothing counts as sent');
+reset role; select set_config('k12.org', :'ORG', false);
+update organizations set kind = 'demo' where id = :'ORG'; update settings set value = '300' where key = 'email_daily_limit';
+set role authenticated;
 select pir_deliver(:'s1') as sent \gset
 select t_ok(t_allowed(:'sent'::jsonb), 'Sent ' || :'sent');
 select split_part((:'sent'::jsonb) ->> 'demo_link', '/delivery/', 2) as tok, (:'sent'::jsonb) ->> 'delivery' as dl \gset
 select t_ok(length(:'tok') > 90 and pg_temp.n('select count(*) from pir_events where kind in (''Records delivered'', ''Made available'')') = 2 and pg_temp.n('select count(*) from events where name = ''public_information.request.released''') = 1
-        and pg_temp.v('select to_email from email_outbox where kind = ''public_records_delivery''') = 'rita@example.org' and pg_temp.n(format('select count(*) from pir_deliveries where token_hash = %L', :'tok')) = 0, 'Sent: a private link goes to the address on the request, the clock hears of it, and the link itself is not kept');
+        and pg_temp.v('select max(to_email) from email_outbox where kind = ''public_records_delivery''') = 'rita@example.org' and pg_temp.n(format('select count(*) from pir_deliveries where token_hash = %L', :'tok')) = 0, 'Sent: a private link goes to the address on the request, the clock hears of it, and the link itself is not kept');
 set role anon;
 select pg_temp.visitor('203.0.113.9');
 select t_ok(public_records_open('nonsense') ->> 'state' = 'invalid' and public_records_open(left(:'tok', 100) || 'x') ->> 'state' = 'invalid', 'A wrong link opens nothing');
@@ -141,7 +149,7 @@ select t_ok(public_records_file(:'tok', :'pass', :'f1') ->> 'path' like '%' || r
 set role authenticated;
 select set_config('k12.org', :'ORG', false);
 select pg_temp.as_user(:'SPC');
-select t_ok((select x ->> 'opens' = '2' and x ->> 'downloads' = '2' and x ->> 'state' = 'Open' from jsonb_array_elements(pg_temp.set_of(:'r1') -> 'deliveries') x) and jsonb_array_length(pir_ledger(:'r1') -> 'rows') = 1
+select t_ok((select x ->> 'opens' = '2' and x ->> 'downloads' = '2' and x ->> 'state' = 'Open' from jsonb_array_elements(pg_temp.set_of(:'r1') -> 'deliveries') with ordinality z(x, n) where n = 1) and jsonb_array_length(pir_ledger(:'r1') -> 'rows') = 1
         and pir_ledger(:'r1') #> '{rows,0,files,0,marks}' @> '[{"count":1,"label":"Test reason from counsel"}]' and pir_ledger(:'r1') #>> '{rows,0,files,2,withheld,citation}' = 'Test citation 1.23', 'The ledger says what was given, what was withheld under what, and each opening');
 select t_ok(pir_app_screen('Release', jsonb_build_object('r', :'r1')) ->> 'title' like 'Release: %' and pir_app_screen('Release', '{"f":"ledger"}') #>> '{sections,0,rows,0,lines,0,detail}' like 'Withheld: 2 parts: Education record%' , 'The phone shows the same');
 

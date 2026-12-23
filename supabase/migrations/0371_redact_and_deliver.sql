@@ -438,8 +438,12 @@ begin
 end $$;
 
 -- ------------------------------------------------------------------ delivery
+-- Whether an email will really go. A demo never sends one; past a district's daily limit it is kept as skipped (_queue_email).
+create or replace function _pir_emailed(p_id uuid) returns boolean language sql volatile security definer set search_path = public as $$
+  select coalesce((select status <> 'Skipped' or (select kind <> 'district' from organizations where id = current_org()) from email_outbox where id = p_id), false)
+$$;
 create or replace function pir_deliver(p_set uuid, p_email text default null, p_note text default null) returns jsonb language plpgsql security definer set search_path = public as $$
-declare a jsonb := authorize('pir.deliver', 'public_information_office'); s pir_sets; r pir_requests; mail text; tok text := _sig_new_token(); days int := coalesce((_setting('pir_delivery_days') #>> '{}')::int, 14); d pir_deliveries; url text; org organizations; old record; withheld boolean;
+declare a jsonb := authorize('pir.deliver', 'public_information_office'); s pir_sets; r pir_requests; mail text; tok text := _sig_new_token(); days int := coalesce((_setting('pir_delivery_days') #>> '{}')::int, 14); d pir_deliveries; url text; org organizations; old record; withheld boolean; went boolean;
 begin
   if not (a ->> 'allowed')::boolean then return a; end if;
   select * into s from pir_sets where id = p_set;
@@ -455,8 +459,12 @@ begin
   insert into pir_deliveries (set_id, request, to_email, to_note, token_hash, expires_at, sent_by, sample)
     values (p_set, r.id, mail, left(nullif(trim(coalesce(p_note, '')), ''), 300), _sig_hash(tok), now() + make_interval(days => days), current_person_id(), r.sample) returning * into d;
   url := format('%s/#/d/%s/records/delivery/%s', _portal_base(), org.slug, tok);
-  perform _queue_email('public_records_delivery', null, mail, r.requestor_name, format('Records for your request %s', r.tracking_no),
-    format(E'Your public information request %s has records ready.\n\nOpen the link below. We will email you a code to open the records. The link works until %s.\n\nIf you did not ask for records, ignore this email.\n\n%s', r.tracking_no, to_char(d.expires_at at time zone _pir_tz(), 'FMMonth FMDD, YYYY'), _sig_district()), url, 'Open the records');
+  went := _pir_emailed(_queue_email('public_records_delivery', null, mail, r.requestor_name, format('Records for your request %s', r.tracking_no),
+    format(E'Your public information request %s has records ready.\n\nOpen the link below. We will email you a code to open the records. The link works until %s.\n\nIf you did not ask for records, ignore this email.\n\n%s', r.tracking_no, to_char(d.expires_at at time zone _pir_tz(), 'FMMonth FMDD, YYYY'), _sig_district()), url, 'Open the records'));
+  if not went then
+    update pir_deliveries set ended_at = now(), end_reason = 'The email could not be sent' where id = d.id;
+    perform _pir_rlog(r.id, p_set, null, d.id, 'Ended', 'The email could not be sent');
+    return refuse('pir.deliver', 'The email could not be sent: the district has reached its daily email limit. Send it again tomorrow, or raise the limit in Settings.'); end if;
   perform _pir_rlog(r.id, p_set, null, d.id, 'Sent', format('A link was emailed. It works until %s.', to_char(d.expires_at at time zone _pir_tz(), 'FMMonth FMDD, YYYY')));
   perform _pir_log(r.id, 'Records delivered', format('Set %s was sent to the requestor by a private link that works until %s.', s.no, to_char(d.expires_at at time zone _pir_tz(), 'FMMonth FMDD, YYYY')), jsonb_build_object('set', p_set, 'delivery', d.id));
   -- the step the clock listens for (0175): the information was produced, or the requestor was told it is ready
@@ -523,7 +531,7 @@ begin
   if d.codes_sent >= 20 then return jsonb_build_object('allowed', false, 'reason', 'This link has sent too many codes. Ask the district for a new link.'); end if;
   code := lpad((('x' || left(replace(gen_random_uuid()::text, '-', ''), 8))::bit(32)::bigint % 1000000)::text, 6, '0');
   update pir_deliveries set code_hash = _sig_hash(d.id::text || code), code_expires_at = now() + interval '10 minutes', code_sent_at = now(), codes_sent = codes_sent + 1 where id = d.id;
-  perform _queue_email('public_records_code', null, d.to_email, null, 'Your code to open the records', format(E'Your code is %s. It works for 10 minutes.\n\nIf you did not open a records link just now, ignore this email.\n\n%s', code, _sig_district()));
+  if not _pir_emailed(_queue_email('public_records_code', null, d.to_email, null, 'Your code to open the records', format(E'Your code is %s. It works for 10 minutes.\n\nIf you did not open a records link just now, ignore this email.\n\n%s', code, _sig_district()))) then return jsonb_build_object('allowed', false, 'reason', 'The code could not be sent just now. Try again later, or contact the district.'); end if;
   perform _pir_rlog(d.request, d.set_id, null, d.id, 'Code sent');
   return jsonb_build_object('allowed', true, 'sent_to', regexp_replace(d.to_email, '^(.).*(@.*)$', '\1•••\2'))
       || case when (select kind from organizations where id = current_org()) <> 'district' then jsonb_build_object('demo_code', code) else '{}' end;   -- a demo sends no email and holds only made-up records
@@ -628,7 +636,7 @@ end $$;
 
 -- ------------------------------------------------------------------ grants
 revoke all on function _pir_keep_released(), _pir_reasons(), _pir_reason_ok(text), _pir_rlog(uuid, uuid, uuid, uuid, text, text), _pir_marks_hash(uuid), _pir_draft_file(uuid), _pir_stored(text), _pir_set_gaps(uuid), _pir_set_contents(uuid),
-  _pir_by_token(text), _pir_link_state(pir_deliveries), _pir_link_why(text), _pir_passed(pir_deliveries, text), _pir_delivery_json(pir_deliveries), _pir_may_approve(uuid), _pir_set_json(pir_sets) from public, anon, authenticated;
+  _pir_emailed(uuid), _pir_by_token(text), _pir_link_state(pir_deliveries), _pir_link_why(text), _pir_passed(pir_deliveries, text), _pir_delivery_json(pir_deliveries), _pir_may_approve(uuid), _pir_set_json(pir_sets) from public, anon, authenticated;
 do $$ declare f text; begin
   foreach f in array array['pir_storage_access(text, boolean)', 'pir_save_withhold_reason(jsonb)', 'pir_retire_withhold_reason(uuid)', 'pir_file_path(uuid, text)', 'pir_file_add(uuid, jsonb)', 'pir_file_remove(uuid)', 'pir_file_treat(uuid, text, text, text)',
       'pir_mark_add(uuid, jsonb)', 'pir_mark_change(uuid, text)', 'pir_released_copy(uuid, jsonb)', 'pir_file_open(uuid, text)', 'pir_set_submit(uuid, text)', 'pir_set_take_back(uuid)', 'pir_set_decide(uuid, boolean, text)', 'pir_set_pull_back(uuid, text)',

@@ -36,18 +36,22 @@ alter table pir_requests add constraint pir_requests_channel_check check (channe
 create table pir_online (
   request uuid primary key references pir_requests(id), follow_hash text not null, filed_at timestamptz not null default now(), last_looked_at timestamptz, looks int not null default 0
 );
--- Counting only: a scrambled mark of who asked, never the address, and never longer than a day.
-create table pir_public_hits (id bigserial primary key, kind text not null check (kind in ('request', 'status', 'mail')), who text not null, at timestamptz not null default clock_timestamp());
+-- Counting only: a scrambled mark of who asked, never the address. The scramble uses a random secret that is thrown away with the
+-- marks after a day, so a mark can't be turned back into an address.
+create table pir_public_hits (id bigserial primary key, kind text not null check (kind in ('request', 'status', 'mail', 'secret')), who text not null, at timestamptz not null default clock_timestamp());
 select _org_table(t) from unnest(array['pir_online', 'pir_public_hits']::regclass[]) t;
 select _legal_hold_guard_on('pir_online');
 create index on pir_public_hits (kind, who, at);
 revoke select on pir_online, pir_public_hits from authenticated;
 
--- One more from this address? Counts it and says no past the limit. The mark is the address with the district and the day.
+-- One more from this address? Counts it and says no past the limit.
 create or replace function _pir_within(p_kind text, p_who text, p_most int, p_span interval) returns boolean language plpgsql security definer set search_path = public as $$
-declare w text := _sig_hash(concat_ws('|', current_org()::text, current_date::text, p_kind, coalesce(nullif(p_who, ''), 'unknown'))); n int;
+declare w text; secret text; n int;
 begin
   delete from pir_public_hits where at < now() - interval '1 day';
+  select h.who into secret from pir_public_hits h where h.kind = 'secret' order by h.id limit 1;
+  if secret is null then secret := gen_random_uuid()::text || gen_random_uuid()::text; insert into pir_public_hits (kind, who) values ('secret', secret); end if;
+  w := _sig_hash(concat_ws('|', secret, p_kind, coalesce(nullif(p_who, ''), 'unknown')));
   select count(*) into n from pir_public_hits where kind = p_kind and who = w and at > now() - p_span;
   if n >= p_most then return false; end if;
   insert into pir_public_hits (kind, who) values (p_kind, w);
@@ -77,7 +81,7 @@ begin
 end $$;
 
 create or replace function public_request_submit(p_district text, p_fields jsonb) returns jsonb language plpgsql security definer set search_path = public as $$
-declare f jsonb := coalesce(p_fields, '{}'); txt text := f ->> 'request_text'; mail text := lower(nullif(trim(coalesce(f ->> 'email', '')), '')); yr int; n int; tno text; rid uuid; tid uuid; coord uuid; code text; ways text; rec timestamptz := now(); lim int;
+declare f jsonb := coalesce(p_fields, '{}'); txt text := f ->> 'request_text'; mail text := lower(nullif(trim(coalesce(f ->> 'email', '')), '')); yr int; n int; tno text; rid uuid; tid uuid; coord uuid; code text; ways text; rec timestamptz := now(); lim int; sent boolean;
 begin
   if not _pir_public_door(p_district) then return jsonb_build_object('allowed', false, 'reason', 'This district does not take requests on this page.'); end if;
   ways := coalesce(' ' || nullif(trim(coalesce(_setting('pir_public_ways') #>> '{}', '')), ''), ' Write to the district or bring your request in.');
@@ -109,12 +113,13 @@ begin
   perform _publish('public_information.request.received', jsonb_build_object('request', rid, 'tracking_no', tno, 'channel', 'Online', 'received_at', rec), null);
   if coord is not null then perform notify(coord, 'public_information.online', jsonb_build_object('tracking_no', tno, 'request', rid)); end if;
   code := substr(code, 1, 4) || '-' || substr(code, 5, 4) || '-' || substr(code, 9, 4);
-  if mail is not null and _pir_within('mail', mail, 3, interval '1 day') then
-    perform _queue_email('public_request_filed', null, mail, null, format('Your request %s was filed', tno),
+  sent := mail is not null and _pir_within('mail', mail, 3, interval '1 day');
+  if sent then
+    sent := _pir_emailed(_queue_email('public_request_filed', null, mail, null, format('Your request %s was filed', tno),
       format(E'Your public information request was filed as %s.\n\nTo see where it stands, open the link below and enter the number and this follow code: %s\n\nIf you did not file a request, ignore this email.\n\n%s', tno, code, _sig_district()),
-      format('%s/#/d/%s/records', _portal_base(), (select slug from organizations where id = current_org())), 'See where it stands');
+      format('%s/#/d/%s/records', _portal_base(), (select slug from organizations where id = current_org())), 'See where it stands'));
   end if;
-  return jsonb_build_object('allowed', true, 'tracking_no', tno, 'code', code, 'received_at', rec, 'emailed', mail is not null);
+  return jsonb_build_object('allowed', true, 'tracking_no', tno, 'code', code, 'received_at', rec, 'emailed', sent);
 end $$;
 
 -- Where one request stands, to whoever holds its number and follow code. Never its words, a name, or that it exists.

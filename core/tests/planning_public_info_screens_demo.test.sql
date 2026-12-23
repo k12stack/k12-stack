@@ -202,8 +202,8 @@ select t_ok(pp7_screens('public_information') = (select array_agg(screen order b
 reset role;
 select pp7_as('pir_counsel');
 set role authenticated;
-select t_ok(pp7_screens('public_information') = array['Legal', 'Requests', 'Review'] and pp7_screens('planning_funding') = '{}',
-            'District Counsel sees Requests, Review and Legal, as the website''s menu shows counsel');
+select t_ok(pp7_screens('public_information') = array['Legal', 'Release', 'Requests', 'Review'] and pp7_screens('planning_funding') = '{}',
+            'District Counsel sees Requests, Review, Release and Legal, as the website''s menu shows counsel');
 reset role;
 select pp7_as('pir_department');
 set role authenticated;
