@@ -35,12 +35,12 @@ export async function pagesOf(doc) {
   for (let i = 1; i <= doc.numPages; i++) { const v = (await doc.getPage(i)).getViewport({ scale: 1 }); out.push({ w: Math.round(v.width * 100) / 100, h: Math.round(v.height * 100) / 100 }); }
   return out;
 }
-/** Keeps a new file in the district's private store, under the request and its own fingerprint. */
-export async function store(request, bytes) {
+/** Keeps a new file in the district's private store, under the request and its own fingerprint. made: a copy made here. */
+export async function store(request, bytes, made = false) {
   if (bytes.length > MOST) throw new Error('This file is over 50 MB. Split the record into smaller files.');
   const hash = await sha256(bytes.slice(0).buffer), path = await rpc('pir_file_path', { p_request: request, p_sha256: hash });
   if (!path) throw new Error('Your role does not prepare records to go out.');
-  const { error } = await sb.storage.from(BUCKET).upload(path, new Blob([bytes], { type: 'application/pdf' }), { contentType: 'application/pdf', upsert: false });
+  const { error } = await sb.storage.from(BUCKET).upload(path, new Blob([bytes], { type: 'application/pdf' }), { contentType: 'application/pdf', upsert: false, madeHere: made });
   if (error && !/exists|Duplicate/i.test(error.message)) throw new Error('The file could not be stored. Try again.');
   return { sha256: hash, bytes: bytes.length };
 }

@@ -180,7 +180,7 @@ export async function verifyRoute(slug, { logo, themeBtn }) {
   app.innerHTML = `<div class="signwrap"><header class="acchead"><span class="logo">${logo()}</span>${themeBtn}</header>
     <div class="eyebrow">Verify a signed document</div><h1>Is this the file the district sealed?</h1>
     <p class="lead">Choose a PDF. Your browser computes its fingerprint (SHA-256) and asks the district whether it sealed a file with that fingerprint. <b>The file never leaves your device.</b></p>
-    <label class="sigdrop" id="drop"><input type="file" accept="application/pdf,.pdf" id="pick"><span>Drop a PDF here, or choose one</span></label>
+    <label class="sigdrop" id="drop"><input type="file" data-local accept="application/pdf,.pdf" id="pick"><span>Drop a PDF here, or choose one</span></label>
     <div id="out" aria-live="polite"></div>
     <p class="small muted acfoot">A match means the file is exactly the one sealed when everyone signed: not a byte has changed. Electronic signatures: Tex. Bus. &amp; Com. Code ch. 322. Not legal advice.</p></div>`;
   const out = document.getElementById('out');

@@ -97,7 +97,7 @@ async function makeCopy(request, f, said) {
   const k = await kit(), marks = f.marks.filter(m => m.state === 'Marked').map(m => ({ ...m, x: +m.x, y: +m.y, w: +m.w, h: +m.h }));
   said?.('Opening the original'); const a = await k.fileBytes(f.id, 'original');
   const out = await k.redactedCopy(a.bytes, marks, said); said?.('Storing the copy');
-  const st = await k.store(request, out);
+  const st = await k.store(request, out, true);
   await run('pir_released_copy', { p_file: f.id, p_fields: { ...st, marks: f.marks_hash } }, 'The copy is made and checked: only pictures, no words, every mark black.');
   said?.('');
 }

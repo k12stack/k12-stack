@@ -9,6 +9,8 @@ struct Me: Equatable, Sendable {
     var roleLabel: String
     var district: String
     var signedIn: Bool
+    /// A visitor to the demo or a practice district: made-up files only, never one of their own (0548).
+    var visitor: Bool { !signedIn }
     var email: String?
     /// The person's id from whoami, so what the phone keeps for one person is never shown for another.
     var person: String? = nil
@@ -976,6 +978,14 @@ final class AppModel {
     }
 
     // MARK: Uploads
+
+    /// Our made-up papers, for a visitor to the demo (0548).
+    func madeUpFiles() async -> [MadeUpFile] { await backend.madeUpFiles() }
+
+    /// One of them, as if the person had picked it.
+    func madeUpDocument(_ paper: MadeUpFile) async throws -> PickedDocument {
+        try await DocumentReader.madeUp(paper, backend.madeUpFile(paper))
+    }
 
     /// Stores a picked document in the district's private document bucket, as the person, and says which file it
     /// is (its SHA-256 and kind). Documents need a signal: they do not wait on the phone.

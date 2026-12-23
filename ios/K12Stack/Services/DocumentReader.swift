@@ -88,6 +88,18 @@ enum DocumentReader {
     }
 
     /// A photo of the page. Redrawn as a JPEG, so nothing of the original file goes along (no place, no camera).
+    /// One of our made-up papers (0548), exactly as it is: its fingerprint is how the server knows it.
+    static func madeUp(_ paper: MadeUpFile, _ data: Data) async throws -> PickedDocument {
+        if UploadedDocument.pictures.contains(paper.ext), let image = UIImage(data: data) {
+            let text = await recognize([image])
+            return PickedDocument(data: data, ext: paper.ext, name: paper.title, text: text, pages: 1, unread: tooFewWords(text) ? 1 : 0)
+        }
+        let place = FileManager.default.temporaryDirectory.appendingPathComponent(paper.file)
+        try data.write(to: place, options: .atomic)
+        defer { try? FileManager.default.removeItem(at: place) }
+        return try await file(place)
+    }
+
     static func photo(_ image: UIImage, name: String = "Photo") async -> PickedDocument? {
         guard let jpeg = PhotoPrep.jpeg(from: image, longest: 3000) else { return nil }
         let text = await recognize([image])

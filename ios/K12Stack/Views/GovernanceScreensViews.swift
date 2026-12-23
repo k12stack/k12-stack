@@ -691,10 +691,14 @@ struct GovernanceActionForm: View {
         }
         if action.kind == .textfile {
             Section {
-                Button {
-                    pickingText = true
-                } label: {
-                    Label(textFile?.name ?? "Choose the \(action.fileLabel.lowercased())", systemImage: "doc.badge.arrow.up")
+                if model.me?.visitor == true {
+                    NoFilesOfYourOwn()
+                } else {
+                    Button {
+                        pickingText = true
+                    } label: {
+                        Label(textFile?.name ?? "Choose the \(action.fileLabel.lowercased())", systemImage: "doc.badge.arrow.up")
+                    }
                 }
             } footer: {
                 Text("The file is read on the phone, and its words are sent to K12 Stack.")
@@ -703,10 +707,14 @@ struct GovernanceActionForm: View {
         }
         if action.kind == .captions {
             Section {
-                Button {
-                    pickingCaptions = true
-                } label: {
-                    Label(captions == nil ? "Choose the caption file" : "Choose another file", systemImage: "doc.text")
+                if model.me?.visitor == true {
+                    NoFilesOfYourOwn()
+                } else {
+                    Button {
+                        pickingCaptions = true
+                    } label: {
+                        Label(captions == nil ? "Choose the caption file" : "Choose another file", systemImage: "doc.text")
+                    }
                 }
                 if let captions {
                     if captions.cues.isEmpty {

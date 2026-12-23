@@ -1377,6 +1377,7 @@ struct StudentRecordsNextYearView: View {
 // MARK: - Compare
 
 struct StudentRecordsCompareView: View {
+    @Environment(AppModel.self) private var model
     @State private var picking = false
     @State private var fileName = ""
     @State private var file: [[String: String]] = []
@@ -1415,10 +1416,14 @@ struct StudentRecordsCompareView: View {
 
     @ViewBuilder private var fileSection: some View {
         Section {
-            Button {
-                picking = true
-            } label: {
-                Label(fileName.isEmpty ? "Choose a CSV file" : fileName, systemImage: "doc.badge.plus")
+            if model.me?.visitor == true {
+                NoFilesOfYourOwn()
+            } else {
+                Button {
+                    picking = true
+                } label: {
+                    Label(fileName.isEmpty ? "Choose a CSV file" : fileName, systemImage: "doc.badge.plus")
+                }
             }
             if !file.isEmpty {
                 Text("\(file.count) rows read. Check which column is which.").font(.footnote)

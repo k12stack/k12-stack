@@ -13,3 +13,14 @@ $$;
 -- Sign-ups are closed on a real server until the owner opens them (0500). Tests sign districts up, so they are open here;
 -- core/tests/start_a_district.test.sql closes them again to test the door itself.
 do $$ begin if to_regclass('public.signup_doors') is not null then update signup_doors set mode = 'open'; end if; end $$;
+-- The demo takes our made-up files only (0548). Tests load rows of their own into it, so that door is open here, except in a
+-- practice district; core/tests/demo_files_demo.test.sql closes it again (k12.test_door) to test the door itself.
+do $$ begin
+  if to_regprocedure('public.demo_files_closed()') is not null and to_regprocedure('public.t_demo_files_closed()') is null then
+    execute replace(pg_get_functiondef('demo_files_closed()'::regprocedure), 'public.demo_files_closed()', 'public.t_demo_files_closed()');
+    create or replace function demo_files_closed() returns boolean language sql stable security definer set search_path = public as $f$
+      select t_demo_files_closed() and (_practice() or coalesce(current_setting('k12.test_door', true), '') = 'closed') $f$;
+    revoke all on function t_demo_files_closed() from public;
+    grant execute on function t_demo_files_closed() to k12_app;
+  end if;
+end $$;

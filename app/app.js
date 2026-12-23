@@ -1,6 +1,6 @@
 // K12 Stack demo app. No build step: plain ES modules, supabase-js from a CDN.
 // Opens on the demo district's people: choose a role and work as that person (app/front.js). The server decides everything.
-import { sb, $, main, esc, rpc, sel, toast, bind, onRerender, closeDialog, table, pill, head, card, loading, district } from './ui.js';
+import { sb, $, main, esc, rpc, sel, toast, bind, onRerender, closeDialog, table, pill, head, card, loading, district, visitor } from './ui.js';
 import { bellButton, wireBell } from './notifications.js';
 import { CORE, GROUPS, OPERATIONS, STACK_NAMES, MENUS, MENU_NEEDS, IMPORT_KINDS, ALIASES } from './stacks.js';
 import { logo, themeBtn, settingsBtn } from './brand.js';
@@ -265,14 +265,18 @@ async function importPage({ stack }) {
   const k = kinds.find(x => x.kind === state.importKind) || kinds[0];
   if (!k) { main().innerHTML = head('Bulk import', 'Nothing to load here.'); return; }
   state.importKind = k.kind;
+  const ours = visitor && await rpc('made_up_rows', { p_kind: k.kind }).catch(() => null);
   main().innerHTML = head('Bulk import', 'Load a whole sheet at once. <b>Check</b> runs every row through the same rules as the screens and saves nothing. <b>Load</b> saves only if every row passes. You can load only what you could enter by hand.',
       `<a class="btn ghost" href="/templates/k12-stack-import-templates.xlsx" download>All templates (Excel)</a>`) +
     card('', `<form class="row"><label>What to load<select id="kind">${kinds.map(x => `<option value="${x.kind}" ${x.kind === k.kind ? 'selected' : ''}>${esc(x.title)}</option>`).join('')}</select></label>
         <button class="ghost" id="tpl" type="button">Download CSV template</button></form>
         <p>${esc(k.description)} <span class="muted">Who can load it: ${esc(k.who)}.</span></p>
         ${table(k.columns, [{ h: 'Column', html: c => `<code>${esc(c.name)}</code>` }, { h: 'Required', html: c => c.required ? pill('Required', 'warn') : '' }, { h: 'Type', k: 'type' }, { h: 'Help', k: 'help' }, { h: 'Example', k: 'example' }])}`) +
+    (visitor ? card('Upload', `<p>${ours ? 'Load our made-up rows to see how it works.' : 'There are no made-up rows for this sheet. Try <b>Schools and buildings</b> or <b>Vendors</b>.'} The demo doesn't take a file of your own, so nobody's real records end up here.</p>
+        <p class="row"><button class="ghost" id="check" ${ours ? '' : 'disabled'}>Check our ${ours?.length || ''} rows</button><button class="primary" id="load" disabled>Load</button></p>
+        <p class="small">To check a list of your own, <a href="#/setup">set up a practice district</a>. It reads the file on your device and sends none of it.</p><div id="result" role="status"></div>`) :
     card('Upload', `<p>Your export has other column names, or is a Word file or a PDF? <a href="#/setup/${stack}/${k.kind}">Match its columns</a>.</p><form class="row"><label>Sheet (CSV or Excel)<input type="file" id="file" accept=".csv,.xlsx,.xls"></label>
-          <button class="ghost" id="check" disabled>Check</button><button class="primary" id="load" disabled>Load</button></form><div id="result" role="status"></div>`) + '<div id="loads"></div>';
+          <button class="ghost" id="check" disabled>Check</button><button class="primary" id="load" disabled>Load</button></form><div id="result" role="status"></div>`)) + '<div id="loads"></div>';
   const big = await import('./loads.js'); big.loadsCard($('#loads'));
   bind('#kind', 'change', async (e, s) => { state.importKind = s.value; await render(); });
   bind('#tpl', 'click', () => {
@@ -280,8 +284,8 @@ async function importPage({ stack }) {
     const blob = new Blob([line(k.columns.map(c => c.name)) + '\n' + line(k.columns.map(c => c.example)) + '\n'], { type: 'text/csv' });
     Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `${k.kind}.csv` }).click();
   });
-  let rows = null, fname = null;
-  $('#file').addEventListener('change', async e => {
+  let rows = ours || null, fname = ours ? 'made-up rows' : null;
+  $('#file')?.addEventListener('change', async e => {
     const f = e.target.files[0]; if (!f) return;
     fname = f.name;
     try {

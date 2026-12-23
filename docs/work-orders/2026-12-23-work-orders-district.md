@@ -63,6 +63,9 @@ UNVERIFIED — LEGAL REVIEW REQUIRED, with no number shown and no date counted:
 
 Also for counsel: the four pest rules above against the Texas Administrative Code itself. No screen says a building complies.
 
+The owner agreed on 2026-12-23 to list these nine citations as used and **not yet confirmed by counsel**
+(`core/tests/rule_coverage.baseline.json`). None is in the legal baseline.
+
 ## The owner's decision before the merge
 `npm run test:kb` fails on purpose. Nine sections are cited that are not in the legal baseline: 40 CFR 763.84, 763.85, 763.92, 763.93 and 763.95, and
 4 TAC 7.146, 7.201, 7.202 and 7.204. The check asks for the owner's agreement to list them as known gaps, or for a reviewed change to the baseline.

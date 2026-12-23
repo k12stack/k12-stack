@@ -84,14 +84,14 @@ private enum ReleaseCopy {
     static func hash(_ data: Data) -> String { WorkOrderPhotos.hex(SHA256.hash(data: data)) }
 
     /// Stores a PDF under the request and its own fingerprint, and gives the fingerprint back.
-    static func store(_ data: Data, request: String) async throws -> String {
+    static func store(_ data: Data, request: String, madeHere: Bool = false) async throws -> String {
         guard data.count <= mostBytes else { throw UploadProblem.said(String(localized: "This file is over 50 MB. Split the record into smaller files.")) }
         let sha = hash(data)
         let reply = try await Backend.shared.call(.pir_file_path, .object(["p_request": .string(request), "p_sha256": .string(sha)]))
         guard let path = reply.string, ServerRequests.isReleasePath(path) else {
             throw UploadProblem.said(String(localized: "Your role does not prepare records to go out."))
         }
-        try await Backend.shared.uploadRelease(data, path: path)
+        try await Backend.shared.uploadRelease(data, path: path, madeHere: madeHere)
         return sha
     }
 
@@ -475,7 +475,7 @@ struct ReleaseMarkView: View {
                 }
             }
             working = String(localized: "Storing the copy")
-            let sha = try await ReleaseCopy.store(copy, request: request)
+            let sha = try await ReleaseCopy.store(copy, request: request, madeHere: true)
             _ = try await ReleaseCopy.ask(.pir_released_copy, marking.copyArgs(sha256: sha, bytes: copy.count))
             try await reload()
             said = String(localized: "The copy is made and checked: only pictures, every mark black.")

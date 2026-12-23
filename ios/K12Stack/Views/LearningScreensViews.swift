@@ -1132,6 +1132,7 @@ private struct LEToolOpenButton: View {
 // MARK: - Rosters (OneRoster 1.2 CSV)
 
 struct LearningRostersView: View {
+    @Environment(AppModel.self) private var model
     @State private var files: [String: [[String: String]]] = [:]
     @State private var picking = false
     @State private var report: LearningScreens.RosterReport?
@@ -1145,10 +1146,14 @@ struct LearningRostersView: View {
                 GlassRows {
                     LEIntro(text: "Load classes and rosters from your student information system in OneRoster 1.2 CSV form. Unzip the bundle and choose its CSV files. Campuses and staff are matched, never created; load students first.")
                     Section {
-                        Button {
-                            picking = true
-                        } label: {
-                            Label(files.isEmpty ? "Choose the CSV files" : "Choose again", systemImage: "doc.badge.plus")
+                        if model.me?.visitor == true {
+                            NoFilesOfYourOwn()
+                        } else {
+                            Button {
+                                picking = true
+                            } label: {
+                                Label(files.isEmpty ? "Choose the CSV files" : "Choose again", systemImage: "doc.badge.plus")
+                            }
                         }
                         Text("Reads \(LearningScreens.rosterFiles.joined(separator: ", ")). Other files are ignored.")
                             .font(.footnote).foregroundStyle(.secondary)

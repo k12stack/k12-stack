@@ -25,6 +25,7 @@ begin
   if exists (select 1 from capital_plans where org_id = t) then raise notice 'Capital plan demo already loaded; skipping.'; return; end if;
   if not exists (select 1 from demo_personas where key = 'pm_manager') or not exists (select 1 from capital_projects where org_id = t and id = p) then raise notice 'Load demo.sql first; skipping the capital plan demo.'; return; end if;
   td := _gov_today(); y := fiscal_year(); select starts into st from capital_projects where id = p;
+  perform set_config('k12.sample', 'on', true);   -- our own made-up files (0548)
   insert into auth.users (id, is_anonymous) values (uid, true) on conflict do nothing;
   perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'is_anonymous', true)::text, true);
   insert into demo_sessions (auth_user_id, persona) values (uid, 'pm_manager') on conflict (auth_user_id) do update set persona = excluded.persona;

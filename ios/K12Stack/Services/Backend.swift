@@ -191,8 +191,44 @@ actor Backend: ServerTransport {
         }
     }
 
+    // MARK: Made-up files (0548)
+
+    private var papers: [MadeUpFile]?
+
+    /// Our made-up papers, which a visitor to the demo uses in place of their own.
+    func madeUpFiles() async -> [MadeUpFile] {
+        if let papers { return papers }
+        guard let reply = try? await call(.made_up_papers, .object([:])) else { return [] }
+        let found = MadeUpFile.list(reply)
+        if !found.isEmpty { papers = found }
+        return found
+    }
+
+    /// A paper of ours, from the website.
+    func madeUpFile(_ paper: MadeUpFile) async throws -> Data { try await readStored(paper.stored) }
+
+    /// Whether a file is a visitor's paper of ours, which counts as stored and is never sent. A visitor's own file stops
+    /// here, before any of it leaves the phone. False for a district, whose files go to its own private store.
+    private func isMadeUp(_ data: Data) async throws -> Bool {
+        guard session()?.isAnonymous == true else { return false }
+        let sha = WorkOrderPhotos.hex(SHA256.hash(data: data))
+        guard await madeUpFiles().contains(where: { $0.sha256 == sha }) else {
+            throw ServerError.rejected(status: 403, code: "P0001",
+                                       message: String(localized: "The demo takes our made-up files only, so nobody's real records end up here. Your file stayed on your phone."))
+        }
+        return true
+    }
+
+    /// For a visitor, the paper of ours a stored place names. Nil otherwise.
+    private func madeUp(at path: String) async throws -> Data? {
+        guard session()?.isAnonymous == true, let sha = MadeUpFile.fingerprint(in: path),
+              let paper = await madeUpFiles().first(where: { $0.sha256 == sha }) else { return nil }
+        return try await madeUpFile(paper)
+    }
+
     /// Store one photo in the district's private work order bucket (Facilities 0235), as the signed-in person.
     func uploadPhoto(_ data: Data, path: String) async throws {
+        if try await isMadeUp(data) { return }
         let requests = try endpoints()
         let token = try await accessToken()
         guard let made = requests.uploadPhoto(data, path: path, accessToken: token) else { throw ServerError.unreadable }
@@ -209,6 +245,7 @@ actor Backend: ServerTransport {
     /// Store one document (a pay application, an invoice or a quote) in the district's private document bucket
     /// (Core 0125), as the signed-in person.
     func uploadDocument(_ data: Data, path: String) async throws {
+        if try await isMadeUp(data) { return }
         let requests = try endpoints()
         let token = try await accessToken()
         guard let made = requests.uploadDocument(data, path: path, accessToken: token) else { throw ServerError.unreadable }
@@ -224,6 +261,7 @@ actor Backend: ServerTransport {
 
     /// Read one stored work order photo, as the signed-in person.
     func downloadPhoto(path: String) async throws -> Data {
+        if let paper = try await madeUp(at: path) { return paper }
         let requests = try endpoints()
         let token = try await accessToken()
         guard let made = requests.downloadPhoto(path: path, accessToken: token) else { throw ServerError.unreadable }
@@ -244,6 +282,7 @@ actor Backend: ServerTransport {
         if let kept = ServerRequests.classFilePath(path) {
             return try await downloadClassFile(Classroom.ClassFile(id: path, name: "File", ext: "", path: kept))
         }
+        if let paper = try await madeUp(at: path) { return paper }
         if let sample = ServerRequests.sampleURL(path) { return try await Self.send(URLRequest(url: sample), on: network) }
         let requests = try endpoints()
         let token = try await accessToken()
@@ -261,6 +300,7 @@ actor Backend: ServerTransport {
     /// Store one file of a class (Teaching and Learning 0400) at the place the server named, as the signed-in person.
     /// The same file twice is the same file, so the bucket's "already there" is a yes.
     func uploadClassFile(_ data: Data, path: String) async throws {
+        if try await isMadeUp(data) { return }
         let requests = try endpoints()
         let token = try await accessToken()
         guard let made = requests.uploadClassFile(data, path: path, accessToken: token) else { throw ServerError.unreadable }
@@ -290,6 +330,8 @@ actor Backend: ServerTransport {
         if file.sampleName != nil {
             guard let made = try endpoints().sample(file) else { throw ServerError.unreadable }
             data = try await Self.send(made, on: network)
+        } else if let paper = try await madeUp(at: file.path) {
+            data = paper
         } else {
             data = try await asPerson(slow: true) { requests, token in requests.readStored(file, accessToken: token) }
         }
@@ -299,6 +341,7 @@ actor Backend: ServerTransport {
 
     /// Store a file where the server said. The same file again is already there, which is no failure.
     func putStored(_ file: StoredFile, data: Data) async throws {
+        if try await isMadeUp(data) { return }
         do {
             _ = try await asPerson(slow: true) { requests, token in requests.putStored(file, data: data, accessToken: token) }
         } catch let error as ServerError {
@@ -326,7 +369,10 @@ actor Backend: ServerTransport {
     }
 
     /// Store a record's PDF, or the copy made of it, in the district's private store for records to release (0371).
-    func uploadRelease(_ data: Data, path: String) async throws {
+    /// madeHere: the copy with words blacked out, which a visitor makes of a paper of ours. The demo keeps no copy of it.
+    func uploadRelease(_ data: Data, path: String, madeHere: Bool = false) async throws {
+        if madeHere, session()?.isAnonymous == true { return }
+        if try await isMadeUp(data) { return }
         let requests = try endpoints()
         let token = try await accessToken()
         guard let made = requests.uploadRelease(data, path: path, accessToken: token) else { throw ServerError.unreadable }
@@ -350,6 +396,7 @@ actor Backend: ServerTransport {
             guard let url = file.sampleURL(web: LocalSettings.serverAddress?.web) else { throw ServerError.unreadable }
             return try await Self.send(URLRequest(url: url), on: network)
         }
+        if let paper = try await madeUp(at: file.path) { return paper }
         let requests = try endpoints()
         let token = try await accessToken()
         guard let made = requests.downloadClassFile(path: file.path, accessToken: token) else { throw ServerError.unreadable }

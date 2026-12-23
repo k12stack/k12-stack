@@ -114,7 +114,7 @@ const MAY_CALL = [
   // Start your district (0500, 0540 to 0545): the board, any file matched to our sheets by its column names and shapes
   // (never a value), a practice district, taking a load back, lists to send, work for another program, the API's settings.
   'setup_board', 'save_setup_task', 'open_stack', 'add_stacks', 'turn_off_stack', 'start_practice', 'use_practice',
-  'load_sample', 'setup_hint', 'match_file', 'save_match', 'setup_import', 'recent_loads', 'undo_load', 'my_exports',
+  'load_sample', 'made_up_papers', 'made_up_rows', 'setup_hint', 'match_file', 'save_match', 'setup_import', 'recent_loads', 'undo_load', 'my_exports',
   'export_list', 'export_history', 'hand_over_list', 'mark_handed', 'answer_hand_over', 'take_in_hand_overs',
   'api_screen', 'set_api', 'set_api_stack', 'set_api_person', 'make_api_key', 'answer_api_key', 'cancel_api_key',
   'allow_api_private', 'stop_api_private', 'api_key_calls',
@@ -849,6 +849,21 @@ test('a document goes only to the district bucket, and nothing is entered or sen
   assert.ok(/func startRequisition[\s\S]*?assistant\.open\(\.process, key: QuoteForm\.process/.test(model));
   const migration = read('supabase/migrations/0250_phone_uploads.sql');
   assert.ok(/'finance\.invoice_inbox'[\s\S]*?'\{inapp\}'/.test(migration), 'an invoice sent to Accounts Payable sends no email by default');
+});
+
+test('a visitor to the demo sends no file of their own from the phone', () => {
+  const backend = code(read('ios/K12Stack/Services/Backend.swift'));
+  // Every function that puts a file in the district's store asks first, so a new one can't be forgotten
+  const puts = [...backend.matchAll(/func (upload\w+|putStored)\([^)]*\)[^{]*\{([\s\S]*?)\n {4}\}/g)];
+  assert.deepEqual(puts.map(m => m[1]).sort(), ['putStored', 'uploadClassFile', 'uploadDocument', 'uploadPhoto', 'uploadRelease']);
+  for (const [, name, body] of puts) assert.ok(/^\s*(if madeHere, session\(\)\?\.isAnonymous == true \{ return \}\s*)?if try await isMadeUp\(data\) \{ return \}/.test(body), name);
+  assert.ok(/func isMadeUp[\s\S]*?guard session\(\)\?\.isAnonymous == true[\s\S]*?madeUpFiles\(\)\.contains[\s\S]*?throw/.test(backend));
+  // and the screens that read a whole list take none from a visitor
+  for (const f of ['UploadViews', 'WorkOrderPhotosSection', 'HelpChatView', 'SharedScreensViews', 'StudentRecordsScreensViews', 'LearningScreensViews', 'GovernanceScreensViews'])
+    assert.ok(/me\?\.visitor/.test(code(read(`ios/K12Stack/Views/${f}.swift`))), f);
+  // A place that opens a file or a photo is one of those, or reads it on the phone only
+  const pickers = sourceSwift.filter(f => /fileImporter\(|PhotosPicker\(|CameraPicker|DocumentCamera \{/.test(code(readFileSync(f, 'utf8')))).map(f => f.split('/').pop().replace('.swift', '')).sort();
+  assert.deepEqual(pickers, ['GovernanceScreensViews', 'HelpChatView', 'LearningScreensViews', 'ScanView', 'SetupFileViews', 'SharedScreensViews', 'StudentRecordsScreensViews', 'UploadViews', 'WorkOrderPhotosSection']);
 });
 
 test('a payment run is released only with a Face ID signature from a key kept in the Secure Enclave', () => {

@@ -7603,6 +7603,76 @@
         }
       }
     },
+    "Use a made-up paper": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar un documento inventado"
+          }
+        }
+      }
+    },
+    "The demo takes our made-up files only, so nobody's real records end up here.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La demostración solo acepta nuestros archivos inventados, para que ningún dato real de nadie termine aquí."
+          }
+        }
+      }
+    },
+    "The demo takes our made-up files only, so nobody's real records end up here. Your file stayed on your phone.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La demostración solo acepta nuestros archivos inventados, para que ningún dato real de nadie termine aquí. Tu archivo se quedó en tu teléfono."
+          }
+        }
+      }
+    },
+    "The made-up papers could not be reached. Try again in a moment.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo llegar a los documentos inventados. Inténtalo de nuevo en un momento."
+          }
+        }
+      }
+    },
+    "Use our made-up rows": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar nuestras filas inventadas"
+          }
+        }
+      }
+    },
+    "made-up rows": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "filas inventadas"
+          }
+        }
+      }
+    },
+    "There are no made-up rows for this sheet. Try Schools and buildings, or Vendors.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay filas inventadas para esta hoja. Prueba con Escuelas y edificios, o Proveedores."
+          }
+        }
+      }
+    },
     "Students and families": {
       "localizations": {
         "es": {

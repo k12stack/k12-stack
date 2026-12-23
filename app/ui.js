@@ -4,6 +4,9 @@ import { allRows, LONG_READS } from './all-rows.js';
 
 const cfg = (typeof window !== 'undefined' && window.K12_CONFIG) || {};
 export const sb = cfg.supabaseUrl && cfg.supabaseKey ? createClient(cfg.supabaseUrl, cfg.supabaseKey) : null;
+// A visitor to the demo uses our made-up files, never their own (0548, demo-files.js)
+export let visitor = false; let guarded;
+sb?.auth.onAuthStateChange((_, s) => { visitor = !!s?.user?.is_anonymous; if (visitor) guarded ||= import('./demo-files.js').then(m => m.guard(sb, () => visitor)); });
 export const $ = s => document.querySelector(s);
 export const $$ = s => [...document.querySelectorAll(s)];
 export const main = () => $('#main');
