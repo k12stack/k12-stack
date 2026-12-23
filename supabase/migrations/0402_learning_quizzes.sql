@@ -83,7 +83,7 @@ create table class_extra_time (
 select _org_table('class_extra_time');
 create unique index class_extra_time_one on class_extra_time (org_id, class, student);
 
-select _legal_hold_guard_on(t) from unnest(array['question_banks', 'questions', 'quiz_attempts', 'class_extra_time']::regclass[]) t;
+select _legal_hold_guard_on(t) from unnest(array['question_banks', 'questions', 'quizzes', 'quiz_attempts', 'class_extra_time']::regclass[]) t;
 revoke all on question_banks, questions, quizzes, quiz_attempts, class_extra_time from authenticated, anon;
 
 alter table assignment_overrides add column if not exists extra_attempts int check (extra_attempts between 0 and 50);
