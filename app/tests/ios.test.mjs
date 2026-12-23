@@ -31,7 +31,7 @@ const sourceSwift = swift.filter((f) => !f.includes('/Tests/'));
 // the web App's stack screens call to do the work: the phone does the work itself instead of opening the web.
 // Each of them checks the person's role and access on the server; the phone holds no rule.
 const MAY_CALL = [
-  'whoami', 'check_sign_in', 'switch_hat', 'demo_people', 'start_demo', 'end_demo',
+  'whoami', 'check_sign_in', 'switch_hat', 'demo_people', 'start_demo', 'end_demo', 'reset_sandbox',
   'my_work', 'my_work_review', 'my_measures', 'my_processes', 'process_step', 'my_answers', 'answer_step',
   'ai_check',
   // Any document, recognized, and its next step (0310); a contract sent in for review, and read (0311)
@@ -855,6 +855,11 @@ test('Settings has Change user in the demo only, and it clears the last person f
   assert.match(change, /forgetPersonOnScreen\(\)[\s\S]*await leavePerson\(\)[\s\S]*await startDemo\(person\)/, 'the last person\'s things go before the next one comes');
   assert.doesNotMatch(change, /backend\.signOut|end_demo/, 'the visitor keeps the same private copy');
   assert.match(/func loadDemoPeople\([\s\S]*?\n    \}/.exec(model)?.[0] ?? '', /guard me\?\.signedIn == false/);
+  // Start over: the visitor's own private copy, only in the demo, and only after they say so
+  assert.match(settings, /if me\.privateCopy \{[\s\S]*?confirmationDialog\([\s\S]*?await model\.startOver\(\)/);
+  const over = /func startOver\([\s\S]*?\n    \}/.exec(model)?.[0] ?? '';
+  assert.match(over, /guard let me, !me\.signedIn, me\.privateCopy else \{ return \}/);
+  assert.match(over, /await leavePerson\(\)[\s\S]*resetDemoCopy\(\)/);
   const leave = /func leavePerson\([\s\S]*?\n    \}/.exec(model)?.[0] ?? '';
   for (const step of ['Glances.clear()', 'SpotlightIndex.clear()', 'ArrivalWatcher.shared.stop()', 'ApprovalNotifier.forgetAll()', 'stopSharingBeforeLeaving()',
                       'mileage.deleteEverything()', 'OfflineStore.forgetAll()', 'photoCache.removeAll()', 'SharedPhoto.forget()']) {

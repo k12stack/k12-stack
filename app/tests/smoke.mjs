@@ -1446,6 +1446,15 @@ ok(true, 'Start over clears the sandbox and returns to the roles');
 
 // Phone width: no sideways scroll on the launcher
 await page.setViewportSize({ width: 390, height: 844 });
+// Start over has no room in a phone's top bar, so it is in Settings (Thomas, Dec 22)
+await page.goto(base + '/#/work_orders'); await page.waitForSelector('#settings'); await settled();
+ok(!await page.locator('#resetbox').isVisible(), 'On a phone the top bar has no Start over');
+await page.click('#settings'); await page.waitForSelector('#dlg[open] #startover'); await shot('phone-settings');
+{ const n = (await calls('reset_sandbox')).length;
+  page.once('dialog', d => d.dismiss()); await page.click('#startover');
+  ok((await calls('reset_sandbox')).length === n, 'Start over asks first, and Cancel deletes nothing');
+  page.once('dialog', d => d.accept()); await page.click('#startover'); await page.waitForSelector('.role');
+  ok((await calls('reset_sandbox')).length === n + 1, 'Start over in Settings clears the private copy and returns to the people'); }
 await page.goto(base + '/'); await page.waitForSelector('.role');
 ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'The roles fit a phone screen');
 await shot('phone-launcher');

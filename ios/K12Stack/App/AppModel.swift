@@ -14,6 +14,8 @@ struct Me: Equatable, Sendable {
     var person: String? = nil
     /// The demo login in use, by its key. Nil for a staff account.
     var persona: String? = nil
+    /// The demo district here is the visitor's own private copy, so they may throw it away.
+    var privateCopy = false
 }
 
 /// One line of the conversation on the home screen.
@@ -348,7 +350,8 @@ final class AppModel {
                 signedIn: signedIn,
                 email: who["email"]?.string ?? session?.email,
                 person: who["person"]?["id"]?.string,
-                persona: signedIn ? nil : who["persona"]?.string
+                persona: signedIn ? nil : who["persona"]?.string,
+                privateCopy: !signedIn && who["org"]?["kind"]?.string == "sandbox"
             )
             // Someone else on this phone (another demo login, a switched hat): nothing of the last person's stays.
             if me?.person != found.person || me == nil {
@@ -1570,6 +1573,23 @@ final class AppModel {
         phase = .loading
         await leavePerson()
         await startDemo(person)
+    }
+
+    /// Start over, in Settings: deletes the visitor's private copy of the demo district, as on the web, and opens the
+    /// list of people. The server deletes only a copy this visitor's session owns, never a district.
+    func startOver() async {
+        guard let me, !me.signedIn, me.privateCopy else { return }
+        settingsOpen = false
+        forgetPersonOnScreen()
+        phase = .loading
+        await leavePerson()
+        do {
+            let reply = try await backend.resetDemoCopy()
+            await showSignIn(reply["allowed"]?.bool == false ? reply["reason"]?.string
+                : String(localized: "Your private copy was cleared. Choose a person for a fresh one."))
+        } catch {
+            await showSignIn(Assistant.message(error))
+        }
     }
 
     func signOut() async {

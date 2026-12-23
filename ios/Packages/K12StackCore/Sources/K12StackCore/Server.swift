@@ -12,6 +12,7 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case demo_people
     case start_demo
     case end_demo
+    case reset_sandbox
     case my_work
     case my_work_review
     case my_measures

@@ -75,7 +75,7 @@ final class ServerTests: XCTestCase {
 
     func testTheAppCallsOnlyTheseFunctions() {
         XCTAssertEqual(Set(ServerCall.allCases.map(\.rawValue)), [
-            "whoami", "check_sign_in", "switch_hat", "demo_people", "start_demo", "end_demo",
+            "whoami", "check_sign_in", "switch_hat", "demo_people", "start_demo", "end_demo", "reset_sandbox",
             "my_work", "my_work_review", "my_measures", "my_processes", "process_step", "my_answers", "answer_step",
             "my_work_orders", "work_order_card", "update_work_order", "issue_part", "my_campuses", "set_campus_address", "asset_by_code", "create_work_order",
             "approve_absence", "deny_absence", "approve_requisition", "decide_requisition", "approve_invoice", "ai_check",

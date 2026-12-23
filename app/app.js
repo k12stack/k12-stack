@@ -271,9 +271,7 @@ function renderShell(stack, menu) {
     (await import('./finance-search.js')).financeSearch(q);
   });
   $('#resetbox')?.addEventListener('click', async () => {
-    if (!confirm('Start over with a fresh copy of the demo district? Everything you changed will be deleted.')) return;
-    try { await rpc('reset_sandbox'); state.me = {}; toast('Your sandbox was cleared. Choose a role for a fresh copy.', 'ok'); location.hash = '#/'; }
-    catch (err) { toast(err.message, 'bad'); }
+    if (await (await import('./settings.js')).startOver()) { state.me = {}; location.hash = '#/'; }
   });
 }
 
