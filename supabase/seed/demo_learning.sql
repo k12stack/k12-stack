@@ -207,12 +207,13 @@ begin
     perform set_config('k12.org', '', true); return;
   end if;
   select id into arch from people where org_id = t and level = 6 order by created_at limit 1;
+  -- Set up, and off: the demo has no live service behind any of them
   insert into lms_connections (kind, status, config, secret_names, set_by, org_id) values
-    ('google_files', 'on', '{"client_id":"demo-client.apps.googleusercontent.example","app_id":"000000000000"}', '{}', arch, t),
+    ('google_files', 'off', '{"client_id":"demo-client.apps.googleusercontent.example","app_id":"000000000000"}', '{}', arch, t),
     ('microsoft_files', 'off', '{}', '{}', arch, t),
-    ('canva', 'on', '{"client_id":"OC-demo"}', '{CANVA_CLIENT_SECRET,TOKEN_ENCRYPTION_KEY}', arch, t),
-    ('lti', 'on', '{"issuer":"https://demo.supabase.example/functions/v1/lti"}', '{LTI_PRIVATE_JWK}', arch, t),
-    ('claude_mcp', 'on', '{"vendor":"Anthropic","model":"claude"}', '{}', arch, t);
+    ('canva', 'off', '{"client_id":"OC-demo"}', '{CANVA_CLIENT_SECRET,TOKEN_ENCRYPTION_KEY}', arch, t),
+    ('lti', 'off', '{"issuer":"https://demo.supabase.example/functions/v1/lti"}', '{LTI_PRIVATE_JWK}', arch, t),
+    ('claude_mcp', 'off', '{"vendor":"Anthropic","model":"claude"}', '{}', arch, t);
   -- District policy (ai.connectors) and the AI vendor, as if approved through Legal settings
   if not exists (select 1 from ai_vendors where org_id = t and name = 'Anthropic') then
     insert into ai_vendors (name, dpa_reference, district_hosted, zero_retention, trains_on_data, data_residency, notes, recorded_by, org_id)

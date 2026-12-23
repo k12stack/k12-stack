@@ -456,10 +456,11 @@ function scopeForm(title, selected, extra, onSave) {
 
 // Work as a family or student sees it: a score once released, otherwise what is happening. Never a zero for ungraded work.
 const WORK = { missing: ['Missing', 'bad'], submitted: ['Turned in, not graded yet', 'warn'], submitted_late: ['Turned in late, not graded yet', 'warn'],
-  not_graded: ['Not graded yet', 'warn'], excused: ['Excused', ''], returned: ['Sent back to fix', 'warn'], draft: ['Started', ''], not_started: ['Not started', ''] };
+  not_graded: ['Not graded yet', 'warn'], excused: ['Excused', ''], returned: ['Sent back to fix', 'warn'], draft: ['Started', ''], not_started: ['Not started', ''], not_open: ['Not open yet', ''] };
 function workLabel(w) {
+  const got = Number(w.counts ?? w.score), notes = `${+w.late_percent ? `<div class="small muted">${Number(w.score)} before ${+w.late_percent}% off for lateness</div>` : ''}${w.dropped ? '<div class="small muted">Left out of the average</div>' : ''}`;
   if (w.state === 'graded' && w.score != null) return Number(w.points) > 0
-    ? `<b>${Math.round(Number(w.score) / Number(w.points) * 1000) / 10}%</b> <span class="small muted">${esc(Number(w.score))} of ${esc(Number(w.points))}</span>`
+    ? `<b>${Math.round(got / Number(w.points) * 1000) / 10}%</b> <span class="small muted">${esc(got)} of ${esc(Number(w.points))}</span>${notes}`
     : `<b>${esc(Number(w.score))}</b>`;
   if (w.state === 'graded') return 'Graded';
   const [t, tone] = WORK[w.state] || [w.state, ''];
@@ -470,7 +471,7 @@ function classTables(classes, passing, d) {
   const at = d && `#/d/${esc(d.slug)}/student`;
   return (classes || []).map(c => `<div class="gradeclass"><h3>${esc(c.name)} <span class="small muted">${esc(c.teacher || '')}</span></h3>
     <p>${d ? `<a href="${at}/class/${esc(c.id)}">Class page</a>` : `<button class="linkbtn" data-fclass="${esc(c.id)}">Class updates and page</button>`}</p>
-    <p class="small">Average: <b class="${c.average != null && c.average < passing ? 'bad' : ''}">${c.average ?? 'no grades yet'}</b>
+    <p class="small">Average: <b class="${c.average != null && c.average < passing ? 'bad' : ''}">${c.average ?? 'no grades yet'}${c.letter ? ` ${esc(c.letter)}` : ''}</b>${(c.leaves_out || []).length ? ` · leaves out the lowest ${c.leaves_out.map(x => `${+x.count} in ${esc(x.category)}`).join(', ')}` : ''}
       ${c.updated ? ` · last updated by the teacher ${esc(day(c.updated))}` : ''}${c.waiting ? ` · ${c.waiting} not graded yet (not counted)` : ''}
       ${c.waiting_overdue ? ` · <span class="bad">${c.waiting_overdue} waiting more than a week</span>` : ''}</p>
     <table class="worktable"><tbody>${(c.work || []).map(w => `<tr><td>${d ? `<a href="${at}/${w.kind === 'quiz' ? 'quiz' : 'work'}/${esc(w.assignment)}">${esc(w.title)}</a>` : `<button class="linkbtn" data-fwork="${esc(w.assignment)}">${esc(w.title)}</button>`}${w.category ? `<div class="small muted">${esc(w.category)}</div>` : ''}${(w.links || []).length ? `<div class="small">${linkList(w.links)}</div>` : ''}</td>

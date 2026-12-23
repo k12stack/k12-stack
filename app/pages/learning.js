@@ -12,7 +12,7 @@ const list = v => Array.isArray(v) ? v : [];
 const strip = s => String(s || '').replace(/ \((demo|synthetic)\)/g, '');
 const STATE = {
   graded: ['', ''], excused: ['Excused', ''], missing: ['Missing', 'bad'], submitted: ['Turned in', 'warn'], submitted_late: ['Turned in late', 'warn'],
-  returned: ['Returned', ''], not_graded: ['Not graded yet', 'warn'], draft: ['Draft', ''], not_started: ['', ''],
+  returned: ['Returned', ''], not_graded: ['Not graded yet', 'warn'], draft: ['Draft', ''], not_started: ['', ''], not_open: ['Not open yet', ''],
 };
 const TURNED_IN = { online: 'Online', in_class: 'In class (paper)', none: 'Nothing to turn in' };
 const short = d => d ? new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
@@ -20,13 +20,14 @@ let current = null;   // the class open in the gradebook
 
 // A cell: the score if graded; otherwise what is happening, never a zero
 // A score reads as a percent, the same scale as the average beside it, with the points underneath: 17 of 20 is 85%.
-function cell(w, a, passing) {
-  if (!w) return '';
+// What lateness takes off, and a score left out of the average, are said under it.
+function cell(w, a, passing, out) {
+  if (!w) return a?.only_some ? '<span class="small muted">Not for them</span>' : '';
   if (w.state === 'graded' && w.score != null) {
-    const pts = Number(a?.points), pct = pts > 0 ? Math.round(Number(w.score) / pts * 1000) / 10 : null;
-    const late = w.late ? ' <span class="small muted">late</span>' : '';
+    const pts = Number(a?.points), pct = pts > 0 ? Math.round(Number(w.counts ?? w.score) / pts * 1000) / 10 : null;
+    const late = w.late ? ` <span class="small muted">late${+w.late_percent ? `, ${+w.late_percent}% off` : ''}</span>` : '', gone = out ? '<div class="small muted">Left out</div>' : '';
     if (pct == null) return `<b>${esc(Number(w.score))}</b>${late}`;
-    return `<b class="${passing != null && pct < passing ? 'bad' : ''}">${pct}%</b>${late}<div class="small muted">${esc(Number(w.score))} of ${esc(pts)}</div>`;
+    return `<b class="${passing != null && pct < passing && !out ? 'bad' : ''}${out ? ' gbout' : ''}">${pct}%</b>${late}<div class="small muted">${esc(Number(w.counts ?? w.score))} of ${esc(pts)}</div>${gone}`;
   }
   if (w.state === 'graded') return '✓';
   const [label, tone] = STATE[w.state] || [w.state, ''];
@@ -71,19 +72,19 @@ async function gradebook() {
   const overdue = as.filter(a => a.overdue).length;
   main().innerHTML = head('Gradebook', `${esc(strip(g.class.course))} · ${esc(strip(g.class.campus))}${g.class.period ? ` · Period ${esc(g.class.period)}` : ''}${teacher ? '' : ' · <b>read-only, logged</b>'}`,
       `<select id="pick" aria-label="Class">${all.map(x => `<option value="${esc(x.id)}" ${x.id === current ? 'selected' : ''}>${esc(strip(x.name))}</option>`).join('')}</select>
-       ${due.here ? '<button class="ghost" id="post">Post grades</button> ' : ''}${teacher ? '<button class="primary" id="new">New assignment</button>' : ''}`) +
+       ${due.here ? '<button class="ghost" id="post">Post grades</button> ' : ''}${teacher && list(g.categories).length ? '<button class="ghost" id="drops">Lowest scores</button> ' : ''}${teacher ? '<button class="primary" id="new">New assignment</button>' : ''}`) +
     (overdue ? `<div class="alertbar high"><b>${overdue} assignment${overdue === 1 ? '' : 's'} with work waiting more than ${g.window_days} days for a grade.</b> Ungraded work isn't in any average.</div>` : '') +
     kpis([{ label: 'Students', value: st.length }, { label: 'Assignments', value: as.length },
           { label: 'Below passing', value: `<a href="#" id="low">${st.filter(s => s.average != null && s.average < g.passing).length}</a>`, sub: `under ${g.passing}` },
           { label: 'Missing work', value: `<a href="#" id="miss">${st.reduce((n, s) => n + (+s.missing || 0), 0)}</a>` }]) +
     `<div class="tablewrap gbwrap" tabindex="0" role="region" aria-label="Gradebook"><table class="gb"><thead><tr><th class="sticky">Student</th><th class="num">Average</th>
       ${as.map(a => `<th class="${a.overdue ? 'overdue' : ''}" title="${esc(a.category || '')} · ${a.points ?? ''} pts · ${esc(TURNED_IN[a.submission_type] || '')}">
-        ${teacher ? `<a href="#" data-asg="${esc(a.id)}">${esc(a.title)}</a>` : esc(a.title)}<div class="small">${a.due_at ? 'Due ' + short(a.due_at) : 'No due date'}${a.points != null ? ` · ${Number(a.points)} pts` : ''}${a.status === 'draft' ? ' · draft' : ''}</div>
+        ${teacher ? `<a href="#" data-asg="${esc(a.id)}">${esc(a.title)}</a>` : esc(a.title)}<div class="small">${a.due_at ? 'Due ' + short(a.due_at) : 'No due date'}${a.points != null ? ` · ${Number(a.points)} pts` : ''}${a.status === 'draft' ? ' · draft' : ''}${a.only_some ? ` · for ${list(a.for).length} student${list(a.for).length === 1 ? '' : 's'}` : ''}</div>
         ${list(a.teks).length ? `<div class="small teks">${list(a.teks).map(esc).join(', ')}</div>` : ''}${a.overdue ? '<div class="small bad">Grading overdue</div>' : ''}</th>`).join('')}</tr></thead>
     <tbody>${st.map(s => `<tr><th scope="row" class="sticky">${esc(s.name)}${s.missing ? ` <span class="small bad">${s.missing} missing</span>` : ''}</th>
-      <td class="num ${s.average != null && s.average < g.passing ? 'bad' : ''}">${s.average != null ? `<b>${s.average}%</b>` : '<span class="small muted">no grades yet</span>'}</td>
-      ${as.map(a => `<td class="gbc ${teacher ? 'edit' : ''}" ${teacher ? `data-g="${esc(a.id)}|${esc(s.id)}"` : ''}>${teacher ? `<button type="button" class="linkbtn gbcell" aria-label="${esc(s.name)}, ${esc(a.title)}: ${cell(s.work?.[a.id], a, g.passing).replace(/<[^>]*>/g, ' ').trim() || 'nothing yet'}">${cell(s.work?.[a.id], a, g.passing) || '…'}</button>` : cell(s.work?.[a.id], a, g.passing)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-    <p class="small muted">Averages count only grades you've entered${'' /* plus missing work if the district counts it */}. "Not graded yet" and "Turned in" never count as zero.
+      <td class="num ${s.average != null && s.average < g.passing ? 'bad' : ''}">${s.average != null ? `<b>${s.average}%</b>${s.letter ? ` ${esc(s.letter)}` : ''}` : '<span class="small muted">no grades yet</span>'}</td>
+      ${as.map(a => `<td class="gbc ${teacher ? 'edit' : ''}" ${teacher ? `data-g="${esc(a.id)}|${esc(s.id)}"` : ''}>${teacher ? `<button type="button" class="linkbtn gbcell" aria-label="${esc(s.name)}, ${esc(a.title)}: ${cell(s.work?.[a.id], a, g.passing, list(s.dropped).includes(a.id)).replace(/<[^>]*>/g, ' ').trim() || 'nothing yet'}">${cell(s.work?.[a.id], a, g.passing, list(s.dropped).includes(a.id)) || '…'}</button>` : cell(s.work?.[a.id], a, g.passing, list(s.dropped).includes(a.id))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    <p class="small muted">Averages count only grades you've entered${'' /* plus missing work if the district counts it */}. "Not graded yet" and "Turned in" never count as zero.${dropLine(g)}${g.late_rule ? ` Late work turned in online loses ${+g.late_rule.per_day}% of the points a day, ${+g.late_rule.most}% at most, unless you take nothing off.` : ''}${g.letters ? ` Letters: ${esc(g.letters)}.` : ''}
       Grades reflect mastery and no minimum grade is required (TEC §28.0216). Below ${g.passing} at the end of a grading period affects extracurricular eligibility (TEC §33.081).</p>` +
     (st.some(s => list(s.mastery).length) ? card('TEKS mastery', table(st, [{ h: 'Student', v: s => s.name },
       ...[...new Map(st.flatMap(s => list(s.mastery)).map(m => [m.code, m])).values()].map(m => ({ h: m.code, html: s => {
@@ -94,13 +95,22 @@ async function gradebook() {
   bind('#miss', 'click', () => openDialog('Missing work', table(st.flatMap(s => as.filter(a => s.work?.[a.id]?.state === 'missing').map(a => ({ s: s.name, a: a.title, d: a.due_at }))),
     [{ h: 'Student', k: 's' }, { h: 'Assignment', k: 'a' }, { h: 'Due', v: r => day(r.d) }])));
   if (!teacher) return;
-  bind('#new', 'click', () => newAssignment(g));
+  bind('#new', 'click', () => newAssignment(g)); bind('#drops', 'click', () => dropDialog(g));
   bind('#post', 'click', () => formDialog('Post grades for a grading period', [{ name: 'p', label: 'Grading period', type: 'select', required: true, options: list(due.periods).map(x => ({ value: x.id,
       label: x.name + (x.posted_at ? `, posted ${day(x.posted_at)}` : '') })) }], 'Post', async f => { if (!f.p) return toast('Load School year and grading periods on Import first.', 'bad');
     const r = await rpc('post_class_grades', { p_class: current, p_period: f.p }); closeDialog(); toast(`${r.posted} posted${r.ungraded ? `, ${r.ungraded} with no grade yet` : ''}.`, 'ok'); gradebook(); },
     'Sends each student\'s current average for your student records office. You can post again if a grade changes.'));
   bind('[data-asg]', 'click', (e, b) => assignmentMenu(g, as.find(a => a.id === b.dataset.asg)));
   bind('[data-g]', 'click', (e, el) => { const [aid, sid] = el.dataset.g.split('|'); gradeDialog(g, as.find(a => a.id === aid), st.find(s => s.id === sid)); });
+}
+
+const dropLine = g => { const d = list(g.categories).filter(c => +c.drop); return d.length ? ` Left out of each average: the lowest ${d.map(c => `${+c.drop} in ${esc(c.name)}`).join(', ')}.` : ''; };
+function dropDialog(g) {
+  formDialog('Leave out the lowest scores', list(g.categories).map((c, i) => ({ name: 'c' + i, label: `${c.name} (${Number(c.weight)}%)`, type: 'number', min: 0, max: 10, step: '1', value: +c.drop || 0 })), 'Save', async f => {
+    try { for (const [i, c] of list(g.categories).entries()) { const n = Math.round(+f['c' + i] || 0); if (n !== (+c.drop || 0)) await rpc('set_drop_lowest', { p_category: c.id, p_drop: n }); } }
+    catch (e) { return toast(e.message, 'bad'); }
+    closeDialog(); toast('Saved', 'ok'); gradebook();
+  }, 'How many of each student\'s lowest scores don\'t count. Work you haven\'t graded and excused work are never what is left out, and one score in each category always counts.');
 }
 
 async function newAssignment(g) {
@@ -116,12 +126,15 @@ async function newAssignment(g) {
         label: `${x.code}${x.staar_designation ? ' · ' + x.staar_designation : ''} · ${String(x.statement).slice(0, 80)}` })) },
     { name: 'i', label: 'Instructions', type: 'textarea', full: true },
     { name: 'x', label: 'Files, links or a rubric?', type: 'select', options: [{ value: 'no', label: 'No' }, { value: 'yes', label: 'Add them next' }] },
+    { name: 'w', label: 'Who gets it', type: 'select', options: [{ value: 'all', label: 'Everyone in the class' }, { value: 'some', label: 'Students I choose next' }] },
     { name: 'pub', label: 'Post now?', type: 'select', options: [{ value: 'yes', label: 'Post to students now' }, { value: 'no', label: 'Save as a draft' }] }],
     'Save', async f => {
       const picked = [...document.querySelectorAll('#dlgform select[name=s] option:checked')].map(o => o.value);
+      const some = f.w === 'some', post = f.pub === 'yes';                    // chosen students: a draft until they are chosen, so nobody else sees it first
       act('save_assignment', { p_class: g.class.id, p_title: f.t, p_instructions: f.i || null, p_category: f.c || null, p_points: f.p === '' ? null : +f.p,
-        p_due_date: f.d || null, p_standards: picked, p_publish: f.pub === 'yes', p_submission_type: f.k }, f.pub === 'yes' ? 'Posted' : 'Saved as a draft')
-        .then(async r => { if (r && f.x === 'yes') (await import('./classroom.js')).setUpWork(r.id); });
+        p_due_date: f.d || null, p_standards: picked, p_publish: post && !some, p_submission_type: f.k }, post && !some ? 'Posted' : 'Saved as a draft')
+        .then(async r => { if (!r) return; const next = async () => { if (f.x === 'yes') (await import('./classroom.js')).setUpWork(r.id); };
+          if (some) (await import('../class-steps.js')).whoGets({ id: r.id, title: f.t, class: g.class.id }, async () => { if (post) await act('publish_assignment', { p_id: r.id }, 'Posted'); next(); }); else next(); });
     }, 'For a quiz that marks itself, use <a href="#/learning/quizzes">Quizzes</a>.');
   document.querySelector('#dlgform select[name=s]')?.setAttribute('multiple', '');
 }
@@ -131,9 +144,11 @@ function assignmentMenu(g, a) {
     ${list(a.teks).length ? `<p class="small">TEKS: ${list(a.teks).map(esc).join(', ')}</p>` : ''}
     <p class="formactions">${a.status === 'draft' ? '<button class="primary" id="pub">Post to students</button>' : ''}
       <a class="btn ghost" href="#/learning/${a.kind === 'quiz' ? 'quizzes' : 'grade-work'}/${esc(a.id)}">${a.kind === 'quiz' ? 'Open the quiz' : 'Grade the work'}</a>${a.kind === 'quiz' ? '' : '<button class="ghost" id="files">Files and rubric</button>'}
+      <button class="ghost" id="who4">Who gets it</button>
       ${!a.released ? '<button class="ghost" id="rel">Release grades to students and families</button>' : ''}</p>`, d => {
     d.querySelector('a.btn').addEventListener('click', closeDialog);
     d.querySelector('#files')?.addEventListener('click', async () => (await import('./classroom.js')).setUpWork(a.id));
+    d.querySelector('#who4').addEventListener('click', async () => (await import('../class-steps.js')).whoGets({ id: a.id, title: a.title, class: g.class.id }));
     d.querySelector('#pub')?.addEventListener('click', () => act('publish_assignment', { p_id: a.id }, 'Posted'));
     d.querySelector('#rel')?.addEventListener('click', () => act('release_grades', { p_assignment: a.id }, 'Released'));
   });
@@ -141,18 +156,21 @@ function assignmentMenu(g, a) {
 
 function gradeDialog(g, a, s) {
   const w = s.work?.[a.id] || {};
+  if (a.only_some && !list(a.for).includes(s.id)) return toast(`${a.title} isn't for ${s.name}. Add them under Who gets it.`);
   const teks = list(a.teks), ids = list(a.standards);
   formDialog(`${s.name}: ${a.title}`, [
     ...(a.points != null ? [{ name: 'sc', label: `Score (out of ${Number(a.points)})`, type: 'number', step: '0.5', min: 0, value: w.score ?? '' }] : []),
     { name: 'st', label: 'Or', type: 'select', value: w.state === 'missing' ? 'missing' : w.excused ? 'excused' : '',
       options: [{ value: '', label: 'Use the score' }, { value: 'missing', label: 'Mark missing' }, { value: 'excused', label: 'Excuse it (not counted)' }] },
+    ...(g.late_rule && (w.late || w.late_waived) ? [{ name: 'lw', label: 'It came in late', type: 'select', value: w.late_waived ? 'no' : 'yes', options: [{ value: 'yes', label: 'Follow the district\'s late rule' }, { value: 'no', label: 'Take nothing off' }] }] : []),
     ...ids.map((id, i) => ({ name: 'm_' + id, label: `TEKS ${teks[i] || ''} mastery`, type: 'select', blank: 'No evidence',
       options: ['1', '2', '3', '4'].map(v => ({ value: v, label: { 1: '1 Beginning', 2: '2 Approaching', 3: '3 Meets', 4: '4 Masters' }[v] })) })),
     { name: 'fb', label: 'Feedback', type: 'textarea', full: true }],
     'Save grade', f => {
       const levels = Object.fromEntries(Object.entries(f).filter(([k, v]) => k.startsWith('m_') && v).map(([k, v]) => [k.slice(2), +v]));
       act('grade_work', { p_assignment: a.id, p_student: s.id, p_score: f.st || f.sc === '' || f.sc == null ? null : +f.sc, p_feedback: f.fb || null,
-        p_levels: levels, p_excused: f.st === 'excused', p_missing: f.st === 'missing' }, 'Saved');
+        p_levels: levels, p_excused: f.st === 'excused', p_missing: f.st === 'missing' }, r => +r.late_percent && f.lw !== 'no' ? `Saved. It counts ${+r.counts} after ${+r.late_percent}% off for lateness.` : 'Saved')
+        .then(r => { if (r && f.lw && (f.lw === 'no') !== !!w.late_waived) act('waive_late', { p_assignment: a.id, p_student: s.id, p_waive: f.lw === 'no' }, f.lw === 'no' ? 'Saved. Nothing taken off.' : 'Saved with the late rule'); });
     }, w.state && STATE[w.state]?.[0] ? `Now: ${STATE[w.state][0]}${w.overdue ? ', past the grading window' : ''}.` : '');
 }
 

@@ -11,12 +11,15 @@ const id = sql => run(`select set_config('k12.org', '${T}', false) \\g /dev/null
 const work = id(`select id from assignments where org_id = '${T}' and title like 'Comparing fractions%'`);
 const quiz = id(`select id from assignments where org_id = '${T}' and title = 'Fractions check'`);
 const cls = id(`select class from assignments where id = '${work}'`);
-const kid = id(`select student from grades where assignment = '${work}' limit 1`);
+const kid = id(`select student from grades where assignment = '${work}' and late_percent = 0 limit 1`);
+const marked = id(`select student from work_marks where assignment = '${work}' limit 1`);          // the page with the teacher's pen and voice on it
+const step = id(`select id from class_items where class = '${cls}' and after_percent is not null limit 1`);
 const bank = id(`select id from question_banks where org_id = '${T}' limit 1`);
 const tries = id(`select id from quiz_attempts where assignment = '${quiz}' and waiting = 0 order by score desc limit 1`);
 const CALLS = {
   class_page: `class_page('${cls}')`, course_sources: `course_sources('${cls}')`, my_grading_queue: 'my_grading_queue()',
   grading_desk: `grading_desk('${work}')`, student_work: `student_work('${work}', '${kid}')`, my_rubrics: 'my_rubrics()',
+  marked_work: `student_work('${work}', '${marked}')`, class_gradebook: `class_gradebook('${cls}')`, who_waits: `who_waits('${step}')`,
   my_quizzes: 'my_quizzes()', quiz_editor: `quiz_editor('${quiz}')`, quiz_results: `quiz_results('${quiz}')`, quiz_attempt: `quiz_attempt('${tries}')`,
   preview_quiz: `preview_quiz('${quiz}')`, my_question_banks: 'my_question_banks()', question_bank: `question_bank('${bank}')`,
 };
@@ -32,7 +35,7 @@ select ${call};`));
 const S = 'ee000000-0000-0000-0000-000000000002';
 const askAs = (student, call, before = '') => JSON.parse(run(`begin;
 insert into auth.users (id) values ('${S}') on conflict do nothing;
-update students set auth_user_id = '${S}' where id = '${student}';
+update students set auth_user_id = '${S}', birth_date = current_date - 5200 where id = '${student}';          -- a sign-in of one's own starts at 13
 select set_config('request.jwt.claims', '{"sub":"${S}"}', false) \\g /dev/null
 select set_config('request.jwt.claim.sub', '${S}', false) \\g /dev/null
 set role authenticated;
@@ -41,7 +44,7 @@ select ${call};
 rollback;`));
 const sentBack = id(`select student from submissions where assignment = '${work}' and redo limit 1`);
 const student = {
-  class_page: askAs(sentBack, `class_page('${cls}')`), sent_back: askAs(sentBack, `my_work_detail('${work}')`), graded: askAs(kid, `my_work_detail('${work}')`),
+  class_page: askAs(sentBack, `class_page('${cls}')`), sent_back: askAs(sentBack, `my_work_detail('${work}')`), graded: askAs(kid, `my_work_detail('${work}')`), marked: askAs(marked, `my_work_detail('${work}')`),
   my_quiz: askAs(sentBack, `my_quiz('${quiz}')`), start_quiz: askAs(sentBack, `start_quiz('${quiz}')`), my_quiz_done: askAs(kid, `my_quiz('${quiz}')`), student_home: askAs(sentBack, 'student_home()'),
 };
 const out = Object.fromEntries(Object.entries(CALLS).map(([fn, call]) => [fn, ask(call)]));

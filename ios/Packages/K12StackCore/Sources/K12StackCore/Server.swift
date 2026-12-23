@@ -735,6 +735,18 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case enter_scores
     case set_assignment_files
     case set_assignment_rubric
+    // Everyday grading (0590 to 0592)
+    case set_assignment_students
+    case set_next_step
+    case who_waits
+    case let_student_on
+    case waive_late
+    case set_drop_lowest
+    case voice_comment_path
+    case add_voice_comment
+    case save_work_marks
+    case family_work_detail
+    case mark_item_done
     case my_rubrics
     case save_rubric
     case retire_rubric
@@ -1698,7 +1710,8 @@ public struct ServerRequests: Sendable, Equatable {
         if parts.count == 4 {
             guard parts[2] == "shared" else { return false }
         } else {
-            guard parts[2] == "work", UUID(uuidString: parts[3]) != nil, UUID(uuidString: parts[4]) != nil else { return false }
+            // A student's own files, or a teacher's voice comment on them (0592)
+            guard parts[2] == "work" || parts[2] == "voice", UUID(uuidString: parts[3]) != nil, UUID(uuidString: parts[4]) != nil else { return false }
         }
         return parts[parts.count - 1].range(of: #"^[0-9a-f]{64}\.[a-z0-9]{2,5}$"#, options: .regularExpression) != nil
     }
@@ -1741,7 +1754,7 @@ public struct ServerRequests: Sendable, Equatable {
     /// A made-up drawing of the demo district ships with the website, so it opens in every copy of the demo. Nil for any
     /// other path.
     public static func sampleURL(_ path: String) -> URL? {
-        guard path.range(of: #"^sample/[a-z0-9-]+\.(pdf|jpg)$"#, options: .regularExpression) != nil else { return nil }
+        guard path.range(of: #"^sample/[a-z0-9-]+\.(pdf|jpg|wav)$"#, options: .regularExpression) != nil else { return nil }
         return URL(string: "https://app.k12stack.org/app/samples/" + path.dropFirst(7))
     }
 

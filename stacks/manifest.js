@@ -817,7 +817,7 @@ export default {
       "dbModules": ["learning"],
       "pages": ["app/pages/learning.js", "app/pages/connections.js", "app/pages/classroom.js", "app/pages/quizzes.js", "app/pages/family-messages.js"],
       "mounts": [],
-      "seeds": ["demo_learning.sql", "demo_classroom.sql"],
+      "seeds": ["demo_learning.sql", "demo_classroom.sql", "demo_everyday_grading.sql"],
       "demoRoles": ["Teacher", "Principal", "Academic chief"],
       "tryThis": "As the Teacher, open Grading alerts: work waiting more than a week shows up before a parent asks."
     },

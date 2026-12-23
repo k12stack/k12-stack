@@ -409,3 +409,4 @@ One line each; none is built or promised. Each becomes a work order only when th
   pay; meals served, once a food service stack exists; a person choosing to share a number with their supervisor; a
   first-month set of learning goals for new hires; the same page as a one-page report for the Board; a short question
   each month on whether the page helps or adds stress.
+- Everyday grading (0590 to 0593), left for later: a step that waits for more than one thing; choosing students by a rule (below 70% on the check); counsel on points off for lateness, on recordings and people who can't hear them, and on how long recordings and drawings are kept; a drawing in a printed or downloaded copy of the work; App Store privacy answers for audio before the app is offered outside TestFlight.

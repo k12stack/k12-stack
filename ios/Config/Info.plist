@@ -76,7 +76,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Scan an equipment tag, read a maker's plate or a printed invoice, or take a photo of equipment to ask for help on a work order. Nothing the camera sees is saved to your library.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Speak a note on a work order or a question for Help, instead of typing it.</string>
+	<string>Speak a note on a work order or a question for Help instead of typing it, or record a voice comment on a student's work.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Turn what you say into the text of a work order note or a question for Help.</string>
 	<key>LSRequiresIPhoneOS</key>

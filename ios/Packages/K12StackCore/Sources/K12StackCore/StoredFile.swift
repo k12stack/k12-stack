@@ -49,7 +49,7 @@ public struct StoredFile: Sendable, Equatable {
     public var sampleName: String? {
         guard path.hasPrefix("sample:") else { return nil }
         let name = String(path.dropFirst(7))
-        return name.range(of: #"^[a-z0-9-]+\.(pdf|docx|xlsx|png|jpg)$"#, options: .regularExpression) == nil ? nil : name
+        return name.range(of: #"^[a-z0-9-]+\.(pdf|docx|xlsx|png|jpg|wav)$"#, options: .regularExpression) == nil ? nil : name
     }
 
     public var ext: String? { path.split(separator: ".").last.map(String.init) }

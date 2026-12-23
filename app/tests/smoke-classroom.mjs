@@ -116,6 +116,37 @@ export async function staff({ page, base, ok, shot, calls, settled }) {
   await go(`quizzes/banks/${BANK}`); await shot('classroom-bank');
   ok(await page.locator('main .qbox').count() === 8, 'A question bank opens with its questions and their keys');
 
+  // Everyday grading (0590 to 0593): what waits, who gets it, ink and a voice on a page, lateness, and the lowest scores
+  await page.evaluate(a => { window.__answers = { ...window.__answers, ...a }; }, { student_work: C.marked_work, class_gradebook: C.class_gradebook, who_waits: C.who_waits, set_next_step: { allowed: true }, set_assignment_students: { allowed: true, only_some: true, students: 1 },
+    save_work_marks: { allowed: true }, set_drop_lowest: { allowed: true }, waive_late: { allowed: true, late_percent: 0, counts: 16 }, grade_work: { allowed: true, score: 16, counts: 14, late_percent: 10 } });
+  await go(`course-pages/${CLS}`);
+  ok(/Opens after Fractions check, with at least 70%/.test(await page.textContent('main')) && /Some students/.test(await page.textContent('main')), 'A page says what it opens after, and work for some students says so');
+  const waits = C.class_page.units[0].items.find(i => i.after?.percent);
+  await page.click(`[data-step="${waits.id}"]`); await page.waitForSelector('#stepf'); await shot('classroom-step');
+  ok(await page.inputValue('#stepf select') === waits.after.item && await page.inputValue('#stepf input[name=p]') === '70' && await page.locator('[data-let]').count() === C.who_waits.waiting.length, 'The step opens with what is set, and lists who still waits');
+  await page.fill('#stepf input[name=p]', '80'); await page.click('#stepf button.primary'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'set_next_step'));
+  p = await last(calls, 'set_next_step'); ok(p.p_item === waits.id && p.p_unit === null && p.p_after === waits.after.item && p.p_percent === 80, 'A score to reach is sent with the step before it');
+  await settled(); await page.click('[data-who] >> nth=0'); await page.waitForSelector('#whof'); await page.check('#whof input[value=some]'); await shot('classroom-who');
+  await page.locator('#whof [name=s]:checked').evaluateAll(all => all.forEach(x => x.click())); await page.check('#whof [name=s] >> nth=1'); await page.click('#whof button.primary');
+  await page.waitForFunction(() => window.__calls.some(c => c.fn === 'set_assignment_students'));
+  ok(JSON.stringify((await last(calls, 'set_assignment_students')).p_students) === JSON.stringify([C.class_gradebook.students[1].id]), 'Work goes to the students ticked, and no one else');
+  await go(`grade-work/${WORK}/${C.marked_work.student.id}`); await page.waitForSelector('.pageframe svg.ink'); await shot('classroom-ink');
+  ok(await page.locator('.pageframe svg.ink polyline').count() === C.marked_work.marks[0].strokes.length && /Listen, 0:10/.test(await page.textContent('main .comments')), 'What the teacher drew is on the page, and the comment can be heard');
+  await page.click('[data-tool=pen]'); await page.click('[data-color=blue]'); const box = await page.locator('.pageframe >> nth=0').boundingBox();
+  await page.mouse.move(box.x + 40, box.y + 40); await page.mouse.down(); await page.mouse.move(box.x + 120, box.y + 60, { steps: 6 }); await page.mouse.up();
+  await page.waitForFunction(() => window.__calls.some(c => c.fn === 'save_work_marks'));
+  p = await last(calls, 'save_work_marks'); const line = p.p_strokes.at(-1);
+  ok(p.p_strokes.length === C.marked_work.marks[0].strokes.length + 1 && line.t === 'pen' && line.c === 'blue' && line.p.length >= 4 && line.p.every(v => v >= 0 && v <= 1) && await page.locator('#cf').evaluate(f => !f.where.value), 'A line drawn saves as parts of the page, beside the lines already there, and starts no comment');
+  await page.click('[data-undo]'); await page.waitForFunction(n => window.__calls.filter(c => c.fn === 'save_work_marks').at(-1).params.p_strokes.length === n, C.marked_work.marks[0].strokes.length);
+  ok(/takes 10% of the points off/.test(await page.textContent('#gf')), 'Late work says what the district\'s rule takes');
+  await page.check('#gf input[name=lw]'); await page.click('#gf button.primary'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'waive_late'));
+  ok((await last(calls, 'waive_late')).p_waive === true, 'and the teacher can take nothing off');
+  await page.goto(base + `/#/learning/gradebook`); await settled(); await shot("classroom-gradebook");
+  ok(/Left out/.test(await page.textContent('main table')) && /10% off/.test(await page.textContent('main table')) && /Letters: A 90/.test(await page.textContent('main')), 'The gradebook shows what is left out, what lateness took, and the letters');
+  await page.click('#drops'); await page.fill('.dlgbody input[type=number] >> nth=0', '2'); await page.click('.dlgbody button.primary'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'set_drop_lowest'));
+  ok((await calls('set_drop_lowest')).length === 1 && (await last(calls, 'set_drop_lowest')).p_drop === 2, 'Only the category that changed is saved');
+  await page.keyboard.press('Escape'); await page.evaluate(w => { window.__answers = { ...window.__answers, student_work: w }; }, C.student_work);
+
   // The same screens at the width of a phone
   await page.setViewportSize({ width: 390, height: 844 });
   for (const h of [`course-pages/${CLS}`, `grade-work/${WORK}/${C.student_work.student.id}`, `quizzes/${QUIZ}/edit`]) {
@@ -128,7 +159,7 @@ export async function portal({ page, base, ok, shot, calls }) {
   const at = base + '/#/d/demo/student', open = async (h, sel) => { await page.goto(at + h); await page.waitForSelector(sel); };
   const later = q => ({ ...q, attempt: { ...q.attempt, closes_at: new Date(Date.now() + 15e5).toISOString(), seconds_left: 1500 } });
   await page.evaluate(a => { window.__answers = a; }, { my_work_detail: S.sent_back, class_page: S.class_page, my_quiz: S.my_quiz, start_quiz: later(S.start_quiz), family_work_detail: S.graded, family_class_page: S.class_page,
-    submit_work: { allowed: true, submitted_at: new Date().toISOString(), late: false, receipt: 'abc123', files: [], links: [] }, save_draft: { allowed: true }, save_quiz_answers: { allowed: true, seconds_left: 1490 }, hand_in_quiz: { allowed: true, receipt: 'q1w2' } });
+    submit_work: { allowed: true, submitted_at: new Date().toISOString(), late: false, receipt: 'abc123', files: [], links: [] }, save_draft: { allowed: true }, mark_item_done: { allowed: true, done: true }, save_quiz_answers: { allowed: true, seconds_left: 1490 }, hand_in_quiz: { allowed: true, receipt: 'q1w2' } });
   await open(`/work/${WORK}`, '#ti'); await shot('student-work');
   ok(/Your teacher sent this back/.test(await page.textContent('#app')), 'Work that was sent back says what to fix, above the student\'s own work');
   await page.fill('#ti textarea[name=body]', 'My answer'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'save_draft'));
@@ -151,6 +182,14 @@ export async function portal({ page, base, ok, shot, calls }) {
   ok((await last(calls, 'hand_in_quiz')).p_answers.q1 === third && !/^[a-z]\d?$/.test(third), 'and then it goes with every answer on the page, under this paper\'s own codes');
   await open(`/class/${CLS}`, '.unit'); await shot('student-class');
   ok(/Unit 4: Fractions/.test(await page.textContent('#app')) && await page.locator(`#app a[href$="/work/${WORK}"]`).count() > 0, 'A student opens the class page, and their work from it');
+  // What waits, and a page marked as done
+  ok(/Opens when you score at least 70%/.test(await page.textContent('#app')) && /Not open yet/.test(await page.textContent('#app')), 'A step that waits says what opens it');
+  await page.click('[data-done] >> nth=0'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'mark_item_done')); ok((await last(calls, 'mark_item_done')).p_done === true, 'and a student marks a page as done');
+  await page.evaluate(w => { window.__answers = { ...window.__answers, my_work_detail: w }; }, S.marked);
+  await open(`/class/${CLS}`, '.unit'); await open(`/work/${WORK}`, '.pageframe svg.ink'); await shot('student-marked');
+  let mt = await page.textContent('#app');
+  ok(/It came in late/.test(mt) && /left out of the average/.test(mt) && /Listen, 0:10/.test(mt), 'A student sees the drawing, hears the comment, and reads what lateness took and what is left out');
+  await page.evaluate(w => { window.__answers = { ...window.__answers, my_work_detail: w }; }, S.sent_back); await open(`/class/${CLS}`, '.unit');
   await page.setViewportSize({ width: 390, height: 844 }); await open(`/work/${WORK}`, '#ti');
   ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'A student\'s work fits a phone');
   await page.setViewportSize({ width: 1360, height: 900 }); await page.evaluate(() => { window.__answers = null; });

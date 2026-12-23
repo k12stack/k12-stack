@@ -262,6 +262,9 @@ struct LearningGradebookView: View {
                     if g.isTeacher {
                         Section {
                             Button("New assignment") { ask(SafetyAction(LearningScreens.newAssignmentForm(g, standards: both.standards))) }
+                            if g.categories.contains(where: { $0.id != nil }) {
+                                Button("Leave out lowest scores") { ask(SafetyAction(LearningScreens.dropForm(g))) }
+                            }
                             if let periods = both.posting {
                                 if periods.isEmpty {
                                     Text("Load School year and grading periods on Import first.").font(.footnote).foregroundStyle(.secondary)
@@ -289,7 +292,7 @@ struct LearningGradebookView: View {
                     } header: {
                         Text("Students")
                     } footer: {
-                        Text(g.footer)
+                        Text([g.footer, g.ruleWords].filter { !$0.isEmpty }.joined(separator: " "))
                     }
                 }
             }
@@ -366,9 +369,11 @@ private struct LEAssignmentView: View {
     let classID: String
     let assignmentID: String
     let title: String
+    @State private var who: CLWho?
+    @State private var turn = 0
 
     var body: some View {
-        SafetyPage(title, closed: "This assignment isn't in the gradebook any more.", load: { () async throws -> LearningScreens.Gradebook? in
+        SafetyPage(title, key: "\(turn)", closed: "This assignment isn't in the gradebook any more.", load: { () async throws -> LearningScreens.Gradebook? in
             let g = LearningScreens.Gradebook(json: try await leCall(.class_gradebook, .object(["p_class": .string(classID)])))
             return g.allowed && g.assignments.contains(where: { $0.id == assignmentID }) ? g : nil
         }) { g, ask in
@@ -378,8 +383,9 @@ private struct LEAssignmentView: View {
                     if a.overdue { Text("Grading overdue").font(.footnote).foregroundStyle(Color.red) }
                     if a.released { Text("Grades released to students and families").font(.footnote).foregroundStyle(.secondary) }
                 }
-                if g.isTeacher && (a.isDraft || !a.released) {
+                if g.isTeacher {
                     Section {
+                        Button("Who gets it") { who = CLWho(id: a.id, title: a.title, classID: classID) }
                         if a.isDraft { Button("Post to students") { ask(SafetyAction(LearningScreens.publishForm(a))) } }
                         if !a.released { Button("Release grades to students and families") { ask(SafetyAction(LearningScreens.releaseForm(a))) } }
                     }
@@ -387,7 +393,7 @@ private struct LEAssignmentView: View {
                 Section {
                     ForEach(g.students) { s in
                         let cell = g.cell(s, a)
-                        if g.isTeacher {
+                        if g.isTeacher, a.isFor(s.id) {
                             Button { ask(SafetyAction(LearningScreens.gradeForm(g, a, s))) } label: {
                                 LERow(title: s.name, detail: cell.words, tone: cell.tone)
                             }
@@ -404,6 +410,14 @@ private struct LEAssignmentView: View {
             }
         }
         .privacySensitive()
+        .sheet(item: $who) { w in
+            NavigationStack {
+                CLWhoView(assignment: w.id, title: w.title, classID: w.classID) { _ in
+                    who = nil
+                    turn += 1
+                }
+            }
+        }
     }
 }
 
@@ -432,7 +446,7 @@ private struct LEStudentView: View {
                 Section {
                     ForEach(g.assignments) { a in
                         let cell = g.cell(s, a)
-                        if g.isTeacher {
+                        if g.isTeacher, a.isFor(s.id) {
                             Button { ask(SafetyAction(LearningScreens.gradeForm(g, a, s))) } label: {
                                 LERow(title: a.title, detail: cell.words, more: a.dueWords, tone: cell.tone)
                             }

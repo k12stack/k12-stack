@@ -12,6 +12,7 @@
 \i supabase/seed/demo_staff_courses.sql
 \i supabase/seed/demo_learning_screens.sql
 \i supabase/seed/demo_classroom.sql
+\i supabase/seed/demo_everyday_grading.sql
 select set_config('k12.org', 'a0000000-0000-0000-0000-000000000001', false);
 -- Shapes the demo doesn't have: excused, marked missing, sent back, graded then turned in again, a draft, more time
 create temp table sq as select row_number() over (order by a.id, e.student) n, a.id a, e.student s from assignments a join class_enrollments e on e.class = a.class and (e.ends_on is null or e.ends_on >= current_date);
