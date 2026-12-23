@@ -520,7 +520,6 @@ legend { font-size: 13px; color: var(--ink-muted); padding: 0 4px; }
 .acfoot { margin-top: 28px; }
 
 /* District portals (app/portal.js): the directory, the family portal */
-.portal .hero h1 { color: var(--dc, var(--ink)); }
 .portal .dlogo { height: 28px; width: auto; vertical-align: middle; margin-right: 8px; }
 .portalgrid, .joblist { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin: 8px 0 32px; }
 .portalcard, .jobcard { display: block; text-decoration: none; color: inherit; border-top: 4px solid var(--dc, var(--brand)); margin: 0; }

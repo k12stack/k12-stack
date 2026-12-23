@@ -54,7 +54,8 @@ export const audit = page => page.evaluate(() => {
 /** Adds a screen's problems to the tally, in light and in dark. */
 export async function check(page, where, tally) {
   // Colors change over a moment when the theme does; this reads where they end
-  const still = await page.addStyleTag({ content: '*,*::before,*::after{transition:none!important;animation:none!important}' });
+  const still = await page.addStyleTag({ content: '*,*::before,*::after{transition:none!important}' });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   const was = await page.evaluate(() => document.documentElement.dataset.theme || '');
   for (const theme of ['light', 'dark']) {
     await page.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
@@ -62,4 +63,5 @@ export async function check(page, where, tally) {
   }
   await page.evaluate(t => { if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; }, was);
   await still.evaluate(el => el.remove());
+  await page.emulateMedia({ reducedMotion: null });
 }
