@@ -47,7 +47,6 @@ jobs:
           pic ios-superintendent -pics
           pic ios-technician -pics -tech
           pic ios-detail -pics -detail
-          pic ios-goals -pics -goals
       - name: Put the pictures on this scratch branch
         run: |
           mkdir -p pictures && cp "$RUNNER_TEMP"/p/*.png pictures/

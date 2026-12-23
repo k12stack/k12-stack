@@ -10,7 +10,7 @@ const main = async () => {
     await g.route('**/app/vendor/supabase-js-*.mjs', async r => r.fulfill({ contentType: 'text/javascript', body: await readFile(join(root, 'app/tests/mock-supabase.js'), 'utf8') }));
     await g.route('**/app/tests/rpc-fixtures.js', async r => r.fulfill({ contentType: 'text/javascript', body: (await readFile(join(root, 'app/tests/rpc-fixtures.js'), 'utf8')) + `\nRPC.my_measures=${JSON.stringify(p.m)};RPC.my_measure=${JSON.stringify(p.d)};${p.g ? `RPC.goals_board=${JSON.stringify(p.g)};` : ''}` }));
     await g.goto(base + '/app/me/index.html'); await g.waitForSelector('[data-persona], [data-tab]'); if (await g.locator('[data-persona]').count()) await g.locator('[data-persona]').first().click();
-    await g.waitForSelector('[data-tab="dash"]'); await g.locator('[data-tab="dash"]').click(); await g.waitForSelector('.me-tile'); await g.waitForTimeout(300);
+    await g.waitForSelector('[data-tab="dash"]'); if (look === 'dark') await g.locator('[id*=theme], [aria-label*=ark]').first().click().catch(() => {}); await g.locator('[data-tab="dash"]').click(); await g.waitForSelector('.me-tile'); await g.waitForTimeout(300);
     const n = `/tmp/shots/${p.n}-${size}-${look}`; await g.screenshot({ path: n + '.png', fullPage: true });
     await g.locator('.me-tile').first().click(); await g.waitForSelector('#dlg .me-big'); await g.waitForTimeout(200); await g.screenshot({ path: n + '-detail.png' }); await g.locator('#dlg .x').click();
     if (p.g && look === 'light') { await g.locator('#goals').click(); await g.waitForSelector('.me-gcard'); await g.screenshot({ path: n + '-goals.png' }); await g.locator('[data-target]').first().click(); await g.waitForTimeout(200); await g.screenshot({ path: n + '-target.png' }); }
