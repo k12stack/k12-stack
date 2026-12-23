@@ -318,6 +318,13 @@
     "type": "2 digits",
     "help": "Program intent. 99 is undistributed.",
     "example": "99"
+   },
+   {
+    "name": "award_year",
+    "required": false,
+    "type": "1 digit",
+    "help": "Only for a grant account that belongs to one award year: the last digit of that year. Leave it out for every other account.",
+    "example": ""
    }
   ]
  },
@@ -3267,6 +3274,182 @@
     "type": "date",
     "help": "On or after the day it opens.",
     "example": "2026-11-20"
+   }
+  ]
+ },
+ {
+  "kind": "planning_plans",
+  "title": "Improvement plans",
+  "who": "Planning and Accountability, or whoever leads the campus or department the plan is for",
+  "description": "Last year's improvement plan, or one written in another program: goals, objectives, strategies and action steps. One row for each action step; repeat the goal, objective and strategy on each row that belongs to them. It goes into a draft that a person then checks, finishes and submits. An approved plan is never changed. Name no student. Loading the sheet again adds only what is new.",
+  "columns": [
+   {
+    "name": "plan_for",
+    "required": true,
+    "type": "text",
+    "help": "District, or a campus or department by its name or id.",
+    "example": "Riverbend Elementary"
+   },
+   {
+    "name": "school_year",
+    "required": true,
+    "type": "text",
+    "help": "The year the draft is for, written like 2026-27.",
+    "example": "2027-28"
+   },
+   {
+    "name": "title",
+    "required": false,
+    "type": "text",
+    "help": "The plan's title. Left blank, it is named for the campus and the year.",
+    "example": ""
+   },
+   {
+    "name": "goal",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Every student reads on grade level"
+   },
+   {
+    "name": "goal_description",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": ""
+   },
+   {
+    "name": "objective",
+    "required": false,
+    "type": "text",
+    "help": "In a sentence.",
+    "example": "Raise the share of grade 3 students reading on grade level from 58 to 66 percent."
+   },
+   {
+    "name": "measure",
+    "required": false,
+    "type": "text",
+    "help": "How it is measured.",
+    "example": "Spring reading assessment, grade 3"
+   },
+   {
+    "name": "population",
+    "required": false,
+    "type": "text",
+    "help": "Who it is for, as a group. Never a student's name.",
+    "example": "All grade 3 students"
+   },
+   {
+    "name": "unit",
+    "required": false,
+    "type": "text",
+    "help": "%, days, students and so on.",
+    "example": "%"
+   },
+   {
+    "name": "baseline",
+    "required": false,
+    "type": "number",
+    "help": "Where it starts. Check it against this year's data before the plan is submitted.",
+    "example": "58"
+   },
+   {
+    "name": "target",
+    "required": false,
+    "type": "number",
+    "help": "",
+    "example": "66"
+   },
+   {
+    "name": "objective_starts",
+    "required": false,
+    "type": "date",
+    "help": "",
+    "example": "2027-08-16"
+   },
+   {
+    "name": "objective_due",
+    "required": false,
+    "type": "date",
+    "help": "",
+    "example": "2028-05-26"
+   },
+   {
+    "name": "objective_owner_email",
+    "required": false,
+    "type": "email",
+    "help": "Who is responsible. Left blank on the plan if nobody current has it.",
+    "example": "dana.reyes@district.example"
+   },
+   {
+    "name": "strategy",
+    "required": false,
+    "type": "text",
+    "help": "In a sentence.",
+    "example": "Daily small-group reading for students below grade level."
+   },
+   {
+    "name": "strategy_department",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": ""
+   },
+   {
+    "name": "strategy_starts",
+    "required": false,
+    "type": "date",
+    "help": "",
+    "example": ""
+   },
+   {
+    "name": "strategy_ends",
+    "required": false,
+    "type": "date",
+    "help": "",
+    "example": ""
+   },
+   {
+    "name": "strategy_owner_email",
+    "required": false,
+    "type": "email",
+    "help": "",
+    "example": ""
+   },
+   {
+    "name": "monitoring",
+    "required": false,
+    "type": "text",
+    "help": "How and when the work is checked.",
+    "example": "Monthly walk-through"
+   },
+   {
+    "name": "formative",
+    "required": false,
+    "type": "text",
+    "help": "How you will know during the year that it is working.",
+    "example": "Winter reading check"
+   },
+   {
+    "name": "action_step",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Set the small-group schedule"
+   },
+   {
+    "name": "action_due",
+    "required": false,
+    "type": "date",
+    "help": "",
+    "example": "2027-09-10"
+   },
+   {
+    "name": "action_owner_email",
+    "required": false,
+    "type": "email",
+    "help": "",
+    "example": ""
    }
   ]
  },

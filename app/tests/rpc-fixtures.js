@@ -243,6 +243,7 @@ PORTAL.district_portals.portals.push(
   { key: 'board', name: 'Board meetings', open: true, blurb: 'Agendas, approved minutes and recordings of the Board of Trustees.' },
   { key: 'policies', name: 'Board policies', open: true, blurb: 'The policies the Board of Trustees has adopted, with a search and the date each was adopted.' },
   { key: 'grievance', name: 'File a grievance', open: true, blurb: 'A formal complaint, the steps it goes through, and yours once you sign in.' },
+  { key: 'plans', name: 'Improvement plans', open: true, blurb: 'The district\'s and the campuses\' approved improvement plans.' },
   { key: 'trustee', name: 'Trustee portal', open: true, blurb: 'Trustees: packets, questions for staff and your training record. Sign in with the email Board Services has on file.' });
 
 // Phase 3 (0078): progress notices (TEC 28.022) and the eligibility watch (TEC 33.081), recorded from the demo district

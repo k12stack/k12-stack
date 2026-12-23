@@ -24,7 +24,7 @@ one can, because the strategy that carries the budget is the same row the eviden
 | Tasks, reminders, notices | `create_task`, notification topics, `notify()` | One topic |
 | A person's to-dos on the phone | The App's providers (`_register_provider`, 0208) | Two to-do providers |
 | Account codes | Core `records` of kind `account_code` with their FASRG parts | None |
-| The award, its budget by object and its draws | Business and Finance `grants` (0137) | It announces nothing today. Phase 6 needs `finance.grant.saved` and spending events; they are finance's to add |
+| The award, its budget by object and its draws | Business and Finance `grants` (0137) | It announces `finance.grant.saved` (0357). Phase 6 still needs spending events; they are finance's to add |
 | Budget, encumbrances and actual spending | Business and Finance `budget_lines`, `ledger` | Read only through events or a finance server function, never its tables. Not connected until phase 6 |
 | The school year | The shared instructional calendar (Student Records, Core `calendar_*`) | A plan names its year as text ("2026-27"), so the stack runs alone |
 | Board action | Board and Governance | From phase 4, a plan's objectives go to the board as an agenda item by event |

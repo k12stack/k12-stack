@@ -127,14 +127,18 @@ private struct PPActions: View {
                 PPActionMenu(stack: stack, group: group, actions: entry.actions, onDone: onDone)
             } else {
                 ForEach(entry.actions) { action in
-                    PPActionButton(stack: stack, action: action, onDone: onDone)
+                    if action.paper != nil {
+                        PaperButton(action: action)
+                    } else {
+                        PPActionButton(stack: stack, action: action, onDone: onDone)
+                    }
                 }
             }
         }
         ForEach(actions.filter(\.isLink)) { link in
             if let open = link.open {
                 NavigationLink {
-                    PPScreenView(stack: stack, screen: open.screen, title: link.label, args: open.args)
+                    PPOpenView(stack: stack, open: open, title: link.label)
                 } label: {
                     Label(link.label, systemImage: "arrow.right.circle")
                 }
@@ -182,7 +186,7 @@ struct PPScreenView: View {
         .navigationBarTitleDisplayMode(.inline)
         .modifier(PPSearch(search: answer?.search, text: $search, submit: { Task { await set(answer?.search?.key, search) } }))
         .navigationDestination(item: $opened) { open in
-            PPScreenView(stack: stack, screen: open.screen, title: open.screen, args: open.args)
+            PPOpenView(stack: stack, open: open)
         }
         .task { if answer == nil { await load() } }
         .refreshable { await load() }
@@ -245,7 +249,7 @@ struct PPScreenView: View {
                         }
                     } else if let open = row.open {
                         NavigationLink {
-                            PPScreenView(stack: stack, screen: open.screen, title: row.title, args: open.args)
+                            PPOpenView(stack: stack, open: open, title: row.title)
                         } label: {
                             PPRowView(row: row)
                         }
@@ -362,9 +366,9 @@ struct PPRecordView: View {
                         })
                         if let open = row.open {
                             NavigationLink {
-                                PPScreenView(stack: stack, screen: open.screen, title: open.screen, args: open.args)
+                                PPOpenView(stack: stack, open: open)
                             } label: {
-                                Label("Open", systemImage: "arrow.right.circle")
+                                Label(open.label ?? String(localized: "Open"), systemImage: "arrow.right.circle")
                             }
                         }
                     }
