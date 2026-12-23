@@ -34,6 +34,8 @@ const MAY_CALL = [
   'whoami', 'check_sign_in', 'switch_hat', 'demo_people', 'start_demo', 'end_demo', 'reset_sandbox',
   'my_work', 'my_work_review', 'my_measures', 'my_processes', 'process_step', 'my_answers', 'answer_step',
   'ai_check',
+  // The Dashboard (Core 0380): one measure in full, the person's own choice, and a leader's goals and targets
+  'my_measure', 'save_my_measures', 'goals_board', 'save_goal', 'save_measure_target', 'my_thanks', 'send_thanks',
   // Any document, recognized, and its next step (0310); a contract sent in for review, and read (0311)
   'recognize_document', 'receipt_form', 'submit_receipt', 'attach_card_receipt', 'delivery_form', 'record_delivery', 'order_lines', 'record_return', 'vendor_matches',
   'file_vendor_paper', 'keep_document', 'contract_review_form', 'submit_contract_review', 'contract_review',

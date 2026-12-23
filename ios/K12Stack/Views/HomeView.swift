@@ -19,6 +19,7 @@ struct HomeView: View {
                     VStack(alignment: .leading, spacing: 14) {
                         greeting
                         offline
+                        dashboard
                         scanDocument
                         secondStepSoon
                         sharingNote
@@ -138,6 +139,9 @@ struct HomeView: View {
                 case let .appraisal(id): AppraisalView(id: id, mine: false)
                 case let .visitFeedback(id): VisitFeedbackView(id: id)
                 case let .elevateConference(item): ConferenceView(item: item)
+                case .dashboard: DashboardView()
+                case let .measure(id): MeasureDetailView(id: id)
+                case .goals: GoalsView()
                 case let .screen(screen): AreaScreenView(screen: screen)
                 case let .payRun(id): PayRunView(id: id)
                 case let .payrollPerson(id): PayrollPersonView(id: id)
@@ -190,6 +194,39 @@ struct HomeView: View {
             Label(waiting, systemImage: "arrow.triangle.2.circlepath")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
+        }
+    }
+
+    /// The person's goals and measures (0380). The Dashboard says what went well first, then one good next step.
+    @ViewBuilder private var dashboard: some View {
+        if model.me != nil {
+            NavigationLink(value: Route.dashboard) {
+                HStack(spacing: 14) {
+                    Image(systemName: "chart.bar.fill")
+                        .font(.title)
+                        .foregroundStyle(Color.accentColor)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("My Dashboard")
+                            .font(.title3.weight(.semibold))
+                        Text("Your goals, how your work is going and one good next step.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.leading)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                        .accessibilityHidden(true)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .pane()
+            .accessibilityElement(children: .combine)
         }
     }
 

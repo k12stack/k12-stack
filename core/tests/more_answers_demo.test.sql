@@ -162,7 +162,7 @@ select t_ok(ma_ans('procurement.approvals') ->> 'say' = 'No requisitions are wai
 -- ===== My dashboard, my leave =====
 select ma_as('wo_director');
 select t_ok((ma_ans('core.measures') ->> 'count')::int = (select count(*) from jsonb_array_elements(my_measures() -> 'items') x where (x ->> 'shown')::boolean)
-        and ma_ans('core.measures') ->> 'say' like 'Your dashboard shows % measures. Open work orders, %',
+        and ma_ans('core.measures') ->> 'say' like 'Your dashboard shows % measures. ' || (select x ->> 'label' from jsonb_array_elements(my_measures() -> 'items') x where (x ->> 'shown')::boolean limit 1) || ', %',
   'My KPIs are the measures my Home screen shows, read out');
 select ma_as('hr_employee');
 select t_ok(ma_ans('people.leave_balance') ->> 'say' like 'You have % of %leave%' and ma_ans('people.leave_balance') ->> 'link' = '#/hr/my-hr',

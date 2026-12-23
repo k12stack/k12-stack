@@ -73,9 +73,10 @@ they tap it: Stacks, then each stack, then its screens. The names are the websit
   its cards by naming its checks and adding the correction to each reason (`name`, `fix`).
 
 ## Dashboard
-- Measures are published by stacks, never computed in the App. A person chooses which ones show; a district sets the
-  starting set for a role. A measure a person may not see is not offered to them.
+- Measures are published by stacks and put under the district's goals by Core, never computed in the App. A person starts
+  with a set for their job and chooses which ones show. A measure a person may not see is not offered to them.
 - Every number opens the records behind it (CLAUDE.md, Conventions).
+- A person's own numbers are shown to them alone. The full design is `docs/design/goal-dashboards.md`.
 
 ## Assistant
 - It runs on the server with the signed-in person's own permissions and only drafts (docs/security.md). Anything that

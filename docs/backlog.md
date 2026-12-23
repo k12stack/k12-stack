@@ -395,3 +395,7 @@ One line each; none is built or promised. Each becomes a work order only when th
 - Old checks (0370): letters to owners and the State's report file, once counsel confirms Texas Property Code chapters 72 to 76.
 - Purchasing with lines (0379): an order across two funds; lines for a construction project's requisition and for a scanned quote; picking a stocked item for a line; restock orders billed in parts; sharing freight or a discount over lines; cancelling a whole order; printing an order or sending it to the vendor.
 - Accounts Payable: an order with one amount leaves what was not billed set aside when its invoice is paid for less (`release_payment_run`, 0003). Orders with lines let it go. Decide whether the old kind should too.
+- Goal dashboards (0380 to 0384), left for later: setting many targets from a file; payments corrected, beside days to
+  pay; meals served, once a food service stack exists; a person choosing to share a number with their supervisor; a
+  first-month set of learning goals for new hires; the same page as a one-page report for the Board; a short question
+  each month on whether the page helps or adds stress.
