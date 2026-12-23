@@ -40,10 +40,12 @@ import { GOV_DESK } from './gov-desk-fixtures.js';
 import { FOLLOW_UP } from './follow-up-fixtures.js';
 import COPIES_ASSETS from './copies-assets-fixtures.js';
 import { RENTALS_TRANSFERS } from './rentals-transfers-fixtures.js';
+import { ORDER_LINES } from './order-lines-fixtures.js';
 
 export const RPC = {
   ...SIS,
   ...FOLLOW_UP,
+  ...ORDER_LINES,
   ...ENERGY,
   ...PLANNING,
   ...TRANSPORTATION,
