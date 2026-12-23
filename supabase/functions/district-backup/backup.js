@@ -190,6 +190,8 @@ export async function runAll(orgs, deps, { onlyOrg = null, most = 5 } = {}) {
   let queued = 0;
   if (!onlyOrg) for (const org of list) queued += Number(await serviceRpc('_backups_due', { p_org: org })) || 0;
   const done = [];
+  // A full copy past its days goes on the hour, even in a district that has made no backup since (0368)
+  if (!onlyOrg) for (const org of list) await prune(org, deps).catch(() => deps.log?.('could not delete old copies', org));
   for (const org of list) {
     while (done.length < most) {
       const claim = await serviceRpc('_backup_claim', { p_org: org });

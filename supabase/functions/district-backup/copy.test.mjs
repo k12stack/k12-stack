@@ -8,7 +8,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { makeKeyPair } from '../_shared/backupcrypto.js';
-import { processBackup, prune } from './backup.js';
+import { processBackup, prune, runAll } from './backup.js';
 import { exportCopy, downloadCopy } from './copy.js';
 import { openCopy, readTar, linesToCsv } from '../../../scripts/copy-open.mjs';
 import { csvText, safeCell } from '../../../app/csv.js';
@@ -81,6 +81,12 @@ test('an expired copy\'s file is removed', async () => {
   const removed = [];
   await prune(ORG, { serviceRpc: async (n) => (n === '_backups_to_prune' ? [{ id: ID, path: `${ORG}/${ID}.tar` }, { id: 'x', path: 'elsewhere/x.tar' }] : 2), storage: { remove: async (p) => removed.push(...p) } });
   assert.deepEqual(removed, [`${ORG}/${ID}.tar`]);
+});
+
+test('and it goes on the hour in a district that makes no backups, with one district\'s trouble not stopping the next', async () => {
+  const removed = [], B = ORG.replace(/.$/, '2');
+  await runAll([ORG, B], { serviceRpc: async (n, a) => { if (n === '_backups_to_prune') { if (a.p_org === ORG) throw new Error('down'); return [{ id: ID, path: `${B}/${ID}.tar` }]; } return n === '_backups_due' ? 0 : null; }, storage: { remove: async (p) => removed.push(...p) } });
+  assert.deepEqual(removed, [`${B}/${ID}.tar`]);
 });
 
 test('the link lasts a minute and only follows the database\'s yes', async () => {

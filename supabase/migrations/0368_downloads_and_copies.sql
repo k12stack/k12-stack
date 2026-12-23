@@ -34,7 +34,7 @@ insert into settings (org_id, key, value, basis, category, label, description, v
 select o.id, x.key, x.value::jsonb, x.basis, 'Security', x.label, x.descr, x.vtype, 'architect', x.lo, x.hi
   from organizations o, (values
   ('list_downloads_on', 'true', 'District choice.', 'Staff may download the lists they can see',
-   'A Download button under each list, on the website and the phone. The file holds only what is on the screen, and each download is in the audit log. Lists of students and restricted fields are never included; Student Records has its own export, with a reason and a second person.', 'boolean', null, null),
+   'A Download button under the lists cleared for it, on the website and the phone. The file holds only what is on the screen, and each download is in the audit log. Only screens cleared for it have the button: never lists of students, private facts about employees or restricted fields. Student Records has its own export, with a reason and a second person.', 'boolean', null, null),
   ('district_copy_days', '7', 'District choice.', 'Days a full copy stays on the server',
    'After this many days the sealed files of an approved full copy are deleted from the server, downloaded or not.', 'number', 1, 30),
   ('reporting_copy_on', 'false', 'District choice. Off until the district turns it on.', 'Reporting copy',
@@ -45,29 +45,38 @@ select o.id, x.key, x.value::jsonb, x.basis, 'Security', x.label, x.descr, x.vty
 on conflict do nothing;
 
 -- ================================================================== 1. Downloading a list
--- Why a list may not be downloaded, or null. Two tests, because a screen may show more than one list: the screen, and the
--- names of the columns. A list of students or restricted fields has its own way out, or none.
+-- Which screens' lists may be downloaded. A list is here only after someone read what it shows: a screen that isn't named, or
+-- that a later change adds, is refused until it is added on purpose. Left out: anything that can name a student or a family;
+-- leave, pay, clearances, appraisals and other private facts about employees; people outside the district and how to reach
+-- them; closed, legal or unreleased matters; and how the district is protected.
+create function _list_download_offered(p_stack text, p_screen text) returns boolean
+language sql immutable set search_path = public as $$
+  select coalesce(p_screen = any (case p_stack
+    when 'core' then array['Org chart', 'Job titles', 'Approval paths', 'Stacks']
+    when 'work_orders' then array['Overview', 'Work orders', 'Assets and PM', 'Parts', 'Inspections', 'Cleanliness', 'Campus health']
+    when 'facility_rentals' then array['Overview', 'Venues', 'Blackouts', 'Organizations']
+    when 'projects' then array['Overview', 'Projects', 'Funding', 'Change orders', 'Pay applications', 'RFIs and submittals', 'Board report']
+    when 'energy' then array['Command center', 'Accounts and meters', 'Bills', 'Budget and forecast', 'Equipment']
+    when 'business_office' then array['Overview', 'Budget', 'Chart of accounts', 'Requisitions', 'Purchase orders', 'Contracts', 'Procurements', 'Vendors', 'Inventory', 'Accounts payable', 'Payment runs',
+      'Payments by year', 'Journal', 'General ledger', 'Financial statements', 'Year end', 'Capital assets', 'Old checks', 'Leases', 'Debt', 'Investments', 'Grants', 'Working papers', 'Board report', 'Contract review']
+    when 'technology' then array['Equipment', 'Replacement plan', 'Supplies', 'Purchasing']
+    when 'planning_funding' then array['Overview', 'Priorities', 'Plans', 'Funding', 'Progress', 'Reviews', 'Grants', 'Compliance', 'Requirement library', 'What the law asks']
+    when 'governance' then array['Calendar', 'Meetings', 'Agendas', 'Directives', 'Policies', 'Policy audit', 'Law changes', 'Training']
+    when 'hr' then array['Positions', 'Jobs', 'Calendars', 'Credentials']
+    when 'transportation' then array['Fleet', 'State reports', 'What the rules ask']
+    when 'safety' then array['Calendar', 'Drills', 'Equipment', 'What the rules ask']
+  end), false)
+$$;
+-- Why a list may not be downloaded, or null. Two tests, because one screen may show several lists: the screen, and the
+-- names of the columns.
 create function _list_download_why_not(p_stack text, p_screen text, p_columns text[]) returns text
 language sql immutable set search_path = public as $$
   select case
-    when p_stack in ('student_records', 'learning')
-      or p_stack = 'transportation' and p_screen in ('Riders', 'Special transportation', 'Incidents', 'Trips')
-      or p_stack = 'safety' and p_screen in ('Incidents', 'Events', 'Threat teams', 'Today')
-      or p_stack = 'elevate' and p_screen = 'Student growth'
-      then 'This list can name students, so it isn''t downloaded from the screen. Student Records exports student lists, under Data protection, with a reason and a second person.'
-    when p_stack = 'elevate' or p_stack = 'hr' and p_screen in ('Clearances', 'Relations', 'Leave', 'Onboarding', 'Hiring', 'Pay rates')
-      or p_stack = 'business_office' and p_screen in ('Payroll', 'Pay runs', 'Payroll setup')
-      or p_stack = 'campus' and p_screen in ('Absences', 'My team', 'My HR', 'My profile')
-      or p_stack in ('hr', 'campus') and exists (select 1 from unnest(p_columns) c where c ~* '\m(phone|email|address|contact)\M')
-      then 'This list holds private facts about employees, so it is read on the screen and not downloaded.'
-    when p_stack = 'governance' and p_screen in ('Closed sessions', 'Trustee questions')
-      or p_stack = 'public_information' and p_screen in ('Review', 'Discovery', 'Legal')
-      then 'This list can hold confidential material, so it is read on the screen and not downloaded.'
-    when p_stack = 'core' and p_screen in ('Security', 'Backups', 'Sign-in', 'Access', 'Connections', 'Integrations')
-      then 'This list is about how the district is protected, so it is read on the screen and not downloaded.'
-    when exists (select 1 from unnest(p_columns) c where c ~* '\m(student|pupil|rider|parent|guardian|child|children|family|families)\M')
-      then 'This list names students or their families, so it isn''t downloaded from the screen. Student Records exports student lists, under Data protection, with a reason and a second person.'
-    when exists (select 1 from unnest(p_columns) c where c ~* '\m(ssn|social security|employee id|birth|born|birthday|routing|bank details|tax id|medical|health|diagnosis|disability|doctor|accommodations?|race|ethnicity|religion|immigration|garnishment|withholding|deductions?|background|pin)\M')
+    when p_stack in ('student_records', 'learning') or exists (select 1 from unnest(p_columns) c where c ~* '\m(students?|pupils?|riders?|parents?|guardians?|child|children|family|families)\M')
+      then 'This list can name students or their families, so it isn''t downloaded from the screen. Student Records exports student lists, under Data protection, with a reason and a second person.'
+    when not _list_download_offered(p_stack, p_screen)
+      then 'This list can hold private or protected facts, so it is read on the screen and not downloaded.'
+    when exists (select 1 from unnest(p_columns) c where c ~* '\m(ssn|social security|employee id|birth|born|birthday|age group|routing|account number|bank details|tax id|tin|medical|health|diagnosis|disability|doctor|accommodations?|race|ethnicity|gender|sex|religion|immigration|garnishment|withholding|deductions?|background|clearance|pin|password|badge|home address|phone|cell|mobile|e-?mail)\M')
       then 'This list holds a restricted field, so it is read on the screen and not downloaded.'
   end
 $$;
@@ -88,13 +97,16 @@ begin
   if coalesce(p_rows, 0) < 1 or coalesce(cardinality(p_columns), 0) not between 1 and 60 then
     return jsonb_build_object('allowed', false, 'reason', 'There is nothing on this list to download.');
   end if;
-  -- the person must be able to open the screen the list is on
-  if (p_stack = 'core' and not core_admin())
-     or (exists (select 1 from app_menu_screens where stack = p_stack and screen = p_screen) and not coalesce(_app_menu_may(p_stack, p_screen), false)) then
+  -- the person must be able to open the screen the list is on; a name that isn't a screen is nobody's
+  if not coalesce(case when p_stack = 'core' then core_admin() else _app_menu_may(p_stack, p_screen) end, false) then
     return refuse('core.list.download', 'That screen isn''t part of your work, so its list isn''t yours to download.', p_stack || '/' || scr);
   end if;
   select array_agg(left(trim(c), 60) order by o) into cols from unnest(p_columns) with ordinality u(c, o);
   why := _list_download_why_not(p_stack, p_screen, cols);
+  -- the same screen shows vendor checks to Accounts Payable and paychecks to Payroll: a paycheck nobody cashed is private
+  if why is null and p_stack = 'business_office' and p_screen = 'Old checks' and coalesce(payroll_staff(), false) then
+    why := 'Your old checks include paychecks, so the list is read on the screen and not downloaded.';
+  end if;
   if why is not null then return refuse('core.list.download', why, p_stack || '/' || scr); end if;
   perform write_audit('core.list.download', 'Allowed', format('%s/%s: %s rows, from the %s. Columns: %s', p_stack, scr, p_rows,
     case when p_from = 'phone' then 'phone' else 'website' end, left(array_to_string(cols, ', '), 400)));
@@ -310,7 +322,10 @@ create function _reporting_on() returns boolean
 language sql stable security definer set search_path = public as $$ select coalesce((select (value #>> '{}')::boolean from settings where key = 'reporting_copy_on'), false) $$;
 create function _reporting_least() returns int
 language sql stable security definer set search_path = public as $$ select greatest(5, coalesce(_setting_num('reporting_small_group')::int, 10)) $$;
--- Text a person typed as a name is never carried: only campuses, departments and the software's own words for a state.
+create function _reporting_ticket_kind(p_kind text) returns boolean
+language sql stable security definer set search_path = public as $$ select coalesce((select case when jsonb_typeof(value) = 'array' then value ? p_kind end from settings where key = 'it_categories'), false) $$;
+-- Text a person typed as a title or a note is never carried: only campuses, departments, account codes, the district's own
+-- lists and the software's own words for a state. A project goes by its number, because its name is typed.
 
 create schema if not exists reporting;
 revoke all on schema reporting from public;
@@ -321,9 +336,13 @@ create view reporting.work_orders_by_month as
   select l.name as campus, date_trunc('month', w.created_at)::date as month, w.priority, w.status, count(*) as work_orders,
          round(avg(extract(epoch from w.completed_at - w.created_at) / 86400)::numeric, 1) as average_days_to_finish
     from work_orders w left join records l on l.id = w.location where (select _reporting_on()) group by 1, 2, 3, 4;
+-- When a campus has a small grade, the next smallest is hidden too, until the hidden ones together reach the least. Otherwise
+-- the campus's total, which is easy to come by, less the grades that show would give the small one away.
 create view reporting.students_by_campus as
-  select l.name as campus, s.grade, case when count(*) >= (select _reporting_least()) then count(*) end as students, count(*) < (select _reporting_least()) as hidden
-    from students s left join records l on l.id = s.campus where (select _reporting_on()) and s.status = 'enrolled' group by 1, 2;
+  select g.campus, g.grade, case when g.shown then g.n end as students, not g.shown as hidden
+    from (select x.*, x.n >= x.least and (x.fewest >= x.least or coalesce(sum(x.n) over (partition by x.campus order by x.n, x.grade rows between unbounded preceding and 1 preceding), 0) >= x.least) as shown
+            from (select l.name as campus, s.grade, count(*) as n, (select _reporting_least()) as least, min(count(*)) over (partition by l.name) as fewest
+                    from students s left join records l on l.id = s.campus where (select _reporting_on()) and s.status = 'enrolled' group by 1, 2) x) g;
 -- One row for each campus, month and kind of mark. Hidden when fewer students than the least stand behind any kind that month,
 -- so a hidden count can't be worked out from the others.
 create view reporting.attendance_by_month as
@@ -336,47 +355,56 @@ create view reporting.staff_by_department as
   select u.name as department, case when count(distinct a.person_id) >= (select _reporting_least()) then count(distinct a.person_id) end as staff,
          count(distinct a.person_id) < (select _reporting_least()) as hidden
     from role_assignments a join org_units u on u.id = a.department_id where (select _reporting_on()) and assignment_active(a) group by u.name;
+-- Pay and benefits (the 61 objects) are one line a month for the whole district: a fund and function with one person in it
+-- would otherwise show that person's pay, and what they pay for insurance.
 create view reporting.spending_by_month as
-  select date_trunc('month', e.entry_date)::date as month, r.data -> 'fasrg' ->> 'fund' as fund, r.data -> 'fasrg' ->> 'function' as function, r.data -> 'fasrg' ->> 'object' as object,
-         sum(l.debit - l.credit) as spent
-    from journal_lines l join journal_entries e on e.id = l.entry join records r on r.id = l.account
-   where (select _reporting_on()) and journal_in_books(e.status) and r.data -> 'fasrg' ->> 'object' like '6%' group by 1, 2, 3, 4;
+  select x.month, case when x.pay then 'All funds' else x.fund end as fund, case when x.pay then 'All functions' else x.function end as function,
+         case when x.pay then 'Pay and benefits' else x.object end as object, sum(x.spent) as spent
+    from (select date_trunc('month', e.entry_date)::date as month, r.data -> 'fasrg' ->> 'fund' as fund, r.data -> 'fasrg' ->> 'function' as function, r.data -> 'fasrg' ->> 'object' as object,
+                 r.data -> 'fasrg' ->> 'object' like '61%' as pay, l.debit - l.credit as spent
+            from journal_lines l join journal_entries e on e.id = l.entry join records r on r.id = l.account
+           where (select _reporting_on()) and journal_in_books(e.status) and r.data -> 'fasrg' ->> 'object' like '6%') x group by 1, 2, 3, 4;
 create view reporting.purchase_orders_by_month as
   select date_trunc('month', p.issued_at)::date as month, u.name as department, p.status, count(*) as purchase_orders, sum(p.amount) as amount
     from purchase_orders p left join org_units u on u.id = p.department where (select _reporting_on()) group by 1, 2, 3;
 create view reporting.utilities_by_month as
   select date_trunc('month', b.period_end)::date as month, a.commodity, count(*) as bills, sum(b.usage) as usage, sum(b.amount) as amount
     from utility_bills b join utility_accounts a on a.id = b.account where (select _reporting_on()) group by 1, 2;
+-- A ticket's kind is one of the district's own list, or Other: nothing a person typed is carried.
 create view reporting.technology_tickets_by_month as
-  select l.name as campus, date_trunc('month', t.created_at)::date as month, t.category, t.priority, count(*) as tickets,
+  select l.name as campus, date_trunc('month', t.created_at)::date as month, case when _reporting_ticket_kind(t.category) then t.category else 'Other' end as category, t.priority, count(*) as tickets,
          count(*) filter (where t.resolved_at is not null) as resolved, round(avg(extract(epoch from t.resolved_at - t.created_at) / 3600)::numeric, 1) as average_hours_to_resolve
     from it_tickets t left join records l on l.id = t.location where (select _reporting_on()) group by 1, 2, 3, 4;
 create view reporting.rentals_by_month as
   select l.name as campus, date_trunc('month', lower(r.during))::date as month, r.status, count(*) as reservations
     from reservations r join venues v on v.id = r.venue left join records l on l.id = v.location where (select _reporting_on()) group by 1, 2, 3;
 create view reporting.capital_projects as
-  select p.id as project, p.name, p.phase, l.name as campus, p.starts, p.substantial_completion,
+  select p.id as project, p.phase, l.name as campus, p.starts, p.substantial_completion,
          (select sum(amount) from project_budget b where b.project = p.id) as budget, (select sum(amount) from project_actuals x where x.project = p.id) as spent
     from capital_projects p left join records l on l.id = p.location where (select _reporting_on());
 
 do $$ declare v text; begin
   for v in select viewname from pg_views where schemaname = 'reporting' loop
     execute format('alter view reporting.%I owner to k12_app', v);
+    execute format('alter view reporting.%I set (security_barrier = true)', v);   -- a reader's own function runs on the answer, never on the rows behind it
     execute format('revoke all on reporting.%I from public', v);
   end loop;
 end $$;
 revoke create on schema reporting from k12_app;
 
 comment on view reporting.work_orders_by_month is 'Work orders opened each month at each campus, by priority and state, with the average days to finish.';
-comment on view reporting.students_by_campus is 'Students enrolled today at each campus and grade. Small groups are blank.';
+comment on view reporting.students_by_campus is 'Students enrolled today at each campus and grade. Small groups are blank, and enough of the others that a small one can''t be worked out.';
 comment on view reporting.attendance_by_month is 'Attendance marks each month at each campus: present, absent, tardy. A month is blank when few students stand behind any one of them.';
 comment on view reporting.staff_by_department is 'People working in each department today. Small departments are blank.';
-comment on view reporting.spending_by_month is 'Posted spending each month by fund, function and object.';
+comment on view reporting.spending_by_month is 'Posted spending each month by fund, function and object. Pay and benefits are one line for the whole district.';
 comment on view reporting.purchase_orders_by_month is 'Purchase orders issued each month by department and state, with their total.';
 comment on view reporting.utilities_by_month is 'Utility bills by the month they end: how many, how much was used and what it cost.';
 comment on view reporting.technology_tickets_by_month is 'Technology tickets each month at each campus, by kind and priority, with the hours to resolve.';
 comment on view reporting.rentals_by_month is 'Facility reservations each month at each campus, by state.';
-comment on view reporting.capital_projects is 'Each capital project with its phase, dates, budget and spending.';
+comment on view reporting.capital_projects is 'Each capital project by number, with its phase, dates, budget and spending.';
+
+-- A new district starts with a copy of the demo's settings (0352). This one never comes along turned on.
+do $$ begin perform pg_temp.swap('_settings_start_unanswered()', $x$('public_bond_dashboard', 'false'),$x$, $x$('public_bond_dashboard', 'false'), ('reporting_copy_on', 'false'),$x$); end $$;
 
 -- What a tool would find, for the people who decide. The rows themselves go to the ones who may download a backup; the
 -- System Architect turns it on and sees what is in it, not the figures.
@@ -398,4 +426,6 @@ begin
                 from pg_class c where c.relnamespace = 'reporting'::regnamespace and c.relkind = 'v')));
 end $$;
 
+-- The views run as k12_app inside reporting_copy_overview(). Whoever grants a reading account the views later grants these too.
+revoke all on function _reporting_on(), _reporting_least(), _reporting_ticket_kind(text) from public, anon, authenticated;
 select _hand_functions_to_app();

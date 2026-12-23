@@ -31,7 +31,9 @@ final class ListDownloadTests: XCTestCase {
 
     func testListsThatCanNameStudentsAreNeverOffered() {
         XCTAssertFalse(ListDownload.offered(stack: "student_records", screen: "Students"))
+        XCTAssertFalse(ListDownload.offered(stack: "transportation", screen: "My bus"))
         XCTAssertFalse(ListDownload.offered(stack: "governance", screen: "Closed sessions"))
+        XCTAssertFalse(ListDownload.offered(stack: "governance", screen: "A screen added later"))
         XCTAssertTrue(ListDownload.offered(stack: "governance", screen: "Policies"))
         XCTAssertTrue(ListDownload.offered(stack: "business_office", screen: "Vendors"))
     }

@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { table, dl } from '../ui.js';
-import { offer, NEVER, cellText, readTable } from '../download.js';
+import { offer, OFFERED, cellText, readTable } from '../download.js';
 import manifest from '../../stacks/manifest.js';
 
 const sql = readFileSync(new URL('../../supabase/migrations/0368_downloads_and_copies.sql', import.meta.url), 'utf8');
@@ -24,7 +24,8 @@ test('the button is on every list, long or short, and only for signed-in staff',
 });
 
 test('no button where a list can name students or holds private facts', () => {
-  for (const [s, v] of [['student_records', 'Students'], ['learning', 'Gradebook'], ['transportation', 'Riders'], ['business_office', 'Payroll'], ['core', 'Security']]) {
+  for (const [s, v] of [['student_records', 'Students'], ['learning', 'Gradebook'], ['transportation', 'Riders'], ['transportation', 'My bus'], ['transportation', 'Drivers'], ['communications', 'Messages'],
+    ['public_information', 'Requests'], ['business_office', 'Payroll'], ['campus', 'Staff'], ['core', 'Security'], ['business_office', 'A screen added later'], ['constructor', 'name']]) {
     offer(s, v, { id: 1 });
     assert.doesNotMatch(table(rows(20), cols), /data-tdl/, `${s}/${v}`);
   }
@@ -34,22 +35,18 @@ test('no button where a list can name students or holds private facts', () => {
 });
 
 test('the screens match the server\'s list, and each is a real screen', () => {
-  const body = sql.slice(sql.indexOf('create function _list_download_why_not'), sql.indexOf('create function log_list_download'));
-  const server = {};
-  for (const m of body.matchAll(/p_stack = '(\w+)' and p_screen (?:= ('[^']+')|in \(([^)]*)\))/g)) (server[m[1]] ||= []).push(...(m[2] || m[3]).split(', ').map(x => x.slice(1, -1)));
-  for (const m of body.matchAll(/p_stack in \(([^)]*)\)\n/g)) for (const s of m[1].split(', ')) server[s.slice(1, -1)] = '*';
-  if (/or p_stack = 'elevate' or|when p_stack = 'elevate' or/.test(body)) server.elevate = '*';
-  const sort = o => Object.fromEntries(Object.entries(o).sort().map(([k, v]) => [k, v === '*' ? v : [...v].sort()]));
-  assert.deepEqual(sort(NEVER), sort(server));
+  const body = sql.slice(sql.indexOf('create function _list_download_offered'), sql.indexOf('create function _list_download_why_not'));
+  const server = Object.fromEntries([...body.matchAll(/when '(\w+)' then array\[([^\]]*)\]/g)].map(([, k, v]) => [k, [...v.matchAll(/'([^']*)'/g)].map(x => x[1])]));
+  assert.deepEqual(OFFERED, server);
   const menus = { ...Object.fromEntries(manifest.stacks.map(s => [s.id, Object.values(s.menus || {}).flat()])), core: Object.values(manifest.core.menus || { default: manifest.core.menu }).flat() };
-  for (const [s, v] of Object.entries(NEVER)) if (v !== '*') for (const x of v) assert.ok(menus[s].includes(x), `${s}/${x} is not a screen`);
+  for (const [s, v] of Object.entries(OFFERED)) for (const x of v) assert.ok(menus[s].includes(x), `${s}/${x} is not a screen`);
 });
 
-test('the phone leaves out the same screens', () => {
+test('the phone offers the same screens', () => {
   const swift = readFileSync(new URL('../../ios/Packages/K12StackCore/Sources/K12StackCore/ListDownload.swift', import.meta.url), 'utf8');
-  const phone = Object.fromEntries([...swift.slice(swift.indexOf('static let never'), swift.indexOf('public static func offered')).matchAll(/"(\w+)": \[([^\]]*)\]/g)]
-    .map(([, s, v]) => [s, v === '"*"' ? '*' : v.split(', ').map(x => x.slice(1, -1))]));
-  assert.deepEqual(phone, NEVER);
+  const phone = Object.fromEntries([...swift.slice(swift.indexOf('static let offeredScreens'), swift.indexOf('public static func offered')).matchAll(/"(\w+)": \[([^\]]*)\]/g)]
+    .map(([, s, v]) => [s, v.split(', ').map(x => x.slice(1, -1))]));
+  assert.deepEqual(phone, OFFERED);
 });
 
 test('who a device is assigned to stays out of the file', () => {

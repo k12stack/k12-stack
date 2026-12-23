@@ -362,7 +362,7 @@ begin
     if exists (select 1 from it_tickets where title = 'Retire ' || x.tag || ': Finance disposed of it' and status not in ('Resolved', 'Closed')) then continue; end if;
     insert into it_tickets (title, detail, category, priority, status, requester, channel, device, trace)
       values ('Retire ' || x.tag || ': Finance disposed of it', format('%s left the district under %s. Wipe it, take it off the network and mark it retired.', x.name, coalesce(e ->> 'board_action', 'a board action')),
-              'Devices and hardware', 'Medium', 'New', 'Business Office', 'Business Office', case when x.source = 'device' then x.ref end, p_event) returning id into tid;
+              'Device', 'Medium', 'New', 'Business Office', 'Business Office', case when x.source = 'device' then x.ref end, p_event) returning id into tid;
     perform _publish('technology.ticket.opened', jsonb_build_object('ticket', tid, 'priority', 'Medium', 'location', null, 'assigned_to', null), p_event);
   end loop;
 end $$;

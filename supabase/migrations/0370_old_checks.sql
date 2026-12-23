@@ -25,6 +25,12 @@ select o.id, x.key, 'null'::jsonb, x.basis, 'Finance', x.label, x.descr, 'number
   ) x(key, basis, label, descr, hi)
 on conflict do nothing;
 
+-- A new district starts without them, whatever the demo has (0352)
+do $$ declare def text := replace(pg_get_functiondef('_settings_start_unanswered()'::regprocedure), E'\r', ''); a text := $x$('public_bond_dashboard', 'false'),$x$; begin
+  if position(a in def) = 0 then raise exception '0370: _settings_start_unanswered changed; update this migration'; end if;
+  execute replace(def, a, a || $x$ ('old_check_days', 'null'), ('unclaimed_vendor_months', 'null'), ('unclaimed_payroll_months', 'null'),$x$);
+end $$;
+
 insert into authority_rules (action, role_min, note, org_id)
 select x.a, x.r, x.n, o.id from organizations o, (values
   ('finance.check.follow_up', 'Specialist', 'Accounts Payable: record what was done about an old vendor check'),
