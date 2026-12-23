@@ -7962,7 +7962,7 @@ export const PLANNING = {
      "x": "What the plan is built on"
     },
     {
-     "k": "h4",
+     "k": "h3",
      "x": "Attendance (a priority)"
     },
     {
@@ -7983,7 +7983,7 @@ export const PLANNING = {
      ]
     },
     {
-     "k": "h4",
+     "k": "h3",
      "x": "Student achievement (a priority)"
     },
     {
@@ -8004,7 +8004,7 @@ export const PLANNING = {
      ]
     },
     {
-     "k": "h4",
+     "k": "h3",
      "x": "Staffing"
     },
     {
@@ -8021,7 +8021,7 @@ export const PLANNING = {
      ]
     },
     {
-     "k": "h4",
+     "k": "h3",
      "x": "Stakeholder feedback"
     },
     {
