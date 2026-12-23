@@ -83,11 +83,12 @@ test('the App is served at /me and is published with the demo', () => {
   assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)/, 'no inline script (the content policy forbids it)');
 });
 
-test('sign-in lands on the App, and the launcher stays one tap away as All stacks', () => {
+test('choosing a role lands on the App, and choosing another stays one tap away', () => {
+  const front = readFileSync(new URL('app/front.js', root), 'utf8');
   const app = readFileSync(new URL('app/app.js', root), 'utf8'), me = readFileSync(new URL('app/me/me.js', root), 'utf8');
   // Role home work order, Part B item 4. Someone who arrives at the bare address already signed in as a person (their
   // own staff account, or a demo person they chose earlier) gets their to-dos and their employee file, not the list of
-  // stacks. Only on the first boot after the page loads and only with nothing after the #: "All stacks" (#/), a stack's
+  // stacks. Only on the first boot after the page loads and only with nothing after the #: the list of roles (#/), a stack's
   // own address and every move inside the demo still open what they name. The System Architect (level 6) sets up Core
   // and has no to-dos, so stays on the launcher. (The words are here and not in app.js: the first load has a size limit.)
   assert.match(app, /const first = door; door = false;/, 'arrival is the first boot after the page loads, and only that one');
@@ -96,7 +97,8 @@ test('sign-in lands on the App, and the launcher stays one tap away as All stack
   // The App's wordmark opens the launcher by its own address (#/), which never sends anyone back to the App.
   assert.doesNotMatch(me, /href="\/"/, 'no link from the App to the bare address: that would bounce straight back');
   assert.equal([...me.matchAll(/class="logo" href="\/#\/"/g)].length, 2);
-  assert.match(app, /href="\/me">Sign in as a person</, 'the demo launcher offers signing in as a person');
+  // The demo opens on its people (owner, 2026-12-22): app/front.js signs in as the role chosen and opens the App.
+  assert.match(front, /if \(p\.person && p\.stack !== 'core'\) location\.href = '\/me'; else go\(p\.stack\);/, 'a role opens on its own to-dos');
   assert.match(app, /href="\/me">Your to-dos</, 'and a district\'s own launcher links to the App');
 });
 

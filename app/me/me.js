@@ -6,6 +6,7 @@ import { providerButtons, wireProviders } from '../signin.js';
 import { bellButton, wireBell } from '../notifications.js';
 import { logo, themeBtn } from '../brand.js';
 import { STACK_NAMES } from '../stacks.js';
+import { roleGroups, roleOf, stacksOf } from '../roles.js';
 import { mountAssistant } from './assistant.js';
 import { worker, badge, phoneRow } from './push.js';
 import { modelRow } from './gemma.js';
@@ -36,7 +37,7 @@ async function boot() {
 
 // ---------- sign-in: the demo's own providers, or one of the demo district's people ----------
 async function signIn(problem = null) {
-  const people = state.personas.filter(p => p.person && p.stack !== 'core');
+  const people = roleGroups(state.personas).flatMap(g => g.list).filter(p => p.person && p.stack !== 'core');   // each person once
   // The Orbit (docs/design/app.md, Look and motion): a core with four tilted rings, on true black in both themes
   $('#app').innerHTML = `<div class="me-wrap"><main class="me-signin" data-theme="dark"><div>
     <div class="me-orbit" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
@@ -46,7 +47,7 @@ async function signIn(problem = null) {
     ${problem ? `<div class="notice">${esc(problem)}</div>` : ''}
     ${state.me?.signed_in ? '<div class="notice">You are signed in, but no staff record is linked to this account yet. Ask your district\'s System Architect, or try the demo below.</div>' : await providerButtons()}
     ${people.length ? `<h2 class="dh">Or try the demo district as</h2><div class="me-personas">${people.map(p =>
-      `<button type="button" data-persona="${esc(p.key)}">${esc(p.role_label || p.label)}<span>${esc(STACK_NAMES[p.stack] || p.label)}</span></button>`).join('')}</div>` : ''}
+      `<button type="button" data-persona="${esc(p.key)}">${esc(p.role_label || p.label)}<span>${esc(p.sees)}</span></button>`).join('')}</div>` : ''}
     <p class="small muted">No passwords. The demo district is synthetic, and your copy of it is private to you. <a href="https://github.com/k12stack/k12-stack/wiki" target="_blank" rel="noopener">Guide</a></p></div></main></div>`;
   wireProviders($('#app'), () => keep.set('k12.after.path', '/me'));   // the provider returns to /, which sends the person back here
   document.querySelectorAll('[data-persona]').forEach(b => b.addEventListener('click', () => actAs(b.dataset.persona)));
@@ -61,12 +62,16 @@ async function signOut() {
 }
 
 // ---------- the shell ----------
+// The demo's people, each once however many stacks they work in (app/roles.js)
+function demoRoles() { demoRoles.all ||= roleGroups(state.personas); return demoRoles.all.flatMap(g => g.list).filter(p => p.person && p.stack !== 'core'); }
+// The stacks this person works in: a demo person's logins, or the stacks a district turned on for them
+const myStacks = me => (isDistrict(me) ? (me.apps || []).filter(id => id !== 'core') : stacksOf(state.personas, state.personas.find(p => p.key === me.persona))).filter(id => STACK_NAMES[id]);
 let bar = { person: null, el: null };
 async function shell() {
   const me = state.me, file = state.side === 'file';
   // "Working as": the demo district's people, or your own hats. Choosing one is the server's switch, not the App's.
   const hats = isDistrict(me) ? (me.hats || []).filter(h => h.level < 6).map(h => ({ v: 'hat:' + h.person, t: h.label, on: h.person === me.person.id }))
-    : state.personas.filter(p => p.person && p.stack !== 'core').map(p => ({ v: 'persona:' + p.key, t: `${p.role_label || p.label} · ${STACK_NAMES[p.stack] || ''}`, on: p.key === me.persona }));
+    : demoRoles().map(p => ({ v: 'persona:' + p.key, t: p.role_label || p.label, on: p === roleOf(demoRoles.all, state.personas, me.persona) }));
   const title = strip(me.person.title || me.role_label || '');
   $('#app').innerHTML = `<div class="me-wrap">
     <header class="me-head"><a class="logo" href="/#/" aria-label="K12 Stack: all stacks">${logo()}</a>
@@ -121,6 +126,7 @@ async function roleSide() {
 // Signatures wait in this list (0299): a document, your timesheet, an agreement offered to you, and the papers signed
 // on the website. Each opens its own signing page; the envelopes a person sent are one link away.
 const SIGNING = new Set(['core.signatures', 'people.timesheet_sign', 'learning.agreements', 'core.signoffs']);
+const workRow = () => { const l = myStacks(state.me); return l.length ? `<h2 class="me-workhead">Where you work</h2><nav class="me-work" aria-label="Where you work">${l.map(id => `<a href="/#/${esc(id)}">${esc(STACK_NAMES[id].replace(/ Stack$/, ''))}</a>`).join('')}</nav>` : ''; };
 function toDos(w) {
   const items = Array.isArray(w.items) ? w.items : [];
   dueStyles();
@@ -133,7 +139,7 @@ function toDos(w) {
     ${(w.unavailable || []).length ? `<div class="notice">Not shown right now: ${esc(w.unavailable.map(u => u.label).join('; '))}.</div>` : ''}
     <div class="me-list">${items.length ? items.map(row).join('') : w.problem ? '' : '<p class="me-empty">Nothing is waiting on you.</p>'}</div>
     <p class="me-scan"><button type="button" class="primary" id="scandoc">Scan a document</button></p>
-    <p class="small muted">A to-do leaves this list when the work is done in its stack. Open one to finish it. A signature you need to give is here too.</p>
+    <p class="small muted">A to-do leaves this list when the work is done in its stack. Open one to finish it. A signature you need to give is here too.</p>${workRow()}
     <p class="small"><a id="sentdocs" href="/#/signatures">Documents you sent or signed</a></p><div id="phone"></div><div id="model"></div>`;
   $('#sentdocs')?.addEventListener('click', () => keep.set('k12.from', 'app'));
   phoneRow($('#phone')); modelRow($('#model'));
