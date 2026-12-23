@@ -39,7 +39,7 @@ grant execute on function fd_stored(text) to authenticated;
 
 -- ===== 1. Off until a district turns it on =====
 select t_ok((select count(*) from settings where key = 'electronic_bids' and value = 'true' and org_id <> 'a0000000-0000-0000-0000-000000000001') = 0, 'No district has electronic bids on by itself');
-select t_ok((select count(*) from unnest(array['bid_envelopes', 'bid_sealed', 'bid_sealed_files', 'bid_uploads']) x where not x = any (_backup_excluded())) = 0 and not 'bid_opened' = any (_backup_excluded()), 'What is still sealed, and who sent it, stays out of the district''s backup until the opening');
+select t_ok((select count(*) from unnest(array['bid_envelopes', 'bid_sealed', 'bid_sealed_files', 'bid_uploads', 'bid_late']) x where not x = any (_backup_excluded())) = 0 and not 'bid_opened' = any (_backup_excluded()), 'What is still sealed, and who sent it, stays out of the district''s backup until the opening');
 select t_ok((select count(*) from pg_policies where tablename like 'bid\_%' and policyname not in ('app_all', 'org_wall')) = 0, 'No bid table has a rule that lets a browser read it');
 set role authenticated;
 
@@ -70,7 +70,7 @@ select t_ok(not t_allowed(bidder_screen('demo', null, 'SOL-DEMO-2')) and not t_a
 select t_ok(t_allowed(register_bidder('demo', 'Quiet Pine Electric', 'Jo Reyes')) and (bidder_home('demo') ->> 'terms_due')::boolean, 'A firm registers with its own confirmed email, and has terms to read');
 select t_ok(not t_allowed(bidder_get_files('demo', 'SOL-DEMO-2')), 'No package before the terms are accepted');
 select t_ok(t_allowed(accept_bidder_terms('demo')) and bidder_screen('demo', null, 'SOL-DEMO-2') -> 'tiles' -> 2 ->> 'value' = 'Not started', 'and then it opens the bid');
-select t_ok(send_sealed_bid('demo', 'SOL-DEMO-2', 'Jo Reyes', 400000) ->> 'reason' like '%not taken yet%', 'It cannot bid without taking every file');
+select t_ok(send_sealed_bid('demo', 'SOL-DEMO-2', 'Jo Reyes', 400000) ->> 'reason' like '%not taken the bid package%' and bidder_upload_path('demo', 'SOL-DEMO-2', repeat('a', 64), 'pdf') is null, 'It cannot bid, or send a file, without taking the package');
 select t_ok((bidder_get_files('demo', 'SOL-DEMO-2') ->> 'files')::int = 2 and (bidder_get_files('demo', 'SOL-DEMO-2') ->> 'files')::int = 0, 'Taking the package is on record once');
 select bidder_screen('demo', null, 'SOL-DEMO-2') as b \gset
 select t_ok(:'b' !~ 'Pecan|Brightline|398400' and fd_find(:'b', 'Do the existing poles need a new footing?') ->> 'status' = 'Answered' and fd_find(:'b', 'Can the work start before the last home game?') is null, 'It reads the answers, never who asked, and no question still waiting that is not its own');
@@ -100,13 +100,13 @@ select t_ok(register_bidder('demo', 'Someone Else', 'Pat Doe') ->> 'reason' like
 -- ===== 4. The deadline is the server's =====
 select fd_due('SOL-DEMO-2', now() - interval '1 second');
 select fd_con('c2');
-select t_ok(withdraw_sealed_bid('demo', 'SOL-DEMO-2') ->> 'reason' like '%late bid is not taken%' and fd_audit('%Quiet%after the deadline%') = 0 and fd_audit('%a firm tried to withdraw%') = 1 and bidder_ask('demo', 'SOL-DEMO-2', 'One more question?') ->> 'reason' like '%passed%', 'After the deadline nothing is withdrawn or asked');
+select t_ok(withdraw_sealed_bid('demo', 'SOL-DEMO-2') ->> 'reason' like '%late bid is not taken%' and fd_audit('SOL-DEMO-2%tried to%') = 0 and bidder_ask('demo', 'SOL-DEMO-2', 'One more question?') ->> 'reason' like '%passed%', 'After the deadline nothing is withdrawn or asked');
 select fd_con('c1');
-select t_ok(send_sealed_bid('demo', 'SOL-DEMO-2', 'Dana Whitlock', 5) ->> 'reason' like '%late bid is not taken%' and fd_audit('SOL-DEMO-2: Brightline%after the deadline%') >= 1, 'A late bid is refused and the try is on record');
+select t_ok(send_sealed_bid('demo', 'SOL-DEMO-2', 'Dana Whitlock', 5) ->> 'reason' like '%late bid is not taken%' and fd_audit('SOL-DEMO-2%tried to%') = 0, 'A late bid is refused, and the audit log does not say who tried until the opening');
 
 -- ===== 5. Two people open them =====
 select fd_as('pur_manager');
-select t_ok(fd_s('SOL-DEMO-2') -> 'tiles' -> 2 ->> 'value' = '3' and fd_s('SOL-DEMO-2')::text !~ 'Pecan|377', 'After the deadline Purchasing sees how many, and still not who or how much');
+select t_ok(fd_s('SOL-DEMO-2') -> 'tiles' -> 2 ->> 'value' = 'Sealed' and fd_s('SOL-DEMO-2')::text !~ 'Pecan|377', 'After the deadline Purchasing still does not see how many, who or how much');
 select t_ok(open_bids('SOL-DEMO-2') ->> 'reason' like '%Two people%', 'One person cannot open them');
 select t_ok(t_allowed(start_bid_opening('SOL-DEMO-2')) and open_bids('SOL-DEMO-2') ->> 'reason' like '%someone else%', 'The one who starts is not the one who opens');
 select fd_as('pur_buyer');
@@ -116,7 +116,7 @@ select fd_s('SOL-DEMO-2') as j \gset
 select t_ok(:'j'::jsonb -> 'sections' -> 0 -> 'rows' -> 0 ->> 'title' = 'Quiet Pine Electric' and :'j'::jsonb -> 'sections' -> 0 -> 'rows' -> 0 ->> 'value' like '%377,000%', 'The bids show, lowest first');
 select t_ok(bid_file_ok(fd_path('Quiet', repeat('a', 64)), false), 'and now their files open');
 select t_ok(not t_allowed(open_bids('SOL-DEMO-2')) and not t_allowed(start_bid_opening('SOL-DEMO-2')), 'Bids are opened once');
-select t_ok(fd_audit('SOL-DEMO-2: receipt%opened') = 3 and fd_audit('SOL-DEMO-2: 3 bids opened%; 1 withdrawn%') = 1, 'and the audit log now has each receipt and when it came in');
+select t_ok(fd_audit('SOL-DEMO-2: receipt%opened') = 3 and fd_audit('SOL-DEMO-2: 3 bids opened%; 1 withdrawn%') = 1 and fd_audit('SOL-DEMO-2: Brightline%tried to send a bid after the deadline%') = 1 and fd_audit('SOL-DEMO-2: Quiet%tried to withdraw a bid after the deadline%') = 1, 'and the audit log now has each receipt, when it came in, and who tried late');
 select t_ok(record_solicitation_response('SOL-DEMO-2', 'V-BUILDCO', 1) ->> 'reason' like '%does not change%' and t_allowed(record_solicitation_response('SOL-DEMO-2', 'V-CLEANCO', 450000)) and match_bid_firm(fd_firm('Quiet'), 'V-CLEANCO') ->> 'reason' like '%typed in for that vendor%', 'A typed-in bid never replaces one a firm sent, either way round');
 select t_ok(match_bid_firm(fd_firm('Quiet'), 'V-BUILDCO') ->> 'reason' like '%already matched%' and t_allowed(match_bid_firm(fd_firm('Quiet'), 'V-POWER')) and fd_responses('SOL-DEMO-2') = 3 and not t_allowed(match_bid_firm(fd_firm('Quiet'), 'V-ARCH')), 'A new firm is matched to a vendor by hand, once, and its bid follows');
 select fd_as('bo_ap_manager');

@@ -56,6 +56,11 @@ select t_ok(jsonb_path_exists(fd_s('Capital plan'), '$.sections[*].rows[*] ? (@.
 select pick_plan_need(:'pl', :'six', null, 'Wait for a bond');
 select t_ok(fd_find(fd_s('Capital plan'), 'Six classrooms to take the place of portables (synthetic)') ->> 'status' = 'Left out by hand', 'A need can be left out by hand');
 select t_ok(t_allowed(share_capital_plan(:'pl')), 'The director shares it');
+reset role; select set_config('k12.org', 'a0000000-0000-0000-0000-000000000001', false); select need as nd from _cp_run(:'pl') where fiscal_year is not null limit 1 \gset
+select title as was from _cp_needs(:'pl') where id = :'nd' \gset
+update facility_needs set title = 'Renamed after sharing', safety = 0, cost = 1 where id = :'nd';
+select t_ok((select title = :'was' from _cp_needs(:'pl') where id = :'nd') and fd_s('Capital plan', :'pl')::text like '%' || :'was' || '%', 'and it keeps each need as it was that day, whatever changes later');
+update facility_needs set title = :'was' where id = :'nd'; set role authenticated;
 select t_ok(not t_allowed(set_plan_money(:'pl', fiscal_year() + 1, 9, 'x y z')) and not t_allowed(pick_plan_need(:'pl', :'six', null, 'Again please')), 'and then it does not change');
 select fd_as('pm_manager');
 select t_ok(not t_allowed(share_capital_plan(:'pl')), 'A project manager does not share a plan');
@@ -95,6 +100,10 @@ select E'ERMHDR\t19.12\n%T\tTASK\n%F\ttask_id\ttask_code\ttask_name\ttask_type\t
   || E'%R\t11\tA100\tTear off the old roof\tTT_Task\tTK_Active\t40\t2027-01-04 08:00\t2027-02-05 17:00\t2027-01-11 08:00\t2027-02-19 17:00\t\t\t0\n%R\t12\tA200\tRoof is dry\tTT_FinMile\tTK_NotStart\t0\t2027-03-01 08:00\t2027-03-01 17:00\t2027-03-15 08:00\t2027-03-15 17:00\t\t\t0\n%T\tTASKPRED\n%F\ttask_pred_id\ttask_id\tpred_task_id\n%R\t1\t12\t11\n%E' as xer \gset
 select t_ok(t_allowed(load_schedule('CP-DEMO3', fd_today(), :'xer', 'roof.xer')) , 'A Primavera P6 file is read');
 select t_ok((select ends = '2027-03-15' and base_ends is null and milestone and critical and after = '{11}' from schedule_tasks where name = 'Roof is dry'), 'with its dates and what comes before it; the first file loaded is what later ones are measured against');
+reset role;
+select t_ok((select array_agg(done_pct order by sort) = array[50, 25, 60, null]::numeric[] from _read_schedule(E'ERMHDR\t19.12\n%T\tTASK\n%F\ttask_id\ttask_name\ttask_type\tstatus_code\tcomplete_pct_type\tphys_complete_pct\ttarget_drtn_hr_cnt\tremain_drtn_hr_cnt\tact_work_qty\tremain_work_qty\ttarget_end_date\n'
+  || E'%R\t1\tA\tTT_Task\tTK_Active\tCP_Drtn\t0\t80\t40\t0\t0\t2027-03-01 08:00\n%R\t2\tB\tTT_Task\tTK_Active\tCP_Units\t0\t80\t80\t10\t30\t2027-03-01 08:00\n%R\t3\tC\tTT_Task\tTK_Active\tCP_Phys\t60\t80\t80\t0\t0\t2027-03-01 08:00\n%R\t4\tD\tTT_Task\tTK_Active\tCP_Units\t0\t80\t80\t0\t0\t2027-03-01 08:00\n%E')), 'P6 keeps progress three ways, and each is read the way its task says; one with nothing to go by shows none');
+set role authenticated;
 select t_ok(jsonb_array_length((select s -> 'rows' from jsonb_array_elements(shared_screen('projects', 'Schedule', 'CP-DEMO1', 'wing b', true) -> 'sections') s limit 1)) >= 3, 'A task is found by its words');
 select fd_as('wo_tech');
 select t_ok(not t_allowed(load_schedule('CP-DEMO1', fd_today(), :'xer')) and (select count(*) from schedule_tasks) = 0, 'Someone outside Construction loads and sees none');

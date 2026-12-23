@@ -4,8 +4,9 @@
 -- How a bid stays sealed
 --   * What a firm sends (amount, note, files) goes to bid_sealed and bid_sealed_files. No role can read those tables, no
 --     function returns them to staff, and the district backup leaves them out, with who sent one (bid_envelopes). The audit log
---     says nothing about a sealed bid until the opening. Staff see how many came in after the deadline, and no names or amounts.
---   * The server's clock decides what is late, never the firm's. A late bid is refused and the try is on record.
+--     says nothing about a sealed bid until the opening. Until then staff are not told how many came in, from whom or for how much.
+--   * The server's clock decides what is late, never the firm's. A late bid is refused; the try is kept in bid_late and
+--     reaches the audit log at the opening, since who tried late also says who had not bid.
 --   * Two people open them, within half an hour of each other, after the deadline. Only then do amounts and names move to
 --     bid_opened and on to solicitation_responses (0131), under the reading rules those already have (0223).
 --   * A cancelled procurement's bids are never opened.
@@ -62,7 +63,10 @@ alter table bid_opened add foreign key (org_id, solicitation) references bid_pos
 create table bid_uploads (path text not null, firm uuid not null references bid_firms(id) on delete cascade, solicitation text not null, at timestamptz not null default now());
 select _org_table('bid_uploads');
 alter table bid_uploads add primary key (org_id, path, firm);
-select _legal_hold_guard_on(t) from unnest(array['bid_postings', 'bid_files', 'bid_firms', 'bid_downloads', 'bid_questions', 'bid_envelopes', 'bid_sealed', 'bid_sealed_files', 'bid_opened', 'bid_uploads']::regclass[]) t;
+-- Who tried something after the deadline. Said in the audit log only at the opening
+create table bid_late (id uuid primary key default gen_random_uuid(), solicitation text not null, firm uuid not null references bid_firms(id) on delete cascade, doing text not null, at timestamptz not null default now());
+select _org_table('bid_late');
+select _legal_hold_guard_on(t) from unnest(array['bid_late', 'bid_postings', 'bid_files', 'bid_firms', 'bid_downloads', 'bid_questions', 'bid_envelopes', 'bid_sealed', 'bid_sealed_files', 'bid_opened', 'bid_uploads']::regclass[]) t;
 -- No read policy on any of them: the screens below say what each person may see, and when.
 
 -- A backup is a copy somebody can open. What is sealed stays out of it, and so does who sent it (bid_envelopes)
@@ -70,7 +74,7 @@ do $do$
 declare def text := pg_get_functiondef('_backup_excluded()'::regprocedure); was text := $s$'backup_events']$s$;
 begin
   if position(was in def) = 0 then raise exception '0481: _backup_excluded is not the function this migration expects'; end if;
-  execute replace(def, was, $s$'backup_events', 'bid_envelopes', 'bid_sealed', 'bid_sealed_files', 'bid_uploads']$s$);
+  execute replace(def, was, $s$'backup_events', 'bid_envelopes', 'bid_sealed', 'bid_sealed_files', 'bid_uploads', 'bid_late']$s$);
 end $do$;
 
 -- ---------------------------------------------------------------- small pieces
@@ -87,7 +91,7 @@ create function _bid_path(p text) returns text language sql immutable set search
 create function _bid_mail(p_id text, p_subject text, p_body text) returns int language plpgsql security definer set search_path = public as $$
 declare f record; n int := 0;
 begin
-  for f in select distinct b.email, b.contact from bid_firms b where b.org_id = current_org() and (exists (select 1 from bid_downloads d where d.firm = b.id and d.solicitation = p_id) or exists (select 1 from bid_envelopes e where e.firm = b.id and e.solicitation = p_id and e.status in ('Draft', 'Sealed', 'Never opened'))) loop
+  for f in select distinct b.email, b.contact from bid_firms b where b.org_id = current_org() and exists (select 1 from bid_downloads d where d.firm = b.id and d.solicitation = p_id) loop
     perform _queue_email('bid_notice', null, f.email, f.contact, p_subject, format(E'Hello %s,\n\n%s', split_part(f.contact, ' ', 1), p_body), _portal_link('bids'), 'Open the bid page'); n := n + 1;
   end loop;
   return n;
@@ -191,6 +195,9 @@ begin
     perform write_audit('procurement.bids.open', 'Allowed', format('%s: receipt %s, which came in %s, opened', p_solicitation, e.receipt, _gc_when(e.sent_at)));
     if not _bid_response(e.id) then un := un + 1; end if;
     n := n + 1;
+  end loop;
+  for e in select l.*, f.firm as name from bid_late l join bid_firms f on f.id = l.firm where l.org_id = current_org() and l.solicitation = p_solicitation order by l.at loop
+    perform write_audit('procurement.bidder.late', 'Denied', format('%s: %s tried to %s after the deadline, at %s', p_solicitation, e.name, e.doing, _gc_when(e.at)));
   end loop;
   update bid_postings set opened_by = current_person_id(), opened_at = now() where org_id = current_org() and solicitation = p_solicitation;
   update solicitations set opened_at = now() where org_id = current_org() and id = p_solicitation;
@@ -334,10 +341,11 @@ begin
   select * into s from solicitations where org_id = current_org() and id = p_id;
   if s.id is null or not _bids_sealed(p_id) then return 'That is not out for bid.'; end if;
   if s.due_at <= now() then
-    -- a firm that has one sealed is not named: that would say who bid before the opening
-    perform write_audit('procurement.bidder.late', 'Denied', format('%s: %s tried to %s after the deadline, at %s', p_id, case when _bid_is_sealed(p_id, p_firm.id) or p_doing = 'withdraw a bid' then 'a firm' else p_firm.firm end, p_doing, _gc_when(now())));
+    insert into bid_late (solicitation, firm, doing) values (p_id, p_firm.id, p_doing);
     return format('Bids were due %s by the district''s clock. A late bid is not taken.', _gc_when(s.due_at));
   end if;
+  -- Only a firm on record as having the package has a bid, so nothing said about those firms says who is bidding
+  if not exists (select 1 from bid_downloads where org_id = current_org() and solicitation = p_id and firm = p_firm.id) then return 'You have not taken the bid package yet. Get it and read it first.'; end if;
   return null;
 end $$;
 create function _bid_draft(p_id text, p_firm uuid) returns uuid language plpgsql security definer set search_path = public as $$
@@ -451,10 +459,10 @@ begin
   if ref is not null then
     select * into p from bid_postings where org_id = current_org() and solicitation = ref; select * into s from solicitations where org_id = current_org() and id = ref;
     if p.solicitation is null then return null; end if;
-    due := s.due_at <= now(); select count(*) into n from bid_envelopes where org_id = current_org() and solicitation = ref and status in ('Sealed', 'Opened');
-    return jsonb_build_object('title', s.title, 'intro', p.summary, 'note', case when s.status = 'Cancelled' then case when p.opened_at is null then 'Cancelled. Its bids were never opened, and never will be.' else 'Cancelled after the bids were opened.' end when p.opened_at is null and due then 'The deadline has passed. Two people open the bids together.' when p.opened_at is null then 'Nobody can read a bid, or see who sent one, before the opening.' end,
+    due := s.due_at <= now(); select count(*) into n from bid_opened where org_id = current_org() and solicitation = ref;
+    return jsonb_build_object('title', s.title, 'intro', p.summary, 'note', case when s.status = 'Cancelled' then case when p.opened_at is null then 'Cancelled. Its bids were never opened, and never will be.' else 'Cancelled after the bids were opened.' end when p.opened_at is null and due then 'The deadline has passed. Two people open the bids together.' when p.opened_at is null then 'Nobody can read a bid, or see who sent one or how many came in, before the opening.' end,
       'tiles', jsonb_build_array(_gc_tile('Bids due', _gc_when(s.due_at)), _gc_tile('Firms with the package', (select count(distinct firm) from bid_downloads where org_id = current_org() and solicitation = ref)::text),
-        _gc_tile('Bids', case when p.opened_at is not null then n::text when due and s.status <> 'Cancelled' then n::text else 'Sealed' end, null, case when p.opened_at is not null then 'Opened ' || _gc_when(p.opened_at) when due then 'Sealed' else 'The count shows at the deadline' end)),
+        _gc_tile('Bids', case when p.opened_at is not null then n::text else 'Sealed' end, null, case when p.opened_at is not null then 'Opened ' || _gc_when(p.opened_at) else 'The count shows at the opening' end)),
       'actions', case when s.status <> 'Open' or p.opened_at is not null then '[]'::jsonb when due then
           case when p.opening_at is null or p.opening_at < now() - interval '30 minutes' or p.opening_by = current_person_id() then jsonb_build_array(_gc_a('start', 'Start the opening', 'start_bid_opening', jsonb_build_object('p_solicitation', ref), '[]', '{"done":"Started. A second person opens them within half an hour.","style":"primary","confirm":"Start the opening? Someone else in Purchasing has half an hour to open the bids."}'))
                else jsonb_build_array(_gc_a('open', 'Open the bids', 'open_bids', jsonb_build_object('p_solicitation', ref), '[]', jsonb_build_object('done', 'Opened.', 'style', 'primary', 'confirm', format('Open them with %s? This happens once and cannot be undone.', coalesce(_site_name(p.opening_by, null), 'the first person'))))) end

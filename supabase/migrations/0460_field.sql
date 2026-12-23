@@ -69,8 +69,10 @@ select o.id, 'field_item_days', '7', 'How many days a new observation, issue or 
 
 -- ---------------------------------------------------------------- shared pieces
 -- "Concrete, 12, 96" on a line: what it is, how many, and hours when there are any
+-- The first number in what someone typed: "approx. 12" is 12, "95F" is 95, and words with no number are none
+create function _site_num(p text) returns numeric language sql immutable set search_path = public as $$ select left(substring(replace(coalesce(p, ''), ',', '') from '-?\d+(?:\.\d+)?'), 12)::numeric $$;
 create function _site_lines(p_text text) returns jsonb language sql immutable set search_path = public as $$
-  select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('name', left(trim(split_part(l, ',', 1)), 120), 'count', nullif(regexp_replace(split_part(l, ',', 2), '[^0-9.]', '', 'g'), '')::numeric, 'hours', nullif(regexp_replace(split_part(l, ',', 3), '[^0-9.]', '', 'g'), '')::numeric)) order by n), '[]')
+  select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('name', left(trim(split_part(l, ',', 1)), 120), 'count', abs(_site_num(split_part(l, ',', 2))), 'hours', abs(_site_num(split_part(l, ',', 3))))) order by n), '[]')
     from regexp_split_to_table(coalesce(p_text, ''), '\n') with ordinality x(l, n) where trim(split_part(l, ',', 1)) <> '' $$;
 create function _site_text(p jsonb) returns text language sql immutable set search_path = public as $$
   select string_agg(concat_ws(', ', x ->> 'name', x ->> 'count', x ->> 'hours'), E'\n' order by n) from jsonb_array_elements(coalesce(p, '[]')) with ordinality y(x, n) $$;
@@ -116,7 +118,7 @@ begin
   if r.id is null then
     insert into field_reports (project, cc, day, written_by, written_by_contact, client_ref) values (p_project, p_cc, p_day, p_person, p_contact, p_client) returning id into v_id;
   else v_id := r.id; end if;
-  update field_reports set weather = nullif(trim(p ->> 'weather'), ''), high = (nullif(p ->> 'high', ''))::numeric::int, low = (nullif(p ->> 'low', ''))::numeric::int, work = trim(p ->> 'work'), delays = nullif(trim(p ->> 'delays'), ''), delay_hours = nullif(p ->> 'delay_hours', '')::numeric,
+  update field_reports set weather = nullif(trim(p ->> 'weather'), ''), high = _site_num(p ->> 'high')::int, low = _site_num(p ->> 'low')::int, work = trim(p ->> 'work'), delays = nullif(trim(p ->> 'delays'), ''), delay_hours = abs(_site_num(p ->> 'delay_hours')),
     safety = nullif(trim(p ->> 'safety'), ''), visitors = nullif(trim(p ->> 'visitors'), ''), crews = _site_lines(p ->> 'crews'), equipment = _site_lines(p ->> 'equipment'), deliveries = _site_lines(p ->> 'deliveries') where id = v_id;
   return jsonb_build_object('allowed', true, 'id', v_id);
 end $$;

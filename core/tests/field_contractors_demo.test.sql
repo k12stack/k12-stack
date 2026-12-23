@@ -26,6 +26,9 @@ set role authenticated;
 select fd_as('pm_director');
 select save_field_report('CP-DEMO1', fd_today(), '{"work":"Framed the west wall.","crews":"Concrete, 12, 96\nLabor, 4","delay_hours":"2","delays":"Late truck"}') ->> 'id' as r \gset
 select t_ok((select crews = '[{"name":"Concrete","count":12,"hours":96},{"name":"Labor","count":4}]'::jsonb from field_reports where id = :'r'), 'Crews are typed one a line and kept as figures');
+reset role;
+select t_ok(_site_lines(E'Electricians, approx., 8\nPainters, approx. 12, 95F') = '[{"name":"Electricians","hours":8},{"name":"Painters","count":12,"hours":95}]'::jsonb and _site_num('1,250') = 1250 and _site_num('none') is null, 'and words around a number never stop a report or change the figure');
+set role authenticated;
 select save_field_report('CP-DEMO1', fd_today(), '{"work":"Framed the west and south walls."}');
 select t_ok((select count(*) from field_reports where project = 'CP-DEMO1' and cc is null) = 1, 'Saving the same day again changes the one report');
 select t_ok(not t_allowed(save_field_report('CP-DEMO1', fd_today() + 1, '{"work":"x"}')) and not t_allowed(save_field_report('CP-DEMO1', fd_today() - 1, '{}')), 'Tomorrow cannot be reported, and a report says what was done');
@@ -112,6 +115,10 @@ select id as other from sov_lines where cc = 'CC-101' limit 1 \gset
 set role authenticated; select fd_con('c3');
 select t_ok(not t_allowed(contractor_send_pay_app('demo', 'CC-100', fd_today(), jsonb_build_array(jsonb_build_object('sov_line', :l1, 'this_period', '999,999,999')))), 'A line cannot be billed past its value');
 select t_ok(not t_allowed(contractor_send_pay_app('demo', 'CC-100', fd_today(), jsonb_build_array(jsonb_build_object('sov_line', :l1, 'this_period', '-5')))), 'or below zero');
+reset role; select set_config('k12.org', 'a0000000-0000-0000-0000-000000000001', false); insert into sov_lines (cc, line_no, description, cost_code, scheduled_value) select 'CC-100', 990, 'Deduct for the test', cost_code, -5000 from sov_lines where cc = 'CC-100' limit 1 returning id as dl \gset
+set role authenticated;
+select t_ok(contractor_send_pay_app('demo', 'CC-100', fd_today(), jsonb_build_array(jsonb_build_object('sov_line', :dl, 'this_period', '900000000'))) ->> 'reason' like '%takes money off%', 'and nothing is billed on a line that takes money off');
+reset role; delete from sov_lines where id = :dl; set role authenticated;
 select contractor_send_pay_app('demo', 'CC-100', fd_today(), jsonb_build_array(jsonb_build_object('sov_line', :l1, 'this_period', '$1,000'), jsonb_build_object('sov_line', :l1, 'stored', '500'))) as pa \gset
 select t_ok(t_allowed(:'pa'), 'What they typed on two boxes for one line is one line') ;
 select t_ok(not t_allowed(contractor_send_pay_app('demo', 'CC-100', fd_today(), jsonb_build_array(jsonb_build_object('sov_line', :l1, 'this_period', '10')))), 'and only one is open at a time');

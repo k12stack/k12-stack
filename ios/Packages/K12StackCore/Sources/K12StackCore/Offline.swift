@@ -111,6 +111,18 @@ public enum Outbox {
         case stillOffline
     }
 
+    /// The reason with what the person wrote, for a report or an item that leaves the list unsaved: the words are not lost.
+    public static func withWords(_ change: PendingChange, _ why: String) -> String {
+        let wrote: String?
+        switch change.serverCall {
+        case .save_field_report: wrote = change.args["p_fields"]?["work"]?.string
+        case .save_field_item: wrote = [change.args["p_title"]?.string, change.args["p_detail"]?.string].compactMap { $0 }.joined(separator: ". ")
+        default: wrote = nil
+        }
+        guard let wrote, !wrote.isEmpty else { return why }
+        return why + "\nWhat you wrote: " + wrote
+    }
+
     /// Reads the server's answer to a change that was sent again.
     public static func sent(_ change: PendingChange, reply: JSONValue) -> Sent {
         guard reply["allowed"]?.bool == false else { return .done }

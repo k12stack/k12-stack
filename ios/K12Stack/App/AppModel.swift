@@ -187,6 +187,8 @@ final class AppModel {
     private(set) var waitingChanges = 0
     /// What the server said about a change that waited, when it refused it.
     var offlineProblem: String?
+    /// One send at a time, so two never take the same change.
+    @ObservationIgnored private var sendingWaiting = false
     /// True when the last act was kept on the phone to send later, so the screen says so instead of done.
     private(set) var lastActWaited = false
     /// Campuses go into Spotlight once each time the app opens.
@@ -425,28 +427,24 @@ final class AppModel {
     /// Sends the work order changes made offline, in the order they were made. Stops at the first that still
     /// cannot reach the server, so none jumps ahead of an earlier one.
     func sendWaiting() async {
-        guard architectUntil == nil else { return }
-        var waiting = OfflineStore.pending
-        guard !waiting.isEmpty else {
-            waitingChanges = 0
-            return
-        }
+        guard architectUntil == nil, !sendingWaiting else { return }
+        sendingWaiting = true
+        defer { sendingWaiting = false }
         var refused: [String] = []
-        while let change = waiting.first, let call = change.serverCall {
+        // Read again each time round: something may be saved while one is on its way, and it must not be lost
+        while let change = OfflineStore.pending.first, let call = change.serverCall {
             do {
                 let reply = try await backend.call(call, change.args)
-                if case let .refused(why) = Outbox.sent(change, reply: reply) { refused.append(why) }
-                waiting.removeFirst()
-                OfflineStore.pending = waiting
+                if case let .refused(why) = Outbox.sent(change, reply: reply) { refused.append(Outbox.withWords(change, why)) }
+                OfflineStore.pending = OfflineStore.pending.filter { $0.id != change.id }
             } catch where Outbox.isOffline(error) {
                 break
             } catch {
-                refused.append("A change made offline was not saved: " + Assistant.message(error))
-                waiting.removeFirst()
-                OfflineStore.pending = waiting
+                refused.append(Outbox.withWords(change, "A change made offline was not saved: " + Assistant.message(error)))
+                OfflineStore.pending = OfflineStore.pending.filter { $0.id != change.id }
             }
         }
-        waitingChanges = waiting.count
+        waitingChanges = OfflineStore.pending.count
         if !refused.isEmpty { offlineProblem = refused.joined(separator: "\n") }
     }
 

@@ -25,6 +25,9 @@ final class OfflineTests: XCTestCase {
         let report = PendingChange(call: .save_field_report, args: .object(["p_client": .string("r1")]))
         XCTAssertEqual(Outbox.sent(report, reply: json(#"{"allowed": false, "reason": "The report is signed."}"#)),
                        .refused("Your daily report was not saved: The report is signed."))
+        let written = PendingChange(call: .save_field_report, args: .object(["p_fields": .object(["work": .string("Poured the slab.")])]))
+        XCTAssertEqual(Outbox.withWords(written, "It was not saved."), "It was not saved.\nWhat you wrote: Poured the slab.")
+        XCTAssertEqual(Outbox.withWords(report, "It was not saved."), "It was not saved.")
     }
 
     func testAJobSiteScreenIsKeptOnlyWhenTheServerSaysSo() {

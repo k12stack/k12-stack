@@ -69,8 +69,9 @@ export function drawScreen(root, j, { redraw, go = () => {}, href, extras = {}, 
     r.files?.length ? `<div class="ssacts">${r.files.map(f => { files.push(f); return `<button type="button" class="ghost sm" data-file="${files.length - 1}">${esc(plain(f.title))}</button>`; }).join('')}</div>` : ''}${
     r.link ? `<p><a href="${esc(r.link)}" target="_blank" rel="noopener">${esc(r.link_label || 'Open')}</a></p>` : ''}<div class="ssacts">${(r.actions || []).map(a => button(a)).join('')}</div>`, wire);
   wire(root); hovers(root);
-  if (j.drawing) import('./shared-drawing.js').then(m => m.drawDrawing(root.querySelector('[data-drawing]'), j.drawing, { getFile, step: a => step(a, redraw, attach) }));
-  if (root.querySelector('[data-areas]')) import('./shared-map.js').then(m => m.drawMap(root.querySelector('[data-areas]'), j.map, { step: a => step(a, redraw, attach) }));
+  const sheet = root.querySelector('[data-drawing]'), areas = root.querySelector('[data-areas]');   // found now: a page opened meanwhile has its own
+  if (j.drawing) import('./shared-drawing.js').then(m => sheet.isConnected && m.drawDrawing(sheet, j.drawing, { getFile, step: a => step(a, redraw, attach) }));
+  if (areas) import('./shared-map.js').then(m => areas.isConnected && m.drawMap(areas, j.map, { step: a => step(a, redraw, attach) }));
   bind('[data-pick]', 'change', (e, s) => go('ref', s.value), root); bind('[data-search]', 'change', (e, s) => go('q', s.value.trim()), root);
   if (extras.wire) extras.wire(j, { redraw, step: a => step(a, redraw, attach), record, go });
 }

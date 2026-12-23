@@ -346,25 +346,23 @@ struct GovernanceScreenView: View {
         }
     }
 
-    /// A step with nothing to ask, such as Mark ready: run it, say what happened, read the screen again.
+    /// A step with nothing to ask, such as Mark ready: run it, read the screen again, and say what happened after that,
+    /// so the reason the server gave stays on the screen.
     private func run(_ action: GovernanceScreens.Action) async {
         running = true
         defer { running = false }
+        var refused: String?
         do {
             let reply = try await Backend.shared.call(action.call, try GovernanceScreens.arguments(action, [:]))
-            if let refused = GovernanceScreens.refusal(reply) {
-                problem = refused
-                note = nil
-            } else {
-                note = GovernanceScreens.doneWords(action, reply: reply)
-                problem = nil
-            }
+            refused = GovernanceScreens.refusal(reply)
+            note = refused == nil ? GovernanceScreens.doneWords(action, reply: reply) : nil
         } catch let said as GovernanceScreens.Problem {
-            problem = said.words
+            refused = said.words
         } catch {
-            problem = Assistant.message(error)
+            refused = Assistant.message(error)
         }
         await load()
+        if let refused { problem = refused }
     }
 }
 

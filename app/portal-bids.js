@@ -10,9 +10,12 @@ const query = () => new URLSearchParams(location.hash.split('?')[1] || '');
 const plain = s => String(s ?? '').replace(/ \(demo\)/g, '');
 
 export async function bidsPortal(d, { shell, session, signInBox, wireSignIn }) {
-  const again = () => bidsPortal(d, { shell, session, signInBox, wireSignIn }), p_district = d.slug, top = `<div class="eyebrow">${esc(d.district)}</div><h1>Bids</h1>`;
+  // A slow answer never draws over the page someone has moved on to
+  const here = location.hash, page = here.split('?')[0], moved = () => location.hash !== here;
+  const again = () => location.hash.split('?')[0] === page ? bidsPortal(d, { shell, session, signInBox, wireSignIn }) : undefined, p_district = d.slug, top = `<div class="eyebrow">${esc(d.district)}</div><h1>Bids</h1>`;
   const s = await session(), visitor = !!s?.user?.is_anonymous;
-  const stop = words => shell(d, `<section class="hero">${top}<div class="notice">${esc(words)}</div></section>`, visitor ? null : s);
+  if (moved()) return;
+  const stop = words => moved() ? undefined : shell(d, `<section class="hero">${top}<div class="notice">${esc(words)}</div></section>`, visitor ? null : s);
   const door = async () => {
     let b = []; try { b = (await rpc('public_bids', { p_district })).bids || []; } catch { /* the sign-in still shows */ }
     shell(d, `<section class="hero">${top}<p>What the district is buying. Sign in to get a package, ask a question or send a sealed bid.</p></section>
@@ -22,6 +25,7 @@ export async function bidsPortal(d, { shell, session, signInBox, wireSignIn }) {
   };
   if (!s || (visitor && d.slug !== 'demo')) return door();
   let h; try { h = await rpc('bidder_home', { p_district }); } catch (e) { return stop(e.message || 'Something went wrong.'); }
+  if (moved()) return;
   if (!h.open) return stop('This district does not take bids here.');
   if (!h.bidder && visitor) return door();
   if (!h.bidder) {
@@ -40,6 +44,7 @@ export async function bidsPortal(d, { shell, session, signInBox, wireSignIn }) {
   const q = query(), ref = q.get('ref'), tab = TABS.find(t => slug(t) === q.get('t')) || TABS[0];
   const href = o => { const p = new URLSearchParams(), t = o.screen || tab; if (t !== TABS[0]) p.set('t', slug(t)); if (o.ref) p.set('ref', o.ref); return `#/d/${d.slug}/bids${[...p].length ? '?' + p : ''}`; };
   let j; try { j = await rpc('bidder_screen', { p_district, p_tab: tab, p_ref: ref }); } catch (e) { return stop(e.message); }
+  if (moved()) return;
   shell(d, `<section class="hero"><div class="eyebrow">${esc(d.district)}</div><h1>${esc(plain(h.firm))}</h1><p>${esc(plain(h.contact))}${visitor ? '. You are looking at a made-up firm in your own copy of the demo.' : ''}</p></section>
     <nav class="cptabs" aria-label="Bids">${TABS.map(t => `<a href="${href({ screen: t })}" ${t === tab ? 'aria-current="page"' : ''}>${t}</a>`).join('')}</nav><div id="cpage"></div>`, visitor ? null : s);
   drawScreen(document.querySelector('#cpage'), j, { redraw: again, href, heading: (x, acts) => `<div class="cphead"><h2>${esc(plain(x.title || tab))}</h2>${x.intro ? `<p class="muted">${esc(plain(x.intro))}</p>` : ''}${acts ? `<div>${acts}</div>` : ''}</div>`,
