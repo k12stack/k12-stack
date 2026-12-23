@@ -46,6 +46,10 @@ public enum GovernanceScreens {
         .finish_site_action, .save_site_material, .add_drawing_sheet, .share_drawing_sheet, .add_drawing_mark,
         .remove_drawing_mark, .save_model_link, .remove_model_link, .invite_contractor, .change_contractor_access,
         .resend_contractor_invite, .save_sub_payment,
+        .save_facility_need, .close_facility_need, .find_facility_needs, .save_unit_cost, .save_capital_plan,
+        .set_plan_money, .pick_plan_need, .share_capital_plan, .save_campus_capacity, .save_facility_plan_part,
+        .remove_facility_plan_part, .record_plan_presentation, .save_project_cash, .load_schedule, .mark_key_date,
+        .start_closeout, .save_closeout_item, .decide_closeout_item, .save_handover_equipment, .hand_over_equipment,
     ]
 
     /// The reader for a stack's screens, or nil for a stack these screens are not.
@@ -61,7 +65,8 @@ public enum GovernanceScreens {
     /// by stack and website menu name. app/tests/shared-screen.test.mjs holds this to the migrations' own list.
     public static let shared: [String: [String]] = [
         "business_office": ["Forecast", "Cash flow", "Similar districts"],
-        "projects": ["Daily reports", "Site items", "Drawings", "Site meetings", "Materials", "Contractors"],
+        "projects": ["Daily reports", "Site items", "Drawings", "Site meetings", "Materials", "Contractors", "Schedule", "Closeout",
+                     "Project cash", "Capital plan", "Facility plan"],
         "student_records": ["Enrollment outlook"],
     ]
 
@@ -268,6 +273,8 @@ public enum GovernanceScreens {
             case captions
             /// The answer is shown: a closed-session record opened, and logged.
             case reveal
+            /// A text file read on the phone, such as a project schedule, and sent whole to the call that reads it (0471).
+            case textfile
         }
 
         public var id: String
@@ -291,6 +298,10 @@ public enum GovernanceScreens {
         public var reveal: [Reveal]
         public var link: URL?
         public var documentKind: String?
+        /// For a text file: what the button is called, and the arguments its words and its name go in.
+        public var fileLabel: String = "File"
+        public var textArg: String = "p_text"
+        public var nameArg: String = "p_file"
         /// Whether the step may wait on the phone for a signal (Outbox.mayWait), such as a daily report from a job site.
         public var offline: Bool
 
@@ -328,6 +339,9 @@ public enum GovernanceScreens {
             }
             link = GovernanceScreens.text(json["link"]).flatMap(GovernanceScreens.safeLink)
             documentKind = GovernanceScreens.text(json["document_kind"])
+            fileLabel = GovernanceScreens.text(json["file_label"]) ?? "File"
+            textArg = GovernanceScreens.text(json["text_arg"]) ?? "p_text"
+            nameArg = GovernanceScreens.text(json["name_arg"]) ?? "p_file"
             offline = json["offline"]?.bool ?? false
         }
 
@@ -451,6 +465,83 @@ public enum GovernanceScreens {
         }
     }
 
+    /// The figures a screen draws, the same ones the website draws: bars or lines side by side, or work over time (0471).
+    public struct Chart: Sendable, Equatable {
+        public struct Series: Sendable, Equatable, Identifiable {
+            public var name: String
+            public var values: [Double?]
+            /// Drawn lightly, such as a low and a high estimate.
+            public var quiet: Bool
+            public var id: String { name }
+        }
+
+        public struct Bar: Sendable, Equatable, Identifiable {
+            public var index: Int
+            public var label: String
+            public var from: Date
+            public var to: Date
+            /// The day it was first set for.
+            public var was: Date?
+            /// How much is done, 0 to 1.
+            public var done: Double
+            public var isPoint: Bool
+            public var tone: Tone
+            public var id: Int { index }
+        }
+
+        public var title: String
+        public var isMoney: Bool
+        public var isBars: Bool
+        public var x: [String]
+        public var series: [Series]
+        public var bars: [Bar]
+        public var from: Date?
+        public var to: Date?
+        public var today: Date?
+
+        init?(_ json: JSONValue?) {
+            guard let json, json.object != nil else { return nil }
+            title = GovernanceScreens.text(json["title"]) ?? ""
+            isMoney = json["unit"]?.string == "money"
+            isBars = json["kind"]?.string == "bar"
+            x = (json["x"]?.array ?? []).map { $0.text ?? "" }
+            series = (json["series"]?.array ?? []).compactMap { s in
+                guard let name = GovernanceScreens.text(s["name"]) else { return nil }
+                return Series(name: name, values: (s["values"]?.array ?? []).map(\.number), quiet: s["quiet"]?.bool ?? false)
+            }
+            from = Chart.day(json["from"])
+            to = Chart.day(json["to"])
+            today = Chart.day(json["today"])
+            bars = (json["bars"]?.array ?? []).enumerated().compactMap { index, b in
+                guard let label = GovernanceScreens.text(b["label"]), let end = Chart.day(b["to"]) else { return nil }
+                return Bar(index: index, label: label, from: Chart.day(b["from"]) ?? end, to: end, was: Chart.day(b["was"]),
+                           done: min(1, max(0, (b["done"]?.number ?? 0) / 100)), isPoint: b["point"]?.bool ?? false, tone: Tone(b["tone"]))
+            }
+            if json["kind"]?.string == "timeline" {
+                guard !bars.isEmpty, from != nil, to != nil else { return nil }
+            } else {
+                guard !x.isEmpty, series.contains(where: { $0.values.contains { $0 != nil } }) else { return nil }
+            }
+        }
+
+        public var isTimeline: Bool { !bars.isEmpty }
+
+        /// Where a day stands between the first and the last, 0 to 1.
+        public func place(_ day: Date) -> Double {
+            guard let from, let to, to > from else { return 0 }
+            return min(1, max(0, day.timeIntervalSince(from) / to.timeIntervalSince(from)))
+        }
+
+        static func day(_ json: JSONValue?) -> Date? {
+            guard let words = json?.string else { return nil }
+            let parts = words.prefix(10).split(separator: "-").compactMap { Int($0) }
+            guard parts.count == 3 else { return nil }
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
+            return calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
+        }
+    }
+
     /// One screen's answer.
     public struct Screen: Sendable, Equatable {
         public var allowed: Bool
@@ -470,6 +561,7 @@ public enum GovernanceScreens {
         public var actions: [Action]
         public var sections: [Section]
         public var drawing: Drawing?
+        public var chart: Chart?
         /// Whether the phone keeps this answer to show without a signal.
         public var offline: Bool
 
@@ -503,6 +595,7 @@ public enum GovernanceScreens {
             }
             actions = (json["actions"]?.array ?? []).compactMap { Action($0, lists: lists) }
             drawing = Drawing(json["drawing"], lists: lists)
+            chart = Chart(json["chart"])
             offline = json["offline"]?.bool ?? false
             sections = (json["sections"]?.array ?? []).enumerated().map { index, s in
                 Section(index: index, title: GovernanceScreens.text(s["title"]).map(GovernanceScreens.plain) ?? "",

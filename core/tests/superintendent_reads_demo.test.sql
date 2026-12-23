@@ -161,8 +161,8 @@ select t_ok((select count(*) from students) = 0 and (select count(*) from guardi
   'Before the notice is acknowledged the superintendent reads no student, guardian, grade, roster, court order or submission');
 select t_ok(not sr_can('campus.students.view') and not sr_can('sis.discipline.manage')
             and not sr_can('learning.class.teach') and cardinality(student_campus_scope(current_person_id())) = 0
-            and my_capabilities('student_records') = '[]'::jsonb and not reads_all('student') and not reads_all('health'),
-  'Before the notice no student capability and no student campus opens for the superintendent');
+            and my_capabilities('student_records') <@ '["sis.outlook.manage"]'::jsonb and not reads_all('student') and not reads_all('health'),
+  'Before the notice no student capability and no student campus opens for the superintendent; the enrollment outlook is counts, not students');
 select t_ok((record_notice('student') ->> 'needs_ack')::boolean and record_notice('student') ->> 'text' like 'Pause and confirm:%'
             and record_notice('student') ->> 'law' is null and record_notice('student') ->> 'kind' = 'student education record'
             and record_notice('health') ->> 'kind' = 'health record' and record_notice('health') ->> 'text' like 'Pause and confirm:%'

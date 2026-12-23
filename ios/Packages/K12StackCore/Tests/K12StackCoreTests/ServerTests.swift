@@ -220,6 +220,10 @@ final class ServerTests: XCTestCase {
             "withdraw_field_item", "add_project_file", "save_site_meeting", "save_site_action", "finish_site_action", "save_site_material",
             "add_drawing_sheet", "share_drawing_sheet", "add_drawing_mark", "remove_drawing_mark", "save_model_link", "remove_model_link",
             "invite_contractor", "change_contractor_access", "resend_contractor_invite", "save_sub_payment",
+            "save_facility_need", "close_facility_need", "find_facility_needs", "save_unit_cost", "save_capital_plan", "set_plan_money",
+            "pick_plan_need", "share_capital_plan", "save_campus_capacity", "save_facility_plan_part", "remove_facility_plan_part", "record_plan_presentation",
+            "save_project_cash", "load_schedule", "mark_key_date", "start_closeout", "save_closeout_item", "decide_closeout_item",
+            "save_handover_equipment", "hand_over_equipment",
             "mfa_status", "mfa_verified", "mfa_turn_off", "mfa_rules", "mfa_resets_list", "mfa_reset_request", "mfa_reset_decide",
             "backup_overview",
         ])

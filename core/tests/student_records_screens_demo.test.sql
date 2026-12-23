@@ -98,7 +98,7 @@ set role authenticated;
 
 -- ===================================================================== A principal
 select sr9_as('student_records_principal');
-select t_ok(sr9_screens() = (select array_agg(screen order by screen collate "C") from sr9_all), 'A principal gets all nine screens');
+select t_ok(sr9_screens() = (select array_agg(screen order by screen collate "C") from sr9_all where screen <> 'Enrollment outlook'), 'A principal gets all nine screens about their students, not the district''s enrollment outlook');
 select t_ok((record_notice('student') ->> 'needs_ack')::boolean, 'and the district''s record notice comes first');
 select t_ok((acknowledge_record_notice('student') ->> 'allowed')::boolean, 'which the principal acknowledges');
 select t_ok(not (record_notice('student') ->> 'needs_ack')::boolean, 'and then it stays out of the way');

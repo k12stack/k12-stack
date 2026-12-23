@@ -2048,7 +2048,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "e8be1277-1bee-4158-b42a-b65cb9958ed9",
+      "id": "1a56b3f7-880a-40c6-8db6-d540ee4e2055",
       "tone": "bad",
       "facts": [
        [
@@ -2072,7 +2072,7 @@ export const SCREENS = {
        {
         "id": "drop",
         "args": {
-         "p_id": "e8be1277-1bee-4158-b42a-b65cb9958ed9"
+         "p_id": "1a56b3f7-880a-40c6-8db6-d540ee4e2055"
         },
         "call": "remove_forecast_raise",
         "done": "Taken out.",
@@ -2082,7 +2082,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "4c485938-08a2-4011-970e-191107baa782",
+      "id": "c9b4365b-06c1-4547-9f4e-54654dec5b4a",
       "tone": "bad",
       "facts": [
        [
@@ -2106,7 +2106,7 @@ export const SCREENS = {
        {
         "id": "drop",
         "args": {
-         "p_id": "4c485938-08a2-4011-970e-191107baa782"
+         "p_id": "c9b4365b-06c1-4547-9f4e-54654dec5b4a"
         },
         "call": "remove_forecast_raise",
         "done": "Taken out.",
@@ -2116,7 +2116,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "7d03a0a3-c823-4f32-9dca-e7f9f1dfe63b",
+      "id": "4608feeb-1542-4006-a1fc-388870d6152a",
       "tone": "bad",
       "facts": [
        [
@@ -2144,7 +2144,7 @@ export const SCREENS = {
        {
         "id": "drop",
         "args": {
-         "p_id": "7d03a0a3-c823-4f32-9dca-e7f9f1dfe63b"
+         "p_id": "4608feeb-1542-4006-a1fc-388870d6152a"
         },
         "call": "remove_forecast_raise",
         "done": "Taken out.",
@@ -2234,7 +2234,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "c38973f1-0b2f-4fde-a8e6-2898b85a1303",
+      "id": "054f3ac2-0d51-4a86-b279-88605a17ba94",
       "tone": "warn",
       "facts": [
        [
@@ -2273,7 +2273,7 @@ export const SCREENS = {
        {
         "id": "back",
         "args": {
-         "p_id": "c38973f1-0b2f-4fde-a8e6-2898b85a1303",
+         "p_id": "054f3ac2-0d51-4a86-b279-88605a17ba94",
          "p_seal": false
         },
         "call": "decide_forecast_version",
@@ -2313,22 +2313,22 @@ export const SCREENS = {
   ]
  },
  "business_office/Similar districts": {
-  "ref": "ee629431-a824-4596-962b-17759fbe43aa",
+  "ref": "943ba6c3-1919-4927-9d0b-df3610a70fc7",
   "pick": {
-   "ref": "ee629431-a824-4596-962b-17759fbe43aa",
+   "ref": "943ba6c3-1919-4927-9d0b-df3610a70fc7",
    "label": "Compare with",
    "options": [
     {
      "label": "About our size",
-     "value": "ee629431-a824-4596-962b-17759fbe43aa"
+     "value": "943ba6c3-1919-4927-9d0b-df3610a70fc7"
     },
     {
      "label": "Our region",
-     "value": "04bae57a-d1fc-4418-839b-719dea1d06c2"
+     "value": "782a9793-6d1f-47ad-aeb4-61e5562bfb09"
     },
     {
      "label": "Growing suburbs",
-     "value": "178daa19-2ae8-4463-b855-ff74f57f8802"
+     "value": "190109da-1f05-41d3-a574-bede044a440b"
     }
    ]
   },
@@ -2478,7 +2478,7 @@ export const SCREENS = {
    {
     "id": "drop",
     "args": {
-     "p_id": "ee629431-a824-4596-962b-17759fbe43aa"
+     "p_id": "943ba6c3-1919-4927-9d0b-df3610a70fc7"
     },
     "call": "remove_peer_group",
     "done": "Taken out.",
@@ -3008,6 +3008,6919 @@ export const SCREENS = {
    }
   ]
  },
+ "projects/Capital plan": {
+  "ref": null,
+  "chart": {
+   "x": [
+    "FY 2028",
+    "FY 2029",
+    "FY 2030",
+    "FY 2031",
+    "FY 2032"
+   ],
+   "kind": "bar",
+   "unit": "money",
+   "title": "What there is to spend, and what the plan uses",
+   "series": [
+    {
+     "name": "To spend",
+     "values": [
+      1500000,
+      1500000,
+      1800000,
+      1800000,
+      2000000
+     ]
+    },
+    {
+     "name": "Used",
+     "values": [
+      1496074,
+      1391082,
+      1608612,
+      1296029,
+      1888277
+     ]
+    }
+   ]
+  },
+  "intro": "FY 2028 to FY 2032. Costs grow 4.5% a year (What the last three bids did (synthetic)). Safety counts 40, condition 30, rooms 15 and learning 15, out of 100.",
+  "stack": "projects",
+  "tiles": [
+   {
+    "label": "Confirmed needs",
+    "value": "11",
+    "detail": "$10.27 million at the costs on file"
+   },
+   {
+    "tone": "warn",
+    "label": "Waiting to be confirmed",
+    "value": "5"
+   },
+   {
+    "label": "Funded in this plan",
+    "value": "$7.68 million",
+    "detail": "9 needs"
+   },
+   {
+    "tone": "bad",
+    "label": "Left out",
+    "value": "$4.25 million",
+    "detail": "2 needs"
+   }
+  ],
+  "screen": "Capital plan",
+  "actions": [
+   {
+    "id": "need",
+    "args": {},
+    "call": "save_facility_need",
+    "done": "Added.",
+    "label": "Add a need",
+    "style": "primary",
+    "fields": [
+     {
+      "arg": "p_location",
+      "kind": "choice",
+      "name": "p_location",
+      "label": "Building",
+      "options": [
+       {
+        "label": "Central warehouse (demo)",
+        "value": "4baa2405-3f9e-4469-85ac-200e8159c22a"
+       },
+       {
+        "label": "Cypress Creek Elementary (demo)",
+        "value": "c7f2472f-bcd8-4178-b151-af896a6b4c82"
+       },
+       {
+        "label": "Founders High (demo)",
+        "value": "d0c3901f-1708-419a-bbfa-50c4d10cd58b"
+       },
+       {
+        "label": "Lakeview Middle (demo)",
+        "value": "349218e1-d842-4500-ad7e-0f88e16c0bc4"
+       },
+       {
+        "label": "Oak Park Middle (demo)",
+        "value": "53f06b54-7ccb-49d3-a4f9-364b211e16ac"
+       },
+       {
+        "label": "Pecan Grove Elementary (demo)",
+        "value": "c0701dab-bef8-4c77-92a6-d8c1bc0dc720"
+       },
+       {
+        "label": "Riverbend Elementary (demo)",
+        "value": "af9eca87-11a7-481f-a6e8-9e878b8a5186"
+       },
+       {
+        "label": "Technology depot (demo)",
+        "value": "2d63bce0-76a0-4c50-9f01-c032207efc4b"
+       }
+      ],
+      "required": true
+     },
+     {
+      "arg": "p_title",
+      "kind": "text",
+      "name": "p_title",
+      "label": "What it needs",
+      "required": true
+     },
+     {
+      "arg": "p_kind",
+      "kind": "choice",
+      "name": "p_kind",
+      "label": "Kind",
+      "value": "Building condition",
+      "options": [
+       {
+        "label": "Safety",
+        "value": "Safety"
+       },
+       {
+        "label": "Building condition",
+        "value": "Building condition"
+       },
+       {
+        "label": "Equipment past its life",
+        "value": "Equipment past its life"
+       },
+       {
+        "label": "Rooms and space",
+        "value": "Rooms and space"
+       },
+       {
+        "label": "Learning",
+        "value": "Learning"
+       },
+       {
+        "label": "Site",
+        "value": "Site"
+       },
+       {
+        "label": "Other",
+        "value": "Other"
+       }
+      ],
+      "required": true
+     },
+     {
+      "arg": "p_detail",
+      "kind": "long",
+      "name": "p_detail",
+      "label": "More about it",
+      "required": false
+     },
+     {
+      "as": "number",
+      "arg": "p_cost",
+      "help": "Or choose one of your unit costs below.",
+      "kind": "number",
+      "name": "p_cost",
+      "label": "Cost today",
+      "required": false
+     },
+     {
+      "arg": "p_unit",
+      "kind": "choice",
+      "name": "p_unit",
+      "none": "None",
+      "label": "Or a unit cost",
+      "options": [
+       {
+        "label": "Classroom addition, $410.00 for each square foot",
+        "value": "5b9c6065-1e8e-4b83-9e71-ae217dc4f843"
+       },
+       {
+        "label": "Fire alarm replacement, $5.75 for each square foot",
+        "value": "7ae45d31-54fe-4561-a9a0-40ec6272d83d"
+       },
+       {
+        "label": "Roof replacement, $24.50 for each square foot",
+        "value": "6199b73f-7b7d-46d7-b5db-7dd2697e09cd"
+       }
+      ],
+      "required": false
+     },
+     {
+      "as": "number",
+      "arg": "p_quantity",
+      "kind": "number",
+      "name": "p_quantity",
+      "label": "How many units",
+      "required": false
+     },
+     {
+      "as": "int",
+      "arg": "p_safety",
+      "help": "5 is someone could be hurt.",
+      "kind": "number",
+      "name": "p_safety",
+      "label": "Safety, 0 to 5",
+      "value": "0",
+      "required": false
+     },
+     {
+      "as": "int",
+      "arg": "p_condition",
+      "help": "5 is failing now.",
+      "kind": "number",
+      "name": "p_condition",
+      "label": "Condition, 0 to 5",
+      "value": "0",
+      "required": false
+     },
+     {
+      "as": "int",
+      "arg": "p_space",
+      "help": "5 is no room for the students.",
+      "kind": "number",
+      "name": "p_space",
+      "label": "Rooms, 0 to 5",
+      "value": "0",
+      "required": false
+     },
+     {
+      "as": "int",
+      "arg": "p_learning",
+      "help": "5 is a program cannot run.",
+      "kind": "number",
+      "name": "p_learning",
+      "label": "Learning, 0 to 5",
+      "value": "0",
+      "required": false
+     }
+    ]
+   },
+   {
+    "id": "find",
+    "args": {},
+    "call": "find_facility_needs",
+    "done": "{say}",
+    "label": "Look for needs",
+    "fields": [],
+    "confirm": "Look through Maintenance's records for equipment past its life and campuses in poor condition? Each one it finds waits for you to confirm it."
+   },
+   {
+    "id": "unit",
+    "args": {},
+    "call": "save_unit_cost",
+    "done": "Saved.",
+    "label": "Add a unit cost",
+    "fields": [
+     {
+      "arg": "p_name",
+      "help": "Like Roof replacement.",
+      "kind": "text",
+      "name": "p_name",
+      "label": "What it is",
+      "required": true
+     },
+     {
+      "arg": "p_unit",
+      "kind": "text",
+      "name": "p_unit",
+      "label": "Unit",
+      "value": "square foot",
+      "required": true
+     },
+     {
+      "as": "number",
+      "arg": "p_cost",
+      "kind": "number",
+      "name": "p_cost",
+      "label": "Cost for each unit",
+      "required": true
+     },
+     {
+      "as": "int",
+      "arg": "p_year",
+      "kind": "number",
+      "name": "p_year",
+      "label": "The year it is from",
+      "value": "2026",
+      "required": true
+     },
+     {
+      "arg": "p_source",
+      "kind": "text",
+      "name": "p_source",
+      "label": "Where it is from",
+      "required": true
+     }
+    ]
+   },
+   {
+    "id": "plan",
+    "args": {},
+    "call": "save_capital_plan",
+    "done": "Started. Enter what there is to spend next.",
+    "label": "New plan",
+    "fields": [
+     {
+      "arg": "p_name",
+      "kind": "text",
+      "name": "p_name",
+      "label": "Name",
+      "value": "",
+      "required": true
+     },
+     {
+      "as": "int",
+      "arg": "p_first_year",
+      "help": "The year it ends.",
+      "kind": "number",
+      "name": "p_first_year",
+      "label": "First fiscal year",
+      "value": "2028",
+      "required": true
+     },
+     {
+      "as": "int",
+      "arg": "p_years",
+      "kind": "number",
+      "name": "p_years",
+      "label": "How many years",
+      "value": "5",
+      "required": true
+     },
+     {
+      "as": "number",
+      "arg": "p_growth",
+      "kind": "number",
+      "name": "p_growth",
+      "label": "Costs grow each year, percent",
+      "value": "4.5",
+      "required": true
+     },
+     {
+      "arg": "p_growth_source",
+      "kind": "text",
+      "name": "p_growth_source",
+      "label": "Where that is from",
+      "value": "What the last three bids did (synthetic)",
+      "required": false
+     },
+     {
+      "as": "int",
+      "arg": "p_safety",
+      "help": "The four weights add up to 100.",
+      "kind": "number",
+      "name": "p_safety",
+      "label": "Weight for safety",
+      "value": "40",
+      "required": true
+     },
+     {
+      "as": "int",
+      "arg": "p_condition",
+      "kind": "number",
+      "name": "p_condition",
+      "label": "Weight for condition",
+      "value": "30",
+      "required": true
+     },
+     {
+      "as": "int",
+      "arg": "p_space",
+      "kind": "number",
+      "name": "p_space",
+      "label": "Weight for rooms",
+      "value": "15",
+      "required": true
+     },
+     {
+      "as": "int",
+      "arg": "p_learning",
+      "kind": "number",
+      "name": "p_learning",
+      "label": "Weight for learning",
+      "value": "15",
+      "required": true
+     }
+    ]
+   },
+   {
+    "id": "edit",
+    "args": {
+     "p_id": "CAP-100"
+    },
+    "call": "save_capital_plan",
+    "done": "Saved.",
+    "label": "Change this plan",
+    "fields": [
+     {
+      "arg": "p_name",
+      "kind": "text",
+      "name": "p_name",
+      "label": "Name",
+      "value": "Five years, no new bonds (synthetic)",
+      "required": true
+     },
+     {
+      "as": "int",
+      "arg": "p_first_year",
+      "help": "The year it ends.",
+      "kind": "number",
+      "name": "p_first_year",
+      "label": "First fiscal year",
+      "value": "2028",
+      "required": true
+     },
+     {
+      "as": "int",
+      "arg": "p_years",
+      "kind": "number",
+      "name": "p_years",
+      "label": "How many years",
+      "value": "5",
+      "required": true
+     },
+     {
+      "as": "number",
+      "arg": "p_growth",
+      "kind": "number",
+      "name": "p_growth",
+      "label": "Costs grow each year, percent",
+      "value": "4.5",
+      "required": true
+     },
+     {
+      "arg": "p_growth_source",
+      "kind": "text",
+      "name": "p_growth_source",
+      "label": "Where that is from",
+      "value": "What the last three bids did (synthetic)",
+      "required": false
+     },
+     {
+      "as": "int",
+      "arg": "p_safety",
+      "help": "The four weights add up to 100.",
+      "kind": "number",
+      "name": "p_safety",
+      "label": "Weight for safety",
+      "value": "40",
+      "required": true
+     },
+     {
+      "as": "int",
+      "arg": "p_condition",
+      "kind": "number",
+      "name": "p_condition",
+      "label": "Weight for condition",
+      "value": "30",
+      "required": true
+     },
+     {
+      "as": "int",
+      "arg": "p_space",
+      "kind": "number",
+      "name": "p_space",
+      "label": "Weight for rooms",
+      "value": "15",
+      "required": true
+     },
+     {
+      "as": "int",
+      "arg": "p_learning",
+      "kind": "number",
+      "name": "p_learning",
+      "label": "Weight for learning",
+      "value": "15",
+      "required": true
+     }
+    ]
+   },
+   {
+    "id": "share",
+    "args": {
+     "p_id": "CAP-100"
+    },
+    "call": "share_capital_plan",
+    "done": "Shared.",
+    "label": "Share this plan",
+    "fields": [],
+    "confirm": "Share this plan with the offices that read Projects? A shared plan does not change."
+   }
+  ],
+  "allowed": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "y2028",
+      "lines": [
+       {
+        "title": "Bus and parent drives kept apart (synthetic)",
+        "value": "$971,902",
+        "detail": "Riverbend Elementary (demo) · Picked by hand: The Board asked for it before the new bell schedule"
+       },
+       {
+        "title": "Secure front entry (synthetic)",
+        "value": "$420,430",
+        "detail": "Cypress Creek Elementary (demo)"
+       },
+       {
+        "title": "Band hall sound panels (synthetic)",
+        "value": "$103,742",
+        "detail": "Lakeview Middle (demo)"
+       }
+      ],
+      "title": "FY 2028",
+      "value": "$1.5 million",
+      "detail": "$1.5 million to spend, Transfer from the general fund, and interest (synthetic)",
+      "actions": [
+       {
+        "id": "money",
+        "args": {
+         "p_plan": "CAP-100",
+         "p_year": 2028
+        },
+        "call": "set_plan_money",
+        "done": "Saved.",
+        "label": "What there is to spend",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_amount",
+          "kind": "number",
+          "name": "p_amount",
+          "label": "To spend",
+          "value": "1500000.00",
+          "required": true
+         },
+         {
+          "arg": "p_source",
+          "kind": "text",
+          "name": "p_source",
+          "label": "Where it comes from",
+          "value": "Transfer from the general fund, and interest (synthetic)",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "y2029",
+      "lines": [
+       {
+        "title": "Replace the fire alarm in the main building (synthetic)",
+        "value": "$1.39 million",
+        "detail": "Founders High (demo)"
+       }
+      ],
+      "title": "FY 2029",
+      "value": "$1.39 million",
+      "detail": "$1.5 million to spend, Transfer from the general fund (synthetic)",
+      "actions": [
+       {
+        "id": "money",
+        "args": {
+         "p_plan": "CAP-100",
+         "p_year": 2029
+        },
+        "call": "set_plan_money",
+        "done": "Saved.",
+        "label": "What there is to spend",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_amount",
+          "kind": "number",
+          "name": "p_amount",
+          "label": "To spend",
+          "value": "1500000.00",
+          "required": true
+         },
+         {
+          "arg": "p_source",
+          "kind": "text",
+          "name": "p_source",
+          "label": "Where it comes from",
+          "value": "Transfer from the general fund (synthetic)",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "y2030",
+      "lines": [
+       {
+        "title": "Roof over the gym and cafeteria (synthetic)",
+        "value": "$1.47 million",
+        "detail": "Oak Park Middle (demo)"
+       },
+       {
+        "title": "Replace Boiler B-1",
+        "value": "$143,102",
+        "detail": "Lakeview Middle (demo)"
+       }
+      ],
+      "title": "FY 2030",
+      "value": "$1.61 million",
+      "detail": "$1.8 million to spend, Transfer, and the tax note (synthetic)",
+      "actions": [
+       {
+        "id": "money",
+        "args": {
+         "p_plan": "CAP-100",
+         "p_year": 2030
+        },
+        "call": "set_plan_money",
+        "done": "Saved.",
+        "label": "What there is to spend",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_amount",
+          "kind": "number",
+          "name": "p_amount",
+          "label": "To spend",
+          "value": "1800000.00",
+          "required": true
+         },
+         {
+          "arg": "p_source",
+          "kind": "text",
+          "name": "p_source",
+          "label": "Where it comes from",
+          "value": "Transfer, and the tax note (synthetic)",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "y2031",
+      "lines": [
+       {
+        "title": "Track resurfaced (synthetic)",
+        "value": "$772,633",
+        "detail": "Founders High (demo)"
+       },
+       {
+        "title": "Replace Gym roof, modified bitumen",
+        "value": "$523,396",
+        "detail": "Cypress Creek Elementary (demo)"
+       }
+      ],
+      "title": "FY 2031",
+      "value": "$1.3 million",
+      "detail": "$1.8 million to spend, Transfer, and the tax note (synthetic)",
+      "actions": [
+       {
+        "id": "money",
+        "args": {
+         "p_plan": "CAP-100",
+         "p_year": 2031
+        },
+        "call": "set_plan_money",
+        "done": "Saved.",
+        "label": "What there is to spend",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_amount",
+          "kind": "number",
+          "name": "p_amount",
+          "label": "To spend",
+          "value": "1800000.00",
+          "required": true
+         },
+         {
+          "arg": "p_source",
+          "kind": "text",
+          "name": "p_source",
+          "label": "Where it comes from",
+          "value": "Transfer, and the tax note (synthetic)",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "y2032",
+      "lines": [
+       {
+        "title": "Science rooms brought up to date (synthetic)",
+        "value": "$1.89 million",
+        "detail": "Lakeview Middle (demo)"
+       }
+      ],
+      "title": "FY 2032",
+      "value": "$1.89 million",
+      "detail": "$2 million to spend, Transfer, and the tax note (synthetic)",
+      "actions": [
+       {
+        "id": "money",
+        "args": {
+         "p_plan": "CAP-100",
+         "p_year": 2032
+        },
+        "call": "set_plan_money",
+        "done": "Saved.",
+        "label": "What there is to spend",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_amount",
+          "kind": "number",
+          "name": "p_amount",
+          "label": "To spend",
+          "value": "2000000.00",
+          "required": true
+         },
+         {
+          "arg": "p_source",
+          "kind": "text",
+          "name": "p_source",
+          "label": "Where it comes from",
+          "value": "Transfer, and the tax note (synthetic)",
+          "required": true
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "empty": "Nothing here.",
+    "title": "Year by year"
+   },
+   {
+    "rows": [
+     {
+      "id": "FN-105",
+      "tone": "ok",
+      "facts": [
+       [
+        "Safety, condition, rooms, learning",
+        "5, 1, 0, 1"
+       ],
+       [
+        "Cost",
+        "An estimate entered by a person, 2026"
+       ]
+      ],
+      "title": "Secure front entry (synthetic)",
+      "value": "$420,430",
+      "detail": "Cypress Creek Elementary (demo) · Safety · Score 49",
+      "status": "FY 2028",
+      "actions": [
+       {
+        "id": "pick",
+        "args": {
+         "p_need": "FN-105",
+         "p_plan": "CAP-100"
+        },
+        "call": "pick_plan_need",
+        "done": "Saved.",
+        "label": "Choose its year by hand",
+        "fields": [
+         {
+          "as": "int",
+          "arg": "p_year",
+          "kind": "choice",
+          "name": "p_year",
+          "none": "Leave it out",
+          "label": "Year",
+          "options": [
+           {
+            "label": "FY 2028",
+            "value": "2028"
+           },
+           {
+            "label": "FY 2029",
+            "value": "2029"
+           },
+           {
+            "label": "FY 2030",
+            "value": "2030"
+           },
+           {
+            "label": "FY 2031",
+            "value": "2031"
+           },
+           {
+            "label": "FY 2032",
+            "value": "2032"
+           }
+          ],
+          "required": false
+         },
+         {
+          "arg": "p_reason",
+          "kind": "text",
+          "name": "p_reason",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "FN-104",
+      "tone": "ok",
+      "facts": [
+       [
+        "Safety, condition, rooms, learning",
+        "4, 1, 0, 0"
+       ],
+       [
+        "Cost",
+        "An estimate entered by a person, 2026"
+       ],
+       [
+        "Picked by hand",
+        "The Board asked for it before the new bell schedule"
+       ]
+      ],
+      "title": "Bus and parent drives kept apart (synthetic)",
+      "value": "$971,902",
+      "detail": "Riverbend Elementary (demo) · Site · Score 38",
+      "status": "FY 2028",
+      "actions": [
+       {
+        "id": "pick",
+        "args": {
+         "p_need": "FN-104",
+         "p_plan": "CAP-100"
+        },
+        "call": "pick_plan_need",
+        "done": "Saved.",
+        "label": "Choose its year by hand",
+        "fields": [
+         {
+          "as": "int",
+          "arg": "p_year",
+          "kind": "choice",
+          "name": "p_year",
+          "none": "Leave it out",
+          "label": "Year",
+          "options": [
+           {
+            "label": "FY 2028",
+            "value": "2028"
+           },
+           {
+            "label": "FY 2029",
+            "value": "2029"
+           },
+           {
+            "label": "FY 2030",
+            "value": "2030"
+           },
+           {
+            "label": "FY 2031",
+            "value": "2031"
+           },
+           {
+            "label": "FY 2032",
+            "value": "2032"
+           }
+          ],
+          "required": false
+         },
+         {
+          "arg": "p_reason",
+          "kind": "text",
+          "name": "p_reason",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       },
+       {
+        "id": "auto",
+        "args": {
+         "p_need": "FN-104",
+         "p_plan": "CAP-100",
+         "p_clear": true
+        },
+        "call": "pick_plan_need",
+        "done": "Saved.",
+        "label": "Let its score decide",
+        "fields": []
+       }
+      ]
+     },
+     {
+      "id": "FN-107",
+      "tone": "ok",
+      "facts": [
+       [
+        "Safety, condition, rooms, learning",
+        "0, 1, 1, 3"
+       ],
+       [
+        "Cost",
+        "An estimate entered by a person, 2026"
+       ]
+      ],
+      "title": "Band hall sound panels (synthetic)",
+      "value": "$103,742",
+      "detail": "Lakeview Middle (demo) · Learning · Score 18",
+      "status": "FY 2028",
+      "actions": [
+       {
+        "id": "pick",
+        "args": {
+         "p_need": "FN-107",
+         "p_plan": "CAP-100"
+        },
+        "call": "pick_plan_need",
+        "done": "Saved.",
+        "label": "Choose its year by hand",
+        "fields": [
+         {
+          "as": "int",
+          "arg": "p_year",
+          "kind": "choice",
+          "name": "p_year",
+          "none": "Leave it out",
+          "label": "Year",
+          "options": [
+           {
+            "label": "FY 2028",
+            "value": "2028"
+           },
+           {
+            "label": "FY 2029",
+            "value": "2029"
+           },
+           {
+            "label": "FY 2030",
+            "value": "2030"
+           },
+           {
+            "label": "FY 2031",
+            "value": "2031"
+           },
+           {
+            "label": "FY 2032",
+            "value": "2032"
+           }
+          ],
+          "required": false
+         },
+         {
+          "arg": "p_reason",
+          "kind": "text",
+          "name": "p_reason",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "FN-100",
+      "tone": "ok",
+      "facts": [
+       [
+        "Safety, condition, rooms, learning",
+        "5, 4, 0, 1"
+       ],
+       [
+        "Cost",
+        "212000 square foot at $5.75, from District estimate (synthetic), 2026"
+       ]
+      ],
+      "title": "Replace the fire alarm in the main building (synthetic)",
+      "value": "$1.39 million",
+      "detail": "Founders High (demo) · Safety · Score 67",
+      "status": "FY 2029",
+      "actions": [
+       {
+        "id": "pick",
+        "args": {
+         "p_need": "FN-100",
+         "p_plan": "CAP-100"
+        },
+        "call": "pick_plan_need",
+        "done": "Saved.",
+        "label": "Choose its year by hand",
+        "fields": [
+         {
+          "as": "int",
+          "arg": "p_year",
+          "kind": "choice",
+          "name": "p_year",
+          "none": "Leave it out",
+          "label": "Year",
+          "options": [
+           {
+            "label": "FY 2028",
+            "value": "2028"
+           },
+           {
+            "label": "FY 2029",
+            "value": "2029"
+           },
+           {
+            "label": "FY 2030",
+            "value": "2030"
+           },
+           {
+            "label": "FY 2031",
+            "value": "2031"
+           },
+           {
+            "label": "FY 2032",
+            "value": "2032"
+           }
+          ],
+          "required": false
+         },
+         {
+          "arg": "p_reason",
+          "kind": "text",
+          "name": "p_reason",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "FN-101",
+      "tone": "ok",
+      "facts": [
+       [
+        "Safety, condition, rooms, learning",
+        "2, 5, 0, 2"
+       ],
+       [
+        "Cost",
+        "48000 square foot at $24.50, from Bid opened for Cypress Creek (synthetic), 2025"
+       ]
+      ],
+      "title": "Roof over the gym and cafeteria (synthetic)",
+      "value": "$1.47 million",
+      "detail": "Oak Park Middle (demo) · Building condition · Score 52",
+      "status": "FY 2030",
+      "actions": [
+       {
+        "id": "pick",
+        "args": {
+         "p_need": "FN-101",
+         "p_plan": "CAP-100"
+        },
+        "call": "pick_plan_need",
+        "done": "Saved.",
+        "label": "Choose its year by hand",
+        "fields": [
+         {
+          "as": "int",
+          "arg": "p_year",
+          "kind": "choice",
+          "name": "p_year",
+          "none": "Leave it out",
+          "label": "Year",
+          "options": [
+           {
+            "label": "FY 2028",
+            "value": "2028"
+           },
+           {
+            "label": "FY 2029",
+            "value": "2029"
+           },
+           {
+            "label": "FY 2030",
+            "value": "2030"
+           },
+           {
+            "label": "FY 2031",
+            "value": "2031"
+           },
+           {
+            "label": "FY 2032",
+            "value": "2032"
+           }
+          ],
+          "required": false
+         },
+         {
+          "arg": "p_reason",
+          "kind": "text",
+          "name": "p_reason",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "FN-109",
+      "tone": "ok",
+      "facts": [
+       [
+        "Safety, condition, rooms, learning",
+        "0, 3, 0, 0"
+       ],
+       [
+        "Cost",
+        "What Maintenance has on file for replacing it, 2026"
+       ]
+      ],
+      "title": "Replace Boiler B-1",
+      "value": "$143,102",
+      "detail": "Lakeview Middle (demo) · Equipment past its life · Score 18",
+      "status": "FY 2030",
+      "actions": [
+       {
+        "id": "pick",
+        "args": {
+         "p_need": "FN-109",
+         "p_plan": "CAP-100"
+        },
+        "call": "pick_plan_need",
+        "done": "Saved.",
+        "label": "Choose its year by hand",
+        "fields": [
+         {
+          "as": "int",
+          "arg": "p_year",
+          "kind": "choice",
+          "name": "p_year",
+          "none": "Leave it out",
+          "label": "Year",
+          "options": [
+           {
+            "label": "FY 2028",
+            "value": "2028"
+           },
+           {
+            "label": "FY 2029",
+            "value": "2029"
+           },
+           {
+            "label": "FY 2030",
+            "value": "2030"
+           },
+           {
+            "label": "FY 2031",
+            "value": "2031"
+           },
+           {
+            "label": "FY 2032",
+            "value": "2032"
+           }
+          ],
+          "required": false
+         },
+         {
+          "arg": "p_reason",
+          "kind": "text",
+          "name": "p_reason",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "FN-106",
+      "tone": "ok",
+      "facts": [
+       [
+        "Safety, condition, rooms, learning",
+        "1, 3, 0, 2"
+       ],
+       [
+        "Cost",
+        "An estimate entered by a person, 2026"
+       ]
+      ],
+      "title": "Track resurfaced (synthetic)",
+      "value": "$772,633",
+      "detail": "Founders High (demo) · Site · Score 32",
+      "status": "FY 2031",
+      "actions": [
+       {
+        "id": "pick",
+        "args": {
+         "p_need": "FN-106",
+         "p_plan": "CAP-100"
+        },
+        "call": "pick_plan_need",
+        "done": "Saved.",
+        "label": "Choose its year by hand",
+        "fields": [
+         {
+          "as": "int",
+          "arg": "p_year",
+          "kind": "choice",
+          "name": "p_year",
+          "none": "Leave it out",
+          "label": "Year",
+          "options": [
+           {
+            "label": "FY 2028",
+            "value": "2028"
+           },
+           {
+            "label": "FY 2029",
+            "value": "2029"
+           },
+           {
+            "label": "FY 2030",
+            "value": "2030"
+           },
+           {
+            "label": "FY 2031",
+            "value": "2031"
+           },
+           {
+            "label": "FY 2032",
+            "value": "2032"
+           }
+          ],
+          "required": false
+         },
+         {
+          "arg": "p_reason",
+          "kind": "text",
+          "name": "p_reason",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "FN-112",
+      "tone": "ok",
+      "facts": [
+       [
+        "Safety, condition, rooms, learning",
+        "0, 3, 0, 0"
+       ],
+       [
+        "Cost",
+        "What Maintenance has on file for replacing it, 2026"
+       ]
+      ],
+      "title": "Replace Gym roof, modified bitumen",
+      "value": "$523,396",
+      "detail": "Cypress Creek Elementary (demo) · Equipment past its life · Score 18",
+      "status": "FY 2031",
+      "actions": [
+       {
+        "id": "pick",
+        "args": {
+         "p_need": "FN-112",
+         "p_plan": "CAP-100"
+        },
+        "call": "pick_plan_need",
+        "done": "Saved.",
+        "label": "Choose its year by hand",
+        "fields": [
+         {
+          "as": "int",
+          "arg": "p_year",
+          "kind": "choice",
+          "name": "p_year",
+          "none": "Leave it out",
+          "label": "Year",
+          "options": [
+           {
+            "label": "FY 2028",
+            "value": "2028"
+           },
+           {
+            "label": "FY 2029",
+            "value": "2029"
+           },
+           {
+            "label": "FY 2030",
+            "value": "2030"
+           },
+           {
+            "label": "FY 2031",
+            "value": "2031"
+           },
+           {
+            "label": "FY 2032",
+            "value": "2032"
+           }
+          ],
+          "required": false
+         },
+         {
+          "arg": "p_reason",
+          "kind": "text",
+          "name": "p_reason",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "FN-103",
+      "tone": "ok",
+      "facts": [
+       [
+        "Safety, condition, rooms, learning",
+        "1, 2, 1, 5"
+       ],
+       [
+        "Cost",
+        "An estimate entered by a person, 2026"
+       ]
+      ],
+      "title": "Science rooms brought up to date (synthetic)",
+      "value": "$1.89 million",
+      "detail": "Lakeview Middle (demo) · Learning · Score 38",
+      "status": "FY 2032",
+      "actions": [
+       {
+        "id": "pick",
+        "args": {
+         "p_need": "FN-103",
+         "p_plan": "CAP-100"
+        },
+        "call": "pick_plan_need",
+        "done": "Saved.",
+        "label": "Choose its year by hand",
+        "fields": [
+         {
+          "as": "int",
+          "arg": "p_year",
+          "kind": "choice",
+          "name": "p_year",
+          "none": "Leave it out",
+          "label": "Year",
+          "options": [
+           {
+            "label": "FY 2028",
+            "value": "2028"
+           },
+           {
+            "label": "FY 2029",
+            "value": "2029"
+           },
+           {
+            "label": "FY 2030",
+            "value": "2030"
+           },
+           {
+            "label": "FY 2031",
+            "value": "2031"
+           },
+           {
+            "label": "FY 2032",
+            "value": "2032"
+           }
+          ],
+          "required": false
+         },
+         {
+          "arg": "p_reason",
+          "kind": "text",
+          "name": "p_reason",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "empty": "Nothing is funded yet. Enter what there is to spend.",
+    "title": "Funded"
+   },
+   {
+    "rows": [
+     {
+      "id": "FN-102",
+      "tone": "warn",
+      "facts": [
+       [
+        "Safety, condition, rooms, learning",
+        "2, 1, 5, 4"
+       ],
+       [
+        "Cost",
+        "8400 square foot at $410.00, from Architect's estimate for Lakeview (synthetic), 2026"
+       ]
+      ],
+      "title": "Six classrooms to take the place of portables (synthetic)",
+      "value": "$3.76 million",
+      "detail": "Pecan Grove Elementary (demo) · Rooms and space · Score 49",
+      "status": "It does not fit the money",
+      "actions": [
+       {
+        "id": "pick",
+        "args": {
+         "p_need": "FN-102",
+         "p_plan": "CAP-100"
+        },
+        "call": "pick_plan_need",
+        "done": "Saved.",
+        "label": "Choose its year by hand",
+        "fields": [
+         {
+          "as": "int",
+          "arg": "p_year",
+          "kind": "choice",
+          "name": "p_year",
+          "none": "Leave it out",
+          "label": "Year",
+          "options": [
+           {
+            "label": "FY 2028",
+            "value": "2028"
+           },
+           {
+            "label": "FY 2029",
+            "value": "2029"
+           },
+           {
+            "label": "FY 2030",
+            "value": "2030"
+           },
+           {
+            "label": "FY 2031",
+            "value": "2031"
+           },
+           {
+            "label": "FY 2032",
+            "value": "2032"
+           }
+          ],
+          "required": false
+         },
+         {
+          "arg": "p_reason",
+          "kind": "text",
+          "name": "p_reason",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "FN-108",
+      "tone": "warn",
+      "facts": [
+       [
+        "Safety, condition, rooms, learning",
+        "0, 3, 0, 0"
+       ],
+       [
+        "Cost",
+        "What Maintenance has on file for replacing it, 2026"
+       ]
+      ],
+      "title": "Replace Chiller CH-1, 300 ton",
+      "value": "$491,411",
+      "detail": "Lakeview Middle (demo) · Equipment past its life · Score 18",
+      "status": "It does not fit the money",
+      "actions": [
+       {
+        "id": "pick",
+        "args": {
+         "p_need": "FN-108",
+         "p_plan": "CAP-100"
+        },
+        "call": "pick_plan_need",
+        "done": "Saved.",
+        "label": "Choose its year by hand",
+        "fields": [
+         {
+          "as": "int",
+          "arg": "p_year",
+          "kind": "choice",
+          "name": "p_year",
+          "none": "Leave it out",
+          "label": "Year",
+          "options": [
+           {
+            "label": "FY 2028",
+            "value": "2028"
+           },
+           {
+            "label": "FY 2029",
+            "value": "2029"
+           },
+           {
+            "label": "FY 2030",
+            "value": "2030"
+           },
+           {
+            "label": "FY 2031",
+            "value": "2031"
+           },
+           {
+            "label": "FY 2032",
+            "value": "2032"
+           }
+          ],
+          "required": false
+         },
+         {
+          "arg": "p_reason",
+          "kind": "text",
+          "name": "p_reason",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "empty": "Nothing is left out.",
+    "title": "Left out",
+    "footer": "The highest scores first. These are real needs that this plan does not pay for."
+   },
+   {
+    "rows": [
+     {
+      "id": "FN-115",
+      "tone": "warn",
+      "title": "Look at the condition of Lakeview Middle (demo)",
+      "detail": "Lakeview Middle (demo) · Its condition score is 43 of 100, with 1 urgent work order open and 1 inspection failing.",
+      "status": "Found by K12 Stack",
+      "actions": [
+       {
+        "id": "ok",
+        "args": {
+         "p_id": "FN-115"
+        },
+        "call": "save_facility_need",
+        "done": "Confirmed.",
+        "label": "Check it and confirm",
+        "style": "primary",
+        "fields": [
+         {
+          "arg": "p_location",
+          "kind": "choice",
+          "name": "p_location",
+          "label": "Building",
+          "value": "349218e1-d842-4500-ad7e-0f88e16c0bc4",
+          "options": [
+           {
+            "label": "Central warehouse (demo)",
+            "value": "4baa2405-3f9e-4469-85ac-200e8159c22a"
+           },
+           {
+            "label": "Cypress Creek Elementary (demo)",
+            "value": "c7f2472f-bcd8-4178-b151-af896a6b4c82"
+           },
+           {
+            "label": "Founders High (demo)",
+            "value": "d0c3901f-1708-419a-bbfa-50c4d10cd58b"
+           },
+           {
+            "label": "Lakeview Middle (demo)",
+            "value": "349218e1-d842-4500-ad7e-0f88e16c0bc4"
+           },
+           {
+            "label": "Oak Park Middle (demo)",
+            "value": "53f06b54-7ccb-49d3-a4f9-364b211e16ac"
+           },
+           {
+            "label": "Pecan Grove Elementary (demo)",
+            "value": "c0701dab-bef8-4c77-92a6-d8c1bc0dc720"
+           },
+           {
+            "label": "Riverbend Elementary (demo)",
+            "value": "af9eca87-11a7-481f-a6e8-9e878b8a5186"
+           },
+           {
+            "label": "Technology depot (demo)",
+            "value": "2d63bce0-76a0-4c50-9f01-c032207efc4b"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_title",
+          "kind": "text",
+          "name": "p_title",
+          "label": "What it needs",
+          "value": "Look at the condition of Lakeview Middle (demo)",
+          "required": true
+         },
+         {
+          "arg": "p_kind",
+          "kind": "choice",
+          "name": "p_kind",
+          "label": "Kind",
+          "value": "Building condition",
+          "options": [
+           {
+            "label": "Safety",
+            "value": "Safety"
+           },
+           {
+            "label": "Building condition",
+            "value": "Building condition"
+           },
+           {
+            "label": "Equipment past its life",
+            "value": "Equipment past its life"
+           },
+           {
+            "label": "Rooms and space",
+            "value": "Rooms and space"
+           },
+           {
+            "label": "Learning",
+            "value": "Learning"
+           },
+           {
+            "label": "Site",
+            "value": "Site"
+           },
+           {
+            "label": "Other",
+            "value": "Other"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_detail",
+          "kind": "long",
+          "name": "p_detail",
+          "label": "More about it",
+          "required": false
+         },
+         {
+          "as": "number",
+          "arg": "p_cost",
+          "help": "Or choose one of your unit costs below.",
+          "kind": "number",
+          "name": "p_cost",
+          "label": "Cost today",
+          "required": false
+         },
+         {
+          "arg": "p_unit",
+          "kind": "choice",
+          "name": "p_unit",
+          "none": "None",
+          "label": "Or a unit cost",
+          "options": [
+           {
+            "label": "Classroom addition, $410.00 for each square foot",
+            "value": "5b9c6065-1e8e-4b83-9e71-ae217dc4f843"
+           },
+           {
+            "label": "Fire alarm replacement, $5.75 for each square foot",
+            "value": "7ae45d31-54fe-4561-a9a0-40ec6272d83d"
+           },
+           {
+            "label": "Roof replacement, $24.50 for each square foot",
+            "value": "6199b73f-7b7d-46d7-b5db-7dd2697e09cd"
+           }
+          ],
+          "required": false
+         },
+         {
+          "as": "number",
+          "arg": "p_quantity",
+          "kind": "number",
+          "name": "p_quantity",
+          "label": "How many units",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_safety",
+          "help": "5 is someone could be hurt.",
+          "kind": "number",
+          "name": "p_safety",
+          "label": "Safety, 0 to 5",
+          "value": "3",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_condition",
+          "help": "5 is failing now.",
+          "kind": "number",
+          "name": "p_condition",
+          "label": "Condition, 0 to 5",
+          "value": "5",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_space",
+          "help": "5 is no room for the students.",
+          "kind": "number",
+          "name": "p_space",
+          "label": "Rooms, 0 to 5",
+          "value": "0",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_learning",
+          "help": "5 is a program cannot run.",
+          "kind": "number",
+          "name": "p_learning",
+          "label": "Learning, 0 to 5",
+          "value": "0",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "no",
+        "args": {
+         "p_id": "FN-115",
+         "p_how": "Set aside"
+        },
+        "call": "close_facility_need",
+        "done": "Set aside.",
+        "label": "Set it aside",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "FN-114",
+      "tone": "warn",
+      "title": "Look at the condition of Founders High (demo)",
+      "detail": "Founders High (demo) · Its condition score is 47 of 100, with 4 urgent work orders open and 1 inspection failing.",
+      "status": "Found by K12 Stack",
+      "actions": [
+       {
+        "id": "ok",
+        "args": {
+         "p_id": "FN-114"
+        },
+        "call": "save_facility_need",
+        "done": "Confirmed.",
+        "label": "Check it and confirm",
+        "style": "primary",
+        "fields": [
+         {
+          "arg": "p_location",
+          "kind": "choice",
+          "name": "p_location",
+          "label": "Building",
+          "value": "d0c3901f-1708-419a-bbfa-50c4d10cd58b",
+          "options": [
+           {
+            "label": "Central warehouse (demo)",
+            "value": "4baa2405-3f9e-4469-85ac-200e8159c22a"
+           },
+           {
+            "label": "Cypress Creek Elementary (demo)",
+            "value": "c7f2472f-bcd8-4178-b151-af896a6b4c82"
+           },
+           {
+            "label": "Founders High (demo)",
+            "value": "d0c3901f-1708-419a-bbfa-50c4d10cd58b"
+           },
+           {
+            "label": "Lakeview Middle (demo)",
+            "value": "349218e1-d842-4500-ad7e-0f88e16c0bc4"
+           },
+           {
+            "label": "Oak Park Middle (demo)",
+            "value": "53f06b54-7ccb-49d3-a4f9-364b211e16ac"
+           },
+           {
+            "label": "Pecan Grove Elementary (demo)",
+            "value": "c0701dab-bef8-4c77-92a6-d8c1bc0dc720"
+           },
+           {
+            "label": "Riverbend Elementary (demo)",
+            "value": "af9eca87-11a7-481f-a6e8-9e878b8a5186"
+           },
+           {
+            "label": "Technology depot (demo)",
+            "value": "2d63bce0-76a0-4c50-9f01-c032207efc4b"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_title",
+          "kind": "text",
+          "name": "p_title",
+          "label": "What it needs",
+          "value": "Look at the condition of Founders High (demo)",
+          "required": true
+         },
+         {
+          "arg": "p_kind",
+          "kind": "choice",
+          "name": "p_kind",
+          "label": "Kind",
+          "value": "Building condition",
+          "options": [
+           {
+            "label": "Safety",
+            "value": "Safety"
+           },
+           {
+            "label": "Building condition",
+            "value": "Building condition"
+           },
+           {
+            "label": "Equipment past its life",
+            "value": "Equipment past its life"
+           },
+           {
+            "label": "Rooms and space",
+            "value": "Rooms and space"
+           },
+           {
+            "label": "Learning",
+            "value": "Learning"
+           },
+           {
+            "label": "Site",
+            "value": "Site"
+           },
+           {
+            "label": "Other",
+            "value": "Other"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_detail",
+          "kind": "long",
+          "name": "p_detail",
+          "label": "More about it",
+          "required": false
+         },
+         {
+          "as": "number",
+          "arg": "p_cost",
+          "help": "Or choose one of your unit costs below.",
+          "kind": "number",
+          "name": "p_cost",
+          "label": "Cost today",
+          "required": false
+         },
+         {
+          "arg": "p_unit",
+          "kind": "choice",
+          "name": "p_unit",
+          "none": "None",
+          "label": "Or a unit cost",
+          "options": [
+           {
+            "label": "Classroom addition, $410.00 for each square foot",
+            "value": "5b9c6065-1e8e-4b83-9e71-ae217dc4f843"
+           },
+           {
+            "label": "Fire alarm replacement, $5.75 for each square foot",
+            "value": "7ae45d31-54fe-4561-a9a0-40ec6272d83d"
+           },
+           {
+            "label": "Roof replacement, $24.50 for each square foot",
+            "value": "6199b73f-7b7d-46d7-b5db-7dd2697e09cd"
+           }
+          ],
+          "required": false
+         },
+         {
+          "as": "number",
+          "arg": "p_quantity",
+          "kind": "number",
+          "name": "p_quantity",
+          "label": "How many units",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_safety",
+          "help": "5 is someone could be hurt.",
+          "kind": "number",
+          "name": "p_safety",
+          "label": "Safety, 0 to 5",
+          "value": "3",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_condition",
+          "help": "5 is failing now.",
+          "kind": "number",
+          "name": "p_condition",
+          "label": "Condition, 0 to 5",
+          "value": "4",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_space",
+          "help": "5 is no room for the students.",
+          "kind": "number",
+          "name": "p_space",
+          "label": "Rooms, 0 to 5",
+          "value": "0",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_learning",
+          "help": "5 is a program cannot run.",
+          "kind": "number",
+          "name": "p_learning",
+          "label": "Learning, 0 to 5",
+          "value": "0",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "no",
+        "args": {
+         "p_id": "FN-114",
+         "p_how": "Set aside"
+        },
+        "call": "close_facility_need",
+        "done": "Set aside.",
+        "label": "Set it aside",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "FN-110",
+      "tone": "warn",
+      "title": "Replace RTU-7 rooftop unit, 10 ton",
+      "value": "$38,000",
+      "detail": "Cypress Creek Elementary (demo) · Its life on file ended in 2023.",
+      "status": "Found by K12 Stack",
+      "actions": [
+       {
+        "id": "ok",
+        "args": {
+         "p_id": "FN-110"
+        },
+        "call": "save_facility_need",
+        "done": "Confirmed.",
+        "label": "Check it and confirm",
+        "style": "primary",
+        "fields": [
+         {
+          "arg": "p_location",
+          "kind": "choice",
+          "name": "p_location",
+          "label": "Building",
+          "value": "c7f2472f-bcd8-4178-b151-af896a6b4c82",
+          "options": [
+           {
+            "label": "Central warehouse (demo)",
+            "value": "4baa2405-3f9e-4469-85ac-200e8159c22a"
+           },
+           {
+            "label": "Cypress Creek Elementary (demo)",
+            "value": "c7f2472f-bcd8-4178-b151-af896a6b4c82"
+           },
+           {
+            "label": "Founders High (demo)",
+            "value": "d0c3901f-1708-419a-bbfa-50c4d10cd58b"
+           },
+           {
+            "label": "Lakeview Middle (demo)",
+            "value": "349218e1-d842-4500-ad7e-0f88e16c0bc4"
+           },
+           {
+            "label": "Oak Park Middle (demo)",
+            "value": "53f06b54-7ccb-49d3-a4f9-364b211e16ac"
+           },
+           {
+            "label": "Pecan Grove Elementary (demo)",
+            "value": "c0701dab-bef8-4c77-92a6-d8c1bc0dc720"
+           },
+           {
+            "label": "Riverbend Elementary (demo)",
+            "value": "af9eca87-11a7-481f-a6e8-9e878b8a5186"
+           },
+           {
+            "label": "Technology depot (demo)",
+            "value": "2d63bce0-76a0-4c50-9f01-c032207efc4b"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_title",
+          "kind": "text",
+          "name": "p_title",
+          "label": "What it needs",
+          "value": "Replace RTU-7 rooftop unit, 10 ton",
+          "required": true
+         },
+         {
+          "arg": "p_kind",
+          "kind": "choice",
+          "name": "p_kind",
+          "label": "Kind",
+          "value": "Equipment past its life",
+          "options": [
+           {
+            "label": "Safety",
+            "value": "Safety"
+           },
+           {
+            "label": "Building condition",
+            "value": "Building condition"
+           },
+           {
+            "label": "Equipment past its life",
+            "value": "Equipment past its life"
+           },
+           {
+            "label": "Rooms and space",
+            "value": "Rooms and space"
+           },
+           {
+            "label": "Learning",
+            "value": "Learning"
+           },
+           {
+            "label": "Site",
+            "value": "Site"
+           },
+           {
+            "label": "Other",
+            "value": "Other"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_detail",
+          "kind": "long",
+          "name": "p_detail",
+          "label": "More about it",
+          "required": false
+         },
+         {
+          "as": "number",
+          "arg": "p_cost",
+          "help": "Or choose one of your unit costs below.",
+          "kind": "number",
+          "name": "p_cost",
+          "label": "Cost today",
+          "value": "38000",
+          "required": false
+         },
+         {
+          "arg": "p_unit",
+          "kind": "choice",
+          "name": "p_unit",
+          "none": "None",
+          "label": "Or a unit cost",
+          "options": [
+           {
+            "label": "Classroom addition, $410.00 for each square foot",
+            "value": "5b9c6065-1e8e-4b83-9e71-ae217dc4f843"
+           },
+           {
+            "label": "Fire alarm replacement, $5.75 for each square foot",
+            "value": "7ae45d31-54fe-4561-a9a0-40ec6272d83d"
+           },
+           {
+            "label": "Roof replacement, $24.50 for each square foot",
+            "value": "6199b73f-7b7d-46d7-b5db-7dd2697e09cd"
+           }
+          ],
+          "required": false
+         },
+         {
+          "as": "number",
+          "arg": "p_quantity",
+          "kind": "number",
+          "name": "p_quantity",
+          "label": "How many units",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_safety",
+          "help": "5 is someone could be hurt.",
+          "kind": "number",
+          "name": "p_safety",
+          "label": "Safety, 0 to 5",
+          "value": "0",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_condition",
+          "help": "5 is failing now.",
+          "kind": "number",
+          "name": "p_condition",
+          "label": "Condition, 0 to 5",
+          "value": "4",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_space",
+          "help": "5 is no room for the students.",
+          "kind": "number",
+          "name": "p_space",
+          "label": "Rooms, 0 to 5",
+          "value": "0",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_learning",
+          "help": "5 is a program cannot run.",
+          "kind": "number",
+          "name": "p_learning",
+          "label": "Learning, 0 to 5",
+          "value": "0",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "no",
+        "args": {
+         "p_id": "FN-110",
+         "p_how": "Set aside"
+        },
+        "call": "close_facility_need",
+        "done": "Set aside.",
+        "label": "Set it aside",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "FN-113",
+      "tone": "warn",
+      "title": "Look at the condition of Cypress Creek Elementary (demo)",
+      "detail": "Cypress Creek Elementary (demo) · Its condition score is 51 of 100, with 1 urgent work order open and 0 inspections failing.",
+      "status": "Found by K12 Stack",
+      "actions": [
+       {
+        "id": "ok",
+        "args": {
+         "p_id": "FN-113"
+        },
+        "call": "save_facility_need",
+        "done": "Confirmed.",
+        "label": "Check it and confirm",
+        "style": "primary",
+        "fields": [
+         {
+          "arg": "p_location",
+          "kind": "choice",
+          "name": "p_location",
+          "label": "Building",
+          "value": "c7f2472f-bcd8-4178-b151-af896a6b4c82",
+          "options": [
+           {
+            "label": "Central warehouse (demo)",
+            "value": "4baa2405-3f9e-4469-85ac-200e8159c22a"
+           },
+           {
+            "label": "Cypress Creek Elementary (demo)",
+            "value": "c7f2472f-bcd8-4178-b151-af896a6b4c82"
+           },
+           {
+            "label": "Founders High (demo)",
+            "value": "d0c3901f-1708-419a-bbfa-50c4d10cd58b"
+           },
+           {
+            "label": "Lakeview Middle (demo)",
+            "value": "349218e1-d842-4500-ad7e-0f88e16c0bc4"
+           },
+           {
+            "label": "Oak Park Middle (demo)",
+            "value": "53f06b54-7ccb-49d3-a4f9-364b211e16ac"
+           },
+           {
+            "label": "Pecan Grove Elementary (demo)",
+            "value": "c0701dab-bef8-4c77-92a6-d8c1bc0dc720"
+           },
+           {
+            "label": "Riverbend Elementary (demo)",
+            "value": "af9eca87-11a7-481f-a6e8-9e878b8a5186"
+           },
+           {
+            "label": "Technology depot (demo)",
+            "value": "2d63bce0-76a0-4c50-9f01-c032207efc4b"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_title",
+          "kind": "text",
+          "name": "p_title",
+          "label": "What it needs",
+          "value": "Look at the condition of Cypress Creek Elementary (demo)",
+          "required": true
+         },
+         {
+          "arg": "p_kind",
+          "kind": "choice",
+          "name": "p_kind",
+          "label": "Kind",
+          "value": "Building condition",
+          "options": [
+           {
+            "label": "Safety",
+            "value": "Safety"
+           },
+           {
+            "label": "Building condition",
+            "value": "Building condition"
+           },
+           {
+            "label": "Equipment past its life",
+            "value": "Equipment past its life"
+           },
+           {
+            "label": "Rooms and space",
+            "value": "Rooms and space"
+           },
+           {
+            "label": "Learning",
+            "value": "Learning"
+           },
+           {
+            "label": "Site",
+            "value": "Site"
+           },
+           {
+            "label": "Other",
+            "value": "Other"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_detail",
+          "kind": "long",
+          "name": "p_detail",
+          "label": "More about it",
+          "required": false
+         },
+         {
+          "as": "number",
+          "arg": "p_cost",
+          "help": "Or choose one of your unit costs below.",
+          "kind": "number",
+          "name": "p_cost",
+          "label": "Cost today",
+          "required": false
+         },
+         {
+          "arg": "p_unit",
+          "kind": "choice",
+          "name": "p_unit",
+          "none": "None",
+          "label": "Or a unit cost",
+          "options": [
+           {
+            "label": "Classroom addition, $410.00 for each square foot",
+            "value": "5b9c6065-1e8e-4b83-9e71-ae217dc4f843"
+           },
+           {
+            "label": "Fire alarm replacement, $5.75 for each square foot",
+            "value": "7ae45d31-54fe-4561-a9a0-40ec6272d83d"
+           },
+           {
+            "label": "Roof replacement, $24.50 for each square foot",
+            "value": "6199b73f-7b7d-46d7-b5db-7dd2697e09cd"
+           }
+          ],
+          "required": false
+         },
+         {
+          "as": "number",
+          "arg": "p_quantity",
+          "kind": "number",
+          "name": "p_quantity",
+          "label": "How many units",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_safety",
+          "help": "5 is someone could be hurt.",
+          "kind": "number",
+          "name": "p_safety",
+          "label": "Safety, 0 to 5",
+          "value": "0",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_condition",
+          "help": "5 is failing now.",
+          "kind": "number",
+          "name": "p_condition",
+          "label": "Condition, 0 to 5",
+          "value": "4",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_space",
+          "help": "5 is no room for the students.",
+          "kind": "number",
+          "name": "p_space",
+          "label": "Rooms, 0 to 5",
+          "value": "0",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_learning",
+          "help": "5 is a program cannot run.",
+          "kind": "number",
+          "name": "p_learning",
+          "label": "Learning, 0 to 5",
+          "value": "0",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "no",
+        "args": {
+         "p_id": "FN-113",
+         "p_how": "Set aside"
+        },
+        "call": "close_facility_need",
+        "done": "Set aside.",
+        "label": "Set it aside",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "FN-111",
+      "tone": "warn",
+      "title": "Replace Water heater, 100 gal",
+      "value": "$8,500",
+      "detail": "Pecan Grove Elementary (demo) · Its life on file ends in 2027.",
+      "status": "Found by K12 Stack",
+      "actions": [
+       {
+        "id": "ok",
+        "args": {
+         "p_id": "FN-111"
+        },
+        "call": "save_facility_need",
+        "done": "Confirmed.",
+        "label": "Check it and confirm",
+        "style": "primary",
+        "fields": [
+         {
+          "arg": "p_location",
+          "kind": "choice",
+          "name": "p_location",
+          "label": "Building",
+          "value": "c0701dab-bef8-4c77-92a6-d8c1bc0dc720",
+          "options": [
+           {
+            "label": "Central warehouse (demo)",
+            "value": "4baa2405-3f9e-4469-85ac-200e8159c22a"
+           },
+           {
+            "label": "Cypress Creek Elementary (demo)",
+            "value": "c7f2472f-bcd8-4178-b151-af896a6b4c82"
+           },
+           {
+            "label": "Founders High (demo)",
+            "value": "d0c3901f-1708-419a-bbfa-50c4d10cd58b"
+           },
+           {
+            "label": "Lakeview Middle (demo)",
+            "value": "349218e1-d842-4500-ad7e-0f88e16c0bc4"
+           },
+           {
+            "label": "Oak Park Middle (demo)",
+            "value": "53f06b54-7ccb-49d3-a4f9-364b211e16ac"
+           },
+           {
+            "label": "Pecan Grove Elementary (demo)",
+            "value": "c0701dab-bef8-4c77-92a6-d8c1bc0dc720"
+           },
+           {
+            "label": "Riverbend Elementary (demo)",
+            "value": "af9eca87-11a7-481f-a6e8-9e878b8a5186"
+           },
+           {
+            "label": "Technology depot (demo)",
+            "value": "2d63bce0-76a0-4c50-9f01-c032207efc4b"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_title",
+          "kind": "text",
+          "name": "p_title",
+          "label": "What it needs",
+          "value": "Replace Water heater, 100 gal",
+          "required": true
+         },
+         {
+          "arg": "p_kind",
+          "kind": "choice",
+          "name": "p_kind",
+          "label": "Kind",
+          "value": "Equipment past its life",
+          "options": [
+           {
+            "label": "Safety",
+            "value": "Safety"
+           },
+           {
+            "label": "Building condition",
+            "value": "Building condition"
+           },
+           {
+            "label": "Equipment past its life",
+            "value": "Equipment past its life"
+           },
+           {
+            "label": "Rooms and space",
+            "value": "Rooms and space"
+           },
+           {
+            "label": "Learning",
+            "value": "Learning"
+           },
+           {
+            "label": "Site",
+            "value": "Site"
+           },
+           {
+            "label": "Other",
+            "value": "Other"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_detail",
+          "kind": "long",
+          "name": "p_detail",
+          "label": "More about it",
+          "required": false
+         },
+         {
+          "as": "number",
+          "arg": "p_cost",
+          "help": "Or choose one of your unit costs below.",
+          "kind": "number",
+          "name": "p_cost",
+          "label": "Cost today",
+          "value": "8500",
+          "required": false
+         },
+         {
+          "arg": "p_unit",
+          "kind": "choice",
+          "name": "p_unit",
+          "none": "None",
+          "label": "Or a unit cost",
+          "options": [
+           {
+            "label": "Classroom addition, $410.00 for each square foot",
+            "value": "5b9c6065-1e8e-4b83-9e71-ae217dc4f843"
+           },
+           {
+            "label": "Fire alarm replacement, $5.75 for each square foot",
+            "value": "7ae45d31-54fe-4561-a9a0-40ec6272d83d"
+           },
+           {
+            "label": "Roof replacement, $24.50 for each square foot",
+            "value": "6199b73f-7b7d-46d7-b5db-7dd2697e09cd"
+           }
+          ],
+          "required": false
+         },
+         {
+          "as": "number",
+          "arg": "p_quantity",
+          "kind": "number",
+          "name": "p_quantity",
+          "label": "How many units",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_safety",
+          "help": "5 is someone could be hurt.",
+          "kind": "number",
+          "name": "p_safety",
+          "label": "Safety, 0 to 5",
+          "value": "0",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_condition",
+          "help": "5 is failing now.",
+          "kind": "number",
+          "name": "p_condition",
+          "label": "Condition, 0 to 5",
+          "value": "3",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_space",
+          "help": "5 is no room for the students.",
+          "kind": "number",
+          "name": "p_space",
+          "label": "Rooms, 0 to 5",
+          "value": "0",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_learning",
+          "help": "5 is a program cannot run.",
+          "kind": "number",
+          "name": "p_learning",
+          "label": "Learning, 0 to 5",
+          "value": "0",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "no",
+        "args": {
+         "p_id": "FN-111",
+         "p_how": "Set aside"
+        },
+        "call": "close_facility_need",
+        "done": "Set aside.",
+        "label": "Set it aside",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "empty": "Nothing is waiting.",
+    "title": "Waiting to be confirmed"
+   },
+   {
+    "rows": [
+     {
+      "id": "allFN-112",
+      "facts": [
+       [
+        "Safety, condition, rooms, learning",
+        "0, 3, 0, 0"
+       ],
+       [
+        "Cost",
+        "What Maintenance has on file for replacing it, 2026"
+       ],
+       [
+        "Confirmed",
+        "Demo Construction Director, Dec 22, 2026, 11:40 PM"
+       ]
+      ],
+      "title": "Replace Gym roof, modified bitumen",
+      "value": "$420,000",
+      "detail": "Cypress Creek Elementary (demo) · Equipment past its life",
+      "actions": [
+       {
+        "id": "edit",
+        "args": {
+         "p_id": "FN-112"
+        },
+        "call": "save_facility_need",
+        "done": "Saved.",
+        "label": "Change it",
+        "fields": [
+         {
+          "arg": "p_location",
+          "kind": "choice",
+          "name": "p_location",
+          "label": "Building",
+          "value": "c7f2472f-bcd8-4178-b151-af896a6b4c82",
+          "options": [
+           {
+            "label": "Central warehouse (demo)",
+            "value": "4baa2405-3f9e-4469-85ac-200e8159c22a"
+           },
+           {
+            "label": "Cypress Creek Elementary (demo)",
+            "value": "c7f2472f-bcd8-4178-b151-af896a6b4c82"
+           },
+           {
+            "label": "Founders High (demo)",
+            "value": "d0c3901f-1708-419a-bbfa-50c4d10cd58b"
+           },
+           {
+            "label": "Lakeview Middle (demo)",
+            "value": "349218e1-d842-4500-ad7e-0f88e16c0bc4"
+           },
+           {
+            "label": "Oak Park Middle (demo)",
+            "value": "53f06b54-7ccb-49d3-a4f9-364b211e16ac"
+           },
+           {
+            "label": "Pecan Grove Elementary (demo)",
+            "value": "c0701dab-bef8-4c77-92a6-d8c1bc0dc720"
+           },
+           {
+            "label": "Riverbend Elementary (demo)",
+            "value": "af9eca87-11a7-481f-a6e8-9e878b8a5186"
+           },
+           {
+            "label": "Technology depot (demo)",
+            "value": "2d63bce0-76a0-4c50-9f01-c032207efc4b"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_title",
+          "kind": "text",
+          "name": "p_title",
+          "label": "What it needs",
+          "value": "Replace Gym roof, modified bitumen",
+          "required": true
+         },
+         {
+          "arg": "p_kind",
+          "kind": "choice",
+          "name": "p_kind",
+          "label": "Kind",
+          "value": "Equipment past its life",
+          "options": [
+           {
+            "label": "Safety",
+            "value": "Safety"
+           },
+           {
+            "label": "Building condition",
+            "value": "Building condition"
+           },
+           {
+            "label": "Equipment past its life",
+            "value": "Equipment past its life"
+           },
+           {
+            "label": "Rooms and space",
+            "value": "Rooms and space"
+           },
+           {
+            "label": "Learning",
+            "value": "Learning"
+           },
+           {
+            "label": "Site",
+            "value": "Site"
+           },
+           {
+            "label": "Other",
+            "value": "Other"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_detail",
+          "kind": "long",
+          "name": "p_detail",
+          "label": "More about it",
+          "required": false
+         },
+         {
+          "as": "number",
+          "arg": "p_cost",
+          "help": "Or choose one of your unit costs below.",
+          "kind": "number",
+          "name": "p_cost",
+          "label": "Cost today",
+          "value": "420000",
+          "required": false
+         },
+         {
+          "arg": "p_unit",
+          "kind": "choice",
+          "name": "p_unit",
+          "none": "None",
+          "label": "Or a unit cost",
+          "options": [
+           {
+            "label": "Classroom addition, $410.00 for each square foot",
+            "value": "5b9c6065-1e8e-4b83-9e71-ae217dc4f843"
+           },
+           {
+            "label": "Fire alarm replacement, $5.75 for each square foot",
+            "value": "7ae45d31-54fe-4561-a9a0-40ec6272d83d"
+           },
+           {
+            "label": "Roof replacement, $24.50 for each square foot",
+            "value": "6199b73f-7b7d-46d7-b5db-7dd2697e09cd"
+           }
+          ],
+          "required": false
+         },
+         {
+          "as": "number",
+          "arg": "p_quantity",
+          "kind": "number",
+          "name": "p_quantity",
+          "label": "How many units",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_safety",
+          "help": "5 is someone could be hurt.",
+          "kind": "number",
+          "name": "p_safety",
+          "label": "Safety, 0 to 5",
+          "value": "0",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_condition",
+          "help": "5 is failing now.",
+          "kind": "number",
+          "name": "p_condition",
+          "label": "Condition, 0 to 5",
+          "value": "3",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_space",
+          "help": "5 is no room for the students.",
+          "kind": "number",
+          "name": "p_space",
+          "label": "Rooms, 0 to 5",
+          "value": "0",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_learning",
+          "help": "5 is a program cannot run.",
+          "kind": "number",
+          "name": "p_learning",
+          "label": "Learning, 0 to 5",
+          "value": "0",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "done",
+        "args": {
+         "p_id": "FN-112",
+         "p_how": "Done"
+        },
+        "call": "close_facility_need",
+        "done": "Marked done.",
+        "label": "It is done",
+        "fields": [
+         {
+          "arg": "p_project",
+          "kind": "choice",
+          "name": "p_project",
+          "none": "None",
+          "label": "The project that did it",
+          "options": [
+           {
+            "label": "Cypress Creek roof replacement",
+            "value": "CP-DEMO3"
+           },
+           {
+            "label": "District-wide camera upgrade",
+            "value": "CP-DEMO4"
+           },
+           {
+            "label": "Lakeview Middle classroom addition",
+            "value": "CP-DEMO2"
+           },
+           {
+            "label": "Riverbend Elementary renovation",
+            "value": "CP-DEMO1"
+           }
+          ],
+          "required": false
+         },
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Note",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "no",
+        "args": {
+         "p_id": "FN-112",
+         "p_how": "Set aside"
+        },
+        "call": "close_facility_need",
+        "done": "Set aside.",
+        "label": "Set it aside",
+        "style": "destructive",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "allFN-105",
+      "facts": [
+       [
+        "More",
+        "Visitors reach the hall before the office sees them."
+       ],
+       [
+        "Safety, condition, rooms, learning",
+        "5, 1, 0, 1"
+       ],
+       [
+        "Cost",
+        "An estimate entered by a person, 2026"
+       ],
+       [
+        "Confirmed",
+        "Demo Construction Director, Dec 22, 2026, 11:40 PM"
+       ]
+      ],
+      "title": "Secure front entry (synthetic)",
+      "value": "$385,000",
+      "detail": "Cypress Creek Elementary (demo) · Safety",
+      "actions": [
+       {
+        "id": "edit",
+        "args": {
+         "p_id": "FN-105"
+        },
+        "call": "save_facility_need",
+        "done": "Saved.",
+        "label": "Change it",
+        "fields": [
+         {
+          "arg": "p_location",
+          "kind": "choice",
+          "name": "p_location",
+          "label": "Building",
+          "value": "c7f2472f-bcd8-4178-b151-af896a6b4c82",
+          "options": [
+           {
+            "label": "Central warehouse (demo)",
+            "value": "4baa2405-3f9e-4469-85ac-200e8159c22a"
+           },
+           {
+            "label": "Cypress Creek Elementary (demo)",
+            "value": "c7f2472f-bcd8-4178-b151-af896a6b4c82"
+           },
+           {
+            "label": "Founders High (demo)",
+            "value": "d0c3901f-1708-419a-bbfa-50c4d10cd58b"
+           },
+           {
+            "label": "Lakeview Middle (demo)",
+            "value": "349218e1-d842-4500-ad7e-0f88e16c0bc4"
+           },
+           {
+            "label": "Oak Park Middle (demo)",
+            "value": "53f06b54-7ccb-49d3-a4f9-364b211e16ac"
+           },
+           {
+            "label": "Pecan Grove Elementary (demo)",
+            "value": "c0701dab-bef8-4c77-92a6-d8c1bc0dc720"
+           },
+           {
+            "label": "Riverbend Elementary (demo)",
+            "value": "af9eca87-11a7-481f-a6e8-9e878b8a5186"
+           },
+           {
+            "label": "Technology depot (demo)",
+            "value": "2d63bce0-76a0-4c50-9f01-c032207efc4b"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_title",
+          "kind": "text",
+          "name": "p_title",
+          "label": "What it needs",
+          "value": "Secure front entry (synthetic)",
+          "required": true
+         },
+         {
+          "arg": "p_kind",
+          "kind": "choice",
+          "name": "p_kind",
+          "label": "Kind",
+          "value": "Safety",
+          "options": [
+           {
+            "label": "Safety",
+            "value": "Safety"
+           },
+           {
+            "label": "Building condition",
+            "value": "Building condition"
+           },
+           {
+            "label": "Equipment past its life",
+            "value": "Equipment past its life"
+           },
+           {
+            "label": "Rooms and space",
+            "value": "Rooms and space"
+           },
+           {
+            "label": "Learning",
+            "value": "Learning"
+           },
+           {
+            "label": "Site",
+            "value": "Site"
+           },
+           {
+            "label": "Other",
+            "value": "Other"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_detail",
+          "kind": "long",
+          "name": "p_detail",
+          "label": "More about it",
+          "value": "Visitors reach the hall before the office sees them.",
+          "required": false
+         },
+         {
+          "as": "number",
+          "arg": "p_cost",
+          "help": "Or choose one of your unit costs below.",
+          "kind": "number",
+          "name": "p_cost",
+          "label": "Cost today",
+          "value": "385000",
+          "required": false
+         },
+         {
+          "arg": "p_unit",
+          "kind": "choice",
+          "name": "p_unit",
+          "none": "None",
+          "label": "Or a unit cost",
+          "options": [
+           {
+            "label": "Classroom addition, $410.00 for each square foot",
+            "value": "5b9c6065-1e8e-4b83-9e71-ae217dc4f843"
+           },
+           {
+            "label": "Fire alarm replacement, $5.75 for each square foot",
+            "value": "7ae45d31-54fe-4561-a9a0-40ec6272d83d"
+           },
+           {
+            "label": "Roof replacement, $24.50 for each square foot",
+            "value": "6199b73f-7b7d-46d7-b5db-7dd2697e09cd"
+           }
+          ],
+          "required": false
+         },
+         {
+          "as": "number",
+          "arg": "p_quantity",
+          "kind": "number",
+          "name": "p_quantity",
+          "label": "How many units",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_safety",
+          "help": "5 is someone could be hurt.",
+          "kind": "number",
+          "name": "p_safety",
+          "label": "Safety, 0 to 5",
+          "value": "5",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_condition",
+          "help": "5 is failing now.",
+          "kind": "number",
+          "name": "p_condition",
+          "label": "Condition, 0 to 5",
+          "value": "1",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_space",
+          "help": "5 is no room for the students.",
+          "kind": "number",
+          "name": "p_space",
+          "label": "Rooms, 0 to 5",
+          "value": "0",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_learning",
+          "help": "5 is a program cannot run.",
+          "kind": "number",
+          "name": "p_learning",
+          "label": "Learning, 0 to 5",
+          "value": "1",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "done",
+        "args": {
+         "p_id": "FN-105",
+         "p_how": "Done"
+        },
+        "call": "close_facility_need",
+        "done": "Marked done.",
+        "label": "It is done",
+        "fields": [
+         {
+          "arg": "p_project",
+          "kind": "choice",
+          "name": "p_project",
+          "none": "None",
+          "label": "The project that did it",
+          "options": [
+           {
+            "label": "Cypress Creek roof replacement",
+            "value": "CP-DEMO3"
+           },
+           {
+            "label": "District-wide camera upgrade",
+            "value": "CP-DEMO4"
+           },
+           {
+            "label": "Lakeview Middle classroom addition",
+            "value": "CP-DEMO2"
+           },
+           {
+            "label": "Riverbend Elementary renovation",
+            "value": "CP-DEMO1"
+           }
+          ],
+          "required": false
+         },
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Note",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "no",
+        "args": {
+         "p_id": "FN-105",
+         "p_how": "Set aside"
+        },
+        "call": "close_facility_need",
+        "done": "Set aside.",
+        "label": "Set it aside",
+        "style": "destructive",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "allFN-100",
+      "facts": [
+       [
+        "More",
+        "Parts are no longer made for the panel."
+       ],
+       [
+        "Safety, condition, rooms, learning",
+        "5, 4, 0, 1"
+       ],
+       [
+        "Cost",
+        "212000 square foot at $5.75, from District estimate (synthetic), 2026"
+       ],
+       [
+        "Confirmed",
+        "Demo Construction Director, Dec 22, 2026, 11:40 PM"
+       ]
+      ],
+      "title": "Replace the fire alarm in the main building (synthetic)",
+      "value": "$1.22 million",
+      "detail": "Founders High (demo) · Safety",
+      "actions": [
+       {
+        "id": "edit",
+        "args": {
+         "p_id": "FN-100"
+        },
+        "call": "save_facility_need",
+        "done": "Saved.",
+        "label": "Change it",
+        "fields": [
+         {
+          "arg": "p_location",
+          "kind": "choice",
+          "name": "p_location",
+          "label": "Building",
+          "value": "d0c3901f-1708-419a-bbfa-50c4d10cd58b",
+          "options": [
+           {
+            "label": "Central warehouse (demo)",
+            "value": "4baa2405-3f9e-4469-85ac-200e8159c22a"
+           },
+           {
+            "label": "Cypress Creek Elementary (demo)",
+            "value": "c7f2472f-bcd8-4178-b151-af896a6b4c82"
+           },
+           {
+            "label": "Founders High (demo)",
+            "value": "d0c3901f-1708-419a-bbfa-50c4d10cd58b"
+           },
+           {
+            "label": "Lakeview Middle (demo)",
+            "value": "349218e1-d842-4500-ad7e-0f88e16c0bc4"
+           },
+           {
+            "label": "Oak Park Middle (demo)",
+            "value": "53f06b54-7ccb-49d3-a4f9-364b211e16ac"
+           },
+           {
+            "label": "Pecan Grove Elementary (demo)",
+            "value": "c0701dab-bef8-4c77-92a6-d8c1bc0dc720"
+           },
+           {
+            "label": "Riverbend Elementary (demo)",
+            "value": "af9eca87-11a7-481f-a6e8-9e878b8a5186"
+           },
+           {
+            "label": "Technology depot (demo)",
+            "value": "2d63bce0-76a0-4c50-9f01-c032207efc4b"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_title",
+          "kind": "text",
+          "name": "p_title",
+          "label": "What it needs",
+          "value": "Replace the fire alarm in the main building (synthetic)",
+          "required": true
+         },
+         {
+          "arg": "p_kind",
+          "kind": "choice",
+          "name": "p_kind",
+          "label": "Kind",
+          "value": "Safety",
+          "options": [
+           {
+            "label": "Safety",
+            "value": "Safety"
+           },
+           {
+            "label": "Building condition",
+            "value": "Building condition"
+           },
+           {
+            "label": "Equipment past its life",
+            "value": "Equipment past its life"
+           },
+           {
+            "label": "Rooms and space",
+            "value": "Rooms and space"
+           },
+           {
+            "label": "Learning",
+            "value": "Learning"
+           },
+           {
+            "label": "Site",
+            "value": "Site"
+           },
+           {
+            "label": "Other",
+            "value": "Other"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_detail",
+          "kind": "long",
+          "name": "p_detail",
+          "label": "More about it",
+          "value": "Parts are no longer made for the panel.",
+          "required": false
+         },
+         {
+          "as": "number",
+          "arg": "p_cost",
+          "help": "Or choose one of your unit costs below.",
+          "kind": "number",
+          "name": "p_cost",
+          "label": "Cost today",
+          "required": false
+         },
+         {
+          "arg": "p_unit",
+          "kind": "choice",
+          "name": "p_unit",
+          "none": "None",
+          "label": "Or a unit cost",
+          "value": "7ae45d31-54fe-4561-a9a0-40ec6272d83d",
+          "options": [
+           {
+            "label": "Classroom addition, $410.00 for each square foot",
+            "value": "5b9c6065-1e8e-4b83-9e71-ae217dc4f843"
+           },
+           {
+            "label": "Fire alarm replacement, $5.75 for each square foot",
+            "value": "7ae45d31-54fe-4561-a9a0-40ec6272d83d"
+           },
+           {
+            "label": "Roof replacement, $24.50 for each square foot",
+            "value": "6199b73f-7b7d-46d7-b5db-7dd2697e09cd"
+           }
+          ],
+          "required": false
+         },
+         {
+          "as": "number",
+          "arg": "p_quantity",
+          "kind": "number",
+          "name": "p_quantity",
+          "label": "How many units",
+          "value": "212000",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_safety",
+          "help": "5 is someone could be hurt.",
+          "kind": "number",
+          "name": "p_safety",
+          "label": "Safety, 0 to 5",
+          "value": "5",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_condition",
+          "help": "5 is failing now.",
+          "kind": "number",
+          "name": "p_condition",
+          "label": "Condition, 0 to 5",
+          "value": "4",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_space",
+          "help": "5 is no room for the students.",
+          "kind": "number",
+          "name": "p_space",
+          "label": "Rooms, 0 to 5",
+          "value": "0",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_learning",
+          "help": "5 is a program cannot run.",
+          "kind": "number",
+          "name": "p_learning",
+          "label": "Learning, 0 to 5",
+          "value": "1",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "done",
+        "args": {
+         "p_id": "FN-100",
+         "p_how": "Done"
+        },
+        "call": "close_facility_need",
+        "done": "Marked done.",
+        "label": "It is done",
+        "fields": [
+         {
+          "arg": "p_project",
+          "kind": "choice",
+          "name": "p_project",
+          "none": "None",
+          "label": "The project that did it",
+          "options": [
+           {
+            "label": "Cypress Creek roof replacement",
+            "value": "CP-DEMO3"
+           },
+           {
+            "label": "District-wide camera upgrade",
+            "value": "CP-DEMO4"
+           },
+           {
+            "label": "Lakeview Middle classroom addition",
+            "value": "CP-DEMO2"
+           },
+           {
+            "label": "Riverbend Elementary renovation",
+            "value": "CP-DEMO1"
+           }
+          ],
+          "required": false
+         },
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Note",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "no",
+        "args": {
+         "p_id": "FN-100",
+         "p_how": "Set aside"
+        },
+        "call": "close_facility_need",
+        "done": "Set aside.",
+        "label": "Set it aside",
+        "style": "destructive",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "allFN-106",
+      "facts": [
+       [
+        "Safety, condition, rooms, learning",
+        "1, 3, 0, 2"
+       ],
+       [
+        "Cost",
+        "An estimate entered by a person, 2026"
+       ],
+       [
+        "Confirmed",
+        "Demo Construction Director, Dec 22, 2026, 11:40 PM"
+       ]
+      ],
+      "title": "Track resurfaced (synthetic)",
+      "value": "$620,000",
+      "detail": "Founders High (demo) · Site",
+      "actions": [
+       {
+        "id": "edit",
+        "args": {
+         "p_id": "FN-106"
+        },
+        "call": "save_facility_need",
+        "done": "Saved.",
+        "label": "Change it",
+        "fields": [
+         {
+          "arg": "p_location",
+          "kind": "choice",
+          "name": "p_location",
+          "label": "Building",
+          "value": "d0c3901f-1708-419a-bbfa-50c4d10cd58b",
+          "options": [
+           {
+            "label": "Central warehouse (demo)",
+            "value": "4baa2405-3f9e-4469-85ac-200e8159c22a"
+           },
+           {
+            "label": "Cypress Creek Elementary (demo)",
+            "value": "c7f2472f-bcd8-4178-b151-af896a6b4c82"
+           },
+           {
+            "label": "Founders High (demo)",
+            "value": "d0c3901f-1708-419a-bbfa-50c4d10cd58b"
+           },
+           {
+            "label": "Lakeview Middle (demo)",
+            "value": "349218e1-d842-4500-ad7e-0f88e16c0bc4"
+           },
+           {
+            "label": "Oak Park Middle (demo)",
+            "value": "53f06b54-7ccb-49d3-a4f9-364b211e16ac"
+           },
+           {
+            "label": "Pecan Grove Elementary (demo)",
+            "value": "c0701dab-bef8-4c77-92a6-d8c1bc0dc720"
+           },
+           {
+            "label": "Riverbend Elementary (demo)",
+            "value": "af9eca87-11a7-481f-a6e8-9e878b8a5186"
+           },
+           {
+            "label": "Technology depot (demo)",
+            "value": "2d63bce0-76a0-4c50-9f01-c032207efc4b"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_title",
+          "kind": "text",
+          "name": "p_title",
+          "label": "What it needs",
+          "value": "Track resurfaced (synthetic)",
+          "required": true
+         },
+         {
+          "arg": "p_kind",
+          "kind": "choice",
+          "name": "p_kind",
+          "label": "Kind",
+          "value": "Site",
+          "options": [
+           {
+            "label": "Safety",
+            "value": "Safety"
+           },
+           {
+            "label": "Building condition",
+            "value": "Building condition"
+           },
+           {
+            "label": "Equipment past its life",
+            "value": "Equipment past its life"
+           },
+           {
+            "label": "Rooms and space",
+            "value": "Rooms and space"
+           },
+           {
+            "label": "Learning",
+            "value": "Learning"
+           },
+           {
+            "label": "Site",
+            "value": "Site"
+           },
+           {
+            "label": "Other",
+            "value": "Other"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_detail",
+          "kind": "long",
+          "name": "p_detail",
+          "label": "More about it",
+          "required": false
+         },
+         {
+          "as": "number",
+          "arg": "p_cost",
+          "help": "Or choose one of your unit costs below.",
+          "kind": "number",
+          "name": "p_cost",
+          "label": "Cost today",
+          "value": "620000",
+          "required": false
+         },
+         {
+          "arg": "p_unit",
+          "kind": "choice",
+          "name": "p_unit",
+          "none": "None",
+          "label": "Or a unit cost",
+          "options": [
+           {
+            "label": "Classroom addition, $410.00 for each square foot",
+            "value": "5b9c6065-1e8e-4b83-9e71-ae217dc4f843"
+           },
+           {
+            "label": "Fire alarm replacement, $5.75 for each square foot",
+            "value": "7ae45d31-54fe-4561-a9a0-40ec6272d83d"
+           },
+           {
+            "label": "Roof replacement, $24.50 for each square foot",
+            "value": "6199b73f-7b7d-46d7-b5db-7dd2697e09cd"
+           }
+          ],
+          "required": false
+         },
+         {
+          "as": "number",
+          "arg": "p_quantity",
+          "kind": "number",
+          "name": "p_quantity",
+          "label": "How many units",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_safety",
+          "help": "5 is someone could be hurt.",
+          "kind": "number",
+          "name": "p_safety",
+          "label": "Safety, 0 to 5",
+          "value": "1",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_condition",
+          "help": "5 is failing now.",
+          "kind": "number",
+          "name": "p_condition",
+          "label": "Condition, 0 to 5",
+          "value": "3",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_space",
+          "help": "5 is no room for the students.",
+          "kind": "number",
+          "name": "p_space",
+          "label": "Rooms, 0 to 5",
+          "value": "0",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_learning",
+          "help": "5 is a program cannot run.",
+          "kind": "number",
+          "name": "p_learning",
+          "label": "Learning, 0 to 5",
+          "value": "2",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "done",
+        "args": {
+         "p_id": "FN-106",
+         "p_how": "Done"
+        },
+        "call": "close_facility_need",
+        "done": "Marked done.",
+        "label": "It is done",
+        "fields": [
+         {
+          "arg": "p_project",
+          "kind": "choice",
+          "name": "p_project",
+          "none": "None",
+          "label": "The project that did it",
+          "options": [
+           {
+            "label": "Cypress Creek roof replacement",
+            "value": "CP-DEMO3"
+           },
+           {
+            "label": "District-wide camera upgrade",
+            "value": "CP-DEMO4"
+           },
+           {
+            "label": "Lakeview Middle classroom addition",
+            "value": "CP-DEMO2"
+           },
+           {
+            "label": "Riverbend Elementary renovation",
+            "value": "CP-DEMO1"
+           }
+          ],
+          "required": false
+         },
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Note",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "no",
+        "args": {
+         "p_id": "FN-106",
+         "p_how": "Set aside"
+        },
+        "call": "close_facility_need",
+        "done": "Set aside.",
+        "label": "Set it aside",
+        "style": "destructive",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "allFN-107",
+      "facts": [
+       [
+        "Safety, condition, rooms, learning",
+        "0, 1, 1, 3"
+       ],
+       [
+        "Cost",
+        "An estimate entered by a person, 2026"
+       ],
+       [
+        "Confirmed",
+        "Demo Construction Director, Dec 22, 2026, 11:40 PM"
+       ]
+      ],
+      "title": "Band hall sound panels (synthetic)",
+      "value": "$95,000",
+      "detail": "Lakeview Middle (demo) · Learning",
+      "actions": [
+       {
+        "id": "edit",
+        "args": {
+         "p_id": "FN-107"
+        },
+        "call": "save_facility_need",
+        "done": "Saved.",
+        "label": "Change it",
+        "fields": [
+         {
+          "arg": "p_location",
+          "kind": "choice",
+          "name": "p_location",
+          "label": "Building",
+          "value": "349218e1-d842-4500-ad7e-0f88e16c0bc4",
+          "options": [
+           {
+            "label": "Central warehouse (demo)",
+            "value": "4baa2405-3f9e-4469-85ac-200e8159c22a"
+           },
+           {
+            "label": "Cypress Creek Elementary (demo)",
+            "value": "c7f2472f-bcd8-4178-b151-af896a6b4c82"
+           },
+           {
+            "label": "Founders High (demo)",
+            "value": "d0c3901f-1708-419a-bbfa-50c4d10cd58b"
+           },
+           {
+            "label": "Lakeview Middle (demo)",
+            "value": "349218e1-d842-4500-ad7e-0f88e16c0bc4"
+           },
+           {
+            "label": "Oak Park Middle (demo)",
+            "value": "53f06b54-7ccb-49d3-a4f9-364b211e16ac"
+           },
+           {
+            "label": "Pecan Grove Elementary (demo)",
+            "value": "c0701dab-bef8-4c77-92a6-d8c1bc0dc720"
+           },
+           {
+            "label": "Riverbend Elementary (demo)",
+            "value": "af9eca87-11a7-481f-a6e8-9e878b8a5186"
+           },
+           {
+            "label": "Technology depot (demo)",
+            "value": "2d63bce0-76a0-4c50-9f01-c032207efc4b"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_title",
+          "kind": "text",
+          "name": "p_title",
+          "label": "What it needs",
+          "value": "Band hall sound panels (synthetic)",
+          "required": true
+         },
+         {
+          "arg": "p_kind",
+          "kind": "choice",
+          "name": "p_kind",
+          "label": "Kind",
+          "value": "Learning",
+          "options": [
+           {
+            "label": "Safety",
+            "value": "Safety"
+           },
+           {
+            "label": "Building condition",
+            "value": "Building condition"
+           },
+           {
+            "label": "Equipment past its life",
+            "value": "Equipment past its life"
+           },
+           {
+            "label": "Rooms and space",
+            "value": "Rooms and space"
+           },
+           {
+            "label": "Learning",
+            "value": "Learning"
+           },
+           {
+            "label": "Site",
+            "value": "Site"
+           },
+           {
+            "label": "Other",
+            "value": "Other"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_detail",
+          "kind": "long",
+          "name": "p_detail",
+          "label": "More about it",
+          "required": false
+         },
+         {
+          "as": "number",
+          "arg": "p_cost",
+          "help": "Or choose one of your unit costs below.",
+          "kind": "number",
+          "name": "p_cost",
+          "label": "Cost today",
+          "value": "95000",
+          "required": false
+         },
+         {
+          "arg": "p_unit",
+          "kind": "choice",
+          "name": "p_unit",
+          "none": "None",
+          "label": "Or a unit cost",
+          "options": [
+           {
+            "label": "Classroom addition, $410.00 for each square foot",
+            "value": "5b9c6065-1e8e-4b83-9e71-ae217dc4f843"
+           },
+           {
+            "label": "Fire alarm replacement, $5.75 for each square foot",
+            "value": "7ae45d31-54fe-4561-a9a0-40ec6272d83d"
+           },
+           {
+            "label": "Roof replacement, $24.50 for each square foot",
+            "value": "6199b73f-7b7d-46d7-b5db-7dd2697e09cd"
+           }
+          ],
+          "required": false
+         },
+         {
+          "as": "number",
+          "arg": "p_quantity",
+          "kind": "number",
+          "name": "p_quantity",
+          "label": "How many units",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_safety",
+          "help": "5 is someone could be hurt.",
+          "kind": "number",
+          "name": "p_safety",
+          "label": "Safety, 0 to 5",
+          "value": "0",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_condition",
+          "help": "5 is failing now.",
+          "kind": "number",
+          "name": "p_condition",
+          "label": "Condition, 0 to 5",
+          "value": "1",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_space",
+          "help": "5 is no room for the students.",
+          "kind": "number",
+          "name": "p_space",
+          "label": "Rooms, 0 to 5",
+          "value": "1",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_learning",
+          "help": "5 is a program cannot run.",
+          "kind": "number",
+          "name": "p_learning",
+          "label": "Learning, 0 to 5",
+          "value": "3",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "done",
+        "args": {
+         "p_id": "FN-107",
+         "p_how": "Done"
+        },
+        "call": "close_facility_need",
+        "done": "Marked done.",
+        "label": "It is done",
+        "fields": [
+         {
+          "arg": "p_project",
+          "kind": "choice",
+          "name": "p_project",
+          "none": "None",
+          "label": "The project that did it",
+          "options": [
+           {
+            "label": "Cypress Creek roof replacement",
+            "value": "CP-DEMO3"
+           },
+           {
+            "label": "District-wide camera upgrade",
+            "value": "CP-DEMO4"
+           },
+           {
+            "label": "Lakeview Middle classroom addition",
+            "value": "CP-DEMO2"
+           },
+           {
+            "label": "Riverbend Elementary renovation",
+            "value": "CP-DEMO1"
+           }
+          ],
+          "required": false
+         },
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Note",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "no",
+        "args": {
+         "p_id": "FN-107",
+         "p_how": "Set aside"
+        },
+        "call": "close_facility_need",
+        "done": "Set aside.",
+        "label": "Set it aside",
+        "style": "destructive",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "allFN-109",
+      "facts": [
+       [
+        "Safety, condition, rooms, learning",
+        "0, 3, 0, 0"
+       ],
+       [
+        "Cost",
+        "What Maintenance has on file for replacing it, 2026"
+       ],
+       [
+        "Confirmed",
+        "Demo Construction Director, Dec 22, 2026, 11:40 PM"
+       ]
+      ],
+      "title": "Replace Boiler B-1",
+      "value": "$120,000",
+      "detail": "Lakeview Middle (demo) · Equipment past its life",
+      "actions": [
+       {
+        "id": "edit",
+        "args": {
+         "p_id": "FN-109"
+        },
+        "call": "save_facility_need",
+        "done": "Saved.",
+        "label": "Change it",
+        "fields": [
+         {
+          "arg": "p_location",
+          "kind": "choice",
+          "name": "p_location",
+          "label": "Building",
+          "value": "349218e1-d842-4500-ad7e-0f88e16c0bc4",
+          "options": [
+           {
+            "label": "Central warehouse (demo)",
+            "value": "4baa2405-3f9e-4469-85ac-200e8159c22a"
+           },
+           {
+            "label": "Cypress Creek Elementary (demo)",
+            "value": "c7f2472f-bcd8-4178-b151-af896a6b4c82"
+           },
+           {
+            "label": "Founders High (demo)",
+            "value": "d0c3901f-1708-419a-bbfa-50c4d10cd58b"
+           },
+           {
+            "label": "Lakeview Middle (demo)",
+            "value": "349218e1-d842-4500-ad7e-0f88e16c0bc4"
+           },
+           {
+            "label": "Oak Park Middle (demo)",
+            "value": "53f06b54-7ccb-49d3-a4f9-364b211e16ac"
+           },
+           {
+            "label": "Pecan Grove Elementary (demo)",
+            "value": "c0701dab-bef8-4c77-92a6-d8c1bc0dc720"
+           },
+           {
+            "label": "Riverbend Elementary (demo)",
+            "value": "af9eca87-11a7-481f-a6e8-9e878b8a5186"
+           },
+           {
+            "label": "Technology depot (demo)",
+            "value": "2d63bce0-76a0-4c50-9f01-c032207efc4b"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_title",
+          "kind": "text",
+          "name": "p_title",
+          "label": "What it needs",
+          "value": "Replace Boiler B-1",
+          "required": true
+         },
+         {
+          "arg": "p_kind",
+          "kind": "choice",
+          "name": "p_kind",
+          "label": "Kind",
+          "value": "Equipment past its life",
+          "options": [
+           {
+            "label": "Safety",
+            "value": "Safety"
+           },
+           {
+            "label": "Building condition",
+            "value": "Building condition"
+           },
+           {
+            "label": "Equipment past its life",
+            "value": "Equipment past its life"
+           },
+           {
+            "label": "Rooms and space",
+            "value": "Rooms and space"
+           },
+           {
+            "label": "Learning",
+            "value": "Learning"
+           },
+           {
+            "label": "Site",
+            "value": "Site"
+           },
+           {
+            "label": "Other",
+            "value": "Other"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_detail",
+          "kind": "long",
+          "name": "p_detail",
+          "label": "More about it",
+          "required": false
+         },
+         {
+          "as": "number",
+          "arg": "p_cost",
+          "help": "Or choose one of your unit costs below.",
+          "kind": "number",
+          "name": "p_cost",
+          "label": "Cost today",
+          "value": "120000",
+          "required": false
+         },
+         {
+          "arg": "p_unit",
+          "kind": "choice",
+          "name": "p_unit",
+          "none": "None",
+          "label": "Or a unit cost",
+          "options": [
+           {
+            "label": "Classroom addition, $410.00 for each square foot",
+            "value": "5b9c6065-1e8e-4b83-9e71-ae217dc4f843"
+           },
+           {
+            "label": "Fire alarm replacement, $5.75 for each square foot",
+            "value": "7ae45d31-54fe-4561-a9a0-40ec6272d83d"
+           },
+           {
+            "label": "Roof replacement, $24.50 for each square foot",
+            "value": "6199b73f-7b7d-46d7-b5db-7dd2697e09cd"
+           }
+          ],
+          "required": false
+         },
+         {
+          "as": "number",
+          "arg": "p_quantity",
+          "kind": "number",
+          "name": "p_quantity",
+          "label": "How many units",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_safety",
+          "help": "5 is someone could be hurt.",
+          "kind": "number",
+          "name": "p_safety",
+          "label": "Safety, 0 to 5",
+          "value": "0",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_condition",
+          "help": "5 is failing now.",
+          "kind": "number",
+          "name": "p_condition",
+          "label": "Condition, 0 to 5",
+          "value": "3",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_space",
+          "help": "5 is no room for the students.",
+          "kind": "number",
+          "name": "p_space",
+          "label": "Rooms, 0 to 5",
+          "value": "0",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_learning",
+          "help": "5 is a program cannot run.",
+          "kind": "number",
+          "name": "p_learning",
+          "label": "Learning, 0 to 5",
+          "value": "0",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "done",
+        "args": {
+         "p_id": "FN-109",
+         "p_how": "Done"
+        },
+        "call": "close_facility_need",
+        "done": "Marked done.",
+        "label": "It is done",
+        "fields": [
+         {
+          "arg": "p_project",
+          "kind": "choice",
+          "name": "p_project",
+          "none": "None",
+          "label": "The project that did it",
+          "options": [
+           {
+            "label": "Cypress Creek roof replacement",
+            "value": "CP-DEMO3"
+           },
+           {
+            "label": "District-wide camera upgrade",
+            "value": "CP-DEMO4"
+           },
+           {
+            "label": "Lakeview Middle classroom addition",
+            "value": "CP-DEMO2"
+           },
+           {
+            "label": "Riverbend Elementary renovation",
+            "value": "CP-DEMO1"
+           }
+          ],
+          "required": false
+         },
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Note",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "no",
+        "args": {
+         "p_id": "FN-109",
+         "p_how": "Set aside"
+        },
+        "call": "close_facility_need",
+        "done": "Set aside.",
+        "label": "Set it aside",
+        "style": "destructive",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "allFN-108",
+      "facts": [
+       [
+        "Safety, condition, rooms, learning",
+        "0, 3, 0, 0"
+       ],
+       [
+        "Cost",
+        "What Maintenance has on file for replacing it, 2026"
+       ],
+       [
+        "Confirmed",
+        "Demo Construction Director, Dec 22, 2026, 11:40 PM"
+       ]
+      ],
+      "title": "Replace Chiller CH-1, 300 ton",
+      "value": "$450,000",
+      "detail": "Lakeview Middle (demo) · Equipment past its life",
+      "actions": [
+       {
+        "id": "edit",
+        "args": {
+         "p_id": "FN-108"
+        },
+        "call": "save_facility_need",
+        "done": "Saved.",
+        "label": "Change it",
+        "fields": [
+         {
+          "arg": "p_location",
+          "kind": "choice",
+          "name": "p_location",
+          "label": "Building",
+          "value": "349218e1-d842-4500-ad7e-0f88e16c0bc4",
+          "options": [
+           {
+            "label": "Central warehouse (demo)",
+            "value": "4baa2405-3f9e-4469-85ac-200e8159c22a"
+           },
+           {
+            "label": "Cypress Creek Elementary (demo)",
+            "value": "c7f2472f-bcd8-4178-b151-af896a6b4c82"
+           },
+           {
+            "label": "Founders High (demo)",
+            "value": "d0c3901f-1708-419a-bbfa-50c4d10cd58b"
+           },
+           {
+            "label": "Lakeview Middle (demo)",
+            "value": "349218e1-d842-4500-ad7e-0f88e16c0bc4"
+           },
+           {
+            "label": "Oak Park Middle (demo)",
+            "value": "53f06b54-7ccb-49d3-a4f9-364b211e16ac"
+           },
+           {
+            "label": "Pecan Grove Elementary (demo)",
+            "value": "c0701dab-bef8-4c77-92a6-d8c1bc0dc720"
+           },
+           {
+            "label": "Riverbend Elementary (demo)",
+            "value": "af9eca87-11a7-481f-a6e8-9e878b8a5186"
+           },
+           {
+            "label": "Technology depot (demo)",
+            "value": "2d63bce0-76a0-4c50-9f01-c032207efc4b"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_title",
+          "kind": "text",
+          "name": "p_title",
+          "label": "What it needs",
+          "value": "Replace Chiller CH-1, 300 ton",
+          "required": true
+         },
+         {
+          "arg": "p_kind",
+          "kind": "choice",
+          "name": "p_kind",
+          "label": "Kind",
+          "value": "Equipment past its life",
+          "options": [
+           {
+            "label": "Safety",
+            "value": "Safety"
+           },
+           {
+            "label": "Building condition",
+            "value": "Building condition"
+           },
+           {
+            "label": "Equipment past its life",
+            "value": "Equipment past its life"
+           },
+           {
+            "label": "Rooms and space",
+            "value": "Rooms and space"
+           },
+           {
+            "label": "Learning",
+            "value": "Learning"
+           },
+           {
+            "label": "Site",
+            "value": "Site"
+           },
+           {
+            "label": "Other",
+            "value": "Other"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_detail",
+          "kind": "long",
+          "name": "p_detail",
+          "label": "More about it",
+          "required": false
+         },
+         {
+          "as": "number",
+          "arg": "p_cost",
+          "help": "Or choose one of your unit costs below.",
+          "kind": "number",
+          "name": "p_cost",
+          "label": "Cost today",
+          "value": "450000",
+          "required": false
+         },
+         {
+          "arg": "p_unit",
+          "kind": "choice",
+          "name": "p_unit",
+          "none": "None",
+          "label": "Or a unit cost",
+          "options": [
+           {
+            "label": "Classroom addition, $410.00 for each square foot",
+            "value": "5b9c6065-1e8e-4b83-9e71-ae217dc4f843"
+           },
+           {
+            "label": "Fire alarm replacement, $5.75 for each square foot",
+            "value": "7ae45d31-54fe-4561-a9a0-40ec6272d83d"
+           },
+           {
+            "label": "Roof replacement, $24.50 for each square foot",
+            "value": "6199b73f-7b7d-46d7-b5db-7dd2697e09cd"
+           }
+          ],
+          "required": false
+         },
+         {
+          "as": "number",
+          "arg": "p_quantity",
+          "kind": "number",
+          "name": "p_quantity",
+          "label": "How many units",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_safety",
+          "help": "5 is someone could be hurt.",
+          "kind": "number",
+          "name": "p_safety",
+          "label": "Safety, 0 to 5",
+          "value": "0",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_condition",
+          "help": "5 is failing now.",
+          "kind": "number",
+          "name": "p_condition",
+          "label": "Condition, 0 to 5",
+          "value": "3",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_space",
+          "help": "5 is no room for the students.",
+          "kind": "number",
+          "name": "p_space",
+          "label": "Rooms, 0 to 5",
+          "value": "0",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_learning",
+          "help": "5 is a program cannot run.",
+          "kind": "number",
+          "name": "p_learning",
+          "label": "Learning, 0 to 5",
+          "value": "0",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "done",
+        "args": {
+         "p_id": "FN-108",
+         "p_how": "Done"
+        },
+        "call": "close_facility_need",
+        "done": "Marked done.",
+        "label": "It is done",
+        "fields": [
+         {
+          "arg": "p_project",
+          "kind": "choice",
+          "name": "p_project",
+          "none": "None",
+          "label": "The project that did it",
+          "options": [
+           {
+            "label": "Cypress Creek roof replacement",
+            "value": "CP-DEMO3"
+           },
+           {
+            "label": "District-wide camera upgrade",
+            "value": "CP-DEMO4"
+           },
+           {
+            "label": "Lakeview Middle classroom addition",
+            "value": "CP-DEMO2"
+           },
+           {
+            "label": "Riverbend Elementary renovation",
+            "value": "CP-DEMO1"
+           }
+          ],
+          "required": false
+         },
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Note",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "no",
+        "args": {
+         "p_id": "FN-108",
+         "p_how": "Set aside"
+        },
+        "call": "close_facility_need",
+        "done": "Set aside.",
+        "label": "Set it aside",
+        "style": "destructive",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "allFN-103",
+      "facts": [
+       [
+        "More",
+        "Two rooms have no working gas or fume hoods."
+       ],
+       [
+        "Safety, condition, rooms, learning",
+        "1, 2, 1, 5"
+       ],
+       [
+        "Cost",
+        "An estimate entered by a person, 2026"
+       ],
+       [
+        "Confirmed",
+        "Demo Construction Director, Dec 22, 2026, 11:40 PM"
+       ]
+      ],
+      "title": "Science rooms brought up to date (synthetic)",
+      "value": "$1.45 million",
+      "detail": "Lakeview Middle (demo) · Learning",
+      "actions": [
+       {
+        "id": "edit",
+        "args": {
+         "p_id": "FN-103"
+        },
+        "call": "save_facility_need",
+        "done": "Saved.",
+        "label": "Change it",
+        "fields": [
+         {
+          "arg": "p_location",
+          "kind": "choice",
+          "name": "p_location",
+          "label": "Building",
+          "value": "349218e1-d842-4500-ad7e-0f88e16c0bc4",
+          "options": [
+           {
+            "label": "Central warehouse (demo)",
+            "value": "4baa2405-3f9e-4469-85ac-200e8159c22a"
+           },
+           {
+            "label": "Cypress Creek Elementary (demo)",
+            "value": "c7f2472f-bcd8-4178-b151-af896a6b4c82"
+           },
+           {
+            "label": "Founders High (demo)",
+            "value": "d0c3901f-1708-419a-bbfa-50c4d10cd58b"
+           },
+           {
+            "label": "Lakeview Middle (demo)",
+            "value": "349218e1-d842-4500-ad7e-0f88e16c0bc4"
+           },
+           {
+            "label": "Oak Park Middle (demo)",
+            "value": "53f06b54-7ccb-49d3-a4f9-364b211e16ac"
+           },
+           {
+            "label": "Pecan Grove Elementary (demo)",
+            "value": "c0701dab-bef8-4c77-92a6-d8c1bc0dc720"
+           },
+           {
+            "label": "Riverbend Elementary (demo)",
+            "value": "af9eca87-11a7-481f-a6e8-9e878b8a5186"
+           },
+           {
+            "label": "Technology depot (demo)",
+            "value": "2d63bce0-76a0-4c50-9f01-c032207efc4b"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_title",
+          "kind": "text",
+          "name": "p_title",
+          "label": "What it needs",
+          "value": "Science rooms brought up to date (synthetic)",
+          "required": true
+         },
+         {
+          "arg": "p_kind",
+          "kind": "choice",
+          "name": "p_kind",
+          "label": "Kind",
+          "value": "Learning",
+          "options": [
+           {
+            "label": "Safety",
+            "value": "Safety"
+           },
+           {
+            "label": "Building condition",
+            "value": "Building condition"
+           },
+           {
+            "label": "Equipment past its life",
+            "value": "Equipment past its life"
+           },
+           {
+            "label": "Rooms and space",
+            "value": "Rooms and space"
+           },
+           {
+            "label": "Learning",
+            "value": "Learning"
+           },
+           {
+            "label": "Site",
+            "value": "Site"
+           },
+           {
+            "label": "Other",
+            "value": "Other"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_detail",
+          "kind": "long",
+          "name": "p_detail",
+          "label": "More about it",
+          "value": "Two rooms have no working gas or fume hoods.",
+          "required": false
+         },
+         {
+          "as": "number",
+          "arg": "p_cost",
+          "help": "Or choose one of your unit costs below.",
+          "kind": "number",
+          "name": "p_cost",
+          "label": "Cost today",
+          "value": "1450000",
+          "required": false
+         },
+         {
+          "arg": "p_unit",
+          "kind": "choice",
+          "name": "p_unit",
+          "none": "None",
+          "label": "Or a unit cost",
+          "options": [
+           {
+            "label": "Classroom addition, $410.00 for each square foot",
+            "value": "5b9c6065-1e8e-4b83-9e71-ae217dc4f843"
+           },
+           {
+            "label": "Fire alarm replacement, $5.75 for each square foot",
+            "value": "7ae45d31-54fe-4561-a9a0-40ec6272d83d"
+           },
+           {
+            "label": "Roof replacement, $24.50 for each square foot",
+            "value": "6199b73f-7b7d-46d7-b5db-7dd2697e09cd"
+           }
+          ],
+          "required": false
+         },
+         {
+          "as": "number",
+          "arg": "p_quantity",
+          "kind": "number",
+          "name": "p_quantity",
+          "label": "How many units",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_safety",
+          "help": "5 is someone could be hurt.",
+          "kind": "number",
+          "name": "p_safety",
+          "label": "Safety, 0 to 5",
+          "value": "1",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_condition",
+          "help": "5 is failing now.",
+          "kind": "number",
+          "name": "p_condition",
+          "label": "Condition, 0 to 5",
+          "value": "2",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_space",
+          "help": "5 is no room for the students.",
+          "kind": "number",
+          "name": "p_space",
+          "label": "Rooms, 0 to 5",
+          "value": "1",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_learning",
+          "help": "5 is a program cannot run.",
+          "kind": "number",
+          "name": "p_learning",
+          "label": "Learning, 0 to 5",
+          "value": "5",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "done",
+        "args": {
+         "p_id": "FN-103",
+         "p_how": "Done"
+        },
+        "call": "close_facility_need",
+        "done": "Marked done.",
+        "label": "It is done",
+        "fields": [
+         {
+          "arg": "p_project",
+          "kind": "choice",
+          "name": "p_project",
+          "none": "None",
+          "label": "The project that did it",
+          "options": [
+           {
+            "label": "Cypress Creek roof replacement",
+            "value": "CP-DEMO3"
+           },
+           {
+            "label": "District-wide camera upgrade",
+            "value": "CP-DEMO4"
+           },
+           {
+            "label": "Lakeview Middle classroom addition",
+            "value": "CP-DEMO2"
+           },
+           {
+            "label": "Riverbend Elementary renovation",
+            "value": "CP-DEMO1"
+           }
+          ],
+          "required": false
+         },
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Note",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "no",
+        "args": {
+         "p_id": "FN-103",
+         "p_how": "Set aside"
+        },
+        "call": "close_facility_need",
+        "done": "Set aside.",
+        "label": "Set it aside",
+        "style": "destructive",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "allFN-101",
+      "facts": [
+       [
+        "More",
+        "It leaks in three places after a hard rain."
+       ],
+       [
+        "Safety, condition, rooms, learning",
+        "2, 5, 0, 2"
+       ],
+       [
+        "Cost",
+        "48000 square foot at $24.50, from Bid opened for Cypress Creek (synthetic), 2025"
+       ],
+       [
+        "Confirmed",
+        "Demo Construction Director, Dec 22, 2026, 11:40 PM"
+       ]
+      ],
+      "title": "Roof over the gym and cafeteria (synthetic)",
+      "value": "$1.18 million",
+      "detail": "Oak Park Middle (demo) · Building condition",
+      "actions": [
+       {
+        "id": "edit",
+        "args": {
+         "p_id": "FN-101"
+        },
+        "call": "save_facility_need",
+        "done": "Saved.",
+        "label": "Change it",
+        "fields": [
+         {
+          "arg": "p_location",
+          "kind": "choice",
+          "name": "p_location",
+          "label": "Building",
+          "value": "53f06b54-7ccb-49d3-a4f9-364b211e16ac",
+          "options": [
+           {
+            "label": "Central warehouse (demo)",
+            "value": "4baa2405-3f9e-4469-85ac-200e8159c22a"
+           },
+           {
+            "label": "Cypress Creek Elementary (demo)",
+            "value": "c7f2472f-bcd8-4178-b151-af896a6b4c82"
+           },
+           {
+            "label": "Founders High (demo)",
+            "value": "d0c3901f-1708-419a-bbfa-50c4d10cd58b"
+           },
+           {
+            "label": "Lakeview Middle (demo)",
+            "value": "349218e1-d842-4500-ad7e-0f88e16c0bc4"
+           },
+           {
+            "label": "Oak Park Middle (demo)",
+            "value": "53f06b54-7ccb-49d3-a4f9-364b211e16ac"
+           },
+           {
+            "label": "Pecan Grove Elementary (demo)",
+            "value": "c0701dab-bef8-4c77-92a6-d8c1bc0dc720"
+           },
+           {
+            "label": "Riverbend Elementary (demo)",
+            "value": "af9eca87-11a7-481f-a6e8-9e878b8a5186"
+           },
+           {
+            "label": "Technology depot (demo)",
+            "value": "2d63bce0-76a0-4c50-9f01-c032207efc4b"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_title",
+          "kind": "text",
+          "name": "p_title",
+          "label": "What it needs",
+          "value": "Roof over the gym and cafeteria (synthetic)",
+          "required": true
+         },
+         {
+          "arg": "p_kind",
+          "kind": "choice",
+          "name": "p_kind",
+          "label": "Kind",
+          "value": "Building condition",
+          "options": [
+           {
+            "label": "Safety",
+            "value": "Safety"
+           },
+           {
+            "label": "Building condition",
+            "value": "Building condition"
+           },
+           {
+            "label": "Equipment past its life",
+            "value": "Equipment past its life"
+           },
+           {
+            "label": "Rooms and space",
+            "value": "Rooms and space"
+           },
+           {
+            "label": "Learning",
+            "value": "Learning"
+           },
+           {
+            "label": "Site",
+            "value": "Site"
+           },
+           {
+            "label": "Other",
+            "value": "Other"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_detail",
+          "kind": "long",
+          "name": "p_detail",
+          "label": "More about it",
+          "value": "It leaks in three places after a hard rain.",
+          "required": false
+         },
+         {
+          "as": "number",
+          "arg": "p_cost",
+          "help": "Or choose one of your unit costs below.",
+          "kind": "number",
+          "name": "p_cost",
+          "label": "Cost today",
+          "required": false
+         },
+         {
+          "arg": "p_unit",
+          "kind": "choice",
+          "name": "p_unit",
+          "none": "None",
+          "label": "Or a unit cost",
+          "value": "6199b73f-7b7d-46d7-b5db-7dd2697e09cd",
+          "options": [
+           {
+            "label": "Classroom addition, $410.00 for each square foot",
+            "value": "5b9c6065-1e8e-4b83-9e71-ae217dc4f843"
+           },
+           {
+            "label": "Fire alarm replacement, $5.75 for each square foot",
+            "value": "7ae45d31-54fe-4561-a9a0-40ec6272d83d"
+           },
+           {
+            "label": "Roof replacement, $24.50 for each square foot",
+            "value": "6199b73f-7b7d-46d7-b5db-7dd2697e09cd"
+           }
+          ],
+          "required": false
+         },
+         {
+          "as": "number",
+          "arg": "p_quantity",
+          "kind": "number",
+          "name": "p_quantity",
+          "label": "How many units",
+          "value": "48000",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_safety",
+          "help": "5 is someone could be hurt.",
+          "kind": "number",
+          "name": "p_safety",
+          "label": "Safety, 0 to 5",
+          "value": "2",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_condition",
+          "help": "5 is failing now.",
+          "kind": "number",
+          "name": "p_condition",
+          "label": "Condition, 0 to 5",
+          "value": "5",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_space",
+          "help": "5 is no room for the students.",
+          "kind": "number",
+          "name": "p_space",
+          "label": "Rooms, 0 to 5",
+          "value": "0",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_learning",
+          "help": "5 is a program cannot run.",
+          "kind": "number",
+          "name": "p_learning",
+          "label": "Learning, 0 to 5",
+          "value": "2",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "done",
+        "args": {
+         "p_id": "FN-101",
+         "p_how": "Done"
+        },
+        "call": "close_facility_need",
+        "done": "Marked done.",
+        "label": "It is done",
+        "fields": [
+         {
+          "arg": "p_project",
+          "kind": "choice",
+          "name": "p_project",
+          "none": "None",
+          "label": "The project that did it",
+          "options": [
+           {
+            "label": "Cypress Creek roof replacement",
+            "value": "CP-DEMO3"
+           },
+           {
+            "label": "District-wide camera upgrade",
+            "value": "CP-DEMO4"
+           },
+           {
+            "label": "Lakeview Middle classroom addition",
+            "value": "CP-DEMO2"
+           },
+           {
+            "label": "Riverbend Elementary renovation",
+            "value": "CP-DEMO1"
+           }
+          ],
+          "required": false
+         },
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Note",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "no",
+        "args": {
+         "p_id": "FN-101",
+         "p_how": "Set aside"
+        },
+        "call": "close_facility_need",
+        "done": "Set aside.",
+        "label": "Set it aside",
+        "style": "destructive",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "allFN-102",
+      "facts": [
+       [
+        "More",
+        "Twelve classes meet in portables."
+       ],
+       [
+        "Safety, condition, rooms, learning",
+        "2, 1, 5, 4"
+       ],
+       [
+        "Cost",
+        "8400 square foot at $410.00, from Architect's estimate for Lakeview (synthetic), 2026"
+       ],
+       [
+        "Confirmed",
+        "Demo Construction Director, Dec 22, 2026, 11:40 PM"
+       ]
+      ],
+      "title": "Six classrooms to take the place of portables (synthetic)",
+      "value": "$3.44 million",
+      "detail": "Pecan Grove Elementary (demo) · Rooms and space",
+      "actions": [
+       {
+        "id": "edit",
+        "args": {
+         "p_id": "FN-102"
+        },
+        "call": "save_facility_need",
+        "done": "Saved.",
+        "label": "Change it",
+        "fields": [
+         {
+          "arg": "p_location",
+          "kind": "choice",
+          "name": "p_location",
+          "label": "Building",
+          "value": "c0701dab-bef8-4c77-92a6-d8c1bc0dc720",
+          "options": [
+           {
+            "label": "Central warehouse (demo)",
+            "value": "4baa2405-3f9e-4469-85ac-200e8159c22a"
+           },
+           {
+            "label": "Cypress Creek Elementary (demo)",
+            "value": "c7f2472f-bcd8-4178-b151-af896a6b4c82"
+           },
+           {
+            "label": "Founders High (demo)",
+            "value": "d0c3901f-1708-419a-bbfa-50c4d10cd58b"
+           },
+           {
+            "label": "Lakeview Middle (demo)",
+            "value": "349218e1-d842-4500-ad7e-0f88e16c0bc4"
+           },
+           {
+            "label": "Oak Park Middle (demo)",
+            "value": "53f06b54-7ccb-49d3-a4f9-364b211e16ac"
+           },
+           {
+            "label": "Pecan Grove Elementary (demo)",
+            "value": "c0701dab-bef8-4c77-92a6-d8c1bc0dc720"
+           },
+           {
+            "label": "Riverbend Elementary (demo)",
+            "value": "af9eca87-11a7-481f-a6e8-9e878b8a5186"
+           },
+           {
+            "label": "Technology depot (demo)",
+            "value": "2d63bce0-76a0-4c50-9f01-c032207efc4b"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_title",
+          "kind": "text",
+          "name": "p_title",
+          "label": "What it needs",
+          "value": "Six classrooms to take the place of portables (synthetic)",
+          "required": true
+         },
+         {
+          "arg": "p_kind",
+          "kind": "choice",
+          "name": "p_kind",
+          "label": "Kind",
+          "value": "Rooms and space",
+          "options": [
+           {
+            "label": "Safety",
+            "value": "Safety"
+           },
+           {
+            "label": "Building condition",
+            "value": "Building condition"
+           },
+           {
+            "label": "Equipment past its life",
+            "value": "Equipment past its life"
+           },
+           {
+            "label": "Rooms and space",
+            "value": "Rooms and space"
+           },
+           {
+            "label": "Learning",
+            "value": "Learning"
+           },
+           {
+            "label": "Site",
+            "value": "Site"
+           },
+           {
+            "label": "Other",
+            "value": "Other"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_detail",
+          "kind": "long",
+          "name": "p_detail",
+          "label": "More about it",
+          "value": "Twelve classes meet in portables.",
+          "required": false
+         },
+         {
+          "as": "number",
+          "arg": "p_cost",
+          "help": "Or choose one of your unit costs below.",
+          "kind": "number",
+          "name": "p_cost",
+          "label": "Cost today",
+          "required": false
+         },
+         {
+          "arg": "p_unit",
+          "kind": "choice",
+          "name": "p_unit",
+          "none": "None",
+          "label": "Or a unit cost",
+          "value": "5b9c6065-1e8e-4b83-9e71-ae217dc4f843",
+          "options": [
+           {
+            "label": "Classroom addition, $410.00 for each square foot",
+            "value": "5b9c6065-1e8e-4b83-9e71-ae217dc4f843"
+           },
+           {
+            "label": "Fire alarm replacement, $5.75 for each square foot",
+            "value": "7ae45d31-54fe-4561-a9a0-40ec6272d83d"
+           },
+           {
+            "label": "Roof replacement, $24.50 for each square foot",
+            "value": "6199b73f-7b7d-46d7-b5db-7dd2697e09cd"
+           }
+          ],
+          "required": false
+         },
+         {
+          "as": "number",
+          "arg": "p_quantity",
+          "kind": "number",
+          "name": "p_quantity",
+          "label": "How many units",
+          "value": "8400",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_safety",
+          "help": "5 is someone could be hurt.",
+          "kind": "number",
+          "name": "p_safety",
+          "label": "Safety, 0 to 5",
+          "value": "2",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_condition",
+          "help": "5 is failing now.",
+          "kind": "number",
+          "name": "p_condition",
+          "label": "Condition, 0 to 5",
+          "value": "1",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_space",
+          "help": "5 is no room for the students.",
+          "kind": "number",
+          "name": "p_space",
+          "label": "Rooms, 0 to 5",
+          "value": "5",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_learning",
+          "help": "5 is a program cannot run.",
+          "kind": "number",
+          "name": "p_learning",
+          "label": "Learning, 0 to 5",
+          "value": "4",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "done",
+        "args": {
+         "p_id": "FN-102",
+         "p_how": "Done"
+        },
+        "call": "close_facility_need",
+        "done": "Marked done.",
+        "label": "It is done",
+        "fields": [
+         {
+          "arg": "p_project",
+          "kind": "choice",
+          "name": "p_project",
+          "none": "None",
+          "label": "The project that did it",
+          "options": [
+           {
+            "label": "Cypress Creek roof replacement",
+            "value": "CP-DEMO3"
+           },
+           {
+            "label": "District-wide camera upgrade",
+            "value": "CP-DEMO4"
+           },
+           {
+            "label": "Lakeview Middle classroom addition",
+            "value": "CP-DEMO2"
+           },
+           {
+            "label": "Riverbend Elementary renovation",
+            "value": "CP-DEMO1"
+           }
+          ],
+          "required": false
+         },
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Note",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "no",
+        "args": {
+         "p_id": "FN-102",
+         "p_how": "Set aside"
+        },
+        "call": "close_facility_need",
+        "done": "Set aside.",
+        "label": "Set it aside",
+        "style": "destructive",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "allFN-104",
+      "facts": [
+       [
+        "More",
+        "Buses and cars share one drive at arrival."
+       ],
+       [
+        "Safety, condition, rooms, learning",
+        "4, 1, 0, 0"
+       ],
+       [
+        "Cost",
+        "An estimate entered by a person, 2026"
+       ],
+       [
+        "Confirmed",
+        "Demo Construction Director, Dec 22, 2026, 11:40 PM"
+       ]
+      ],
+      "title": "Bus and parent drives kept apart (synthetic)",
+      "value": "$890,000",
+      "detail": "Riverbend Elementary (demo) · Site",
+      "actions": [
+       {
+        "id": "edit",
+        "args": {
+         "p_id": "FN-104"
+        },
+        "call": "save_facility_need",
+        "done": "Saved.",
+        "label": "Change it",
+        "fields": [
+         {
+          "arg": "p_location",
+          "kind": "choice",
+          "name": "p_location",
+          "label": "Building",
+          "value": "af9eca87-11a7-481f-a6e8-9e878b8a5186",
+          "options": [
+           {
+            "label": "Central warehouse (demo)",
+            "value": "4baa2405-3f9e-4469-85ac-200e8159c22a"
+           },
+           {
+            "label": "Cypress Creek Elementary (demo)",
+            "value": "c7f2472f-bcd8-4178-b151-af896a6b4c82"
+           },
+           {
+            "label": "Founders High (demo)",
+            "value": "d0c3901f-1708-419a-bbfa-50c4d10cd58b"
+           },
+           {
+            "label": "Lakeview Middle (demo)",
+            "value": "349218e1-d842-4500-ad7e-0f88e16c0bc4"
+           },
+           {
+            "label": "Oak Park Middle (demo)",
+            "value": "53f06b54-7ccb-49d3-a4f9-364b211e16ac"
+           },
+           {
+            "label": "Pecan Grove Elementary (demo)",
+            "value": "c0701dab-bef8-4c77-92a6-d8c1bc0dc720"
+           },
+           {
+            "label": "Riverbend Elementary (demo)",
+            "value": "af9eca87-11a7-481f-a6e8-9e878b8a5186"
+           },
+           {
+            "label": "Technology depot (demo)",
+            "value": "2d63bce0-76a0-4c50-9f01-c032207efc4b"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_title",
+          "kind": "text",
+          "name": "p_title",
+          "label": "What it needs",
+          "value": "Bus and parent drives kept apart (synthetic)",
+          "required": true
+         },
+         {
+          "arg": "p_kind",
+          "kind": "choice",
+          "name": "p_kind",
+          "label": "Kind",
+          "value": "Site",
+          "options": [
+           {
+            "label": "Safety",
+            "value": "Safety"
+           },
+           {
+            "label": "Building condition",
+            "value": "Building condition"
+           },
+           {
+            "label": "Equipment past its life",
+            "value": "Equipment past its life"
+           },
+           {
+            "label": "Rooms and space",
+            "value": "Rooms and space"
+           },
+           {
+            "label": "Learning",
+            "value": "Learning"
+           },
+           {
+            "label": "Site",
+            "value": "Site"
+           },
+           {
+            "label": "Other",
+            "value": "Other"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_detail",
+          "kind": "long",
+          "name": "p_detail",
+          "label": "More about it",
+          "value": "Buses and cars share one drive at arrival.",
+          "required": false
+         },
+         {
+          "as": "number",
+          "arg": "p_cost",
+          "help": "Or choose one of your unit costs below.",
+          "kind": "number",
+          "name": "p_cost",
+          "label": "Cost today",
+          "value": "890000",
+          "required": false
+         },
+         {
+          "arg": "p_unit",
+          "kind": "choice",
+          "name": "p_unit",
+          "none": "None",
+          "label": "Or a unit cost",
+          "options": [
+           {
+            "label": "Classroom addition, $410.00 for each square foot",
+            "value": "5b9c6065-1e8e-4b83-9e71-ae217dc4f843"
+           },
+           {
+            "label": "Fire alarm replacement, $5.75 for each square foot",
+            "value": "7ae45d31-54fe-4561-a9a0-40ec6272d83d"
+           },
+           {
+            "label": "Roof replacement, $24.50 for each square foot",
+            "value": "6199b73f-7b7d-46d7-b5db-7dd2697e09cd"
+           }
+          ],
+          "required": false
+         },
+         {
+          "as": "number",
+          "arg": "p_quantity",
+          "kind": "number",
+          "name": "p_quantity",
+          "label": "How many units",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_safety",
+          "help": "5 is someone could be hurt.",
+          "kind": "number",
+          "name": "p_safety",
+          "label": "Safety, 0 to 5",
+          "value": "4",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_condition",
+          "help": "5 is failing now.",
+          "kind": "number",
+          "name": "p_condition",
+          "label": "Condition, 0 to 5",
+          "value": "1",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_space",
+          "help": "5 is no room for the students.",
+          "kind": "number",
+          "name": "p_space",
+          "label": "Rooms, 0 to 5",
+          "value": "0",
+          "required": false
+         },
+         {
+          "as": "int",
+          "arg": "p_learning",
+          "help": "5 is a program cannot run.",
+          "kind": "number",
+          "name": "p_learning",
+          "label": "Learning, 0 to 5",
+          "value": "0",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "done",
+        "args": {
+         "p_id": "FN-104",
+         "p_how": "Done"
+        },
+        "call": "close_facility_need",
+        "done": "Marked done.",
+        "label": "It is done",
+        "fields": [
+         {
+          "arg": "p_project",
+          "kind": "choice",
+          "name": "p_project",
+          "none": "None",
+          "label": "The project that did it",
+          "options": [
+           {
+            "label": "Cypress Creek roof replacement",
+            "value": "CP-DEMO3"
+           },
+           {
+            "label": "District-wide camera upgrade",
+            "value": "CP-DEMO4"
+           },
+           {
+            "label": "Lakeview Middle classroom addition",
+            "value": "CP-DEMO2"
+           },
+           {
+            "label": "Riverbend Elementary renovation",
+            "value": "CP-DEMO1"
+           }
+          ],
+          "required": false
+         },
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Note",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "no",
+        "args": {
+         "p_id": "FN-104",
+         "p_how": "Set aside"
+        },
+        "call": "close_facility_need",
+        "done": "Set aside.",
+        "label": "Set it aside",
+        "style": "destructive",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "empty": "No needs are confirmed yet.",
+    "title": "Every confirmed need"
+   },
+   {
+    "rows": [
+     {
+      "id": "5b9c6065-1e8e-4b83-9e71-ae217dc4f843",
+      "title": "Classroom addition",
+      "value": "$410.00",
+      "detail": "For each square foot, 2026, Architect's estimate for Lakeview (synthetic)"
+     },
+     {
+      "id": "7ae45d31-54fe-4561-a9a0-40ec6272d83d",
+      "title": "Fire alarm replacement",
+      "value": "$5.75",
+      "detail": "For each square foot, 2026, District estimate (synthetic)"
+     },
+     {
+      "id": "6199b73f-7b7d-46d7-b5db-7dd2697e09cd",
+      "title": "Roof replacement",
+      "value": "$24.50",
+      "detail": "For each square foot, 2025, Bid opened for Cypress Creek (synthetic)"
+     }
+    ],
+    "empty": "None yet. Add one, or load them from Import.",
+    "title": "Your unit costs"
+   }
+  ]
+ },
+ "projects/Closeout": {
+  "ref": "CP-DEMO4",
+  "pick": {
+   "ref": "CP-DEMO4",
+   "label": "Project",
+   "options": [
+    {
+     "label": "Cypress Creek roof replacement",
+     "value": "CP-DEMO3"
+    },
+    {
+     "label": "District-wide camera upgrade",
+     "value": "CP-DEMO4"
+    },
+    {
+     "label": "Lakeview Middle classroom addition",
+     "value": "CP-DEMO2"
+    },
+    {
+     "label": "Riverbend Elementary renovation",
+     "value": "CP-DEMO1"
+    }
+   ]
+  },
+  "intro": "District-wide camera upgrade: closeout, done Dec 2, 2026. What the building still owes the district.",
+  "stack": "projects",
+  "tiles": [
+   {
+    "label": "Accepted",
+    "value": "4 of 11"
+   },
+   {
+    "tone": "warn",
+    "label": "Still waiting",
+    "value": "6"
+   },
+   {
+    "tone": "warn",
+    "label": "To hand to Maintenance",
+    "value": "3",
+    "detail": "Pieces of equipment"
+   }
+  ],
+  "screen": "Closeout",
+  "actions": [
+   {
+    "id": "add",
+    "args": {
+     "p_project": "CP-DEMO4"
+    },
+    "call": "save_closeout_item",
+    "done": "Added.",
+    "label": "Add to the list",
+    "fields": [
+     {
+      "arg": "p_title",
+      "kind": "text",
+      "name": "p_title",
+      "label": "What is owed",
+      "required": true
+     },
+     {
+      "arg": "p_kind",
+      "kind": "choice",
+      "name": "p_kind",
+      "label": "Kind",
+      "value": "Papers",
+      "options": [
+       {
+        "label": "Papers",
+        "value": "Papers"
+       },
+       {
+        "label": "Drawings",
+        "value": "Drawings"
+       },
+       {
+        "label": "Warranty",
+        "value": "Warranty"
+       },
+       {
+        "label": "Training",
+        "value": "Training"
+       },
+       {
+        "label": "Inspection",
+        "value": "Inspection"
+       },
+       {
+        "label": "Equipment",
+        "value": "Equipment"
+       },
+       {
+        "label": "Payment",
+        "value": "Payment"
+       },
+       {
+        "label": "Other",
+        "value": "Other"
+       }
+      ],
+      "required": true
+     },
+     {
+      "arg": "p_due_on",
+      "kind": "date",
+      "name": "p_due_on",
+      "label": "Due",
+      "required": false
+     },
+     {
+      "arg": "p_cc",
+      "kind": "choice",
+      "name": "p_cc",
+      "none": "The district",
+      "label": "Who owes it",
+      "options": [],
+      "required": false
+     }
+    ]
+   },
+   {
+    "id": "equip",
+    "args": {
+     "p_project": "CP-DEMO4"
+    },
+    "call": "save_handover_equipment",
+    "done": "Listed.",
+    "label": "List a piece of equipment",
+    "fields": [
+     {
+      "arg": "p_tag",
+      "help": "The number on the equipment.",
+      "kind": "text",
+      "name": "p_tag",
+      "label": "Tag",
+      "required": true
+     },
+     {
+      "arg": "p_name",
+      "kind": "text",
+      "name": "p_name",
+      "label": "What it is",
+      "required": true
+     },
+     {
+      "arg": "p_location",
+      "kind": "choice",
+      "name": "p_location",
+      "none": "The project's building",
+      "label": "Building",
+      "value": "d0c3901f-1708-419a-bbfa-50c4d10cd58b",
+      "options": [
+       {
+        "label": "Central warehouse (demo)",
+        "value": "4baa2405-3f9e-4469-85ac-200e8159c22a"
+       },
+       {
+        "label": "Cypress Creek Elementary (demo)",
+        "value": "c7f2472f-bcd8-4178-b151-af896a6b4c82"
+       },
+       {
+        "label": "Founders High (demo)",
+        "value": "d0c3901f-1708-419a-bbfa-50c4d10cd58b"
+       },
+       {
+        "label": "Lakeview Middle (demo)",
+        "value": "349218e1-d842-4500-ad7e-0f88e16c0bc4"
+       },
+       {
+        "label": "Oak Park Middle (demo)",
+        "value": "53f06b54-7ccb-49d3-a4f9-364b211e16ac"
+       },
+       {
+        "label": "Pecan Grove Elementary (demo)",
+        "value": "c0701dab-bef8-4c77-92a6-d8c1bc0dc720"
+       },
+       {
+        "label": "Riverbend Elementary (demo)",
+        "value": "af9eca87-11a7-481f-a6e8-9e878b8a5186"
+       },
+       {
+        "label": "Technology depot (demo)",
+        "value": "2d63bce0-76a0-4c50-9f01-c032207efc4b"
+       }
+      ],
+      "required": false
+     },
+     {
+      "arg": "p_category",
+      "help": "Like HVAC or Electrical.",
+      "kind": "text",
+      "name": "p_category",
+      "label": "Kind",
+      "required": false
+     },
+     {
+      "arg": "p_make",
+      "kind": "text",
+      "name": "p_make",
+      "label": "Maker",
+      "required": false
+     },
+     {
+      "arg": "p_model",
+      "kind": "text",
+      "name": "p_model",
+      "label": "Model",
+      "required": false
+     },
+     {
+      "arg": "p_serial",
+      "kind": "text",
+      "name": "p_serial",
+      "label": "Serial number",
+      "required": false
+     },
+     {
+      "arg": "p_installed_on",
+      "kind": "date",
+      "name": "p_installed_on",
+      "label": "Went in on",
+      "required": false
+     },
+     {
+      "as": "int",
+      "arg": "p_life_years",
+      "kind": "number",
+      "name": "p_life_years",
+      "label": "Should last, in years",
+      "required": false
+     },
+     {
+      "as": "number",
+      "arg": "p_cost",
+      "kind": "number",
+      "name": "p_cost",
+      "label": "Cost",
+      "required": false
+     },
+     {
+      "as": "int",
+      "arg": "p_pm_every_days",
+      "kind": "number",
+      "name": "p_pm_every_days",
+      "label": "Preventive work every, in days",
+      "required": false
+     },
+     {
+      "arg": "p_warranty_ends",
+      "kind": "date",
+      "name": "p_warranty_ends",
+      "label": "Warranty ends",
+      "required": false
+     }
+    ]
+   },
+   {
+    "id": "hand",
+    "args": {
+     "p_project": "CP-DEMO4"
+    },
+    "call": "hand_over_equipment",
+    "done": "{say}",
+    "label": "Hand the equipment to Maintenance",
+    "fields": [],
+    "confirm": "Hand 3 pieces to Maintenance, with the preventive work listed? After this, Maintenance keeps the records."
+   }
+  ],
+  "allowed": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "96113bbc-ee69-4c11-9026-514432a88b28",
+      "body": "Every piece Maintenance will look after. Load it on this screen.",
+      "tone": "warn",
+      "facts": [],
+      "title": "Equipment list for Maintenance",
+      "detail": "Equipment · The district · Due Jan 1, 2027",
+      "status": "Waiting",
+      "actions": [
+       {
+        "id": "ok",
+        "args": {
+         "p_id": "96113bbc-ee69-4c11-9026-514432a88b28",
+         "p_how": "Accepted"
+        },
+        "call": "decide_closeout_item",
+        "done": "Accepted.",
+        "label": "Accept it",
+        "style": "primary",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Note",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "file",
+        "args": {
+         "p_ref": "96113bbc-ee69-4c11-9026-514432a88b28",
+         "p_about": "closeout"
+        },
+        "call": "add_project_file",
+        "done": "Added.",
+        "kind": "attach",
+        "label": "Attach a file",
+        "fields": [
+         {
+          "arg": "p_caption",
+          "kind": "text",
+          "name": "p_caption",
+          "label": "What it is",
+          "required": false
+         }
+        ],
+        "document_kind": "closeout"
+       },
+       {
+        "id": "skip",
+        "args": {
+         "p_id": "96113bbc-ee69-4c11-9026-514432a88b28",
+         "p_how": "Not needed"
+        },
+        "call": "decide_closeout_item",
+        "done": "Marked.",
+        "label": "Not needed",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "6a45b1d9-dc75-4b9a-9e97-4150f3afa0d4",
+      "body": "From the city or county.",
+      "tone": "warn",
+      "facts": [],
+      "title": "Certificate of occupancy or final inspection",
+      "detail": "Inspection · The district · Due Jan 1, 2027",
+      "status": "Waiting",
+      "actions": [
+       {
+        "id": "ok",
+        "args": {
+         "p_id": "6a45b1d9-dc75-4b9a-9e97-4150f3afa0d4",
+         "p_how": "Accepted"
+        },
+        "call": "decide_closeout_item",
+        "done": "Accepted.",
+        "label": "Accept it",
+        "style": "primary",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Note",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "file",
+        "args": {
+         "p_ref": "6a45b1d9-dc75-4b9a-9e97-4150f3afa0d4",
+         "p_about": "closeout"
+        },
+        "call": "add_project_file",
+        "done": "Added.",
+        "kind": "attach",
+        "label": "Attach a file",
+        "fields": [
+         {
+          "arg": "p_caption",
+          "kind": "text",
+          "name": "p_caption",
+          "label": "What it is",
+          "required": false
+         }
+        ],
+        "document_kind": "closeout"
+       },
+       {
+        "id": "skip",
+        "args": {
+         "p_id": "6a45b1d9-dc75-4b9a-9e97-4150f3afa0d4",
+         "p_how": "Not needed"
+        },
+        "call": "decide_closeout_item",
+        "done": "Marked.",
+        "label": "Not needed",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "d44e50d7-3b08-4044-9a29-f74af9e17fad",
+      "body": "What the contract asks the contractor to leave.",
+      "tone": "warn",
+      "facts": [],
+      "title": "Spare parts and extra materials",
+      "detail": "Papers · The district · Due Jan 1, 2027",
+      "status": "Waiting",
+      "actions": [
+       {
+        "id": "ok",
+        "args": {
+         "p_id": "d44e50d7-3b08-4044-9a29-f74af9e17fad",
+         "p_how": "Accepted"
+        },
+        "call": "decide_closeout_item",
+        "done": "Accepted.",
+        "label": "Accept it",
+        "style": "primary",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Note",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "file",
+        "args": {
+         "p_ref": "d44e50d7-3b08-4044-9a29-f74af9e17fad",
+         "p_about": "closeout"
+        },
+        "call": "add_project_file",
+        "done": "Added.",
+        "kind": "attach",
+        "label": "Attach a file",
+        "fields": [
+         {
+          "arg": "p_caption",
+          "kind": "text",
+          "name": "p_caption",
+          "label": "What it is",
+          "required": false
+         }
+        ],
+        "document_kind": "closeout"
+       },
+       {
+        "id": "skip",
+        "args": {
+         "p_id": "d44e50d7-3b08-4044-9a29-f74af9e17fad",
+         "p_how": "Not needed"
+        },
+        "call": "decide_closeout_item",
+        "done": "Marked.",
+        "label": "Not needed",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "353af4bb-0ecb-4ee1-a4f7-27316ecc2281",
+      "body": "From every subcontractor and supplier.",
+      "tone": "warn",
+      "facts": [],
+      "title": "Subcontractors' lien releases",
+      "detail": "Payment · The district · Due Jan 1, 2027",
+      "status": "Waiting",
+      "actions": [
+       {
+        "id": "ok",
+        "args": {
+         "p_id": "353af4bb-0ecb-4ee1-a4f7-27316ecc2281",
+         "p_how": "Accepted"
+        },
+        "call": "decide_closeout_item",
+        "done": "Accepted.",
+        "label": "Accept it",
+        "style": "primary",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Note",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "file",
+        "args": {
+         "p_ref": "353af4bb-0ecb-4ee1-a4f7-27316ecc2281",
+         "p_about": "closeout"
+        },
+        "call": "add_project_file",
+        "done": "Added.",
+        "kind": "attach",
+        "label": "Attach a file",
+        "fields": [
+         {
+          "arg": "p_caption",
+          "kind": "text",
+          "name": "p_caption",
+          "label": "What it is",
+          "required": false
+         }
+        ],
+        "document_kind": "closeout"
+       },
+       {
+        "id": "skip",
+        "args": {
+         "p_id": "353af4bb-0ecb-4ee1-a4f7-27316ecc2281",
+         "p_how": "Not needed"
+        },
+        "call": "decide_closeout_item",
+        "done": "Marked.",
+        "label": "Not needed",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "850867fe-76ab-435f-86d7-9a7c3ad4aae0",
+      "body": "Before retainage is let go.",
+      "tone": "warn",
+      "facts": [],
+      "title": "The surety's consent to final payment",
+      "detail": "Payment · The district · Due Jan 1, 2027",
+      "status": "Waiting",
+      "actions": [
+       {
+        "id": "ok",
+        "args": {
+         "p_id": "850867fe-76ab-435f-86d7-9a7c3ad4aae0",
+         "p_how": "Accepted"
+        },
+        "call": "decide_closeout_item",
+        "done": "Accepted.",
+        "label": "Accept it",
+        "style": "primary",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Note",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "file",
+        "args": {
+         "p_ref": "850867fe-76ab-435f-86d7-9a7c3ad4aae0",
+         "p_about": "closeout"
+        },
+        "call": "add_project_file",
+        "done": "Added.",
+        "kind": "attach",
+        "label": "Attach a file",
+        "fields": [
+         {
+          "arg": "p_caption",
+          "kind": "text",
+          "name": "p_caption",
+          "label": "What it is",
+          "required": false
+         }
+        ],
+        "document_kind": "closeout"
+       },
+       {
+        "id": "skip",
+        "args": {
+         "p_id": "850867fe-76ab-435f-86d7-9a7c3ad4aae0",
+         "p_how": "Not needed"
+        },
+        "call": "decide_closeout_item",
+        "done": "Marked.",
+        "label": "Not needed",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "87fcaa51-75b7-487c-b626-dfb60fd4651c",
+      "body": "From each maker.",
+      "tone": "warn",
+      "facts": [],
+      "title": "Equipment warranties",
+      "detail": "Warranty · The district · Due Jan 1, 2027",
+      "status": "Waiting",
+      "actions": [
+       {
+        "id": "ok",
+        "args": {
+         "p_id": "87fcaa51-75b7-487c-b626-dfb60fd4651c",
+         "p_how": "Accepted"
+        },
+        "call": "decide_closeout_item",
+        "done": "Accepted.",
+        "label": "Accept it",
+        "style": "primary",
+        "fields": [
+         {
+          "arg": "p_starts",
+          "kind": "date",
+          "name": "p_starts",
+          "label": "Starts",
+          "required": true
+         },
+         {
+          "arg": "p_ends",
+          "kind": "date",
+          "name": "p_ends",
+          "label": "Ends",
+          "required": true
+         },
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Note",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "file",
+        "args": {
+         "p_ref": "87fcaa51-75b7-487c-b626-dfb60fd4651c",
+         "p_about": "closeout"
+        },
+        "call": "add_project_file",
+        "done": "Added.",
+        "kind": "attach",
+        "label": "Attach a file",
+        "fields": [
+         {
+          "arg": "p_caption",
+          "kind": "text",
+          "name": "p_caption",
+          "label": "What it is",
+          "required": false
+         }
+        ],
+        "document_kind": "closeout"
+       },
+       {
+        "id": "skip",
+        "args": {
+         "p_id": "87fcaa51-75b7-487c-b626-dfb60fd4651c",
+         "p_how": "Not needed"
+        },
+        "call": "decide_closeout_item",
+        "done": "Marked.",
+        "label": "Not needed",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "empty": "Nothing is waiting.",
+    "title": "Waiting"
+   },
+   {
+    "rows": [
+     {
+      "id": "be6cc960-e5ed-48c6-a5bb-5e9baf3e14df",
+      "body": "One set for each system.",
+      "tone": "warn",
+      "facts": [
+       [
+        "Decided by",
+        "Demo Project Manager"
+       ]
+      ],
+      "title": "Operation and maintenance manuals",
+      "detail": "Papers · The district · Due Jan 1, 2027",
+      "status": "Received",
+      "actions": [
+       {
+        "id": "ok",
+        "args": {
+         "p_id": "be6cc960-e5ed-48c6-a5bb-5e9baf3e14df",
+         "p_how": "Accepted"
+        },
+        "call": "decide_closeout_item",
+        "done": "Accepted.",
+        "label": "Accept it",
+        "style": "primary",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Note",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "file",
+        "args": {
+         "p_ref": "be6cc960-e5ed-48c6-a5bb-5e9baf3e14df",
+         "p_about": "closeout"
+        },
+        "call": "add_project_file",
+        "done": "Added.",
+        "kind": "attach",
+        "label": "Attach a file",
+        "fields": [
+         {
+          "arg": "p_caption",
+          "kind": "text",
+          "name": "p_caption",
+          "label": "What it is",
+          "required": false
+         }
+        ],
+        "document_kind": "closeout"
+       },
+       {
+        "id": "back",
+        "args": {
+         "p_id": "be6cc960-e5ed-48c6-a5bb-5e9baf3e14df",
+         "p_how": "Waiting"
+        },
+        "call": "decide_closeout_item",
+        "done": "Sent back.",
+        "label": "Send it back",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "long",
+          "name": "p_note",
+          "label": "What is missing",
+          "required": true
+         }
+        ]
+       },
+       {
+        "id": "skip",
+        "args": {
+         "p_id": "be6cc960-e5ed-48c6-a5bb-5e9baf3e14df",
+         "p_how": "Not needed"
+        },
+        "call": "decide_closeout_item",
+        "done": "Marked.",
+        "label": "Not needed",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "empty": "Nothing is waiting for a check.",
+    "title": "Received, to check"
+   },
+   {
+    "rows": [
+     {
+      "id": "w5798ec98-7fda-45f9-9f7f-04753cdc9bf8",
+      "tone": "bad",
+      "title": "General warranty",
+      "detail": "From Feb 5, 2026 to Feb 5, 2027",
+      "status": "Ends soon"
+     }
+    ],
+    "empty": "No warranty is on file yet.",
+    "title": "Warranties",
+    "footer": "Construction gets a task 60 days before one ends, in time to walk the building and claim what is wrong."
+   },
+   {
+    "rows": [
+     {
+      "id": "1c3de8d4-d083-494c-b9db-ac0999805125",
+      "tone": "warn",
+      "facts": [
+       [
+        "Serial number",
+        "SN-18500"
+       ],
+       [
+        "Went in",
+        "Feb 5, 2026"
+       ],
+       [
+        "Should last",
+        "7 years"
+       ],
+       [
+        "Preventive work",
+        "Every 180 days"
+       ],
+       [
+        "Warranty ends",
+        "Feb 5, 2027"
+       ]
+      ],
+      "title": "CAM-SRV-1 Camera recorder, main (synthetic)",
+      "detail": "Riverbend Elementary (demo) · Sample maker · Model 7",
+      "status": "Ready to hand over"
+     },
+     {
+      "id": "31b0683a-271e-4481-acf2-c31b64eb3986",
+      "tone": "warn",
+      "facts": [
+       [
+        "Serial number",
+        "SN-6200"
+       ],
+       [
+        "Went in",
+        "Feb 5, 2026"
+       ],
+       [
+        "Should last",
+        "6 years"
+       ],
+       [
+        "Preventive work",
+        "Every 365 days"
+       ],
+       [
+        "Warranty ends",
+        "Feb 5, 2027"
+       ]
+      ],
+      "title": "CAM-SW-1 Camera network switch (synthetic)",
+      "detail": "Riverbend Elementary (demo) · Sample maker · Model 6",
+      "status": "Ready to hand over"
+     },
+     {
+      "id": "58fc269f-f3fa-4e2e-875d-94ea24a8772b",
+      "tone": "bad",
+      "facts": [
+       [
+        "Serial number",
+        "SN-2100"
+       ],
+       [
+        "Should last",
+        "5 years"
+       ],
+       [
+        "Preventive work",
+        "Every 180 days"
+       ],
+       [
+        "Warranty ends",
+        "Feb 5, 2027"
+       ]
+      ],
+      "title": "CAM-UPS-1 Battery backup for the recorder (synthetic)",
+      "detail": "Riverbend Elementary (demo) · Sample maker · Model 5",
+      "status": "Needs its dates"
+     }
+    ],
+    "empty": "None listed. Add one here, or load the contractor's list from Import.",
+    "title": "Equipment"
+   },
+   {
+    "rows": [
+     {
+      "id": "523446ae-c1f2-4185-9b02-05048de399cd",
+      "body": "The drawings as the building was built.",
+      "tone": "ok",
+      "facts": [
+       [
+        "Decided by",
+        "Demo Project Manager"
+       ]
+      ],
+      "title": "Record drawings",
+      "detail": "Drawings · The district · Due Jan 1, 2027",
+      "status": "Accepted",
+      "actions": [
+       {
+        "id": "undo",
+        "args": {
+         "p_id": "523446ae-c1f2-4185-9b02-05048de399cd",
+         "p_how": "Waiting"
+        },
+        "call": "decide_closeout_item",
+        "done": "Opened again.",
+        "label": "Open it again",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "c007fa55-30a9-4b6c-9aad-f5c9dd854aeb",
+      "body": "What was put in, with colors and models.",
+      "facts": [
+       [
+        "Note",
+        "Not part of a camera project"
+       ],
+       [
+        "Decided by",
+        "Demo Project Manager"
+       ]
+      ],
+      "title": "Approved submittals and finish schedule",
+      "detail": "Papers · The district · Due Jan 1, 2027",
+      "status": "Not needed",
+      "actions": [
+       {
+        "id": "undo",
+        "args": {
+         "p_id": "c007fa55-30a9-4b6c-9aad-f5c9dd854aeb",
+         "p_how": "Waiting"
+        },
+        "call": "decide_closeout_item",
+        "done": "Opened again.",
+        "label": "Open it again",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "0e33eb10-8b3b-4f27-a841-db697a80247a",
+      "body": "Heating and cooling, signed by the firm that tested it.",
+      "facts": [
+       [
+        "Note",
+        "Not part of a camera project"
+       ],
+       [
+        "Decided by",
+        "Demo Project Manager"
+       ]
+      ],
+      "title": "Test and balance report",
+      "detail": "Papers · The district · Due Jan 1, 2027",
+      "status": "Not needed",
+      "actions": [
+       {
+        "id": "undo",
+        "args": {
+         "p_id": "0e33eb10-8b3b-4f27-a841-db697a80247a",
+         "p_how": "Waiting"
+        },
+        "call": "decide_closeout_item",
+        "done": "Opened again.",
+        "label": "Open it again",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "298029d1-74c3-4ca9-b015-6a34cecaa63d",
+      "body": "Counted and signed for.",
+      "tone": "ok",
+      "facts": [
+       [
+        "Decided by",
+        "Demo Project Manager"
+       ]
+      ],
+      "title": "Keys and access cards",
+      "detail": "Papers · The district · Due Jan 1, 2027",
+      "status": "Accepted",
+      "actions": [
+       {
+        "id": "undo",
+        "args": {
+         "p_id": "298029d1-74c3-4ca9-b015-6a34cecaa63d",
+         "p_how": "Waiting"
+        },
+        "call": "decide_closeout_item",
+        "done": "Opened again.",
+        "label": "Open it again",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "5798ec98-7fda-45f9-9f7f-04753cdc9bf8",
+      "body": "From the contractor, for all the work.",
+      "tone": "ok",
+      "facts": [
+       [
+        "Decided by",
+        "Demo Project Manager"
+       ]
+      ],
+      "title": "General warranty",
+      "detail": "Warranty · The district · Due Jan 1, 2027",
+      "status": "Accepted",
+      "actions": [
+       {
+        "id": "undo",
+        "args": {
+         "p_id": "5798ec98-7fda-45f9-9f7f-04753cdc9bf8",
+         "p_how": "Waiting"
+        },
+        "call": "decide_closeout_item",
+        "done": "Opened again.",
+        "label": "Open it again",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "e5067c24-bacd-42f3-b499-8ac5329553ea",
+      "body": "From the maker, when there is roof work.",
+      "facts": [
+       [
+        "Note",
+        "Not part of a camera project"
+       ],
+       [
+        "Decided by",
+        "Demo Project Manager"
+       ]
+      ],
+      "title": "Roof warranty",
+      "detail": "Warranty · The district · Due Jan 1, 2027",
+      "status": "Not needed",
+      "actions": [
+       {
+        "id": "undo",
+        "args": {
+         "p_id": "e5067c24-bacd-42f3-b499-8ac5329553ea",
+         "p_how": "Waiting"
+        },
+        "call": "decide_closeout_item",
+        "done": "Opened again.",
+        "label": "Open it again",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "8224e886-87b1-4d9e-8246-eb897b48418f",
+      "body": "Who came, the day, and the recording if there is one.",
+      "tone": "ok",
+      "facts": [
+       [
+        "Decided by",
+        "Demo Project Manager"
+       ]
+      ],
+      "title": "Train the building's staff",
+      "detail": "Training · The district · Due Jan 1, 2027",
+      "status": "Accepted",
+      "actions": [
+       {
+        "id": "undo",
+        "args": {
+         "p_id": "8224e886-87b1-4d9e-8246-eb897b48418f",
+         "p_how": "Waiting"
+        },
+        "call": "decide_closeout_item",
+        "done": "Opened again.",
+        "label": "Open it again",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "7553148b-3e2c-43cd-90fb-a99ee75332df",
+      "body": "Signed by the firm that tested them.",
+      "facts": [
+       [
+        "Note",
+        "Not part of a camera project"
+       ],
+       [
+        "Decided by",
+        "Demo Project Manager"
+       ]
+      ],
+      "title": "Fire alarm and sprinkler tests",
+      "detail": "Inspection · The district · Due Jan 1, 2027",
+      "status": "Not needed",
+      "actions": [
+       {
+        "id": "undo",
+        "args": {
+         "p_id": "7553148b-3e2c-43cd-90fb-a99ee75332df",
+         "p_how": "Waiting"
+        },
+        "call": "decide_closeout_item",
+        "done": "Opened again.",
+        "label": "Open it again",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "empty": "None yet.",
+    "title": "Accepted or not needed"
+   }
+  ]
+ },
  "projects/Contractors": {
   "ref": "CP-DEMO1",
   "note": null,
@@ -3063,7 +9976,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "be1ae7c1-aea8-442e-8b57-5d29ce3f852d",
+      "id": "55ae34bc-9abc-4ac8-952a-2ea326c348b0",
       "tone": "ok",
       "facts": [
        [
@@ -3072,11 +9985,11 @@ export const SCREENS = {
        ],
        [
         "First signed in",
-        "Dec 2, 2026, 11:25 PM"
+        "Dec 2, 2026, 11:40 PM"
        ],
        [
         "Accepted the terms",
-        "Dec 2, 2026, 11:25 PM"
+        "Dec 2, 2026, 11:40 PM"
        ]
       ],
       "title": "Marisol Trent (demo)",
@@ -3086,7 +9999,7 @@ export const SCREENS = {
        {
         "id": "until",
         "args": {
-         "p_id": "be1ae7c1-aea8-442e-8b57-5d29ce3f852d"
+         "p_id": "55ae34bc-9abc-4ac8-952a-2ea326c348b0"
         },
         "call": "change_contractor_access",
         "done": "Saved.",
@@ -3105,7 +10018,7 @@ export const SCREENS = {
        {
         "id": "again",
         "args": {
-         "p_id": "be1ae7c1-aea8-442e-8b57-5d29ce3f852d"
+         "p_id": "55ae34bc-9abc-4ac8-952a-2ea326c348b0"
         },
         "call": "resend_contractor_invite",
         "done": "Sent.",
@@ -3116,7 +10029,7 @@ export const SCREENS = {
        {
         "id": "end",
         "args": {
-         "p_id": "be1ae7c1-aea8-442e-8b57-5d29ce3f852d",
+         "p_id": "55ae34bc-9abc-4ac8-952a-2ea326c348b0",
          "p_end": true
         },
         "call": "change_contractor_access",
@@ -3129,7 +10042,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "612bf7ec-43d1-4dd6-a705-d19938959988",
+      "id": "437ac0fa-4419-4e82-9697-f39b3162f979",
       "tone": "warn",
       "facts": [
        [
@@ -3144,7 +10057,7 @@ export const SCREENS = {
        {
         "id": "until",
         "args": {
-         "p_id": "612bf7ec-43d1-4dd6-a705-d19938959988"
+         "p_id": "437ac0fa-4419-4e82-9697-f39b3162f979"
         },
         "call": "change_contractor_access",
         "done": "Saved.",
@@ -3163,7 +10076,7 @@ export const SCREENS = {
        {
         "id": "again",
         "args": {
-         "p_id": "612bf7ec-43d1-4dd6-a705-d19938959988"
+         "p_id": "437ac0fa-4419-4e82-9697-f39b3162f979"
         },
         "call": "resend_contractor_invite",
         "done": "Sent.",
@@ -3174,7 +10087,7 @@ export const SCREENS = {
        {
         "id": "end",
         "args": {
-         "p_id": "612bf7ec-43d1-4dd6-a705-d19938959988",
+         "p_id": "437ac0fa-4419-4e82-9697-f39b3162f979",
          "p_end": true
         },
         "call": "change_contractor_access",
@@ -3789,7 +10702,7 @@ export const SCREENS = {
        ],
        [
         "Signed",
-        "Demo Construction Director, Dec 22, 2026, 11:25 PM"
+        "Demo Construction Director, Dec 22, 2026, 11:40 PM"
        ]
       ],
       "lines": [
@@ -3868,7 +10781,7 @@ export const SCREENS = {
        ],
        [
         "Signed",
-        "Demo Construction Director, Dec 22, 2026, 11:25 PM"
+        "Demo Construction Director, Dec 22, 2026, 11:40 PM"
        ]
       ],
       "lines": [
@@ -3942,7 +10855,7 @@ export const SCREENS = {
        ],
        [
         "Signed",
-        "Demo Construction Director, Dec 22, 2026, 11:25 PM"
+        "Demo Construction Director, Dec 22, 2026, 11:40 PM"
        ]
       ],
       "lines": [
@@ -4028,7 +10941,7 @@ export const SCREENS = {
        ],
        [
         "Signed",
-        "Demo Construction Director, Dec 22, 2026, 11:25 PM"
+        "Demo Construction Director, Dec 22, 2026, 11:40 PM"
        ]
       ],
       "lines": [
@@ -4107,7 +11020,7 @@ export const SCREENS = {
        ],
        [
         "Signed",
-        "Demo Construction Director, Dec 22, 2026, 11:25 PM"
+        "Demo Construction Director, Dec 22, 2026, 11:40 PM"
        ]
       ],
       "lines": [
@@ -4181,7 +11094,7 @@ export const SCREENS = {
        ],
        [
         "Signed",
-        "Demo Construction Director, Dec 22, 2026, 11:25 PM"
+        "Demo Construction Director, Dec 22, 2026, 11:40 PM"
        ]
       ],
       "lines": [
@@ -4268,7 +11181,7 @@ export const SCREENS = {
        ],
        [
         "Signed",
-        "Demo Construction Director, Dec 22, 2026, 11:25 PM"
+        "Demo Construction Director, Dec 22, 2026, 11:40 PM"
        ]
       ],
       "lines": [
@@ -4346,7 +11259,7 @@ export const SCREENS = {
        ],
        [
         "Signed",
-        "Demo Construction Director, Dec 22, 2026, 11:25 PM"
+        "Demo Construction Director, Dec 22, 2026, 11:40 PM"
        ]
       ],
       "lines": [
@@ -4616,9 +11529,9 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "b5fd36b9-2f74-45c3-a690-b1407ea1f7e6",
+      "id": "6a4eb801-8d27-4861-a7d4-2f7b3a3974ea",
       "open": {
-       "ref": "sheet:b5fd36b9-2f74-45c3-a690-b1407ea1f7e6"
+       "ref": "sheet:6a4eb801-8d27-4861-a7d4-2f7b3a3974ea"
       },
       "title": "C-100 Site and paving plan",
       "detail": "Issued for construction, Aug 24, 2026"
@@ -4630,9 +11543,9 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "55d97d29-cb29-471a-8bb6-e756733645c2",
+      "id": "9e973cb3-78dd-4884-8073-a0ff73786bf3",
       "open": {
-       "ref": "sheet:55d97d29-cb29-471a-8bb6-e756733645c2"
+       "ref": "sheet:9e973cb3-78dd-4884-8073-a0ff73786bf3"
       },
       "tone": "warn",
       "title": "A-101 First floor plan, east wing",
@@ -4646,9 +11559,9 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "5797f2e8-f539-4a59-bbeb-2f05bd210982",
+      "id": "bc6f11ac-aeb0-403e-9229-74af0e74198e",
       "open": {
-       "ref": "sheet:5797f2e8-f539-4a59-bbeb-2f05bd210982"
+       "ref": "sheet:bc6f11ac-aeb0-403e-9229-74af0e74198e"
       },
       "title": "E-101 First floor power plan",
       "detail": "Issued for construction, Aug 24, 2026"
@@ -4660,14 +11573,14 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "d3d695f1-e2b2-44ac-9f6e-749ed3ca31b5",
+      "id": "c87caad8-d396-47ba-ba3a-45592f82ba57",
       "link": "https://k12stack.org",
       "title": "East wing model (demo)",
       "actions": [
        {
         "id": "drop",
         "args": {
-         "p_id": "d3d695f1-e2b2-44ac-9f6e-749ed3ca31b5"
+         "p_id": "c87caad8-d396-47ba-ba3a-45592f82ba57"
         },
         "call": "remove_model_link",
         "done": "Taken out.",
@@ -4681,6 +11594,545 @@ export const SCREENS = {
     ],
     "empty": "Nothing here.",
     "title": "Models"
+   }
+  ]
+ },
+ "projects/Facility plan": {
+  "ref": null,
+  "note": "The parts follow 19 TAC 61.1040(d) as read in a published copy in December 2026. Check the rule itself, with your attorney, before you rely on this list. K12 Stack does not say whether a plan meets the rule.",
+  "intro": "The parts of a long-range facility plan, what is on file for each, and what is missing.",
+  "stack": "projects",
+  "tiles": [
+   {
+    "tone": "warn",
+    "label": "Parts on file",
+    "value": "4 of 7"
+   },
+   {
+    "label": "Last taken to the Board",
+    "value": "Nov 17, 2025"
+   },
+   {
+    "label": "Five years from then",
+    "value": "Nov 17, 2030",
+    "detail": "How long the copy of the rule says a plan lasts"
+   }
+  ],
+  "title": "Facility plan",
+  "screen": "Facility plan",
+  "actions": [
+   {
+    "id": "add",
+    "args": {},
+    "call": "save_facility_plan_part",
+    "done": "Saved.",
+    "label": "Write a part",
+    "style": "primary",
+    "fields": [
+     {
+      "arg": "p_part",
+      "kind": "choice",
+      "name": "p_part",
+      "label": "Part",
+      "options": [
+       {
+        "label": "Instructional programs, now and planned",
+        "value": "programs"
+       },
+       {
+        "label": "Age and condition of buildings and systems",
+        "value": "condition"
+       },
+       {
+        "label": "Completed capital projects",
+        "value": "history"
+       },
+       {
+        "label": "Site evaluation",
+        "value": "site"
+       },
+       {
+        "label": "Educational specifications",
+        "value": "specifications"
+       },
+       {
+        "label": "Enrollment projections and how many students each campus holds",
+        "value": "enrollment"
+       },
+       {
+        "label": "Where each campus stands on the safety standards",
+        "value": "safety"
+       }
+      ],
+      "required": true
+     },
+     {
+      "arg": "p_location",
+      "kind": "choice",
+      "name": "p_location",
+      "none": "The whole district",
+      "label": "Campus",
+      "options": [
+       {
+        "label": "Cypress Creek Elementary (demo)",
+        "value": "c7f2472f-bcd8-4178-b151-af896a6b4c82"
+       },
+       {
+        "label": "Founders High (demo)",
+        "value": "d0c3901f-1708-419a-bbfa-50c4d10cd58b"
+       },
+       {
+        "label": "Lakeview Middle (demo)",
+        "value": "349218e1-d842-4500-ad7e-0f88e16c0bc4"
+       },
+       {
+        "label": "Oak Park Middle (demo)",
+        "value": "53f06b54-7ccb-49d3-a4f9-364b211e16ac"
+       },
+       {
+        "label": "Pecan Grove Elementary (demo)",
+        "value": "c0701dab-bef8-4c77-92a6-d8c1bc0dc720"
+       },
+       {
+        "label": "Riverbend Elementary (demo)",
+        "value": "af9eca87-11a7-481f-a6e8-9e878b8a5186"
+       }
+      ],
+      "required": false
+     },
+     {
+      "arg": "p_words",
+      "kind": "long",
+      "name": "p_words",
+      "label": "What the plan says",
+      "required": true
+     },
+     {
+      "arg": "p_as_of",
+      "kind": "date",
+      "name": "p_as_of",
+      "label": "As of",
+      "required": true
+     }
+    ]
+   },
+   {
+    "id": "attach",
+    "args": {
+     "p_words": null
+    },
+    "call": "save_facility_plan_part",
+    "done": "Filed.",
+    "kind": "attach",
+    "label": "Attach a document",
+    "fields": [
+     {
+      "arg": "p_part",
+      "kind": "choice",
+      "name": "p_part",
+      "label": "Part",
+      "options": [
+       {
+        "label": "Instructional programs, now and planned",
+        "value": "programs"
+       },
+       {
+        "label": "Age and condition of buildings and systems",
+        "value": "condition"
+       },
+       {
+        "label": "Completed capital projects",
+        "value": "history"
+       },
+       {
+        "label": "Site evaluation",
+        "value": "site"
+       },
+       {
+        "label": "Educational specifications",
+        "value": "specifications"
+       },
+       {
+        "label": "Enrollment projections and how many students each campus holds",
+        "value": "enrollment"
+       },
+       {
+        "label": "Where each campus stands on the safety standards",
+        "value": "safety"
+       }
+      ],
+      "required": true
+     },
+     {
+      "arg": "p_location",
+      "kind": "choice",
+      "name": "p_location",
+      "none": "The whole district",
+      "label": "Campus",
+      "options": [
+       {
+        "label": "Cypress Creek Elementary (demo)",
+        "value": "c7f2472f-bcd8-4178-b151-af896a6b4c82"
+       },
+       {
+        "label": "Founders High (demo)",
+        "value": "d0c3901f-1708-419a-bbfa-50c4d10cd58b"
+       },
+       {
+        "label": "Lakeview Middle (demo)",
+        "value": "349218e1-d842-4500-ad7e-0f88e16c0bc4"
+       },
+       {
+        "label": "Oak Park Middle (demo)",
+        "value": "53f06b54-7ccb-49d3-a4f9-364b211e16ac"
+       },
+       {
+        "label": "Pecan Grove Elementary (demo)",
+        "value": "c0701dab-bef8-4c77-92a6-d8c1bc0dc720"
+       },
+       {
+        "label": "Riverbend Elementary (demo)",
+        "value": "af9eca87-11a7-481f-a6e8-9e878b8a5186"
+       }
+      ],
+      "required": false
+     },
+     {
+      "arg": "p_as_of",
+      "kind": "date",
+      "name": "p_as_of",
+      "label": "As of",
+      "required": true
+     }
+    ],
+    "document_kind": "facility_plan"
+   },
+   {
+    "id": "capacity",
+    "args": {},
+    "call": "save_campus_capacity",
+    "done": "Saved.",
+    "label": "Enter how many students a campus holds",
+    "fields": [
+     {
+      "arg": "p_campus",
+      "kind": "choice",
+      "name": "p_campus",
+      "label": "Campus",
+      "options": [
+       {
+        "label": "Cypress Creek Elementary (demo)",
+        "value": "c7f2472f-bcd8-4178-b151-af896a6b4c82"
+       },
+       {
+        "label": "Founders High (demo)",
+        "value": "d0c3901f-1708-419a-bbfa-50c4d10cd58b"
+       },
+       {
+        "label": "Lakeview Middle (demo)",
+        "value": "349218e1-d842-4500-ad7e-0f88e16c0bc4"
+       },
+       {
+        "label": "Oak Park Middle (demo)",
+        "value": "53f06b54-7ccb-49d3-a4f9-364b211e16ac"
+       },
+       {
+        "label": "Pecan Grove Elementary (demo)",
+        "value": "c0701dab-bef8-4c77-92a6-d8c1bc0dc720"
+       },
+       {
+        "label": "Riverbend Elementary (demo)",
+        "value": "af9eca87-11a7-481f-a6e8-9e878b8a5186"
+       }
+      ],
+      "required": true
+     },
+     {
+      "as": "int",
+      "arg": "p_students",
+      "kind": "number",
+      "name": "p_students",
+      "label": "Students",
+      "required": true
+     },
+     {
+      "arg": "p_counted_on",
+      "kind": "date",
+      "name": "p_counted_on",
+      "label": "Worked out on",
+      "required": true
+     },
+     {
+      "arg": "p_source",
+      "kind": "text",
+      "name": "p_source",
+      "label": "Where the figure is from",
+      "required": true
+     }
+    ]
+   },
+   {
+    "id": "board",
+    "args": {},
+    "call": "record_plan_presentation",
+    "done": "Recorded, with what was missing that day.",
+    "label": "Record that the Board saw it",
+    "fields": [
+     {
+      "arg": "p_on",
+      "kind": "date",
+      "name": "p_on",
+      "label": "Day",
+      "required": true
+     },
+     {
+      "arg": "p_note",
+      "kind": "text",
+      "name": "p_note",
+      "label": "Note",
+      "required": false
+     }
+    ]
+   }
+  ],
+  "allowed": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "mhistory",
+      "tone": "bad",
+      "title": "Completed capital projects",
+      "detail": "K12 Stack fills this from Projects. Add earlier work.",
+      "status": "Missing"
+     },
+     {
+      "id": "mspecifications",
+      "tone": "bad",
+      "title": "Educational specifications",
+      "detail": "The district's own, by kind of campus.",
+      "status": "Missing"
+     },
+     {
+      "id": "msafety",
+      "tone": "bad",
+      "title": "Where each campus stands on the safety standards",
+      "detail": "Which standards are met and which are not, for each campus.",
+      "status": "Missing"
+     }
+    ],
+    "empty": "Every part has something on file.",
+    "title": "Missing"
+   },
+   {
+    "rows": [
+     {
+      "id": "96634136-f8e8-4ad3-8eea-118c420d7a4c",
+      "body": "Every elementary campus teaches prekindergarten to grade 5, with dual language at two. Career and technical programs are at the high school, with health science to be added in two years. Made up for the demo.",
+      "title": "The whole district",
+      "detail": "As of Sep 23, 2026",
+      "actions": [
+       {
+        "id": "drop",
+        "args": {
+         "p_id": "96634136-f8e8-4ad3-8eea-118c420d7a4c"
+        },
+        "call": "remove_facility_plan_part",
+        "done": "Taken out.",
+        "label": "Take it out",
+        "style": "destructive",
+        "fields": [],
+        "confirm": "Take this out of the plan?"
+       }
+      ]
+     }
+    ],
+    "empty": "What is taught in each building and what is coming.",
+    "title": "Instructional programs, now and planned"
+   },
+   {
+    "rows": [
+     {
+      "id": "c349218e1-d842-4500-ad7e-0f88e16c0bc4",
+      "tone": "bad",
+      "title": "Lakeview Middle (demo)",
+      "value": "43 of 100",
+      "detail": "1 inspection failing · 1 piece of equipment past its life",
+      "status": "From Maintenance, today"
+     },
+     {
+      "id": "cd0c3901f-1708-419a-bbfa-50c4d10cd58b",
+      "tone": "bad",
+      "title": "Founders High (demo)",
+      "value": "47 of 100",
+      "detail": "1 inspection failing · 0 pieces of equipment past their life",
+      "status": "From Maintenance, today"
+     },
+     {
+      "id": "cc7f2472f-bcd8-4178-b151-af896a6b4c82",
+      "tone": "warn",
+      "title": "Cypress Creek Elementary (demo)",
+      "value": "51 of 100",
+      "detail": "0 inspections failing · 1 piece of equipment past its life",
+      "status": "From Maintenance, today"
+     },
+     {
+      "id": "caf9eca87-11a7-481f-a6e8-9e878b8a5186",
+      "tone": "warn",
+      "title": "Riverbend Elementary (demo)",
+      "value": "65 of 100",
+      "detail": "0 inspections failing · 0 pieces of equipment past their life",
+      "status": "From Maintenance, today"
+     },
+     {
+      "id": "c53f06b54-7ccb-49d3-a4f9-364b211e16ac",
+      "tone": "ok",
+      "title": "Oak Park Middle (demo)",
+      "value": "78 of 100",
+      "detail": "0 inspections failing · 0 pieces of equipment past their life",
+      "status": "From Maintenance, today"
+     },
+     {
+      "id": "cc0701dab-bef8-4c77-92a6-d8c1bc0dc720",
+      "tone": "ok",
+      "title": "Pecan Grove Elementary (demo)",
+      "value": "82 of 100",
+      "detail": "0 inspections failing · 0 pieces of equipment past their life",
+      "status": "From Maintenance, today"
+     }
+    ],
+    "empty": "K12 Stack fills this from Maintenance. Add what an assessment found.",
+    "title": "Age and condition of buildings and systems"
+   },
+   {
+    "rows": [],
+    "empty": "K12 Stack fills this from Projects. Add earlier work.",
+    "title": "Completed capital projects"
+   },
+   {
+    "rows": [
+     {
+      "id": "baed8897-dc0d-4de2-a1ac-8c8b315414e0",
+      "body": "Riverbend sits on 12 acres with one shared drive. Drainage is good. The north lot floods in a hard rain. Made up for the demo.",
+      "title": "Riverbend Elementary (demo)",
+      "detail": "As of Aug 24, 2026",
+      "actions": [
+       {
+        "id": "drop",
+        "args": {
+         "p_id": "baed8897-dc0d-4de2-a1ac-8c8b315414e0"
+        },
+        "call": "remove_facility_plan_part",
+        "done": "Taken out.",
+        "label": "Take it out",
+        "style": "destructive",
+        "fields": [],
+        "confirm": "Take this out of the plan?"
+       }
+      ]
+     }
+    ],
+    "empty": "Each site: size, drainage, access, traffic and utilities.",
+    "title": "Site evaluation"
+   },
+   {
+    "rows": [],
+    "empty": "The district's own, by kind of campus.",
+    "title": "Educational specifications"
+   },
+   {
+    "rows": [
+     {
+      "id": "kc0701dab-bef8-4c77-92a6-d8c1bc0dc720",
+      "tone": "bad",
+      "title": "Pecan Grove Elementary (demo)",
+      "value": "431 of 420",
+      "detail": "Holds 420, Architect's count of rooms (synthetic)",
+      "status": "103% full"
+     },
+     {
+      "id": "kc7f2472f-bcd8-4178-b151-af896a6b4c82",
+      "tone": "warn",
+      "title": "Cypress Creek Elementary (demo)",
+      "value": "459 of 480",
+      "detail": "Holds 480, Architect's count of rooms (synthetic)",
+      "status": "96% full"
+     },
+     {
+      "id": "kaf9eca87-11a7-481f-a6e8-9e878b8a5186",
+      "tone": "ok",
+      "title": "Riverbend Elementary (demo)",
+      "value": "499 of 560",
+      "detail": "Holds 560, Architect's count of rooms (synthetic)",
+      "status": "89% full"
+     },
+     {
+      "id": "kd0c3901f-1708-419a-bbfa-50c4d10cd58b",
+      "tone": "ok",
+      "title": "Founders High (demo)",
+      "value": "936 of 1100",
+      "detail": "Holds 1,100, Architect's count of rooms (synthetic)",
+      "status": "85% full"
+     },
+     {
+      "id": "k349218e1-d842-4500-ad7e-0f88e16c0bc4",
+      "tone": "ok",
+      "title": "Lakeview Middle (demo)",
+      "value": "349 of 420",
+      "detail": "Holds 420, Architect's count of rooms (synthetic)",
+      "status": "83% full"
+     },
+     {
+      "id": "k53f06b54-7ccb-49d3-a4f9-364b211e16ac",
+      "tone": "ok",
+      "title": "Oak Park Middle (demo)",
+      "value": "311 of 400",
+      "detail": "Holds 400, Architect's count of rooms (synthetic)",
+      "status": "78% full"
+     },
+     {
+      "id": "o2027",
+      "title": "Fall 2027",
+      "value": "2,969 students",
+      "detail": "Between 2,963 and 2,978",
+      "status": "Expected"
+     },
+     {
+      "id": "o2028",
+      "title": "Fall 2028",
+      "value": "2,974 students",
+      "detail": "Between 2,963 and 2,993",
+      "status": "Expected"
+     },
+     {
+      "id": "o2029",
+      "title": "Fall 2029",
+      "value": "2,942 students",
+      "detail": "Between 2,925 and 2,972",
+      "status": "Expected"
+     },
+     {
+      "id": "o2030",
+      "title": "Fall 2030",
+      "value": "2,907 students",
+      "detail": "Between 2,885 and 2,946",
+      "status": "Expected"
+     },
+     {
+      "id": "o2031",
+      "title": "Fall 2031",
+      "value": "2,863 students",
+      "detail": "Between 2,836 and 2,911",
+      "status": "Expected"
+     }
+    ],
+    "empty": "K12 Stack fills this from the enrollment outlook that Student Records shares and the capacities you enter.",
+    "title": "Enrollment projections and how many students each campus holds"
+   },
+   {
+    "rows": [],
+    "empty": "Which standards are met and which are not, for each campus.",
+    "title": "Where each campus stands on the safety standards"
    }
   ]
  },
@@ -4843,7 +12295,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "96c25aff-4631-4065-97bf-ab1918293531",
+      "id": "c479ca24-cf05-413c-86b7-a5097ea7c0d6",
       "tone": "bad",
       "facts": [
        [
@@ -4870,7 +12322,7 @@ export const SCREENS = {
        {
         "id": "edit",
         "args": {
-         "p_id": "96c25aff-4631-4065-97bf-ab1918293531",
+         "p_id": "c479ca24-cf05-413c-86b7-a5097ea7c0d6",
          "p_project": "CP-DEMO1"
         },
         "call": "save_site_material",
@@ -4988,7 +12440,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "ac5a8c39-50e4-4567-ae75-30f610c6bd84",
+      "id": "ca42602a-88bb-4666-b247-72543aee3f39",
       "tone": "warn",
       "facts": [
        [
@@ -5007,7 +12459,7 @@ export const SCREENS = {
        {
         "id": "edit",
         "args": {
-         "p_id": "ac5a8c39-50e4-4567-ae75-30f610c6bd84",
+         "p_id": "ca42602a-88bb-4666-b247-72543aee3f39",
          "p_project": "CP-DEMO1"
         },
         "call": "save_site_material",
@@ -5122,7 +12574,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "7f3fffbf-0ba5-4650-a18b-17c5547dd256",
+      "id": "28cd41f8-c0c8-420c-bf5f-f7d5adc28000",
       "tone": "",
       "facts": [
        [
@@ -5145,7 +12597,7 @@ export const SCREENS = {
        {
         "id": "edit",
         "args": {
-         "p_id": "7f3fffbf-0ba5-4650-a18b-17c5547dd256",
+         "p_id": "28cd41f8-c0c8-420c-bf5f-f7d5adc28000",
          "p_project": "CP-DEMO1"
         },
         "call": "save_site_material",
@@ -5262,7 +12714,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "44b51f51-88bf-476e-afc2-622a89db2fe0",
+      "id": "5c231536-b9b6-48e2-bb5d-95d972c03d3a",
       "tone": "ok",
       "facts": [
        [
@@ -5289,7 +12741,7 @@ export const SCREENS = {
        {
         "id": "edit",
         "args": {
-         "p_id": "44b51f51-88bf-476e-afc2-622a89db2fe0",
+         "p_id": "5c231536-b9b6-48e2-bb5d-95d972c03d3a",
          "p_project": "CP-DEMO1"
         },
         "call": "save_site_material",
@@ -5409,6 +12861,2328 @@ export const SCREENS = {
     ],
     "empty": "No materials yet.",
     "title": "Materials"
+   }
+  ]
+ },
+ "projects/Project cash": {
+  "ref": null,
+  "note": "Bonds not sold yet are not counted. This is not in the general fund's cash flow.",
+  "chart": {
+   "x": [
+    "Dec 26",
+    "Jan 27",
+    "Feb 27",
+    "Mar 27",
+    "Apr 27",
+    "May 27",
+    "Jun 27",
+    "Jul 27",
+    "Aug 27",
+    "Sep 27",
+    "Oct 27",
+    "Nov 27",
+    "Dec 27",
+    "Jan 28"
+   ],
+   "kind": "bar",
+   "unit": "money",
+   "title": "Expected each month, every open project",
+   "series": [
+    {
+     "name": "Expected",
+     "values": [
+      418093,
+      1007794,
+      1446292,
+      1948591,
+      2380663,
+      2730422,
+      2990796,
+      3159883,
+      3240687,
+      3240442,
+      3237679,
+      3238292,
+      3174896,
+      3049536
+     ]
+    }
+   ]
+  },
+  "intro": "What the open projects expect to spend each month, beside the bond money sold so far. Budgets that are not spent yet are spread to a month past completion; type a month to replace its share.",
+  "stack": "projects",
+  "tiles": [
+   {
+    "label": "Bond money sold",
+    "value": "$79 million"
+   },
+   {
+    "label": "Spent so far",
+    "value": "$12.63 million"
+   },
+   {
+    "label": "Expected, next 12 months",
+    "value": "$29.04 million"
+   },
+   {
+    "label": "Money sold so far lasts until",
+    "value": "Past every open project"
+   }
+  ],
+  "screen": "Project cash",
+  "actions": [],
+  "allowed": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "CP-DEMO42026-12-01",
+      "title": "December 2026",
+      "value": "$117,500",
+      "actions": [
+       {
+        "id": "set",
+        "args": {
+         "p_month": "2026-12-01",
+         "p_project": "CP-DEMO4"
+        },
+        "call": "save_project_cash",
+        "done": "Saved.",
+        "label": "Type this month",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_amount",
+          "help": "Leave it blank to spread it again.",
+          "kind": "number",
+          "name": "p_amount",
+          "label": "Expected that month",
+          "value": "117500",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "CP-DEMO42027-01-01",
+      "title": "January 2027",
+      "value": "$117,500",
+      "actions": [
+       {
+        "id": "set",
+        "args": {
+         "p_month": "2027-01-01",
+         "p_project": "CP-DEMO4"
+        },
+        "call": "save_project_cash",
+        "done": "Saved.",
+        "label": "Type this month",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_amount",
+          "help": "Leave it blank to spread it again.",
+          "kind": "number",
+          "name": "p_amount",
+          "label": "Expected that month",
+          "value": "117500",
+          "required": false
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "empty": "Nothing is left to spend.",
+    "title": "District-wide camera upgrade",
+    "footer": "Closeout · Done Dec 2, 2026"
+   },
+   {
+    "rows": [
+     {
+      "id": "CP-DEMO32026-12-01",
+      "title": "December 2026",
+      "value": "$68,031",
+      "actions": [
+       {
+        "id": "set",
+        "args": {
+         "p_month": "2026-12-01",
+         "p_project": "CP-DEMO3"
+        },
+        "call": "save_project_cash",
+        "done": "Saved.",
+        "label": "Type this month",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_amount",
+          "help": "Leave it blank to spread it again.",
+          "kind": "number",
+          "name": "p_amount",
+          "label": "Expected that month",
+          "value": "68031",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "CP-DEMO32027-01-01",
+      "title": "January 2027",
+      "value": "$197,435",
+      "actions": [
+       {
+        "id": "set",
+        "args": {
+         "p_month": "2027-01-01",
+         "p_project": "CP-DEMO3"
+        },
+        "call": "save_project_cash",
+        "done": "Saved.",
+        "label": "Type this month",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_amount",
+          "help": "Leave it blank to spread it again.",
+          "kind": "number",
+          "name": "p_amount",
+          "label": "Expected that month",
+          "value": "197435",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "CP-DEMO32027-02-01",
+      "title": "February 2027",
+      "value": "$307,512",
+      "actions": [
+       {
+        "id": "set",
+        "args": {
+         "p_month": "2027-02-01",
+         "p_project": "CP-DEMO3"
+        },
+        "call": "save_project_cash",
+        "done": "Saved.",
+        "label": "Type this month",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_amount",
+          "help": "Leave it blank to spread it again.",
+          "kind": "number",
+          "name": "p_amount",
+          "label": "Expected that month",
+          "value": "307512",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "CP-DEMO32027-03-01",
+      "title": "March 2027",
+      "value": "$387,488",
+      "actions": [
+       {
+        "id": "set",
+        "args": {
+         "p_month": "2027-03-01",
+         "p_project": "CP-DEMO3"
+        },
+        "call": "save_project_cash",
+        "done": "Saved.",
+        "label": "Type this month",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_amount",
+          "help": "Leave it blank to spread it again.",
+          "kind": "number",
+          "name": "p_amount",
+          "label": "Expected that month",
+          "value": "387488",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "CP-DEMO32027-04-01",
+      "title": "April 2027",
+      "value": "$429,534",
+      "actions": [
+       {
+        "id": "set",
+        "args": {
+         "p_month": "2027-04-01",
+         "p_project": "CP-DEMO3"
+        },
+        "call": "save_project_cash",
+        "done": "Saved.",
+        "label": "Type this month",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_amount",
+          "help": "Leave it blank to spread it again.",
+          "kind": "number",
+          "name": "p_amount",
+          "label": "Expected that month",
+          "value": "429534",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "CP-DEMO32027-05-01",
+      "title": "May 2027",
+      "value": "$429,534",
+      "actions": [
+       {
+        "id": "set",
+        "args": {
+         "p_month": "2027-05-01",
+         "p_project": "CP-DEMO3"
+        },
+        "call": "save_project_cash",
+        "done": "Saved.",
+        "label": "Type this month",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_amount",
+          "help": "Leave it blank to spread it again.",
+          "kind": "number",
+          "name": "p_amount",
+          "label": "Expected that month",
+          "value": "429534",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "CP-DEMO32027-06-01",
+      "title": "June 2027",
+      "value": "$387,488",
+      "actions": [
+       {
+        "id": "set",
+        "args": {
+         "p_month": "2027-06-01",
+         "p_project": "CP-DEMO3"
+        },
+        "call": "save_project_cash",
+        "done": "Saved.",
+        "label": "Type this month",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_amount",
+          "help": "Leave it blank to spread it again.",
+          "kind": "number",
+          "name": "p_amount",
+          "label": "Expected that month",
+          "value": "387488",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "CP-DEMO32027-07-01",
+      "title": "July 2027",
+      "value": "$307,512",
+      "actions": [
+       {
+        "id": "set",
+        "args": {
+         "p_month": "2027-07-01",
+         "p_project": "CP-DEMO3"
+        },
+        "call": "save_project_cash",
+        "done": "Saved.",
+        "label": "Type this month",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_amount",
+          "help": "Leave it blank to spread it again.",
+          "kind": "number",
+          "name": "p_amount",
+          "label": "Expected that month",
+          "value": "307512",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "CP-DEMO32027-08-01",
+      "title": "August 2027",
+      "value": "$197,435",
+      "actions": [
+       {
+        "id": "set",
+        "args": {
+         "p_month": "2027-08-01",
+         "p_project": "CP-DEMO3"
+        },
+        "call": "save_project_cash",
+        "done": "Saved.",
+        "label": "Type this month",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_amount",
+          "help": "Leave it blank to spread it again.",
+          "kind": "number",
+          "name": "p_amount",
+          "label": "Expected that month",
+          "value": "197435",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "CP-DEMO32027-09-01",
+      "title": "September 2027",
+      "value": "$68,031",
+      "actions": [
+       {
+        "id": "set",
+        "args": {
+         "p_month": "2027-09-01",
+         "p_project": "CP-DEMO3"
+        },
+        "call": "save_project_cash",
+        "done": "Saved.",
+        "label": "Type this month",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_amount",
+          "help": "Leave it blank to spread it again.",
+          "kind": "number",
+          "name": "p_amount",
+          "label": "Expected that month",
+          "value": "68031",
+          "required": false
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "empty": "Nothing is left to spend.",
+    "title": "Cypress Creek roof replacement",
+    "footer": "Procurement · Done Aug 29, 2027"
+   },
+   {
+    "rows": [
+     {
+      "id": "CP-DEMO12026-12-01",
+      "title": "December 2026",
+      "value": "$162,892",
+      "actions": [
+       {
+        "id": "set",
+        "args": {
+         "p_month": "2026-12-01",
+         "p_project": "CP-DEMO1"
+        },
+        "call": "save_project_cash",
+        "done": "Saved.",
+        "label": "Type this month",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_amount",
+          "help": "Leave it blank to spread it again.",
+          "kind": "number",
+          "name": "p_amount",
+          "label": "Expected that month",
+          "value": "162892",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "CP-DEMO12027-01-01",
+      "title": "January 2027",
+      "value": "$484,665",
+      "actions": [
+       {
+        "id": "set",
+        "args": {
+         "p_month": "2027-01-01",
+         "p_project": "CP-DEMO1"
+        },
+        "call": "save_project_cash",
+        "done": "Saved.",
+        "label": "Type this month",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_amount",
+          "help": "Leave it blank to spread it again.",
+          "kind": "number",
+          "name": "p_amount",
+          "label": "Expected that month",
+          "value": "484665",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "CP-DEMO12027-02-01",
+      "title": "February 2027",
+      "value": "$794,503",
+      "actions": [
+       {
+        "id": "set",
+        "args": {
+         "p_month": "2027-02-01",
+         "p_project": "CP-DEMO1"
+        },
+        "call": "save_project_cash",
+        "done": "Saved.",
+        "label": "Type this month",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_amount",
+          "help": "Leave it blank to spread it again.",
+          "kind": "number",
+          "name": "p_amount",
+          "label": "Expected that month",
+          "value": "794503",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "CP-DEMO12027-03-01",
+      "title": "March 2027",
+      "value": "$1.08 million",
+      "actions": [
+       {
+        "id": "set",
+        "args": {
+         "p_month": "2027-03-01",
+         "p_project": "CP-DEMO1"
+        },
+        "call": "save_project_cash",
+        "done": "Saved.",
+        "label": "Type this month",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_amount",
+          "help": "Leave it blank to spread it again.",
+          "kind": "number",
+          "name": "p_amount",
+          "label": "Expected that month",
+          "value": "1084779",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "CP-DEMO12027-04-01",
+      "title": "April 2027",
+      "value": "$1.35 million",
+      "actions": [
+       {
+        "id": "set",
+        "args": {
+         "p_month": "2027-04-01",
+         "p_project": "CP-DEMO1"
+        },
+        "call": "save_project_cash",
+        "done": "Saved.",
+        "label": "Type this month",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_amount",
+          "help": "Leave it blank to spread it again.",
+          "kind": "number",
+          "name": "p_amount",
+          "label": "Expected that month",
+          "value": "1348343",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "CP-DEMO12027-05-01",
+      "title": "May 2027",
+      "value": "$1.58 million",
+      "actions": [
+       {
+        "id": "set",
+        "args": {
+         "p_month": "2027-05-01",
+         "p_project": "CP-DEMO1"
+        },
+        "call": "save_project_cash",
+        "done": "Saved.",
+        "label": "Type this month",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_amount",
+          "help": "Leave it blank to spread it again.",
+          "kind": "number",
+          "name": "p_amount",
+          "label": "Expected that month",
+          "value": "1578707",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "CP-DEMO12027-06-01",
+      "title": "June 2027",
+      "value": "$1.77 million",
+      "actions": [
+       {
+        "id": "set",
+        "args": {
+         "p_month": "2027-06-01",
+         "p_project": "CP-DEMO1"
+        },
+        "call": "save_project_cash",
+        "done": "Saved.",
+        "label": "Type this month",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_amount",
+          "help": "Leave it blank to spread it again.",
+          "kind": "number",
+          "name": "p_amount",
+          "label": "Expected that month",
+          "value": "1770198",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "CP-DEMO12027-07-01",
+      "title": "July 2027",
+      "value": "$1.92 million",
+      "actions": [
+       {
+        "id": "set",
+        "args": {
+         "p_month": "2027-07-01",
+         "p_project": "CP-DEMO1"
+        },
+        "call": "save_project_cash",
+        "done": "Saved.",
+        "label": "Type this month",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_amount",
+          "help": "Leave it blank to spread it again.",
+          "kind": "number",
+          "name": "p_amount",
+          "label": "Expected that month",
+          "value": "1918101",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "CP-DEMO12027-08-01",
+      "title": "August 2027",
+      "value": "$2.02 million",
+      "actions": [
+       {
+        "id": "set",
+        "args": {
+         "p_month": "2027-08-01",
+         "p_project": "CP-DEMO1"
+        },
+        "call": "save_project_cash",
+        "done": "Saved.",
+        "label": "Type this month",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_amount",
+          "help": "Leave it blank to spread it again.",
+          "kind": "number",
+          "name": "p_amount",
+          "label": "Expected that month",
+          "value": "2018774",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "CP-DEMO12027-09-01",
+      "title": "September 2027",
+      "value": "$2.07 million",
+      "actions": [
+       {
+        "id": "set",
+        "args": {
+         "p_month": "2027-09-01",
+         "p_project": "CP-DEMO1"
+        },
+        "call": "save_project_cash",
+        "done": "Saved.",
+        "label": "Type this month",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_amount",
+          "help": "Leave it blank to spread it again.",
+          "kind": "number",
+          "name": "p_amount",
+          "label": "Expected that month",
+          "value": "2069737",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "CP-DEMO12027-10-01",
+      "title": "October 2027",
+      "value": "$2.07 million",
+      "actions": [
+       {
+        "id": "set",
+        "args": {
+         "p_month": "2027-10-01",
+         "p_project": "CP-DEMO1"
+        },
+        "call": "save_project_cash",
+        "done": "Saved.",
+        "label": "Type this month",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_amount",
+          "help": "Leave it blank to spread it again.",
+          "kind": "number",
+          "name": "p_amount",
+          "label": "Expected that month",
+          "value": "2069737",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "CP-DEMO12027-11-01",
+      "title": "November 2027",
+      "value": "$2.02 million",
+      "actions": [
+       {
+        "id": "set",
+        "args": {
+         "p_month": "2027-11-01",
+         "p_project": "CP-DEMO1"
+        },
+        "call": "save_project_cash",
+        "done": "Saved.",
+        "label": "Type this month",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_amount",
+          "help": "Leave it blank to spread it again.",
+          "kind": "number",
+          "name": "p_amount",
+          "label": "Expected that month",
+          "value": "2018774",
+          "required": false
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "empty": "Nothing is left to spend.",
+    "title": "Riverbend Elementary renovation",
+    "footer": "Construction · Done Jun 14, 2028"
+   },
+   {
+    "rows": [
+     {
+      "id": "CP-DEMO22026-12-01",
+      "title": "December 2026",
+      "value": "$69,670",
+      "actions": [
+       {
+        "id": "set",
+        "args": {
+         "p_month": "2026-12-01",
+         "p_project": "CP-DEMO2"
+        },
+        "call": "save_project_cash",
+        "done": "Saved.",
+        "label": "Type this month",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_amount",
+          "help": "Leave it blank to spread it again.",
+          "kind": "number",
+          "name": "p_amount",
+          "label": "Expected that month",
+          "value": "69670",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "CP-DEMO22027-01-01",
+      "title": "January 2027",
+      "value": "$208,194",
+      "actions": [
+       {
+        "id": "set",
+        "args": {
+         "p_month": "2027-01-01",
+         "p_project": "CP-DEMO2"
+        },
+        "call": "save_project_cash",
+        "done": "Saved.",
+        "label": "Type this month",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_amount",
+          "help": "Leave it blank to spread it again.",
+          "kind": "number",
+          "name": "p_amount",
+          "label": "Expected that month",
+          "value": "208194",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "CP-DEMO22027-02-01",
+      "title": "February 2027",
+      "value": "$344,277",
+      "actions": [
+       {
+        "id": "set",
+        "args": {
+         "p_month": "2027-02-01",
+         "p_project": "CP-DEMO2"
+        },
+        "call": "save_project_cash",
+        "done": "Saved.",
+        "label": "Type this month",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_amount",
+          "help": "Leave it blank to spread it again.",
+          "kind": "number",
+          "name": "p_amount",
+          "label": "Expected that month",
+          "value": "344277",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "CP-DEMO22027-03-01",
+      "title": "March 2027",
+      "value": "$476,324",
+      "actions": [
+       {
+        "id": "set",
+        "args": {
+         "p_month": "2027-03-01",
+         "p_project": "CP-DEMO2"
+        },
+        "call": "save_project_cash",
+        "done": "Saved.",
+        "label": "Type this month",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_amount",
+          "help": "Leave it blank to spread it again.",
+          "kind": "number",
+          "name": "p_amount",
+          "label": "Expected that month",
+          "value": "476324",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "CP-DEMO22027-04-01",
+      "title": "April 2027",
+      "value": "$602,786",
+      "actions": [
+       {
+        "id": "set",
+        "args": {
+         "p_month": "2027-04-01",
+         "p_project": "CP-DEMO2"
+        },
+        "call": "save_project_cash",
+        "done": "Saved.",
+        "label": "Type this month",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_amount",
+          "help": "Leave it blank to spread it again.",
+          "kind": "number",
+          "name": "p_amount",
+          "label": "Expected that month",
+          "value": "602786",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "CP-DEMO22027-05-01",
+      "title": "May 2027",
+      "value": "$722,181",
+      "actions": [
+       {
+        "id": "set",
+        "args": {
+         "p_month": "2027-05-01",
+         "p_project": "CP-DEMO2"
+        },
+        "call": "save_project_cash",
+        "done": "Saved.",
+        "label": "Type this month",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_amount",
+          "help": "Leave it blank to spread it again.",
+          "kind": "number",
+          "name": "p_amount",
+          "label": "Expected that month",
+          "value": "722181",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "CP-DEMO22027-06-01",
+      "title": "June 2027",
+      "value": "$833,110",
+      "actions": [
+       {
+        "id": "set",
+        "args": {
+         "p_month": "2027-06-01",
+         "p_project": "CP-DEMO2"
+        },
+        "call": "save_project_cash",
+        "done": "Saved.",
+        "label": "Type this month",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_amount",
+          "help": "Leave it blank to spread it again.",
+          "kind": "number",
+          "name": "p_amount",
+          "label": "Expected that month",
+          "value": "833110",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "CP-DEMO22027-07-01",
+      "title": "July 2027",
+      "value": "$934,270",
+      "actions": [
+       {
+        "id": "set",
+        "args": {
+         "p_month": "2027-07-01",
+         "p_project": "CP-DEMO2"
+        },
+        "call": "save_project_cash",
+        "done": "Saved.",
+        "label": "Type this month",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_amount",
+          "help": "Leave it blank to spread it again.",
+          "kind": "number",
+          "name": "p_amount",
+          "label": "Expected that month",
+          "value": "934270",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "CP-DEMO22027-08-01",
+      "title": "August 2027",
+      "value": "$1.02 million",
+      "actions": [
+       {
+        "id": "set",
+        "args": {
+         "p_month": "2027-08-01",
+         "p_project": "CP-DEMO2"
+        },
+        "call": "save_project_cash",
+        "done": "Saved.",
+        "label": "Type this month",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_amount",
+          "help": "Leave it blank to spread it again.",
+          "kind": "number",
+          "name": "p_amount",
+          "label": "Expected that month",
+          "value": "1024478",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "CP-DEMO22027-09-01",
+      "title": "September 2027",
+      "value": "$1.1 million",
+      "actions": [
+       {
+        "id": "set",
+        "args": {
+         "p_month": "2027-09-01",
+         "p_project": "CP-DEMO2"
+        },
+        "call": "save_project_cash",
+        "done": "Saved.",
+        "label": "Type this month",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_amount",
+          "help": "Leave it blank to spread it again.",
+          "kind": "number",
+          "name": "p_amount",
+          "label": "Expected that month",
+          "value": "1102674",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "CP-DEMO22027-10-01",
+      "title": "October 2027",
+      "value": "$1.17 million",
+      "actions": [
+       {
+        "id": "set",
+        "args": {
+         "p_month": "2027-10-01",
+         "p_project": "CP-DEMO2"
+        },
+        "call": "save_project_cash",
+        "done": "Saved.",
+        "label": "Type this month",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_amount",
+          "help": "Leave it blank to spread it again.",
+          "kind": "number",
+          "name": "p_amount",
+          "label": "Expected that month",
+          "value": "1167942",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "CP-DEMO22027-11-01",
+      "title": "November 2027",
+      "value": "$1.22 million",
+      "actions": [
+       {
+        "id": "set",
+        "args": {
+         "p_month": "2027-11-01",
+         "p_project": "CP-DEMO2"
+        },
+        "call": "save_project_cash",
+        "done": "Saved.",
+        "label": "Type this month",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_amount",
+          "help": "Leave it blank to spread it again.",
+          "kind": "number",
+          "name": "p_amount",
+          "label": "Expected that month",
+          "value": "1219518",
+          "required": false
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "empty": "Nothing is left to spend.",
+    "title": "Lakeview Middle classroom addition",
+    "footer": "Design · Done Mar 1, 2029"
+   }
+  ]
+ },
+ "projects/Schedule": {
+  "ref": "CP-DEMO1",
+  "pick": {
+   "ref": "CP-DEMO1",
+   "label": "Project",
+   "options": [
+    {
+     "label": "Cypress Creek roof replacement",
+     "value": "CP-DEMO3"
+    },
+    {
+     "label": "District-wide camera upgrade",
+     "value": "CP-DEMO4"
+    },
+    {
+     "label": "Lakeview Middle classroom addition",
+     "value": "CP-DEMO2"
+    },
+    {
+     "label": "Riverbend Elementary renovation",
+     "value": "CP-DEMO1"
+    }
+   ]
+  },
+  "chart": {
+   "to": "2028-07-23",
+   "bars": [
+    {
+     "to": "2026-06-05",
+     "was": "2026-06-05",
+     "done": 100,
+     "from": "2026-06-05",
+     "tone": "ok",
+     "label": "Notice to proceed",
+     "point": true
+    },
+    {
+     "to": "2026-07-20",
+     "was": "2026-07-20",
+     "done": 100,
+     "from": "2026-06-12",
+     "tone": "ok",
+     "label": "Remove hazardous materials, wing A",
+     "point": false
+    },
+    {
+     "to": "2026-08-29",
+     "was": "2026-08-29",
+     "done": 100,
+     "from": "2026-07-15",
+     "tone": "ok",
+     "label": "Demolition, wing A",
+     "point": false
+    },
+    {
+     "to": "2026-10-03",
+     "was": "2026-10-03",
+     "done": 100,
+     "from": "2026-08-24",
+     "tone": "ok",
+     "label": "Underslab plumbing",
+     "point": false
+    },
+    {
+     "to": "2026-11-17",
+     "was": "2026-11-17",
+     "done": 100,
+     "from": "2026-09-23",
+     "tone": "ok",
+     "label": "Metal studs and framing",
+     "point": false
+    },
+    {
+     "to": "2027-01-11",
+     "was": "2026-12-18",
+     "done": 0,
+     "from": "2027-01-11",
+     "tone": "warn",
+     "label": "Rooftop air handlers delivered",
+     "point": true
+    },
+    {
+     "to": "2027-01-30",
+     "was": "2027-01-06",
+     "done": 52,
+     "from": "2026-11-02",
+     "tone": "warn",
+     "label": "Ductwork and overhead rough-in",
+     "point": false
+    },
+    {
+     "to": "2027-02-08",
+     "was": "2027-01-15",
+     "done": 0,
+     "from": "2027-02-08",
+     "tone": "warn",
+     "label": "Electrical gear energized",
+     "point": true
+    },
+    {
+     "to": "2027-03-18",
+     "was": "2027-02-22",
+     "done": 0,
+     "from": "2027-01-20",
+     "tone": "warn",
+     "label": "Drywall and paint, wing A",
+     "point": false
+    },
+    {
+     "to": "2027-04-17",
+     "was": "2027-03-24",
+     "done": 0,
+     "from": "2027-03-06",
+     "tone": "warn",
+     "label": "Flooring and casework, wing A",
+     "point": false
+    },
+    {
+     "to": "2027-04-25",
+     "was": "2027-04-01",
+     "done": 0,
+     "from": "2027-04-25",
+     "tone": "warn",
+     "label": "Students move into wing A",
+     "point": true
+    },
+    {
+     "to": "2027-06-14",
+     "was": "2027-05-21",
+     "done": 0,
+     "from": "2027-04-30",
+     "tone": "warn",
+     "label": "Demolition, wing B",
+     "point": false
+    },
+    {
+     "to": "2027-09-27",
+     "was": "2027-09-03",
+     "done": 0,
+     "from": "2027-06-09",
+     "tone": "warn",
+     "label": "Framing and rough-in, wing B",
+     "point": false
+    },
+    {
+     "to": "2028-01-25",
+     "was": "2028-01-01",
+     "done": 0,
+     "from": "2027-09-22",
+     "tone": "warn",
+     "label": "Finishes, wing B",
+     "point": false
+    }
+   ],
+   "from": "2026-06-05",
+   "kind": "timeline",
+   "title": "Key dates and the work around them",
+   "today": "2026-12-22"
+  },
+  "intro": "Riverbend schedule, update 2 (synthetic).xml, as of Dec 18, 2026, from Microsoft Project. 20 tasks.",
+  "stack": "projects",
+  "tiles": [
+   {
+    "tone": "bad",
+    "label": "The schedule finishes",
+    "value": "Jul 23, 2028"
+   },
+   {
+    "label": "Completion on the project",
+    "value": "Jun 14, 2028",
+    "detail": "39 days past it"
+   },
+   {
+    "tone": "ok",
+    "label": "Late today",
+    "value": "0",
+    "detail": "Past their finish and not done"
+   },
+   {
+    "label": "Next key date",
+    "value": "Jan 11, 2027",
+    "detail": "Rooftop air handlers delivered"
+   }
+  ],
+  "screen": "Schedule",
+  "search": {
+   "prompt": "Find a task"
+  },
+  "actions": [
+   {
+    "id": "load",
+    "args": {
+     "p_project": "CP-DEMO1"
+    },
+    "call": "load_schedule",
+    "done": "{say}",
+    "kind": "textfile",
+    "label": "Load a newer schedule",
+    "style": "primary",
+    "accept": ".xml,.xer",
+    "fields": [
+     {
+      "arg": "p_as_of",
+      "kind": "date",
+      "name": "p_as_of",
+      "label": "The day it was drawn up",
+      "required": true
+     }
+    ],
+    "file_label": "Schedule file"
+   }
+  ],
+  "allowed": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "2",
+      "tone": "ok",
+      "facts": [
+       [
+        "First date",
+        "Jun 5, 2026"
+       ],
+       [
+        "Moved",
+        "On its first date"
+       ],
+       [
+        "On the critical path",
+        "Yes"
+       ]
+      ],
+      "title": "Notice to proceed",
+      "value": "Jun 5, 2026",
+      "detail": "1.1 · 100% done",
+      "status": "Done",
+      "actions": [
+       {
+        "id": "key",
+        "args": {
+         "p_ref": "2",
+         "p_project": "CP-DEMO1"
+        },
+        "call": "mark_key_date",
+        "done": "Marked.",
+        "label": "Mark as a key date",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why it matters",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "7",
+      "tone": "warn",
+      "facts": [
+       [
+        "First date",
+        "Dec 18, 2026"
+       ],
+       [
+        "Moved",
+        "24 days later"
+       ],
+       [
+        "On the critical path",
+        "Yes"
+       ]
+      ],
+      "title": "Rooftop air handlers delivered",
+      "value": "Jan 11, 2027",
+      "detail": "1.6 · 0% done",
+      "status": "24 days later",
+      "actions": [
+       {
+        "id": "key",
+        "args": {
+         "p_ref": "7",
+         "p_project": "CP-DEMO1"
+        },
+        "call": "mark_key_date",
+        "done": "Marked.",
+        "label": "Mark as a key date",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why it matters",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "9",
+      "tone": "warn",
+      "facts": [
+       [
+        "First date",
+        "Jan 15, 2027"
+       ],
+       [
+        "Moved",
+        "24 days later"
+       ],
+       [
+        "On the critical path",
+        "Yes"
+       ]
+      ],
+      "title": "Electrical gear energized",
+      "value": "Feb 8, 2027",
+      "detail": "1.8 · 0% done",
+      "status": "24 days later",
+      "actions": [
+       {
+        "id": "key",
+        "args": {
+         "p_ref": "9",
+         "p_project": "CP-DEMO1"
+        },
+        "call": "mark_key_date",
+        "done": "Marked.",
+        "label": "Mark as a key date",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why it matters",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "12",
+      "tone": "warn",
+      "facts": [
+       [
+        "First date",
+        "Apr 1, 2027"
+       ],
+       [
+        "Moved",
+        "24 days later"
+       ],
+       [
+        "On the critical path",
+        "Yes"
+       ]
+      ],
+      "title": "Students move into wing A",
+      "value": "Apr 25, 2027",
+      "detail": "1.11 · 0% done · The bell schedule and buses change this day",
+      "status": "24 days later",
+      "actions": [
+       {
+        "id": "off",
+        "args": {
+         "p_off": true,
+         "p_ref": "12",
+         "p_project": "CP-DEMO1"
+        },
+        "call": "mark_key_date",
+        "done": "Taken off.",
+        "label": "Take off key dates",
+        "fields": []
+       }
+      ]
+     },
+     {
+      "id": "18",
+      "tone": "warn",
+      "facts": [
+       [
+        "First date",
+        "Jan 16, 2028"
+       ],
+       [
+        "Moved",
+        "24 days later"
+       ],
+       [
+        "On the critical path",
+        "Yes"
+       ]
+      ],
+      "title": "Fire marshal's inspection",
+      "value": "Feb 9, 2028",
+      "detail": "2.5 · 0% done",
+      "status": "24 days later",
+      "actions": [
+       {
+        "id": "key",
+        "args": {
+         "p_ref": "18",
+         "p_project": "CP-DEMO1"
+        },
+        "call": "mark_key_date",
+        "done": "Marked.",
+        "label": "Mark as a key date",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why it matters",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "19",
+      "tone": "warn",
+      "facts": [
+       [
+        "First date",
+        "May 30, 2028"
+       ],
+       [
+        "Moved",
+        "24 days later"
+       ],
+       [
+        "On the critical path",
+        "Yes"
+       ]
+      ],
+      "title": "Substantial completion",
+      "value": "Jun 23, 2028",
+      "detail": "2.6 · 0% done",
+      "status": "24 days later",
+      "actions": [
+       {
+        "id": "key",
+        "args": {
+         "p_ref": "19",
+         "p_project": "CP-DEMO1"
+        },
+        "call": "mark_key_date",
+        "done": "Marked.",
+        "label": "Mark as a key date",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why it matters",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "20",
+      "tone": "warn",
+      "facts": [
+       [
+        "First date",
+        "Jun 29, 2028"
+       ],
+       [
+        "Moved",
+        "24 days later"
+       ]
+      ],
+      "title": "Final completion",
+      "value": "Jul 23, 2028",
+      "detail": "2.7 · 0% done",
+      "status": "24 days later",
+      "actions": [
+       {
+        "id": "key",
+        "args": {
+         "p_ref": "20",
+         "p_project": "CP-DEMO1"
+        },
+        "call": "mark_key_date",
+        "done": "Marked.",
+        "label": "Mark as a key date",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why it matters",
+          "required": false
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "empty": "None yet. Find a task and mark it as a key date.",
+    "title": "Key dates"
+   },
+   {
+    "rows": [],
+    "empty": "Nothing is late.",
+    "title": "Late today"
+   },
+   {
+    "rows": [
+     {
+      "id": "7",
+      "tone": "warn",
+      "facts": [
+       [
+        "First date",
+        "Dec 18, 2026"
+       ],
+       [
+        "Moved",
+        "24 days later"
+       ],
+       [
+        "On the critical path",
+        "Yes"
+       ]
+      ],
+      "title": "Rooftop air handlers delivered",
+      "value": "Jan 11, 2027",
+      "detail": "1.6 · 0% done",
+      "status": "24 days later",
+      "actions": [
+       {
+        "id": "key",
+        "args": {
+         "p_ref": "7",
+         "p_project": "CP-DEMO1"
+        },
+        "call": "mark_key_date",
+        "done": "Marked.",
+        "label": "Mark as a key date",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why it matters",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "8",
+      "tone": "warn",
+      "facts": [
+       [
+        "First date",
+        "Jan 6, 2027"
+       ],
+       [
+        "Moved",
+        "24 days later"
+       ],
+       [
+        "On the critical path",
+        "Yes"
+       ]
+      ],
+      "title": "Ductwork and overhead rough-in",
+      "value": "Jan 30, 2027",
+      "detail": "1.7 · Starts Nov 2, 2026 · 52% done",
+      "status": "24 days later",
+      "actions": [
+       {
+        "id": "key",
+        "args": {
+         "p_ref": "8",
+         "p_project": "CP-DEMO1"
+        },
+        "call": "mark_key_date",
+        "done": "Marked.",
+        "label": "Mark as a key date",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why it matters",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "9",
+      "tone": "warn",
+      "facts": [
+       [
+        "First date",
+        "Jan 15, 2027"
+       ],
+       [
+        "Moved",
+        "24 days later"
+       ],
+       [
+        "On the critical path",
+        "Yes"
+       ]
+      ],
+      "title": "Electrical gear energized",
+      "value": "Feb 8, 2027",
+      "detail": "1.8 · 0% done",
+      "status": "24 days later",
+      "actions": [
+       {
+        "id": "key",
+        "args": {
+         "p_ref": "9",
+         "p_project": "CP-DEMO1"
+        },
+        "call": "mark_key_date",
+        "done": "Marked.",
+        "label": "Mark as a key date",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why it matters",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "10",
+      "tone": "warn",
+      "facts": [
+       [
+        "First date",
+        "Feb 22, 2027"
+       ],
+       [
+        "Moved",
+        "24 days later"
+       ],
+       [
+        "On the critical path",
+        "Yes"
+       ]
+      ],
+      "title": "Drywall and paint, wing A",
+      "value": "Mar 18, 2027",
+      "detail": "1.9 · Starts Jan 20, 2027 · 0% done",
+      "status": "24 days later",
+      "actions": [
+       {
+        "id": "key",
+        "args": {
+         "p_ref": "10",
+         "p_project": "CP-DEMO1"
+        },
+        "call": "mark_key_date",
+        "done": "Marked.",
+        "label": "Mark as a key date",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why it matters",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "11",
+      "tone": "warn",
+      "facts": [
+       [
+        "First date",
+        "Mar 24, 2027"
+       ],
+       [
+        "Moved",
+        "24 days later"
+       ],
+       [
+        "On the critical path",
+        "Yes"
+       ]
+      ],
+      "title": "Flooring and casework, wing A",
+      "value": "Apr 17, 2027",
+      "detail": "1.10 · Starts Mar 6, 2027 · 0% done",
+      "status": "24 days later",
+      "actions": [
+       {
+        "id": "key",
+        "args": {
+         "p_ref": "11",
+         "p_project": "CP-DEMO1"
+        },
+        "call": "mark_key_date",
+        "done": "Marked.",
+        "label": "Mark as a key date",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why it matters",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "12",
+      "tone": "warn",
+      "facts": [
+       [
+        "First date",
+        "Apr 1, 2027"
+       ],
+       [
+        "Moved",
+        "24 days later"
+       ],
+       [
+        "On the critical path",
+        "Yes"
+       ]
+      ],
+      "title": "Students move into wing A",
+      "value": "Apr 25, 2027",
+      "detail": "1.11 · 0% done · The bell schedule and buses change this day",
+      "status": "24 days later",
+      "actions": [
+       {
+        "id": "off",
+        "args": {
+         "p_off": true,
+         "p_ref": "12",
+         "p_project": "CP-DEMO1"
+        },
+        "call": "mark_key_date",
+        "done": "Taken off.",
+        "label": "Take off key dates",
+        "fields": []
+       }
+      ]
+     },
+     {
+      "id": "14",
+      "tone": "warn",
+      "facts": [
+       [
+        "First date",
+        "May 21, 2027"
+       ],
+       [
+        "Moved",
+        "24 days later"
+       ],
+       [
+        "On the critical path",
+        "Yes"
+       ]
+      ],
+      "title": "Demolition, wing B",
+      "value": "Jun 14, 2027",
+      "detail": "2.1 · Starts Apr 30, 2027 · 0% done",
+      "status": "24 days later",
+      "actions": [
+       {
+        "id": "key",
+        "args": {
+         "p_ref": "14",
+         "p_project": "CP-DEMO1"
+        },
+        "call": "mark_key_date",
+        "done": "Marked.",
+        "label": "Mark as a key date",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why it matters",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "15",
+      "tone": "warn",
+      "facts": [
+       [
+        "First date",
+        "Sep 3, 2027"
+       ],
+       [
+        "Moved",
+        "24 days later"
+       ],
+       [
+        "On the critical path",
+        "Yes"
+       ]
+      ],
+      "title": "Framing and rough-in, wing B",
+      "value": "Sep 27, 2027",
+      "detail": "2.2 · Starts Jun 9, 2027 · 0% done",
+      "status": "24 days later",
+      "actions": [
+       {
+        "id": "key",
+        "args": {
+         "p_ref": "15",
+         "p_project": "CP-DEMO1"
+        },
+        "call": "mark_key_date",
+        "done": "Marked.",
+        "label": "Mark as a key date",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why it matters",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "16",
+      "tone": "warn",
+      "facts": [
+       [
+        "First date",
+        "Oct 18, 2027"
+       ],
+       [
+        "Moved",
+        "24 days later"
+       ]
+      ],
+      "title": "Kitchen equipment set",
+      "value": "Nov 11, 2027",
+      "detail": "2.3 · Starts Oct 12, 2027 · 0% done",
+      "status": "24 days later",
+      "actions": [
+       {
+        "id": "key",
+        "args": {
+         "p_ref": "16",
+         "p_project": "CP-DEMO1"
+        },
+        "call": "mark_key_date",
+        "done": "Marked.",
+        "label": "Mark as a key date",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why it matters",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "17",
+      "tone": "warn",
+      "facts": [
+       [
+        "First date",
+        "Jan 1, 2028"
+       ],
+       [
+        "Moved",
+        "24 days later"
+       ],
+       [
+        "On the critical path",
+        "Yes"
+       ]
+      ],
+      "title": "Finishes, wing B",
+      "value": "Jan 25, 2028",
+      "detail": "2.4 · Starts Sep 22, 2027 · 0% done",
+      "status": "24 days later",
+      "actions": [
+       {
+        "id": "key",
+        "args": {
+         "p_ref": "17",
+         "p_project": "CP-DEMO1"
+        },
+        "call": "mark_key_date",
+        "done": "Marked.",
+        "label": "Mark as a key date",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why it matters",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "18",
+      "tone": "warn",
+      "facts": [
+       [
+        "First date",
+        "Jan 16, 2028"
+       ],
+       [
+        "Moved",
+        "24 days later"
+       ],
+       [
+        "On the critical path",
+        "Yes"
+       ]
+      ],
+      "title": "Fire marshal's inspection",
+      "value": "Feb 9, 2028",
+      "detail": "2.5 · 0% done",
+      "status": "24 days later",
+      "actions": [
+       {
+        "id": "key",
+        "args": {
+         "p_ref": "18",
+         "p_project": "CP-DEMO1"
+        },
+        "call": "mark_key_date",
+        "done": "Marked.",
+        "label": "Mark as a key date",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why it matters",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "19",
+      "tone": "warn",
+      "facts": [
+       [
+        "First date",
+        "May 30, 2028"
+       ],
+       [
+        "Moved",
+        "24 days later"
+       ],
+       [
+        "On the critical path",
+        "Yes"
+       ]
+      ],
+      "title": "Substantial completion",
+      "value": "Jun 23, 2028",
+      "detail": "2.6 · 0% done",
+      "status": "24 days later",
+      "actions": [
+       {
+        "id": "key",
+        "args": {
+         "p_ref": "19",
+         "p_project": "CP-DEMO1"
+        },
+        "call": "mark_key_date",
+        "done": "Marked.",
+        "label": "Mark as a key date",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why it matters",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "20",
+      "tone": "warn",
+      "facts": [
+       [
+        "First date",
+        "Jun 29, 2028"
+       ],
+       [
+        "Moved",
+        "24 days later"
+       ]
+      ],
+      "title": "Final completion",
+      "value": "Jul 23, 2028",
+      "detail": "2.7 · 0% done",
+      "status": "24 days later",
+      "actions": [
+       {
+        "id": "key",
+        "args": {
+         "p_ref": "20",
+         "p_project": "CP-DEMO1"
+        },
+        "call": "mark_key_date",
+        "done": "Marked.",
+        "label": "Mark as a key date",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why it matters",
+          "required": false
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "empty": "Nothing has moved later.",
+    "title": "Moved the most",
+    "footer": "Beside the baseline in the file, or the first schedule loaded when the file has none."
+   },
+   {
+    "rows": [
+     {
+      "id": "7",
+      "tone": "warn",
+      "facts": [
+       [
+        "First date",
+        "Dec 18, 2026"
+       ],
+       [
+        "Moved",
+        "24 days later"
+       ],
+       [
+        "On the critical path",
+        "Yes"
+       ]
+      ],
+      "title": "Rooftop air handlers delivered",
+      "value": "Jan 11, 2027",
+      "detail": "1.6 · 0% done",
+      "status": "24 days later",
+      "actions": [
+       {
+        "id": "key",
+        "args": {
+         "p_ref": "7",
+         "p_project": "CP-DEMO1"
+        },
+        "call": "mark_key_date",
+        "done": "Marked.",
+        "label": "Mark as a key date",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why it matters",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "10",
+      "tone": "warn",
+      "facts": [
+       [
+        "First date",
+        "Feb 22, 2027"
+       ],
+       [
+        "Moved",
+        "24 days later"
+       ],
+       [
+        "On the critical path",
+        "Yes"
+       ]
+      ],
+      "title": "Drywall and paint, wing A",
+      "value": "Mar 18, 2027",
+      "detail": "1.9 · Starts Jan 20, 2027 · 0% done",
+      "status": "24 days later",
+      "actions": [
+       {
+        "id": "key",
+        "args": {
+         "p_ref": "10",
+         "p_project": "CP-DEMO1"
+        },
+        "call": "mark_key_date",
+        "done": "Marked.",
+        "label": "Mark as a key date",
+        "fields": [
+         {
+          "arg": "p_note",
+          "kind": "text",
+          "name": "p_note",
+          "label": "Why it matters",
+          "required": false
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "empty": "Nothing starts in the next six weeks.",
+    "title": "Coming up in six weeks"
+   },
+   {
+    "rows": [
+     {
+      "id": "a30c0438-2983-4753-a178-2bca8fc1acf8",
+      "title": "Riverbend schedule, update 2 (synthetic).xml",
+      "value": "Finishes Jul 23, 2028",
+      "detail": "As of Dec 18, 2026 · Microsoft Project · Demo Project Manager",
+      "status": "Newest"
+     },
+     {
+      "id": "16c5b845-0e8a-4792-a1ad-901d9c88676a",
+      "title": "Riverbend schedule, first (synthetic).xml",
+      "value": "Finishes Jun 29, 2028",
+      "detail": "As of Nov 7, 2026 · Microsoft Project · Demo Project Manager"
+     }
+    ],
+    "empty": "Nothing here.",
+    "title": "Schedules loaded"
    }
   ]
  },
@@ -6369,7 +16143,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "6356d483-1274-4821-b914-95cdaf23eb7d",
+      "id": "5deb2275-9a81-4162-bcb0-302524f1ce8a",
       "tone": "bad",
       "title": "Send the revised schedule for the west wing",
       "detail": "Gulf Coast Builders · Weekly site meeting, Dec 15, 2026",
@@ -6378,7 +16152,7 @@ export const SCREENS = {
        {
         "id": "done",
         "args": {
-         "p_id": "6356d483-1274-4821-b914-95cdaf23eb7d"
+         "p_id": "5deb2275-9a81-4162-bcb0-302524f1ce8a"
         },
         "call": "finish_site_action",
         "done": "Done.",
@@ -6388,7 +16162,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "eb1c372c-fb45-4137-9f1b-3d503f480d93",
+      "id": "475f1463-bb03-4371-839c-db0f5145415f",
       "title": "Confirm the move dates with the campus",
       "detail": "Demo Project Manager · Weekly site meeting, Dec 15, 2026",
       "status": "Due Dec 25, 2026",
@@ -6396,7 +16170,7 @@ export const SCREENS = {
        {
         "id": "done",
         "args": {
-         "p_id": "eb1c372c-fb45-4137-9f1b-3d503f480d93"
+         "p_id": "475f1463-bb03-4371-839c-db0f5145415f"
         },
         "call": "finish_site_action",
         "done": "Done.",
@@ -7823,7 +17597,7 @@ export const SCREENS = {
        ],
        [
         "On",
-        "Dec 22, 2026, 11:25 PM"
+        "Dec 22, 2026, 11:40 PM"
        ]
       ],
       "title": "Kindergarten, 2028-29",

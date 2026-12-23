@@ -4,7 +4,7 @@
 import { sb, esc, rpc, toast } from './ui.js';
 import { drawScreen } from './shared-screen.js';
 
-const TABS = ['Contract', 'Pay applications', 'Questions', 'Submittals', 'Daily reports', 'Site items', 'Drawings', 'Subcontractors'];
+const TABS = ['Contract', 'Pay applications', 'Questions', 'Submittals', 'Daily reports', 'Site items', 'Drawings', 'Subcontractors', 'Closeout'];
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 const query = () => new URLSearchParams(location.hash.split('?')[1] || '');
 

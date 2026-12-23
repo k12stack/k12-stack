@@ -229,6 +229,33 @@ final class GovernanceScreensTests: XCTestCase {
         XCTAssertEqual(ServerRequests.sampleURL("sample/a-101.pdf")?.absoluteString, "https://app.k12stack.org/app/samples/a-101.pdf")
     }
 
+    func testAScheduleIsDrawnBetweenItsFirstAndLastDay() throws {
+        let made = GovernanceScreens.Screen(json: json(#"""
+        {"allowed": true, "stack": "projects", "screen": "Schedule", "chart": {"kind": "timeline", "title": "Key dates", "from": "2027-01-01", "to": "2027-04-11", "today": "2027-02-20",
+          "bars": [{"label": "Framing", "from": "2027-01-01", "to": "2027-04-11", "was": "2027-02-20", "done": 50, "tone": "warn"}, {"label": "Move in", "to": "2027-04-11", "point": true}, {"label": "No date"}]},
+         "actions": [{"id": "load", "label": "Load a schedule", "call": "load_schedule", "kind": "textfile", "file_label": "Schedule file", "args": {"p_project": "CP-1"}, "fields": []}]}
+        """#))
+        let chart = try XCTUnwrap(made.chart)
+        XCTAssertTrue(chart.isTimeline)
+        XCTAssertEqual(chart.bars.map(\.label), ["Framing", "Move in"])
+        XCTAssertEqual(chart.bars[0].done, 0.5)
+        XCTAssertEqual(chart.place(try XCTUnwrap(chart.bars[0].was)), 0.5, accuracy: 0.001)
+        XCTAssertEqual(chart.bars[1].from, chart.bars[1].to)
+        let load = try XCTUnwrap(made.actions.first)
+        XCTAssertEqual(load.kind, .textfile)
+        XCTAssertEqual(load.textArg, "p_text")
+        XCTAssertFalse(load.runsAtOnce, "A file is chosen first")
+    }
+
+    func testAChartWithNothingInItIsNotDrawn() throws {
+        let made = GovernanceScreens.Screen(json: json(#"{"allowed": true, "chart": {"kind": "bar", "title": "Money", "unit": "money", "x": ["FY 2028", "FY 2029"], "series": [{"name": "To spend", "values": [1500000, null]}, {"name": "Low", "values": [1, 2], "quiet": true}]}}"#))
+        let chart = try XCTUnwrap(made.chart)
+        XCTAssertTrue(chart.isMoney && chart.isBars && !chart.isTimeline)
+        XCTAssertEqual(chart.series[0].values, [1_500_000, nil])
+        XCTAssertTrue(chart.series[1].quiet)
+        XCTAssertNil(GovernanceScreens.Screen(json: json(#"{"allowed": true, "chart": {"kind": "line", "title": "Empty", "x": ["A"], "series": [{"name": "S", "values": [null]}]}}"#)).chart)
+    }
+
     func testAStepThatMayWaitForASignalCarriesItsOwnReference() throws {
         let made = GovernanceScreens.Screen(json: json(#"""
         {"allowed": true, "offline": true, "actions": [{"id": "new", "label": "Add an item", "call": "save_field_item", "offline": true, "args": {"p_project": "CP-1", "p_client": "{new}"}, "fields": []}]}

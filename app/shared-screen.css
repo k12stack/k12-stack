@@ -37,3 +37,5 @@
 .dwline polyline, .dwlive { fill: none; stroke: var(--viz-3); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
 .dwpin:focus circle:first-child, .dwline:focus polyline { stroke: var(--brand); stroke-width: 4; } .dwpin:focus, .dwline:focus { outline: none; }
 @media (max-width: 700px) { .ssbar select, .ssbar input { min-width: 0; width: 100%; } .ssbar label { width: 100%; } }
+.sstime .rest { fill-opacity: .3; } .sstime .tok { fill: var(--viz-1); } .sstime .twarn { fill: var(--warning); } .sstime .tbad { fill: var(--danger); }
+.sstime .was { stroke: var(--ink-muted); stroke-width: 2; } .sstime .today { stroke: var(--brand); stroke-width: 1.5; } .sstime .todayw { fill: var(--ink); font-weight: 600; }

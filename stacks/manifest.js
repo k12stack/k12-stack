@@ -287,7 +287,7 @@ export default {
       "id": "projects",
       "name": "Project Management Stack",
       "tag": "Capital and bond",
-      "blurb": "Bond program tracking from authorization to closeout: budgets by cost code, change orders under the 25 percent rule, pay applications with retainage paid through AP, RFIs, submittals and the monthly board report. Daily reports, punch items, drawings with pins and a sign-in for contractors keep the job site in the same place.",
+      "blurb": "Bond program tracking from authorization to closeout: budgets by cost code, change orders under the 25 percent rule, pay applications with retainage paid through AP, RFIs, submittals and the monthly board report. Daily reports, punch items, drawings with pins, schedules, closeout and a sign-in for contractors keep the job site in the same place. A capital plan weighs what every building needs against the money there is.",
       "group": "operations",
       "status": "live",
       "sort": 3,
@@ -304,6 +304,11 @@ export default {
         "Site meetings",
         "Materials",
         "Contractors",
+        "Schedule",
+        "Closeout",
+        "Project cash",
+        "Capital plan",
+        "Facility plan",
         "Board report",
         "Funding"
       ],
@@ -320,6 +325,11 @@ export default {
           "Site meetings",
           "Materials",
           "Contractors",
+          "Schedule",
+          "Closeout",
+          "Project cash",
+          "Capital plan",
+          "Facility plan",
           "Board report",
           "Funding",
           "Settings",
@@ -329,7 +339,11 @@ export default {
       "menuNeeds": {},
       "importKinds": [
         "capital_projects",
-        "project_budgets"
+        "project_budgets",
+        "unit_costs",
+        "facility_needs",
+        "campus_capacity",
+        "handover_equipment"
       ],
       "settingsCategories": [
         "Capital",
@@ -349,7 +363,8 @@ export default {
       "mounts": [],
       "seeds": [
         "demo.sql",
-        "demo_sites.sql"
+        "demo_sites.sql",
+        "demo_capital.sql"
       ],
       "demoRoles": [
         "Director of Construction",

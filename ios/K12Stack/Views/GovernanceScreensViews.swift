@@ -110,6 +110,7 @@ private struct GCActionButton: View {
         switch action.kind {
         case .attach: return "paperclip"
         case .captions: return "captions.bubble"
+        case .textfile: return "doc.badge.arrow.up"
         case .reveal: return "lock.open"
         case .form: return action.check != nil ? "paperplane" : (action.destructive ? "xmark.circle" : "square.and.pencil")
         }
@@ -244,6 +245,9 @@ struct GovernanceScreenView: View {
                     }
                 }
             }
+        }
+        if let chart = answer.chart {
+            Section { ScreenChartView(chart: chart) }
         }
         if !answer.actions.isEmpty {
             Section {
@@ -463,6 +467,12 @@ struct GovernanceRecordView: View {
 
 // MARK: - A step's form
 
+/// A text file chosen on the phone, such as a project schedule.
+private struct TextFile {
+    let name: String
+    let words: String
+}
+
 /// The website's dialog as a phone form. Nothing runs until the last button. A step that publishes, sends or reaches
 /// people says what it does first; a message or an alert names its audience and counts the people before that.
 struct GovernanceActionForm: View {
@@ -480,6 +490,8 @@ struct GovernanceActionForm: View {
     @State private var document: PickedDocument?
     @State private var captions: Captions.Parsed?
     @State private var captionName = ""
+    @State private var pickingText = false
+    @State private var textFile: TextFile?
     @State private var pickingCaptions = false
     @State private var revealed: JSONValue?
     @State private var revealedWords = ""
@@ -538,6 +550,18 @@ struct GovernanceActionForm: View {
         if action.kind == .attach {
             DocumentPickerSection(title: "The document", document: $document) { _ in }
         }
+        if action.kind == .textfile {
+            Section {
+                Button {
+                    pickingText = true
+                } label: {
+                    Label(textFile?.name ?? "Choose the \(action.fileLabel.lowercased())", systemImage: "doc.badge.arrow.up")
+                }
+            } footer: {
+                Text("The file is read on the phone, and its words are sent to K12 Stack.")
+            }
+            .fileImporter(isPresented: $pickingText, allowedContentTypes: [.item]) { readText($0) }
+        }
         if action.kind == .captions {
             Section {
                 Button {
@@ -586,6 +610,8 @@ struct GovernanceActionForm: View {
                     Text("Still needed: the document.")
                 } else if action.kind == .captions && (captions?.cues.isEmpty ?? true) {
                     Text("Still needed: a caption file.")
+                } else if action.kind == .textfile && textFile == nil {
+                    Text("Still needed: the \(action.fileLabel.lowercased()).")
                 }
             }
         }
@@ -596,6 +622,7 @@ struct GovernanceActionForm: View {
         if !GovernanceScreens.missing(action.fields, values).isEmpty { return false }
         if action.kind == .attach && document == nil { return false }
         if action.kind == .captions && (captions?.cues.isEmpty ?? true) { return false }
+        if action.kind == .textfile && textFile == nil { return false }
         return true
     }
 
@@ -651,6 +678,12 @@ struct GovernanceActionForm: View {
                 for (k, v) in Captions.args(captions) { object[k] = v }
                 args = .object(object)
             }
+            if action.kind == .textfile, let textFile {
+                var object = args.object ?? [:]
+                object[action.textArg] = .string(textFile.words)
+                object[action.nameArg] = .string(textFile.name)
+                args = .object(object)
+            }
             tried = args
             let reply = try await Backend.shared.call(action.call, args)
             if let refused = GovernanceScreens.refusal(reply) {
@@ -701,6 +734,26 @@ struct GovernanceActionForm: View {
         var object = args.object ?? [:]
         object["p_document"] = .string(id)
         return .object(object)
+    }
+
+    private func readText(_ picked: Result<URL, Error>) {
+        switch picked {
+        case let .failure(error):
+            problem = error.localizedDescription
+        case let .success(url):
+            let opened = url.startAccessingSecurityScopedResource()
+            defer { if opened { url.stopAccessingSecurityScopedResource() } }
+            guard let data = try? Data(contentsOf: url) else {
+                problem = "That file could not be read."
+                return
+            }
+            guard data.count <= 12_000_000 else {
+                problem = "That file is larger than 12 MB. Ask for one project's schedule by itself."
+                return
+            }
+            textFile = TextFile(name: url.lastPathComponent, words: String(decoding: data, as: UTF8.self))
+            problem = nil
+        }
     }
 
     private func readCaptions(_ picked: Result<URL, Error>) {

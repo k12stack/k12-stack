@@ -4832,5 +4832,254 @@
     "example": "State actual financial data, 2025-26"
    }
   ]
+ },
+ {
+  "kind": "unit_costs",
+  "title": "Unit costs for the capital plan",
+  "who": "Construction (Manager and above)",
+  "description": "What a kind of work costs for each unit, from your own bids and estimates, with the year each figure is from. The plan grows it to the year the work is done.",
+  "columns": [
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Roof replacement"
+   },
+   {
+    "name": "unit",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "square foot"
+   },
+   {
+    "name": "cost",
+    "required": true,
+    "type": "number",
+    "help": "For one unit.",
+    "example": "24.50"
+   },
+   {
+    "name": "year",
+    "required": true,
+    "type": "number",
+    "help": "The year the cost is from.",
+    "example": "2026"
+   },
+   {
+    "name": "source",
+    "required": true,
+    "type": "text",
+    "help": "Where it is from.",
+    "example": "Bid opened in June"
+   }
+  ]
+ },
+ {
+  "kind": "facility_needs",
+  "title": "What buildings need",
+  "who": "Construction (Manager and above)",
+  "description": "Needs from a facility assessment or a walk, for the capital plan. Each score is 0 to 5, where 5 is the worst. A need loaded here counts as confirmed by you.",
+  "columns": [
+   {
+    "name": "campus",
+    "required": true,
+    "type": "campus code or name",
+    "help": "",
+    "example": "CCE"
+   },
+   {
+    "name": "title",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Secure front entry"
+   },
+   {
+    "name": "kind",
+    "required": true,
+    "type": "Safety | Building condition | Equipment past its life | Rooms and space | Learning | Site | Other",
+    "help": "",
+    "example": "Safety"
+   },
+   {
+    "name": "detail",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Visitors reach the hall before the office sees them."
+   },
+   {
+    "name": "cost",
+    "required": false,
+    "type": "number",
+    "help": "In today's dollars.",
+    "example": "385000"
+   },
+   {
+    "name": "safety",
+    "required": false,
+    "type": "number",
+    "help": "0 to 5.",
+    "example": "5"
+   },
+   {
+    "name": "condition",
+    "required": false,
+    "type": "number",
+    "help": "0 to 5.",
+    "example": "1"
+   },
+   {
+    "name": "space",
+    "required": false,
+    "type": "number",
+    "help": "0 to 5.",
+    "example": "0"
+   },
+   {
+    "name": "learning",
+    "required": false,
+    "type": "number",
+    "help": "0 to 5.",
+    "example": "1"
+   }
+  ]
+ },
+ {
+  "kind": "campus_capacity",
+  "title": "How many students each campus holds",
+  "who": "Construction (Manager and above)",
+  "description": "The number of students each campus is built for, and where the figure is from. Used by the capital plan, the facility plan and attendance areas.",
+  "columns": [
+   {
+    "name": "campus",
+    "required": true,
+    "type": "campus code or name",
+    "help": "",
+    "example": "CCE"
+   },
+   {
+    "name": "students",
+    "required": true,
+    "type": "number",
+    "help": "",
+    "example": "650"
+   },
+   {
+    "name": "counted_on",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "Blank means today.",
+    "example": "2026-06-01"
+   },
+   {
+    "name": "source",
+    "required": true,
+    "type": "text",
+    "help": "Where the figure is from.",
+    "example": "Architect's count of rooms"
+   }
+  ]
+ },
+ {
+  "kind": "handover_equipment",
+  "title": "Equipment from a finished project",
+  "who": "Construction (Clerk and above)",
+  "description": "The contractor's equipment list at closeout. After you check it, one step on the Closeout screen hands it to Maintenance with its preventive work.",
+  "columns": [
+   {
+    "name": "project",
+    "required": true,
+    "type": "project number",
+    "help": "",
+    "example": "CP-101"
+   },
+   {
+    "name": "tag",
+    "required": true,
+    "type": "text",
+    "help": "The number on the equipment. No two pieces share one.",
+    "example": "RTU-12"
+   },
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Rooftop unit, 10 ton"
+   },
+   {
+    "name": "campus",
+    "required": false,
+    "type": "campus code or name",
+    "help": "Blank means the project's building.",
+    "example": "CCE"
+   },
+   {
+    "name": "category",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "HVAC"
+   },
+   {
+    "name": "make",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Sample maker"
+   },
+   {
+    "name": "model",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "RT-10"
+   },
+   {
+    "name": "serial",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "SN-100234"
+   },
+   {
+    "name": "installed_on",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "Needed before it is handed over.",
+    "example": "2026-08-01"
+   },
+   {
+    "name": "life_years",
+    "required": false,
+    "type": "number",
+    "help": "Needed before it is handed over.",
+    "example": "15"
+   },
+   {
+    "name": "cost",
+    "required": false,
+    "type": "number",
+    "help": "",
+    "example": "38000"
+   },
+   {
+    "name": "pm_every_days",
+    "required": false,
+    "type": "number",
+    "help": "Days between preventive work.",
+    "example": "90"
+   },
+   {
+    "name": "warranty_ends",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2027-08-01"
+   }
+  ]
  }
 ]

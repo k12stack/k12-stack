@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { buildArgs, missing, fill, asked } from '../screen-forms.js';
+import { chart } from '../screen-chart.js';
 import manifest from '../../stacks/manifest.js';
 import { SCREENS } from './shared-screen-fixtures.js';
 
@@ -56,3 +57,16 @@ test('the phone draws the same screens, and may take every step they describe bu
 });
 
 test('the recorded answers cover every screen', () => assert.deepEqual(Object.keys(SCREENS).sort(), described));
+
+test('work over time is drawn between its first and last day, with the day it was first set for', () => {
+  const c = { kind: 'timeline', title: 'Key dates', from: '2027-01-01', to: '2027-04-11', today: '2027-02-20', bars: [
+    { label: 'Framing <wing A>', from: '2027-01-01', to: '2027-04-11', was: '2027-03-02', done: 50, tone: 'warn' }, { label: 'Students move in', from: '2027-04-11', to: '2027-04-11', point: true, tone: 'ok' }] };
+  const svg = chart(c), charts = Object.values(SCREENS).map(s => s.chart || s.answer?.chart).filter(Boolean);
+  assert.ok(charts.length >= 4);
+  assert.ok(svg.includes('Framing &lt;wing A&gt;: Jan 1, 2027 to Apr 11, 2027, 50% done, first set for Mar 2, 2027'), 'every bar is said in words');
+  assert.equal((svg.match(/class="was"/g) || []).length, 1);
+  const [w] = [...svg.matchAll(/class="twarn rest" x="250" y="29" width="([\d.]+)"/g)].map(m => +m[1]), [d] = [...svg.matchAll(/class="twarn" x="250" y="29" width="([\d.]+)"/g)].map(m => +m[1]);
+  assert.equal(w, 596); assert.equal(d, 298, 'half of it is done');
+  assert.ok(svg.includes('class="today"') && svg.includes('class="tok" d="M'));
+  assert.ok(!/NaN|undefined/.test(svg + charts.map(chart).join('')), 'and every demo screen\'s chart draws');
+});

@@ -8,7 +8,7 @@ meant for district tools that aren't built yet. Functions starting with `_` here
 row-level-security policies call, which must stay executable by signed-in users (0088); `orgs.test.sql` checks that. **The owner reviews this list**; a later migration revokes the ones
 confirmed unused. Each still passes its own authority check, so being on this list is not by itself a hole.
 
-374 functions:
+394 functions:
 
 - `_campus_learning`
 - `_enrolled`
@@ -81,6 +81,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `classify_ai_interaction`
 - `classify_record`
 - `clear_my_location`
+- `close_facility_need`
 - `close_field_item`
 - `co_cap_problem`
 - `communications_app_screen`
@@ -109,6 +110,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `current_renter_org`
 - `current_school_year`
 - `current_student_id`
+- `decide_closeout_item`
 - `decide_forecast_version`
 - `delegate_authority`
 - `demo_mode`
@@ -136,6 +138,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `family_contacts`
 - `federal_requirement_card`
 - `finance_staff`
+- `find_facility_needs`
 - `finish_site_action`
 - `fiscal_year_start`
 - `fix_field_item`
@@ -145,6 +148,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `governance_app_screen`
 - `governance_transcription_gate`
 - `grant_time_challenge`
+- `hand_over_equipment`
 - `hiring_access`
 - `hold_pia_records`
 - `hr_app_calendars`
@@ -193,9 +197,11 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `load_old_trial_balance_line`
 - `load_payroll_register_line`
 - `load_payroll_ytd`
+- `load_schedule`
 - `load_weather_day`
 - `log_tracked_mileage`
 - `mark_forecast`
+- `mark_key_date`
 - `match_bank_lines`
 - `module_staff`
 - `my_answers`
@@ -226,6 +232,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `payroll_run_app`
 - `payroll_setup_app`
 - `payroll_staff`
+- `pick_plan_need`
 - `pir_app_screen`
 - `pir_attach_upload`
 - `pir_postmark_received`
@@ -252,6 +259,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `record_maybe`
 - `record_notice_ok`
 - `record_notice_pass`
+- `record_plan_presentation`
 - `record_training`
 - `recurring_not_posted`
 - `refund_effect`
@@ -264,6 +272,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `remittance_for`
 - `remove_cash_date`
 - `remove_drawing_mark`
+- `remove_facility_plan_part`
 - `remove_forecast_raise`
 - `remove_model_link`
 - `remove_peer_group`
@@ -293,23 +302,30 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `review_court_order`
 - `rollback_legal_change`
 - `save_alert_template`
+- `save_campus_capacity`
+- `save_capital_plan`
 - `save_cash_date`
 - `save_cash_month`
 - `save_class`
+- `save_closeout_item`
 - `save_comm_audience`
 - `save_course`
 - `save_enrollment_births`
 - `save_enrollment_count`
+- `save_facility_need`
+- `save_facility_plan_part`
 - `save_fc_history`
 - `save_field_item`
 - `save_field_report`
 - `save_forecast_raise`
+- `save_handover_equipment`
 - `save_history_summary`
 - `save_local_report_rule`
 - `save_model_link`
 - `save_peer_district`
 - `save_peer_group`
 - `save_peer_money`
+- `save_project_cash`
 - `save_record`
 - `save_schedule_of_values`
 - `save_session`
@@ -320,6 +336,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `save_student`
 - `save_student_family`
 - `save_sub_payment`
+- `save_unit_cost`
 - `set_arrival_notices`
 - `set_board_threshold`
 - `set_campus_address`
@@ -330,9 +347,11 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `set_forecast_opening`
 - `set_override`
 - `set_payroll_release`
+- `set_plan_money`
 - `set_primary_caregiver`
 - `set_role_limit`
 - `set_stack_enabled`
+- `share_capital_plan`
 - `share_drawing_sheet`
 - `share_enrollment_outlook`
 - `share_location_with_supervisors`
@@ -350,6 +369,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `ss_app_people`
 - `ss_grant_people`
 - `staff_map`
+- `start_closeout`
 - `start_enrollment_outlook`
 - `start_forecast`
 - `start_onboarding`
