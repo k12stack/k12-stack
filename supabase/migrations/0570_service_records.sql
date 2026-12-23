@@ -63,16 +63,16 @@ create trigger hr_first_hired before insert or update of hire_date, first_hired 
 -- ---------------------------------------------------------------- what counts
 create function _hr_sees() returns boolean language sql stable security definer set search_path = public as $$ select coalesce(hr_staff() or reads_all(), false) $$;
 -- Years since 1998-1999 use the district's settings. From 1978-1979 to 1997-1998 a year took 85 days, or 170 at half the day. Before that a person decides.
--- No search_path of its own: it only does arithmetic, and Postgres reads it into the query that asks, which is eight times faster for a district
-create function _service_year_counts(p_year text, p_percent numeric, p_days numeric, p_full int, p_half int) returns boolean language sql immutable as $$
+create function _service_year_counts(p_year text, p_percent numeric, p_days numeric, p_full int, p_half int) returns boolean language sql immutable set search_path = public as $$
   select case when left(p_year, 4)::int < 1978 then null
     else (p_percent >= 100 and p_days >= case when left(p_year, 4)::int >= 1998 then p_full else 85 end) or (p_percent >= 50 and p_days >= case when left(p_year, 4)::int >= 1998 then p_half else 170 end)
       or p_days * p_percent / 100 >= case when left(p_year, 4)::int >= 1998 then p_full else 85 end end $$;
 -- One person, or everyone: years a second person has checked. A school year counts once, however many places it was worked in.
+-- The rule is written out here, the same as _service_year_counts: calling it once a year is eight times slower for a whole district
 create function _service_credit(p_person uuid default null) returns table (person uuid, years numeric, waiting int) language sql stable security definer set search_path = public as $$
   with r as (select hr_setting_int('hr_service_full_days', 90) f, hr_setting_int('hr_service_half_days', 180) h, hr_setting_int('hr_service_work_years', 2) w),
-  y as (select s.person, s.school_year, s.kind = 'Work experience' as work, s.verified_at is not null as ok, case s.decision when 'Count' then true when 'Do not count' then false else s.kind <> 'Work experience' and coalesce(_service_year_counts(s.school_year, s.percent_day, s.days, r.f, r.h), false) end as c
-          from service_years s, r where s.org_id = current_org() and (p_person is null or s.person = p_person))
+  y as (select s.person, s.school_year, s.kind = 'Work experience' as work, s.verified_at is not null as ok, case s.decision when 'Count' then true when 'Do not count' then false else s.kind <> 'Work experience' and left(s.school_year, 4)::int >= 1978 and ((s.percent_day >= 100 and s.days >= z.f) or (s.percent_day >= 50 and s.days >= z.h) or s.days * s.percent_day / 100 >= z.f) end as c
+          from service_years s, r, lateral (select case when left(s.school_year, 4)::int >= 1998 then r.f else 85 end f, case when left(s.school_year, 4)::int >= 1998 then r.h else 170 end h) z where s.org_id = current_org() and (p_person is null or s.person = p_person))
   select y.person, (count(distinct y.school_year) filter (where y.ok and y.c and not y.work) + least((select w from r), count(distinct y.school_year) filter (where y.ok and y.c and y.work)))::numeric, (count(*) filter (where not y.ok))::int from y group by y.person $$;
 create function _years_credited(p_person uuid) returns numeric language sql stable security definer set search_path = public as $$ select coalesce((select years from _service_credit(p_person)), 0) $$;
 create function _district_name() returns text language sql stable security definer set search_path = public as $$ select coalesce(nullif(trim(_setting('district_name') #>> '{}'), ''), 'This district') $$;

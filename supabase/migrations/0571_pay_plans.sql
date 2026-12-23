@@ -127,7 +127,7 @@ end $$;
 
 -- ---------------------------------------------------------------- who is on it, and what it costs
 -- Yearly pay for a full year under a plan, before benefits. An hourly amount uses the hours a day on file.
-create function _yearly(p_basis text, p_amount numeric, p_fte numeric, p_days int, p_hours numeric) returns numeric language sql immutable as $$
+create function _yearly(p_basis text, p_amount numeric, p_fte numeric, p_days int, p_hours numeric) returns numeric language sql immutable set search_path = public as $$
   select round(case p_basis when 'Yearly' then p_amount * p_fte when 'Daily' then p_amount * p_days * p_fte else p_amount * p_hours * p_days end, 2) $$;
 create type pay_plan_person as (person uuid, name text, emp text, job text, grade text, step int, stipends uuid[], why text, credited numeric, waiting int, fte numeric, calendar uuid, days int, hours numeric, basis text, amount numeric, extra numeric, new_year numeric, now_basis text, now_year numeric, floor_ numeric, over_ boolean, placed_by uuid);
 revoke all on type pay_plan_person from public;

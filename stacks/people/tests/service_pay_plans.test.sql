@@ -34,6 +34,18 @@ select pg_temp.as_(:'DIR'); select verify_service_years(null, :'TINA', null);
 reset role; select t_ok((select years = 3 from _service_credit(:'TINA')), 'after which it counts'); set role authenticated;
 select t_ok(not t_allowed(remove_service_year(look($q$select id from service_years where school_year = '2025-2026'$q$)::uuid, ' ')) , 'A year comes off only with a reason');
 
+reset role; begin;
+create function pg_temp.differs() returns int language plpgsql as $$
+declare y int; p numeric; d numeric; i uuid; n int := 0; begin
+  insert into service_years (person, school_year, kind, employer, days, verified_at) values ('00000000-0000-0000-0000-000000000027', '2000-2001', 'Another district', 'Grid', 0, now()) returning id into i;
+  foreach y in array array[1970, 1977, 1978, 1997, 1998, 2015] loop foreach p in array array[25, 50, 99, 100] loop foreach d in array array[0, 84, 85, 89, 90, 169, 170, 179, 180, 187] loop
+    update service_years set school_year = y || '-' || (y + 1), percent_day = p, days = d where id = i;
+    if (select years = 1 from _service_credit('00000000-0000-0000-0000-000000000027')) is distinct from coalesce(_service_year_counts(y || '-' || (y + 1), p, d, 90, 180), false) then n := n + 1; end if;
+  end loop; end loop; end loop;
+  return n; end $$;
+select t_ok(pg_temp.differs() = 0, 'A person''s count and the rule for one year agree on every kind of year');
+rollback; set role authenticated;
+
 -- ===== Requests, retirees, and our own year =====
 select pg_temp.as_(:'SPEC');
 select t_ok(t_allowed(save_service_request(null, :'NED', 'Ask for it', 'Sample Valley ISD')) and jsonb_path_exists(shared_screen('hr', 'Service records'), '$.sections[*].rows[*] ? (@.title == "Ned Newhire")'), 'A record asked for stays on the screen until it comes');
