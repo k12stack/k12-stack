@@ -4,7 +4,7 @@
 insert into settings (org_id, key, value, basis, category, label, description, value_type, owner)
 select o.id, 'hr_job_description_signed', 'false', 'A district choice.', 'Human Resources', 'Employees read and sign their job description', 'When this is on, each person whose position has an approved job description gets a to-do to read it and type their name, again each time a new version is approved. It is under My job, so the Employee Stack has to be on.', 'boolean', 'department:human_resources' from organizations o on conflict do nothing;
 
-alter table job_descriptions add column edited_by uuid references people(id) deferrable;
+alter table job_descriptions add column edited_by uuid references people(id) deferrable, add column editors uuid[] not null default '{}';   -- editors: everyone who wrote on it since the last approval
 create table job_description_versions (
   id uuid primary key default gen_random_uuid(), job_description uuid not null references job_descriptions(id) on delete cascade deferrable, version int not null, said jsonb not null, edited_by uuid references people(id) deferrable, approved_by uuid references people(id) deferrable, approved_on date, kept_at timestamptz not null default now(), unique (job_description, version)
 );
@@ -22,6 +22,8 @@ create index positions_job_description on positions (job_description) where job_
 
 create function _jd_said(d job_descriptions) returns jsonb language sql immutable set search_path = public as $$
   select jsonb_strip_nulls(jsonb_build_object('Title', d.title, 'Kind of job', d.category, 'Reports to', d.reports_to, 'Pay grade', d.pay_grade, 'Days a year', d.work_days::text, 'Overtime', case d.flsa when 'Exempt' then 'Not paid overtime' else 'Paid overtime' end, 'About the job', d.summary, 'Essential duties', d.duties, 'Qualifications', d.qualifications, 'Certificate', d.credential_type, 'Physical demands', d.physical)) $$;
+-- Whoever started it wrote part of the first version, and of any draft that was here before the list of writers was kept
+create function _jd_writers(d job_descriptions) returns uuid[] language sql immutable set search_path = public as $$ select array_remove(d.editors || case when d.version = 1 or d.editors = '{}' then d.created_by end, null) $$;
 create function _jd_kept() returns trigger language plpgsql security definer set search_path = public as $$
 begin
   if new.status = 'Approved' and old.status is distinct from 'Approved' then
@@ -46,8 +48,8 @@ begin
   if n <> p_times then raise exception 'job descriptions: % changed (found % of "%"); update this migration', p_fn, n, left(p_from, 60); end if;
   execute replace(def, p_from, p_to);
 end $$;
-select pg_temp.swap('save_job_description(uuid,jsonb)', $x$approved_by = null, approved_on = null, updated_at = now()$x$, $x$approved_by = null, approved_on = null, edited_by = current_person_id(), updated_at = now()$x$);
-select pg_temp.swap('approve_job_description(uuid)', $x$array[jd.created_by]$x$, $x$array[coalesce(jd.edited_by, jd.created_by)]$x$);   -- whoever wrote this version, not whoever wrote the first one
+select pg_temp.swap('save_job_description(uuid,jsonb)', $x$approved_by = null, approved_on = null, updated_at = now()$x$, $x$approved_by = null, approved_on = null, edited_by = current_person_id(), editors = case when jd.status = 'Draft' then array_remove(jd.editors, current_person_id()) else '{}' end || current_person_id(), updated_at = now()$x$);
+select pg_temp.swap('approve_job_description(uuid)', $x$array[jd.created_by]$x$, $x$_jd_writers(jd)$x$);   -- everyone who wrote this version, not whoever wrote the first one
 select pg_temp.swap('approve_job_description(uuid)', $x$  update job_descriptions set status = 'Approved'$x$, $x$  if jd.status <> 'Draft' then return refuse('people.posting.approve', 'Only a draft is approved.', jd.code); end if;
   update job_descriptions set status = 'Approved'$x$);
 
@@ -112,7 +114,7 @@ begin
     if d.id is null then return null; end if;
     select * into last_ from job_description_versions where job_description = d.id order by version desc limit 1;
     select count(*), count(*) filter (where exists (select 1 from job_description_signatures s where s.person = x.person and s.job_description = d.id and s.version = last_.version)) into holders, signed from position_assignments x join positions p on p.id = x.position where p.job_description = d.id and x.starts <= _gov_today() and (x.ends is null or x.ends >= _gov_today());
-    own := check_authority(me, 'people.posting.approve', 'human_resources', null, array[coalesce(d.edited_by, d.created_by)]) is null;
+    own := check_authority(me, 'people.posting.approve', 'human_resources', null, _jd_writers(d)) is null;
     return jsonb_build_object('title', d.title, 'intro', concat_ws(' · ', d.code, 'Version ' || d.version, lower(d.status)), 'back', jsonb_build_object('screen', 'Job descriptions', 'label', 'All job descriptions'),
       'tiles', jsonb_build_array(_gc_tile('People in this job', holders::text), _gc_tile('Signed this version', case when signs then signed::text else 'Off' end, case when signs and signed < holders then 'warn' end), _gc_tile('Approved', coalesce(_gc_day(last_.approved_on), 'Not yet'), null, case when last_.id is not null then 'Version ' || last_.version end)),
       'actions', case when last_.id is not null then jsonb_build_array(_gc_print('Print version ' || last_.version, 'job_description_paper', jsonb_build_object('p_version', last_.id))) else '[]'::jsonb end
@@ -140,5 +142,5 @@ begin
 end $$;
 select _register_provider('screen', 'people.job_descriptions', 'people', 'people_job_descriptions_screen(jsonb)', 'hr/Job descriptions');
 select _register_provider('import_row', 'people.job_descriptions', 'people', 'people_job_description_row(jsonb)', 'job_descriptions');
-revoke all on function _jd_said(job_descriptions), _jd_kept(), _jd_kept_first(), _my_jd(uuid), _jd_blocks(jsonb), _jd_changes(jsonb, jsonb), _jd_fields(job_descriptions), people_job_descriptions_screen(jsonb), people_job_description_row(jsonb) from public, anon, authenticated;
+revoke all on function _jd_said(job_descriptions), _jd_writers(job_descriptions), _jd_kept(), _jd_kept_first(), _my_jd(uuid), _jd_blocks(jsonb), _jd_changes(jsonb, jsonb), _jd_fields(job_descriptions), people_job_descriptions_screen(jsonb), people_job_description_row(jsonb) from public, anon, authenticated;
 select _hand_functions_to_app();

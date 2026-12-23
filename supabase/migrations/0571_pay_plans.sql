@@ -22,7 +22,7 @@ create table pay_plans (
   kind text not null check (kind in ('Steps', 'Ranges')), basis text not null default 'Yearly' check (basis in ('Yearly', 'Daily', 'Hourly')), days int check (days between 1 and 260), state_minimum boolean not null default false,
   raise_percent numeric(6,3) not null default 0 check (raise_percent between -50 and 100), raise_of text not null default 'Middle of the range' check (raise_of in ('Middle of the range', 'Their own pay')),
   status text not null default 'Draft' check (status in ('Draft', 'Waiting', 'Approved', 'Put away')), copied_from uuid references pay_plans(id) on delete set null deferrable, board_date date, board_action text,
-  created_by uuid references people(id) deferrable, created_at timestamptz not null default now(), updated_by uuid references people(id) deferrable, approved_by uuid references people(id) deferrable, approved_at timestamptz
+  created_by uuid references people(id) deferrable, created_at timestamptz not null default now(), updated_by uuid references people(id) deferrable, approved_by uuid references people(id) deferrable, approved_at timestamptz, editors uuid[] not null default '{}'   -- everyone who wrote on it: none of them approves it
 );
 select _org_table('pay_plans');
 create unique index pay_plans_name on pay_plans (org_id, lower(name), school_year) where status <> 'Put away';
@@ -54,7 +54,8 @@ begin
   if not (a ->> 'allowed')::boolean then return; end if;
   select * into pl from pay_plans where id = p_plan for update;
   if pl.id is null then a := refuse('people.pay_plan.edit', 'No such pay plan.', p_plan::text);
-  elsif pl.status <> 'Draft' then a := refuse('people.pay_plan.edit', case pl.status when 'Waiting' then 'This plan is waiting for approval. Take it back to change it.' else 'This plan is ' || lower(pl.status) || '. Copy it to make the next one.' end, pl.name); end if;
+  elsif pl.status <> 'Draft' then a := refuse('people.pay_plan.edit', case pl.status when 'Waiting' then 'This plan is waiting for approval. Take it back to change it.' else 'This plan is ' || lower(pl.status) || '. Copy it to make the next one.' end, pl.name);
+  else update pay_plans set editors = array_append(array_remove(editors, current_person_id()), current_person_id()) where id = p_plan; end if;
 end $$;
 create function save_pay_plan(p_id uuid, p_name text, p_school_year text, p_kind text, p_basis text default 'Yearly', p_days int default null, p_state_minimum boolean default false, p_raise_percent numeric default 0, p_raise_of text default null) returns jsonb language plpgsql security definer set search_path = public as $$
 declare e record; a jsonb; id_ uuid;
@@ -129,49 +130,56 @@ end $$;
 -- Yearly pay for a full year under a plan, before benefits. An hourly amount uses the hours a day on file.
 create function _yearly(p_basis text, p_amount numeric, p_fte numeric, p_days int, p_hours numeric) returns numeric language sql immutable set search_path = public as $$
   select round(case p_basis when 'Yearly' then p_amount * p_fte when 'Daily' then p_amount * p_days * p_fte else p_amount * p_hours * p_days end, 2) $$;
-create type pay_plan_person as (person uuid, name text, emp text, job text, grade text, step int, stipends uuid[], why text, credited numeric, waiting int, fte numeric, calendar uuid, days int, hours numeric, basis text, amount numeric, extra numeric, new_year numeric, now_basis text, now_year numeric, floor_ numeric, over_ boolean, placed_by uuid);
+create type pay_plan_person as (person uuid, name text, emp text, job text, grade text, step int, stipends uuid[], why text, credited numeric, waiting int, fte numeric, calendar uuid, days int, hours numeric, basis text, amount numeric, extra numeric, new_year numeric, now_basis text, now_year numeric, floor_ numeric, over_ boolean, placed_by uuid, by_hand text);
 revoke all on type pay_plan_person from public;
 create function _pay_plan_people(p_plan uuid, p_person uuid default null) returns setof pay_plan_person
 language sql stable security definer set search_path = public set enable_nestloop = off set jit = off as $$   -- right after everyone is placed the database still thinks the plan is empty
   with pl as (select * from pay_plans where id = p_plan),
-  cal as (select w.code, w.id, (select count(*)::int from calendar_workdays d where d.calendar = w.id) n from work_calendars w, pl where w.org_id = pl.org_id and w.school_year = pl.school_year),
+  cal as (select w.code, w.id, w.first_day, (select count(*)::int from calendar_workdays d where d.calendar = w.id) n from work_calendars w, pl where w.org_id = pl.org_id and w.school_year = pl.school_year),
   seat as (select distinct on (x.person) x.person, p.title, p.fte, p.calendar_code from position_assignments x join positions p on p.id = x.position where x.org_id = current_org() and x.ends is null and (p_person is null or x.person = p_person) order by x.person, x.starts desc),
   cur as (select distinct on (r.person) r.person, r.pay_type, r.annual_rate, r.hourly_rate, r.hours_per_day, r.contract_days from pay_rates r join work_calendars w on w.id = r.calendar, pl
            where r.org_id = current_org() and r.status = 'Approved' and w.school_year < pl.school_year and (p_person is null or r.person = p_person) order by r.person, w.first_day desc, r.approved_at desc nulls last),
+  moved as (select x.person, max(x.ends) ends from position_assignments x where x.org_id = current_org() and x.ends is not null and (p_person is null or x.person = p_person) group by x.person),
   crd as (select * from _service_credit(p_person)),
   mn as (select years, ten_months from state_minimum_salaries where school_year = (select max(m.school_year) from state_minimum_salaries m, pl where m.school_year <= pl.school_year))
-  select z.person, pe.full_name, pe.employee_id, s.title, z.grade, z.step, z.stipends, z.why, coalesce(crd.years, 0), coalesce(crd.waiting, 0), coalesce(s.fte, 1), cal.id, coalesce(cal.n, pl.days, cur.contract_days), coalesce(cur.hours_per_day, 8), pl.basis, k.amount, k.extra,
-    _yearly(pl.basis, k.amount, coalesce(s.fte, 1), coalesce(cal.n, pl.days, cur.contract_days), coalesce(cur.hours_per_day, 8)) + k.extra, cur.pay_type, case cur.pay_type when 'Salaried' then cur.annual_rate when 'Hourly' then round(cur.hourly_rate * cur.hours_per_day * cur.contract_days, 2) end,
-    case when pl.state_minimum then round(mn.ten_months / 187 * coalesce(cal.n, pl.days, cur.contract_days) * coalesce(s.fte, 1), 2) end, pl.kind = 'Ranges' and k.amount > l.high, z.placed_by
-    from pay_placements z join pl on pl.id = z.plan join people pe on pe.id = z.person join hr_employees h on h.person = z.person and h.status <> 'Terminated' left join seat s on s.person = z.person left join cal on cal.code = s.calendar_code left join cur on cur.person = z.person left join crd on crd.person = z.person
+  select z.person, pe.full_name, pe.employee_id, s.title, z.grade, z.step, z.stipends, z.why, coalesce(crd.years, 0), coalesce(crd.waiting, 0), coalesce(s.fte, 1), cal.id, coalesce(cal.n, pl.days, cur.contract_days), k.hours, pl.basis, k.amount, k.extra,
+    _yearly(pl.basis, k.amount, coalesce(s.fte, 1), coalesce(cal.n, pl.days, cur.contract_days), k.hours) + k.extra, cur.pay_type, case cur.pay_type when 'Salaried' then cur.annual_rate when 'Hourly' then round(cur.hourly_rate * cur.hours_per_day * cur.contract_days, 2) end,
+    case when pl.state_minimum then round(mn.ten_months / 187 * coalesce(cal.n, pl.days, cur.contract_days) * coalesce(s.fte, 1), 2) end, pl.kind = 'Ranges' and k.amount > l.high, z.placed_by,
+    case when pl.basis = 'Hourly' and k.extra > 0 then 'A stipend on hourly pay' when moved.ends >= cal.first_day then 'Changed jobs this year' end
+    from pay_placements z join pl on pl.id = z.plan join people pe on pe.id = z.person join hr_employees h on h.person = z.person and h.status <> 'Terminated' left join seat s on s.person = z.person left join cal on cal.code = s.calendar_code left join cur on cur.person = z.person left join crd on crd.person = z.person left join moved on moved.person = z.person
     left join pay_plan_lines l on l.plan = z.plan and l.grade = z.grade and l.step is not distinct from z.step
     left join mn on mn.years = least(20, greatest(0, coalesce(crd.years, z.step, 0)))::int
-    cross join lateral (select case pl.kind when 'Steps' then l.amount else z.amount end amount, coalesce((select sum(t.amount) from pay_stipends t where t.id = any (z.stipends)), 0) extra) k
+    cross join lateral (select case pl.kind when 'Steps' then l.amount else z.amount end amount, coalesce((select sum(t.amount) from pay_stipends t where t.id = any (z.stipends)), 0) extra, coalesce(case cur.pay_type when 'Hourly' then cur.hours_per_day end, 8 * coalesce(s.fte, 1)) hours) k
    where z.plan = p_plan and (p_person is null or z.person = p_person) $$;
--- Everyone in a position whose pay grade is on the plan, who isn't placed yet. Steps: last year's step plus one, or the years a
--- second person checked, plus this year when they have worked enough of it. Ranges: their own pay with the plan's raise, inside the range.
+-- Everyone in a position whose pay grade is on the plan, who isn't placed yet. Steps: last year's step on the same pay grade, one
+-- more when this year is long enough to count (held otherwise, and it says so; with no calendar to tell by, it counts); without one, the years a second person checked.
+-- Ranges: their own pay without last year's stipends, with the plan's raise, inside the range. Last year's stipends carry over by name.
 create function place_people(p_plan uuid) returns jsonb language plpgsql security definer set search_path = public set enable_nestloop = off set jit = off as $$
-declare e record; n int; me uuid := current_person_id(); last_yr text; full_ int := hr_setting_int('hr_service_full_days', 90);
+declare e record; n int; me uuid := current_person_id(); last_yr text; full_ int := hr_setting_int('hr_service_full_days', 90); half_ int := hr_setting_int('hr_service_half_days', 180);
 begin
   select * into e from _pay_plan_edit(p_plan);
   if not (e.a ->> 'allowed')::boolean then return e.a; end if;
   last_yr := (left((e.pl).school_year, 4)::int - 1) || '-' || left((e.pl).school_year, 4);
   with g as (select grade, max(step) top, min(step) bottom, max(low) low, max(middle) middle, max(high) high from pay_plan_lines where plan = p_plan group by grade),
-  seat as (select distinct on (x.person) x.person, p.pay_grade, p.fte, p.calendar_code, x.starts from position_assignments x join positions p on p.id = x.position join hr_employees h on h.person = x.person and h.status <> 'Terminated' where x.org_id = current_org() and x.ends is null order by x.person, x.starts desc),
+  seat as (select distinct on (x.person) x.person, p.pay_grade, p.fte, p.calendar_code from position_assignments x join positions p on p.id = x.position join hr_employees h on h.person = x.person and h.status <> 'Terminated' where x.org_id = current_org() and x.ends is null order by x.person, x.starts desc),
   crd as (select * from _service_credit()),
-  yr as (select w.id, w.code, w.first_day, w.last_day from work_calendars w where w.org_id = current_org() and w.school_year = last_yr),
-  wd as (select yr.code, d.day, count(*) over (partition by yr.code order by d.day desc) left_ from yr join calendar_workdays d on d.calendar = yr.id),
-  before as (select distinct on (z.person) z.person, z.step, z.stipends from pay_placements z join pay_plans q on q.id = z.plan where q.org_id = current_org() and q.school_year < (e.pl).school_year and q.status = 'Approved' order by z.person, q.school_year desc),
-  cur as (select distinct on (r.person) r.person, r.pay_type, r.annual_rate, r.hourly_rate, r.contract_days, r.hours_per_day from pay_rates r join work_calendars w on w.id = r.calendar where r.org_id = current_org() and r.status = 'Approved' and w.school_year < (e.pl).school_year order by r.person, w.first_day desc, r.approved_at desc nulls last),
-  this_ as (select s.person, coalesce((select max(wd.left_) from wd where wd.code = s.calendar_code and wd.day >= s.starts), 0) >= full_ and not exists (select 1 from service_years y where y.person = s.person and y.school_year = last_yr and y.verified_at is not null) as more from seat s join g on g.grade = s.pay_grade),
-  want as (select s.person, s.pay_grade grade, crd.years, case (e.pl).kind when 'Steps' then greatest(g.bottom, least(g.top, coalesce(b.step + 1, floor(coalesce(crd.years, 0))::int + case when t.more then 1 else 0 end))) end step,
+  before as (select distinct on (z.person) z.person, z.grade, z.step, z.stipends, q.school_year from pay_placements z join pay_plans q on q.id = z.plan where q.org_id = current_org() and q.school_year < (e.pl).school_year and q.status = 'Approved' order by z.person, q.school_year desc, q.approved_at desc),
+  had as (select b.person, sum(t.amount) x from before b cross join lateral unnest(b.stipends) u(id) join pay_stipends t on t.id = u.id group by b.person),
+  cur as (select distinct on (r.person) r.person, r.pay_type, r.annual_rate, r.hourly_rate, r.contract_days, r.hours_per_day, w.school_year from pay_rates r join work_calendars w on w.id = r.calendar where r.org_id = current_org() and r.status = 'Approved' and w.school_year < (e.pl).school_year order by r.person, w.first_day desc, r.approved_at desc nulls last),
+  done as (select distinct person from service_years where org_id = current_org() and school_year = last_yr and verified_at is not null),
+  -- Does this year count? The checked year when there is one, and otherwise every place they work in it, through its last day
+  this_ as (select s.person, coalesce(_service_year_counts(last_yr, w.pct, w.n, full_, half_), false) and d.person is null as more, case when d.person is not null then exists (select 1 from service_years y where y.person = s.person and y.school_year = last_yr and y.verified_at is not null and case y.decision when 'Count' then true when 'Do not count' then false else y.kind <> 'Work experience' and _service_year_counts(last_yr, y.percent_day, y.days, full_, half_) end)
+        else coalesce(_service_year_counts(last_yr, w.pct, w.n, full_, half_), nc.code is null) end as counts, d.person is null and w.person is null and nc.code is null as guess from seat s left join (select distinct code from work_calendars where org_id = current_org() and school_year = last_yr) nc on nc.code = s.calendar_code left join _year_worked(last_yr) w on w.person = s.person left join done d on d.person = s.person),
+  want as (select s.person, s.pay_grade grade, crd.years, k.kept, t.counts, t.guess, case (e.pl).kind when 'Steps' then greatest(g.bottom, least(g.top, coalesce(case when k.kept then case when b.school_year = last_yr then b.step + t.counts::int else greatest(b.step, k.mine) end end, k.mine))) end step,
       case (e.pl).kind when 'Ranges' then least(g.high, greatest(g.low, round(o.own + (case (e.pl).raise_of when 'Their own pay' then o.own else g.middle end) * (e.pl).raise_percent / 100, 2))) end amount,
       coalesce((select array_agg(n2.id) from pay_stipends n1 join pay_stipends n2 on n2.plan = p_plan and lower(n2.name) = lower(n1.name) where n1.id = any (b.stipends)), '{}') stip
-    from seat s join g on g.grade = s.pay_grade join this_ t on t.person = s.person left join crd on crd.person = s.person left join before b on b.person = s.person left join cur on cur.person = s.person
-    cross join lateral (select case (e.pl).basis when 'Yearly' then case cur.pay_type when 'Salaried' then cur.annual_rate / nullif(s.fte, 0) end when 'Daily' then case cur.pay_type when 'Salaried' then cur.annual_rate / nullif(s.fte * cur.contract_days, 0) else cur.hourly_rate * cur.hours_per_day end
-        else case cur.pay_type when 'Hourly' then cur.hourly_rate else cur.annual_rate / nullif(cur.contract_days * cur.hours_per_day, 0) end end own) o)
-  insert into pay_placements (plan, person, grade, step, amount, stipends, years, placed_by)
-    select p_plan, w.person, w.grade, w.step, case (e.pl).kind when 'Ranges' then coalesce(w.amount, (select low from g where g.grade = w.grade)) end, w.stip, w.years, me from want w
+    from seat s join g on g.grade = s.pay_grade join this_ t on t.person = s.person left join crd on crd.person = s.person left join before b on b.person = s.person left join had on had.person = s.person left join cur on cur.person = s.person
+    cross join lateral (select b.grade = s.pay_grade and b.step is not null kept, floor(coalesce(crd.years, 0))::int + t.more::int mine) k
+    cross join lateral (select case when b.school_year = cur.school_year then greatest(cur.annual_rate - coalesce(had.x, 0), 0) else cur.annual_rate end pay) y   -- the yearly rate on file has last year's stipends in it
+    cross join lateral (select case (e.pl).basis when 'Yearly' then case cur.pay_type when 'Salaried' then y.pay / nullif(s.fte, 0) end when 'Daily' then case cur.pay_type when 'Salaried' then y.pay / nullif(s.fte * cur.contract_days, 0) else cur.hourly_rate * cur.hours_per_day / nullif(s.fte, 0) end
+        else case cur.pay_type when 'Hourly' then cur.hourly_rate else y.pay / nullif(cur.contract_days * 8 * s.fte, 0) end end own) o)
+  insert into pay_placements (plan, person, grade, step, amount, stipends, years, why, placed_by)
+    select p_plan, w.person, w.grade, w.step, case (e.pl).kind when 'Ranges' then coalesce(w.amount, (select low from g where g.grade = w.grade)) end, w.stip, w.years, case when w.kept and (e.pl).kind = 'Steps' then case when not w.counts then 'Same step: this year isn''t long enough to count' when w.guess then 'One step more: no work calendar for this year, so it is taken as a full one' end end, me from want w
      where (e.pl).kind = 'Ranges' or exists (select 1 from pay_plan_lines l where l.plan = p_plan and l.grade = w.grade and l.step = w.step)
     on conflict (plan, person) do nothing;
   get diagnostics n = row_count;
@@ -207,7 +215,7 @@ begin
   select * into pl from pay_plans where id = p_plan for update;
   if pl.id is null or pl.status <> (case when p_back then 'Waiting' else 'Draft' end) then return refuse('people.pay_plan.edit', case when p_back then 'Only a plan that is waiting can be taken back.' else 'Only a draft goes for approval.' end, pl.name); end if;
   if not p_back and not exists (select 1 from pay_plan_lines where plan = p_plan) then return refuse('people.pay_plan.edit', 'This plan has no amounts yet.', pl.name); end if;
-  update pay_plans set status = case when p_back then 'Draft' else 'Waiting' end, updated_by = current_person_id() where id = p_plan;
+  update pay_plans set status = case when p_back then 'Draft' else 'Waiting' end, editors = case when p_back then editors else array_append(array_remove(editors, current_person_id()), current_person_id()) end, updated_by = current_person_id() where id = p_plan;
   return a;
 end $$;
 create function approve_pay_plan(p_plan uuid, p_board_date date, p_board_action text) returns jsonb language plpgsql security definer set search_path = public as $$
@@ -215,7 +223,7 @@ declare pl pay_plans; a jsonb;
 begin
   select * into pl from pay_plans where id = p_plan for update;
   if pl.id is null or pl.status <> 'Waiting' then return jsonb_build_object('allowed', false, 'reason', 'Only a plan waiting for approval can be approved.'); end if;
-  a := authorize('people.pay_plan.approve', 'human_resources', null, array[pl.created_by, pl.updated_by]);
+  a := authorize('people.pay_plan.approve', 'human_resources', null, pl.editors || pl.created_by);
   if not (a ->> 'allowed')::boolean then return a; end if;
   if p_board_date is null or p_board_date > _gov_today() or nullif(trim(p_board_action), '') is null then return refuse('people.pay_plan.approve', 'Enter the day the Board adopted it, today or earlier, and the agenda item.', pl.name); end if;
   update pay_plans set status = 'Approved', board_date = p_board_date, board_action = trim(p_board_action), approved_by = current_person_id(), approved_at = now() where id = p_plan;
@@ -231,7 +239,8 @@ begin
   if not found then return refuse('people.pay_plan.apply', 'No such pay plan.', p_plan::text); end if;
   return a;
 end $$;
--- One pending rate for each person on the plan, in one batch. Nobody's pay goes down here, and nobody makes their own.
+-- One pending rate for each person on the plan, in one batch, with the same arithmetic as _hr_pay_math: someone who starts after the
+-- first day is paid for the days that are left. Nobody's pay goes down here, and nobody makes their own.
 create function apply_pay_plan(p_plan uuid) returns jsonb language plpgsql security definer set search_path = public as $$
 declare a jsonb := authorize('people.pay_plan.apply', 'human_resources'); pl pay_plans; me uuid := current_person_id(); n int; f uuid := gen_random_uuid(); left_ int; total int;
 begin
@@ -240,18 +249,20 @@ begin
   if pl.id is null or pl.status <> 'Approved' then return refuse('people.pay_plan.apply', 'Approve the plan first.', pl.name); end if;
   if not exists (select 1 from work_calendars where org_id = current_org() and school_year = pl.school_year) then return refuse('people.pay_plan.apply', 'Add the work calendars for ' || pl.school_year || ' first. Pay rates are figured from their days and pay dates.', pl.name); end if;
   select count(*) into total from _pay_plan_people(p_plan);
-  with c as (select w.id, w.first_day, (select count(*)::int from calendar_workdays d where d.calendar = w.id) nd, k.n k, k.f fc from work_calendars w cross join lateral (select count(*)::int n, min(pay_date) f from pay_dates d where d.calendar = w.id and d.pay_date >= w.first_day) k where w.org_id = current_org() and w.school_year = pl.school_year),
-  q as (select x.*, c.first_day, c.nd, c.k, c.fc, (select s.position from position_assignments s where s.person = x.person and s.ends is null order by s.starts desc limit 1) pos,
-      case when pl.basis = 'Hourly' and x.extra = 0 then null else x.new_year end annual, case when pl.basis = 'Hourly' and x.extra = 0 then round(x.amount, 2) end hourly
-      from _pay_plan_people(p_plan) x join c on c.id = x.calendar where c.nd > 0 and c.k > 0 and x.amount is not null and x.person <> me and (x.now_year is null or x.new_year >= x.now_year)
+  with c as (select w.id, w.first_day, (select count(*)::int from calendar_workdays d where d.calendar = w.id) nd from work_calendars w where w.org_id = current_org() and w.school_year = pl.school_year),
+  q as (select x.*, c.nd, s.position pos, greatest(c.first_day, s.starts) eff, case when pl.basis <> 'Hourly' then x.new_year end annual, case when pl.basis = 'Hourly' then round(x.amount, 2) end hourly
+      from _pay_plan_people(p_plan) x join c on c.id = x.calendar join (select distinct on (z.person) z.person, z.position, z.starts from position_assignments z where z.org_id = current_org() and z.ends is null order by z.person, z.starts desc) s on s.person = x.person
+     where c.nd > 0 and x.amount is not null and x.by_hand is null and x.person <> me and (x.now_year is null or x.new_year >= x.now_year)
         and not exists (select 1 from pay_rates r where r.person = x.person and r.calendar = x.calendar and r.status in ('Pending', 'Approved'))),
-  m as (select q.*, case when hourly is null then round(annual / nd, 2) else hourly * hours end dr, case when hourly is null then annual else round(hourly * hours * nd, 2) end amt from q)
+  span as (select z.calendar, z.eff, (select count(*)::int from calendar_workdays d where d.calendar = z.calendar and d.day >= z.eff) paid, k.n k, k.f fc from (select distinct calendar, eff from q) z cross join lateral (select count(*)::int n, min(pay_date) f from pay_dates d where d.calendar = z.calendar and d.pay_date >= z.eff) k),
+  r as (select q.*, span.paid, span.k, span.fc, case when hourly is null then round(annual / nd, 2) else hourly * hours end dr from q join span on span.calendar = q.calendar and span.eff = q.eff where span.k > 0 and span.paid > 0),
+  m as (select r.*, case when hourly is null and paid = nd then annual else round(dr * paid, 2) end amt from r)
   insert into pay_rates (person, position, calendar, pay_type, annual_rate, hourly_rate, hours_per_day, effective, basis, contract_days, days_paid, daily_rate, contract_amount, checks, check_amount, last_check, first_check, entered_by, file)
-    select person, pos, calendar, case when hourly is null then 'Salaried' else 'Hourly' end, annual, hourly, hours, first_day,
+    select person, pos, calendar, case when hourly is null then 'Salaried' else 'Hourly' end, annual, hourly, hours, eff,
       concat_ws(', ', pl.name || ' ' || pl.school_year, grade, case when pl.kind = 'Steps' then 'step ' || step end, case when extra > 0 then 'with ' || (select string_agg(s.name, ' and ' order by s.name) from pay_stipends s where s.id = any (stipends)) end),
-      nd, nd, round(dr, 4), amt, k, round(amt / k, 2), amt - round(amt / k, 2) * (k - 1), fc, me, f from m;
+      nd, paid, round(dr, 4), amt, k, round(amt / k, 2), amt - round(amt / k, 2) * (k - 1), fc, me, f from m;
   get diagnostics n = row_count; left_ := total - n;
-  if n = 0 then return refuse('people.pay_plan.apply', 'Nobody to pay from this plan. Each person needs a place on it, a work calendar for the year with pay dates, and pay that isn''t lower than now.', pl.name); end if;
+  if n = 0 then return refuse('people.pay_plan.apply', 'Nobody to pay from this plan. Each person needs a place on it, a work calendar for the year with pay dates, and pay that isn''t lower than now. Anyone marked to pay by hand is left out.', pl.name); end if;
   insert into pay_raises (id, plan, effective, people, made_by) values (f, p_plan, (select min(effective) from pay_rates where file = f), n, me);
   return a || jsonb_build_object('file', f, 'made', n, 'left_out', left_, 'say', format('%s made. A second person approves them under Pay rates.', _n_words(n, 'pay rate', 'pay rates')) || case when left_ > 0 then format(' %s left out; the plan says why.', _n_words(left_, 'person was', 'people were')) else '' end);
 end $$;
@@ -300,15 +311,15 @@ begin
       _gc_a('stipend', 'Add or change a stipend', 'save_pay_stipend', jsonb_build_object('p_plan', pl.id), jsonb_build_array(_gc_f('p_name', 'Name', 'text', true), _gc_f('p_amount', 'Amount a year', 'number', false, null, '{"as":"number","help":"Leave it empty to take the stipend off."}'), _gc_f('p_who', 'Who gets it')), '{"done":"Saved."}'),
       _gc_a('place', 'Place everyone', 'place_people', jsonb_build_object('p_plan', pl.id), '[]', '{"done":"{say}","style":"primary"}'), _gc_a('submit', 'Send for approval', 'submit_pay_plan', jsonb_build_object('p_plan', pl.id), '[]', '{"confirm":"Send this plan for approval? It can''t change while it waits.","done":"Sent."}')) else '[]'::jsonb end
     || case when pl.status = 'Waiting' and ed then jsonb_build_array(_gc_a('back', 'Take it back', 'submit_pay_plan', jsonb_build_object('p_plan', pl.id, 'p_back', true), '[]', '{"done":"It is a draft again."}')) else '[]'::jsonb end
-    || case when pl.status = 'Waiting' and check_authority(me, 'people.pay_plan.approve', 'human_resources', null, array[pl.created_by, pl.updated_by]) is null then jsonb_build_array(_gc_a('approve', 'Approve it', 'approve_pay_plan', jsonb_build_object('p_plan', pl.id), jsonb_build_array(_gc_f('p_board_date', 'Day the Board adopted it', 'date', true), _gc_f('p_board_action', 'Agenda item', 'text', true)), '{"style":"primary","done":"Approved."}')) else '[]'::jsonb end
+    || case when pl.status = 'Waiting' and check_authority(me, 'people.pay_plan.approve', 'human_resources', null, pl.editors || pl.created_by) is null then jsonb_build_array(_gc_a('approve', 'Approve it', 'approve_pay_plan', jsonb_build_object('p_plan', pl.id), jsonb_build_array(_gc_f('p_board_date', 'Day the Board adopted it', 'date', true), _gc_f('p_board_action', 'Agenda item', 'text', true)), '{"style":"primary","done":"Approved."}')) else '[]'::jsonb end
     || case when pl.status = 'Approved' and ap and web then jsonb_build_array(_gc_a('apply', 'Make the pay rates', 'apply_pay_plan', jsonb_build_object('p_plan', pl.id), '[]', jsonb_build_object('confirm', format('Make a pay rate for each person on this plan who doesn''t have one for %s? A second person approves them before Payroll uses them.', pl.school_year), 'done', '{say}', 'style', 'primary'))) else '[]'::jsonb end
     || case when ed then jsonb_build_array(_gc_a('copy', 'Copy it to a new year', 'copy_pay_plan', jsonb_build_object('p_plan', pl.id), jsonb_build_array(_gc_f('p_school_year', 'School year', 'text', true, (left(pl.school_year, 4)::int + 1) || '-' || (right(pl.school_year, 4)::int + 1)), _gc_f('p_percent', 'Raise every amount, percent', 'number', false, '0', '{"as":"number"}'), _gc_f('p_flat', 'And add', 'number', false, '0', '{"as":"number"}')), '{"done":"Copied as a draft."}')) else '[]'::jsonb end
     || case when ap then jsonb_build_array(_gc_a('away', 'Put it away', 'put_away_pay_plan', jsonb_build_object('p_plan', pl.id), '[]', '{"confirm":"Take this plan off the list? Pay rates made from it stay.","style":"destructive","done":"Put away."}')) else '[]'::jsonb end || acts;
   secs := jsonb_build_array(_gc_sec(case when q <> '' then 'People who match' else 'People to look at' end, (select jsonb_agg(_gc_row(jsonb_build_object('id', x.person, 'title', x.name, 'value', to_char(x.new_year, 'FM$999,999,990'), 'detail', concat_ws(' · ', x.job, x.grade || coalesce(', step ' || x.step, ''), case when x.now_year is not null then 'now ' || to_char(x.now_year, 'FM$999,999,990') end),
-          'status', case when x.amount is null then 'Not on the plan' when x.new_year < x.now_year then 'Less than now' when x.new_year < x.floor_ then 'Under the State''s minimum' when x.over_ then 'Above the range' when x.waiting > 0 then 'Years not checked' when x.calendar is null then 'No calendar yet' end, 'tone', case when x.amount is null or x.new_year < x.now_year or x.new_year < x.floor_ then 'bad' else 'warn' end,
-          'facts', jsonb_build_array(jsonb_build_array('Years on their record', trim_scale(x.credited)::text), jsonb_build_array('Plan amount', _pay_amount(pl.basis, x.amount)), jsonb_build_array('Stipends', case when x.extra > 0 then to_char(x.extra, 'FM$999,990') end), jsonb_build_array('Share of a full job', trim_scale(x.fte)::text), jsonb_build_array('State''s minimum', to_char(x.floor_, 'FM$999,999,990')), jsonb_build_array('Why', x.why)),
+          'status', case when x.amount is null then 'Not on the plan' when x.new_year < x.now_year then 'Less than now' when x.new_year < x.floor_ then 'Under the State''s minimum' when x.over_ then 'Above the range' when x.by_hand is not null then 'Enter their pay by hand' when x.waiting > 0 then 'Years not checked' when x.calendar is null then 'No calendar yet' end, 'tone', case when x.amount is null or x.new_year < x.now_year or x.new_year < x.floor_ then 'bad' else 'warn' end,
+          'facts', jsonb_build_array(jsonb_build_array('Years on their record', trim_scale(x.credited)::text), jsonb_build_array('Plan amount', _pay_amount(pl.basis, x.amount)), jsonb_build_array('Stipends', case when x.extra > 0 then to_char(x.extra, 'FM$999,990') end), jsonb_build_array('Share of a full job', trim_scale(x.fte)::text), jsonb_build_array('State''s minimum', to_char(x.floor_, 'FM$999,999,990')), jsonb_build_array('By hand because', x.by_hand), jsonb_build_array('Why', x.why)),
           'actions', case when draft and x.person <> me then jsonb_build_array(_gc_a('move', 'Change their place', 'place_person', jsonb_build_object('p_plan', pl.id, 'p_person', x.person, 'p_stipends', '[]'::jsonb), _place_fields(pl, x.grade, x.step, case when pl.kind = 'Ranges' then x.amount end, x.stipends, x.why), '{"done":"Saved."}'), _gc_a('off', 'Take them off the plan', 'place_person', jsonb_build_object('p_plan', pl.id, 'p_person', x.person, 'p_remove', true), '[]', '{"style":"destructive","done":"Taken off."}')) end)) order by x.name)
-        from (select * from unnest(ppl) y where case when q <> '' then lower(y.name) like '%' || replace(replace(replace(q, '\', '\\'), '%', '\%'), '_', '\_') || '%' or lower(y.emp) = q else y.amount is null or y.new_year < y.now_year or y.new_year < y.floor_ or y.over_ or y.waiting > 0 end order by y.name limit 100) x),
+        from (select * from unnest(ppl) y where case when q <> '' then lower(y.name) like '%' || replace(replace(replace(q, '\', '\\'), '%', '\%'), '_', '\_') || '%' or lower(y.emp) = q else y.amount is null or y.new_year < y.now_year or y.new_year < y.floor_ or y.over_ or y.waiting > 0 or y.by_hand is not null end order by y.name limit 100) x),
       case when q <> '' then 'Nobody on this plan matches.' when t.n = 0 then 'Nobody is placed yet.' else 'Nobody needs a second look.' end, jsonb_build_object('footer', case when t.n > 0 then 'Pay is for a full year, before benefits.' || case when t.nocal > 0 then ' Until ' || pl.school_year || ' has its work calendars, this year''s days are used.' else '' end end)),
     _gc_sec('What it costs, by pay grade', (select jsonb_agg(_gc_row(jsonb_build_object('id', x.grade, 'title', x.grade, 'value', _sc_money(x.c), 'detail', concat_ws(' · ', _n_words(x.n, 'person', 'people'), case when x.w > 0 then 'now ' || _sc_money(x.w) end))) order by x.grade) from (select grade, count(*) n, sum(new_year) c, sum(now_year) w from unnest(ppl) group by grade) x), 'Nobody is placed yet.'),
     _gc_sec('Amounts', (select jsonb_agg(_gc_row(jsonb_build_object('id', x.grade, 'title', x.grade, 'value', case when pl.kind = 'Steps' then _pay_amount(pl.basis, x.a) || ' to ' || _pay_amount(pl.basis, x.b) else _pay_amount(pl.basis, x.a) || ' to ' || _pay_amount(pl.basis, x.b) end, 'detail', case when pl.kind = 'Steps' then _n_words(x.n, 'step', 'steps') else 'Middle ' || _pay_amount(pl.basis, x.m) end, 'lines', x.l)) order by x.grade)

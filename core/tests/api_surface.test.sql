@@ -1319,7 +1319,7 @@ begin
     ('record_cert_exception(p_position_code text, p_exception text, p_until date, p_note text)'),
     ('record_cleanliness_inspection(p_location text, p_ratings jsonb, p_day date, p_note text, p_client_ref text)'),
     ('record_contract_board(p_season uuid, p_choice text, p_date date, p_action text)'),
-    ('record_contract_notice(p_id uuid, p_on date, p_how text)'),
+    ('record_contract_notice(p_id uuid, p_on date, p_how text, p_why text)'),
     ('record_delivery(p_po text, p_lines jsonb, p_doc jsonb, p_note text, p_all_here boolean)'),
     ('record_departure_notice(p_person uuid, p_notice_date date, p_last_day date, p_reason text)'),
     ('record_deposit(p_deposit text)'),

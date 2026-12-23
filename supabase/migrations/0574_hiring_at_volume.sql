@@ -25,7 +25,7 @@ create index applications_recent on applications (org_id, submitted_at);
 create function _budget_check_on() returns boolean language sql stable security definer set search_path = public as $$ select hr_setting_bool('hr_budget_check', false) $$;
 -- What a new position would cost for a year: the middle of its pay grade on the newest approved plan. Nothing when there is no plan.
 create function _position_cost(p_grade text, p_fte numeric, p_calendar text) returns numeric language sql stable security definer set search_path = public as $$
-  select round(_yearly(pl.basis, coalesce(l.middle, (select percentile_disc(0.5) within group (order by amount) from pay_plan_lines m where m.plan = pl.id and m.grade = p_grade)), p_fte, coalesce((select count(*)::int from calendar_workdays d where d.calendar = _hr_calendar(p_calendar)), pl.days), 8), 0)
+  select round(_yearly(pl.basis, coalesce(l.middle, (select percentile_disc(0.5) within group (order by amount) from pay_plan_lines m where m.plan = pl.id and m.grade = p_grade)), p_fte, coalesce((select count(*)::int from calendar_workdays d where d.calendar = _hr_calendar(p_calendar)), pl.days), 8 * p_fte), 0)
     from pay_plans pl join pay_plan_lines l on l.plan = pl.id and l.grade = p_grade where pl.org_id = current_org() and pl.status = 'Approved' order by pl.school_year desc, l.step nulls first limit 1 $$;
 create function _leads_people(p_person uuid) returns boolean language sql stable security definer set search_path = public as $$
   select exists (select 1 from position_assignments x join positions q on q.reports_to = x.position where x.person = p_person and x.starts <= _gov_today() and (x.ends is null or x.ends >= _gov_today())) $$;
@@ -101,6 +101,10 @@ end $$;
 select pg_temp.swap('approve_posting(uuid)', $x$  if j.position is not null and (select status from positions$x$, $x$  if _budget_check_on() and j.budget_ok_by is null then return refuse('people.posting.approve', 'The business office checks the money first.', j.job_no); end if;
   if j.position is not null and (select status from positions$x$);
 select pg_temp.swap('submit_posting(uuid)', $x$set status = 'Pending approval', updated_at$x$, $x$set status = 'Pending approval', budget_ok_by = null, budget_ok_at = null, budget_note = null, updated_at$x$);
+-- A posting loaded from a file never went through submit_posting, so its checks are made here too
+select pg_temp.swap('approve_posting(uuid)', $x$  if _budget_check_on() and j.budget_ok_by is null$x$, $x$  if j.hiring_manager is null then return refuse('people.posting.approve', 'It has no hiring manager. Change the job to name one; applications go to them.', j.job_no); end if;
+  if coalesce(trim(j.summary), '') = '' or coalesce(trim(j.qualifications), '') = '' then return refuse('people.posting.approve', 'Describe the job and its qualifications first; candidates read these.', j.job_no); end if;
+  if _budget_check_on() and j.budget_ok_by is null$x$);
 create function _send_offer(p_id uuid, p_offer jsonb) returns void language plpgsql security definer set search_path = public as $$
 begin
   update applications set status = 'Offer', offer = p_offer, offer_waiting = null, updated_at = now() where id = p_id;
@@ -113,12 +117,22 @@ select pg_temp.swap('make_offer(uuid,numeric,date,date,text)', $x$  if j.salary_
     perform _hire_event(p_id, 'Note', format('Offer of %s waits for a second person: it is outside the posted pay.', _hire_money(p_salary)), false);
     return a || jsonb_build_object('waiting', true, 'note', 'This is outside the posted pay, so a second person approves it before the candidate sees it.');
   end if;$x$);
+-- An offer that waits belongs to a recommended applicant. Moved, closed or withdrawn, it goes away
+create function _offer_waiting_ends() returns trigger language plpgsql set search_path = public as $$ begin if new.status <> 'Recommended' then new.offer_waiting := null; end if; return new; end $$;
+create trigger applications_offer_waiting_ends before update of status on applications for each row when (old.offer_waiting is not null) execute function _offer_waiting_ends();
+-- The money was checked for one position, one share of a job and one pay range. When those change, it is checked again
+create function _budget_ok_ends() returns trigger language plpgsql set search_path = public as $$
+begin
+  if new.status in ('Draft', 'Pending approval') and (new.position, new.fte, new.openings, new.pay_grade, new.salary_min, new.salary_max) is distinct from (old.position, old.fte, old.openings, old.pay_grade, old.salary_min, old.salary_max) then new.budget_ok_by := null; new.budget_ok_at := null; new.budget_note := null; end if;
+  return new;
+end $$;
+create trigger job_postings_budget_ok_ends before update on job_postings for each row when (old.budget_ok_by is not null) execute function _budget_ok_ends();
 create function answer_offer_request(p_id uuid, p_ok boolean, p_why text default null) returns jsonb language plpgsql security definer set search_path = public as $$
 declare ap applications; a jsonb;
 begin
   select * into ap from applications where id = p_id for update;
   if ap.id is null or ap.offer_waiting is null or ap.status <> 'Recommended' then return jsonb_build_object('allowed', false, 'reason', 'No offer is waiting there.'); end if;
-  a := authorize('people.offer.make', 'human_resources', null, array[(ap.offer_waiting ->> 'made_by')::uuid]);
+  a := authorize('people.offer.make', 'human_resources', null, array[(ap.offer_waiting ->> 'made_by')::uuid, ap.person, ap.hired_person]);   -- nor the person it is for
   if not (a ->> 'allowed')::boolean then return a; end if;
   if p_ok then perform _send_offer(p_id, ap.offer_waiting - 'why' || jsonb_build_object('note', null, 'approved_by', current_person_id()));
   else
@@ -136,7 +150,7 @@ create function _applicants(p_posting uuid, p_stage text, p_filter text default 
 -- Moves, closes or screens everyone a filter shows. The count they saw has to be the count that is there, and each
 -- application still passes the same checks as when it is moved by itself; the ones that can't move stay, and the answer says why.
 create function change_applicants(p_posting uuid, p_stage text, p_filter text, p_seen int, p_do text, p_why text default null) returns jsonb language plpgsql security definer set search_path = public as $$
-declare a jsonb := authorize('people.application.screen', 'human_resources'); n int; ap record; r jsonb; done int := 0; why jsonb := '{}'; k text; say text;
+declare a jsonb := authorize('people.application.screen', 'human_resources'); n int; ap record; r jsonb; done int := 0; there int := 0; seen int := 0; why jsonb := '{}'; k text; say text;
 begin
   if not (a ->> 'allowed')::boolean then return a; end if;
   if p_do is null or p_do not in ('Meets the minimum', 'Doesn''t meet the minimum', 'HR screening', 'Manager review', 'Interview', 'References', 'Not selected') then return refuse('people.application.screen', 'Choose what to do with them.'); end if;
@@ -144,13 +158,15 @@ begin
   if p_stage in ('Offer', 'Hired', 'Withdrawn', 'Not selected') then return refuse('people.application.screen', 'Those are finished, or have an offer. Open them one at a time.'); end if;
   select count(*) into n from _applicants(p_posting, p_stage, nullif(p_filter, ''));
   if n = 0 or p_seen is distinct from n then return refuse('people.application.screen', format('The list changed while you had it open: it has %s now. Look again, then choose.', n)); end if;
-  for ap in select id from _applicants(p_posting, p_stage, nullif(p_filter, '')) order by submitted_at, id limit 500 loop
+  for ap in select id, status, meets_minimum from _applicants(p_posting, p_stage, nullif(p_filter, '')) order by submitted_at, id loop
+    exit when done >= 500; seen := seen + 1;   -- 500 changes at a time; the next time starts where this one stopped
+    if (case p_do when 'Meets the minimum' then ap.meets_minimum and ap.status <> 'Submitted' when 'Doesn''t meet the minimum' then not ap.meets_minimum and ap.status <> 'Submitted' else ap.status = p_do end) then there := there + 1; continue; end if;
     r := case when p_do = 'Meets the minimum' then screen_application(ap.id, true, null, p_why) when p_do = 'Doesn''t meet the minimum' then screen_application(ap.id, false, null, p_why) else move_application(ap.id, p_do, p_why) end;
     if (r ->> 'allowed')::boolean then done := done + 1; else k := r ->> 'reason'; why := why || jsonb_build_object(k, coalesce((why ->> k)::int, 0) + 1); end if;
   end loop;
   select string_agg(format('%s stayed: %s', v, key), ' ' order by v::int desc) into say from jsonb_each_text(why) z(key, v);
   perform write_audit('people.applicants.change', 'Allowed', format('%s, %s: %s of %s', p_posting, p_do, done, n));
-  return a || jsonb_build_object('done', done, 'left', n - done, 'say', concat_ws(' ', _n_words(done, 'applicant', 'applicants') || ' changed.', say, case when n > 500 then 'That was the first 500. Do it again for the rest.' end));
+  return a || jsonb_build_object('done', done, 'left', n - done, 'say', concat_ws(' ', _n_words(done, 'applicant', 'applicants') || ' changed.', case when there > 0 then format('%s that way already.', _n_words(there, 'was', 'were')) end, say, case when seen < n then 'That was the first 500. Do it again for the rest.' end));
 end $$;
 create function approve_loaded_postings(p_load uuid) returns jsonb language plpgsql security definer set search_path = public as $$
 declare a jsonb; j record; r jsonb; done int := 0; left_ int := 0; why text; by_ uuid;
@@ -205,7 +221,7 @@ begin
     'tiles', jsonb_build_array(_gc_tile('Open jobs', _sc_int(t.jobs)), _gc_tile('Vacant positions', _sc_int(t.vacant)), _gc_tile('Applicants to screen', _sc_int(t.unread), case when t.unread > 0 then 'warn' end), _gc_tile('Days to fill a job', coalesce(_sc_int(t.fill), 'Not known'), null, 'Posted to filled, last 12 months')),
     'actions', case when mgr then coalesce((select jsonb_agg(_gc_a('file-' || z.file, format('Post the %s from your file', _n_words(z.n, 'job', 'jobs')), 'approve_loaded_postings', jsonb_build_object('p_load', z.file), '[]', '{"confirm":"Post every job from this file that is ready? They go on your job page.","done":"{say}"}')) from (select file, count(*) n, (array_agg(requested_by))[1] by_ from job_postings where org_id = current_org() and file is not null and status = 'Pending approval' group by file limit 3) z where z.by_ is distinct from me), '[]') else '[]'::jsonb end,
     'sections', case when q is null then coalesce((select jsonb_build_array(_gc_sec('Offers a second person approves', jsonb_agg(_gc_row(jsonb_build_object('id', a.id, 'title', a.snapshot ->> 'full_name', 'value', to_char((a.offer_waiting ->> 'salary')::numeric, 'FM$999,999,990.00'), 'detail', concat_ws(' · ', x.title, 'Posted at ' || concat_ws(' to ', to_char(x.salary_min, 'FM$999,999,990.00'), to_char(x.salary_max, 'FM$999,999,990.00')), 'Offered by ' || _time_name((a.offer_waiting ->> 'made_by')::uuid)), 'facts', jsonb_build_array(jsonb_build_array('Why', a.offer_waiting ->> 'why'), jsonb_build_array('Starts', _gc_day((a.offer_waiting ->> 'start')::date))),
-            'actions', case when mgr and (a.offer_waiting ->> 'made_by')::uuid is distinct from me then jsonb_build_array(_gc_a('ok', 'Approve and send', 'answer_offer_request', jsonb_build_object('p_id', a.id, 'p_ok', true), '[]', '{"confirm":"Send this offer to the candidate?","done":"Sent."}'), _gc_a('no', 'Don''t approve', 'answer_offer_request', jsonb_build_object('p_id', a.id, 'p_ok', false), jsonb_build_array(_gc_f('p_why', 'Why', 'text', true)), '{"done":"Saved.","style":"destructive"}')) end)) order by a.updated_at))) from applications a join job_postings x on x.id = a.posting where a.org_id = current_org() and a.offer_waiting is not null having count(*) > 0), '[]')
+            'actions', case when mgr and (a.offer_waiting ->> 'made_by')::uuid is distinct from me and a.person is distinct from me then jsonb_build_array(_gc_a('ok', 'Approve and send', 'answer_offer_request', jsonb_build_object('p_id', a.id, 'p_ok', true), '[]', '{"confirm":"Send this offer to the candidate?","done":"Sent."}'), _gc_a('no', 'Don''t approve', 'answer_offer_request', jsonb_build_object('p_id', a.id, 'p_ok', false), jsonb_build_array(_gc_f('p_why', 'Why', 'text', true)), '{"done":"Saved.","style":"destructive"}')) end)) order by a.updated_at))) from applications a join job_postings x on x.id = a.posting where a.org_id = current_org() and a.offer_waiting is not null having count(*) > 0), '[]')
        || coalesce((select jsonb_build_array(_gc_sec('New positions asked for', jsonb_agg(_gc_row(jsonb_build_object('id', r.id, 'title', case when r.how_many > 1 then r.how_many || ' of ' else '' end || r.title, 'value', _sc_money(r.cost), 'detail', concat_ws(' · ', (select name from records where id = r.campus), 'Asked ' || _gc_day((r.requested_at at time zone _tz())::date)), 'status', r.status, 'tone', 'warn', 'facts', _request_facts(r),
             'actions', case when mgr and r.status = 'Waiting on Human Resources' and r.requested_by <> me then jsonb_build_array(_gc_a('ok', 'Approve it', 'decide_position', jsonb_build_object('p_id', r.id, 'p_ok', true), jsonb_build_array(_gc_f('p_code', 'Position number', 'text', true, null, jsonb_strip_nulls(jsonb_build_object('help', case when r.how_many > 1 then 'Each one gets this number and -01, -02 and so on.' end)))), '{"done":"{say}"}'), _gc_a('no', 'Don''t approve it', 'decide_position', jsonb_build_object('p_id', r.id, 'p_ok', false), jsonb_build_array(_gc_f('p_why', 'Why', 'text', true)), '{"done":"Saved.","style":"destructive"}')) end)) order by r.requested_at))) from (select * from position_requests where org_id = current_org() and status like 'Waiting%' order by requested_at limit 100) r having count(*) > 0), '[]') else '[]'::jsonb end
       || jsonb_build_array(_gc_sec(case when q is null then 'Open jobs, longest first' else 'Jobs that match' end, (select jsonb_agg(_gc_row(jsonb_build_object('id', x.id, 'title', x.title, 'detail', concat_ws(' · ', x.job_no, x.place, case when x.status = 'Open' then 'Open ' || _gc_days(today - x.opens_on) end, 'Closes ' || _gc_day(x.closes_on)), 'value', _n_words(x.n, 'applicant', 'applicants'), 'status', case when x.status <> 'Open' then x.status when x.w > 0 then x.w || ' to screen' when x.n = 0 then 'Nobody yet' end, 'tone', case when x.status = 'Open' then 'warn' end, 'open', jsonb_build_object('screen', 'Hiring desk', 'ref', x.id))) order by x.opens_on, x.job_no)
@@ -261,5 +277,5 @@ select _register_provider('screen', 'people.hiring_desk', 'people', 'people_hiri
 select _register_provider('screen', 'people.positions_to_fund', 'people', 'people_positions_to_fund_screen(jsonb)', 'business_office/Positions to fund');
 select _register_provider('import_row', 'people.open_postings', 'people', 'people_open_posting_row(jsonb)', 'open_postings');
 select _register_provider('import_row', 'people.past_applicants', 'people', 'people_past_applicant_row(jsonb)', 'past_applicants');
-revoke all on function _budget_check_on(), _position_cost(text, numeric, text), _leads_people(uuid), _send_offer(uuid, jsonb), _applicants(uuid, text, text, text), _gc_days(numeric), _request_facts(position_requests), people_hiring_desk_screen(jsonb), people_positions_to_fund_screen(jsonb), people_open_posting_row(jsonb), people_past_applicant_row(jsonb) from public, anon, authenticated;
+revoke all on function _offer_waiting_ends(), _budget_ok_ends(), _budget_check_on(), _position_cost(text, numeric, text), _leads_people(uuid), _send_offer(uuid, jsonb), _applicants(uuid, text, text, text), _gc_days(numeric), _request_facts(position_requests), people_hiring_desk_screen(jsonb), people_positions_to_fund_screen(jsonb), people_open_posting_row(jsonb), people_past_applicant_row(jsonb) from public, anon, authenticated;
 select _hand_functions_to_app();

@@ -140,11 +140,12 @@ grantor rule: ask counsel and the grant's own terms.
   `applications.offer_waiting` for a second person (`answer_offer_request`); the candidate sees nothing until then.
 - **Contracts:** `open_contract_season` lists everyone whose probationary, term or non-Chapter 21 contract ends. The supervisor recommends, a Manager who didn't recommend it reviews, the Board's day
   and item are recorded, `send_contracts` fills the district's own words, and the employee signs under My job (`hr_contracts_signed_here`, off until counsel agrees) or on paper. The
-  reason for not renewing is read only by Human Resources managers and the supervisor. The notice and resignation days are the district's to enter: UNVERIFIED, LEGAL REVIEW REQUIRED.
+  reason for not renewing is read only by Human Resources managers and by the supervisor who wrote it; until the contracts go out, a specialist reads "With a manager" for everyone, and so does each person about
+  their own (`_contract_shown`). A notice that changes keeps the first one (`notice_was`). The notice and resignation days are the district's to enter: UNVERIFIED, LEGAL REVIEW REQUIRED.
 - **Pay plans:** `pay_plan_lines` are steps or ranges. `place_people` uses the years a second person checked. `apply_pay_plan` writes one batch of pending pay rates, which `approve_pay_rate_file` approves
-  as it does a loaded file. Nobody's pay goes down, and nobody makes their own.
+  as it does a loaded file. Nobody's pay goes down, and nobody makes their own. `pay_plans.editors` holds everyone who wrote on a plan, and none of them approves it; `job_descriptions.editors` does the same for a draft.
 - **Service records:** `_service_credit` counts years a second person checked, by the days in `hr_service_full_days` and `hr_service_half_days`. `close_service_year` adds our own year from the
-  calendars, positions and leave ledger. `service_records_issued` keeps each copy given out, with its hash.
+  calendars, positions and leave ledger (`_year_worked`, which `place_people` also uses to see whether this year will count). `service_records_issued` keeps each copy given out, with its hash.
 - **Job descriptions:** `job_description_versions` keeps each approved version; a signature belongs to one version.
 - The eight screens are described once by the server (0450) and drawn by the website and the phone.
 

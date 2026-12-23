@@ -22,7 +22,7 @@ create table contract_choices (
   id uuid primary key default gen_random_uuid(), season uuid not null references contract_seasons(id) on delete cascade deferrable, person uuid not null references people(id) on delete cascade deferrable, old_type text not null, old_ends date, supervisor uuid references people(id) deferrable, place text,
   choice text check (choice in ('Renew', 'Do not renew')), new_type text check (new_type in ('Probationary', 'Term', 'Continuing', 'Non-Chapter 21')), starts date, ends date, reason text, chosen_by uuid references people(id) deferrable, chosen_at timestamptz,
   reviewed_by uuid references people(id) deferrable, reviewed_at timestamptz, board_date date, board_action text, words text, sent_at timestamptz, signed_at timestamptz, signed_how text check (signed_how in ('in K12 Stack', 'on paper')), signed_name text, signed_sha256 text,
-  declined_at timestamptz, declined_why text, notice_on date, notice_how text, notice_by uuid references people(id) deferrable, contract uuid references employment_contracts(id) on delete set null deferrable,
+  declined_at timestamptz, declined_why text, notice_on date, notice_how text, notice_by uuid references people(id) deferrable, notice_was jsonb not null default '[]', contract uuid references employment_contracts(id) on delete set null deferrable,
   unique (season, person), check (reviewed_by is null or reviewed_by is distinct from chosen_by)
 );
 select _org_table('contract_choices');
@@ -31,7 +31,7 @@ create index contract_choices_person on contract_choices (person);
 select _legal_hold_guard_on('contract_choices');
 create table resignations (
   id uuid primary key default gen_random_uuid(), person uuid not null references people(id) on delete cascade deferrable, last_day date not null, reason text not null check (reason in ('Resignation', 'Retirement')), words text, sent_at timestamptz not null default now(),
-  status text not null default 'Sent' check (status in ('Sent', 'Accepted', 'Not accepted', 'Taken back')), decided_by uuid references people(id) deferrable, decided_at timestamptz, decided_why text
+  status text not null default 'Sent' check (status in ('Sent', 'Accepted', 'Not accepted', 'Taken back', 'Closed')), decided_by uuid references people(id) deferrable, decided_at timestamptz, decided_why text
 );
 select _org_table('resignations');
 create unique index resignations_open on resignations (person) where status = 'Sent';
@@ -52,17 +52,19 @@ begin
 end $$;
 -- Everyone on a probationary, term or non-Chapter 21 contract that runs out before the new year does, and isn't leaving. A continuing contract goes on by itself.
 create function _season_fill(p_season uuid) returns int language plpgsql security definer set search_path = public as $$
-declare s contract_seasons; n int;
+declare s contract_seasons; n int; july date; first_ date;
 begin
-  select * into s from contract_seasons where id = p_season;
+  select * into s from contract_seasons where id = p_season; july := make_date(left(s.school_year, 4)::int, 7, 1);
+  first_ := coalesce((select min(first_day) from work_calendars where org_id = s.org_id and school_year = s.school_year), july + 31);
   insert into contract_choices (season, person, old_type, old_ends, supervisor, place)
   select s.id, c.person, c.contract_type, c.ends, boss.person, r.name
-    from (select distinct on (person) * from employment_contracts where org_id = s.org_id and starts <= make_date(left(s.school_year, 4)::int, 6, 30) order by person, starts desc) c
+    from (select distinct on (person) * from employment_contracts where org_id = s.org_id and starts <= july - 1 order by person, starts desc) c
     join hr_employees h on h.person = c.person and h.status <> 'Terminated' and h.last_day is null
     left join lateral (select p.reports_to, p.campus from position_assignments x join positions p on p.id = x.position where x.person = c.person and x.ends is null order by x.starts desc limit 1) seat on true
     left join lateral (select x.person from position_assignments x where x.position = seat.reports_to and (x.ends is null or x.ends >= _gov_today()) order by x.starts desc limit 1) boss on true
     left join records r on r.id = seat.campus
-   where c.contract_type in ('Probationary', 'Term', 'Non-Chapter 21') and (c.ends is null or c.ends < make_date(right(s.school_year, 4)::int, 6, 30))
+   where c.contract_type in ('Probationary', 'Term', 'Non-Chapter 21') and (c.ends is null or c.ends < first_ + 31)   -- a contract for twelve months can end a few weeks into the new year; a two-year one that covers it stays out
+     and not exists (select 1 from employment_contracts z where z.person = c.person and z.starts >= july and z.starts < july + 365)
   on conflict (season, person) do nothing;
   get diagnostics n = row_count; return n;
 end $$;
@@ -94,7 +96,7 @@ declare e record;
 begin
   select * into e from _season_run(p_season);
   if not (e.a ->> 'allowed')::boolean then return e.a; end if;
-  if p_type is null or p_type not in ('Probationary', 'Term', 'Non-Chapter 21') then return refuse('people.contract_season.run', 'Choose the kind of contract.', p_type); end if;
+  if p_type is null or p_type not in ('Probationary', 'Term', 'Continuing', 'Non-Chapter 21') then return refuse('people.contract_season.run', 'Choose the kind of contract.', p_type); end if;
   if length(coalesce(p_words, '')) > 40000 then return refuse('people.contract_season.run', 'That is over 40,000 letters.', p_type); end if;
   update contract_seasons set words = case when nullif(trim(p_words), '') is null then words - p_type else words || jsonb_build_object(p_type, trim(p_words)) end where id = p_season;
   return e.a;
@@ -163,14 +165,15 @@ end $$;
 
 -- ---------------------------------------------------------------- the Board, the contracts and the notices
 create function record_contract_board(p_season uuid, p_choice text, p_date date, p_action text) returns jsonb language plpgsql security definer set search_path = public as $$
-declare e record; n int;
+declare e record; n int; y int;
 begin
   select * into e from _season_run(p_season);
   if not (e.a ->> 'allowed')::boolean then return e.a; end if;
+  y := left((e.s).school_year, 4)::int;
   if p_choice is null or p_choice not in ('Renew', 'Do not renew') then return refuse('people.contract_season.run', 'Choose renewals or nonrenewals.', (e.s).school_year); end if;
   if p_date is null or p_date > _gov_today() or nullif(trim(p_action), '') is null then return refuse('people.contract_season.run', 'Enter the day the Board acted, today or earlier, and the agenda item.', (e.s).school_year); end if;
-  update contract_choices set board_date = p_date, board_action = trim(p_action), starts = case when p_choice = 'Renew' then coalesce(old_ends + 1, make_date(left((e.s).school_year, 4)::int, 7, 1)) end,   -- the day after the old one, for a year
-      ends = case when p_choice = 'Renew' and new_type <> 'Continuing' then (coalesce(old_ends + 1, make_date(left((e.s).school_year, 4)::int, 7, 1)) + interval '1 year')::date - 1 end
+  update contract_choices set board_date = p_date, board_action = trim(p_action), starts = case when p_choice = 'Renew' then case when old_ends >= make_date(y, 1, 1) then old_ends + 1 else make_date(y, 7, 1) end end,   -- the day after one that ends this year, and otherwise July 1, for a year
+      ends = case when p_choice = 'Renew' and new_type <> 'Continuing' then (case when old_ends >= make_date(y, 1, 1) then old_ends + 1 else make_date(y, 7, 1) end + interval '1 year')::date - 1 end
    where season = p_season and choice = p_choice and reviewed_at is not null and board_date is null;
   get diagnostics n = row_count;
   if n = 0 then return refuse('people.contract_season.run', 'None are waiting for the Board.', (e.s).school_year); end if;
@@ -184,9 +187,9 @@ declare e record; n int; bad text;
 begin
   select * into e from _season_run(p_season);
   if not (e.a ->> 'allowed')::boolean then return e.a; end if;
-  select string_agg(distinct new_type, ' and ') into bad from contract_choices c where season = p_season and _contract_stage(c) = 'To send' and not (e.s).words ? new_type and new_type <> 'Continuing';
+  select string_agg(distinct new_type, ' and ') into bad from contract_choices c where season = p_season and _contract_stage(c) = 'To send' and not (e.s).words ? new_type;
   if bad is not null then return refuse('people.contract_season.run', format('Add the words of your %s contract first.', bad), (e.s).school_year); end if;
-  update contract_choices c set words = _contract_text(coalesce((e.s).words ->> c.new_type, (e.s).words ->> 'Term', 'Continuing contract, from {starts}, for {name}.'), c, (e.s).school_year), sent_at = now() where c.season = p_season and _contract_stage(c) = 'To send';
+  update contract_choices c set words = _contract_text((e.s).words ->> c.new_type, c, (e.s).school_year), sent_at = now() where c.season = p_season and _contract_stage(c) = 'To send';
   get diagnostics n = row_count;
   if n = 0 then return refuse('people.contract_season.run', 'No contract is ready to send. The Board acts on it first.', (e.s).school_year); end if;
   perform _publish('people.contracts.sent', jsonb_build_object('season', p_season, 'count', n), null);
@@ -229,7 +232,7 @@ begin
   perform _contract_signed(p_id, 'on paper', null, p_on + time '12:00');
   return a;
 end $$;
-create function record_contract_notice(p_id uuid, p_on date, p_how text) returns jsonb language plpgsql security definer set search_path = public as $$
+create function record_contract_notice(p_id uuid, p_on date, p_how text, p_why text default null) returns jsonb language plpgsql security definer set search_path = public as $$
 declare c contract_choices; a jsonb; s contract_seasons;
 begin
   select x.* into c from contract_choices x where x.id = p_id for update; select * into s from contract_seasons where id = c.season;
@@ -237,7 +240,9 @@ begin
   if not (a ->> 'allowed')::boolean then return a; end if;
   if c.id is null or s.status <> 'Open' or c.choice is distinct from 'Do not renew' or c.board_date is null then return refuse('people.contract_season.run', 'The Board acts first, then the notice is given.', p_id::text); end if;
   if p_on is null or p_on > _gov_today() or nullif(trim(p_how), '') is null then return refuse('people.contract_season.run', 'Enter the day it was given, today or earlier, and how.', p_id::text); end if;
-  update contract_choices set notice_on = p_on, notice_how = trim(p_how), notice_by = current_person_id() where id = p_id;
+  if p_on < c.board_date then return refuse('people.contract_season.run', format('The Board acted %s. The notice comes on or after that day.', _gc_day(c.board_date)), p_id::text); end if;
+  if c.notice_on is not null and nullif(trim(p_why), '') is null then return refuse('people.contract_season.run', 'A notice is already recorded. Say why it changes; the first one is kept.', p_id::text); end if;
+  update contract_choices set notice_on = p_on, notice_how = trim(p_how), notice_by = current_person_id(), notice_was = notice_was || case when c.notice_on is null then '[]'::jsonb else jsonb_build_array(jsonb_build_object('on', c.notice_on, 'how', c.notice_how, 'by', c.notice_by, 'why', trim(p_why), 'at', now())) end where id = p_id;
   return a || jsonb_build_object('say', case when p_on > s.notice_by then format('Saved. That is after %s, the last day you entered. Call your attorney today.', _gc_day(s.notice_by)) else 'Saved.' end);
 end $$;
 
@@ -266,7 +271,9 @@ declare r resignations; a jsonb;
 begin
   select * into r from resignations where id = p_id for update;
   if r.id is null or r.status <> 'Sent' then return jsonb_build_object('allowed', false, 'reason', 'That one has been answered.'); end if;
-  if p_accept then
+  if p_accept and coalesce(p_last_day, r.last_day) < _gov_today() then a := terminate_employee(r.person, coalesce(p_last_day, r.last_day), r.reason);   -- answered late: the day has passed, so access ends now
+    if not (a ->> 'allowed')::boolean then return a; end if;
+  elsif p_accept then
     a := record_departure_notice(r.person, (r.sent_at at time zone _tz())::date, coalesce(p_last_day, r.last_day), r.reason);
     if not (a ->> 'allowed')::boolean then return a; end if;
   else
@@ -277,6 +284,14 @@ begin
   update resignations set status = case when p_accept then 'Accepted' else 'Not accepted' end, decided_by = current_person_id(), decided_at = now(), decided_why = nullif(trim(p_why), ''), last_day = case when p_accept then coalesce(p_last_day, last_day) else last_day end where id = p_id;
   return a;
 end $$;
+
+-- Someone whose last day went on file another way has nothing left to answer
+create function _resignation_ends() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if coalesce(current_setting('k12.cloning', true), '') <> 'on' then update resignations set status = 'Closed', decided_by = current_person_id(), decided_at = now(), decided_why = 'Their last day was put on file.' where person = new.person and status = 'Sent'; end if;
+  return new;
+end $$;
+create trigger hr_resignation_ends after update of status, last_day on hr_employees for each row when (new.last_day is not null or new.status = 'Terminated') execute function _resignation_ends();
 
 -- ---------------------------------------------------------------- papers
 create function contract_paper(p_id uuid) returns jsonb language plpgsql stable security definer set search_path = public as $$
@@ -293,7 +308,7 @@ create function contract_board_paper(p_season uuid) returns jsonb language plpgs
 declare s contract_seasons; b jsonb; n int;
 begin
   select * into s from contract_seasons where id = p_season;
-  if s.id is null or not (_hr_at_least(2) or reads_all()) then return jsonb_build_object('allowed', false, 'reason', 'Human Resources prints this list.'); end if;
+  if s.id is null or not (_hr_at_least(3) or reads_all()) then return jsonb_build_object('allowed', false, 'reason', 'A Human Resources manager prints this list.'); end if;
   select coalesce(jsonb_agg(x order by place, o), '[]') into b from (
     select coalesce(place, 'District offices') place, 0 o, jsonb_build_object('k', 'h2', 'x', coalesce(place, 'District offices')) x from contract_choices where season = p_season and choice = 'Renew' and reviewed_at is not null and board_date is null group by 1
     union all select coalesce(c.place, 'District offices'), 1, jsonb_build_object('k', 'list', 'x', jsonb_agg(concat_ws(', ', p.full_name, p.title, lower(c.new_type) || ' contract') order by p.full_name)) from contract_choices c join people p on p.id = c.person where c.season = p_season and c.choice = 'Renew' and c.reviewed_at is not null and c.board_date is null group by 1) z;
@@ -308,8 +323,12 @@ create function _season_fields(s contract_seasons, p_new boolean) returns jsonb 
 create function _resignation_rows(p_season contract_seasons) returns jsonb language sql stable security definer set search_path = public as $$
   select jsonb_agg(_gc_row(jsonb_build_object('id', r.id, 'title', p.full_name, 'detail', concat_ws(' · ', p.title, r.reason, 'Last day ' || _gc_day(r.last_day), 'Sent ' || _gc_day((r.sent_at at time zone _tz())::date)), 'body', r.words, 'status', case when (r.sent_at at time zone _tz())::date > p_season.resign_free_until and _hr_contract(r.person) ->> 'chapter_21' = 'true' then 'After the free day' else 'To answer' end, 'tone', 'warn',
       'facts', jsonb_build_array(jsonb_build_array('Contract', _hr_contract(r.person) ->> 'type'), jsonb_build_array('Last day to resign without consent', _gc_day(p_season.resign_free_until))),
-      'actions', case when _hr_at_least(3) and r.person <> current_person_id() then jsonb_build_array(_gc_a('yes', 'Accept it', 'answer_resignation', jsonb_build_object('p_id', r.id, 'p_accept', true), jsonb_build_array(_gc_f('p_last_day', 'Last day', 'date', true, r.last_day::text)), jsonb_build_object('confirm', 'Accept this? Their last day goes on file, final pay is figured and their access ends that evening.', 'done', 'Accepted.')),
+      'actions', case when _hr_at_least(3) and r.person <> current_person_id() then jsonb_build_array(_gc_a('yes', 'Accept it', 'answer_resignation', jsonb_build_object('p_id', r.id, 'p_accept', true), jsonb_build_array(_gc_f('p_last_day', 'Last day', 'date', true, r.last_day::text)), jsonb_build_object('confirm', 'Accept this? Their last day goes on file, final pay is figured and their access ends that evening, or now if that day has passed.', 'done', 'Accepted.')),
         _gc_a('no', 'Don''t accept it', 'answer_resignation', jsonb_build_object('p_id', r.id, 'p_accept', false), jsonb_build_array(_gc_f('p_why', 'Why', 'long', true, null, '{"help":"The employee reads this."}')), '{"done":"Sent back to them.","style":"destructive"}')) end)) order by r.sent_at) from resignations r join people p on p.id = r.person where r.org_id = current_org() and r.status = 'Sent' $$;
+-- What the Contracts screen calls the stage. From the recommendation until the contracts go out, everyone reads the same words
+-- unless a manager is looking, and nobody reads more than that about their own: who isn't being renewed is a manager's to know.
+create function _contract_shown(p_stage text, p_private boolean) returns text language sql immutable set search_path = public as $$
+  select case when not p_private and p_stage in ('To review', 'For the Board', 'To send', 'Notice to give', 'Notice given') then 'With a manager' else p_stage end $$;
 create function people_contracts_screen(p_args jsonb) returns jsonb language plpgsql stable security definer set search_path = public as $$
 declare s contract_seasons; none_ contract_seasons; run boolean := _hr_at_least(3); private_ boolean := _hr_at_least(3) or reads_all(); me uuid := current_person_id(); q text := lower(trim(coalesce(p_args ->> 'q', ''))); st text; cnt jsonb; acts jsonb := '[]'; total int; today date := _gov_today(); res jsonb;
 begin
@@ -319,25 +338,25 @@ begin
   if run then acts := jsonb_build_array(_gc_a('open', 'Open a season', 'open_contract_season', '{}', _season_fields(none_, true), '{"intro":"This lists everyone whose contract runs out, and asks each supervisor who to renew.","done":"{say}"}')); end if;
   res := case when private_ then _resignation_rows(s) end;
   if s.id is null then return jsonb_build_object('intro', 'Contract renewals once a year, and resignations as they come.', 'actions', acts, 'private', true, 'empty', 'No contract season yet.', 'sections', case when res is null then '[]'::jsonb else jsonb_build_array(_gc_sec('Resignations to answer', res)) end); end if;
-  select coalesce(jsonb_object_agg(z.stage, z.n), '{}'), coalesce(sum(z.n), 0) into cnt, total from (select _contract_stage(c) stage, count(*) n from contract_choices c where c.season = s.id group by 1) z;
+  select coalesce(jsonb_object_agg(z.stage, z.n), '{}'), coalesce(sum(z.n), 0) into cnt, total from (select _contract_shown(_contract_stage(c), private_ and c.person <> me) stage, count(*) n from contract_choices c where c.season = s.id group by 1) z;
   st := nullif(split_part(coalesce(p_args ->> 'ref', ''), '|', 2), '');
-  if st is null and q = '' then st := (select x from unnest(array['Notice to give', 'To review', 'For the Board', 'To send', 'Waiting for a signature', 'To recommend', 'Turned down', 'Signed', 'Notice given']) with ordinality z(x, o) where cnt ? x and (private_ or x not in ('Notice to give', 'Notice given')) order by o limit 1); end if;
+  if st is null and q = '' then st := (select x from unnest(array['Notice to give', 'To review', 'For the Board', 'To send', 'Waiting for a signature', 'To recommend', 'With a manager', 'Turned down', 'Signed', 'Notice given']) with ordinality z(x, o) where cnt ? x order by o limit 1); end if;
   if st in ('Notice to give', 'Notice given') and not private_ then return null; end if;
   if s.status = 'Open' and run then acts := case when cnt ? 'To review' then jsonb_build_array(_gc_a('review', 'Agree with every renewal', 'review_contracts', jsonb_build_object('p_season', s.id), '[]', '{"confirm":"Agree with every renewal that is waiting? Anyone not being renewed stays on the list to read one at a time.","done":"{say}","style":"primary"}')) else '[]'::jsonb end
       || case when cnt ? 'For the Board' then jsonb_build_array(_gc_print('Print the Board''s list', 'contract_board_paper', jsonb_build_object('p_season', s.id)), _gc_a('board', 'Record the Board''s action', 'record_contract_board', jsonb_build_object('p_season', s.id), jsonb_build_array(_gc_f('p_choice', 'On', 'choice', true, 'Renew', '{"options":[{"value":"Renew","label":"The renewals"},{"value":"Do not renew","label":"The nonrenewals"}]}'), _gc_f('p_date', 'Day', 'date', true), _gc_f('p_action', 'Agenda item', 'text', true)), '{"done":"{say}"}')) else '[]'::jsonb end
       || case when cnt ? 'To send' then jsonb_build_array(_gc_a('send', 'Send the contracts', 'send_contracts', jsonb_build_object('p_season', s.id), '[]', jsonb_build_object('confirm', format('Send %s? Each person finds theirs on their own screen.', _n_words((cnt ->> 'To send')::int, 'contract', 'contracts')), 'done', '{say}', 'style', 'primary'))) else '[]'::jsonb end
-      || jsonb_build_array(_gc_a('words', 'Words of a contract', 'save_contract_words', jsonb_build_object('p_season', s.id), jsonb_build_array(_gc_f('p_type', 'Kind', 'choice', true, null, jsonb_build_object('options', _gc_words(array['Probationary', 'Term', 'Non-Chapter 21']))), _gc_f('p_words', 'The words', 'long', false, null, '{"help":"Your attorney''s words. {name}, {position}, {place}, {year}, {starts}, {ends} and {district} are filled in for each person."}')), '{"done":"Saved."}'),
+      || jsonb_build_array(_gc_a('words', 'Words of a contract', 'save_contract_words', jsonb_build_object('p_season', s.id), jsonb_build_array(_gc_f('p_type', 'Kind', 'choice', true, null, jsonb_build_object('options', _gc_words(array['Probationary', 'Term', 'Continuing', 'Non-Chapter 21']))), _gc_f('p_words', 'The words', 'long', false, null, '{"help":"Your attorney''s words. {name}, {position}, {place}, {year}, {starts}, {ends} and {district} are filled in for each person."}')), '{"done":"Saved."}'),
            _gc_a('days', 'Change the days', 'change_contract_season', jsonb_build_object('p_season', s.id), _season_fields(s, false), '{"done":"{say}"}'), _gc_a('close', 'Close the season', 'close_contract_season', jsonb_build_object('p_season', s.id), '[]', '{"confirm":"Close this season? Nothing on it can change after that.","done":"Closed."}')) || acts; end if;
   return jsonb_build_object('intro', 'Who is renewed for next year, from each supervisor''s recommendation to the signed contract.', 'private', true, 'pick', jsonb_build_object('label', 'Season', 'ref', s.id, 'options', (select jsonb_agg(jsonb_build_object('value', id, 'label', school_year || case when status = 'Closed' then ' (closed)' else '' end) order by school_year desc) from contract_seasons where org_id = current_org())),
     'search', jsonb_build_object('prompt', 'Find someone in this season', 'q', p_args ->> 'q'), 'actions', acts,
     'note', nullif(concat_ws(' ', case when s.notice_by is null then 'No last day for nonrenewal notices has been entered. Ask your attorney for it.' when cnt ? 'Notice to give' and private_ then format('Notices are due by %s.', _gc_day(s.notice_by)) end, case when not hr_setting_bool('hr_contracts_signed_here', false) then 'Contracts are signed on paper. A manager can turn on signing here in Settings.' end), ''),
     'tiles', (select jsonb_agg(_gc_tile(x, _sc_int((cnt ->> x)::int), case when x = 'Notice to give' then case when s.notice_by < today + 14 then 'bad' else 'warn' end when x = 'To recommend' and s.recommend_by < today then 'warn' when x = 'Waiting for a signature' and s.sign_by < today then 'warn' when x = 'Turned down' then 'warn' end,
         case x when 'To recommend' then 'Due ' || _gc_day(s.recommend_by) when 'Waiting for a signature' then 'Due ' || _gc_day(s.sign_by) when 'Notice to give' then 'By ' || _gc_day(s.notice_by) end, jsonb_build_object('screen', 'Contracts', 'ref', s.id || '|' || x)) order by o)
-      from unnest(array['To recommend', 'To review', 'For the Board', 'To send', 'Waiting for a signature', 'Signed', 'Turned down', 'Notice to give', 'Notice given']) with ordinality z(x, o) where cnt ? x and (private_ or x not in ('Notice to give', 'Notice given'))),
+      from unnest(array['To recommend', 'To review', 'For the Board', 'To send', 'With a manager', 'Waiting for a signature', 'Signed', 'Turned down', 'Notice to give', 'Notice given']) with ordinality z(x, o) where cnt ? x),
     'sections', case when res is not null then jsonb_build_array(_gc_sec('Resignations to answer', res)) else '[]'::jsonb end || jsonb_build_array(_gc_sec(case when q <> '' then 'People who match' else coalesce(st, 'People') end, (select jsonb_agg(_gc_row(jsonb_build_object('id', c.id, 'title', c.full_name, 'detail', concat_ws(' · ', c.job, c.place, c.old_type, 'Ends ' || _gc_day(c.old_ends)),
-          'status', case when c.choice = 'Do not renew' and c.board_date is null and private_ then 'Not renewing' when q <> '' then case when c.choice = 'Do not renew' and not private_ then 'With a manager' else c.stage end when c.new_type is distinct from c.old_type and c.choice = 'Renew' then 'To ' || lower(c.new_type) end, 'tone', case when c.choice = 'Do not renew' and private_ then 'bad' end,
-          'facts', jsonb_build_array(jsonb_build_array('Supervisor', _time_name(c.supervisor)), jsonb_build_array('Recommended by', case when private_ or c.choice = 'Renew' then concat_ws(', ', _time_name(c.chosen_by), _gc_day((c.chosen_at at time zone _tz())::date)) end), jsonb_build_array('Why', case when private_ then c.reason end), jsonb_build_array('Reviewed by', case when private_ or c.choice = 'Renew' then _time_name(c.reviewed_by) end),
-            jsonb_build_array('Board', case when private_ or c.choice = 'Renew' then concat_ws(', ', _gc_day(c.board_date), c.board_action) end), jsonb_build_array('New contract', case when c.choice = 'Renew' then concat_ws(', ', c.new_type, _gc_day(c.starts) || coalesce(' to ' || _gc_day(c.ends), '')) end), jsonb_build_array('Signed', concat_ws(', ', _gc_when(c.signed_at), c.signed_how)), jsonb_build_array('Turned down', concat_ws(': ', _gc_when(c.declined_at), c.declined_why)), jsonb_build_array('Notice', case when private_ then concat_ws(', ', _gc_day(c.notice_on), c.notice_how) end)),
+          'status', case when c.stage <> 'With a manager' and c.choice = 'Do not renew' and c.board_date is null then 'Not renewing' when q <> '' then c.stage when c.stage <> 'With a manager' and c.new_type is distinct from c.old_type and c.choice = 'Renew' then 'To ' || lower(c.new_type) end, 'tone', case when c.stage <> 'With a manager' and c.choice = 'Do not renew' then 'bad' end,
+          'facts', jsonb_build_array(jsonb_build_array('Supervisor', _time_name(c.supervisor))) || case when c.stage = 'With a manager' then '[]'::jsonb else jsonb_build_array(jsonb_build_array('Recommended by', concat_ws(', ', _time_name(c.chosen_by), _gc_day((c.chosen_at at time zone _tz())::date))), jsonb_build_array('Why', case when private_ and c.person <> me then c.reason end), jsonb_build_array('Reviewed by', _time_name(c.reviewed_by)),
+            jsonb_build_array('Board', concat_ws(', ', _gc_day(c.board_date), c.board_action)), jsonb_build_array('New contract', case when c.choice = 'Renew' then concat_ws(', ', c.new_type, _gc_day(c.starts) || coalesce(' to ' || _gc_day(c.ends), '')) end), jsonb_build_array('Signed', concat_ws(', ', _gc_when(c.signed_at), c.signed_how)), jsonb_build_array('Turned down', concat_ws(': ', _gc_when(c.declined_at), c.declined_why)), jsonb_build_array('Notice', concat_ws(', ', _gc_day(c.notice_on), c.notice_how)), jsonb_build_array('Notice changed', case when c.notice_was <> '[]' then _n_words(jsonb_array_length(c.notice_was), 'time', 'times') || ', first recorded as ' || _gc_day((c.notice_was -> 0 ->> 'on')::date) end)) end,
           'actions', case when run and s.status = 'Open' and c.person <> me then case c.stage
             when 'To recommend' then jsonb_build_array(_gc_a('rec', 'Recommend for them', 'recommend_contract', jsonb_build_object('p_id', c.id), _recommend_fields(c.old_type), '{"done":"Saved."}'))
             when 'To review' then case when c.chosen_by is distinct from me then jsonb_build_array(_gc_a('ok', 'Agree', 'review_contracts', jsonb_build_object('p_id', c.id), '[]', '{"done":"Ready for the Board."}')) else '[]'::jsonb end || jsonb_build_array(_gc_a('back', 'Send it back', 'review_contracts', jsonb_build_object('p_id', c.id), jsonb_build_array(_gc_f('p_back', 'What to change', 'text', true)), '{"done":"Sent back to the supervisor."}'))
@@ -345,13 +364,13 @@ begin
             when 'Turned down' then jsonb_build_array(_gc_a('paper', 'They signed after all', 'record_paper_contract', jsonb_build_object('p_id', c.id), jsonb_build_array(_gc_f('p_on', 'Day they signed', 'date', true)), '{"done":"Saved."}'))
             when 'Signed' then jsonb_build_array(_gc_print('Print it', 'contract_paper', jsonb_build_object('p_id', c.id)))
             when 'Notice to give' then jsonb_build_array(_gc_a('notice', 'Record the notice', 'record_contract_notice', jsonb_build_object('p_id', c.id), jsonb_build_array(_gc_f('p_on', 'Day it was given', 'date', true), _gc_f('p_how', 'How', 'text', true, null, '{"help":"Like by hand, with a witness."}')), '{"done":"{say}"}'))
-            when 'Notice given' then case when c.leaving is null then jsonb_build_array(_gc_a('leave', 'Record their last day', 'record_departure_notice', jsonb_build_object('p_person', c.person, 'p_notice_date', c.notice_on, 'p_reason', 'Non-renewal'), jsonb_build_array(_gc_f('p_last_day', 'Last day worked', 'date', true, c.old_ends::text)), '{"done":"Saved. Their access ends that evening."}')) else '[]'::jsonb end end end)) order by c.full_name)
-        from (select x.*, p.full_name, p.title job, h.last_day leaving, _contract_stage(x) stage from contract_choices x join people p on p.id = x.person left join hr_employees h on h.person = x.person where x.season = s.id and case when q <> '' then lower(p.full_name) like '%' || replace(replace(replace(q, '\', '\\'), '%', '\%'), '_', '\_') || '%' or lower(p.employee_id) = q else _contract_stage(x) = st end order by p.full_name limit 100) c),
+            when 'Notice given' then jsonb_build_array(_gc_a('fix', 'Correct the notice', 'record_contract_notice', jsonb_build_object('p_id', c.id), jsonb_build_array(_gc_f('p_on', 'Day it was given', 'date', true, c.notice_on::text), _gc_f('p_how', 'How', 'text', true, c.notice_how), _gc_f('p_why', 'Why it changes', 'text', true)), '{"done":"{say}"}')) || case when c.leaving is null then jsonb_build_array(_gc_a('leave', 'Record their last day', 'record_departure_notice', jsonb_build_object('p_person', c.person, 'p_notice_date', c.notice_on, 'p_reason', 'Non-renewal'), jsonb_build_array(_gc_f('p_last_day', 'Last day worked', 'date', true, c.old_ends::text)), '{"done":"Saved. Their access ends that evening."}')) else '[]'::jsonb end end end)) order by c.full_name)
+        from (select x.*, p.full_name, p.title job, h.last_day leaving, _contract_shown(_contract_stage(x), private_ and x.person <> me) stage from contract_choices x join people p on p.id = x.person left join hr_employees h on h.person = x.person where x.season = s.id and case when q <> '' then lower(p.full_name) like '%' || replace(replace(replace(q, '\', '\\'), '%', '\%'), '_', '\_') || '%' or lower(p.employee_id) = q else _contract_shown(_contract_stage(x), private_ and x.person <> me) = st end order by p.full_name limit 100) c),
       case when q <> '' then 'Nobody in this season matches.' when total = 0 then 'No contract runs out before then.' else 'Nobody here now.' end, jsonb_build_object('footer', case when q = '' and (cnt ->> st)::int > 100 then format('The first 100 of %s. Search for anyone else.', _sc_int((cnt ->> st)::int)) end))));
 end $$;
 create function _recommend_fields(p_type text) returns jsonb language sql immutable set search_path = public as $$
   select jsonb_build_array(_gc_f('p_choice', 'For next year', 'choice', true, 'Renew', '{"options":[{"value":"Renew","label":"Renew"},{"value":"Do not renew","label":"Don''t renew"}]}'), _gc_f('p_new_type', 'Kind of contract', 'choice', false, p_type, jsonb_build_object('options', _gc_words(array['Probationary', 'Term', 'Continuing', 'Non-Chapter 21']), 'when', '{"field":"p_choice","is":"Renew"}'::jsonb)),
     _gc_f('p_reason', 'Why', 'long', false, null, '{"help":"Needed when you don''t renew. Only Human Resources managers read it."}')) $$;
 select _register_provider('screen', 'people.contracts', 'people', 'people_contracts_screen(jsonb)', 'hr/Contracts');
-revoke all on function _contract_stage(contract_choices), _season_run(uuid), _season_fill(uuid), _contract_text(text, contract_choices, text), _contract_signed(uuid, text, text, timestamptz), _season_fields(contract_seasons, boolean), _resignation_rows(contract_seasons), _recommend_fields(text), people_contracts_screen(jsonb) from public, anon, authenticated;
+revoke all on function _contract_stage(contract_choices), _contract_shown(text, boolean), _resignation_ends(), _season_run(uuid), _season_fill(uuid), _contract_text(text, contract_choices, text), _contract_signed(uuid, text, text, timestamptz), _season_fields(contract_seasons, boolean), _resignation_rows(contract_seasons), _recommend_fields(text), people_contracts_screen(jsonb) from public, anon, authenticated;
 select _hand_functions_to_app();

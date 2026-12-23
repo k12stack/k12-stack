@@ -67,13 +67,15 @@ create function _service_year_counts(p_year text, p_percent numeric, p_days nume
   select case when left(p_year, 4)::int < 1978 then null
     else (p_percent >= 100 and p_days >= case when left(p_year, 4)::int >= 1998 then p_full else 85 end) or (p_percent >= 50 and p_days >= case when left(p_year, 4)::int >= 1998 then p_half else 170 end)
       or p_days * p_percent / 100 >= case when left(p_year, 4)::int >= 1998 then p_full else 85 end end $$;
--- One person, or everyone: years a second person has checked. A school year counts once, however many places it was worked in.
+-- One person, or everyone: years a second person has checked. A school year counts once, however many places it was worked in,
+-- and a year that already counts as school service isn't also a year of work experience.
 -- The rule is written out here, the same as _service_year_counts: calling it once a year is eight times slower for a whole district
 create function _service_credit(p_person uuid default null) returns table (person uuid, years numeric, waiting int) language sql stable security definer set search_path = public as $$
   with r as (select hr_setting_int('hr_service_full_days', 90) f, hr_setting_int('hr_service_half_days', 180) h, hr_setting_int('hr_service_work_years', 2) w),
   y as (select s.person, s.school_year, s.kind = 'Work experience' as work, s.verified_at is not null as ok, case s.decision when 'Count' then true when 'Do not count' then false else s.kind <> 'Work experience' and left(s.school_year, 4)::int >= 1978 and ((s.percent_day >= 100 and s.days >= z.f) or (s.percent_day >= 50 and s.days >= z.h) or s.days * s.percent_day / 100 >= z.f) end as c
           from service_years s, r, lateral (select case when left(s.school_year, 4)::int >= 1998 then r.f else 85 end f, case when left(s.school_year, 4)::int >= 1998 then r.h else 170 end h) z where s.org_id = current_org() and (p_person is null or s.person = p_person))
-  select y.person, (count(distinct y.school_year) filter (where y.ok and y.c and not y.work) + least((select w from r), count(distinct y.school_year) filter (where y.ok and y.c and y.work)))::numeric, (count(*) filter (where not y.ok))::int from y group by y.person $$;
+  select z.person, (count(*) filter (where z.school) + least((select w from r), count(*) filter (where z.work and not z.school)))::numeric, sum(z.waits)::int
+    from (select y.person, coalesce(bool_or(y.ok and y.c and not y.work), false) as school, coalesce(bool_or(y.ok and y.c and y.work), false) as work, count(*) filter (where not y.ok) waits from y group by y.person, y.school_year) z group by z.person $$;
 create function _years_credited(p_person uuid) returns numeric language sql stable security definer set search_path = public as $$ select coalesce((select years from _service_credit(p_person)), 0) $$;
 create function _district_name() returns text language sql stable security definer set search_path = public as $$ select coalesce(nullif(trim(_setting('district_name') #>> '{}'), ''), 'This district') $$;
 
@@ -131,13 +133,26 @@ declare s service_years; a jsonb;
 begin
   select * into s from service_years where id = p_id;
   if s.id is null then return jsonb_build_object('allowed', false, 'reason', 'That year is no longer on the record.'); end if;
-  a := authorize(case when s.verified_at is null then 'people.service.enter' else 'people.service.close_year' end, 'human_resources', null, array[s.person]);
+  a := authorize(case when s.verified_at is null and s.was = '[]' then 'people.service.enter' else 'people.service.close_year' end, 'human_resources', null, array[s.person]);
   if not (a ->> 'allowed')::boolean then return a; end if;
   if nullif(trim(p_why), '') is null then return refuse('people.service.enter', 'Say why it comes off the record.', p_id::text); end if;
   delete from service_years where id = p_id;
   perform write_audit('people.service.remove', 'Allowed', format('%s for %s: %s', s.school_year, s.person, left(trim(p_why), 200)));
   return a;
 end $$;
+-- What each person worked here in a school year, through its last day or through p_through: the days and the share of the day, from
+-- every position they held. One position after another adds days, two at once add to the share, and unpaid days come off.
+create function _year_worked(p_year text, p_person uuid default null, p_through date default null) returns table (person uuid, n numeric, pct numeric, f date, l date, over_ boolean) language sql stable security definer set search_path = public set jit = off as $$
+  with cal as (select w.id, w.code, w.first_day, w.last_day from work_calendars w where w.org_id = current_org() and w.school_year = p_year),
+  upto as (select cal.id, g.d::date d, count(w.day) over (partition by cal.id order by g.d) n from cal cross join lateral generate_series(cal.first_day - 1, cal.last_day, interval '1 day') g(d) left join calendar_workdays w on w.calendar = cal.id and w.day = g.d::date),
+  spans as (select x.person, c.id cal, c.last_day cal_end, p.fte, greatest(x.starts, c.first_day) f, least(x.ends, h.last_day, c.last_day, p_through) l
+      from position_assignments x join positions p on p.id = x.position join hr_employees h on h.person = x.person join cal c on c.code = p.calendar_code where x.org_id = current_org() and (p_person is null or x.person = p_person)),
+  worked as (select s.*, b.n - a.n n from spans s join upto a on a.id = s.cal and a.d = s.f - 1 join upto b on b.id = s.cal and b.d = s.l where s.l >= s.f),
+  whole as (select w.person, sum(w.n) s, sum(w.n * w.fte) part, min(w.f) f, max(w.l) l, max(w.cal_end) <= _gov_today() over_, count(*) k, array_agg(distinct w.cal) cals from worked w where w.n > 0 group by w.person),
+  -- No more days than the longest of their calendars has between their first day and their last
+  each as (select o.*, case when o.k = 1 then o.s else least(o.s, (select max(b.n - a.n) from unnest(o.cals) k(id) join cal c on c.id = k.id join upto a on a.id = c.id and a.d = greatest(o.f, c.first_day) - 1 join upto b on b.id = c.id and b.d = least(o.l, c.last_day))) end n from whole o),
+  unpaid as (select b.person, sum((z.v)::numeric) d from absences b join whole on whole.person = b.person cross join lateral jsonb_each_text(b.charged) z(k, v) where z.k = 'UNPD' and b.status = 'Approved' and b.starts between whole.f and whole.l group by b.person)
+  select e.person, greatest(e.n - coalesce(u.d, 0), 0), least(100, round(100 * e.part / nullif(e.n, 0), 2)), e.f, e.l, e.over_ from each e left join unpaid u on u.person = e.person $$;
 -- Adds this district's year for one person who is leaving, or for everyone when the year is over. A year already there stays unless nobody has checked it.
 create function close_service_year(p_year text, p_person uuid default null) returns jsonb language plpgsql security definer set search_path = public as $$
 declare me uuid := current_person_id(); a jsonb := authorize(case when p_person is null then 'people.service.close_year' else 'people.service.enter' end, 'human_resources', null, array[p_person]); ends_ date; n int;
@@ -146,21 +161,12 @@ begin
   select max(last_day) into ends_ from work_calendars where org_id = current_org() and school_year = p_year;
   if ends_ is null then return refuse('people.service.close_year', 'No work calendar is on file for ' || coalesce(p_year, 'that year') || '.', p_year); end if;
   if p_person is null and (select min(last_day) from work_calendars where org_id = current_org() and school_year = p_year) > _gov_today() then return refuse('people.service.close_year', 'That school year isn''t over.', p_year); end if;
-  with spans as (
-    select x.person, c.id cal, greatest(x.starts, c.first_day) f, least(coalesce(x.ends, h.last_day, c.last_day), coalesce(h.last_day, c.last_day), c.last_day, case when p_person is null then c.last_day else greatest(coalesce(h.last_day, _gov_today()), c.first_day) end) l, p.fte, p.title, c.last_day cal_end
-      from position_assignments x join positions p on p.id = x.position join hr_employees h on h.person = x.person join work_calendars c on c.org_id = x.org_id and c.code = p.calendar_code and c.school_year = p_year
-     where x.org_id = current_org() and (p_person is null or x.person = p_person) and x.starts <= c.last_day and coalesce(x.ends, h.last_day, c.last_day) >= c.first_day and (p_person is not null or c.last_day <= _gov_today())),
-  worked as (select s.*, (select count(*) from calendar_workdays w where w.calendar = s.cal and w.day between s.f and s.l) n from spans s where s.l >= s.f),
-  -- One position after another adds days; two at once add to the share of the day
-  each as (select w.person, w.cal, min(w.f) f, max(w.l) l, least(sum(w.n), max((select count(*) from calendar_workdays d where d.calendar = w.cal))) n,
-             least(100, round(100 * sum(w.fte * w.n) / nullif(least(sum(w.n), max((select count(*) from calendar_workdays d where d.calendar = w.cal and d.day between w.f and w.l))), 0), 2)) pct, (array_agg(w.title order by w.n desc, w.l desc))[1] title from worked w where w.n > 0 group by w.person, w.cal),
-  one as (select distinct on (e.person) e.* from each e order by e.person, e.n desc),
-  unpaid as (select b.person, sum((z.v)::numeric) d from absences b join one on one.person = b.person cross join lateral jsonb_each_text(b.charged) z(k, v) where z.k = 'UNPD' and b.status = 'Approved' and b.starts between one.f and one.l group by b.person),
-  lv as (select g.person, sum(g.days) filter (where g.school_year < p_year or (g.school_year = p_year and g.kind = 'Carryover')) b4, sum(g.days) filter (where g.school_year = p_year and g.kind not in ('Carryover', 'Use')) e, -sum(g.days) filter (where g.school_year = p_year and g.kind = 'Use') u
+  with one as (select w.* from _year_worked(p_year, p_person, case when p_person is not null then coalesce((select last_day from hr_employees where person = p_person), _gov_today()) end) w where p_person is not null or w.over_),
+  lv as (select g.person, sum(g.days) filter (where g.school_year < p_year or (g.school_year = p_year and g.kind = 'Carryover')) b4, sum(g.days) filter (where g.school_year = p_year and g.kind in ('Grant', 'Adjustment')) e, -sum(g.days) filter (where g.school_year = p_year and g.kind in ('Use', 'Reversal')) u   -- a cancelled absence gives its days back
            from leave_ledger g join one on one.person = g.person where g.leave_type = 'STPB' group by g.person)
   insert into service_years (person, school_year, kind, employer, position, percent_day, days, first_day, last_day, personal_before, personal_earned, personal_used, source, entered_by)
-  select o.person, p_year, 'This district', _district_name(), null, greatest(o.pct, 1), greatest(o.n - coalesce(u.d, 0), 0), o.f, o.l, coalesce(lv.b4, 0), coalesce(lv.e, 0), coalesce(lv.u, 0), 'Our own records', me
-    from one o left join unpaid u on u.person = o.person left join lv on lv.person = o.person
+  select o.person, p_year, 'This district', _district_name(), null, greatest(o.pct, 1), o.n, o.f, o.l, coalesce(lv.b4, 0), coalesce(lv.e, 0), coalesce(lv.u, 0), 'Our own records', me
+    from one o left join lv on lv.person = o.person
   on conflict (org_id, person, school_year, kind, lower(employer), lower(coalesce(position, ''))) do update set percent_day = excluded.percent_day, days = excluded.days, first_day = excluded.first_day, last_day = excluded.last_day,
       personal_before = excluded.personal_before, personal_earned = excluded.personal_earned, personal_used = excluded.personal_used, entered_by = excluded.entered_by, entered_at = now(), verified_by = null, verified_at = null,
       was = service_years.was || case when service_years.verified_at is null then '[]'::jsonb else jsonb_build_array(to_jsonb(service_years) - 'was' - 'org_id') end
@@ -301,5 +307,5 @@ begin
 end $$;
 select _register_provider('screen', 'people.service_records', 'people', 'people_service_records_screen(jsonb)', 'hr/Service records');
 select _register_provider('import_row', 'people.service_years', 'people', 'people_service_year_row(jsonb)', 'service_years');
-revoke all on function _hr_sees(), _service_credit(uuid), _years_credited(uuid), _district_name(), _service_blocks(uuid), _service_fields(service_years), _request_rows(uuid), _retiree_rows(), people_service_records_screen(jsonb), people_service_year_row(jsonb) from public, anon, authenticated;
+revoke all on function _hr_sees(), _service_credit(uuid), _year_worked(text, uuid, date), _years_credited(uuid), _district_name(), _service_blocks(uuid), _service_fields(service_years), _request_rows(uuid), _retiree_rows(), people_service_records_screen(jsonb), people_service_year_row(jsonb) from public, anon, authenticated;
 select _hand_functions_to_app();
