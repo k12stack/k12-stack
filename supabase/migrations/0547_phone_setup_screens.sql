@@ -15,7 +15,7 @@ create function _gc_kinds_here() returns jsonb language sql stable security defi
    where k ->> 'value' <> 'guardians_class' or _stack_on('learning') or exists (select 1 from classes) $$;
 create function _gc_families_say() returns text language sql stable security definer set search_path = public as $$
   -- (the Superintendent reads families only after the record notice, so nothing is said to them about an empty list)
-  select case when not reads_all() and not exists (select 1 from student_guardians where active) then
+  select case when coalesce(current_level(), 0) <> 5 and not exists (select 1 from student_guardians where active) then
     ' No family is on file yet. A principal or campus office loads Students, then Parents and guardians, on Import. It is the one list every stack uses, so it is never loaded twice.' else '' end $$;
 revoke all on function _gc_kinds_here(), _gc_families_say() from public, anon, authenticated;
 
