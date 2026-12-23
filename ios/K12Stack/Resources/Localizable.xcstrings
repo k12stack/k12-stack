@@ -3822,6 +3822,236 @@
           }
         }
       }
+    },
+    "System Architect access": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acceso de Arquitecto del Sistema"
+          }
+        }
+      }
+    },
+    "System Architects": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arquitectos del Sistema"
+          }
+        }
+      }
+    },
+    "Your district needs at least two System Architects. Step in and name another.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su distrito necesita al menos dos Arquitectos del Sistema. Entre y nombre a otro."
+          }
+        }
+      }
+    },
+    "Your district needs at least two System Architects who can sign in. Name another below.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su distrito necesita al menos dos Arquitectos del Sistema que puedan iniciar sesión. Nombre a otro abajo."
+          }
+        }
+      }
+    },
+    "Why you need it": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por qué lo necesita"
+          }
+        }
+      }
+    },
+    "Work as System Architect": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trabajar como Arquitecto del Sistema"
+          }
+        }
+      }
+    },
+    "You are the backup when neither System Architect can be reached. It lasts an hour, on this phone only, and they are told. While it is on you can set the district up, but you can't open records or approve anything.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usted es el respaldo cuando no se puede contactar a ningún Arquitecto del Sistema. Dura una hora, solo en este teléfono, y se les avisa. Mientras está activo puede configurar el distrito, pero no puede abrir expedientes ni aprobar nada."
+          }
+        }
+      }
+    },
+    "You are one of your district's System Architects. It lasts an hour, on this phone only. While it is on you can set the district up, but you can't open records or approve anything.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usted es uno de los Arquitectos del Sistema de su distrito. Dura una hora, solo en este teléfono. Mientras está activo puede configurar el distrito, pero no puede abrir expedientes ni aprobar nada."
+          }
+        }
+      }
+    },
+    "You are working as System Architect until %@.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Está trabajando como Arquitecto del Sistema hasta las %@."
+          }
+        }
+      }
+    },
+    "Go back to your own work": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver a su propio trabajo"
+          }
+        }
+      }
+    },
+    "Leaving this screen goes back too. The org chart, accounts, approval paths and connections are set up on the website.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al salir de esta pantalla también se vuelve. El organigrama, las cuentas, las rutas de aprobación y las conexiones se configuran en el sitio web."
+          }
+        }
+      }
+    },
+    "On staff. Steps in from Settings.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es parte del personal. Entra desde Ajustes."
+          }
+        }
+      }
+    },
+    "End access": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminar el acceso"
+          }
+        }
+      }
+    },
+    "End their System Architect access?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Terminar su acceso de Arquitecto del Sistema?"
+          }
+        }
+      }
+    },
+    "Backup": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Respaldo"
+          }
+        }
+      }
+    },
+    "Work email": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Correo del trabajo"
+          }
+        }
+      }
+    },
+    "Full name, if they have no account yet": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombre completo, si aún no tiene cuenta"
+          }
+        }
+      }
+    },
+    "Name them": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombrar"
+          }
+        }
+      }
+    },
+    "Name a System Architect": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombrar a un Arquitecto del Sistema"
+          }
+        }
+      }
+    },
+    "Named. The other System Architects are told.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombrado. Se avisa a los demás Arquitectos del Sistema."
+          }
+        }
+      }
+    },
+    "Ended": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminado"
+          }
+        }
+      }
+    },
+    "They can change the org chart, accounts, approval paths and connections. They read no records and approve nothing. Someone on staff keeps their own record.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pueden cambiar el organigrama, las cuentas, las rutas de aprobación y las conexiones. No leen expedientes ni aprueban nada. Quien es parte del personal conserva su propio registro."
+          }
+        }
+      }
+    },
+    "Enter a code to work as System Architect.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escriba un código para trabajar como Arquitecto del Sistema."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

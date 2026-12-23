@@ -146,6 +146,8 @@ const MAY_CALL = [
   'ss_file_evidence', 'ss_remove_evidence',
   // People leaving (0350)
   'people_leaving', 'record_departure_notice', 'change_last_day', 'cancel_notice', 'end_access_now', 'pause_access', 'resume_access',
+  // Working as System Architect, from Settings (0354)
+  'my_architect', 'start_architect', 'stop_architect', 'architects_overview', 'name_architect', 'end_architect',
   // Time and pay (0320-0323): jobs, shifts, My team, substitutes' days, grant time records and the kiosk's kept punches
   'hr_jobs_app', 'team_time_app', 'sub_days_app', 'kiosk_sync', 'confirm_job_hours', 'request_extra_duty', 'decide_extra_duty', 'cancel_extra_duty',
   'confirm_extra_duty', 'save_work_shift', 'end_work_shift', 'save_time_place', 'retire_time_place', 'make_time_badge', 'stop_time_badge',

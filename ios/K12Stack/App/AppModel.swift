@@ -301,7 +301,15 @@ final class AppModel {
             return
         }
         do {
+            // Working as System Architect right now (0354): the screen that started it stays as it is until they leave it.
             var who = try await backend.call(.whoami, .object([:]))
+            if let until = who["architect_until"], !until.isNull {
+                if architectUntil != nil { return }
+                // Left on by a screen that closed without going back. The app is for the person's own work, so it ends.
+                _ = try await backend.call(.stop_architect, .object([:]))
+                who = try await backend.call(.whoami, .object([:]))
+            }
+            architectUntil = nil
             let signedIn = who["signed_in"]?.bool == true
             secondStep = nil
             var staffEnded: String?
@@ -417,6 +425,7 @@ final class AppModel {
     /// Sends the work order changes made offline, in the order they were made. Stops at the first that still
     /// cannot reach the server, so none jumps ahead of an earlier one.
     func sendWaiting() async {
+        guard architectUntil == nil else { return }
         var waiting = OfflineStore.pending
         guard !waiting.isEmpty else {
             waitingChanges = 0
@@ -496,6 +505,8 @@ final class AppModel {
 
     /// What is waiting on the person and what they can ask, fresh from the server.
     func reload() async {
+        // Working as System Architect (0354): that record has no work of its own, and the person's list stays as it was.
+        guard architectUntil == nil else { return }
         let generation = signInGeneration
         do {
             let reply = try await backend.call(.my_work, .object([:]))
@@ -1575,6 +1586,58 @@ final class AppModel {
         phase = .loading
         await leavePerson()
         await startDemo(person)
+    }
+
+    // MARK: Working as System Architect (0354)
+
+    /// When the turn ends, while the System Architect screen is open. The server ends it at the hour either way.
+    private(set) var architectUntil: Date?
+
+    /// Whether Settings offers it. Nil when the server can't be asked, and then nothing is shown.
+    func architectOffer() async -> ArchitectOffer? {
+        guard let reply = try? await backend.call(.my_architect, .object([:])) else { return nil }
+        return ArchitectOffer(json: reply)
+    }
+
+    /// Steps in, with a fresh code when the server asks for one. Returns what stopped it, or nil.
+    func startArchitect(_ args: JSONValue) async -> String? {
+        do {
+            let reply = try await withFreshCode(String(localized: "Enter a code to work as System Architect.")) {
+                try await self.backend.call(.start_architect, args)
+            }
+            guard reply["allowed"]?.bool == true else {
+                return reply["reason"]?.string ?? String(localized: "K12 Stack did not allow that.")
+            }
+            architectUntil = ArchitectOffer.until(reply)
+            return nil
+        } catch {
+            return Assistant.message(error)
+        }
+    }
+
+    /// Goes back to the person's own work. Nothing happens when no turn is on.
+    func stopArchitect() async {
+        guard architectUntil != nil else { return }
+        _ = try? await backend.call(.stop_architect, .object([:]))
+        architectUntil = nil
+        await refresh()
+    }
+
+    func architects() async -> Architects? {
+        guard let reply = try? await backend.call(.architects_overview, .object([:])) else { return nil }
+        return Architects(json: reply)
+    }
+
+    /// Names or ends a System Architect. Returns what stopped it, in the server's words, or nil when it was done.
+    func architectStep(_ call: ServerCall, _ args: JSONValue) async -> String? {
+        do {
+            let reply = try await withFreshCode(String(localized: "Enter a code to work as System Architect.")) {
+                try await self.backend.call(call, args)
+            }
+            return reply["allowed"]?.bool == false ? (reply["reason"]?.string ?? String(localized: "K12 Stack did not allow that.")) : nil
+        } catch {
+            return Assistant.message(error)
+        }
     }
 
     /// Start over, in Settings: deletes the visitor's private copy of the demo district, as on the web, and opens the

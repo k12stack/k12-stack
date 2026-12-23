@@ -26,6 +26,7 @@ async function boot() {
   if (!session) { const { error } = await sb.auth.signInAnonymously(); if (error) return signIn(error.message); }
   if (!state.personas.length) { try { state.personas = await sel('demo_personas', 'key,label,stack,role_label,sort,person', q => q.order('sort')); } catch { /* not a demo project */ } }
   try { state.me = await rpc('whoami'); } catch { state.me = {}; }
+  if (state.me.architect_until) { location.replace('/#/core'); return; }   // working as System Architect (0354)
   // Your own district: the App is for your work, so use the hat that is not the System Architect
   if (isDistrict(state.me) && !hasPerson(state.me)) {
     const hat = (state.me.hats || []).find(h => h.level < 6);

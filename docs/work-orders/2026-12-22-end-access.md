@@ -32,7 +32,7 @@ Each was reproduced on a copy of the demo district before the work started.
 | Who may record notice, end or pause access? | Whoever may record a separation today: a Manager or above in Human Resources, and the chief over it. Never for themselves | The authority rule `people.employee.terminate` |
 | Is a pause its own step? | Yes, and it is never called a dismissal | |
 | What does a former employee see? | Nothing. They are told when their access ended and whom to ask | Phase 3 |
-| A System Architect who leaves | **Not built.** Their staff records end; the System Architect account stays on and the screen says so | Needs the owner's decision: it changes who may end whom |
+| A System Architect who leaves | A district keeps at least two, so a planned last day waits until another is named. A dismissal or a pause ends their System Architect access at once | Decided by the owner on Dec 22; built in 0354 (`2026-12-22-two-architects.md`) |
 
 ## The four places that move together
 

@@ -47,6 +47,12 @@ These apply to every stack. A pull request that breaks one should not merge.
 - **Nothing turns it back on by accident.** Saving the person or loading a staff file can't; only a rehire does, with no old roles.
 - **Left out:** the person's Microsoft or Google account is the district's to turn off, and a System Architect's account is turned off by another one.
 
+## At least two System Architects (0354)
+- **Two who can sign in, always.** The server refuses a step that would leave fewer, except a dismissal or a pause, which works at once and asks for a replacement.
+- **The superintendent is the backup,** from Settings, with a reason and a fresh code. It lasts an hour, on that sign-in only; the System Architects are told and it is audited.
+- **It is a different record, not a higher role.** `current_person_id()` answers with their System Architect record while it is on, so they read no records and approve
+  nothing, and their own work can't be done as an architect. Both records count as one person wherever a second person is required (`_same_person`).
+
 ## Second sign-in step (0288, docs/design/backups-and-mfa.md)
 - **Checked on the server.** `current_person_id()` refuses a staff branch while the session owes the second step (`_mfa_need`): the token's `aal` claim, signed by Supabase Auth, must be `aal2` for anyone in a group the district requires and for anyone who has turned it on. Screens follow `check_sign_in()`; they never decide.
 - **Who.** Administrators (System Architect, Superintendent, every chief; always) and finance (Purchasing, Payroll, Accounts Payable and their chief) by default; the district may add HR, Student Records, IT or everyone (`save_mfa_rules`, System Architect, fresh code). Every district gets 14 days to set it up.

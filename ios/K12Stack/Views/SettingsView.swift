@@ -58,6 +58,8 @@ struct SettingsView: View {
 
                     SignInSecuritySection(settingUp: $settingUp, reloadToken: securityReload)
 
+                    ArchitectSection()
+
                     Section {
                         Picker("Language", selection: $language) {
                             ForEach(AppLanguage.allCases) { choice in

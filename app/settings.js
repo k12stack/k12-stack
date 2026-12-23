@@ -25,8 +25,10 @@ export function openSettings({ me, label, signOut }) {
       : '<p><a href="/#/me/security">Sign-in security</a></p>'}
     ${demo && me.org?.kind === 'sandbox' ? `<p><button type="button" class="ghost" id="startover">Start over</button></p>
       <p class="small muted">Deletes what you changed and gives you a fresh copy of the demo district.</p>` : ''}
+    <div id="archrow"></div>
     <p><button type="button" class="ghost" id="signout">${demo ? 'Leave the demo' : 'Sign out'}</button></p>`,
     d => {
+      if (me?.person) import('./architect.js').then(m => m.architectRow(d.querySelector('#archrow')));   // the superintendent, and staff who are System Architects (0354)
       d.querySelector('#changeuser')?.addEventListener('click', () => { closeDialog(); location.href = '/#/'; });
       d.querySelector('#startover')?.addEventListener('click', async () => { if (await startOver()) { closeDialog(); location.href = '/#/'; } });
       d.querySelector('#signout').addEventListener('click', () => { closeDialog(); signOut(); });

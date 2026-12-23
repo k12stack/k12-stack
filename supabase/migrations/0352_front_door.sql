@@ -68,7 +68,14 @@ create function _settings_start_unanswered() returns void language sql security 
 $$;
 do $$ declare def text := replace(pg_get_functiondef('create_organization(text,text[],boolean)'::regprocedure), E'\r', ''); a text := $x$  update settings set value = 'false' where key = 'demo_mode';$x$; begin
   if position(a in def) = 0 then raise exception 'front door: create_organization changed; update this migration'; end if;
-  execute replace(def, a, a || E'\n  perform _settings_start_unanswered();');
+  def := replace(def, a, a || E'\n  perform _settings_start_unanswered();');
+  -- Its three answers went to every district in the database: the function's owner is past the district wall, and the
+  -- lines named no district. A sign-up renamed them all and turned the demo off.
+  foreach a in array array['district_name', 'district_short', 'demo_mode'] loop
+    if position('where key = ''' || a || ''';' in def) = 0 then raise exception 'front door: create_organization changed; update this migration'; end if;
+    def := replace(def, 'where key = ''' || a || ''';', 'where org_id = o and key = ''' || a || ''';');
+  end loop;
+  execute def;
 end $$;
 
 -- Districts that signed up before this file. Their bond page was closed whatever the setting said, so it stays closed

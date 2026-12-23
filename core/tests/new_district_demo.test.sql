@@ -33,7 +33,9 @@ create temp table before_demo as select key, value from settings where org_id = 
 \i supabase/seed/demo_time_off.sql
 \i supabase/seed/demo_time_pay.sql
 \i supabase/seed/demo_leaving.sql
+\i supabase/seed/demo_architects.sql
 
+create temp table demo_was as select key, value from settings where org_id = 'a0000000-0000-0000-0000-000000000001';
 insert into auth.users (id, email, email_confirmed_at, is_anonymous) values ('10000000-0000-0000-0000-0000000000a1', 'gina@smalltown-isd.example', now(), false);
 select set_config('k12.org', '', false), set_config('request.jwt.claims', '{"sub":"10000000-0000-0000-0000-0000000000a1","is_anonymous":false,"app_metadata":{"provider":"google"},"email":"gina@smalltown-isd.example","user_metadata":{"full_name":"Gina Ortiz"}}', false);
 set role authenticated;
@@ -42,3 +44,6 @@ reset role;
 select t_ok(coalesce(string_agg(s.key, ', '), '') = '', 'Its settings start as the migrations wrote them, not as the demo answered them: ' || coalesce(string_agg(s.key, ', '), 'none differ'))
   from settings s join before_demo b on b.key = s.key join organizations o on o.id = s.org_id
  where o.slug = 'smalltown-isd' and s.value is distinct from b.value and s.key not in ('district_name', 'district_short', 'demo_mode', 'departments');
+select t_ok(not exists (select 1 from settings s join demo_was d on d.key = s.key where s.org_id = 'a0000000-0000-0000-0000-000000000001' and s.value is distinct from d.value),
+  'and signing up changes nothing in another district: its name and its demo logins stay');
+select t_ok((select count(*) from settings s join organizations o on o.id = s.org_id where s.key = 'district_name' and s.value = '"Smalltown ISD"') = 1, 'Only the new district takes the new name');

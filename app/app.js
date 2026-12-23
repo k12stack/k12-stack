@@ -109,9 +109,12 @@ async function boot() {
   if (after && state.me.signed_in) { later.del('k12.after'); location.hash = after; return; }
   // Signed in from the App's own sign-in screen: go back to it (only ever to /me)
   if (later.get('k12.after.path') === '/me' && state.me.signed_in) { later.del('k12.after.path'); location.href = '/me'; return; }
+  // Working as System Architect for an hour (0354): Core and nothing else, until they go back or it runs out
+  if (state.me.architect_until && want.stack !== 'core') { location.hash = '#/core'; return; }
   if (first && !location.hash && state.me.person?.level < 6) { location.replace('/me'); return; }
   if (!want.stack || want.stack === 'all') return launcher();
-  if (isDistrict(state.me)) {
+  if (state.me.architect_until) { /* the person stays who they are; no hat or demo login is switched */ }
+  else if (isDistrict(state.me)) {
     // Your own organization: Core as the System Architect, every other stack as your Director hat
     if (want.stack !== 'core' && !(state.me.apps || []).includes(want.stack)) {
       return launcher(`${STACK_NAMES[want.stack] || 'That stack'} isn't turned on for ${state.me.org.name}. Add it in Core › Stacks.`);
@@ -248,8 +251,8 @@ function renderShell(stack, menu) {
       <div class="stackname">${esc(STACK_NAMES[stack] || '')}</div>
       <nav id="nav">${menu.map(v => `<a href="#/${stack}/${slug(v)}" class="${v === state.view ? 'on' : ''}">${esc(v)}</a>`).join('')}</nav>
       ${ntk?.allScreens(state.shown) || ''}
-      <div class="actas"><label>Acting as<select id="role">${roles.map(r => `<option value="${esc(r.key)}" ${r.key === acting ? 'selected' : ''}>${esc(r.role_label)}</option>`).join('')}</select></label>
-        <small>${esc(roles.find(r => r.key === acting)?.description || '')}</small>
+      <div class="actas">${me.architect_until ? '<small>System Architect. Sets up Core. Never approves.</small>' : `<label>Acting as<select id="role">${roles.map(r => `<option value="${esc(r.key)}" ${r.key === acting ? 'selected' : ''}>${esc(r.role_label)}</option>`).join('')}</select></label>
+        <small>${esc(roles.find(r => r.key === acting)?.description || '')}</small>`}
         <small class="who">${esc(me.person?.name || me.renter_org?.name || '')}</small></div>
     </aside>
     <div class="workarea"><div class="topbar"><button class="ghost menu" id="menu" aria-label="Menu">☰</button><span class="crumb">${esc(me.district || '')} · ${esc(STACK_NAMES[stack] || '')}</span>
@@ -258,7 +261,8 @@ function renderShell(stack, menu) {
         ? `<span class="demo" title="Only you can see this copy. It is deleted after 7 days${me.org.expires_at ? ` (${new Date(me.org.expires_at).toLocaleDateString()})` : ''}.">Your private sandbox</span><button class="ghost small" id="resetbox" title="Throw away your changes and start from a fresh copy">Start over</button>`
         : isDistrict(me) ? `<span class="demo" title="The cloud pilot is for operations data. Don't load student records.">Pilot · no student records</span>`
         : `<span class="demo">Synthetic demo data</span>`}${me.person ? `<button class="ghost small" id="scandoc" aria-label="Scan a document">Scan<span class="wide"> a document</span></button>${bellButton()}` : ''}${themeBtn}${settingsBtn}</div><main id="main"></main></div>`;
-  $('#role').addEventListener('change', async e => {
+  if (me.architect_until) import('./architect.js').then(m => m.architectBand(me.architect_until));
+  $('#role')?.addEventListener('change', async e => {
     try {
       if (hats.length) await rpc('switch_hat', { p_person: e.target.value }); else await rpc('start_demo', { p_persona: e.target.value });
       toast(`Now acting as ${e.target.selectedOptions[0].text}`, 'ok'); await boot();

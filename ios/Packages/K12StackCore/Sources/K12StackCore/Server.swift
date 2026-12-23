@@ -488,6 +488,13 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case end_access_now
     case pause_access
     case resume_access
+    // Working as System Architect, from Settings (0354)
+    case my_architect
+    case start_architect
+    case stop_architect
+    case architects_overview
+    case name_architect
+    case end_architect
     // Time and pay (0320 to 0323)
     case hr_jobs_app
     case team_time_app

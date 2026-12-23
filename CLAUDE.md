@@ -57,7 +57,7 @@ In a given district every stack sits under exactly one chief, every department b
 ## Authority model (do not change without the owner's approval)
 | Level | Who | Controls | Never |
 |---|---|---|---|
-| L6 System Architect | program owner | Structure, chiefs, role catalog, role assignments, integrations, security. Step-up sign-in; sessions time out after 20 minutes. | Approve anything, read records, or hold a department role |
+| L6 System Architect | program owner | Structure, chiefs, role catalog, role assignments, integrations, security. At least two at all times, and the superintendent as the backup from Settings (owner, 2026-12-22; 0354). Step-up sign-in; sessions time out after 20 minutes. | Approve anything, read records, or hold a department role |
 | CFO (a chief) | finance | District policy and finance/legal settings: policy validation, purchasing threshold (by board action), approval limits, Social Security | Restructure the system |
 | Chiefs | COO, CFO, CHRO, CTO, Chief of Staff, CCO | Their own departments: heads, staffing, limits within the board threshold, rules, delegation, access reviews | Move departments between chiefs |
 | Dept roles | Clerk < Specialist < Manager < Assistant Director < Director | Clerk enters records. Specialist corrects anyone's entries. Manager+ approves within a limit. Director staffs the department. | Approve their own work |

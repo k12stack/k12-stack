@@ -30,6 +30,7 @@ export default {
       sel('people', 'id,level,active,demo'), sel('org_units', 'id,kind'), sel('authority_rules', 'id'), sel('settings', 'key,category'),
       rpc('whoami').then(w => w.apps || []).catch(() => []), sel('import_batches', 'id,kind,filename,status,row_count,error_count,created_at', q => q.order('created_at', { ascending: false }).limit(6)).catch(() => []),
       sel('audit_log', 'id,at,action,outcome,detail', q => q.order('id', { ascending: false }).limit(8))]);
+    const arch = await import('../architect.js'), two = await rpc('architects_overview').catch(() => null);   // at least two (0354)
     const cats = [...new Set(settings.map(s => s.category))];
     main().innerHTML = head('Core overview', 'The district’s framework. Set it up once here and every stack uses it: who works where, who may approve what, and how the district wants things done.') +
       kpis([{ label: 'People', value: people.filter(p => p.active).length, sub: `${people.filter(p => p.level === 4).length} chiefs` },
@@ -37,7 +38,9 @@ export default {
             { label: 'Approval rules', value: rules.length, sub: 'plus limits and no self-approval' },
             { label: 'Settings', value: settings.length, sub: `${cats.length} areas` },
             { label: 'Stacks on', value: stacks.length, sub: 'see Core › Stacks' }]) +
+      (two ? arch.architectCard(two) : '') +
       `<div class="cols">` + card('Set up a district in this order', `<ol class="numlist">
+          <li><b>System Architects</b>: name a second one. The district keeps at least two.</li>
           <li><b>Settings</b>: district name, branding, sign-in, fiscal year, thresholds.</li>
           <li><b>Org chart</b>: chief offices, departments and campuses; give each one to a chief.</li>
           <li><b>Job titles</b>: the district’s titles, each at one base role.</li>
@@ -46,6 +49,7 @@ export default {
           <li><b>Stacks</b>: turn on what the district uses, then load each stack’s data.</li></ol>`) +
       card('Recent imports', table(batches, [{ h: 'When', v: r => when(r.created_at) }, { h: 'What', k: 'kind' }, { h: 'File', k: 'filename' }, { h: 'Rows', k: 'row_count', num: true }, { h: '', html: r => status(r.status) }], { empty: 'No imports yet. Templates are on the Import screen.' })) + `</div>` +
       card('Latest audit entries', table(audit, [{ h: 'When', v: r => when(r.at) }, { h: 'Action', html: r => `<code>${esc(r.action)}</code>` }, { h: 'Outcome', html: r => pill(r.outcome, r.outcome === 'Allowed' ? 'ok' : 'bad') }, { h: 'Detail', k: 'detail' }]));
+    if (two) arch.wireArchitects(two);
   },
 
   async People() {

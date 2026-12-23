@@ -24,7 +24,7 @@
 -- Who may do it: whoever may record a separation today (people.employee.terminate: Manager and above in Human Resources,
 -- and the chief over it), never for themselves. No authority rule changes.
 -- Not here: a person's System Architect account. The authority model says nothing about HR ending one, so this file
--- leaves it on and says so on the screen. That is the owner's decision.
+-- leaves it on and says so on the screen. The owner decided on 2026-12-22; 0354 builds it.
 -- Hand-over of open work, a Technology ticket for the Microsoft or Google account and the checklist are phase 2.
 
 -- ------------------------------------------------------------------ what is kept

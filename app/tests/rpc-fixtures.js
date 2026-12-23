@@ -426,3 +426,8 @@ RPC.backup_overview = { allowed: true, role: 'architect', can: { set_up: true, a
     { at: '2026-12-21T15:01:00Z', action: 'failed', who: null, detail: 'The storage place did not answer.' },
     { at: '2026-12-21T14:00:00Z', action: 'key_added', who: 'Sam Ortiz (synthetic)', detail: 'Superintendent office safe 9F8E-7D6C-5B4A-3928' },
     { at: '2026-12-20T08:22:00Z', action: 'downloaded', who: 'Jo Kim (synthetic)', detail: null }] };
+// Core › Overview's System Architects (0354), as the demo superintendent sees them while stepping in
+RPC.architects_overview = { allowed: true, have: 2, least: 2, can_change: true,
+  architects: [{ id: 'd0000000-0000-0000-0000-0000000000a6', name: 'Demo IT Director', email: 'itdirector@demo.k12stack.org', on_staff: true, you: false, ready: true, note: null },
+    { id: 'd0000000-0000-0000-0000-000000000001', name: 'Demo System Architect', email: 'core@demo.k12stack.org', on_staff: false, you: false, ready: true, note: null }],
+  backup: [{ name: 'Demo Superintendent' }], used: [{ name: 'Demo Superintendent', at: '2026-12-22T21:05:00-06:00', reason: 'Trying it out' }] };

@@ -39,6 +39,8 @@ function whoami() {
   if (!d) return { persona: null };
   const person = d.person ? T.people.find(p => p.id === d.person) : null;
   const org = d.renter_org ? T.rental_orgs.find(o => o.id === d.renter_org) : null;
+  if (person && window.__arch) return { persona, stack: d.stack, role_label: d.role_label, district: 'Demo ISD (synthetic)', architect_until: window.__arch, org: { kind: 'sandbox', name: 'Demo ISD (synthetic)' },
+    person: { id: 'backup', name: person.full_name + ' (System Architect backup)', title: 'System Architect backup', level: 6 }, renter_org: null, chief_of: [], apps: [] };   // 0354
   return { persona, stack: d.stack, role_label: d.role_label, district: 'Demo ISD (synthetic)',
     org: { kind: 'sandbox', name: 'Demo ISD (synthetic)', expires_at: new Date(Date.now() + 7 * 864e5).toISOString() },
     person: person && { id: person.id, name: person.full_name, title: person.title, level: person.level },
@@ -86,6 +88,10 @@ export function createClient() {
       if (fn === 'reset_sandbox') { window.__sandbox = false; persona = null; return { data: { allowed: true }, error: null }; }
       if (fn === 'end_demo') { persona = null; return { data: { allowed: true }, error: null }; }
       if (fn === 'whoami') return { data: window.__signedIn ? pilotWhoami() : whoami(), error: null };
+      // Working as System Architect (0354)
+      if (fn === 'my_architect') { const kind = /^supt_/.test(persona || '') ? 'Backup' : persona === 'it_director' ? 'Named' : null; return { data: { allowed: true, may: !!kind, kind, on: !!window.__arch, have: 2 }, error: null }; }
+      if (fn === 'start_architect') { window.__arch = new Date(Date.now() + 36e5).toISOString(); return { data: { allowed: true, until: window.__arch, until_text: '9:40 PM' }, error: null }; }
+      if (fn === 'stop_architect') { window.__arch = null; return { data: { allowed: true }, error: null }; }
       if (fn === 'my_organizations') return { data: pilot.org ? [{ id: 'org1', name: pilot.org.name, role: 'owner' }] : [], error: null };
       if (fn === 'create_organization') { pilot.org = { id: 'org1', name: params.p_name, kind: 'district' }; pilot.apps = params.p_stacks; return { data: { allowed: true, org: 'org1' }, error: null }; }
       if (fn === 'switch_hat') { pilot.hat = params.p_person; return { data: { allowed: true }, error: null }; }
