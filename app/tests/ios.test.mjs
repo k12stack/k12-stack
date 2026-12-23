@@ -208,6 +208,16 @@ const MAY_CALL = [
   'cyber_save_metric', 'cyber_clear_prohibited', 'cyber_audit_run',
   // Batch 6 screens: Business and Finance, to read (0297)
   'business_app_screen',
+  // Board papers, policy, grievances, records and legal holds (0362 to 0364). The first three are a district's public
+  // pages; the last three name the place a file goes to, and join a trustee's sign-in to the address on file.
+  'public_board_screen', 'public_districts', 'public_portals', 'acknowledge_hold', 'add_grievance_file', 'add_hold_custodians',
+  'add_my_grievance_file', 'approve_destruction', 'approve_legal_change', 'ask_trustee_question', 'assign_grievance', 'assign_legal_role',
+  'board_paper', 'cancel_destruction', 'classify_records', 'confirm_copy_destroyed', 'decide_district_grievance', 'end_legal_role',
+  'enter_grievance', 'enter_grievance_appeal', 'execute_destruction', 'extend_hold_scope', 'file_closed_paper', 'file_public_grievance',
+  'grievance_file', 'my_grievance_file', 'my_grievance_step', 'note_grievance', 'open_closed_paper', 'place_hold',
+  'propose_legal_change', 'record_grievance_hearing', 'release_closed_paper', 'release_hold', 'remove_closed_paper', 'request_destruction',
+  'review_hold', 'send_grievance_back', 'set_grievance_hearing', 'set_grievance_named', 'set_policy_public', 'step_aside_from_grievance',
+  'trustee_closed_paper', 'trustee_paper', 'withdraw_trustee_question', 'board_file_path', 'my_grievance_file_path', 'link_trustee_account',
   // Batch 7 screens: Board and Governance and Communications (0301), and the website's own step behind each button
   'governance_app_screen', 'communications_app_screen', 'file_document', 'add_impact_obligation', 'answer_trustee_question', 'approve_alert_template',
   'approve_message', 'attach_item_document', 'build_board_packet', 'cancel_message', 'change_closed_record', 'confirm_posting',

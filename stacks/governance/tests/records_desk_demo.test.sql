@@ -125,12 +125,14 @@ select t_ok(governance_app_screen('Legal holds', :'h'::jsonb ->> 'id')::text lik
 
 -- ===== who holds the roles, and adopting a schedule =====
 select pg_temp.as_('supt_governance');
+select t_ok(governance_app_screen('Records')::text like '%"call": "end_legal_role"%', 'The superintendent ends a records role from the screen');
 select t_ok((end_legal_role('records_management_officer', 'd9000000-0000-0000-0000-000000000001', 'Board minutes') ->> 'allowed')::boolean and (assign_legal_role('records_management_officer', 'd7000000-0000-0000-0000-000000000002', 'Board minutes') ->> 'allowed')::boolean, 'The superintendent changes who the records officer is');
 select t_ok((propose_legal_change('records.schedule_sd.adopted', '"yes"', 'The Board adopted this schedule', 'Item 4') ->> 'allowed')::boolean, 'and records that Schedule SD was adopted');
 select pg_temp.as_('records_specialist');
 select t_ok(governance_app_screen('Records')::text like '%Approve as records management officer%', 'The new records officer approves it from the desk');
 select pg_temp.as_('board_secretary');
 select t_ok(not (end_legal_role('legal_counsel', 'd0000000-0000-0000-0000-000000000040', 'x') ->> 'allowed')::boolean, 'No one but the superintendent changes the roles');
+select t_ok(governance_app_screen('Records')::text not like '%end_legal_role%', 'and no one else is offered it');
 
 -- ===== a visitor's own copy of the demo =====
 select t_ok(start_demo('records_specialist') ->> 'sandbox' is not null, 'A visitor opens the demo');

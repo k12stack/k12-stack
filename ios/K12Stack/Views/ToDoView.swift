@@ -324,7 +324,16 @@ struct ToDoView: View {
                 Text("Enter the day the work was finished. It goes on the next check once you confirm it.")
             }
         case .web:
-            if let link = model.webLink(item.link) {
+            if let open = GovernanceScreens.desk(item.link), let screen = open.screen {
+                // A grievance to hear, records to sign for, a legal hold to read or review (0363, 0364).
+                Section {
+                    NavigationLink {
+                        GovernanceScreenView(stack: "governance", screen: screen, title: screen, ref: open.ref)
+                    } label: {
+                        Label("Open \(screen)", systemImage: "arrow.right.circle")
+                    }
+                }
+            } else if let link = model.webLink(item.link) {
                 Section {
                     Button {
                         openURL(link)

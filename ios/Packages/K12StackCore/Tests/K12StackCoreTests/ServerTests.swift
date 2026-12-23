@@ -217,6 +217,14 @@ final class ServerTests: XCTestCase {
             "pir_review_items", "pir_save_connector", "pir_verify_connector", "pir_save_source", "pir_retire_source",
             "mfa_status", "mfa_verified", "mfa_turn_off", "mfa_rules", "mfa_resets_list", "mfa_reset_request", "mfa_reset_decide",
             "backup_overview",
+            "public_board_screen", "public_districts", "public_portals", "acknowledge_hold", "add_grievance_file", "add_hold_custodians",
+            "add_my_grievance_file", "approve_destruction", "approve_legal_change", "ask_trustee_question", "assign_grievance", "assign_legal_role",
+            "board_paper", "cancel_destruction", "classify_records", "confirm_copy_destroyed", "decide_district_grievance", "end_legal_role",
+            "enter_grievance", "enter_grievance_appeal", "execute_destruction", "extend_hold_scope", "file_closed_paper", "file_public_grievance",
+            "grievance_file", "my_grievance_file", "my_grievance_step", "note_grievance", "open_closed_paper", "place_hold",
+            "propose_legal_change", "record_grievance_hearing", "release_closed_paper", "release_hold", "remove_closed_paper", "request_destruction",
+            "review_hold", "send_grievance_back", "set_grievance_hearing", "set_grievance_named", "set_policy_public", "step_aside_from_grievance",
+            "trustee_closed_paper", "trustee_paper", "withdraw_trustee_question", "board_file_path", "my_grievance_file_path", "link_trustee_account",
         ])
     }
 
@@ -231,6 +239,40 @@ final class ServerTests: XCTestCase {
         let body = try JSONValue.parse(try XCTUnwrap(request.httpBody))
         XCTAssertEqual(body["p_key"]?.string, "procurement.stock")
         XCTAssertEqual(body["p_args"], json(#"{"facts": {}}"#))
+    }
+
+    func testAPublicPageNeedsNoSignInAndNothingElseIsReadWithoutOne() throws {
+        let requests = ServerRequests(address: try address())
+        let made = try XCTUnwrap(requests.publicRPC(.public_board_screen, args: json(#"{"p_district": "demo", "p_screen": "Policies"}"#)))
+        XCTAssertEqual(made.url?.path, "/rest/v1/rpc/public_board_screen")
+        XCTAssertNil(made.value(forHTTPHeaderField: "Authorization"))
+        XCTAssertNil(requests.publicRPC(.governance_app_screen, args: .null))
+        XCTAssertEqual(ServerCall.allCases.filter(\.isPublic), [.public_board_screen, .public_districts, .public_portals])
+    }
+
+    func testSomeoneWithNoStaffAccountSignsInWithACodeEmailedToThem() throws {
+        let requests = ServerRequests(address: try address())
+        let ask = try XCTUnwrap(requests.emailCode(" Lee@Families.example "))
+        XCTAssertEqual(ask.url?.path, "/auth/v1/otp")
+        XCTAssertEqual(try JSONValue.parse(try XCTUnwrap(ask.httpBody))["email"], .string("lee@families.example"))
+        XCTAssertNil(requests.emailCode("lee@families"))
+        let check = try XCTUnwrap(requests.checkEmailCode("lee@families.example", code: "123 456"))
+        XCTAssertEqual(check.url?.path, "/auth/v1/verify")
+        XCTAssertEqual(try JSONValue.parse(try XCTUnwrap(check.httpBody))["token"], .string("123456"))
+        XCTAssertNil(requests.checkEmailCode("lee@families.example", code: "12"))
+    }
+
+    func testAStoredFileIsReadStoredAndRemovedOnlyAtItsOwnPlace() throws {
+        let requests = ServerRequests(address: try address())
+        let org = "11111111-2222-3333-4444-555555555555", sha = String(repeating: "ab", count: 32)
+        let file = StoredFile(bucket: StoredFile.boardBucket, path: "\(org)/grievance/\(org)/\(sha).pdf")
+        XCTAssertEqual(requests.readStored(file, accessToken: "t")?.url?.path, "/storage/v1/object/authenticated/board-files/\(file.path)")
+        XCTAssertEqual(requests.putStored(file, data: Data([1]), accessToken: "t")?.value(forHTTPHeaderField: "Content-Type"), "application/pdf")
+        XCTAssertEqual(requests.removeStored(file, accessToken: "t")?.httpMethod, "DELETE")
+        let other = StoredFile(bucket: "elsewhere", path: file.path)
+        XCTAssertNil(requests.readStored(other, accessToken: "t"))
+        XCTAssertNil(requests.removeStored(other, accessToken: "t"))
+        XCTAssertNil(requests.sample(file), "Only the demo's own papers come from the website")
     }
 
     func testAFunctionWithNoArgumentsSendsAnEmptyObject() throws {
