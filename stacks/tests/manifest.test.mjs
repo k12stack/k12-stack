@@ -55,6 +55,14 @@ test('stacks are named for the work, never for an office', () => {
     assert.ok(!new RegExp(`\\b${w}\\b`).test(`${s.name} ${s.tag} ${s.blurb}`), `${s.id} mentions ${w}`);
 });
 
+// The demo's front page and the website print these. A stack's words were once pasted over Core's.
+test('Core and each stack have a description of their own', () => {
+  const first = s => s.blurb.split(/[.:]/)[0];
+  const all = [M.core, ...M.stacks].map(first);
+  assert.equal(new Set(all).size, all.length, 'two descriptions open with the same words');
+  assert.match(M.core.blurb, /under every stack/);
+});
+
 // Two stacks show the rules for leave and substitutes: Human Resource owns them, and the Employee Stack does while Human
 // Resource is off (0520). The server decides who may change one (setting_problem).
 const SHARED = { 'Leave and substitutes': ['hr', 'campus'] };

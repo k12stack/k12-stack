@@ -79,7 +79,7 @@ export default {
     "id": "core",
     "name": "Core Stack",
     "tag": "The foundation",
-    "blurb": "The district's Board business in one place: what needs attention and why, agendas, meetings, minutes, directives and searchable recordings. Trustees open the packet and its papers. Staff and the public read adopted policy. Grievances go level by level to someone they don't name. Records are kept, held or destroyed only as people approve. Changes in law get a policy audit. A person decides everything. Legal rules carry their source and the date they were read.",
+    "blurb": "One district-owned framework under every stack: people and accounts, the org chart, job titles, approval paths, settings, bulk import, the event bus and a hash-chained audit log.",
     "modules": [
       "People",
       "Org chart",
@@ -1164,7 +1164,7 @@ export default {
       "id": "governance",
       "name": "Board and Governance Stack",
       "tag": "Board and policy",
-      "blurb": "The district's Board business in one place. A command center and an executive workspace say what needs attention, with the rule and the records behind each risk. The agenda builder proposes items from purchasing, finance and construction, checks what is missing and counts the posting deadline. Meetings, minutes and directives, the policy library, recordings with searchable captions, board packets and a trustee portal, changes in law with a policy audit, and a public page for agendas and approved minutes. A person publishes, approves and decides everything. Legal requirements carry their source and the date they were read.",
+      "blurb": "The district's Board business in one place: what needs attention and why, agendas, meetings, minutes, directives and searchable recordings. Trustees open the packet and its papers. Staff and the public read adopted policy. Grievances go level by level to someone they don't name. Records are kept, held or destroyed only as people approve. Changes in law get a policy audit. A person decides everything. Legal rules carry their source and the date they were read.",
       "group": "governance",
       "status": "live",
       "sort": 40,
