@@ -61,7 +61,9 @@ create function bo6_secret_digits() returns text[] language sql security definer
     union all select tax_id_last4 from vendor_compliance) x $$;
 create function bo6_has_secret(p_body text) returns boolean language sql as $$
   select p_body ~ '"(last4|tax_id_last4|routing|routing_number|account_number)"'
-      or exists (select 1 from unnest(bo6_secret_digits()) d where p_body ~ ('\m' || d || '\M')) $$;
+      -- a record's own random id can hold a group of four digits by chance ("-4211-"), so ids are taken out first
+      or exists (select 1 from unnest(bo6_secret_digits()) d
+                  where regexp_replace(p_body, '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}', '', 'g') ~ ('\m' || d || '\M')) $$;
 grant execute on function bo6_as(text), bo6_screens(), bo6_screens_by_rule(), bo6_expect(boolean), bo6_read_all(text), bo6_secret_digits(), bo6_has_secret(text) to authenticated;
 
 -- ===================================================================== Registration
