@@ -100,7 +100,7 @@ test('choosing a role lands on the App, and choosing another stays one tap away'
   assert.equal([...me.matchAll(/class="logo" href="\/#\/"/g)].length, 2);
   // The demo opens on its people (owner, 2026-12-22): app/front.js signs in as the role chosen and opens the App.
   assert.match(front, /if \(p\.person && p\.stack !== 'core'\) location\.href = '\/me'; else go\(p\.stack\);/, 'a role opens on its own to-dos');
-  assert.match(app, /href="\/me">Your to-dos</, 'and a district\'s own launcher links to the App');
+  assert.match(readFileSync(new URL('app/district.js', root), 'utf8'), /href="\/me">Your to-dos</, 'and a district\'s own launcher links to the App');
 });
 
 test('the sign-in screen carries the Orbit, on black, and it stops for people who ask for less motion', () => {

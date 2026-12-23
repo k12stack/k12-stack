@@ -654,4 +654,22 @@ insert into setup_edges (app_id, sort, moment, needs, goes_out, comes_back, then
 insert into import_kinds (kind, title, description, who, columns, sort, in_pieces) values
   ('places', 'Schools and buildings', 'Every place the district works in. Everything else points to one: rooms, equipment, staff, students, buses. A school loaded by a System Architect is put on the org chart too.', 'System Architect, or a department''s Manager and above', '[{"name": "key", "required": true, "type": "text", "help": "A short code people know, such as the campus initials. Never changes.", "example": "RBE"}, {"name": "name", "required": true, "type": "text", "help": "", "example": "Riverbend Elementary"}, {"name": "kind", "required": false, "type": "School | Office | Other", "help": "Blank means School.", "example": "School"}, {"name": "campus_number", "required": false, "type": "text", "help": "The state''s nine digit campus number, or the district''s three digits.", "example": "999999101"}, {"name": "grades", "required": false, "type": "text", "help": "", "example": "PK-5"}, {"name": "address", "required": false, "type": "text", "help": "", "example": "100 River Bend Dr"}, {"name": "city", "required": false, "type": "text", "help": "", "example": "Riverbend"}, {"name": "zip", "required": false, "type": "text", "help": "", "example": "77000"}, {"name": "zone", "required": false, "type": "text", "help": "A maintenance or bus zone, if you use them.", "example": "2"}]'::jsonb, 0, true)
 on conflict (kind) do update set title = excluded.title, description = excluded.description, who = excluded.who, columns = excluded.columns;
-insert into app_stack_imports (stack, kind) select app_id, 'places' from stack_catalog where status = 'live' and app_id in (select stack from app_stack_imports) on conflict do nothing;
+insert into app_stack_imports (stack, kind) values
+  ('business_office', 'places'),
+  ('campus', 'places'),
+  ('communications', 'places'),
+  ('elevate', 'places'),
+  ('energy', 'places'),
+  ('facility_rentals', 'places'),
+  ('governance', 'places'),
+  ('hr', 'places'),
+  ('learning', 'places'),
+  ('planning_funding', 'places'),
+  ('projects', 'places'),
+  ('public_information', 'places'),
+  ('safety', 'places'),
+  ('student_records', 'places'),
+  ('technology', 'places'),
+  ('transportation', 'places'),
+  ('work_orders', 'places')
+on conflict do nothing;

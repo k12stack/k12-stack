@@ -8,7 +8,7 @@ meant for district tools that aren't built yet. Functions starting with `_` here
 row-level-security policies call, which must stay executable by signed-in users (0088); `orgs.test.sql` checks that. **The owner reviews this list**; a later migration revokes the ones
 confirmed unused. Each still passes its own authority check, so being on this list is not by itself a hole.
 
-354 functions:
+323 functions:
 
 - `_campus_learning`
 - `_enrolled`
@@ -34,13 +34,8 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `ai_internal_server_remove`
 - `ai_internal_server_save`
 - `ai_internal_server_status`
-- `allow_api_private`
-- `answer_api_key`
-- `answer_hand_over`
 - `answer_legal_review`
 - `answer_step`
-- `api_key_calls`
-- `api_screen`
 - `app_departments`
 - `app_staff`
 - `approval_challenge`
@@ -68,7 +63,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `campus_roles`
 - `campus_scope`
 - `can_read_candidate_file`
-- `cancel_api_key`
 - `capital_app_board_report`
 - `capital_app_change_orders`
 - `capital_app_funding`
@@ -121,7 +115,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `enter_inbox_invoice`
 - `er_staff`
 - `execute_destruction`
-- `export_history`
 - `extend_hold_scope`
 - `family_contacts`
 - `federal_requirement_card`
@@ -135,7 +128,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `governance_app_screen`
 - `governance_transcription_gate`
 - `grant_time_challenge`
-- `hand_over_list`
 - `hiring_access`
 - `hold_pia_records`
 - `hr_app_calendars`
@@ -183,19 +175,14 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `load_old_trial_balance_line`
 - `load_payroll_register_line`
 - `load_payroll_ytd`
-- `load_sample`
 - `load_weather_day`
 - `log_tracked_mileage`
-- `make_api_key`
-- `mark_handed`
 - `match_bank_lines`
-- `match_file`
 - `module_staff`
 - `my_answers`
 - `my_app_areas`
 - `my_budget_orgs`
 - `my_campuses`
-- `my_exports`
 - `my_family_messages`
 - `my_guardian_profile`
 - `my_import_kinds`
@@ -210,12 +197,10 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `my_work_orders`
 - `nearby_it_tickets`
 - `note_export`
-- `note_screen_export`
 - `nudge_step`
 - `office_staff`
 - `on_task`
 - `open_age18_reviews`
-- `open_stack`
 - `parent_permissions`
 - `payroll_app`
 - `payroll_manager`
@@ -241,7 +226,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `reads_all`
 - `receipt_account_check`
 - `receivable_balance`
-- `recent_loads`
 - `record_ai_vendor`
 - `record_device_transfer`
 - `record_grant_draw_received`
@@ -289,17 +273,12 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `save_cost_code`
 - `save_history_summary`
 - `save_local_report_rule`
-- `save_match`
 - `save_place`
 - `save_record`
 - `save_session`
-- `save_setup_task`
 - `save_standard`
 - `save_student`
 - `save_student_family`
-- `set_api`
-- `set_api_person`
-- `set_api_stack`
 - `set_arrival_notices`
 - `set_board_threshold`
 - `set_campus_address`
@@ -310,14 +289,10 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `set_primary_caregiver`
 - `set_role_limit`
 - `set_stack_enabled`
-- `setup_board`
-- `setup_hint`
-- `setup_import`
 - `share_location_with_supervisors`
 - `share_my_location`
 - `signature_challenge`
 - `signature_file_access`
-- `signup_state`
 - `sis_ai_allowed`
 - `sis_can`
 - `sis_key_ready`
@@ -329,11 +304,8 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `ss_grant_people`
 - `staff_map`
 - `start_onboarding`
-- `start_practice`
-- `stop_api_private`
 - `student_campus_scope`
 - `student_schedule`
-- `take_in_hand_overs`
 - `technology_app_automations`
 - `technology_app_overview`
 - `technology_app_plan_lines`
@@ -344,12 +316,9 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `tr_driver_check`
 - `tr_my_run_stops`
 - `tr_scenario_place_rider`
-- `turn_off_stack`
-- `undo_load`
 - `unsubmit_work`
 - `upload_court_order`
 - `ups_eval`
-- `use_practice`
 - `vendor_12mo`
 - `verify_guardian`
 - `wo_app_assets`

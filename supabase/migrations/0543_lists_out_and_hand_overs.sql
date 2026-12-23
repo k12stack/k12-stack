@@ -155,7 +155,25 @@ insert into import_kinds (kind, title, description, who, columns, sort, in_piece
   ('hand_over_answers', 'Answers from another program', 'What came of the work you sent to another program: our number, their number and how it stands.', 'The office that sent the work (Specialist and above)',
    '[{"name": "number", "required": true, "type": "text", "help": "The number on the list you downloaded.", "example": "K12-104"}, {"name": "their_reference", "required": false, "type": "text", "help": "Their work order, invoice or purchase order number.", "example": "WO-55121"}, {"name": "status", "required": false, "type": "text", "help": "", "example": "Finished"}, {"name": "date", "required": false, "type": "date", "help": "", "example": "2027-01-12"}, {"name": "note", "required": false, "type": "text", "help": "", "example": "Paid on check 20114"}]', 900, false)
   on conflict (kind) do update set title = excluded.title, description = excluded.description, who = excluded.who, columns = excluded.columns, sort = excluded.sort;
-insert into app_stack_imports (stack, kind) select app_id, 'hand_over_answers' from stack_catalog where status = 'live' and app_id in (select stack from app_stack_imports) on conflict do nothing;
+insert into app_stack_imports (stack, kind) values
+  ('business_office', 'hand_over_answers'),
+  ('campus', 'hand_over_answers'),
+  ('communications', 'hand_over_answers'),
+  ('elevate', 'hand_over_answers'),
+  ('energy', 'hand_over_answers'),
+  ('facility_rentals', 'hand_over_answers'),
+  ('governance', 'hand_over_answers'),
+  ('hr', 'hand_over_answers'),
+  ('learning', 'hand_over_answers'),
+  ('planning_funding', 'hand_over_answers'),
+  ('projects', 'hand_over_answers'),
+  ('public_information', 'hand_over_answers'),
+  ('safety', 'hand_over_answers'),
+  ('student_records', 'hand_over_answers'),
+  ('technology', 'hand_over_answers'),
+  ('transportation', 'hand_over_answers'),
+  ('work_orders', 'hand_over_answers')
+on conflict do nothing;
 do $do$ declare def text := replace(pg_get_functiondef('_import_row(text,jsonb)'::regprocedure), E'\r', ''); a text := E'  case p_kind\n'; begin
   if length(def) - length(replace(def, a, '')) <> length(a) then raise exception 'exports: _import_row changed; update this migration'; end if;
   execute replace(def, a, a || $x$  when 'hand_over_answers' then

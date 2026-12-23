@@ -73,6 +73,9 @@ end $do$;
 
 create function _api_head(p_app text, p_person uuid) returns boolean language sql stable security definer set search_path = public as $$
   select exists (select 1 from catalog_departments c where c.app_id = p_app and (person_rank(p_person, c.department_id) >= role_rank('Director') or chief_over(p_person, c.department_id))) $$;
+-- in a small district one person holds both roles; the question shows whichever they are using
+create function _api_head_mine(p_app text) returns boolean language sql stable security definer set search_path = public as $$
+  select _api_head(p_app, current_person_id()) or exists (select 1 from account_hats h join people p on p.id = h.person_id and p.active where h.auth_user_id = auth.uid() and _api_head(p_app, h.person_id)) $$;
 create function _api_real() returns boolean language sql stable security definer set search_path = public as $$ select kind = 'district' from organizations where id = current_org() $$;
 
 -- A key checked at the door, the call put on file, and what it may read. Only the server's own function gets here.
@@ -280,7 +283,7 @@ begin
     'staff', case when arch then (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'name', full_name, 'title', title) order by full_name), '[]') from (select * from people where active and level between 1 and 5 and email is not null order by full_name limit 1000) p) end,
     'keys', (select coalesce(jsonb_agg(jsonb_build_object('id', k.id, 'name', k.name, 'last4', k.last4, 'mine', k.person = me, 'district', k.person is null, 'person', p.full_name, 'made_at', k.made_at, 'ends_on', k.ends_on, 'cancelled_at', k.cancelled_at, 'last_used_at', k.last_used_at,
         'today', (select count(*) from api_calls c where c.key = k.id and c.at > now() - interval '1 day'),
-        'stacks', (select coalesce(jsonb_agg(jsonb_build_object('app', s.app_id, 'name', c.name, 'mode', s.mode, 'lists', s.lists, 'agreed_by', g.full_name, 'agreed_at', s.agreed_at, 'declined_at', s.declined_at, 'asks_me', k.person is null and s.agreed_at is null and s.declined_at is null and _api_head(s.app_id, me)) order by c.sort), '[]')
+        'stacks', (select coalesce(jsonb_agg(jsonb_build_object('app', s.app_id, 'name', c.name, 'mode', s.mode, 'lists', s.lists, 'agreed_by', g.full_name, 'agreed_at', s.agreed_at, 'declined_at', s.declined_at, 'asks_me', k.person is null and s.agreed_at is null and s.declined_at is null and _api_head_mine(s.app_id)) order by c.sort), '[]')
             from api_key_stacks s join stack_catalog c on c.app_id = s.app_id left join people g on g.id = s.agreed_by where s.key = k.id),
         'private', (select coalesce(jsonb_agg(jsonb_build_object('id', w.id, 'list', w.feed, 'title', f.title, 'fields', w.fields, 'system', w.system, 'reason', w.reason, 'ends_on', w.ends_on, 'by', b.full_name) order by w.allowed_at), '[]') from api_allowances w join feeds f on f.feed = w.feed left join people b on b.id = w.allowed_by where w.key = k.id and w.stopped_at is null and w.ends_on >= current_date))
         order by k.cancelled_at is not null, k.made_at desc), '[]')

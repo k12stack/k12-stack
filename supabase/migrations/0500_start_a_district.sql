@@ -184,6 +184,11 @@ begin
   return jsonb_build_object('allowed', true, 'org', o, 'expires_at', (select expires_at from organizations where id = o));
 end $$;
 
+do $do$ begin   -- a visitor is in their practice district while they chose it, and in the demo otherwise
+  perform pg_temp.swap('current_org()', '(select p.org_id from people p where p.auth_user_id = auth.uid() and p.active order by p.created_at limit 1)', '(select p.org_id from people p where p.auth_user_id = auth.uid() and p.active and not exists (select 1 from organizations g where g.id = p.org_id and g.practice) order by p.created_at limit 1)');
+  perform pg_temp.swap('current_org()', '(select m.org_id from org_members m where m.auth_user_id = auth.uid() order by m.created_at limit 1)', '(select m.org_id from org_members m where m.auth_user_id = auth.uid() and not exists (select 1 from organizations g where g.id = m.org_id and g.practice) order by m.created_at limit 1)');
+end $do$;
+
 -- Back to the demo district, or back to the practice district. Both stay until they expire.
 create function use_practice(p_on boolean) returns jsonb language plpgsql security definer set search_path = public as $$
 declare uid uuid := auth.uid(); o uuid;

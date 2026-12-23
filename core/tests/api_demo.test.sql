@@ -2,15 +2,36 @@
 -- private details don't get out: not in a list, an error, a log or through another district's key.
 \i supabase/seed/demo.sql
 \i supabase/seed/demo_it.sql
+\i supabase/seed/demo_it_network.sql
+\i supabase/seed/demo_it_cyber.sql
 \i supabase/seed/demo_hiring.sql
 \i supabase/seed/demo_campus.sql
 \i supabase/seed/demo_students.sql
 \i supabase/seed/demo_learning.sql
 \i supabase/seed/demo_sis.sql
+\i supabase/seed/demo_learning_screens.sql
+\i supabase/seed/demo_comms.sql
 \i supabase/seed/demo_payroll.sql
+\i supabase/seed/demo_business_screens.sql
+\i supabase/seed/demo_energy.sql
 \i supabase/seed/demo_governance.sql
+\i supabase/seed/demo_public_information.sql
+\i supabase/seed/demo_elevate.sql
+\i supabase/seed/demo_elevate_screens.sql
+\i supabase/seed/demo_planning.sql
+\i supabase/seed/demo_signatures.sql
+\i supabase/seed/demo_signature_todos.sql
+\i supabase/seed/demo_transportation.sql
 \i supabase/seed/demo_safety.sql
+\i supabase/seed/demo_cleanliness.sql
+\i supabase/seed/demo_procedures.sql
+\i supabase/seed/demo_tickets.sql
+\i supabase/seed/demo_facility_rentals_screens.sql
+\i supabase/seed/demo_contracts.sql
+\i supabase/seed/demo_time_off.sql
+\i supabase/seed/demo_time_pay.sql
 \i supabase/seed/demo_leaving.sql
+\i supabase/seed/demo_architects.sql
 select set_config('k12.org', 'a0000000-0000-0000-0000-000000000001', false);
 update organizations set kind = 'district' where id = 'a0000000-0000-0000-0000-000000000001';   -- calls answer in a real district only
 insert into auth.users (id, email) values ('d0000000-0000-0000-0000-0000000000f1', 'arch@demo.example'), ('d0000000-0000-0000-0000-0000000000f2', 'maint@demo.example'), ('d0000000-0000-0000-0000-0000000000f3', 'arch2@demo.example'), ('d0000000-0000-0000-0000-0000000000f4', 'other@demo.example');
@@ -59,8 +80,10 @@ select t_ok((pg_temp.read('k12_wrong', 'work_orders') ->> 'status') = '401', 'A 
 -- ===== Nobody's name in any list, whoever stands behind the key =====
 select pg_temp.as_('f1');
 select set_api_stack(app_id, 'read') from stack_catalog where status = 'live' and app_id <> 'work_orders' and _app_on(app_id);
-do $$ declare s record; k jsonb; h uuid; u uuid; f record; r jsonb; bad text; n int := 0; total int := 0; begin
-  for s in select app_id from stack_catalog where status = 'live' and _app_on(app_id) and exists (select 1 from feeds where feeds.app_id = stack_catalog.app_id and api = 'yes') loop
+do $$ declare s record; k jsonb; h uuid; u uuid; f record; r jsonb; bad text; n int := 0; total int := 0;
+  apps text[] := array(select app_id from stack_catalog where status = 'live' and _app_on(app_id) and exists (select 1 from feeds where feeds.app_id = stack_catalog.app_id and api = 'yes'));   -- chosen before a read clears who is signed in
+begin
+  for s in select unnest(apps) as app_id loop
     perform pg_temp.as_('f1');
     k := make_api_key('Leak test ' || s.app_id, false, jsonb_build_array(jsonb_build_object('app', s.app_id, 'mode', 'read')), current_date + 5);
     if not (k ->> 'allowed')::boolean then raise exception 'FAIL - %: %', s.app_id, k ->> 'reason'; end if;
@@ -76,7 +99,7 @@ do $$ declare s record; k jsonb; h uuid; u uuid; f record; r jsonb; bad text; n 
     end loop;
   end loop;
   raise notice 'read % lists, % rows', n, total;
-  perform t_ok(n >= 25 and total > 100, 'Every list in the API was read, and nobody''s name, email or phone number was in one');
+  perform t_ok(n >= 38 and total > 400, 'Every list in the API was read, and nobody''s name, email or phone number was in one');
 end $$;
 
 -- ===== Allowed by name, for one system, for a time =====

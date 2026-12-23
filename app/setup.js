@@ -5,7 +5,9 @@ import { logo, themeBtn } from './brand.js';
 import { TAKES, readTables, shapes, secretColumns, applyMap, holes, csv } from './setup-files.js';
 
 export const save = (name, text) => Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([text], { type: 'text/csv' })), download: name }).click();
+let css = false;
 export const shell = (me, inner) => { document.body.className = 'work setup';
+  if (!css) { css = true; document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('./setup.css', import.meta.url).href })); }
   $('#app').innerHTML = `<div class="workarea"><div class="topbar"><a class="logo" href="#/">${logo()}</a><span class="crumb">${esc(me?.org?.name || 'Demo ISD')}</span>${me?.org?.practice
     ? `<span class="demo">Practice district, made-up data only, deleted after 7 days</span><button class="ghost small" id="todemo">Back to the demo</button>` : ''}${themeBtn}</div><main id="main" tabindex="-1">${inner}</main></div>`;
   $('#todemo')?.addEventListener('click', async () => { try { await rpc('use_practice', { p_on: false }); location.hash = '#/'; location.reload(); } catch (e) { toast(e.message, 'bad'); } }); };
