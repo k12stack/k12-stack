@@ -69,7 +69,8 @@ end $$;
 -- ===========================================================================
 alter table class_items add column after_item uuid references class_items(id) on delete set null,
                         add column after_percent numeric(5,2) check (after_percent > 0 and after_percent <= 100);
-alter table class_units add column after_item uuid references class_items(id) on delete set null,
+-- A unit points to an item and an item to its unit, so the key waits for the end when a private copy of the demo is made (0082)
+alter table class_units add column after_item uuid references class_items(id) on delete set null deferrable initially immediate,
                         add column after_percent numeric(5,2) check (after_percent > 0 and after_percent <= 100);
 create index if not exists class_items_assignment_idx on class_items (assignment) where assignment is not null;
 create index on class_items (after_item) where after_item is not null;
