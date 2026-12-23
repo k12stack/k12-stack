@@ -78,8 +78,13 @@ Work order `docs/work-orders/2026-12-03-money-and-people-loop.md`.
   Managers and above reach their department's staff, and a department under it (`reports_to`). A principal or
   assistant principal reaches their own campus's staff; the Director of Campus Services every campus's. A chief reaches
   the staff of the departments and campuses they are over. Everyone else, the Superintendent included, has no staff
-  audience of their own (none had one to send before) and gets no staff count. Human Resources, Payroll, Technology,
-  Safety and the rest message their own staff and ask Communications for all staff or another campus's. No program
+  audience of their own (none had one to send before) and gets no staff count. Human Resources is the one exception
+  (the owner's "Let HR reach all staff", 2026-12-23): a Manager or above there, or the chief over it, reaches all
+  staff and any campus's or department's, for benefits and other HR notices. It is a row in the approver list
+  (`communications.message.district` for the `human_resources` department, beside Communications' own), so a district
+  can remove it; a message over the approval size still waits for Communications. HR's families are unchanged (none
+  of its own). Payroll, Technology, Safety and the rest message their own staff and ask Communications for all staff
+  or another campus's. No program
   sends staff messages through this stack by itself (other stacks' notices go through the app's own notices).
   Emergency alerts are unchanged: a named sender (`comm_alert_senders`) still counts any audience before sending. A
   campus's staff is now found by the campus's key (`RBE`), the way the forms offer it, as well as by its org unit

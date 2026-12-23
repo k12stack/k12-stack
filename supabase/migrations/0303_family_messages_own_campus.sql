@@ -33,9 +33,14 @@
 --   - A principal or assistant principal: their own campus's staff. The Director of Campus Services: every campus's.
 --     (Before, any Manager or above anywhere, or any chief, could message any campus's staff. That is what changes.)
 --   - A chief: the staff of the departments and campuses they are over.
+--   - Human Resources: a Manager or above in Human Resources, or the chief over it, messages all staff, any campus's
+--     or any department's (the owner's "Let HR reach all staff", 2026-12-23), so benefits and other HR notices reach
+--     everyone. It is a row in the district's approver list (Communications: send to all staff, for the Human Resources
+--     department), so a district can take it away there. Families stay as they are for HR: none of its own.
 --   - Everyone else, the Superintendent included: no staff audience of their own (as before: none could send one).
---     Human Resources, Payroll, Technology, Safety and the other departments message their own staff; for all staff,
---     or another campus's or department's, they ask Communications (all staff was already Communications' only).
+--     Payroll, Technology, Safety and the other departments message their own staff; for all staff, or another
+--     campus's or department's, they ask Communications (all staff was already Communications' only).
+--   - A message to more people than the approval size still waits for Communications to approve it, HR's included.
 --   - No program sends staff messages through this stack by itself: other stacks' notices (pay, absences, to-dos) go
 --     through the app's own notices, which this does not touch.
 --
@@ -51,6 +56,16 @@
 -- function (comm_audience_choices), so nobody meets the refusal by surprise.
 -- Each function below is its latest definition (0147, 0148, 0301 or 0302) with only the access check (and the new
 -- audience kind) added; signatures, grants and owners are unchanged.
+
+-- ------------------------------------------------------------------ Human Resources may send to all staff
+-- The approver rule 0147 made for Communications, for the Human Resources department too, in each district that has
+-- one (the demo adds it with its departments, demo_comms.sql). A new district copies it with its Human Resources
+-- department (0014). check_authority reads both rows; each names its own department.
+insert into authority_rules (action, role_min, level_min, note, department, org_id)
+select 'communications.message.district', 'Manager', null, 'Human Resources: Manager and above send to all staff', 'human_resources', o.id
+  from organizations o
+ where exists (select 1 from org_units u where u.org_id = o.id and u.id = 'human_resources')
+   and not exists (select 1 from authority_rules r where r.org_id = o.id and r.action = 'communications.message.district' and r.department = 'human_resources');
 
 -- ------------------------------------------------------------------ the new audience kind: bus riders' families
 alter table comm_audiences drop constraint comm_audiences_kind_check;
@@ -83,6 +98,15 @@ language sql stable security definer set search_path = public as $$
                   where p.id = p_person and p.active and p.level between 1 and 5
                     and exists (select 1 from unnest(app_departments('communications')) d(id)
                                  where person_rank(p.id, d.id) >= 1 or chief_over(p.id, d.id)))
+$$;
+
+-- Human Resources' leaders, for any person: whoever the approver list lets send to all staff for Human Resources
+-- (a Manager or above there, or the chief over it, delegations included). They reach every staff audience.
+create or replace function _comm_person_hr(p_person uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select p_person is not null and exists (select 1 from people p where p.id = p_person and p.active and p.level between 1 and 5)
+     and exists (select 1 from org_units u where u.id = 'human_resources' and u.org_id = current_org())
+     and check_authority(p_person, 'communications.message.district', 'human_resources') is null
 $$;
 
 -- A department's leaders: a Manager or above there, or the chief over it.
@@ -170,16 +194,20 @@ $$;
 
 -- The department a staff message is authorized against (the same rule as 0147): for a department's staff, the nearest
 -- unit in its line the person may send for, else Communications; for all staff, Communications; for a campus, none.
+-- Human Resources' leaders (not Communications' own) send for Human Resources where Communications would be named.
 create or replace function _comm_staff_dept(p_person uuid, p_kind text, p_ref text) returns text
 language sql stable security definer set search_path = public as $$
   select case when p_kind = 'staff_department'
                 then coalesce((select l.id from unnest(_comm_unit_line(p_ref)) with ordinality l(id, n)
-                                where check_authority(p_person, _comm_scope_action(p_kind), l.id) is null order by l.n limit 1), 'communications')
-              when p_kind = 'staff_all' then 'communications' end
+                                where check_authority(p_person, _comm_scope_action(p_kind), l.id) is null order by l.n limit 1),
+                              case when not _comm_person_editor(p_person) and _comm_person_hr(p_person) then 'human_resources' else 'communications' end)
+              when p_kind = 'staff_all'
+                then case when not _comm_person_editor(p_person) and _comm_person_hr(p_person) then 'human_resources' else 'communications' end end
 $$;
 
 -- Whether a person may reach these staff. True for a family audience (those keep their own rule).
---   Communications' own staff: every staff audience. All staff: otherwise only who may send for Communications.
+--   Communications' own staff and Human Resources' leaders: every staff audience. All staff: otherwise only who may
+--   send for Communications.
 --   A department's or campus's staff: a Manager or above there or in a unit above it, the chief over it (the district's
 --   own approver rule, check_authority, delegations included), or, for a campus, the Director of Campus Services.
 create or replace function _comm_staff_reach(p_person uuid, p_kind text, p_ref text) returns boolean
@@ -188,7 +216,7 @@ declare u text; act text := _comm_scope_action(p_kind);
 begin
   if p_kind is null or p_kind not in ('staff_all', 'staff_department', 'staff_campus') then return true; end if;
   if p_person is null or not exists (select 1 from people where id = p_person and active and level between 1 and 5) then return false; end if;
-  if _comm_person_editor(p_person) then return true; end if;
+  if _comm_person_editor(p_person) or _comm_person_hr(p_person) then return true; end if;
   if p_kind = 'staff_all' then return check_authority(p_person, act, 'communications') is null; end if;
   u := _comm_staff_unit(p_kind, p_ref);
   if u is null then return false; end if;
@@ -203,7 +231,7 @@ language sql stable security definer set search_path = public as $$
   select exists (select 1 from people p, jsonb_array_elements_text(coalesce(_setting('comm_alert_senders'), '[]')) x
                   where p.id = current_person_id() and p.active and lower(p.email) = lower(x))
 $$;
-revoke all on function _comm_staff_no(), _comm_staff_unit(text, text), _comm_unit_line(text), _comm_staff_dept(uuid, text, text),
+revoke all on function _comm_person_hr(uuid), _comm_staff_no(), _comm_staff_unit(text, text), _comm_unit_line(text), _comm_staff_dept(uuid, text, text),
   _comm_staff_reach(uuid, text, text), _comm_alert_sender() from public, anon, authenticated;
 
 -- ------------------------------------------------------------------ _comm_scope_action (0147): bus riders as a campus

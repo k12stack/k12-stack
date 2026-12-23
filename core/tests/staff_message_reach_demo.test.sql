@@ -1,7 +1,8 @@
 -- Who may message staff (migration 0303, the owner's "Limit staff too"), on the demo district.
 -- A principal reaches their own campus's staff and is refused another campus's, another department's and all staff; a
 -- department head reaches their department's staff and is refused other departments', any campus's and all staff; a
--- chief reaches the union of the departments and campuses they are over; Communications reaches all staff, as before.
+-- chief reaches the union of the departments and campuses they are over; Communications reaches all staff, as before;
+-- Human Resources' Managers and the chief over it reach all staff and any campus's or department's (2026-12-23).
 -- The count is the same number for everyone who may still reach an audience (a campus by its key or its org unit); a
 -- scheduled send obeys the same rule when it is scheduled and again at its time; the New message form (website and
 -- phone) offers exactly the staff audiences the server then allows; emergency alerts are unchanged. Each refusal is two
@@ -176,16 +177,51 @@ select t_ok(sm9_count('staff_department', 'maintenance_hvac') = 1 and 'maintenan
             'A department''s Director also reaches a department under theirs, and sends to it');
 select sm9_as('wo_chief');
 select t_ok(sm9_count('staff_department', 'maintenance_hvac') = 1, 'and so does the chief over it');
-select sm9_as('hr_director');
+select sm9_as('it_director');
 select t_ok(sm9_no(preview_audience('staff_department', 'maintenance_hvac')), 'but not another department''s Director');
 reset role;
 delete from role_assignments where department_id = 'maintenance_hvac';
 delete from org_units where id = 'maintenance_hvac';
 set role authenticated;
+-- Human Resources: all staff, any campus's, any department's (the owner's "Let HR reach all staff", 2026-12-23).
+select sm9_as('hr_director');
+select t_ok(sm9_count('staff_all') = (select v::int from sm9_v where k = 'n_all') and sm9_count('staff_campus', 'RBE') = (select v::int from sm9_v where k = 'n_rbe')
+              and sm9_count('staff_department', 'maintenance') = (select v::int from sm9_v where k = 'n_maint')
+              and sm9_count('staff_department', 'human_resources') = (select v::int from sm9_v where k = 'n_hr')
+              and sm9_staff_kinds() = array['staff_all', 'staff_campus', 'staff_department'] and sm9_refs('staff_campus') = array['FHS', 'LMS', 'RBE']
+              and sm9_refs('staff_department') = (select array_agg(id order by id collate "C") from org_units where kind = 'department') and sm9_offers_match(),
+            'The Director of Human Resources reaches all staff, every campus''s and every department''s, and the form offers all of them');
+select t_ok((draft_message('Open enrollment (demo)', 'Benefits open enrollment starts Monday (demo).', 'staff_all') ->> 'allowed')::boolean
+              and (submit_message(sm9_msg('Open enrollment (demo)')) ->> 'status') = 'Awaiting approval'
+              and (draft_message('Campus benefits visit (demo)', 'Benefits visit on Friday (demo).', 'staff_campus', 'LMS') ->> 'allowed')::boolean
+              and (submit_message(sm9_msg('Campus benefits visit (demo)')) ->> 'status') in ('Sent', 'Awaiting approval'),
+            'and sends to all staff, which waits for Communications to approve it like any large message, and to one campus''s staff');
+select t_ok(sm9_one($$select count(*) from comm_messages where title = 'Open enrollment (demo)' and status = 'Awaiting approval'$$)::int = 1
+              and not exists (select 1 from jsonb_array_elements(comm_audience_choices() -> 'kinds') k where k ->> 'value' like 'guardians%'),
+            'HR''s families stay as they were: no family audience of its own');
+select sm9_as('hr_chief');
+select t_ok(sm9_count('staff_all') = (select v::int from sm9_v where k = 'n_all') and sm9_count('staff_campus', 'LMS') = (select v::int from sm9_v where k = 'n_lms')
+              and 'staff_all' = any (sm9_staff_kinds()) and sm9_offers_match(),
+            'so does the chief over Human Resources');
+select sm9_as('hr_specialist');
+select t_ok(sm9_no(preview_audience('staff_campus', 'RBE')) and coalesce(sm9_count('staff_all'), -1) = -1
+              and not ('staff_all' = any (sm9_staff_kinds())) and not ('staff_campus' = any (sm9_staff_kinds())),
+            'but not an HR Specialist, below Manager, who asks their Director or Communications');
+reset role;
+select t_ok(exists (select 1 from authority_rules where action = 'communications.message.district' and department = 'human_resources' and role_min = 'Manager')
+              and exists (select 1 from authority_rules where action = 'communications.message.district' and department = 'communications'),
+            'HR''s reach is a row in the district''s approver list, beside Communications''');
+delete from authority_rules where action = 'communications.message.district' and department = 'human_resources';
+set role authenticated;
+select sm9_as('hr_director');
 select t_ok(sm9_count('staff_department', 'human_resources') = (select v::int from sm9_v where k = 'n_hr')
               and sm9_no(preview_audience('staff_all')) and sm9_no(preview_audience('staff_campus', 'RBE')) and sm9_no(preview_audience('staff_department', 'maintenance'))
               and sm9_staff_kinds() = array['staff_department'] and sm9_refs('staff_department') = array['human_resources'] and sm9_offers_match(),
-            'The Director of Human Resources reaches Human Resources'' staff, and asks Communications for a campus''s or all staff (all staff was already Communications'' only)');
+            'and a district that takes that row away leaves the Director of Human Resources with Human Resources'' own staff');
+reset role;
+insert into authority_rules (action, role_min, note, department)
+values ('communications.message.district', 'Manager', 'Human Resources: Manager and above send to all staff', 'human_resources');
+set role authenticated;
 select sm9_as('it_director');
 select t_ok(sm9_refs('staff_department') = array['technology'] and sm9_no(preview_audience('staff_campus', 'LMS')) and sm9_no(preview_audience('staff_all')),
             'The Director of Technology reaches Technology''s staff, not a campus''s or all staff');

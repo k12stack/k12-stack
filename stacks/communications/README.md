@@ -24,7 +24,9 @@ The Communications Stack (`communications`, coming soon until CM-06). Work order
 - Staff (0303, the owner's "Limit staff too"): Communications reaches all staff, any department's and any campus's. A
   department's Managers and above reach their department's staff (and a department under it); a principal or assistant
   principal their own campus's; the Director of Campus Services every campus's; a chief the departments and campuses
-  they are over. Nobody else has a staff audience; they ask Communications. Same checks and form as families. Emergency
+  they are over. Human Resources' Managers and its chief reach all staff and any campus's or department's (the owner's
+  "Let HR reach all staff"; a row in the approver list a district can remove; large messages still wait for
+  Communications). Nobody else has a staff audience; they ask Communications. Same checks and form as families. Emergency
   alerts are unchanged. A campus's staff is found by its key (`RBE`) or its org unit (`campus_rbe`).
 
 ## Data (0147, 0148)
