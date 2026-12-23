@@ -2095,6 +2095,10 @@ await page.locator('[data-target="facilities.work:on_time"]').click(); await pag
 await page.waitForFunction(() => window.__calls.some(c => c.fn === 'save_measure_target'));
 { const p = (await calls('save_measure_target'))[0].params; ok(p.p_measure === 'facilities.work:on_time' && p.p_target === 90 && p.p_used === true, 'App: a target is saved through save_measure_target(), with the reason people see'); }
 await page.waitForSelector('#back'); await page.locator('#back').click(); await page.waitForSelector('.me-tile');
+ok(/gym leak fixed/.test(await page.locator('.me-thanks').first().innerText()) && /Dana Whitfield, Director/.test(await page.locator('.me-thanks').first().innerText()), 'App: a thank-you shows with the name of the person who sent it');
+await page.locator('#thank').click(); await page.locator('#thp').selectOption('p7'); await page.locator('#tha').fill('You had the cooler running before lunch.'); await shot('app-me-thank'); await page.locator('#thform button[type=submit]').click();
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'send_thanks'));
+{ const p = (await calls('send_thanks'))[0].params; ok(p.p_person === 'p7' && /cooler/.test(p.p_about), 'App: a leader thanks one person in their own words, through send_thanks()'); }
 await page.locator('[data-tab="todo"]').click();
 await page.waitForSelector('.me-todo');
 await page.waitForFunction(() => /Phone notifications are not connected in this demo|Notify this device|iPhone/.test(document.querySelector('#phone')?.innerText || '') || document.querySelector('#phone')?.innerHTML === '');

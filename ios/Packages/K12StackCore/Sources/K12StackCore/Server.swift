@@ -22,6 +22,9 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case goals_board
     case save_goal
     case save_measure_target
+    // A signed thank-you (0384): the person's own, and a leader's to someone who reports to them
+    case my_thanks
+    case send_thanks
     case my_processes
     case process_step
     case my_answers

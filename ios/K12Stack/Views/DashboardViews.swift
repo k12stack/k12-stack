@@ -34,6 +34,8 @@ struct DashboardView: View {
     @State var page: Dashboard.Page?
     @State private var problem: String?
     @State private var choosing = false
+    @State var thanks: Dashboard.Thanks?
+    @State private var thanking = false
 
     var body: some View {
         ScrollView {
@@ -60,6 +62,7 @@ struct DashboardView: View {
                 ChooseMeasuresView(page: page) { self.page = $0 }
             }
         }
+        .sheet(isPresented: $thanking) { ThankForm(people: thanks?.people ?? []) }
     }
 
     @ViewBuilder private func content(_ page: Dashboard.Page) -> some View {
@@ -94,6 +97,19 @@ struct DashboardView: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
+        if let latest = thanks?.received.first {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Thank you").font(.headline).accessibilityAddTraits(.isHeader).padding(.horizontal, 4)
+                ThankCard(note: latest)
+                if let earlier = thanks?.received.dropFirst(), !earlier.isEmpty {
+                    DisclosureGroup("Earlier thank-yous") {
+                        ForEach(Array(earlier)) { ThankCard(note: $0) }
+                    }
+                    .font(.subheadline)
+                    .padding(.horizontal, 4)
+                }
+            }
+        }
         ForEach(page.groups) { group in
             VStack(alignment: .leading, spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -122,12 +138,98 @@ struct DashboardView: View {
             Label(page.setsGoals ? "Goals and targets" : "All the district's goals", systemImage: "scope").frame(maxWidth: .infinity)
         }
         .buttonStyle(.glass)
+        if let people = thanks?.people, !people.isEmpty {
+            Button {
+                thanking = true
+            } label: {
+                Label("Thank someone", systemImage: "hand.thumbsup").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.glass)
+        }
     }
 
     private func load() async {
         do {
             page = Dashboard.Page(json: try await Backend.shared.call(.my_measures, .object([:])))
             problem = nil
+        } catch {
+            problem = Assistant.message(error)
+        }
+        // The thank-yous are extra: if they fail to load, the Dashboard still opens.
+        if let reply = try? await Backend.shared.call(.my_thanks, .object([:])) {
+            thanks = Dashboard.Thanks(json: reply)
+        }
+    }
+}
+
+/// A leader's own words, with their name under them.
+private struct ThankCard: View {
+    let note: Dashboard.ThankYou
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(note.about).font(.body.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
+            Text(note.signed).font(.footnote).foregroundStyle(.secondary)
+            Text(PlainDay.words(note.on)).font(.footnote).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .pane(tint: .green)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A signed thank-you to one person who reports to the leader. The leader writes it; nothing sends one by itself.
+private struct ThankForm: View {
+    @Environment(\.dismiss) private var dismiss
+    let people: [Dashboard.Choice]
+    @State private var person = ""
+    @State private var about = ""
+    @State private var problem: String?
+    @State private var sending = false
+
+    init(people: [Dashboard.Choice]) {
+        self.people = people
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Picker("Who", selection: $person) {
+                        Text("Choose a person").tag("")
+                        ForEach(people) { Text($0.name).tag($0.id) }
+                    }
+                    TextField("What they did", text: $about, axis: .vertical).lineLimit(3...6)
+                } footer: {
+                    Text("One thing they did, in a sentence. Leave out students' names. It shows on their Dashboard with your name, and nobody else sees it.")
+                }
+                if let problem {
+                    Section { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
+                }
+            }
+            .navigationTitle("Thank someone")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Send") { Task { await send() } }.disabled(sending || Dashboard.thanksArgs(to: person, about: about) == nil)
+                }
+            }
+        }
+    }
+
+    private func send() async {
+        guard let args = Dashboard.thanksArgs(to: person, about: about) else { return }
+        sending = true
+        defer { sending = false }
+        do {
+            let reply = try await Backend.shared.call(.send_thanks, args)
+            guard reply["allowed"]?.bool == true else {
+                problem = reply["reason"]?.string ?? "That was not sent."
+                return
+            }
+            dismiss()
         } catch {
             problem = Assistant.message(error)
         }

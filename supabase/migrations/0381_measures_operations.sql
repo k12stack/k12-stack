@@ -15,6 +15,8 @@ insert into measure_library (id, goal, label, scope, kind, better, span, counts,
   -- Work Order
   ('facilities.work:on_time', 'facilities.ready', 'Repairs finished on time', 'unit', 'share', 'up', 'window',
    'Corrective work orders finished in the last four weeks, and how many were finished by the deadline for their priority.', 'yes', 1, 1, null, null, null, null, null, null),
+  ('facilities.work:stayed_fixed', 'facilities.ready', 'Repairs that stayed fixed', 'unit', 'share', 'up', 'window',
+   'Repairs on named equipment or in a named room, finished between two and six weeks ago, and how many had no new request for the same thing within two weeks.', 'partly', 2, null, null, null, null, null, null, null),
   ('facilities.work:days', 'facilities.ready', 'Days to finish a work order', 'unit', 'days', 'down', 'window',
    'From the day a work order is sent in to the day it is completed, on average, for those completed in the last four weeks.', 'partly', 3, 3, null, null, null,
    26.2, 'Middle district in the Council of the Great City Schools report for 2024-25 (28 large urban districts). It counts every work order, so use it as a guide.',
@@ -28,6 +30,8 @@ insert into measure_library (id, goal, label, scope, kind, better, span, counts,
    'Equipment with a preventive maintenance schedule, and how much of it is not past its date.', 'yes', 4, 2, null, null, null, null, null, null),
   ('facilities.work:my_on_time', 'facilities.ready', 'My repairs finished on time', 'me', 'share', 'up', 'window',
    'Repairs assigned to you that you finished in the last four weeks, and how many made the deadline for their priority.', 'partly', 1, null, 'facilities.work:on_time', null, null, null, null, null),
+  ('facilities.work:my_stayed_fixed', 'facilities.ready', 'My repairs that stayed fixed', 'me', 'share', 'up', 'window',
+   'Repairs you finished on named equipment or in a named room, between two and six weeks ago, and how many had no new request for the same thing within two weeks. Old equipment can fail again after a good repair.', 'partly', 1, null, 'facilities.work:stayed_fixed', null, null, null, null, null),
   ('facilities.work:my_past', 'facilities.ready', 'My repairs past their deadline', 'me', 'count', 'down', 'now', 'Repairs assigned to you that are still open after their deadline.', 'partly', 2, null, 'facilities.work:past', null, null, null, null, null),
   ('facilities.work:my_done', 'facilities.ready', 'Jobs I finished', 'me', 'count', 'none', 'window',
    'Every work order assigned to you that was completed in the last four weeks. A count, not a score: one hard job can take the place of ten easy ones.', 'yes', 3, null, null, null, null, null, null, null),
@@ -42,12 +46,16 @@ insert into measure_library (id, goal, label, scope, kind, better, span, counts,
   -- Technology
   ('technology.tickets:on_time', 'technology.works', 'Tickets resolved on time', 'unit', 'share', 'up', 'window',
    'Technology tickets resolved in the last four weeks, and how many were resolved by the time set for their priority.', 'yes', 1, 1, null, null, null, null, null, null),
+  ('technology.tickets:stayed_fixed', 'technology.works', 'Tickets that stayed fixed', 'unit', 'share', 'up', 'window',
+   'Tickets on a named device or in a named room, resolved between two and six weeks ago, and how many had no new ticket for the same thing within two weeks.', 'partly', 2, null, null, null, null, null, null, null),
   ('technology.tickets:days', 'technology.works', 'Days to resolve a ticket', 'unit', 'days', 'down', 'window', 'From the day a ticket is opened to the day it is resolved, on average.', 'partly', 4, 4, null, null, null, null, null, null),
   ('technology.tickets:past', 'technology.works', 'Tickets past their time', 'unit', 'count', 'down', 'now', 'Open tickets past the time set for their priority.', 'yes', 2, 5, null, null, null, null, null, null),
   ('technology.tickets:unassigned', 'technology.works', 'Tickets waiting for someone', 'unit', 'count', 'down', 'now', 'Open tickets nobody has yet.', 'yes', 5, null, null, null, null, null, null, null),
   ('technology.tickets:open', 'technology.works', 'Open tickets', 'unit', 'count', 'none', 'now', 'Every ticket not resolved or closed.', 'partly', null, null, null, null, null, null, null, null),
   ('technology.tickets:my_logged', 'technology.works', 'Tickets I logged', 'me', 'count', 'none', 'window', 'Tickets you entered for the people who called or came by in the last four weeks. A count, not a score.', 'yes', 4, null, null, null, null, null, null, null),
   ('technology.tickets:my_on_time', 'technology.works', 'My tickets resolved on time', 'me', 'share', 'up', 'window', 'Tickets assigned to you that were resolved in the last four weeks, and how many made the time set for their priority.', 'partly', 1, null, 'technology.tickets:on_time', null, null, null, null, null),
+  ('technology.tickets:my_stayed_fixed', 'technology.works', 'My tickets that stayed fixed', 'me', 'share', 'up', 'window',
+   'Tickets you resolved on a named device or in a named room, between two and six weeks ago, and how many had no new ticket for the same thing within two weeks.', 'partly', 1, null, 'technology.tickets:stayed_fixed', null, null, null, null, null),
   ('technology.tickets:my_past', 'technology.works', 'My tickets past their time', 'me', 'count', 'down', 'now', 'Open tickets assigned to you that are past the time set for their priority. One waiting on a part or on the requester still counts, so check those first.', 'partly', 2, null, 'technology.tickets:past', null, null, null, null, null),
   ('technology.tickets:my_done', 'technology.works', 'Tickets I resolved', 'me', 'count', 'none', 'window', 'Tickets assigned to you that were resolved in the last four weeks. A count, not a score.', 'yes', 3, null, null, null, null, null, null, null),
   ('technology.network:up', 'technology.works', 'Network equipment working', 'unit', 'share', 'up', 'now', 'Monitored switches, access points and other network equipment that answer right now.', 'partly', 3, 2, null, null, null, null, null, null),
@@ -102,6 +110,11 @@ language sql stable security definer set search_path = public as $$
   with w as (select * from _measure_window(p_args)), d as (select dept_for('facilities') as id),
        see as (select person_rank(w.me, d.id) >= 1 or chief_over(w.me, d.id) or coalesce(current_level(), 0) = 5 as ok, _measure_dept('facilities') as name, w.me from w, d),
        done as (select o.*, s.sla from w, work_orders o join work_order_sla s on s.work_order = o.id where o.status = 'Completed' and o.completed_at >= w.t1 and o.completed_at < w.t2),
+       -- Quality beside speed. The same two weeks of waiting for every repair, so a recent one has no head start.
+       kept as (select o.assigned_to, not exists (select 1 from work_orders n where n.kind = 'Corrective' and n.id <> o.id and n.created_at > o.completed_at and n.created_at < o.completed_at + interval '14 days'
+                                                     and (n.asset = o.asset or (n.location = o.location and n.room = o.room and n.category = o.category))) as ok
+                  from w, work_orders o where o.status = 'Completed' and o.kind = 'Corrective' and (o.asset is not null or (o.room is not null and o.category is not null))
+                   and o.completed_at >= w.t1 - interval '14 days' and o.completed_at < w.t2 - interval '14 days'),
        op as (select o.*, s.sla from work_orders o join work_order_sla s on s.work_order = o.id where o.status <> 'Completed'),
        -- the job to look at first: the one furthest past its deadline, or due soonest
        mine as (select op.* from op, w where op.assigned_to = w.me and op.due_at is not null and op.kind = 'Corrective' order by op.due_at limit 1),
@@ -111,6 +124,7 @@ language sql stable security definer set search_path = public as $$
     from see, l, lateral (
       select 'on_time' as key, count(*) filter (where sla = 'Met')::numeric as num, count(*) filter (where sla in ('Met', 'Missed'))::numeric as base,
              (select 'Look at ' || id || ' first: ' || title || '. It is the furthest past its deadline.' from first) as next from done
+      union all select 'stayed_fixed', count(*) filter (where ok), count(*), null from kept
       union all select 'days', sum(extract(epoch from completed_at - created_at) / 86400), count(*), null from done
       union all select 'past', count(*) filter (where sla = 'Breached'), null, (select 'Look at ' || id || ' first: ' || title || '.' from first) from op
       union all select 'open', count(*), null, null from op
@@ -129,6 +143,7 @@ language sql stable security definer set search_path = public as $$
     from l, w, lateral (
       select 'my_on_time' as key, count(*) filter (where sla = 'Met')::numeric as num, count(*) filter (where sla in ('Met', 'Missed'))::numeric as base,
              (select 'Next up: ' || id || ', ' || title || ', due ' || to_char(due_at at time zone _tz(), 'FMDay, FMMonth FMDD') || '.' from mine) as next from done where assigned_to = w.me
+      union all select 'my_stayed_fixed', count(*) filter (where ok), count(*), null from kept where assigned_to = w.me
       union all select 'my_past', count(*) filter (where sla = 'Breached'), null, (select 'Start with ' || id || ': ' || title || '.' from mine where sla = 'Breached') from op where assigned_to = w.me
       union all select 'my_done', count(*), null, null from done where assigned_to = w.me
     ) m where exists (select 1 from work_orders o where o.assigned_to = w.me)
@@ -167,12 +182,16 @@ create or replace function technology_ticket_measures(p_args jsonb) returns tabl
 language sql stable security definer set search_path = public as $$
   with w as (select * from _measure_window(p_args)), see as (select app_staff('technology') as ok, _measure_dept('technology') as name),
        done as (select t.* from w, it_tickets t where t.resolved_at >= w.t1 and t.resolved_at < w.t2),
+       kept as (select t.assigned_to, not exists (select 1 from it_tickets n where n.id <> t.id and n.created_at > t.resolved_at and n.created_at < t.resolved_at + interval '14 days'
+                                                     and (n.device = t.device or (n.location = t.location and n.room = t.room and n.category = t.category))) as ok
+                  from w, it_tickets t where (t.device is not null or t.room is not null) and t.resolved_at >= w.t1 - interval '14 days' and t.resolved_at < w.t2 - interval '14 days'),
        op as (select * from it_tickets where status not in ('Resolved', 'Closed')),
        mine as (select op.* from op, w where op.assigned_to = w.me order by op.due_at nulls last limit 1),
        first as (select * from op where due_at < now() order by due_at limit 1),
        l as (select '#/technology/tickets'::text as url)
   select m.key, see.name, m.num, m.base, null::numeric, null::numeric, null::text, m.next, l.url from see, l, lateral (
       select 'on_time' as key, count(*) filter (where resolved_at <= due_at)::numeric as num, count(due_at)::numeric as base, (select 'Look at ' || id || ' first: ' || title || '.' from first) as next from done
+      union all select 'stayed_fixed', count(*) filter (where ok), count(*), null from kept
       union all select 'days', sum(extract(epoch from resolved_at - created_at) / 86400), count(*), null from done
       union all select 'past', count(*) filter (where due_at < now()), null, (select 'Look at ' || id || ' first: ' || title || '.' from first) from op
       union all select 'unassigned', count(*) filter (where assigned_to is null), null,
@@ -181,6 +200,7 @@ language sql stable security definer set search_path = public as $$
   union all
   select m.key, null, m.num, m.base, null, null, null, m.next, '#/technology/my-work' from w, lateral (
       select 'my_on_time' as key, count(*) filter (where resolved_at <= due_at)::numeric as num, count(due_at)::numeric as base, (select 'Next up: ' || id || ', ' || title || '.' from mine) as next from done where assigned_to = w.me
+      union all select 'my_stayed_fixed', count(*) filter (where ok), count(*), null from kept where assigned_to = w.me
       union all select 'my_past', count(*) filter (where due_at < now()), null, (select 'Start with ' || id || ': ' || title || '.' from mine where due_at < now()) from op where assigned_to = w.me
       union all select 'my_done', count(*), null, null from done where assigned_to = w.me) m
    where exists (select 1 from it_tickets t where t.assigned_to = w.me)

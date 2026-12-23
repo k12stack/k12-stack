@@ -2,7 +2,7 @@
 
 The Dashboard tab of the App (`/me`, and My Dashboard on the iPhone). Owner direction, 2026-12-22: measures for every
 employee, no blank dashboards, tied to goals, chiefs across their departments with no more than nine or ten, employees
-see their own numbers, and the data encourages people. Built in 0380 to 0383. Held until the owner merges it.
+see their own numbers, and the data encourages people. Built in 0380 to 0384. Held until the owner merges it.
 
 ## The line from the district to the person
 District priority, then a department's goal, then a measure, then the person's own work that adds up to it.
@@ -10,7 +10,7 @@ District priority, then a department's goal, then a measure, then the person's o
 - **Goal library** (`goal_library`): 24 goals, one to three for each stack, written as a person would say them. A
   district adopts one in its own words, names who leads it and the district priority it carries out
   (`district_goals`). Until then the Dashboard shows the library's goal marked Suggested.
-- **Measure library** (`measure_library`): 148 measures, 48 of them about the person's own work. Each says what is
+- **Measure library** (`measure_library`): 154 measures, 51 of them about the person's own work. Each says what is
   counted, which way is better, the period, whether the person can move it, and any number a rule already sets.
 - **Targets** (`measure_targets`): the Director of the department, its chief or the superintendent sets one. A target
   may ask for better than a rule, never worse. A plan's objective keeps the target in the plan.
@@ -19,7 +19,8 @@ District priority, then a department's goal, then a measure, then the person's o
 1. One line on what went well, and one good next step that opens the record.
 2. Their goals, with the measures under each: the number, how it compares with the four weeks before, and the target.
 3. A measure opens to its last eight weeks, what is counted, who can see it, and the records behind it.
-4. Choose what shows: up to ten for a chief or the superintendent. Clearing the choice brings the starting set back.
+4. Any signed thank-you from the last 90 days.
+5. Choose what shows: up to ten for a chief or the superintendent. Clearing the choice brings the starting set back.
 
 | Who | Starts with |
 |---|---|
@@ -49,6 +50,8 @@ The choices rest on research read for this work (feedback and goals, monitoring,
 | A person's own number is never red | A discouraging message lowered performance in the largest review |
 | Plain words on what is counted and who sees it | Open monitoring is accepted better; monitoring alone did not raise performance |
 | No points, badges, streaks or leaderboards | Attendance awards and streaks can backfire |
+| Quality beside speed: repairs and tickets that stayed fixed for two weeks | People hurry when only speed is counted |
+| A signed thank-you from a leader to one person on their team, about one thing, once a day at most (0384) | Thanks from a named person helps people feel valued; automatic or constant praise fades. Nobody else reads it, and nothing counts who gets them |
 | Fewer than ten behind a share shows "6 of 7", and fewer than five claims no direction | A percent of a few swings on one record |
 
 ## Left out on purpose
@@ -68,6 +71,8 @@ The choices rest on research read for this work (feedback and goals, monitoring,
   the measure says so.
 - Classroom totals (graded on time, turned in) show once a principal has acknowledged the student records notice
   (0224). The rule is not bypassed.
+- "Stayed fixed" counts only repairs and tickets that name a piece of equipment or a room.
+- Class rolls count a school day with students enrolled in the class. A day the teacher was out is left out.
 - A leader with one person in the department sees a total that is that person's number.
 
 ## For counsel, before a district uses it
@@ -79,7 +84,8 @@ Nothing below is switched on by this work.
 3. Whether a number worked out on demand and not stored is maintained for a records request.
 4. Whether a target used in an appraisal must first be adopted as an appraisal criterion.
 5. When the ten working days in 19 TAC chapter 150 start, if a supervisor may open the number any day.
-6. The rule text shown beside six measures: change orders, late payment, records requests, door inspections, drills.
+6. Whether a written thank-you to a teacher is a document evaluating that teacher, and how long to keep one.
+7. The rule text shown beside six measures: change orders, late payment, records requests, door inspections, drills.
 
 ## Adding measures from a new stack
 1. In the stack's migration, insert the goal into `goal_library` if it is new, and each measure into `measure_library`
@@ -106,7 +112,7 @@ follow the same order, and skip a measure with nothing to count.
 | Chief Financial Officer | State reading assessment, percent at Meets or above (%); Invoices paid on time; Problems stopping a pay run; Timesheets approved for last week; Days from request to order; Grant requirements with accepted proof; Attendance rate, year to date (%); Unpaid past the prompt-payment day; Vendors with their paperwork on file |
 | Chief Human Resources Officer | Positions filled; Absences covered by a substitute; Credentials expired or about to expire; New-hire steps done on time; Days a job has been open; Staff with a clear background check; Leave requests waiting for a decision; Timesheets approved for last week; Attendance rate |
 | Chief Operations Officer | Weekly door inspections done; Repairs finished on time; Routes with a driver and a bus today; Projects within budget; Electricity against the same months last year; Days to answer a request; Drills done this semester; Equipment with its upkeep on schedule; Pre-trip inspections done |
-| Chief Technology Officer | Tickets resolved on time; Network equipment working; Security requirements with current proof; Days to resolve a ticket; Tickets past their time; Attendance rate; Tickets waiting for someone; Network alerts nobody has picked up; Technology orders waiting more than two weeks |
+| Chief Technology Officer | Tickets resolved on time; Network equipment working; Security requirements with current proof; Days to resolve a ticket; Tickets past their time; Attendance rate; Tickets that stayed fixed; Tickets waiting for someone; Network alerts nobody has picked up |
 | Superintendent | State reading assessment, percent at Meets or above (%); Attendance rate; Positions filled; Absences covered by a substitute; Feedback shared on time; Weekly door inspections done; Repairs finished on time; Routes with a driver and a bus today; Invoices paid on time |
 
 #### Department and campus leaders (six to start)
@@ -116,7 +122,7 @@ follow the same order, and skip a measure with nothing to count.
 | Accounts Payable Manager | Invoices paid on time; Unpaid past the prompt-payment day; Days to pay an invoice; Invoices held by a problem; Bank statements reconciled; Money decisions waiting on me* |
 | Assistant Principal | Weekly door inspections done; How clean my campus is; Registrations waiting; Attendance rate; Drills done this semester; Visits I shared* |
 | Board Secretary | Board office deadlines past due; Agenda items ready for the next meeting; Board directions past their date; Policies reviewed on schedule; Attendance rate; Money decisions waiting on me* |
-| Custodial Supervisor, Director of Maintenance | Repairs finished on time; Past deadline; Areas at their cleanliness target; Days to finish a work order; Campuses inspected on schedule; Money decisions waiting on me* |
+| Custodial Supervisor, Director of Maintenance | Repairs finished on time; Repairs that stayed fixed; Past deadline; Areas at their cleanliness target; Days to finish a work order; Money decisions waiting on me* |
 | Director of Communications | Messages that reached people; Messages sent in every district language; Messages waiting for approval; Attendance rate; Money decisions waiting on me*; Messages I wrote that were sent* |
 | Director of Construction, Project Manager | Projects within budget; Change orders, as a share of the contracts; Questions answered by their due date; Questions and submittals past due; Days to approve a pay application; Money decisions waiting on me* |
 | Director of Educator Effectiveness | Feedback shared on time; Educators with a goal agreed; Attendance rate; Money decisions waiting on me*; My required training done*; Papers waiting for my signature* |
@@ -126,8 +132,8 @@ follow the same order, and skip a measure with nothing to count.
 | Director of Payroll, Payroll Manager | Timesheets approved for last week; Problems stopping a pay run; Pay adjustments waiting for a decision; Attendance rate; Paychecks voided; Money decisions waiting on me* |
 | Director of Planning and Accountability | Plan steps done; State reading assessment, percent at Meets or above (%); Attendance rate, year to date (%); Progress reviews filed; Attendance rate; Money decisions waiting on me* |
 | Director of Safety and Security | Weekly door inspections done; Drills done this semester; Door problems still open; Audit findings past their date; Attendance rate; Money decisions waiting on me* |
-| Director of Student Services | Registrations waiting; Attendance rate; Absence notes waiting; Student work graded on time; Students missing a tenth of the year; Money decisions waiting on me* |
-| Director of Technology | Tickets resolved on time; Tickets past their time; Network equipment working; Days to resolve a ticket; Tickets waiting for someone; Money decisions waiting on me* |
+| Director of Student Services | Registrations waiting; Attendance rate; Absence notes waiting; Class rolls taken the same day; Student work graded on time; Money decisions waiting on me* |
+| Director of Technology | Tickets resolved on time; Tickets that stayed fixed; Tickets past their time; Network equipment working; Days to resolve a ticket; Money decisions waiting on me* |
 | Director of Transportation | Routes with a driver and a bus today; Pre-trip inspections done; Drivers with current credentials; Riders waiting to be confirmed; Attendance rate; Money decisions waiting on me* |
 | Energy Manager | Electricity against the same months last year; Energy cost against budget; Energy problems still open; What the open problems cost each month; Flagged bills waiting for a look; Money decisions waiting on me* |
 | General Counsel | Court orders waiting to be read; Legal holds reviewed on schedule; Contracts waiting for review; Attendance rate; My required training done*; Papers waiting for my signature* |
@@ -154,10 +160,10 @@ follow the same order, and skip a measure with nothing to count.
 | Custodian | How clean my campus is; Attendance rate; My required training done*; My timesheets sent on time* |
 | Energy Specialist | Energy problems I closed*; Electricity against the same months last year; Energy cost against budget; My required training done* |
 | Federal Programs Coordinator | Plan steps done; Grant requirements with accepted proof; My required training done*; Papers waiting for my signature* |
-| Field Technician, Network Administrator | My tickets resolved on time*; My tickets past their time*; Tickets I resolved*; Tickets resolved on time |
+| Field Technician, Network Administrator | My tickets resolved on time*; My tickets that stayed fixed*; My tickets past their time*; Tickets resolved on time |
 | HR Clerk, HR Specialist | New-hire steps I finished*; Positions filled; Timesheets approved for last week; My required training done* |
-| HVAC Technician | My repairs finished on time*; My repairs past their deadline*; Jobs I finished*; Repairs finished on time |
-| Help Desk Clerk | Tickets I logged*; Tickets resolved on time; Tickets past their time; My required training done* |
+| HVAC Technician | My repairs finished on time*; My repairs that stayed fixed*; My repairs past their deadline*; Repairs finished on time |
+| Help Desk Clerk | Tickets I logged*; Tickets resolved on time; Tickets that stayed fixed; My required training done* |
 | Instructional Aide | Attendance rate; My required training done*; My timesheets sent on time*; Papers waiting for my signature* |
 | Instructional Coach | People I coach who had a visit*; Visits I shared*; My feedback shared on time*; Attendance rate |
 | Lead Custodian | How clean my campus is; Attendance rate; My required training done*; My credentials that are current* |
@@ -170,9 +176,9 @@ follow the same order, and skip a measure with nothing to count.
 | Substitute | Days I covered a class*; Jobs I took and kept*; Jobs open to me now*; Absences covered by a substitute |
 | System Architect | Staff with a role in the system; System Architects named; Departures with access still to close; Days since the last good backup |
 | Teacher and Coach, PE, Teacher, Special Education | Attendance rate; My required training done*; My credentials that are current*; Requests on my plate past their date* |
-| Teacher, Biology, Teacher, English 6, Teacher, Grade 3, Teacher, Kindergarten, Teacher, Math 7, Teacher, U.S. History | My grading done on time*; Work waiting past the grading window*; Work turned in, in my classes*; Attendance rate |
+| Teacher, Biology, Teacher, English 6, Teacher, Grade 3, Teacher, Kindergarten, Teacher, Math 7, Teacher, U.S. History | My grading done on time*; Class rolls taken the same day*; Work waiting past the grading window*; Attendance rate |
 | Teacher, Chemistry, Teacher, Grade 4, Teacher, Math 8, Teacher, Science 8 | Attendance rate; My required training done*; My credentials that are current*; Papers waiting for my signature* |
-| Technology Purchasing Specialist | Tickets resolved on time; Tickets past their time; My required training done*; Papers waiting for my signature* |
+| Technology Purchasing Specialist | Tickets resolved on time; Tickets that stayed fixed; My required training done*; Papers waiting for my signature* |
 
 ## Every measure
 A star marks the person's own work.
@@ -192,9 +198,11 @@ A star marks the person's own work.
 |---|---|---|---|
 | Attendance rate | School days in the last four weeks times the students enrolled on them, and how many of those days a student was here. An excused absence is still a day missed. | Leader sets it | Partly |
 | Absence notes waiting | Notes families sent about an absence that nobody has decided. | Leader sets it | Yes |
+| Class rolls taken the same day | School days in the last four weeks times the classes with students in them, and how many had the roll taken that day. A total, with no teacher named. | Leader sets it | Partly |
 | Students missing a tenth of the year | Students enrolled at least ten days this year, and how many have been absent for a tenth of their days or more. | Leader sets it | Partly |
 | Attendance rate | School days in the last four weeks times the students enrolled on them, and how many of those days a student was here. Every job in the district helps this one. | Leader sets it | Partly |
 | Family notes I answered* | Notes from families you accepted or turned down in the last four weeks. A count, not a score. | None: a count for information, with no better or worse | Yes |
+| Class rolls taken the same day* | School days in the last four weeks times your classes, and how many had the roll taken that day, by you or by whoever covered. A day you were out is left out. | Leader sets it | Yes |
 
 #### Every position has a qualified person in it
 
@@ -262,6 +270,7 @@ A star marks the person's own work.
 | How clean my campus is | At your campus's latest cleanliness inspection, the areas at the level the district expects or better. It is the campus's number, not one person's. | Leader sets it | Yes |
 | Repairs finished on time | Corrective work orders finished in the last four weeks, and how many were finished by the deadline for their priority. | Leader sets it | Yes |
 | Past deadline | Repairs still open after the deadline for their priority. | Leader sets it | Yes |
+| Repairs that stayed fixed | Repairs on named equipment or in a named room, finished between two and six weeks ago, and how many had no new request for the same thing within two weeks. | Leader sets it | Partly |
 | Areas at their cleanliness target | At each campus's latest cleanliness inspection, the areas at the level the district expects or better. | Leader sets it | Yes |
 | Days to finish a work order | From the day a work order is sent in to the day it is completed, on average, for those completed in the last four weeks. | Leader sets it; published middle figure 26.2 | Partly |
 | Campuses inspected on schedule | Campuses with a cleanliness inspection inside the district's number of days. | Leader sets it | Yes |
@@ -271,6 +280,7 @@ A star marks the person's own work.
 | Cleanliness level, campus average | The average of each campus's latest inspection, on the five-level scale: 1 is the cleanest and 5 the least clean. | Leader sets it | Yes |
 | Emergency and high priority | Open work orders marked Emergency or High. | None: a count for information, with no better or worse | Partly |
 | My repairs finished on time* | Repairs assigned to you that you finished in the last four weeks, and how many made the deadline for their priority. | Leader sets it | Partly |
+| My repairs that stayed fixed* | Repairs you finished on named equipment or in a named room, between two and six weeks ago, and how many had no new request for the same thing within two weeks. Old equipment can fail again after a good repair. | Leader sets it | Partly |
 | My repairs past their deadline* | Repairs assigned to you that are still open after their deadline. | Leader sets it | Partly |
 | Jobs I finished* | Every work order assigned to you that was completed in the last four weeks. A count, not a score: one hard job can take the place of ten easy ones. | None: a count for information, with no better or worse | Yes |
 
@@ -316,6 +326,7 @@ A star marks the person's own work.
 |---|---|---|---|
 | Tickets resolved on time | Technology tickets resolved in the last four weeks, and how many were resolved by the time set for their priority. | Leader sets it | Yes |
 | Tickets past their time | Open tickets past the time set for their priority. | Leader sets it | Yes |
+| Tickets that stayed fixed | Tickets on a named device or in a named room, resolved between two and six weeks ago, and how many had no new ticket for the same thing within two weeks. | Leader sets it | Partly |
 | Network equipment working | Monitored switches, access points and other network equipment that answer right now. | Leader sets it | Partly |
 | Days to resolve a ticket | From the day a ticket is opened to the day it is resolved, on average. | Leader sets it | Partly |
 | Tickets waiting for someone | Open tickets nobody has yet. | Leader sets it | Yes |
@@ -324,6 +335,7 @@ A star marks the person's own work.
 | Technology orders waiting more than two weeks | Approved technology purchases with an order out for more than two weeks and nothing received. | Leader sets it | Partly |
 | Open tickets | Every ticket not resolved or closed. | None: a count for information, with no better or worse | Partly |
 | My tickets resolved on time* | Tickets assigned to you that were resolved in the last four weeks, and how many made the time set for their priority. | Leader sets it | Partly |
+| My tickets that stayed fixed* | Tickets you resolved on a named device or in a named room, between two and six weeks ago, and how many had no new ticket for the same thing within two weeks. | Leader sets it | Partly |
 | My tickets past their time* | Open tickets assigned to you that are past the time set for their priority. One waiting on a part or on the requester still counts, so check those first. | Leader sets it | Partly |
 | Tickets I resolved* | Tickets assigned to you that were resolved in the last four weeks. A count, not a score. | None: a count for information, with no better or worse | Yes |
 | Tickets I logged* | Tickets you entered for the people who called or came by in the last four weeks. A count, not a score. | None: a count for information, with no better or worse | Yes |

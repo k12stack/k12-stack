@@ -53,8 +53,8 @@ begin
     for k in 0..2 loop
       made := (today - 55 + (i * 11) % 54)::timestamp + time '08:00' + ((i % 7) || ' hours')::interval;
       hrs := case when i % 6 = 1 and made < now() - interval '28 days' then 190 when i % 11 = 5 then 180 else 20 + (i * 7) % 45 end;
-      insert into work_orders (org_id, id, title, location, priority, status, assigned_to, requested_by, channel, created_at, completed_at, due_at, kind, category, note)
-      values (t, 'WO-08' || lpad(i::text, 2, '0'), r.title, loc[1 + i % cardinality(loc)], 'Medium', 'Completed', hvac, 'Front office', 'Web form', made, least(made + make_interval(hours => hrs::int), now() - interval '1 hour'), made + interval '5 days', 'Corrective', r.cat, 'Sample history')
+      insert into work_orders (org_id, id, title, location, priority, status, assigned_to, requested_by, channel, created_at, completed_at, due_at, kind, category, room, note)
+      values (t, 'WO-08' || lpad(i::text, 2, '0'), r.title, loc[1 + i % cardinality(loc)], 'Medium', 'Completed', hvac, 'Front office', 'Web form', made, least(made + make_interval(hours => hrs::int), now() - interval '1 hour'), made + interval '5 days', 'Corrective', r.cat, 'Room ' || 101 + i, 'Sample history')
       on conflict do nothing;
       i := i + 1;
     end loop;
@@ -66,12 +66,23 @@ begin
       made := (today - 54 + (i * 13) % 53)::timestamp + time '07:45' + ((i % 8) || ' hours')::interval;
       who := case when r.cat in ('Network', 'Phone') then net else field end;
       hrs := case when i % 7 = 3 and made < now() - interval '28 days' then 60 when i % 9 = 4 then 40 else 2 + (i * 5) % 18 end;
-      insert into it_tickets (org_id, id, title, category, priority, status, location, requester, assigned_to, channel, created_at, due_at, resolved_at, resolution, note)
-      values (t, 'IT-08' || lpad(i::text, 2, '0'), r.title, r.cat, 'Medium', 'Resolved', loc[1 + i % cardinality(loc)], 'Classroom teacher', who, 'Web form', made, made + interval '1 day', least(made + make_interval(hours => hrs::int), now() - interval '1 hour'), 'Fixed and checked with the teacher.', 'Sample history')
+      insert into it_tickets (org_id, id, title, category, priority, status, location, room, requester, assigned_to, channel, created_at, due_at, resolved_at, resolution, note)
+      values (t, 'IT-08' || lpad(i::text, 2, '0'), r.title, r.cat, 'Medium', 'Resolved', loc[1 + i % cardinality(loc)], 'Room ' || 201 + i, 'Classroom teacher', who, 'Web form', made, made + interval '1 day', least(made + make_interval(hours => hrs::int), now() - interval '1 hour'), 'Fixed and checked with the teacher.', 'Sample history')
       on conflict do nothing;
       i := i + 1;
     end loop;
   end loop;
+
+  -- one repair and one ticket that came back, so "stayed fixed" is not always all of them
+  update work_orders a set location = b.location, room = b.room, category = b.category from work_orders b where a.org_id = t and b.org_id = t and a.id = 'WO-0812' and b.id = 'WO-0802';
+  update it_tickets a set location = b.location, room = b.room, category = b.category from it_tickets b where a.org_id = t and b.org_id = t and a.id = 'IT-0808' and b.id = 'IT-0804';
+
+  -- ---------- Class rolls for the last eight weeks: nearly all taken the same day ----------
+  insert into attendance_rolls (org_id, class, day, taken_by, taken_at)
+  select t, c.id, d.day, (select s.person from class_staff s where s.class = c.id and s.role = 'teacher' order by s.starts_on limit 1), d.day::timestamp at time zone 'America/Chicago' + interval '8 hours 20 minutes'
+    from classes c cross join lateral (select g::date as day from generate_series(today - 56, today - 1, interval '1 day') g) d
+   where c.org_id = t and c.status = 'active' and is_school_day(d.day, c.campus) and ('x' || left(md5(c.id::text || (today - d.day)), 6))::bit(24)::int % 100 < 94
+  on conflict do nothing;
 
   -- ---------- Three people who had a job title and no department, so their Dashboard shows their department's numbers ----------
   insert into role_assignments (person_id, department_id, role, supervisor, org_id)
@@ -85,6 +96,19 @@ begin
     insert into absence_notes (org_id, student, guardian, day_from, day_to, reason, status, decided_by, decided_at, created_at)
     select t, q.student, q.guardian, today - 6 * q.n::int, today - 6 * q.n::int, 'Out sick, back today (sample history)', 'Accepted', att, now() - make_interval(days => 6 * q.n::int - 1), now() - make_interval(days => 6 * q.n::int)
       from (select g.student, g.guardian, row_number() over (order by s.local_id) as n from student_guardians g join students s on s.id = g.student where g.org_id = t and g.active and g.is_primary order by s.local_id limit 8) q;
+  end if;
+
+  -- ---------- A few signed thank-yous, each from the person's own supervisor ----------
+  if not exists (select 1 from thank_yous where org_id = t) then
+    insert into thank_yous (org_id, person, sender, about, sent_at)
+    select t, p.id, coalesce(a.supervisor, c.boss), v.about, now() - make_interval(days => v.ago)
+      from (values ('HVAC Technician', 'You had the gym warm before first bell, and the coach told me so.', 5), ('HVAC Technician', 'You stayed to get the kitchen cooler running again.', 24),
+                   ('Teacher, Grade 3', 'You called every family about the reading night, and the room was full.', 9), ('Field Technician', 'You got the whole testing cart ready a day early.', 12),
+                   ('AP Clerk', 'You caught the double invoice before it was paid.', 7), ('Attendance Clerk, Riverbend Elementary', 'You found the family who had moved and got them enrolled the same day.', 15)) v (title, about, ago)
+      join people p on p.org_id = t and p.active and p.title = v.title
+      left join lateral (select ra.supervisor from role_assignments ra where ra.person_id = p.id and ra.supervisor is not null order by ra.starts limit 1) a on true
+      left join lateral (select h.person_id as boss from role_assignments ra join role_assignments h on h.department_id = ra.department_id and h.role = 'Principal' where ra.person_id = p.id limit 1) c on true
+     where coalesce(a.supervisor, c.boss) is not null;
   end if;
 
   -- ---------- Yearly training: most people are done, a few have one left ----------
