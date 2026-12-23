@@ -70,7 +70,16 @@ struct DashboardView: View {
         if let focus = page.focus {
             NavigationLink(value: Route.measure(focus.id)) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("A good next step").font(.footnote).foregroundStyle(.secondary)
+                    Group {
+                        if let about = page.items.first(where: { $0.id == focus.id })?.label {
+                            Text("A good next step: \(about)")
+                        } else {
+                            Text("A good next step")
+                        }
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.leading)
                     Text(focus.text).font(.headline).multilineTextAlignment(.leading)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

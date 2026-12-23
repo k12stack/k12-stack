@@ -29,7 +29,9 @@ h1.me-tab { cursor: default; }
 .me-focus, .me-next { display: block; width: 100%; margin: 12px 0 0; padding: 12px 14px; border: 0; border-radius: 10px; background: var(--brand-subtle); color: var(--ink); font: inherit; text-align: left; }
 button.me-focus { min-height: 44px; cursor: pointer; } button.me-focus:hover { background: color-mix(in srgb, var(--brand) 14%, var(--surface)); }
 .me-focus span, .me-next span { display: block; font-size: 13px; line-height: 18px; color: var(--ink-secondary); } .me-focus b, .me-next b { font-size: 16px; line-height: 22px; font-weight: 600; }
-.me-goal { margin-top: 24px; } .me-goal h3, .me-gh { margin: 0 0 4px; font-size: 18px; line-height: 24px; font-weight: 600; letter-spacing: 0; } .me-goal .small { margin: 0 0 8px; }
+.me-goals { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 24px 16px; margin-top: 24px; } .me-goal { display: flex; flex-direction: column; min-width: 0; } .me-goal.many { grid-column: 1 / -1; } .me-goal .me-tiles { flex: 1; }
+.me-form label { display: block; margin: 16px 0 6px; font-size: 14px; line-height: 20px; font-weight: 600; } .me-form input, .me-form select { width: 100%; max-width: 480px; min-height: 44px; } .me-form button { min-height: 44px; } .me-form .me-cardact { margin-top: 16px; }
+.me-goal h3, .me-gh { margin: 0 0 4px; font-size: 18px; line-height: 24px; font-weight: 600; letter-spacing: 0; } .me-goal .small { margin: 0 0 8px; }
 .me-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 8px; }
 .me-tile { display: flex; flex-direction: column; align-items: flex-start; min-height: 44px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .me-tile:hover { border-color: var(--line-strong); background: var(--surface); }

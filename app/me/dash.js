@@ -36,7 +36,7 @@ export async function dashboard(state, shell) {
   if (state.goals) return goalsView(state, shell);
   let m; try { m = await rpc('my_measures'); } catch (e) { $('#pane').innerHTML = `<div class="notice">${esc(e.message)}</div>`; return; }
   if (m.allowed === false) { $('#pane').innerHTML = `<div class="notice">${esc(m.reason)}</div>`; return; }
-  const all = Array.isArray(m.items) ? m.items : [], shown = all.filter(x => x.shown), max = Number(m.max) || 12, groups = byGoal(m);
+  const all = Array.isArray(m.items) ? m.items : [], shown = all.filter(x => x.shown), max = Number(m.max) || 12, groups = byGoal(m), about = all.find(x => x.id === m.focus?.id)?.label;
   const tile = x => `<button type="button" class="me-tile" data-measure="${esc(x.id)}"><span class="me-tl">${esc(x.label)}</span>${x.who ? `<span class="me-who">${esc(strip(x.who))}</span>` : '<span class="me-who">Yours</span>'}
       <b class="${x.has ? '' : 'none'}">${esc(x.value)}</b>${meter(x)}${x.target && x.has ? `<span class="me-aim">Target ${esc(x.target)}</span>` : ''}${chip(x)}
       <span class="me-note">${esc(x.has ? x.change || '' : x.waiting || '')}</span></button>`;
@@ -47,9 +47,9 @@ export async function dashboard(state, shell) {
         ${all.map(x => `<div class="me-row"><span><b>${esc(x.label)}</b><span class="small muted"> · ${esc(x.who ? strip(x.who) : 'Yours')}</span></span>
           <button type="button" class="ghost sm" data-pick="${esc(x.id)}" aria-pressed="${!!x.shown}">${x.shown ? 'Remove' : 'Add'}</button></div>`).join('')}`
     : `<div class="me-lead"><h2>${esc(m.says || '')}</h2>
-        ${m.focus?.text ? `<button type="button" class="me-focus" data-measure="${esc(m.focus.id)}"><span>A good next step</span><b>${esc(strip(m.focus.text))}</b></button>` : ''}</div>
-      ${groups.map(({ goal, items }) => `<section class="me-goal"><h3>${esc(goal.title)}</h3>${goal.serves ? `<p class="small muted">Helps carry out: ${esc(goal.serves)}</p>` : ''}
-        <div class="me-tiles">${items.map(tile).join('')}</div></section>`).join('')}
+        ${m.focus?.text ? `<button type="button" class="me-focus" data-measure="${esc(m.focus.id)}"><span>A good next step${about ? ': ' + esc(about) : ''}</span><b>${esc(strip(m.focus.text))}</b></button>` : ''}</div>
+      <div class="me-goals">${groups.map(({ goal, items }) => `<section class="me-goal${items.length > 1 ? ' many' : ''}"><h3>${esc(goal.title)}</h3>${goal.serves ? `<p class="small muted">Helps carry out: ${esc(goal.serves)}</p>` : ''}
+        <div class="me-tiles">${items.map(tile).join('')}</div></section>`).join('')}</div>
       <p class="small muted me-private">${esc(m.private || '')}</p>
       <div class="me-picks">${all.length ? '<button type="button" class="ghost" id="customize">Choose my measures</button>' : ''}
         <button type="button" class="ghost" id="goals">${m.can_set_goals ? 'Goals and targets' : 'All the district\'s goals'}</button></div>`}`;
@@ -119,18 +119,18 @@ async function goalsView(state, shell) {
     if (r?.allowed === false) return toast(r.reason, 'bad'); closeDialog(); toast('Saved.'); shell(); };
   const pick = (id, label, list, now, none) => `<label for="${id}">${label}</label><select id="${id}"><option value="">${none}</option>${list.map(o => `<option value="${esc(o.id)}" ${o.id === now ? 'selected' : ''}>${esc(strip(o.name))}</option>`).join('')}</select>`;
   document.querySelectorAll('[data-goal]').forEach(x => x.addEventListener('click', () => { const g = goals.find(y => y.key === x.dataset.goal);
-    openDialog('The goal', `<form id="gform"><label for="gt">In your own words</label><input id="gt" maxlength="160" required value="${esc(g.title)}">
+    openDialog('The goal', `<form id="gform" class="me-form"><label for="gt">In your own words</label><input id="gt" maxlength="160" required value="${esc(g.title)}">
       ${pick('gs', 'The district priority it carries out', b.priorities || [], g.serves, 'None chosen')}${pick('go', 'Who leads it', b.people || [], g.owner, 'No one named')}
-      <div class="me-cardact"><button type="submit">Save the goal</button></div></form>`, d => d.querySelector('#gform').addEventListener('submit', e => { e.preventDefault();
+      <div class="me-cardact"><button type="submit" class="primary">Save the goal</button></div></form>`, d => d.querySelector('#gform').addEventListener('submit', e => { e.preventDefault();
         saved(rpc('save_goal', { p_goal: g.key, p_fields: { title: $('#gt').value, serves: $('#gs').value, owner: $('#go').value } })); })); }));
   document.querySelectorAll('[data-target]').forEach(b2 => b2.addEventListener('click', () => { const x = goals.flatMap(g => g.measures).find(y => y.id === b2.dataset.target);
     const unit = x.kind === 'share' ? 'percent' : x.kind === 'days' ? 'days' : x.kind === 'money' ? 'dollars' : 'number';
     openDialog(x.label, `<p class="small muted">${esc(x.counts)}</p>${x.rule ? `<div class="notice">${esc(x.rule)}</div>` : ''}
       ${x.published ? `<p class="small">For comparison: ${esc(x.published)}. ${esc(x.published_basis)} <a href="${esc(x.published_url)}" target="_blank" rel="noopener">Read the report</a>.</p>` : ''}
-      <form id="tform"><label for="tn">${x.better === 'up' ? 'At least' : 'At most'} (${unit})</label><input id="tn" type="number" inputmode="decimal" min="0" step="any" value="${x.target ?? ''}">
+      <form id="tform" class="me-form"><label for="tn">${x.better === 'up' ? 'At least' : 'At most'} (${unit})</label><input id="tn" type="number" inputmode="decimal" min="0" step="any" value="${x.target ?? ''}">
       <label for="tw">Why this number (people see this)</label><input id="tw" maxlength="200" value="${esc(x.note || '')}">
       ${x.always ? '' : `<label for="tu">Does the district use this measure?</label><select id="tu"><option value="yes">Yes, people can see it</option><option value="no" ${x.used === false ? 'selected' : ''}>No, leave it out for everyone</option></select>`}
       <p class="small muted">Leave the number empty for no target. A person's own number is never red, whatever the target.</p>
-      <div class="me-cardact"><button type="submit">Save</button></div></form>`, d => d.querySelector('#tform').addEventListener('submit', e => { e.preventDefault(); const n = $('#tn').value.trim();
+      <div class="me-cardact"><button type="submit" class="primary">Save</button></div></form>`, d => d.querySelector('#tform').addEventListener('submit', e => { e.preventDefault(); const n = $('#tn').value.trim();
         saved(rpc('save_measure_target', { p_measure: x.id, p_target: n === '' ? null : Number(n), p_note: $('#tw').value, p_used: $('#tu')?.value !== 'no' })); })); }));
 }

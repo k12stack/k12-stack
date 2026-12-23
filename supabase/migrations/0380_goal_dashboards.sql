@@ -18,8 +18,8 @@
 --     page and are kept nowhere, so nothing builds up about anyone.
 --   * No function returns one person's own measures to anybody else, and none compares or ranks people. A leader sees
 --     their department's or campus's totals, and the records they could already open.
---   * No measure counts a person's absences (29 CFR 825.220(c)) or a teacher's discipline referrals (Educ. Code
---     21.352(a-1)), and nothing here writes to an appraisal (Elevate stays the only place for one).
+--   * No measure counts a person's absences or a teacher's discipline referrals (Educ. Code 21.352(a-1); the
+--     sources are in docs/design/goal-dashboards.md), and nothing here writes to an appraisal (Elevate stays the only place for one).
 
 -- ------------------------------------------------------------------------------------------------ the libraries
 create table goal_library (
@@ -287,7 +287,7 @@ begin
 end $$;
 
 -- ------------------------------------------------------------------------------------------------ my Dashboard
--- The starting set, before a person chooses. Staff: their own work first, then one number for the team it adds up to.
+-- The starting set, before a person chooses. Staff: their own work first, then a number for the team it adds up to.
 -- A leader: their department or campus first, then their own work. A chief: every department takes its turn, most telling
 -- measure first, so no department crowds out another. Whatever happens at least one shows: a Dashboard is never blank.
 create or replace function _measure_start(p_items jsonb, p_tier text, p_n int) returns text[] language sql stable security definer set search_path = public as $$
@@ -297,13 +297,19 @@ create or replace function _measure_start(p_items jsonb, p_tier text, p_n int) r
        -- chiefs: a turn for each stack
        c as (select id, case when scope = 'me' then 2 when top_rank is null then 1 else 0 end as late,
                     row_number() over (partition by scope, stack order by has desc, top_rank nulls last, rank nulls last, n) as turn, sort, n from i),
-       -- everyone else: numbered inside their own work and inside the team's; one with something to count comes first
-       s as (select id, scope, row_number() over (partition by scope order by has desc, rank, sort, n) as k, sort, n from i where rank is not null),
-       lead as (select case when p_tier = 'lead' then 'unit' else 'me' end as first),
+       -- everyone else: numbered inside the work of their job, the team's numbers, and the ones every employee has; one
+       -- with something to count comes first
+       s as (select id, part, row_number() over (partition by part order by has desc, rank, sort, n) as k, sort, n
+               from (select *, case when id like 'core.everyone:%' then 'all' when scope = 'me' then 'job' else 'team' end as part from i where rank is not null) x),
+       own as (select count(*) as jobs from s where part = 'job'),
        o as (select id, row_number() over (order by late, turn, sort, n) as pos from c where p_tier = 'chief'
              union all
-             select s.id, row_number() over (order by case when s.scope = lead.first and s.k <= p_n - 1 then 0 when s.scope <> lead.first and s.k = 1 then 1 else 2 end,
-                                                      (s.scope <> lead.first), s.k, s.sort, s.n) from s, lead where p_tier <> 'chief')
+             -- a leader: the team's first, then one of their own work, then the rest
+             select id, row_number() over (order by case part when 'team' then case when k <= p_n - 1 then 0 else 3 end when 'job' then case when k = 1 then 1 else 2 end else 2 end, part = 'all', k, sort, n) from s where p_tier = 'lead'
+             union all
+             -- staff: the work of their job, then the team it adds up to (two when the job has fewer than two of its own), then everyone's
+             select s.id, row_number() over (order by case s.part when 'job' then case when s.k <= p_n - 1 then 0 else 3 end when 'team' then case when s.k <= case when own.jobs >= 2 then 1 else 2 end then 1 else 4 end else 2 end, s.k, s.sort, s.n)
+               from s, own where p_tier not in ('chief', 'lead'))
   select coalesce(nullif((select array_agg(id order by pos) from o where pos <= p_n), '{}'),
                   (select array_agg(id) from (select id from i order by has desc, n limit greatest(p_n, 1)) any_of), '{}')
 $$;
@@ -331,7 +337,8 @@ begin
   select count(*) filter (where x ->> 'move' = 'better' and x ->> 'span' = 'window'), count(*) filter (where x ? 'move' and x ->> 'span' = 'window'), count(*) filter (where (x ->> 'met')::boolean), count(*) filter (where x ? 'met'),
          (array_agg(x ->> 'label') filter (where x ->> 'move' = 'better' and x ->> 'span' = 'window'))[1], (array_agg(x ->> 'label') filter (where (x ->> 'met')::boolean))[1]
     into better, moved, met, aimed, best, at_target from jsonb_array_elements(items) x where (x ->> 'shown')::boolean;
-  says := case when better > 0 and moved > 1 then format('%s of the %s numbers that can be compared %s better than the four weeks before.', better, moved, case when better = 1 then 'is' else 'are' end)
+  says := case when better > 1 and better = moved then format('%s numbers that can be compared are better than the four weeks before.', case when better = 2 then 'Both' else 'All ' || better end)
+               when better > 0 and moved > 1 then format('%s of the %s numbers that can be compared %s better than the four weeks before.', better, moved, case when better = 1 then 'is' else 'are' end)
                when better > 0 then format('%s is better than the four weeks before.', best)
                when met > 0 and aimed > 1 then format('%s of %s targets are met.', met, aimed)
                when met > 0 then format('%s is at its target.', at_target)
