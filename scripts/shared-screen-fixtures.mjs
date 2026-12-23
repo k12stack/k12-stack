@@ -24,7 +24,27 @@ const left = have.filter(k => !WHO[k]); if (left.length) { console.error('Add to
 const cut = v => Array.isArray(v) ? v.slice(0, 14).map(cut) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, cut(x)])) : v;
 const out = {};
 for (const k of have) { const [stack, screen] = k.split('/'); out[k] = cut(ask(WHO[k], `shared_screen(${q(stack)}, ${q(screen)}, null, null, true)`)); if (!out[k].allowed) throw new Error(`${k}: ${out[k].reason}`); }
+// Two screens opened on one record ("#" stands for any record), for the browser check
+const one = (k, ref) => { const [stack, screen] = k.split('/'), r = psql(`select ${ref}`); out[k + '#'] = cut(ask(WHO[k], `shared_screen(${q(stack)}, ${q(screen)}, ${q(r)}, null, true)`)); if (!out[k + '#'].allowed) throw new Error(`${k} ${r}: ${out[k + '#'].reason}`); };
+one('projects/Drawings', "'sheet:' || id from drawing_sheets where current and number = 'A-101' limit 1");
+one('student_records/Attendance areas', "id from attendance_maps where status = 'What if' limit 1");
+// The contractor's page, as the first person the demo district invited; nothing of the visit is kept
+const TABS = ['Contract', 'Pay applications', 'Questions', 'Submittals', 'Daily reports', 'Site items', 'Drawings', 'Subcontractors', 'Closeout'];
+const [home, ...tabs] = psql(`begin;
+delete from demo_sessions where auth_user_id = '${U}';
+update auth.users set email = 'marisol.trent@gulfcoastbuilders.example', email_confirmed_at = now(), is_anonymous = false where id = '${U}';
+select set_config('request.jwt.claims', '{"sub":"${U}","email":"marisol.trent@gulfcoastbuilders.example","role":"authenticated"}', false) \\g /dev/null
+select set_config('request.jwt.claim.sub', '${U}', false) \\g /dev/null
+set role authenticated;
+select link_contractor_account('demo') \\g /dev/null
+select accept_contractor_terms('demo') \\g /dev/null
+select contractor_home('demo') as home, contractor_home('demo') #>> '{contracts,0,cc}' as cc \\gset
+select :'home';
+${TABS.map(t => `select contractor_screen('demo', :'cc', ${q(t)});`).join('\n')}
+rollback;`).split('\n').map(l => JSON.parse(l));
+const contractor = { home, tabs: Object.fromEntries(TABS.map((t, i) => [t, cut(tabs[i])])) };
+if (TABS.some(t => !contractor.tabs[t].allowed)) throw new Error('The contractor page: a tab was refused');
 psql(`delete from demo_sessions where auth_user_id = '${U}'; delete from auth.users where id = '${U}';`);
 writeFileSync(new URL('../app/tests/shared-screen-fixtures.js', import.meta.url),
-  '// Recorded by scripts/shared-screen-fixtures.mjs from the demo district. Do not edit by hand.\nexport const SCREENS = ' + JSON.stringify(out, null, 1) + ';\n');
+  '// Recorded by scripts/shared-screen-fixtures.mjs from the demo district. Do not edit by hand.\nexport const SCREENS = ' + JSON.stringify(out, null, 1) + ';\nexport const CONTRACTOR = ' + JSON.stringify(contractor, null, 1) + ';\n');
 console.log(`Wrote app/tests/shared-screen-fixtures.js (${have.length} screens)`);

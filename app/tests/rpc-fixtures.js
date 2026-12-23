@@ -33,7 +33,7 @@ import { ELEVATE } from './elevate-fixtures.js';
 import { FACILITIES } from './facilities-fixtures.js';
 import { DOCUMENTS } from './document-fixtures.js';
 import { TIME } from './time-fixtures.js';
-import { SCREENS } from './shared-screen-fixtures.js';
+import { SCREENS, CONTRACTOR } from './shared-screen-fixtures.js';
 import { LEAVING } from './leaving-fixtures.js';
 
 export const RPC = {
@@ -48,7 +48,7 @@ export const RPC = {
   ...FACILITIES,
   ...DOCUMENTS,
   ...TIME,
-  shared_screen: SCREENS,
+  shared_screen: SCREENS, contractor: CONTRACTOR,
   ...LEAVING,
   // Need to know (Core 0224): the walked persona holds every part a menu asks about except the
   // superintendent's reading part, so every screen stays on the menu; no record notice is waiting.

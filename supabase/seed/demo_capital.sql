@@ -34,7 +34,8 @@ begin
   perform pg_temp.dc_ok(load_schedule(p, td - 4, pg_temp.dc_schedule(st, 24, td - 4), 'Riverbend schedule, update 2 (synthetic).xml'), 'schedule update');
   perform pg_temp.dc_ok(mark_key_date(p, '12', 'The bell schedule and buses change this day'), 'key date');
 
-  -- ---------- Closeout on the camera upgrade ----------
+  -- ---------- Closeout: wing A opens in the spring, so the contractor has its list; and the camera upgrade is nearly done ----------
+  perform pg_temp.dc_ok(start_closeout(p), 'closeout list');
   perform pg_temp.dc_ok(start_closeout('CP-DEMO4'), 'closeout');
   for x in select i.*, row_number() over (order by i.kind, i.title) r from closeout_items i where i.org_id = t and i.project = 'CP-DEMO4' loop
     if x.title in ('Roof warranty', 'Test and balance report', 'Fire alarm and sprinkler tests', 'Approved submittals and finish schedule') then perform pg_temp.dc_ok(decide_closeout_item(x.id, 'Not needed', 'Not part of a camera project'), 'not needed');

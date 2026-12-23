@@ -102,7 +102,7 @@ select t_ok(not t_allowed(load_schedule('CP-DEMO1', fd_today(), :'xer')) and (se
 -- ===== 6. Closeout, and equipment that reaches Maintenance =====
 select fd_as('pm_manager');
 select t_ok(not t_allowed(start_closeout('CP-DEMO4')), 'A project has one closeout list');
-select id as wi from closeout_items where title = 'Equipment warranties' \gset
+select id as wi from closeout_items where title = 'Equipment warranties' and project = 'CP-DEMO4' \gset
 select t_ok(decide_closeout_item(:'wi', 'Accepted') ->> 'reason' like '%warranty starts%', 'A warranty is accepted with its days');
 select t_ok(not t_allowed(decide_closeout_item(:'wi', 'Not needed')), 'What is not needed says why');
 select t_ok(hand_over_equipment('CP-DEMO4') ->> 'reason' like 'CAM-UPS-1 needs the day%', 'Equipment is not handed over without its dates');
@@ -117,13 +117,12 @@ select t_ok(save_handover_equipment('CP-DEMO4', 'CAM-SRV-1', 'Another one') ->> 
 reset role;
 select t_ok(capital_equipment_row('{"project":"CP-DEMO3","tag":"RF-1","name":"Roof hatch","campus":"NOPE"}') ->> 'reason' like '%no campus or building NOPE%' and t_allowed(capital_equipment_row('{"project":"CP-DEMO3","tag":"RF-1","name":"Roof hatch","campus":"Cypress Creek Elementary (demo)"}')), 'A contractor''s list loads by campus code or name, and says which row is wrong');
 set role authenticated;
-select t_ok(fd_find(fd_s('Closeout', 'CP-DEMO4'), 'General warranty') is not null and exists (select 1 from closeout_items where title = 'General warranty' and warranty_ends - fd_today() between 1 and 60), 'A warranty that ends within 60 days');
+select t_ok(fd_find(fd_s('Closeout', 'CP-DEMO4'), 'General warranty') is not null and exists (select 1 from closeout_items where title = 'General warranty' and project = 'CP-DEMO4' and warranty_ends - fd_today() between 1 and 60), 'A warranty that ends within 60 days');
 select fd_as((select key from demo_personas p join capital_projects c on c.manager = p.person where c.id = 'CP-DEMO4' limit 1));
 select t_ok(my_work()::text like '%General warranty ends soon%' and my_work()::text like '%Check Operation and maintenance manuals%', 'is on the project manager''s to-do list, with what waits for a check');
 
 -- ===== 7. The contractor's side of closeout =====
 select fd_as('pm_director');
-select t_allowed(start_closeout('CP-DEMO1'));
 select id as cc from construction_contracts where project = 'CP-DEMO1' and kind = 'Construction' order by id limit 1 \gset
 select t_ok((select count(*) from closeout_items where project = 'CP-DEMO1' and cc = :'cc') = 15, 'The list starts on the construction contract');
 select fd_con('c1');

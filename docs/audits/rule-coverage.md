@@ -10,7 +10,7 @@ knowledge base's GOVERNANCE.md procedure; this report adds nothing to the baseli
 | | Count |
 |---|---|
 | Cited and in the baseline | 40 |
-| Cited and **not** in the baseline | 157 |
+| Cited and **not** in the baseline | 156 |
 | In the baseline and cited nowhere in the app or migrations | 42 |
 
 ## Cited and not in the baseline
@@ -25,7 +25,6 @@ knowledge base's GOVERNANCE.md procedure; this report adds nothing to the baseli
 | 15 U.S.C. § 7001 | `supabase/migrations/0204_core_signatures.sql:18`, `supabase/migrations/0204_core_signatures.sql:49` |
 | 19 TAC § 61.1016 | `supabase/migrations/0237_transportation_rules.sql:143`, `supabase/migrations/0240_transportation_distance.sql:502` |
 | 19 TAC § 61.1031 | `supabase/migrations/0260_safety_rules.sql:124` |
-| 19 TAC § 61.1040 | `supabase/migrations/0470_capital_plan.sql:294`, `supabase/migrations/0470_capital_plan.sql:334` |
 | 19 TAC § 103.1209 | `supabase/migrations/0260_safety_rules.sql:118`, `supabase/migrations/0261_safety_foundation.sql:45` |
 | 19 TAC § 103.1211 | `supabase/migrations/0260_safety_rules.sql:126` |
 | 19 TAC § 103.1213 | `supabase/migrations/0260_safety_rules.sql:117`, `supabase/migrations/0260_safety_rules.sql:130`, `supabase/migrations/0267_safety_threat_teams.sql:6` |

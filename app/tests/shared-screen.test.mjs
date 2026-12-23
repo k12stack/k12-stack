@@ -56,7 +56,7 @@ test('the phone draws the same screens, and may take every step they describe bu
   }
 });
 
-test('the recorded answers cover every screen', () => assert.deepEqual(Object.keys(SCREENS).sort(), described));
+test('the recorded answers cover every screen', () => assert.deepEqual(Object.keys(SCREENS).filter(k => !k.endsWith('#')).sort(), described));
 
 test('work over time is drawn between its first and last day, with the day it was first set for', () => {
   const c = { kind: 'timeline', title: 'Key dates', from: '2027-01-01', to: '2027-04-11', today: '2027-02-20', bars: [

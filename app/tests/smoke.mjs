@@ -1305,6 +1305,56 @@ await page.goto(base + '/#/projects/board-report'); await settled();
 ok((await page.locator('main .report tbody tr').count()) > 0, 'The board report lists the month’s change orders and budget adjustments');
 await shot('board-report');
 
+// Screens the server describes once for the website and the phone (0450 on): figures, steps, a drawing, a schedule, a map, and the
+// contractor's own page. The answers are recorded from the demo (app/tests/shared-screen-fixtures.js).
+{ const last = async fn => (await calls(fn)).at(-1)?.params, dlg = () => page.textContent('#dlg');
+  await page.goto(base + '/#/business_office/forecast'); await settled();
+  ok(await page.locator('main .sschart svg path.s').count() >= 1 && await page.locator('main .kpi, main .kpis > *').count() >= 2, 'Forecast: the screen draws its lines and its figures');
+  await shot('forecast');
+  await page.goto(base + '/#/projects/site-items'); await settled();
+  await page.click('main button.primary[data-act]'); await page.waitForSelector('#dlg form');
+  await page.click('#dlg form button.primary');
+  ok((await calls('save_field_item')).length === 0 && await page.locator('#dlg[open] form').count() === 1, 'Site items: a step with something missing is not sent');
+  await page.fill('#dlg [name="p_title"]', 'Loose handrail'); await page.click('#dlg form button.primary');
+  await page.waitForFunction(() => window.__calls.some(c => c.fn === 'save_field_item'));
+  { const i = await last('save_field_item'); ok(i.p_title === 'Loose handrail' && /^[0-9a-f-]{36}$/.test(i.p_client || ''), 'Site items: an item is sent once, under its own reference'); }
+  await page.goto(base + '/#/projects/drawings?ref=sheet%3Aone'); await page.waitForSelector('main .dwpin', { state: 'attached', timeout: 30000 });
+  ok(await page.locator('main .dw canvas').count() === 1 && await page.locator('main .dwpin').count() >= 1, 'Drawings: a sheet opens with its pins over it');
+  await page.click('main [data-tool="pin"]'); { const b = await page.locator('main .dwpage svg').boundingBox(); await page.mouse.click(b.x + b.width / 2, b.y + Math.min(120, b.height / 2)); }
+  await page.waitForSelector('#dlg form'); await page.evaluate(() => { for (const f of document.querySelectorAll('#dlg [required]')) { f.value = f.tagName === 'SELECT' ? [...f.options].map(o => o.value).find(Boolean) : 'Which way does the door swing?'; } });
+  await page.click('#dlg form button.primary'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'add_drawing_mark'));
+  { const m = await last('add_drawing_mark'); ok(m.p_kind === 'pin' && Math.abs(m.p_points[0][0] - .5) < .02 && m.p_points[0][1] > 0 && m.p_points[0][1] < 1, 'Drawings: a pin keeps its place as a share of the page'); }
+  await shot('drawing');
+  await page.goto(base + '/#/projects/schedule'); await settled();
+  ok(await page.locator('main .sstime .was').count() >= 1 && await page.locator('main .sstime .today').count() === 1, 'Schedule: the dates that matter are drawn, with today and the day each was first set for');
+  await shot('schedule');
+  await page.click('main button.primary[data-act]'); await page.waitForSelector('#dlg input[type=file]');
+  await page.setInputFiles('#dlg input[type=file]', { name: 'roof.xer', mimeType: 'text/plain', buffer: Buffer.from('ERMHDR\t19.12\n%T\tTASK\n') });
+  await page.click('#dlg form button.primary'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'load_schedule'));
+  { const l = await last('load_schedule'); ok(l.p_file === 'roof.xer' && l.p_text.startsWith('ERMHDR') && /^\d{4}-\d\d-\d\d$/.test(l.p_as_of), 'Schedule: the file is read here and its words go to the server'); }
+  await page.goto(base + '/#/projects/capital-plan'); await settled();
+  ok(/Left out/.test(await page.textContent('main')) && /does not fit the money/.test(await page.textContent('main')), 'Capital plan: what the money does not cover is on the screen');
+  await shot('capital-plan');
+  await page.goto(base + '/#/projects/facility-plan'); await settled();
+  ok(/does not say whether a plan meets the rule/.test(await page.textContent('main')) && !/\bcompli(es|ant)\b/i.test(await page.textContent('main')), 'Facility plan: it lists what is missing and never says a plan complies');
+  await page.goto(base + '/#/student_records/attendance-areas?ref=AM-101'); await settled();
+  await page.waitForFunction(() => document.querySelector('[data-areas] canvas') || !document.querySelector('.smmap'), null, { timeout: 20000 }).catch(() => {});
+  ok(/moves no student/.test(await page.textContent('main')) && /Who would change campus/.test(await page.textContent('main')), 'Attendance areas: a what-if says that it moves no student, and who would change campus');
+  if (await page.locator('[data-areas] canvas').count()) {
+    await page.waitForTimeout(1500); await page.click('[data-areas] [data-go]'); const b = await page.locator('[data-areas] canvas').boundingBox();
+    for (const [x, y] of [[.3, .3], [.6, .3], [.6, .6]]) { await page.mouse.click(b.x + b.width * x, b.y + b.height * y); await page.waitForTimeout(400); }
+    ok(/3 corners/.test(await page.textContent('.smhint')), 'Attendance areas: each press on the map adds a corner'); await shot('attendance-areas');
+    await page.click('[data-areas] [data-done]'); await page.waitForSelector('#dlg form'); await page.selectOption('#dlg [name="p_campus"]', { index: 1 }); await page.click('#dlg form button.primary');
+    await page.waitForFunction(() => window.__calls.some(c => c.fn === 'save_attendance_area'));
+    { const m = await last('save_attendance_area'); ok(m.p_shape.length === 3 && m.p_shape.every(([la, lo]) => la > 30 && la < 32 && lo < -96 && lo > -98), 'Attendance areas: a drawn area goes to the server as its corners, latitude first'); }
+  } else ok(/without it|could not/.test(await page.textContent('.smhint')), 'Attendance areas: with no map the screen says so and carries on');
+  await page.goto(base + '/#/d/demo/contractor'); await page.waitForSelector('.cptabs');
+  ok(/Riverbend Elementary renovation/.test(await page.textContent('.hero h1')) && await page.locator('.cptabs a').count() === 9, 'Contractors: a firm\'s page opens on its own contract');
+  await page.click('.cptabs a:text-is("Closeout")'); await page.waitForFunction(() => /still owes the district/.test(document.querySelector('#cpage')?.textContent || ''));
+  ok(!/Accept it|Hand the equipment/.test(await page.textContent('#cpage')) && await page.locator('#cpage [data-act]').count() >= 1, 'Contractors: it can send what it owes and decide none of it');
+  await shot('contractor');
+}
+
 // HR leave: approve a request from the queue; an absence explains how it was counted
 await page.goto(base + '/#/hr/leave'); await settled();
 ok((await page.locator('main tbody tr').count()) > 0, 'Leave lists the requests waiting for a decision');
