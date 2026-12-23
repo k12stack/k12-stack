@@ -56,7 +56,7 @@ select t_ok((change_po_lines(:'plain', '[]', 'x') ->> 'allowed') = 'false', 'It 
 -- ===== Asking, with lines =====
 select pg_temp.as_(:'TOM');
 select t_ok(submit_requisition_lines('Shop', 'maintenance', 'V-COASTAL', '[]') ->> 'reason' like 'Add at least one line%', 'A request needs a line');
-select t_ok(submit_requisition_lines('Shop', 'maintenance', 'V-COASTAL', '[{"description":"Fan","qty":"0","unit_price":"5","account":"SUP"}]') ->> 'reason' like 'Line 1, Fan: enter how many%', 'and says which line is wrong');
+select t_ok(submit_requisition_lines('Shop', 'maintenance', 'V-COASTAL', '[{"description":"Fan","qty":"0","unit_price":"5","account":"SUP"}]') ->> 'reason' like 'Line 1, Fan: the number is missing%', 'and says which line is wrong');
 select t_ok(submit_requisition_lines('Shop', 'maintenance', 'V-COASTAL', '[{"description":"Fan","qty":"2","unit_price":"50","split":[{"account":"SUP","amount":"60"},{"account":"CUST","amount":"30"}]}]') ->> 'reason'
   like '%add up to $90.00 and the line is $100.00%', 'Accounts that do not add up to the line are refused');
 select t_ok(submit_requisition_lines('Shop', 'maintenance', 'V-COASTAL', '[{"description":"Fan","qty":"2","unit_price":"50","account":"SUP"},{"description":"Desk","qty":"1","unit_price":"50","account":"T1"}]') ->> 'reason'
@@ -156,11 +156,15 @@ select pg_temp.as_(:'CFO'); select t_ok(t_allowed(release_payment_run(:'run4')),
 select pg_temp.pay(:'i2'::jsonb ->> 'id') as run5 \gset
 select t_ok(ol_status(:'po') = 'Received' and ol_enc(:'po', 'SUP') = 200, 'Two fan motors are still to be billed, so the order waits');
 select pg_temp.as_(:'ANA');
-reset role; delete from invoice_accounts where invoice = :'i4'::jsonb ->> 'id'; delete from invoice_lines where invoice = :'i4'::jsonb ->> 'id'; delete from invoices where id = :'i4'::jsonb ->> 'id'; set role authenticated;
 select enter_invoice('V-COASTAL', 'CH-7005', current_date, 199, 0, :'po') as i5 \gset
 select t_ok((:'i5'::jsonb ->> 'status') = 'Ready for approval', 'A bill with one amount is matched to what came in and is not billed yet');
 select pg_temp.pay(:'i5'::jsonb ->> 'id') as run6 \gset
-select t_ok(ol_status(:'po') = 'Closed' and ol_enc(:'po') = 0 and ol_spent('SUP') = :ssup0 + 1199 and ol_spent('CUST') = :scust0 + 400, 'When all of it is billed the order closes, and the dollar that was saved is let go');
+select t_ok(ol_status(:'po') = 'Closed' and ol_enc(:'po') = 0 and ol_spent('SUP') = :ssup0 + 1199 and ol_spent('CUST') = :scust0 + 400, 'When all of it is billed the order closes, with the wrong bill still on hold, and the dollar that was saved is let go');
+select pg_temp.as_(:'TESS');
+select t_ok(release_invoice_hold(:'i4'::jsonb ->> 'id', 'x') ->> 'status' = 'Match exception', 'Taken off hold, that bill still waits for a person');
+select resolve_invoice(:'i4'::jsonb ->> 'id', 'pay_po_price', null) as none \gset
+select t_ok(:'none'::jsonb ->> 'reason' like 'Nothing that came in%', 'and there is no order price left to pay it at');
+select resolve_invoice(:'i4'::jsonb ->> 'id', 'hold', 'Vendor will withdraw it') is not null as held2;
 select t_ok(ol_avail('SUP') = :sup0 - 300 - 1199 and ol_avail('CUST') = :cust0 - 400, 'What is left in each budget is what was there, less what was paid');
 
 -- ===== Returns =====
