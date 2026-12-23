@@ -77,10 +77,12 @@ select _register_provider('measure', 'student.attendance', 'student', 'student_a
 
 -- Work waiting in the campus office. For the people who do it: whoever manages attendance or enrollment at the campus.
 -- Each class and each school day before today with students in the class, and whether its roll was taken that same day.
+-- Days before a campus took its first roll here are left out, so a school that starts mid-year does not open on zeros.
 create or replace function _measure_rolls(p_args jsonb, p_classes uuid[]) returns table (class uuid, day date, ok boolean) language sql stable security definer set search_path = public as $$
   select c.id, d.day, exists (select 1 from attendance_rolls r where r.class = c.id and r.day = d.day and (r.taken_at at time zone _tz())::date = d.day)
     from _measure_window(p_args) w, lateral (select g::date as day from generate_series(w.d1, least(w.d2, (now() at time zone _tz())::date - 1), interval '1 day') g) d, classes c
    where c.id = any (p_classes) and is_school_day(d.day, c.campus)
+     and d.day >= (select min(f.day) from attendance_rolls f join classes k on k.id = f.class where k.campus = c.campus)
      and exists (select 1 from class_enrollments e where e.class = c.id and e.starts_on <= d.day and (e.ends_on is null or e.ends_on >= d.day))
 $$;
 revoke all on function _measure_rolls(jsonb, uuid[]) from public, anon, authenticated;
