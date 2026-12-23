@@ -272,6 +272,8 @@ begin
   elsif not found or g.status <> 'Open' then return$x$);
   perform pg_temp.swap('post_class_grades(uuid,uuid,jsonb)', $x$'comment', p_comments ->> e.student::text)$x$, $x$'comment', p_comments ->> e.student::text)
            || case when a.id is not null then jsonb_build_object('student_id', (select local_id from students where id = e.student)) else '{}' end$x$);
+  perform pg_temp.swap('post_class_grades(uuid,uuid,jsonb)', $x$  perform _publish('learning.grades.posted'$x$, $x$  if a.id is not null and jsonb_array_length(rows) = 0 then return jsonb_build_object('allowed', false, 'reason', 'Nobody was on this class''s list during that grading period.'); end if;
+  perform _publish('learning.grades.posted'$x$);
   perform pg_temp.swap('post_class_grades(uuid,uuid,jsonb)', $x$'posted_by', current_person_id(), 'grades', rows)$x$, $x$'posted_by', current_person_id(), 'grades', rows) || more$x$);
 end $do$;
 
