@@ -40,7 +40,8 @@ create table learning_files (
 );
 select _org_table('learning_files');
 select _legal_hold_guard_on('learning_files');
-create unique index learning_files_path on learning_files (org_id, path);
+create unique index learning_files_path on learning_files (org_id, path, class);      -- a copied course (0403) lists the same file again
+create index on learning_files (path);
 create index on learning_files (assignment, student);
 create index on learning_files (class);
 revoke all on learning_files from authenticated, anon;
@@ -74,10 +75,14 @@ begin
                       where c.student = p_student and c.active and x.id = me);
 end $$;
 
+-- work: turned in as words, files and links. quiz: answered here (0402).
+alter table assignments add column if not exists files jsonb not null default '[]';     -- what the teacher hands out with it
+alter table assignments add column if not exists kind text not null default 'work' check (kind in ('work', 'quiz'));
+
 -- A student may still add to or change this work
 create or replace function _work_open(a assignments, p_student uuid) returns boolean
 language sql stable security definer set search_path = public as $$
-  select coalesce(p_student is not null and a.id is not null and a.status = 'published' and _visible(a) and a.submission_type = 'online'
+  select coalesce(p_student is not null and a.id is not null and a.status = 'published' and _visible(a) and a.submission_type = 'online' and a.kind = 'work'
      and _enrolled(a.class, p_student), false)
 $$;
 
@@ -100,14 +105,16 @@ begin
     select * into a from assignments where id = p[4]::uuid and class = cls;
     return _work_open(a, current_student_id());
   end if;
-  select * into f from learning_files where path = p_name;
   -- Stored but not recorded yet: only the person who may put it there (add_learning_file looks for it)
-  if f.id is null then return learning_file_access(p_name, true); end if;
-  if _teaches(cls) or (_campus_learning(cls, 'learning.campus.view') and record_notice_pass('student')) then return true; end if;
-  if f.student is not null then return coalesce(f.student = current_student_id(), false) or _portal_may(f.student, 'grades'); end if;
-  return _enrolled(cls, current_student_id())
-      or exists (select 1 from classes c join class_enrollments e on e.class = c.id
-                  where c.id = cls and c.family_page and (e.ends_on is null or e.ends_on >= current_date) and _portal_may(e.student, 'grades'));
+  if not exists (select 1 from learning_files where path = p_name) then return learning_file_access(p_name, true); end if;
+  for f in select * from learning_files where path = p_name loop
+    if _teaches(f.class) or (_campus_learning(f.class, 'learning.campus.view') and record_notice_pass('student')) then return true; end if;
+    if f.student is not null then return coalesce(f.student = current_student_id(), false) or _portal_may(f.student, 'grades'); end if;
+    if _enrolled(f.class, current_student_id())
+       or exists (select 1 from classes c join class_enrollments e on e.class = c.id
+                   where c.id = f.class and c.family_page and (e.ends_on is null or e.ends_on >= current_date) and _portal_may(e.student, 'grades')) then return true; end if;
+  end loop;
+  return false;
 end $$;
 revoke execute on function learning_file_access(text, boolean) from public, anon;
 grant execute on function learning_file_access(text, boolean) to authenticated;
@@ -159,7 +166,7 @@ begin
   insert into learning_files (class, assignment, student, added_by, name, ext, path, sha256, bytes)
   values (p[2]::uuid, case when n = 6 then p[4]::uuid end, case when n = 6 then p[5]::uuid end, case when n = 4 then current_person_id() end,
           nm, split_part(p[n], '.', 2), p_path, split_part(p[n], '.', 1), p_bytes)
-  on conflict (org_id, path) do update set name = excluded.name
+  on conflict (org_id, path, class) do update set name = excluded.name
   returning * into f;
   return jsonb_build_object('allowed', true, 'file', _file_json(f));
 end $$;
@@ -187,6 +194,20 @@ language sql immutable set search_path = public as $$
                      'label', left(coalesce(nullif(trim(e.x ->> 'label'), ''), trim(e.x ->> 'url')), 200)) order by e.n), '[]') end
     from jsonb_array_elements(case when jsonb_typeof(p_links) = 'array' then p_links else '[]' end) with ordinality e(x, n)
 $$;
+
+-- The files and links handed out with an assignment. Links picked from Drive or Microsoft (attach_cloud_file) keep their marks.
+create or replace function set_assignment_files(p_assignment uuid, p_files jsonb default '[]', p_links jsonb default null) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare a assignments; f jsonb; l jsonb;
+begin
+  select * into a from assignments where id = p_assignment;
+  if a.id is null or not _teaches(a.class) then return refuse('learning.assignment.files', 'Only the class''s teachers change its assignments.', p_assignment::text); end if;
+  f := _class_files(p_files, a.class); l := case when p_links is null then a.links else _web_links(p_links) end;
+  if f is null then return jsonb_build_object('allowed', false, 'reason', 'A file didn''t finish uploading. Add it again.'); end if;
+  if l is null then return jsonb_build_object('allowed', false, 'reason', 'A link starts with https:// and has no spaces.'); end if;
+  update assignments set files = f, links = l where id = a.id;
+  return jsonb_build_object('allowed', true);
+end $$;
 
 -- ---------------------------------------------------------------- what was turned in, every time
 alter table submissions add column if not exists links jsonb not null default '[]';
@@ -606,11 +627,30 @@ begin
   return jsonb_build_object('allowed', true, 'saved', n, 'problems', bad);
 end $$;
 
+-- Everything the teacher's classes are waiting on, oldest first
+create or replace function my_grading_queue() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare me uuid := current_person_id(); mine uuid[];
+begin
+  if not has_capability(me, 'learning.class.teach') then return jsonb_build_object('allowed', false, 'reason', 'Grading is for the teachers of a class.'); end if;
+  mine := array(select c.id from classes c where c.status = 'active' and _teaches(c.id, me));
+  return jsonb_build_object('allowed', true, 'window_days', _grading_window(), 'work', (select coalesce(jsonb_agg(j order by waiting desc nulls last, due desc nulls last), '[]') from (
+    select a.due_at due, x.oldest waiting, jsonb_build_object('id', a.id, 'kind', a.kind, 'title', a.title, 'class', a.class, 'class_name', c.name, 'due_at', a.due_at, 'points', a.points,
+        'submission_type', a.submission_type, 'rubric', a.rubric is not null, 'waiting', x.n, 'oldest_days', x.oldest, 'overdue', x.late, 'students', y.all_, 'graded', y.graded, 'turned_in', y.turned) j
+      from assignments a join classes c on c.id = a.class
+      cross join lateral (select count(*) filter (where b.state in ('submitted', 'submitted_late')) n, max(b.days_waiting) filter (where b.state in ('submitted', 'submitted_late')) oldest, coalesce(bool_or(b.overdue), false) late
+                            from _grading_backlog(array[a.class]) b where b.assignment = a.id) x
+      cross join lateral (select count(*) all_, count(*) filter (where g.score is not null or g.excused or g.feedback is not null) graded, count(*) filter (where s.attempt > 0) turned
+                            from class_enrollments e left join grades g on g.assignment = a.id and g.student = e.student left join submissions s on s.assignment = a.id and s.student = e.student
+                           where e.class = a.class and e.starts_on <= current_date and (e.ends_on is null or e.ends_on >= current_date)) y
+     where a.class = any (mine) and a.status <> 'draft' and (x.n > 0 or a.due_at is null or a.due_at > now() - interval '45 days')) q));
+end $$;
+
 -- ---------------------------------------------------------------- reading one piece of work
 create or replace function _work_detail(p_assignment uuid, p_student uuid, p_viewer text) returns jsonb
 language sql stable security definer set search_path = public as $$
   select jsonb_build_object('allowed', true, 'viewer', p_viewer,
-    'assignment', jsonb_build_object('id', a.id, 'class', a.class, 'class_name', c.name, 'title', a.title, 'instructions', a.instructions, 'links', a.links, 'points', a.points,
+    'assignment', jsonb_build_object('id', a.id, 'class', a.class, 'class_name', c.name, 'kind', a.kind, 'title', a.title, 'instructions', a.instructions, 'links', a.links, 'files', a.files, 'points', a.points,
       'due_at', _due_for(a.id, p_student), 'submission_type', a.submission_type, 'status', a.status, 'late_allowed', a.late_allowed, 'rubric', a.rubric,
       'teks', (select coalesce(jsonb_agg(jsonb_build_object('id', t.id, 'code', t.code, 'statement', t.statement) order by t.code), '[]') from standards t where t.id = any (a.standards))),
     'student', jsonb_build_object('id', st.id, 'name', case when p_viewer in ('teacher', 'campus') then st.last_name || ', ' || st.first_name else st.first_name end),
@@ -674,8 +714,8 @@ begin
   return jsonb_build_object('allowed', true, 'viewer', viewer, 'window_days', _grading_window(),
     'levels', coalesce((select (value #>> '{}')::int from settings where key = 'lms_mastery_levels'), 4),
     'release', coalesce((select value #>> '{}' from settings where key = 'lms_grade_release'), 'on_grade'),
-    'assignment', jsonb_build_object('id', a.id, 'class', a.class, 'class_name', (select name from classes where id = a.class), 'title', a.title, 'points', a.points, 'due_at', a.due_at,
-      'status', a.status, 'submission_type', a.submission_type, 'rubric', a.rubric, 'instructions', a.instructions, 'links', a.links, 'released', a.grades_released_at is not null,
+    'assignment', jsonb_build_object('id', a.id, 'class', a.class, 'class_name', (select name from classes where id = a.class), 'kind', a.kind, 'title', a.title, 'points', a.points, 'due_at', a.due_at,
+      'status', a.status, 'submission_type', a.submission_type, 'rubric', a.rubric, 'instructions', a.instructions, 'links', a.links, 'files', a.files, 'released', a.grades_released_at is not null,
       'teks', (select coalesce(jsonb_agg(jsonb_build_object('id', t.id, 'code', t.code, 'statement', t.statement) order by t.code), '[]') from standards t where t.id = any (a.standards))),
     'students', (select coalesce(jsonb_agg(jsonb_build_object('id', st.id, 'name', st.last_name || ', ' || st.first_name, 'state', w.state,
         'late', coalesce(s.late, false), 'attempt', coalesce(s.attempt, 0), 'submitted_at', s.submitted_at, 'score', g.score, 'excused', coalesce(g.excused, false),
@@ -704,6 +744,13 @@ begin
     perform write_audit('learning.work.view', 'Allowed', format('assignment %s student %s (campus walkthrough)', a.id, p_student));
   end if;
   return _work_detail(a.id, p_student, viewer);
+end $$;
+-- A new try after a grade is waiting too
+do $$
+declare def text := pg_get_functiondef('my_classes()'::regprocedure); a text := 'not exists (select 1 from grades g where g.assignment = a.id and g.student = sb.student)';
+begin
+  if position(a in def) = 0 then raise exception '0400: my_classes is not the function this migration expects'; end if;
+  execute replace(def, a, 'not exists (select 1 from grades g where g.assignment = a.id and g.student = sb.student and g.graded_at >= sb.submitted_at)');
 end $$;
 select _mark_reading('grading_desk(uuid)'), _mark_reading('student_work(uuid,uuid)');
 
