@@ -342,6 +342,14 @@ language sql stable security definer set search_path = public as $$
    where e.student = p_student and e.starts_on <= current_date and (e.ends_on is null or e.ends_on >= current_date)
 $$;
 
+-- The gradebook says which assignments are quizzes, so a quiz opens as one (0402)
+do $do$ declare def text; was text; begin
+  select pg_get_functiondef('_class_gradebook_body(uuid)'::regprocedure) into was;
+  def := replace(was, '''submission_type'', a.submission_type', '''submission_type'', a.submission_type, ''kind'', a.kind');
+  if def = was then raise exception 'the gradebook changed: add the kind of work by hand'; end if;
+  execute def;
+end $do$;
+
 revoke all on function _seen_state(uuid, uuid), _unit_open(class_units), _item_open(class_items), _item_json(class_items, text, uuid), _updates_json(uuid, int), _class_page(uuid, text, uuid), _page_refuse(uuid),
   _student_work(uuid, boolean) from public, anon, authenticated;
 select _hand_functions_to_app();

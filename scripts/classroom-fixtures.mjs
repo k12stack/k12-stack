@@ -28,7 +28,23 @@ select set_config('request.jwt.claims', '{"sub":"${U}"}', false) \\g /dev/null
 select set_config('request.jwt.claim.sub', '${U}', false) \\g /dev/null
 set role authenticated;
 select ${call};`));
+// The same class as two of its students and a parent see it. Nothing here is kept: each call rolls back.
+const S = 'ee000000-0000-0000-0000-000000000002';
+const askAs = (student, call, before = '') => JSON.parse(run(`begin;
+insert into auth.users (id) values ('${S}') on conflict do nothing;
+update students set auth_user_id = '${S}' where id = '${student}';
+select set_config('request.jwt.claims', '{"sub":"${S}"}', false) \\g /dev/null
+select set_config('request.jwt.claim.sub', '${S}', false) \\g /dev/null
+set role authenticated;
+${before}
+select ${call};
+rollback;`));
+const sentBack = id(`select student from submissions where assignment = '${work}' and redo limit 1`);
+const student = {
+  class_page: askAs(sentBack, `class_page('${cls}')`), sent_back: askAs(sentBack, `my_work_detail('${work}')`), graded: askAs(kid, `my_work_detail('${work}')`),
+  my_quiz: askAs(sentBack, `my_quiz('${quiz}')`), start_quiz: askAs(sentBack, `start_quiz('${quiz}')`), my_quiz_done: askAs(kid, `my_quiz('${quiz}')`), student_home: askAs(sentBack, 'student_home()'),
+};
 const out = Object.fromEntries(Object.entries(CALLS).map(([fn, call]) => [fn, ask(call)]));
 writeFileSync(new URL('../app/tests/classroom-fixtures.js', import.meta.url),
-  '// Recorded by scripts/classroom-fixtures.mjs from the demo district. Do not edit by hand.\nexport const CLASSROOM = ' + JSON.stringify(out) + ';\n');
+  '// Recorded by scripts/classroom-fixtures.mjs from the demo district. Do not edit by hand.\nexport const CLASSROOM = ' + JSON.stringify(out) + ';\nexport const CLASSROOM_STUDENT = ' + JSON.stringify(student) + ';\n');
 console.log(`Wrote app/tests/classroom-fixtures.js (${Object.keys(out).length} functions)`);

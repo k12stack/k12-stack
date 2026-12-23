@@ -431,3 +431,7 @@ RPC.architects_overview = { allowed: true, have: 2, least: 2, can_change: true,
   architects: [{ id: 'd0000000-0000-0000-0000-0000000000a6', name: 'Demo IT Director', email: 'itdirector@demo.k12stack.org', on_staff: true, you: false, ready: true, note: null },
     { id: 'd0000000-0000-0000-0000-000000000001', name: 'Demo System Architect', email: 'core@demo.k12stack.org', on_staff: false, you: false, ready: true, note: null }],
   backup: [{ name: 'Demo Superintendent' }], used: [{ name: 'Demo Superintendent', at: '2026-12-22T21:05:00-06:00', reason: 'Trying it out' }] };
+
+// The class page, grading, rubrics and quizzes (0400 to 0403), recorded from the demo district (scripts/classroom-fixtures.mjs)
+import { CLASSROOM } from './classroom-fixtures.js';
+Object.assign(RPC, CLASSROOM);

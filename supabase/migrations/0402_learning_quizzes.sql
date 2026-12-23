@@ -712,10 +712,10 @@ begin
         select k, coalesce(min(i.n), 9999) srt, jsonb_build_object('id', k, 'number', min(i.n), 'kind', min(q.q ->> 'kind'), 'prompt', min(q.q ->> 'prompt'), 'answered', count(*), 'waiting', count(*) filter (where got is null),
             'percent', round(avg(got / nullif((q.q ->> 'points')::numeric, 0)) * 100),
             'teks', (select coalesce(jsonb_agg(distinct s.code), '[]') from standards s where (array_agg(q.q -> 'standards'))[1] ? s.id::text),
-            'choices', case when min(q.q ->> 'kind') in ('choice', 'multi', 'true_false') then (
+            'choices', case when min(q.q ->> 'kind') in ('choice', 'multi', 'true_false') then coalesce((
                select jsonb_agg(jsonb_build_object('text', c ->> 'text', 'right', (array_agg(q.q -> 'answer'))[1] @> to_jsonb(c ->> 'id') or (array_agg(q.q -> 'answer'))[1] = to_jsonb(c ->> 'id'),
                     'count', (select count(*) from q q2 where q2.k = q.k and (q2.ans @> to_jsonb(c ->> 'id') or q2.ans = to_jsonb(c ->> 'id')))))
-                 from jsonb_array_elements((array_agg(q.q -> 'choices'))[1]) c)
+                 from jsonb_array_elements((array_agg(q.q -> 'choices'))[1]) c), '[]')
               || case when min(q.q ->> 'kind') = 'true_false' then (select jsonb_agg(jsonb_build_object('text', initcap(v), 'right', (array_agg(q.q ->> 'answer'))[1] = v, 'count', (select count(*) from q q2 where q2.k = q.k and q2.ans #>> '{}' = v))) from unnest(array['true', 'false']) v) else '[]'::jsonb end end,
             'common_wrong', case when min(q.q ->> 'kind') in ('blank', 'number') then (select jsonb_agg(jsonb_build_object('text', w, 'count', c)) from (
                select q2.ans #>> '{}' w, count(*) c from q q2 where q2.k = q.k and q2.got < (q2.q ->> 'points')::numeric and q2.ans is not null group by 1 order by 2 desc, 1 limit 3) y) end) j
