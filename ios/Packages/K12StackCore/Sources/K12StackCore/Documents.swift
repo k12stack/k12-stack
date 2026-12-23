@@ -277,6 +277,8 @@ public struct DeliveryForm: Sendable, Equatable {
     public let stock: [Stock]
     /// The slip names an order the person can't see.
     public let notFound: String?
+    /// The district saves a count over what was ordered and marks it, instead of refusing it (0379).
+    public let extraAllowed: Bool
     public let next: String
 
     public init(json: JSONValue) {
@@ -301,6 +303,7 @@ public struct DeliveryForm: Sendable, Equatable {
                          onHand: Cents.decimal(item["on_hand"]), slip: Quantity.read(item["slip"]), may: item["may"]?.bool ?? false)
         }
         notFound = json["not_found"]?.string
+        extraAllowed = json["extra_ok"]?.bool ?? false
         next = json["next"]?.string ?? ""
     }
 
@@ -314,14 +317,14 @@ public struct DeliveryForm: Sendable, Equatable {
     /// What the form opens with: the slip's own count where it was read, never more than is left. The person counts the box.
     public func startingCounts() -> [String: String] {
         var counts: [String: String] = [:]
-        for line in lines { counts["line:\(line.id)"] = line.slip.map { Quantity.text(min($0, line.left)) } ?? "" }
+        for line in lines { counts["line:\(line.id)"] = line.slip.map { Quantity.text(extraAllowed ? $0 : min($0, line.left)) } ?? "" }
         for item in stock where item.may { counts["stock:\(item.id)"] = "" }
         return counts
     }
 
     /// Lines counted past what is left on the order. The server stops them too.
     public func over(_ counts: [String: String]) -> [Line] {
-        lines.filter { (Quantity.parse(counts["line:\($0.id)"] ?? "") ?? 0) > $0.left }
+        extraAllowed ? [] : lines.filter { (Quantity.parse(counts["line:\($0.id)"] ?? "") ?? 0) > $0.left }
     }
 
     /// Whether anything was counted at all.

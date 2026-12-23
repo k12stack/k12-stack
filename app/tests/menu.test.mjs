@@ -109,7 +109,7 @@ test('the menu rules name stacks and screens the manifest has', () => {
     for (const v of Object.keys(r.needs || {})) assert.ok(!(v in s.menuNeeds), `${id}: ${v} has a need in the manifest and in the rules`);
   }
 });
-const PARTS = ['reader', 'cabinet', 'counsel', 'staff', 'manager', 'head', 'chief', 'supervisor'];
+const PARTS = ['reader', 'cabinet', 'counsel', 'staff', 'manager', 'head', 'chief', 'supervisor', 'hearer', 'custodian', 'lawyer'];
 // The departments stacks are run from (catalog_departments in the database, 0098). A new one is added here.
 const DEPARTMENTS = ['purchasing', 'accounts_payable', 'payroll', 'campus_services', 'communications', 'educator_effectiveness', 'energy',
   'facility_rentals', 'board_services', 'human_resources', 'curriculum_instruction', 'improvement_planning', 'federal_programs', 'construction',

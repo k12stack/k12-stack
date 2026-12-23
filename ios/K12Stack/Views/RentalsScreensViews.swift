@@ -103,6 +103,12 @@ struct RentalsOverviewView: View {
                     .foregroundStyle(o.waiting > 0 ? Color.orange : Color.primary)
             }
             LabeledContent("Upcoming approved", value: "\(o.upcoming)")
+            NavigationLink {
+                RentalsCloseoutsView()
+            } label: {
+                LabeledContent("Over, to close out", value: "\(o.toClose)")
+                    .foregroundStyle(o.toClose > 0 ? Color.orange : Color.primary)
+            }
             LabeledContent("Billed (approved)", value: RentalsScreens.money(o.billed))
             NavigationLink {
                 RentalsPaymentsView()
@@ -146,6 +152,7 @@ struct RentalsOverviewView: View {
                     }
                     .accessibilityElement(children: .combine)
                 }
+                ShareListButton(stack: "facility_rentals", screen: "Overview", records: ListDownload.records(o.revenue))
             } header: {
                 Text("Revenue by venue")
             }
@@ -231,6 +238,15 @@ struct RentalsRequestsView: View {
         }
         if let note {
             RentalsDone(text: note)
+        }
+        if list.staff {
+            Section {
+                NavigationLink {
+                    RentalsCloseoutsView()
+                } label: {
+                    Label("Close out events that are over", systemImage: "checklist")
+                }
+            }
         }
         Section {
             if list.requests.isEmpty {
@@ -941,6 +957,7 @@ struct RentalsOrganizationsView: View {
                         ForEach(orgs.needsFirst) { org in
                             orgRow(org, orgs)
                         }
+                        ShareListButton(stack: "facility_rentals", screen: "Organizations", records: ListDownload.records(orgs.needsFirst))
                     } footer: {
                         Text(orgs.canVerify ? "Tap a group to verify it or update its insurance." : "A Facility Rentals Specialist or above verifies groups.")
                     }
@@ -1142,6 +1159,7 @@ struct RentalsVenuesView: View {
                 ForEach(group.venues) { venue in
                     venueRow(venue, canSave: v.canSave)
                 }
+                ShareListButton(stack: "facility_rentals", screen: "Venues", records: ListDownload.records(group.venues))
             } header: {
                 Text(group.campus)
             }
@@ -1345,6 +1363,7 @@ struct RentalsBlackoutsView: View {
             ForEach(list.upcoming) { b in
                 RentalBlackoutRow(blackout: b)
             }
+            ShareListButton(stack: "facility_rentals", screen: "Blackouts", records: ListDownload.records(list.upcoming))
         } header: {
             Text("Ahead")
         }
@@ -1718,5 +1737,67 @@ struct RentalsMyBookingsView: View {
         } catch {
             problem = Assistant.message(error)
         }
+    }
+}
+
+// MARK: - Closing out after the event (0373)
+
+/// Events that are over, and the ones closed out. Closing one proposes what goes back; Accounts Payable decides it on the
+/// website, and nothing is paid from here.
+struct RentalsCloseoutsView: View {
+    var body: some View {
+        SafetyPage("Close out events", closed: "Closing out events is for Facility Rentals staff.", load: { () async throws -> RentalsScreens.Closeouts? in
+            let c = RentalsScreens.Closeouts(json: try await Backend.shared.call(.rental_closeouts, .object([:])))
+            return c.allowed ? c : nil
+        }) { c, ask in
+            Section {
+                Text(c.headline)
+                Text(RentalsScreens.closeoutNote).font(.footnote).foregroundStyle(.secondary)
+            }
+            Section {
+                if c.waiting.isEmpty { Text("Nothing is waiting.").foregroundStyle(.secondary) }
+                ForEach(c.waiting) { event in
+                    VStack(alignment: .leading, spacing: 6) {
+                        RentalCloseoutRow(event: event)
+                        if c.canClose {
+                            Button("Close out") { ask(SafetyAction(RentalsScreens.closeoutForm(event, conditions: c.conditions))) }
+                                .buttonStyle(.borderless)
+                                .accessibilityLabel("Close out \(event.request.event)")
+                        }
+                    }
+                }
+            } header: {
+                Text("Over, to close out")
+            }
+            Section {
+                if c.closed.isEmpty { Text("No event has been closed out yet.").foregroundStyle(.secondary) }
+                ForEach(c.closed) { event in
+                    RentalCloseoutRow(event: event)
+                }
+            } header: {
+                Text("Closed out")
+            }
+        }
+    }
+}
+
+private struct RentalCloseoutRow: View {
+    let event: RentalsScreens.Closeout
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(event.request.event).fontWeight(.semibold)
+            Text(event.request.orgName).font(.footnote)
+            Text("\(event.request.placeWords) · \(event.request.slot.when)").font(.footnote).foregroundStyle(.secondary)
+            if let condition = event.condition {
+                Text("Left: \(condition.lowercased()). Came to \(RentalsScreens.money(event.finalAmount)), \(event.outcomeWords).").font(.footnote)
+            } else {
+                Text("Fees \(RentalsScreens.money(event.fees)), paid \(RentalsScreens.money(event.request.paid))").font(.footnote)
+            }
+            if let refund = event.refundWords {
+                Text(refund).font(.footnote.weight(.semibold)).foregroundStyle(rentalToneColor(event.tone))
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }

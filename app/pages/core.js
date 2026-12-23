@@ -31,6 +31,7 @@ export default {
       rpc('whoami').then(w => w.apps || []).catch(() => []), sel('import_batches', 'id,kind,filename,status,row_count,error_count,created_at', q => q.order('created_at', { ascending: false }).limit(6)).catch(() => []),
       sel('audit_log', 'id,at,action,outcome,detail', q => q.order('id', { ascending: false }).limit(8))]);
     const arch = await import('../architect.js'), two = await rpc('architects_overview').catch(() => null);   // at least two (0354)
+    const stuck = (await rpc('failed_hand_offs').catch(() => null))?.failed || [];   // between stacks (0355)
     const cats = [...new Set(settings.map(s => s.category))];
     main().innerHTML = head('Core overview', 'The district’s framework. Set it up once here and every stack uses it: who works where, who may approve what, and how the district wants things done.') +
       kpis([{ label: 'People', value: people.filter(p => p.active).length, sub: `${people.filter(p => p.level === 4).length} chiefs` },
@@ -38,6 +39,9 @@ export default {
             { label: 'Approval rules', value: rules.length, sub: 'plus limits and no self-approval' },
             { label: 'Settings', value: settings.length, sub: `${cats.length} areas` },
             { label: 'Stacks on', value: stacks.length, sub: 'see Core › Stacks' }]) +
+      (stuck.length ? card('Hand-offs that failed', `<p class="small">One stack told another, and the other couldn't finish. Nothing is lost: fix what stopped it, then try again.</p>` + table(stuck, [
+        { h: 'What it does', html: s => `${esc(s.purpose || s.name)}<div class="small muted">${esc(when(s.at))}</div>` }, { h: 'What stopped it', html: s => `<span class="small">${esc(s.why || '')}</span>` },
+        { h: '', html: s => `<button class="ghost sm" data-again="${s.event}" data-stack="${esc(s.stack)}">Try again</button>` }], { search: false })) : '') +
       (two ? arch.architectCard(two) : '') +
       `<div class="cols">` + card('Set up a district in this order', `<ol class="numlist">
           <li><b>System Architects</b>: name a second one. The district keeps at least two.</li>
@@ -50,6 +54,7 @@ export default {
       card('Recent imports', table(batches, [{ h: 'When', v: r => when(r.created_at) }, { h: 'What', k: 'kind' }, { h: 'File', k: 'filename' }, { h: 'Rows', k: 'row_count', num: true }, { h: '', html: r => status(r.status) }], { empty: 'No imports yet. Templates are on the Import screen.' })) + `</div>` +
       card('Latest audit entries', table(audit, [{ h: 'When', v: r => when(r.at) }, { h: 'Action', html: r => `<code>${esc(r.action)}</code>` }, { h: 'Outcome', html: r => pill(r.outcome, r.outcome === 'Allowed' ? 'ok' : 'bad') }, { h: 'Detail', k: 'detail' }]));
     if (two) arch.wireArchitects(two);
+    bind('[data-again]', 'click', (e, b) => act('retry_hand_off', { p_event: +b.dataset.again, p_stack: b.dataset.stack }, r => r.worked ? 'It went through.' : `Still stopped: ${r.why}`));
   },
 
   async People() {
@@ -197,14 +202,14 @@ export async function settingsScreen({ categories = null, title = 'District sett
   const rows = categories ? all.filter(r => categories.includes(r.category)) : all;
     const input = s => {
       const v = s.value;
-      if (s.value_type === 'boolean') return `<select name="v"><option value="true" ${v === true ? 'selected' : ''}>Yes</option><option value="false" ${v === false ? 'selected' : ''}>No</option></select>`;
+      if (s.value_type === 'boolean') return `<select name="v" aria-label="${esc(s.label)}"><option value="true" ${v === true ? 'selected' : ''}>Yes</option><option value="false" ${v === false ? 'selected' : ''}>No</option></select>`;
       // A list of named amounts (substitute pay by job) is a row per name, not JSON
       if (amounts(v)) return `<div class="amounts">${Object.entries(v).map(([k, n]) => `<span>${esc(k)}</span><input name="amt:${esc(k)}" aria-label="${esc(k)}" type="number" step="any" min="0" value="${esc(n)}">`).join('')}</div>`;
-      if (s.value_type === 'number') return `<input name="v" type="number" step="any" value="${esc(v)}" ${s.min_value != null ? `min="${s.min_value}"` : ''} ${s.max_value != null ? `max="${s.max_value}"` : ''}>`;
-      if (s.options) return `<select name="v">${opts(s.options, v)}</select>`;
-      if (s.value_type === 'text' || s.value_type === 'timezone') return `<input name="v" value="${esc(v ?? '')}">`;
-      if (s.value_type === 'list') return `<textarea name="v" rows="2">${esc((v || []).join('\n'))}</textarea>`;
-      return `<textarea name="v" rows="2">${esc(JSON.stringify(v))}</textarea>`;
+      if (s.value_type === 'number') return `<input name="v" aria-label="${esc(s.label)}" type="number" step="any" value="${esc(v)}" ${s.min_value != null ? `min="${s.min_value}"` : ''} ${s.max_value != null ? `max="${s.max_value}"` : ''}>`;
+      if (s.options) return `<select name="v" aria-label="${esc(s.label)}">${opts(s.options, v)}</select>`;
+      if (s.value_type === 'text' || s.value_type === 'timezone') return `<input name="v" aria-label="${esc(s.label)}" value="${esc(v ?? '')}">`;
+      if (s.value_type === 'list') return `<textarea name="v" aria-label="${esc(s.label)}" rows="2">${esc((v || []).join('\n'))}</textarea>`;
+      return `<textarea name="v" aria-label="${esc(s.label)}" rows="2">${esc(JSON.stringify(v))}</textarea>`;
     };
     const amounts = v => v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length > 0 && Object.values(v).every(n => typeof n === 'number');
     const unit = id => (units.find(u => u.id === id)?.name) || id.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());

@@ -46,6 +46,8 @@ they tap it: Stacks, then each stack, then its screens. The names are the websit
   zero. A person with more than one hat picks it on the line under the header ("Working as"); that calls `switch_hat`.
 - **My employee file** is the person's own records from the Employee and Human Resource stacks: pay stubs, leave,
   absences, training, credentials. It is the same answer `my_day()` gives the Employee Stack.
+- **Under the to-dos:** Help and people (My tickets, How-to guides, Directory; 0358, 0359), then Other systems, the links Technology
+  keeps for this person (`my_links`), then the person's stacks. A link opens the other system's own page and is sent nothing.
 - **Assistant bar** pinned to the bottom on both sides: one text field, a microphone, and Ask. No suggestion buttons.
 - **Theme:** an icon button for dark mode beside the tabs, and Settings next to it, which holds Change user (in the demo) and sign out.
 

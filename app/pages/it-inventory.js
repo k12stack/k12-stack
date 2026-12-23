@@ -19,8 +19,9 @@ const PAGE = 50;
 async function equipmentPage() {
   const C = await caps();
   main().innerHTML = head('Equipment', 'Every device and every piece of network gear in one list: age against expected life, warranty, repairs and what it costs to replace. The priority score feeds the replacement plan.',
-    C.has('technology.device.manage') ? '<button class="primary" id="add">Add a device</button>' : '') + '<div id="eqbody"><p class="muted">Loading…</p></div>';
+    '<button class="ghost" id="every">Find it on every list</button>' + (C.has('technology.device.manage') ? ' <button class="primary" id="add">Add a device</button>' : '')) + '<div id="eqbody"><p class="muted">Loading…</p></div>';
   bind('#add', 'click', () => addDevice());
+  bind('#every', 'click', async () => (await import('../asset-tools.js')).findDialog());   // Finance's tags and Maintenance's equipment too (0369)
   await drawEquipment(C);
 }
 
@@ -46,7 +47,7 @@ async function drawEquipment(C) {
       `<button class="chip ${f === eq.flag ? 'on' : ''}" data-flag="${esc(f)}">${f || 'All'}${f && flagCount[f] != null ? ` <span>${num(flagCount[f])}</span>` : ''}</button>`).join('')}</div>` +
     tableFixed(d.rows, [
       { h: 'Equipment', html: r => `<b>${esc(r.tag)}</b> ${esc(r.name)}<div class="small muted">${[r.model !== r.name ? r.model : '', r.serial].filter(Boolean).map(esc).join(' · ')}</div>` },
-      { h: 'Category', v: r => r.category }, { h: 'Where', html: r => `${esc(campus(r.site))}${r.assigned ? `<div class="small muted">${esc(r.assigned)}</div>` : ''}` },
+      { h: 'Category', v: r => r.category }, { h: 'Where', html: r => `${esc(campus(r.site))}${r.assigned ? `<div class="small muted nodl">${esc(r.assigned)}</div>` : ''}` },
       { h: 'Age', html: r => `<div class="agebar" title="${r.age} of ${r.life_years} years"><span style="width:${Math.min(100, r.age / r.life_years * 100)}%" class="${r.age >= r.life_years ? 'hot' : ''}"></span></div><span class="small">${r.age} of ${r.life_years} yrs</span>` },
       { h: 'Warranty', html: r => r.warranty_ends ? (new Date(r.warranty_ends) >= new Date() ? `<span class="small">Until ${day(r.warranty_ends)}</span>` : pill('Expired', 'warn')) : '<span class="small muted">None</span>' },
       { h: 'Repairs', num: true, v: r => +r.repairs ? money(r.repairs) : '' }, { h: 'Replace at', num: true, v: r => money(r.replacement_cost) },

@@ -178,6 +178,12 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case set_setting
     case my_import_kinds
     case import_rows
+    // A large file, sent in parts and loaded by the district's server (0356)
+    case start_load
+    case add_load_rows
+    case stop_load
+    case my_loads
+    case load_problems
     case signature_envelopes
     case signature_envelope
     case signature_remind
@@ -218,6 +224,38 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case wo_app_parts
     case save_asset
     case record_inspection
+
+    // One work order with everything on it, the district's list, my requests, and parts in every place (0360)
+    case work_order_job
+    case plan_work_order
+    case reply_work_order
+    case reopen_work_order
+    case log_work_order_labor
+    case remove_work_order_labor
+    case set_person_trade
+    case send_work_to_vendor
+    case close_vendor_job
+    case match_vendor_invoice
+    case my_requests
+    case work_orders_list
+    case save_work_order_view
+    case delete_work_order_view
+    case stock_app
+    case save_stock_place
+    case move_parts
+    case record_stock_count
+    case decide_stock_count
+
+    // The asbestos and pest registers (0361)
+    case building_registers
+    case save_asbestos_place
+    case save_asbestos_plan
+    case record_asbestos_check
+    case save_building_person
+    case plan_pest_treatment
+    case pest_sign_given
+    case close_pest_treatment
+    case record_building_notice
 
     // Facility Rentals screens (0283)
     case rentals_app_overview
@@ -488,6 +526,24 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case end_access_now
     case pause_access
     case resume_access
+    case tick_departure_item
+    // Help for every employee: my tickets and guides (0358), the directory and links to other systems (0359)
+    case reply_it_ticket
+    case close_my_ticket
+    case find_guides
+    case guides_for_request
+    case read_guide
+    case mark_guide
+    case guide_desk
+    case save_guide
+    case decide_guides
+    case retire_guide
+    case staff_directory
+    case save_staff_contact
+    case leave_out_of_directory
+    case my_links
+    case links_kept
+    case save_link
     // Working as System Architect, from Settings (0354)
     case my_architect
     case start_architect
@@ -696,7 +752,84 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case submit_registration
     case take_attendance
     case transfer_student
+    // Forms any department makes (0376). A family answers in the family portal.
+    case forms_home
+    case form_choices
+    case save_form
+    case submit_form
+    case form_version
+    case decide_form
+    case close_form
+    case remind_form
+    case form_to_answer
+    case send_form_answer
+    case form_answers_list
+    case form_answer
+    case decide_form_answer
+    case form_adults
+    case record_paper_answer
+    // Rental close-out, the district's own energy numbers, transfers and teams (0373, 0374). A family asks and answers on
+    // the family portal, and a deposit is approved and paid in Business and Finance on the website.
+    case close_out_rental
+    case rental_closeouts
+    case energy_data_sources
+    case enter_utility_bill
+    case load_meter_readings
+    case transfers_overview
+    case transfer_detail
+    case decide_transfer
+    case answer_transfer
+    case enter_transfer
+    case save_transfer_seats
+    case athletics_overview
+    case athletic_team
+    case save_athletic_team
+    case save_athletic_form
+    case set_team_coach
+    case set_team_player
+    case record_athletic_item
+    // Devices, books and materials checked out to students (0378). A family sees its own in the family portal.
+    case check_out
+    case check_in
+    case checkout_overview
+    case checkout_students
+    case checkout_student
+    case checkout_item
+    case record_item_loss
+    case take_back_item_loss
+    case start_item_count
+    case count_items
+    case item_count
+    case close_item_count
+    case checkout_lists
+    case save_material_title
+    case save_material_copies
+    case save_checkout_price
+    case set_checkout_campus
     case withdraw_student
+    // Attendance follow-up and discipline limits (0366, 0367)
+    case add_packet_paper
+    case assign_discipline_action
+    case attendance_follow_up
+    case attendance_follow_up_student
+    case attendance_letter
+    case attendance_packet
+    case close_attendance_follow_up
+    case complete_discipline_reminder
+    case decide_attendance_letter
+    case decide_discipline_request
+    case decide_student_limit
+    case discipline_limits
+    case draft_attendance_letter
+    case email_attendance_letter
+    case prepare_attendance_packet
+    case record_attendance_step
+    case record_letter_delivery
+    case record_packet_result
+    case review_attendance_packet
+    case save_attendance_letter
+    case save_attendance_template
+    case save_student_limit
     // Technology screens (0298)
     case technology_app_overview
     case technology_app_supplies
@@ -754,6 +887,9 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case attach_card_receipt
     case delivery_form
     case record_delivery
+    // An order by its lines: read it, count what came, and send something back (0379)
+    case order_lines
+    case record_return
     case vendor_matches
     case file_vendor_paper
     case keep_document
@@ -762,6 +898,8 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case contract_review
     // Board and Governance and Communications screens (0301): the readers, then each website step those screens take
     case governance_app_screen
+    // Core's lists (0375)
+    case core_app_screen
     case communications_app_screen
     case file_document
     case add_impact_obligation
@@ -863,6 +1001,11 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case fp_activate_template
     case fp_mark_not_applicable
     case fp_link_plan
+    // A plan on paper and in public, and a grant's list with its files (0365)
+    case pf_plan_paper
+    case pf_publish_plan
+    case pf_unpublish_plan
+    case fp_package
     case pir_intake
     case pir_assign
     case pir_update_assignment
@@ -889,6 +1032,24 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case pir_verify_connector
     case pir_save_source
     case pir_retire_source
+    // Release (0371): prepare a set and mark it, decide a set another person prepared, send it, end a link, pull a set
+    // back; and counsel's own reasons to withhold
+    case pir_release
+    case pir_file_path
+    case pir_file_add
+    case pir_file_treat
+    case pir_file_remove
+    case pir_mark_add
+    case pir_mark_change
+    case pir_released_copy
+    case pir_set_submit
+    case pir_set_take_back
+    case pir_save_withhold_reason
+    case pir_retire_withhold_reason
+    case pir_set_decide
+    case pir_deliver
+    case pir_delivery_end
+    case pir_set_pull_back
     // A second sign-in step (0288): the person's own status, recording a code that checked out, turning it off before
     // the last app is removed, the district's rule (read only on the phone), and a reset two administrators approve.
     // The authenticator apps themselves are added and removed with the sign-in service's own MFA API.
@@ -902,6 +1063,65 @@ public enum ServerCall: String, CaseIterable, Sendable {
     // District backups (0289): status and history to read. Run now goes through the district-backup service.
     // Keys, where copies go, approvals and downloads stay on the website.
     case backup_overview
+    // A full copy of the district's records and the reporting copy, to read (0368); a list shared as a spreadsheet, which
+    // the server allows and logs first; one search over the three asset lists, to read (0369)
+    case district_copies_overview
+    case reporting_copy_overview
+    case log_list_download
+    case asset_find
+    // Board papers, policy, grievances, records and legal holds (0362 to 0364), each the website's own function. The
+    // first is the district's public Board pages, read with or without a sign-in; the last three give a place for a file.
+    case public_board_screen
+    case public_districts
+    case public_portals
+    case acknowledge_hold
+    case add_grievance_file
+    case add_hold_custodians
+    case add_my_grievance_file
+    case approve_destruction
+    case approve_legal_change
+    case ask_trustee_question
+    case assign_grievance
+    case assign_legal_role
+    case board_paper
+    case cancel_destruction
+    case classify_records
+    case confirm_copy_destroyed
+    case decide_district_grievance
+    case end_legal_role
+    case enter_grievance
+    case enter_grievance_appeal
+    case execute_destruction
+    case extend_hold_scope
+    case file_closed_paper
+    case file_public_grievance
+    case grievance_file
+    case my_grievance_file
+    case my_grievance_step
+    case note_grievance
+    case open_closed_paper
+    case place_hold
+    case propose_legal_change
+    case record_grievance_hearing
+    case release_closed_paper
+    case release_hold
+    case remove_closed_paper
+    case request_destruction
+    case review_hold
+    case send_grievance_back
+    case set_grievance_hearing
+    case set_grievance_named
+    case set_policy_public
+    case step_aside_from_grievance
+    case trustee_closed_paper
+    case trustee_paper
+    case withdraw_trustee_question
+    case board_file_path
+    case my_grievance_file_path
+    case link_trustee_account
+
+    /// The few functions a person may read with no sign-in: a district's public pages.
+    public var isPublic: Bool { [.public_board_screen, .public_districts, .public_portals].contains(self) }
 }
 
 /// The one way the assistant reaches the server. The app's own client implements it; tests use a pretend one.
@@ -1058,6 +1278,8 @@ public struct SessionTokens: Codable, Sendable, Equatable {
     /// A demo session: a temporary visitor of the made-up demo district, not a staff account.
     public var isAnonymous: Bool
     public var email: String?
+    /// Signed in with an emailed code for a district's public pages (a parent, a trustee), not as staff (0362).
+    public var forPublicPages: Bool?
 
     public init(accessToken: String, refreshToken: String, expiresAt: Date, isAnonymous: Bool, email: String? = nil) {
         self.accessToken = accessToken
@@ -1126,6 +1348,12 @@ public struct ServerRequests: Sendable, Equatable {
     public func rpc(_ function: ServerCall, args: JSONValue, accessToken: String) -> URLRequest {
         let body: JSONValue = args.object == nil ? .object([:]) : args
         return request("POST", endpoint("/rest/v1/rpc/\(function.rawValue)"), accessToken: accessToken, body: body)
+    }
+
+    /// A district's public pages, read with no sign-in. Nil for any other function: those need a person.
+    public func publicRPC(_ function: ServerCall, args: JSONValue) -> URLRequest? {
+        guard function.isPublic else { return nil }
+        return request("POST", endpoint("/rest/v1/rpc/\(function.rawValue)"), accessToken: nil, body: args.object == nil ? .object([:]) : args)
     }
 
     /// One of the district's own services (EdgeFunction), run as the signed-in person. It may take longer than a
@@ -1224,6 +1452,33 @@ public struct ServerRequests: Sendable, Equatable {
         return made
     }
 
+    /// The private store for records to release (0371), and a path in it that pir_file_path gave:
+    /// "<district>/<request>/<sha256>.pdf", nothing else.
+    public static let releaseBucket = "public-records"
+    public static func isReleasePath(_ path: String) -> Bool {
+        path.range(of: "^[0-9a-f-]{36}/[0-9a-f-]{36}/[0-9a-f]{64}\\.pdf$", options: .regularExpression) != nil
+    }
+
+    /// Store a record's PDF, or the copy made of it, as the signed-in person. The bucket's own rule checks who. Nil if
+    /// the path is not one.
+    public func uploadRelease(_ data: Data, path: String, accessToken: String) -> URLRequest? {
+        guard Self.isReleasePath(path) else { return nil }
+        var made = request("POST", endpoint("/storage/v1/object/\(Self.releaseBucket)/\(path)"), accessToken: accessToken)
+        made.setValue("application/pdf", forHTTPHeaderField: "Content-Type")
+        made.httpBody = data
+        made.timeoutInterval = Self.functionTimeout
+        return made
+    }
+
+    /// One file of a set of records to release (0371): the original, or what goes out, from the district's pir-release
+    /// service, which asks the database as this person and logs that it was opened. Nil if the id is not one.
+    public func releaseFile(_ file: String, which: String, accessToken: String) -> URLRequest? {
+        guard UUID(uuidString: file) != nil, which == "original" || which == "released" else { return nil }
+        var made = function(.pirReleaseStaff, body: .object(["file": .string(file), "which": .string(which)]), accessToken: accessToken)
+        made.setValue("application/pdf", forHTTPHeaderField: "Accept")
+        return made
+    }
+
     /// Read one stored document, as the signed-in person. The bucket's own rule keeps it inside the person's district.
     /// Nil if the path is not one.
     public func downloadDocument(path: String, accessToken: String) -> URLRequest? {
@@ -1233,7 +1488,69 @@ public struct ServerRequests: Sendable, Equatable {
         return made
     }
 
+    // MARK: Stored files of any of the district's private places (0362, 0364)
+
+    private func storedURL(_ file: StoredFile, reading: Bool) -> URL {
+        endpoint("/storage/v1/object/\(reading ? "authenticated/" : "")\(file.bucket)/\(file.path)")
+    }
+
+    /// Read a stored file, as the signed-in person. The place's own rule decides again who may.
+    public func readStored(_ file: StoredFile, accessToken: String) -> URLRequest? {
+        guard file.isStored else { return nil }
+        var made = request("GET", storedURL(file, reading: true), accessToken: accessToken)
+        made.setValue("*/*", forHTTPHeaderField: "Accept")
+        return made
+    }
+
+    /// Store a file where the server said to put it.
+    public func putStored(_ file: StoredFile, data: Data, accessToken: String) -> URLRequest? {
+        guard file.isStored, let ext = file.ext else { return nil }
+        var made = request("POST", storedURL(file, reading: false), accessToken: accessToken)
+        made.setValue(UploadedDocument.mimeType(ext), forHTTPHeaderField: "Content-Type")
+        made.httpBody = data
+        made.timeoutInterval = Self.functionTimeout
+        return made
+    }
+
+    /// Remove a stored file, for a record whose destruction was approved. The place's own rule allows only that file.
+    public func removeStored(_ file: StoredFile, accessToken: String) -> URLRequest? {
+        guard file.isStored else { return nil }
+        return request("DELETE", storedURL(file, reading: false), accessToken: accessToken)
+    }
+
+    /// One of the demo's own papers, served with the website and holding nothing real.
+    public func sample(_ file: StoredFile) -> URLRequest? {
+        guard let name = file.sampleName, let web = address.webLink("#/") else { return nil }
+        var parts = URLComponents(url: web, resolvingAgainstBaseURL: false)
+        parts?.fragment = nil
+        parts?.path = (parts?.path ?? "").replacingOccurrences(of: #"/+$"#, with: "", options: .regularExpression) + "/app/samples/" + name
+        guard let url = parts?.url else { return nil }
+        var made = URLRequest(url: url)
+        made.timeoutInterval = 20
+        return made
+    }
+
     // MARK: Sign-in
+
+    /// Emails a sign-in code to a parent, a trustee or anyone else with no staff account, as the district's page does.
+    /// Nil when it is not a whole address.
+    public func emailCode(_ email: String) -> URLRequest? {
+        guard let email = Self.wholeEmail(email) else { return nil }
+        return request("POST", endpoint("/auth/v1/otp"), accessToken: nil, body: .object(["email": .string(email), "create_user": .bool(true)]))
+    }
+
+    /// Trades the emailed code for a session. Nil when the code is not six to ten digits.
+    public func checkEmailCode(_ email: String, code: String) -> URLRequest? {
+        let digits = code.filter { $0.isASCII && $0.isNumber }
+        guard let email = Self.wholeEmail(email), (6...10).contains(digits.count) else { return nil }
+        return request("POST", endpoint("/auth/v1/verify"), accessToken: nil,
+                       body: .object(["type": .string("email"), "email": .string(email), "token": .string(digits)]))
+    }
+
+    public static func wholeEmail(_ text: String) -> String? {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return t.range(of: #"^[^@\s]+@[^@\s]+\.[^@\s]+$"#, options: .regularExpression) == nil ? nil : t
+    }
 
     /// Which sign-in providers the district turned on.
     public func authSettings() -> URLRequest {

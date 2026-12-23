@@ -78,8 +78,8 @@ async function protectionPage() {
 
 // ---------------------------------------------------------------- Enrollment (0153)
 const DOC = { Missing: 'bad', Received: 'warn', Verified: 'ok' };
-const pick = (rows, label = x => x.name, value = x => x.id) => rows.map(x => ({ value: value(x), label: label(x) }));
-const send = async (fn, params, ok, again) => { try { const x = await rpc(fn, params); if (x && x.allowed === false) return toast(x.reason, 'bad'); closeDialog(); toast(typeof ok === 'function' ? ok(x) : ok, 'ok'); again(); } catch (e) { toast(e.message, 'bad'); } };
+export const pick = (rows, label = x => x.name, value = x => x.id) => rows.map(x => ({ value: value(x), label: label(x) }));
+export const send = async (fn, params, ok, again) => { try { const x = await rpc(fn, params); if (x && x.allowed === false) return toast(x.reason, 'bad'); closeDialog(); toast(typeof ok === 'function' ? ok(x) : ok, 'ok'); again(); } catch (e) { toast(e.message, 'bad'); } };
 
 async function enrollmentPage() {
   const r = await load('Enrollment', 'enrollment_overview'); if (!r) return;
@@ -179,7 +179,7 @@ async function attendancePage(dayArg) {
   const tot = k => camps.reduce((a, c) => a + (c[k] || 0), 0);
   const codeOpts = [{ value: '', label: 'Present' }, ...codes.map(c => ({ value: c.code, label: `${c.code} ${c.label}` }))];
   main().innerHTML = head('Attendance', 'Teachers take roll for their classes. The office enters daily attendance and corrects any entry with a reason. Every change is kept.',
-      `<input type="date" id="attday" value="${esc(d)}" max="${today()}">`) +
+      `<input type="date" id="attday" aria-label="Day" value="${esc(d)}" max="${today()}">`) +
     (codes.length ? '' : '<div class="notice">No attendance codes yet. Student Services enters the district\'s list below, or loads it from Import.</div>') +
     (mine.length ? card('My classes', table(mine, [{ h: 'Period', v: c => c.period || '' }, { h: 'Class', html: c => `<b>${esc(c.name)}</b>` }, { h: 'Students', v: c => c.students },
         { h: 'Roll', html: c => c.taken ? pill(`Taken, ${c.marked} marked`, 'ok') : pill('Not taken', 'warn') },
@@ -197,12 +197,13 @@ async function attendancePage(dayArg) {
       card('Rolls not taken', table(list(r.not_taken), [{ h: 'Period', v: c => c.period || '' }, { h: 'Class', v: c => c.name }, { h: 'Teacher', v: c => c.teacher || '' }, { h: 'Campus', v: c => c.campus },
         { h: '', html: c => `<button class="ghost sm" data-roll="${c.id}">Take it</button>` }], { empty: 'Every roll is in.' })) +
       card('Watch list', table(list(r.watch), [{ h: 'Student', html: w => `<b>${esc(w.name)}</b>` }, { h: 'Grade', v: w => w.grade || '' }, { h: 'Unexcused absences', v: w => w.unexcused }, { h: 'Last', v: w => day(w.last) }],
-        { empty: 'No one is on the watch list.' }) + `<p class="small muted">${r.watch_rule.absences} or more unexcused absences in ${r.watch_rule.days} days (Settings › Attendance). This is the district's own early warning. The compulsory-attendance thresholds and notices in Tex. Educ. Code ch. 25 are not built: Pause and confirm.</p>`) +
+        { empty: 'No one is on the watch list.' }) + `<p class="small muted">${r.watch_rule.absences} or more unexcused absences in ${r.watch_rule.days} days (Settings › Attendance). This is the district's own early warning, before any count in Attendance follow-up.</p>`) + '<div id="followup"></div>' +
       card('Corrections', table(list(r.changes), [{ h: 'When', v: c => when(c.at) }, { h: 'Student', v: c => c.student }, { h: 'Day', v: c => day(c.day) }, { h: 'Change', v: c => `${c.old} to ${c.new}` }, { h: 'Why', v: c => c.reason }, { h: 'By', v: c => c.by || '' }],
         { empty: 'No corrections.' })) : '') +
     card('Attendance codes', table(codes, [{ h: 'Code', v: c => c.code }, { h: 'Label', v: c => c.label }, { h: 'Kind', v: c => c.kind + (c.excused ? ', excused' : '') },
       { h: 'State code', html: c => c.state_code ? esc(c.state_code) : '<span class="muted small">Pause and confirm</span>' }], { search: false, empty: 'None entered.' }), r.can_codes ? '<button class="ghost sm" id="newattcode">Add</button>' : '');
   bind('#attday', 'change', (e, el) => attendancePage(el.value));
+  const fu = document.querySelector('#followup'); if (fu) import('../attendance-follow-up.js').then(m => m.followUp(fu), e => { fu.innerHTML = `<div class="notice">${esc(e.message)}</div>`; });   // 0366
   bind('[data-rv]', 'click', (e, a) => { e.preventDefault(); const [t, c, row, l] = a.dataset.rv.split('|'); reveal(t, c, row, l); });
   bind('[data-roll]', 'click', async (e, b) => {
     const x = await rpc('attendance_roll', { p_class: b.dataset.roll, p_day: d });
@@ -210,7 +211,7 @@ async function attendancePage(dayArg) {
     openDialog(`${x.class} · ${day(x.day)}`, `${x.school_day ? '' : '<p class="notice">This isn\'t a school day on the calendar.</p>'}
       <p class="small muted">Mark only who is absent or late. Everyone else is present.${x.taken ? ` Taken ${when(x.taken.at)} by ${esc(x.taken.by || '')}.` : ''}</p>
       <form id="rollform"><table class="worktable"><tbody>${list(x.students).map(s => `<tr><td>${esc(s.name)}${s.office ? ` <span class="small muted">office: ${esc(s.office)}</span>` : ''}</td>
-        <td><select name="${s.id}">${codeOpts.map(o => `<option value="${esc(o.value)}" ${o.value === (s.code || '') ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table>
+        <td><select name="${s.id}" aria-label="${esc(s.name)}">${codeOpts.map(o => `<option value="${esc(o.value)}" ${o.value === (s.code || '') ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table>
       <p class="formactions"><button type="button" class="ghost" id="rollx">Cancel</button><button class="primary">Save roll</button></p></form>`, dlg => {
         dlg.querySelector('#rollx').addEventListener('click', closeDialog);
         dlg.querySelector('#rollform').addEventListener('submit', ev => { ev.preventDefault();
@@ -240,7 +241,7 @@ async function schedulingPage(year) {
   const campusPick = { name: 'campus', label: 'Campus', type: 'select', options: pick(camps) };
   if (!r.year) { main().innerHTML = head('Scheduling') + '<div class="notice">Set up the school year first, under Enrollment.</div>'; return; }
   main().innerHTML = head('Scheduling', 'Course requests become a master schedule. The scheduler fills first choices first and keeps sections balanced. Publishing sends classes, teachers and rosters to Teaching and Learning.',
-      `<select id="schedyear">${list(r.years).map(y => `<option value="${y.id}" ${y.id === r.year.id ? 'selected' : ''}>${esc(y.name)}</option>`).join('')}</select>
+      `<select id="schedyear" aria-label="School year">${list(r.years).map(y => `<option value="${y.id}" ${y.id === r.year.id ? 'selected' : ''}>${esc(y.name)}</option>`).join('')}</select>
        <button class="ghost" id="runsched">Run the scheduler</button> <button class="primary" id="pubsched">Publish</button>`) +
     kpis([{ label: 'Sections', value: secs.length, sub: `${secs.filter(x => x.status === 'Draft').length} not yet published` },
           { label: 'Seats filled', value: secs.reduce((a, x) => a + x.filled, 0), sub: `of ${secs.reduce((a, x) => a + x.seats, 0)}` },
@@ -350,7 +351,7 @@ async function disciplinePage() {
       card('Incidents', table(incs, [{ h: 'When', v: i => when(i.occurred_at) }, { h: 'Behavior', html: i => `<b>${esc(i.behavior || '')}</b><div class="small muted">${esc(i.campus || '')}</div>` },
         { h: 'Students', v: i => i.students }, { h: 'Actions', html: i => `${i.actions}${i.notice_due ? ' ' + pill('Notice due', 'bad') : ''}` }, { h: 'Filed by', v: i => i.reported_by || '' },
         { h: 'Status', html: i => pill(i.status, i.status === 'Open' ? 'warn' : 'ok') }, { h: '', html: i => `<button class="ghost sm" data-inc="${i.id}">Open</button>` }], { empty: 'No incidents.' }) +
-        '<p class="small muted">Opening an incident decrypts it and is logged. Which behavior requires which action, hearings and appeals come from the Student Code of Conduct and Tex. Educ. Code ch. 37: not built in, Pause and confirm (S-05).</p>') +
+        '<p class="small muted">Opening an incident decrypts it and is logged. Which behavior requires which action, hearings and appeals come from the Student Code of Conduct and Tex. Educ. Code ch. 37: not built in, Pause and confirm (S-05).</p>') + '<div id="dlimits"></div>' +
       `<div class="cols">${card('Removal watch list', table(list(r.removals), [{ h: 'Student', v: x => x.student }, { h: 'Grade', v: x => x.grade || '' }, { h: 'Days removed', v: x => x.days }], { search: false, empty: 'Nobody is at the watch level.' }) +
           '<p class="small muted">The district\'s own early warning (Settings › Discipline). The limits on removing a student with a disability are not built in: Pause and confirm.</p>')}
         ${card('By behavior, this year', table(list(r.by_behavior), [{ h: 'Behavior', v: b => b.behavior || '' }, { h: 'Incidents', v: b => b.n }], { search: false, empty: 'Nothing yet.' }))}</div>` +
@@ -374,12 +375,18 @@ async function disciplinePage() {
     dlg.querySelector('#incform').addEventListener('submit', e => { e.preventDefault(); const f = e.target;
       send('report_incident', { p_campus: f.campus.value, p_occurred_at: new Date(f.at.value).toISOString(), p_behavior: f.behavior.value, p_narrative: f.narrative.value, p_location: f.location.value,
         p_students: [...f.students.selectedOptions].map(o => ({ student: o.value, role: 'involved' })) }, 'Filed. An administrator has been told.', again); }); }));
-  bind('[data-inc]', 'click', async (e, b) => { const x = await rpc('incident_detail', { p_id: b.dataset.inc }); if (x.allowed === false) return toast(x.reason, 'bad');
+  bind('[data-inc]', 'click', (e, b) => openIncident(b.dataset.inc));
+  const dl = document.querySelector('#dlimits'), limitsFile = r.can_manage ? import('../discipline-limits.js') : null;   // 0367
+  limitsFile?.then(m => m.disciplineLimits(dl, openIncident), e => { dl.innerHTML = `<div class="notice">${esc(e.message)}</div>`; });
+  async function openIncident(id) { const x = await rpc('incident_detail', { p_id: id }); if (x.allowed === false) return toast(x.reason, 'bad');
+    const { paperFields, paperAnswers } = await limitsFile;
     openDialog(`${x.behavior || 'Incident'} · ${when(x.occurred_at)}`, `<p class="small muted">${esc(x.campus || '')}${x.location ? ' · ' + esc(x.location) : ''} · filed by ${esc(x.reported_by || '')} · this opening was logged</p>
       <p>${esc(x.narrative || '')}</p>
       ${table(list(x.students), [{ h: 'Student', v: s => s.name }, { h: 'Grade', v: s => s.grade || '' }, { h: 'Part', v: s => ({ involved: 'Involved', harmed: 'Harmed', witness: 'Witness' })[s.role] }, { h: 'Days removed this year', v: s => s.removed_days }], { search: false })}
-      ${table(list(x.actions), [{ h: 'Student', v: a => a.student }, { h: 'Action', html: a => `<b>${esc(a.action || '')}</b>${a.notes ? `<div class="small muted">${esc(a.notes)}</div>` : ''}` }, { h: 'From', v: a => day(a.starts_on) }, { h: 'Days', v: a => a.days },
+      ${table(list(x.actions), [{ h: 'Student', v: a => a.student }, { h: 'Action', html: a => `<b>${esc(a.action || '')}</b>${a.approved_by ? `<div class="small muted">Approved by ${esc(a.approved_by)}</div>` : ''}${list(a.papers).map(p => `<div class="small muted">${esc(p.label)}: ${esc(day(p.dated))}, ${esc(p.kept_at)}</div>`).join('')}${a.notes ? `<div class="small muted">${esc(a.notes)}</div>` : ''}` }, { h: 'From', v: a => day(a.starts_on) }, { h: 'Days', v: a => a.days },
         { h: 'Parent told', html: a => a.parent_notified_on ? `${day(a.parent_notified_on)}<div class="small muted">${esc(a.parent_notified_how || '')}</div>` : `<button class="ghost sm" data-notice="${a.id}">Record</button>` }], { search: false, empty: 'No action decided yet.' })}
+      ${list(x.waiting).map(w => `<p class="${w.status === 'Waiting' ? 'notice' : 'small'}"><b>${w.status === 'Waiting' ? 'Waiting' : 'Refused'}:</b> ${esc(w.student)}, ${esc(w.action)}, ${esc(w.days)} ${w.days === 1 ? 'day' : 'days'}. ${esc(w.answer || w.why)}</p>`).join('')}
+      ${list(x.due).filter(d => !d.done_on).map(d => `<p class="small">${esc(d.label)}: ${esc(d.student)}, ${d.due_on ? `due ${esc(day(d.due_on))}` : 'no date yet'}${d.late ? ' ' + pill('Past due', 'bad') : ''}</p>`).join('')}
       <p class="formactions"><button class="ghost" id="ix">Close window</button>${x.status === 'Open' && !x.mine ? '<button class="ghost" id="iact">Decide an action</button><button class="primary" id="iclose">Close the incident</button>' : ''}</p>
       ${x.mine ? '<p class="small muted">You filed this one, so another administrator decides it.</p>' : ''}`, dlg => {
         dlg.querySelector('#ix').addEventListener('click', closeDialog);
@@ -389,9 +396,9 @@ async function disciplinePage() {
         dlg.querySelector('#iact')?.addEventListener('click', () => formDialog('Decide an action', [
           { name: 'student', label: 'Student', type: 'select', options: list(x.students).filter(s => s.role === 'involved').map(s => ({ value: s.student, label: s.name })) },
           { name: 'action', label: 'Action', type: 'select', options: acts.map(a => ({ value: a.code, label: a.label + (a.removal ? ' (removal)' : '') })) },
-          { name: 'starts', label: 'First day', type: 'date', value: today() }, { name: 'days', label: 'Days, for a removal', type: 'number', step: '0.5', min: 0 }, { name: 'notes', label: 'Notes', type: 'textarea', full: true, help: 'Encrypted.' }], 'Decide',
-          f => send('assign_discipline_action', { p_incident: x.id, p_student: f.student, p_action: f.action, p_starts: f.starts, p_days: f.days ? +f.days : 0, p_notes: f.notes }, y => y.note || 'Decided', again)));
-      }); });
+          { name: 'starts', label: 'First day', type: 'date', value: today() }, { name: 'days', label: 'Days, for a removal', type: 'number', step: '0.5', min: 0 }, ...paperFields(x.papers), { name: 'notes', label: 'Notes', type: 'textarea', full: true, help: 'Encrypted.' }], 'Decide',
+          f => send('assign_discipline_action', { p_incident: x.id, p_student: f.student, p_action: f.action, p_starts: f.starts, p_days: f.days ? +f.days : 0, p_notes: f.notes, p_papers: paperAnswers(x.papers, f) }, y => y.note || 'Decided', again)));
+      }); }
   bind('#newrest', 'click', () => formDialog('Restraint or time-out', [{ name: 'student', label: 'Student', type: 'select', options: pick(kids) }, { name: 'kind', label: 'Kind', type: 'select', options: [{ value: 'restraint', label: 'Restraint' }, { value: 'time_out', label: 'Time-out' }] },
     { name: 'at', label: 'When', type: 'datetime-local', value: nowLocal(), required: true }, { name: 'minutes', label: 'Minutes', type: 'number', min: 0 }, { name: 'staff', label: 'Staff who did it or watched', required: true, full: true },
     { name: 'desc', label: 'What happened', type: 'textarea', required: true, full: true, help: 'Encrypted.' }], 'Save',

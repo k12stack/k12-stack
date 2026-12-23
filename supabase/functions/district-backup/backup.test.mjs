@@ -44,7 +44,7 @@ function fakeDb({ keys, failAt = null, target = null, prune = [] } = {}) {
       case '_backup_finish': return true;
       case '_backup_storage_target': return target;
       case '_backup_copied': return true;
-      case '_backups_to_prune': return prune;
+      case '_backups_to_prune': return calls.some(([x]) => x === '_backup_pruned') ? [] : prune;   // marked deleted, so not offered again
       case '_backup_pruned': return args.p_ids.length;
       default: throw new Error('unexpected ' + name);
     }

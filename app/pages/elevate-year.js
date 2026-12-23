@@ -393,7 +393,7 @@ const pages = {
           : `<h3>${esc(s.cycle)}, ${esc(s.framework)} <span class="small muted">${num(s.appraisals)} appraisals</span></h3>` + table(s.dimensions || [], [{ h: 'Dimension', v: d => `${d.code} ${d.name}` },
             ...((s.dimensions?.[0]?.levels) || []).map((l, i) => ({ h: l.level, v: d => num(d.levels[i].ratings) }))], { search: false })).join('') : '<div class="empty">No summative has been shared yet.</div>')) : '') +
       (esc1 ? card('Summary for the service center', `<p class="small muted">${esc(esc1.says)} ${cite(esc1.rule)}</p>` +
-          `<p><select id="cy">${(cal.cycles || []).map(c => `<option value="${esc(c.id)}" ${c.id === cy ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></p>` +
+          `<p><select id="cy" aria-label="Year">${(cal.cycles || []).map(c => `<option value="${esc(c.id)}" ${c.id === cy ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></p>` +
           table(esc1.campuses, [{ h: 'Campus', html: c => `<b>${esc(c.campus)}</b> <span class="small muted">${esc(c.kind)}s, ${num(c.appraisals)} appraisals</span>` },
             { h: 'Ratings by level', v: c => (c.levels || []).map(l => `${l.level}: ${l.ratings}`).join('; ') }], { search: false, empty: 'No summative shared in this cycle.' })) : '') +
       (r ? card('How the records are kept', `<p class="small muted">${esc(r.says)}</p>` + table(r.records, [{ h: 'Record', v: x => x.what }, { h: 'Series', html: x => `<b>${esc(x.series)}</b><div class="small muted">${esc(x.description || '')}</div>` },

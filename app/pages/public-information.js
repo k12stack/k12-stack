@@ -99,7 +99,7 @@ async function requestPage(id) {
         ${s4.sources_unexplained ? ` <b>${plural(s4.sources_unexplained, 'source is', 'sources are')} neither searched nor explained.</b>` : ''}
         <a href="${here('discovery', { r: r.id })}">Discovery</a> lists every source for this request: ${num(s4.sources_searched || 0)} searched there, ${num(s4.found || 0)} found.
         A department sees what is written for it here, not who asked or the request as it arrived. Internal due dates are the district's practice, not law.</p>`,
-      `<a class="btn" href="${here('discovery', { r: r.id })}">Discovery</a>` + (open && r.can_manage ? ' <button id="ask">Ask a department</button>' : '')) +
+      `<a class="btn" href="${here('discovery', { r: r.id })}">Discovery</a> <a class="btn" href="${here('release', { r: r.id })}">Release</a>` + (open && r.can_manage ? ' <button id="ask">Ask a department</button>' : '')) +
     card('Requestor', `<p><b>${esc(q.name || 'No name given')}</b>${q.organization ? ', ' + esc(q.organization) : ''}</p>
       <p class="small">${[q.email, q.phone, q.address].filter(Boolean).map(esc).join(' · ') || '<span class="muted">No contact details given. A requestor does not have to give any.</span>'}</p>
       <p class="small">Wants: ${esc(r.delivery.toLowerCase())}${r.date_from || r.date_to ? ` · Records ${r.date_from ? 'from ' + esc(day(r.date_from)) : ''} ${r.date_to ? 'to ' + esc(day(r.date_to)) : ''}` : ''}</p>`) +

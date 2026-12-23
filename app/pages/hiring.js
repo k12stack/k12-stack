@@ -123,7 +123,7 @@ async function applicationDialog(id, ctxIn = {}) {
   openDialog(`${a.app_no} · ${strip(s.full_name)}`, `<dl class="facts">${facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('')}</dl>
     ${open ? `<div class="row actionsrow">
       ${hr ? `<button class="ghost" id="screen">Screen</button>` : `<button class="ghost" id="rate">Rate</button>`}
-      <select id="moveto"><option value="">Move to…</option>${(hr ? ['HR screening', 'Manager review', 'Interview', 'References', 'Recommended'] : ['Interview', 'References', 'Recommended']).filter(x => x !== a.status).map(x => `<option>${x}</option>`).join('')}</select>
+      <select id="moveto" aria-label="Move this applicant to"><option value="">Move to…</option>${(hr ? ['HR screening', 'Manager review', 'Interview', 'References', 'Recommended'] : ['Interview', 'References', 'Recommended']).filter(x => x !== a.status).map(x => `<option>${x}</option>`).join('')}</select>
       <button class="ghost" id="ivw">Schedule interview</button><button class="ghost" id="send">Send from a template</button>
       ${hr && a.status === 'Recommended' ? '<button class="primary" id="offer">Make offer</button>' : ''}
       ${hr && a.status === 'Offer' && a.offer?.response === 'Accepted' ? '<button class="primary" id="hire">Hire</button>' : ''}

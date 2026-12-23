@@ -1,6 +1,6 @@
 // K12 Stack demo app. No build step: plain ES modules, supabase-js from a CDN.
 // Opens on the demo district's people: choose a role and work as that person (app/front.js). The server decides everything.
-import { sb, $, main, esc, rpc, sel, toast, bind, onRerender, closeDialog, table, pill, head, card, kpis, big, loading } from './ui.js';
+import { sb, $, main, esc, rpc, sel, toast, bind, onRerender, closeDialog, table, pill, head, card, loading } from './ui.js';
 import { bellButton, wireBell } from './notifications.js';
 import { CORE, GROUPS, OPERATIONS, STACK_NAMES, MENUS, MENU_NEEDS, IMPORT_KINDS, ALIASES } from './stacks.js';
 import { logo, themeBtn, settingsBtn } from './brand.js';
@@ -82,7 +82,7 @@ async function boot() {
   closeDialog();
   const first = door; door = false;
   if (!sb) { $('#app').innerHTML = `<div class="launch-wrap"><div class="notice dark">Not connected. Set <code>SUPABASE_URL</code> and <code>SUPABASE_PUBLISHABLE_KEY</code> in Vercel, then redeploy.</div></div>`; return; }
-  if (/^#\/public(?![\w-])/.test(location.hash)) return publicDashboard();   // no sign-in
+  if (/^#\/public(?![\w-])/.test(location.hash)) return (await import('./public-bond.js')).publicDashboard();   // no sign-in
   if (/^#\/(careers|reference)\b/.test(location.hash)) return (await import('./careers.js')).careersRoute({ logo, themeBtn }); // candidates and references: k12stack.org/jobs sends them here
   if (/^#\/d\//.test(location.hash)) return (await import('./portal.js')).portalRoute({ logo, themeBtn }); // a district's portals: linked from its own website
   if (/^#\/(sign|verify|signatures)\b/.test(location.hash)) return (await import('./sign.js')).route({ logo, themeBtn }); // signing links, Verify: no account
@@ -156,8 +156,8 @@ async function boot() {
   // focus only: every server function still checks who may see what.
   const def = OPERATIONS.find(x => x.id === want.stack);
   state.shown = null;
+  ntk ||= await import('./need-to-know.js');
   if (def) {
-    ntk ||= await import('./need-to-know.js');
     state.shown = await ntk.menuFor({ stack: want.stack, menu, own: MENU_NEEDS[want.stack], rolesFn: def.menuRoles, staff: !!state.me.person, view: want.view });
     menu = state.shown.menu;
   }
@@ -167,32 +167,6 @@ async function boot() {
   await render();
 }
 onRerender(() => render());
-
-// ---------- the public bond dashboard: totals only, off unless the district turns it on ----------
-async function publicDashboard() {
-  document.body.className = 'public';
-  let d;
-  // #/public/<district>: that district's page. #/public alone: the visitor's own district, or the demo
-  const of = location.hash.match(/^#\/public\/([a-z0-9-]+)/)?.[1];
-  try { d = await rpc('public_bond_dashboard', of ? { p_org: of } : {}); } catch (e) { d = { enabled: false, error: e.message }; }
-  if (!d.enabled) { $('#app').innerHTML = `<div class="pubwrap"><h1>Bond program dashboard</h1><div class="notice">This district hasn’t published its bond dashboard.</div></div>`; return; }
-  const sum = k => d.propositions.reduce((a, p) => a + +p[k], 0);
-  const PH = ['Planning', 'Design', 'Procurement', 'Construction', 'Closeout', 'Complete'];
-  $('#app').innerHTML = `<header class="pubhead"><div class="pubwrap"><div class="eyebrow">${esc(d.district || '')} · Public bond dashboard</div>
-      <h1>Where the bond money is going</h1><p>Updated ${new Date(d.as_of).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })} from the district’s project records. Totals only.</p></div></header>
-    <div class="pubwrap">${kpis([{ label: 'Approved by voters', value: big(sum('authorized')) }, { label: 'Bonds sold', value: big(sum('sold')) }, { label: 'Budgeted to projects', value: big(sum('budgeted')) },
-        { label: 'Under contract', value: big(sum('committed')) }, { label: 'Spent', value: big(sum('spent')), tone: 'ok' }, { label: 'Projects', value: d.projects.length }])}
-      ${card('By proposition', table(d.propositions, [{ h: 'Proposition', html: p => `<b>${esc(p.name)}</b>` }, { h: 'Approved by voters', num: true, v: p => big(p.authorized) },
-        { h: 'Sold', num: true, v: p => big(p.sold) }, { h: 'Budgeted', num: true, v: p => big(p.budgeted) }, { h: 'Spent', num: true, v: p => big(p.spent) },
-        { h: 'Spent of approved', html: p => `<div class="bar"><span style="width:${Math.min(100, Math.round(p.spent / p.authorized * 100))}%"></span></div>` }]))}
-      ${card('Projects', table(d.projects, [{ h: 'Project', html: p => `<b>${esc(p.name)}</b><div class="small muted">${esc(String(p.campus || '').replace(' (demo)', ''))} · ${esc(p.delivery_method)}</div>` },
-        { h: 'Phase', html: p => `<div class="ministeps">${PH.map((x, i) => `<i class="${i < PH.indexOf(p.phase) ? 'done' : x === p.phase ? 'on' : ''}" title="${x}"></i>`).join('')}</div><span class="small">${esc(p.phase)}</span>` },
-        { h: 'Budget', num: true, v: p => big(p.budget) }, { h: 'Change orders', num: true, v: p => big(p.change_orders) }, { h: 'Spent', num: true, v: p => big(p.spent) },
-        { h: 'Spent of budget', html: p => `<div class="bar"><span style="width:${Math.min(100, Math.round((p.spent || 0) / (p.budget || 1) * 100))}%"></span></div>` },
-        { h: 'Substantial completion', v: p => p.substantial_completion ? new Date(p.substantial_completion + 'T12:00').toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : '' }]))}
-      <p class="muted small">Published under the district’s commitment to a transparent construction program. Detailed records are available through a public information request (Gov’t Code ch. 552).</p></div>`;
-}
-
 
 // ---------- the front of the demo: choose a role, or browse by stack (app/front.js, loaded when it is shown) ----------
 async function launcher(problem = null) {
@@ -244,23 +218,23 @@ function renderShell(stack, menu) {
   // The demo: every stack this person works in, one tap apart, as the same person
   const mine = demo ? stacksOf(state.personas, state.personas.find(p => p.key === me.persona)) : [];
   const acting = hats.length ? me.person?.id : me.persona;
-  $('#app').innerHTML = `<aside class="side">
+  $('#app').innerHTML = `<a class="skip" href="#main" id="skip">Skip to the screen</a><aside class="side">
       <a class="logo" href="#/" title="${demo ? 'Change user' : 'All stacks'}">${logo()}</a>
       <a class="back" href="#/">← ${demo ? 'Change user' : 'All stacks'}</a>
-      ${demo && me.person?.level < 6 ? `<nav class="mine" aria-label="Your work"><a href="/me">My to-dos</a>${mine.length > 1 ? (mine.length > 8 ? '<details><summary>Stacks</summary>' : '') + mine.map(id => `<a href="#/${id}" class="${id === stack ? 'on' : ''}">${esc(STACK_NAMES[id].replace(/ Stack$/, ''))}</a>`).join('') + (mine.length > 8 ? '</details>' : '') : ''}</nav>` : ''}
+      ${demo && me.person?.level < 6 ? `<nav class="mine" aria-label="Your work"><a href="/me">My to-dos</a>${mine.length > 1 ? (mine.length > 8 ? '<details><summary>Stacks</summary>' : '') + mine.map(id => `<a href="#/${id}" class="${id === stack ? 'on' : ''}"${id === stack ? ' aria-current="true"' : ''}>${esc(STACK_NAMES[id].replace(/ Stack$/, ''))}</a>`).join('') + (mine.length > 8 ? '</details>' : '') : ''}</nav>` : ''}
       <div class="stackname">${esc(STACK_NAMES[stack] || '')}</div>
-      <nav id="nav">${menu.map(v => `<a href="#/${stack}/${slug(v)}" class="${v === state.view ? 'on' : ''}">${esc(v)}</a>`).join('')}</nav>
+      <nav id="nav" aria-label="Screens">${menu.map(v => `<a href="#/${stack}/${slug(v)}" class="${v === state.view ? 'on' : ''}"${v === state.view ? ' aria-current="page"' : ''}>${esc(v)}</a>`).join('')}</nav>
       ${ntk?.allScreens(state.shown) || ''}
       <div class="actas">${me.architect_until ? '<small>System Architect. Sets up Core. Never approves.</small>' : `<label>Acting as<select id="role">${roles.map(r => `<option value="${esc(r.key)}" ${r.key === acting ? 'selected' : ''}>${esc(r.role_label)}</option>`).join('')}</select></label>
         <small>${esc(roles.find(r => r.key === acting)?.description || '')}</small>`}
         <small class="who">${esc(me.person?.name || me.renter_org?.name || '')}</small></div>
     </aside>
-    <div class="workarea"><div class="topbar"><button class="ghost menu" id="menu" aria-label="Menu">☰</button><span class="crumb">${esc(me.district || '')} · ${esc(STACK_NAMES[stack] || '')}</span>
+    <div class="workarea"><div class="topbar"><button class="ghost menu" id="menu" aria-label="Menu" aria-expanded="false">☰</button><span class="crumb">${esc(me.district || '')} · ${esc(STACK_NAMES[stack] || '')}</span>
       ${stack === 'business_office' ? `<form class="topsearch" id="fsearch" role="search"><input type="search" id="fq" placeholder="Search vendors, orders, invoices, checks, accounts or an amount" aria-label="Search Business and Finance"></form>` : ''}
       ${me.org?.kind === 'sandbox'
         ? `<span class="demo" title="Only you can see this copy. It is deleted after 7 days${me.org.expires_at ? ` (${new Date(me.org.expires_at).toLocaleDateString()})` : ''}.">Your private sandbox</span><button class="ghost small" id="resetbox" title="Throw away your changes and start from a fresh copy">Start over</button>`
         : isDistrict(me) ? `<span class="demo" title="The cloud pilot is for operations data. Don't load student records.">Pilot · no student records</span>`
-        : `<span class="demo">Synthetic demo data</span>`}${me.person ? `<button class="ghost small" id="scandoc" aria-label="Scan a document">Scan<span class="wide"> a document</span></button>${bellButton()}` : ''}${themeBtn}${settingsBtn}</div><main id="main"></main></div>`;
+        : `<span class="demo">Synthetic demo data</span>`}${me.person ? `<button class="ghost small" id="scandoc" aria-label="Scan a document">Scan<span class="wide"> a document</span></button>${bellButton()}` : ''}${themeBtn}${settingsBtn}</div><main id="main" tabindex="-1"></main></div>`;
   if (me.architect_until) import('./architect.js').then(m => m.architectBand(me.architect_until));
   $('#role')?.addEventListener('change', async e => {
     try {
@@ -269,7 +243,8 @@ function renderShell(stack, menu) {
     }
     catch (err) { toast(err.message, 'bad'); }
   });
-  $('#menu').addEventListener('click', () => document.body.classList.toggle('navopen'));
+  $('#menu').addEventListener('click', e => e.currentTarget.setAttribute('aria-expanded', String(document.body.classList.toggle('navopen'))));
+  $('#skip').addEventListener('click', e => { e.preventDefault(); main().focus(); });   // the hash is the address of a screen, so the link moves focus itself
   ntk?.wireAllScreens(state.shown, boot);
   wireBell();   // CM-01
   $('#settings').addEventListener('click', async () => (await import('./settings.js')).openSettings({ me, label: me.role_label || roles.find(r => r.key === acting)?.role_label, signOut: demo ? leaveDemo : signOut }));
@@ -283,17 +258,23 @@ function renderShell(stack, menu) {
   });
 }
 
+let lastScreen = '';
 async function render() {
-  document.body.classList.remove('navopen');
+  document.body.classList.remove('navopen'); $('#menu')?.setAttribute('aria-expanded', 'false');
   const ctx = { me: state.me, stack: route().stack, menu: state.menu || [] };
   loading(ctx.stack);   // whimsy while the screen loads; the screen replaces it
-  if (await ntk?.noticeFirst(ctx.stack, state.view, render)) return;   // the notice before a protected record
+  if (await ntk?.noticeFirst(ctx.stack, state.view, render, state.me.person?.level > 0)) return;   // the notice before a protected record
   const page = state.view === 'Import' ? importPage : state.view === 'Settings' && ctx.stack !== 'core' ? settingsPage
     : state.view === 'Signatures' ? (await import('./pages/signatures.js')).default.Signatures
     : (await pagesFor(ctx.stack))[state.view];
   try { await (page || (() => (main().innerHTML = head(state.view, 'Coming soon.'))))(ctx);
     if (state.view === 'Settings') { const { demoLine } = await import('./settings.js'); if (state.view === 'Settings') main().insertAdjacentHTML('afterbegin', demoLine(state.me, state.me.role_label)); } }
   catch (e) { main().innerHTML = head(state.view) + `<div class="notice">${esc(e.message)}</div>`; }
+  // The tab and a screen reader say which screen this is, and the keyboard starts at its top (WCAG 2.4.2, 2.4.3)
+  const screen = `${ctx.stack}/${state.view}`, h1 = main()?.querySelector('h1');
+  document.title = `${h1?.textContent.trim() || state.view} · ${(STACK_NAMES[ctx.stack] || '').replace(/ Stack$/, '')} · K12 Stack`;
+  if (lastScreen && lastScreen !== screen && h1 && !document.querySelector('dialog[open]') && !main().contains(document.activeElement)) { h1.tabIndex = -1; h1.focus({ preventScroll: true }); }
+  lastScreen = screen;
 }
 
 // ---------- settings, shared by every stack (work order task 8) ----------
@@ -306,7 +287,7 @@ async function settingsPage({ stack }) {
 
 // ---------- bulk import, shared by every stack ----------
 async function importPage({ stack }) {
-  let kinds = await sel('import_kinds', 'kind,title,description,who,columns,sort', q => q.order('sort'));
+  let kinds = await sel('import_kinds', 'kind,title,description,who,columns,sort,in_pieces', q => q.order('sort'));
   if (IMPORT_KINDS[stack]) kinds = kinds.filter(k => IMPORT_KINDS[stack].includes(k.kind));
   const k = kinds.find(x => x.kind === state.importKind) || kinds[0];
   if (!k) { main().innerHTML = head('Bulk import', 'Nothing to load here.'); return; }
@@ -318,7 +299,8 @@ async function importPage({ stack }) {
         <p>${esc(k.description)} <span class="muted">Who can load it: ${esc(k.who)}.</span></p>
         ${table(k.columns, [{ h: 'Column', html: c => `<code>${esc(c.name)}</code>` }, { h: 'Required', html: c => c.required ? pill('Required', 'warn') : '' }, { h: 'Type', k: 'type' }, { h: 'Help', k: 'help' }, { h: 'Example', k: 'example' }])}`) +
     card('Upload', `<form class="row"><label>Sheet (CSV or Excel)<input type="file" id="file" accept=".csv,.xlsx,.xls"></label>
-          <button class="ghost" id="check" disabled>Check</button><button class="primary" id="load" disabled>Load</button></form><div id="result"></div>`);
+          <button class="ghost" id="check" disabled>Check</button><button class="primary" id="load" disabled>Load</button></form><div id="result" role="status"></div>`) + '<div id="loads"></div>';
+  const big = await import('./loads.js'); big.loadsCard($('#loads'));
   bind('#kind', 'change', async (e, s) => { state.importKind = s.value; await render(); });
   bind('#tpl', 'click', () => {
     const line = vals => vals.map(v => /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v).join(',');
@@ -329,15 +311,20 @@ async function importPage({ stack }) {
   $('#file').addEventListener('change', async e => {
     const f = e.target.files[0]; if (!f) return;
     fname = f.name;
-    try { rows = await readSheet(f, k.title); $('#result').innerHTML = `<p>${rows.length} rows read from ${esc(f.name)}.</p>`; $('#check').disabled = false; $('#load').disabled = true; }
+    try {
+      rows = await readSheet(f, k.title); const large = rows.length > big.BIG;
+      $('#result').innerHTML = `<p>${rows.length} rows read from ${esc(f.name)}.</p>` + (large ? big.bigChoice(k, rows.length) + '<div id="tried"></div>' : '');
+      $('#check').disabled = large; $('#load').disabled = true;
+      if (large) big.wireBig(k, rows, fname, some => run(false, some, $('#tried')), $('#loads'));
+    }
     catch (err) { $('#result').innerHTML = `<div class="notice">${esc(err.message)}</div>`; }
   });
-  const run = async commit => {
-    const { data, error } = await sb.rpc('import_rows', { p_kind: k.kind, p_rows: rows, p_commit: commit, p_filename: fname });
-    if (error || data?.reason) { $('#result').innerHTML = `<div class="notice">${esc(error?.message || data.reason)}</div>`; return; }
-    $('#result').innerHTML = `<p><b>${esc(data.status)}</b>: ${data.rows} rows, ${data.errors} problems.</p>` +
+  const run = async (commit, some = rows, out = $('#result')) => {
+    const { data, error } = await sb.rpc('import_rows', { p_kind: k.kind, p_rows: some, p_commit: commit, p_filename: fname });
+    if (error || data?.reason) { out.innerHTML = `<div class="notice">${esc(error?.message || data.reason)}</div>`; return; }
+    out.innerHTML = `<p><b>${esc(data.status)}</b>: ${data.rows} rows, ${data.errors} problems.</p>` +
       table(data.results, [{ h: 'Row', k: 'row', num: true }, { h: '', html: r => r.ok ? pill(r.skipped ? 'Skipped' : 'OK', 'ok') : pill('Problem', 'bad') }, { h: 'Message', k: 'message' }]);
-    $('#load').disabled = commit || data.errors > 0;
+    $('#load').disabled = commit || data.errors > 0 || some !== rows;
     if (commit && data.status === 'Committed') toast(`Loaded ${data.rows} rows`, 'ok');
   };
   bind('#check', 'click', () => run(false));
@@ -357,7 +344,7 @@ export async function readSheet(file, title = null) {
 }
 export function cleanRows(rows) {
   return rows
-    .map(r => Object.fromEntries(Object.entries(r).filter(([k]) => k && !k.startsWith('__EMPTY')).map(([k, v]) => [k.trim(), String(v ?? '').trim()])))
+    .map(r => Object.fromEntries(Object.entries(r).filter(([k]) => k && !k.startsWith('__EMPTY')).map(([k, v]) => [k.trim(), String(v ?? '').trim().replace(/^'(?=[=+\-@])/, '')]).filter(([k]) => k !== 'problem')))   // the reason column of a file sent back to fix
     .filter(r => Object.values(r).some(v => v !== ''));
 }
 

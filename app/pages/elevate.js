@@ -228,7 +228,7 @@ async function frameworkPage(id) {
       : card('Approved and sealed', `<p>Approved by <b>${esc(o.approved_by || '')}</b> on ${esc(day(o.approved_at))}. In effect from ${esc(day(o.effective_from))}${o.effective_to ? ` to ${esc(day(o.effective_to))}` : ''}. Used by ${plural(o.appraisals, 'appraisal', 'appraisals')}.</p>
           <p class="small muted">Fingerprint (SHA-256): <code>${esc(o.fingerprint)}</code>. An approved framework is never edited. A change is a new version, and appraisals already under this one finish under it.</p>`)) +
     card('Governance record', table(fields.map(([k, l]) => ({ l, v: g[k] })).concat([{ l: 'Takes effect', v: o.effective_from ? day(o.effective_from) : '' }, { l: 'The board\'s adopted document', v: o.board_document?.title }]),
-        [{ h: '', v: r => r.l }, { h: '', html: r => r.v ? esc(r.v) : '<span class="small muted">Not entered</span>' }], { search: false })) +
+        [{ h: 'Item', v: r => r.l }, { h: 'On record', html: r => r.v ? esc(r.v) : '<span class="small muted">Not entered</span>' }], { search: false })) +
     card('Performance levels', levels.length ? `<p>${levels.map(l => pill(l.name, '')).join(' ')}</p><p class="small muted">Highest first.</p>` : '<p class="muted">None entered.</p>',
       draft && local && o.can_draft ? '<button class="ghost" id="levels">Set the levels</button>' : '') +
     (o.structure || []).map(d => card(`${d.code}. ${d.name}`, table(d.dimensions, [{ h: 'Dimension', html: m => `<b>${esc(m.code)} ${esc(m.name)}</b>${m.guiding ? `<div class="small">${esc(m.guiding)}</div>` : ''}${m.applies_note ? `<div class="small muted">${esc(m.applies_note)}</div>` : ''}` },

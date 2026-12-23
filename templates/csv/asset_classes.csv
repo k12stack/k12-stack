@@ -1,0 +1,2 @@
+code,name,life_years,salvage_percent,expense_account,accumulated_account,basis
+VEH,Vehicles,9,5,DEP-EXP,DEP-ACC,"Capitalization policy, made up for this example"

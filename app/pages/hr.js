@@ -2,7 +2,7 @@
 // explainer, credentials, clearances, onboarding, leave and absences, and timekeeping with a kiosk. HR sets the rate, the calendar and the leave;
 // payroll in the Business and Finance Stack pays it and docks unpaid days. Every write is a server function that
 // checks who you are (supabase/migrations/0016_hr.sql, 0019_hr_leave.sql).
-import { main, esc, money, day, sel, rpc, act, bind, pill, status, table, kpis, head, card, tabs, records, formDialog, openDialog } from '../ui.js';
+import { main, esc, money, num, day, when as at, sel, rpc, act, bind, pill, status, table, kpis, head, card, tabs, records, formDialog, openDialog, closeDialog, toast } from '../ui.js';
 import { loadLeaving, lastDays, leavingCards, bindLeaving, leavingForm } from '../hr-leaving.js';
 import { explainWeek, flagsCell, weekApproved, clockCard, bindClock, myTimeMore, bindMyTime, addPunch, kioskPage } from '../time-screens.js';
 
@@ -265,14 +265,19 @@ const pages = {
   },
 
   async 'Pay rates'() {
-    const [rates, P, pos, cals] = await Promise.all([sel('pay_rates', '*', q => q.order('entered_at', { ascending: false })), people(),
-      sel('position_status', 'id,code,title,calendar_code,holder'), sel('calendar_summary', 'id,code,school_year')]);
+    const [rates, P, pos, cals, files] = await Promise.all([sel('pay_rates', '*', q => q.order('entered_at', { ascending: false })), people(),
+      sel('position_status', 'id,code,title,calendar_code,holder'), sel('calendar_summary', 'id,code,school_year'), rpc('pay_rate_files', {}).catch(() => [])]);
     const C = Object.fromEntries(cals.map(c => [c.id, c]));
     const T = ['Waiting for approval', 'Approved', 'All'];
     const shown = payTab === 'Waiting for approval' ? rates.filter(r => r.status === 'Pending') : payTab === 'Approved' ? rates.filter(r => r.status === 'Approved') : rates;
     main().innerHTML = head('Pay rates', 'HR sets the rate; payroll in the Business and Finance Stack pays it. Someone who starts after the first day is paid the daily rate for the days left, spread over the checks left.',
       '<button class="primary" id="add">Enter a pay rate</button>') +
-      tabs(T, payTab) + table(shown, [{ h: 'Employee', html: r => `<b>${esc(P.$name(r.person))}</b><div class="small muted">${esc(r.basis)}</div>` },
+      tabs(T, payTab) + (payTab === 'Waiting for approval' && files?.length ? card('Files waiting for a second person', table(files, [
+        { h: 'File', html: f => `<b>${esc(f.filename || 'Pay rates')}</b><div class="small muted">Sent by ${esc(f.by || '')}, ${esc(at(f.when))}</div>` },
+        { h: 'Waiting', num: true, html: f => `${num(f.waiting)}<div class="small muted">${num(f.yearly)} yearly, ${num(f.hourly)} hourly</div>` },
+        { h: 'This year, lowest to highest', num: true, v: f => `${money(f.lowest)} to ${money(f.highest)}` },
+        { h: '', html: f => f.no ? `<span class="small muted">${esc(f.no)}</span>` : `<button class="primary sm" data-okfile="${f.file}">Approve the file</button>` }], { search: false })) : '') +
+      table(shown, [{ h: 'Employee', html: r => `<b>${esc(P.$name(r.person))}</b><div class="small muted">${esc(r.basis)}</div>` },
         { h: 'Calendar', v: r => C[r.calendar]?.code || '' }, { h: 'Starts', v: r => day(r.effective) },
         { h: 'Rate', num: true, v: r => r.pay_type === 'Salaried' ? `${money(r.annual_rate)}/yr` : `${money(r.hourly_rate, true)}/hr` },
         { h: 'Days', num: true, html: r => r.days_paid < r.contract_days ? `${r.days_paid} of ${r.contract_days} ${pill('Mid-year', 'warn')}` : esc(r.contract_days) },
@@ -282,6 +287,18 @@ const pages = {
         { empty: payTab === 'Waiting for approval' ? 'Nothing waiting for approval.' : 'No pay rates yet.' });
     bind('.tabs button', 'click', (e, b) => { payTab = b.dataset.tab; pages['Pay rates'](); });
     bind('[data-exp]', 'click', (e, b) => explain(b.dataset.exp));
+    bind('[data-okfile]', 'click', (e, b) => {   // 200 at a time (0356)
+      const f = files.find(x => x.file === b.dataset.okfile);
+      formDialog('Approve this file', [], `Approve ${num(f.waiting)} pay rates`, async () => {
+        const go = document.querySelector('#dlgform button.primary'); go.disabled = true;
+        try {
+          let done = 0, r;
+          do { r = await rpc('approve_pay_rate_file', { p_file: f.file }); if (r.allowed === false) { toast(r.reason, 'bad'); break; } done += r.approved; go.textContent = `${num(done)} approved`; } while (r.left > 0 && r.approved > 0);
+          if (done) toast(`${num(done)} pay rates approved.${r.own ? ' Yours waits for someone else.' : ''}`, 'ok');
+        } catch (err) { toast(err.message, 'bad'); }
+        closeDialog(); pages['Pay rates']();
+      }, `${esc(f.filename || 'Pay rates')}, sent by ${esc(f.by || '')}. From ${money(f.lowest)} to ${money(f.highest)} this year. Payroll is told of each one. Your own rate, if it is in the file, waits for someone else.`);
+    });
     bind('[data-ok]', 'click', (e, b) => act('approve_pay_rate', { p_id: b.dataset.ok }, 'Approved. Payroll was told.'));
     const held = pos.filter(p => p.holder);
     bind('#add', 'click', () => formDialog('Enter a pay rate', [

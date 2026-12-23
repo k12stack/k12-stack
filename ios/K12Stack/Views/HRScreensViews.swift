@@ -476,6 +476,19 @@ private struct HRLeavingSections: View {
                 ForEach(s.left) { p in
                     HRRow(title: p.name, detail: p.lastDay.map { "Last day \(HRScreens.day($0))" } ?? p.title, more: p.moreWords,
                           tone: p.wasStillOn || p.endedNow ? "warn" : "")
+                    if let list = p.checklist {
+                        DisclosureGroup(list.doneWords) {
+                            ForEach(list.lines) { line in
+                                Button {
+                                    ask(SafetyAction(HRScreens.tickForm(line, list, name: p.name)))
+                                } label: {
+                                    HRRow(title: line.item, detail: line.done ? "Done" : "Not done", more: line.more, tone: line.done ? "ok" : "")
+                                }
+                                .buttonStyle(.plain)
+                                .disabled(!s.canAct)
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -650,6 +663,7 @@ struct HRCalendarsView: View {
                               more: c.nextPay.map { "Next payday \(HRScreens.day($0))" } ?? "")
                     }
                 }
+                ShareListButton(stack: "hr", screen: "Calendars", records: ListDownload.records(s.calendars))
             } footer: {
                 Text(HRScreens.calendarOnWebsite)
             }
@@ -1406,6 +1420,7 @@ struct HRJobsView: View {
                 ForEach(jobs) { j in
                     HRRow(title: j.title, detail: j.detailWords, more: j.moreWords, tone: j.applied ? "ok" : "")
                 }
+                ShareListButton(stack: "hr", screen: "Jobs", records: ListDownload.records(jobs))
             }
         }
     }

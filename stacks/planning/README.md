@@ -31,6 +31,16 @@ step, person, planned funding, measurement.
   the statute each cites. A file is a Core document linked to every requirement it answers. Review is by a second
   person; a return needs a reason. "Accepted" is administrative completion; nothing says compliant. The award's
   money stays in Business and Finance. Tests: `tests/federal.test.sql`.
+- **One grant, two offices** (0357). `fp_awards` is what Business and Finance announced. A grant record is linked by
+  choosing an award, never by typing an id; from then on its number, agency, period and amount come from there.
+- **A plan on paper** (0365). `_pf_paper` writes one list of blocks that the website (`app/paper.js`), the phone and
+  the public page draw. Only an approved plan prints.
+- **A plan in public is a person's choice** (0365). `pf_publications` keeps the copy made when it was put there:
+  sealed version only, staff by job title, no action steps. `_pf_private_words` refuses a name on file, an email
+  address or a long number. A newer version takes the old one down.
+- **An old plan comes in as a draft** (`_pf_import_line`), never into an approved plan, and nobody is told.
+- **One reminder a morning** (`_fp_remind`) to whoever answers for what is due soon or late.
+- **One download** (`fp_package`): the requirement list and its files, each checked against its fingerprint.
 - **Overdue work is shown, never reassigned**, to whoever leads the plan, after `planning_escalate_days`.
 - **Doing the work is not editing the plan.** Action steps, a strategy's status and measurements carry on after
   approval.
@@ -64,14 +74,15 @@ Retention: not classified. No series is verified for improvement plans. UNVERIFI
 ## Events
 Published: `planning.plan.submitted`, `planning.plan.returned`, `planning.plan.approved` (with the fingerprint),
 `planning.plan.revision_started`, `planning.strategy.assigned`, `planning.action.assigned`,
-`planning.objective.measured`, `planning.review.filed`, `planning.committee.met`. It listens to nothing yet.
-Notices: `planning.assigned`, `planning.plan_decided`. The App: to-dos `planning.action`, `planning.approve`, `planning.review`.
-Import kinds: `planning_priorities`, `planning_review_windows`.
+`planning.objective.measured`, `planning.review.filed`, `planning.committee.met`, `planning.plan.published`,
+`planning.plan.unpublished`, `federal_programs.grant.saved`. It listens to `finance.grant.saved`.
+Notices: `planning.assigned`, `planning.plan_decided`, `federal_programs.due`. The App: to-dos `planning.action`, `planning.approve`, `planning.review`.
+Import kinds: `planning_priorities`, `planning_review_windows`, `planning_plans`.
 
 ## Settings
 `planning_progress_stale_days` (category Planning and Funding): days without a measurement before an objective is
 listed as needing an update. `planning_escalate_days`: days overdue before an action step is shown to the plan's lead.
-Both are district choices; no law sets them.
+`federal_reminders_on` and `federal_late_reminder_days`: the morning reminder. All are district choices; no law sets them.
 
 ## Tests
 `stacks/planning/tests/core.test.sql`: who may start, edit, submit, approve and read; the gap lists; the seal at the
@@ -81,6 +92,8 @@ campus rule across versions; copy-forward; review windows and reviews; overdue w
 `stacks/planning/tests/committees.test.sql`: who keeps and sees a committee; each check against its subsection; seats
 ended, not deleted; meetings recorded once; the public meeting after the rating; the staff development approval.
 
+`core/tests/grants_plans_demo.test.sql`: the award and its record, paper, the public page, the sheet, reminders, the download.
+
 ## Not built
-See the work order. In short: needs-data import and charts, templates, reminder notices, committees, publishing,
-grants and compliance, actual spending, drafting help, retention.
+See the work orders and `docs/backlog.md`. In short: needs-data import and charts, templates, reminders for reviews and
+action steps, actual spending beside planned, state compensatory education, drafting help, retention.

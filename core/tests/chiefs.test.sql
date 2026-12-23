@@ -60,11 +60,11 @@ select t_ok(exists (select 1 from stack_relationships where from_app = 'business
             'Business and Finance tells Project Management about POs and payments');
 select t_ok(exists (select 1 from stack_relationships where from_app = 'hr' and to_app = 'business_office'
                     and event = 'people.employee.notice_given'), 'HR tells Payroll the last day as soon as it is known (0350)');
-select t_ok((select count(*) from stack_relationships where purpose like 'Not built yet%' and event in
-              ('people.employee.hired', 'procurement.contract.limit_reached')) = 2,
-            'The hand-offs with nothing behind them say so in Core, Stacks (0340)');
-select t_ok(not exists (select 1 from stack_relationships where event = 'people.employee.terminated' and to_app = 'technology'),
-            'and a leaver''s access is no longer one of them: Core ends it (0350)');
+select t_ok(not exists (select 1 from stack_relationships where purpose like 'Not built%') and (select count(*) from stack_relationships where event in
+              ('people.employee.hired', 'procurement.contract.limit_reached')) >= 2,
+            'Core, Stacks lists no hand-off with nothing behind it (0355)');
+select t_ok((select bool_and(purpose like 'Open that ticket%') from stack_relationships where event = 'people.employee.terminated' and to_app = 'technology'),
+            'Technology hears of a leaver for the accounts outside K12 Stack; Core ends access itself (0350)');
 set role anon;
 select t_ok((select count(*) from stack_relationships) > 0 and (select count(*) from stack_catalog) = 17,
             'Anyone can read the catalog and the relationships (they hold no district data)');
