@@ -1993,7 +1993,9 @@ await page.setViewportSize({ width: 1280, height: 900 });
 await page.goto(base + '/#/'); await page.waitForSelector('.launch-wrap .hero');
 ok(/k12stack\.org\/community/.test(await page.locator('.browse a:text-is("Tell us how your district works")').getAttribute('href')),
    'With sign-up off, the front page asks how a district works and links the community page');
-ok(!/pilot|start your district/i.test(await page.textContent('#app')) && await page.locator('.lfoot a[href="#/start"]').textContent() === 'Account sign-in', 'and offers no pilot, only a sign-in link at the foot');
+// Start your district opens a practice district (0500); a real sign-up still isn't offered here
+ok(!/pilot/i.test(await page.textContent('#app')) && await page.locator('#app a:text-is("Start your district")').getAttribute('href') === '#/setup/new'
+   && await page.locator('.lfoot a[href="#/start"]').textContent() === 'Account sign-in', 'and offers no pilot: a practice district, and a sign-in link at the foot');
 ok(await page.locator('.lfoot a[href$="/k12-stack/wiki"]').count() === 1, 'The front page links the guide');
 await page.goto(base + '/#/start'); await page.waitForSelector('.signin-box [data-provider=google]');
 ok(/Sign in to your district/.test(await page.textContent('h1')) && /once it's ready for real data/.test(await page.textContent('#signup-paused')), 'People whose district exists can still sign in, and new sign-ups say they are paused');
