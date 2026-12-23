@@ -29,7 +29,7 @@ reset role;
 insert into auth.users (id, email, email_confirmed_at, is_anonymous) values ('10000000-0000-0000-0000-0000000000b1', 'pat@smalltown-isd.example', now(), false);
 set role authenticated;
 select pg_temp.in_('b1', 'pat@smalltown-isd.example');
-select t_ok(pg_temp.loaded('students', '[{"student_id":"S-1","first_name":"Leo","last_name":"Rivera","birth_date":"2017-03-04","grade":"3","campus_key":"NES","email":"leo@smalltown-isd.example"}]') = 'Committed', 'The campus loads a student');
+select t_ok(pg_temp.loaded('students', '[{"student_id":"S-1","first_name":"Leo","last_name":"Rivera","birth_date":"2011-03-04","grade":"3","campus_key":"NES","email":"leo@smalltown-isd.example"}]') = 'Committed', 'The campus loads a student');
 select t_ok(pg_temp.loaded('student_families', '[{"student_id":"S-1","full_name":"Maria Rivera","email":"maria@family.example","relationship":"parent","primary_caregiver":"yes"}]') = 'Committed', 'and verifies the parent');
 
 -- ===== Signed out: the directory and the pages anyone may read =====

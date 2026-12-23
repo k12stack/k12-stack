@@ -253,6 +253,15 @@ begin
   if n > 0 then return query select 'family-messages', case when n = 1 then 'A family wrote to you' else format('%s families wrote to you', n) end, format('Waiting since %s. Open Family messages to read and write back.', to_char(d, 'FMMon FMDD')), null::date, '#/learning/family-messages'; end if;
 end $$;
 
+-- The re-encrypt (0212) knows the sealed columns, these and 0552's, beside every one it already has
+do $$
+declare was text := pg_get_functiondef('_sis_encrypted_columns()'::regprocedure); now text;
+begin
+  now := replace(was, $x$('ai_internal_servers', 'key_cipher')$x$, $x$('ai_internal_servers', 'key_cipher'), ('family_messages', 'body_enc'), ('family_threads', 'paused_why_enc'), ('student_charges', 'closed_why_enc')$x$);
+  if now = was then raise exception 'the re-encrypt list was not found'; end if;
+  execute now;
+end $$;
+
 select _register_provider('screen', 'learning.family_messages', 'learning', 'learning_family_messages_screen(jsonb)', 'learning/Family messages');
 select _register_provider('todo', 'learning.family_messages', 'learning', 'learning_family_message_todo(jsonb)', 'Messages from families');
 insert into app_menu_screens (stack, screen, needs) values

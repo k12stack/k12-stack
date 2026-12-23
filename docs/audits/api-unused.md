@@ -8,7 +8,7 @@ meant for district tools that aren't built yet. Functions starting with `_` here
 row-level-security policies call, which must stay executable by signed-in users (0088); `orgs.test.sql` checks that. **The owner reviews this list**; a later migration revokes the ones
 confirmed unused. Each still passes its own authority check, so being on this list is not by itself a hole.
 
-452 functions:
+465 functions:
 
 - `_campus_learning`
 - `_enrolled`
@@ -36,6 +36,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `add_my_grievance_file`
 - `add_opening_balance_line`
 - `add_project_file`
+- `add_student_charge`
 - `add_to_deposit`
 - `add_work_order_photo`
 - `adopt_attendance_map`
@@ -82,6 +83,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `campus_scope`
 - `can_read_candidate_file`
 - `cancel_destruction`
+- `cancel_school_event`
 - `capital_app_board_report`
 - `capital_app_change_orders`
 - `capital_app_funding`
@@ -100,6 +102,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `clear_my_location`
 - `close_facility_need`
 - `close_field_item`
+- `close_student_charge`
 - `co_cap_problem`
 - `communications_app_screen`
 - `compare_pay_run`
@@ -164,6 +167,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `execute_destruction`
 - `extend_hold_scope`
 - `family_contacts`
+- `family_news`
 - `federal_requirement_card`
 - `feed_office`
 - `feed_plan`
@@ -171,6 +175,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `file_public_grievance`
 - `finance_staff`
 - `find_facility_needs`
+- `finish_practice_payment`
 - `finish_site_action`
 - `fiscal_year_start`
 - `fix_field_item`
@@ -214,6 +219,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `is_school_day`
 - `learning_app_courses`
 - `learning_app_teks`
+- `learning_family_message_todo`
 - `learning_file_access`
 - `leave_balance`
 - `legal_change_missing_roles`
@@ -268,6 +274,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `open_bids`
 - `open_closed_paper`
 - `parent_permissions`
+- `pause_family_thread`
 - `payroll_app`
 - `payroll_manager`
 - `payroll_person_app`
@@ -380,6 +387,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `save_place`
 - `save_project_cash`
 - `save_record`
+- `save_school_event`
 - `save_session`
 - `save_site_action`
 - `save_site_material`
@@ -390,6 +398,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `save_sub_payment`
 - `save_unit_cost`
 - `send_grievance_back`
+- `send_registration`
 - `send_sealed_bid`
 - `set_arrival_notices`
 - `set_board_threshold`
@@ -429,6 +438,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `start_bid_opening`
 - `start_closeout`
 - `start_enrollment_outlook`
+- `start_family_payment`
 - `start_forecast`
 - `start_onboarding`
 - `step_aside_from_grievance`
@@ -461,4 +471,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `work_order_photo_access`
 - `work_order_photo_path`
 - `work_order_photos`
+- `write_to_a_family`
+- `write_to_family`
+- `write_to_teacher`
 - `year_end_checklist`
