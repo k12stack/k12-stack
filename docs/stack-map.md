@@ -126,6 +126,7 @@ For each department a chief owns, the workspace shows:
 | `learning.course.imported` | Teaching and Learning (teacher, 0403) | A course file came in as drafts; carries the class and the import, never what was in it |
 | `student.year.started` / `.undone` | Student Records (Student Services, 0404) | Teaching and Learning puts last year's classes away, or brings them back. Carries the two years and a count, never a student |
 | `learning.enrollment.added` | Teaching and Learning (campus scheduler) | The student sees the class; its teachers see the student |
+| `learning.enrollment.ended` | Teaching and Learning (campus scheduler, 0408) | Student Records ends the student's seat, so the next schedule that goes out doesn't put them back |
 | `learning.notice.sent` | Teaching and Learning (teacher or campus office) | Parents are emailed a link to sign (TEC §28.022); the tracker counts it |
 | `learning.notice.acknowledged` | Teaching and Learning (parent or campus office) | The teacher sees the signature and any conference request |
 | `learning.eligibility.decided` | Teaching and Learning (campus leader) | Coaches and sponsors can be told who may participate (TEC §33.081) |

@@ -48,3 +48,33 @@ select t_ok((select count(*) || ' ' || max(x ->> 'seats') from jsonb_array_eleme
 select t_ok(load1('schedule_sections', :'R'::jsonb || '{"course_code": "WD", "section": "09"}') like '%already has a section that period%' and load1('schedule_sections', :'R'::jsonb || '{"section": "02", "term": "Winter"}') like '%no term named Winter%', 'A double booking and a term nobody made are refused');
 select load1('course_requests', '{"student_number": "S-1001", "course_code": "WE", "priority": "2"}'), load1('course_requests', '{"student_number": "S-1001", "course_code": "WD", "alternate": "Yes"}');
 select t_ok((select count(*) from jsonb_array_elements(student_schedule(:'AVA') -> 'requests')) = 2 and load1('course_requests', '{"student_number": "S-2001", "course_code": "WE"}') like '%aren''t part of your role%', 'Requests come in the same way, for one''s own students');
+
+-- ===== What a second reading found =====
+select load1('schedule_sections', '{"school_year": "This year", "campus_key": "RBE", "course_code": "WE", "section": "01", "period": "6", "seats": "9"}');
+reset role;
+select t_ok((select room = 'Lab' and teacher = :'TCH2' and seats = 9 from schedule_sections where period = '6' and course = :'E'), 'A blank cell in the sheet keeps the teacher and room that were there');
+-- Algebra meets eight times in first period with plenty of room and once in second: second is still found
+insert into schedule_sections (year, campus, course, section, period, teacher, seats, status) select :'YEAR', :'RBE', :'A', 'x' || n, '1', null, 30, 'Published' from generate_series(1, 8) n;
+insert into school_terms (id, year, seq, name, starts_on, ends_on) select 'f6000000-0000-0000-0000-000000000001', id, 1, 'Over', starts_on, current_date - 1 from school_years where id = :'YEAR';
+insert into schedule_sections (id, year, campus, course, section, period, teacher, seats, status, term) values ('f5000000-0000-0000-0000-000000000011', :'YEAR', :'RBE', :'E', '09', '5', :'TCH', 30, 'Published', 'f6000000-0000-0000-0000-000000000001');
+set role authenticated;
+select t_ok(periods(suggest_schedule(:'CAL', :'YEAR', array[:'A', :'B']::uuid[])) = 'Biology 1, Algebra 2', 'A crowd of sections in one period doesn''t hide the one that fits');
+select t_ok(periods(suggest_schedule(:'CAL', :'YEAR', array[:'E']::uuid[])) = 'Extra 6' and place_student(:'CAL', array['f5000000-0000-0000-0000-000000000011']::uuid[], 'x') ->> 'reason' like '%its term is over%', 'A class whose term is over isn''t offered, or taken');
+select t_ok(suggest_schedule(:'AVA', :'YEAR', array[:'A']::uuid[]) -> 'left_out' @> '[{"why": "Already in this course"}]' and place_student(:'AVA', array[(select (x ->> 'id')::uuid from jsonb_array_elements(schedule_overview(:'YEAR') -> 'sections') x where x ->> 'period' = '1' and x ->> 'section' = 'x1')], 'x') ->> 'reason' like '%already in this course%', 'A student isn''t put in the same course twice');
+select t_ok(student_schedule(:'AVA') -> 'requests' -> 0 ->> 'year_id' = :'YEAR', 'A request says which year it is for');
+
+-- Taken off a roster by the teacher's side: the seat ends, and the next schedule to go out leaves the student off
+reset role;
+select id as cls from classes where source_id = 'sis:f5000000-0000-0000-0000-000000000003' \gset
+create function on_roster(p uuid, s text) returns boolean language sql security definer as $$ select exists (select 1 from class_enrollments e join classes c on c.id = e.class where e.student = p and c.source_id = 'sis:' || s and coalesce(e.ends_on, 'infinity') > current_date) $$;
+select set_config('request.jwt.claims', '', false);
+update schedule_seats set ends_on = null where student = :'AVA';
+update class_enrollments set ends_on = current_date where class = :'cls' and student = :'AVA';
+select _publish('learning.enrollment.ended', jsonb_build_object('class_source', 'sis:f5000000-0000-0000-0000-000000000003', 'student', :'AVA', 'on', current_date), null);
+select _send_sections(:'YEAR', :'RBE', array['f5000000-0000-0000-0000-000000000003']::uuid[]);
+select t_ok(not on_roster(:'AVA', 'f5000000-0000-0000-0000-000000000003'), 'A student taken off a roster stays off when the schedule goes out again');
+
+-- Leaving a campus ends every seat there, and the student can be scheduled at the next one
+select t_ok(on_roster(:'AVA', 'f5000000-0000-0000-0000-000000000002'), 'Ava is still in Algebra');
+select _leave_classes(:'AVA', :'RBE', current_date - 1);
+select t_ok(not on_roster(:'AVA', 'f5000000-0000-0000-0000-000000000002') and not exists (select 1 from schedule_seats where student = :'AVA' and ends_on is null), 'Leaving the campus ends the seats there and takes the student off the teachers'' rosters');
