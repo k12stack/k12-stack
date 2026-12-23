@@ -29,6 +29,9 @@ export async function familyPage({ d, s, shell, visitor }) {
       ${kids.length > 1 ? `<div class="kidpick" role="group" aria-label="Your children">${kids.map(k => `<a class="${k.id === kid.id ? 'primary' : 'ghost'} btn" href="${href({ kid: k.id, screen: all.includes(screen) && !['Class', 'Work'].includes(screen) ? screen : on })}" ${k.id === kid.id ? 'aria-current="true"' : ''}>${esc(k.first)}${k.unread ? ` <span class="pill warn">${esc(String(k.unread))} new</span>` : ''}</a>`).join('')}</div>` : ''}</section>
     ${nav(`${kid.first}'s pages`, tabs, on, t => href({ screen: t.screen }))}<div id="cpage"></div>
     <p class="small muted"><a href="#/d/${esc(d.slug)}/family?t=all">Everything on one page</a>, with notices to print. What you can see follows federal and Texas law and any court order on file.</p>`, visitor ? null : s);
+  // The pages the teacher marked open over this one, with the drawing and the comments on them (student-class.js)
+  document.querySelector('#cpage').addEventListener('click', async e => { const a = e.target.closest('a[href*="t=marked-work"]'); if (!a) return; e.preventDefault();
+    try { await (await import('./student-class.js')).familyWork(kid.id, new URLSearchParams(a.getAttribute('href').split('?')[1]).get('ref')); } catch (x) { toast(x.message, 'bad'); } });
   drawScreen(document.querySelector('#cpage'), j, { redraw: again, href, heading: heading(screen), go: (k, v) => { const p = query(); v ? p.set(k, v) : p.delete(k); location.hash = `${page.replace(/^#?/, '#')}${[...p].length ? '?' + p : ''}`; } });
   return true;
 }

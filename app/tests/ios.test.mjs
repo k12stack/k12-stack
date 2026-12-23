@@ -218,6 +218,9 @@ const MAY_CALL = [
   'quiz_results', 'quiz_attempt', 'score_quiz_answer', 'allow_quiz_try', 'set_extra_time', 'preview_quiz',
   'check_quiz_preview', 'quiz_editor', 'save_quiz', 'my_question_banks', 'question_bank', 'save_question_bank',
   'retire_question_bank', 'save_questions', 'retire_question',
+  // Everyday grading (0590 to 0592): chosen students, next steps, lateness, lowest scores, voice comments and drawings
+  'set_assignment_students', 'set_next_step', 'who_waits', 'let_student_on', 'waive_late', 'set_drop_lowest', 'voice_comment_path',
+  'add_voice_comment', 'save_work_marks', 'family_work_detail', 'mark_item_done',
   'release_grades', 'draft_progress_notices', 'update_progress_notice', 'record_handwritten_notice', 'exempt_progress_notice', 'draft_twelve_week_notices',
   'decide_eligibility', 'fork_curriculum_item', 'use_curriculum_item', 'submit_curriculum_item', 'decide_curriculum_item', 'finish_development_request',
   'respond_supplemental_agreement', 'save_curriculum_item', 'request_material_development', 'offer_supplemental_agreement', 'record_materials_certification', 'decide_material_review',

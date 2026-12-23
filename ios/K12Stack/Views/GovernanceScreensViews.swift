@@ -123,6 +123,9 @@ private struct GCOpenLink<Content: View>: View {
         if stack == "student", target == "Work", let work = open.ref {
             // A student's own work is done here: writing, a photo, a file, or a quiz (0400, 0402).
             NavigationLink { StudentWorkView(id: work) } label: { label() }
+        } else if stack == "family", target == "Marked work", let work = open.ref, let student {
+            // The pages with the teacher's drawing on them, which a described screen can't show (0593).
+            NavigationLink { FamilyMarkedWorkView(student: student, assignment: work) } label: { label() }
         } else if GovernanceScreens.draws(stack, target) {
             NavigationLink {
                 GovernanceScreenView(stack: stack, screen: target, title: target, ref: open.ref, district: district, student: student)

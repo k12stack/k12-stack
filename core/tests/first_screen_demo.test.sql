@@ -13,6 +13,7 @@
 \i supabase/seed/demo_staff_courses.sql
 \i supabase/seed/demo_learning_screens.sql
 \i supabase/seed/demo_classroom.sql
+\i supabase/seed/demo_everyday_grading.sql
 \i supabase/seed/demo_comms.sql
 \i supabase/seed/demo_payroll.sql
 \i supabase/seed/demo_business_screens.sql

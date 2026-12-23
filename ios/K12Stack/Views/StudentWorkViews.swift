@@ -68,13 +68,17 @@ struct StudentWorkView: View {
         if let grade = m.gradeWords {
             Section("Grade") {
                 Text(grade).font(.headline)
+                ForEach(m.gradeNotes, id: \.self) { Text($0).font(.footnote).foregroundStyle(.secondary) }
                 if let feedback = w.feedback { Text(feedback) }
             }
         }
         if !w.comments.isEmpty {
             Section("Comments on the work") {
                 ForEach(Array(w.comments.enumerated()), id: \.element.id) { i, c in
-                    LERow(title: "\(i + 1). \(c.body)", detail: place(c, w))
+                    VStack(alignment: .leading, spacing: 6) {
+                        LERow(title: "\(i + 1). \(c.body)", detail: place(c, w))
+                        CLListen(comment: c)
+                    }
                 }
             }
         }
@@ -117,15 +121,8 @@ struct StudentWorkView: View {
             if t.body != nil { CLRichText(text: t.body) }
             if !t.links.isEmpty { CLFiles(files: [], links: t.links) }
             ForEach(t.files) { file in
-                CLPages(file: file, pins: pins(w.comments, on: file.id), press: nil)
+                CLPages(file: file, pins: clPins(w.comments, on: file.id), press: nil, ink: w.ink)
             }
-        }
-    }
-
-    private func pins(_ comments: [Classroom.WorkComment], on file: String) -> [CLPin] {
-        comments.enumerated().compactMap { i, c in
-            guard c.file == file, let x = c.x, let y = c.y else { return nil }
-            return CLPin(id: c.id, number: i + 1, page: c.page ?? 1, x: x, y: y)
         }
     }
 
@@ -344,6 +341,7 @@ struct StudentQuizView: View {
         if let score = q.score {
             Section("Grade") {
                 Text(q.points.map { "\(LearningScreens.figure(score)) of \(LearningScreens.figure($0))" } ?? LearningScreens.figure(score)).font(.headline)
+                if let late = q.lateWords { Text(late).font(.footnote).foregroundStyle(.secondary) }
                 if let feedback = q.feedback { Text(feedback) }
             }
         }
