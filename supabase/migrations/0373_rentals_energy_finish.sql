@@ -336,6 +336,7 @@ begin
     'last_reading', (select max(x.at) from meters m join lateral (select r.at from meter_readings r where r.meter = m.id order by r.at desc limit 1) x on true where m.source <> 'simulated'),
     'last_bill', (select max(period_end) from utility_bills where source <> 'simulated'),
     'can_enter', _energy_can('energy.data.enter'), 'can_setup', _energy_can('energy.setup'),
+    'account_list', (select coalesce(jsonb_agg(jsonb_build_object('number', a.account_no, 'provider', p.name) order by a.account_no), '[]') from (select * from utility_accounts where status = 'Active' order by account_no limit 500) a join utility_providers p on p.id = a.provider),
     'meter_list', (select coalesce(jsonb_agg(jsonb_build_object('number', m.meter_number, 'name', m.name, 'unit', m.unit, 'sample', m.source = 'simulated') order by m.source = 'simulated', m.meter_number), '[]')
                      from (select * from meters where removed_on is null order by source = 'simulated', meter_number limit 500) m)) into d;
   return d || jsonb_build_object('next', case when (d ->> 'accounts')::int = 0 then 'Load the providers, buildings and utility accounts first.'

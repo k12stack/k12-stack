@@ -8,7 +8,7 @@ meant for district tools that aren't built yet. Functions starting with `_` here
 row-level-security policies call, which must stay executable by signed-in users (0088); `orgs.test.sql` checks that. **The owner reviews this list**; a later migration revokes the ones
 confirmed unused. Each still passes its own authority check, so being on this list is not by itself a hole.
 
-336 functions:
+320 functions:
 
 - `_campus_learning`
 - `_enrolled`
@@ -36,7 +36,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `ai_internal_server_status`
 - `answer_legal_review`
 - `answer_step`
-- `answer_transfer`
 - `app_departments`
 - `app_staff`
 - `approval_challenge`
@@ -44,13 +43,10 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `approve_legal_change`
 - `approve_message_version`
 - `arrival_notices`
-- `ask_transfer`
 - `asset_by_code`
 - `assign_legal_review`
 - `assign_legal_role`
 - `assign_role`
-- `athletic_team`
-- `athletics_overview`
 - `authorize`
 - `bank_accounts_unreconciled`
 - `blanket_left`
@@ -97,7 +93,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `current_renter_org`
 - `current_school_year`
 - `current_student_id`
-- `decide_transfer`
 - `delegate_authority`
 - `demo_mode`
 - `dept_head`
@@ -118,7 +113,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `enroll_in_school`
 - `enroll_student`
 - `enter_inbox_invoice`
-- `enter_transfer`
 - `er_staff`
 - `execute_destruction`
 - `extend_hold_scope`
@@ -198,7 +192,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `my_stack_settings`
 - `my_todo`
 - `my_training`
-- `my_transfers`
 - `my_work_orders`
 - `nearby_it_tickets`
 - `nudge_step`
@@ -231,7 +224,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `receipt_account_check`
 - `receivable_balance`
 - `record_ai_vendor`
-- `record_athletic_item`
 - `record_device_transfer`
 - `record_grant_draw_received`
 - `record_holds`
@@ -273,8 +265,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `review_court_order`
 - `rollback_legal_change`
 - `save_alert_template`
-- `save_athletic_form`
-- `save_athletic_team`
 - `save_class`
 - `save_comm_audience`
 - `save_course`
@@ -286,7 +276,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `save_standard`
 - `save_student`
 - `save_student_family`
-- `save_transfer_seats`
 - `set_arrival_notices`
 - `set_board_threshold`
 - `set_campus_address`
@@ -297,8 +286,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `set_primary_caregiver`
 - `set_role_limit`
 - `set_stack_enabled`
-- `set_team_coach`
-- `set_team_player`
 - `share_location_with_supervisors`
 - `share_my_location`
 - `signature_challenge`
@@ -326,14 +313,11 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `tr_driver_check`
 - `tr_my_run_stops`
 - `tr_scenario_place_rider`
-- `transfer_detail`
-- `transfers_overview`
 - `unsubmit_work`
 - `upload_court_order`
 - `ups_eval`
 - `vendor_12mo`
 - `verify_guardian`
-- `withdraw_transfer`
 - `wo_app_assets`
 - `wo_app_campus_health`
 - `wo_app_inspections`

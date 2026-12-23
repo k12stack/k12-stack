@@ -78,8 +78,8 @@ async function protectionPage() {
 
 // ---------------------------------------------------------------- Enrollment (0153)
 const DOC = { Missing: 'bad', Received: 'warn', Verified: 'ok' };
-const pick = (rows, label = x => x.name, value = x => x.id) => rows.map(x => ({ value: value(x), label: label(x) }));
-const send = async (fn, params, ok, again) => { try { const x = await rpc(fn, params); if (x && x.allowed === false) return toast(x.reason, 'bad'); closeDialog(); toast(typeof ok === 'function' ? ok(x) : ok, 'ok'); again(); } catch (e) { toast(e.message, 'bad'); } };
+export const pick = (rows, label = x => x.name, value = x => x.id) => rows.map(x => ({ value: value(x), label: label(x) }));
+export const send = async (fn, params, ok, again) => { try { const x = await rpc(fn, params); if (x && x.allowed === false) return toast(x.reason, 'bad'); closeDialog(); toast(typeof ok === 'function' ? ok(x) : ok, 'ok'); again(); } catch (e) { toast(e.message, 'bad'); } };
 
 async function enrollmentPage() {
   const r = await load('Enrollment', 'enrollment_overview'); if (!r) return;

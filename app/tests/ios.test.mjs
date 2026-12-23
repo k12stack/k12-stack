@@ -197,6 +197,12 @@ const MAY_CALL = [
   'save_program_deadline_rule', 'save_registration_requirement', 'save_schedule_section', 'save_school_year', 'schedule_overview', 'set_case_team',
   'set_grading_period_status', 'set_school_day', 'set_school_year_status', 'set_student_grad_plan', 'sis_protection_overview', 'start_registration',
   'student_roster', 'student_transcript', 'submit_registration', 'take_attendance', 'transfer_student', 'withdraw_student',
+  // Closing out a rental, the district's own energy numbers, transfers and teams (0373, 0374). The deposit's approval and payment stay on
+  // the website (Business and Finance), and a family asks and answers in the family portal.
+  'close_out_rental', 'rental_closeouts', 'energy_data_sources', 'enter_utility_bill', 'load_meter_readings',
+  'transfers_overview', 'transfer_detail', 'decide_transfer', 'answer_transfer', 'enter_transfer',
+  'save_transfer_seats', 'athletics_overview', 'athletic_team', 'save_athletic_team', 'save_athletic_form',
+  'set_team_coach', 'set_team_player', 'record_athletic_item',
   // Batch 6 screens: Technology (0298). Marking an order placed and a collector's setup code stay on the website.
   'technology_app_overview', 'technology_app_supplies', 'technology_app_replacement', 'technology_app_plan_lines', 'technology_app_purchasing', 'technology_app_team',
   'technology_app_automations', 'equipment_search', 'save_device', 'request_restock', 'adjust_it_stock', 'create_replacement_plan',

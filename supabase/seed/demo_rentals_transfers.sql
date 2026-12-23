@@ -54,6 +54,7 @@ begin
   if not exists (select 1 from pg_proc where proname = 'ask_transfer') or not exists (select 1 from students where org_id = t and id = 'd5100000-0000-0000-0000-000000000082') or not exists (select 1 from people where org_id = t and id = dir) then
     raise notice 'Load demo.sql, demo_campus.sql, demo_students.sql and demo_sis.sql first; skipping transfers and teams.'; return;
   end if;
+  begin perform sis_encrypt('x'); exception when others then raise notice 'Load demo_sis.sql first, which sets the encryption key; skipping transfers and teams.'; return; end;
   select id into y from school_years where org_id = t and status = 'Current'; select id into y2 from school_years where org_id = t and status = 'Planning' order by starts_on limit 1; y2 := coalesce(y2, y);
   insert into org_units (id, name, kind, reports_to, location, org_id)
     select 'campus_cce', replace(r.name, ' (demo)', ''), 'campus', 'cao', r.id, t from records r where r.org_id = t and r.kind = 'location' and r.key = 'CCE' and not exists (select 1 from org_units u where u.org_id = t and u.location = r.id);

@@ -967,6 +967,13 @@ struct EnergyAccountsView: View {
     }
 
     @ViewBuilder private func content(_ home: EnergyScreens.AccountsHome) -> some View {
+        Section {
+            NavigationLink {
+                EnergyNumbersView()
+            } label: {
+                Label("Where these numbers come from", systemImage: "number")
+            }
+        }
         EnergyIntro(text: home.headline, sample: home.sample)
         if let note { EnergyNote(note: note, ok: true) }
         Section {
@@ -1286,7 +1293,12 @@ struct EnergyBillsView: View {
                 } label: {
                     Label("Send a photo or PDF of a bill", systemImage: "doc.viewfinder")
                 }
-                EnergyOnWebsite(what: "Entering a bill, keying a received one, its lines, its review and sending it for payment are done on the website.")
+                NavigationLink {
+                    EnergyNumbersView()
+                } label: {
+                    Label("Enter a bill or a reading", systemImage: "square.and.pencil")
+                }
+                EnergyOnWebsite(what: "Keying a received bill, its lines, its review and sending it for payment are done on the website.")
             } footer: {
                 Text("A bill you send waits here to be keyed. Sending it does not enter, approve or pay it.")
             }
@@ -1743,6 +1755,44 @@ private struct EnergyWeatherForm: View {
                 EnergyPicker(title: "Building", selection: $draft.place, picks: placePicks(places))
                 TextField("Station", text: $draft.station)
                     .textInputAutocapitalization(.characters)
+            }
+        }
+    }
+}
+
+// MARK: - Where the numbers come from (0373)
+
+/// The district's own meters, readings and bills, apart from a demo's simulated ones, with the forms that add to them.
+struct EnergyNumbersView: View {
+    var body: some View {
+        SafetyPage("Where the numbers come from", closed: "Your role does not include Energy Management.", load: { () async throws -> EnergyScreens.Sources? in
+            EnergyScreens.Sources(json: try await Backend.shared.call(.energy_data_sources, .object([:])))
+        }) { s, ask in
+            Section { Text(s.headline) }
+            Section {
+                LabeledContent("Real meters", value: "\(s.meters)")
+                LabeledContent("With readings", value: "\(s.metersRead)")
+                LabeledContent("Last reading", value: s.lastReading == nil ? "None yet" : HRScreens.moment(s.lastReading))
+                LabeledContent("Real bills", value: "\(s.bills)")
+                LabeledContent("Bills through", value: s.lastBill == nil ? "None yet" : HRScreens.day(s.lastBill))
+            } header: {
+                Text("The district's own")
+            }
+            if s.demo {
+                Section {
+                    LabeledContent("Simulated meters", value: "\(s.sampleMeters)")
+                    LabeledContent("Simulated bills", value: "\(s.sampleBills)")
+                } header: {
+                    Text("Demo only")
+                }
+            }
+            if s.canEnter {
+                Section {
+                    Button("Enter a bill") { ask(SafetyAction(EnergyScreens.billForm(s, today: SafetyScreens.day(Date())))) }
+                    Button("Enter a meter reading") { ask(SafetyAction(EnergyScreens.readingForm(s))) }
+                } footer: {
+                    Text("For many at once, use Bulk import: the Utility bill history and Meter readings sheets.")
+                }
             }
         }
     }

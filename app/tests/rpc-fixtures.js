@@ -34,6 +34,7 @@ import { FACILITIES } from './facilities-fixtures.js';
 import { DOCUMENTS } from './document-fixtures.js';
 import { TIME } from './time-fixtures.js';
 import { LEAVING } from './leaving-fixtures.js';
+import { RENTALS_TRANSFERS } from './rentals-transfers-fixtures.js';
 
 export const RPC = {
   ...SIS,
@@ -48,6 +49,7 @@ export const RPC = {
   ...DOCUMENTS,
   ...TIME,
   ...LEAVING,
+  ...RENTALS_TRANSFERS,
   // Need to know (Core 0224): the walked persona holds every part a menu asks about except the
   // superintendent's reading part, so every screen stays on the menu; no record notice is waiting.
   stack_parts: ['staff', 'manager', 'head', 'chief', 'cabinet', 'counsel', 'supervisor', 'work:accounts_payable', 'work:purchasing', 'work:payroll'],

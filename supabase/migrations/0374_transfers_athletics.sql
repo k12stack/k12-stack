@@ -30,7 +30,7 @@ end $$;
 
 insert into capabilities (key, app_id, area, label, description, sensitive, sort, record_class) values
   ('sis.athletics.view', 'student_records', 'Athletics', 'See a team''s checklist', 'See who is on the teams you coach and whether each item on the checklist is on file. Never a grade, a date or a medical finding. Adding a coach to a team gives this.', true, 90, 'student'),
-  ('sis.athletics.manage', 'student_records', 'Athletics', 'Manage teams and record physicals', 'Set up teams and rosters at your campuses, and record that a physical or a form is on file. Give it by name to an athletic trainer or coordinator.', true, 91, 'health')
+  ('sis.athletics.manage', 'student_records', 'Athletics', 'Manage teams and record physicals', 'Set up teams and rosters at your campuses, and record that a physical or a form is on file. Give it by name to an athletic trainer or coordinator.', true, 91, 'student')
 on conflict (key) do nothing;
 insert into sis_role_defaults (base, capability)
   select b, c from unnest(array['Principal', 'Assistant Principal', 'Director']) b, unnest(array['sis.athletics.view', 'sis.athletics.manage']) c on conflict do nothing;
@@ -497,8 +497,17 @@ exception when others then
   raise;
 end $$;
 
+-- A district that signs up beside the demo starts with none of the demo's answers (0352)
+do $$ begin
+  perform pg_temp.swap('_settings_start_unanswered()', $x$('vendor_compliance_required', '[]')$x$, $x$('vendor_compliance_required', '[]'),
+    ('transfer_requests_open', 'false'), ('transfer_rules_text', '""'), ('athletics_physical_days', '0')$x$);
+end $$;
+
 -- ================================================================== menus, sheets and grants
-insert into app_menu_screens (stack, screen, needs) values ('student_records', 'Transfers', '{cap:campus.students.view}'), ('student_records', 'Athletics', '{cap:sis.athletics.view}') on conflict (stack, screen) do update set needs = excluded.needs;
+insert into app_menu_screens (stack, screen, needs) values
+  ('student_records', 'Transfers', array['cap:campus.students.view']::text[]),
+  ('student_records', 'Athletics', array['cap:sis.athletics.view']::text[]);
+insert into app_stack_settings (stack, category) values ('student_records', 'Athletics') on conflict do nothing;
 select _register_app_screen('student_records', 'Transfers', 'Student Records', 'Transfers', 'arrow.left.arrow.right', '_app_menu_may(text,text)', 35);
 select _register_app_screen('student_records', 'Athletics', 'Student Records', 'Athletics', 'figure.run', '_app_menu_may(text,text)', 85);
 do $$ begin
