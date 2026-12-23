@@ -227,7 +227,7 @@ struct AreaScreenView: View {
 struct StacksSection: View {
     let stacks: [AppArea]
     @State private var showing = CommandLine.arguments.contains("-open1")
-    @State private var open: String? = CommandLine.arguments.contains("-open2") ? "Transportation" : nil
+    @State private var open: String? = CommandLine.arguments.contains("-open2") ? "Energy Management" : nil
 
     var body: some View {
         if !stacks.isEmpty {

@@ -4,23 +4,6 @@ on:
 permissions:
   contents: write
 jobs:
-  web:
-    runs-on: ubuntu-latest
-    env:
-      TZ: America/Chicago
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: npm install --no-save playwright@1 && npx playwright install --with-deps chromium
-      - run: SHOTS=/tmp/shots npm run test:app || true
-      - run: mkdir -p /tmp/keep && cp /tmp/shots/00-settings.png /tmp/shots/phone-settings.png /tmp/shots/app-me-*.png /tmp/keep/ && ls /tmp/keep
-      - name: Put the pictures on this scratch branch
-        run: |
-          mkdir -p pictures && cp /tmp/keep/* pictures/
-          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add pictures && git commit -m "Pictures (web)" && for i in 1 2 3; do git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && break; sleep 5; done
   phone:
     runs-on: xcode-27
     timeout-minutes: 30
@@ -41,13 +24,9 @@ jobs:
           xcrun simctl bootstatus "$udid" -b
           xcrun simctl install "$udid" "$app"
           mkdir -p "$RUNNER_TEMP/p"
-          pic() { name=$1; shift; xcrun simctl terminate "$udid" org.k12stack.app 2>/dev/null || true; sleep 1; xcrun simctl launch "$udid" org.k12stack.app "$@"; sleep 12; xcrun simctl io "$udid" screenshot "$RUNNER_TEMP/p/$name.png"; }
+          pic() { name=$1; shift; xcrun simctl terminate "$udid" org.k12stack.app 2>/dev/null || true; sleep 1; xcrun simctl launch "$udid" org.k12stack.app "$@"; sleep 8; xcrun simctl io "$udid" screenshot "$RUNNER_TEMP/p/$name.png"; }
           pic warm -picture
-          pic 1-stacks-closed -picture
-          pic 2-stacks-open -picture -open1
           pic 3-one-stack-open -picture -open1 -open2
-          pic 4-settings -picture -settings
-          pic 5-change-user -people
       - name: Put the pictures on this scratch branch
         run: |
           mkdir -p pictures && cp "$RUNNER_TEMP"/p/*.png pictures/
