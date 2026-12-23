@@ -172,7 +172,7 @@ actor Backend: ServerTransport {
     /// One request to the sign-in service as the signed-in person, once more with a fresh token if it was turned away.
     private func asPerson(slow: Bool = false, _ make: (ServerRequests, String) -> URLRequest?) async throws -> Data {
         let requests = try endpoints()
-        let network = slow ? slowNetwork : network
+        let network = slow ? slowNetwork : self.network
         let token = try await accessToken()
         guard let made = make(requests, token) else { throw ServerError.unreadable }
         do {
