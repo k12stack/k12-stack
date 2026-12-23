@@ -97,7 +97,7 @@ export function bars(points, target, kind) {
         <text x="${x + 12}" y="${H - 6}" text-anchor="middle">${esc(short(p.from))}</text></g>`; }).join('')}
     ${Number(target) > 0 ? `<line x1="0" x2="${W}" y1="${y(Number(target))}" y2="${y(Number(target))}" class="tg"/>` : ''}</svg>
     <figcaption class="small muted">Each bar is four weeks.${Number(target) > 0 ? ' The dashed line is the target.' : ''}</figcaption>
-    <details><summary>See the numbers</summary><table><tbody>${points.map(p => `<tr><td>${esc(short(p.from))} to ${esc(short(p.to))}</td><td>${esc(p.value == null ? 'Nothing to count' : p.says)}</td></tr>`).join('')}</tbody></table></details></figure>`;
+    <details><summary>See the numbers</summary><table><tbody>${points.map(p => `<tr><th scope="row">${esc(short(p.from))} to ${esc(short(p.to))}</th><td>${esc(p.value == null ? 'Nothing to count' : p.says)}</td></tr>`).join('')}</tbody></table></details></figure>`;
 }
 
 async function detail(id, state, shell) {
