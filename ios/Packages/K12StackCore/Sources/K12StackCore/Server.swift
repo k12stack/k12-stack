@@ -752,6 +752,22 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case submit_registration
     case take_attendance
     case transfer_student
+    // Forms any department makes (0376). A family answers in the family portal.
+    case forms_home
+    case form_choices
+    case save_form
+    case submit_form
+    case form_version
+    case decide_form
+    case close_form
+    case remind_form
+    case form_to_answer
+    case send_form_answer
+    case form_answers_list
+    case form_answer
+    case decide_form_answer
+    case form_adults
+    case record_paper_answer
     // Rental close-out, the district's own energy numbers, transfers and teams (0373, 0374). A family asks and answers on
     // the family portal, and a deposit is approved and paid in Business and Finance on the website.
     case close_out_rental

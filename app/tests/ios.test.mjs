@@ -211,6 +211,10 @@ const MAY_CALL = [
   'close_attendance_follow_up', 'complete_discipline_reminder', 'decide_attendance_letter', 'decide_discipline_request', 'decide_student_limit', 'discipline_limits',
   'draft_attendance_letter', 'email_attendance_letter', 'prepare_attendance_packet', 'record_attendance_step', 'record_letter_delivery', 'record_packet_result',
   'review_attendance_packet', 'save_attendance_letter', 'save_attendance_template', 'save_student_limit',
+  // Forms any department makes (0376). A family answers in the family portal.
+  'forms_home', 'form_choices', 'save_form', 'submit_form', 'form_version', 'decide_form',
+  'close_form', 'remind_form', 'form_to_answer', 'send_form_answer', 'form_answers_list', 'form_answer',
+  'decide_form_answer', 'form_adults', 'record_paper_answer',
   // Closing out a rental, the district's own energy numbers, transfers and teams (0373, 0374). The deposit's approval and payment stay on
   // the website (Business and Finance), and a family asks and answers in the family portal.
   'close_out_rental', 'rental_closeouts', 'energy_data_sources', 'enter_utility_bill', 'load_meter_readings',

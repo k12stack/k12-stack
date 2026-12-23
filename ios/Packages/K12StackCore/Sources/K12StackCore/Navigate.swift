@@ -266,6 +266,8 @@ public struct ToDoReview: Sendable, Equatable {
         case guideDesk
         /// The screen that shows a supervisor's own people, their weeks and extra work (Employee 0323).
         case myTeam
+        /// A form to fill in, an answer to approve, or a form to approve before it goes out (Core 0376).
+        case form(DistrictForms.Open)
         case web
     }
 
@@ -322,6 +324,7 @@ public struct ToDoReview: Sendable, Equatable {
         case "employee.sub_days": return .subDays
         case "technology.ticket_answer": return item.key.isEmpty ? .web : .myTicket(item.key)
         case "employee.guides": return .guideDesk
+        case "core.forms": return DistrictForms.Open(key: item.key).map(Action.form) ?? .web
         case "people.extra_duty":
             // "confirm:<job>" needs the day the work was finished, so it opens My team; "decide:<job>" is on the card.
             return item.key.hasPrefix("confirm:") ? .myTeam : .web
