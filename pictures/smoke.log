@@ -664,7 +664,7 @@ ok - A journal entry opens the papers behind it
 ok - Next year's budget shows the working version and a request with its reason
 ok - and rolls the lines up by fund, function and organization to the same total
 ok - A working version offers to become the proposed budget, citing the law (BF-18)
-ok - Loading shows a friendly line only after a blink: Balancing the books…
+ok - Loading shows a friendly line only after a blink: Flipping through the Rolodex…
 ok - and the screen replaces it when it is ready
 ok - Next year's budget shows positions by account, and says when the district's benefit rate is not set
 ok - Accounts payable: the exception count equals the rows expanded
