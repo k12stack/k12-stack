@@ -34,7 +34,7 @@ jobs:
           xcodegen generate --spec project-widgets.yml
           xcodebuild build -project K12Stack.xcodeproj -scheme K12Stack -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/build.log" 2>&1 || { grep -E 'error:' "$RUNNER_TEMP/build.log" | sort -u | head -40; exit 1; }
       - name: Pictures
-        timeout-minutes: 12
+        timeout-minutes: 15
         run: |
           app="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/K12Stack.app"
           udid=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | test("^iPhone"))][0].udid')
@@ -44,10 +44,10 @@ jobs:
           mkdir -p "$RUNNER_TEMP/p"
           lim() { s=$1; shift; "$@" & c=$!; ( sleep $s; kill -9 $c 2>/dev/null ) & w=$!; wait $c; r=$?; kill $w 2>/dev/null || true; return $r; }
           pic() { name=$1; shift; echo "$(date +%T) $name"; lim 20 xcrun simctl terminate "$udid" org.k12stack.app 2>/dev/null || true; sleep 1; lim 60 xcrun simctl launch "$udid" org.k12stack.app "$@" || echo "launch stuck"; sleep 8; ps aux | grep "[K]12Stack.app/K12Stack" | awk '{print "cpu", $3}'; lim 40 xcrun simctl io "$udid" screenshot "$RUNNER_TEMP/p/$name.png" || echo "picture stuck"; }
-          pic ios-superintendent -pics
-          pic ios-superintendent -pics
-          pic ios-technician -pics -tech
-          pic ios-detail -pics -detail
+          watch() { for n in 1 2 3 4 5; do ps axo pid,%cpu,command | grep "[K]12Stack.app/K12Stack" | awk -v t="$(date +%T)" '{print t, "cpu", $1, $2}'; sleep 6; done; pid=$(pgrep -f K12Stack.app/K12Stack | head -1); lim 30 sample "$pid" 3 -file "$RUNNER_TEMP/s.txt" >/dev/null 2>&1; grep -E "K12Stack\)|SwiftUI|Main|CFRunLoop|mach_msg" "$RUNNER_TEMP/s.txt" | head -25; }
+          pic ios-technician -pics -tech; echo "== tech"; watch
+          pic ios-technician -pics -tech; echo "== tech again"; watch
+          pic ios-detail -pics -detail; echo "== detail"; watch
       - name: Put the pictures on this scratch branch
         run: |
           mkdir -p pictures && cp "$RUNNER_TEMP"/p/*.png pictures/
