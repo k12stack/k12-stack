@@ -1,5 +1,5 @@
 // Core Stack: the framework every district configures. The System Architect sets structure and approves nothing.
-import { main, esc, money, when, rpc, sel, act, bind, toast, pill, status, table, kpis, head, card, opts, records, formDialog, $$ } from '../ui.js';
+import { main, esc, money, when, rpc, sel, act, bind, toast, pill, status, table, kpis, head, card, opts, records, formDialog, $$, stackOn } from '../ui.js';
 
 const levelName = l => ['Trustee', 'Staff', 'Staff', 'Staff', 'Chief', 'Superintendent', 'System Architect'][l] ?? l;
 const BASES = ['Clerk', 'Specialist', 'Manager', 'Assistant Director', 'Director'];
@@ -216,7 +216,7 @@ export async function settingsScreen({ categories = null, title = 'District sett
     const parse = (s, raw) => s.value_type === 'number' ? Number(raw) : s.value_type === 'boolean' ? raw === 'true'
       : (s.value_type === 'text' || s.value_type === 'timezone') ? raw
       : s.value_type === 'list' ? raw.split('\n').map(x => x.trim()).filter(Boolean) : JSON.parse(raw);
-    const owner = o => o === 'architect' ? 'System Architect' : o === 'cfo' ? 'Finance chief' : o === 'board' ? 'Board action' : (o || '').startsWith('department:') ? `Director or chief of ${unit(o.slice(11))}` : (o || '');
+    const owner = o => o === 'architect' ? 'System Architect' : o === 'cfo' ? 'Finance chief' : o === 'board' ? 'Board action' : o === 'department:human_resources' && categories?.includes('Leave and substitutes') && !stackOn('hr') ? 'Director of the Employee Stack' : (o || '').startsWith('department:') ? `Director or chief of ${unit(o.slice(11))}` : (o || '');
     const cats = [...new Set(rows.map(r => r.category))];
     main().innerHTML = head(title, intro) +
       (rows.length ? '' : '<div class="notice">This stack has no settings of its own yet.</div>') +

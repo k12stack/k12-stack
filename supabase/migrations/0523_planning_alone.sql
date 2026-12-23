@@ -23,6 +23,12 @@ do $do$ begin
     elsif acct is null then return refuse($x$);
 end $do$;
 
+-- For the sheets a person downloads: the school year of each objective, and the note on each planned amount
+do $do$ begin
+  perform pg_temp.swap('pf_progress_overview()', $x$'plan_title', p.title, 'unit_name',$x$, $x$'plan_title', p.title, 'school_year', p.school_year, 'unit_name',$x$);
+  perform pg_temp.swap('pf_funding_overview()', $x$'fiscal_year', fiscal_year, 'planned', planned) order by plan_title$x$, $x$'fiscal_year', fiscal_year, 'planned', planned, 'note', note) order by plan_title$x$);
+end $do$;
+
 -- "2026-2027" and "2026-27" are the same year
 create function _pf_year(p_text text) returns text language sql immutable set search_path = public as $$
   select case when trim(p_text) ~ '^[0-9]{4}-[0-9]{4}$' then left(trim(p_text), 5) || right(trim(p_text), 2) else trim(p_text) end

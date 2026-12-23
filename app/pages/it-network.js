@@ -656,6 +656,13 @@ const first = await rpc('net_overview');
 if (first.demo) await rpc('net_tick').catch(() => null);
 [S.ov, S.topo] = await Promise.all([rpc('net_overview'), rpc('net_topology')]);
 } catch (e) { document.getElementById('nocbody').innerHTML = `<div class="notice">${esc(e.message)}</div>`; return; }
+if (!S.ov.counts?.total && !S.ov.demo && S.ov.allowed !== false) {
+document.getElementById('nocsub').textContent = 'No network gear yet';
+document.getElementById('nocbody').innerHTML = `<div class="empty"><p>No network gear is on file yet, so there is nothing to watch.</p><p>${S.ov.can_manage ? 'Open <b>Discover</b> above and set up the collector on your district network. It finds switches, access points and battery units, and nothing it reads leaves the district.' : 'Someone with <b>Manage network devices</b> sets up the collector under Discover.'}</p></div>`;
+document.getElementById('nocsearch').hidden = true; document.getElementById('nocTv').hidden = true;
+document.querySelectorAll('.noc-tabs button').forEach(b => { b.hidden = b.dataset.t !== 'Discover'; b.addEventListener('click', () => { S.tab = b.dataset.t; render(); }); });
+return;
+}
 S.lastAt = Date.now();
 document.getElementById('nocfoot').textContent = S.ov.demo
 ? 'Demo: a simulated poller changes the network every few seconds so you can watch it work. In a district, a small poller on the district network (SNMP and ping) writes the same data; nothing leaves the district.'

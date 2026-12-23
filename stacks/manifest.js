@@ -640,7 +640,10 @@ export default {
         "deduction_codes",
         "person_deductions",
         "payroll_ytd",
-        "payroll_register"
+        "payroll_register",
+        "bank_statement_lines",
+        "payroll_people",
+        "payroll_hours"
       ],
       "settingsCategories": [
         "Finance",
@@ -722,7 +725,11 @@ export default {
       "menuNeeds": {},
       "importKinds": [
         "planning_priorities",
-        "planning_review_windows"
+        "planning_review_windows",
+        "planning_needs",
+        "planning_lines",
+        "planning_money",
+        "planning_results"
       ],
       "settingsCategories": [
         "Planning and Funding"
@@ -818,10 +825,15 @@ export default {
         "time_punches",
         "employees",
         "pay_rates",
-        "employment_contracts"
+        "employment_contracts",
+        "work_calendars",
+        "absences_booked",
+        "onboarding_steps",
+        "registry_checks"
       ],
       "settingsCategories": [
-        "Human Resources"
+        "Human Resources",
+        "Leave and substitutes"
       ],
       "folders": [
         "stacks/people"
@@ -890,7 +902,9 @@ export default {
           "My team",
           "Subs",
           "Staff",
-          "Access"
+          "Access",
+          "Settings",
+          "Import"
         ],
         "sub": [
           "Sub jobs",
@@ -901,10 +915,23 @@ export default {
       "menuNeeds": {
         "Subs": "campus.sub.fill",
         "Staff": "campus.staff.view",
-        "Access": "campus.team.manage"
+        "Access": "campus.team.manage",
+        "Settings": "campus.desk.manage",
+        "Import": "campus.desk.manage"
       },
-      "importKinds": [],
-      "settingsCategories": [],
+      "importKinds": [
+        "work_calendars",
+        "positions",
+        "employees",
+        "leave_balances",
+        "substitutes",
+        "absences_booked",
+        "training_requirements",
+        "training_records"
+      ],
+      "settingsCategories": [
+        "Leave and substitutes"
+      ],
       "folders": [
         "stacks/employee"
       ],
@@ -1177,17 +1204,55 @@ export default {
       "menuRoles": "elevate_roles",
       "menuNeeds": {
         "My appraisal": "role:employee",
-        "Command center": ["role:appraiser", "role:lead"],
-        "Visits": ["role:appraiser", "role:lead", "role:coach", "role:employee"],
-        "Calendar": ["role:appraiser", "role:lead", "role:office"],
-        "Growth plan": ["role:employee", "role:coach", "role:appraiser", "role:lead"],
-        "Student growth": ["role:office", "role:appraiser", "role:lead"],
-        "Calibration": ["role:office", "role:appraiser", "role:lead"],
-        "Instruction": ["role:instruction", "role:lead", "role:office"],
-        "Frameworks": ["role:office", "role:instruction"],
+        "Command center": [
+          "role:appraiser",
+          "role:lead"
+        ],
+        "Visits": [
+          "role:appraiser",
+          "role:lead",
+          "role:coach",
+          "role:employee"
+        ],
+        "Calendar": [
+          "role:appraiser",
+          "role:lead",
+          "role:office"
+        ],
+        "Growth plan": [
+          "role:employee",
+          "role:coach",
+          "role:appraiser",
+          "role:lead"
+        ],
+        "Student growth": [
+          "role:office",
+          "role:appraiser",
+          "role:lead"
+        ],
+        "Calibration": [
+          "role:office",
+          "role:appraiser",
+          "role:lead"
+        ],
+        "Instruction": [
+          "role:instruction",
+          "role:lead",
+          "role:office"
+        ],
+        "Frameworks": [
+          "role:office",
+          "role:instruction"
+        ],
         "Assignments": "role:office",
-        "Incentive allotment": ["role:office", "role:instruction"],
-        "Reports": ["role:office", "role:instruction"],
+        "Incentive allotment": [
+          "role:office",
+          "role:instruction"
+        ],
+        "Reports": [
+          "role:office",
+          "role:instruction"
+        ],
         "Settings": "role:office",
         "Import": "role:office"
       },
@@ -1270,7 +1335,9 @@ export default {
         "Import": "technology.device.manage"
       },
       "importKinds": [
-        "devices"
+        "devices",
+        "technology_supplies",
+        "technology_tickets"
       ],
       "settingsCategories": [
         "Technology"

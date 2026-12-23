@@ -1,6 +1,6 @@
 // K12 Stack demo app. No build step: plain ES modules, supabase-js from a CDN.
 // Opens on the demo district's people: choose a role and work as that person (app/front.js). The server decides everything.
-import { sb, $, main, esc, rpc, sel, toast, bind, onRerender, closeDialog, table, pill, head, card, kpis, big, loading } from './ui.js';
+import { sb, $, main, esc, rpc, sel, toast, setApps, bind, onRerender, closeDialog, table, pill, head, card, kpis, big, loading } from './ui.js';
 import { bellButton, wireBell } from './notifications.js';
 import { CORE, GROUPS, OPERATIONS, STACK_NAMES, MENUS, MENU_NEEDS, IMPORT_KINDS, ALIASES } from './stacks.js';
 import { logo, themeBtn, settingsBtn } from './brand.js';
@@ -288,6 +288,7 @@ let lastScreen = '';
 async function render() {
   document.body.classList.remove('navopen'); $('#menu')?.setAttribute('aria-expanded', 'false');
   const ctx = { me: state.me, stack: route().stack, menu: state.menu || [] };
+  setApps(isDistrict(state.me) ? state.me.apps || [] : null);
   loading(ctx.stack);   // whimsy while the screen loads; the screen replaces it
   if (await ntk?.noticeFirst(ctx.stack, state.view, render)) return;   // the notice before a protected record
   const page = state.view === 'Import' ? importPage : state.view === 'Settings' && ctx.stack !== 'core' ? settingsPage

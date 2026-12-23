@@ -2,7 +2,7 @@
 // not the folder: who is responsible, for which campus, by when, with what filed against it and who reviewed it. Screens
 // read server functions only. "Accepted" is a reviewer's decision about documentation. Nothing here says compliant.
 import '../planning-style.js';
-import { main, esc, day, money, rpc, sb, act, head, card, kpis, table, status, pill, bind, openDialog, closeDialog, formDialog, fileDocument, toast } from '../ui.js';
+import { main, esc, day, money, rpc, sb, act, head, card, kpis, table, status, pill, bind, openDialog, closeDialog, formDialog, fileDocument, toast, stackOn } from '../ui.js';
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
 const go = (v, n) => `<a href="#/planning_funding/${v}">${n}</a>`;
@@ -103,7 +103,7 @@ async function oneGrant(id) {
     `<p class="muted small">${LIMIT}</p>` +
     card('The award', `<p class="small">${g.agency ? esc(g.agency) + ' · ' : ''}${g.identifier ? esc(g.identifier) + ' · ' : ''}${g.period_start ? day(g.period_start) + ' to ' + day(g.period_end) + ' · ' : ''}Responsible: <b>${esc(g.director_name || 'not set')}</b></p>
       ${g.office ? `<p>Award as entered here: <b>${esc(money(g.current))}</b>${(g.amendments || []).length ? ` (${esc(money(g.award))} and ${g.amendments.length} amendment${g.amendments.length > 1 ? 's' : ''})` : ''}.
-        <span class="muted small">The award of record, its budget and what has been spent are in Business and Finance${g.grant_ref ? ', grant ' + esc(g.grant_ref) : ''}. They are not connected to this screen yet.</span></p>` : ''}
+        <span class="muted small">The award of record, its budget and what has been spent are in ${stackOn('business_office') ? 'Business and Finance' : 'your finance program'}${g.grant_ref ? ', grant ' + esc(g.grant_ref) : ''}. They are not connected to this screen${stackOn('business_office') ? ' yet' : ''}.</span></p>` : ''}
       ${g.restrictions ? `<p class="small"><b>Restrictions.</b> ${esc(g.restrictions)}</p>` : ''}` +
       ((g.allocations || []).length ? table(g.allocations, [{ h: 'Campus', k: 'unit_name' }, { h: 'Allocation, as entered', num: true, v: a => money(a.amount) }, { h: 'Note', k: 'note' }], { search: false }) : '')) +
     `<div class="tabs"><a class="btn ${view === 'topic' ? 'on' : ''}" href="#/planning_funding/grants?grant=${id}">By requirement area</a> <a class="btn ${view === 'campus' ? 'on' : ''}" href="#/planning_funding/grants?grant=${id}&by=campus">By campus</a></div>` +
@@ -112,9 +112,9 @@ async function oneGrant(id) {
       : card('Requirements', `<div class="empty">No requirements yet. ${g.can_manage ? 'Turn on a compliance template, or add a requirement of the district\'s own.' : ''}</div>`));
   const fields = x => [{ name: 'name', label: 'Name', required: true, value: x?.name, full: true }, { name: 'program', label: 'Program', required: true, value: x?.program || 'Title I, Part A' }, { name: 'school_year', label: 'School year', required: true, value: x?.school_year, placeholder: '2026-27' },
     { name: 'agency', label: 'Awarding agency', value: x?.agency }, { name: 'identifier', label: 'Award or application number', value: x?.identifier }, { name: 'period_start', label: 'Period starts', type: 'date', value: x?.period_start }, { name: 'period_end', label: 'Period ends', type: 'date', value: x?.period_end },
-    { name: 'award', label: 'Award, as entered', type: 'number', step: '0.01', min: 0, value: x?.award }, { name: 'grant_ref', label: 'Grant id in Business and Finance', value: x?.grant_ref },
+    { name: 'award', label: 'Award, as entered', type: 'number', step: '0.01', min: 0, value: x?.award }, { name: 'grant_ref', label: stackOn('business_office') ? 'Grant id in Business and Finance' : 'Grant id in your finance program', value: x?.grant_ref },
     { name: 'director', label: 'Responsible administrator', type: 'select', blank: 'Not set', options: who(g.people), value: x?.director || '' }, { name: 'restrictions', label: 'Restrictions', type: 'textarea', full: true, value: x?.restrictions }];
-  bind('#edit', 'click', () => formDialog('Edit the grant', fields(g), 'Save', f => act('fp_save_grant', { p_id: id, p_fields: f }, 'Saved'), 'The amount is what you enter for the compliance record. The award of record stays in Business and Finance.'));
+  bind('#edit', 'click', () => formDialog('Edit the grant', fields(g), 'Save', f => act('fp_save_grant', { p_id: id, p_fields: f }, 'Saved'), `The amount is what you enter for the compliance record. The award of record stays in ${stackOn('business_office') ? 'Business and Finance' : 'your finance program'}.`));
   bind('#amend', 'click', () => formDialog('Record an amendment', [{ name: 'on', label: 'Date', type: 'date', required: true }, { name: 'change', label: 'Change to the award (use a minus sign for a decrease)', type: 'number', step: '0.01', required: true }, { name: 'note', label: 'Note', full: true }], 'Record',
     f => act('fp_add_amendment', { p_grant: id, p_on: f.on, p_change: f.change, p_note: f.note || null }, 'Recorded'), 'An amendment is added. Earlier amounts are kept.'));
   bind('#alloc', 'click', () => formDialog('Campus allocation', [{ name: 'unit', label: 'Campus', type: 'select', options: (g.units || []).map(u => ({ value: u.id, label: u.name })), required: true }, { name: 'amount', label: 'Allocation', type: 'number', step: '0.01', min: 0, required: true }, { name: 'note', label: 'Note', full: true }], 'Save',
@@ -157,7 +157,7 @@ const pages = {
     const id = q('grant'); if (id) return oneGrant(id);
     const o = await soft(rpc('fp_grant_list'), null);
     if (!o || (!o.can_manage && !(o.grants || []).length)) { main().innerHTML = head('Grants', NOT_YOURS); return; }
-    main().innerHTML = head('Grants', 'The compliance record of each grant. The award, its budget and its spending are kept in Business and Finance.', o.can_manage ? '<button id="new" class="primary">Add a grant</button>' : '') +
+    main().innerHTML = head('Grants', `The compliance record of each grant. The award, its budget and its spending are kept in ${stackOn('business_office') ? 'Business and Finance' : 'your finance program'}.`, o.can_manage ? '<button id="new" class="primary">Add a grant</button>' : '') +
       card('Grants', table(o.grants || [], [{ h: 'Grant', html: g => go('grants?grant=' + g.id, `<b>${esc(g.name)}</b>`) + (g.sample ? ' ' + SAMPLE : '') + `<div class="muted small">${esc(g.program)}</div>` }, { h: 'Year', k: 'school_year' },
         { h: 'Responsible', k: 'director_name' }, { h: 'Award, as entered', num: true, v: g => g.current == null ? '' : money(g.current) }, { h: 'Accepted', num: true, v: g => `${g.accepted} of ${g.requirements}` }, { h: 'Status', html: g => status(g.status) }],
         { empty: 'No grants yet.', search: false }));
@@ -165,7 +165,7 @@ const pages = {
       { name: 'agency', label: 'Awarding agency' }, { name: 'identifier', label: 'Award or application number' }, { name: 'award', label: 'Award, as entered', type: 'number', step: '0.01', min: 0 },
       { name: 'director', label: 'Responsible administrator', type: 'select', blank: 'Not set', options: who(o.people) }], 'Add',
       async f => { const r = await act('fp_save_grant', { p_id: null, p_fields: f }, 'Added'); if (r?.id) location.hash = '#/planning_funding/grants?grant=' + r.id; },
-      'This is the compliance record. Enter the award for reference; the award of record stays in Business and Finance.'));
+      `This is the compliance record. Enter the award for reference; the award of record stays in ${stackOn('business_office') ? 'Business and Finance' : 'your finance program'}.`));
   },
 
   async Evidence() {
