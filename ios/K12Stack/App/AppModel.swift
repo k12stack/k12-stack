@@ -300,8 +300,13 @@ final class AppModel {
             // A visitor session lets the demo district list its people. A district's own server may refuse it.
             try? await backend.signInAsVisitor()
         }
-        guard await backend.session() != nil else {
+        guard let session = await backend.session() else {
             await showSignIn(nil)
+            return
+        }
+        // A parent or a trustee signed in with an emailed code has no staff screens. Their pages open from here.
+        if session.forPublicPages == true {
+            await showSignIn("You are signed in as \(session.email ?? "a member of the public") for the district's Board pages.")
             return
         }
         do {

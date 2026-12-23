@@ -175,6 +175,30 @@ above, or the counsel a district names; executive: a chief or the superintendent
 - **Not built:** the conflict-of-interest affidavit and the public forum for trustees, trustee training under the Education Code,
   and printing a packet.
 
+## Papers, policy and grievances (0362, 0363)
+Work order `docs/work-orders/2026-12-23-board-papers-policy-grievances.md`.
+- **A paper opens with the reader's own sign-in.** `trustee_paper` and `board_paper` say where a file is; the storage policies ask
+  `trustee_file_access` again. A paper is only one that is in a published packet. `board_paper_opens` counts, by paper and never by person.
+- **Closed-session papers are kept apart** (`closed_papers`, bucket `board-files`). `file_closed_paper`, then `release_closed_paper` by
+  someone else, to named trustees, until the meeting day is over. Off until `governance_closed_papers` is on: who may see one is counsel's.
+- **Policy.** `district_policies` for every employee; `public_policies` for the ones a person marked with `set_policy_public`.
+- **Grievances** (`grievances`, `grievance_steps`, `grievance_entries`, `grievance_files`). `_grievance_part` says what a person is to one:
+  manage, hear or counsel, or nothing. `_grievance_conflict` keeps it from anyone it names, at every step. Entries are append-only and a
+  decision can't be changed. Off on the public page until `grievance_intake` is on. The days are settings, with the Act's numbers as the limit.
+- **Human Resource's grievances** arrive by `people.grievance.*`: the number, the dates and the outcome only.
+
+## Records and legal holds (0364)
+Work order `docs/work-orders/2026-12-23-records-retention.md`. The rules are Core's (0009, 0010, 0026); these are the screens over them.
+- `classify_records` takes a series a person typed. `eligible_for_disposition` lists only what a VERIFIED period, an adopted schedule and no
+  hold allow. `request_destruction`, `approve_destruction` by others, `execute_destruction` checks every gate again.
+- `disposition_copies` is every other copy. `disposition_certificate` is complete when each is confirmed gone or aged out of the backups.
+- `place_hold`, `add_hold_custodians`, `review_hold`, `release_hold` (counsel). A custodian says they read the notice.
+
+## One answer, two apps
+`governance_app_screen` and, for the public pages, `public_board_screen` answer these screens in one shape. The website draws it with
+`app/gov-screens.js`, the iPhone with `GovernanceScreenView`. A new screen of this kind needs a `_gov_desk_*` function and a menu row, and no
+new page. The rules by which an answer becomes a call are in `app/gov-steps.js` and `GovernanceScreens.arguments`, tested the same way.
+
 ## Changes in law and the policy audit (0172)
 - **Nothing watches the internet.** A person records a change after reading it at its source, with the address and the day
   (`save_law_change`, Specialist). A second person verifies it at the same source (`verify_law_change`, Manager and above,

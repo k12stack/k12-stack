@@ -958,6 +958,59 @@ public enum ServerCall: String, CaseIterable, Sendable {
     // District backups (0289): status and history to read. Run now goes through the district-backup service.
     // Keys, where copies go, approvals and downloads stay on the website.
     case backup_overview
+    // Board papers, policy, grievances, records and legal holds (0362 to 0364), each the website's own function. The
+    // first is the district's public Board pages, read with or without a sign-in; the last three give a place for a file.
+    case public_board_screen
+    case public_districts
+    case public_portals
+    case acknowledge_hold
+    case add_grievance_file
+    case add_hold_custodians
+    case add_my_grievance_file
+    case approve_destruction
+    case approve_legal_change
+    case ask_trustee_question
+    case assign_grievance
+    case assign_legal_role
+    case board_paper
+    case cancel_destruction
+    case classify_records
+    case confirm_copy_destroyed
+    case decide_district_grievance
+    case end_legal_role
+    case enter_grievance
+    case enter_grievance_appeal
+    case execute_destruction
+    case extend_hold_scope
+    case file_closed_paper
+    case file_public_grievance
+    case grievance_file
+    case my_grievance_file
+    case my_grievance_step
+    case note_grievance
+    case open_closed_paper
+    case place_hold
+    case propose_legal_change
+    case record_grievance_hearing
+    case release_closed_paper
+    case release_hold
+    case remove_closed_paper
+    case request_destruction
+    case review_hold
+    case send_grievance_back
+    case set_grievance_hearing
+    case set_grievance_named
+    case set_policy_public
+    case step_aside_from_grievance
+    case trustee_closed_paper
+    case trustee_paper
+    case withdraw_trustee_question
+    case board_file_path
+    case my_grievance_file_path
+    case link_trustee_account
+
+    /// The few functions a person may read with no sign-in: a district's public pages.
+    public var isPublic: Bool { [.public_board_screen, .public_districts, .public_portals].contains(self) }
 }
 
 /// The one way the assistant reaches the server. The app's own client implements it; tests use a pretend one.
@@ -1114,6 +1167,8 @@ public struct SessionTokens: Codable, Sendable, Equatable {
     /// A demo session: a temporary visitor of the made-up demo district, not a staff account.
     public var isAnonymous: Bool
     public var email: String?
+    /// Signed in with an emailed code for a district's public pages (a parent, a trustee), not as staff (0362).
+    public var forPublicPages: Bool?
 
     public init(accessToken: String, refreshToken: String, expiresAt: Date, isAnonymous: Bool, email: String? = nil) {
         self.accessToken = accessToken
@@ -1182,6 +1237,12 @@ public struct ServerRequests: Sendable, Equatable {
     public func rpc(_ function: ServerCall, args: JSONValue, accessToken: String) -> URLRequest {
         let body: JSONValue = args.object == nil ? .object([:]) : args
         return request("POST", endpoint("/rest/v1/rpc/\(function.rawValue)"), accessToken: accessToken, body: body)
+    }
+
+    /// A district's public pages, read with no sign-in. Nil for any other function: those need a person.
+    public func publicRPC(_ function: ServerCall, args: JSONValue) -> URLRequest? {
+        guard function.isPublic else { return nil }
+        return request("POST", endpoint("/rest/v1/rpc/\(function.rawValue)"), accessToken: nil, body: args.object == nil ? .object([:]) : args)
     }
 
     /// One of the district's own services (EdgeFunction), run as the signed-in person. It may take longer than a
@@ -1289,7 +1350,69 @@ public struct ServerRequests: Sendable, Equatable {
         return made
     }
 
+    // MARK: Stored files of any of the district's private places (0362, 0364)
+
+    private func storedURL(_ file: StoredFile, reading: Bool) -> URL {
+        endpoint("/storage/v1/object/\(reading ? "authenticated/" : "")\(file.bucket)/\(file.path)")
+    }
+
+    /// Read a stored file, as the signed-in person. The place's own rule decides again who may.
+    public func readStored(_ file: StoredFile, accessToken: String) -> URLRequest? {
+        guard file.isStored else { return nil }
+        var made = request("GET", storedURL(file, reading: true), accessToken: accessToken)
+        made.setValue("*/*", forHTTPHeaderField: "Accept")
+        return made
+    }
+
+    /// Store a file where the server said to put it.
+    public func putStored(_ file: StoredFile, data: Data, accessToken: String) -> URLRequest? {
+        guard file.isStored, let ext = file.ext else { return nil }
+        var made = request("POST", storedURL(file, reading: false), accessToken: accessToken)
+        made.setValue(UploadedDocument.mimeType(ext), forHTTPHeaderField: "Content-Type")
+        made.httpBody = data
+        made.timeoutInterval = Self.functionTimeout
+        return made
+    }
+
+    /// Remove a stored file, for a record whose destruction was approved. The place's own rule allows only that file.
+    public func removeStored(_ file: StoredFile, accessToken: String) -> URLRequest? {
+        guard file.isStored else { return nil }
+        return request("DELETE", storedURL(file, reading: false), accessToken: accessToken)
+    }
+
+    /// One of the demo's own papers, served with the website and holding nothing real.
+    public func sample(_ file: StoredFile) -> URLRequest? {
+        guard let name = file.sampleName, let web = address.webLink("#/") else { return nil }
+        var parts = URLComponents(url: web, resolvingAgainstBaseURL: false)
+        parts?.fragment = nil
+        parts?.path = (parts?.path ?? "").replacingOccurrences(of: #"/+$"#, with: "", options: .regularExpression) + "/app/samples/" + name
+        guard let url = parts?.url else { return nil }
+        var made = URLRequest(url: url)
+        made.timeoutInterval = 20
+        return made
+    }
+
     // MARK: Sign-in
+
+    /// Emails a sign-in code to a parent, a trustee or anyone else with no staff account, as the district's page does.
+    /// Nil when it is not a whole address.
+    public func emailCode(_ email: String) -> URLRequest? {
+        guard let email = Self.wholeEmail(email) else { return nil }
+        return request("POST", endpoint("/auth/v1/otp"), accessToken: nil, body: .object(["email": .string(email), "create_user": .bool(true)]))
+    }
+
+    /// Trades the emailed code for a session. Nil when the code is not six to ten digits.
+    public func checkEmailCode(_ email: String, code: String) -> URLRequest? {
+        let digits = code.filter { $0.isASCII && $0.isNumber }
+        guard let email = Self.wholeEmail(email), (6...10).contains(digits.count) else { return nil }
+        return request("POST", endpoint("/auth/v1/verify"), accessToken: nil,
+                       body: .object(["type": .string("email"), "email": .string(email), "token": .string(digits)]))
+    }
+
+    public static func wholeEmail(_ text: String) -> String? {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return t.range(of: #"^[^@\s]+@[^@\s]+\.[^@\s]+$"#, options: .regularExpression) == nil ? nil : t
+    }
 
     /// Which sign-in providers the district turned on.
     public func authSettings() -> URLRequest {

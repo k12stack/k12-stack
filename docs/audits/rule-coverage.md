@@ -176,6 +176,7 @@ knowledge base's GOVERNANCE.md procedure; this report adds nothing to the baseli
 | Penal Code § 49.04 | `supabase/migrations/0237_transportation_rules.sql:85` |
 | Penal Code § 49.07 | `supabase/migrations/0237_transportation_rules.sql:85` |
 | Penal Code § 49.045 | `supabase/migrations/0237_transportation_rules.sql:85` |
+| S.B. 12 | `supabase/migrations/0363_grievances.sql:10`, `supabase/migrations/0363_grievances.sql:44`, `supabase/migrations/0363_grievances.sql:46` and 12 more |
 | S.B. 546 | `supabase/migrations/0237_transportation_rules.sql:66` |
 | S.B. 571 | `supabase/migrations/0219_hr_chro_review.sql:3` |
 | S.B. 1173 | `app/sources.js:9`, `supabase/migrations/0085_procurement_basis.sql:6`, `supabase/migrations/0085_procurement_basis.sql:17` |

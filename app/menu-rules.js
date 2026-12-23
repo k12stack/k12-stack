@@ -51,7 +51,7 @@ export default {
   safety: { needs: { People: ST, Setup: ST, Import: ST, Settings: MG }, brief: ['Today', 'Calendar', 'Doors', 'Drills'] },
   planning_funding: { brief: ['Overview', 'Plans', 'Progress', 'Compliance'] },
   hr: { brief: ['Overview', 'People', 'Positions', 'Hiring'] },
-  campus: { needs: { 'My team': 'part:supervisor' }, brief: ['My day', 'Absences', 'Staff'] },   // people or a job under them (0323)
+  campus: { needs: { 'My team': 'part:supervisor', Grievances: 'part:hearer', 'Legal holds': 'part:custodian' }, brief: ['My day', 'Absences', 'Staff'] },   // people or a job under them (0323)
   learning: {
     brief: ['Campus', 'Notice tracker', 'Eligibility', 'TEKS coverage'],
     notice: student(['My classes', 'Gradebook', 'Grading alerts', 'Progress notices', 'Campus', 'Notice tracker', 'Eligibility',
@@ -69,7 +69,7 @@ export default {
     needs: { ...each(CAB, ['Workspace', 'Meeting briefing', 'Agendas']),
       ...each(ST, ['Meetings', 'Directives', 'Policies', 'Recordings', 'Packets', 'Trustee questions', 'Training', 'Public page',
         'Law changes', 'Policy audit', 'Calendar', 'Import']),
-      'Closed sessions': MG, Settings: MG },
+      'Closed sessions': MG, 'Closed papers': MG, Grievances: [MG, 'part:counsel'], Records: [...CAB, 'part:counsel'], 'Legal holds': 'part:counsel', Settings: MG },
     brief: ['Command center', 'Meeting briefing', 'Agendas', 'Directives'],
   },
   public_information: {

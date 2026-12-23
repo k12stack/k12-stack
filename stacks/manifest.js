@@ -79,7 +79,7 @@ export default {
     "id": "core",
     "name": "Core Stack",
     "tag": "The foundation",
-    "blurb": "One district-owned framework under every stack: people and accounts, the org chart, job titles, approval paths, settings, bulk import, the event bus and a hash-chained audit log.",
+    "blurb": "The district's Board business in one place: what needs attention and why, agendas, meetings, minutes, directives and searchable recordings. Trustees open the packet and its papers. Staff and the public read adopted policy. Grievances go level by level to someone they don't name. Records are kept, held or destroyed only as people approve. Changes in law get a policy audit. A person decides everything. Legal rules carry their source and the date they were read.",
     "modules": [
       "People",
       "Org chart",
@@ -885,7 +885,10 @@ export default {
         "Staff",
         "Access",
         "Sub jobs",
-        "My schedule"
+        "My schedule",
+        "District policies",
+        "Grievances",
+        "Legal holds"
       ],
       "menus": {
         "default": [
@@ -899,7 +902,10 @@ export default {
           "Directory",
           "Subs",
           "Staff",
-          "Access"
+          "Access",
+          "District policies",
+          "Grievances",
+          "Legal holds"
         ],
         "sub": [
           "Sub jobs",
@@ -921,7 +927,8 @@ export default {
         "employee"
       ],
       "pages": [
-        "app/pages/campus.js"
+        "app/pages/campus.js",
+        "app/pages/gov-staff.js"
       ],
       "mounts": [
         {
@@ -1344,7 +1351,11 @@ export default {
         "Policy audit",
         "Workspace",
         "Meeting briefing",
-        "Calendar"
+        "Calendar",
+        "Closed papers",
+        "Grievances",
+        "Records",
+        "Legal holds"
       ],
       "menus": {
         "default": [
@@ -1357,13 +1368,17 @@ export default {
           "Policies",
           "Recordings",
           "Closed sessions",
+          "Closed papers",
           "Packets",
           "Trustee questions",
+          "Grievances",
           "Training",
           "Public page",
           "Law changes",
           "Policy audit",
           "Calendar",
+          "Records",
+          "Legal holds",
           "Settings",
           "Import"
         ]
@@ -1389,17 +1404,19 @@ export default {
         "app/pages/governance-recordings.js",
         "app/pages/governance-portal.js",
         "app/pages/governance-watch.js",
-        "app/pages/governance-workspace.js"
+        "app/pages/governance-workspace.js",
+        "app/pages/governance-desk.js"
       ],
       "mounts": [],
       "seeds": [
-        "demo_governance.sql"
+        "demo_governance.sql",
+        "demo_board_desk.sql"
       ],
       "demoRoles": [
         "Board Secretary",
         "Board Services Specialist"
       ],
-      "tryThis": "As the Board Secretary, open the Workspace: each risk opens to the rule and the records behind it. Open Agendas and try to publish: it tells you what stands in the way, with the law behind each rule. Open Packets to see the checks on a packet, Law changes to see a change recorded from its source, and Recordings to search the captions for bond."
+      "tryThis": "As the Board Secretary, open the Workspace: each risk opens to its rule and records. Try to publish an agenda: it says what stands in the way. Open Packets and read a paper, Grievances to see who hears each one, and Records to see what is due."
     },
     {
       "id": "public_information",

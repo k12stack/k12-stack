@@ -272,8 +272,14 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Governance: policy section titles (a district-entered list), cross-references between policies, and linking an agenda item to the policies it cites (today a text field).
 - Governance: first and second readings of a policy revision as steps (today the item is placed on each meeting by hand).
 - Governance: adopting a brand-new policy through the Board (today a new policy is filed after adoption); retiring a policy by a recorded motion.
+- Governance: a policy as a file to download on the public page; today the text is on the page (0362).
+- Governance: the State's own file for grievances, once the agency publishes its format; today the count is a draft on screen (0363).
+- Governance: the five business days' notice to the person who filed, of added information the Board will rely on (S.B. 12, 89th Leg.); counsel first (0363).
+- Records: map the student records schedule series by series before any student record can be marked or destroyed; counsel first (0364).
+- Records: a screen for the audio and video schedule's periods (0364).
+- Records: in a private demo copy, translate the record ids inside a public information hold's scope, as `record_id` columns now are (0364).
 - Governance: other stacks reading the adopted policy behind a district rule (principle 5) from `governance.policy.adopted` instead of their own attested copy.
-- Governance: the worker that sends open-meeting audio to a transcription provider through `governance_transcription_gate` (decision G4 first), and a restricted store, separate from the document store, for closed-session files if counsel wants them held here rather than in the district's own vault.
+- Governance: the worker that sends open-meeting audio to a transcription provider through `governance_transcription_gate` (decision G4 first).
 - Governance: uploading a recording as a document (today a recording is a link) with a size limit; and fingerprinting very large closed-session files in the browser (today the person pastes the fingerprint).
 - Governance: read §551.103(b) and §551.104(c) (who may open a closed record, and when) and the item list in §551.128(b-1), then decide what to enforce; today only the two-year minimum, the purpose and the log are built.
 - Governance: a retention class for recordings and closed records through `classify_record`; and for packets, trustee questions and training records.

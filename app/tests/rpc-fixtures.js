@@ -35,6 +35,7 @@ import { WORK_ORDERS } from './work-orders-fixtures.js';
 import { DOCUMENTS } from './document-fixtures.js';
 import { TIME } from './time-fixtures.js';
 import { LEAVING } from './leaving-fixtures.js';
+import { GOV_DESK } from './gov-desk-fixtures.js';
 
 export const RPC = {
   ...SIS,
@@ -50,6 +51,10 @@ export const RPC = {
   ...DOCUMENTS,
   ...TIME,
   ...LEAVING,
+  ...GOV_DESK,
+  // 0362: a paper to open, in Board Services' packet and in the trustee's
+  ...Object.fromEntries(['board_paper', 'trustee_paper', 'trustee_closed_paper'].map(k => [k, { allowed: true, bucket: 'district-documents', path: 'sample:board-boundary-study.pdf',
+    title: 'Attendance boundary study (demo)', name: 'Attendance boundary study.pdf', sha256: 'd5a8aa515369d8b8f1124b4cfedff627917d96469c137101f16b7bb63f3abbaa' }])),
   // Need to know (Core 0224): the walked persona holds every part a menu asks about except the
   // superintendent's reading part, so every screen stays on the menu; no record notice is waiting.
   stack_parts: ['staff', 'manager', 'head', 'chief', 'cabinet', 'counsel', 'supervisor', 'work:accounts_payable', 'work:purchasing', 'work:payroll'],
@@ -236,6 +241,8 @@ Object.assign(RPC, PORTAL);
 // when the district has chosen where the public page lives and a trustee has an email on file. Their own answers are in governance-fixtures.js.
 PORTAL.district_portals.portals.push(
   { key: 'board', name: 'Board meetings', open: true, blurb: 'Agendas, approved minutes and recordings of the Board of Trustees.' },
+  { key: 'policies', name: 'Board policies', open: true, blurb: 'The policies the Board of Trustees has adopted, with a search and the date each was adopted.' },
+  { key: 'grievance', name: 'File a grievance', open: true, blurb: 'A formal complaint, the steps it goes through, and yours once you sign in.' },
   { key: 'trustee', name: 'Trustee portal', open: true, blurb: 'Trustees: packets, questions for staff and your training record. Sign in with the email Board Services has on file.' });
 
 // Phase 3 (0078): progress notices (TEC 28.022) and the eligibility watch (TEC 33.081), recorded from the demo district
@@ -447,3 +454,8 @@ Object.assign(RPC, {
   "staff_directory@hr_director": {from: 0, count: 6, units: [{id: "campus_fhs", kind: "campus", name: "Founders High"}, {id: "campus_rbe", kind: "campus", name: "Riverbend Elementary"}, {id: "human_resources", kind: "department", name: "Human Resources"}, {id: "technology", kind: "department", name: "Information Technology"}], people: [{id: "d1000000-0000-0000-0000-000000000014", name: "Aaron Fisher", room: "Room 140", email: null, phone: "(555) 555-0140", title: "Teacher, Chemistry", where: ["Founders High"], extension: "4140"}, {id: "d1000000-0000-0000-0000-000000000013", name: "David Chen", room: "Room 139", email: null, phone: "(555) 555-0139", title: "Teacher, U.S. History", where: ["Founders High"], extension: "4139"}, {id: "d0000000-0000-0000-0000-000000000012", name: "Demo Teacher", room: "Room 117", email: "teacher@demo.k12stack.org", phone: "(555) 555-0117", title: "Teacher, Grade 3", where: ["Riverbend Elementary"], extension: "4117"}, {id: "d1000000-0000-0000-0000-000000000011", name: "Elena Vasquez", room: "Room 137", email: null, phone: "(555) 555-0137", title: "Teacher, Math 8", where: ["Lakeview Middle"], extension: "4137"}], allowed: true, left_out: [{id: "d1000000-0000-0000-0000-000000000009", name: "Priya Nair (synthetic)", title: "Teacher, English 6"}], may_edit: true, im_left_out: false, may_leave_out: true},
   "find_guides@it_director": {count: 3, guides: [{n: 1, id: "0f0c3535-57f9-4fa5-ac6d-fb1fcd744764", link: null, title: "Join the staff wireless network", helped: 41, status: "Published", summary: "1. Open the wireless settings on your device. 2. Choose the staff network, not the guest one. 3. Sign in with your work email and password. 4. If it asks whethe…", updated: "2026-11-24T04:59:19.169986+00:00", version: "fb4619de-022c-44d2-90b6-7b7260a11690", department: "technology", not_helped: 0, saved_tickets: 13, department_name: "Information Technology"}, {n: 1, id: "9df98f8f-86f1-4bb8-91c4-8262bdad4de7", link: null, title: "Reset your own password", helped: 34, status: "Published", summary: "1. On the sign-in page, choose \"Forgot my password\". 2. Enter your work email. 3. Follow the steps on your second sign-in device. 4. Pick a new password you don…", updated: "2026-11-24T04:59:19.169986+00:00", version: "d1affc0d-c8d0-4294-932d-9da9b71b0a3b", department: "technology", not_helped: 0, saved_tickets: 11, department_name: "Information Technology"}, {n: 1, id: "4cfdd37c-0aa7-4cb8-8110-8646ecb98855", link: null, title: "Connect a laptop to the classroom display", helped: 20, status: "Published", summary: "1. Turn the display on and wait for the home screen. 2. Plug the HDMI cable into the laptop. 3. Press the Windows key and P together, then choose Duplicate. 4. …", updated: "2026-11-24T04:59:19.169986+00:00", version: "f8d919b1-4b46-4e0c-8954-426f677773e2", department: "technology", not_helped: 0, saved_tickets: 6, department_name: "Information Technology"}], allowed: true, may_write: true, departments: [{id: "human_resources", name: "Human Resources"}, {id: "technology", name: "Information Technology"}, {id: "maintenance", name: "Maintenance"}]},
 });
+// 0362: the recorded packets, with papers in the first item, and one closed-session paper released to this trustee
+{ const PAPERS = [{ id: 'd-1', title: 'Attendance boundary study (demo)', sha256: 'd5a8aa515369', file: true, opens: 3 }, { id: 'd-2', title: 'Letter kept on paper (demo)', sha256: 'aa', file: false, opens: 0 }];
+  RPC.governance_packet = { ...RPC.governance_packet, items: RPC.governance_packet.items.map((x, i) => i ? x : { ...x, documents: PAPERS }) };
+  RPC.trustee_packet = { ...RPC.trustee_packet, items: RPC.trustee_packet.items.map((x, i) => i ? x : { ...x, documents: PAPERS }) };
+  RPC.trustee_home = { ...RPC.trustee_home, closed_papers: [{ id: 'c-1', title: 'Memo on the site (demo)', date: '2026-12-17', kind: 'Regular' }] }; }
