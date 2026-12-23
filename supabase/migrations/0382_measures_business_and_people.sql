@@ -36,7 +36,7 @@ insert into measure_library (id, goal, label, scope, kind, better, span, counts,
   ('procurement.orders:stock', 'procurement.quick', 'Stock items at or below their reorder point', 'unit', 'count', 'down', 'now', 'Inventory items at a location with no more on hand than their reorder point.', 'yes', 5, null, null, null, null, null, null, null),
   ('procurement.orders:my_orders', 'procurement.quick', 'Orders I sent', 'me', 'count', 'none', 'window', 'Purchase orders you issued in the last four weeks. A count, not a score.', 'yes', 2, null, null, null, null, null, null, null),
   -- Payroll
-  ('payroll.runs:timesheets', 'payroll.right', 'Timesheets approved for last week', 'unit', 'share', 'up', 'now', 'Timesheets for the last full work week, and how many a supervisor has approved.', 'partly', 1, 1, null, null, null, null, null, null),
+  ('people.timesheets:approved', 'payroll.right', 'Timesheets approved for last week', 'unit', 'share', 'up', 'now', 'Timesheets for the last full work week, and how many a supervisor has approved.', 'partly', 1, 7, null, null, null, null, null, null),
   ('payroll.runs:blocking', 'payroll.right', 'Problems stopping a pay run', 'unit', 'count', 'down', 'now', 'Problems on a pay run that is not released yet and that must be cleared first.', 'yes', 2, 2, null, null, null, null, null, null),
   ('payroll.runs:voids', 'payroll.right', 'Paychecks voided', 'unit', 'share', 'down', 'year', 'Paychecks issued this school year, and how many were voided. Reporting an error is right, so this is never shown for one person.', 'partly', 3, 3, null, null, null, null, null, null),
   ('payroll.runs:adjustments', 'payroll.right', 'Pay adjustments waiting for a decision', 'unit', 'count', 'down', 'now', 'One-time pay adjustments nobody has approved yet.', 'yes', 4, null, null, null, null, null, null, null),
@@ -61,7 +61,7 @@ insert into measure_library (id, goal, label, scope, kind, better, span, counts,
   -- Every employee
   ('core.everyone:training', 'core.ready', 'My required training done', 'me', 'share', 'up', 'now', 'The training your job requires this school year, and how much of it is on record as done.', 'yes', 20, null, null, null, null, null, null, null),
   ('core.everyone:credentials', 'core.ready', 'My credentials that are current', 'me', 'share', 'up', 'now', 'The certificates and licenses on your file, and how many have not expired.', 'yes', 21, null, 'people.hr:credentials', null, null, null, null, null),
-  ('core.everyone:timesheets', 'core.ready', 'My timesheets sent on time', 'me', 'share', 'up', 'window', 'Work weeks that ended in the last four weeks, and how many of your timesheets were sent within two days.', 'yes', 22, null, 'payroll.runs:timesheets', null, null, null, null, null),
+  ('core.everyone:timesheets', 'core.ready', 'My timesheets sent on time', 'me', 'share', 'up', 'window', 'Work weeks that ended in the last four weeks, and how many of your timesheets were sent within two days.', 'yes', 22, null, 'people.timesheets:approved', null, null, null, null, null),
   ('core.everyone:tasks', 'core.ready', 'Requests on my plate past their date', 'me', 'count', 'down', 'now', 'Records requests, Board questions and other tasks assigned to you that are not finished and are past their date.', 'yes', 23, null, null, null, null, null, null, null),
   ('core.everyone:papers', 'core.ready', 'Papers waiting for my signature', 'me', 'count', 'down', 'now', 'Forms and agreements sent to you to sign that you have not signed yet.', 'yes', 25, null, null, null, null, null, null, null),
   ('core.everyone:requests', 'core.ready', 'Problems I reported that got fixed', 'me', 'share', 'up', 'year', 'Work orders and technology tickets you sent in this school year, and how many are finished. Reporting early is what gets things fixed.', 'partly', 24, null, null, null, null, null, null, null),
@@ -166,13 +166,8 @@ select _register_provider('measure', 'procurement.orders', 'procurement', 'procu
 create or replace function payroll_measures(p_args jsonb) returns table (key text, who text, num numeric, base numeric, was numeric, target numeric, label text, next text, link text)
 language sql stable security definer set search_path = public as $$
   with w as (select * from _measure_window(p_args)), y as (select (_answer_year() ->> 'starts_on')::date as d1), see as (select dept_staff(dept_for('payroll')) as ok, _measure_dept('payroll') as name),
-       wk as (select max(week_start) as d from timesheets where week_start + 7 <= current_date),
        b as (select x.* from pay_run_exceptions x join pay_runs r on r.id = x.run where x.blocking and r.status <> 'Released')
-  select 'timesheets', see.name, count(t.id) filter (where t.status = 'Approved')::numeric, count(t.id)::numeric, null::numeric, null::numeric, null::text,
-         case when count(t.id) filter (where t.status in ('Open', 'Returned')) > 0 then count(t.id) filter (where t.status in ('Open', 'Returned')) || ' have not been sent in yet.'
-              when count(t.id) filter (where t.status = 'Submitted') > 0 then count(t.id) filter (where t.status = 'Submitted') || ' wait on a supervisor.' end, '#/business_office/payroll'
-    from see, wk left join timesheets t on t.week_start = wk.d where see.ok group by see.name
-  union all select 'blocking', see.name, (select count(*) from b), null, null, null, null, (select 'First: ' || message from b order by run, kind limit 1), '#/business_office/pay-runs' from see where see.ok
+  select 'blocking', see.name, (select count(*) from b)::numeric, null::numeric, null::numeric, null::numeric, null::text, (select 'First: ' || message from b order by run, kind limit 1), '#/business_office/pay-runs' from see where see.ok
   union all select 'voids', see.name, count(c.id) filter (where c.status = 'Voided'), count(c.id), null, null, null, null, '#/business_office/pay-runs' from see, y left join paychecks c on c.pay_date >= y.d1 where see.ok group by see.name
   union all select 'adjustments', see.name, (select count(*) from pay_adjustments where status = 'Pending'), null, null, null, null, null, '#/business_office/payroll' from see where see.ok
   union all select 'my_runs', null, (select count(*) from pay_runs r where (r.drafted_by = w.me and r.drafted_at >= w.t1 and r.drafted_at < w.t2) or (r.approved_by = w.me and r.approved_at >= w.t1 and r.approved_at < w.t2) or (r.released_by = w.me and r.released_at >= w.t1 and r.released_at < w.t2)),
@@ -203,6 +198,20 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function people_measures(jsonb) from public, anon, authenticated;
 select _register_provider('measure', 'people.hr', 'people', 'people_measures(jsonb)', 'Human Resource');
+
+-- Timesheets are HR's records, and Payroll waits on them: both offices see how many are approved
+create or replace function people_timesheet_measures(p_args jsonb) returns table (key text, who text, num numeric, base numeric, was numeric, target numeric, label text, next text, link text)
+language sql stable security definer set search_path = public as $$
+  with see as (select dept_staff(dept_for('payroll')) as pay, hr_staff(current_person_id()) or coalesce(current_level(), 0) = 5 as hr, _measure_dept('payroll') as name),
+       wk as (select max(week_start) as d from timesheets where week_start + 7 <= current_date)
+  select 'approved', coalesce(see.name, 'Payroll'), count(t.id) filter (where t.status = 'Approved')::numeric, count(t.id)::numeric, null::numeric, null::numeric, null::text,
+         case when count(t.id) filter (where t.status in ('Open', 'Returned')) > 0 then count(t.id) filter (where t.status in ('Open', 'Returned')) || ' not sent in yet.'
+              when count(t.id) filter (where t.status = 'Submitted') > 0 then count(t.id) filter (where t.status = 'Submitted') || ' waiting on a supervisor.' end,
+         case when see.pay then '#/business_office/payroll' else '#/hr/time' end
+    from see, wk left join timesheets t on t.week_start = wk.d where see.pay or see.hr group by see.name, see.pay
+$$;
+revoke all on function people_timesheet_measures(jsonb) from public, anon, authenticated;
+select _register_provider('measure', 'people.timesheets', 'people', 'people_timesheet_measures(jsonb)', 'Timesheets');
 
 create or replace function people_hiring_measures(p_args jsonb) returns table (key text, who text, num numeric, base numeric, was numeric, target numeric, label text, next text, link text)
 language sql stable security definer set search_path = public as $$
