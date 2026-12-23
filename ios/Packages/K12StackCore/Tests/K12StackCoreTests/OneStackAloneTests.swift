@@ -80,4 +80,12 @@ final class OneStackAloneTests: XCTestCase {
         XCTAssertEqual(StudentRecordsScreens.publishForm(s).done(json(#"{"allowed": true, "alone": true, "sections": 40}"#)), "40 sections published. Teachers can take roll in them now.")
         XCTAssertEqual(StudentRecordsScreens.courseForm().calls(["code": "MATH7", "title": "Math, Grade 7"])?.first?.call, .save_course)
     }
+
+    func testAnOrderGoesToTheDistrictsOwnOfficeWhereFinanceIsOff() throws {
+        let p = TechnologyScreens.Purchasing(json: json(#"{"allowed": true, "outside": true, "requests": [{"id": "REQ-1", "title": "HDMI cables", "amount": 90, "stage": "order", "outside": true}]}"#))
+        XCTAssertTrue(p.outside)
+        let request = try XCTUnwrap(p.at("order").first)
+        XCTAssertTrue(request.outside)
+        XCTAssertNil(p.waitingWords(request))
+    }
 }

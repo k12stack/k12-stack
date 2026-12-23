@@ -745,6 +745,9 @@ struct LearningCampusView: View {
                         LabeledContent("Students waiting", value: "\(r.studentsWaiting)")
                     }
                     Section {
+                        if r.teachers.isEmpty {
+                            Text("No teachers to show. You see the campuses you work at or lead. If you should see one, ask the academic chief or your System Architect to add you to it.").foregroundStyle(.secondary)
+                        }
                         ForEach(r.teachers) { t in
                             if t.items.isEmpty {
                                 LERow(title: t.teacher, detail: t.detailWords)
