@@ -62,6 +62,7 @@ export function createClient() {
       getSession: async () => ({ data: { session: { access_token: 'mock-sign-in', user: { id: 'anon', is_anonymous: ['family_parent', 'student_high'].includes(persona) } } } }),
       signInAnonymously: async () => ({ data: { session: { user: { id: 'anon' } } }, error: null }),
       signOut: async () => { window.__calls.push({ fn: 'auth.signOut' }); return { error: null }; },
+      onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),   // these tests are never a demo visitor (0548): files go through as a district's do
       // Supabase Auth's MFA API (0288): one verified authenticator app unless a test sets window.__factors.
       // The code 000000 is wrong; any other six digits check out.
       mfa: {
