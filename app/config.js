@@ -1,1 +1,1 @@
-window.K12_CONFIG = {"supabaseUrl":"","supabaseKey":"","districtSignup":false};
+window.K12_CONFIG = {"supabaseUrl":"","supabaseKey":""};
