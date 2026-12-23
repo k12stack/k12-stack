@@ -202,7 +202,7 @@ begin
   if not _checkout_ok(p_campus) then return refuse('technology.checkout.in', 'Checking items in at that campus isn''t part of your role. Technology staff need the campus named for them first.', p_campus::text); end if;
   if jsonb_typeof(p_lines) is distinct from 'array' or jsonb_array_length(p_lines) not between 1 and 200 then return jsonb_build_object('allowed', false, 'reason', 'Scan between 1 and 200 items at a time.'); end if;
   for l in select * from jsonb_array_elements(p_lines) loop
-    why := null; i := null; c := null; s := null; home := null; miss := '{}'; cond := coalesce(nullif(l ->> 'condition', ''), 'Good');
+    why := null; c := null; s := null; home := null; miss := '{}'; select * into i from _checkout_find(null); cond := coalesce(nullif(l ->> 'condition', ''), 'Good');
     if nullif(l ->> 'checkout', '') is not null then
       select * into c from checkouts where id::text = l ->> 'checkout' and closed_on is null for update;
       -- By its line only where the person covers the student's campus: the line itself names the student

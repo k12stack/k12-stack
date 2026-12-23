@@ -8,7 +8,7 @@ meant for district tools that aren't built yet. Functions starting with `_` here
 row-level-security policies call, which must stay executable by signed-in users (0088); `orgs.test.sql` checks that. **The owner reviews this list**; a later migration revokes the ones
 confirmed unused. Each still passes its own authority check, so being on this list is not by itself a hole.
 
-353 functions:
+371 functions:
 
 - `_campus_learning`
 - `_enrolled`
@@ -77,12 +77,20 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `capital_app_project`
 - `capital_app_projects`
 - `capital_app_rfis`
+- `check_in`
 - `check_investment`
+- `check_out`
+- `checkout_item`
+- `checkout_lists`
+- `checkout_overview`
+- `checkout_student`
+- `checkout_students`
 - `chief_head_over`
 - `classify_ai_interaction`
 - `classify_record`
 - `classify_records`
 - `clear_my_location`
+- `close_item_count`
 - `co_cap_problem`
 - `communications_app_screen`
 - `compare_pay_run`
@@ -93,6 +101,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `contract_review_saved`
 - `control_account`
 - `core_admin`
+- `count_items`
 - `court_orders_due_for_review`
 - `create_task`
 - `current_guardian_id`
@@ -174,6 +183,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `invoice_exception_card`
 - `is_investment_officer`
 - `is_school_day`
+- `item_count`
 - `learning_app_courses`
 - `learning_app_teks`
 - `leave_balance`
@@ -210,6 +220,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `my_pay_stubs`
 - `my_push`
 - `my_stack_settings`
+- `my_student_items`
 - `my_todo`
 - `my_training`
 - `my_work_orders`
@@ -253,6 +264,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `record_grant_draw_received`
 - `record_grievance_hearing`
 - `record_holds`
+- `record_item_loss`
 - `record_maybe`
 - `record_notice_ok`
 - `record_notice_pass`
@@ -294,11 +306,14 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `review_hold`
 - `rollback_legal_change`
 - `save_alert_template`
+- `save_checkout_price`
 - `save_class`
 - `save_comm_audience`
 - `save_course`
 - `save_history_summary`
 - `save_local_report_rule`
+- `save_material_copies`
+- `save_material_title`
 - `save_record`
 - `save_schedule_of_values`
 - `save_session`
@@ -309,6 +324,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `set_arrival_notices`
 - `set_board_threshold`
 - `set_campus_address`
+- `set_checkout_campus`
 - `set_course_weight`
 - `set_district_jurisdiction`
 - `set_grievance_hearing`
@@ -332,10 +348,12 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `ss_app_people`
 - `ss_grant_people`
 - `staff_map`
+- `start_item_count`
 - `start_onboarding`
 - `step_aside_from_grievance`
 - `student_campus_scope`
 - `student_schedule`
+- `take_back_item_loss`
 - `technology_app_automations`
 - `technology_app_overview`
 - `technology_app_plan_lines`
