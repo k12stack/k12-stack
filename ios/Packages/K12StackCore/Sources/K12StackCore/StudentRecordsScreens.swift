@@ -936,9 +936,14 @@ public enum StudentRecordsScreens {
         public var courses: [Option]
         public var teachers: [Option]
         public var students: [Option]
+        /// Teaching and Learning is off here (0530), so publishing makes the classes and courses are added here.
+        public var alone: Bool
+        public var canAddCourse: Bool
 
         public init(json: JSONValue) {
             allowed = StudentRecordsScreens.flag(json["allowed"])
+            alone = StudentRecordsScreens.flag(json["alone"])
+            canAddCourse = StudentRecordsScreens.flag(json["can_add_course"])
             yearID = StudentRecordsScreens.id(json["year"]?["id"])
             yearName = StudentRecordsScreens.text(json["year"]?["name"])
             years = StudentRecordsScreens.picks(json["years"])
@@ -998,9 +1003,12 @@ public enum StudentRecordsScreens {
     public static func publishForm(_ s: ScheduleScreen) -> Form {
         Form("Publish the schedule", intro: "Teachers see their classes and rosters once it is published.",
              fields: [Field("campus", "Campus", .choice(s.campuses), required: true)], submit: "Publish",
-             confirm: "Classes, teachers and rosters are sent to Teaching and Learning.",
+             confirm: s.alone ? "This makes the classes, so teachers can take roll and enter grades." : "Classes, teachers and rosters are sent to Teaching and Learning.",
              steps: { v in [Step(.publish_schedule, .object(["p_year": SafetyScreens.opt(s.yearID), "p_campus": opt(v, "campus")]))] },
-             done: { reply in "\(int(reply["sections"])) sections sent to Teaching and Learning." })
+             done: { reply in
+                 let sections = int(reply["sections"])
+                 return flag(reply["alone"]) ? "\(sections) sections published. Teachers can take roll in them now." : "\(sections) sections sent to Teaching and Learning."
+             })
     }
 
     public static func sectionForm(_ s: ScheduleScreen) -> Form {
@@ -1093,9 +1101,16 @@ public enum StudentRecordsScreens {
         public var requirements: [(plan: String, subject: String, credits: Double, basis: String?)]
         public var campuses: [Option]
         public var students: [Option]
+        /// False when Teaching and Learning is off (0530): with no gradebook, a class's grades are typed here.
+        public var gradebook: Bool
+        public var toEnter: [EnterClass]
+        public var courses: [Option]
+        /// Each student by the district's own number, which enter_period_grade takes.
+        public var studentNumbers: [Option]
 
         public static func == (a: GradesScreen, b: GradesScreen) -> Bool {
             a.periods == b.periods && a.myClasses == b.myClasses && a.failing == b.failing && a.openID == b.openID && a.canManage == b.canManage
+                && a.toEnter == b.toEnter
         }
 
         public init(json: JSONValue) {
@@ -1146,6 +1161,12 @@ public enum StudentRecordsScreens {
             plans = seen
             campuses = StudentRecordsScreens.picks(json["campuses"])
             students = StudentRecordsScreens.picks(json["students"])
+            gradebook = json["gradebook"]?.bool ?? true
+            toEnter = StudentRecordsScreens.rows(json["to_enter"]).compactMap(EnterClass.init(json:))
+            courses = StudentRecordsScreens.picks(json["courses"])
+            studentNumbers = StudentRecordsScreens.rows(json["students"]).compactMap { s in
+                StudentRecordsScreens.text(s["number"]).map { Option($0, StudentRecordsScreens.text(s["name"]) ?? $0) }
+            }
         }
 
         public var nextWords: String {

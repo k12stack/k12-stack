@@ -1728,12 +1728,16 @@ struct CampusApprovalView: View {
 // MARK: - Subs (the fill board)
 
 struct CampusSubsView: View {
+    @Environment(AppModel.self) private var model
     @State private var board: CampusScreens.FillBoard?
     @State private var problem: String?
     @State private var note: String?
     @State private var from = Date()
     @State private var to = Calendar.current.date(byAdding: .day, value: 14, to: Date()) ?? Date()
     @State private var posting = false
+
+    /// Human Resource is off here, so this stack keeps the substitutes too.
+    private var hrOff: Bool { model.me?.isOff("hr") == true }
 
     var body: some View {
         List {
@@ -1786,9 +1790,12 @@ struct CampusSubsView: View {
             }
             .disabled(b.positions.isEmpty)
             if b.positions.isEmpty {
-                Text("No positions with a sub type yet. HR sets the sub type on each position.").font(.footnote).foregroundStyle(.secondary)
+                Text(hrOff ? "No positions yet that a sub can fill. Load the Positions sheet first." : "No positions with a sub type yet. HR sets the sub type on each position.").font(.footnote).foregroundStyle(.secondary)
             }
             TimeSubDaysLink()
+            if hrOff {
+                NavigationLink { HRSubstitutesView() } label: { Label("Your substitutes", systemImage: "person.2") }
+            }
         } header: {
             Text("Who's on first")
         }

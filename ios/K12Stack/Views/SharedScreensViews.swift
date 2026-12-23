@@ -99,7 +99,7 @@ private struct SettingRow: View {
     }
 }
 
-private struct SettingEditor: View {
+struct SettingEditor: View {
     let setting: StackSetting
     let done: (String) -> Void
     @Environment(\.dismiss) private var dismiss
@@ -263,9 +263,15 @@ struct BulkImportView: View {
                             } label: {
                                 Label(fileName.isEmpty ? "Choose a CSV file" : fileName, systemImage: "doc.badge.plus")
                             }
-                            Text("Save an Excel sheet as CSV first. The phone reads CSV files.")
+                            NavigationLink { SetupFileView(kind: kind.kind, app: stack) { await loadFiles() } } label: {
+                                Label("Load an Excel, Word or PDF list", systemImage: "tablecells")
+                            }
+                            Text("A CSV with these column names loads here. A list with other column names, or in Excel, Word or PDF, is matched for you first.")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
+                            NavigationLink { RecentLoadsView(kinds: [kind.kind]) { await loadFiles() } } label: {
+                                Label("Files loaded lately", systemImage: "clock.arrow.circlepath")
+                            }
                             if let rows {
                                 Text(rowsWords(rows.count)).font(.footnote)
                                 if rows.count > LargeFile.above {

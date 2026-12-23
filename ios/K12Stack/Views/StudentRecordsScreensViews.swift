@@ -770,7 +770,7 @@ struct StudentRecordsSchedulingView: View {
                 let s = StudentRecordsScreens.ScheduleScreen(json: try await srCall(.schedule_overview, ["p_year": year.isEmpty ? .null : .string(year)]))
                 return s.allowed ? s : nil
             }) { s, ask in
-                StudentRecordsIntro(text: "Course requests become a master schedule. The scheduler fills first choices first and keeps sections balanced. Publishing sends classes, teachers and rosters to Teaching and Learning.")
+                StudentRecordsIntro(text: "Course requests become a master schedule. The scheduler fills first choices first and keeps sections balanced. " + (s.alone ? "Publishing makes the classes, so teachers can take roll and enter grades." : "Publishing sends classes, teachers and rosters to Teaching and Learning."))
                 StudentRecordsFirst(text: s.nextWords)
                 if s.yearID != nil {
                     Section {
@@ -789,6 +789,9 @@ struct StudentRecordsSchedulingView: View {
                     Section("What you can do") {
                         Button("Run the scheduler") { ask(SafetyAction(StudentRecordsScreens.runSchedulerForm(s))) }
                         Button("Publish the schedule") { ask(SafetyAction(StudentRecordsScreens.publishForm(s))) }
+                        if s.canAddCourse {
+                            Button("Add a course") { ask(SafetyAction(StudentRecordsScreens.courseForm())) }
+                        }
                         Button("Add a section") { ask(SafetyAction(StudentRecordsScreens.sectionForm(s))) }
                         Button("Add a course request") { ask(SafetyAction(StudentRecordsScreens.courseRequestForm(s))) }
                         Button("Change a schedule") { ask(SafetyAction(StudentRecordsScreens.changeScheduleForm(s))) }
@@ -837,9 +840,27 @@ struct StudentRecordsReportCardsView: View {
                 let g = StudentRecordsScreens.GradesScreen(json: try await srCall(.grades_overview))
                 return g.allowed ? g : nil
             }) { g, ask in
-                StudentRecordsIntro(text: "Teachers post each grading period from their gradebook. Closing a period shows report cards to families in the family portal. Final grades, credit and the transcript follow from what was posted.")
+                StudentRecordsIntro(text: g.gradebook
+                    ? "Teachers post each grading period from their gradebook. Closing a period shows report cards to families in the family portal. Final grades, credit and the transcript follow from what was posted."
+                    : "Teachers type each class's grades here, or the office loads them on Import. Closing a period sends report cards to families. Final grades, credit and the transcript follow from what was posted.")
                 StudentRecordsFirst(text: g.nextWords)
-                if !g.myClasses.isEmpty {
+                if !g.gradebook, let open = g.openName {
+                    Section("Enter grades: \(open)") {
+                        if g.toEnter.isEmpty { Text("No classes yet. Publish a schedule, or load Grading period grades on Import.").foregroundStyle(.secondary) }
+                        ForEach(g.toEnter) { c in
+                            VStack(alignment: .leading, spacing: 6) {
+                                StudentRecordsRow(title: c.name, detail: c.enteredWords, more: c.teacher, tone: c.posted >= c.students.count ? "ok" : "warn")
+                                if let form = StudentRecordsScreens.enterGradesForm(c, g) {
+                                    Button("Enter grades") { ask(SafetyAction(form)) }.buttonStyle(.borderless)
+                                }
+                            }
+                        }
+                        if g.canManage, let form = StudentRecordsScreens.enterOneGradeForm(g) {
+                            Button("Enter one grade") { ask(SafetyAction(form)) }
+                        }
+                    }
+                }
+                if g.gradebook, !g.myClasses.isEmpty {
                     Section {
                         ForEach(g.myClasses) { c in
                             if let form = StudentRecordsScreens.postForm(c, g) {

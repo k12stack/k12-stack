@@ -102,6 +102,15 @@ const MAY_CALL = [
   'my_stack_settings', 'set_setting', 'my_import_kinds', 'import_rows',
   // and a large file, sent in parts and loaded by the server (0356)
   'start_load', 'add_load_rows', 'stop_load', 'my_loads', 'load_problems',
+  // Start your district (0500, 0540 to 0545): the board, any file matched to our sheets by its column names and shapes
+  // (never a value), a practice district, taking a load back, lists to send, work for another program, the API's settings.
+  'setup_board', 'save_setup_task', 'open_stack', 'add_stacks', 'turn_off_stack', 'start_practice', 'use_practice',
+  'load_sample', 'setup_hint', 'match_file', 'save_match', 'setup_import', 'recent_loads', 'undo_load', 'my_exports',
+  'export_list', 'export_history', 'hand_over_list', 'mark_handed', 'answer_hand_over', 'take_in_hand_overs',
+  'api_screen', 'set_api', 'set_api_stack', 'set_api_person', 'make_api_key', 'answer_api_key', 'cancel_api_key',
+  'allow_api_private', 'stop_api_private', 'api_key_calls',
+  // A stack used on its own (0520 to 0534)
+  'enter_class_grades', 'enter_period_grade', 'save_course', 'grade_posting', 'save_supply', 'onboarding_checklist', 'save_onboarding_step',
   // Signatures (0204): the person's envelopes, and the signing steps with the link's own token, as a signer's page
   // takes them, up to the signature itself, which takes Face ID checked by the district (0299).
   'signature_envelopes', 'signature_envelope', 'signature_remind', 'signature_void', 'signature_sign_link',
@@ -889,4 +898,21 @@ test('the home screen lists Stacks, nested and closed, by the website\'s names',
   assert.match(section, /@State private var showing = false/, 'closed until the person opens it');
   assert.match(section, /NavigationLink\(value: Route\.screen\(screen\)\)/);
   for (const f of appSwift) assert.doesNotMatch(readFileSync(f, 'utf8'), /"Areas"/, f);
+});
+
+// Start your district: the first question is asked before there is a district to ask, so the phone holds its answers
+test('Start your district asks what the setup board asks, and a file is matched by its column names alone', () => {
+  const phone = read('ios/Packages/K12StackCore/Sources/K12StackCore/SetupDistrict.swift');
+  const table = phone.slice(phone.indexOf('// start of setup wants'), phone.indexOf('// end of setup wants'));
+  const wants = Object.fromEntries([...table.matchAll(/app: "([a-z_]+)", want: "([^"]+)"/g)].map((m) => [m[1], m[2]]));
+  const sql = read('supabase/migrations/0541_setup_catalog.sql');
+  const rows = sql.slice(sql.indexOf('insert into setup_stacks'), sql.indexOf('insert into setup_items'));
+  const server = Object.fromEntries([...rows.matchAll(/^  \('([a-z_]+)', '((?:[^']|'')+)', '/gm)].map((m) => [m[1], m[2].replace(/''/g, "'")]));
+  assert.equal(Object.keys(server).length, 17);
+  assert.deepEqual(wants, server);
+  // What is sent to be matched is built from the headers and their shapes, and the rows go only from our own columns
+  const files = code(read('ios/Packages/K12StackCore/Sources/K12StackCore/SetupFiles.swift'));
+  const args = /func matchArgs\([\s\S]*?\n    \}/.exec(files)?.[0] ?? '';
+  assert.match(args, /table\.headers/);
+  assert.doesNotMatch(args, /table\.rows/);
 });

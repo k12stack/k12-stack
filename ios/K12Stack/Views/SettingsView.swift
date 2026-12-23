@@ -14,6 +14,7 @@ struct SettingsView: View {
     @State private var settingUp = false
     @State private var startingOver = false
     @State private var securityReload = 0
+    @State private var doors = SetupDoors()
 
     var body: some View {
         NavigationStack {
@@ -31,6 +32,14 @@ struct SettingsView: View {
                                         .environment(model)
                                 } label: {
                                     Label("Change user", systemImage: "person.2")
+                                }
+                            }
+                            if me.practice {
+                                Button {
+                                    dismiss()
+                                    Task { await model.leavePractice() }
+                                } label: {
+                                    Label("Back to the demo", systemImage: "arrow.uturn.backward")
                                 }
                             }
                             if me.privateCopy {
@@ -59,6 +68,8 @@ struct SettingsView: View {
                     SignInSecuritySection(settingUp: $settingUp, reloadToken: securityReload)
 
                     ArchitectSection()
+
+                    SetupSection(doors: doors)
 
                     Section {
                         Picker("Language", selection: $language) {
@@ -210,6 +221,7 @@ struct SettingsView: View {
                     Button("Done") { dismiss() }
                 }
             }
+            .task { await doors.load() }
             .task {
                 campus = model.myRoom?.locationKey ?? ""
                 room = model.myRoom?.room ?? ""

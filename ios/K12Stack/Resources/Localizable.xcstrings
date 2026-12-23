@@ -4052,6 +4052,3026 @@
           }
         }
       }
+    },
+    "Loading your setup": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cargando tu preparación"
+          }
+        }
+      }
+    },
+    "Set up your district": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prepara tu distrito"
+          }
+        }
+      }
+    },
+    "Nothing is waiting on you here.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada te espera aquí."
+          }
+        }
+      }
+    },
+    "Your stacks": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus stacks"
+          }
+        }
+      }
+    },
+    "Start with one. Load what it needs, and its people can start while you work on the next.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empieza con uno. Carga lo que necesita y su gente puede empezar mientras trabajas en el siguiente."
+          }
+        }
+      }
+    },
+    "Files and lists": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archivos y listas"
+          }
+        }
+      }
+    },
+    "Load a file you already have": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carga un archivo que ya tienes"
+          }
+        }
+      }
+    },
+    "Files loaded lately": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archivos cargados hace poco"
+          }
+        }
+      }
+    },
+    "Lists to send": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listas para enviar"
+          }
+        }
+      }
+    },
+    "Work for another program": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trabajo para otro programa"
+          }
+        }
+      }
+    },
+    "It was on before. Its records are back when you turn it on.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estuvo encendido antes. Sus registros vuelven cuando lo enciendes."
+          }
+        }
+      }
+    },
+    "Turn it on again": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encenderlo otra vez"
+          }
+        }
+      }
+    },
+    "Add this stack": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agregar este stack"
+          }
+        }
+      }
+    },
+    "Add a stack": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agregar un stack"
+          }
+        }
+      }
+    },
+    "Every stack is free, and you can add one at any time.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todos los stacks son gratis y puedes agregar uno cuando quieras."
+          }
+        }
+      }
+    },
+    "%@ is on.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ está encendido."
+          }
+        }
+      }
+    },
+    "Open to its people": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abierto para su gente"
+          }
+        }
+      }
+    },
+    "Ready to open": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listo para abrir"
+          }
+        }
+      }
+    },
+    "Still needs: %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todavía necesita: %@"
+          }
+        }
+      }
+    },
+    "Load first": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carga primero"
+          }
+        }
+      }
+    },
+    "Works better with": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funciona mejor con"
+          }
+        }
+      }
+    },
+    "Can wait": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puede esperar"
+          }
+        }
+      }
+    },
+    "This stack is off now.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este stack está apagado ahora."
+          }
+        }
+      }
+    },
+    "Some sheets are still empty. Open it anyway?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Algunas hojas siguen vacías. ¿Abrirlo de todos modos?"
+          }
+        }
+      }
+    },
+    "Open it anyway": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrirlo de todos modos"
+          }
+        }
+      }
+    },
+    "%@ is saved.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ se guardó."
+          }
+        }
+      }
+    },
+    "The first thing to try": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo primero que puedes probar"
+          }
+        }
+      }
+    },
+    "Open it to its people": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrirlo para su gente"
+          }
+        }
+      }
+    },
+    "Choices to make": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Decisiones por tomar"
+          }
+        }
+      }
+    },
+    "A choice changes how the stack works for everyone, and it is recorded with your name. You can change it later in Settings.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una decisión cambia cómo funciona el stack para todos y queda registrada con tu nombre. Puedes cambiarla después en Configuración."
+          }
+        }
+      }
+    },
+    "When the work goes to another office": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuando el trabajo pasa a otra oficina"
+          }
+        }
+      }
+    },
+    "Lists": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listas"
+          }
+        }
+      }
+    },
+    "Turn this stack off": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apagar este stack"
+          }
+        }
+      }
+    },
+    "You see what would stop before anything does. Its records stay.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verás qué se detendría antes de que algo se detenga. Sus registros se quedan."
+          }
+        }
+      }
+    },
+    "It is open. Its people can start.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Está abierto. Su gente puede empezar."
+          }
+        }
+      }
+    },
+    "People who work in it": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personas que trabajan en él"
+          }
+        }
+      }
+    },
+    "Work from your other stacks that will wait on a list": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trabajo de tus otros stacks que esperará en una lista"
+          }
+        }
+      }
+    },
+    "Send that list to whoever does the work. It is under Work for another program.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envía esa lista a quien haga el trabajo. Está en Trabajo para otro programa."
+          }
+        }
+      }
+    },
+    "Why, if you want to say": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por qué, si quieres decirlo"
+          }
+        }
+      }
+    },
+    "Turn it off": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apagarlo"
+          }
+        }
+      }
+    },
+    "Given to you": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Te la dieron a ti"
+          }
+        }
+      }
+    },
+    "Given to %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se le dio a %@"
+          }
+        }
+      }
+    },
+    "%lld there now": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld ya cargados"
+          }
+        }
+      }
+    },
+    "Skipped": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Omitida"
+          }
+        }
+      }
+    },
+    "Nothing yet": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada todavía"
+          }
+        }
+      }
+    },
+    "Now: %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahora: %@"
+          }
+        }
+      }
+    },
+    "We suggest: %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sugerimos: %@"
+          }
+        }
+      }
+    },
+    "Where this comes from: %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De dónde viene: %@"
+          }
+        }
+      }
+    },
+    "Decided by %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Decidido por %@"
+          }
+        }
+      }
+    },
+    "Keep this": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dejarlo así"
+          }
+        }
+      }
+    },
+    "Use what we suggest": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar lo que sugerimos"
+          }
+        }
+      }
+    },
+    "It goes to %@ by itself.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pasa a %@ por sí solo."
+          }
+        }
+      }
+    },
+    "%@ is off here. Send the list \"%@\" and load \"%@\" when it comes back.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ está apagado aquí. Envía la lista \"%2$@\" y carga \"%3$@\" cuando regrese."
+          }
+        }
+      }
+    },
+    "Send the list \"%@\" and load \"%@\" when it comes back.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envía la lista \"%1$@\" y carga \"%2$@\" cuando regrese."
+          }
+        }
+      }
+    },
+    "This sheet is not on your list now.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta hoja ya no está en tu lista."
+          }
+        }
+      }
+    },
+    "Who can load it: %@.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quién puede cargarla: %@."
+          }
+        }
+      }
+    },
+    "Due": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para el"
+          }
+        }
+      }
+    },
+    "Load our made-up rows": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cargar nuestras filas inventadas"
+          }
+        }
+      }
+    },
+    "Try a file of your own": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prueba con un archivo tuyo"
+          }
+        }
+      }
+    },
+    "Load a file": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cargar un archivo"
+          }
+        }
+      }
+    },
+    "Any Excel, CSV, Word or PDF list you already have. The column names do not have to match ours.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cualquier lista de Excel, CSV, Word o PDF que ya tengas. Los nombres de las columnas no tienen que ser iguales a los nuestros."
+          }
+        }
+      }
+    },
+    "What goes in it": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué lleva"
+          }
+        }
+      }
+    },
+    "Share a blank one to fill in": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compartir una en blanco para llenar"
+          }
+        }
+      }
+    },
+    "Skip this one": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Omitir esta"
+          }
+        }
+      }
+    },
+    "Skipped. You can come back to it.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Omitida. Puedes volver a ella."
+          }
+        }
+      }
+    },
+    "Mark it done": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marcarla como terminada"
+          }
+        }
+      }
+    },
+    "Marked done.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marcada como terminada."
+          }
+        }
+      }
+    },
+    "Put it back on the list": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver a ponerla en la lista"
+          }
+        }
+      }
+    },
+    "It is back on the list.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Está otra vez en la lista."
+          }
+        }
+      }
+    },
+    "Who": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quién"
+          }
+        }
+      }
+    },
+    "Choose a person": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige a una persona"
+          }
+        }
+      }
+    },
+    "Needed by a day": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se necesita para un día"
+          }
+        }
+      }
+    },
+    "Day": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Día"
+          }
+        }
+      }
+    },
+    "A note for them": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una nota para esa persona"
+          }
+        }
+      }
+    },
+    "Give it to them": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dársela"
+          }
+        }
+      }
+    },
+    "Given. They are told what to load.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entregada. Se le avisa qué cargar."
+          }
+        }
+      }
+    },
+    "Give it to someone": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dársela a alguien"
+          }
+        }
+      }
+    },
+    "%lld made-up rows are loaded.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se cargaron %lld filas inventadas."
+          }
+        }
+      }
+    },
+    "Needed": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Necesaria"
+          }
+        }
+      }
+    },
+    "For example: %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por ejemplo: %@"
+          }
+        }
+      }
+    },
+    "Your district's setup": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La preparación de tu distrito"
+          }
+        }
+      }
+    },
+    "API": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API"
+          }
+        }
+      }
+    },
+    "%lld waiting on you": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld te esperan"
+          }
+        }
+      }
+    },
+    "Load %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cargar %@"
+          }
+        }
+      }
+    },
+    "Choose a file": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegir un archivo"
+          }
+        }
+      }
+    },
+    "Which part of it": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué parte"
+          }
+        }
+      }
+    },
+    "Table %lld": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tabla %lld"
+          }
+        }
+      }
+    },
+    "%lld rows read.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld filas leídas."
+          }
+        }
+      }
+    },
+    "Your file is read on this phone and stays here. A practice district loads our made-up rows only.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu archivo se lee en este teléfono y se queda aquí. Un distrito de práctica solo carga nuestras filas inventadas."
+          }
+        }
+      }
+    },
+    "Excel, CSV, Word or PDF. The phone reads it. Only the names of its columns are sent to find the right sheet, and only the columns you match are loaded.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Excel, CSV, Word o PDF. El teléfono lo lee. Solo se envían los nombres de sus columnas para encontrar la hoja correcta, y solo se cargan las columnas que emparejes."
+          }
+        }
+      }
+    },
+    "Not right? Take this load back": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿No está bien? Deshacer esta carga"
+          }
+        }
+      }
+    },
+    "Never loaded": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nunca se cargan"
+          }
+        }
+      }
+    },
+    "These columns stay on your phone, whatever you match.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estas columnas se quedan en tu teléfono, sin importar lo que emparejes."
+          }
+        }
+      }
+    },
+    "None of our sheets looks like this file. Open the stack it belongs to, pick the sheet there, and choose the file again.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ninguna de nuestras hojas se parece a este archivo. Abre el stack al que pertenece, elige la hoja ahí y vuelve a elegir el archivo."
+          }
+        }
+      }
+    },
+    "What is in this file?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Qué hay en este archivo?"
+          }
+        }
+      }
+    },
+    "Matched the way your district matched a file like this before. Change any that is wrong.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Emparejado como tu distrito emparejó antes un archivo como este. Cambia lo que esté mal."
+          }
+        }
+      }
+    },
+    "Each of our columns, and the column of your file it comes from. Change any that is wrong.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada una de nuestras columnas y la columna de tu archivo de donde sale. Cambia lo que esté mal."
+          }
+        }
+      }
+    },
+    "More columns we can take": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Más columnas que podemos recibir"
+          }
+        }
+      }
+    },
+    "Stays on your phone": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se queda en tu teléfono"
+          }
+        }
+      }
+    },
+    "%lld rows would be loaded. In your own district, the next step checks each one.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se cargarían %lld filas. En tu propio distrito, el siguiente paso revisa cada una."
+          }
+        }
+      }
+    },
+    "This is a large file. It is sent in parts and loaded for you, so you can leave this screen. Good rows are kept, and the rows with a problem are listed to fix and send again.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es un archivo grande. Se envía por partes y se carga por ti, así que puedes salir de esta pantalla. Las filas buenas se guardan y las que tienen un problema quedan en una lista para corregirlas y enviarlas de nuevo."
+          }
+        }
+      }
+    },
+    "Load it now": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cargarlo ahora"
+          }
+        }
+      }
+    },
+    "Load it tonight": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cargarlo esta noche"
+          }
+        }
+      }
+    },
+    "Check": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revisar"
+          }
+        }
+      }
+    },
+    "Load": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cargar"
+          }
+        }
+      }
+    },
+    "Check reads every row through the same rules as the screens and saves nothing. Load saves them only when every row passes.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revisar pasa cada fila por las mismas reglas que las pantallas y no guarda nada. Cargar las guarda solo cuando todas pasan."
+          }
+        }
+      }
+    },
+    "The file could not be sent.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo enviar el archivo."
+          }
+        }
+      }
+    },
+    "Sending part %lld of %lld. Keep this screen open until it says sent.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviando la parte %1$lld de %2$lld. Deja esta pantalla abierta hasta que diga que se envió."
+          }
+        }
+      }
+    },
+    "Sent. It loads tonight, and you are told when it is done.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviado. Se carga esta noche y se te avisa cuando termine."
+          }
+        }
+      }
+    },
+    "Sent. Loading starts within a minute, and you are told when it is done.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviado. La carga empieza en menos de un minuto y se te avisa cuando termine."
+          }
+        }
+      }
+    },
+    "Nothing": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada"
+          }
+        }
+      }
+    },
+    "The same on every row": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo mismo en cada fila"
+          }
+        }
+      }
+    },
+    "First name in %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El nombre en %@"
+          }
+        }
+      }
+    },
+    "Last name in %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El apellido en %@"
+          }
+        }
+      }
+    },
+    "The first name in": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El nombre en"
+          }
+        }
+      }
+    },
+    "The last name in": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El apellido en"
+          }
+        }
+      }
+    },
+    "Put another column after it": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poner otra columna después"
+          }
+        }
+      }
+    },
+    "Columns in your file": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Columnas de tu archivo"
+          }
+        }
+      }
+    },
+    "%@ comes from %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ sale de %2$@"
+          }
+        }
+      }
+    },
+    "Change where it comes from": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambia de dónde sale"
+          }
+        }
+      }
+    },
+    "What every row should say": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que debe decir cada fila"
+          }
+        }
+      }
+    },
+    "In the first row: %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En la primera fila: %@"
+          }
+        }
+      }
+    },
+    "Check this one": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revisa esta"
+          }
+        }
+      }
+    },
+    "It is right": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Está bien"
+          }
+        }
+      }
+    },
+    "Result": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resultado"
+          }
+        }
+      }
+    },
+    "%lld rows are loaded.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se cargaron %lld filas."
+          }
+        }
+      }
+    },
+    "Every row passes. Choose Load to save them.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todas las filas pasan. Elige Cargar para guardarlas."
+          }
+        }
+      }
+    },
+    "%lld of %lld rows have a problem. Fix them in your file, choose it again, and check.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld de %2$lld filas tienen un problema. Corrígelas en tu archivo, elígelo otra vez y revisa."
+          }
+        }
+      }
+    },
+    "Line %lld of your file": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Línea %lld de tu archivo"
+          }
+        }
+      }
+    },
+    "No file has been loaded here yet.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todavía no se ha cargado ningún archivo aquí."
+          }
+        }
+      }
+    },
+    "%lld rows from %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld filas de %2$@"
+          }
+        }
+      }
+    },
+    "a file": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "un archivo"
+          }
+        }
+      }
+    },
+    "Taken back": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deshecha"
+          }
+        }
+      }
+    },
+    "Take this load back": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deshacer esta carga"
+          }
+        }
+      }
+    },
+    "Taking a load back removes what it added and puts back what it changed. It is refused when something was built on it since.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deshacer una carga quita lo que agregó y devuelve lo que cambió. No se permite cuando algo se apoyó en ella después."
+          }
+        }
+      }
+    },
+    "Take this load back?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Deshacer esta carga?"
+          }
+        }
+      }
+    },
+    "Take it back": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deshacerla"
+          }
+        }
+      }
+    },
+    "%@: %lld changes are undone.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: se deshacen %2$lld cambios."
+          }
+        }
+      }
+    },
+    "The load is taken back.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La carga se deshizo."
+          }
+        }
+      }
+    },
+    "There is no list for you to send here.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay ninguna lista que puedas enviar aquí."
+          }
+        }
+      }
+    },
+    "Has columns about people": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiene columnas sobre personas"
+          }
+        }
+      }
+    },
+    "What was sent before": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que se envió antes"
+          }
+        }
+      }
+    },
+    "This list names or describes people": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta lista nombra o describe a personas"
+          }
+        }
+      }
+    },
+    "Left out unless you ask for them: %@.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se dejan fuera a menos que las pidas: %@."
+          }
+        }
+      }
+    },
+    "Put those columns in": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incluir esas columnas"
+          }
+        }
+      }
+    },
+    "Who is it for, and why?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Para quién es y por qué?"
+          }
+        }
+      }
+    },
+    "Your answer is kept with your name and today's date. Send only what they need.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu respuesta se guarda con tu nombre y la fecha de hoy. Envía solo lo que necesitan."
+          }
+        }
+      }
+    },
+    "Make the file": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hacer el archivo"
+          }
+        }
+      }
+    },
+    "The list is empty right now.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La lista está vacía ahora."
+          }
+        }
+      }
+    },
+    "%lld rows are ready.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld filas están listas."
+          }
+        }
+      }
+    },
+    "Send the file": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar el archivo"
+          }
+        }
+      }
+    },
+    "A CSV file that Excel and most programs open. It is made on this phone and not kept here.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un archivo CSV que abren Excel y la mayoría de los programas. Se hace en este teléfono y no se guarda aquí."
+          }
+        }
+      }
+    },
+    "Nothing has been sent yet.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todavía no se ha enviado nada."
+          }
+        }
+      }
+    },
+    "%lld rows, with columns about people": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld filas, con columnas sobre personas"
+          }
+        }
+      }
+    },
+    "%lld rows": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld filas"
+          }
+        }
+      }
+    },
+    "Why: %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por qué: %@"
+          }
+        }
+      }
+    },
+    "Show the finished ones too": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar también las terminadas"
+          }
+        }
+      }
+    },
+    "When a stack is off here, the work it would have done waits on this list. Send it to whoever does that work, and write down their answer.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuando un stack está apagado aquí, el trabajo que habría hecho espera en esta lista. Envíalo a quien haga ese trabajo y anota su respuesta."
+          }
+        }
+      }
+    },
+    "Nothing is waiting for another program.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada espera a otro programa."
+          }
+        }
+      }
+    },
+    "To send": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por enviar"
+          }
+        }
+      }
+    },
+    "Answered": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contestado"
+          }
+        }
+      }
+    },
+    "Taken in here": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recibido aquí"
+          }
+        }
+      }
+    },
+    "That stack is on now, so this work can go to it.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ese stack ya está encendido, así que este trabajo puede pasar a él."
+          }
+        }
+      }
+    },
+    "Take in what waited": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recibir lo que esperaba"
+          }
+        }
+      }
+    },
+    "These lines may name people. Send them only to the office that does the work.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estas líneas pueden nombrar a personas. Envíalas solo a la oficina que hace el trabajo."
+          }
+        }
+      }
+    },
+    "Send %lld lines as a file": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar %lld líneas como archivo"
+          }
+        }
+      }
+    },
+    "Mark them all as sent": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marcarlas todas como enviadas"
+          }
+        }
+      }
+    },
+    "For %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para %@"
+          }
+        }
+      }
+    },
+    "Marked as sent. Write their answer here when it comes.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marcadas como enviadas. Escribe aquí su respuesta cuando llegue."
+          }
+        }
+      }
+    },
+    "%lld lines went to that stack.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld líneas pasaron a ese stack."
+          }
+        }
+      }
+    },
+    "Their number": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su número"
+          }
+        }
+      }
+    },
+    "How it stands": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cómo va"
+          }
+        }
+      }
+    },
+    "How it stands, such as Finished": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cómo va, por ejemplo Terminado"
+          }
+        }
+      }
+    },
+    "Note": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nota"
+          }
+        }
+      }
+    },
+    "Save their answer": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar su respuesta"
+          }
+        }
+      }
+    },
+    "Their answer": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su respuesta"
+          }
+        }
+      }
+    },
+    "Mark it as sent": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marcarla como enviada"
+          }
+        }
+      }
+    },
+    "It is not needed": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hace falta"
+          }
+        }
+      }
+    },
+    "Not needed": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hace falta"
+          }
+        }
+      }
+    },
+    "The API lets another program read your lists or send you sheets, with a key instead of a person signing in. It is off until a System Architect turns it on.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La API permite que otro programa lea tus listas o te envíe hojas, con una clave en lugar de una persona que inicia sesión. Está apagada hasta que un Arquitecto del Sistema la enciende."
+          }
+        }
+      }
+    },
+    "Columns that name or describe people stay out. No approvals, payments, signatures, grades or student records go through it.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las columnas que nombran o describen a personas se quedan fuera. Por ella no pasan aprobaciones, pagos, firmas, calificaciones ni expedientes de estudiantes."
+          }
+        }
+      }
+    },
+    "This is not a real district, so no key works here. You can look at every setting.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este no es un distrito real, así que ninguna clave funciona aquí. Puedes ver todas las opciones."
+          }
+        }
+      }
+    },
+    "Agree": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aceptar"
+          }
+        }
+      }
+    },
+    "Say no": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Decir que no"
+          }
+        }
+      }
+    },
+    "If you agree, the key sees what you can see in that stack and nothing more. You can cancel it at any time.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si aceptas, la clave ve lo que tú puedes ver en ese stack y nada más. Puedes cancelarla cuando quieras."
+          }
+        }
+      }
+    },
+    "Keys for the district": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claves para el distrito"
+          }
+        }
+      }
+    },
+    "Keys for people": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claves para personas"
+          }
+        }
+      }
+    },
+    "Turn it on": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encenderla"
+          }
+        }
+      }
+    },
+    "Turning one off stops its keys at once. They work again if you turn it back on.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apagar una opción detiene sus claves de inmediato. Vuelven a funcionar si la enciendes otra vez."
+          }
+        }
+      }
+    },
+    "Stacks it reaches": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stacks a los que llega"
+          }
+        }
+      }
+    },
+    "Until %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hasta el %@"
+          }
+        }
+      }
+    },
+    "Take it away": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitarlo"
+          }
+        }
+      }
+    },
+    "Let someone make a key": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permitir que alguien haga una clave"
+          }
+        }
+      }
+    },
+    "People who may make a key": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personas que pueden hacer una clave"
+          }
+        }
+      }
+    },
+    "Their key sees what they see, and stops when their access ends.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su clave ve lo que esa persona ve y se detiene cuando termina su acceso."
+          }
+        }
+      }
+    },
+    "No keys yet.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todavía no hay claves."
+          }
+        }
+      }
+    },
+    "Ends in %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Termina en %@"
+          }
+        }
+      }
+    },
+    "Ends in": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Termina en"
+          }
+        }
+      }
+    },
+    "Cancelled": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancelada"
+          }
+        }
+      }
+    },
+    "The district's, until %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Del distrito, hasta el %@"
+          }
+        }
+      }
+    },
+    "%@'s, until %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De %1$@, hasta el %2$@"
+          }
+        }
+      }
+    },
+    "Make a key of your own": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hacer una clave propia"
+          }
+        }
+      }
+    },
+    "Make a key for the district": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hacer una clave para el distrito"
+          }
+        }
+      }
+    },
+    "Ask your System Architect if you need a key of your own.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pregunta a tu Arquitecto del Sistema si necesitas una clave propia."
+          }
+        }
+      }
+    },
+    "You agreed.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aceptaste."
+          }
+        }
+      }
+    },
+    "You said no.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dijiste que no."
+          }
+        }
+      }
+    },
+    "What it may do": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué puede hacer"
+          }
+        }
+      }
+    },
+    "Until": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hasta"
+          }
+        }
+      }
+    },
+    "Allow it": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permitirlo"
+          }
+        }
+      }
+    },
+    "Your new key": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu nueva clave"
+          }
+        }
+      }
+    },
+    "This is the only time it is shown. Copy it into the program that will use it now. Anyone who has it can do what it does, so never send it by email.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es la única vez que se muestra. Cópiala ahora en el programa que la va a usar. Quien la tenga puede hacer lo que ella hace, así que nunca la envíes por correo."
+          }
+        }
+      }
+    },
+    "It works for each stack once the head of that office agrees. They are told now.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funciona para cada stack cuando el jefe de esa oficina acepta. Se les avisa ahora."
+          }
+        }
+      }
+    },
+    "The program that will use it": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El programa que la va a usar"
+          }
+        }
+      }
+    },
+    "It ends on": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Termina el"
+          }
+        }
+      }
+    },
+    "The API is not on for any stack yet.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La API todavía no está encendida para ningún stack."
+          }
+        }
+      }
+    },
+    "Read only": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo leer"
+          }
+        }
+      }
+    },
+    "Read and write": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leer y escribir"
+          }
+        }
+      }
+    },
+    "What it reaches": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A qué llega"
+          }
+        }
+      }
+    },
+    "Make the key": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hacer la clave"
+          }
+        }
+      }
+    },
+    "Cancel this key?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Cancelar esta clave?"
+          }
+        }
+      }
+    },
+    "Cancel the key": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancelar la clave"
+          }
+        }
+      }
+    },
+    "Keep it": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conservarla"
+          }
+        }
+      }
+    },
+    "It stops at once and can't be turned back on. The program that uses it needs a new one.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se detiene de inmediato y no se puede volver a encender. El programa que la usa necesita una nueva."
+          }
+        }
+      }
+    },
+    "Last used": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Último uso"
+          }
+        }
+      }
+    },
+    "Never": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nunca"
+          }
+        }
+      }
+    },
+    "Calls in the last day": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Llamadas en el último día"
+          }
+        }
+      }
+    },
+    "%@ agreed": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ aceptó"
+          }
+        }
+      }
+    },
+    "The head of that office said no.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El jefe de esa oficina dijo que no."
+          }
+        }
+      }
+    },
+    "Waiting for the head of that office": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esperando al jefe de esa oficina"
+          }
+        }
+      }
+    },
+    "To %@, until %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para %1$@, hasta el %2$@"
+          }
+        }
+      }
+    },
+    "Stop this": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detener esto"
+          }
+        }
+      }
+    },
+    "Allow a column about people": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permitir una columna sobre personas"
+          }
+        }
+      }
+    },
+    "Columns about people": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Columnas sobre personas"
+          }
+        }
+      }
+    },
+    "Left out unless an architect allows them, one by one, for one program and until a day.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se dejan fuera a menos que un arquitecto las permita, una por una, para un programa y hasta un día."
+          }
+        }
+      }
+    },
+    "Lately": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hace poco"
+          }
+        }
+      }
+    },
+    "Nothing has used it yet.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada la ha usado todavía."
+          }
+        }
+      }
+    },
+    "List": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lista"
+          }
+        }
+      }
+    },
+    "Choose a list": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige una lista"
+          }
+        }
+      }
+    },
+    "Pick only the columns the program can't do without.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige solo las columnas que el programa necesita sin falta."
+          }
+        }
+      }
+    },
+    "The program that receives them": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El programa que las recibe"
+          }
+        }
+      }
+    },
+    "Why it needs them": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por qué las necesita"
+          }
+        }
+      }
+    },
+    "The other System Architects and the head of the office are told what you allowed, and why.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A los otros Arquitectos del Sistema y al jefe de la oficina se les avisa qué permitiste y por qué."
+          }
+        }
+      }
+    },
+    "Allow these columns": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permitir estas columnas"
+          }
+        }
+      }
+    },
+    "Core settings": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configuración central"
+          }
+        }
+      }
+    },
+    "Start your district": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empieza tu distrito"
+          }
+        }
+      }
+    },
+    "Go back to your practice district": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver a tu distrito de práctica"
+          }
+        }
+      }
+    },
+    "It is deleted on %@. Starting another one deletes it now.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se borra el %@. Si empiezas otro, se borra ahora."
+          }
+        }
+      }
+    },
+    "What do you want to do first?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Qué quieres hacer primero?"
+          }
+        }
+      }
+    },
+    "Pick one or a few. You can add the rest later.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige uno o varios. Puedes agregar los demás después."
+          }
+        }
+      }
+    },
+    "A name for it, such as Sample ISD": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un nombre, por ejemplo Sample ISD"
+          }
+        }
+      }
+    },
+    "Setting it up. This can take a minute.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparándolo. Puede tardar un minuto."
+          }
+        }
+      }
+    },
+    "Start": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empezar"
+          }
+        }
+      }
+    },
+    "Your practice district": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu distrito de práctica"
+          }
+        }
+      }
+    },
+    "Practice district, made-up data only, deleted after 7 days": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distrito de práctica, solo datos inventados, se borra después de 7 días"
+          }
+        }
+      }
+    },
+    "Back to the demo": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver a la demostración"
+          }
+        }
+      }
+    },
+    "It is deleted on %@.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se borra el %@."
+          }
+        }
+      }
+    },
+    "Fix what is broken at our schools": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arreglar lo que está roto en nuestras escuelas"
+          }
+        }
+      }
+    },
+    "Rent our gyms, fields and rooms to groups": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rentar gimnasios, canchas y salones a grupos"
+          }
+        }
+      }
+    },
+    "Track bond projects from budget to finish": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seguir los proyectos de bonos del presupuesto al final"
+          }
+        }
+      }
+    },
+    "Find the energy waste in our bills": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encontrar el gasto de energía de más en los recibos"
+          }
+        }
+      }
+    },
+    "Run our bus routes and check our buses": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manejar las rutas y revisar los autobuses"
+          }
+        }
+      }
+    },
+    "Check our doors and drills, and prove it": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revisar puertas y simulacros, y demostrarlo"
+          }
+        }
+      }
+    },
+    "Buy things, pay bills and close the books": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprar, pagar cuentas y cerrar los libros"
+          }
+        }
+      }
+    },
+    "Write the improvement plan and track results": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribir el plan de mejora y seguir los resultados"
+          }
+        }
+      }
+    },
+    "Know your staff, their certificates and their leave": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conocer a tu personal, sus certificados y sus permisos"
+          }
+        }
+      }
+    },
+    "Let staff ask for leave and find a sub": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permitir que el personal pida permisos y encontrar suplentes"
+          }
+        }
+      }
+    },
+    "Post classwork, grade it and tell families": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Publicar tareas, calificarlas y avisar a las familias"
+          }
+        }
+      }
+    },
+    "Enroll students and take attendance every day": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inscribir estudiantes y pasar lista cada día"
+          }
+        }
+      }
+    },
+    "Appraise and coach teachers through the year": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evaluar y apoyar a los maestros durante el año"
+          }
+        }
+      }
+    },
+    "Fix tech problems and keep track of devices": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resolver problemas de tecnología y llevar control de los equipos"
+          }
+        }
+      }
+    },
+    "Run a board meeting from agenda to minutes": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Llevar una junta del consejo de la agenda a las actas"
+          }
+        }
+      }
+    },
+    "Answer public records requests on time": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contestar a tiempo las solicitudes de registros públicos"
+          }
+        }
+      }
+    },
+    "Send staff and families a message they receive": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar al personal y a las familias un mensaje que sí reciben"
+          }
+        }
+      }
+    },
+    "There are no rows in that file.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay filas en ese archivo."
+          }
+        }
+      }
+    },
+    "That file has no line that names its columns. Add one at the top, such as Name, Email and School, then choose the file again.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ese archivo no tiene una línea con los nombres de sus columnas. Agrega una arriba, por ejemplo Nombre, Correo y Escuela, y elige el archivo otra vez."
+          }
+        }
+      }
+    },
+    "This file has a column that looks like Social Security numbers. It stays on your phone.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este archivo tiene una columna que parece de números de Seguro Social. Se queda en tu teléfono."
+          }
+        }
+      }
+    },
+    "That file is too large to read on the phone. Load it on the website.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ese archivo es demasiado grande para leerlo en el teléfono. Cárgalo en el sitio web."
+          }
+        }
+      }
+    },
+    "That file could not be read. Choose it again, or save it to Files first.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo leer ese archivo. Elígelo otra vez o guárdalo primero en Archivos."
+          }
+        }
+      }
+    },
+    "That is an older kind of file. Open it and save it as Excel (.xlsx), Word (.docx) or CSV, then choose it again.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es un tipo de archivo antiguo. Ábrelo y guárdalo como Excel (.xlsx), Word (.docx) o CSV, y elígelo otra vez."
+          }
+        }
+      }
+    },
+    "Add a course": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agregar un curso"
+          }
+        }
+      }
+    },
+    "No classes yet. Publish a schedule, or load Grading period grades on Import.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todavía no hay clases. Publica un horario o carga las calificaciones del período en Importar."
+          }
+        }
+      }
+    },
+    "Enter grades": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poner calificaciones"
+          }
+        }
+      }
+    },
+    "Enter grades: %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poner calificaciones: %@"
+          }
+        }
+      }
+    },
+    "Enter one grade": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poner una calificación"
+          }
+        }
+      }
+    },
+    "Load School year and grading periods on Import first.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primero carga el año escolar y los períodos de calificación en Importar."
+          }
+        }
+      }
+    },
+    "Post grades": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Publicar calificaciones"
+          }
+        }
+      }
+    },
+    "No supplies yet. Load the Technology supplies sheet on Import, or add one.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todavía no hay suministros. Carga la hoja de suministros de Tecnología en Importar o agrega uno."
+          }
+        }
+      }
+    },
+    "Add a supply": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agregar un suministro"
+          }
+        }
+      }
+    },
+    "No one is onboarding right now. Hire someone and their checklist starts here.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nadie está ingresando ahora. Contrata a alguien y su lista empieza aquí."
+          }
+        }
+      }
+    },
+    "No one is onboarding right now.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nadie está ingresando ahora."
+          }
+        }
+      }
+    },
+    "No steps yet, so hiring someone starts nothing. Add a step, or load the New hire checklist sheet on Import.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todavía no hay pasos, así que contratar a alguien no inicia nada. Agrega un paso o carga la hoja de la lista de nuevos empleados en Importar."
+          }
+        }
+      }
+    },
+    "Take away": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar"
+          }
+        }
+      }
+    },
+    "Add a step": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agregar un paso"
+          }
+        }
+      }
+    },
+    "The new hire checklist": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La lista de los nuevos empleados"
+          }
+        }
+      }
+    },
+    "Everyone hired from now on gets these steps. People already onboarding keep the steps they have.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todos los que se contraten desde ahora reciben estos pasos. Quienes ya están ingresando conservan los suyos."
+          }
+        }
+      }
+    },
+    "Your substitutes": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus suplentes"
+          }
+        }
+      }
+    },
+    "No positions yet that a sub can fill. Load the Positions sheet first.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todavía no hay puestos que un suplente pueda cubrir. Carga primero la hoja de puestos."
+          }
+        }
+      }
+    },
+    "No substitutes yet. Load the Substitutes sheet, or add one person.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todavía no hay suplentes. Carga la hoja de suplentes o agrega a una persona."
+          }
+        }
+      }
+    },
+    "Load an Excel, Word or PDF list": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cargar una lista de Excel, Word o PDF"
+          }
+        }
+      }
+    },
+    "A CSV with these column names loads here. A list with other column names, or in Excel, Word or PDF, is matched for you first.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un CSV con estos nombres de columna se carga aquí. Una lista con otros nombres de columna, o en Excel, Word o PDF, primero se empareja por ti."
+          }
+        }
+      }
+    },
+    "No teachers to show. You see the campuses you work at or lead. If you should see one, ask the academic chief or your System Architect to add you to it.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay maestros para mostrar. Ves las escuelas donde trabajas o que diriges. Si deberías ver una, pide al jefe académico o a tu Arquitecto del Sistema que te agregue."
+          }
+        }
+      }
+    },
+    "Hide this": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar esto"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

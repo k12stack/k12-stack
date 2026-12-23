@@ -220,6 +220,8 @@ struct LearningMyClassesView: View {
 
 struct LearningGradebookBoth: Sendable {
     var book: LearningScreens.Gradebook
+    /// The periods to post for, when Student Records is off and this person teaches the class.
+    var posting: [LearningScreens.PostingPeriod]? = nil
     var standards: [LearningScreens.Standard]
 }
 
@@ -260,6 +262,13 @@ struct LearningGradebookView: View {
                     if g.isTeacher {
                         Section {
                             Button("New assignment") { ask(SafetyAction(LearningScreens.newAssignmentForm(g, standards: both.standards))) }
+                            if let periods = both.posting {
+                                if periods.isEmpty {
+                                    Text("Load School year and grading periods on Import first.").font(.footnote).foregroundStyle(.secondary)
+                                } else {
+                                    Button("Post grades") { ask(SafetyAction(LearningScreens.postAloneForm(g.classID, periods))) }
+                                }
+                            }
                         }
                     }
                     Section("Assignments") {
@@ -297,7 +306,11 @@ struct LearningGradebookView: View {
         if book.isTeacher {
             standards = LearningScreens.Teks(json: (try? await leCall(.learning_app_teks)) ?? .null).standards
         }
-        return LearningGradebookBoth(book: book, standards: standards)
+        var posting: [LearningScreens.PostingPeriod]?
+        if book.isTeacher, let reply = try? await leCall(.grade_posting, .object(["p_class": .string(pick)])) {
+            posting = LearningScreens.postingPeriods(reply)
+        }
+        return LearningGradebookBoth(book: book, posting: posting, standards: standards)
     }
 }
 
@@ -732,6 +745,9 @@ struct LearningCampusView: View {
                         LabeledContent("Students waiting", value: "\(r.studentsWaiting)")
                     }
                     Section {
+                        if r.teachers.isEmpty {
+                            Text("No teachers to show. You see the campuses you work at or lead. If you should see one, ask the academic chief or your System Architect to add you to it.").foregroundStyle(.secondary)
+                        }
                         ForEach(r.teachers) { t in
                             if t.items.isEmpty {
                                 LERow(title: t.teacher, detail: t.detailWords)
