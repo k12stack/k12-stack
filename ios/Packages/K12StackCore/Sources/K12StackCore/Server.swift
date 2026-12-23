@@ -607,6 +607,52 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case materials_coverage
     case material_reviews
     case class_tools
+    // Course pages, Grade work, Rubrics and Quizzes (0400 to 0403)
+    case class_page
+    case save_class_page
+    case save_unit
+    case post_unit
+    case remove_unit
+    case save_class_item
+    case remove_class_item
+    case arrange_class_page
+    case post_class_update
+    case remove_class_update
+    case course_sources
+    case copy_class
+    case undo_course_import
+    case my_grading_queue
+    case grading_desk
+    case student_work
+    case return_work
+    case add_work_comment
+    case remove_work_comment
+    case forget_saved_comment
+    case enter_scores
+    case set_assignment_files
+    case set_assignment_rubric
+    case my_rubrics
+    case save_rubric
+    case retire_rubric
+    case learning_file_path
+    case add_learning_file
+    case my_quizzes
+    case quiz_results
+    case quiz_attempt
+    case score_quiz_answer
+    case allow_quiz_try
+    case set_extra_time
+    case preview_quiz
+    case check_quiz_preview
+    case quiz_editor
+    case save_quiz
+    case my_question_banks
+    case question_bank
+    case save_question_bank
+    case retire_question_bank
+    case save_questions
+    case retire_question
+    // Teaching and Learning screens (0293), continued
     case my_connections
     case learning_app_teks
     case learning_app_courses
@@ -1190,6 +1236,45 @@ public struct ServerRequests: Sendable, Equatable {
         guard Self.isPhotoPath(path) else { return nil }
         var made = request("GET", photoURL(path, authenticated: true), accessToken: accessToken)
         made.setValue("image/*", forHTTPHeaderField: "Accept")
+        return made
+    }
+
+    // MARK: Class files
+
+    /// The bucket for files of a class (Teaching and Learning 0400): what a teacher hands out and a student turns in.
+    public static let classFileBucket = "learning-files"
+
+    /// A storage path learning_file_path gave: "<org>/<class>/shared/<sha256>.<ext>" for a file of the class, or
+    /// "<org>/<class>/work/<assignment>/<student>/<sha256>.<ext>" for a student's work. Nothing else.
+    public static func isClassFilePath(_ path: String) -> Bool {
+        let parts = path.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
+        guard parts.count == 4 || parts.count == 6, UUID(uuidString: parts[0]) != nil, UUID(uuidString: parts[1]) != nil else { return false }
+        if parts.count == 4 {
+            guard parts[2] == "shared" else { return false }
+        } else {
+            guard parts[2] == "work", UUID(uuidString: parts[3]) != nil, UUID(uuidString: parts[4]) != nil else { return false }
+        }
+        return parts[parts.count - 1].range(of: #"^[0-9a-f]{64}\.[a-z0-9]{2,5}$"#, options: .regularExpression) != nil
+    }
+
+    /// Store one file of a class at the path the server gave. The same file twice is the same file, and the bucket
+    /// says so with a conflict. Nil if the path is not one.
+    public func uploadClassFile(_ data: Data, path: String, accessToken: String) -> URLRequest? {
+        guard Self.isClassFilePath(path) else { return nil }
+        let ext = path.split(separator: ".").last.map(String.init) ?? ""
+        var made = request("POST", endpoint("/storage/v1/object/\(Self.classFileBucket)/\(path)"), accessToken: accessToken)
+        made.setValue(UploadedDocument.mimeType(ext), forHTTPHeaderField: "Content-Type")
+        made.httpBody = data
+        made.timeoutInterval = Self.functionTimeout
+        return made
+    }
+
+    /// Read one file of a class, as the signed-in person. The bucket's own rule checks them again. Nil if the path is
+    /// not one.
+    public func downloadClassFile(path: String, accessToken: String) -> URLRequest? {
+        guard Self.isClassFilePath(path) else { return nil }
+        var made = request("GET", endpoint("/storage/v1/object/authenticated/\(Self.classFileBucket)/\(path)"), accessToken: accessToken)
+        made.setValue("*/*", forHTTPHeaderField: "Accept")
         return made
     }
 
