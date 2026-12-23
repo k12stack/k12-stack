@@ -120,6 +120,7 @@ select fo_fam('maria');
 select t_ok(t_allowed(send_family_form(:'gf', :'MIA', '{}', false)) and fo_why(send_family_form(:'gf', :'MIA', '{"shoes": "Yes"}', true)) like 'The form is closed%', 'After it closes a yes can be taken back, and not given');
 -- Paper
 select fo_as('campus_secretary');
+select t_ok(form_adults(:'TRIP', 'd5100000-0000-0000-0000-000000000090') -> 'adults' -> 0 ->> 'id' = 'd6100000-0000-0000-0000-000000000090', 'The office picks from the adults who may answer');
 select t_ok(fo_why(record_paper_answer(:'TRIP', 'd5100000-0000-0000-0000-000000000090', 'd6100000-0000-0000-0000-000000000090', true, ' ')) like 'Say how it came in%', 'A paper answer says how it came in');
 select t_ok(t_allowed(record_paper_answer(:'TRIP', 'd5100000-0000-0000-0000-000000000090', 'd6100000-0000-0000-0000-000000000090', true, 'Signed slip')), 'and is recorded with who entered it');
 select t_ok(not t_allowed(record_paper_answer(:'TRIP', 'd5100000-0000-0000-0000-000000000090', 'd6000000-0000-0000-0000-000000000001', true, 'Signed slip')), 'never for an adult who isn''t the student''s');
@@ -185,8 +186,12 @@ select fo_as('campus_sub'); select t_ok(jsonb_array_length(forms_home() -> 'buil
 select fo_as('supt_campus');
 select t_ok(not t_allowed(save_form(null, '{"unit": "technology", "title": "x"}')), 'The superintendent makes no form');
 begin read only;
-select t_ok(jsonb_array_length(form_answers_list(:'KIT') -> 'staff') > 3 and (form_answers_list(:'TRIP') ->> 'asked')::int = 12, 'and reads the staff answers and the counts');
+select t_ok(jsonb_array_length(form_answers_list(:'KIT') -> 'staff') > 3, 'and reads the staff answers');
 select t_ok(jsonb_array_length(form_answers_list(:'TRIP') -> 'students') = 0, 'but no student''s name before the notice about student records');
+commit;
+select acknowledge_record_notice('student') is not null;
+begin read only;
+select t_ok(jsonb_array_length(form_answers_list(:'TRIP') -> 'students') = 12, 'and every one after it, which is logged');
 commit;
 select fo_as('core');
 select t_ok(not t_allowed(form_answers_list(:'KIT')) and not t_allowed(form_answer(:'kans2')) and jsonb_array_length(forms_home() -> 'forms') = 0, 'The System Architect reads none');

@@ -1398,6 +1398,29 @@ await page.click('#new'); await page.fill('#dlgform input[name=e]', 'Practice');
 await page.waitForFunction(() => window.__calls.some(c => c.fn === 'request_reservation'));
 ok(!('p_org' in (await calls('request_reservation'))[0].params), 'A renter request does not choose the organization');
 
+// Forms (0376): what waits, who answered, one answer, a flagged version, and making one
+await page.goto(base + '/#/campus/forms'); await settled();
+ok(/Approve an answer: Classroom equipment request/.test(await page.textContent('main')) && /Asks for private facts/.test(await page.textContent('main')), 'Forms: what waits for you comes first, and a form with private questions says so'); await shot('forms');
+await page.goto(base + '/#/campus/forms?r=f7600000-0000-0000-0000-000000000001'); await page.waitForSelector('main [data-paper]');
+{ const t = await page.textContent('main'); ok(/No answer/.test(t) && /changed since/.test(t) && !/inhaler/i.test(t), 'Forms: the list shows who answered, who has not and a change of mind, and holds no answer'); }
+ok(await page.locator('main [data-tdl]').count() === 0, 'Forms: student answers have no download'); await shot('forms-answers');
+await page.click('main .kpis a[href$="s=No%20answer"]'); await page.waitForFunction(() => /s=No/.test(location.hash)); await settled();
+ok(!/changed since/.test(await page.textContent('main')), 'Forms: a number opens the students behind it');
+await page.goto(base + '/#/campus/forms?a=x'); await page.waitForSelector('#dec'); await page.fill('#dec textarea[name=n]', 'How many students?'); await page.click('#no');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'decide_form_answer'));
+ok((await calls('decide_form_answer'))[0].params.p_approve === false, 'Forms: an answer is sent back with a note');
+await page.goto(base + '/#/campus/forms?v=x'); await page.waitForSelector('#dec input[name=r]');
+ok(/Private: health/.test(await page.textContent('main')) && /Shows only when/.test(await page.textContent('main')), 'Forms: the approver sees which questions are private and when a question shows');
+await page.check('#dec input[name=r]'); await page.click('#dec button.primary'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'decide_form'));
+ok((await calls('decide_form'))[0].params.p_read_flags === true, 'Forms: approving says the private questions were read');
+await page.goto(base + '/#/campus/forms?f=x'); await page.waitForSelector('#fill');
+await page.check('#fill input[value="Something else"]');
+ok(await page.locator('[data-ask=other]').isVisible(), 'Forms: a question shows once the answer it depends on is given');
+await page.goto(base + '/#/campus/forms'); await page.waitForSelector('#new'); await page.click('#new'); await page.waitForSelector('#build');
+await page.fill('[name=title]', 'Lost keys'); await page.fill('[name=s0q0l]', 'Which door?'); await page.selectOption('[name=s0q0k]', 'choice'); await page.waitForSelector('[name=s0q0c]');
+await page.fill('[name=s0q0c]', 'Front\nBack'); await page.click('#build button.primary'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'save_form'));
+ok((await calls('save_form'))[0].params.p.sections[0].questions[0].choices.length === 2, 'Forms: a new form is saved with its question and choices');
+
 // Student Records: transfers and teams (0374)
 await page.goto(base + '/#/student_records/transfers'); await settled();
 ok(/moves only after the family says yes/.test(await page.textContent('main')) && !/dual language/.test(await page.textContent('main')), 'Transfers: the list never shows why a family asked');
@@ -1931,6 +1954,10 @@ await page.click('.portalcard:has-text("Family portal")'); await page.waitForSel
 ok(/Hello, Maria/.test(await page.textContent('.hero h1')) && await page.locator('.stucard').count() === 2, 'The family portal shows the parent\'s students');
 ok(await page.locator('.stucard .area.on').count() > 0 && /Rosa Rivera/.test(await page.textContent('#app')), 'with what the parent can see and the family members they invited');
 await page.locator('[data-bus]').first().click(); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'tr_family_bus'));
+await page.waitForSelector('#formscard [data-form]');
+await page.locator('#formscard summary').first().click(); await page.locator('#formscard [data-form] input[value=no]').first().check(); await page.locator('#formscard [data-form] button.primary').first().click();
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'send_family_form'));
+ok((await calls('send_family_form'))[0].params.p_says === false, 'Family portal: a parent answers a form with a no, and nothing else is asked (0376)');
 await page.waitForSelector('#transfercard [data-yes]');
 ok(/place is offered/.test(await page.textContent('#transfercard')) && /First day at the new campus/.test(await page.textContent('#transfercard')), 'Family portal: an offer of another campus shows its reason and first day, and waits for a yes (0374)');
 await page.click('#transfercard [data-yes]');

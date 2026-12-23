@@ -29,7 +29,7 @@ begin
 end $$;
 
 insert into settings (org_id, key, value, basis, category, label, description, value_type, owner, min_value, max_value)
-select o.id, x.key, x.value::jsonb, x.basis, 'Portals', x.label, x.descr, x.vtype, 'department:student_services', x.lo, x.hi
+select o.id, x.key, x.value::jsonb, x.basis, 'Parent portal', x.label, x.descr, x.vtype, 'department:student_services', x.lo, x.hi
   from organizations o, (values
   ('forms_to_families', 'false', 'District choice. Off until the district turns it on. UNVERIFIED — LEGAL REVIEW REQUIRED: which consents a yes in the portal is enough for.', 'Departments may send forms to families',
    'While this is on, a department or campus can send an approved form to guardians in the family portal. A yes there is a record of the answer, not a signature.', 'boolean', null::numeric, null::numeric),
@@ -536,6 +536,17 @@ begin
   return _form_take(f, v, null, p_guardian, p_student, '{}', p_says, null, 'On paper: ' || left(trim(p_how), 200), me);
 end $$;
 
+-- The adults a paper slip may be from
+create function form_adults(p_form uuid, p_student uuid) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare v form_versions; me uuid := current_person_id();
+begin
+  select x.* into v from form_versions x join forms f on f.live = x.id where f.id = p_form;
+  if me is null or v.id is null or not exists (select 1 from _form_students(v) s where s.id = p_student and _form_sees(me, v, s.id, s.campus)) then return jsonb_build_object('allowed', false, 'reason', 'That student isn''t part of your work.'); end if;
+  return jsonb_build_object('allowed', true, 'adults', (select coalesce(jsonb_agg(jsonb_build_object('id', g.id, 'name', g.full_name) order by sg.is_primary desc, g.full_name), '[]')
+    from student_guardians sg join guardians g on g.id = sg.guardian where sg.student = p_student and sg.active and sg.identity_verified and _transfer_adult(p_student, g.id) is null));
+end $$;
+
 -- ================================================================== approving an answer
 create function _form_my_step(p_answer uuid, p_person uuid) returns form_steps
 language sql stable security definer set search_path = public as $$
@@ -689,7 +700,8 @@ $$;
 select _register_provider('todo', 'core.forms', 'core', 'forms_todo(jsonb)', 'Forms to fill in or approve');
 
 -- ================================================================== the screen: every employee has it, on the website and the phone
-insert into app_menu_screens (stack, screen, needs) values ('campus', 'Forms', array[]::text[]) on conflict do nothing;
+insert into app_menu_screens (stack, screen, needs) values
+  ('campus', 'Forms', array[]::text[]);
 do $$ begin
   perform pg_temp.swap('_campus_app_may(text,text)', $x$  sub := _campus_app_is_sub();$x$, $x$  if p_screen = 'Forms' then return true; end if;   -- a substitute is asked too
   sub := _campus_app_is_sub();$x$);
@@ -701,8 +713,8 @@ revoke all on function _form_sealed(), _form_refused(text), _form_flag(text), _f
   _form_approver(text, text, uuid, uuid, uuid), _form_unit_name(text), _form_who_problem(text, text, jsonb, jsonb, text[], uuid), _form_tell(uuid), _form_last(uuid, uuid, uuid, uuid),
   _form_take(forms, form_versions, uuid, uuid, uuid, jsonb, boolean, uuid, text, uuid), _form_body(forms, form_versions), _form_my_step(uuid, uuid), _form_row(forms, form_versions), forms_todo(jsonb) from public, anon, authenticated;
 revoke all on function form_choices(text), save_form(uuid, jsonb), submit_form(uuid), decide_form(uuid, boolean, text, boolean), close_form(uuid), remind_form(uuid), form_to_answer(uuid), send_form_answer(uuid, jsonb, boolean, uuid), my_family_forms(),
-  send_family_form(uuid, uuid, jsonb, boolean, uuid), record_paper_answer(uuid, uuid, uuid, boolean, text), decide_form_answer(uuid, boolean, text), forms_home(), form_version(uuid), form_answers_list(uuid), form_answer(uuid) from public, anon;
+  send_family_form(uuid, uuid, jsonb, boolean, uuid), record_paper_answer(uuid, uuid, uuid, boolean, text), form_adults(uuid, uuid), decide_form_answer(uuid, boolean, text), forms_home(), form_version(uuid), form_answers_list(uuid), form_answer(uuid) from public, anon;
 grant execute on function form_choices(text), save_form(uuid, jsonb), submit_form(uuid), decide_form(uuid, boolean, text, boolean), close_form(uuid), remind_form(uuid), form_to_answer(uuid), send_form_answer(uuid, jsonb, boolean, uuid), my_family_forms(),
-  send_family_form(uuid, uuid, jsonb, boolean, uuid), record_paper_answer(uuid, uuid, uuid, boolean, text), decide_form_answer(uuid, boolean, text), forms_home(), form_version(uuid), form_answers_list(uuid), form_answer(uuid) to authenticated;
+  send_family_form(uuid, uuid, jsonb, boolean, uuid), record_paper_answer(uuid, uuid, uuid, boolean, text), form_adults(uuid, uuid), decide_form_answer(uuid, boolean, text), forms_home(), form_version(uuid), form_answers_list(uuid), form_answer(uuid) to authenticated;
 
 select _hand_functions_to_app();

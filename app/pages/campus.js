@@ -395,6 +395,8 @@ export default {
   'My tickets': myTicketsPage(async () => { try { await quickTicket(await rpc('my_day')); } catch (e) { toast(e.message, 'bad'); } }),
   'How-to guides': guidesPage,
   Directory: directoryPage,
+  // Forms a department makes, and the ones sent to you (0376), loaded when the screen is opened
+  Forms: async ctx => (await import('../forms.js')).formsPage(ctx),
   ...subPages,
 };
 
