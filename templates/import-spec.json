@@ -4895,5 +4895,140 @@
     "example": "2026-08-12"
    }
   ]
+ },
+ {
+  "kind": "asset_classes",
+  "title": "Asset classes",
+  "who": "The finance chief",
+  "description": "The district's own classes of capital asset, with the useful life its capitalization policy gives each one. K12 Stack supplies no lives. A class with no life is not depreciated, such as land. Load the chart of accounts first. A code already on file is replaced, unless a year of depreciation already uses it.",
+  "columns": [
+   {
+    "name": "code",
+    "required": true,
+    "type": "text",
+    "help": "A short code.",
+    "example": "VEH"
+   },
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Vehicles"
+   },
+   {
+    "name": "life_years",
+    "required": false,
+    "type": "number",
+    "help": "The district's useful life in years. Blank means not depreciated.",
+    "example": "9"
+   },
+   {
+    "name": "salvage_percent",
+    "required": false,
+    "type": "number",
+    "help": "What it is worth at the end, as a percent of its cost. Defaults to 0.",
+    "example": "5"
+   },
+   {
+    "name": "expense_account",
+    "required": false,
+    "type": "account key",
+    "help": "The account depreciation is charged to. Required with a life.",
+    "example": "DEP-EXP"
+   },
+   {
+    "name": "accumulated_account",
+    "required": false,
+    "type": "account key",
+    "help": "The account it builds up in, in the same fund. Required with a life.",
+    "example": "DEP-ACC"
+   },
+   {
+    "name": "basis",
+    "required": false,
+    "type": "text",
+    "help": "Where the life comes from. Required with a life.",
+    "example": "Capitalization policy, made up for this example"
+   }
+  ]
+ },
+ {
+  "kind": "capital_assets",
+  "title": "Capital assets",
+  "who": "Accounts Payable (Specialist and above)",
+  "description": "The register from the system before this one, by tag. Load Asset classes first. Give the asset number when Technology or Maintenance already keeps the item, so it stays one record. A tag already on file is updated, unless its depreciation is already in an entry.",
+  "columns": [
+   {
+    "name": "tag",
+    "required": true,
+    "type": "text",
+    "help": "The number on the sticker. Each is used once.",
+    "example": "FA-10442"
+   },
+   {
+    "name": "name",
+    "required": false,
+    "type": "text",
+    "help": "Required for an item no one else keeps.",
+    "example": "Walk-in freezer"
+   },
+   {
+    "name": "asset_number",
+    "required": false,
+    "type": "text",
+    "help": "Technology's device or Maintenance's asset number, when it is on their list.",
+    "example": ""
+   },
+   {
+    "name": "cost",
+    "required": true,
+    "type": "number",
+    "help": "",
+    "example": "18500.00"
+   },
+   {
+    "name": "acquired_on",
+    "required": true,
+    "type": "date",
+    "help": "",
+    "example": "2024-08-01"
+   },
+   {
+    "name": "class",
+    "required": false,
+    "type": "text",
+    "help": "A code from Asset classes.",
+    "example": "KITCH"
+   },
+   {
+    "name": "in_service_on",
+    "required": false,
+    "type": "date",
+    "help": "Defaults to the date acquired.",
+    "example": "2024-08-15"
+   },
+   {
+    "name": "salvage_value",
+    "required": false,
+    "type": "number",
+    "help": "In dollars. Blank uses the class's percent.",
+    "example": ""
+   },
+   {
+    "name": "location_key",
+    "required": false,
+    "type": "location key",
+    "help": "The campus or building.",
+    "example": "RBE"
+   },
+   {
+    "name": "serial",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "WF-2291"
+   }
+  ]
  }
 ]

@@ -12,6 +12,7 @@
 import { sealer, SEGMENT, sha256hex } from '../_shared/backupcrypto.js';
 import { putObject } from '../_shared/s3.js';
 import { kickAllowed } from '../_shared/kick.js';
+import { exportCopy } from './copy.js';
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -128,10 +129,11 @@ export async function exportDistrict(serviceRpc, claim, { pageRows = 2000, now =
 /** Run one claimed backup to the end: export, store, finish, copy to the district, prune. Returns a short summary. */
 export async function processBackup(claim, deps) {
   const { serviceRpc, storage, tokenKey, fetchFn, allowPrivate = false, log = () => {} } = deps;
-  const path = `${claim.org_id}/${claim.id}.k12b`;
+  const copy = claim.kind === 'copy';                    // a full copy someone approved (0368): one sealed file for each table
+  const path = `${claim.org_id}/${claim.id}.${copy ? 'tar' : 'k12b'}`;
   let made;
   try {
-    made = await exportDistrict(serviceRpc, claim, deps);
+    made = await (copy ? exportCopy : exportDistrict)(serviceRpc, claim, deps);
     await storage.upload(path, made.bytes);
   } catch (e) {
     const msg = String(e?.message || '').startsWith('Stopped while') ? e.message : 'Stopped while storing the file.';
@@ -143,8 +145,9 @@ export async function processBackup(claim, deps) {
     p_bytes: made.bytes.length, p_tables: made.tables, p_rows: made.rows, p_fingerprints: made.fingerprints });
   const out = { id: claim.id, ok: true, bytes: made.bytes.length, rows: made.rows, tables: made.tables, copied: null };
 
-  // The district's own copy, when it chose its own storage and a second person approved it.
-  const target = await serviceRpc('_backup_storage_target', { p_org: claim.org_id });
+  // The district's own copy, when it chose its own storage and a second person approved it. A full copy goes to its
+  // receiver only.
+  const target = copy ? null : await serviceRpc('_backup_storage_target', { p_org: claim.org_id });
   if (target && target.endpoint) {
     try {
       const creds = JSON.parse(await decryptSecret(target.secret_enc, tokenKey));
@@ -170,7 +173,7 @@ export async function processBackup(claim, deps) {
 export async function prune(org, { serviceRpc, storage }) {
   const old = await serviceRpc('_backups_to_prune', { p_org: org });
   if (!Array.isArray(old) || !old.length) return 0;
-  const ours = old.filter((b) => typeof b.path === 'string' && b.path.startsWith(org + '/') && b.path.endsWith('.k12b'));
+  const ours = old.filter((b) => typeof b.path === 'string' && b.path.startsWith(org + '/') && /\.(k12b|tar)$/.test(b.path));
   if (ours.length) await storage.remove(ours.map((b) => b.path));
   // A row whose path isn't in the district's folder is marked too; it never had a file of its own.
   await serviceRpc('_backup_pruned', { p_org: org, p_ids: old.map((b) => b.id) });

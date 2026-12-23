@@ -2,7 +2,7 @@
 // Core › Backups (the district's own records, sealed so only the district can open them, 0289).
 // docs/design/backups-and-mfa.md. The server decides who sees and does what; these screens show only what it allows and
 // every action is checked again on the server. Sensitive actions need a fresh code: withCode() asks for one and retries.
-import { main, esc, rpc, sel, toast, pill, table, kpis, head, card, opts, formDialog, openDialog, closeDialog, bind, when, num } from '../ui.js';
+import { $, main, esc, rpc, sel, toast, pill, table, kpis, head, card, opts, formDialog, openDialog, closeDialog, bind, when, num } from '../ui.js';
 import { withCode, actWithCode } from '../mfa.js';
 
 const soft = async (p, d) => { try { return await p; } catch { return d; } };
@@ -81,7 +81,7 @@ const size = b => b == null ? '' : b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : b >
 const SCHEDULE = { off: 'Off', daily: 'Every day', weekly: 'Every week, early Sunday' };
 const COPY = { download: 'A backup keeper downloads each copy', storage: 'Sent to the district\'s own storage' };
 const STATUS = { queued: ['Waiting to start', 'warn'], running: ['Running', 'warn'], ready: ['Ready', 'ok'], failed: ['Failed', 'bad'], deleted: ['Deleted', ''] };
-const ACTION = { requested: 'Asked for a backup', started: 'Started', ready: 'Finished', finished: 'Finished', failed: 'Failed', downloaded: 'Downloaded',
+const ACTION = { copy_requested: 'Asked for a full copy', copy_approved: 'Full copy approved', copy_refused: 'Full copy refused', copy_downloaded: 'Full copy downloaded', requested: 'Asked for a backup', started: 'Started', ready: 'Finished', finished: 'Finished', failed: 'Failed', downloaded: 'Downloaded',
   copied: 'Copied to the district\'s storage', copy_failed: 'Copy to storage failed', deleted: 'Old copy deleted', settings: 'Settings saved',
   storage_key: 'Storage access key saved', storage_approved: 'Storage place approved', key_added: 'Key added', key_approved: 'Key approved', key_retired: 'Key retired' };
 // The hour is kept in UTC; show it in Central time as well (it moves an hour with daylight saving).
@@ -158,7 +158,8 @@ async function Backups(ctx) {
       { empty: 'No backups yet.' })) + `</div>` +
     card('Recent events', table(o.events || [], [
       { h: 'When', v: e => when(e.at) }, { h: 'What', v: e => ACTION[e.action] || String(e.action || '').replace(/_/g, ' ') },
-      { h: 'Who', v: e => e.who || 'K12 Stack' }, { h: 'Detail', k: 'detail' }], { empty: 'Nothing yet.' }));
+      { h: 'Who', v: e => e.who || 'K12 Stack' }, { h: 'Detail', k: 'detail' }], { empty: 'Nothing yet.' })) + '<div id="copies"></div>';
+  import('../core-copies.js').then(m => m.copies($('#copies'))).catch(() => {});   // a full copy and the reporting copy (0368)
 
   bind('[data-copy]', 'click', async (e, b) => { try { await navigator.clipboard.writeText(b.dataset.copy); toast('Copied.', 'ok'); } catch { toast(b.dataset.copy); } });
   bind('#tohist', 'click', () => document.getElementById('bkhistory')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
