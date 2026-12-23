@@ -40,6 +40,12 @@ page.on('console', m => { if (m.type() === 'error' && !/fonts\.g/.test(m.text())
 await page.route('**/app/vendor/supabase-js-*.mjs', async route => route.fulfill({ contentType: 'text/javascript', body: await readFile(join(root, 'app/tests/mock-supabase.js'), 'utf8') }));
 await page.route('https://fonts.googleapis.com/**', route => route.fulfill({ contentType: 'text/css', body: '' }));
 let checks = 0;
+// When a step can't go on, say what was on the screen and what the page complained of, not only that it timed out
+process.on('uncaughtException', async e => {
+  console.error('FAIL - stopped: ' + e.message.split('\n').slice(0, 3).join(' ') + '\n' + (e.stack.match(/smoke\.mjs:\d+/) || [''])[0] + '\nat ' + page.url() + '\nerrors: ' + errors.slice(-4).join(' | '));
+  console.error('screen: ' + await page.evaluate(() => (document.querySelector('#dlg[open]')?.innerText || '') + '\n' + (document.querySelector('main') || document.body).innerText).then(t => t.slice(0, 1500)).catch(() => ''));
+  process.exit(1);
+});
 const ok = (cond, msg) => { if (!cond) { console.error('FAIL - ' + msg); process.exitCode = 1; } else { checks++; console.log('ok - ' + msg); } };
 // Every screen and dialog that is pictured is also read for accessibility
 const shot = async name => { await a11y(page, name, access); if (SHOTS) await page.screenshot({ path: join(SHOTS, name + '.png'), fullPage: true }); };
