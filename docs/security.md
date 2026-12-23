@@ -31,6 +31,14 @@ These apply to every stack. A pull request that breaks one should not merge.
   - **Where a model is.** Only the provider list (`PROVIDER_HOSTS`; the database checks saved addresses against the same list, `_ai_host_ok`), or the model server the district declared it runs itself (`ai_internal_servers`, set by an AI key keeper; never an AI company's address). Everything may go to the district's own server.
   - **Whose key.** The district's own server, then the district's own key, then a person's own key where the district allows it and the feature takes it. On the shared hosted server, a district with neither gets no model (K12-SEC-034); the deployment's own model settings are used only on a district's own server (`K12_DISTRICT_SERVER=true`).
 
+## Pages anyone may open (0330, 0352)
+- **No sign-in is made for a visitor.** A district's page (`#/d/<district>`), its jobs, Board, spending and bond pages, and the signed paper check read
+  `public_*` functions that a signed-out browser may call. Only the demo makes an anonymous sign-in, for the visitor's own copy.
+- **One district at a time.** Each finds the one district named in the address and reads behind its wall. A name that isn't a district, or a page a
+  district hasn't published, shows nothing, never another district's.
+- **Off until chosen.** A new district copies the demo's settings but not its answers (`_settings_start_unanswered`): nothing is published, and no demo
+  address may send its alerts.
+
 ## When someone leaves (0350)
 - **Checked on every request.** `current_person_id()` and `check_authority()` ask `_access_state()` whether the person's last day has passed or their
   access is paused, so an open session stops at the hour. Nothing waits for a job; the hourly sweep only tidies up afterwards.

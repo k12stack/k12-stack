@@ -16,7 +16,7 @@
 --   - someone whose access has ended (0350) is given no role: they are hired again first;
 --   - the first principal of a campus becomes its head, which is where approvals and safety work go.
 
-create function pg_temp.swap(p_fn regprocedure, p_from text, p_to text, p_times int default 1) returns void language plpgsql as $$
+create or replace function pg_temp.swap(p_fn regprocedure, p_from text, p_to text, p_times int default 1) returns void language plpgsql as $$
 declare def text := replace(pg_get_functiondef(p_fn), E'\r', ''); n int;
 begin
   n := (length(def) - length(replace(def, p_from, ''))) / length(p_from);

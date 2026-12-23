@@ -117,7 +117,7 @@ $$;
 revoke all on function _access_records(uuid), _access_state(uuid), _access_end(date), _access_today(), _access_said(timestamptz) from public, anon, authenticated;
 
 -- ------------------------------------------------------------------ where the check is asked
-create function pg_temp.swap(p_fn regprocedure, p_from text, p_to text, p_times int default 1) returns void language plpgsql as $$
+create or replace function pg_temp.swap(p_fn regprocedure, p_from text, p_to text, p_times int default 1) returns void language plpgsql as $$
 declare def text := replace(pg_get_functiondef(p_fn), E'\r', ''); n int;
 begin
   n := (length(def) - length(replace(def, p_from, ''))) / length(p_from);

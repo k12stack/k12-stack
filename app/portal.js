@@ -82,11 +82,13 @@ export async function portalRoute(helpers) {
   const m = location.hash.match(/^#\/d\/([a-z0-9-]+)(?:\/([a-z]+))?(?:\/(welcome|invite|packet)\/([0-9a-f.-]+))?/);
   if (!m) return notFound();
   const [, slug, portal, action, token] = m;
-  // Visitors get an anonymous session, as everywhere else in the app; signing in later replaces it
-  if (!(await session())) { try { await sb.auth.signInAnonymously(); } catch { /* the lookup below will say so */ } }
   let d;
   const asked = /^sandbox-[0-9a-f]{12}$/.test(slug) ? 'demo' : slug;
-  try { d = await rpc('district_portals', { p_district: asked }); } catch { d = null; }
+  // A district's pages open with no sign-in at all (0352): a whole campus shares one internet address, and the sign-in
+  // service limits anonymous sign-ins by address. Only the demo needs one, to find the visitor's own copy.
+  let s0 = await session();
+  if (!s0 && asked === 'demo') { try { await sb.auth.signInAnonymously(); s0 = true; } catch { /* the lookup below still answers */ } }
+  try { d = await rpc(s0 ? 'district_portals' : 'public_portals', { p_district: asked }); } catch { d = null; }
   if (!d?.found) return notFound();
   // Once a visitor has opened the demo, "demo" finds their own copy and the answer carries the copy's name. The public
   // lookups only find a copy through "demo", so links and lookups keep that. Booking a room keeps the name it was given.

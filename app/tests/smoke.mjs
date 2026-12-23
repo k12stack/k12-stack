@@ -1356,6 +1356,9 @@ await page.click('#dlgform button.primary');
 await page.waitForFunction(() => window.__calls.some(c => c.fn === 'end_access_now'));
 ok((await calls('end_access_now'))[0].params.p_reason === 'Termination', 'End access now asks once more, then sends it');
 
+// A district's bond page asks for that district, never whichever the server picks (0352)
+await page.goto(base + '/#/public/smalltown-isd'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'public_bond_dashboard'));
+ok((await calls('public_bond_dashboard')).at(-1).params.p_org === 'smalltown-isd', 'The bond page names its district');
 // Campus roles (0351): a campus in the org chart, and a role given and ended on People
 await page.goto(base + '/#/core/people'); await settled(); await page.click('#staff'); await page.waitForSelector('#dlgform');
 { const at = await page.$$eval('#dlgform [name=d] option', o => o.map(x => x.value));

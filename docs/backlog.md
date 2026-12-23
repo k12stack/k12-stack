@@ -83,6 +83,10 @@ Work that is worth doing and is not in the current work order. One line each. No
 - A new hire's account is still set up by hand: `people.employee.hired` reaches Information Technology with no handler. A leaver's access ends
   by itself (0350); a Technology ticket for their Microsoft or Google account and equipment is phase 2 of `docs/work-orders/2026-12-22-end-access.md`.
 
+## Sign-in
+- One sign-in in two districts: `current_org()` picks a person's staff district first, so someone who works in one district and has a child in another
+  sees no students in the family portal. The trustee portal already names its district on every call; the family and student ones don't.
+
 ## Energy Management
 
 ## Transportation

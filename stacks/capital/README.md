@@ -32,7 +32,7 @@ Publishes `capital.project.created`, `capital.budget.set`, `capital.budget.trans
 | Retainage and closeout | Released at substantial completion or after final acceptance; final acceptance by the Superintendent's designee before final payment (CV(LOCAL)); the screens flag retainage still held after acceptance (2252.032(e)-(f)) |
 | RFIs and submittals | Ball in court, due dates, cost and schedule impact; submittal revisions |
 | Board report | `board_report_items`: change orders and budget adjustments by month, for the monthly information report CV(LOCAL) requires |
-| Public bond dashboard | `public_bond_dashboard()`: totals by proposition and project, no names; anyone can open it once the `public_bond_dashboard` setting is on |
+| Public bond dashboard | `public_bond_dashboard(district)`: totals by proposition and project, no names; anyone can open it at `#/public/<district>` once that district's `public_bond_dashboard` setting is on (0352). A named district shows its own page or nothing |
 
 ## Next phases
 3. Field and documents: daily reports, document versions and snapshots, punch list, contractor portal.
