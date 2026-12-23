@@ -909,6 +909,7 @@ export default {
           "My tickets",
           "How-to guides",
           "Directory",
+          "Forms",
           "Subs",
           "Staff",
           "Access",
@@ -917,6 +918,7 @@ export default {
           "Legal holds"
         ],
         "sub": [
+          "Forms",
           "Sub jobs",
           "My schedule",
           "My profile"
@@ -952,7 +954,8 @@ export default {
         }
       ],
       "seeds": [
-        "demo_campus.sql"
+        "demo_campus.sql",
+        "demo_forms.sql"
       ],
       "demoRoles": [
         "Teacher",

@@ -98,6 +98,7 @@ struct AreaScreenView: View {
         case ("campus", "My tickets"): MyTicketsView()
         case ("campus", "How-to guides"): GuidesView()
         case ("campus", "Directory"): DirectoryView()
+        case ("campus", "Forms"): FormsView()
         case ("technology", "Links"): SystemLinksView()
         case ("campus", "Subs"): CampusSubsView()
         case ("campus", "Staff"): CampusStaffView()

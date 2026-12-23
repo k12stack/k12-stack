@@ -136,7 +136,7 @@ const workRow = () => { const l = myStacks(state.me); if (!l.length) return '';
   return l.length > 8 ? `<details class="me-stacks"><summary>Stacks <span class="muted">${l.length}</span></summary>${nav}</details>` : `<h2 class="me-workhead">Stacks</h2>${nav}`; };
 // Help for every employee, and the district's other systems (0358, 0359). Technology keeps the list and says who sees each
 // link; a link opens that system's own page, and this page sends it nothing.
-const helpRow = () => `<h2 class="me-helphead">Help and people</h2><nav class="me-help" aria-label="Help and people"><a href="/#/campus/my-tickets">My tickets</a><a href="/#/campus/how-to-guides">How-to guides</a><a href="/#/campus/directory">Directory</a></nav>`;
+const helpRow = () => `<h2 class="me-helphead">Help and people</h2><nav class="me-help" aria-label="Help and people"><a href="/#/campus/my-tickets">My tickets</a><a href="/#/campus/how-to-guides">How-to guides</a><a href="/#/campus/directory">Directory</a><a href="/#/campus/forms">Forms</a></nav>`;
 async function links(at) {
   let l = []; try { l = await rpc('my_links'); } catch { return; }   // a server without them yet shows none
   l = (Array.isArray(l) ? l : []).filter(x => /^https:\/\//i.test(x.address)); if (!l.length || !at) return;

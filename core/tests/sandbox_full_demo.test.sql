@@ -32,6 +32,7 @@
 \i supabase/seed/demo_tickets.sql
 \i supabase/seed/demo_facility_rentals_screens.sql
 \i supabase/seed/demo_rentals_transfers.sql
+\i supabase/seed/demo_forms.sql
 \i supabase/seed/demo_time_off.sql
 \i supabase/seed/demo_contracts.sql
 \i supabase/seed/demo_time_pay.sql
@@ -86,6 +87,13 @@ select t_ok((select count(*) = count(distinct hold_no) from legal_holds where or
         -- a hold counsel placed belongs to no task (demo_board_desk.sql)
         and (select count(*) from legal_holds where org_id = :'box0' and source_task is null) = (select count(*) from legal_holds where org_id = :'TPL' and source_task is null),
             'Each copied hold keeps its number and points at the copied task: copying a task places no second hold');
+
+-- A form names its classes inside its own settings (0376): the copy points them at the copied classes
+select set_config('k12.org', :'box0', false);
+select t_ok(pg_temp.same('form_answers', :'box0') and (select count(*) from form_versions v, _form_students(v) s where v.org_id = :'box0' and v.title like 'Grade 3 science%') = 12
+        and not exists (select 1 from forms f where f.org_id = :'box0' and f.live is not null and not exists (select 1 from form_versions v where v.id = f.live and v.org_id = :'box0')),
+            'A copied form still asks the same class, and its version is the copy''s own');
+select set_config('k12.org', '', false);
 
 select pg_temp.visit('00000000-0000-0000-0000-0000000000a6', 6) as box6 \gset
 select pg_temp.visit('00000000-0000-0000-0000-0000000000a9', 45) as box45 \gset
@@ -185,6 +193,7 @@ create temp table effects_box as select id from court_order_effects where org_id
 \i supabase/seed/demo_tickets.sql
 \i supabase/seed/demo_facility_rentals_screens.sql
 \i supabase/seed/demo_rentals_transfers.sql
+\i supabase/seed/demo_forms.sql
 \i supabase/seed/demo_time_off.sql
 \i supabase/seed/demo_contracts.sql
 \i supabase/seed/demo_time_pay.sql

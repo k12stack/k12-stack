@@ -331,6 +331,16 @@ struct ToDoView: View {
             } footer: {
                 Text("Read each one, then approve it or say what to change. Never one you wrote.")
             }
+        case let .form(open):
+            Section {
+                NavigationLink {
+                    FormOpenView(open: open)
+                } label: {
+                    Label("Open it", systemImage: "list.clipboard")
+                }
+            } footer: {
+                Text("Fill it in or decide it here. Nobody approves their own.")
+            }
         case .myTeam:
             Section {
                 NavigationLink {

@@ -31,6 +31,12 @@ My tickets, How-to guides and Directory (0358, 0359; `app/staff-help.js`) are fo
 edited. The directory (`staff_contacts`, `staff_directory_left_out`) shows work email, work phone and place; Human Resources can leave a person
 out. Publishes `employee.guide.published` and `employee.guide.retired`. The tickets themselves are the Technology Stack's.
 
+## Forms
+Forms (0376; `app/forms.js`, `app/form-fill.js`) is Core's service, shown here because every employee has this stack, substitutes included.
+Core keeps `forms`, `form_versions`, `form_answers` and `form_steps`; a version is approved by a second person and sealed, and an answer is never
+edited. Families answer in the family portal (`app/family-forms.js`). To-dos come from `core.forms`: a form to fill in, an answer to approve, a form
+to approve. Publishes `core.form.approved`, `core.form.answered` and `core.form.decided`, with ids and no names. Rules: docs/work-orders/2026-12-23-forms.md.
+
 ## Settings
 `subs_pay_account`: the account that pays substitutes. Blank uses the absent person's own account.
 
