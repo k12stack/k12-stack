@@ -316,12 +316,25 @@ private struct HREmployeeView: View {
 
 // MARK: - Positions
 
+/// The positions, and who is leaving. People leaving is Human Resources' own; the cabinet reads the positions without it.
+private struct HRPositionsModel: Sendable {
+    var positions: HRScreens.PositionsScreen
+    var leaving: HRScreens.LeavingScreen?
+
+    @MainActor static func read() async throws -> HRPositionsModel? {
+        let s = HRScreens.PositionsScreen(json: try await hrRead(.hr_app_positions))
+        guard s.allowed else { return nil }
+        let people = (try? await hrRead(.people_leaving)).map { HRScreens.LeavingScreen(json: $0) }
+        return HRPositionsModel(positions: s, leaving: people?.allowed == true ? people : nil)
+    }
+}
+
 struct HRPositionsView: View {
     var body: some View {
-        SafetyPage("Positions", closed: "Positions is for Human Resources staff and the cabinet.", load: { () async throws -> HRScreens.PositionsScreen? in
-            let s = HRScreens.PositionsScreen(json: try await hrRead(.hr_app_positions))
-            return s.allowed ? s : nil
-        }) { s, ask in
+        SafetyPage("Positions", closed: "Positions is for Human Resources staff and the cabinet.", load: { () async throws -> HRPositionsModel? in
+            try await HRPositionsModel.read()
+        }) { m, ask in
+            let s = m.positions
             HRIntro(text: "Budgeted positions by campus, filled or vacant, with the account that pays each and the certificate it requires (TEC 21.003).")
             Section {
                 LabeledContent("Positions", value: "\(s.count)")
@@ -334,12 +347,13 @@ struct HRPositionsView: View {
                     Button("Add a position") { ask(SafetyAction(HRScreens.addPositionForm(s))) }
                 }
             }
+            if let people = m.leaving { HRLeavingSections(s: people, ask: ask) }
             Section {
                 ForEach(s.positions) { p in
                     NavigationLink {
                         HRPositionView(id: p.id)
                     } label: {
-                        HRRow(title: "\(p.code) \(p.title)", detail: p.stateWords, more: [p.campus, p.heldWords].compactMap { $0 }.joined(separator: " · "),
+                        HRRow(title: "\(p.code) \(p.title)", detail: p.stateWords, more: [p.campus, p.heldWords, m.leaving?.lastDay(of: p.holder).map { "leaving \(HRScreens.day($0))" }].compactMap { $0 }.joined(separator: " · "),
                               tone: p.tone)
                     }
                 }
@@ -352,11 +366,12 @@ private struct HRPositionView: View {
     let id: String
 
     var body: some View {
-        SafetyPage("Position", closed: "This position isn't yours to see.", load: { () async throws -> HRScreens.PositionsScreen? in
-            let s = HRScreens.PositionsScreen(json: try await hrRead(.hr_app_positions))
-            let found = s.positions.contains(where: { $0.id == id })
-            return s.allowed && found ? s : nil
-        }) { s, ask in
+        SafetyPage("Position", closed: "This position isn't yours to see.", load: { () async throws -> HRPositionsModel? in
+            guard let m = try await HRPositionsModel.read() else { return nil }
+            let found = m.positions.positions.contains(where: { $0.id == id })
+            return found ? m : nil
+        }) { m, ask in
+            let s = m.positions
             if let p = s.positions.first(where: { $0.id == id }) {
                 Section {
                     Text("\(p.code) \(p.title)").font(.headline)
@@ -386,12 +401,81 @@ private struct HRPositionView: View {
                 } header: {
                     Text("Certificate (TEC 21.003)")
                 }
-                if s.canEdit && p.holder != nil {
-                    Section {
-                        Button("Record a separation", role: .destructive) { ask(SafetyAction(HRScreens.separationForm(p))) }
-                    } footer: {
-                        Text("The position becomes vacant. Payroll gets the last day for the final check. Their accounts stay on until Technology turns them off.")
+                if let people = m.leaving, people.canAct, let person = p.holder {
+                    HRLeavingActions(p: p, person: person, s: people, ask: ask)
+                }
+            }
+        }
+    }
+}
+
+/// What Human Resources can do about the person who holds a position: their last day, a pause, or the end right now.
+private struct HRLeavingActions: View {
+    let p: HRScreens.Position
+    let person: String
+    let s: HRScreens.LeavingScreen
+    let ask: (SafetyAction) -> Void
+
+    private var name: String { p.holderName ?? "this employee" }
+
+    var body: some View {
+        Section {
+            if let last = s.lastDay(of: person) { LabeledContent("Last day", value: HRScreens.day(last)) }
+            if let form = HRScreens.leavingForm(p, s) {
+                Button("Record their last day") { ask(SafetyAction(form)) }
+            }
+            Button("Pause access") { ask(SafetyAction(HRScreens.pauseAccessForm(person: person, name: name))) }
+            Button("End access now", role: .destructive) { ask(SafetyAction(HRScreens.endAccessNowForm(person: person, name: name, s))) }
+        } header: {
+            Text("Leaving")
+        } footer: {
+            Text("Until their last day nothing changes. After it, their access ends by itself, the position opens and payroll has the day.")
+        }
+    }
+}
+
+/// People leaving, people whose access is paused, and people who left.
+private struct HRLeavingSections: View {
+    let s: HRScreens.LeavingScreen
+    let ask: (SafetyAction) -> Void
+
+    var body: some View {
+        if !s.leaving.isEmpty {
+            Section("People leaving") {
+                ForEach(s.leaving) { p in
+                    VStack(alignment: .leading, spacing: 4) {
+                        HRRow(title: p.name, detail: p.whenWords, more: p.moreWords, tone: "warn")
+                        Text("Access ends \(p.accessEnds)").font(.footnote).foregroundStyle(.secondary)
+                        ForEach(p.flags, id: \.self) { Text($0).font(.footnote).foregroundStyle(Color.orange) }
+                        if s.canAct {
+                            HStack {
+                                Button("Change last day") { ask(SafetyAction(HRScreens.changeLastDayForm(p))) }
+                                Spacer()
+                                Button("They are staying") { ask(SafetyAction(HRScreens.stayingForm(p))) }
+                            }
+                            .buttonStyle(.borderless)
+                        }
                     }
+                }
+            }
+        }
+        if !s.paused.isEmpty {
+            Section("Access paused") {
+                ForEach(s.paused) { p in
+                    VStack(alignment: .leading, spacing: 4) {
+                        HRRow(title: p.name, detail: p.title, more: p.moreWords, tone: "warn")
+                        if s.canAct {
+                            Button("Turn access back on") { ask(SafetyAction(HRScreens.resumeAccessForm(p))) }.buttonStyle(.borderless)
+                        }
+                    }
+                }
+            }
+        }
+        if !s.left.isEmpty {
+            Section("People who left") {
+                ForEach(s.left) { p in
+                    HRRow(title: p.name, detail: p.lastDay.map { "Last day \(HRScreens.day($0))" } ?? p.title, more: p.moreWords,
+                          tone: p.wasStillOn || p.endedNow ? "warn" : "")
                 }
             }
         }
@@ -1096,6 +1180,11 @@ struct HRMyHRView: View {
                 Text(m.nextWords(today: today))
             } header: {
                 Text("Who's on first")
+            }
+            if let last = m.lastDay {
+                Section {
+                    Label("Your last day is \(HRScreens.day(last)). Save your pay stubs before then: your staff access ends that day.", systemImage: "calendar")
+                }
             }
             Section {
                 LabeledContent("Next payday", value: m.nextPay.map { HRScreens.day($0) } ?? "Not set")

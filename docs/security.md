@@ -31,6 +31,14 @@ These apply to every stack. A pull request that breaks one should not merge.
   - **Where a model is.** Only the provider list (`PROVIDER_HOSTS`; the database checks saved addresses against the same list, `_ai_host_ok`), or the model server the district declared it runs itself (`ai_internal_servers`, set by an AI key keeper; never an AI company's address). Everything may go to the district's own server.
   - **Whose key.** The district's own server, then the district's own key, then a person's own key where the district allows it and the feature takes it. On the shared hosted server, a district with neither gets no model (K12-SEC-034); the deployment's own model settings are used only on a district's own server (`K12_DISTRICT_SERVER=true`).
 
+## When someone leaves (0350)
+- **Checked on every request.** `current_person_id()` and `check_authority()` ask `_access_state()` whether the person's last day has passed or their
+  access is paused, so an open session stops at the hour. Nothing waits for a job; the hourly sweep only tidies up afterwards.
+- **It is the person that ends,** so every staff record on that sign-in ends together. Family, student, applicant, renter and trustee accounts stay.
+- **What else stops:** delegations either way, notices and emails, the kiosk PIN and badge, the person's own AI key and connected accounts.
+- **Nothing turns it back on by accident.** Saving the person or loading a staff file can't; only a rehire does, with no old roles.
+- **Left out:** the person's Microsoft or Google account is the district's to turn off, and a System Architect's account is turned off by another one.
+
 ## Second sign-in step (0288, docs/design/backups-and-mfa.md)
 - **Checked on the server.** `current_person_id()` refuses a staff branch while the session owes the second step (`_mfa_need`): the token's `aal` claim, signed by Supabase Auth, must be `aal2` for anyone in a group the district requires and for anyone who has turned it on. Screens follow `check_sign_in()`; they never decide.
 - **Who.** Administrators (System Architect, Superintendent, every chief; always) and finance (Purchasing, Payroll, Accounts Payable and their chief) by default; the district may add HR, Student Records, IT or everyone (`save_mfa_rules`, System Architect, fresh code). Every district gets 14 days to set it up.

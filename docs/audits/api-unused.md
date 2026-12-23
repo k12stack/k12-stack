@@ -8,7 +8,7 @@ meant for district tools that aren't built yet. Functions starting with `_` here
 row-level-security policies call, which must stay executable by signed-in users (0088); `orgs.test.sql` checks that. **The owner reviews this list**; a later migration revokes the ones
 confirmed unused. Each still passes its own authority check, so being on this list is not by itself a hole.
 
-320 functions:
+327 functions:
 
 - `_campus_learning`
 - `_enrolled`
@@ -63,6 +63,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `campus_roles`
 - `campus_scope`
 - `can_read_candidate_file`
+- `cancel_notice`
 - `capital_app_board_report`
 - `capital_app_change_orders`
 - `capital_app_funding`
@@ -71,6 +72,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `capital_app_project`
 - `capital_app_projects`
 - `capital_app_rfis`
+- `change_last_day`
 - `check_investment`
 - `chief_head_over`
 - `classify_ai_interaction`
@@ -109,6 +111,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `elevate_roles`
 - `eligible_for_disposition`
 - `employee_id_of`
+- `end_access_now`
 - `end_supplemental_agreement`
 - `enroll_in_school`
 - `enroll_student`
@@ -199,12 +202,14 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `on_task`
 - `open_age18_reviews`
 - `parent_permissions`
+- `pause_access`
 - `payroll_app`
 - `payroll_manager`
 - `payroll_person_app`
 - `payroll_run_app`
 - `payroll_setup_app`
 - `payroll_staff`
+- `people_leaving`
 - `pir_app_screen`
 - `pir_attach_upload`
 - `pir_postmark_received`
@@ -224,6 +229,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `receipt_account_check`
 - `receivable_balance`
 - `record_ai_vendor`
+- `record_departure_notice`
 - `record_device_transfer`
 - `record_grant_draw_received`
 - `record_holds`
@@ -259,6 +265,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `resolve_age18_review`
 - `resolve_sync_conflict`
 - `restrict_contact`
+- `resume_access`
 - `retainage_held`
 - `retire_curriculum_item`
 - `return_inbox_invoice`

@@ -475,11 +475,18 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case set_position_subject
     case set_time_pin
     case submit_timesheet
-    case terminate_employee
     case timesheet_explainer
     case verify_credential
     case void_punch
     case withdraw_absence
+    // People leaving (0350): notice, the last day, End access now and a pause
+    case people_leaving
+    case record_departure_notice
+    case change_last_day
+    case cancel_notice
+    case end_access_now
+    case pause_access
+    case resume_access
     // Time and pay (0320 to 0323)
     case hr_jobs_app
     case team_time_app

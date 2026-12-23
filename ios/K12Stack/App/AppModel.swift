@@ -300,11 +300,13 @@ final class AppModel {
             var who = try await backend.call(.whoami, .object([:]))
             let signedIn = who["signed_in"]?.bool == true
             secondStep = nil
+            var staffEnded: String?
             if signedIn {
                 // The district's own sign-in rules (allowed domains, a closed account) are checked by the server, and
                 // so is the second sign-in step (0288): a session that still owes it is nobody on the server.
                 if let reply = try? await backend.call(.check_sign_in, .object([:])) {
                     let check = SignInCheck(json: reply)
+                    staffEnded = SignInCheck.staffEnded(reply)
                     switch check {
                     case let .refused(why):
                         await backend.signOut()
@@ -334,7 +336,7 @@ final class AppModel {
             }
             guard Self.hasPerson(who) else {
                 await showSignIn(signedIn
-                    ? "You are signed in, but no staff record is linked to this account yet. Ask your district's System Architect, or try the demo below."
+                    ? staffEnded ?? "You are signed in, but no staff record is linked to this account yet. Ask your district's System Architect, or try the demo below."
                     : nil)
                 return
             }

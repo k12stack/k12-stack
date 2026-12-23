@@ -1338,6 +1338,24 @@ await page.fill('#dlgform [name=acct]', 'SAL-AUX 60, T1-STAFF 40'); await page.c
 await page.waitForFunction(() => window.__calls.some(c => c.fn === 'save_pay_split'));
 ok(JSON.stringify((await calls('save_pay_split'))[0].params.p_splits) === '[{"account":"SAL-AUX","percent":60},{"account":"T1-STAFF","percent":40}]', 'A split typed on one line is sent as accounts and percents');
 
+// People leaving (0350): who is on notice, the notice form, and the two buttons that work at once
+await page.goto(base + '/#/hr/positions'); await settled();
+{ const t = await page.locator('main').innerText();
+  ok(/People leaving/.test(t) && /Marcus Webb/.test(t) && /Name someone else/.test(t) && /Access paused/.test(t) && /People who left/.test(t), 'Positions shows who is leaving, paused and gone');
+  ok(/Leaving Feb 2, 2027/.test(t), 'and the position they hold says so'); }
+await shot('hr-leaving');
+await page.click('[data-end="d1000000-0000-0000-0000-000000000005"]'); await page.waitForSelector('#dlgform');
+ok(/Access ends at midnight at the end of that day/.test(await page.textContent('#dlgform')), 'The form says when access ends');
+if (SHOTS) await page.screenshot({ path: join(SHOTS, 'hr-leaving-form.png') });
+await page.fill('#dlgform [name=d]', '2027-01-29'); await page.click('#dlgform button.primary');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'record_departure_notice'));
+ok((await calls('record_departure_notice'))[0].params.p_last_day === '2027-01-29', 'Notice is sent with the last day');
+await settled(); await page.click('[data-end="d1000000-0000-0000-0000-000000000005"]'); await page.waitForSelector('#lv-now'); await page.click('#lv-now');
+await page.waitForFunction(() => /End access now/.test(document.querySelector('dialog h2, dialog h3, #dlgform')?.closest('dialog')?.textContent || ''));
+await page.click('#dlgform button.primary');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'end_access_now'));
+ok((await calls('end_access_now'))[0].params.p_reason === 'Termination', 'End access now asks once more, then sends it');
+
 // HR relations: assign an investigation like a work order
 await page.goto(base + '/#/hr/relations'); await settled();
 ok((await page.locator('main tbody tr').count()) > 0, 'Relations lists discipline on its first tab');

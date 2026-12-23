@@ -207,7 +207,7 @@ select t_ok(exists (select 1 from task_assignments a join tasks t on t.id = a.ta
 -- ===== Leaving =====
 set role authenticated;
 select set_config('request.jwt.claim.sub', :'DIR', false);
-select t_ok(t_allowed(terminate_employee(:'OTTO', current_date, 'Resignation')), 'The Director records a departure');
+select t_ok(t_allowed(terminate_employee(:'OTTO', current_date - 2, 'Resignation')), 'The Director records a departure that has happened (one still to come is in end_access.test.sql)');
 select t_ok((select status from positions where code = 'T-2') = 'Vacant', 'A departure vacates the position');
 reset role;
 select t_ok(exists (select 1 from events where name = 'people.employee.terminated' and payload ->> 'employee_id' = 'E-27')

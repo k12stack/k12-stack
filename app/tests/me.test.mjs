@@ -10,7 +10,7 @@ const src = files.map(f => readFileSync(new URL('app/me/' + f, root), 'utf8')).j
 
 // Add a function here only when the demo answers it, in the same pull request that makes the App call it.
 const MAY_CALL = new Set(['whoami', 'switch_hat', 'start_demo', 'end_demo', 'my_work', 'my_work_review', 'my_day', 'my_measures', 'save_my_measures', 'my_processes', 'process_step',
-  'save_push_subscription', 'remove_push_subscription', 'ai_check']);
+  'save_push_subscription', 'remove_push_subscription', 'ai_check', 'check_sign_in']);
 
 test('the App calls only the demo\'s own server functions', () => {
   const called = new Set([...src.matchAll(/\brpc\(\s*'([a-z_0-9]+)'/g)].map(m => m[1]));
@@ -34,7 +34,8 @@ test('the only thing the App saves is a person\'s own display choice', () => {
   // person's own delivery choice, like the channels they pick on the bell.
   // ai_check (Core 0072) asks whether the district allows the model on this device. It saves nothing the person chose:
   // the district's server logs that the question was asked and what it answered (app/tests/gemma.test.mjs).
-  assert.deepEqual([...new Set(writes)].sort(), ['ai_check', 'process_step', 'remove_push_subscription', 'save_my_measures', 'save_push_subscription']);
+  // check_sign_in reads the district's sign-in rules, and why a staff access that ended or is paused opens nothing (0350).
+  assert.deepEqual([...new Set(writes)].sort(), ['ai_check', 'check_sign_in', 'process_step', 'remove_push_subscription', 'save_my_measures', 'save_push_subscription']);
 });
 
 test('the assistant sends nothing without the person pressing send', () => {

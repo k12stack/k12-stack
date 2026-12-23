@@ -38,6 +38,15 @@ final class SignInSecurityTests: XCTestCase {
         XCTAssertFalse(SignInCheck.refused("").owesSecondStep)
     }
 
+    func testAStaffAccessThatEndedSaysSo() {
+        let gone = json(#"{"allowed": false, "ended": true, "reason": "Your staff access ended December 18, 2026."}"#)
+        XCTAssertEqual(SignInCheck(json: gone), .refused("Your staff access ended December 18, 2026."))
+        let family = json(#"{"allowed": true, "staff_ended": "Your staff access ended December 18, 2026."}"#)
+        XCTAssertEqual(SignInCheck(json: family), .allowed, "the same sign-in is a family's too, so it stays")
+        XCTAssertEqual(SignInCheck.staffEnded(family), "Your staff access ended December 18, 2026.")
+        XCTAssertNil(SignInCheck.staffEnded(json(#"{"allowed": true}"#)))
+    }
+
     func testOnlyTheFreshCodeRefusalAsksForACodeAgain() {
         XCTAssertTrue(SignInSecurity.wantsFreshCode(json(#"{"allowed": false, "reason": "Enter a code from your authenticator app again first."}"#)))
         XCTAssertTrue(SignInSecurity.wantsFreshCode(json(#"{"allowed": false, "reason": "Enter a code from your authenticator app again, then turn it off."}"#)))

@@ -95,6 +95,8 @@ async function boot() {
     let c; try { c = (await sb.rpc('check_sign_in')).data; } catch { /* older database */ }
     if (c?.mfa) { if (await (await import('./mfa.js')).gate(c, { logo, themeBtn, boot, signOut })) return; }
     else if (c?.allowed === false) { await sb.auth.signOut(); state.me = {}; toast(c.reason, 'bad'); return launcher(c.reason); }
+    // Their staff access ended or is paused (0350), but the same sign-in is also a family's or an applicant's: it stays.
+    if (c?.staff_ended) { state.me.org = null; return launcher(c.staff_ended); }
   }
   if (/^#\/me\/security/.test(location.hash)) return (await import('./mfa.js')).mine({ logo, themeBtn, signOut });
   // Back from Google or Microsoft: carry on where the visitor was headed

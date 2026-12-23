@@ -36,6 +36,10 @@ public enum SignInCheck: Equatable, Sendable {
         self = .allowed
     }
 
+    /// Why this sign-in opens no staff work any more, when its staff access ended or is paused (0350) but the same sign-in
+    /// is also a family's or an applicant's, so it stays.
+    public static func staffEnded(_ json: JSONValue) -> String? { SignInSecurity.filled(json["staff_ended"]?.string) }
+
     /// The person still owes the second step on this session.
     public var owesSecondStep: Bool {
         switch self {

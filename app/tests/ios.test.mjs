@@ -143,6 +143,8 @@ const MAY_CALL = [
   'ss_threat_step', 'ss_close_threat_entry', 'ss_save_event', 'ss_log_incident', 'ss_add_notice', 'ss_edit_notice',
   'ss_mark_notice_done', 'ss_update_incident', 'ss_start_reunification', 'ss_end_reunification', 'ss_release_student', 'ss_save_notice_template',
   'ss_file_evidence', 'ss_remove_evidence',
+  // People leaving (0350)
+  'people_leaving', 'record_departure_notice', 'change_last_day', 'cancel_notice', 'end_access_now', 'pause_access', 'resume_access',
   // Time and pay (0320-0323): jobs, shifts, My team, substitutes' days, grant time records and the kiosk's kept punches
   'hr_jobs_app', 'team_time_app', 'sub_days_app', 'kiosk_sync', 'confirm_job_hours', 'request_extra_duty', 'decide_extra_duty', 'cancel_extra_duty',
   'confirm_extra_duty', 'save_work_shift', 'end_work_shift', 'save_time_place', 'retire_time_place', 'make_time_badge', 'stop_time_badge',
@@ -159,7 +161,7 @@ const MAY_CALL = [
   'punch', 'record_background_check', 'record_cert_exception', 'record_finding', 'record_fmla_notice', 'record_misconduct_report',
   'record_registry_check', 'register_time_clock', 'reopen_timesheet', 'request_absence', 'request_accommodation', 'resolve_discipline',
   'retire_time_clock', 'return_timesheet', 'save_contract', 'save_credential', 'save_credential_type', 'save_position',
-  'save_substitute', 'set_position_subject', 'set_time_pin', 'submit_timesheet', 'terminate_employee', 'timesheet_explainer',
+  'save_substitute', 'set_position_subject', 'set_time_pin', 'submit_timesheet', 'timesheet_explainer',
   'verify_credential', 'void_punch', 'withdraw_absence', 'campus_absences', 'campus_app_access', 'campus_app_leave_types',
   'campus_app_request_options', 'campus_assign_sub', 'campus_fill_board', 'campus_job_action', 'campus_job_subs', 'campus_post_job',
   'campus_request_absence', 'campus_staff_list', 'capability_matrix', 'create_it_ticket', 'my_day', 'my_sub_home',

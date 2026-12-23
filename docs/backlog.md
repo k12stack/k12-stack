@@ -80,9 +80,8 @@ Work that is worth doing and is not in the current work order. One line each. No
 - A Texas school attorney's review of the appraisal-law readings (decision P4); until then the screens say they are not legal advice.
 
 ## Information Technology
-- Accounts follow Human Resource: `people.employee.terminated` and `people.employee.hired` reach Information Technology with no handler, so a leaver's
-  account and roles stay on and a new hire's account is set up by hand. No screen turns an account off either; only `save_person` does. Until both
-  are built, the app and Core, Stacks say so (0340).
+- A new hire's account is still set up by hand: `people.employee.hired` reaches Information Technology with no handler. A leaver's access ends
+  by itself (0350); a Technology ticket for their Microsoft or Google account and equipment is phase 2 of `docs/work-orders/2026-12-22-end-access.md`.
 
 ## Energy Management
 

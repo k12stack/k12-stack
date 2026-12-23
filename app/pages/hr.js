@@ -3,6 +3,7 @@
 // payroll in the Business and Finance Stack pays it and docks unpaid days. Every write is a server function that
 // checks who you are (supabase/migrations/0016_hr.sql, 0019_hr_leave.sql).
 import { main, esc, money, day, sel, rpc, act, bind, pill, status, table, kpis, head, card, tabs, records, formDialog, openDialog } from '../ui.js';
+import { loadLeaving, lastDays, leavingCards, bindLeaving, leavingForm } from '../hr-leaving.js';
 import { explainWeek, flagsCell, weekApproved, clockCard, bindClock, myTimeMore, bindMyTime, addPunch, kioskPage } from '../time-screens.js';
 
 const strip = s => String(s ?? '').replace(' (demo)', '').replace(' (synthetic)', '');
@@ -30,7 +31,7 @@ const reportCell = c => !c.report_track ? '' : c.reported_at ? pill(`Reported to
 
 async function people() {
   // The employee ID is not in the staff directory (0218): the server hands it to Human Resources, Payroll and its owner.
-  const [rows, ids] = await Promise.all([sel('people', 'id,full_name,title'), rpc('employee_ids').catch(() => [])]);
+  const [rows, ids] = await Promise.all([sel('people', 'id,full_name,title,active'), rpc('employee_ids').catch(() => [])]);
   const eid = Object.fromEntries((ids || []).map(x => [x.person, x.employee_id]));
   rows.forEach(r => { r.employee_id = eid[r.id] || null; });
   const by = Object.fromEntries(rows.map(p => [p.id, p]));
@@ -38,7 +39,7 @@ async function people() {
   by.$list = () => rows.slice().sort((a, b) => a.full_name.localeCompare(b.full_name));
   return by;
 }
-const personOpts = P => P.$list().map(p => ({ value: p.id, label: `${strip(p.full_name)}${p.employee_id ? ' · ' + p.employee_id : ''}` }));
+const personOpts = P => P.$list().map(p => ({ value: p.id, label: `${strip(p.full_name)}${p.employee_id ? ' · ' + p.employee_id : ''}${p.active === false ? ' (left)' : ''}` }));
 
 // The explainer: how a pay rate was figured, in the words the employee reads
 async function explain(id) {
@@ -138,8 +139,9 @@ const pages = {
   },
 
   async Positions() {
-    const [pos, R, P, creds, cals] = await Promise.all([sel('position_status', '*', q => q.order('code')), records(['location', 'account_code']), people(),
-      sel('credential_types', 'id,name'), sel('calendar_summary', 'code,school_year')]);
+    const [pos, R, P, creds, cals, going] = await Promise.all([sel('position_status', '*', q => q.order('code')), records(['location', 'account_code']), people(),
+      sel('credential_types', 'id,name'), sel('calendar_summary', 'code,school_year'), loadLeaving()]);
+    const last = lastDays(going);
     main().innerHTML = head('Positions', 'Budgeted positions by campus, filled or vacant, with the account that pays each and the certificate it requires (TEC 21.003).',
       '<button class="ghost" id="hire">Hire into a position</button><button class="primary" id="add">Add position</button>') +
       kpis([{ label: 'Positions', value: pos.length }, { label: 'Filled', value: pos.filter(p => p.status === 'Filled').length },
@@ -147,9 +149,11 @@ const pages = {
       table(pos, [{ h: 'Position', html: p => `<b>${esc(p.code)}</b> ${esc(p.title)}<div class="small muted">${esc(strip(R.$name(p.campus)) || p.department_id || '')}</div>` },
         { h: 'Calendar', k: 'calendar_code' }, { h: 'Account', v: p => strip(R.$name(p.account)) },
         { h: 'Requires', html: p => `${esc(p.credential || '')}${p.subject_area ? `<div class="small muted">${esc(p.subject_area)}${p.grade_band ? `, ${esc(p.grade_band)}` : ''}</div>` : ''}` },
-        { h: 'Held by', html: p => p.holder ? `${esc(strip(p.holder_name))}<div class="small muted">since ${day(p.holder_since)}</div>` : '<span class="muted">Vacant</span>' },
+        { h: 'Held by', html: p => p.holder ? `${esc(strip(p.holder_name))}<div class="small muted">since ${day(p.holder_since)}</div>${last[p.holder] ? pill(`Leaving ${day(last[p.holder])}`, 'warn') : ''}` : '<span class="muted">Vacant</span>' },
         { h: '', html: p => p.missing_credential ? `${pill(p.cert_status === 'Not allowed' ? 'Missing certificate: not allowed' : p.cert_status === 'Allowed' ? 'Missing certificate: allowed' : 'Missing certificate: check', CERT_TONE[p.cert_status] || 'bad')}<div class="small muted">${esc(p.cert_reason || '')}</div>` : status(p.status) },
-        { h: '', html: p => `${p.credential ? `<button class="ghost sm" data-subj="${esc(p.code)}">Subject</button> ` : ''}${p.missing_credential ? `<button class="ghost sm" data-exc="${esc(p.code)}">Permit or waiver</button> ` : ''}${p.holder ? `<button class="ghost sm" data-end="${p.holder}">Separation</button>` : ''}` }]);
+        { h: '', html: p => `${p.credential ? `<button class="ghost sm" data-subj="${esc(p.code)}">Subject</button> ` : ''}${p.missing_credential ? `<button class="ghost sm" data-exc="${esc(p.code)}">Permit or waiver</button> ` : ''}${p.holder ? `<button class="ghost sm" data-end="${p.holder}">Leaving</button>` : ''}` }]) +
+      leavingCards(going);
+    bindLeaving(going);
     bind('[data-subj]', 'click', (e, b) => { const x = pos.find(q => q.code === b.dataset.subj) || {};
       formDialog(`Subject and grades: ${x.code} ${x.title}`, [
         { name: 's', label: 'Subject', type: 'select', blank: 'Not a teaching position', options: SUBJECTS, value: x.subject_area || '' },
@@ -179,12 +183,8 @@ const pages = {
       { name: 't', label: 'Pay type', type: 'select', options: ['Salaried', 'Hourly'] }, { name: 'x', label: 'FLSA', type: 'select', options: ['Exempt', 'Nonexempt'] }],
       'Hire', f => act('hire_employee', { p_person: f.p, p_position_code: f.c, p_starts: f.s, p_employment_type: f.e, p_pay_type: f.t, p_flsa: f.x },
         r => r.warning || 'Hired. Payroll was told. Ask Technology to set up their accounts.'),
-      'A cleared fingerprint check (TEC 22.0831, 22.0833) and a Do Not Hire Registry check (TEC 22A.151) must be on file. Add the person in Core › People first.'));
-    bind('[data-end]', 'click', (e, b) => formDialog(`Separation: ${P.$name(b.dataset.end)}`, [
-      { name: 'd', label: 'Last day worked', type: 'date', required: true },
-      { name: 'r', label: 'Reason', type: 'select', options: ['Resignation', 'Retirement', 'End of contract', 'Non-renewal', 'Termination', 'Other'] }],
-      'Record separation', f => act('terminate_employee', { p_person: b.dataset.end, p_last_day: f.d, p_reason: f.r }, 'Recorded. Payroll was told. Ask Technology to turn off their accounts.'),
-      'The position becomes vacant. Payroll gets the last day for the final check. Their accounts stay on until Technology turns them off.'));
+      'A cleared fingerprint check (TEC 22.0831, 22.0833) and a Do Not Hire Registry check (TEC 22A.151) must be on file. Someone who worked here before is in the list, marked “left”: hire them again on their own record. Add a new person in Core › People first.'));
+    bind('[data-end]', 'click', (e, b) => leavingForm(b.dataset.end, P.$name(b.dataset.end), going));
   },
 
   async Credentials() {
@@ -547,6 +547,7 @@ const pages = {
     try { ER = await rpc('my_relations') || {}; } catch { /* employee relations isn't set up */ }
     const erc = list(ER.cases);
     main().innerHTML = head('My HR', `${esc(strip(d.person?.name || ''))}${d.position ? ` · ${esc(d.position.title)}` : ''}${d.supervisor ? ` · reports to ${esc(strip(d.supervisor))}` : ''}`) +
+      (d.employee?.last_day && d.employee.status !== 'Terminated' ? `<div class="notice">Your last day is ${esc(day(d.employee.last_day))}. Save your pay stubs before then: your staff access ends that day.</div>` : '') +
       kpis([{ label: 'Next payday', value: cal?.next_pay ? day(cal.next_pay) : '—' },
         { label: 'Days worked this year', value: cal ? `${cal.days_worked ?? 0} of ${cal.contract_days ?? 0}` : '—', sub: cal ? `${esc(cal.code || '')} calendar` : '' },
         { label: 'Per check', value: pay.numbers?.check_amount != null ? money(pay.numbers.check_amount, true) : '—', sub: 'before deductions' },

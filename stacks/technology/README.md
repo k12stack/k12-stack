@@ -12,7 +12,7 @@ Help desk, equipment, supplies, replacement plans, IT purchasing, the network co
 `it_tickets`, `it_ticket_supplies`, `it_time_entries`; equipment as shared Core `records` with detail; `it_replacement_plans` and `_lines`; the network (`net_sites`, `net_nodes`, `net_links`, `net_ups`, `net_events`, `net_samples`, and the discovery tables from `0060`); cybersecurity (`cyber_requirements`, `cyber_evidence`, `cyber_training`, `cyber_staff_training`, `cyber_incidents`, `cyber_apps`, `cyber_prohibited`, `cyber_metrics`, `cyber_audit_runs`, `cyber_settings`); `staff_locations`. Every table is behind the organization wall.
 
 ## Events
-Publishes `technology.*` events for tickets, devices, orders, plans, network acknowledgements and cybersecurity changes, and uses Procurement's `procurement.stock.low` and `procurement.goods.received` to restock the depot. `docs/stack-map.md` also lists the Human Resource Stack's `people.employee.hired` and `people.employee.terminated` for this stack (accounts and access). The stack-to-stack table is in `docs/stack-map.md`.
+Publishes `technology.*` events for tickets, devices, orders, plans, network acknowledgements and cybersecurity changes, and uses Procurement's `procurement.stock.low` and `procurement.goods.received` to restock the depot. `docs/stack-map.md` also lists the Human Resource Stack's `people.employee.hired` for this stack (accounts). K12 Stack ends its own access after a last day (0350); a ticket for the Microsoft or Google account and equipment isn't built. The stack-to-stack table is in `docs/stack-map.md`.
 
 ## Settings
 `it_labor_rate`, `it_response_hours`, `it_nearby_miles` (read through `it_setting()`), and the district's `fiscal_year_start_month`. Cybersecurity choices live in `cyber_settings`.

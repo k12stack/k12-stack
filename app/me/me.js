@@ -31,12 +31,15 @@ async function boot() {
     const hat = (state.me.hats || []).find(h => h.level < 6);
     if (hat) { try { await rpc('switch_hat', { p_person: hat.person }); state.me = await rpc('whoami'); } catch (e) { return signIn(e.message); } }
   }
-  if (!hasPerson(state.me)) return signIn();
+  if (!hasPerson(state.me)) return signIn(null, state.me?.signed_in ? await whyNot() : null);
   await shell();
 }
 
+// Signed in, but nobody here: a staff access that ended or is paused says so (0350)
+async function whyNot() { try { return (await rpc('check_sign_in'))?.staff_ended || null; } catch (e) { return e.message; } }
+
 // ---------- sign-in: the demo's own providers, or one of the demo district's people ----------
-async function signIn(problem = null) {
+async function signIn(problem = null, ended = null) {
   const people = roleGroups(state.personas).flatMap(g => g.list).filter(p => p.person && p.stack !== 'core');   // each person once
   // The Orbit (docs/design/app.md, Look and motion): a core with four tilted rings, on true black in both themes
   $('#app').innerHTML = `<div class="me-wrap"><main class="me-signin" data-theme="dark"><div>
@@ -45,7 +48,7 @@ async function signIn(problem = null) {
     <h1>Sign in to your work</h1>
     <p class="lead">One sign-in opens your to-dos for your role and your own employee file.</p>
     ${problem ? `<div class="notice">${esc(problem)}</div>` : ''}
-    ${state.me?.signed_in ? '<div class="notice">You are signed in, but no staff record is linked to this account yet. Ask your district\'s System Architect, or try the demo below.</div>' : await providerButtons()}
+    ${ended ? `<div class="notice">${esc(ended)}</div>` : state.me?.signed_in ? '<div class="notice">You are signed in, but no staff record is linked to this account yet. Ask your district\'s System Architect, or try the demo below.</div>' : await providerButtons()}
     ${people.length ? `<h2 class="dh">Or try the demo district as</h2><div class="me-personas">${people.map(p =>
       `<button type="button" data-persona="${esc(p.key)}">${esc(p.role_label || p.label)}<span>${esc(p.sees)}</span></button>`).join('')}</div>` : ''}
     <p class="small muted">No passwords. The demo district is synthetic, and your copy of it is private to you. <a href="https://github.com/k12stack/k12-stack/wiki" target="_blank" rel="noopener">Guide</a></p></div></main></div>`;
