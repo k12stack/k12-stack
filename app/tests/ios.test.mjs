@@ -165,7 +165,7 @@ const MAY_CALL = [
   'verify_credential', 'void_punch', 'withdraw_absence', 'campus_absences', 'campus_app_access', 'campus_app_leave_types',
   'campus_app_request_options', 'campus_assign_sub', 'campus_fill_board', 'campus_job_action', 'campus_job_subs', 'campus_post_job',
   'campus_request_absence', 'campus_staff_list', 'capability_matrix', 'create_it_ticket', 'my_day', 'my_sub_home',
-  'set_person_capability', 'staff_department', 'sub_accept', 'sub_drop', 'sub_favorite', 'sub_save_profile',
+  'set_person_capability', 'staff_department', 'end_staff_role', 'sub_accept', 'sub_drop', 'sub_favorite', 'sub_save_profile',
   'sub_set_days', 'elevate_appraiser_save', 'elevate_assign', 'elevate_calendar', 'elevate_calibration', 'elevate_calibration_attempt',
   'elevate_calibration_expert', 'elevate_calibration_open', 'elevate_calibration_save', 'elevate_coach_assign', 'elevate_coach_end', 'elevate_coaches',
   'elevate_command_center', 'elevate_cycle_calendar', 'elevate_cycle_save', 'elevate_esc_summary', 'elevate_framework', 'elevate_framework_adopt',

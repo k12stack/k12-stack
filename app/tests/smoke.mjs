@@ -1356,6 +1356,24 @@ await page.click('#dlgform button.primary');
 await page.waitForFunction(() => window.__calls.some(c => c.fn === 'end_access_now'));
 ok((await calls('end_access_now'))[0].params.p_reason === 'Termination', 'End access now asks once more, then sends it');
 
+// Campus roles (0351): a campus in the org chart, and a role given and ended on People
+await page.goto(base + '/#/core/people'); await settled(); await page.click('#staff'); await page.waitForSelector('#dlgform');
+{ const at = await page.$$eval('#dlgform [name=d] option', o => o.map(x => x.value));
+  ok(at[0].startsWith('campus_') && at.includes('maintenance'), 'Give a role offers the campuses and the departments');
+  await page.selectOption('#dlgform [name=d]', 'campus_rbe');
+  const t = await page.$$eval('#dlgform [name=r] option', o => o.map(x => x.value));
+  ok(t.includes('Teacher') && !t.includes('Director'), 'and a campus offers campus titles');
+  await page.selectOption('#dlgform [name=d]', 'maintenance');
+  ok((await page.$$eval('#dlgform [name=r] option', o => o.map(x => x.value))).includes('Director'), 'and a department its own'); }
+if (SHOTS) await page.screenshot({ path: join(SHOTS, 'core-give-role.png') });
+await page.selectOption('#dlgform [name=d]', 'campus_rbe'); await page.selectOption('#dlgform [name=r]', 'Teacher'); await page.click('#dlgform button.primary');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'staff_department'));
+ok((await calls('staff_department'))[0].params.p_department === 'campus_rbe', 'A campus role is sent like a department\'s'); await settled();
+await page.click('main [data-endrole]'); await page.waitForSelector('#dlgform'); await page.click('#dlgform button.primary');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'end_staff_role')); ok(true, 'and a role is ended from the same screen');
+await page.goto(base + '/#/core/org-chart'); await settled(); await page.click('#campus'); await page.waitForSelector('#dlgform');
+ok((await page.locator('#dlgform [name=loc] option').count()) > 0, 'Add campus offers the places on Shared records'); await page.click('#dlgcancel');
+
 // HR relations: assign an investigation like a work order
 await page.goto(base + '/#/hr/relations'); await settled();
 ok((await page.locator('main tbody tr').count()) > 0, 'Relations lists discipline on its first tab');

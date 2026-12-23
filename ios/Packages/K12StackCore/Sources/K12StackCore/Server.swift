@@ -531,6 +531,7 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case my_sub_home
     case set_person_capability
     case staff_department
+    case end_staff_role
     case sub_accept
     case sub_drop
     case sub_favorite

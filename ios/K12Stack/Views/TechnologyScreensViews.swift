@@ -1742,7 +1742,7 @@ struct TechnologyTeamView: View {
                         }
                         if t.team.isEmpty { Text("No one to manage yet.").foregroundStyle(.secondary) }
                         ForEach(t.team) { member in
-                            NavigationLink { CampusPersonAccessView(person: member, canManage: t.canManage, app: "technology") } label: {
+                            NavigationLink { CampusPersonAccessView(person: member, canManage: t.canManage, app: "technology", department: "technology", departmentName: "Information Technology") } label: {
                                 TERow(title: member.name, detail: member.roles.isEmpty ? (member.title ?? "") : member.roles.joined(separator: ", "))
                             }
                         }

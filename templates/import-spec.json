@@ -3,13 +3,13 @@
   "kind": "org_units",
   "title": "Org chart",
   "who": "System Architect",
-  "description": "Board, superintendent, chiefs and departments, and who each reports to. Load before people.",
+  "description": "Board, superintendent, chiefs, departments and campuses, and who each reports to. Load the campuses on Shared records first, and this before people.",
   "columns": [
    {
     "name": "id",
     "required": true,
     "type": "text",
-    "help": "Short id, letters, digits and _ only. Never changes.",
+    "help": "Short id, letters, digits and _ only. Never changes. A campus's id starts with campus_.",
     "example": "maintenance"
    },
    {
@@ -22,7 +22,7 @@
    {
     "name": "kind",
     "required": true,
-    "type": "board | superintendent | chief | department",
+    "type": "board | superintendent | chief | department | campus",
     "help": "What it is.",
     "example": "department"
    },
@@ -30,7 +30,7 @@
     "name": "reports_to",
     "required": false,
     "type": "org unit id",
-    "help": "The unit above it. A department reports to a chief.",
+    "help": "The unit above it. A department or a campus reports to a chief.",
     "example": "coo"
    },
    {
@@ -39,6 +39,13 @@
     "type": "email",
     "help": "The head's email; that person must be loaded too (load people, then re-run).",
     "example": "dana.reyes@district.example"
+   },
+   {
+    "name": "location_key",
+    "required": false,
+    "type": "location key",
+    "help": "For a campus: its key on Shared records.",
+    "example": ""
    }
   ]
  },
@@ -46,7 +53,7 @@
   "kind": "roles",
   "title": "Job titles",
   "who": "System Architect",
-  "description": "Job titles and the base role each works at. Base roles set what a title may do: Clerk enters, Specialist corrects, Manager+ approves within a limit, Director staffs.",
+  "description": "Job titles and the base role each works at. Base roles set what a title may do: Clerk enters, Specialist corrects, Manager+ approves within a limit, Director staffs. A campus title works at a campus role, such as Teacher or Counselor.",
   "columns": [
    {
     "name": "title",
@@ -58,8 +65,8 @@
    {
     "name": "base_role",
     "required": true,
-    "type": "Clerk | Specialist | Manager | Assistant Director | Director",
-    "help": "The level it works at.",
+    "type": "Clerk | Specialist | Manager | Assistant Director | Director | Principal | Assistant Principal | Counselor | Administrative Assistant | Attendance Clerk | Teacher | Instructional Aide | Substitute",
+    "help": "The role it works at.",
     "example": "Manager"
    }
   ]
@@ -68,7 +75,7 @@
   "kind": "people",
   "title": "Staff and accounts",
   "who": "System Architect",
-  "description": "Staff, their level, and their department role. When someone signs in with this email, their account links automatically.",
+  "description": "Staff, their level, and their role in a department or at a campus. Someone who works at two campuses gets a row for each. When someone signs in with this email, their account links automatically.",
   "columns": [
    {
     "name": "email",
@@ -108,15 +115,15 @@
    {
     "name": "department",
     "required": false,
-    "type": "org unit id",
-    "help": "Department for the role below.",
+    "type": "org unit id or campus key",
+    "help": "Department or campus for the role below. A campus can be given by its location key, such as RBE.",
     "example": "maintenance"
    },
    {
     "name": "job_title",
     "required": false,
     "type": "job title",
-    "help": "From the Job titles sheet. Required with department.",
+    "help": "From the Job titles sheet, or a campus title such as Teacher. Required with department.",
     "example": "Director"
    },
    {

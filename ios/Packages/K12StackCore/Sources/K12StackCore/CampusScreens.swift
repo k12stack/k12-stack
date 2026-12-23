@@ -1632,6 +1632,16 @@ public enum CampusScreens {
         return outcome(json, "\(label): \(what)\(can).")
     }
 
+    /// The arguments for end_staff_role (0351): the person's role at this campus or department ends today.
+    public static func endRoleArgs(person: String, department: String) -> JSONValue {
+        .object(["p_person": .string(person), "p_department": .string(department)])
+    }
+
+    /// What ending a role did. The server says so when classes are still in the person's name.
+    public static func roleEnded(_ json: JSONValue) -> (ok: Bool, words: String) {
+        outcome(json, filled(json["note"]?.string) ?? "Ended. They are off the team.")
+    }
+
     /// The arguments for staff_department, adding someone to the campus team with a job title.
     public static func addToTeamArgs(person: String, department: String, role: String, supervisor: String?) -> JSONValue? {
         guard filled(person) != nil, filled(department) != nil, filled(role) != nil else { return nil }
