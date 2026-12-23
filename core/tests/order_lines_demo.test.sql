@@ -43,3 +43,5 @@ select t_ok((select count(*) from invoices where note like 'Line 1, Circulating 
 select t_ok((select count(*) from invoices where invoice_no = 'BJ-3301' and status = 'Ready for approval') = 1, 'and the bill for the part that came is ready');
 select t_ok(jsonb_path_exists(business_app_screen('Purchase orders'), '$.sections[0].rows[*] ? (@.receive != null).lines[*].title ? (@ like_regex "Circulating pump")'), 'The phone''s Purchase orders screen has the lines');
 select t_ok(jsonb_path_exists(business_app_screen('Requisitions'), '$.sections[0].rows[*].lines[*].title ? (@ like_regex "floor scrubber")'), 'and so does Requisitions');
+select t_ok(jsonb_path_exists(requisition_coding_card(ol_req('Shop vacuum and filters')), '$.accounts[*] ? (@.key == "BOND-A" && @.status == "Stopped: another fund")')
+  and jsonb_path_exists(requisition_coding_card(ol_req('Shop vacuum and filters')), '$.accounts[*] ? (@.key == "CUST" && @.goes_on == true)'), 'The coding card tries each account beside the line that already has one');

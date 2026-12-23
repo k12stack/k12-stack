@@ -1086,6 +1086,26 @@ do $do$ begin
       reasons :=$x$);
 end $do$;
 
+-- Choosing one account for a request with lines (the card on the website and the phone): each account is tried for the lines
+-- that have none, beside what the other lines already use.
+create function _coding_checks(q requisitions, p_account uuid, out status text, out note text) language plpgsql stable security definer set search_path = public as $$
+declare had jsonb := _req_accounts(q.id); open_ numeric; c record;
+begin
+  if not q.lined then select * into c from requisition_checks(q.vendor, p_account, q.amount); status := c.status; note := c.note; return; end if;
+  open_ := (select coalesce(sum(l.amount), 0) from requisition_lines l where l.requisition = q.id and not exists (select 1 from requisition_line_accounts z where z.line = l.id));
+  if open_ = 0 then had := '[]'; open_ := q.amount; end if;
+  if exists (select 1 from jsonb_array_elements(had) h where _account_fund((h ->> 'account')::uuid) <> _account_fund(p_account)) then
+    status := 'Stopped: another fund'; note := 'The other lines are in another fund, and one order is paid from one fund.'; return;
+  end if;
+  select * into c from _purchase_checks(q.vendor, q.amount, (select jsonb_agg(x) from (select jsonb_build_object('account', z.account, 'amount', sum(z.amount)) x
+    from (select (h ->> 'account')::uuid account, (h ->> 'amount')::numeric amount from jsonb_array_elements(had) h union all select p_account, open_) z group by z.account) y));
+  status := c.status; note := c.note;
+end $$;
+do $do$ begin
+  perform pg_temp.swap('requisition_coding_card(text)', $x$cross join lateral requisition_checks(q.vendor, a.id, q.amount) c$x$, $x$cross join lateral _coding_checks(q, a.id) c$x$);
+  perform pg_temp.swap('requisition_coding_card(text)', $x$jsonb_build_array('For', coalesce(q.buy_organization, q.department, 'Not given'))),$x$, $x$jsonb_build_array('For', coalesce(q.buy_organization, q.department, 'Not given'))) || case when q.lined then _req_line_facts(q.id) else '[]'::jsonb end,$x$);
+end $do$;
+
 -- Technology's screens show the count and price of a restock's one item. For a request with lines, one line is not the whole.
 do $do$ begin
   perform pg_temp.swap('technology_app_purchasing()', $x$where x.requisition = q.id order by x.id limit 1) l on true$x$, $x$where x.requisition = q.id and not q.lined order by x.id limit 1) l on true$x$);
@@ -1114,7 +1134,7 @@ end $do$;
 
 revoke all on function _po_lines(text), _split_amount(numeric, jsonb), _line_accounts(bigint), _req_accounts(text), _po_accounts(text), _po_open(text), _invoice_parts(text), _invoice_parts_json(text), _invoice_counts(text), _po_received(text, date),
   _purchase_checks(uuid, numeric, jsonb), _req_checks(requisitions), _account_fund(uuid), _read_lines(jsonb, uuid), _save_lines(text, jsonb), _lead_account(text), _code_lines(text, uuid), _close_if_done(text, boolean), _receive_if_done(text, text),
-  finance_on_goods_returned(bigint), _order_price(text), _unit_price(numeric), _req_line_facts(text), _match_lines(text), _liquidate_lined(text), _post_parts_from_rules(text, bigint, text, text, jsonb, date),
+  finance_on_goods_returned(bigint), _order_price(text), _unit_price(numeric), _req_line_facts(text), _coding_checks(requisitions, uuid), _match_lines(text), _liquidate_lined(text), _post_parts_from_rules(text, bigint, text, text, jsonb, date),
   import_order_line(text, text, text, int, text, numeric, text, numeric, text, text, numeric, date, text) from public, anon, authenticated;
 revoke all on function app_order_lines(text) from public, anon; grant execute on function app_order_lines(text) to authenticated;
 revoke all on function submit_requisition_lines(text, text, text, jsonb, text, text, text), resubmit_requisition_lines(text, text, jsonb), code_requisition_lines(text, jsonb), purchase_split_note(text), change_po_lines(text, jsonb, text, date),
