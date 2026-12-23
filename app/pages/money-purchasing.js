@@ -310,7 +310,7 @@ const pages = {
           { name: 'n', label: 'Why this vendor', full: true }], 'Award',
           f => act('award_solicitation', { p_id: x.id, p_vendor_key: f.v, p_amount: +f.a, p_note: f.n || null }, 'Awarded'), 'If you are the only one who scored it, someone else awards it.'));
         on('#ctr', () => formDialog(`${x.id}: contract`, [{ name: 'k', label: 'Contract number', required: true }, { name: 'n', label: 'Board-approved limit', type: 'number', required: true },
-          { name: 's', label: 'Starts', type: 'date', required: true }, { name: 'e', label: 'Ends', type: 'date', required: true }, { name: 'b', label: 'Board action', required: true }], 'Save contract',
+          { name: 's', label: 'Starts', type: 'date', required: true }, { name: 'e', label: 'Ends', type: 'date', required: true }, { name: 'b', label: 'Board action', required: true, value: x.board_action || '' }], 'Save contract',
           f => act('record_solicitation_contract', { p_id: x.id, p_contract_key: f.k, p_nte: +f.n, p_starts: f.s, p_ends: f.e, p_board_action: f.b },
             r => r.released ? `Contract saved. ${r.requisition} is released for approval.` : 'Contract saved')));
         on('#cnl', () => reason(`${x.id}: cancel`, 'Why it is cancelled', why => act('cancel_solicitation', { p_id: x.id, p_note: why }, 'Cancelled')));

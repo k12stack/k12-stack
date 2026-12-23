@@ -1,6 +1,6 @@
 // People leaving (0350): notice, the last day, End access now, and a pause. Shown on Human Resource › Positions and loaded
 // with it. The server works out who may, when access ends and what the stacks hear; this only asks and shows.
-import { esc, rpc, act, bind, pill, table, card, day, formDialog } from './ui.js';
+import { esc, rpc, act, bind, pill, table, card, day, formDialog, openDialog, toast } from './ui.js';
 
 const strip = s => String(s ?? '').replace(' (demo)', '').replace(' (synthetic)', '');
 const list = v => Array.isArray(v) ? v : [];
@@ -27,8 +27,23 @@ export function leavingCards(d) {
     { h: '', html: r => can ? `<button class="ghost sm" data-resume="${r.person}">Turn access back on</button>` : '' }], { search: false })));
   if (list(d.left).length) cards.push(card('People who left', table(d.left, [{ h: 'Employee', html: who }, { h: 'Last day', v: r => day(r.last_day) },
     { h: 'Access ended', html: r => `${esc(r.access_ended_text)}${r.how === 'Ended now' ? ` ${pill('Ended now', 'warn')}` : r.how === 'Before 0350' ? ` ${pill('Account was still on', 'warn')}` : ''}` },
-    { h: 'Reason', html: r => `${esc(r.reason || '')}${r.note ? `<div class="small muted">${esc(r.note)}</div>` : ''}` }, { h: 'Recorded by', v: r => strip(r.recorded_by || '') }], { search: false })));
+    { h: 'Reason', html: r => `${esc(r.reason || '')}${r.note ? `<div class="small muted">${esc(r.note)}</div>` : ''}` }, { h: 'Recorded by', v: r => strip(r.recorded_by || '') },
+    { h: 'Checklist', html: r => { const c = r.checklist, n = list(c?.items).filter(i => i.done).length; if (!c) return '';   // 0355
+        return `<button class="ghost sm" data-check="${esc(r.person)}">${c.complete ? 'Done' : `${n} of ${c.items.length} done`}</button>`; } }], { search: false })));
   return cards.join('');
+}
+
+// What is left to do for someone who left, a line at a time. The server keeps who did each and when.
+function checklist(d, person) {
+  const r = d.left.find(p => p.person === person), c = r.checklist;
+  openDialog(`After ${strip(r.name)} left`, `<ul class="plain">${c.items.map((i, n) => `<li><label class="check"><input type="checkbox" data-line="${n}" ${i.done ? 'checked' : ''} ${d.can_act ? '' : 'disabled'}> ${esc(i.item)}</label>
+      <div class="small muted">${esc([i.authority, i.done_by && `Done by ${strip(i.done_by)}`, i.note].filter(Boolean).join(' · '))}</div></li>`).join('')}</ul>
+    <p class="small muted">Technology has its own ticket for the accounts and equipment.</p>`, dlg => dlg.querySelectorAll('[data-line]').forEach(x => x.addEventListener('change', async () => {
+    try { const a = await rpc('tick_departure_item', { p_checklist: c.id, p_item: +x.dataset.line, p_done: x.checked });
+      if (a.allowed === false) throw new Error(a.reason);
+      c.items[+x.dataset.line].done = x.checked; c.complete = a.complete; toast(a.complete ? 'Everything on the list is done.' : 'Saved', 'ok');
+    } catch (err) { x.checked = !x.checked; toast(err.message, 'bad'); }
+  })));
 }
 
 const nameOf = (d, id) => strip([...list(d.leaving), ...list(d.paused), ...list(d.left)].find(p => p.person === id)?.name || '');
@@ -40,6 +55,7 @@ export function bindLeaving(d) {
     'Save', f => act('change_last_day', { p_person: b.dataset.move, p_last_day: f.d }, r => `Saved. Access ends ${r.access_ends_text}.`), 'Payroll is told the new day.'));
   bind('[data-stay]', 'click', (e, b) => formDialog(`${nameOf(d, b.dataset.stay)} is staying`, [], 'Take the notice back',
     () => act('cancel_notice', { p_person: b.dataset.stay }, 'Done. Payroll was told they are staying.'), 'Their access, pay and position go on as they were.'));
+  bind('[data-check]', 'click', (e, b) => checklist(d, b.dataset.check));
   bind('[data-resume]', 'click', (e, b) => act('resume_access', { p_person: b.dataset.resume }, 'Access is on again. They sign in as before.'));
 }
 

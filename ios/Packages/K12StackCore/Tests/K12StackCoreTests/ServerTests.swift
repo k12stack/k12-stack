@@ -142,7 +142,7 @@ final class ServerTests: XCTestCase {
             "save_comp_agreement", "end_comp_agreement", "correct_comp_time", "build_grant_time_records", "settle_grant_time", "sign_grant_time",
             "grant_time_challenge", "confirm_grant_time", "confirm_sub_day", "undo_sub_day",
             "acknowledge_discipline", "add_case_note", "adjust_leave", "appeal_grievance", "approve_job_description", "approve_timesheet",
-            "people_leaving", "record_departure_notice", "change_last_day", "cancel_notice", "end_access_now", "pause_access", "resume_access",
+            "people_leaving", "record_departure_notice", "change_last_day", "cancel_notice", "end_access_now", "pause_access", "resume_access", "tick_departure_item",
             "my_architect", "start_architect", "stop_architect", "architects_overview", "name_architect", "end_architect",
             "assign_investigation", "close_investigation", "complete_onboarding_item", "correct_punch", "decide_accommodation", "decide_grievance",
             "file_grievance", "flag_misconduct_evidence", "grant_annual_leave", "hire_employee", "hr_app_calendars", "hr_app_clearances",

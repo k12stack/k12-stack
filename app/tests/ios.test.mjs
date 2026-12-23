@@ -145,7 +145,7 @@ const MAY_CALL = [
   'ss_mark_notice_done', 'ss_update_incident', 'ss_start_reunification', 'ss_end_reunification', 'ss_release_student', 'ss_save_notice_template',
   'ss_file_evidence', 'ss_remove_evidence',
   // People leaving (0350)
-  'people_leaving', 'record_departure_notice', 'change_last_day', 'cancel_notice', 'end_access_now', 'pause_access', 'resume_access',
+  'people_leaving', 'record_departure_notice', 'change_last_day', 'cancel_notice', 'end_access_now', 'pause_access', 'resume_access', 'tick_departure_item',
   // Working as System Architect, from Settings (0354)
   'my_architect', 'start_architect', 'stop_architect', 'architects_overview', 'name_architect', 'end_architect',
   // Time and pay (0320-0323): jobs, shifts, My team, substitutes' days, grant time records and the kiosk's kept punches

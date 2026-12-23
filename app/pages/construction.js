@@ -34,7 +34,7 @@ export function newChangeOrder(ccs, codes) {
 }
 export function bindChangeOrderActions() {
   bind('[data-coa]', 'click', (e, b) => b.dataset.board === 'true'
-    ? formDialog(`Approve ${b.dataset.coa} with Board action`, [{ name: 'ba', label: 'Board action (meeting and item)', required: true, full: true, placeholder: 'Minutes 2026-12-14, item 7' }],
+    ? formDialog(`Approve ${b.dataset.coa} with Board action`, [{ name: 'ba', label: 'Board action (meeting and item)', required: true, full: true, placeholder: 'Minutes 2026-12-14, item 7', value: b.dataset.ba || '' }],
         'Approve', f => act('approve_change_order', { p_id: b.dataset.coa, p_board_action: f.ba }, 'Approved; project budget amended'),
         'This change order raises the Board-approved project budget, so the Board must act first (CV(LOCAL)).')
     : act('approve_change_order', { p_id: b.dataset.coa }, 'Approved and committed; the schedule of values gets a new line'));
@@ -48,7 +48,7 @@ export function changeOrderTable(cos, ccs, P, { project = true } = {}) {
     { h: 'Change', html: c => `<b>${esc(c.title)}</b><div class="small muted">${esc(c.reason)}${c.days ? ` · ${c.days} days` : ''} · ${esc(C[c.cc]?.vendor || '')}</div>` },
     { h: 'Amount', num: true, v: c => money(c.amount) }, { h: 'Entered', v: c => `${day(c.submitted_at)} · ${P[c.submitted_by] || ''}` },
     { h: 'Status', html: c => status(c.status) + (c.board_action ? `<div class="small muted">Board: ${esc(c.board_action)}</div>` : '') + (c.note ? `<div class="small muted">${esc(c.note)}</div>` : '') },
-    { h: '', html: c => /Pending|Needs board/.test(c.status) ? `<button class="ghost sm" data-coa="${c.id}" data-board="${c.status === 'Needs board approval'}">Approve</button> <button class="ghost sm" data-cor="${c.id}">Reject</button>` : '' }],
+    { h: '', html: c => /Pending|Needs board/.test(c.status) ? `<button class="ghost sm" data-coa="${c.id}" data-board="${c.status === 'Needs board approval'}" data-ba="${esc(c.board_action || '')}">Approve</button> <button class="ghost sm" data-cor="${c.id}">Reject</button>` : '' }],
     { empty: 'No change orders.' });
 }
 

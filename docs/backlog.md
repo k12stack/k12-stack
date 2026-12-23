@@ -3,6 +3,7 @@
 Work that is worth doing and is not in the current work order. One line each. Nothing here is approved to build: an item moves into a work order first.
 
 ## Core
+- Hand-offs (0355) follow-on: charging parts and supplies to the department that used them. The cost is on the work order or ticket; whether the ledger moves it is a district's choice.
 - Speed (0353) follow-ons: Human Resource › People a page at a time (3 MB for 5,000 staff today); measure 80,000 students, and the hosted database.
 - SR-04 First state collections (finance budget and actual, staff, payroll): need R-01, TEA's data standards. UNVERIFIED — LEGAL REVIEW REQUIRED until supplied.
 - SR-05 Reporting calendar from R-01's submission timeline; until then a district-entered due date per collection, once a collection exists.
@@ -230,7 +231,7 @@ Work that is worth doing and is not in the current work order. One line each. No
 - SIS: TREx transfer file for records requests (S-02) and the Academic Achievement Record transcript format (S-03).
 - SIS: classify SIS tables by records series (`classify_record`) once the knowledge base maps student records series; legal-hold guards are on, retention is not.
 - SIS: family portal views for the schedule and for a special programs plan (needs a parent-rights portal area for each; 0073 has none).
-- SIS: attendance notices to families through Communications (subscribe to `student.attendance.absent`), and the compulsory-attendance notices (S-01, Tex. Educ. Code ch. 25).
+- SIS: the compulsory-attendance notices (S-01, Tex. Educ. Code ch. 25).
 - SIS: year-end rollover (promote grades, close the year, roll enrollments forward) and a walk-in scheduler for one new student.
 - SIS: a teacher's "Post grades" and "Take roll" buttons inside Teaching and Learning's own class page; today both are on Student Records screens.
 - SIS: fees, immunisations and health records (a nurse's screen); not in this work order.
