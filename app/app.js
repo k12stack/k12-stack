@@ -1,6 +1,6 @@
 // K12 Stack demo app. No build step: plain ES modules, supabase-js from a CDN.
 // Opens on the demo district's people: choose a role and work as that person (app/front.js). The server decides everything.
-import { sb, $, main, esc, rpc, sel, toast, bind, onRerender, closeDialog, table, pill, head, card, loading } from './ui.js';
+import { sb, $, main, esc, rpc, sel, toast, bind, onRerender, closeDialog, table, pill, head, card, loading, district } from './ui.js';
 import { bellButton, wireBell } from './notifications.js';
 import { CORE, GROUPS, OPERATIONS, STACK_NAMES, MENUS, MENU_NEEDS, IMPORT_KINDS, ALIASES } from './stacks.js';
 import { logo, themeBtn, settingsBtn } from './brand.js';

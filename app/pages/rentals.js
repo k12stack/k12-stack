@@ -5,7 +5,6 @@ import { main, esc, stackOn, money, day, when, rangeStart, rangeEnd, hours, sel,
 
 const LAYOUTS = ['As is', 'Banquet', 'Theater', 'Classroom', 'Reception', 'Boardroom'];
 let reqTab = 'Requested';
-const over = r => r.status === 'Approved' && new Date(rangeEnd(r.during)) < new Date();
 const strip = s => String(s || '').replace(' (demo)', '').replace(' (synthetic)', '');
 async function lookups() {
   const [venues, orgs, R, gear] = await Promise.all([sel('venues', 'id,name,kind,capacity,rates,deposit,custodial_rate,hvac_zone,location,active', q => q.order('name')),
@@ -74,7 +73,7 @@ const pages = {
         { h: 'Total', num: true, html: r => `${money(r.quote?.total, true)}${+r.waived ? `<div class="small">${money(r.waived)} waived</div>` : ''}` },
         { h: 'Status', html: r => status(r.status) + (r.status_reason ? `<div class="small muted">${esc(r.status_reason)}</div>` : '') },
         { h: '', html: r => r.status === 'Requested' ? `<button class="ghost sm" data-ok="${r.id}">Approve</button> <button class="ghost sm" data-no="${r.id}">Deny</button>`
-            : r.status === 'Approved' ? (over(r) ? `<button class="primary sm" data-close="${r.id}">Close the event</button> ` : '') + `<button class="ghost sm" data-w="${r.id}" data-max="${(r.quote?.total || 0) - (r.quote?.deposit || 0)}">Waive fees</button> `
+            : r.status === 'Approved' ? `<button class="ghost sm" data-w="${r.id}" data-max="${(r.quote?.total || 0) - (r.quote?.deposit || 0)}">Waive fees</button> `
               + sigButton({ title: `Rental agreement: ${r.event_name}, ${strip(L.O[r.org]?.name || '')}`, stack: 'rentals', kind: 'reservation', id: r.id, ref: '#/facility_rentals/requests',
                   short: 'Agreement', label: 'Send the rental agreement for signature', why: 'The renter signs the facility use agreement before the event.' }) : '' }], { empty: 'Nothing here.' }));
     closing?.wire();
@@ -85,11 +84,6 @@ const pages = {
     bind('[data-w]', 'click', (e, b) => formDialog('Waive fees', [{ name: 'm', label: `Amount (up to ${money(b.dataset.max, true)}; the deposit can’t be waived)`, type: 'number', step: '0.01', value: b.dataset.max, required: true },
       { name: 'p', label: 'Public purpose', required: true, full: true, placeholder: 'Free public concert for district families' }], 'Waive',
       f => act('waive_rental_fee', { p_id: b.dataset.w, p_amount: +f.m, p_public_purpose: f.p }, 'Waiver recorded'), 'Directors waive fees, and only with a stated public purpose.'));
-    bind('[data-close]', 'click', (e, b) => { const x = res.find(y => y.id === b.dataset.close); formDialog(`Close ${x.event_name}`, [
-      { name: 'm', label: 'Damage, if any', type: 'number', step: '0.01', value: '0', min: 0 }, { name: 'n', label: 'What was damaged, or a note', full: true, placeholder: 'Scuffed floor near the door' }],
-      'Close the event', f => act('complete_reservation', { p_id: x.id, p_damage: +f.m || 0, p_note: f.n || null },
-        a => `Closed. ${+a?.deposit_refund > 0 ? `Give back ${money(a.deposit_refund, true)} of the deposit.` : 'No deposit to give back.'}${+a?.still_owed > 0 ? ` The renter still owes ${money(a.still_owed, true)}.` : ''}`),
-      `The deposit on this booking is ${money(x.quote?.deposit || 0, true)}. Damage comes out of it first. Only a deposit that was paid goes back.`); });
     bind('#new', 'click', () => bookingForm(L, { staff: true }));
   },
 

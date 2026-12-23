@@ -1,6 +1,6 @@
 // Closing out a rental after the event, and the deposit's way back through Finance (0373). Loaded when its list or
 // Receivables is opened. Rentals closes out and proposes; a second person in Accounts Payable decides; nothing here pays.
-import { esc, money, day, act, rpc, bind, pill, status, table, card, formDialog } from './ui.js';
+import { esc, money, day, act, rpc, bind, pill, status, table, card, formDialog, stackOn } from './ui.js';
 
 const strip = s => String(s || '').replace(' (demo)', '').replace(' (synthetic)', '');
 const REFUND = { Waiting: ['Waiting for Finance', 'warn'], Approved: ['Finance approved', 'ok'], 'Sent back': ['Finance sent it back', 'bad'], Paid: ['Paid back', 'ok'] };
@@ -27,8 +27,8 @@ function closeForm(r, conditions) {
     { name: 'c', label: 'How the space was left', type: 'select', options: conditions }, { name: 'h', label: 'Hours past the booking', type: 'number', step: '0.25', min: 0, max: 24, value: '0', help: `${money(r.sum.extra_hour_rate, true)} an hour: this booking’s own rate and the custodian.` },
     { name: 'd', label: 'Damage ($)', type: 'number', step: '0.01', min: 0, value: '0' }, { name: 'n', label: 'What you found', type: 'textarea', full: true, help: 'Needed when there is damage. The renter reads it.' }], 'Close it out',
     f => act('close_out_rental', { p_id: r.id, p_condition: f.c, p_damage: +f.d || 0, p_extra_hours: +f.h || 0, p_note: f.n || null },
-      x => +x.back > 0 ? `Closed out. ${money(x.back, true)} back to the renter waits for Finance.` : +x.owed > 0 ? `Closed out. ${money(x.owed, true)} is still owed.` : 'Closed out. Nothing is owed either way.'),
-    `Fees ${money(r.sum.fees, true)}, deposit ${money(r.sum.deposit, true)}, paid ${money(r.sum.paid, true)}. Closing out proposes what goes back. Someone in Accounts Payable approves it, and nothing is paid from here.`);
+      x => +x.back > 0 ? `Closed out. ${money(x.back, true)} back to the renter ${stackOn('business_office') ? 'waits for Finance' : 'is on Work for another program, for your finance office to pay'}.` : +x.owed > 0 ? `Closed out. ${money(x.owed, true)} is still owed.` : 'Closed out. Nothing is owed either way.'),
+    `Fees ${money(r.sum.fees, true)}, deposit ${money(r.sum.deposit, true)}, paid ${money(r.sum.paid, true)}. Closing out proposes what goes back. ${stackOn('business_office') ? 'Someone in Accounts Payable approves it' : 'Your finance office pays it'}, and nothing is paid from here.`);
 }
 
 // Finance's side, on Receivables

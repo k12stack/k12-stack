@@ -29,9 +29,12 @@ select t_ok(pg_temp.no(complete_reservation(:'rid')) like '%hasn''t ended%', 'An
 reset role;
 update reservations set during = tstzrange(now() - interval '5 hours', now() - interval '3 hours') where id = :'rid';
 set role authenticated;
-select t_ok(pg_temp.no(complete_reservation(:'rid', -500)) = 'Damage is zero or more.', 'Damage below zero can''t raise a refund');
+select t_ok(pg_temp.no(complete_reservation(:'rid', -500)) = 'The damage can''t be below zero, and extra hours are 0 to 24.', 'Damage below zero can''t raise a refund');
 select complete_reservation(:'rid', 30, 'Scuffed floor') as c \gset
 select t_ok((:'c'::jsonb ->> 'deposit_refund')::numeric = 70, 'Closing it takes the damage out of the deposit and says what goes back');
+reset role;
+select t_ok(exists (select 1 from hand_overs where from_app = 'facility_rentals' and name = 'rentals.reservation.completed' and to_app = 'business_office'), 'With Business and Finance off, the refund waits on Work for another program');
+set role authenticated;
 
 -- ----- Equipment -----
 select pg_temp.in_('mia@smalltown-isd.example');

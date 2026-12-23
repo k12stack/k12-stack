@@ -17,5 +17,5 @@ select t_ok(pg_temp.loaded('utility_bill_payments', '[{"account_number":"100045-
 select pg_temp.in_('mia@smalltown-isd.example');
 select t_ok(t_allowed(save_meter('100045-2', 'M-1', 'kWh', '[]', null, 1, 60, 'file')), 'A meter');
 select pg_temp.in_('cal@smalltown-isd.example');
-select t_ok(pg_temp.loaded('meter_readings', '[{"meter_number":"M-1","read_at":"2026-11-04 14:00","value":"42.5"},{"meter_number":"M-1","read_at":"2026-11-04 15:00","value":"40"}]') = 'Committed', 'A Clerk loads readings for many meters');
+select t_ok(pg_temp.loaded('meter_readings', '[{"meter_number":"M-1","at":"2026-11-04 14:00","value":"42.5"},{"meter_number":"M-1","at":"2026-11-04 15:00","value":"40"}]') = 'Committed', 'A Clerk loads readings for many meters');
 select t_ok(pg_temp.no(record_bill_paid(:'b1', 'x')) is not null, 'but does not mark a bill paid');
