@@ -66,8 +66,8 @@ export async function newPayApp(ccs, ccId = null) {
       <label>Period ending<input type="date" name="period" required value="${new Date().toISOString().slice(0, 10)}"></label><div></div>
       <div class="full">${table(lines, [{ h: '#', k: 'line_no' }, { h: 'Line', k: 'description' }, { h: 'Scheduled', num: true, v: l => money(l.scheduled_value) },
         { h: 'Billed before', num: true, v: l => l.scheduled_value < 0 ? 'credited' : money(prior(l.id)) },
-        { h: 'This period', html: l => l.scheduled_value < 0 ? '' : `<input type="number" step="0.01" min="0" name="t_${l.id}" style="min-width:110px">` },
-        { h: 'Stored', html: l => l.scheduled_value < 0 ? '' : `<input type="number" step="0.01" min="0" name="s_${l.id}" style="min-width:90px">` }], { empty: 'Set up the schedule of values first.' })}</div>
+        { h: 'This period', html: l => l.scheduled_value < 0 ? '' : `<input type="number" step="0.01" min="0" name="t_${l.id}" aria-label="This period: ${esc(l.description)}" style="min-width:110px">` },
+        { h: 'Stored', html: l => l.scheduled_value < 0 ? '' : `<input type="number" step="0.01" min="0" name="s_${l.id}" aria-label="Stored: ${esc(l.description)}" style="min-width:90px">` }], { empty: 'Set up the schedule of values first.' })}</div>
       <div class="full formactions"><button type="button" class="ghost" id="pacancel">Cancel</button><button class="primary">Submit pay application</button></div></form>
       <p class="muted small">Retainage is held at the contract’s rate. One open pay application per contract; no line can bill past its scheduled value.</p>`, d => {
     d.querySelector('#pacc').addEventListener('change', e => newPayApp(ccs, e.target.value));

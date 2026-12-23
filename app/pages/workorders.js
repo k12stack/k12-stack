@@ -156,7 +156,7 @@ const pages = {
     bind('[data-ins]', 'click', (e, b) => {
       const d = pt[b.dataset.ins], t = T[d.template];
       openDialog(`${t.name}: ${d.area}`, `<p class="muted">${esc(t.basis)}</p><form id="insp" class="checklist">${t.items.map(it => `<div class="item"><span>${esc(it.label)}</span>${it.type === 'text'
-          ? `<input name="${it.id}" required>` : `<label class="inline"><input type="radio" name="${it.id}" value="pass" checked> Pass</label><label class="inline"><input type="radio" name="${it.id}" value="fail"> Fail</label>`}</div>`).join('')}
+          ? `<input name="${it.id}" aria-label="${esc(it.label)}" required>` : `<label class="inline"><input type="radio" name="${it.id}" value="pass" checked> Pass</label><label class="inline"><input type="radio" name="${it.id}" value="fail"> Fail</label>`}</div>`).join('')}
         <label class="full">Notes<input name="__notes"></label><div class="formactions"><button class="primary">Record inspection</button></div></form>`, dlg => {
         dlg.querySelector('#insp').addEventListener('submit', ev => { ev.preventDefault(); const f = formData(ev.target); const notes = f.__notes; delete f.__notes;
           act('record_inspection', { p_point: d.point, p_results: f, p_notes: notes || null }, r => r?.follow_up ? `Recorded. Failed items opened ${r.follow_up}.` : 'Inspection recorded'); });

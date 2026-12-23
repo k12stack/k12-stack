@@ -244,23 +244,23 @@ function renderShell(stack, menu) {
   // The demo: every stack this person works in, one tap apart, as the same person
   const mine = demo ? stacksOf(state.personas, state.personas.find(p => p.key === me.persona)) : [];
   const acting = hats.length ? me.person?.id : me.persona;
-  $('#app').innerHTML = `<aside class="side">
+  $('#app').innerHTML = `<a class="skip" href="#main" id="skip">Skip to the screen</a><aside class="side">
       <a class="logo" href="#/" title="${demo ? 'Change user' : 'All stacks'}">${logo()}</a>
       <a class="back" href="#/">← ${demo ? 'Change user' : 'All stacks'}</a>
-      ${demo && me.person?.level < 6 ? `<nav class="mine" aria-label="Your work"><a href="/me">My to-dos</a>${mine.length > 1 ? (mine.length > 8 ? '<details><summary>Stacks</summary>' : '') + mine.map(id => `<a href="#/${id}" class="${id === stack ? 'on' : ''}">${esc(STACK_NAMES[id].replace(/ Stack$/, ''))}</a>`).join('') + (mine.length > 8 ? '</details>' : '') : ''}</nav>` : ''}
+      ${demo && me.person?.level < 6 ? `<nav class="mine" aria-label="Your work"><a href="/me">My to-dos</a>${mine.length > 1 ? (mine.length > 8 ? '<details><summary>Stacks</summary>' : '') + mine.map(id => `<a href="#/${id}" class="${id === stack ? 'on' : ''}"${id === stack ? ' aria-current="true"' : ''}>${esc(STACK_NAMES[id].replace(/ Stack$/, ''))}</a>`).join('') + (mine.length > 8 ? '</details>' : '') : ''}</nav>` : ''}
       <div class="stackname">${esc(STACK_NAMES[stack] || '')}</div>
-      <nav id="nav">${menu.map(v => `<a href="#/${stack}/${slug(v)}" class="${v === state.view ? 'on' : ''}">${esc(v)}</a>`).join('')}</nav>
+      <nav id="nav" aria-label="Screens">${menu.map(v => `<a href="#/${stack}/${slug(v)}" class="${v === state.view ? 'on' : ''}"${v === state.view ? ' aria-current="page"' : ''}>${esc(v)}</a>`).join('')}</nav>
       ${ntk?.allScreens(state.shown) || ''}
       <div class="actas">${me.architect_until ? '<small>System Architect. Sets up Core. Never approves.</small>' : `<label>Acting as<select id="role">${roles.map(r => `<option value="${esc(r.key)}" ${r.key === acting ? 'selected' : ''}>${esc(r.role_label)}</option>`).join('')}</select></label>
         <small>${esc(roles.find(r => r.key === acting)?.description || '')}</small>`}
         <small class="who">${esc(me.person?.name || me.renter_org?.name || '')}</small></div>
     </aside>
-    <div class="workarea"><div class="topbar"><button class="ghost menu" id="menu" aria-label="Menu">☰</button><span class="crumb">${esc(me.district || '')} · ${esc(STACK_NAMES[stack] || '')}</span>
+    <div class="workarea"><div class="topbar"><button class="ghost menu" id="menu" aria-label="Menu" aria-expanded="false">☰</button><span class="crumb">${esc(me.district || '')} · ${esc(STACK_NAMES[stack] || '')}</span>
       ${stack === 'business_office' ? `<form class="topsearch" id="fsearch" role="search"><input type="search" id="fq" placeholder="Search vendors, orders, invoices, checks, accounts or an amount" aria-label="Search Business and Finance"></form>` : ''}
       ${me.org?.kind === 'sandbox'
         ? `<span class="demo" title="Only you can see this copy. It is deleted after 7 days${me.org.expires_at ? ` (${new Date(me.org.expires_at).toLocaleDateString()})` : ''}.">Your private sandbox</span><button class="ghost small" id="resetbox" title="Throw away your changes and start from a fresh copy">Start over</button>`
         : isDistrict(me) ? `<span class="demo" title="The cloud pilot is for operations data. Don't load student records.">Pilot · no student records</span>`
-        : `<span class="demo">Synthetic demo data</span>`}${me.person ? `<button class="ghost small" id="scandoc" aria-label="Scan a document">Scan<span class="wide"> a document</span></button>${bellButton()}` : ''}${themeBtn}${settingsBtn}</div><main id="main"></main></div>`;
+        : `<span class="demo">Synthetic demo data</span>`}${me.person ? `<button class="ghost small" id="scandoc" aria-label="Scan a document">Scan<span class="wide"> a document</span></button>${bellButton()}` : ''}${themeBtn}${settingsBtn}</div><main id="main" tabindex="-1"></main></div>`;
   if (me.architect_until) import('./architect.js').then(m => m.architectBand(me.architect_until));
   $('#role')?.addEventListener('change', async e => {
     try {
@@ -269,7 +269,8 @@ function renderShell(stack, menu) {
     }
     catch (err) { toast(err.message, 'bad'); }
   });
-  $('#menu').addEventListener('click', () => document.body.classList.toggle('navopen'));
+  $('#menu').addEventListener('click', e => e.currentTarget.setAttribute('aria-expanded', String(document.body.classList.toggle('navopen'))));
+  $('#skip').addEventListener('click', e => { e.preventDefault(); main().focus(); });   // the hash is the address of a screen, so the link moves focus itself
   ntk?.wireAllScreens(state.shown, boot);
   wireBell();   // CM-01
   $('#settings').addEventListener('click', async () => (await import('./settings.js')).openSettings({ me, label: me.role_label || roles.find(r => r.key === acting)?.role_label, signOut: demo ? leaveDemo : signOut }));
@@ -283,8 +284,9 @@ function renderShell(stack, menu) {
   });
 }
 
+let lastScreen = '';
 async function render() {
-  document.body.classList.remove('navopen');
+  document.body.classList.remove('navopen'); $('#menu')?.setAttribute('aria-expanded', 'false');
   const ctx = { me: state.me, stack: route().stack, menu: state.menu || [] };
   loading(ctx.stack);   // whimsy while the screen loads; the screen replaces it
   if (await ntk?.noticeFirst(ctx.stack, state.view, render)) return;   // the notice before a protected record
@@ -294,6 +296,11 @@ async function render() {
   try { await (page || (() => (main().innerHTML = head(state.view, 'Coming soon.'))))(ctx);
     if (state.view === 'Settings') { const { demoLine } = await import('./settings.js'); if (state.view === 'Settings') main().insertAdjacentHTML('afterbegin', demoLine(state.me, state.me.role_label)); } }
   catch (e) { main().innerHTML = head(state.view) + `<div class="notice">${esc(e.message)}</div>`; }
+  // The tab and a screen reader say which screen this is, and the keyboard starts at its top (WCAG 2.4.2, 2.4.3)
+  const screen = `${ctx.stack}/${state.view}`, h1 = main()?.querySelector('h1');
+  document.title = `${h1?.textContent.trim() || state.view} · ${(STACK_NAMES[ctx.stack] || '').replace(/ Stack$/, '')} · K12 Stack`;
+  if (lastScreen && lastScreen !== screen && h1 && !document.querySelector('dialog[open]') && !main().contains(document.activeElement)) { h1.tabIndex = -1; h1.focus({ preventScroll: true }); }
+  lastScreen = screen;
 }
 
 // ---------- settings, shared by every stack (work order task 8) ----------

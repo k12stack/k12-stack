@@ -37,7 +37,7 @@ function showPrefs(n) {
   openDialog('My notification choices', `<form id="nform" class="grid2">
     <table class="tbl full"><thead><tr><th>Notification</th>${Object.values(CH).map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>
       ${topics.map(t => `<tr><td>${esc(t.label)}${t.required ? ' <span class="small muted">(always in the app)</span>' : ''}</td>
-        ${Object.keys(CH).map(c => `<td><input type="checkbox" name="${esc(t.topic)}" value="${c}" ${mine(t.topic).includes(c) ? 'checked' : ''} ${t.required && c === 'inapp' ? 'checked disabled' : ''}></td>`).join('')}</tr>`).join('')}
+        ${Object.keys(CH).map(c => `<td><input type="checkbox" aria-label="${esc(t.label)}: ${esc(CH[c])}" name="${esc(t.topic)}" value="${c}" ${mine(t.topic).includes(c) ? 'checked' : ''} ${t.required && c === 'inapp' ? 'checked disabled' : ''}></td>`).join('')}</tr>`).join('')}
     </tbody></table>
     <label>Quiet hours start<input type="time" name="qs" value="${esc(any.quiet_start || '')}"><small>Texts wait until quiet hours end. Email and the app never wait.</small></label>
     <label>Quiet hours end<input type="time" name="qe" value="${esc(any.quiet_end || '')}"></label>

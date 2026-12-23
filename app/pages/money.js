@@ -345,7 +345,7 @@ const pages = {
             { label: 'FASRG edition', value: edition ? `Update ${edition.year ? edition.edition.replace('v', '') : ''}` : '—',
               sub: edition ? `read ${day(edition.read_on)}` : 'not loaded' }]) +
       card('Search', `<div style="padding:0 16px 12px;display:flex;gap:12px;align-items:center">
-          <input id="coasearch" type="search" placeholder="199, 6319, instructional, Title I…" style="flex:1;max-width:420px">
+          <input id="coasearch" aria-label="Search account codes" type="search" placeholder="199, 6319, instructional, Title I…" style="flex:1;max-width:420px">
           <span class="muted small" id="coacount"></span></div>`) +
       `<div id="coatable"></div>` +
       card('Coding rules', `<p class="muted small pad">How a requester's purchase becomes an account code, so nobody outside finance types one. The most specific rule wins; with no rule, Accounts Payable codes the request and can make that the rule.</p>` +

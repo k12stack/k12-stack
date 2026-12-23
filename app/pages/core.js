@@ -202,14 +202,14 @@ export async function settingsScreen({ categories = null, title = 'District sett
   const rows = categories ? all.filter(r => categories.includes(r.category)) : all;
     const input = s => {
       const v = s.value;
-      if (s.value_type === 'boolean') return `<select name="v"><option value="true" ${v === true ? 'selected' : ''}>Yes</option><option value="false" ${v === false ? 'selected' : ''}>No</option></select>`;
+      if (s.value_type === 'boolean') return `<select name="v" aria-label="${esc(s.label)}"><option value="true" ${v === true ? 'selected' : ''}>Yes</option><option value="false" ${v === false ? 'selected' : ''}>No</option></select>`;
       // A list of named amounts (substitute pay by job) is a row per name, not JSON
       if (amounts(v)) return `<div class="amounts">${Object.entries(v).map(([k, n]) => `<span>${esc(k)}</span><input name="amt:${esc(k)}" aria-label="${esc(k)}" type="number" step="any" min="0" value="${esc(n)}">`).join('')}</div>`;
-      if (s.value_type === 'number') return `<input name="v" type="number" step="any" value="${esc(v)}" ${s.min_value != null ? `min="${s.min_value}"` : ''} ${s.max_value != null ? `max="${s.max_value}"` : ''}>`;
-      if (s.options) return `<select name="v">${opts(s.options, v)}</select>`;
-      if (s.value_type === 'text' || s.value_type === 'timezone') return `<input name="v" value="${esc(v ?? '')}">`;
-      if (s.value_type === 'list') return `<textarea name="v" rows="2">${esc((v || []).join('\n'))}</textarea>`;
-      return `<textarea name="v" rows="2">${esc(JSON.stringify(v))}</textarea>`;
+      if (s.value_type === 'number') return `<input name="v" aria-label="${esc(s.label)}" type="number" step="any" value="${esc(v)}" ${s.min_value != null ? `min="${s.min_value}"` : ''} ${s.max_value != null ? `max="${s.max_value}"` : ''}>`;
+      if (s.options) return `<select name="v" aria-label="${esc(s.label)}">${opts(s.options, v)}</select>`;
+      if (s.value_type === 'text' || s.value_type === 'timezone') return `<input name="v" aria-label="${esc(s.label)}" value="${esc(v ?? '')}">`;
+      if (s.value_type === 'list') return `<textarea name="v" aria-label="${esc(s.label)}" rows="2">${esc((v || []).join('\n'))}</textarea>`;
+      return `<textarea name="v" aria-label="${esc(s.label)}" rows="2">${esc(JSON.stringify(v))}</textarea>`;
     };
     const amounts = v => v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length > 0 && Object.values(v).every(n => typeof n === 'number');
     const unit = id => (units.find(u => u.id === id)?.name) || id.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());

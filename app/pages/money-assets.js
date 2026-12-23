@@ -134,7 +134,7 @@ const pages = {
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type: 'text/csv' })); a.download = `${name}-${asOf}.csv`; a.click(); };
     const tie = (list, ledger) => +list === +ledger ? pill('Ties to the ledger') : pill(`Ledger ${money(ledger, true)}: differs by ${money(+ledger - +list, true)}`, 'warn');
     const fa = wp.capital_assets || {};
-    main().innerHTML = head('Working papers', `Prepared by client, as of ${day(asOf)}. ${wp.note}`, `<input type="date" id="asof" value="${asOf}">`) +
+    main().innerHTML = head('Working papers', `Prepared by client, as of ${day(asOf)}. ${wp.note}`, `<input type="date" id="asof" aria-label="As of" value="${asOf}">`) +
       card('Trial balance', `<p class="pad">${wp.trial_balance.balanced ? pill('Debits equal credits') : pill('Out of balance', 'bad')} Debits ${money(wp.trial_balance.debits, true)}, credits ${money(wp.trial_balance.credits, true)}.
         <button class="ghost sm" data-csv="tb">Download</button></p>`) +
       card('Bank reconciliations', table(wp.bank_reconciliations || [], [{ h: 'Account', v: r => `${r.bank_account} ${r.name}` }, { h: 'Statement', v: r => r.statement_date ? day(r.statement_date) : 'None' },
@@ -155,7 +155,7 @@ const pages = {
     const [r, saved] = await Promise.all([soft(rpc('board_financial_report', { p_month: `${m}-01` }), null), soft(sel('board_financial_reports', 'id,month,sha256,saved_at', q => q.order('saved_at', { ascending: false })), [])]);
     if (!r?.allowed) { main().innerHTML = head('Board report', r?.reason || 'Not available.'); return; }
     main().innerHTML = head('Monthly board financial report', `${day(r.month)} through ${day(r.through)}. ${r.note}`,
-        `<input type="month" id="mon" value="${m}"> <button class="ghost" id="printbr">Print</button> <button class="primary" id="savebr">Save to the record</button>`) +
+        `<input type="month" id="mon" aria-label="Month" value="${m}"> <button class="ghost" id="printbr">Print</button> <button class="primary" id="savebr">Save to the record</button>`) +
       card('Budget to actual by fund', table(r.budget_to_actual, [{ h: 'Fund', k: 'fund' }, { h: 'Budget', num: true, v: x => money(x.budget) }, { h: 'Encumbered', num: true, v: x => money(x.encumbered) },
         { h: 'Spent', num: true, v: x => money(x.actual) }, { h: 'Left', num: true, v: x => money(x.remaining) }], { search: false })) +
       card('Cash by bank account', table(r.cash, [{ h: 'Account', k: 'bank_account' }, { h: 'Balance', num: true, v: x => money(x.balance, true) }], { search: false })) +

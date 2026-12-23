@@ -475,7 +475,7 @@ async function showMaterials(box, sid, q) {
   let r; try { r = await rpc('family_materials', { p_student: sid, p_q: q || null }); } catch (e) { box.innerHTML = `<p class="small">${esc(e.message)}</p>`; return; }
   const cls = r.classes || [];
   box.innerHTML = `<p class="small">${esc(r.basis)}</p>
-    ${r.open ? `<p><input type="search" class="matq" placeholder="Search materials" value="${esc(q || '')}"></p>` : `<p>Materials open ${esc(day(r.opens))} and stay open until ${esc(day(r.closes))}.</p>`}
+    ${r.open ? `<p><input type="search" class="matq" aria-label="Search materials" placeholder="Search materials" value="${esc(q || '')}"></p>` : `<p>Materials open ${esc(day(r.opens))} and stay open until ${esc(day(r.closes))}.</p>`}
     ${cls.map(c => `<div class="gradeclass"><h3>${esc(c.class)}</h3>${(c.materials || []).length ? `<ol class="matlist">${c.materials.map(m => `<li><b>${esc(m.title)}</b>
         <span class="small muted">${esc(m.kind.replace(/_/g, ' '))}${m.sboe_approved ? ' · SBOE approved' : ''}${(m.teks || []).length ? ' · TEKS ' + m.teks.map(esc).join(', ') : ''}</span>
         ${m.summary ? `<div class="small">${esc(m.summary)}</div>` : ''}${(m.links || []).map(l => ` <a class="small" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label || 'Open')}</a>`).join('')}</li>`).join('')}</ol>`

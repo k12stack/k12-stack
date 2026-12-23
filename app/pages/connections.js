@@ -81,7 +81,7 @@ export async function classTools() {
   const links = list(r.links), avail = list(r.available);
   const pending = links.flatMap(l => list(l.pending).map(p => ({ ...p, link: l.title, points: l.points })));
   main().innerHTML = head('Class tools', 'Learning tools that open from your class with LTI 1.3. Tools get a private id for each person, not names, unless the district set them up otherwise. Scores a tool sends wait for you.',
-      `<select id="tc">${mine.map(c => `<option value="${esc(c.id)}" ${c.id === toolClass ? 'selected' : ''}>${esc(strip(c.name))}</option>`).join('')}</select>
+      `<select id="tc" aria-label="Class">${mine.map(c => `<option value="${esc(c.id)}" ${c.id === toolClass ? 'selected' : ''}>${esc(strip(c.name))}</option>`).join('')}</select>
        ${avail.length ? '<button class="primary" id="addtool">Add a tool</button>' : ''}`) +
     (pending.length ? card(`Scores waiting for you (${pending.length})`, table(pending, [{ h: 'Student', v: p => p.student }, { h: 'Tool', v: p => p.link },
         { h: 'Score', v: p => p.given == null ? '' : `${Number(p.given)} of ${Number(p.maximum)}` },
@@ -110,7 +110,7 @@ let roster = null;
 const OR_FILES = ['orgs.csv', 'academicSessions.csv', 'courses.csv', 'classes.csv', 'users.csv', 'enrollments.csv'];
 export async function rosters() {
   main().innerHTML = head('Rosters', 'Load classes and rosters from your student information system in OneRoster 1.2 CSV form. Unzip the bundle and choose its CSV files. Campuses and staff are matched, never created; load students first.') +
-    card('Files', `<input type="file" id="orf" accept=".csv" multiple><p class="small">Reads ${OR_FILES.map(f => `<code>${f}</code>`).join(', ')}. Other files are ignored.</p>
+    card('Files', `<input type="file" id="orf" aria-label="OneRoster files" accept=".csv" multiple><p class="small">Reads ${OR_FILES.map(f => `<code>${f}</code>`).join(', ')}. Other files are ignored.</p>
       ${roster ? `<p>${Object.entries(roster.files).map(([k, v]) => `${esc(k)}: ${v.length} rows`).join(' · ')}</p>
         <button class="ghost" id="prev">Preview</button> <button class="primary" id="load" ${roster.previewed ? '' : 'disabled'}>Load</button>` : ''}`) +
     (roster?.report ? card(roster.report.dry_run ? 'Preview: nothing has changed yet' : 'Loaded', `<p>${Object.entries(roster.report.loaded || {}).map(([k, v]) => `${esc(k.replace(/_/g, ' '))}: <b>${esc(v)}</b>`).join(' · ')}</p>
