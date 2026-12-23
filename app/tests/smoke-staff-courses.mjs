@@ -13,7 +13,7 @@ export async function staff({ page, base, ok, shot, calls, settled }) {
   await go('campus/my-courses');
   ok(/1 required course to finish/.test(await text()) && /Lifting and ladders/.test(await text()), 'My courses says what is required');
   await shot('my-courses');
-  await page.click('main a[href*="/my-courses/"] >> nth=0'); await settled();
+  await page.click('main a[href*="/my-courses/"] >> nth=0'); await page.waitForSelector('#go');
   ok(await page.locator('.qbox').count() === 0 && /You need 75%/.test(await text()), 'A course says what it takes before it starts');
   const at = (done, more = {}) => ({ ...F.staff_course, started: true, ...more, steps: F.staff_course.steps.map((s, i) => i < done ? { ...s, done: true, ...(s.kind === 'check' ? { chose: 1, right: i !== 1, answer: i === 1 ? 2 : 1, why: 'Because.' } : {}) } : s) });
   await answer({ start_staff_course: at(0) }); await page.click('#go'); await page.waitForSelector('#now');

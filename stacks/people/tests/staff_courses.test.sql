@@ -67,3 +67,14 @@ select go(:'CLK'); select t_ok(start_staff_course(:'c') @> '{"finished": true, "
 select go(:'EMP'); select t_ok(not t_allowed(staff_course_people(:'c')) and t_error('select * from staff_course_steps') is not null, 'and nobody else does');
 select go(:'HR'); select set_staff_course_status(:'c', 'Closed');
 select go(:'EMP'); select t_ok(my_staff_courses() -> 'courses' = '[]', 'A closed course leaves the list');
+
+-- ===== What a second reading found =====
+select go(:'HR'); select set_staff_course_status(:'c', 'Open'); select staff_course_edit(:'c') as e \gset
+select t_ok(t_allowed(save_staff_course(:'c', :'e')) and save_staff_course(:'c', :'e') ->> 'reason' like 'Someone changed this course%', 'A screen left open can''t write over what changed since');
+select go(:'EMP'); select start_staff_course(:'c') as t \gset
+select t_ok(my_staff_courses() -> 'courses' -> 0 ->> 'status' = 'Finished', 'Taking it again doesn''t make a finished training unfinished');
+select do_course_step(:'c', step(:'t', 2), 1);
+select go(:'HR'); select staff_course_edit(:'c') as e \gset
+select save_staff_course(:'c', jsonb_set(:'e'::jsonb, '{steps,1,answer}', '1'));
+select go(:'EMP'); select t_ok(do_course_step(:'c', step(:'t', 1)) @> '{"finished": true, "score": 100}', 'A corrected answer key counts for whoever had already answered');
+select go(:'HR'); select t_ok(staff_course_people(:'c', 'emi') @> '{"total": 1}' and staff_course_people(:'c', 'nobody') @> '{"total": 0, "people": []}', 'HR finds one person by name');

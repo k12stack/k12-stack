@@ -243,13 +243,15 @@ export const STAFF_COURSES = {
   "allowed": true,
   "minutes": 8,
   "pass_mark": 75,
+  "updated_at": "2026-12-23T10:28:03.008639+00:00",
   "requirement": "LIFTING"
  },
  "staff_course_people": {
   "title": "Lifting and ladders",
+  "total": 14,
   "people": [
    {
-    "on": "2026-12-22T09:55:08.992598+00:00",
+    "on": "2026-12-22T10:28:03.008639+00:00",
     "name": "Demo HR Chief",
     "score": null,
     "title": "Chief Human Resources Officer",
@@ -258,7 +260,7 @@ export const STAFF_COURSES = {
     "status": "Taking it"
    },
    {
-    "on": "2026-12-07T10:04:08.992598+00:00",
+    "on": "2026-12-07T10:37:03.008639+00:00",
     "name": "Demo HVAC Technician",
     "score": 50,
     "title": "HVAC Technician",
@@ -267,7 +269,7 @@ export const STAFF_COURSES = {
     "status": "Below the pass mark"
    },
    {
-    "on": "2026-12-09T10:04:08.992598+00:00",
+    "on": "2026-12-09T10:37:03.008639+00:00",
     "name": "Demo AP Clerk",
     "score": 100,
     "title": "AP Clerk",
@@ -276,7 +278,7 @@ export const STAFF_COURSES = {
     "status": "Finished"
    },
    {
-    "on": "2026-11-27T10:04:08.992598+00:00",
+    "on": "2026-11-27T10:37:03.008639+00:00",
     "name": "Demo AP Manager",
     "score": 100,
     "title": "Accounts Payable Manager",
@@ -285,7 +287,7 @@ export const STAFF_COURSES = {
     "status": "Finished"
    },
    {
-    "on": "2026-12-11T10:04:08.992598+00:00",
+    "on": "2026-12-11T10:37:03.008639+00:00",
     "name": "Demo Buyer",
     "score": 100,
     "title": "Buyer",
@@ -294,7 +296,7 @@ export const STAFF_COURSES = {
     "status": "Finished"
    },
    {
-    "on": "2026-12-05T10:04:08.992598+00:00",
+    "on": "2026-12-05T10:37:03.008639+00:00",
     "name": "Demo Construction Director",
     "score": 100,
     "title": "Director of Construction",

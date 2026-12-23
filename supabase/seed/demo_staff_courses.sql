@@ -27,11 +27,11 @@ begin
   for who in select p.id from people p where p.org_id = t and p.active and p.id not in ('d0000000-0000-0000-0000-000000000012') order by p.id limit 14 loop
     n := n + 1; on_ := now() - make_interval(days => 34 - n * 2); sc := case when n = 9 then 50 when n % 3 = 0 then 75 else 100 end;
     if n = 14 then
-      insert into staff_course_tries (course, person, started_at, done, org_id) values (lift, who, now() - interval '1 day', '{"dc100000-0000-0000-0000-000000000001": {}, "dc100000-0000-0000-0000-000000000002": {"choice": 2, "right": true}}', t);
+      insert into staff_course_tries (course, person, started_at, done, org_id) values (lift, who, now() - interval '1 day', '{"dc100000-0000-0000-0000-000000000001": {}, "dc100000-0000-0000-0000-000000000002": {"choice": 2}}', t);
     else
       insert into staff_course_tries (course, person, started_at, done, score, passed, finished_at, org_id) values (lift, who, on_, jsonb_build_object('dc100000-0000-0000-0000-000000000001', '{}'::jsonb, 'dc100000-0000-0000-0000-000000000004', '{}'::jsonb,
-          'dc100000-0000-0000-0000-000000000002', jsonb_build_object('choice', 2, 'right', true), 'dc100000-0000-0000-0000-000000000003', jsonb_build_object('choice', 1, 'right', true),
-          'dc100000-0000-0000-0000-000000000005', jsonb_build_object('choice', case when sc = 50 then 1 else 3 end, 'right', sc <> 50), 'dc100000-0000-0000-0000-000000000006', jsonb_build_object('choice', case when sc = 100 then 2 else 1 end, 'right', sc = 100)),
+          'dc100000-0000-0000-0000-000000000002', jsonb_build_object('choice', 2), 'dc100000-0000-0000-0000-000000000003', jsonb_build_object('choice', 1),
+          'dc100000-0000-0000-0000-000000000005', jsonb_build_object('choice', case when sc = 50 then 1 else 3 end), 'dc100000-0000-0000-0000-000000000006', jsonb_build_object('choice', case when sc = 100 then 2 else 1 end)),
         sc, sc >= 75, on_ + interval '9 minutes', t) returning id into tr;
       if sc >= 75 then insert into training_records (person, requirement, completed_on, source, external_id, org_id) values (who, 'LIFTING', on_::date, 'K12 Stack course', 'course:' || tr, t); end if;
     end if;

@@ -30,7 +30,7 @@ create table staff_course_tries (
   course      uuid not null references staff_courses(id),
   person      uuid not null references people(id),
   started_at  timestamptz not null default now(),
-  done        jsonb not null default '{}',                       -- step -> {"choice": 2, "right": true}, or {} for a page read
+  done        jsonb not null default '{}',                       -- step -> {"choice": 2}, or {} for a page read. Right or not is worked out from the key, so a corrected key counts
   score       int, passed boolean, finished_at timestamptz
 );
 select _org_table(t) from unnest(array['staff_courses', 'staff_course_steps', 'staff_course_tries']::regclass[]) t;
@@ -54,12 +54,13 @@ end $$;
 create or replace function staff_course_edit(p_id uuid) returns jsonb language plpgsql stable security definer set search_path = public as $$
 begin
   if not _hr_at_least(2) then return jsonb_build_object('allowed', false, 'reason', 'HR (Specialist or above) writes staff courses.'); end if;
-  return coalesce((select jsonb_build_object('allowed', true, 'id', c.id, 'title', c.title, 'about', c.about, 'minutes', c.minutes, 'requirement', c.requirement, 'pass_mark', c.pass_mark, 'status', c.status,
+  return coalesce((select jsonb_build_object('allowed', true, 'id', c.id, 'title', c.title, 'about', c.about, 'minutes', c.minutes, 'requirement', c.requirement, 'pass_mark', c.pass_mark, 'status', c.status, 'updated_at', c.updated_at,
       'steps', (select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id', s.id, 'kind', s.kind, 'title', s.title, 'body', s.body, 'link', s.link, 'choices', s.choices, 'answer', s.answer, 'why', s.why)) order by s.seq), '[]') from staff_course_steps s where s.course = c.id))
     from staff_courses c where c.id = p_id), jsonb_build_object('allowed', false, 'reason', 'No such course.'));
 end $$;
 -- The whole course at once: p has title, about, minutes, requirement, pass_mark and steps, in order. A step keeps its id, so
--- someone partway through keeps their place when the course is corrected.
+-- someone partway through keeps their place when the course is corrected. p.updated_at is the one the course was opened
+-- with: a screen left open can't write over what someone else changed since.
 create or replace function save_staff_course(p_id uuid, p jsonb) returns jsonb language plpgsql security definer set search_path = public as $$
 declare c staff_courses; s jsonb; n int := 0; id_ uuid := p_id; keep uuid[] := '{}'; sid uuid; ch text[]; bad text;
 begin
@@ -71,6 +72,7 @@ begin
   if id_ is not null then
     select * into c from staff_courses where id = id_ for update;
     if c.id is null then return jsonb_build_object('allowed', false, 'reason', 'No such course.'); end if;
+    if (p ->> 'updated_at')::timestamptz is distinct from c.updated_at then return jsonb_build_object('allowed', false, 'reason', 'Someone changed this course while you had it open. Open it again, then make your change.'); end if;
   end if;
   for s in select * from jsonb_array_elements(coalesce(p -> 'steps', '[]')) loop
     n := n + 1;
@@ -85,7 +87,7 @@ begin
   end loop;
   if n = 0 and c.status = 'Open' then return jsonb_build_object('allowed', false, 'reason', 'People are taking this course. Close it before emptying it.'); end if;
   if id_ is null then insert into staff_courses (title, created_by) values (trim(p ->> 'title'), current_person_id()) returning id into id_; end if;
-  update staff_courses set title = trim(p ->> 'title'), about = nullif(trim(p ->> 'about'), ''), minutes = (p ->> 'minutes')::int, requirement = nullif(p ->> 'requirement', ''), pass_mark = coalesce((p ->> 'pass_mark')::int, 80), updated_at = now() where id = id_;
+  update staff_courses set title = trim(p ->> 'title'), updated_at = clock_timestamp(), about = nullif(trim(p ->> 'about'), ''), minutes = (p ->> 'minutes')::int, requirement = nullif(p ->> 'requirement', ''), pass_mark = coalesce((p ->> 'pass_mark')::int, 80) where id = id_;
   n := 0;
   for s in select * from jsonb_array_elements(coalesce(p -> 'steps', '[]')) loop
     n := n + 1; sid := null;
@@ -109,19 +111,21 @@ begin
   if not _hr_at_least(2) then return refuse('people.course.status', 'HR (Specialist or above) opens staff courses.', p_id::text); end if;
   if p_status is null or p_status not in ('Open', 'Closed') then return jsonb_build_object('allowed', false, 'reason', 'A course is opened or closed.'); end if;
   if p_status = 'Open' and not exists (select 1 from staff_course_steps where course = p_id) then return jsonb_build_object('allowed', false, 'reason', 'Add a page or a question first.'); end if;
-  update staff_courses set status = p_status, updated_at = now() where id = p_id;
+  update staff_courses set status = p_status, updated_at = clock_timestamp() where id = p_id;
   if not found then return jsonb_build_object('allowed', false, 'reason', 'No such course.'); end if;
   perform write_audit('people.course.status', 'Allowed', format('%s %s', p_id, p_status));
   return jsonb_build_object('allowed', true);
 end $$;
 -- Who has finished and who is partway. Scores are HR's to see; a question's answers are nobody's.
-create or replace function staff_course_people(p_id uuid) returns jsonb language plpgsql stable security definer set search_path = public as $$
+create or replace function staff_course_people(p_id uuid, p_find text default null) returns jsonb language plpgsql stable security definer set search_path = public as $$
 begin
   if not _hr_at_least(1) then return jsonb_build_object('allowed', false, 'reason', 'Staff courses are kept by Human Resources.'); end if;
-  return jsonb_build_object('allowed', true, 'title', (select title from staff_courses where id = p_id), 'people', (select coalesce(jsonb_agg(j order by srt, nm), '[]') from (
-    select distinct on (t.person) t.passed is true srt, p.full_name nm, jsonb_build_object('person', p.id, 'name', p.full_name, 'title', p.title, 'status', case when t.finished_at is null then 'Taking it' when t.passed then 'Finished' else 'Below the pass mark' end,
-        'on', coalesce(t.finished_at, t.started_at), 'score', t.score, 'tries', (select count(*) from staff_course_tries x where x.course = p_id and x.person = t.person)) j
-      from staff_course_tries t join people p on p.id = t.person where t.course = p_id order by t.person, t.passed is true desc, t.started_at desc limit 1000) q));
+  return (with latest as (select distinct on (t.person) t.* from staff_course_tries t where t.course = p_id order by t.person, t.passed is true desc, t.started_at desc),
+    named as (select l.*, p.full_name, p.title job from latest l join people p on p.id = l.person where coalesce(trim(p_find), '') = '' or p.full_name ilike '%' || replace(replace(trim(p_find), '%', ''), '_', '') || '%'),
+    page as (select * from named order by passed is true, full_name limit 200)              -- who still has to finish comes first
+    select jsonb_build_object('allowed', true, 'title', (select title from staff_courses where id = p_id), 'total', (select count(*) from named),
+      'people', (select coalesce(jsonb_agg(jsonb_build_object('person', g.person, 'name', g.full_name, 'title', g.job, 'status', case when g.finished_at is null then 'Taking it' when g.passed then 'Finished' else 'Below the pass mark' end,
+        'on', coalesce(g.finished_at, g.started_at), 'score', g.score, 'tries', (select count(*) from staff_course_tries x where x.course = p_id and x.person = g.person)) order by g.passed is true, g.full_name), '[]') from page g)));
 end $$;
 
 -- ------------------------------------------------------------------ taking it
@@ -135,7 +139,7 @@ begin
       jsonb_build_object('id', c.id, 'title', c.title, 'about', c.about, 'minutes', c.minutes, 'steps', (select count(*) from staff_course_steps where course = c.id),
         'done', (select count(*) from staff_course_steps s where s.course = c.id and o.done ? s.id::text), 'required', r.x is not null, 'due', case when r.x ->> 'status' <> 'Complete' then r.x ->> 'due' end, 'due_status', r.x ->> 'status',
         'finished_on', (select max(finished_at) from staff_course_tries where course = c.id and person = me and passed),
-        'status', case when o.id is not null then 'Started' when r.x ->> 'status' = 'Complete' or (r.x is null and exists (select 1 from staff_course_tries where course = c.id and person = me and passed)) then 'Finished' else 'Not started' end) j
+        'status', case when r.x ->> 'status' = 'Complete' or (r.x is null and exists (select 1 from staff_course_tries where course = c.id and person = me and passed)) then 'Finished' when o.id is not null then 'Started' else 'Not started' end) j
       from staff_courses c left join lateral (select x from jsonb_array_elements(req) x where x ->> 'id' = c.requirement limit 1) r on true
       left join staff_course_tries o on o.course = c.id and o.person = me and o.finished_at is null
      where c.status = 'Open') q));
@@ -144,7 +148,7 @@ end $$;
 create or replace function _course_for(p_id uuid, p_person uuid) returns jsonb language sql stable security definer set search_path = public as $$
   select jsonb_build_object('allowed', true, 'id', c.id, 'title', c.title, 'about', c.about, 'minutes', c.minutes, 'pass_mark', c.pass_mark, 'started', t.id is not null, 'finished', t.finished_at is not null, 'passed', t.passed, 'score', t.score, 'finished_at', t.finished_at,
     'steps', (select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id', s.id, 'kind', s.kind, 'title', s.title, 'body', s.body, 'link', s.link, 'choices', s.choices, 'done', t.done ? s.id::text, 'chose', (t.done -> s.id::text ->> 'choice')::int,
-        'right', (t.done -> s.id::text ->> 'right')::boolean, 'answer', case when t.done ? s.id::text then s.answer end, 'why', case when t.done ? s.id::text then s.why end)) order by s.seq), '[]') from staff_course_steps s where s.course = c.id))
+        'right', (t.done -> s.id::text ->> 'choice')::int = s.answer, 'answer', case when t.done ? s.id::text then s.answer end, 'why', case when t.done ? s.id::text then s.why end)) order by s.seq), '[]') from staff_course_steps s where s.course = c.id))
     from staff_courses c left join lateral (select * from staff_course_tries x where x.course = c.id and x.person = p_person order by x.finished_at is not null, x.started_at desc limit 1) t on true where c.id = p_id
 $$;
 create or replace function staff_course(p_id uuid) returns jsonb language plpgsql stable security definer set search_path = public as $$
@@ -159,7 +163,7 @@ begin
   select * into t from staff_course_tries where id = p_try and finished_at is null for update;
   select * into c from staff_courses where id = t.course;
   if t.id is null or exists (select 1 from staff_course_steps x where x.course = c.id and not t.done ? x.id::text) then return; end if;
-  select count(*), count(*) filter (where (t.done -> x.id::text ->> 'right')::boolean) into asked, got from staff_course_steps x where x.course = c.id and x.kind = 'check';
+  select count(*), count(*) filter (where (t.done -> x.id::text ->> 'choice')::int = x.answer) into asked, got from staff_course_steps x where x.course = c.id and x.kind = 'check';
   pct := case when asked = 0 then 100 else floor(100.0 * got / asked) end; ok := pct >= c.pass_mark;
   update staff_course_tries set score = pct, passed = ok, finished_at = now() where id = t.id;
   if ok and exists (select 1 from training_requirements where id = c.requirement) then
@@ -189,7 +193,7 @@ begin
   if s.id is null then return jsonb_build_object('allowed', false, 'reason', 'The course changed. Open it again.'); end if;
   if s.kind = 'check' and (p_choice is null or p_choice not between 1 and jsonb_array_length(s.choices)) then return jsonb_build_object('allowed', false, 'reason', 'Pick an answer.'); end if;
   if not t.done ? s.id::text then
-    t.done := t.done || jsonb_build_object(s.id::text, case when s.kind = 'check' then jsonb_build_object('choice', p_choice, 'right', p_choice = s.answer) else '{}' end);
+    t.done := t.done || jsonb_build_object(s.id::text, case when s.kind = 'check' then jsonb_build_object('choice', p_choice) else '{}' end);
     update staff_course_tries set done = t.done where id = t.id;
   end if;
   perform _course_done(t.id);

@@ -1490,7 +1490,7 @@ begin
     ('stack_parts(p_stack text)'),
     ('staff_course(p_id uuid)'),
     ('staff_course_edit(p_id uuid)'),
-    ('staff_course_people(p_id uuid)'),
+    ('staff_course_people(p_id uuid, p_find text)'),
     ('staff_courses_overview()'),
     ('staff_department(p_person uuid, p_department text, p_role text, p_supervisor uuid, p_ends date)'),
     ('staff_map()'),

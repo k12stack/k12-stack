@@ -60,10 +60,16 @@ export async function staffCoursesPage() {
     '<p class="small muted">Where the law names who must provide or approve a training, leave the course untied and record that provider\'s certificate instead.</p>';
   bind('#new', 'click', () => { location.hash = `${ALL}/new`; });
   bind('[data-status]', 'click', async (e, b) => { const [p_id, p_status] = b.dataset.status.split('|'); act('set_staff_course_status', { p_id, p_status }, p_status === 'Open' ? 'Open to staff' : 'Closed'); });
-  bind('[data-people]', 'click', async (e, b) => { let x; try { x = await rpc('staff_course_people', { p_id: b.dataset.people }); } catch (err) { return toast(err.message, 'bad'); }
-    if (x.allowed === false) return toast(x.reason, 'bad');
-    openDialog(strip(x.title), table(list(x.people), [{ h: 'Name', html: p => `${esc(strip(p.name))}<div class="small muted">${esc(p.title || '')}</div>` }, { h: '', html: p => pill(p.status, p.status === 'Finished' ? 'ok' : p.status === 'Taking it' ? 'warn' : 'bad') }, { h: 'On', v: p => day(p.on) },
-      { h: 'Score', num: true, v: p => p.score == null ? '' : `${p.score}%` }, { h: 'Tries', num: true, v: p => p.tries }], { empty: 'Nobody has started it yet.', search: list(x.people).length > 12 })); });
+  bind('[data-people]', 'click', (e, b) => people(b.dataset.people));
+}
+async function people(id, find = '') {
+  let x; try { x = await rpc('staff_course_people', { p_id: id, p_find: find || null }); } catch (err) { return toast(err.message, 'bad'); }
+  const all = list(x.people);
+  openDialog(strip(x.title), (x.total > 12 || find ? `<form class="row" id="pf"><label>Find a person<input name="q" type="search" value="${esc(find)}"></label><button class="ghost">Find</button></form>` : '') +
+    table(all, [{ h: 'Name', html: p => `${esc(strip(p.name))}<div class="small muted">${esc(p.title || '')}</div>` }, { h: 'Status', html: p => pill(p.status, p.status === 'Finished' ? 'ok' : p.status === 'Taking it' ? 'warn' : 'bad') }, { h: 'On', v: p => day(p.on) },
+      { h: 'Score', num: true, v: p => p.score == null ? '' : `${p.score}%` }, { h: 'Tries', num: true, v: p => p.tries }], { empty: find ? 'Nobody by that name has started it.' : 'Nobody has started it yet.', search: false }) +
+    (x.total > all.length ? `<p class="small muted">The first ${all.length} of ${x.total}, with whoever still has to finish at the top. Find a person by name above.</p>` : ''),
+    d => d.querySelector('#pf')?.addEventListener('submit', e => { e.preventDefault(); people(id, e.target.q.value.trim()); }));
 }
 async function edit(id) {
   const o = await get('Staff courses', () => rpc('staff_courses_overview')); if (!o) return;
@@ -88,6 +94,6 @@ async function edit(id) {
   form.addEventListener('submit', async e => { e.preventDefault(); read();
     // An empty choice is dropped on the way out, so the marked answer keeps pointing at the same words
     const out = steps.map(s => s.kind === 'read' ? s : { ...s, choices: s.choices.filter(t => t.trim()), answer: s.choices[s.answer - 1]?.trim() ? s.choices.slice(0, s.answer).filter(t => t.trim()).length : 0 });
-    const r = await act('save_staff_course', { p_id: id, p: { title: form.title.value, about: form.about.value, requirement: form.requirement.value, minutes: form.minutes.value ? +form.minutes.value : null, pass_mark: +form.pass_mark.value, steps: out } }, id ? 'Saved' : 'Saved as a draft. Open it to staff when it is ready.');
+    const r = await act('save_staff_course', { p_id: id, p: { title: form.title.value, about: form.about.value, requirement: form.requirement.value, minutes: form.minutes.value ? +form.minutes.value : null, pass_mark: +form.pass_mark.value, steps: out, updated_at: c.updated_at } }, id ? 'Saved' : 'Saved as a draft. Open it to staff when it is ready.');
     if (r) location.hash = ALL; });
 }

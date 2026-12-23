@@ -34,7 +34,7 @@ public enum StaffCourses {
 
             /// "2 of 5 done", "Overdue, due Oct 1, 2026", "Finished Sep 3, 2026".
             public var stateWords: String {
-                if isFinished { return finishedOn.map { "Finished \(LearningScreens.day($0))" } ?? "Done this year" }
+                if isFinished { return finishedOn.map { "Finished \(HRScreens.moment($0))" } ?? "Done this year" }
                 var parts: [String] = []
                 if status == "Started" { parts.append("\(done) of \(steps) done") }
                 if !required { parts.append("Not required") } else if let due { parts.append("\(overdue ? "Overdue, due" : "Due") \(LearningScreens.day(due))") }
@@ -154,7 +154,7 @@ public enum StaffCourses {
 
         public var resultWords: String? {
             guard finished else { return nil }
-            return passed ? "Finished \(LearningScreens.day(finishedAt)), with \(score)%." : "You got \(score)%, and this course needs \(passMark)%. Look over what you missed, then take it again."
+            return passed ? "Finished \(HRScreens.moment(finishedAt)), with \(score)%." : "You got \(score)%, and this course needs \(passMark)%. Look over what you missed, then take it again."
         }
 
         public var startWords: String {
@@ -217,10 +217,20 @@ public enum StaffCourses {
         public var tone: String { status == "Finished" ? "ok" : status == "Taking it" ? "warn" : "bad" }
     }
 
+    /// "The first 200 of 9,001", or nil when everyone is listed.
+    public static func takersNote(_ json: JSONValue) -> String? {
+        let shown = json["people"]?.array?.count ?? 0, total = int(json["total"])
+        return total > shown ? "The first \(shown) of \(total), with whoever still has to finish at the top. Find a person by name." : nil
+    }
+
+    public static func peopleArgs(_ id: String, find: String) -> JSONValue {
+        .object(["p_id": .string(id), "p_find": find.isEmpty ? .null : .string(find)])
+    }
+
     public static func takers(_ json: JSONValue) -> [Taker] {
         (json["people"]?.array ?? []).compactMap { p in
             guard let id = LearningScreens.id(p["person"]) else { return nil }
-            let parts: [String?] = [text(p["title"]), whole(p["score"]).map { "\($0)%" }, LearningScreens.day(text(p["on"])), LearningScreens.count(int(p["tries"]), "try", "tries")]
+            let parts: [String?] = [text(p["title"]), whole(p["score"]).map { "\($0)%" }, HRScreens.moment(text(p["on"])), LearningScreens.count(int(p["tries"]), "try", "tries")]
             return Taker(id: id, name: LearningScreens.plain(text(p["name"])), status: p["status"]?.string ?? "", detail: parts.compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
         }
     }
@@ -248,7 +258,7 @@ public enum StaffCourses {
             reason = LearningScreens.refusal(json)
             title = text(json["title"]) ?? ""
             status = json["status"]?.string ?? ""
-            whole = Dictionary(uniqueKeysWithValues: ["title", "about", "minutes", "requirement", "pass_mark"].map { ($0, json[$0] ?? .null) })
+            whole = Dictionary(uniqueKeysWithValues: ["title", "about", "minutes", "requirement", "pass_mark", "updated_at"].map { ($0, json[$0] ?? .null) })
             steps = json["steps"]?.array ?? []
         }
 

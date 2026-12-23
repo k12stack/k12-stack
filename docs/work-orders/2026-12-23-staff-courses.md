@@ -12,7 +12,7 @@ training done with nothing typed in.
 - **My courses**, on every employee's menu and linked from My day: what is required and when it is due, then one step at a time. A person can stop
   and come back. The server marks each question and shows the right answer only once it is answered. The first answer counts. Below the pass mark, they take it again.
 - Finishing writes the training record that My day, the staff list and reports already read, with the source "K12 Stack course".
-- Correcting an open course keeps each person's place. Closing one takes it off the lists and keeps what people finished.
+- Correcting an open course keeps each person's place, and a corrected answer key counts for whoever had already answered. Two people can't write over each other's changes. Closing one takes it off the lists and keeps what people finished.
 - Demo: a safety course twelve people have finished, a welcome course, and a draft.
 
 ## Decided
