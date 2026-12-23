@@ -127,6 +127,18 @@ select t_ok(pg_temp.visit(1, 'wo_director') ->> 'sandbox' <> :'box1', 'Their nex
 select set_config('request.jwt.claims', '', false) \g /dev/null
 select t_ok(ops.clear_demo_copy() = 'nothing to clear', 'The old copy is not deleted while they open their first screens');
 update organizations set expires_at = now() - interval '3 minutes' where id = :'box1';
+select prosrc as in_use from pg_proc where oid = 'ops.demo_in_use()'::regprocedure \gset
+select t_ok(not ops.demo_in_use(), 'Nobody is asking for anything');
+create or replace function ops.demo_in_use() returns boolean language sql volatile security definer set search_path = pg_catalog, pg_temp as 'select true';
+select t_ok(ops.clear_demo_copy() = 'nothing to clear', 'While the demo is in use it waits longer');
+update organizations set claimed_at = now() - interval '3 minutes' where claimed_at is not null;
+update organizations set expires_at = now() where spare and id not in (select id from organizations where spare order by created_at desc limit 2);
+select t_ok((select count(*) from organizations where spare and expires_at > now()) = 2 and ops.keep_demo_ready() = 'one was just taken', 'With two copies ready, another waits ten minutes after the last visitor');
+update organizations set claimed_at = now() - interval '11 minutes' where claimed_at is not null;
+select t_ok(ops.keep_demo_ready() = 'the demo is in use', 'and until nobody is using the demo');
+update organizations set expires_at = now() where id = (select id from organizations where spare and expires_at > now() limit 1);
+select t_ok(ops.keep_demo_ready() = 'made one', 'With only one ready it doesn''t wait');
+select format('create or replace function ops.demo_in_use() returns boolean language sql volatile security definer set search_path = pg_catalog, pg_temp as %L', :'in_use') \gexec
 select t_ok(ops.clear_demo_copy() = 'cleared one', 'A few minutes later it is deleted');
 select t_ok(not exists (select 1 from organizations where id = :'box1') and not exists (select 1 from people where org_id = :'box1')
             and not exists (select 1 from audit_log where org_id = :'box1'), 'Everything in it is gone');

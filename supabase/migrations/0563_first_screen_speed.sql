@@ -92,24 +92,42 @@ begin
   return jsonb_build_object('allowed', true);
 end $$;
 
+-- Making or deleting a copy is 20 to 45 seconds of work on the live demo, and on the small free database everybody else
+-- waits meanwhile: somebody who opened the demo then waited 11 seconds for the list of people (2026-12-23). So both wait
+-- for a quiet moment. The website and the app ask through PostgREST, which signs in as authenticator and closes a
+-- connection half a minute after its last request. The jobs themselves run as the owner and don't count.
+create or replace function ops.demo_in_use() returns boolean
+language sql volatile security definer set search_path = pg_catalog, pg_temp as $$
+  select exists (select 1 from pg_stat_activity
+                  where usename = 'authenticator' and (state = 'active' or state_change > clock_timestamp() - interval '30 seconds'))
+$$;
+do $do$ begin
+  -- With one left or none, waiting would cost the next visitor more than it saves
+  perform pg_temp.swap('ops.keep_demo_ready()', $x$claimed_at > now() - interval '2 minutes') then return 'one was just taken'; end if;$x$,
+    $x$claimed_at > now() - case when n > 1 then interval '10 minutes' else interval '2 minutes' end) then return 'one was just taken'; end if;
+  if n > 1 and ops.demo_in_use() then return 'the demo is in use'; end if;$x$);
+end $do$;
+
 -- Every minute: one demo copy whose time is up is deleted, two minutes after it ended, so it doesn't compete with the
--- first screens of a visitor who just started over. The hourly sweep still takes whatever is left.
+-- first screens of a visitor who just started over. While the demo is in use it waits longer, up to half an hour. The
+-- hourly sweep still takes whatever is left.
 create or replace function ops.clear_demo_copy() returns text
 language plpgsql security definer set search_path = public, pg_temp set statement_timeout = '120s' as $$
-declare o uuid;
+declare o uuid; busy boolean;
 begin
   if not pg_try_advisory_xact_lock(hashtext('ops.clear_demo_copy')) then return 'another one is running'; end if;
   -- A visitor waiting for a copy to be made comes first
   if not pg_try_advisory_lock(hashtext('ops.copy_demo')) then return 'a copy is being made'; end if;
   perform pg_advisory_unlock(hashtext('ops.copy_demo'));
-  select id into o from organizations where kind = 'sandbox' and expires_at < now() - interval '2 minutes' order by expires_at limit 1 for update skip locked;
+  busy := ops.demo_in_use();
+  select id into o from organizations where kind = 'sandbox' and expires_at < now() - case when busy then interval '30 minutes' else interval '2 minutes' end order by expires_at limit 1 for update skip locked;
   if o is null then return 'nothing to clear'; end if;
   perform set_config('k12.purging', o::text, true), set_config('k12.org', o::text, true);
   delete from organizations where id = o and kind = 'sandbox';
   perform set_config('k12.purging', '', true), set_config('k12.org', '', true);
   return 'cleared one';
 end $$;
-revoke all on function ops.retire_demo_copy(uuid, uuid), ops.clear_demo_copy() from public, anon, authenticated;
+revoke all on function ops.retire_demo_copy(uuid, uuid), ops.clear_demo_copy(), ops.demo_in_use() from public, anon, authenticated;
 
 -- ------------------------------------------------------------------ the demo stays awake
 -- On the small free database a to-do list took 2.5 seconds after a few quiet minutes and 0.3 the next time, with the
