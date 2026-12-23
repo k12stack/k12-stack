@@ -71,7 +71,9 @@ struct RootView: View {
     }
 
     var body: some View {
-        Group {
+        // A ZStack, not a Group: what is added to a Group goes on each screen inside it, so the opening would be
+        // made anew, and its film start over, the moment the app has loaded.
+        ZStack {
             switch model.phase {
             case .loading:
                 ProgressView("Opening K12 Stack")
@@ -89,6 +91,9 @@ struct RootView: View {
         .freshCodePrompt(active: !model.settingsOpen)
         // The language chosen in Settings, for the app's own words. Notes on work orders stay in English as well.
         .environment(\.locale, Locale(identifier: model.language.rawValue))
+        // An overlay is only as big as what it lies on, and "Opening K12 Stack" is a few words wide. The whole
+        // screen is taken here, so the opening fills it while the app is still loading, and a tap anywhere ends it.
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlay {
             switch opening {
             case .film, .still:
