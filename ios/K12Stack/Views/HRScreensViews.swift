@@ -877,7 +877,7 @@ struct HRSubstitutesView: View {
                 TimeSubDaysLink()
             }
             Section("Pool") {
-                if s.subs.isEmpty { Text("No substitutes yet.").foregroundStyle(.secondary) }
+                if s.subs.isEmpty { Text("No substitutes yet. Load the Substitutes sheet, or add one person.").foregroundStyle(.secondary) }
                 ForEach(s.subs) { sub in
                     VStack(alignment: .leading, spacing: 4) {
                         HRRow(title: sub.name, detail: "\(sub.status). \(sub.clearedWords).", more: sub.moreWords, tone: sub.tone)
@@ -1132,16 +1132,50 @@ private struct HRCaseView: View {
 
 // MARK: - Onboarding
 
+struct HROnboardingBoth: Sendable {
+    var screen: HRScreens.OnboardingScreen
+    var checklist: HRScreens.Checklist?
+}
+
 struct HROnboardingView: View {
     var body: some View {
         SafetyPage("Onboarding", closed: "Onboarding is for Human Resources staff and the cabinet. Your own checklist is under My HR.",
-                   load: { () async throws -> HRScreens.OnboardingScreen? in
+                   load: { () async throws -> HROnboardingBoth? in
             let s = HRScreens.OnboardingScreen(json: try await hrRead(.hr_app_onboarding))
-            return s.allowed ? s : nil
-        }) { s, ask in
+            guard s.allowed else { return nil }
+            return HROnboardingBoth(screen: s, checklist: (try? await hrRead(.onboarding_checklist)).flatMap(HRScreens.Checklist.init(json:)))
+        }) { both, ask in
+            let s = both.screen
             HRIntro(text: "A checklist for each new hire. Clearance and credential items close themselves when HR records them; the employee checks off their own items in My HR.")
             if s.people.isEmpty {
-                Section { Text("No one is onboarding right now.").foregroundStyle(.secondary) }
+                Section {
+                    Text(both.checklist?.steps.isEmpty == false ? "No one is onboarding right now. Hire someone and their checklist starts here." : "No one is onboarding right now.")
+                        .foregroundStyle(.secondary)
+                }
+            }
+            if let list = both.checklist {
+                Section {
+                    if list.steps.isEmpty {
+                        Text("No steps yet, so hiring someone starts nothing. Add a step, or load the New hire checklist sheet on Import.").foregroundStyle(.secondary)
+                    }
+                    ForEach(list.steps) { step in
+                        VStack(alignment: .leading, spacing: 4) {
+                            HRRow(title: step.title, detail: "\(step.whoWords). \(step.dueWords)", more: step.closesItself ? "Closes by itself when HR records it" : "")
+                            if list.canChange {
+                                HStack {
+                                    Button("Change") { ask(SafetyAction(HRScreens.checklistForm(step))) }
+                                    Button("Take away", role: .destructive) { ask(SafetyAction(HRScreens.takeStepAwayForm(step))) }
+                                }
+                                .buttonStyle(.borderless)
+                            }
+                        }
+                    }
+                    if list.canChange { Button("Add a step") { ask(SafetyAction(HRScreens.checklistForm(nil))) } }
+                } header: {
+                    Text("The new hire checklist")
+                } footer: {
+                    Text("Everyone hired from now on gets these steps. People already onboarding keep the steps they have.")
+                }
             }
             ForEach(s.people) { h in
                 Section {

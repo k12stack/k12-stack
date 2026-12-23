@@ -6842,6 +6842,196 @@
           }
         }
       }
+    },
+    "Add a course": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agregar un curso"
+          }
+        }
+      }
+    },
+    "No classes yet. Publish a schedule, or load Grading period grades on Import.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todavía no hay clases. Publica un horario o carga las calificaciones del período en Importar."
+          }
+        }
+      }
+    },
+    "Enter grades": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poner calificaciones"
+          }
+        }
+      }
+    },
+    "Enter grades: %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poner calificaciones: %@"
+          }
+        }
+      }
+    },
+    "Enter one grade": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poner una calificación"
+          }
+        }
+      }
+    },
+    "Load School year and grading periods on Import first.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primero carga el año escolar y los períodos de calificación en Importar."
+          }
+        }
+      }
+    },
+    "Post grades": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Publicar calificaciones"
+          }
+        }
+      }
+    },
+    "No supplies yet. Load the Technology supplies sheet on Import, or add one.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todavía no hay suministros. Carga la hoja de suministros de Tecnología en Importar o agrega uno."
+          }
+        }
+      }
+    },
+    "Add a supply": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agregar un suministro"
+          }
+        }
+      }
+    },
+    "No one is onboarding right now. Hire someone and their checklist starts here.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nadie está ingresando ahora. Contrata a alguien y su lista empieza aquí."
+          }
+        }
+      }
+    },
+    "No one is onboarding right now.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nadie está ingresando ahora."
+          }
+        }
+      }
+    },
+    "No steps yet, so hiring someone starts nothing. Add a step, or load the New hire checklist sheet on Import.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todavía no hay pasos, así que contratar a alguien no inicia nada. Agrega un paso o carga la hoja de la lista de nuevos empleados en Importar."
+          }
+        }
+      }
+    },
+    "Take away": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar"
+          }
+        }
+      }
+    },
+    "Add a step": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agregar un paso"
+          }
+        }
+      }
+    },
+    "The new hire checklist": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La lista de los nuevos empleados"
+          }
+        }
+      }
+    },
+    "Everyone hired from now on gets these steps. People already onboarding keep the steps they have.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todos los que se contraten desde ahora reciben estos pasos. Quienes ya están ingresando conservan los suyos."
+          }
+        }
+      }
+    },
+    "Your substitutes": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus suplentes"
+          }
+        }
+      }
+    },
+    "No positions yet that a sub can fill. Load the Positions sheet first.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todavía no hay puestos que un suplente pueda cubrir. Carga primero la hoja de puestos."
+          }
+        }
+      }
+    },
+    "No substitutes yet. Load the Substitutes sheet, or add one person.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todavía no hay suplentes. Carga la hoja de suplentes o agrega a una persona."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

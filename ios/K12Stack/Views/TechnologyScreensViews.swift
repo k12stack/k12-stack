@@ -338,6 +338,8 @@ private struct TechnologyEquipmentDetailView: View {
 // MARK: - Supplies
 
 struct TechnologySuppliesView: View {
+    @Environment(AppModel.self) private var app
+
     var body: some View {
         SafetyPage("Supplies", closed: "No supplies yet.", load: { () async throws -> TechnologyScreens.Supplies? in
             TechnologyScreens.Supplies(json: try await teCall(.technology_app_supplies))
@@ -376,6 +378,10 @@ struct TechnologySuppliesView: View {
                     }
                 }
                 Section("All supplies") {
+                    if s.items.isEmpty { Text("No supplies yet. Load the Technology supplies sheet on Import, or add one.").foregroundStyle(.secondary) }
+                    if s.canAdjust {
+                        Button("Add a supply") { ask(SafetyAction(TechnologyScreens.addSupplyForm(finance: app.me?.isOff("business_office") != true))) }
+                    }
                     ForEach(s.items) { item in
                         DisclosureGroup {
                             LabeledContent("Order quantity", value: TechnologyScreens.figure(item.reorderQty))

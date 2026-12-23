@@ -109,6 +109,8 @@ const MAY_CALL = [
   'export_list', 'export_history', 'hand_over_list', 'mark_handed', 'answer_hand_over', 'take_in_hand_overs',
   'api_screen', 'set_api', 'set_api_stack', 'set_api_person', 'make_api_key', 'answer_api_key', 'cancel_api_key',
   'allow_api_private', 'stop_api_private', 'api_key_calls',
+  // A stack used on its own (0520 to 0534)
+  'enter_class_grades', 'enter_period_grade', 'save_course', 'grade_posting', 'save_supply', 'onboarding_checklist', 'save_onboarding_step',
   // Signatures (0204): the person's envelopes, and the signing steps with the link's own token, as a signer's page
   // takes them, up to the signature itself, which takes Face ID checked by the district (0299).
   'signature_envelopes', 'signature_envelope', 'signature_remind', 'signature_void', 'signature_sign_link',

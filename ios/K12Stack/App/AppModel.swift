@@ -19,6 +19,11 @@ struct Me: Equatable, Sendable {
     /// The visitor's own practice district (0500), and the day it is deleted.
     var practice = false
     var practiceUntil: String? = nil
+    /// The stacks that are on, in a real or practice district. Nil in the demo, where every stack counts as on.
+    var apps: Set<String>? = nil
+
+    /// This district does that work somewhere else.
+    func isOff(_ app: String) -> Bool { apps.map { !$0.contains(app) } ?? false }
 }
 
 /// One line of the conversation on the home screen.
@@ -371,7 +376,8 @@ final class AppModel {
                 persona: signedIn || practice ? nil : who["persona"]?.string,
                 privateCopy: !signedIn && !practice && who["org"]?["kind"]?.string == "sandbox",
                 practice: practice,
-                practiceUntil: practice ? who["org"]?["expires_at"]?.string : nil
+                practiceUntil: practice ? who["org"]?["expires_at"]?.string : nil,
+                apps: isDistrict ? who["apps"]?.array.map { Set($0.compactMap(\.string)) } : nil
             )
             // Someone else on this phone (another demo login, a switched hat): nothing of the last person's stays.
             if me?.person != found.person || me == nil {

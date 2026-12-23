@@ -217,6 +217,14 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case allow_api_private
     case stop_api_private
     case api_key_calls
+    // A stack used on its own (0520 to 0534): what its own screens do where the stack it leaned on is off
+    case enter_class_grades
+    case enter_period_grade
+    case save_course
+    case grade_posting
+    case save_supply
+    case onboarding_checklist
+    case save_onboarding_step
     case signature_envelopes
     case signature_envelope
     case signature_remind
