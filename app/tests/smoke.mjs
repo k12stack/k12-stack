@@ -261,6 +261,38 @@ await page.goto(base + '/#/public_information/review'); await settled();
   const r = await page.textContent('main');
   ok(/A suggested reading of the request/.test(r) && /Nothing here has been searched/.test(r) && /Used with changes/.test(r) && await page.locator('main [data-term]').count() >= 2 && await page.locator('main #rdask').count() === 1,
      'Public Information: Discovery shows the suggested reading as a draft, with words a person can choose to search for'); }
+// Release (0371): the list, one set, the page marker, and a redacted copy made and read back in a real browser
+await page.goto(base + '/#/public_information/release'); await settled();
+{ const { RELEASE: RE } = await import(new URL('./public-information-release-fixtures.js', import.meta.url)); const id = RE.pir_release.request.id, file = RE.pir_release.sets[0].files[0].id;
+  const t = await page.textContent('main');
+  ok(await page.textContent('main h1') === 'Release' && await page.locator('main .kpi a').count() === 4 && await page.locator('main a[href*="release?r="]').count() >= 3 && /You can approve it/.test(t) && /552\.114/.test(t) && /none is offered/.test(t),
+     'Public Information: Release lists each request with records on their way out, says which the person can approve, and offers only the reason the legal baseline holds');
+  await shot('public-information-release');
+  await page.goto(base + '/#/public_information/release?f=ledger'); await settled();
+  ok(/1 part on page 1: Education record/.test(await page.textContent('main')) && /1 time, 1 download/.test(await page.textContent('main')), 'Public Information: the ledger says what was given, what was withheld under what, and how often it was opened');
+  await page.goto(base + '/#/public_information/release?r=' + id); await settled();
+  ok(await page.locator('main a:text-is("Read and mark")').count() === 1 && await page.locator('main #submit[disabled]').count() === 1 && /Say how each file goes out/.test(await page.textContent('main')), 'Public Information: a draft set says what is missing before it can be approved');
+  await page.goto(base + '/#/public_information/release?r=' + id + '&file=' + file); await settled(); await page.waitForSelector('main [data-yes]');
+  const m = await page.textContent('main');
+  ok(await page.locator('main .pirpage canvas').count() === 2 && await page.locator('main .pirbox.hint').count() >= 4 && /Jamal Whitaker/.test(m) && /nothing was sent anywhere/.test(m) && /Read every page yourself/.test(m), 'Public Information: the marker draws each page and suggests likely personal details, found in the browser');
+  await page.click('main [data-yes] >> nth=0'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'pir_mark_add'));
+  ok((await calls('pir_mark_add')).at(-1).params.p_marks[0].reason === 'baseline:R-TX-PIA-005', 'Public Information: a person accepts a suggestion, and the mark carries its reason');
+  await page.fill('main #find input', 'renewal'); await page.click('main #find button'); await page.waitForSelector('main li:has-text("Words you looked for")');
+  ok(true, 'Public Information: words a person types are found on every page, with no pointer needed to mark them');
+  await shot('public-information-marker');
+  const made = await page.evaluate(async () => {
+    const [k, P, c] = await Promise.all([import('/app/pir-kit.js'), import('/app/pii-find.js'), import('/app/picture-pdf.js')]);
+    const bytes = new Uint8Array(await (await fetch('/app/samples/pir-routing-email.pdf')).arrayBuffer()), doc = await k.openPdf(bytes.slice(0)), marks = [];
+    for (let i = 1; i <= doc.numPages; i++) { const p = await doc.getPage(i), v = p.getViewport({ scale: 1 }); marks.push(...P.personalBoxes((await p.getTextContent()).items, { width: v.width, height: v.height, transform: v.transform }).map(b => ({ ...b, page: i }))); }
+    const out = await k.redactedCopy(bytes, marks), open = await k.redactedCopy(bytes, []), again = await k.openPdf(out.slice(0));
+    let words = 0; for (let i = 1; i <= again.numPages; i++) words += (await (await again.getPage(i)).getTextContent()).items.length;
+    return { marks: marks.length, pages: c.checkPicturePdf(out).pages, words, whole: bytes.length === (await (await fetch('/app/samples/pir-routing-email.pdf')).arrayBuffer()).byteLength,
+      caught: await k.proveClean(open, marks).then(() => false, e => /not black/.test(e.message)), original: await k.proveClean(bytes, []).then(() => false, () => true) };
+  });
+  ok(made.marks >= 4 && made.pages === 2 && made.words === 0 && made.whole, `Public Information: a redacted copy holds only pictures of its pages, and no words (${JSON.stringify(made)})`);
+  ok(made.caught && made.original, 'Public Information: a copy with a mark not painted, or with words left in it, is refused');
+  await page.click('main #make'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'pir_released_copy'), null, { timeout: 60000 });
+  ok((await page.evaluate(() => window.__uploads.at(-1))).bucket === 'public-records' && /^[0-9a-f]{64}$/.test((await calls('pir_released_copy')).at(-1).params.p_fields.sha256), 'Public Information: the checked copy goes to the district\'s private store with its fingerprint'); }
 await page.goto(base + '/#/public_information/connectors'); await settled();
 { const t = await page.textContent('main');
   ok(await page.textContent('main h1') === 'Connectors' && /Simulator: sample data/.test(t) && /Not built/.test(t) && /Mail\.Read/.test(t) && /Files\.Read\.All/.test(t) && /Nothing is written to the tenant/.test(t)
@@ -1695,7 +1727,7 @@ await page.evaluate(() => { window.__answers = undefined; });
 
 // District portals: the links a district puts on its website
 await page.goto(base + '/#/d/demo'); await page.waitForSelector('.portalcard');
-ok(await page.locator('.portalcard').count() === 9 && /Demo ISD/.test(await page.textContent('.hero h1')), 'A district\'s portal page lists its open portals under its own name');
+ok(await page.locator('.portalcard').count() === 10 && /Demo ISD/.test(await page.textContent('.hero h1')), 'A district\'s portal page lists its open portals under its own name');
 ok(/Teachers/.test(await page.textContent('.portalgrid')), 'including the teacher portal, open because Teaching and Learning is on (0097)');
 ok(await page.locator('.portalcard h2').allTextContents().then(x => x.slice(0, 3).join(',') === 'Students,Teachers,Family portal'),
    'and the three portals a family or a teacher uses lead the directory as one set (0097)');
@@ -1734,6 +1766,17 @@ await page.click('[data-turnin]'); await page.fill('#ti textarea', 'My answer');
 await page.waitForFunction(() => window.__calls.some(c => c.fn === 'submit_work'));
 ok((await calls('submit_work'))[0].params.p_body === 'My answer', 'Turning in work sends it to submit_work');
 
+// The public's own request page and the released records (0371, 0372)
+await page.goto(base + '/#/d/demo/records'); await page.waitForSelector('#ask');
+ok(/don't have to say why/.test(await page.textContent('.hero')) && /Sample address/.test(await page.textContent('#app')), 'The public request page asks for no account and no reason, and gives the other ways to ask');
+await shot('portal-records');
+await page.fill('#ask textarea', 'The adopted budget for this year.'); await page.click('#ask button[type=submit]'); await page.waitForSelector('#filed');
+ok(/PIR-2026-0042/.test(await page.textContent('#app')) && /AB12-CD34-EF56/.test(await page.textContent('#app')) && await page.locator('#see input[name=no]').inputValue() === 'PIR-2026-0042', 'A filed request gets its number and a follow code');
+await page.goto(base + '/#/d/demo/records/delivery/a0000000-0000-0000-0000-000000000001.' + 'f'.repeat(64)); await page.waitForSelector('#sendcode');
+ok(/n•••@families\.example/.test(await page.textContent('#app')) && await page.locator('[data-get]').count() === 0, 'A link to released records shows no file until a code is given');
+await page.click('#sendcode'); await page.waitForSelector('#prove:not([hidden])');
+ok(/the code is 123456/.test(await page.textContent('#codemsg')), 'and sends the code to the requestor\'s own address');
+await shot('portal-records-delivery');
 // The teacher portal (0097): a front door, not a second gradebook.
 await page.goto(base + '/#/d/demo/teacher'); await page.waitForSelector('.worktable');
 ok(/Hi, Demo Teacher/.test(await page.textContent('.hero h1')), 'The teacher portal opens for a teacher');
