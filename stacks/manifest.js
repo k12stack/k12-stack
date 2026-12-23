@@ -682,7 +682,8 @@ export default {
         "demo_payroll.sql",
         "demo_business_screens.sql",
         "demo_contracts.sql",
-        "demo_assets_checks.sql"
+        "demo_assets_checks.sql",
+        "demo_order_lines.sql"
       ],
       "demoRoles": [
         "AP Manager",

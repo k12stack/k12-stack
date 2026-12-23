@@ -101,9 +101,11 @@ public enum BusinessScreens {
         public var lines: [Line]
         /// The other half of this record in another stack: an award's grant record in Planning and Funding.
         public var open: PlanningPublicScreens.Open?
+        /// The order to receive, count or send back from, when this record is one (0379).
+        public var receive: String?
 
         public init(id: String, title: String, detail: String? = nil, value: String? = nil, status: String? = nil, tone: Tone = .none,
-                    next: String? = nil, todo: String? = nil, facts: [Fact] = [], lines: [Line] = [], open: PlanningPublicScreens.Open? = nil) {
+                    next: String? = nil, todo: String? = nil, facts: [Fact] = [], lines: [Line] = [], open: PlanningPublicScreens.Open? = nil, receive: String? = nil) {
             self.id = id
             self.title = title
             self.detail = detail
@@ -115,6 +117,7 @@ public enum BusinessScreens {
             self.facts = facts
             self.lines = lines
             self.open = open
+            self.receive = receive
         }
 
         /// True when the next step is the person's own, in Waiting on you.
@@ -192,7 +195,7 @@ public enum BusinessScreens {
         }
         return Row(id: id, title: plain(title), detail: text(json["detail"]).map(plain), value: text(json["value"]),
                    status: text(json["status"]), tone: Tone(json["tone"]), next: text(json["next"]), todo: text(json["todo"]),
-                   facts: facts, lines: lines, open: PlanningPublicScreens.Open(json["open"]))
+                   facts: facts, lines: lines, open: PlanningPublicScreens.Open(json["open"]), receive: text(json["receive"]))
     }
 
     /// A name as the website shows it, without the demo marker.

@@ -102,8 +102,8 @@ begin
   if not (a ->> 'allowed')::boolean then return a; end if;
   select * into c from _open_checks() x where x.kind = p_kind and x.id = p_check;
   if c.id is null or c.status <> 'Issued' then return jsonb_build_object('allowed', false, 'reason', 'That check is no longer open. It cleared, or it was voided.'); end if;
-  if p_step is null or p_step not in ('Called', 'Letter sent', 'Owner answered', 'Could not find the owner', 'It was cashed') then return jsonb_build_object('allowed', false, 'reason', 'Choose what was done.'); end if;
-  if coalesce(p_on, _access_today()) not between c.written_on and _access_today() then return jsonb_build_object('allowed', false, 'reason', 'The date is after the check was written and not in the future.'); end if;
+  if p_step is null or p_step not in ('Called', 'Letter sent', 'Owner answered', 'Could not find the owner', 'It was cashed') then return jsonb_build_object('allowed', false, 'reason', 'Choose what was done. Pick one from the list.'); end if;
+  if coalesce(p_on, _access_today()) not between c.written_on and _access_today() then return jsonb_build_object('allowed', false, 'reason', 'The date is after the check was written and not in the future. Correct the date.'); end if;
   if p_step in ('Owner answered', 'It was cashed') and length(trim(coalesce(p_note, ''))) < 5 then
     return jsonb_build_object('allowed', false, 'reason', case when p_step = 'It was cashed' then 'Say which bank statement shows it. The check comes off this list.' else 'Say what they answered.' end);
   end if;

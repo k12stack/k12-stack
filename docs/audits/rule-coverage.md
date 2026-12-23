@@ -101,13 +101,13 @@ knowledge base's GOVERNANCE.md procedure; this report adds nothing to the baseli
 | Educ. Code § 22.083 | `app/pages/hr.js:225`, `supabase/migrations/0016_hr.sql:19`, `supabase/migrations/0016_hr.sql:193` and 3 more |
 | Educ. Code § 22.0831 | `app/pages/hr.js:186`, `app/pages/hr.js:241`, `supabase/migrations/0016_hr.sql:18` and 5 more |
 | Educ. Code § 22.0833 | `app/pages/hiring.js:213`, `app/pages/hr.js:186`, `supabase/migrations/0016_hr.sql:18` and 7 more |
-| Educ. Code § 22.0834 | `app/pages/campus.js:455`, `app/pages/campus.js:459`, `supabase/migrations/0062_staff_subs_tables.sql:88` and 2 more |
+| Educ. Code § 22.0834 | `app/pages/campus.js:457`, `app/pages/campus.js:461`, `supabase/migrations/0062_staff_subs_tables.sql:88` and 2 more |
 | Educ. Code § 22A.051 | `app/pages/hr.js:28`, `app/pages/hr.js:201`, `app/pages/hr.js:453` and 13 more |
 | Educ. Code § 22A.052 | `app/pages/hr.js:28`, `app/pages/hr.js:201`, `app/pages/hr.js:453` and 6 more |
 | Educ. Code § 22A.055 | `app/careers.js:223`, `app/careers.js:245`, `app/careers.js:462` and 18 more |
 | Educ. Code § 22A.151 | `app/pages/hr.js:186`, `app/pages/hr.js:231`, `app/pages/hr.js:236` and 9 more |
 | Educ. Code § 22A.157 | `supabase/migrations/0311_contract_review.sql:132` |
-| Educ. Code § 26.006 | `app/pages/learning.js:318`, `app/portal.js:510`, `supabase/migrations/0079_learning_library.sql:12` and 8 more |
+| Educ. Code § 26.006 | `app/pages/learning.js:318`, `app/portal.js:512`, `supabase/migrations/0079_learning_library.sql:12` and 8 more |
 | Educ. Code § 26.0061 | `app/pages/learning.js:393`, `app/pages/learning.js:400`, `app/pages/learning.js:420` and 11 more |
 | Educ. Code § 26A.001 | `supabase/migrations/0363_grievances.sql:46`, `supabase/migrations/0363_grievances.sql:577`, `supabase/migrations/0363_grievances.sql:578` |
 | Educ. Code § 26A.002 | `supabase/migrations/0363_grievances.sql:47`, `supabase/migrations/0363_grievances.sql:48`, `supabase/migrations/0363_grievances.sql:49` and 6 more |
@@ -145,13 +145,13 @@ knowledge base's GOVERNANCE.md procedure; this report adds nothing to the baseli
 | Educ. Code § 44.004 | `app/sources.js:83`, `app/sources.js:88`, `supabase/migrations/0129_budget_adoption.sql:53` and 11 more |
 | Educ. Code § 44.005 | `app/sources.js:92`, `supabase/migrations/0129_budget_adoption.sql:321` |
 | Educ. Code § 44.006 | `app/pages/money.js:191`, `app/sources.js:95`, `app/sources.js:106` and 5 more |
-| Educ. Code § 44.031 | `app/pages/governance-watch.js:37`, `app/pages/it.js:345`, `app/pages/money-purchasing.js:49` and 28 more |
+| Educ. Code § 44.031 | `app/pages/governance-watch.js:37`, `app/pages/it.js:345`, `app/pages/money-purchasing.js:50` and 31 more |
 | Educ. Code § 44.034 | `supabase/migrations/0311_contract_review.sql:110` |
 | Educ. Code § 44.0041 | `app/sources.js:86`, `supabase/migrations/0129_budget_adoption.sql:146`, `supabase/migrations/0129_budget_adoption.sql:203` and 1 more |
 | Educ. Code § 44.043 | `supabase/migrations/0311_contract_review.sql:213` |
 | Educ. Code § 44.0051 | `app/sources.js:90`, `supabase/migrations/0129_budget_adoption.sql:316` |
 | Educ. Code § 44.0331 | `supabase/migrations/0311_contract_review.sql:520` |
-| Educ. Code § 44.0411 | `app/pages/construction.js:2`, `app/pages/construction.js:33`, `app/pages/construction.js:137` and 10 more |
+| Educ. Code § 44.0411 | `app/pages/construction.js:2`, `app/pages/construction.js:33`, `app/pages/construction.js:137` and 12 more |
 | Educ. Code § 45.205 | `app/pages/money-ledger.js:228`, `app/sources.js:35`, `supabase/migrations/0093_finance_bank_accounts_cash.sql:148` and 1 more |
 | Educ. Code § 45.206 | `app/pages/money-ledger.js:231`, `app/sources.js:37`, `supabase/migrations/0093_finance_bank_accounts_cash.sql:106` and 2 more |
 | Educ. Code § 45.208 | `app/sources.js:39`, `app/sources.js:46`, `supabase/migrations/0093_finance_bank_accounts_cash.sql:253` |

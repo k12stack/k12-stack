@@ -40,6 +40,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `answer_legal_review`
 - `answer_step`
 - `app_departments`
+- `app_order_lines`
 - `app_staff`
 - `approval_challenge`
 - `approve_destruction`
@@ -173,7 +174,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `import_open_po`
 - `import_pay_stub`
 - `import_time_punch`
-- `invoice_exception_card`
 - `is_investment_officer`
 - `is_school_day`
 - `learning_app_courses`

@@ -42,10 +42,12 @@ import COPIES_ASSETS from './copies-assets-fixtures.js';
 import { RENTALS_TRANSFERS } from './rentals-transfers-fixtures.js';
 import { FORMS } from './forms-fixtures.js';
 import { CHECKOUT } from './checkout-fixtures.js';
+import { ORDER_LINES } from './order-lines-fixtures.js';
 
 export const RPC = {
   ...SIS,
   ...FOLLOW_UP,
+  ...ORDER_LINES,
   ...ENERGY,
   ...PLANNING,
   ...TRANSPORTATION,

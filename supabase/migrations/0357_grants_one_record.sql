@@ -195,8 +195,8 @@ begin
   if p_funding_source is null or p_funding_source not in ('Federal', 'Federal through the state', 'State', 'Local', 'Private') then
     return jsonb_build_object('allowed', false, 'reason', 'The funding source is not one of the choices. Choose federal, federal through the state, state, local or private.');
   end if;
-  if yc !~ '^[0-9]$' then return jsonb_build_object('allowed', false, 'reason', 'The award year is one digit, the last digit of the year, as it is on the grant''s accounts.'); end if;
-  if lc !~ '^[0-9]{1,2}$' then return jsonb_build_object('allowed', false, 'reason', 'The local code is one or two digits, as it is on the grant''s accounts.'); end if;
+  if yc !~ '^[0-9]$' then return jsonb_build_object('allowed', false, 'reason', 'The award year is one digit, the last digit of the year, as it is on the grant''s accounts. Look at the accounts, or leave it empty.'); end if;
+  if lc !~ '^[0-9]{1,2}$' then return jsonb_build_object('allowed', false, 'reason', 'The local code is one or two digits, as it is on the grant''s accounts. Look at the accounts, or leave it empty.'); end if;
   for k, v in select * from jsonb_each_text(coalesce(p_budget, '{}')) loop
     if k !~ '^6[0-9]{3}$' or v::numeric < 0 then
       return jsonb_build_object('allowed', false, 'reason', format('Budget line %s is not a 6xxx object with an amount of zero or more. Correct it.', k));
@@ -217,9 +217,9 @@ begin
   end if;
   if p_record is not null then
     select * into rec from grant_program_records where record = p_record for update;
-    if rec.record is null then return jsonb_build_object('allowed', false, 'reason', 'Planning and Funding has no such grant record.'); end if;
-    if rec.award is not null and rec.award <> gid then return jsonb_build_object('allowed', false, 'reason', format('That grant record already belongs to award %s.', rec.award)); end if;
-    if exists (select 1 from grant_program_records where award = gid and record <> p_record) then return jsonb_build_object('allowed', false, 'reason', format('%s already belongs to another grant record in Planning and Funding.', gid)); end if;
+    if rec.record is null then return jsonb_build_object('allowed', false, 'reason', 'Planning and Funding has no such grant record. Choose one from the list, or leave it unlinked.'); end if;
+    if rec.award is not null and rec.award <> gid then return jsonb_build_object('allowed', false, 'reason', format('That grant record already belongs to award %s. Choose another record, or unlink that award first.', rec.award)); end if;
+    if exists (select 1 from grant_program_records where award = gid and record <> p_record) then return jsonb_build_object('allowed', false, 'reason', format('%s already belongs to another grant record in Planning and Funding. Choose another record, or ask Planning and Funding to unlink it.', gid)); end if;
   end if;
   insert into grants (id, name, fund, funding_source, agency, listing_number, award_number, award_date, period_start, period_end, award_amount, indirect_rate, rule_set, allowability, saved_by, year_code, local_code, status)
     values (gid, trim(p_name), p_fund, p_funding_source, nullif(trim(p_agency), ''), nullif(trim(p_listing_number), ''), nullif(trim(p_award_number), ''), p_award_date,

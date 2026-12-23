@@ -230,10 +230,10 @@ language plpgsql security definer set search_path = public as $$
 declare f rental_refunds; a jsonb; acct uuid; r receivables;
 begin
   select * into f from rental_refunds where id = p_id for update;
-  if not found or f.status <> 'Waiting' then return jsonb_build_object('allowed', false, 'reason', format('%s is not waiting for a decision.', p_id)); end if;
+  if not found or f.status <> 'Waiting' then return jsonb_build_object('allowed', false, 'reason', format('%s is not waiting for a decision. Reopen the list to see where it stands.', p_id)); end if;
   a := authorize('finance.rental_refund.approve', 'accounts_payable', f.amount, array[f.proposed_by]);
   if not (a ->> 'allowed')::boolean then return a; end if;
-  if not coalesce(p_approve, false) and coalesce(trim(p_note), '') = '' then return jsonb_build_object('allowed', false, 'reason', 'Say why it goes back, for Facility Rentals.'); end if;
+  if not coalesce(p_approve, false) and coalesce(trim(p_note), '') = '' then return jsonb_build_object('allowed', false, 'reason', 'Say why it goes back, for Facility Rentals. They read your words and fix it.'); end if;
   if p_approve and f.kind = 'Return' then
     select id into acct from records where kind = 'account_code' and key = (select value #>> '{}' from settings where key = 'rental_revenue_account');
     if acct is null then return jsonb_build_object('allowed', false, 'reason', 'No account is set for rental money. The CFO sets it under Settings, Facility Rentals.'); end if;
@@ -259,11 +259,11 @@ language plpgsql security definer set search_path = public as $$
 declare f rental_refunds; a jsonb;
 begin
   select * into f from rental_refunds where id = p_id for update;
-  if not found or f.status <> 'Approved' or f.kind <> 'Return' then return jsonb_build_object('allowed', false, 'reason', format('%s is not waiting to be paid.', p_id)); end if;
+  if not found or f.status <> 'Approved' or f.kind <> 'Return' then return jsonb_build_object('allowed', false, 'reason', format('%s is not waiting to be paid. Reopen the list to see where it stands.', p_id)); end if;
   a := authorize('finance.rental_refund.pay', 'accounts_payable', null, array[f.decided_by]);
   if not (a ->> 'allowed')::boolean then return a; end if;
   if coalesce(p_how, '') not in ('Check', 'ACH', 'Card (processor)', 'Cash') or coalesce(trim(p_reference), '') = '' then
-    return jsonb_build_object('allowed', false, 'reason', 'Say how it was paid and the check or receipt number.'); end if;
+    return jsonb_build_object('allowed', false, 'reason', 'Say how it was paid and the check or receipt number. The record needs both.'); end if;
   if p_reference ~ '\d{13,19}' then return refuse('finance.rental_refund.pay', 'That reference looks like a card number. Record the processor''s receipt id instead.', p_id); end if;
   update rental_refunds set status = 'Paid', paid_by = current_person_id(), paid_at = now(), paid_how = p_how, paid_ref = left(trim(p_reference), 80) where id = p_id;
   perform _publish('finance.rental_refund.decided', jsonb_build_object('reservation', f.reservation, 'refund', p_id, 'kind', f.kind, 'amount', f.amount, 'status', 'Paid'), f.trace);

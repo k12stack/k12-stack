@@ -89,15 +89,15 @@ declare a jsonb; e uuid; c uuid; was asset_classes; f1 text; f2 text; k text := 
 begin
   a := authorize('finance.settings.set');
   if not (a ->> 'allowed')::boolean then return a; end if;
-  if k !~ '^[A-Za-z0-9 _.-]{1,30}$' or length(trim(coalesce(p_name, ''))) < 2 then return jsonb_build_object('allowed', false, 'reason', 'Give the class a short code and a name.'); end if;
+  if k !~ '^[A-Za-z0-9 _.-]{1,30}$' or length(trim(coalesce(p_name, ''))) < 2 then return jsonb_build_object('allowed', false, 'reason', 'Give the class a short code and a name. Staff choose it by both.'); end if;
   if p_life_years is not null and (p_life_years <= 0 or p_life_years > 100) then return jsonb_build_object('allowed', false, 'reason', 'The useful life is more than 0 and at most 100 years. Leave it blank for something that isn''t depreciated, such as land.'); end if;
-  if coalesce(p_salvage_percent, 0) < 0 or coalesce(p_salvage_percent, 0) >= 100 then return jsonb_build_object('allowed', false, 'reason', 'The salvage value is 0 to 99.99 percent of the cost.'); end if;
+  if coalesce(p_salvage_percent, 0) < 0 or coalesce(p_salvage_percent, 0) >= 100 then return jsonb_build_object('allowed', false, 'reason', 'The salvage value is 0 to 99.99 percent of the cost. Enter a percent in that range.'); end if;
   if p_life_years is not null then
     if length(trim(coalesce(p_basis, ''))) < 5 then return jsonb_build_object('allowed', false, 'reason', 'Say where the life comes from, such as the district''s capitalization policy. The auditor asks.'); end if;
     e := record_maybe('account_code', p_expense_key); c := record_maybe('account_code', p_accumulated_key);
-    if e is null or c is null or e = c then return jsonb_build_object('allowed', false, 'reason', 'Choose two accounts from the chart of accounts: the one depreciation is charged to and the one it builds up in.'); end if;
+    if e is null or c is null or e = c then return jsonb_build_object('allowed', false, 'reason', 'Choose two accounts from the chart of accounts: the one depreciation is charged to and the one it builds up in. Add them to the chart first if they are missing.'); end if;
     select data -> 'fasrg' ->> 'fund' into f1 from records where id = e; select data -> 'fasrg' ->> 'fund' into f2 from records where id = c;
-    if f1 is distinct from f2 then return jsonb_build_object('allowed', false, 'reason', 'Both accounts must be in the same fund, or the entry would not balance.'); end if;
+    if f1 is distinct from f2 then return jsonb_build_object('allowed', false, 'reason', 'Both accounts must be in the same fund, or the entry would not balance. Choose two in one fund.'); end if;
   end if;
   select * into was from asset_classes where code = k;
   if was.code is not null and (was.life_years is distinct from p_life_years or was.salvage_percent is distinct from coalesce(p_salvage_percent, 0))
@@ -119,10 +119,10 @@ begin
   a := authorize('finance.asset.manage', dept_for('accounts_payable'));
   if not (a ->> 'allowed')::boolean then return a; end if;
   select * into c from capital_assets where asset = p_asset for update;
-  if c.asset is null or c.status not in ('Active', 'Disposed') then return jsonb_build_object('allowed', false, 'reason', 'Confirm the asset on the register first.'); end if;
+  if c.asset is null or c.status not in ('Active', 'Disposed') then return jsonb_build_object('allowed', false, 'reason', 'Confirm the asset on the register first. Then set how it depreciates.'); end if;
   if not exists (select 1 from asset_classes where code = p_class) then return jsonb_build_object('allowed', false, 'reason', format('There is no class %s. The finance chief sets the classes.', coalesce(p_class, ''))); end if;
-  if coalesce(p_in_service_on, c.in_service_on, c.acquired_on) < c.acquired_on then return jsonb_build_object('allowed', false, 'reason', 'It can''t go into service before it was acquired.'); end if;
-  if p_salvage_value is not null and (p_salvage_value < 0 or p_salvage_value >= c.cost) then return jsonb_build_object('allowed', false, 'reason', 'The salvage value is less than the cost.'); end if;
+  if coalesce(p_in_service_on, c.in_service_on, c.acquired_on) < c.acquired_on then return jsonb_build_object('allowed', false, 'reason', 'It can''t go into service before it was acquired. Correct one of the two dates.'); end if;
+  if p_salvage_value is not null and (p_salvage_value < 0 or p_salvage_value >= c.cost) then return jsonb_build_object('allowed', false, 'reason', 'The salvage value is less than the cost. Enter a lower amount.'); end if;
   if exists (select 1 from depreciation_lines l join _depreciation_live() d on d.id = l.run where l.asset = p_asset) then
     return refuse('finance.asset.manage', 'A year of this asset''s depreciation is already in an entry, so its class, date and salvage value stay as they are. Ask the accountant how to treat a change.', p_asset::text);
   end if;
@@ -195,7 +195,7 @@ begin
     union all
     select k.code || '2', jsonb_build_object('account', (select key from records where id = k.accumulated_account), 'credit', sum(x.this_year), 'memo', format('%s, %s assets', k.name, count(*))), sum(x.this_year)
       from _depreciation(p_fiscal_year) x join asset_classes k on k.code = x.class where x.this_year > 0 group by k.code, k.name, k.accumulated_account) z;
-  if lines is null then return jsonb_build_object('allowed', false, 'reason', format('Nothing on the register depreciates in fiscal year %s.', p_fiscal_year)); end if;
+  if lines is null then return jsonb_build_object('allowed', false, 'reason', format('Nothing on the register depreciates in fiscal year %s. Set a class with a useful life on the assets first.', p_fiscal_year)); end if;
   adj := exists (select 1 from fiscal_years y where y.fiscal_year = p_fiscal_year and y.status = 'Adjusting');
   if adj then r := create_adjusting_entry(p_fiscal_year, format('Depreciation for fiscal year %s', p_fiscal_year), lines);
   else r := create_journal_entry(fiscal_year_start(p_fiscal_year + 1) - 1, format('Depreciation for fiscal year %s', p_fiscal_year), lines, 'depreciation:' || p_fiscal_year); end if;
@@ -308,7 +308,7 @@ begin
   if not (a ->> 'allowed')::boolean then return a; end if;
   if not exists (select 1 from capital_assets where asset = p_asset and status in ('Active', 'Proposed', 'Disposed'))
      or not exists (select 1 from _asset_lists() x where x.list = p_list and x.ref = p_ref and p_list <> 'Finance') then
-    return jsonb_build_object('allowed', false, 'reason', 'Choose an asset on the register and a record on Technology''s or Maintenance''s list.');
+    return jsonb_build_object('allowed', false, 'reason', 'Choose an asset on the register and a record on Technology''s or Maintenance''s list. Both are needed to tie them together.');
   end if;
   if exists (select 1 from capital_asset_links where list = p_list and coalesce(record, node) = p_ref) or exists (select 1 from capital_assets where asset = p_ref) then
     return jsonb_build_object('allowed', false, 'reason', 'That record is already tied to an asset on the register. Untie it there first.');
@@ -325,7 +325,7 @@ begin
   a := authorize('finance.asset.manage', dept_for('accounts_payable'));
   if not (a ->> 'allowed')::boolean then return a; end if;
   delete from capital_asset_links where list = p_list and coalesce(record, node) = p_ref returning asset into gone;
-  if gone is null then return jsonb_build_object('allowed', false, 'reason', 'Those two are not tied together.'); end if;
+  if gone is null then return jsonb_build_object('allowed', false, 'reason', 'Those two are not tied together. Reopen the asset to see what it is tied to.'); end if;
   perform write_audit('finance.asset.manage', 'Allowed', format('Asset %s is no longer tied to %s''s record %s', (select tag from capital_assets where asset = gone), p_list, p_ref));
   return a;
 end $$;
@@ -336,8 +336,8 @@ begin
   a := authorize('finance.asset.manage', dept_for('accounts_payable'));
   if not (a ->> 'allowed')::boolean then return a; end if;
   select says into said from _asset_mismatches() where key = p_key;
-  if said is null then return jsonb_build_object('allowed', false, 'reason', 'That one is no longer on the list.'); end if;
-  if length(trim(coalesce(p_note, ''))) < 3 then return jsonb_build_object('allowed', false, 'reason', 'Say what you found, so the next person does not look again.'); end if;
+  if said is null then return jsonb_build_object('allowed', false, 'reason', 'That one is no longer on the list. Reopen the list to see what is left.'); end if;
+  if length(trim(coalesce(p_note, ''))) < 3 then return jsonb_build_object('allowed', false, 'reason', 'Say what you found, so the next person does not look again. A few words are enough.'); end if;
   insert into asset_mismatch_notes (key, note, noted_by) values (p_key, left(trim(p_note), 500), current_person_id())
     on conflict (org_id, key) do update set note = excluded.note, noted_by = excluded.noted_by, noted_at = now();
   perform write_audit('finance.asset.manage', 'Allowed', format('Settled: %s %s', said, left(trim(p_note), 200)));
@@ -376,25 +376,25 @@ declare a jsonb; aid uuid; loc uuid; t text := trim(coalesce(p_tag, '')); had bo
 begin
   a := authorize('finance.asset.manage', dept_for('accounts_payable'));
   if not (a ->> 'allowed')::boolean then return a; end if;
-  if t = '' or coalesce(p_cost, 0) <= 0 or p_acquired_on is null then return jsonb_build_object('allowed', false, 'reason', 'The tag, the cost or the date acquired is missing.'); end if;
-  if p_acquired_on > _access_today() then return jsonb_build_object('allowed', false, 'reason', 'The date acquired is in the future.'); end if;
+  if t = '' or coalesce(p_cost, 0) <= 0 or p_acquired_on is null then return jsonb_build_object('allowed', false, 'reason', 'The tag, the cost or the date acquired is missing. Fill in all three.'); end if;
+  if p_acquired_on > _access_today() then return jsonb_build_object('allowed', false, 'reason', 'The date acquired is in the future. Use the day the district took it.'); end if;
   if p_campus is not null then
     select id into loc from records where kind = 'location' and key = p_campus;
-    if loc is null then return jsonb_build_object('allowed', false, 'reason', format('There is no campus or building %s.', p_campus)); end if;
+    if loc is null then return jsonb_build_object('allowed', false, 'reason', format('There is no campus or building %s. Check the location key on the Campuses list.', p_campus)); end if;
   end if;
   select asset into aid from capital_assets where tag = t;
   had := aid is not null;
   if had and exists (select 1 from capital_assets c where c.asset = aid and (c.cost, c.acquired_on) is distinct from (p_cost::numeric(16,2), p_acquired_on))
      and exists (select 1 from depreciation_lines l join _depreciation_live() d on d.id = l.run where l.asset = aid) then
-    return jsonb_build_object('allowed', false, 'reason', format('Tag %s has depreciation in an entry, so its cost and date stay as they are.', t));
+    return jsonb_build_object('allowed', false, 'reason', format('Tag %s has depreciation in an entry, so its cost and date stay as they are. Reverse that entry first, or leave them out of the row.', t));
   end if;
   if not had then
     if p_asset_number is not null then
       select id into aid from records where kind in ('asset', 'device') and key = p_asset_number order by kind limit 1;
       if aid is null then return jsonb_build_object('allowed', false, 'reason', format('There is no asset or device %s. Leave the column blank to add a new one.', p_asset_number)); end if;
-      if exists (select 1 from capital_assets where asset = aid) then return jsonb_build_object('allowed', false, 'reason', format('%s is already on the register with another tag.', p_asset_number)); end if;
+      if exists (select 1 from capital_assets where asset = aid) then return jsonb_build_object('allowed', false, 'reason', format('%s is already on the register with another tag. Use that tag, or correct the asset number.', p_asset_number)); end if;
     else
-      if length(trim(coalesce(p_name, ''))) < 2 then return jsonb_build_object('allowed', false, 'reason', 'A new asset needs a name.'); end if;
+      if length(trim(coalesce(p_name, ''))) < 2 then return jsonb_build_object('allowed', false, 'reason', 'A new asset needs a name. Add what it is, such as Walk-in freezer.'); end if;
       insert into records (kind, key, name, owner_stack, created_by) values ('asset', 'FA-' || t, trim(p_name), 'finance', current_person_id()) returning id into aid;
       insert into asset_details (asset, location, cost, acquired, source, serial) values (aid, loc, p_cost, p_acquired_on, 'Loaded by the Business Office', nullif(trim(p_serial), ''));
     end if;

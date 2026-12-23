@@ -1082,6 +1082,36 @@ ok(await page.locator('[data-chg]').count() > 0 && await page.locator('[data-blk
 await page.click('[data-chg]'); await page.waitForSelector('#dlg[open]');
 ok(/44\.0411/.test(await page.locator('#dlg').innerText()), 'The change order cites § 44.0411');
 await page.evaluate(() => document.querySelector('#dlg').close());
+// 0379: orders made of lines. Their rows are added here; what the server answers was recorded from the demo district.
+await page.evaluate(async () => { const T = await (await fetch('/app/tests/snapshot.json')).json(), had = window.__extra || {}; window.__hadExtra = window.__extra;
+  const id = (kind, key) => T.records.find(r => r.kind === kind && r.key === key).id, req = T.requisitions[0], base = { department: 'maintenance', vendor: id('vendor', 'V-CLEANCO'), account: id('account_code', 'CUST'), lined: true };
+  window.__extra = { ...had, purchase_orders: [...(had.purchase_orders || []), { ...T.purchase_orders[0], ...base, id: 'PO-9001', requisition: 'REQ-9000', amount: 3285, status: 'Issued', contract: null, blanket: false }],
+    requisitions: [...(had.requisitions || []), { ...req, ...base, id: 'REQ-9002', title: 'Floor machines for three campuses', amount: 21864, status: 'Pending approval' }, { ...req, ...base, id: 'REQ-9003', title: 'Shop vacuum and filters', amount: 523, status: 'Needs coding' }] }; });
+await page.goto(base + '/#/business_office/requisitions'); await settled(); await page.goto(base + '/#/business_office/purchase-orders'); await settled();
+await page.click('main [data-lines="PO-9001"]'); await page.waitForSelector('#dlg[open] [data-do]');
+ok(/Circulating pump/.test(await page.locator('#dlg').innerText()) && /Sent back/i.test(await page.locator('#dlg').innerText()) && /What each account pays/i.test(await page.locator('#dlg').innerText()), 'An order opens its lines, what came in and went back, and what each account pays (0379)');
+await page.click('#dlg [data-do="receive"]'); await page.waitForSelector('#dlg #olform [data-line]');
+ok(await page.locator('#dlg #olform [data-line]:not([aria-label])').count() === 0, 'Every count has a name a screen reader can say');
+await page.locator('#dlg #olform [data-line]').first().fill('1'); await page.click('#dlg #olform button.primary'); await settled();
+ok(await page.evaluate(() => window.__calls.some(c => c.fn === 'record_delivery' && c.params.p_po === 'PO-9001' && c.params.p_lines.length === 1 && c.params.p_lines[0].qty === '1')), 'Part of an order is received, by line');
+await page.click('main [data-chg="PO-9001"]'); await page.waitForSelector('#dlg [data-qty]');
+ok(/44\.0411/.test(await page.locator('#dlg').innerText()), 'An order with lines is changed by its lines, with the same law beside it');
+await page.click('#dlgcancel');
+await page.goto(base + '/#/business_office/requisitions'); await settled();
+await page.click('main [data-ok="REQ-9002"]'); await page.waitForSelector('#dlg .choices');
+{ const said = await page.locator('#dlg').innerText();
+  ok(/Walk-behind floor scrubber/.test(said) && /Other orders to this vendor in the last 90 days/i.test(said) && /does not stop the request/.test(said), 'The approver reads the lines and the other orders to that vendor, as information only'); }
+await page.click('#dlgcancel');
+await page.click('main [data-coding="REQ-9003"]'); await page.waitForSelector('#dlg #olform select[data-line]');
+ok(await page.locator('#dlg select[data-line]').count() === 2, 'Accounts Payable gives each line its account');
+await page.click('#dlgcancel');
+await page.click('#newlines'); await page.waitForSelector('#dlg .oline');
+await page.click('#dlg [data-add]'); await page.click('#dlg [data-split="0"]');
+ok(await page.locator('#dlg .oline').count() === 2 && await page.locator('#dlg [data-s]').count() === 2, 'A request takes more lines, and a line is split between accounts');
+await page.fill('#dlg .oline:nth-child(1) [data-f=qty]', '4'); await page.fill('#dlg .oline:nth-child(1) [data-f=unit_price]', '12.5');
+ok(/Total \$50\.00/.test(await page.locator('#dlg [data-sum]').innerText()), 'and the total follows the lines');
+await page.click('#dlgcancel');
+await page.evaluate(() => { window.__extra = window.__hadExtra; });
 await page.goto(base + '/#/business_office/contracts'); await settled();
 ok(await page.locator('#coop').count() === 1, 'Contracts can be recorded as cooperative contracts (BF-14)');
 await page.goto(base + '/#/business_office/cards-and-travel'); await settled();

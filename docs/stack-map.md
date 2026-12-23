@@ -106,6 +106,8 @@ For each department a chief owns, the workspace shows:
 | `governance.item.approved` | Governance (vote) | The owning stack runs follow-through, e.g. raising the contract limit and releasing the held PO |
 | `procurement.po.released` | Procurement | Finance encumbers budget; the vendor is notified |
 | `procurement.goods.received` | Procurement | Inventory restocks; Finance enables the three-way match |
+| `procurement.goods.part_received` | Procurement (0379) | Finance matches the invoice for the part of an order that has arrived. Raised for an order with lines |
+| `procurement.goods.returned` | Procurement (0379) | Finance matches again a bill nobody has approved yet, and tells Accounts Payable what credit to ask for when the goods were billed |
 | `finance.invoice.matched` | Finance | Finance queues payment for the next run |
 | `finance.invoice.approved` | Finance (0091, BF-02) | The general ledger posts the expenditure and the fund's accounts payable, from the posting rules |
 | `people.employee.terminated` | People (0350) | Raised after the last day. Core has already ended access, by the clock and not by this event. Payroll stops regular checks. Not built: TRS ED90, benefits COBRA, a Technology ticket for outside accounts |
