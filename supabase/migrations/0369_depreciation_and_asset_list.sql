@@ -1,4 +1,4 @@
--- 0369: what assets lose in value, and one list of them (docs/work-orders/2026-12-23-assets-and-old-checks.md).
+-- 0369: what assets lose in value, and one list of them (docs/work-orders/2026-12-23-downloads-and-assets.md).
 --
 -- What was wrong, each checked on a copy of the demo before this file:
 --   - the register (0138) kept cost only. No useful life, no schedule, no entry, so the auditor's schedule was made by hand;

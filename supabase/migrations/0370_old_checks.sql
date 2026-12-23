@@ -1,4 +1,4 @@
--- 0370: checks nobody cashed (docs/work-orders/2026-12-23-assets-and-old-checks.md).
+-- 0370: checks nobody cashed (docs/work-orders/2026-12-23-downloads-and-assets.md).
 --
 -- What was wrong, checked on a copy of the demo before this file: outstanding_checks (0094) lists what hasn't cleared for one
 -- bank statement. It has no age, says nothing of payroll checks, and nowhere keeps whether anyone called the payee. A check

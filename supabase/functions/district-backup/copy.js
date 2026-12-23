@@ -1,4 +1,4 @@
-// A full copy of one district's records (migration 0368, docs/work-orders/2026-12-23-downloads-and-copies.md): one sealed
+// A full copy of one district's records (migration 0368, docs/work-orders/2026-12-23-downloads-and-assets.md): one sealed
 // file for each table and a manifest, together in one .tar. It reads through the same _backup_chunk as a backup, behind the
 // district's wall, and seals to the same backup keys (_shared/backupcrypto.js), so only the district can open it.
 //

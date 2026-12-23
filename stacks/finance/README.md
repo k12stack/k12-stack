@@ -190,6 +190,19 @@ line.
 - Retention: the receipt journal is **GR1025-30c**, FE + 5 years, VERIFIED (13 TAC §7.126). The individual
   cash-receipt document and the deposit slip are **UNVERIFIED — LEGAL REVIEW REQUIRED**.
 
+## Capital assets: depreciation and one asset list (0369)
+- `asset_classes` is the district's own list: code, useful life, salvage percent, two accounts in one fund, and where the life comes from. It ships **empty**; K12 Stack supplies no lives (V-10 is
+  not supplied). The finance chief saves a class; a class or an asset already in an entry keeps its life.
+- `depreciation_schedule(year)` is straight line by month, or half a year in the first (`depreciation_first_year`), and adds up to the cent. `propose_depreciation(year)` drafts one entry for a
+  finished year; someone else posts it. A reversed entry frees the year.
+- `asset_find(words)` searches Finance's register, Technology's devices and network gear, and Maintenance's equipment. It never says who a device is assigned to, which can be a student.
+  `asset_mismatches()` lists what doesn't agree; `link_asset_record` and `settle_asset_mismatch` record a person's answer. No other stack's record is changed.
+
+## Old checks (0370)
+- `old_checks()` lists vendor and payroll checks older than `old_check_days` and not seen on a bank statement. `note_old_check` keeps what was done. Accounts Payable sees vendor checks and Payroll
+  sees paychecks; whoever released a check doesn't say it was cashed. Voiding and reissuing stay on Payment runs and Pay runs.
+- `unclaimed_property_draft()` is empty until the district enters months its counsel confirmed. **UNVERIFIED — LEGAL REVIEW REQUIRED**: no period of the Texas Property Code was read.
+
 ## Budget
 `budget_lines` per account and fiscal year (July 1 start, `settings.fiscal_year_start_month`). `ledger` holds encumbrances, liquidations and expenses. `budget_available(account)` = budget − expenses − open encumbrances.
 
@@ -214,7 +227,7 @@ line.
 - **Cut-over checklist.** Freeze, final import, tie-out (no differences for the last month), sign-off by the chief over finance. Signing files the checklist as a sealed document.
 
 ## Not yet ported
-Payroll (its own work order), the state budget and actual files (BF-29, BF-30, needing V-01), the AFR data feed (V-02) and the financial rating worksheet (BF-32, V-13). Lease amortization and depreciation wait for V-10 and the FASRG capital asset section. See `docs/backlog.md`.
+Payroll (its own work order), the state budget and actual files (BF-29, BF-30, needing V-01), the AFR data feed (V-02) and the financial rating worksheet (BF-32, V-13). Lease amortization waits for V-10. Depreciation is built (0369), but the accountant confirms its lives and accounts, because the FASRG capital asset section isn't supplied. See `docs/backlog.md`.
 
 ## Client
-`stacks/finance/index.js`. Tests: `stacks/finance/tests/finance.test.sql`, `stacks/finance/tests/chart-of-accounts.test.sql`, `stacks/finance/tests/journal.test.sql`, `stacks/finance/tests/closed-period.test.sql`, `stacks/finance/tests/bank-accounts.test.sql`, `stacks/finance/tests/bank-reconciliation.test.sql`, `stacks/finance/tests/receipts-deposits.test.sql`, `stacks/finance/tests/switching-over.test.sql`.
+`stacks/finance/index.js`. Tests: `stacks/finance/tests/finance.test.sql`, `stacks/finance/tests/chart-of-accounts.test.sql`, `stacks/finance/tests/journal.test.sql`, `stacks/finance/tests/closed-period.test.sql`, `stacks/finance/tests/bank-accounts.test.sql`, `stacks/finance/tests/bank-reconciliation.test.sql`, `stacks/finance/tests/receipts-deposits.test.sql`, `stacks/finance/tests/switching-over.test.sql`, `stacks/finance/tests/assets_and_old_checks_demo.test.sql`.

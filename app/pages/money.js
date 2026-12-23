@@ -77,7 +77,7 @@ const pages = {
           { h: 'Bank', k: 'bank' }, { h: 'Purpose', k: 'purpose' },
           { h: 'Funds in it', num: true, html: b => link('journal', String(b.cash_accounts)) },
           { h: 'Cash', num: true, html: b => link('journal', money(b.balance, true)) }],
-          { empty: 'No bank accounts recorded yet.' }) +
+          { empty: 'No bank accounts recorded yet.', download: false }) +
         table(cashFund, [
           { h: 'Fund', html: f => `<b>${esc(f.fund)}</b> <span class="muted">${esc(f.fund_name || '')}</span>` },
           { h: 'Cash account', k: 'account_key' },

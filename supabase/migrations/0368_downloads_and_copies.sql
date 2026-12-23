@@ -1,4 +1,4 @@
--- 0368: taking data out, safely (docs/work-orders/2026-12-23-downloads-and-copies.md).
+-- 0368: taking data out, safely (docs/work-orders/2026-12-23-downloads-and-assets.md).
 --
 -- What was wrong, each checked on a copy of the demo before this file:
 --   - a list could not be downloaded. The shared table on the website has no such button, so people would copy rows by hand,
@@ -56,15 +56,15 @@ language sql immutable set search_path = public as $$
     when 'work_orders' then array['Overview', 'Work orders', 'Assets and PM', 'Parts', 'Inspections', 'Cleanliness', 'Campus health']
     when 'facility_rentals' then array['Overview', 'Venues', 'Blackouts', 'Organizations']
     when 'projects' then array['Overview', 'Projects', 'Funding', 'Change orders', 'Pay applications', 'RFIs and submittals', 'Board report']
-    when 'energy' then array['Command center', 'Accounts and meters', 'Bills', 'Budget and forecast', 'Equipment']
+    when 'energy' then array['Command center', 'Accounts and meters', 'Bills', 'Budget and forecast']
     when 'business_office' then array['Overview', 'Budget', 'Chart of accounts', 'Requisitions', 'Purchase orders', 'Contracts', 'Procurements', 'Vendors', 'Inventory', 'Accounts payable', 'Payment runs',
-      'Payments by year', 'Journal', 'General ledger', 'Financial statements', 'Year end', 'Capital assets', 'Old checks', 'Leases', 'Debt', 'Investments', 'Grants', 'Working papers', 'Board report', 'Contract review']
+      'Journal', 'General ledger', 'Financial statements', 'Year end', 'Capital assets', 'Old checks', 'Leases', 'Debt', 'Investments', 'Grants', 'Working papers', 'Board report', 'Contract review']
     when 'technology' then array['Equipment', 'Replacement plan', 'Supplies', 'Purchasing']
     when 'planning_funding' then array['Overview', 'Priorities', 'Plans', 'Funding', 'Progress', 'Reviews', 'Grants', 'Compliance', 'Requirement library', 'What the law asks']
     when 'governance' then array['Calendar', 'Meetings', 'Agendas', 'Directives', 'Policies', 'Policy audit', 'Law changes', 'Training']
-    when 'hr' then array['Positions', 'Jobs', 'Calendars', 'Credentials']
+    when 'hr' then array['Jobs', 'Calendars']
     when 'transportation' then array['Fleet', 'State reports', 'What the rules ask']
-    when 'safety' then array['Calendar', 'Drills', 'Equipment', 'What the rules ask']
+    when 'safety' then array['What the rules ask']
   end), false)
 $$;
 -- Why a list may not be downloaded, or null. Two tests, because one screen may show several lists: the screen, and the
@@ -76,7 +76,7 @@ language sql immutable set search_path = public as $$
       then 'This list can name students or their families, so it isn''t downloaded from the screen. Student Records exports student lists, under Data protection, with a reason and a second person.'
     when not _list_download_offered(p_stack, p_screen)
       then 'This list can hold private or protected facts, so it is read on the screen and not downloaded.'
-    when exists (select 1 from unnest(p_columns) c where c ~* '\m(ssn|social security|employee id|birth|born|birthday|age group|routing|account number|bank details|tax id|tin|medical|health|diagnosis|disability|doctor|accommodations?|race|ethnicity|gender|sex|religion|immigration|garnishment|withholding|deductions?|background|clearance|pin|password|badge|home address|phone|cell|mobile|e-?mail)\M')
+    when exists (select 1 from unnest(p_columns) c where c ~* '\m(ssn|social security|employee id|birth|born|birthday|age group|routing|account number|bank account|bank details|tax id|tin|medical|health|diagnosis|disability|doctor|accommodations?|race|ethnicity|gender|sex|religion|immigration|garnishment|withholding|deductions?|background|clearance|pin|password|badge|home address|phone|cell|mobile|e-?mail)\M')
       then 'This list holds a restricted field, so it is read on the screen and not downloaded.'
   end
 $$;

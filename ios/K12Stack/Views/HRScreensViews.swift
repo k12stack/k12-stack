@@ -663,6 +663,7 @@ struct HRCalendarsView: View {
                               more: c.nextPay.map { "Next payday \(HRScreens.day($0))" } ?? "")
                     }
                 }
+                ShareListButton(stack: "hr", screen: "Calendars", records: ListDownload.records(s.calendars))
             } footer: {
                 Text(HRScreens.calendarOnWebsite)
             }
@@ -1419,6 +1420,7 @@ struct HRJobsView: View {
                 ForEach(jobs) { j in
                     HRRow(title: j.title, detail: j.detailWords, more: j.moreWords, tone: j.applied ? "ok" : "")
                 }
+                ShareListButton(stack: "hr", screen: "Jobs", records: ListDownload.records(jobs))
             }
         }
     }

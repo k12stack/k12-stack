@@ -158,7 +158,7 @@ const pages = {
           { h: 'Status', html: x => !x.c ? pill('Not on file', need.includes(x.k) ? 'bad' : 'warn') : x.c.status === 'On file' && x.c.expires && x.c.expires < today ? pill(`Expired ${day(x.c.expires)}`, 'bad') : status(x.c.status) },
           { h: 'Expires', v: x => x.c?.expires ? day(x.c.expires) : '' },
           { h: 'Details', v: x => [x.c?.tax_id_last4 ? `Tax id ending ${x.c.tax_id_last4}` : '', x.c?.tax_classification || '', x.c?.note || ''].filter(Boolean).join(' · ') },
-          { h: 'Verified', html: x => x.c?.verified_by ? esc(P[x.c.verified_by] || 'Yes') : x.c?.status === 'On file' ? `<button class="ghost sm" data-verify="${x.k}">Verify</button>` : '' }], { search: false }) +
+          { h: 'Verified', html: x => x.c?.verified_by ? esc(P[x.c.verified_by] || 'Yes') : x.c?.status === 'On file' ? `<button class="ghost sm" data-verify="${x.k}">Verify</button>` : '' }], { search: false, download: false }) +
         `<p class="small pad">${pill('Pause and confirm', 'warn')} Which of these the law requires from which vendors has not been checked: ${[SOURCES.lgc176, SOURCES.gc2252908, SOURCES.irsW9].map(x => esc(x.cite)).join('; ')}. The district's own list decides what counts as missing.</p>
          <p class="pad"><button class="ghost sm" id="vcrec">Record an item</button></p>`);
       bind('[data-verify]', 'click', (e2, x) => act('verify_vendor_compliance', { p_vendor_key: key, p_kind: x.dataset.verify }, 'Verified'));
@@ -178,7 +178,7 @@ const pages = {
         table(hist, [{ h: 'Bank', html: x => `<b>${esc(x.bank_name)}</b> <span class="muted small">${esc(x.account_type)} ending ${esc(x.last4)}</span>` },
           { h: 'Status', html: x => status(x.status) }, { h: 'Entered', v: x => `${P[x.entered_by] || ''} ${day(x.entered_at)}` },
           { h: 'Verified', v: x => x.verified_by ? `${P[x.verified_by] || ''} ${day(x.verified_at)}: ${x.how_confirmed || ''}` : '' }, { h: 'Note', k: 'note' }],
-          { search: false, empty: 'No bank details. A vendor paid by check needs none.' }) +
+          { search: false, download: false, empty: 'No bank details. A vendor paid by check needs none.' }) +
         `<p class="pad"><button class="ghost sm" id="vbnew">Enter new details</button> ${cur?.status === 'Entered' ? '<button class="ghost sm" id="vbok">Verify</button>' : ''}</p>`);
       bind('#vbnew', 'click', () => formDialog(`${key}: new bank details`, [
         { name: 'bk', label: 'Bank', required: true }, { name: 't', label: 'Account type', type: 'select', options: [{ value: 'checking', label: 'Checking' }, { value: 'savings', label: 'Savings' }] },

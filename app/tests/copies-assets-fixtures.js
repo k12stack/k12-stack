@@ -542,10 +542,9 @@ export default {
    },
    {
     "name": "capital_projects",
-    "what": "Each capital project with its phase, dates, budget and spending.",
+    "what": "Each capital project by number, with its phase, dates, budget and spending.",
     "columns": [
      "project",
-     "name",
      "phase",
      "campus",
      "starts",
@@ -577,7 +576,7 @@ export default {
    },
    {
     "name": "spending_by_month",
-    "what": "Posted spending each month by fund, function and object.",
+    "what": "Posted spending each month by fund, function and object. Pay and benefits are one line for the whole district.",
     "columns": [
      "month",
      "fund",
@@ -597,7 +596,7 @@ export default {
    },
    {
     "name": "students_by_campus",
-    "what": "Students enrolled today at each campus and grade. Small groups are blank.",
+    "what": "Students enrolled today at each campus and grade. Small groups are blank, and enough of the others that a small one can't be worked out.",
     "columns": [
      "campus",
      "grade",

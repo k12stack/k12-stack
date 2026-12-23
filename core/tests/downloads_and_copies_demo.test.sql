@@ -55,7 +55,8 @@ select pg_temp.as_('supt_technology');
 select t_ok(not t_allowed(log_list_download('transportation', 'My bus', array['Name'], 9)) and not t_allowed(log_list_download('transportation', 'Drivers', array['Driver'], 9))
         and not t_allowed(log_list_download('communications', 'Messages', array['To'], 9)) and not t_allowed(log_list_download('public_information', 'Requests', array['Request'], 9))
         and not t_allowed(log_list_download('campus', 'Staff', array['Name'], 9)) and not t_allowed(log_list_download('technology', 'Tickets', array['Problem'], 9))
-        and not t_allowed(log_list_download('elevate', 'Overview', array['Teacher'], 9)) and not t_allowed(log_list_download('hr', 'People', array['Employee'], 9)), 'The Superintendent opens every screen, and still downloads none that can hold private facts');
+        and not t_allowed(log_list_download('elevate', 'Overview', array['Teacher'], 9)) and not t_allowed(log_list_download('hr', 'People', array['Employee'], 9))
+        and not t_allowed(log_list_download('hr', 'Positions', array['Position', 'Held by'], 9)) and not t_allowed(log_list_download('safety', 'Drills', array['Drill'], 9)), 'The Superintendent opens every screen, and still downloads none that can hold private facts');
 reset role;
 select t_ok(not exists (select 1 from app_menu_screens m where _list_download_offered(m.stack, m.screen) and m.stack in ('student_records', 'learning', 'elevate', 'campus', 'communications', 'public_information')), 'No screen of the stacks about students, families or appraisal is cleared');
 insert into app_menu_screens (stack, screen) values ('business_office', 'A screen added later');

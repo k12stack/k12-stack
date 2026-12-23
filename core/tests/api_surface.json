@@ -29,8 +29,6 @@
   "_library_sees(i curriculum_items)",
   "_may_review_orders(p_person uuid, p_student uuid)",
   "_notice_staff(p_notice progress_notices)",
-  "_reporting_least()",
-  "_reporting_on()",
   "_student_staff(p_student uuid, p_cap text)",
   "_teaches(p_class uuid, p_person uuid)",
   "_visible(a assignments)",

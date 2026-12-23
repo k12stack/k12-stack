@@ -12,14 +12,14 @@ export const OFFERED = {
   work_orders: ['Overview', 'Work orders', 'Assets and PM', 'Parts', 'Inspections', 'Cleanliness', 'Campus health'],
   facility_rentals: ['Overview', 'Venues', 'Blackouts', 'Organizations'],
   projects: ['Overview', 'Projects', 'Funding', 'Change orders', 'Pay applications', 'RFIs and submittals', 'Board report'],
-  energy: ['Command center', 'Accounts and meters', 'Bills', 'Budget and forecast', 'Equipment'],
-  business_office: ['Overview', 'Budget', 'Chart of accounts', 'Requisitions', 'Purchase orders', 'Contracts', 'Procurements', 'Vendors', 'Inventory', 'Accounts payable', 'Payment runs', 'Payments by year', 'Journal', 'General ledger', 'Financial statements', 'Year end', 'Capital assets', 'Old checks', 'Leases', 'Debt', 'Investments', 'Grants', 'Working papers', 'Board report', 'Contract review'],
+  energy: ['Command center', 'Accounts and meters', 'Bills', 'Budget and forecast'],
+  business_office: ['Overview', 'Budget', 'Chart of accounts', 'Requisitions', 'Purchase orders', 'Contracts', 'Procurements', 'Vendors', 'Inventory', 'Accounts payable', 'Payment runs', 'Journal', 'General ledger', 'Financial statements', 'Year end', 'Capital assets', 'Old checks', 'Leases', 'Debt', 'Investments', 'Grants', 'Working papers', 'Board report', 'Contract review'],
   technology: ['Equipment', 'Replacement plan', 'Supplies', 'Purchasing'],
   planning_funding: ['Overview', 'Priorities', 'Plans', 'Funding', 'Progress', 'Reviews', 'Grants', 'Compliance', 'Requirement library', 'What the law asks'],
   governance: ['Calendar', 'Meetings', 'Agendas', 'Directives', 'Policies', 'Policy audit', 'Law changes', 'Training'],
-  hr: ['Positions', 'Jobs', 'Calendars', 'Credentials'],
+  hr: ['Jobs', 'Calendars'],
   transportation: ['Fleet', 'State reports', 'What the rules ask'],
-  safety: ['Calendar', 'Drills', 'Equipment', 'What the rules ask'],
+  safety: ['What the rules ask'],
 };
 let here = {};
 /** Called as each screen opens: is this one whose lists may be downloaded? */

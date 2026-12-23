@@ -49,6 +49,14 @@ test('the phone offers the same screens', () => {
   assert.deepEqual(phone, OFFERED);
 });
 
+test('a vendor\'s tax id, bank details and phone never have a button, though the vendor list does', () => {
+  const src = f => readFileSync(new URL(`../pages/${f}`, import.meta.url), 'utf8');
+  const after = (text, from) => text.slice(text.indexOf(from), text.indexOf('download: false', text.indexOf(from)));
+  for (const [f, from] of [['money-purchasing.js', 'Tax id ending'], ['money-purchasing.js', 'x.bank_name'], ['energy.js', "h: 'Phone'"], ['money.js', "h: 'Bank account'"]]) {
+    const t = src(f); assert.ok(t.includes(from), from); assert.ok(after(t, from).length < 1500, `${f}: the table with ${from} says download: false`);
+  }
+});
+
 test('who a device is assigned to stays out of the file', () => {
   assert.match(readFileSync(new URL('../pages/it-inventory.js', import.meta.url), 'utf8'), /class="small muted nodl">\$\{esc\(r\.assigned\)\}/);
   const who = { ...E('DIV', 'Assigned to a student'), matches: q => q.split(', ').includes('.nodl') };
