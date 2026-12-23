@@ -44,14 +44,14 @@ export default {
     needs: { ...each(FIN, ['Chart of accounts', 'Contracts', 'Vendors', 'Inventory', 'Accounts payable', 'Payment runs',
       'Payments by year', 'Journal', 'General ledger', 'Financial statements', 'Year end', 'Receipts', 'Receivables', 'Leases',
       'Debt', 'Forecast', 'Cash flow', 'Similar districts', 'Working papers', 'Board report', 'Bank accounts', 'Bank reconciliation', 'Switching over']),
-      'Sealed bids': 'part:work:purchasing', ...each(PAY, ['Payroll', 'Pay runs', 'Payroll setup']), 'Old checks': [...FIN, PAY], Import: ST, Settings: MG },
+      'Sealed bids': 'part:work:purchasing', 'Positions to fund': 'part:work:accounts_payable', ...each(PAY, ['Payroll', 'Pay runs', 'Payroll setup']), 'Old checks': [...FIN, PAY], Import: ST, Settings: MG },
     brief: ['Overview', 'Budget', 'Forecast', 'Financial statements', 'Grants', 'Board report'],
   },
   transportation: { needs: { Import: ST, Settings: MG }, brief: ['Overview', 'Riders', 'Stops and routes', 'Map', 'Fleet'], notice: student(['Riders']) },
   safety: { needs: { People: ST, Setup: ST, Import: ST, Settings: MG }, brief: ['Today', 'Calendar', 'Doors', 'Drills'] },
   planning_funding: { brief: ['Overview', 'Plans', 'Progress', 'Compliance'] },
-  hr: { brief: ['Overview', 'People', 'Positions', 'Hiring'] },
-  campus: { needs: { 'My team': 'part:supervisor', Grievances: 'part:hearer', 'Legal holds': 'part:custodian' }, brief: ['My day', 'Absences', 'Staff'] },   // people or a job under them (0323)
+  hr: { brief: ['Overview', 'People', 'Positions', 'Hiring', 'Contracts'] },
+  campus: { needs: { 'My team': 'part:supervisor', Staffing: 'part:supervisor', Grievances: 'part:hearer', 'Legal holds': 'part:custodian' }, brief: ['My day', 'Absences', 'Staff'] },   // people or a job under them (0323)
   learning: {
     brief: ['Campus', 'Notice tracker', 'Eligibility', 'TEKS coverage'],
     notice: student(['My classes', 'Course pages', 'Gradebook', 'Grade work', 'Quizzes', 'Grading alerts', 'Progress notices', 'Campus', 'Notice tracker', 'Eligibility',

@@ -317,6 +317,15 @@ const MAY_CALL = [
   'save_handover_equipment', 'hand_over_equipment',
   'start_attendance_map', 'save_attendance_area', 'remove_attendance_area', 'load_attendance_areas', 'put_away_attendance_map', 'adopt_attendance_map',
   'count_homes_into_blocks',
+  // Human Resource (0570 to 0575): hiring at volume, job descriptions, contracts, pay plans and service records. Making pay rates stays on the website
+  'answer_my_contract', 'answer_offer_request', 'answer_resignation', 'approve_loaded_postings', 'approve_pay_plan', 'change_applicants',
+  'change_contract_season', 'close_contract_season', 'close_service_year', 'comment_job_description', 'contract_board_paper', 'contract_paper',
+  'copy_pay_plan', 'decide_position', 'issue_service_record', 'job_description_paper', 'link_job_description', 'move_application',
+  'open_contract_season', 'place_people', 'place_person', 'put_away_pay_plan', 'recommend_all_contracts', 'recommend_contract',
+  'record_contract_board', 'record_contract_notice', 'record_paper_contract', 'remove_service_year', 'request_position', 'review_contracts',
+  'save_contract_words', 'save_job_description', 'save_pay_plan', 'save_pay_plan_line', 'save_pay_stipend', 'save_service_request',
+  'save_service_year', 'screen_application', 'send_contracts', 'send_resignation', 'service_record_paper', 'set_retiree', 'sign_my_job_description',
+  'submit_pay_plan', 'take_back_position_request', 'take_back_resignation', 'verify_service_years',
   // A second sign-in step (0288): the person's own status, recording a code that checked out, turning it off before the
   // last app goes, the district's rule to read, and resets two administrators approve. The authenticator apps
   // themselves are added and removed through the sign-in service's own MFA API, as the person.

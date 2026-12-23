@@ -152,3 +152,9 @@ test('who each phone screen is for follows the website menu (0281 and scripts/ap
   assert.deepEqual(got, Object.fromEntries(rows().map((r) => [`${r.stack}/${r.screen}`, r.needs])),
     'app_menu_screens no longer matches the website menus: run node scripts/app-menu-screens.mjs and add the changed rows in a new migration');
 });
+
+// Dec 23, 2026, the owner: "Why do I have two options to do the same thing on the same screen?"
+test('Home offers scanning a document once', () => {
+  const home = readFileSync(new URL('../../ios/K12Stack/Views/HomeView.swift', import.meta.url), 'utf8');
+  assert.equal((home.match(/Scan a document/g) || []).length, 1);
+});

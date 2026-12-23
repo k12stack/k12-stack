@@ -96,6 +96,8 @@ export function step(asked_, after, attach = fileAsStaff) {
         d.querySelector('[data-no]').addEventListener('click', closeDialog);
         d.querySelector('[data-yes]').addEventListener('click', e => { e.target.disabled = true; run(a, values, file, after, attach).catch(x => { toast(x.message, 'bad'); e.target.disabled = false; }); }); })
     : run(a, values, file, after, attach);
+  // A paper to print or save (0570): it takes the whole screen, and going back draws the screen again
+  if (a.kind === 'print') return import('./paper.js').then(async m => { await m.paperScreen(a.call, a.args || {}, '<button type="button" class="ghost" id="ppback">Back</button>'); document.querySelector('#ppback')?.addEventListener('click', () => after()); }).catch(x => toast(x.message, 'bad'));
   if (!fields.length && a.kind !== 'attach' && a.kind !== 'textfile') {
     if (going.has(asked_)) return Promise.resolve();
     going.add(asked_); return Promise.resolve(confirm({}, null)).catch(x => toast(x.message, 'bad')).finally(() => going.delete(asked_));

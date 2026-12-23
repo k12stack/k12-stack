@@ -21,7 +21,6 @@ struct HomeView: View {
                         offline
                         PracticePane()
                         dashboard
-                        scanDocument
                         secondStepSoon
                         sharingNote
                         workOrders
@@ -235,39 +234,6 @@ struct HomeView: View {
         }
     }
 
-    /// One tap from the home screen to scan or send anything on paper or in a file.
-    @ViewBuilder private var scanDocument: some View {
-        if model.me != nil {
-            NavigationLink(value: Route.upload) {
-                HStack(spacing: 14) {
-                    Image(systemName: "doc.viewfinder")
-                        .font(.title)
-                        .foregroundStyle(Color.accentColor)
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Scan a document")
-                            .font(.title3.weight(.semibold))
-                        Text("An invoice, receipt, packing slip or contract. K12 Stack says what to do with it.")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.leading)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.tertiary)
-                        .accessibilityHidden(true)
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .pane()
-            .accessibilityElement(children: .combine)
-        }
-    }
-
     /// The district's window to set up a second sign-in step (0288): a notice the person can put away, with Set up now.
     @ViewBuilder private var secondStepSoon: some View {
         if let words = model.soonNotice {
@@ -337,19 +303,13 @@ struct HomeView: View {
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        HStack {
-                            if let campus = next.campus, campus.canGiveDirections {
-                                Button {
-                                    Directions.open(to: campus)
-                                } label: {
-                                    Label("Directions", systemImage: "car.fill")
-                                }
-                                .buttonStyle(.glass)
+                        if let campus = next.campus, campus.canGiveDirections {
+                            Button {
+                                Directions.open(to: campus)
+                            } label: {
+                                Label("Directions", systemImage: "car.fill")
                             }
-                            NavigationLink(value: Route.workOrder(next.id)) {
-                                Label("Work it", systemImage: "wrench.and.screwdriver")
-                            }
-                            .buttonStyle(.glassProminent)
+                            .buttonStyle(.glass)
                         }
                     }
                     .padding(16)
