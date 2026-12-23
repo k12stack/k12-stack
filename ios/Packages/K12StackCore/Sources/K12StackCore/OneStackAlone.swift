@@ -142,7 +142,7 @@ extension HRScreens {
     }
 
     /// The steps everyone hired from now on gets (onboarding_checklist).
-    public struct Checklist: Sendable, Equatable {
+    public struct HireChecklist: Sendable, Equatable {
         public struct Item: Sendable, Equatable, Identifiable {
             public var id: String
             public var title: String
@@ -177,7 +177,7 @@ extension HRScreens {
         }
     }
 
-    public static func checklistForm(_ item: Checklist.Item?) -> Form {
+    public static func checklistForm(_ item: HireChecklist.Item?) -> Form {
         Form(item == nil ? "Add a step" : "Change the step",
              fields: [Field("title", "What the person reads", required: true, value: item?.title),
                       Field("who", "Who does it", .choice([Option("hr", "HR"), Option("employee", "The employee")]), required: true, value: item?.employee == true ? "employee" : "hr"),
@@ -189,7 +189,7 @@ extension HRScreens {
              })
     }
 
-    public static func takeStepAwayForm(_ item: Checklist.Item) -> Form {
+    public static func takeStepAwayForm(_ item: HireChecklist.Item) -> Form {
         Form(item.title, submit: "Take it away", confirm: "Take \"\(item.title)\" off the checklist?",
              steps: one(.save_onboarding_step, ["p_key": .string(item.id), "p_title": .string(item.title), "p_remove": .bool(true)]), done: { _ in "Taken off the checklist." })
     }

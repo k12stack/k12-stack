@@ -1134,7 +1134,7 @@ private struct HRCaseView: View {
 
 struct HROnboardingBoth: Sendable {
     var screen: HRScreens.OnboardingScreen
-    var checklist: HRScreens.Checklist?
+    var checklist: HRScreens.HireChecklist?
 }
 
 struct HROnboardingView: View {
@@ -1143,7 +1143,7 @@ struct HROnboardingView: View {
                    load: { () async throws -> HROnboardingBoth? in
             let s = HRScreens.OnboardingScreen(json: try await hrRead(.hr_app_onboarding))
             guard s.allowed else { return nil }
-            return HROnboardingBoth(screen: s, checklist: (try? await hrRead(.onboarding_checklist)).flatMap(HRScreens.Checklist.init(json:)))
+            return HROnboardingBoth(screen: s, checklist: (try? await hrRead(.onboarding_checklist)).flatMap(HRScreens.HireChecklist.init(json:)))
         }) { both, ask in
             let s = both.screen
             HRIntro(text: "A checklist for each new hire. Clearance and credential items close themselves when HR records them; the employee checks off their own items in My HR.")

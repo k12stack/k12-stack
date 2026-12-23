@@ -55,7 +55,7 @@ final class OneStackAloneTests: XCTestCase {
     }
 
     func testTheNewHireChecklistSaysWhenAndWho() throws {
-        let list = try XCTUnwrap(HRScreens.Checklist(json: json(#"""
+        let list = try XCTUnwrap(HRScreens.HireChecklist(json: json(#"""
         {"allowed": true, "name": "New hire", "can_change": true, "steps": [{"key": "clearance", "title": "Fingerprints cleared", "who": "hr", "days": -1, "closes_itself": true},
           {"key": "badge", "title": "Pick up your badge", "who": "employee", "days": 5, "closes_itself": false}]}
         """#)))
@@ -64,7 +64,7 @@ final class OneStackAloneTests: XCTestCase {
         XCTAssertEqual(HRScreens.checklistForm(nil).calls(["title": "Sign the handbook", "who": "employee", "days": "-2"])?.first?.args,
                        json(#"{"p_key": null, "p_title": "Sign the handbook", "p_who": "employee", "p_days": -2}"#))
         XCTAssertNil(HRScreens.checklistForm(nil).calls(["title": "Sign", "who": "hr", "days": "soon"]))
-        XCTAssertNil(HRScreens.Checklist(json: json(#"{"allowed": false, "reason": "The checklist is for Human Resources."}"#)))
+        XCTAssertNil(HRScreens.HireChecklist(json: json(#"{"allowed": false, "reason": "The checklist is for Human Resources."}"#)))
     }
 
     func testWithPayrollElsewhereNobodyIsSaidToHaveBeenTold() {
