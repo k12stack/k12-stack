@@ -35,7 +35,7 @@ from the law is built in.** The screens name the chapters and say UNVERIFIED, LE
 | What happens to a long removal while no longest removal is confirmed? | More days than the district's watch number (5) waits for Student Services. This is a district choice and not the law (`sis_discipline_long_removal_check`, on) |
 | Are parents emailed that a letter is waiting? | Off (`attendance_letter_email_on`). When on, the email names no student |
 | Who approves a letter or a referral file? | An assistant principal, principal or Director of Student Services, never whoever wrote it |
-| Who enters limits? | The Director of Student Services. Someone else with that role confirms, or counsel |
+| Who enters limits? | The Director of Student Services. Someone else with that role confirms, or counsel, on Board and Governance › Limits to confirm (0375) |
 
 ## For counsel, before a district relies on it
 UNVERIFIED, LEGAL REVIEW REQUIRED:
@@ -48,7 +48,7 @@ UNVERIFIED, LEGAL REVIEW REQUIRED:
 On a real phone, and the iPhone code has not been compiled here. The website screens have browser steps that have not been run here. A real email. A real printer.
 
 ## Still to do
-In `docs/backlog.md`: the numbers themselves once read; a screen for counsel; the attendance rule for class credit; hearings, appeals, alternative
+In `docs/backlog.md`: the numbers themselves once read; the attendance rule for class credit; hearings, appeals, alternative
 placement and expulsion; the rules for a student with a disability; marking a suspended student on the attendance record.
 
 ## Wiki and website lines

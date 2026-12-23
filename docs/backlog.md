@@ -245,7 +245,6 @@ Work that is worth doing and is not in the current work order. One line each. No
 - SIS: classify SIS tables by records series (`classify_record`) once the knowledge base maps student records series; legal-hold guards are on, retention is not.
 - SIS: family portal views for the schedule and for a special programs plan (needs a parent-rights portal area for each; 0073 has none).
 - SIS: read the attendance and truancy numbers (Tex. Educ. Code ch. 25, Tex. Fam. Code ch. 65) and the discipline limits (ch. 37) on the official site, have counsel confirm them, and offer them as entries to confirm. 0366 and 0367 hold what a district enters; none is built in.
-- SIS: a screen where counsel confirms a count or a limit. The server lets counsel do it; today no menu takes counsel to Attendance or Discipline, so Student Services records counsel's answer.
 - SIS: the attendance rule for class credit, and the committee that decides (Tex. Educ. Code ch. 25: UNVERIFIED — LEGAL REVIEW REQUIRED).
 - SIS: hearings, appeals, alternative placement and expulsion; the review for a student with a disability before a long removal (Tex. Educ. Code ch. 37).
 - SIS: a suspension marks the student's attendance.
@@ -328,7 +327,7 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Planning and Funding: put Educ. Code 11.251 to 11.253 into the legal baseline by the knowledge base's procedure and take them off the known-gaps list (decision P9); read ESEA 1112 to 1118 and 2 CFR part 200 word for word from the official sources before grants and compliance (decision P8); name the retention series (decision P7).
 - Planning and Funding: a `menuRoles` function so a principal's menu shows only what a campus uses; reminder notices before a review or action step is due (federal requirements have theirs, 0365; the same morning sweep could carry these); evidence files on a review; state compensatory education documentation; translation of a public plan; ready lists for programs other than Title I, Part A; moving files in from an older evidence system.
 - Business and Finance: announce spending against a grant or account, so Planning and Funding can show actual beside planned without reading finance tables (`finance.grant.saved` is announced, 0357).
-- Grants (0357), left for later: entries for indirect cost (the rate is stored and not used); ranking campuses for allocations; closeout checks against spending; the entries behind a worksheet on the iPhone; the grant office confirms the use of the account code's year digit for an award year.
+- Grants (0357), left for later: entries for indirect cost (the rate is stored and not used); ranking campuses for allocations; closeout checks against spending; the grant office confirms the use of the account code's year digit for an award year.
 
 ## Stack candidates (owner asked 2026-12-12: what else replaces a recurring subscription)
 One line each; none is built or promised. Each becomes a work order only when the owner opens one.
@@ -375,7 +374,7 @@ One line each; none is built or promised. Each becomes a work order only when th
   (docs/runbooks/restore-full-backup.md, step 3); read it from one setting instead. A database role for the copy that
   can only read, in place of the `postgres` login in `BACKUP_DB_URL`. A real-project restore drill that runs by itself
   (today the nightly drill checks the sealed copy, and a person restores into a new project each quarter).
-- Downloads (0368): the share button on the phone's other cleared lists (work orders, inspections, campus health, rental organizations, project funding and RFIs, energy forecast, Technology supplies); a district's own choice of which
+- Downloads (0368, 0375): the share button on the phone's last cleared lists (energy meters, buildings and providers, most urgent work orders, Technology spend by year); a district's own choice of which
   cleared screens may be downloaded.
 - Reporting copy (0368): a way in for a reporting tool (docs/reporting-copy.md says what it must hold to); compare with last year on each view.
 - Capital assets (0369): what the State's accounting guide and GASB ask (V-10 not supplied): the entry for a disposal, depreciation from earlier years, and which

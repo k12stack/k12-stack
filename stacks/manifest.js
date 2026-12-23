@@ -1432,7 +1432,8 @@ export default {
       "mounts": [],
       "seeds": [
         "demo_governance.sql",
-        "demo_board_desk.sql"
+        "demo_board_desk.sql",
+        "demo_counsel.sql"
       ],
       "demoRoles": [
         "Board Secretary",

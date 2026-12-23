@@ -194,6 +194,11 @@ Work order `docs/work-orders/2026-12-23-records-retention.md`. The rules are Cor
 - `disposition_copies` is every other copy. `disposition_certificate` is complete when each is confirmed gone or aged out of the backups.
 - `place_hold`, `add_hold_custodians`, `review_hold`, `release_hold` (counsel). A custodian says they read the notice.
 
+## Limits to confirm (0375)
+Counsel confirms the attendance counts and discipline limits Student Services entered. `_gov_desk_limits` reads `student_limits`; the step is
+Student Records' own `decide_student_limit`, whose rules don't change. The menu part `lawyer` is the person named as legal counsel, and not the
+records officer, who also counts as `counsel`.
+
 ## One answer, two apps
 `governance_app_screen` and, for the public pages, `public_board_screen` answer these screens in one shape. The website draws it with
 `app/gov-screens.js`, the iPhone with `GovernanceScreenView`. A new screen of this kind needs a `_gov_desk_*` function and a menu row, and no

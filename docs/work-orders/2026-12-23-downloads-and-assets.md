@@ -103,11 +103,7 @@ All UNVERIFIED — LEGAL REVIEW REQUIRED.
 ## Not on the phone, and why
 - Asking for, approving and downloading a full copy, and turning on the reporting copy: they take a fresh code, and the file is for a computer.
 - Setting classes, proposing the entry, settling a mismatch, and recording a call about a check: finance changes stay on the website.
-- A share button on every list. It is on Business and Finance, Board and Governance, Planning and Funding, Technology equipment,
-  Maintenance (assets, parts), Projects (projects, change orders, pay applications), Energy (accounts, bills), Rentals (venues,
-  blackouts), Human Resource (jobs, calendars) and Transportation (fleet). The other cleared lists have it on the website only: work
-  orders, inspections, cleanliness and campus health; rental organizations; project funding, RFIs and the board report; energy forecast;
-  Technology's replacement plan, supplies and purchasing; state reports; and Core's, which the phone doesn't have.
+- The other cleared lists got the share button in `2026-12-23-web-and-phone-in-step.md`, which lists the few that are left.
 
 ## Not tested
 In a browser or on a phone: the website steps and the Swift code run on GitHub. A full copy on the hosted project: `district-backup` is not

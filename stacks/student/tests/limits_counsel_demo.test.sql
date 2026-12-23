@@ -9,6 +9,8 @@
 \i supabase/seed/demo_governance.sql
 \i supabase/seed/demo_public_information.sql
 \i supabase/seed/demo_attendance_follow_up.sql
+\i supabase/seed/demo_counsel.sql
+\i supabase/seed/demo_counsel.sql
 select set_config('k12.org', 'a0000000-0000-0000-0000-000000000001', false);
 insert into auth.users (id, is_anonymous) values ('d0000000-0000-0000-0000-0000000000fb', true) on conflict do nothing;
 create function pg_temp.as_(p text) returns void language plpgsql as $$ begin
@@ -19,6 +21,8 @@ create function pg_temp.menu() returns boolean language sql as $$
 create function pg_temp.sec(n int) returns jsonb language sql as $$ select governance_app_screen('Limits to confirm') -> 'sections' -> n -> 'rows' $$;
 create function pg_temp.step(p_row jsonb, p_id text) returns jsonb language sql as $$ select a from jsonb_array_elements(p_row -> 'actions') a where a ->> 'id' = p_id $$;
 \set COUNSEL 'd0000000-0000-0000-0000-000000000040'
+
+select t_ok((select count(*) from demo_personas where stack = 'governance' and person = :'COUNSEL' and not is_default) = 1, 'The demo has one login for counsel in the Board stack, however often the file is loaded');
 
 -- ===== who sees it =====
 select pg_temp.as_('student_records_counsel');

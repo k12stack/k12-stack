@@ -29,7 +29,7 @@ None registered for this stack yet. Work order task 10 checks every setting a fu
 | Scheduling | 0155 | Course requests, sections, the scheduler, the conflict report, schedule changes; publishes to Teaching and Learning by event |
 | Report cards | 0156 | Grading periods, grades posted from the classroom by event, report cards, final grades, the transcript |
 | Discipline | 0157 | Referrals, encrypted narratives, decisions, parent notice, removals, the restraint log |
-| Discipline: limits | 0367 | The longest removal, limited grades, what must exist first, the office that decides, reminders. No number is built in: `student_limits` holds what a district entered and a second person confirmed |
+| Discipline: limits | 0367, 0375 | The longest removal, limited grades, what must exist first, the office that decides, reminders. No number is built in: `student_limits` holds what a district entered and a second person confirmed. Counsel confirms on Board and Governance › Limits to confirm |
 | Special programs | 0158 | One case file for four programs, named access, deadline clocks, the plan writer, accommodations for teachers |
 | Transfers | 0374 | A family asks for another campus and answers the offer; seats each campus enters; a decision with a reason. Off until the district writes its rules |
 | Athletics | 0374 | Teams, coaches, rosters by year, and a checklist. A physical is on file or not, with its date and nothing it found |
