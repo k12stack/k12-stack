@@ -1706,8 +1706,8 @@
  {
   "kind": "students",
   "title": "Students",
-  "who": "Campus office (verifies families)",
-  "description": "Students from the enrollment system, by campus. Loads again safely: the same student number updates in place.",
+  "who": "The principal or campus office for their own campus, or the chief over it",
+  "description": "Students from the enrollment system, by campus. The one list every stack reads. Loads again safely: the same student number updates in place.",
   "columns": [
    {
     "name": "student_id",
@@ -1770,7 +1770,7 @@
  {
   "kind": "student_families",
   "title": "Parents and guardians",
-  "who": "Campus office (verifies families)",
+  "who": "The principal or campus office for their own campus, or the chief over it",
   "description": "Parents and legal guardians the campus has verified. Others (grandparents, sitters) are invited by the primary caregiver in the portal, never loaded here. Court orders are filed one by one for review.",
   "columns": [
    {
@@ -1834,7 +1834,7 @@
  {
   "kind": "courses",
   "title": "Courses",
-  "who": "Curriculum and Instruction",
+  "who": "Curriculum and Instruction. With Teaching and Learning off, the Director of Student Services",
   "description": "The district's course catalog. Loads again safely: the same course number updates in place.",
   "columns": [
    {
@@ -2957,14 +2957,14 @@
  {
   "kind": "school_calendar",
   "title": "School calendar days",
-  "who": "Student Services (Assistant Director and above)",
-  "description": "Days that are not ordinary instruction days: holidays, staff days and closures. Build the year's weekdays on the Enrollment screen first, then load these. A campus key makes the day apply to that campus only.",
+  "who": "Student Services (Assistant Director and above). With Student Records off, the Director of Curriculum and Instruction or Educator Effectiveness",
+  "description": "Days that are not ordinary instruction days: holidays, staff days and closures. Load School years first, then these. A campus key makes the day apply to that campus only.",
   "columns": [
    {
     "name": "school_year",
     "required": true,
     "type": "text",
-    "help": "The year's name as set up on the Enrollment screen.",
+    "help": "The year's name, as on School years.",
     "example": "2026-27"
    },
    {
@@ -3774,7 +3774,7 @@
   "kind": "board_members",
   "title": "Board of Trustees",
   "who": "Board Services (Manager and above)",
-  "description": "The trustees, for recording attendance and votes. This does not give anyone a sign-in.",
+  "description": "The trustees, for recording attendance and votes. An email lets that trustee sign in to the trustee portal, and nowhere else. An oath date starts the clock on open meetings training. Both can be left blank and added later.",
   "columns": [
    {
     "name": "name",
@@ -3803,6 +3803,20 @@
     "type": "date",
     "help": "",
     "example": "2028-05-31"
+   },
+   {
+    "name": "email",
+    "required": false,
+    "type": "email",
+    "help": "The address they sign in to the trustee portal with. Blank leaves what is on file.",
+    "example": "ana.ruiz@board.example"
+   },
+   {
+    "name": "oath_on",
+    "required": false,
+    "type": "date",
+    "help": "The day they took the oath. Blank leaves what is on file.",
+    "example": "2025-05-20"
    }
   ]
  },
@@ -4009,7 +4023,7 @@
   "kind": "elevate_cycles",
   "title": "Appraisal cycles",
   "who": "Educator Effectiveness (Specialist and above)",
-  "description": "The appraisal years or periods. Appraisals are assigned within a cycle. T-TESS dates are counted from the district's instructional calendar, which every module shares (load it in Student Records); a cycle keeps only the day its appraisal calendar was given to teachers.",
+  "description": "The appraisal years or periods. Appraisals are assigned within a cycle. T-TESS dates are counted from the district's instructional calendar, which every module shares (load School years, then School calendar days); a cycle keeps only the day its appraisal calendar was given to teachers.",
   "columns": [
    {
     "name": "name",
@@ -4893,6 +4907,626 @@
     "type": "date YYYY-MM-DD",
     "help": "Blank means today.",
     "example": "2026-08-12"
+   }
+  ]
+ },
+ {
+  "kind": "school_years",
+  "title": "School years",
+  "who": "Student Services (Assistant Director and above). With Student Records off, the Director of Curriculum and Instruction or Educator Effectiveness",
+  "description": "The school year every stack counts on: its first and last day. Loading it fills in the weekdays as school days. Load this first, then School calendar days takes out the holidays and staff days.",
+  "columns": [
+   {
+    "name": "school_year",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "2026-27"
+   },
+   {
+    "name": "first_day",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-08-12"
+   },
+   {
+    "name": "last_day",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2027-05-27"
+   },
+   {
+    "name": "status",
+    "required": false,
+    "type": "Planning | Current | Closed",
+    "help": "Blank makes the year that covers today the current one.",
+    "example": "Current"
+   }
+  ]
+ },
+ {
+  "kind": "grading_periods",
+  "title": "Grading periods",
+  "who": "Student Services (Assistant Director and above)",
+  "description": "The periods report cards are made for. Load School years first. A period opens for grades on the Report cards screen.",
+  "columns": [
+   {
+    "name": "school_year",
+    "required": true,
+    "type": "text",
+    "help": "As on School years.",
+    "example": "2026-27"
+   },
+   {
+    "name": "order",
+    "required": true,
+    "type": "number",
+    "help": "1 for the first period.",
+    "example": "1"
+   },
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "First nine weeks"
+   },
+   {
+    "name": "starts_on",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-08-12"
+   },
+   {
+    "name": "ends_on",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-10-09"
+   }
+  ]
+ },
+ {
+  "kind": "student_enrollments",
+  "title": "Entries and exits",
+  "who": "Campus office, for its own students",
+  "description": "The days each student entered and left a campus this year, from the old student system. Load Students and School years first. A student still here has no exit day. Nobody is told, and a row already on file is corrected.",
+  "columns": [
+   {
+    "name": "student_id",
+    "required": true,
+    "type": "text",
+    "help": "Load students first.",
+    "example": "S-104422"
+   },
+   {
+    "name": "campus_key",
+    "required": true,
+    "type": "location key",
+    "help": "",
+    "example": "RBE"
+   },
+   {
+    "name": "grade",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "3"
+   },
+   {
+    "name": "entered_on",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "The first day at this campus.",
+    "example": "2026-08-12"
+   },
+   {
+    "name": "entry_code",
+    "required": false,
+    "type": "text",
+    "help": "From Entry and exit codes.",
+    "example": ""
+   },
+   {
+    "name": "exited_on",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "Blank while the student is still here.",
+    "example": ""
+   },
+   {
+    "name": "exit_code",
+    "required": false,
+    "type": "text",
+    "help": "From Entry and exit codes.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "period_grades",
+  "title": "Grading period grades",
+  "who": "Campus office, for its own students",
+  "description": "Each student's grade for one course in one grading period, from another gradebook or from periods that ended before you started here. Load Courses and Grading periods first. A grade already posted is never replaced by this sheet: it is changed on Report cards, with the reason.",
+  "columns": [
+   {
+    "name": "student_id",
+    "required": true,
+    "type": "text",
+    "help": "Load students first.",
+    "example": "S-104422"
+   },
+   {
+    "name": "course_code",
+    "required": true,
+    "type": "text",
+    "help": "From Courses.",
+    "example": "MATH7"
+   },
+   {
+    "name": "grading_period",
+    "required": true,
+    "type": "text",
+    "help": "The period's name.",
+    "example": "First nine weeks"
+   },
+   {
+    "name": "grade",
+    "required": true,
+    "type": "number, 0 to 120",
+    "help": "",
+    "example": "88"
+   },
+   {
+    "name": "comment",
+    "required": false,
+    "type": "text",
+    "help": "Families read this on the report card.",
+    "example": ""
+   },
+   {
+    "name": "section",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "01"
+   },
+   {
+    "name": "teacher_email",
+    "required": false,
+    "type": "email",
+    "help": "",
+    "example": "dana.reyes@district.example"
+   },
+   {
+    "name": "school_year",
+    "required": false,
+    "type": "text",
+    "help": "Blank means the current year.",
+    "example": "2026-27"
+   }
+  ]
+ },
+ {
+  "kind": "elevate_appraisers",
+  "title": "Who may appraise",
+  "who": "Educator Effectiveness (Specialist and above)",
+  "description": "Each appraiser's certificate or training for a framework. Load this before Who appraises whom: while the district asks for an authorization, nobody is assigned as an appraiser without one. A row already on file is left alone.",
+  "columns": [
+   {
+    "name": "appraiser_email",
+    "required": true,
+    "type": "email",
+    "help": "",
+    "example": "paz.principal@district.example"
+   },
+   {
+    "name": "framework",
+    "required": true,
+    "type": "framework short name",
+    "help": "",
+    "example": "T-TESS"
+   },
+   {
+    "name": "credential",
+    "required": true,
+    "type": "text",
+    "help": "The certificate or training on file.",
+    "example": "T-TESS appraiser certification"
+   },
+   {
+    "name": "certified_on",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "The day it was earned.",
+    "example": "2026-07-15"
+   },
+   {
+    "name": "expires_on",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2027-07-14"
+   }
+  ]
+ },
+ {
+  "kind": "elevate_past_appraisals",
+  "title": "Last appraisal before Elevate",
+  "who": "Educator Effectiveness (Specialist and above)",
+  "description": "The day each educator's last appraisal closed in the old program. It keeps a teacher who was already appraised under T-TESS off the new to T-TESS list, and counts toward an administrator's last appraisal. No rating goes in this file.",
+  "columns": [
+   {
+    "name": "employee_email",
+    "required": true,
+    "type": "email",
+    "help": "",
+    "example": "ana.teacher@district.example"
+   },
+   {
+    "name": "framework",
+    "required": true,
+    "type": "framework short name",
+    "help": "",
+    "example": "T-TESS"
+   },
+   {
+    "name": "cycle",
+    "required": true,
+    "type": "text",
+    "help": "The year it was for.",
+    "example": "2025-26"
+   },
+   {
+    "name": "closed_on",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-05-08"
+   },
+   {
+    "name": "appraiser",
+    "required": false,
+    "type": "text",
+    "help": "Who appraised them.",
+    "example": "Paz Hill"
+   },
+   {
+    "name": "their_reference",
+    "required": false,
+    "type": "text",
+    "help": "The old program's number for it.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "agenda_items",
+  "title": "Board agenda items",
+  "who": "Board Services (Specialist and above)",
+  "description": "Items for a coming meeting, from an old agenda program, a shared list, or purchasing and construction programs that need a vote. Load the meeting schedule first. An item with a reference keeps it, so the Board's answer can go back to the right record. A row with the same reference updates its item.",
+  "columns": [
+   {
+    "name": "meeting_date",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "Blank leaves the item off any agenda for now.",
+    "example": "2027-01-21"
+   },
+   {
+    "name": "title",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Approve the roof replacement at Riverbend Elementary"
+   },
+   {
+    "name": "action_type",
+    "required": false,
+    "type": "approval | consent | discussion | information | acknowledgment",
+    "help": "Default approval. It also picks the part of the agenda.",
+    "example": "approval"
+   },
+   {
+    "name": "department",
+    "required": false,
+    "type": "text",
+    "help": "The department that owns it. Its head hears what the Board decided.",
+    "example": "Maintenance"
+   },
+   {
+    "name": "summary",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Replaces the 2004 roof."
+   },
+   {
+    "name": "recommendation",
+    "required": false,
+    "type": "text",
+    "help": "What the Board is asked to do.",
+    "example": "Approve the contract as presented."
+   },
+   {
+    "name": "amount",
+    "required": false,
+    "type": "number",
+    "help": "",
+    "example": "412000"
+   },
+   {
+    "name": "funding_source",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "2023 bond"
+   },
+   {
+    "name": "procurement_method",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Competitive sealed proposals"
+   },
+   {
+    "name": "their_program",
+    "required": false,
+    "type": "text",
+    "help": "The program the item came from.",
+    "example": "Old purchasing system"
+   },
+   {
+    "name": "their_reference",
+    "required": false,
+    "type": "text",
+    "help": "That program's number for it.",
+    "example": "REQ-20418"
+   }
+  ]
+ },
+ {
+  "kind": "records_requests",
+  "title": "Open public information requests",
+  "who": "Public Information Office (Specialist and above)",
+  "description": "Requests that were already open in the old log. Give the day each one really arrived: every date the rules set is counted from it. Load Steps already taken on requests next. A request already loaded is left alone.",
+  "columns": [
+   {
+    "name": "old_reference",
+    "required": true,
+    "type": "text",
+    "help": "The old log's number. It stays on the request.",
+    "example": "2026-114"
+   },
+   {
+    "name": "request_text",
+    "required": true,
+    "type": "text",
+    "help": "The request in the requestor's own words.",
+    "example": "Copies of all bus maintenance invoices for October 2026."
+   },
+   {
+    "name": "channel",
+    "required": true,
+    "type": "Email | Mail | In person | Fax | Other",
+    "help": "How it arrived.",
+    "example": "Email"
+   },
+   {
+    "name": "received_at",
+    "required": true,
+    "type": "date YYYY-MM-DD, or date and time",
+    "help": "When the district received it. A date alone is read as the start of that day.",
+    "example": "2026-12-14 09:30"
+   },
+   {
+    "name": "requestor_name",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Jordan Vale"
+   },
+   {
+    "name": "requestor_organization",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": ""
+   },
+   {
+    "name": "requestor_email",
+    "required": false,
+    "type": "email",
+    "help": "",
+    "example": "jordan.vale@example.org"
+   },
+   {
+    "name": "requestor_phone",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": ""
+   },
+   {
+    "name": "requestor_address",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": ""
+   },
+   {
+    "name": "delivery",
+    "required": false,
+    "type": "Electronic copies | Paper copies | Inspection in person",
+    "help": "",
+    "example": "Electronic copies"
+   },
+   {
+    "name": "date_from",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "The first day of the records asked for.",
+    "example": "2026-10-01"
+   },
+   {
+    "name": "date_to",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-10-31"
+   },
+   {
+    "name": "status",
+    "required": false,
+    "type": "Received | In progress | Awaiting requestor",
+    "help": "Default Received.",
+    "example": "In progress"
+   },
+   {
+    "name": "coordinator_email",
+    "required": false,
+    "type": "email",
+    "help": "Blank gives it to the head of the office.",
+    "example": ""
+   },
+   {
+    "name": "late_entry_reason",
+    "required": false,
+    "type": "text",
+    "help": "Why it is entered now. Default: Moved from the old log.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "records_request_steps",
+  "title": "Steps already taken on requests",
+  "who": "Public Information Office (Specialist and above)",
+  "description": "What was already done on each open request, so the dates count right. Load Open public information requests first, and list each request's steps in the order they happened.",
+  "columns": [
+   {
+    "name": "old_reference",
+    "required": true,
+    "type": "text",
+    "help": "As on Open public information requests.",
+    "example": "2026-114"
+   },
+   {
+    "name": "step",
+    "required": true,
+    "type": "Clarification sent | Clarification answered | Cost estimate sent | Cost estimate answered | Deposit required | Deposit received | Certified a later date | Ruling requested | Requestor told of ruling request | Ruling submission sent | Comments copied to requestor | AG decision received | Made available",
+    "help": "",
+    "example": "Cost estimate sent"
+   },
+   {
+    "name": "happened_on",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-12-16"
+   },
+   {
+    "name": "amount",
+    "required": false,
+    "type": "number",
+    "help": "For a cost estimate or a deposit.",
+    "example": "86.50"
+   },
+   {
+    "name": "detail",
+    "required": false,
+    "type": "text",
+    "help": "How a clarification was sent, the answer to an estimate, the day records will be available, or a decision's number.",
+    "example": ""
+   },
+   {
+    "name": "consequences_stated",
+    "required": false,
+    "type": "Yes | No",
+    "help": "For Clarification sent: whether it said what happens if there is no answer.",
+    "example": ""
+   },
+   {
+    "name": "reference",
+    "required": false,
+    "type": "text",
+    "help": "The district's own number for a letter.",
+    "example": ""
+   },
+   {
+    "name": "note",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "nonbusiness_days",
+  "title": "Days the office does not count",
+  "who": "Public Information Office (Manager and above)",
+  "description": "Nonbusiness days the Board has designated, optional holidays, and holidays observed on another day. National and state holidays are already in the count. A day already entered is left alone.",
+  "columns": [
+   {
+    "name": "day",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-11-25"
+   },
+   {
+    "name": "kind",
+    "required": true,
+    "type": "designated | optional holiday | observed holiday",
+    "help": "",
+    "example": "designated"
+   },
+   {
+    "name": "label",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Fall break"
+   },
+   {
+    "name": "board_reference",
+    "required": false,
+    "type": "text",
+    "help": "For a designated day: the Board meeting's date and the item.",
+    "example": "August 20, 2026, item 6"
+   }
+  ]
+ },
+ {
+  "kind": "records_places",
+  "title": "Places records are kept",
+  "who": "Public Information Office (Manager and above)",
+  "description": "The files, vaults and programs a person has to look in when a request comes. They make the search checklist on each request. A place already on the list is updated.",
+  "columns": [
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Bus maintenance files, north yard"
+   },
+   {
+    "name": "what_it_holds",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Paper work orders and parts invoices since 2019"
+   },
+   {
+    "name": "owner_department",
+    "required": false,
+    "type": "org unit id or name",
+    "help": "",
+    "example": "transportation"
    }
   ]
  }
