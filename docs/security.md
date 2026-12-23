@@ -138,3 +138,10 @@ secrets, or leave it off. Until then the screens that use them can't work on the
 
 ## Leaked-password protection (Supabase advisor)
 Not turned on, by the owner's decision (2026-12-01): sign-in is Google only, so there are no K12 Stack passwords to check, and the feature needs a paid Supabase plan. Revisit if password sign-in is ever added.
+
+## Large files (0356)
+A file of over 5,000 rows waits in `load_rows` until the database loads it. No browser can read `load_jobs` or `load_rows`; the sender sees
+their own through `my_loads()` and `load_problems()`. Each row runs through its screen's own function as the person who sent the file:
+`_loading_for()` names them only inside the transaction that is loading a piece, and only when nobody is signed in on that connection. A
+load stops when the sender's access ends. A row is erased as it loads, and a row with a problem after `load_keep_days`. A sheet of rows to fix
+quotes any text a spreadsheet would run.

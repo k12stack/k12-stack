@@ -57,7 +57,7 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Counsel confirms what form satisfies the TEC 22A.055 affidavit; then track the form on file.
 - FMLA workweeks for part-time schedules (workdays are divided by five today), and the 50-employees-within-75-miles test.
 - TEC 21.0032 phase-in years for foundation subjects other than K-5 reading and mathematics, from a verified source.
-- Contract season: renewal and nonrenewal notices, resignation deadlines, the board list. Bulk import of contracts.
+- Contract season: renewal and nonrenewal notices, resignation deadlines, the board list.
 - `complete_onboarding_item` should refuse the registry item the way it refuses clearance and credential.
 - Appraisal (T-TESS, T-PESS). Compensation plan: salary schedules, steps, creditable service, stipends; the teacher service record.
 - Benefits, TRS and retire-rehire. District-added leave types (bereavement, sick leave bank, state sick leave).
