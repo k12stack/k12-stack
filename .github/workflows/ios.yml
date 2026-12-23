@@ -15,7 +15,7 @@ jobs:
           node-version: 22
       - run: npm install --no-save playwright@1 && npx playwright install --with-deps chromium
       - run: SHOTS=/tmp/shots npm run test:app || true
-      - run: mkdir -p /tmp/keep && cp /tmp/shots/00-settings.png /tmp/shots/app-me-*.png /tmp/keep/ && ls /tmp/keep
+      - run: mkdir -p /tmp/keep && cp /tmp/shots/00-settings.png /tmp/shots/phone-settings.png /tmp/shots/app-me-*.png /tmp/keep/ && ls /tmp/keep
       - name: Put the pictures on this scratch branch
         run: |
           mkdir -p pictures && cp /tmp/keep/* pictures/
