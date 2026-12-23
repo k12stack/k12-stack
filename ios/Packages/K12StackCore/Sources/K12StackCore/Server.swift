@@ -767,6 +767,9 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case comparison_history
     case compare_students
     case finish_comparison
+    case student_schedule
+    case suggest_schedule
+    case place_student
     // Technology screens (0298)
     case technology_app_overview
     case technology_app_supplies

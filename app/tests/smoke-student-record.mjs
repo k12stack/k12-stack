@@ -50,6 +50,16 @@ export async function staff({ page, base, ok, shot, calls, settled }) {
   p = await last(calls, 'save_schedule_section');
   ok(p.p_id === SIS.schedule_overview.sections[0].id && p.p_term === SIS.schedule_overview.terms[1].id && p.p_course === SIS.schedule_overview.sections[0].course_id, 'A section changes to a half-year class and keeps the rest');
 
+  // A student who walks in: the courses they asked for are ticked, and only what fits is placed
+  const S0 = SIS.schedule_overview, ask = S0.courses[0].id;
+  await answer({ student_schedule: { allowed: true, classes: [], requests: [{ course_id: ask, course: S0.courses[0].name, priority: 1, alternate: false }] }, suggest_schedule: { allowed: true, student: 'Reyes, Ana', classes: [{ section: 'sec1', course: 'Algebra II', number: '01', period: '1', term: null, teacher: null, room: null, left: 2 }], left_out: [{ course: 'Art I', why: 'Every section is full' }] }, place_student: { allowed: true, classes: 1, sent: 1, waiting: 0 } });
+  await settled(); await page.click('#walkin'); await page.selectOption('#wf select[name=student]', { index: 1 }); await page.waitForFunction(id => document.querySelector(`#wf input[value="${id}"]`).checked, ask);
+  await page.click('#wf button.primary'); await page.waitForSelector('#wp'); await shot('walk-in');
+  ok(/Art I \(every section is full\)/.test(await page.textContent('#wout')), 'Schedule one student shows what fits, and why a course was left out');
+  await page.click('#wp button.primary'); await called('place_student');
+  p = await last(calls, 'place_student');
+  ok(p.p_sections.length === 1 && p.p_sections[0] === 'sec1' && !!p.p_reason, 'and places exactly the classes shown, with the reason');
+
   await answer({ compare_students: { allowed: true, checked: 2, same: 1, different: 1, not_here: 0, fields: { Grade: 1 }, lines: [{ number: '12', student: 's1', name: 'Reyes, Ana', what: 'Grade', there: '5', here: '4' }] },
     finish_comparison: { allowed: true, not_there: 1, lines: [{ number: '14', student: 's2', name: 'Okafor, Sam', what: 'Not in the file' }] } });
   await go('compare');

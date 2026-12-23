@@ -11,7 +11,7 @@ Done when a district can close a school year, open the next with every student i
 - Every class ran all year. Two half-year classes could not share a period, and nobody was told when a room was booked twice.
 - Earlier years could not be brought in, and there was no way to see whether the old system and this one agreed.
 
-## Built (0404 to 0407)
+## Built (0404 to 0408)
 - **Next year (0404).** A plan holds one line for each student: next grade, same grade again, finished, or leaving. Student Services says once
   where each grade goes when a campus doesn't teach it; a campus corrects its own students. A rehearsal does the whole start, reads the numbers
   and puts everything back. Someone who neither made nor changed the plan approves it. The start is all or nothing, after the last day of the
@@ -24,6 +24,8 @@ Done when a district can close a school year, open the next with every student i
   and a seat. Rooms, teachers and students booked twice are listed.
 - **Earlier years, and a check beside the old system (0407).** Three sheets on Import: earlier enrollments, final grades with credit, absences.
   Compare reads the old system's student list on the person's own computer or phone, sends only the eight columns compared, and lists what differs. Only counts are kept.
+- **One student's schedule (0408).** For a student who walks in: pick the courses, see the classes with a seat that fit together, and place the student in
+  all of them or none. Teachers who already have their class see the student the same day; nothing else in the schedule goes out with it.
 - Website and iPhone: Next year, Compare, and the additions to Enrollment, Scheduling and the transcript. On the iPhone, a CSV file; on the website, CSV or Excel.
 
 ## Defaults a district or the owner may change

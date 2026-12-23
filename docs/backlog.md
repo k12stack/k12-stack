@@ -232,7 +232,6 @@ Work that is worth doing and is not in the current work order. One line each. No
 - SIS: classify SIS tables by records series (`classify_record`) once the knowledge base maps student records series; legal-hold guards are on, retention is not.
 - SIS: family portal views for the schedule and for a special programs plan (needs a parent-rights portal area for each; 0073 has none).
 - SIS: the compulsory-attendance notices (S-01, Tex. Educ. Code ch. 25).
-- SIS: a walk-in scheduler for one new student. (Year-end rollover: 0404, `docs/work-orders/2026-12-23-student-record.md`.)
 - SIS: a teacher's "Post grades" and "Take roll" buttons inside Teaching and Learning's own class page; today both are on Student Records screens.
 - SIS: fees, immunisations and health records (a nurse's screen); not in this work order.
 - SIS: goal progress reports to parents on the report card cycle, and a signature captured in the family portal rather than recorded by staff.

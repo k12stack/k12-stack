@@ -100,6 +100,63 @@ extension StudentRecordsScreens {
              steps: one(.remove_school_term, ["p_id": str(t.id)]), done: { _ in "Removed." })
     }
 
+    // MARK: - One student's schedule
+
+    /// The classes that fit together for one student, and what was left out (suggest_schedule).
+    public struct Suggested: Sendable, Equatable {
+        public struct Seat: Sendable, Equatable, Identifiable {
+            public var id: String
+            public var course: String
+            public var line: String
+        }
+
+        public struct Left: Sendable, Equatable, Identifiable {
+            public var course: String
+            public var why: String
+            public var id: String { course }
+        }
+
+        public var student: String
+        public var classes: [Seat]
+        public var leftOut: [Left]
+
+        public init(json: JSONValue) {
+            student = StudentRecordsScreens.text(json["student"]) ?? "The student"
+            classes = StudentRecordsScreens.rows(json["classes"]).compactMap { c in
+                guard let id = StudentRecordsScreens.id(c["section"]) else { return nil }
+                let parts: [String?] = [StudentRecordsScreens.text(c["period"]).map { "Period \($0)" }, StudentRecordsScreens.text(c["term"]),
+                                        StudentRecordsScreens.text(c["teacher"]) ?? "No teacher yet",
+                                        StudentRecordsScreens.count(StudentRecordsScreens.int(c["left"]), "seat left", "seats left")]
+                return Seat(id: id, course: StudentRecordsScreens.text(c["course"]) ?? "Class", line: parts.compactMap { $0 }.joined(separator: " · "))
+            }
+            leftOut = StudentRecordsScreens.rows(json["left_out"]).map { c in
+                Left(course: StudentRecordsScreens.text(c["course"]) ?? "Course", why: StudentRecordsScreens.text(c["why"]) ?? "")
+            }
+        }
+    }
+
+    /// The first-choice courses a student asked for, from student_schedule.
+    public static func requestedCourses(_ json: JSONValue) -> Set<String> {
+        Set(rows(json["requests"]).filter { !flag($0["alternate"]) }.compactMap { id($0["course_id"]) })
+    }
+
+    public static func suggestArgs(_ s: ScheduleScreen, student: String, courses: Set<String>) -> [String: JSONValue] {
+        ["p_student": str(student), "p_year": SafetyScreens.opt(s.yearID), "p_courses": .array(courses.sorted().map { .string($0) })]
+    }
+
+    public static func placeForm(_ x: Suggested, student: String) -> Form {
+        Form("Place \(x.student)", intro: "All of these classes, or none. Teachers who already have their class see the student at once.",
+             fields: [Field("reason", "Why", required: true, value: "New to the campus")], submit: "Place the student",
+             steps: { v in
+                 [Step(.place_student, .object(["p_student": str(student), "p_sections": .array(x.classes.map { .string($0.id) }), "p_reason": opt(v, "reason")]))]
+             }, done: { reply in
+                 var words = "Placed in \(count(int(reply["classes"]), "class", "classes"))."
+                 if int(reply["sent"]) > 0 { words += " \(int(reply["sent"])) on the teachers' rosters now." }
+                 if int(reply["waiting"]) > 0 { words += " \(int(reply["waiting"])) wait for the schedule to be published." }
+                 return words
+             })
+    }
+
     // MARK: - Next year
 
     public static let yearActions: [Option] = [Option("next", "Next grade"), Option("same_grade", "Same grade again"),

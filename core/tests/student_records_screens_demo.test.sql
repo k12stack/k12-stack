@@ -93,7 +93,7 @@ select t_ok((select bool_and(exists (select 1 from pg_proc p where p.proname = f
                  'record_goal_progress', 'save_program_deadline_rule', 'open_sis_access_review', 'confirm_sis_access', 'next_year_overview', 'plan_next_year',
                  'set_campus_feeder', 'set_next_year', 'approve_next_year', 'rehearse_next_year', 'start_next_year', 'undo_next_year',
                  'registration_matches', 'same_students', 'mark_students_differ', 'save_school_term', 'remove_school_term',
-                 'comparison_history', 'compare_students', 'finish_comparison']) f),
+                 'comparison_history', 'compare_students', 'finish_comparison', 'student_schedule', 'suggest_schedule', 'place_student']) f),
             'Every function the phone calls is the website''s own, checks the caller itself, and is open to signed-in people');
 select t_ok((select class_id is not null and school_day is not null and student is not null and case_id is not null
                 and registration is not null and incident is not null and absent is not null from sr9_fix),

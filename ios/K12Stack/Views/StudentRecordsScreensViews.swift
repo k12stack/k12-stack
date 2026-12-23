@@ -818,6 +818,7 @@ struct StudentRecordsSchedulingView: View {
                     Section("What you can do") {
                         Button("Run the scheduler") { ask(SafetyAction(StudentRecordsScreens.runSchedulerForm(s))) }
                         Button("Publish the schedule") { ask(SafetyAction(StudentRecordsScreens.publishForm(s))) }
+                        NavigationLink("Schedule one student") { StudentRecordsWalkInView(year: s.yearID ?? "") }
                         Button("Add a section") { ask(SafetyAction(StudentRecordsScreens.sectionForm(s))) }
                         Button("Add a course request") { ask(SafetyAction(StudentRecordsScreens.courseRequestForm(s))) }
                         Button("Change a schedule") { ask(SafetyAction(StudentRecordsScreens.changeScheduleForm(s))) }
@@ -894,6 +895,90 @@ struct StudentRecordsSchedulingView: View {
 
     private func sectionRow(_ x: StudentRecordsScreens.ClassSection) -> some View {
         StudentRecordsRow(title: "\(x.course) · section \(x.section)", detail: x.seatsWords, more: x.more, tone: x.teacher == nil || x.full ? "warn" : "")
+    }
+}
+
+// One student, all at once (0408): pick the courses, see the classes that fit together, then place them.
+private struct StudentRecordsWalkInView: View {
+    let year: String
+    @State private var student = ""
+    @State private var picked: Set<String> = []
+    @State private var fit: StudentRecordsScreens.Suggested?
+    @State private var problem: String?
+    @State private var working = false
+
+    var body: some View {
+        SafetyPage("Schedule one student", closed: StudentRecordsScreens.notYours, load: { () async throws -> StudentRecordsScreens.ScheduleScreen? in
+            let s = StudentRecordsScreens.ScheduleScreen(json: try await srCall(.schedule_overview, ["p_year": year.isEmpty ? .null : .string(year)]))
+            return s.allowed ? s : nil
+        }) { s, ask in
+            StudentRecordsIntro(text: "Pick the courses. K12 Stack finds classes with a seat that fit together, and nothing is saved until you place the student.")
+            Section {
+                Picker("Student", selection: $student) {
+                    Text("Choose").tag("")
+                    ForEach(s.students) { o in Text(o.label).tag(o.value) }
+                }
+            }
+            if !student.isEmpty {
+                Section("Courses") {
+                    ForEach(s.courses) { c in Toggle(c.label, isOn: ticked(c.value)) }
+                }
+                Section {
+                    Button {
+                        Task { await find(s) }
+                    } label: {
+                        if working { ProgressView() } else { Text("Find classes that fit").fontWeight(.semibold) }
+                    }
+                    .disabled(working || picked.isEmpty)
+                    if let problem { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) }
+                }
+                if let fit {
+                    Section("Classes that fit") {
+                        if fit.classes.isEmpty { Text("None of these fit.").foregroundStyle(.secondary) }
+                        ForEach(fit.classes) { c in StudentRecordsRow(title: c.course, detail: c.line) }
+                        if !fit.classes.isEmpty {
+                            Button("Place the student") { ask(SafetyAction(StudentRecordsScreens.placeForm(fit, student: student))) }
+                        }
+                    }
+                    if !fit.leftOut.isEmpty {
+                        Section("Left out") {
+                            ForEach(fit.leftOut) { c in StudentRecordsRow(title: c.course, detail: c.why, tone: "warn") }
+                        }
+                    }
+                }
+            }
+        }
+        .privacySensitive()
+        .task(id: student) { await asked() }
+    }
+
+    private func ticked(_ course: String) -> Binding<Bool> {
+        Binding(get: { picked.contains(course) }, set: { on in
+            if on { picked.insert(course) } else { picked.remove(course) }
+            fit = nil
+        })
+    }
+
+    /// The courses the student asked for are ticked already.
+    private func asked() async {
+        fit = nil
+        problem = nil
+        picked = []
+        guard !student.isEmpty, let reply = try? await srCall(.student_schedule, ["p_student": .string(student)]) else { return }
+        picked = StudentRecordsScreens.requestedCourses(reply)
+    }
+
+    private func find(_ s: StudentRecordsScreens.ScheduleScreen) async {
+        working = true
+        problem = nil
+        fit = nil
+        defer { working = false }
+        do {
+            let reply = try await srCall(.suggest_schedule, StudentRecordsScreens.suggestArgs(s, student: student, courses: picked))
+            if let refused = StudentRecordsScreens.refusal(reply) { problem = refused } else { fit = StudentRecordsScreens.Suggested(json: reply) }
+        } catch {
+            problem = Assistant.message(error)
+        }
     }
 }
 

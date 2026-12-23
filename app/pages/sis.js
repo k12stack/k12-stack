@@ -267,7 +267,7 @@ async function schedulingPage(year) {
       ...(terms.length ? [{ h: 'When', v: x => x.term || 'All year' }] : []), { h: 'Teacher of record', html: x => x.teacher ? esc(x.teacher) : pill('None yet', 'warn') }, { h: 'Room', v: x => x.room || '' },
       { h: 'Seats', html: x => `${x.filled} of ${x.seats}${x.filled >= x.seats ? ' ' + pill('Full', 'warn') : ''}` }, { h: 'Status', html: x => status(x.status) },
       { h: '', html: x => x.status === 'Draft' ? `<button class="ghost sm" data-sec="${x.id}" aria-label="Change ${esc(x.course)} section ${esc(x.section)}">Change</button>` : '' }],
-      { empty: 'No sections yet. Add one, or look at demand below to see what is needed.' }), '<button class="ghost sm" id="newsec">Add a section</button>') +
+      { empty: 'No sections yet. Add one, or look at demand below to see what is needed.' }), '<button class="ghost sm" id="walkin">Schedule one student</button> <button class="ghost sm" id="newsec">Add a section</button>') +
     `<div class="cols">${card('Demand by course', table(demand, [{ h: 'Course', v: d => d.course }, { h: 'Requests', v: d => d.requests }, { h: 'Sections', v: d => d.sections }, { h: 'Seats', v: d => d.seats },
         { h: 'Short', html: d => d.short ? pill(d.short, 'bad') : '' }], { search: false, empty: 'No course requests entered.' }), '<button class="ghost sm" id="newreq2">Add a request</button>')}
       ${card('Conflict report', table(unfilled, [{ h: 'Student', v: u => u.student }, { h: 'Course', v: u => u.course }, { h: 'Why', v: u => u.why }], { empty: 'Every first-choice request is scheduled.' }))}</div>` +
@@ -287,6 +287,7 @@ async function schedulingPage(year) {
     x ? 'Save' : 'Add', f => send('save_schedule_section', { p_year: r.year.id, p_campus: f.campus, p_course: f.course, p_section: f.section, p_period: f.period, p_teacher: f.teacher || null, p_room: f.room, p_seats: f.seats ? +f.seats : null, p_id: x?.id || null, p_term: f.term || null }, x ? 'Saved' : 'Added', again),
     'Two classes can share a teacher, a room and a period when they run in different terms. Rooms that hold several classes are listed in Settings.');
   bind('#newsec', 'click', () => section());
+  bind('#walkin', 'click', () => walkIn(r, again));
   bind('[data-sec]', 'click', (e, b) => section(secs.find(x => x.id === b.dataset.sec)));
   const term = t => formDialog(t ? `Change ${esc(t.name)}` : 'Add a term', [{ name: 'name', label: 'Name', required: true, placeholder: 'Fall', value: t?.name }, { name: 's', label: 'First day', type: 'date', required: true, value: t?.starts_on }, { name: 'e', label: 'Last day', type: 'date', required: true, value: t?.ends_on }],
     'Save', f => send('save_school_term', { p_year: r.year.id, p_name: f.name, p_starts: f.s, p_ends: f.e, p_id: t?.id || null }, 'Saved', again));
@@ -298,6 +299,32 @@ async function schedulingPage(year) {
     { name: 'alt', label: 'Alternate', type: 'select', options: ['No', 'Yes'] }], 'Add', f => send('save_course_request', { p_student: f.student, p_course: f.course, p_priority: +f.priority || 1, p_alternate: f.alt === 'Yes' }, 'Added', again)));
   bind('#chgsched', 'click', () => formDialog('Change a schedule', [student, { name: 'from', label: 'Leave', type: 'select', blank: 'Nothing', options: secOpts }, { name: 'to', label: 'Join', type: 'select', blank: 'Nothing', options: secOpts },
     { name: 'reason', label: 'Why', required: true, full: true }], 'Change', f => send('change_schedule', { p_student: f.student, p_from: f.from || null, p_to: f.to || null, p_reason: f.reason }, x => x.note || 'Changed', again)));
+}
+
+// One student, all at once (0408): pick the courses, see the classes that fit together, then place them.
+function walkIn(r, again) {
+  const kids = list(r.students), courses = list(r.courses);
+  openDialog('Schedule one student', `<form id="wf"><div class="grid2"><label>Student<select name="student" required><option value="">Choose</option>${kids.map(k => `<option value="${k.id}">${esc(k.name)}</option>`).join('')}</select></label>
+      <label>Year<input value="${esc(r.year.name)}" readonly></label></div>
+      <fieldset><legend>Courses</legend>${courses.map(c => `<label class="check inline"><input type="checkbox" name="c" value="${c.id}"> ${esc(c.name)}</label>`).join('') || '<p class="muted">No courses in the catalogue.</p>'}</fieldset>
+      <p class="formactions"><button class="primary">Find classes that fit</button></p></form><div id="wout" role="status"></div>`, d => {
+    const f = d.querySelector('#wf'), out = d.querySelector('#wout');
+    // The courses the student asked for are ticked already
+    f.student.addEventListener('change', async () => { out.innerHTML = ''; let asked = []; try { asked = list((await rpc('student_schedule', { p_student: f.student.value }))?.requests).filter(q => !q.alternate).map(q => q.course_id); } catch { /* none to tick */ }
+      f.querySelectorAll('[name=c]').forEach(x => { x.checked = asked.includes(x.value); }); });
+    f.addEventListener('change', e => { if (e.target.name === 'c') out.innerHTML = ''; });
+    f.addEventListener('submit', async e => { e.preventDefault();
+      const want = [...f.querySelectorAll('[name=c]:checked')].map(x => x.value), who = f.student.value; if (!want.length) return toast('Tick at least one course.', 'bad');
+      let x; try { x = await rpc('suggest_schedule', { p_student: who, p_year: r.year.id, p_courses: want }); } catch (err) { return toast(err.message, 'bad'); }
+      if (x.allowed === false) return toast(x.reason, 'bad');
+      const got = list(x.classes), left = list(x.left_out);
+      out.innerHTML = (got.length ? table(got, [{ h: 'Period', v: c => c.period }, { h: 'Class', html: c => `<b>${esc(c.course)}</b> <span class="small muted">${esc(c.number)}${c.term ? ', ' + esc(c.term) : ''}</span>` }, { h: 'Teacher', v: c => c.teacher || 'None yet' }, { h: 'Seats left', v: c => c.left }], { search: false }) : '<p>None of these fit.</p>') +
+        (left.length ? `<p><b>Left out:</b> ${left.map(c => `${esc(c.course)} (${esc(c.why.charAt(0).toLowerCase() + c.why.slice(1))})`).join(', ')}.</p>` : '') +
+        (got.length ? '<form id="wp"><label>Why<input name="reason" required value="New to the campus"></label><p class="formactions"><button class="primary">Place the student</button></p></form>' : '');
+      out.querySelector('#wp')?.addEventListener('submit', ev => { ev.preventDefault();
+        send('place_student', { p_student: who, p_sections: got.map(c => c.section), p_reason: ev.target.reason.value }, y => `Placed in ${y.classes} classes.${y.sent ? ` ${y.sent} on the teachers' rosters now.` : ''}${y.waiting ? ` ${y.waiting} wait for the schedule to be published.` : ''}`, again); });
+    });
+  });
 }
 
 // ---------------------------------------------------------------- Report cards and transcripts (0156)
