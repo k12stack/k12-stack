@@ -7,6 +7,20 @@ import SwiftUI
 // as this person and logs the opening; an approver opens each file that goes out before the database lets them approve.
 // Nothing is kept on the phone, and it is hidden from screenshots of the app switcher.
 
+/// What a file's link opens: reading it, marking it, or adding a record to the set.
+struct ReleaseFileDestination: View {
+    let file: PlanningPublicScreens.FileLink
+    let title: String
+
+    var body: some View {
+        switch file.which {
+        case .original, .released: ReleaseFileView(file: file, title: title)
+        case .mark: ReleaseMarkView(request: file.request ?? "", file: file.file, title: title)
+        case .add: ReleaseAddView(request: file.request ?? "", found: file.file == "new" ? nil : file.file, title: file.file == "new" ? "" : title)
+        }
+    }
+}
+
 struct ReleaseFileView: View {
     let file: PlanningPublicScreens.FileLink
     let title: String
@@ -34,7 +48,7 @@ struct ReleaseFileView: View {
     private func load() async {
         guard document == nil else { return }
         do {
-            let bytes = try await Backend.shared.downloadReleaseFile(file.file, which: file.which)
+            let bytes = try await Backend.shared.downloadReleaseFile(file.file, which: file.which.rawValue)
             if let pdf = PDFDocument(data: bytes) {
                 document = pdf
                 problem = nil

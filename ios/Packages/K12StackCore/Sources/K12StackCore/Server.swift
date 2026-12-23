@@ -896,7 +896,20 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case pir_verify_connector
     case pir_save_source
     case pir_retire_source
-    // Release (0371): decide a set another person prepared, send it, end a link, pull a set back
+    // Release (0371): prepare a set and mark it, decide a set another person prepared, send it, end a link, pull a set
+    // back; and counsel's own reasons to withhold
+    case pir_release
+    case pir_file_path
+    case pir_file_add
+    case pir_file_treat
+    case pir_file_remove
+    case pir_mark_add
+    case pir_mark_change
+    case pir_released_copy
+    case pir_set_submit
+    case pir_set_take_back
+    case pir_save_withhold_reason
+    case pir_retire_withhold_reason
     case pir_set_decide
     case pir_deliver
     case pir_delivery_end
@@ -1233,6 +1246,24 @@ public struct ServerRequests: Sendable, Equatable {
         let url = endpoint("/functions/v1/\(EdgeFunction.signatures.rawValue)", query: [URLQueryItem(name: "do", value: "file"), URLQueryItem(name: "t", value: token)])
         var made = request("GET", url, accessToken: accessToken)
         made.setValue("application/pdf", forHTTPHeaderField: "Accept")
+        return made
+    }
+
+    /// The private store for records to release (0371), and a path in it that pir_file_path gave:
+    /// "<district>/<request>/<sha256>.pdf", nothing else.
+    public static let releaseBucket = "public-records"
+    public static func isReleasePath(_ path: String) -> Bool {
+        path.range(of: "^[0-9a-f-]{36}/[0-9a-f-]{36}/[0-9a-f]{64}\\.pdf$", options: .regularExpression) != nil
+    }
+
+    /// Store a record's PDF, or the copy made of it, as the signed-in person. The bucket's own rule checks who. Nil if
+    /// the path is not one.
+    public func uploadRelease(_ data: Data, path: String, accessToken: String) -> URLRequest? {
+        guard Self.isReleasePath(path) else { return nil }
+        var made = request("POST", endpoint("/storage/v1/object/\(Self.releaseBucket)/\(path)"), accessToken: accessToken)
+        made.setValue("application/pdf", forHTTPHeaderField: "Content-Type")
+        made.httpBody = data
+        made.timeoutInterval = Self.functionTimeout
         return made
     }
 

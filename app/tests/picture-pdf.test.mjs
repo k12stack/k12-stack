@@ -40,6 +40,14 @@ test('a picture loses its comments and camera details, and one that has them is 
   assert.deepEqual(checkPicturePdf(pdf), { ok: true, pages: 3, why: null }); assert.deepEqual(pdf, buildPicturePdf(pages));
   assert.throws(() => buildPicturePdf([{ jpeg: extra, w: 612, h: 792 }])); assert.throws(() => buildPicturePdf([]));
 });
+test('the phone makes the same bytes from the same pictures, with the same patterns', () => {
+  const swift = f => readFileSync(new URL(`ios/Packages/K12StackCore/${f}`, root), 'utf8'), t = swift('Tests/K12StackCoreTests/ReleaseMarkingTests.swift');
+  const j = cleanJpeg(new Uint8Array(Buffer.from(t.match(/base64Encoded: "([^"]+)"/)[1], 'base64'))), pdf = buildPicturePdf([{ jpeg: j, w: 612, h: 792 }, { jpeg: j, w: 792, h: 612.5 }]);
+  assert.equal(createHash('sha256').update(pdf).digest('hex'), t.match(/"([0-9a-f]{64})"/)[1]);
+  const p = swift('Sources/K12StackCore/PersonalDetails.swift'), words = k => p.split(`static let ${k}: Set<String> = words("""`)[1].split('"""')[0].trim().split(/\s+/);
+  assert.deepEqual([...p.matchAll(/Rule\(kind: "(\w+)", pattern: (?:##"(.*)"##|nil), anyCase: (true|false)\)/g)].map(m => [m[1], m[2] ?? null, m[3] === 'true']), REMOVE.map(r => [r[0], r[2]?.source ?? null, !!r[2]?.flags.includes('i')]));
+  assert.deepEqual(words('given'), [...GIVEN_NAMES]); assert.deepEqual(words('places'), [...PLACE_WORDS]);
+});
 test('likely personal details are found where they are, and everyday words are not', () => {
   const at = t => findPersonal(t).map(h => [h.kind, t.slice(h.from, h.to)]);
   assert.deepEqual(at('student Jamal Whitaker, student ID 4471902. The parent, Denise Whitaker, called from'), [['name', 'student Jamal Whitaker'], ['id_number', 'student ID 4471902'], ['name', 'Denise Whitaker']]);

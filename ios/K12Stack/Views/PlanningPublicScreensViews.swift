@@ -373,9 +373,9 @@ struct PPRecordView: View {
                     Section {
                         ForEach(row.files) { file in
                             NavigationLink {
-                                ReleaseFileView(file: file, title: row.title)
+                                ReleaseFileDestination(file: file, title: row.title)
                             } label: {
-                                Label(file.label, systemImage: "doc.richtext")
+                                Label(file.label, systemImage: file.which == .mark ? "highlighter" : file.which == .add ? "doc.badge.plus" : "doc.richtext")
                             }
                         }
                     } header: {

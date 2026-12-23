@@ -371,23 +371,28 @@ public enum PlanningPublicScreens {
         }
     }
 
-    /// A file of a set of records to release (0371) the person may read: the original, or exactly what goes out.
+    /// A file of a set of records to release (0371): read the original, read exactly what goes out, mark what to take
+    /// out of it, or add a record's PDF to the set (then the id is the found item's, or "new").
     public struct FileLink: Sendable, Equatable, Identifiable {
-        public var file: String
-        public var which: String
-        public var label: String
-        public var id: String { which + ":" + file }
+        public enum Kind: String, Sendable, Equatable { case original, released, mark, add }
 
-        public init(file: String, which: String, label: String) {
+        public var file: String
+        public var which: Kind
+        public var label: String
+        public var request: String?
+        public var id: String { which.rawValue + ":" + file }
+
+        public init(file: String, which: Kind, label: String, request: String? = nil) {
             self.file = file
             self.which = which
             self.label = label
+            self.request = request
         }
 
         init?(_ json: JSONValue) {
-            guard let file = PlanningPublicScreens.text(json["id"]), let which = PlanningPublicScreens.text(json["which"]),
-                  which == "original" || which == "released", let label = PlanningPublicScreens.text(json["label"]) else { return nil }
-            self.init(file: file, which: which, label: label)
+            guard let file = PlanningPublicScreens.text(json["id"]), let which = Kind(rawValue: json["which"]?.string ?? ""),
+                  let label = PlanningPublicScreens.text(json["label"]) else { return nil }
+            self.init(file: file, which: which, label: label, request: PlanningPublicScreens.text(json["request"]))
         }
     }
 

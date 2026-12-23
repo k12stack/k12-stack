@@ -58,6 +58,7 @@ select t_ok((select count(*) = 1 and bool_and(x ->> 'citation' like '%552.114%' 
             'The software offers one reason, from the legal baseline, and says what about it was not verified');
 select t_ok(not t_allowed(pir_save_withhold_reason('{"label":"A made-up reason","citation":"Tex. Something 1.1","authority":"Another law","reference":"Said so"}')), 'Staff do not add a reason');
 select pg_temp.as_user(:'CNS');
+select t_ok(pir_app_screen('Release') -> 'actions' @> '[{"id":"reason"}]', 'Counsel is offered the list of reasons on the phone too');
 select t_ok(not t_allowed(pir_save_withhold_reason('{"label":"Test reason","citation":"Test citation"}')) and t_allowed(pir_save_withhold_reason('{"label":"Test reason from counsel","citation":"Test citation 1.23","authority":"Previous determination","reference":"Test determination 1"}')),
             'Counsel adds one with the law and what lets the district rely on it');
 select x ->> 'key' as mine from jsonb_array_elements(pir_release(:'r1') -> 'reasons') x where x ->> 'key' like 'district:%' \gset
@@ -85,6 +86,8 @@ select t_ok(not t_allowed(pir_file_treat(:'f1', 'As it is')) and t_allowed(pir_f
 select pg_temp.set_of(:'r1') ->> 'id' as s1 \gset
 select t_ok(pir_set_submit(:'s1') ->> 'reason' like '%Make the released copy of: Roster%', 'A set is not sent for approval without the copy that goes out');
 select pg_temp.file_of(:'r1', 'Roster') ->> 'marks_hash' as h1 \gset
+select t_ok(pir_app_screen('Release', jsonb_build_object('r', :'r1')) -> 'actions' @> '[{"id":"submit"}]' and pir_app_screen('Release', jsonb_build_object('r', :'r1')) #> '{sections,0,rows,0,files}' @> '[{"which":"mark"},{"which":"original"}]'
+        and pir_app_screen('Release', jsonb_build_object('r', :'r1')) #> '{sections,0,rows,2,actions,0,fields}' @> '[{"key":"p_treatment","value":"Withheld"},{"key":"p_reason"}]' and pir_app_screen('Release', jsonb_build_object('r', :'r1'))::text like '%"which": "add"%', 'The phone offers the same steps: add, mark, how it goes out, send for approval');
 select t_ok(not t_allowed(pir_released_copy(:'f1', jsonb_build_object('sha256', repeat('a', 64), 'bytes', 800, 'marks', :'h1'))), 'The original is not offered back as the released copy');
 select t_ok(t_allowed(pir_released_copy(:'f1', jsonb_build_object('sha256', repeat('d', 64), 'bytes', 800, 'marks', :'h1'))) and pg_temp.file_of(:'r1', 'Roster') ->> 'copy' = 'ready', 'The copy is recorded with its own fingerprint');
 select t_ok(t_allowed(pir_mark_add(:'f1', jsonb_build_array(jsonb_build_object('page', 2, 'x', 0.5, 'y', 0.5, 'w', 0.2, 'h', 0.05, 'reason', :'BASE')))) and pg_temp.file_of(:'r1', 'Roster') ->> 'copy' = 'old' and not t_allowed(pir_set_submit(:'s1'))

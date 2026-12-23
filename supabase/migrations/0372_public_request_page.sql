@@ -150,8 +150,8 @@ do $$ declare d text := replace(pg_get_functiondef('_settings_start_unanswered()
 end $$;
 
 -- ================================================================================================ the Release screen on the phone
--- Approving, sending back, sending, ending a link, pulling back, the ledger, and reading each file as it goes out. Marking is on the
--- website only: it needs the page, a pointer and the copy built from it.
+-- Every step the website offers: adding a record's PDF, how each file goes out, marking it (the phone draws the page itself), the copy, sending
+-- for approval, deciding, sending, ending a link, pulling back, the ledger, and counsel's reasons.
 create or replace function _pp_pi_release_label(p_treatment text) returns text language sql immutable set search_path = public as $$
   select case p_treatment when 'As it is' then 'Goes out as it is' when 'Pictures' then 'Goes out as pictures, marked parts blacked out' when 'Withheld' then 'Withheld' else 'Not decided' end
 $$;
@@ -165,10 +165,18 @@ create or replace function _pp_pi_delivery_row(d jsonb, p_title text, p_can bool
       'actions', case when p_can and d ->> 'state' = 'Open' then jsonb_build_array(_pp_a('end:' || (d ->> 'id'), 'End this link', 'pir_delivery_end', jsonb_build_object('p_delivery', d ->> 'id'), jsonb_build_array(_pp_f('p_reason', 'Why', 'text', true)), null, 'The link was ended.', 'End this link now?', 'destructive')) else '[]' end)
 $$;
 create or replace function _pp_pi_request_release(p_id uuid) returns jsonb language plpgsql security definer set search_path = public as $$
-declare o jsonb := pir_release(p_id); s jsonb; r jsonb; acts jsonb := '[]'; secs jsonb := '[]'; reasons jsonb; opened boolean;
+declare o jsonb := pir_release(p_id); s jsonb; r jsonb; acts jsonb := '[]'; secs jsonb := '[]'; reasons jsonb; rs jsonb; opened boolean; live boolean; draft boolean;
 begin
   if o is null or not coalesce((o ->> 'allowed')::boolean, false) then return jsonb_build_object('allowed', false, 'reason', coalesce(o ->> 'reason', 'That request is not available.')); end if;
   r := o -> 'request'; reasons := o -> 'reasons'; s := o #> '{sets,0}';
+  live := (o ->> 'can_manage')::boolean and (s is null or s ->> 'status' <> 'Waiting for approval');
+  draft := (o ->> 'can_manage')::boolean and s ->> 'status' = 'Draft';
+  rs := (select coalesce(jsonb_agg(jsonb_build_object('value', x ->> 'key', 'label', format('%s (%s)', x ->> 'label', x ->> 'citation'))), '[]') from jsonb_array_elements(reasons) x);
+  if draft and jsonb_array_length(s -> 'files') > 0 then
+    acts := acts || jsonb_build_array(_pp_a('submit', 'Send for approval', 'pir_set_submit', jsonb_build_object('p_set', s ->> 'id'), jsonb_build_array(_pp_f('p_note', 'Note for the person who approves it', 'long')),
+      coalesce('Before it can be approved: ' || (select string_agg(g, ' ') from jsonb_array_elements_text(s -> 'gaps') g), 'A second person opens each file and decides.'), 'Sent. A second person decides.', null, 'primary')); end if;
+  if s ->> 'status' = 'Waiting for approval' and (o ->> 'can_manage')::boolean then
+    acts := acts || jsonb_build_array(_pp_a('takeback', 'Take it back', 'pir_set_take_back', jsonb_build_object('p_set', s ->> 'id'), '[]', null, 'It is a draft again.')); end if;
   if s is not null then
     opened := not exists (select 1 from jsonb_array_elements(s -> 'files') f where f ->> 'treatment' <> 'Withheld' and not (f ->> 'opened_by_me')::boolean);
     if (s ->> 'may_approve')::boolean then
@@ -186,26 +194,39 @@ begin
         || jsonb_build_object('facts', _pp_facts('Withheld', (select nullif(concat_ws('; ', case when f ->> 'treatment' = 'Withheld' then 'The whole file: ' || (select concat(x ->> 'label', ' (', x ->> 'citation', ')') from jsonb_array_elements(reasons) x where x ->> 'key' = f ->> 'reason') end,
               (select string_agg(format('page %s: %s (%s)', m ->> 'page', x ->> 'label', x ->> 'citation'), '; ') from jsonb_array_elements(f -> 'marks') m join jsonb_array_elements(reasons) x on x ->> 'key' = m ->> 'reason' where m ->> 'state' = 'Marked')), '')),
             'You opened the copy that goes out', case when f ->> 'treatment' <> 'Withheld' then case when (f ->> 'opened_by_me')::boolean then 'Yes' else 'Not yet' end end, 'Fingerprint', left(coalesce(f ->> 'released_sha256', f ->> 'original_sha256'), 16)),
-          'files', case when f ->> 'treatment' in ('As it is', 'Pictures') and (f ->> 'treatment' = 'As it is' or f ->> 'copy' = 'ready') then jsonb_build_array(jsonb_build_object('id', f ->> 'id', 'which', 'released', 'label', 'Open what goes out')) else '[]' end
+          'actions', case when draft then jsonb_build_array(
+              _pp_a('how:' || (f ->> 'id'), 'How it goes out', 'pir_file_treat', jsonb_build_object('p_file', f ->> 'id'), jsonb_build_array(
+                _pp_f('p_treatment', 'How it goes out', 'select', true, case when f ->> 'treatment' = 'Undecided' then '"As it is"'::jsonb else f -> 'treatment' end, _pp_o(array['As it is', 'Pictures', 'Withheld'],
+                  array['As it is, with any hidden words and file details it carries', 'As pictures of its pages, marked parts blacked out', 'Not at all: withheld'])),
+                _pp_f('p_reason', 'If it is withheld, the reason', 'select', false, coalesce(f -> 'reason', 'null'), '[{"value": null, "label": "None"}]'::jsonb || rs), _pp_f('p_note', 'Note (kept in the office, not sent)', 'text', false, f -> 'reason_note')),
+                'Which law allows a record to be withheld, and whether the Attorney General must be asked first, is for counsel.', 'Saved.'),
+              _pp_a('off:' || (f ->> 'id'), 'Take off the set', 'pir_file_remove', jsonb_build_object('p_file', f ->> 'id'), '[]', 'The file and its marks are kept.', 'Taken off the set.', 'Take this file off the set?', 'destructive')) else '[]' end,
+          'files', case when draft then jsonb_build_array(jsonb_build_object('id', f ->> 'id', 'which', 'mark', 'request', p_id, 'label', 'Mark what to take out')) else '[]' end || case when f ->> 'treatment' in ('As it is', 'Pictures') and (f ->> 'treatment' = 'As it is' or f ->> 'copy' = 'ready') then jsonb_build_array(jsonb_build_object('id', f ->> 'id', 'which', 'released', 'label', 'Open what goes out')) else '[]' end
             || case when s ->> 'status' <> 'Pulled back' then jsonb_build_array(jsonb_build_object('id', f ->> 'id', 'which', 'original', 'label', 'Open the original')) else '[]' end))
         from jsonb_array_elements(s -> 'files') f), 'No file yet.', concat_ws(' ', case when (s ->> 'may_approve')::boolean and not opened then 'Open what goes out for each file, then pull to refresh: the Approve button comes when you have opened them all.' end, case when s ->> 'back_reason' is not null then 'Sent back or pulled back: ' || (s ->> 'back_reason') end)));
   end if;
   secs := secs || jsonb_build_array(
     _pp_s('Links sent', (select jsonb_agg(_pp_pi_delivery_row(d, 'Set ' || (x ->> 'no'), (o ->> 'can_deliver')::boolean)) from jsonb_array_elements(o -> 'sets') x, jsonb_array_elements(x -> 'deliveries') d), 'Nothing has been sent.'),
-    _pp_s('Responsive, and in no set yet', (select jsonb_agg(_pp_r(i ->> 'id', i ->> 'title', concat_ws(', ', i ->> 'kind', i ->> 'held_by'))) from jsonb_array_elements(o -> 'not_in_a_set') i), 'Every responsive item is in a set.'),
+    _pp_s('Responsive, and in no set yet', (select jsonb_agg(_pp_r(i ->> 'id', i ->> 'title', concat_ws(', ', i ->> 'kind', i ->> 'held_by'))
+      || jsonb_build_object('files', case when live then jsonb_build_array(jsonb_build_object('id', i ->> 'id', 'which', 'add', 'request', p_id, 'label', 'Add its PDF')) else '[]' end)) from jsonb_array_elements(o -> 'not_in_a_set') i), 'Every responsive item is in a set.'),
+    case when live then _pp_s('Add another record', jsonb_build_array(_pp_r('new', 'A PDF from this phone', 'It joins the open set, or starts one.') || jsonb_build_object('files', jsonb_build_array(jsonb_build_object('id', 'new', 'which', 'add', 'request', p_id, 'label', 'Add a PDF')))) ) end,
     _pp_s('What was opened, and when', (select jsonb_agg(_pp_r('l' || n, l ->> 'kind', l ->> 'detail', null, concat_ws(', ', _pp_w(l -> 'at'), l ->> 'by'))) from jsonb_array_elements(pir_ledger(p_id) -> 'rows') w, jsonb_array_elements(w -> 'log') with ordinality z(l, n)), 'Nothing yet.'));
   return jsonb_build_object('allowed', true, 'title', 'Release: ' || (r ->> 'tracking_no'), 'intro', concat_ws(' ', r ->> 'summary', case when (r ->> 'sample')::boolean then 'Sample data.' end, o ->> 'says', case when s is not null then format('Set %s: %s.', s ->> 'no', lower(s ->> 'status')) end),
     'actions', acts || jsonb_build_array(jsonb_build_object('id', 'request', 'label', 'The request', 'open', _pp_open('Requests', jsonb_build_object('r', p_id)))),
-    'sections', secs, 'note', 'Marking what to take out, and making the released copy, are on the website.');
+    'sections', secs);
 end $$;
 create or replace function _pp_pi_release(a jsonb) returns jsonb language plpgsql security definer set search_path = public as $$
-declare id_ uuid; o jsonb; c jsonb; f text := coalesce(a ->> 'f', 'work');
+declare id_ uuid; o jsonb; c jsonb; acts jsonb := '[]'; f text := coalesce(a ->> 'f', 'work');
 begin
   if a ->> 'r' is not null then begin id_ := (a ->> 'r')::uuid; exception when others then id_ := null; end; return _pp_pi_request_release(id_); end if;
   o := pir_release_overview();
   if o is null then return jsonb_build_object('allowed', false, 'reason', 'Your role does not include the Public Information Office.'); end if;
   c := o -> 'counts';
-  return jsonb_build_object('allowed', true, 'title', 'Release', 'intro', 'Records on their way out: prepared by one person, approved by another, then sent by a private link.',
+  if (o ->> 'can_counsel')::boolean then
+    acts := jsonb_build_array(_pp_a('reason', 'Add a reason to withhold', 'pir_save_withhold_reason', '{}', jsonb_build_array(_pp_f('p_fields.label', 'The reason, in plain words', 'text', true), _pp_f('p_fields.citation', 'The law, with its section', 'text', true),
+      _pp_f('p_fields.authority', 'What lets the district withhold it', 'select', true, '"Previous determination"', _pp_o(array['Previous determination', 'Attorney General decision', 'Another law'])), _pp_f('p_fields.reference', 'Its number or name', 'text', true)),
+      'Staff choose from this list when they take something out. Your name is kept with it.', 'Added. Staff can choose it now.')); end if;
+  return jsonb_build_object('allowed', true, 'actions', acts, 'title', 'Release', 'intro', 'Records on their way out: prepared by one person, approved by another, then sent by a private link.',
     'tiles', jsonb_build_array(_pp_t('Waiting for approval', c ->> 'waiting', null, case when (c ->> 'waiting')::int > 0 then 'warn' end), _pp_t('Being prepared', c ->> 'draft'), _pp_t('Approved, not sent', c ->> 'to_send', null, case when (c ->> 'to_send')::int > 0 then 'warn' end), _pp_t('Links open now', c ->> 'open_links')),
     'choices', jsonb_build_object('key', 'f', 'value', f, 'options', _pp_o(array['work', 'ledger'], array['Requests', 'The ledger'])),
     'sections', case when f = 'ledger' then jsonb_build_array(_pp_s('What was given, and what was withheld', (select jsonb_agg(_pp_r(w ->> 'set', format('%s, set %s', w ->> 'tracking_no', w ->> 'no'), format('Approved by %s, %s', w ->> 'approved_by', _pp_d(w -> 'approved_at')), null,
@@ -216,7 +237,10 @@ begin
       else jsonb_build_array(_pp_s('Requests', (select jsonb_agg(_pp_r(q ->> 'id', q ->> 'tracking_no', q ->> 'summary', null,
             case when jsonb_typeof(q -> 'set') <> 'object' then _pp_plural((q ->> 'responsive')::bigint, 'responsive item', 'responsive items') || ', no set yet' else format('Set %s: %s%s', q #>> '{set,no}', lower(q #>> '{set,status}'), case when (q #>> '{set,sent}')::boolean then ', sent' else '' end) end,
             case when q #>> '{set,status}' = 'Waiting for approval' then 'warn' when q #>> '{set,status}' = 'Approved' then 'ok' end)
-          || jsonb_build_object('badge', case when (q ->> 'sample')::boolean then 'Sample data' end, 'open', _pp_open('Release', jsonb_build_object('r', q ->> 'id')))) from jsonb_array_elements(o -> 'requests') q), 'No request has records ready to prepare.')) end);
+          || jsonb_build_object('badge', case when (q ->> 'sample')::boolean then 'Sample data' end, 'open', _pp_open('Release', jsonb_build_object('r', q ->> 'id')))) from jsonb_array_elements(o -> 'requests') q), 'No request has records ready to prepare.'),
+        _pp_s('Reasons to withhold', (select jsonb_agg(_pp_r(x ->> 'key', x ->> 'label', x ->> 'citation', null, x ->> 'from') || jsonb_build_object('text', x ->> 'says',
+            'actions', case when (o ->> 'can_counsel')::boolean and x ? 'id' then jsonb_build_array(_pp_a('retire:' || (x ->> 'id'), 'Retire this reason', 'pir_retire_withhold_reason', jsonb_build_object('p_id', x ->> 'id'), '[]', 'What was already approved under it stays as it was.', 'Retired.', 'Retire this reason?', 'destructive')) else '[]' end))
+          from jsonb_array_elements(o -> 'reasons') x), 'No reason can be used yet.', 'The software offers only what the legal baseline holds. The district''s counsel adds any other, with its law.')) end);
 end $$;
 
 do $$ declare d text := pg_get_functiondef('pir_app_screen(text, jsonb)'::regprocedure); k text := $x$    when 'Department work' then _pp_pi_department_work(a)$x$; begin

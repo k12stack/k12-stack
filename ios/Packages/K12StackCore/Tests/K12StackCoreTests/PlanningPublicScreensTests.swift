@@ -198,10 +198,11 @@ final class PlanningPublicScreensTests: XCTestCase {
     func testARecordToReleaseListsTheFilesThePersonMayRead() throws {
         let row = try XCTUnwrap(PlanningPublicScreens.row(json(#"""
         {"id": "F1", "title": "Bus stop change notes", "status": "Goes out as pictures, marked parts blacked out", "tone": "ok", "facts": [],
-         "files": [{"id": "f1", "which": "released", "label": "Open what goes out"}, {"id": "f1", "which": "original", "label": "Open the original"},
+         "files": [{"id": "f1", "which": "released", "label": "Open what goes out"}, {"id": "f1", "which": "original", "label": "Open the original"}, {"id": "f1", "which": "mark", "label": "Mark what to take out", "request": "R1"},
                    {"id": "f1", "which": "everything", "label": "Not a file the phone knows"}]}
         """#)))
-        XCTAssertEqual(row.files.map(\.which), ["released", "original"])
+        XCTAssertEqual(row.files.map(\.which), [.released, .original, .mark])
+        XCTAssertEqual(row.files[2].request, "R1")
         XCTAssertTrue(row.hasMore)
         XCTAssertTrue(PlanningPublicScreens.publicInformation.contains("Release"))
         let approve = try XCTUnwrap(PlanningPublicScreens.Action(json: json(#"{"id": "approve", "label": "Approve this set", "call": "pir_set_decide", "args": {"p_set": "S1", "p_approve": true}, "fields": []}"#)))
