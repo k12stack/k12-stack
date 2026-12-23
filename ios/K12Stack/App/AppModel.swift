@@ -78,6 +78,8 @@ enum Route: Hashable {
     /// IT tickets (Technology 0253): my list, and one ticket worked from start to resolved.
     case tickets
     case ticket(String)
+    /// A ticket the person sent to IT: where it stands, the replies, and answering (0358).
+    case myTicket(String)
     /// Business and Finance (0254): coding a requisition, and resolving an invoice exception.
     case coding(String)
     case invoiceException(String)
@@ -191,6 +193,8 @@ final class AppModel {
     private(set) var workOrders: WorkOrderList?
     /// The person's IT tickets (Technology 0253), when the Technology department is theirs.
     private(set) var itTickets: ITTicketList?
+    /// The district's other systems, for this person (my_links, 0359).
+    private(set) var otherSystems: [StaffHelp.SystemLink] = []
     /// Set while the phone has no signal and the app shows what the server sent last (Offline.swift).
     private(set) var offlineWords: String?
     /// Work order changes made offline, waiting for a signal.
@@ -306,8 +310,13 @@ final class AppModel {
             // A visitor session lets the demo district list its people. A district's own server may refuse it.
             try? await backend.signInAsVisitor()
         }
-        guard await backend.session() != nil else {
+        guard let session = await backend.session() else {
             await showSignIn(nil)
+            return
+        }
+        // A parent or a trustee signed in with an emailed code has no staff screens. Their pages open from here.
+        if session.forPublicPages == true {
+            await showSignIn("You are signed in as \(session.email ?? "a member of the public") for the district's Board pages.")
             return
         }
         do {
@@ -480,6 +489,7 @@ final class AppModel {
         entries = []
         workOrders = nil
         itTickets = nil
+        otherSystems = []
         areas = []
         sharing = nil
         path = []
@@ -556,9 +566,11 @@ final class AppModel {
         }
         let workOrdersLoaded = Task { await loadWorkOrders() }
         let ticketsLoaded = Task { await loadITTickets() }
+        let linksLoaded = Task { await loadOtherSystems() }
         await loadSharing()
         await workOrdersLoaded.value
         await ticketsLoaded.value
+        await linksLoaded.value
         await areasLoaded.value
         guard stillSignedIn(generation) else { return }
         showDueMileage()
@@ -748,6 +760,19 @@ final class AppModel {
         if !campusesIndexed {
             campusesIndexed = true
             await SpotlightIndex.update(campuses: await campuses())
+        }
+    }
+
+    // MARK: Links to other systems (Technology 0359)
+
+    private func loadOtherSystems() async {
+        let generation = signInGeneration
+        do {
+            let found = StaffHelp.SystemLink.list(try await backend.call(.my_links, .object([:])))
+            guard stillSignedIn(generation) else { return }
+            otherSystems = found
+        } catch {
+            // Offline, or a server without them yet: keep what was shown.
         }
     }
 
@@ -1047,6 +1072,17 @@ final class AppModel {
 
     func recordDelivery(_ document: PickedDocument, po: String?, lines: JSONValue, note: String, allHere: Bool) async -> UploadResult {
         await upload(document, .record_delivery) { DeliveryForm.recordArgs(po: po, lines: lines, note: note, allHere: allHere, document: $0) }
+    }
+
+    /// An order by its lines, counting what came, and sending something back (0379).
+    func orderLines(_ order: String) async -> OrderLines { OrderLines(json: await ask(.order_lines, OrderLines.args(order))) }
+
+    func receiveOrder(_ order: OrderLines, counts: [Int: String], note: String, allHere: Bool) async -> UploadResult {
+        UploadResult(json: await ask(.record_delivery, order.receiveArgs(counts, note: note, allHere: allHere)))
+    }
+
+    func returnOrder(_ order: OrderLines, counts: [Int: String], reason: String) async -> UploadResult {
+        UploadResult(json: await ask(.record_return, order.returnArgs(counts, reason: reason)))
     }
 
     func vendorMatches(_ text: String) async -> VendorMatches {

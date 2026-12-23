@@ -45,11 +45,12 @@ const pages = {
     const [res, bal, rev, L] = await Promise.all([sel('reservations', 'id,org,venue,event_name,during,status,quote,waived'), sel('reservation_balances', '*'), sel('rental_revenue', '*'), lookups()]);
     const now = new Date();
     const upcoming = res.filter(r => r.status === 'Approved' && new Date(rangeStart(r.during)) > now).sort((a, b) => rangeStart(a.during).localeCompare(rangeStart(b.during)));
-    const owed = bal.filter(b => +b.balance > 0 && res.find(r => r.id === b.reservation)?.status === 'Approved');
+    const owed = bal.filter(b => +b.balance > 0 && /Approved|Completed/.test(res.find(r => r.id === b.reservation)?.status));
+    const over = res.filter(r => r.status === 'Approved' && new Date(rangeEnd(r.during)) <= now).length;
     main().innerHTML = head('Facility rentals overview', 'Community use of district facilities under GKD(LOCAL): district use first, insurance verified, published rates by rate class' + (stackOn('work_orders') ? ', and setup sent to Maintenance automatically.' : '.')) +
       kpis([{ label: 'Waiting for a decision', value: res.filter(r => r.status === 'Requested').length, tone: 'warn' },
             { label: 'Upcoming approved', value: upcoming.length },
-            { label: 'Over, to close', value: res.filter(over).length, tone: res.some(over) ? 'warn' : '', sub: 'deposits wait for this' },
+            { label: 'Over, to close out', value: over ? `<a href="#/facility_rentals/requests" data-over>${over}</a>` : 0, tone: over ? 'warn' : '' },
             { label: 'Billed (approved)', value: money(rev.reduce((a, r) => a + +r.billed, 0)) },
             { label: 'Balance due', value: money(owed.reduce((a, b) => a + +b.balance, 0)), tone: owed.length ? 'warn' : '' },
             { label: 'Fees waived', value: money(res.reduce((a, r) => a + +r.waived, 0)), sub: 'public purpose recorded' },
@@ -57,23 +58,26 @@ const pages = {
       `<div class="cols">` + card('Next up', table(upcoming.slice(0, 8), [{ h: 'When', v: slot }, { h: 'Event', html: r => `<b>${esc(r.event_name)}</b><div class="small muted">${esc(strip(L.O[r.org]?.name))}</div>` }, { h: 'Venue', v: r => L.vname(r.venue) }], { empty: 'Nothing approved yet.' })) +
       card('Revenue by venue', table(rev, [{ h: 'Venue', v: r => r.venue }, { h: 'Month', v: r => new Date(r.month + 'T12:00').toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) },
         { h: 'Bookings', k: 'bookings', num: true }, { h: 'Hours', k: 'hours', num: true }, { h: 'Billed', num: true, v: r => money(r.billed) }])) + `</div>`;
+    bind('[data-over]', 'click', () => { reqTab = 'To close out'; });
   },
 
   async Requests() {
     const [res, L] = await Promise.all([sel('reservations', 'id,org,venue,event_name,attendance,during,status,status_reason,quote,waived,layout,created_at', q => q.order('created_at', { ascending: false })), lookups()]);
-    const T = ['Requested', 'Approved', 'To close', 'Completed', 'Denied', 'Cancelled', 'All'];
-    const shown = res.filter(r => reqTab === 'All' || (reqTab === 'To close' ? over(r) : r.status === reqTab));
+    const T = ['Requested', 'Approved', 'To close out', 'Closed out', 'Denied', 'Cancelled', 'All'];
+    const closing = /close out|Closed out/i.test(reqTab) ? await (await import('../rentals-close.js')).closeouts(reqTab) : null;
+    const shown = res.filter(r => reqTab === 'All' || r.status === reqTab);
     const ins = o => !o?.insurance_expires ? pill('No insurance on file', 'bad') : new Date(o.insurance_expires) < new Date(Date.now() + 60 * 864e5) ? pill(`Insurance to ${day(o.insurance_expires)}`, 'warn') : pill('Insured', 'ok');
     main().innerHTML = head('Booking requests', 'Approve, deny with a reason the renter sees, or waive fees for a public purpose (Tex. Const. art. III, sec. 52). Approval checks insurance against the event date and blocks double-booking.',
         '<button class="primary" id="new">New booking</button>') + tabs(T, reqTab) +
-      table(shown, [{ h: 'Id', k: 'id' }, { h: 'Event', html: r => `<b>${esc(r.event_name)}</b><div class="small muted">${esc(strip(L.O[r.org]?.name))} · ${r.attendance} people · ${esc(r.layout)}</div>` },
+      (closing ? closing.html : table(shown, [{ h: 'Id', k: 'id' }, { h: 'Event', html: r => `<b>${esc(r.event_name)}</b><div class="small muted">${esc(strip(L.O[r.org]?.name))} · ${r.attendance} people · ${esc(r.layout)}</div>` },
         { h: 'Venue', v: r => L.vname(r.venue) }, { h: 'When', v: slot }, { h: 'Renter', html: r => `${pill(L.O[r.org]?.rate_class || '')} ${ins(L.O[r.org])}` },
         { h: 'Total', num: true, html: r => `${money(r.quote?.total, true)}${+r.waived ? `<div class="small">${money(r.waived)} waived</div>` : ''}` },
         { h: 'Status', html: r => status(r.status) + (r.status_reason ? `<div class="small muted">${esc(r.status_reason)}</div>` : '') },
         { h: '', html: r => r.status === 'Requested' ? `<button class="ghost sm" data-ok="${r.id}">Approve</button> <button class="ghost sm" data-no="${r.id}">Deny</button>`
             : r.status === 'Approved' ? (over(r) ? `<button class="primary sm" data-close="${r.id}">Close the event</button> ` : '') + `<button class="ghost sm" data-w="${r.id}" data-max="${(r.quote?.total || 0) - (r.quote?.deposit || 0)}">Waive fees</button> `
               + sigButton({ title: `Rental agreement: ${r.event_name}, ${strip(L.O[r.org]?.name || '')}`, stack: 'rentals', kind: 'reservation', id: r.id, ref: '#/facility_rentals/requests',
-                  short: 'Agreement', label: 'Send the rental agreement for signature', why: 'The renter signs the facility use agreement before the event.' }) : '' }], { empty: 'Nothing here.' });
+                  short: 'Agreement', label: 'Send the rental agreement for signature', why: 'The renter signs the facility use agreement before the event.' }) : '' }], { empty: 'Nothing here.' }));
+    closing?.wire();
     bind('.tabs button', 'click', (e, b) => { reqTab = b.dataset.tab; pages.Requests(); });
     bind('[data-ok]', 'click', (e, b) => act('approve_reservation', { p_id: b.dataset.ok }, stackOn('work_orders') ? 'Approved. Setup work order and HVAC schedule sent to Maintenance.' : 'Approved. Set up the space by hand: Work Order is off.'));
     bind('[data-no]', 'click', (e, b) => formDialog('Deny the request', [{ name: 'why', label: 'Reason the renter will see', required: true, full: true }], 'Deny',
@@ -106,7 +110,7 @@ const pages = {
     const [res, bal, pays, L] = await Promise.all([sel('reservations', 'id,org,venue,event_name,during,status'), sel('reservation_balances', '*'),
       sel('rental_payments', '*', q => q.order('received_at', { ascending: false }).limit(50)), lookups()]);
     const R = Object.fromEntries(res.map(r => [r.id, r]));
-    const due = bal.filter(b => R[b.reservation]?.status === 'Approved' && +b.balance > 0);
+    const due = bal.filter(b => /Approved|Completed/.test(R[b.reservation]?.status) && +b.balance > 0);
     main().innerHTML = head('Payments', 'Balances on approved bookings, and payments received. Card payments go through the district’s processor; card numbers are never stored here.') +
       card('Balance due', table(due, [{ h: 'Booking', html: b => `<b>${esc(b.reservation)}</b> ${esc(R[b.reservation].event_name)}` }, { h: 'Renter', v: b => strip(L.O[b.org]?.name) },
         { h: 'When', v: b => slot(R[b.reservation]) }, { h: 'Due', num: true, v: b => money(b.due, true) }, { h: 'Paid', num: true, v: b => money(b.paid, true) },

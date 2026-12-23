@@ -2,7 +2,7 @@
 Department: Facility Rentals (community use). Ported from FacilityLink. Board policy GKD (LOCAL), nonschool use of facilities.
 
 ## How a booking moves
-Renter registers → staff verify the organization (insurance, rate class) → renter requests a date or a series → staff approve or deny with a reason → Facilities gets setup work and an HVAC run → staff record payment → after the event, damage comes out of the deposit and the rest is refunded.
+Renter registers → staff verify the organization (insurance, rate class) → renter requests a date or a series → staff approve or deny with a reason → Facilities gets setup work and an HVAC run → staff record payment → after the event, staff close it out and Finance approves what goes back.
 
 ## Renters
 Outside groups sign up with Supabase Auth and call `register_renter`. They get a renter account, not a staff record, so no staff data is visible to them. They see their own organization, its bookings, payments and comments, the venue list and equipment catalog, and other bookings only as busy times (`venue_availability`). Organizations start Pending; nothing is approved until staff verify them.
@@ -24,7 +24,7 @@ A series (weekly, every two weeks, monthly, up to 52) creates the dates that pas
 - **Quote** (`rental_quote`, same formula everywhere): hourly rate by rate class (District partner, Nonprofit, Commercial) × hours + equipment + layout (tables $3, chairs $0.50) + custodial (event hours + 1) + deposit. FacilityLink's rates are the defaults; set your own per venue.
 - **Waivers** (Director+): fees only, never the deposit, and only with a stated public purpose (Tex. Const. art. III, sec. 52).
 - **Payments** (rentals staff): check, ACH, cash, purchase order or a card through a payment processor. Only a reference is stored; anything that looks like a card number is refused.
-- **Close-out**: damage is described, taken from the paid deposit, and the rest is refunded. Damage over the deposit is reported as still owed.
+- **Close-out** (`close_out_rental`, 0373; Requests, To close out): how the space was left, extra hours at the booking's own rate, and damage, which is described. What is left of what the renter paid is proposed to Finance, and anything over it stays owed. Rentals never pays.
 
 ## Hand-offs
 | Publishes | Who acts |
@@ -32,7 +32,7 @@ A series (weekly, every two weeks, monthly, up to 52) creates the dates that pas
 | `rentals.reservation.approved` | Facilities opens Low-priority "Event setup" work due an hour before, and schedules HVAC from an hour before to the end (`hvac_schedule`, for WebCTRL to pick up) |
 | `rentals.reservation.cancelled` | Facilities cancels the HVAC run and closes the setup work |
 | `rentals.payment.received` | Finance posts rental revenue to `settings.rental_revenue_account` |
-| `rentals.reservation.completed` | Finance records the deposit refund |
+| `rentals.reservation.completed` | Finance drafts the deposit's return, or a credit, for a second person, and bills what is still owed. Its answer comes back as `finance.rental_refund.decided` |
 | `rentals.reservation.requested` / `.denied`, `rentals.org.registered` / `.verified` | Trace and notices |
 
 ## Not ported from FacilityLink

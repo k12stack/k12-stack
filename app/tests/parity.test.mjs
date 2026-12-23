@@ -72,7 +72,8 @@ test('every website screen is on the phone, kept on the website on purpose, or o
 });
 
 test('a screen is in one place only, and every name is a real website screen', () => {
-  const all = new Set(menuScreens());
+  // Core is not a stack, so it is not held to the rule above; four of its lists are on the phone (0375)
+  const all = new Set([...menuScreens(), ...manifest.core.menus.default.map((v) => `core/${v}`)]);
   const reg = registered();
   const places = [...reg, ...Object.keys(NATIVE), ...Object.keys(WEB_ONLY), ...notYet()];
   const seen = new Map();

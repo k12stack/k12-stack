@@ -261,6 +261,38 @@ await page.goto(base + '/#/public_information/review'); await settled();
   const r = await page.textContent('main');
   ok(/A suggested reading of the request/.test(r) && /Nothing here has been searched/.test(r) && /Used with changes/.test(r) && await page.locator('main [data-term]').count() >= 2 && await page.locator('main #rdask').count() === 1,
      'Public Information: Discovery shows the suggested reading as a draft, with words a person can choose to search for'); }
+// Release (0371): the list, one set, the page marker, and a redacted copy made and read back in a real browser
+await page.goto(base + '/#/public_information/release'); await settled();
+{ const { RELEASE: RE } = await import(new URL('./public-information-release-fixtures.js', import.meta.url)); const id = RE.pir_release.request.id, file = RE.pir_release.sets[0].files[0].id;
+  const t = await page.textContent('main');
+  ok(await page.textContent('main h1') === 'Release' && await page.locator('main .kpi a').count() === 4 && await page.locator('main a[href*="release?r="]').count() >= 3 && /You can approve it/.test(t) && /552\.114/.test(t) && /none is offered/.test(t),
+     'Public Information: Release lists each request with records on their way out, says which the person can approve, and offers only the reason the legal baseline holds');
+  await shot('public-information-release');
+  await page.goto(base + '/#/public_information/release?f=ledger'); await settled();
+  ok(/1 part on page 1: Education record/.test(await page.textContent('main')) && /1 time, 1 download/.test(await page.textContent('main')), 'Public Information: the ledger says what was given, what was withheld under what, and how often it was opened');
+  await page.goto(base + '/#/public_information/release?r=' + id); await settled();
+  ok(await page.locator('main a:text-is("Read and mark")').count() === 1 && await page.locator('main #submit[disabled]').count() === 1 && /Say how each file goes out/.test(await page.textContent('main')), 'Public Information: a draft set says what is missing before it can be approved');
+  await page.goto(base + '/#/public_information/release?r=' + id + '&file=' + file); await settled(); await page.waitForSelector('main [data-yes]');
+  const m = await page.textContent('main');
+  ok(await page.locator('main .pirpage canvas').count() === 2 && await page.locator('main .pirbox.hint').count() >= 4 && /Jamal Whitaker/.test(m) && /nothing was sent anywhere/.test(m) && /Read every page yourself/.test(m), 'Public Information: the marker draws each page and suggests likely personal details, found in the browser');
+  await page.click('main [data-yes] >> nth=0'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'pir_mark_add'));
+  ok((await calls('pir_mark_add')).at(-1).params.p_marks[0].reason === 'baseline:R-TX-PIA-005', 'Public Information: a person accepts a suggestion, and the mark carries its reason');
+  await page.fill('main #find input', 'renewal'); await page.click('main #find button'); await page.waitForSelector('main li:has-text("Words you looked for")');
+  ok(true, 'Public Information: words a person types are found on every page, with no pointer needed to mark them');
+  await shot('public-information-marker');
+  const made = await page.evaluate(async () => {
+    const [k, P, c] = await Promise.all([import('/app/pir-kit.js'), import('/app/pii-find.js'), import('/app/picture-pdf.js')]);
+    const bytes = new Uint8Array(await (await fetch('/app/samples/pir-routing-email.pdf')).arrayBuffer()), doc = await k.openPdf(bytes.slice(0)), marks = [];
+    for (let i = 1; i <= doc.numPages; i++) { const p = await doc.getPage(i), v = p.getViewport({ scale: 1 }); marks.push(...P.personalBoxes((await p.getTextContent()).items, { width: v.width, height: v.height, transform: v.transform }).map(b => ({ ...b, page: i }))); }
+    const out = await k.redactedCopy(bytes, marks), open = await k.redactedCopy(bytes, []), again = await k.openPdf(out.slice(0));
+    let words = 0; for (let i = 1; i <= again.numPages; i++) words += (await (await again.getPage(i)).getTextContent()).items.length;
+    return { marks: marks.length, pages: c.checkPicturePdf(out).pages, words, whole: bytes.length === (await (await fetch('/app/samples/pir-routing-email.pdf')).arrayBuffer()).byteLength,
+      caught: await k.proveClean(open, marks).then(() => false, e => /not black/.test(e.message)), original: await k.proveClean(bytes, []).then(() => false, () => true) };
+  });
+  ok(made.marks >= 4 && made.pages === 2 && made.words === 0 && made.whole, `Public Information: a redacted copy holds only pictures of its pages, and no words (${JSON.stringify(made)})`);
+  ok(made.caught && made.original, 'Public Information: a copy with a mark not painted, or with words left in it, is refused');
+  await page.click('main #make'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'pir_released_copy'), null, { timeout: 60000 });
+  ok((await page.evaluate(() => window.__uploads.at(-1))).bucket === 'public-records' && /^[0-9a-f]{64}$/.test((await calls('pir_released_copy')).at(-1).params.p_fields.sha256), 'Public Information: the checked copy goes to the district\'s private store with its fingerprint'); }
 await page.goto(base + '/#/public_information/connectors'); await settled();
 { const t = await page.textContent('main');
   ok(await page.textContent('main h1') === 'Connectors' && /Simulator: sample data/.test(t) && /Not built/.test(t) && /Mail\.Read/.test(t) && /Files\.Read\.All/.test(t) && /Nothing is written to the tenant/.test(t)
@@ -424,7 +456,11 @@ await page.goto(base + '/#/planning_funding/compliance'); await settled();
 await page.goto(base + '/#/planning_funding/grants?grant=demo'); await settled();
 { const t = await page.textContent('main');
   ok(/^Title I, Part A/.test(await page.textContent('main h1')) && await page.locator('main .card').count() >= 8 && /Parent and Family Engagement/.test(t), 'Grants: a grant lists its requirements by area');
-  ok(/The award of record, its budget and what has been spent are in Business and Finance/.test(t) && /as entered/.test(t), 'Grants: the award is shown as entered, and spending is left to Business and Finance');
+  ok(/Business and Finance has not set this award up, or this record is not linked to it yet/.test(t) && /as entered/.test(t) && await page.locator('main #linkaward').count() === 1, 'Grants: a record with no award says so, and offers to link the one Business and Finance has');
+  await page.locator('main #linkaward').click(); await page.waitForSelector('#dlg[open]');
+  ok(await page.locator('#dlg select[name=grant_ref] option').count() >= 2, 'Grants: linking chooses an award from a list; no id is typed');
+  await page.keyboard.press('Escape');
+  ok(await page.locator('main #files').count() === 1, 'Grants: the office can take the list and its files in one download');
   ok(await page.locator('main #tmpl').count() === 1 && await page.locator('main #pack').count() === 1, 'Grants: the office can turn on a template and open the audit package');
   await page.locator('main #tmpl').click(); await page.waitForSelector('#dlg[open]');
   ok(/agency's guidance, not the statute/.test(await page.locator('#dlg').innerText()) && await page.locator('#dlg input[name=u]').count() >= 2, 'Grants: a template says it is guidance and asks which campuses the grant serves');
@@ -433,6 +469,15 @@ await page.goto(base + '/#/planning_funding/grants?grant=demo'); await settled()
   ok(/It is not a finding of compliance/.test(await page.locator('#dlg').innerText()) && /SHA-256 [0-9a-f]{64}/.test(await page.locator('#dlg').innerText()) && /are outstanding/.test(await page.locator('#dlg').innerText()),
      'Grants: the audit package lists files with their fingerprints and what is outstanding, and is not a finding');
   await shot('planning-grant'); await page.keyboard.press('Escape'); }
+await page.goto(base + '/#/planning_funding/grants'); await settled();
+ok(await page.locator('main [data-start]').count() >= 1 && /Awards with no grant record yet/.test(await page.textContent('main')), 'Grants: an award Business and Finance recorded is offered as a grant record, filled in');
+// A plan on paper and in public
+await page.goto(base + '/#/planning_funding/plans?plan=demo&paper=1'); await settled();
+{ const t = await page.textContent('main');
+  ok(await page.locator('main .paper h2').count() >= 3 && await page.locator('main #ppprint').count() === 1 && /Fingerprint/.test(t) && !/\bcompliant\b/i.test(t), 'Planning: an approved plan has a page to print or save as a PDF');
+  await shot('planning-paper'); }
+await page.goto(base + '/#/planning_funding/plans?plan=demo'); await settled();
+ok(await page.locator('main #unpublish').count() === 1 && /On the district's public page/.test(await page.textContent('main')), 'Planning: a plan in public says where it is, and can be taken off');
 await page.goto(base + '/#/planning_funding/evidence?requirement=demo'); await settled();
 { const t = await page.textContent('main');
   ok(/Agency guidance/.test(t) && /It is not the statute/.test(t) && /20 U\.S\.C\. 6318/.test(t) && /Where the guide and the statute differ/.test(t), 'Grants: a requirement shows it comes from guidance, the statute it cites, and where the two differ');
@@ -586,6 +631,8 @@ await page.goto(base + '/#/energy/command-center'); await settled();
   ok(/Likely cause/.test(await page.locator('#dlg').innerText()) && /nothing is changed at the building/.test(await page.locator('#dlg').innerText()), 'Energy: the evidence shows the load chart, the likely cause, and that nothing is controlled from here');
   if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/energy-evidence.png' });
   await page.click('#dlg .x'); }
+await page.goto(base + '/#/energy/accounts-and-meters'); await settled();
+ok(/A real district never does/.test(await page.textContent('main')) && /Simulated, demo only/i.test(await page.textContent('main')), 'Energy: Accounts and meters counts real numbers apart from simulated ones, and says a real district never shows those (0373)');
 await page.goto(base + '/#/energy/bills'); await settled();
 { const t = await page.textContent('main');
   ok(/Nothing is paid from here/.test(t) && await page.locator('main #intake tbody tr').count() === 1 && await page.locator('main #expected .pill.bad').count() === 4, 'Energy: Bills shows the document waiting to be keyed and the four bills that have not come');
@@ -687,7 +734,30 @@ await page.goto(base + '/#/governance/packets'); await settled();
   await page.click('#dlg .x');
   await page.click('main a:has-text("Version 1")'); await page.waitForSelector('main h1:has-text("Packet 1")'); await settled();
   ok(await page.locator('main table').first().locator('tbody tr').count() === 3 && /Fingerprint/.test(await page.textContent('main')) && /Sample packet|Built from agenda version/.test(await page.textContent('main')), 'Governance: a packet shows its items and its fingerprint');
+  ok(await page.locator('main [data-paper]').count() === 1 && /Opened 3 times by trustees/.test(await page.textContent('main')) && /trustees see the title only/.test(await page.textContent('main')), 'Governance: a paper in the packet opens, with how many times it was opened and never by whom');
   await shot('governance-packets'); }
+// 0362 to 0364: closed-session papers, grievances, records and legal holds, drawn from the answers the iPhone draws too
+await page.goto(base + '/#/governance/closed-papers'); await settled();
+ok(/counsel/.test(await page.textContent('main .govnote')) && await page.locator('main button:has-text("File a paper")').count() === 1, 'Governance: closed-session papers say who may see one is for counsel, and take a paper for a closed item');
+await page.goto(base + '/#/governance/grievances'); await settled();
+{ ok(/No one a grievance names can hear it/.test(await page.textContent('main')), 'Governance: grievances say no one a grievance names hears it');
+  await page.click('main button:has-text("Enter one filed on paper")');
+  ok(await page.locator('#dlg label:has-text("What they ask for")').count() === 1, 'Governance: a paper grievance is typed in');
+  await page.click('#dlg .x'); }
+await page.goto(base + '/#/governance/records'); await settled();
+{ await page.click('main .kpi a >> nth=0'); await settled();
+  ok(/Being on this list is not permission/.test(await page.textContent('main')), 'Governance: the due list says being due is not permission');
+  await page.click('main button:has-text("Ask to destroy these") >> nth=0');
+  await page.click('#govstep .primary'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'request_destruction'));
+  const sent = (await calls('request_destruction'))[0].params;
+  ok(sent.p_items.length >= 1 && sent.p_items.every(x => x.table && x.id) && !!sent.p_reason, 'Governance: asking to destroy records names each record and why'); }
+await page.goto(base + '/#/governance/legal-holds'); await settled();
+ok(/can't be destroyed by anyone/.test(await page.textContent('main')), 'Governance: legal holds say a hold stops everyone');
+await page.goto(base + '/#/governance/limits-to-confirm'); await settled();
+{ ok(/counts nothing until someone other than the person who entered it confirms it/.test(await page.textContent('main')), 'Governance: limits to confirm says a limit counts nothing until someone else confirms it');
+  await page.click('main button:has-text("Confirm") >> nth=0');
+  ok(/Read it at its source first/.test(await page.textContent('#dlg')), 'Governance: confirming a limit asks counsel to read it first');
+  await page.click('#govstep .primary'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'decide_student_limit' && c.params.p_decision === 'Confirmed')); }
 await page.goto(base + '/#/governance/trustee-questions'); await settled();
 { const t = await page.textContent('main');
   ok(await page.locator('main table tbody tr').count() === 2 && await page.locator('main [data-ans]').count() === 1 && /goes to every trustee|every trustee/.test(t), 'Governance: trustee questions lists a waiting question and an answered one, and says every trustee sees the answer');
@@ -1012,6 +1082,36 @@ ok(await page.locator('[data-chg]').count() > 0 && await page.locator('[data-blk
 await page.click('[data-chg]'); await page.waitForSelector('#dlg[open]');
 ok(/44\.0411/.test(await page.locator('#dlg').innerText()), 'The change order cites § 44.0411');
 await page.evaluate(() => document.querySelector('#dlg').close());
+// 0379: orders made of lines. Their rows are added here; what the server answers was recorded from the demo district.
+await page.evaluate(async () => { const T = await (await fetch('/app/tests/snapshot.json')).json(), had = window.__extra || {}; window.__hadExtra = window.__extra;
+  const id = (kind, key) => T.records.find(r => r.kind === kind && r.key === key).id, req = T.requisitions[0], base = { department: 'maintenance', vendor: id('vendor', 'V-CLEANCO'), account: id('account_code', 'CUST'), lined: true };
+  window.__extra = { ...had, purchase_orders: [...(had.purchase_orders || []), { ...T.purchase_orders[0], ...base, id: 'PO-9001', requisition: 'REQ-9000', amount: 3285, status: 'Issued', contract: null, blanket: false }],
+    requisitions: [...(had.requisitions || []), { ...req, ...base, id: 'REQ-9002', title: 'Floor machines for three campuses', amount: 21864, status: 'Pending approval' }, { ...req, ...base, id: 'REQ-9003', title: 'Shop vacuum and filters', amount: 523, status: 'Needs coding' }] }; });
+await page.goto(base + '/#/business_office/requisitions'); await settled(); await page.goto(base + '/#/business_office/purchase-orders'); await settled();
+await page.click('main [data-lines="PO-9001"]'); await page.waitForSelector('#dlg[open] [data-do]');
+ok(/Circulating pump/.test(await page.locator('#dlg').innerText()) && /Sent back/i.test(await page.locator('#dlg').innerText()) && /What each account pays/i.test(await page.locator('#dlg').innerText()), 'An order opens its lines, what came in and went back, and what each account pays (0379)');
+await page.click('#dlg [data-do="receive"]'); await page.waitForSelector('#dlg #olform [data-line]');
+ok(await page.locator('#dlg #olform [data-line]:not([aria-label])').count() === 0, 'Every count has a name a screen reader can say');
+await page.locator('#dlg #olform [data-line]').first().fill('1'); await page.click('#dlg #olform button.primary'); await settled();
+ok(await page.evaluate(() => window.__calls.some(c => c.fn === 'record_delivery' && c.params.p_po === 'PO-9001' && c.params.p_lines.length === 1 && c.params.p_lines[0].qty === '1')), 'Part of an order is received, by line');
+await page.click('main [data-chg="PO-9001"]'); await page.waitForSelector('#dlg [data-qty]');
+ok(/44\.0411/.test(await page.locator('#dlg').innerText()), 'An order with lines is changed by its lines, with the same law beside it');
+await page.click('#dlgcancel');
+await page.goto(base + '/#/business_office/requisitions'); await settled();
+await page.click('main [data-ok="REQ-9002"]'); await page.waitForSelector('#dlg .choices');
+{ const said = await page.locator('#dlg').innerText();
+  ok(/Walk-behind floor scrubber/.test(said) && /Other orders to this vendor in the last 90 days/i.test(said) && /does not stop the request/.test(said), 'The approver reads the lines and the other orders to that vendor, as information only'); }
+await page.click('#dlgcancel');
+await page.click('main [data-coding="REQ-9003"]'); await page.waitForSelector('#dlg #olform select[data-line]');
+ok(await page.locator('#dlg select[data-line]').count() === 2, 'Accounts Payable gives each line its account');
+await page.click('#dlgcancel');
+await page.click('#newlines'); await page.waitForSelector('#dlg .oline');
+await page.click('#dlg [data-add]'); await page.click('#dlg [data-split="0"]');
+ok(await page.locator('#dlg .oline').count() === 2 && await page.locator('#dlg [data-s]').count() === 2, 'A request takes more lines, and a line is split between accounts');
+await page.fill('#dlg .oline:nth-child(1) [data-f=qty]', '4'); await page.fill('#dlg .oline:nth-child(1) [data-f=unit_price]', '12.5');
+ok(/Total \$50\.00/.test(await page.locator('#dlg [data-sum]').innerText()), 'and the total follows the lines');
+await page.click('#dlgcancel');
+await page.evaluate(() => { window.__extra = window.__hadExtra; });
 await page.goto(base + '/#/business_office/contracts'); await settled();
 ok(await page.locator('#coop').count() === 1, 'Contracts can be recorded as cooperative contracts (BF-14)');
 await page.goto(base + '/#/business_office/cards-and-travel'); await settled();
@@ -1019,6 +1119,10 @@ ok(await page.locator('#imp').count() === 1 && await page.locator('#trip').count
    'Cards and travel imports statements, requests travel, and shows the district\'s mileage rate or that it is not set (BF-15)');
 await page.goto(base + '/#/business_office/receivables'); await settled();
 ok(await page.locator('#bill').count() === 1 && /Over 90 days/.test(await page.locator('main').innerText()), 'Receivables bills outside parties and shows them by age (BF-22)');
+await page.waitForSelector('#rentalrefunds [data-rfok]');
+await page.click('[data-rfok]');
+ok(/separate step for another person/.test(await page.locator('#dlg').innerText()), 'Receivables: a rental deposit waits for a second person, and approving it is not paying it (0373)');
+await page.click('#dlgcancel');
 await page.goto(base + '/#/business_office/activity-funds'); await settled();
 ok(await page.locator('#count').count() === 1 && /Unverified/.test(await page.locator('main').innerText()), 'Activity funds counts cash and labels the fund treatment unverified (BF-23)');
 await page.goto(base + '/#/business_office/investments'); await settled();
@@ -1026,8 +1130,33 @@ ok(/Policy loaded/.test(await page.locator('main').innerText()) && /\(demo\)/.te
    'Investments shows the demo district\'s attested policy, and the button to load a new one (BF-24)');
 await page.goto(base + '/#/business_office/grants'); await settled();
 ok(await page.locator('#newg').count() === 1 && /never enforced/.test(await page.locator('main').innerText()), 'Grants shows dates of availability without enforcing them (BF-25)');
+ok(/Recorded by Planning and Funding, no award yet/.test(await page.locator('main').innerText()) && await page.locator('main [data-from]').count() >= 1, 'and offers the grant record Planning and Funding started, filled in (0357)');
+await page.locator('main [data-from]').first().click(); await page.waitForSelector('#dlg[open]');
+ok(await page.locator('#dlg input[name=n]').inputValue() === 'Title I, Part A' && await page.locator('#dlg input[name=y]').count() === 1, 'The award starts from what was entered there, and may say which award year its accounts carry');
+await shot('finance-award'); await page.keyboard.press('Escape');
 await page.goto(base + '/#/business_office/capital-assets'); await settled();
-ok(await page.locator('#cnt').count() === 1 && /No depreciation/.test(await page.locator('main').innerText()), 'Capital assets keeps the register and says there is no depreciation (BF-26)');
+ok(await page.locator('#cnt').count() === 1 && /under Depreciation/.test(await page.locator('main').innerText()), 'Capital assets keeps the register, and points to Depreciation (BF-26, 0369)');
+await page.goto(base + '/#/business_office/capital-assets?view=depreciation'); await settled();
+{ const t = await page.locator('main').innerText();
+  ok(/LEGAL REVIEW REQUIRED/.test(t) && /\$14,713\.10/.test(t) && /K12 Stack supplies none/.test(t) && await page.locator('#prop').count() === 1 && await page.locator('[data-edit]').count() === 4,
+     'Depreciation shows the year\'s schedule and the district\'s own classes, marked for review (0369)'); }
+await page.goto(base + '/#/business_office/capital-assets?view=every-list'); await settled(); await page.waitForSelector('#afq');
+ok(await page.locator('[data-link]').count() === 1 && await page.locator('[data-settle]').count() === 4 && /Technology/.test(await page.locator('#afind').innerText()),
+   'Every list: what the three lists disagree on, and one search over them (0369)');
+await page.goto(base + '/#/business_office/old-checks'); await settled();
+{ const t = await page.locator('main').innerText();
+  ok(/Nothing done yet/.test(t) && /Letter sent/.test(t) && /Empty until the finance chief enters the periods/.test(t), 'Old checks: what was done about each, and an unclaimed property draft that waits for counsel (0370)'); }
+await page.locator('[data-note]').first().click(); await page.waitForSelector('#dlgform');
+await page.click('#dlgform button.primary'); await settled();
+ok((await calls('note_old_check')).length === 1, 'Old checks: a call or a letter is recorded'); 
+// A list is downloaded from what is on the screen, after the server says yes (0368)
+await page.goto(base + '/#/business_office/vendors'); await settled();
+{ const [file] = await Promise.all([page.waitForEvent('download'), page.locator('main [data-tdl]').first().click()]);
+  const text = (await import('node:fs')).readFileSync(await file.path(), 'utf8'), asked = (await calls('log_list_download')).at(-1)?.params;
+  ok(/^vendors-\d{4}-\d\d-\d\d\.csv$/.test(file.suggestedFilename()) && asked?.p_screen === 'Vendors' && text.trim().split('\r\n').length === asked.p_rows + 1 && !/Edit|<\w/.test(text.split('\r\n')[0]),
+     'A list downloads as a spreadsheet file with the rows on the screen, and the server is told how many'); }
+await page.goto(base + '/#/business_office/payroll'); await settled();
+ok(await page.locator('main [data-tdl]').count() === 0, 'Payroll\'s lists have no download');
 await page.goto(base + '/#/business_office/leases'); await settled();
 ok(/LEGAL REVIEW REQUIRED/.test(await page.locator('main').innerText()), 'Leases shows the schedule only, labelled LEGAL REVIEW REQUIRED (BF-27)');
 await page.goto(base + '/#/business_office/debt'); await settled();
@@ -1252,6 +1381,28 @@ await page.click('#upd button.primary');
 await page.waitForFunction(() => window.__calls.some(c => c.fn === 'update_work_order'));
 ok((await calls('update_work_order'))[0].params.p_status === 'Completed', 'Updating a work order sends the new status');
 
+// One work order for a whole district (0360): the list pages on the server, and labor, vendor work and messages are on the order
+await page.goto(base + '/#/work_orders/overview'); await settled();
+await page.locator('[data-only]').first().click(); await page.waitForSelector('#wofind'); await settled();
+await page.fill('#wofind input[name=q]', 'light'); await page.click('#wofind button');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'work_orders_list' && c.params.p_filter.q === 'light'));
+ok(true, 'The work order list asks the server to filter'); await settled();
+await page.click('main [data-wo]'); await page.waitForSelector('#labor'); await shot('work-order-labor-vendor');
+ok(/pay comes from the time clock/.test(await page.textContent('#dlg')), 'The work order says its hours are not a timesheet');
+await page.fill('#labor input[name=h]', '1:30'); await page.click('#labor button.ghost:has-text("Add hours")');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'log_work_order_labor'));
+ok((await calls('log_work_order_labor'))[0].params.p_minutes === 90, 'Hours go in as minutes'); await settled();
+await page.click('main [data-wo]'); await page.waitForSelector('#tovendor'); await page.click('#tovendor'); await page.waitForSelector('#dlgform select[name=u]'); await page.click('#dlgform button.primary');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'send_work_to_vendor'));
+{ const v = (await calls('send_work_to_vendor'))[0].params; ok(!!v.p_po !== !!v.p_contract_key, 'Vendor work goes under one order or one contract'); } await settled();
+await page.goto(base + '/#/work_orders/parts'); await settled(); await shot('parts-places');
+ok(/Truck 7/.test(await page.textContent('main')), 'Parts lists the truck as a place');
+await page.click('[data-yes]'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'decide_stock_count')); ok(true, 'A second person approves a count'); await settled();
+await page.goto(base + '/#/work_orders/asbestos-and-pests'); await settled(); await shot('asbestos-register');
+ok(/Boiler room/.test(await page.textContent('main')), 'The register says where asbestos is');
+await page.click('.tabs button:has-text("Pests")'); await page.waitForSelector('[data-sign]'); await shot('pest-register');
+await page.click('.tabs button:has-text("Rules")'); await page.waitForFunction(() => /UNVERIFIED — LEGAL REVIEW REQUIRED/.test(document.querySelector('main').textContent)); ok(true, 'A rule that was not confirmed says so');
+
 // Inspections: record one
 await page.goto(base + '/#/work_orders/inspections'); await settled();
 await page.click('[data-ins]'); await page.waitForSelector('#insp');
@@ -1260,8 +1411,17 @@ await page.click('#insp button.primary');
 await page.waitForFunction(() => window.__calls.some(c => c.fn === 'record_inspection'));
 ok(Object.keys((await calls('record_inspection'))[0].params.p_results).length > 0, 'Recording an inspection sends each checklist answer');
 
-// Rentals: approve a request; the renter sees the portal only
+// Rentals: close out an event that is over (0373), approve a request; the renter sees the portal only
 await page.goto(base + '/#/facility_rentals/requests'); await settled();
+await page.click('[data-tab="To close out"]'); await page.waitForSelector('main [data-close]');
+await page.click('[data-close]');
+ok(/nothing is paid from here/.test(await page.locator('#dlg').innerText()) && await page.locator('#dlgform label').count() === 4, 'Closing out asks how the space was left, extra hours and damage, and says nothing is paid from here');
+await page.fill('#dlgform input[name=h]', '1'); await page.click('#dlgform button.primary');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'close_out_rental'));
+ok((await calls('close_out_rental'))[0].params.p_extra_hours === 1, 'Closing out sends the extra hours');
+await page.click('[data-tab="Closed out"]'); await page.waitForFunction(() => /Waiting for Finance/.test(document.querySelector('main').innerText));
+ok(true, 'A closed event says its deposit is waiting for Finance');
+await page.click('[data-tab="Requested"]'); await page.waitForSelector('main [data-ok]');
 await page.click('[data-ok]');
 await page.waitForFunction(() => window.__calls.some(c => c.fn === 'approve_reservation'));
 ok(true, 'Approving a booking calls approve_reservation');
@@ -1272,6 +1432,59 @@ ok(await page.locator('#nav a').allTextContents().then(t => t.join() === 'Book a
 await page.click('#new'); await page.fill('#dlgform input[name=e]', 'Practice'); await page.click('#dlgform button.primary');
 await page.waitForFunction(() => window.__calls.some(c => c.fn === 'request_reservation'));
 ok(!('p_org' in (await calls('request_reservation'))[0].params), 'A renter request does not choose the organization');
+
+// Forms (0376): what waits, who answered, one answer, a flagged version, and making one
+await page.goto(base + '/#/campus/forms'); await settled();
+ok(/Approve an answer: Classroom equipment request/.test(await page.textContent('main')) && /Asks for private facts/.test(await page.textContent('main')), 'Forms: what waits for you comes first, and a form with private questions says so'); await shot('forms');
+await page.goto(base + '/#/campus/forms?r=f7600000-0000-0000-0000-000000000001'); await page.waitForSelector('main [data-paper]');
+{ const t = await page.textContent('main'); ok(/No answer/.test(t) && /changed since/.test(t) && !/inhaler/i.test(t), 'Forms: the list shows who answered, who has not and a change of mind, and holds no answer'); }
+ok(await page.locator('main [data-tdl]').count() === 0, 'Forms: student answers have no download'); await shot('forms-answers');
+await page.click('main .kpis a[href$="s=No%20answer"]'); await page.waitForFunction(() => /s=No/.test(location.hash)); await settled();
+ok(!/changed since/.test(await page.textContent('main')), 'Forms: a number opens the students behind it');
+await page.goto(base + '/#/campus/forms?a=x'); await page.waitForSelector('#dec'); await page.fill('#dec textarea[name=n]', 'How many students?'); await page.click('#no');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'decide_form_answer'));
+ok((await calls('decide_form_answer'))[0].params.p_approve === false, 'Forms: an answer is sent back with a note');
+await page.goto(base + '/#/campus/forms?v=x'); await page.waitForSelector('#dec input[name=r]');
+ok(/Private: health/.test(await page.textContent('main')) && /Shows only when/.test(await page.textContent('main')), 'Forms: the approver sees which questions are private and when a question shows');
+await page.check('#dec input[name=r]'); await page.click('#dec button.primary'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'decide_form'));
+ok((await calls('decide_form'))[0].params.p_read_flags === true, 'Forms: approving says the private questions were read');
+await page.goto(base + '/#/campus/forms?f=x'); await page.waitForSelector('#fill');
+await page.check('#fill input[value="Something else"]');
+ok(await page.locator('[data-ask=other]').isVisible(), 'Forms: a question shows once the answer it depends on is given');
+await page.goto(base + '/#/campus/forms'); await page.waitForSelector('#new'); await page.click('#new'); await page.waitForSelector('#build');
+await page.fill('[name=title]', 'Lost keys'); await page.fill('[name=s0q0l]', 'Which door?'); await page.selectOption('[name=s0q0k]', 'choice'); await page.waitForSelector('[name=s0q0c]');
+await page.fill('[name=s0q0c]', 'Front\nBack'); await page.click('#build button.primary'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'save_form'));
+ok((await calls('save_form'))[0].params.p.sections[0].questions[0].choices.length === 2, 'Forms: a new form is saved with its question and choices');
+
+// Student Records: transfers and teams (0374)
+await page.goto(base + '/#/student_records/transfers'); await settled();
+ok(/moves only after the family says yes/.test(await page.textContent('main')) && !/dual language/.test(await page.textContent('main')), 'Transfers: the list never shows why a family asked');
+await page.click('main [data-decide]'); await page.waitForSelector('#tdec');
+ok(/dual language/.test(await page.locator('#dlg').innerText()) && /Opening this was logged/.test(await page.locator('#dlg').innerText()), 'Transfers: the reason opens for the person who decides, and says the opening was logged');
+await page.fill('#tdec input[name=on]', '2027-08-12'); await page.fill('#tdec textarea[name=why]', 'There is a seat.'); await page.click('#tdec button.primary');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'decide_transfer'));
+ok((await calls('decide_transfer'))[0].params.p_approve === true, 'Transfers: an offer is sent with its reason and first day');
+await page.goto(base + '/#/student_records/athletics'); await settled();
+await page.click('main [data-team]'); await page.waitForSelector('#back');
+{ const t = await page.textContent('main');
+  ok(/Expired/.test(t) && /Missing/.test(t) && /UNVERIFIED/.test(t) && /No grade is shown here/.test(t), 'Athletics: a team shows what is on file, says the state rules are unverified, and shows no grade'); }
+
+// Check-out (0378): who has what, a cart out and in, the count, and the district's lists. Student Records and Technology share it
+await page.goto(base + '/#/student_records/check-out'); await settled();
+{ const t = await page.textContent('main'); ok(/Theo Marsh/.test(t) && /Was due/.test(t) && /Nothing is charged here/.test(t), 'Check-out: students who left come first, late items are marked, and nothing is charged'); }
+await page.click('#out'); await page.waitForSelector('#cls');
+await page.selectOption('#cls', { index: 1 }); await page.waitForFunction(() => /Next scan goes to/.test(document.querySelector('main').textContent));
+await page.fill('#tag', 'CB-RBE-0514'); await page.press('#tag', 'Enter'); await page.waitForSelector('main [data-rm]');
+await page.click('#go'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'check_out'));
+{ const p = (await calls('check_out'))[0].params; ok(p.p_lines.length === 1 && p.p_lines[0].code === 'CB-RBE-0514' && p.p_lines[0].accessories.includes('Charger') && p.p_due === null, 'Check-out: a scan and Enter gives the item to the next student in the class'); }
+await page.click('#cback'); await page.waitForSelector('#in'); await page.click('#in'); await page.waitForSelector('#tag');
+await page.fill('#tag', 'CB-RBE-0501'); await page.press('#tag', 'Enter'); await page.waitForSelector('main [data-cond]');
+await page.selectOption('main [data-cond]', 'Damaged'); await page.uncheck('main [data-back]'); await page.click('#go'); await page.waitForSelector('main [data-dam]');
+ok((await calls('check_in'))[0].params.p_lines[0].condition === 'Damaged' && /Not back: Charger/.test(await page.textContent('main')), 'Check-in: the condition and what did not come back are sent, and damage can be recorded next');
+await page.click('#cback'); await page.waitForSelector('main [data-count]'); await page.click('main [data-count]'); await page.waitForSelector('#close');
+ok(/Belongs somewhere else/.test(await page.textContent('main')) && /Missing/.test(await page.textContent('main')), 'Count: what is missing and what belongs somewhere else, with a person who didn’t count to close it');
+await page.goto(base + '/#/technology/check-out'); await settled(); await page.click('#lists'); await page.waitForSelector('#ntitle');
+ok(/Who in Technology covers which campus/.test(await page.textContent('main')) && /UNVERIFIED/.test(await page.textContent('main')), 'Lists: titles, prices, and the campuses each person in Technology covers');
 
 // Projects: open a project
 await page.goto(base + '/#/projects/projects'); await settled();
@@ -1384,6 +1597,52 @@ await page.click('#dlgform button.primary');
 await page.waitForFunction(() => window.__calls.some(c => c.fn === 'end_access_now'));
 ok((await calls('end_access_now'))[0].params.p_reason === 'Termination', 'End access now asks once more, then sends it');
 
+// Attendance follow-up (0366): who reached a count, a step, a letter someone else approves, and the file nobody files for them.
+// Switches the person and waits for that part of the screen to be drawn again
+const sisAs = async (role, part, sel) => {
+  if (await page.inputValue('#role') !== role) { await page.evaluate(p => document.querySelector(p)?.setAttribute('data-old', '1'), part); await page.selectOption('#role', role); }
+  await page.waitForSelector(`${part}:not([data-old]) ${sel}`); await settled(); };
+await page.goto(base + '/#/student_records/attendance'); await page.waitForSelector('#role'); await settled(); await sisAs('student_records_principal', '#followup', '[data-letter]');
+{ const t = await page.locator('#followup').innerText();
+  ok(/Walsh, Silas/.test(t) && /Nothing yet/.test(t) && /4 unexcused absences in 30 days: notice within 5 school days/.test(t) && /Made up for the demo/.test(t) && /UNVERIFIED — LEGAL REVIEW REQUIRED/.test(t),
+     'Attendance lists who reached one of the district\'s counts, what was done and what is next, and marks what nobody confirmed'); }
+await shot('student-records-attendance-follow-up');
+await page.click('#followup tr:has-text("Meyer, Abel") button[data-kid]'); await page.waitForSelector('#dlg[open] #fstep');
+ok(/a neighbor brings the student/.test(await page.textContent('#dlg')) && /this opening was logged/.test(await page.textContent('#dlg')), 'One student opens with every step and its note, and the opening is logged');
+await page.click('#fstep'); await page.waitForSelector('#dlgform [name=note]'); await page.selectOption('#dlgform [name=kind]', 'Meeting'); await page.fill('#dlgform [name=note]', 'Met with the parent.'); await page.click('#dlgform button.primary');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'record_attendance_step'));
+{ const c = (await calls('record_attendance_step'))[0].params; ok(c.p_kind === 'Meeting' && c.p_note === 'Met with the parent.' && c.p_next_on === null, 'A step is sent with what happened'); }
+await page.waitForSelector('#dlg[open] #fstep'); await page.click('#dlg .x');
+await page.click('#followup [data-letter]'); await page.waitForSelector('#dlg[open] #lok');
+ok(/Dear Finn Morales/.test(await page.textContent('#dlg')) && /This wording: UNVERIFIED — LEGAL REVIEW REQUIRED/.test(await page.textContent('#dlg')) && await page.locator('#lprint, #lsent, #lmail').count() === 0, 'A draft letter says counsel hasn\'t read it, and can\'t be printed or sent before someone approves it');
+if (SHOTS) await page.screenshot({ path: join(SHOTS, 'attendance-letter.png') });
+await page.click('#lok'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'decide_attendance_letter'));
+ok((await calls('decide_attendance_letter'))[0].params.p_decision === 'Approved', 'The principal approves it');
+await page.waitForSelector('#dlg[open] #lok'); await page.click('#dlg .x');
+await page.click('#followup [data-packet]'); await page.waitForSelector('#dlg[open] #pok');
+ok(/K12 Stack does not file this/.test(await page.textContent('#dlg')) && /Attendance record printed by the campus: missing/.test(await page.textContent('#dlg')), 'The referral file names the paper it lacks and says a person files it');
+await page.click('#dlg .x');
+// The district's own counts: entered by one person, for someone else to confirm
+await sisAs('student_records_director', '#followup', '#newlimit'); await page.click('#followup #newlimit'); await page.waitForSelector('#limform');
+await page.fill('#limform [name=absences]', '3'); await page.fill('#limform [name=basis]', 'Board policy, adopted this year'); await page.click('#limform button.primary');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'save_student_limit'));
+{ const p = (await calls('save_student_limit'))[0].params.p; ok(p.area === 'attendance' && p.kind === 'mark' && p.absences === '3' && p.step === 'Notice' && !('day_kind' in p), 'A count is entered with where it was read'); }
+// Discipline limits (0367): what waits, what is due, and the paper asked for on the form that decides
+await page.goto(base + '/#/student_records/discipline'); await settled(); await page.waitForSelector('#dlimits [data-ans]');
+ok(/Removals waiting for an answer/.test(await page.textContent('#dlimits')) && /no more than 5 days for one incident/.test(await page.textContent('#dlimits')), 'Discipline shows the removal that waits and the limits in force');
+await shot('student-records-discipline-limits');
+await page.click('#dlimits [data-ans]'); await page.waitForSelector('#dlgform [name=n]'); await page.fill('#dlgform [name=n]', 'Use the lunch plan first.'); await page.click('#dlgform button.primary');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'decide_discipline_request'));
+ok((await calls('decide_discipline_request'))[0].params.p_decision === 'Refused', 'The answer starts at no, and goes with its reason');
+await sisAs('student_records_principal', '#dlimits', '[data-opn]');
+await page.click('#dlimits [data-opn]'); await page.waitForSelector('#dlg[open] #iact');
+ok(/Waiting: Reid Pham, Out-of-school suspension, 1 day\./.test((await page.textContent('#dlg')).replace(/\s+/g, ' ')), 'The incident says a removal is waiting');
+await page.click('#iact'); await page.waitForSelector('#dlgform [name=pd0]'); await page.selectOption('#dlgform [name=action]', 'A04'); await page.fill('#dlgform [name=days]', '1');
+await page.fill('#dlgform [name=pd0]', '2026-12-21'); await page.fill('#dlgform [name=pk0]', 'Front office file'); await page.click('#dlgform button.primary');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'assign_discipline_action'));
+ok((await calls('assign_discipline_action'))[0].params.p_papers?.[0]?.kept_at === 'Front office file', 'The paper that must exist first is asked for and sent with the decision');
+await settled();
+
 // A district's bond page asks for that district, never whichever the server picks (0352)
 await page.goto(base + '/#/public/smalltown-isd'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'public_bond_dashboard'));
 ok((await calls('public_bond_dashboard')).at(-1).params.p_org === 'smalltown-isd', 'The bond page names its district');
@@ -1455,6 +1714,14 @@ await page.evaluate(() => { const a = document.createElement('a'); a.href = '#/w
 await page.waitForFunction(() => /#\/campus$/.test(location.href)); await settled();
 ok(await page.inputValue('#role') === 'campus_teacher', 'A link into another stack never changes who you are');
 
+// The teacher asks for work and follows it (0360)
+await page.goto(base + '/#/campus/my-requests'); await settled(); await shot('campus-my-requests');
+await page.click('[data-req]'); await page.waitForSelector('#reopen'); await page.fill('#reopen input[name=r]', 'It still rattles'); await page.click('#reopen button');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'reopen_work_order')); ok(true, 'The person who asked can reopen a finished request'); await settled();
+await page.click('#newreq'); await page.waitForSelector('#dlgform select[name=p]');
+ok((await page.locator('#dlgform select[name=p] option').allTextContents()).join() === 'Low,Medium,High,Emergency', 'The campus form offers Emergency, which the database takes');
+await page.click('#dlgform #dlgcancel');
+
 // Campus: a principal approves an absence, the office posts a sub job, and a sub accepts by link
 await page.goto(base + '/#/campus/my-day'); await settled();
 await page.selectOption('#role', 'campus_principal'); await page.waitForFunction(() => /Maya Ellison/.test(document.querySelector('.actas')?.textContent || ''));
@@ -1473,6 +1740,31 @@ await page.waitForFunction(() => window.__calls.some(c => c.fn === 'campus_post_
 const posted = (await calls('campus_post_job'))[0].params;
 ok(posted.p_position && posted.p_reason === 'Vacancy' && ![0, 6].includes(new Date(posted.p_starts + 'T12:00').getDay()), 'Posting a sub job sends the position, the reason and a weekday');
 await shot('campus-post-job');
+
+// Help for every employee (0358, 0359): my tickets, guides offered before a ticket is sent, the directory, and Technology's links
+await page.goto(base + '/#/campus/my-day'); await settled();
+await page.selectOption('#role', 'campus_teacher'); await settled();
+await page.goto(base + '/#/campus/my-tickets'); await page.waitForSelector('main [data-tk]');
+ok(/IT is waiting on your answer/.test(await page.textContent('main')), 'My tickets lists what a teacher sent and says when IT waits on them'); await shot('campus-my-tickets');
+await page.click('main [data-tk] >> nth=0'); await page.waitForSelector('#reply'); await shot('campus-ticket');
+await page.fill('#reply textarea[name=b]', 'Only over wireless.'); await page.click('#reply button.primary');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'reply_it_ticket'));
+ok((await calls('reply_it_ticket'))[0].params.p_body === 'Only over wireless.' && (await calls('reply_it_ticket'))[0].params.p_then === null, 'A reply goes to IT in the person\'s own words');
+await page.waitForSelector('#reply'); await page.click('#dlg .x');
+await page.click('#newtk'); await page.waitForSelector('#dlgform'); await page.fill('#dlgform input[name=t]', 'Projector has no picture'); await page.waitForSelector('[data-solved]', { state: 'attached' });
+await page.click('#dlgform details summary'); await shot('campus-ticket-guides'); await page.click('[data-solved]');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'mark_guide' && c.params.p_before_ticket === true));
+ok((await calls('create_it_ticket')).every(c => c.params.p_title !== 'Projector has no picture'), 'A guide that helped is counted, and no ticket is sent');
+await page.goto(base + '/#/campus/how-to-guides'); await page.waitForSelector('main [data-g]'); await shot('campus-guides');
+await page.click('main [data-g] >> nth=0'); await page.waitForSelector('#yes');
+ok(await page.locator('#dlg .guide ol li').count() > 2, 'A guide opens as numbered steps'); await shot('campus-guide'); await page.click('#dlg .x');
+await page.goto(base + '/#/campus/directory'); await page.waitForSelector('#hits tbody tr');
+ok(await page.locator('#hits a[href^="tel:"]').count() > 0 && await page.locator('[data-edit]').count() === 0, 'The directory shows work phones, and a teacher changes nothing in it'); await shot('campus-directory');
+await page.goto(base + '/#/technology/tickets'); await settled(); await page.selectOption('#role', 'it_director'); await settled();
+await page.goto(base + '/#/technology/links'); await page.waitForSelector('main [data-l]'); await shot('it-links');
+await page.click('#add'); await page.waitForSelector('#lf'); await page.fill('#lf input[name=n]', 'Bus lookup'); await page.fill('#lf input[name=a]', 'https://bus.example/'); await page.check('#lf input[name=c] >> nth=0'); await shot('it-link');
+await page.click('#lf button.primary'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'save_link'));
+ok((await calls('save_link'))[0].params.p_campuses.length === 1 && (await calls('save_link'))[0].params.p_jobs.length === 0, 'A link is saved for the campus that was ticked');
 await page.goto(base + '/#/accept/demo-org.secret'); await page.waitForSelector('.acceptwrap h1');
 ok(/want this job/.test(await page.textContent('h1')) && !(await page.locator('.side').count()), 'A sub job link opens without signing in');
 await page.click('#yes');
@@ -1591,6 +1883,12 @@ await page.goto(base + '/#/core/backups'); await settled();
      'Core › Backups: a new key and a new storage place each wait for a second person');
   ok(await page.locator('main [data-download]').count() === 1 && /did not answer/.test(t) && /Sunday/.test(t) && /Central/.test(t),
      'Core › Backups: the history shows what failed and offers the ready copy, and the schedule is in Central time'); }
+await page.waitForSelector('#copies [data-yes]');
+{ const t = await page.locator('#copies').innerText();
+  ok(/a third receives it/.test(t) && /Needs a backup key/.test(t) && await page.locator('#copies [data-get]').count() === 0 && await page.locator('#copies [data-view]').count() === 10 && /Off/.test(t),
+     'Core › Backups: a full copy waits for a second person, and the reporting copy is off (0368)'); }
+await page.click('#copies [data-what]'); await page.waitForSelector('#dlg table');
+ok(/Points at a student/.test(await page.locator('#dlg').innerText()), 'and the list of what would be in it marks the student tables'); await page.click('#dlg .x');
 await page.evaluate(() => { window.__calls.length = 0; });
 await page.click('main #makekey'); await page.waitForSelector('#dlgform');
 await page.click('#dlgform button.primary');
@@ -1695,14 +1993,29 @@ await page.evaluate(() => { window.__answers = undefined; });
 
 // District portals: the links a district puts on its website
 await page.goto(base + '/#/d/demo'); await page.waitForSelector('.portalcard');
-ok(await page.locator('.portalcard').count() === 9 && /Demo ISD/.test(await page.textContent('.hero h1')), 'A district\'s portal page lists its open portals under its own name');
+ok(await page.locator('.portalcard').count() === 13 && /Demo ISD/.test(await page.textContent('.hero h1')), 'A district\'s portal page lists its open portals under its own name');
 ok(/Teachers/.test(await page.textContent('.portalgrid')), 'including the teacher portal, open because Teaching and Learning is on (0097)');
 ok(await page.locator('.portalcard h2').allTextContents().then(x => x.slice(0, 3).join(',') === 'Students,Teachers,Family portal'),
    'and the three portals a family or a teacher uses lead the directory as one set (0097)');
+await page.goto(base + '/#/d/demo/plans'); await page.waitForSelector('.tbl');
+await page.locator('.tbl a').first().click(); await page.waitForSelector('.paper h2');
+ok(/Goal 1\./.test(await page.textContent('.paper')) && !/Approved by|Action steps/.test(await page.textContent('.paper')), 'Anyone can read a plan the district put in public, with no staff name and no action step');
+await shot('portal-plan');
+await page.goto(base + '/#/d/demo'); await page.waitForSelector('.portalcard');
 await page.click('.portalcard:has-text("Family portal")'); await page.waitForSelector('.stucard');
 ok(/Hello, Maria/.test(await page.textContent('.hero h1')) && await page.locator('.stucard').count() === 2, 'The family portal shows the parent\'s students');
 ok(await page.locator('.stucard .area.on').count() > 0 && /Rosa Rivera/.test(await page.textContent('#app')), 'with what the parent can see and the family members they invited');
 await page.locator('[data-bus]').first().click(); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'tr_family_bus'));
+await page.waitForSelector('#formscard [data-form]');
+await page.locator('#formscard summary').first().click(); await page.locator('#formscard [data-form] input[value=no]').first().check(); await page.locator('#formscard [data-form] button.primary').first().click();
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'send_family_form'));
+ok((await calls('send_family_form'))[0].params.p_says === false, 'Family portal: a parent answers a form with a no, and nothing else is asked (0376)');
+await page.waitForSelector('#transfercard [data-yes]');
+ok(/place is offered/.test(await page.textContent('#transfercard')) && /First day at the new campus/.test(await page.textContent('#transfercard')), 'Family portal: an offer of another campus shows its reason and first day, and waits for a yes (0374)');
+ok(/Chromebook 0506/.test(await page.textContent('#itemscard')) && !/\$/.test(await page.textContent('#itemscard')), 'Family portal: what the student has from school, with no amount (0378)');
+await page.click('#transfercard [data-yes]');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'answer_transfer'));
+ok((await calls('answer_transfer'))[0].params.p_accept === true, 'Family portal: saying yes sends the answer');
 { const b = await page.textContent('#sisfamily');
   ok(/Bus 101 at Sample Ridge Court/.test(b) && /about 11 minutes late/.test(b) && /near your stop/.test(b) && !/30\.95/.test(b), 'The family portal shows the bus for the parent\'s child, late or not and whether it is near, with no point written out'); }
 await page.click('[data-invite]'); await page.fill('#sf input[name=email]', 'tutor@example.org'); await page.fill('#sf input[name=rel]', 'Tutor');
@@ -1734,6 +2047,17 @@ await page.click('[data-turnin]'); await page.fill('#ti textarea', 'My answer');
 await page.waitForFunction(() => window.__calls.some(c => c.fn === 'submit_work'));
 ok((await calls('submit_work'))[0].params.p_body === 'My answer', 'Turning in work sends it to submit_work');
 
+// The public's own request page and the released records (0371, 0372)
+await page.goto(base + '/#/d/demo/records'); await page.waitForSelector('#ask');
+ok(/don't have to say why/.test(await page.textContent('.hero')) && /Sample address/.test(await page.textContent('#app')), 'The public request page asks for no account and no reason, and gives the other ways to ask');
+await shot('portal-records');
+await page.fill('#ask textarea', 'The adopted budget for this year.'); await page.click('#ask button[type=submit]'); await page.waitForSelector('#filed');
+ok(/PIR-2026-0042/.test(await page.textContent('#app')) && /AB12-CD34-EF56/.test(await page.textContent('#app')) && await page.locator('#see input[name=no]').inputValue() === 'PIR-2026-0042', 'A filed request gets its number and a follow code');
+await page.goto(base + '/#/d/demo/records/delivery/a0000000-0000-0000-0000-000000000001.' + 'f'.repeat(64)); await page.waitForSelector('#sendcode');
+ok(/n•••@families\.example/.test(await page.textContent('#app')) && await page.locator('[data-get]').count() === 0, 'A link to released records shows no file until a code is given');
+await page.click('#sendcode'); await page.waitForSelector('#prove:not([hidden])');
+ok(/the code is 123456/.test(await page.textContent('#codemsg')), 'and sends the code to the requestor\'s own address');
+await shot('portal-records-delivery');
 // The teacher portal (0097): a front door, not a second gradebook.
 await page.goto(base + '/#/d/demo/teacher'); await page.waitForSelector('.worktable');
 ok(/Hi, Demo Teacher/.test(await page.textContent('.hero h1')), 'The teacher portal opens for a teacher');
@@ -1871,6 +2195,18 @@ await page.goto(base + '/#/d/demo/board'); await page.waitForSelector('#app deta
   ok(/Board meetings/.test(await page.textContent('.hero h1')) && await page.locator('#app details').count() >= 1 && /Agenda, version 1/.test(t) && /Minutes are posted after the Board approves them/.test(t),
      'The Board page shows a published agenda, and says minutes are posted once the Board approves them');
   ok(await page.locator('#app a[href="https://example.com/demo/board-meeting-video"][rel~=noopener]').count() === 1 && !/packet|question|Draft minutes/i.test(t), 'and a recording the district put online, with no packet, question or draft minutes on it'); }
+await page.goto(base + '/#/d/demo/policies'); await page.waitForSelector('#govq');
+ok(/Adopted/.test(await page.textContent('#app')) && await page.locator('#app table a').count() >= 4, 'The public reads the policies marked public, with a search and the date adopted');
+await page.goto(base + '/#/d/demo/grievance'); await page.waitForSelector('#app [data-step]');
+{ await page.click('#app button:has-text("File a grievance")');
+  ok(await page.locator('#dlg [data-field=told]').isHidden(), 'Filing a grievance asks only what applies');
+  await page.selectOption('#dlg [name=inf]', 'Yes');
+  ok(await page.locator('#dlg [data-field=told]').isVisible(), 'and one more question when the person first tried to settle it');
+  await page.fill('#dlg [name=name]', 'Lee Hollis'); await page.fill('#dlg [name=knew]', '2026-12-01'); await page.fill('#dlg [name=title]', 'Seat plan');
+  await page.fill('#dlg [name=summary]', 'The seat plan changed with no call home.'); await page.fill('#dlg [name=relief]', 'Put it back');
+  await page.click('#govstep .primary'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'file_public_grievance'));
+  const f = (await calls('file_public_grievance'))[0].params;
+  ok(f.p_district === 'demo' && f.p_fields.informal === true && f.p_fields.title === 'Seat plan' && !('told_on' in f.p_fields), 'A grievance is sent with the district and what was written'); }
 await page.goto(base + '/#/d/demo/trustee'); await page.waitForSelector('form.ask', { state: 'attached' });
 { const t = await page.textContent('#app');
   ok(/Trustee portal/.test(await page.textContent('.hero h1')) && /Thomas Bergstrom/.test(t) && await page.locator('form.ask').count() === 2, 'The trustee portal opens for a trustee, with the upcoming meetings and a way to ask about each');
@@ -1885,6 +2221,7 @@ await page.goto(base + '/#/d/demo/trustee'); await page.waitForSelector('form.as
   // A packet has its own address, so the back link and the browser's back button both work
   await page.goto(base + '/#/d/demo/trustee/packet/00000000-0000-0000-0000-000000000001'); await page.waitForSelector('.hero h1:has-text("Packet for the")');
   ok(/counted, not named/.test(await page.textContent('#app')) && (await calls('trustee_packet')).some(c => c.params.p_packet === '00000000-0000-0000-0000-000000000001'), 'A packet opens at its own address and says opening is counted, not named');
+  ok(await page.locator('#app [data-paper]').count() === 1 && /No file is stored for this one/.test(await page.textContent('#app')), 'The papers in a packet open, and one with no file says so');
   await page.click('#app a:has-text("Back to the trustee portal")'); await page.waitForSelector('form.ask', { state: 'attached' });
   ok(/Trustee portal/.test(await page.textContent('.hero h1')), 'and the back link returns to the trustee portal'); }
 
@@ -2084,7 +2421,10 @@ if (SHOTS) await shot('app-me-todos');
   await page.selectOption('#actas', { label: 'Superintendent' }); await page.waitForSelector('.me-stacks');
   ok(await page.locator('.me-stacks[open]').count() === 0 && await page.locator('.me-stacks a').count() > 10, 'App: the superintendent\'s stacks are folded into one line'); await shot('app-me-stacks');
   await page.click('.me-stacks summary'); ok(await page.locator('.me-stacks a').first().isVisible(), 'and open with a tap');
-  await page.selectOption('#actas', { label: 'Director of Maintenance' }); await page.waitForSelector('.me-workhead'); }
+  await page.selectOption('#actas', { label: 'Director of Maintenance' }); await page.waitForSelector('.me-workhead'); await page.waitForSelector('#links a');
+  // Help for every employee, and the district's other systems (0358, 0359)
+  ok(await page.locator('nav[aria-label="Help and people"] a').count() === 3 && await page.locator('#links a[href^="https://"][rel="noopener noreferrer"][target="_blank"]').count() === await page.locator('#links a').count(),
+     'App: my tickets, guides and the directory are one tap away, and links to other systems open their own page'); await shot('app-me-links'); }
 // Dashboard: the stacks' own measures; the App computes nothing and saves only the person's choice
 await page.locator('[data-tab="dash"]').click();
 await page.waitForSelector('.me-tile');

@@ -3,7 +3,6 @@
 -- What stopped a district from starting with Facility Rental alone:
 --   - a group could be on file only if it signed itself up online, so nobody could book for one that phoned, and bookings
 --     already promised could not be loaded;
---   - no screen closed an event, so damage was never recorded and a deposit never went back (true of a full district too);
 --   - a new district had no equipment to rent and no way to add any;
 --   - a payment taken by the finance program could not be brought back.
 
@@ -54,9 +53,6 @@ begin
     and not exists (select 1 from renter_accounts x where x.org = o.id) order by created_at limit 1;
   if oid is null then insert into rental_orgs (name) values (left(trim(p_org_name), 120)) returning id into oid; end if;$x$);
   perform pg_temp.swap('_register_renter(text,text,text,text)', $x$'org', oid, 'status', 'Pending')$x$, $x$'org', oid, 'status', (select status from rental_orgs where id = oid))$x$);
-  -- Damage below zero would have raised the refund
-  perform pg_temp.swap('complete_reservation(text,numeric,text)', $x$  if coalesce(p_damage, 0) > 0 and$x$, $x$  if coalesce(p_damage, 0) < 0 then return jsonb_build_object('allowed', false, 'reason', 'Damage is zero or more.'); end if;
-  if coalesce(p_damage, 0) > 0 and$x$);
 end $do$;
 
 -- ---------- equipment to rent ----------

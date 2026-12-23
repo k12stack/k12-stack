@@ -1,2 +1,2 @@
-meter_number,read_at,value,demand
-M-55120,2026-11-04 14:00,42.5,
+meter_number,at,value,demand,estimated
+M-44817,2026-11-01 14:00,182.5,,no

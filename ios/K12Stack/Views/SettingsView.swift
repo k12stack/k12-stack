@@ -72,6 +72,16 @@ struct SettingsView: View {
                     SetupSection(doors: doors)
 
                     Section {
+                        NavigationLink {
+                            PortalHomeView()
+                        } label: {
+                            Label("The district's Board pages", systemImage: "building.columns")
+                        }
+                    } footer: {
+                        Text("What families, trustees and the public see: adopted policy, grievances and the trustee portal.")
+                    }
+
+                    Section {
                         Picker("Language", selection: $language) {
                             ForEach(AppLanguage.allCases) { choice in
                                 Text(verbatim: choice.name).tag(choice)

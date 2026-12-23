@@ -5,8 +5,8 @@ import { csvText } from '../csv.js';
 import { district, stackOn } from '../ui.js';
 
 test('a saved file keeps commas and quotes, and a formula stays text', () => {
-  const t = csvText([['name', r => r.n], ['amount', r => r.a]], [{ n: 'Bayou, "Best" Builders', a: -5.25 }, { n: '=HYPERLINK("x")', a: null }, { n: '-cmd', a: 0 }]);
-  assert.equal(t, 'name,amount\n"Bayou, ""Best"" Builders",-5.25\n"\'=HYPERLINK(""x"")",\n\'-cmd,0\n');
+  const t = csvText(['name', 'amount'], [['Bayou, "Best" Builders', -5.25], ['=HYPERLINK("x")', null], ['-cmd', 0]]);
+  assert.equal(t, '\uFEFF"name","amount"\r\n"Bayou, ""Best"" Builders","-5.25"\r\n"\'=HYPERLINK(""x"")",""\r\n"\'-cmd","0"\r\n');
 });
 
 test('every stack counts as on until the district is known', () => {

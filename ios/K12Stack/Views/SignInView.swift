@@ -48,6 +48,17 @@ struct SignInView: View {
                             .disabled(working)
                         }
                     }
+                    Section {
+                        NavigationLink {
+                            PortalHomeView()
+                        } label: {
+                            Label("Board policies, grievances and trustees", systemImage: "building.columns")
+                        }
+                    } header: {
+                        Text("Families, trustees and the public")
+                    } footer: {
+                        Text("Read the policies the Board adopted, file a grievance or follow yours, or open the packet for the next meeting. No staff account is needed.")
+                    }
                     if !model.demoPeople.isEmpty {
                         Section {
                             Text("Whose day do you want to see? Each person sees and does only what their job allows, the same as on the web.")

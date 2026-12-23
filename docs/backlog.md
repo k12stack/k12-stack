@@ -3,11 +3,21 @@
 Work that is worth doing and is not in the current work order. One line each. Nothing here is approved to build: an item moves into a work order first.
 
 ## Core
+- Help desk, guides, directory and links (0358, 0359) follow-ons: a ticket by email (needs a mail service that receives; the owner chooses); a read-only feed of extensions from the phone system; tickets and guides for families and students, in Spanish too; pictures in a guide and a date to look at it again; office main numbers; staff news and a forms library.
+- A person left out of the directory (0359) is still in the name lists other screens read (`people`: name, title, work email). Give name pickers a server function, then close the table to staff.
 - Hand-offs (0355) follow-on: charging parts and supplies to the department that used them. The cost is on the work order or ticket; whether the ledger moves it is a district's choice.
 - Speed (0353) follow-ons: Human Resource › People a page at a time (3 MB for 5,000 staff today); measure 80,000 students, and the hosted database.
 - SR-04 First state collections (finance budget and actual, staff, payroll): need R-01, TEA's data standards. UNVERIFIED — LEGAL REVIEW REQUIRED until supplied.
 - SR-05 Reporting calendar from R-01's submission timeline; until then a district-entered due date per collection, once a collection exists.
 - Retention series for a sealed state submission (report_runs, report_files): UNVERIFIED — LEGAL REVIEW REQUIRED.
+- Forms (0376) follow-ons, one line each, not built:
+  - A public form for people with no account; payments on a form; a file from a family (the portal has no upload).
+  - A signature step after a form's yes, through Core signatures; one PDF sent to many people to sign.
+  - A trip in Transportation that names its permission slip, by `core.form.answered`.
+  - Forms in Spanish beside the English; ready-made forms to start from; a yearly consent that starts again each school year.
+  - A form that opens on a later day tells people that day (today it shows then, and Remind sends the message).
+  - Taking an answer out of the count when the adult who gave it loses school decisions (today a court order on file is marked beside it).
+  - Someone else approving for a person who is away; a results chart; a retention series for answers (counsel first).
 - Signatures (0204) follow-ons, one line each, not built:
   - The seal certificate from a public certificate authority, or one the district brings (upload a P12), so readers trust it without a step; a strict PAdES profile (ETSI.CAdES.detached, signing-certificate attribute, a timestamp and long-term validation data, as SignuDoc's pdf-ltv).
   - Templates (roles instead of names) and send-to-many from a CSV.
@@ -46,8 +56,17 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Scan a document (0310) follow-ons, not built: older `.doc` and `.xls` files, and languages other than English when reading a photo on the website.
 
 ## Work Order
+- Work orders for a whole district (0360, 0361) follow-ons, not built: one invoice over several jobs, and an invoice voided after it was
+  attached; documents and retention for the asbestos and pest registers; sending the yearly asbestos notice; internal event requests; recurring
+  grounds and custodial routes, and custodial staffing; vehicle service by miles; bringing in old work orders; joining two requests for one problem;
+  boiler, elevator, water and backflow certificates.
+- Counsel: the four rules marked UNVERIFIED in `building_rules`, and the pest rules against the Texas Administrative Code itself.
+- Put 40 CFR 763.84, 763.85, 763.92, 763.93 and 763.95, and 4 TAC 7.146, 7.201, 7.202 and 7.204, into the legal baseline by GOVERNANCE.md.
 
 ## Facility Rental
+- Paying online, the renter's insurance certificate as a file, and emails to renters when a request is decided or an event is closed out.
+- Counsel: how long a deposit may be held (0373).
+- District events on the same calendar as rentals.
 
 ## Project Management
 
@@ -228,10 +247,15 @@ Work that is worth doing and is not in the current work order. One line each. No
 - SIS safeguards: second sign-in factor before a reveal, an export approval or emergency access, once Core sign-in offers step-up to staff.
 - SIS safeguards: mask the students import and the family portal's own reads the same way (they go through server functions today, but are not in `sis_fields`).
 - SIS: state reporting feeds (PEIMS/TEDS attendance, enrollment, discipline, special programs) through the Core reporting service, once R-01 and S-01 are supplied. Nothing is registered as a report feed yet.
+- SIS: transfers from other districts, yearly renewal, transfers a law requires, and what a move means for sports (0374; counsel first).
+- SIS: a family asks for a transfer from the iPhone app. The app has no family sign-in; families use the portal on the website.
 - SIS: TREx transfer file for records requests (S-02) and the Academic Achievement Record transcript format (S-03).
 - SIS: classify SIS tables by records series (`classify_record`) once the knowledge base maps student records series; legal-hold guards are on, retention is not.
 - SIS: family portal views for the schedule and for a special programs plan (needs a parent-rights portal area for each; 0073 has none).
-- SIS: the compulsory-attendance notices (S-01, Tex. Educ. Code ch. 25).
+- SIS: read the attendance and truancy numbers (Tex. Educ. Code ch. 25, Tex. Fam. Code ch. 65) and the discipline limits (ch. 37) on the official site, have counsel confirm them, and offer them as entries to confirm. 0366 and 0367 hold what a district enters; none is built in.
+- SIS: the attendance rule for class credit, and the committee that decides (Tex. Educ. Code ch. 25: UNVERIFIED — LEGAL REVIEW REQUIRED).
+- SIS: hearings, appeals, alternative placement and expulsion; the review for a student with a disability before a long removal (Tex. Educ. Code ch. 37).
+- SIS: a suspension marks the student's attendance.
 - SIS: year-end rollover (promote grades, close the year, roll enrollments forward) and a walk-in scheduler for one new student.
 - SIS: a teacher's "Post grades" and "Take roll" buttons inside Teaching and Learning's own class page; today both are on Student Records screens.
 - SIS: fees, immunisations and health records (a nurse's screen); not in this work order.
@@ -240,6 +264,7 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Energy: natural gas and water interval detectors beyond overnight use (flow that never reaches zero, a sudden step).
 - Energy: a meter replacement screen (close one meter, open the next, keep the history joined); today the columns exist and only Import fills them.
 - Energy: the "Run the checks now" button for a visitor's sandbox is the only sweep there; the hourly job skips sandboxes on purpose.
+- Energy: dial readings (a meter read once a month by hand, where use is this reading less the last). Interval use and bills load today (0373).
 - Energy: bills by email (a district mailbox that files each attachment and calls `receive_bill_document`); today a person uploads.
 - Energy: when Business and Finance pays or denies the requisition, show that on the bill (listen for the procurement and finance events).
 - Energy: a tariff register (rate schedules with their charges), so a demand finding can carry a dollar figure and a bill can be recomputed.
@@ -264,8 +289,14 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Governance: policy section titles (a district-entered list), cross-references between policies, and linking an agenda item to the policies it cites (today a text field).
 - Governance: first and second readings of a policy revision as steps (today the item is placed on each meeting by hand).
 - Governance: adopting a brand-new policy through the Board (today a new policy is filed after adoption); retiring a policy by a recorded motion.
+- Governance: a policy as a file to download on the public page; today the text is on the page (0362).
+- Governance: the State's own file for grievances, once the agency publishes its format; today the count is a draft on screen (0363).
+- Governance: the five business days' notice to the person who filed, of added information the Board will rely on (S.B. 12, 89th Leg.); counsel first (0363).
+- Records: map the student records schedule series by series before any student record can be marked or destroyed; counsel first (0364).
+- Records: a screen for the audio and video schedule's periods (0364).
+- Records: in a private demo copy, translate the record ids inside a public information hold's scope, as `record_id` columns now are (0364).
 - Governance: other stacks reading the adopted policy behind a district rule (principle 5) from `governance.policy.adopted` instead of their own attested copy.
-- Governance: the worker that sends open-meeting audio to a transcription provider through `governance_transcription_gate` (decision G4 first), and a restricted store, separate from the document store, for closed-session files if counsel wants them held here rather than in the district's own vault.
+- Governance: the worker that sends open-meeting audio to a transcription provider through `governance_transcription_gate` (decision G4 first).
 - Governance: uploading a recording as a document (today a recording is a link) with a size limit; and fingerprinting very large closed-session files in the browser (today the person pastes the fingerprint).
 - Governance: read §551.103(b) and §551.104(c) (who may open a closed record, and when) and the item list in §551.128(b-1), then decide what to enforce; today only the two-year minimum, the purpose and the log are built.
 - Governance: a retention class for recordings and closed records through `classify_record`; and for packets, trustee questions and training records.
@@ -277,6 +308,9 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Governance: the AI agent from the directive (drafted briefings and agenda text behind `ai_check`, autonomy levels, provider settings); reminders and escalation to departments for items not ready; a printable meeting briefing; a district-set time for the morning notice.
 - Governance: the trustee's conflict-of-interest affidavit and the public forum (Gov't Code §551.006) in the trustee portal; trustee training required by the Education Code (read and verify first); printing a packet.
 - Other stacks' first-load CSS. Governance's styles (`app/gov.css`) and the IT inventory's (`app/it.css`, 2026-12-09) now load with their screens; move the next stack's out before the first-load files reach the 150 KB budget again.
+- Public Information, Release (0371): read Gov't Code ch. 552 subch. C and enter each exception as a baseline rule with counsel, so the software can offer more than education records; a letter with a partial release that names what was withheld; paper copies and payment.
+- Public Information, Release (0371): marks on a turned page on the phone; reading the words in a scanned page (Tesseract is already served) so details can be suggested there; a redacted copy a screen reader can read; a file that is not a PDF; the district's own people's names among the suggestions (`ai_names_in_text` is for the service only).
+- Public Information: a public library of released records, and an import kind for the reasons counsel enters.
 - Public Information: Core's "New public information request" task form still creates a bare task; send it to the stack's intake so every request gets a number and a sealed original.
 - Public Information: an import kind for past requests (a district's log from before the stack), each marked as entered late.
 - Public Information: `demo_public_information.sql` writes sample requests directly; when intake can carry a past received time without a late-entry reason for seeds, load them through `pir_intake`.
@@ -299,19 +333,27 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Core: the first-load budget went to 153 KB for the Transportation entry in the manifest (2026-12-13, owner to confirm). The same move of Energy's styles gets back under 152; the manifest's menus could also load with the stack instead of with the first page.
 - Core: the first-load budget went to 154 KB for Cleanliness on the Work Order Stack's menu (2026-12-17, owner to confirm; the total stood 10 bytes under 153 KB). The same two moves get it back.
 - Planning and Funding: put Educ. Code 11.251 to 11.253 into the legal baseline by the knowledge base's procedure and take them off the known-gaps list (decision P9); read ESEA 1112 to 1118 and 2 CFR part 200 word for word from the official sources before grants and compliance (decision P8); name the retention series (decision P7).
-- Planning and Funding: a `menuRoles` function so a principal's menu shows only what a campus uses; reminder notices before a review or action step is due (needs a scheduled sweep); evidence files on a review.
-- Business and Finance: announce `finance.grant.saved` and spending against a grant or account, so Planning and Funding can show actual beside planned without reading finance tables.
+- Planning and Funding: a `menuRoles` function so a principal's menu shows only what a campus uses; reminder notices before a review or action step is due (federal requirements have theirs, 0365; the same morning sweep could carry these); evidence files on a review; state compensatory education documentation; translation of a public plan; ready lists for programs other than Title I, Part A; moving files in from an older evidence system.
+- Business and Finance: announce spending against a grant or account, so Planning and Funding can show actual beside planned without reading finance tables (`finance.grant.saved` is announced, 0357).
+- Grants (0357), left for later: entries for indirect cost (the rate is stored and not used); ranking campuses for allocations; closeout checks against spending; the grant office confirms the use of the account code's year digit for an award year.
 
 ## Stack candidates (owner asked 2026-12-12: what else replaces a recurring subscription)
 One line each; none is built or promised. Each becomes a work order only when the owner opens one.
 - Child Nutrition: meal applications and eligibility, point of sale, menus and production records, inventory and commodity orders, claims. Federal and state rules read first.
 - Safety and Emergency Management: the emergency operations plan, drills, visitor sign-in, behavioural threat assessment records, an anonymous tip line, reunification.
 - Substitute and absence management as its own surface: the sub pool, job offers by text, fill rates (parts exist in Human Resource and Employee).
-- Forms and online registration: a district form builder with routing and signatures (Core › Signatures is built), enrollment and annual updates into Student Records.
+- Online registration and annual updates into Student Records, using Core's forms where they fit (0376).
 - Special programs casework: referrals, ARD and 504 meeting records, service logs, progress reports, intervention (MTSS) plans. Highly restricted data; needs counsel.
-- Assets and inventory: textbooks, library, devices and fixed assets with barcode check-out (IT inventory and capital assets exist).
+- Check-out: a signed agreement by the student and a parent before a device goes home (Core › Signatures is built; the wording is counsel's) (0378).
+- Check-out: family fees for lost and damaged items. `technology.item.lost` and `.damaged` carry the proposed amount; what a district may charge, waive or hold needs counsel first (0378).
+- Check-out: a loaner tied to a repair ticket, and a repair ticket opened from a damage record (0378).
+- Check-out: a read-only feed of last sign-in and health from the district's device management service, matched by serial number; and locking a lost device stays in that service (0378).
+- Check-out: items lent to staff, and moving a tag to another campus from the count screen (today on Equipment, or by sheet) (0378).
+- Check-out: the state allotment balance and orders for instructional materials; read the State's rules first (0378).
+- Library: a catalog to search, the Board's approval of new titles, a parent's limits on titles, and challenges. Titles can be lent from Check-out, which is not a library catalog; counsel first (0378).
 - Facility condition and capital planning: condition assessments, deficiencies, life-cycle costs, bond program planning feeding Project Management.
-- Athletics and activities: eligibility, rosters, physicals on file, schedules, officials, event tickets and gate receipts into activity funds.
+- Athletics and activities: game schedules, officials, gate receipts into activity funds, injuries and return to play (rosters and physicals on file are built, 0374).
+- Fine arts and clubs: member lists, the parent's consent (wording from counsel), and instruments and uniforms in and out.
 - Fees and payments: a family wallet for fees, fines, meals and tickets (needs a payment processor and an owning entity).
 - Records management: retention schedules, disposition approvals and the destruction log, on the Texas records knowledge base.
 - Policy and contract library: adopted policies with versions and attestations (principle 5), contracts with renewal dates.
@@ -340,9 +382,16 @@ One line each; none is built or promised. Each becomes a work order only when th
   line or set-by; the demo marks its buses Regular as confirmed; the fleet table counts suggested types as settled; the
   to-do title has no year; bus passes and mileage entries can be replaced but not deleted. The worksheet reads a
   district of about 200 routes in about 2 seconds, most of it the per-route rider checks.
-- Backups and MFA (0288, 0289): passkeys as a second factor once Supabase Auth offers them; Storage files (documents, photos) in the district export; a consistent snapshot for the district export; a people list the iPhone app can use to start an MFA reset; L6 step-up (fresh code on every `system.%` action, 20-minute sessions) from CLAUDE.md's authority table, using `_mfa_fresh`; a click-through list behind the MFA counts on Core › Security.
+- Backups and MFA (0288, 0289): passkeys as a second factor once Supabase Auth offers them; Storage files (documents, photos) in the district export and the full copy; a consistent snapshot for the district export; a people list the iPhone app can use to start an MFA reset; L6 step-up (fresh code on every `system.%` action, 20-minute sessions) from CLAUDE.md's authority table, using `_mfa_fresh`; a click-through list behind the MFA counts on Core › Security.
 - Nightly full copy (2026-12-21): the hosted project's address is written into eight migrations' scheduled jobs and
   functions (`agdgpcvfdscmdfodtlsn.supabase.co/functions/v1/...`), so a restore onto a new project has to rewrite it
   (docs/runbooks/restore-full-backup.md, step 3); read it from one setting instead. A database role for the copy that
   can only read, in place of the `postgres` login in `BACKUP_DB_URL`. A real-project restore drill that runs by itself
   (today the nightly drill checks the sealed copy, and a person restores into a new project each quarter).
+- Downloads (0368, 0375): a district's own choice of which cleared screens may be downloaded.
+- Reporting copy (0368): a way in for a reporting tool (docs/reporting-copy.md says what it must hold to); compare with last year on each view.
+- Capital assets (0369): what the State's accounting guide and GASB ask (V-10 not supplied): the entry for a disposal, depreciation from earlier years, and which
+  statements each entry belongs in. A count of a whole campus from one list.
+- Old checks (0370): letters to owners and the State's report file, once counsel confirms Texas Property Code chapters 72 to 76.
+- Purchasing with lines (0379): an order across two funds; lines for a construction project's requisition and for a scanned quote; picking a stocked item for a line; restock orders billed in parts; sharing freight or a discount over lines; cancelling a whole order; printing an order or sending it to the vendor.
+- Accounts Payable: an order with one amount leaves what was not billed set aside when its invoice is paid for less (`release_payment_run`, 0003). Orders with lines let it go. Decide whether the old kind should too.

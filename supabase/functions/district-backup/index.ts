@@ -3,6 +3,7 @@
 //                           is queued, copy to each district's own storage, delete copies past keep_count
 //   POST ?do=request        (signed in)  Run now: request_backup as the person; answers at once, runs in the background
 //   POST ?do=download       (signed in)  {backup} -> {allowed, url (valid 60 seconds), name, sha256, bytes}
+//   POST ?do=copy-download  (signed in)  {copy} -> the same, for a full copy (0368), to the receiver named on it
 //   POST ?do=storage-key    (signed in)  {access_key_id, secret_access_key} -> encrypted, saved as the person
 // The database decides every question of who: this function passes the person's token through, and uses the service
 // key only for the _backup_* functions (granted to service_role only) and the private district-backups bucket.
@@ -17,6 +18,7 @@
 // takes the whole database.
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { runAll, runRoute, request, download, storageKey } from './backup.js';
+import { downloadCopy } from './copy.js';
 
 const env = (k: string) => Deno.env.get(k) ?? '';
 const origin = env('ALLOWED_ORIGIN');
@@ -77,6 +79,7 @@ Deno.serve(async (req) => {
       return reply(r?.allowed ? 200 : 403, r);
     }
     if (route === 'download') { const { status, out } = await download(rpc, storage, body); return reply(status, out); }
+    if (route === 'copy-download') { const { status, out } = await downloadCopy(rpc, storage, body); return reply(status, out); }
     if (route === 'storage-key') { const { status, out } = await storageKey(rpc, body, env('TOKEN_ENCRYPTION_KEY')); return reply(status, out); }
     return reply(404, { error: 'Unknown route' });
   } catch (e) {

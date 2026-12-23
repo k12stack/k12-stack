@@ -129,13 +129,9 @@ begin
     $x$  a := case when _stack_on('procurement') then authorize('procurement.inventory.adjust', dept_for('purchasing'))
             else authorize('facilities.parts.stock', dept_for('facilities')) end;   -- 0510: Purchasing is off, so Maintenance counts its own shelf$x$);
   -- No place given, or the app's usual WH-MAIN in a district without one: take it from wherever has the most
-  perform pg_temp.swap('issue_part(text,text,text,numeric)', $x$        loc uuid := record_id('location', p_location_key); inv inventory;$x$,
-    $x$        loc uuid := coalesce(record_maybe('location', p_location_key),
-                             case when p_location_key is null or p_location_key = 'WH-MAIN' then (select v.location from inventory v where v.item = record_id('item', p_item_key) order by v.on_hand desc limit 1) end);
-        inv inventory;$x$);
-  perform pg_temp.swap('issue_part(text,text,text,numeric)', $x$  select * into inv from inventory where item = it and location = loc;$x$,
-    $x$  if coalesce(p_qty, 0) <= 0 then return refuse('facilities.part.issue', 'Give how many were used.', p_item_key); end if;
-  select * into inv from inventory where item = it and location = loc for update;$x$);
+  perform pg_temp.swap('issue_part(text,text,text,numeric)', $x$  if loc is null then return$x$,
+    $x$  if loc is null and (p_location_key is null or p_location_key = 'WH-MAIN') then select v.location into loc from inventory v where v.item = it order by v.on_hand desc limit 1; end if;
+  if loc is null then return$x$);
   -- Purchasing takes the part off the shelf when it hears of it. With Purchasing off there is nobody to hear, so do it here
   perform pg_temp.swap('issue_part(text,text,text,numeric)', $x$coalesce(inv.on_hand, 0))$x$, $x$trim_scale(coalesce(inv.on_hand, 0)))$x$);
   perform pg_temp.swap('issue_part(text,text,text,numeric)', $x$  ev := _publish('facilities.part.issued',$x$, $x$  if not _stack_on('procurement') then
@@ -144,6 +140,13 @@ begin
     return jsonb_build_object('allowed', true, 'left', inv.on_hand - p_qty, 'reorder', inv.on_hand - p_qty <= inv.reorder_point);
   end if;
   ev := _publish('facilities.part.issued',$x$);
+  -- The same for moving parts between places, and for a count a second person approved (0360)
+  perform pg_temp.swap('move_parts(text,text,jsonb,text)', $x$    if exists (select 1 from event_inbox where event_id = ev and stack = 'procurement' and status = 'Failed')$x$,
+    $x$    if not _stack_on('procurement') then perform procurement_on_part_moved(ev); end if;
+    if exists (select 1 from event_inbox where event_id = ev and stack = 'procurement' and status = 'Failed')$x$);
+  perform pg_temp.swap('decide_stock_count(uuid,boolean,text)', $x$    if exists (select 1 from event_inbox where event_id = ev and stack = 'procurement' and status = 'Failed')$x$,
+    $x$    if not _stack_on('procurement') then perform procurement_on_stock_counted(ev); end if;
+    if exists (select 1 from event_inbox where event_id = ev and stack = 'procurement' and status = 'Failed')$x$);
   perform pg_temp.swap('work_order_card(text)', $x$and l.key = 'WH-MAIN' and v.on_hand > 0)$x$,
     $x$and v.on_hand > 0
                    and (l.key = 'WH-MAIN' or (record_maybe('location', 'WH-MAIN') is null and v.location = (select z.location from inventory z where z.item = v.item order by z.on_hand desc limit 1))))$x$);
@@ -163,7 +166,7 @@ begin
   if no is not null then return refuse('facilities.parts.stock', no, p_item_key); end if;
   if k = '' then return refuse('facilities.parts.stock', 'Give the part a number.', null); end if;
   if coalesce(p_on_hand, -1) < 0 or coalesce(p_reorder_point, 0) < 0 or coalesce(p_reorder_qty, 0) < 0 or coalesce(p_unit_cost, 0) < 0 then return refuse('facilities.parts.stock', 'Counts and costs are zero or more.', k); end if;
-  begin loc := _find_place(p_location); exception when raise_exception then return refuse('facilities.parts.stock', sqlerrm, k); end;
+  begin loc := coalesce(_stock_place(p_location), _find_place(p_location)); exception when raise_exception then return refuse('facilities.parts.stock', sqlerrm, k); end;
   if loc is null then return refuse('facilities.parts.stock', 'Say where the part is kept.', k); end if;
   if record_maybe('item', k) is null then
     if nullif(trim(p_name), '') is null then return refuse('facilities.parts.stock', format('Part %s is not on the list yet. Give its name too.', k), k); end if;

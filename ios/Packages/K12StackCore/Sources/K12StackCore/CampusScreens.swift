@@ -816,6 +816,8 @@ public enum CampusScreens {
 
     /// How urgent, as the website's quick forms offer it.
     public static let urgencies = ["Low", "Medium", "High", "Critical"]
+    /// A work order calls its most urgent an Emergency. Until 0360 the form sent "Critical", which the server refused.
+    public static let workOrderUrgencies = ["Low", "Medium", "High", "Emergency"]
 
     /// My day's Work order for Maintenance (create_work_order) or Tech ticket for IT (create_it_ticket).
     public struct QuickRequest: Sendable, Equatable {
@@ -833,6 +835,9 @@ public enum CampusScreens {
         public init(kind: Kind) {
             self.kind = kind
         }
+
+        /// How urgent, in the words the stack that gets it takes.
+        public var urgencies: [String] { kind == .workOrder ? CampusScreens.workOrderUrgencies : CampusScreens.urgencies }
 
         public var problems: [String] {
             var out: [String] = []

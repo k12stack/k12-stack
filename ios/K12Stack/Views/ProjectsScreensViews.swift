@@ -145,6 +145,7 @@ struct CapitalOverviewView: View {
                 }
                 .accessibilityElement(children: .combine)
             }
+            ShareListButton(stack: "projects", screen: "Overview", records: ListDownload.records(o.propositions))
         } header: {
             Text("By proposition")
         }
@@ -159,6 +160,7 @@ struct CapitalOverviewView: View {
                     CapitalProjectRow(project: project)
                 }
             }
+            ShareListButton(stack: "projects", screen: "Overview", records: ListDownload.records(o.projects))
         } header: {
             Text("Projects")
         }
@@ -252,6 +254,7 @@ struct CapitalProjectsView: View {
                         CapitalProjectRow(project: project)
                     }
                 }
+                ShareListButton(stack: "projects", screen: "Projects", records: ListDownload.records(group.projects))
             } header: {
                 Text(group.phase)
             }
@@ -673,6 +676,7 @@ struct CapitalChangeOrdersView: View {
                     CapitalChangeOrderRow(co: co, showProject: true)
                 }
             }
+            ShareListButton(stack: "projects", screen: "Change orders", records: ListDownload.records(board.waitingFirst))
         } header: {
             Text("Change orders, waiting first")
         } footer: {
@@ -820,6 +824,7 @@ struct CapitalPayAppsView: View {
                     CapitalPayAppRow(pa: pa, showProject: true)
                 }
             }
+            ShareListButton(stack: "projects", screen: "Pay applications", records: ListDownload.records(board.mineFirst))
         } header: {
             Text("Yours to decide first, then the rest")
         } footer: {
@@ -1046,6 +1051,7 @@ struct CapitalRFIsView: View {
                     CapitalRFIRow(rfi: rfi)
                 }
             }
+            ShareListButton(stack: "projects", screen: "RFIs and submittals", records: ListDownload.records(board.rfisInOrder))
         } header: {
             Text("RFIs, past due first")
         }
@@ -1060,6 +1066,7 @@ struct CapitalRFIsView: View {
                     CapitalSubmittalRow(submittal: sub)
                 }
             }
+            ShareListButton(stack: "projects", screen: "RFIs and submittals", records: ListDownload.records(board.submittalsInOrder))
         } header: {
             Text("Submittals, past due first")
         }
@@ -1553,6 +1560,7 @@ struct CapitalBoardReportView: View {
                     }
                     .accessibilityElement(children: .combine)
                 }
+                ShareListButton(stack: "projects", screen: "Board report", records: ListDownload.records(section.items))
             } header: {
                 Text(section.title)
             } footer: {
@@ -1609,6 +1617,7 @@ struct CapitalFundingView: View {
                 }
                 .accessibilityElement(children: .combine)
             }
+            ShareListButton(stack: "projects", screen: "Funding", records: ListDownload.records(f.programs))
         } header: {
             Text("Programs")
         }
@@ -1623,6 +1632,7 @@ struct CapitalFundingView: View {
                 }
                 .accessibilityElement(children: .combine)
             }
+            ShareListButton(stack: "projects", screen: "Funding", records: ListDownload.records(f.sources))
         } header: {
             Text("Funding sources")
         }
@@ -1642,6 +1652,7 @@ struct CapitalFundingView: View {
                 }
                 .accessibilityElement(children: .combine)
             }
+            ShareListButton(stack: "projects", screen: "Funding", records: ListDownload.records(f.sales))
         } header: {
             Text("Bond sales")
         }

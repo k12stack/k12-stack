@@ -47,15 +47,22 @@ Stacks never call each other. One publishes an event; another subscribes and act
 | When this stack | publishes | this stack | does this |
 |---|---|---|---|
 | Work Order | `facilities.part.issued` | Business and Finance | Decrements inventory. The cost is on the work order and asset when the part is issued |
+| Work Order | `facilities.part.moved`, `facilities.stock.counted` | Business and Finance | Purchasing moves the stock between places, or corrects it to an approved count (0360) |
+| Business and Finance | `finance.invoice.approved` | Work Order | Puts a vendor's invoice on the work order it was for, or asks a manager which one. No payment step (0360) |
 | Facility Rental | `rentals.reservation.approved` / `.cancelled` | Work Order | Opens or cancels setup work and HVAC |
-| Facility Rental | `rentals.payment.received`, `rentals.reservation.completed` | Business and Finance | Posts rental revenue and clears the rental's receivable; refunds the deposit |
+| Facility Rental | `rentals.payment.received`, `rentals.reservation.completed` | Business and Finance | Posts rental revenue and clears the rental's receivable; drafts the deposit's return or a credit for a second person, and bills what is still owed (0373) |
 | Facility Rental | `rentals.charge.billed`, `rentals.reservation.cancelled` | Business and Finance | Records an approved rental as a receivable; cancels an unpaid one |
+| Business and Finance | `finance.rental_refund.waiting` / `.decided` | Facility Rental | Shows where the deposit is, and tells whoever closed the event (0373) |
+| Student Records | `student.enrollment.started` / `.ended` | Teaching and Learning | Closes the classes a student left behind (0374) |
+| Student Records | `student.enrollment.ended` / `.started` | Information Technology | Lists the devices and books a student who left still has, as a to-do for the campus; closes the list if the student comes back (0378) |
 | Business and Finance | `procurement.po.released`, `finance.payment.released` | Project Management | Commits project POs; records project actuals |
 | Business and Finance | `procurement.contract.limit_reached` | Board and Governance | Adds a board item |
 | Board and Governance | `governance.item.approved` | Business and Finance, Project Management | Releases the purchase, raises the contract limit, or puts the Board's action on the award or change order (0355) |
 | Human Resource | `people.pay_rate.approved`, `people.calendar.saved` | Business and Finance | Payroll pays the approved check amount on the calendar's pay dates (HR sets pay; Finance pays it) |
 | Human Resource | `people.timesheet.approved`, `people.extra_pay.approved` / `.reversed`, `people.pay_split.saved` | Business and Finance | Payroll pays each job's hours, extra duty, substitutes' days and comp time payouts on their own accounts, and splits regular pay from the day HR sets |
 | Human Resource | `people.employee.hired`, `people.employee.notice_given` / `.notice_cancelled`, `people.employee.terminated`, `people.final_pay.figured`, `people.position.vacated` | Business and Finance | Adds to payroll; the last check, from the days worked; releases the salary encumbrance |
+| Business and Finance | `finance.grant.saved` | Planning and Funding | Offers the award to its grant record, and keeps the number, agency, period and amount in step (0357) |
+| Planning and Funding | `federal_programs.grant.saved` | Business and Finance | Offers the grant record when the award is set up, and shows who answers for it (0357) |
 | Human Resource | `people.employee.hired`, `.leaving_soon`, `.terminated`, `.notice_cancelled` | Information Technology | Opens, moves or closes a ticket for accounts and equipment (0355) |
 | Business and Finance | `procurement.po.released` | Information Technology | Tells whoever has IT purchasing rights |
 | Student Records | `student.attendance.absent` | Communications | Emails the family the same day, if the district turns it on |
@@ -99,9 +106,13 @@ For each department a chief owns, the workspace shows:
 | `governance.item.approved` | Governance (vote) | The owning stack runs follow-through, e.g. raising the contract limit and releasing the held PO |
 | `procurement.po.released` | Procurement | Finance encumbers budget; the vendor is notified |
 | `procurement.goods.received` | Procurement | Inventory restocks; Finance enables the three-way match |
+| `procurement.goods.part_received` | Procurement (0379) | Finance matches the invoice for the part of an order that has arrived. Raised for an order with lines |
+| `procurement.goods.returned` | Procurement (0379) | Finance matches again a bill nobody has approved yet, and tells Accounts Payable what credit to ask for when the goods were billed |
 | `finance.invoice.matched` | Finance | Finance queues payment for the next run |
 | `finance.invoice.approved` | Finance (0091, BF-02) | The general ledger posts the expenditure and the fund's accounts payable, from the posting rules |
 | `people.employee.terminated` | People (0350) | Raised after the last day. Core has already ended access, by the clock and not by this event. Payroll stops regular checks. Not built: TRS ED90, benefits COBRA, a Technology ticket for outside accounts |
+| `technology.ticket.replied` | Technology (0358) | Records that IT or the person who sent a ticket wrote on it. The other one is told by a notice. No stack has to act on it |
+| `employee.guide.published`, `employee.guide.retired` | Employee (0358) | A department's how-to guide was approved or taken down. No stack has to act on them |
 | `core.staff.assigned`, `core.staff.ended` | Core (people) | Records a role given or ended at a department or a campus (0351). No stack has to act on them |
 | `core.architect.named`, `core.architect.ended`, `core.architect.started` | Core (people) | A System Architect named or ended, and someone stepping in, the superintendent as backup or staff who are one of the two (0354). No stack has to act on them |
 | `core.task.assigned` | Core (tasks) | The assignee's queue and alerts update (any stack creates tasks through Core) |
@@ -140,12 +151,16 @@ For each department a chief owns, the workspace shows:
 | `student.family.restricted_invite` | Student Records (parent portal) | The campus office is alerted that a restricted address was invited |
 | `student.rights.transferred` | Student Records (18th-birthday review) | Reviewers' queues update; parent portal access to records pauses until the review is resolved |
 | `student.enrollment.started` / `student.enrollment.ended` | Student Records (campus office, 0153) | Rosters and nutrition can add or drop the student. Transportation hears both (0238): a newly enrolled student becomes a rider with no run, a change of campus ends the old runs and flags the rider for a person, and a withdrawal ends the runs |
+| `technology.item.checked_out` / `technology.item.checked_in` | Information Technology or the campus office (0378) | Nothing yet. Says the check-out, student, campus and condition, by id; never a name or a title |
+| `technology.item.lost` / `technology.item.damaged` / `technology.item.loss_taken_back` | Information Technology or the campus office (0378) | Nothing yet, and nothing is charged. The first two carry the amount proposed from the district's own price list, for family fees to read once they are built. The third says the item turned up or the record was wrong |
+| `technology.returns.listed` | Information Technology (`technology_on_student`, 0378) | Nothing yet. A student left with items still out; the campus office has the to-do |
+| `technology.count.closed` | Information Technology or the campus office (0378) | Nothing yet. A second person closed a count: the campus, the kind and how many were missing or short |
 | `student.registration.submitted` / `student.registration.approved` | Student Records (family portal or campus office, 0153) | The campus office's queue updates; approval creates the student and the enrollment |
 | `student.attendance.absent` | Student Records (teacher's roll or the attendance office, 0154) | Messaging can tell the family; the payload says only student, day and excused or not |
 | `student.schedule.published` | Student Records (counselor or campus administrator, 0155) | Teaching and Learning builds its classes, teachers of record and rosters from it (`learning_on_schedule_published`) |
 | `learning.grades.posted` | Teaching and Learning (the teacher of the class, 0156) | Student Records records the grades as official for the open grading period (`student_on_grades_posted`) |
 | `student.report_cards.issued` | Student Records (closing a grading period, 0156) | The family portal shows the period's report card |
-| `student.discipline.action_assigned` | Student Records (a campus administrator, 0157) | Says only student, removal or not, first day and days; never the narrative |
+| `student.discipline.action_assigned` | Student Records (a campus administrator, 0157; after an office's yes where a limit asks for one, 0367) | Says only student, removal or not, first day and days; never the narrative. A removal that waits or is refused raises no event |
 | `student.plan.finalized` | Student Records (the case manager, 0158) | Says only that a plan was finalized for a student; never the program or its content |
 | `core.legal_baseline.changed` | Core (Superintendent, with a board reference) | Every stack re-reads rules, settings and retention series from the district's new baseline |
 | `core.legal_config.approved` | Core (legal configuration) | Stacks that use the setting re-read it from its effective date (`legal_value`) |
@@ -159,15 +174,18 @@ For each department a chief owns, the workspace shows:
 | `finance.year.closed` | Finance (0113, BF-20) | Nothing yet. Raised when a fiscal year is closed to fund balance, with the closing entries and the amount, so a later stack (state reporting, the board packet) can hear it |
 | `finance.year.reopened` | Finance (0113, BF-20) | Nothing yet. Raised when a closed year is reopened, with the reason |
 | `facilities.work_order.opened` / `facilities.work_order.completed` | Facilities | Dashboards; the requester is told |
+| `facilities.work_order.reopened` | Facilities (0360) | Dashboards; the person doing the work and Maintenance's managers are told |
+| `facilities.part.moved` / `facilities.stock.counted` | Facilities (0360) | Procurement moves the stock, or corrects it once a second person approved the count |
 | `facilities.work_order.escalated` | Facilities (sweep) | The assignee and their manager are alerted |
 | `facilities.inspection.failed` / `facilities.inspection.passed` | Facilities | A failure opens follow-up work; Safety sees life-safety results |
 | `facilities.cleanliness.inspected` | Facilities | A campus's cleanliness inspection is on record; nothing listens yet |
 | `rentals.reservation.approved` / `rentals.reservation.cancelled` | Facility Rentals | Facilities opens or closes setup work and the HVAC run |
-| `rentals.payment.received` / `rentals.reservation.completed` | Facility Rentals | Finance posts revenue or the deposit refund, and clears the rental's receivable by what was paid (0134) |
+| `rentals.payment.received` / `rentals.reservation.completed` | Facility Rentals | Finance posts revenue and clears the rental's receivable by what was paid (0134). A closed event makes a draft in Finance, and the refund is posted when a second person approves it (0373) |
 | `rentals.charge.billed` | Facility Rentals (0134) | Finance records an approved rental's charge as a receivable, once per reservation |
+| `finance.rental_refund.waiting` / `finance.rental_refund.decided` | Business and Finance (0373) | Facility Rental shows the deposit as waiting, approved, sent back or paid. The payload says the booking, the amount and the decision |
 | `finance.receivable.billed` / `finance.receivable.written_off` | Finance (0134, BF-22) | Nothing yet. Raised when finance bills an outside party or writes a receivable off, with the amount |
 | `finance.investment.purchased` | Finance (0136, BF-24) | Nothing yet. Raised when a second person approves an investment and it posts |
-| `finance.asset.proposed` / `finance.asset.disposed` | Finance (0138, BF-26) | Nothing yet. Raised when a received order proposes a capital asset, and when one is disposed of under a board action |
+| `finance.asset.proposed` / `finance.asset.disposed` | Finance (0138, BF-26) | Technology hears the second: a device on its own list gets a ticket to wipe and retire it (0369). Raised when a received order proposes a capital asset, and when one is disposed of under a board action |
 | `capital.bonds.sold` | Capital Projects (now with the sale date and funding source, 0139) | Finance opens a debt issue for the series (BF-28) |
 | `finance.debt.paid` | Finance (0139, BF-28) | Nothing yet. Raised when a debt service payment posts from the debt service fund |
 | `finance.opening_balance.posted` | Finance (0141, MG-01) | Nothing yet. Raised when a second person posts a fund's opening balance brought over from the district's current system |
@@ -178,6 +196,7 @@ For each department a chief owns, the workspace shows:
 | `governance.policy.adopted` | Board and Governance (0169) | Nothing yet. Raised when a person records the carried motion that adopted a policy revision |
 | `public_information.request.received` | Public Information (0174) | Nothing yet. Raised when a request is saved; carries the tracking number, not the requestor or the words |
 | `public_information.request.closed` | Public Information (0174) | Nothing yet. Raised when a request is closed or withdrawn, with the outcome |
+| `public_information.request.released` | Public Information (0371) | Nothing yet. Raised when an approved set of records is sent; carries the tracking number, how many files, and whether anything was withheld |
 | `elevate.framework.approved` | Elevate (0186) | Nothing yet. Raised when a second person approves a framework and it is sealed; carries the short name, version and effective date |
 | `elevate.evaluation.assigned` | Elevate (0186) | Nothing yet. Raised when an appraisal is assigned; carries who, the cycle and the framework version |
 | `elevate.observation.shared` / `elevate.summative.shared` | Elevate (0187) | Nothing yet. Raised when a visit or a summative is shared with the employee; carries who and what kind, never the words or a rating |
@@ -194,9 +213,15 @@ For each department a chief owns, the workspace shows:
 | `governance.impact.reviewed` | Board and Governance (0172) | Nothing yet. Raised when a person records the legal review of an impact assessment |
 | `governance.packet.published` | Board and Governance (0171) | Nothing yet. Raised when a person publishes a board packet to the trustees |
 | `governance.question.asked` / `governance.question.answered` | Board and Governance (0171) | Nothing yet. Raised when a trustee asks a question (it also becomes a core task for Board Services) and when staff answer it |
+| `governance.grievance.filed` / `governance.grievance.appealed` / `governance.grievance.decided` | Board and Governance (0363) | Nothing yet. Raised when a parent, a student or the public files, appeals, or gets a decision. The payload is the number, never a name or what it is about |
+| `governance.grievance.to_board` | Board and Governance (0363) | Nothing yet. Raised when a grievance reaches the Board; the item is proposed to the agenda with no name on it |
+| `people.grievance.*` | Human Resource (0151) | Board and Governance (0363) keeps the number, the dates and the outcome for the State's count, and proposes an appeal to the Board as an agenda item |
 | `governance.agenda.published` / `governance.agenda.reopened` | Board and Governance (0167) | Nothing yet. Raised when a person publishes an agenda, and when a published agenda is reopened to change it |
 | `planning.plan.submitted` / `planning.plan.returned` / `planning.plan.approved` | Planning and Funding (0214) | Nothing yet. Raised when a plan is sent for approval, sent back with a reason, or approved and sealed (the approved event carries the plan's fingerprint). Board and Governance will hear the approved event to put performance objectives before the board |
 | `federal_programs.template.activated` / `federal_programs.requirement.assigned` / `federal_programs.requirement.submitted` / `federal_programs.requirement.accepted` / `federal_programs.requirement.returned` | Planning and Funding (0221) | Nothing yet. Raised when a compliance template is turned on for a grant, and when a requirement is assigned, submitted, accepted or returned. They carry ids only: no file, no reason and no name. |
+| `finance.grant.saved` | Business and Finance (0357) | Planning and Funding (`federal_on_award_saved`). Raised when an award is saved; carries its number, funding source, agency, period, amount and status, and the grant record it was set up from |
+| `federal_programs.grant.saved` | Planning and Funding (0357) | Business and Finance (`finance_on_program_grant`). Raised when a grant record is saved, amended or closed; carries its program, school year, agency, period, amount, who answers for it and its award |
+| `planning.plan.published` / `planning.plan.unpublished` | Planning and Funding (0365) | Nothing yet. Raised when a person puts an approved plan on the district's public page or takes it off; carries ids, the school year and the version |
 | `planning.committee.met` | Planning and Funding (0220) | Nothing yet. Raised when a committee meeting is recorded as held, with its kind (regular, or the public meeting on performance). It names no member |
 | `planning.plan.revision_started` / `planning.review.filed` | Planning and Funding (0215) | Nothing yet. Raised when a new version of an approved plan is started, and when an objective's review is filed. The approved event now names the version it supersedes |
 | `planning.strategy.assigned` / `planning.action.assigned` / `planning.objective.measured` | Planning and Funding (0214) | Nothing yet. Raised when a person is made responsible for a strategy or an action step, and when a measurement is recorded against an objective. No event carries a student |
@@ -212,6 +237,8 @@ For each department a chief owns, the workspace shows:
 | `energy.exception.raised` / `energy.bill.received` | Energy Management (0163) | Nothing yet. Raised when a detector opens a new exception, and when a utility bill is entered |
 | `energy.bill.payment_requested` | Energy Management (0164) | Nothing yet. Raised when a person sends a utility bill to Business and Finance as a requisition (through `submit_requisition`, which announces `procurement.requisition.submitted`) |
 | `core.report.sealed` / `core.report.submitted` / `core.report.finding_opened` | Core reporting (0145, SR-02, SR-03) | Nothing yet. A run sealed with its hash, the agency's receipt recorded, new would-fail findings |
+| `core.form.approved` | Core forms (0376) | Nothing yet. A form went out: its id, version, department and who it asks |
+| `core.form.answered` / `core.form.decided` | Core forms (0376) | Nothing yet. An answer came in, or was approved or sent back: ids only, never a name or an answer. A stack that needs one (a trip and its permission slip) adds its handler |
 | `core.signature.sent` / `core.signature.signed` | Core signatures (0204) | Nothing yet. An envelope went out for signature; one signer signed. The payload names the source record (`source.stack`, `kind`, `id`, `ref`) |
 | `core.signature.completed` / `core.signature.sealed` | Core signatures (0204, 0206) | `sealed` carries the `documents` id, the SHA-256 of the signed copy, whether it was digitally sealed, and the signers (name, part, when). Student Records adds a plan's signers to `plan_signatures` (`student_on_signature_sealed`, 0206) |
 | `core.signature.declined` / `core.signature.voided` / `core.signature.expired` | Core signatures (0204) | Nothing yet. The envelope stopped; the source stack can reopen its record |

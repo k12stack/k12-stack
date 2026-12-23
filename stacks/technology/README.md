@@ -8,16 +8,27 @@ Help desk, equipment, supplies, replacement plans, IT purchasing, the network co
 - Location sharing is opt-in per person (`set_location_sharing`); technicians see nearby open tickets only from people who opted in.
 - Cybersecurity requirements are checked against the law the migrations cite: Tex. Educ. Code §11.175; Gov't Code §2054.5191, §2063.103 and §2063.302; Tex. Educ. Code §32.104 and §32.1021. The coordinator must be level 3 or above (owner decision, 2026-11-29).
 
+- A person sees the tickets they sent and replies to them (0358). Notes, costs and supplies stay with IT. Only IT's side writes a note.
+- Links to the district's other systems (`district_links`, 0359) are https only, kept by a manager here, and shown on the App's home.
+
+- Check-out (0378): a device, a tagged copy or a number of one title, out to one student. The campus office does it for its own campuses (`sis.checkout.manage`, `student_campus_scope`); Technology only for the campuses someone else named for the person (`technology.checkout.manage`, `checkout_campuses`). `_checkout_ok(campus)` is the one check, and every student's name comes through it. Nothing is charged: `checkout_losses` keeps a proposed amount. A count changes no record, and whoever counted can't close it.
+
 ## Data
-`it_tickets`, `it_ticket_supplies`, `it_time_entries`; equipment as shared Core `records` with detail; `it_replacement_plans` and `_lines`; the network (`net_sites`, `net_nodes`, `net_links`, `net_ups`, `net_events`, `net_samples`, and the discovery tables from `0060`); cybersecurity (`cyber_requirements`, `cyber_evidence`, `cyber_training`, `cyber_staff_training`, `cyber_incidents`, `cyber_apps`, `cyber_prohibited`, `cyber_metrics`, `cyber_audit_runs`, `cyber_settings`); `staff_locations`. Every table is behind the organization wall.
+`checkouts` (one open row for each device or copy out), `material_titles`, `material_stock`, `material_copies`, `checkout_prices`, `checkout_losses`, `checkout_returns`, `checkout_counts` and `_count_lines`: no browser role reads them. `it_ticket_replies` is the talk on a ticket. `it_tickets`, `it_ticket_supplies`, `it_time_entries`; equipment as shared Core `records` with detail; `it_replacement_plans` and `_lines`; the network (`net_sites`, `net_nodes`, `net_links`, `net_ups`, `net_events`, `net_samples`, and the discovery tables from `0060`); cybersecurity (`cyber_requirements`, `cyber_evidence`, `cyber_training`, `cyber_staff_training`, `cyber_incidents`, `cyber_apps`, `cyber_prohibited`, `cyber_metrics`, `cyber_audit_runs`, `cyber_settings`); `staff_locations`. Every table is behind the organization wall.
 
 ## Events
-Publishes `technology.*` events for tickets, devices, orders, plans, network acknowledgements and cybersecurity changes, and uses Procurement's `procurement.stock.low` and `procurement.goods.received` to restock the depot. `docs/stack-map.md` also lists the Human Resource Stack's `people.employee.hired` for this stack (accounts). K12 Stack ends its own access after a last day (0350); a ticket for the Microsoft or Google account and equipment isn't built. The stack-to-stack table is in `docs/stack-map.md`.
+Publishes `technology.*` events for tickets (`technology.ticket.replied` when either side writes), devices, orders, plans, network acknowledgements and cybersecurity changes, and uses Procurement's `procurement.stock.low` and `procurement.goods.received` to restock the depot. `docs/stack-map.md` also lists the Human Resource Stack's `people.employee.hired` for this stack (accounts). K12 Stack ends its own access after a last day (0350); a ticket for the Microsoft or Google account and equipment isn't built. The stack-to-stack table is in `docs/stack-map.md`.
+
+Check-out publishes `technology.item.*`, `technology.returns.listed` and `technology.count.closed`, and hears Student Records' `student.enrollment.ended` and `.started` (`technology_on_student`).
 
 ## Settings
-`it_labor_rate`, `it_response_hours`, `it_nearby_miles` (read through `it_setting()`), and the district's `fiscal_year_start_month`. Cybersecurity choices live in `cyber_settings`.
+`checkout_accessories` and `checkout_family_view` (0378). `it_labor_rate`, `it_response_hours`, `it_nearby_miles` (read through `it_setting()`), and the district's `fiscal_year_start_month`. Cybersecurity choices live in `cyber_settings`.
 
 ## Tests
+`core/tests/student_checkout_demo.test.sql`: check-out as the campus office, Technology, a parent and the superintendent, and everyone who is refused.
+
+`tests/help_desk_demo.test.sql`: a ticket from sent to closed with everyone it tells, and guides from written to found.
+
 `tests/technology_demo.test.sql`, on the demo district: a help desk clerk can't approve a department requisition and the refusal is logged; the wall holds; the director opens a ticket and approves.
 
 ## Used by itself (0522)

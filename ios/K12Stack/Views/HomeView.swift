@@ -26,6 +26,7 @@ struct HomeView: View {
                         workOrders
                         tickets
                         waiting
+                        OtherSystemsSection(links: model.otherSystems)
                         StacksSection(stacks: model.areas)
                         ForEach(model.entries) { entry in
                             row(entry)
@@ -127,6 +128,7 @@ struct HomeView: View {
                 case let .inspection(vehicle, kind): BusInspectionView(vehicle: vehicle, kind: kind)
                 case .tickets: ITTicketsView()
                 case let .ticket(id): ITTicketView(id: id)
+                case let .myTicket(id): MyTicketView(id: id)
                 case let .coding(id): RequisitionCodingView(id: id)
                 case let .invoiceException(id): InvoiceExceptionView(id: id)
                 case let .planningReview(objective, window): PlanningReviewView(objective: objective, window: window)

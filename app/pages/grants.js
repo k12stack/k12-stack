@@ -16,6 +16,7 @@ const reqLink = (r, n) => go('evidence?requirement=' + encodeURIComponent(r.id),
 const where = r => esc(r.unit_name || 'District');
 const reqCols = extra => [{ h: 'Requirement', html: r => reqLink(r, `<b>${esc(r.name)}</b>`) + `<div class="muted small">${esc(r.topic)}${r.citation ? ' · ' + esc(r.citation) : ''}</div>` },
   { h: 'For', html: where }, ...(extra || []), { h: 'Responsible', k: 'responsible_name' }, { h: 'Due', v: r => day(r.due_on) }, { h: 'Files', num: true, k: 'files' }, { h: 'Status', html: st }];
+const awardOptions = list => (list || []).map(a => ({ value: a.id, label: `${a.id}, ${a.name}, ${money(a.amount)}` }));
 const who = list => (list || []).map(p => ({ value: p.id, label: p.name + (p.title ? ', ' + p.title : '') }));
 
 async function openFile(path) {
@@ -83,8 +84,9 @@ async function auditPackage(grant, unit) {
       ${(r.files || []).map(f => `<div class="small">${esc(f.title)}${f.dated_on ? ', dated ' + day(f.dated_on) : ''} · filed ${day(f.added_at)} by ${esc(f.added_by || '')} · SHA-256 ${esc(f.sha256)}</div>`).join('') || '<div class="muted small">No file.</div>'}
       ${r.reviewed_by ? `<div class="small">Reviewed by ${esc(r.reviewed_by)} on ${day(r.reviewed_at)}; submitted by ${esc(r.submitted_by || '')} on ${day(r.submitted_at)}.</div>` : ''}
       ${(r.history || []).filter(h => h.note).map(h => `<div class="muted small">${day(h.at)} ${esc(h.by || '')}: ${esc(h.became)}. ${esc(h.note)}</div>`).join('')}</div>`).join('')}
-    <p class="muted small">This index lists what is on file and who decided what. It is not a finding of compliance. Each file opens from its requirement; one download of every file is not built yet.</p></div>
-    <div class="formactions"><button type="button" class="ghost" id="fpclose">Close</button><button class="primary" id="fpprint">Print</button></div>`, d => {
+    <p class="muted small">This index lists what is on file and who decided what. It is not a finding of compliance.</p></div>
+    <div class="formactions"><button type="button" class="ghost" id="fpclose">Close</button><button type="button" id="fpprint">Print</button><button class="primary" id="fpfiles">Download the list and its files</button></div>`, d => {
+    d.querySelector('#fpfiles').addEventListener('click', async e => { const b = e.target; b.disabled = true; try { await (await import('../paper.js')).downloadPackage(grant, unit, t => (b.textContent = t)); closeDialog(); } catch (err) { toast(err.message, 'bad'); b.disabled = false; b.textContent = 'Download the list and its files'; } });
     d.querySelector('#fpclose').addEventListener('click', closeDialog); d.querySelector('#fpprint').addEventListener('click', () => window.print()); });
 }
 
@@ -92,29 +94,33 @@ async function oneGrant(id) {
   const g = await soft(rpc('fp_grant', { p_id: id }), null);
   if (!g) { main().innerHTML = head('Grant', 'This grant is not one you can open, or it does not exist. ' + go('grants', 'All grants')); return; }
   const rq = g.requirements || [], live = rq.filter(r => !['Not applicable', 'Archived'].includes(r.status)), acc = live.filter(r => r.status === 'Accepted').length;
-  const topics = [...new Set(rq.map(r => r.topic))], units = [...new Set(rq.map(r => r.unit_name || 'District'))], view = q('by') || 'topic';
+  const A = g.award_record, topics = [...new Set(rq.map(r => r.topic))], units = [...new Set(rq.map(r => r.unit_name || 'District'))], view = q('by') || 'topic';
   const groups = view === 'campus' ? units.map(u => [u, rq.filter(r => (r.unit_name || 'District') === u)]) : topics.map(t => [t, rq.filter(r => r.topic === t)]);
   main().innerHTML = head(g.name, `${esc(g.program)}, ${esc(g.school_year)}. ${g.sample ? SAMPLE : ''} ${status(g.status)} ${go('grants', 'All grants')}`,
-      [g.can_manage ? '<button id="tmpl" class="primary">Turn on a compliance template</button> <button id="edit">Edit</button> <button id="alloc">Campus allocation</button> <button id="amend">Amendment</button>' : '',
-       g.can_assign ? '<button id="addreq">Add a requirement</button>' : '', g.office ? '<button id="pack">Audit package</button>' : ''].join(' ')) +
+      [g.can_manage ? '<button id="tmpl" class="primary">Turn on a compliance template</button> <button id="edit">Edit</button> <button id="alloc">Campus allocation</button>' + (A ? '' : ' <button id="amend">Amendment</button>') : '',
+       g.can_assign ? '<button id="addreq">Add a requirement</button>' : '', g.office ? '<button id="pack">Audit package</button> <button id="files">Download the list and its files</button>' : ''].join(' ')) +
     kpis([{ label: 'Requirements', value: live.length, sub: `${rq.length - live.length} not applicable or archived` }, { label: 'Accepted', value: acc, tone: 'ok', sub: 'documentation accepted by a reviewer' },
       { label: 'Waiting for review', value: live.filter(r => ['Submitted', 'Resubmitted', 'Under review'].includes(r.status)).length, tone: 'warn' },
       { label: 'Overdue', value: live.filter(r => r.flag === 'Overdue').length, tone: live.some(r => r.flag === 'Overdue') ? 'bad' : 'ok' }]) +
     `<p class="muted small">${LIMIT}</p>` +
     card('The award', `<p class="small">${g.agency ? esc(g.agency) + ' · ' : ''}${g.identifier ? esc(g.identifier) + ' · ' : ''}${g.period_start ? day(g.period_start) + ' to ' + day(g.period_end) + ' · ' : ''}Responsible: <b>${esc(g.director_name || 'not set')}</b></p>
-      ${g.office ? `<p>Award as entered here: <b>${esc(money(g.current))}</b>${(g.amendments || []).length ? ` (${esc(money(g.award))} and ${g.amendments.length} amendment${g.amendments.length > 1 ? 's' : ''})` : ''}.
-        <span class="muted small">The award of record, its budget and what has been spent are in ${stackOn('business_office') ? 'Business and Finance' : 'your finance program'}${g.grant_ref ? ', grant ' + esc(g.grant_ref) : ''}. They are not connected to this screen${stackOn('business_office') ? ' yet' : ''}.</span></p>` : ''}
+      ${g.office ? `<p>${A ? 'Award' : 'Award as entered here'}: <b>${esc(money(g.current))}</b>${(g.amendments || []).length ? ` (${esc(money(g.award))} and ${g.amendments.length} amendment${g.amendments.length > 1 ? 's' : ''})` : ''}.
+        <span class="muted small">${A ? `From Business and Finance, award ${A.opens ? `<a href="#/business_office/grants?grant=${encodeURIComponent(A.id)}">${esc(A.id)}</a>` : esc(A.id)}: ${esc(A.funding_source || '')}${A.listing_number ? `, listing ${esc(A.listing_number)}` : ''}. Its budget, spending and draws are kept there.`
+          : stackOn('business_office') ? `Business and Finance has not set this award up${(g.awards || []).length && g.can_manage ? ', or this record is not linked to it yet. <button class="linkbtn" id="linkaward">Link it to an award</button>' : ' yet. When it does, its number, period and amount come here by themselves.'}` : 'The award of record is kept in your finance program.'}</span></p>` : ''}
       ${g.restrictions ? `<p class="small"><b>Restrictions.</b> ${esc(g.restrictions)}</p>` : ''}` +
       ((g.allocations || []).length ? table(g.allocations, [{ h: 'Campus', k: 'unit_name' }, { h: 'Allocation, as entered', num: true, v: a => money(a.amount) }, { h: 'Note', k: 'note' }], { search: false }) : '')) +
     `<div class="tabs"><a class="btn ${view === 'topic' ? 'on' : ''}" href="#/planning_funding/grants?grant=${id}">By requirement area</a> <a class="btn ${view === 'campus' ? 'on' : ''}" href="#/planning_funding/grants?grant=${id}&by=campus">By campus</a></div>` +
     (rq.length ? groups.map(([name, list]) => card(`${name} <span class="muted small">${list.filter(r => r.status === 'Accepted').length} of ${list.filter(r => !['Not applicable', 'Archived'].includes(r.status)).length} accepted</span>`,
         table(list, view === 'campus' ? reqCols().filter(c => c.h !== 'For') : reqCols(), { search: false, limit: 200 }))).join('')
       : card('Requirements', `<div class="empty">No requirements yet. ${g.can_manage ? 'Turn on a compliance template, or add a requirement of the district\'s own.' : ''}</div>`));
-  const fields = x => [{ name: 'name', label: 'Name', required: true, value: x?.name, full: true }, { name: 'program', label: 'Program', required: true, value: x?.program || 'Title I, Part A' }, { name: 'school_year', label: 'School year', required: true, value: x?.school_year, placeholder: '2026-27' },
-    { name: 'agency', label: 'Awarding agency', value: x?.agency }, { name: 'identifier', label: 'Award or application number', value: x?.identifier }, { name: 'period_start', label: 'Period starts', type: 'date', value: x?.period_start }, { name: 'period_end', label: 'Period ends', type: 'date', value: x?.period_end },
-    { name: 'award', label: 'Award, as entered', type: 'number', step: '0.01', min: 0, value: x?.award }, { name: 'grant_ref', label: stackOn('business_office') ? 'Grant id in Business and Finance' : 'Grant id in your finance program', value: x?.grant_ref },
+  const fields = x => [{ name: 'grant_ref', label: 'Award in Business and Finance', type: 'select', blank: stackOn('business_office') ? 'Not set up there yet' : 'Business and Finance is off', options: awardOptions(x?.awards), value: x?.grant_ref || '', full: true, help: 'Its number, agency, period and amount come from there and are not typed here.' }, { name: 'name', label: 'Name', required: true, value: x?.name, full: true }, { name: 'program', label: 'Program', required: true, value: x?.program || 'Title I, Part A' }, { name: 'school_year', label: 'School year', required: true, value: x?.school_year, placeholder: '2026-27' },
+    ...(x?.grant_ref ? [] : [{ name: 'agency', label: 'Awarding agency', value: x?.agency }, { name: 'identifier', label: 'Award or application number', value: x?.identifier }, { name: 'period_start', label: 'Period starts', type: 'date', value: x?.period_start }, { name: 'period_end', label: 'Period ends', type: 'date', value: x?.period_end },
+    { name: 'award', label: 'Award, as entered', type: 'number', step: '0.01', min: 0, value: x?.award }]),
     { name: 'director', label: 'Responsible administrator', type: 'select', blank: 'Not set', options: who(g.people), value: x?.director || '' }, { name: 'restrictions', label: 'Restrictions', type: 'textarea', full: true, value: x?.restrictions }];
-  bind('#edit', 'click', () => formDialog('Edit the grant', fields(g), 'Save', f => act('fp_save_grant', { p_id: id, p_fields: f }, 'Saved'), `The amount is what you enter for the compliance record. The award of record stays in ${stackOn('business_office') ? 'Business and Finance' : 'your finance program'}.`));
+  bind('#edit', 'click', () => formDialog('Edit the grant', fields(g), 'Save', f => act('fp_save_grant', { p_id: id, p_fields: f }, 'Saved'), A ? 'The number, agency, period and amount come from Business and Finance.' : 'The amount is what you enter until Business and Finance sets the award up. Choose the award once it has.'));
+  bind('#linkaward', 'click', () => formDialog('Link this record to its award', [{ name: 'grant_ref', label: 'Award in Business and Finance', type: 'select', required: true, blank: 'Choose an award', options: awardOptions(g.awards), full: true }], 'Link them',
+    f => act('fp_save_grant', { p_id: id, p_fields: { grant_ref: f.grant_ref } }, 'Linked. The two are one grant now.'), 'This record takes the award\'s number, agency, period and amount. What was entered here before is kept in the list of amendments.'));
+  bind('#files', 'click', async (e, b) => { const was = b.textContent; b.disabled = true; try { await (await import('../paper.js')).downloadPackage(id, null, t => (b.textContent = t)); } catch (err) { toast(err.message, 'bad'); } b.disabled = false; b.textContent = was; });
   bind('#amend', 'click', () => formDialog('Record an amendment', [{ name: 'on', label: 'Date', type: 'date', required: true }, { name: 'change', label: 'Change to the award (use a minus sign for a decrease)', type: 'number', step: '0.01', required: true }, { name: 'note', label: 'Note', full: true }], 'Record',
     f => act('fp_add_amendment', { p_grant: id, p_on: f.on, p_change: f.change, p_note: f.note || null }, 'Recorded'), 'An amendment is added. Earlier amounts are kept.'));
   bind('#alloc', 'click', () => formDialog('Campus allocation', [{ name: 'unit', label: 'Campus', type: 'select', options: (g.units || []).map(u => ({ value: u.id, label: u.name })), required: true }, { name: 'amount', label: 'Allocation', type: 'number', step: '0.01', min: 0, required: true }, { name: 'note', label: 'Note', full: true }], 'Save',
@@ -158,14 +164,19 @@ const pages = {
     const o = await soft(rpc('fp_grant_list'), null);
     if (!o || (!o.can_manage && !(o.grants || []).length)) { main().innerHTML = head('Grants', NOT_YOURS); return; }
     main().innerHTML = head('Grants', `The compliance record of each grant. The award, its budget and its spending are kept in ${stackOn('business_office') ? 'Business and Finance' : 'your finance program'}.`, o.can_manage ? '<button id="new" class="primary">Add a grant</button>' : '') +
+      ((o.awards || []).length ? card('Awards with no grant record yet', table(o.awards, [{ h: 'Award, from Business and Finance', html: a => `<b>${esc(a.id)}</b> ${esc(a.name)}<div class="muted small">${[a.agency, a.award_number].filter(Boolean).map(esc).join(' · ')}</div>` },
+        { h: 'Period', html: a => `${day(a.period_start)} to ${day(a.period_end)}` }, { h: 'Amount', num: true, v: a => money(a.amount) }, { h: '', html: a => `<button class="primary" data-start="${esc(a.id)}">Start the grant record</button>` }], { search: false })) : '') +
       card('Grants', table(o.grants || [], [{ h: 'Grant', html: g => go('grants?grant=' + g.id, `<b>${esc(g.name)}</b>`) + (g.sample ? ' ' + SAMPLE : '') + `<div class="muted small">${esc(g.program)}</div>` }, { h: 'Year', k: 'school_year' },
-        { h: 'Responsible', k: 'director_name' }, { h: 'Award, as entered', num: true, v: g => g.current == null ? '' : money(g.current) }, { h: 'Accepted', num: true, v: g => `${g.accepted} of ${g.requirements}` }, { h: 'Status', html: g => status(g.status) }],
+        { h: 'Responsible', k: 'director_name' }, { h: 'Award', num: true, html: g => g.current == null ? '' : `${esc(money(g.current))}<div class="muted small">${g.grant_ref ? esc(g.grant_ref) : 'as entered'}</div>` }, { h: 'Accepted', num: true, v: g => `${g.accepted} of ${g.requirements}` }, { h: 'Status', html: g => status(g.status) }],
         { empty: 'No grants yet.', search: false }));
-    bind('#new', 'click', () => formDialog('Add a grant', [{ name: 'name', label: 'Name', required: true, full: true }, { name: 'program', label: 'Program', required: true, value: 'Title I, Part A' }, { name: 'school_year', label: 'School year', required: true, value: o.this_year },
+    const start = (fields, note) => formDialog('Add a grant', fields, 'Add', async f => { const r = await act('fp_save_grant', { p_id: null, p_fields: f }, 'Added'); if (r?.id) location.hash = '#/planning_funding/grants?grant=' + r.id; }, note);
+    bind('[data-start]', 'click', (e, b) => { const a = o.awards.find(x => x.id === b.dataset.start); start([{ name: 'grant_ref', label: 'Award in Business and Finance', type: 'select', options: awardOptions([a]), value: a.id, full: true }, { name: 'name', label: 'Name', required: true, full: true, value: a.name },
+      { name: 'program', label: 'Program', required: true, value: 'Title I, Part A' }, { name: 'school_year', label: 'School year', required: true, value: o.this_year }, { name: 'director', label: 'Responsible administrator', type: 'select', blank: 'Not set', options: who(o.people) }],
+      'The number, agency, period and amount come from Business and Finance.'); });
+    bind('#new', 'click', () => start([{ name: 'name', label: 'Name', required: true, full: true }, { name: 'program', label: 'Program', required: true, value: 'Title I, Part A' }, { name: 'school_year', label: 'School year', required: true, value: o.this_year },
       { name: 'agency', label: 'Awarding agency' }, { name: 'identifier', label: 'Award or application number' }, { name: 'award', label: 'Award, as entered', type: 'number', step: '0.01', min: 0 },
-      { name: 'director', label: 'Responsible administrator', type: 'select', blank: 'Not set', options: who(o.people) }], 'Add',
-      async f => { const r = await act('fp_save_grant', { p_id: null, p_fields: f }, 'Added'); if (r?.id) location.hash = '#/planning_funding/grants?grant=' + r.id; },
-      `This is the compliance record. Enter the award for reference; the award of record stays in ${stackOn('business_office') ? 'Business and Finance' : 'your finance program'}.`));
+      { name: 'director', label: 'Responsible administrator', type: 'select', blank: 'Not set', options: who(o.people) }],
+      (o.awards || []).length ? 'If Business and Finance already has the award, close this and start from the award instead: nothing about it is typed again.' : 'Business and Finance is offered this record when it sets the award up, and the two become one grant.'));
   },
 
   async Evidence() {

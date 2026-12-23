@@ -95,12 +95,18 @@ const pages = {
   },
 
   async 'Accounts and meters'() {
-    const o = await soft(rpc('energy_accounts_overview'), null);
+    const [o, src] = await Promise.all([soft(rpc('energy_accounts_overview'), null), soft(rpc('energy_data_sources'), null)]);
     if (!o) { main().innerHTML = head('Accounts and meters', 'Your role does not include Energy Management.'); return; }
     const meters = (o.accounts || []).flatMap(a => (a.meters || []).map(m => ({ ...m, account_number: a.account_number, commodity: a.commodity })));
     const sample = meters.some(m => m.source === 'simulated');
     main().innerHTML = head('Accounts and meters', `Providers, buildings, utility accounts and the meters under them. A meter can serve more than one building. ${sample ? SAMPLE : ''}`,
       o.can_setup ? '<button id="np">Add a provider</button> <button id="ns">Add a building</button> <button id="na">Add an account</button> <button class="primary" id="nm">Add a meter</button>' : '') +
+      (src?.allowed ? card('Where these numbers come from', kpis([{ label: 'Real meters', value: num(src.meters), sub: `${num(src.meters_read)} with readings` },
+        { label: 'Real bills', value: go('bills', num(src.bills)), sub: src.last_bill ? `through ${esc(day(src.last_bill))}` : 'none yet' },
+        { label: 'Last real reading', value: src.last_reading ? esc(when(src.last_reading)) : 'None yet' },
+        ...(src.demo ? [{ label: 'Simulated, demo only', value: num(src.sample_meters + src.sample_bills), tone: 'warn', sub: `${num(src.sample_meters)} meters, ${num(src.sample_bills)} bills` }] : [])]) +
+        `<p>${src.demo ? `${SAMPLE} A demo district shows simulated meters and bills. A real district never does: they can't be entered there, and none is shown.` : esc(src.next)}
+        ${src.can_enter ? '<a href="#/energy/import">Load meters, readings and bills from a sheet</a>.' : ''}</p>`) : '') +
       card('Utility accounts', table(o.accounts || [], [{ h: 'Account', html: a => `<b>${esc(a.account_number)}</b><div class="small muted">${esc(a.provider)}${a.service_address ? ' · ' + esc(a.service_address) : ''}</div>` },
         { h: 'Utility', v: a => commodity(a.commodity) }, { h: 'Rate', v: a => a.rate_name || '' },
         { h: 'Billed rate', num: true, v: a => a.rate != null ? `$${a.rate} a unit` : 'No bills yet' }, { h: 'Last bill ends', v: a => a.last_bill ? day(a.last_bill) : 'None' },
@@ -112,8 +118,8 @@ const pages = {
         { h: 'Last reading', v: m => m.last_reading ? when(m.last_reading) : m.interval_minutes ? 'None yet' : '' },
         { h: '', html: m => m.interval_minutes ? `<button class="sm" data-prof="${esc(m.id)}">Load profile</button>` : '' }], { empty: 'No meters yet.' })) +
       card('Buildings', table(o.sites || [], [{ h: 'Campus', k: 'campus' }, { h: 'Building', k: 'name' }, { h: 'Floor area (sq ft)', num: true, v: s => s.floor_area != null ? num(s.floor_area) : '' },
-        { h: 'Built', v: s => s.year_built || '' }, { h: 'Students', num: true, v: s => s.students != null ? num(s.students) : '' }], { empty: 'No buildings yet.' })) +
-      card('Providers', table(o.providers || [], [{ h: 'Provider', k: 'name' }, { h: 'Supplies', v: p => (p.commodities || []).map(commodity).join(', ') }, { h: 'Paid as vendor', v: p => p.vendor_key || '' }, { h: 'Phone', v: p => p.phone || '' }], { empty: 'No providers yet.', search: false }));
+        { h: 'Built', v: s => s.year_built || '' }, { h: 'Students', num: true, v: s => s.students != null ? num(s.students) : '' }], { empty: 'No buildings yet.', download: false })) +
+      card('Providers', table(o.providers || [], [{ h: 'Provider', k: 'name' }, { h: 'Supplies', v: p => (p.commodities || []).map(commodity).join(', ') }, { h: 'Paid as vendor', v: p => p.vendor_key || '' }, { h: 'Phone', v: p => p.phone || '' }], { empty: 'No providers yet.', search: false, download: false }));
     bind('[data-prof]', 'click', async (e, b) => { const m = meters.find(x => x.id === b.dataset.prof); const p = await soft(rpc('meter_profile', { p_meter: m.id, p_days: 14 }), null);
       openDialog(`Meter ${m.meter_number}: the last 14 days`, (p?.sample ? `<p>${SAMPLE} ${esc(sampleNote)}</p>` : '') + profileChart(p)); });
     bind('#np', 'click', () => formDialog('Add a provider', [{ name: 'name', label: 'Name', required: true }, stackOn('business_office') ? { name: 'vendor', label: 'Vendor key in Business and Finance', help: 'Optional. Links bills to the vendor that is paid.' }
@@ -217,7 +223,7 @@ const pages = {
         'Load', f => { const rows = f.rows.split(/\n/).map(l => l.trim()).filter(Boolean).map(l => { const [at, value, demand] = l.split(',').map(s => s.trim()); const d = new Date(at);
             return { at: isNaN(d) ? '' : d.toISOString(), value: value ?? '', demand: demand ?? '' }; });
           if (!rows.length) return toast('Nothing to load.', 'bad');
-          return act('load_meter_readings', { p_meter_number: f.meter, p_rows: rows }, r => `${r.loaded} reading${r.loaded === 1 ? '' : 's'} loaded`); }); });
+          return act('load_meter_readings', { p_meter_number: f.meter, p_rows: rows }, r => `${r.loaded} reading${r.loaded === 1 ? '' : 's'} loaded`); }, 'For one meter, a few readings. For many meters or months, use the <a href="#/energy/import">Meter readings sheet</a>.'); });
   },
 
   async 'Equipment'() {

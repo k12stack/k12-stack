@@ -91,7 +91,7 @@ export function destination(url, internal = null) {
 // can read ([email], [phone], [name]...). Order matters: longer number shapes first, so a card or ID number isn't half
 // read as a phone number. The name rules (a title or "student" before a capitalized name) and the card and bare long
 // number rules came from the work order Help chat's own filter (PR 226, wo-help/pii.js), which now uses this one.
-const REMOVE = [
+export const REMOVE = [
   ['email', '[email]', /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi],
   ['card_number', '[number]', /\b(?:\d[ -]?){13,19}\b/g],
   ['ssn', '[ID]', /\b(?:ssn|social security(?: number| no\.?)?)\s*[:#]?\s*\d{3}[- ]?\d{2}[- ]?\d{4}\b|\b\d{3}-\d{2}-\d{4}\b/gi],

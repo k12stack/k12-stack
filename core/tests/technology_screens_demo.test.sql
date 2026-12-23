@@ -38,8 +38,8 @@ create function te6_has(p_key text) returns boolean language sql as $$
 grant execute on function te6_as(text), te6_screens(), te6_one(text), te6_person(text), te6_has(text) to authenticated;
 
 create temp table te6_all (screen text, sort int);
-insert into te6_all values ('Overview', 10), ('Equipment', 40), ('Supplies', 50), ('Replacement plan', 60), ('Purchasing', 70), ('Network', 80),
-  ('Cybersecurity', 90), ('Team', 100), ('Automations', 110);
+insert into te6_all values ('Overview', 10), ('Equipment', 40), ('Check-out', 45), ('Supplies', 50), ('Replacement plan', 60), ('Purchasing', 70), ('Network', 80),
+  ('Cybersecurity', 90), ('Team', 100), ('Automations', 110), ('Links', 115);
 grant select on te6_all to authenticated;
 create temp table te6_v (k text primary key, v text);
 grant select, insert, update on te6_v to authenticated;
@@ -48,11 +48,11 @@ grant select, insert, update on te6_v to authenticated;
 
 -- ===================================================================== Registration
 select t_ok((select count(*) from app_screens a join te6_all x on x.screen = a.screen and x.sort = a.sort
-              where a.stack = 'technology' and a.area = 'Technology' and a.may = '_app_menu_may(text,text)'::regprocedure) = 9,
-            'Nine Technology screens are registered, each shown as the website''s menu shows it');
+              where a.stack = 'technology' and a.area = 'Technology' and a.may = '_app_menu_may(text,text)'::regprocedure) = 11,
+            'Eleven Technology screens are registered, each shown as the website''s menu shows it');
 select t_ok((select array_agg(screen order by sort) from app_screens where stack = 'technology')
-              = array['Overview', 'Equipment', 'Supplies', 'Replacement plan', 'Purchasing', 'Network', 'Cybersecurity', 'Team', 'Automations',
-                      'Settings', 'Import'],
+              = array['Overview', 'Equipment', 'Check-out', 'Supplies', 'Replacement plan', 'Purchasing', 'Network', 'Cybersecurity', 'Team', 'Automations',
+                      'Links', 'Settings', 'Import'],
             'in the website''s menu order, in the same area as Settings (Signatures is in the work list, 0299)');
 select t_ok((select bool_and(exists (select 1 from app_menu_screens m where m.stack = 'technology' and m.screen = x.screen)) from te6_all x),
             'and every one is on the website''s menu (0281)');
@@ -87,22 +87,22 @@ set role authenticated;
 
 -- ===================================================================== Who sees which screens
 select te6_as('it_director');
-select t_ok(te6_screens() = (select array_agg(screen order by screen collate "C") from te6_all), 'The Director of Technology gets all nine screens');
+select t_ok(te6_screens() = (select array_agg(screen order by screen collate "C") from te6_all), 'The Director of Technology gets all eleven screens');
 select te6_as('it_chief');
 select t_ok(te6_screens() = (select array_agg(screen order by screen collate "C") from te6_all), 'and so does the Chief Technology Officer');
 select te6_as('supt_technology');
 select t_ok(te6_screens() = (select array_agg(screen order by screen collate "C") from te6_all), 'and the superintendent, who reads everything');
 select te6_as('it_network');
-select t_ok(te6_screens() = (select array_agg(screen order by screen collate "C") from te6_all where screen <> 'Cybersecurity'),
-            'The Network Administrator gets Network, and not Cybersecurity, which the demo hasn''t granted them');
+select t_ok(te6_screens() = (select array_agg(screen order by screen collate "C") from te6_all where screen not in ('Cybersecurity', 'Links')),
+            'The Network Administrator gets Network, and not Cybersecurity, which the demo hasn''t granted them, or Links, which a manager keeps');
 select te6_as('it_tech');
-select t_ok(te6_screens() = (select array_agg(screen order by screen collate "C") from te6_all where screen not in ('Network', 'Cybersecurity')),
-            'The field technician gets the stack''s screens without Network and Cybersecurity');
+select t_ok(te6_screens() = (select array_agg(screen order by screen collate "C") from te6_all where screen not in ('Network', 'Cybersecurity', 'Links')),
+            'The field technician gets the stack''s screens without Network, Cybersecurity and Links');
 select te6_as('it_helpdesk');
-select t_ok(te6_screens() = (select array_agg(screen order by screen collate "C") from te6_all where screen not in ('Network', 'Cybersecurity')),
-            'and so does the help desk clerk');
+select t_ok(te6_screens() = (select array_agg(screen order by screen collate "C") from te6_all where screen not in ('Network', 'Cybersecurity', 'Links', 'Check-out')),
+            'and so does the help desk clerk, without Check-out, which shows students (0378)');
 select te6_as('it_purchaser');
-select t_ok(te6_screens() = (select array_agg(screen order by screen collate "C") from te6_all where screen not in ('Network', 'Cybersecurity')),
+select t_ok(te6_screens() = (select array_agg(screen order by screen collate "C") from te6_all where screen not in ('Network', 'Cybersecurity', 'Links')),
             'and the IT purchaser');
 select te6_as('it_finance');
 select t_ok(te6_screens() = '{}', 'Purchasing in the Business Office gets none: Finance''s step is on their own list');

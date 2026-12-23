@@ -1157,6 +1157,18 @@ export default {
    {
     "kind": "old_trial_balance",
     "why": "Compares the old program with this one before you switch."
+   },
+   {
+    "kind": "asset_classes",
+    "why": "Give each class its useful life, so depreciation can be worked out."
+   },
+   {
+    "kind": "capital_assets",
+    "why": "The register from your last system, by tag."
+   },
+   {
+    "kind": "open_order_lines",
+    "why": "Open orders that have more than one line. Use this or Open purchase orders for an order, not both."
    }
   ],
   "settings": [
@@ -1476,6 +1488,10 @@ export default {
    {
     "kind": "records",
     "why": "Loads account codes from Core Import. You need them only if you want an account beside each planned amount."
+   },
+   {
+    "kind": "planning_plans",
+    "why": "A plan with its action steps. Use this or the plan by strategy, not both."
    }
   ],
   "settings": [
@@ -1687,6 +1703,10 @@ export default {
    {
     "kind": "pay_stubs",
     "why": "Lets staff see past paychecks."
+   },
+   {
+    "kind": "staff_contacts",
+    "why": "Work phones and rooms, for the staff directory."
    }
   ],
   "settings": [
@@ -2378,6 +2398,18 @@ export default {
    {
     "kind": "graduation_requirements",
     "why": "Needed for high school transcripts and graduation plans."
+   },
+   {
+    "kind": "transfer_seats",
+    "why": "The seats each campus has open for transfers."
+   },
+   {
+    "kind": "book_copies",
+    "why": "Each copy, so it can be checked out and back in."
+   },
+   {
+    "kind": "student_checkouts",
+    "why": "Devices and books students already have."
    }
   ],
   "settings": [
@@ -2753,6 +2785,30 @@ export default {
    {
     "kind": "approval_paths",
     "why": "Names who signs off on purchases, once buying runs here."
+   },
+   {
+    "kind": "staff_guides",
+    "why": "Answers staff can find for themselves before they send a ticket."
+   },
+   {
+    "kind": "district_links",
+    "why": "The other programs your staff open every day."
+   },
+   {
+    "kind": "book_titles",
+    "why": "The books you hand out to students."
+   },
+   {
+    "kind": "book_copies",
+    "why": "Each copy, so it can be checked out and back in."
+   },
+   {
+    "kind": "checkout_prices",
+    "why": "What a lost or broken item costs."
+   },
+   {
+    "kind": "student_checkouts",
+    "why": "What students already have at home."
    }
   ],
   "settings": [

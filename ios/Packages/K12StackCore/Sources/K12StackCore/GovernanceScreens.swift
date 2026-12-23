@@ -19,8 +19,30 @@ public enum GovernanceScreens {
     /// The Board and Governance screens, by their website menu name (stacks/manifest.js), in the menu's order.
     public static let governance: [String] = [
         "Command center", "Workspace", "Meeting briefing", "Agendas", "Meetings", "Directives", "Policies", "Recordings",
-        "Closed sessions", "Packets", "Trustee questions", "Training", "Public page", "Law changes", "Policy audit", "Calendar",
+        "Closed sessions", "Closed papers", "Packets", "Trustee questions", "Grievances", "Training", "Public page", "Law changes",
+        "Policy audit", "Calendar", "Records", "Legal holds", "Limits to confirm",
     ]
+
+    /// Every employee's Board screen: the policies the Board adopted (0362). Grievances and Legal holds open for the
+    /// person hearing one, or keeping records under one, from the same names above.
+    public static let staff: [String] = ["District policies"]
+
+    /// A district's Board pages for the public, families and trustees (0362 to 0364), read by public_board_screen.
+    public static let portal: [String] = ["Policies", "Grievance", "Trustee", "Packet"]
+
+    /// Core's lists, to read and to share (0375), read by core_app_screen. Changing them stays on the website.
+    public static let core: [String] = ["Org chart", "Job titles", "Approval paths", "Stacks"]
+
+    /// Whether a screen name is one this view draws for a stack.
+    public static func draws(_ stack: String, _ screen: String) -> Bool {
+        switch stack {
+        case "governance": return governance.contains(screen) || staff.contains(screen)
+        case "communications": return communications.contains(screen)
+        case "portal": return portal.contains(screen)
+        case "core": return core.contains(screen)
+        default: return false
+        }
+    }
 
     /// The Communications screens, by their website menu name.
     public static let communications: [String] = ["Overview", "Compose", "Messages", "Alerts", "Audiences"]
@@ -39,13 +61,46 @@ public enum GovernanceScreens {
         .send_alert, .send_revision_to_board, .set_aside_law_change, .set_impact_policy, .set_minutes_status,
         .set_trustee_access, .strike_mark, .strike_motion, .strike_trustee_training, .submit_message, .verify_law_change,
         .withdraw_agenda_item, .withdraw_board_packet,
+        // Papers, policy, grievances, records and holds (0362 to 0364)
+        .acknowledge_hold, .add_grievance_file, .add_hold_custodians, .add_my_grievance_file, .approve_destruction,
+        .approve_legal_change, .ask_trustee_question, .assign_grievance, .assign_legal_role, .board_paper,
+        .cancel_destruction, .classify_records, .confirm_copy_destroyed, .decide_district_grievance, .end_legal_role,
+        .enter_grievance, .enter_grievance_appeal, .execute_destruction, .extend_hold_scope, .file_closed_paper,
+        .file_public_grievance, .grievance_file, .my_grievance_file, .my_grievance_step, .note_grievance,
+        .open_closed_paper, .place_hold, .propose_legal_change, .record_grievance_hearing, .release_closed_paper,
+        .release_hold, .remove_closed_paper, .request_destruction, .review_hold, .send_grievance_back,
+        .set_grievance_hearing, .set_grievance_named, .set_policy_public, .step_aside_from_grievance, .trustee_closed_paper,
+        .trustee_paper, .withdraw_trustee_question,
+        // Counsel confirms a count or a limit (0375)
+        .decide_student_limit,
     ]
+
+    /// The screens of 0362 to 0364 and 0375 a to-do can open by its website link, with the record it names.
+    static let deskScreens = ["Closed papers", "Grievances", "Records", "Legal holds", "Limits to confirm", "District policies"]
+
+    /// "#/governance/records?r=request:1" or "#/campus/legal-holds" as the phone's own screen; nil for any other link.
+    public static func desk(_ link: String?) -> Open? {
+        guard let link else { return nil }
+        let halves = link.split(separator: "?", maxSplits: 1).map(String.init)
+        guard let place = halves.first, let stack = ["#/governance/", "#/campus/"].first(where: { place.hasPrefix($0) }) else { return nil }
+        let slug = String(place.dropFirst(stack.count))
+        guard let screen = deskScreens.first(where: { $0.lowercased().replacingOccurrences(of: " ", with: "-") == slug }) else { return nil }
+        var ref: String?
+        if halves.count == 2 {
+            var parts = URLComponents()
+            parts.percentEncodedQuery = halves[1]
+            ref = parts.queryItems?.first { $0.name == "r" }?.value
+        }
+        return Open(screen: screen, ref: ref)
+    }
 
     /// The reader for a stack's screens, or nil for a stack these screens are not.
     public static func reader(_ stack: String) -> ServerCall? {
         switch stack {
         case "governance": return .governance_app_screen
         case "communications": return .communications_app_screen
+        case "portal": return .public_board_screen
+        case "core": return .core_app_screen
         default: return nil
         }
     }
@@ -53,6 +108,11 @@ public enum GovernanceScreens {
     /// The arguments for a screen: its record (ref) and a search (q), when there are any.
     public static func args(screen: String, ref: String? = nil, q: String? = nil) -> JSONValue {
         .object(["p_screen": .string(screen), "p_ref": opt(ref), "p_q": opt(q)])
+    }
+
+    /// The arguments for one of a district's public Board pages.
+    public static func portalArgs(district: String, screen: String, ref: String? = nil, q: String? = nil) -> JSONValue {
+        .object(["p_district": .string(district), "p_screen": .string(screen), "p_ref": opt(ref), "p_q": opt(q)])
     }
 
     static func opt(_ text: String?) -> JSONValue {
@@ -154,7 +214,7 @@ public enum GovernanceScreens {
         public var none: String?
         /// Where the answer goes: a dotted path into the call's arguments (p_fields.title), or two names for a pair.
         public var arg: String
-        /// How it is sent: text, number, int, bool, list, seconds, iso, flag, push or pair.
+        /// How it is sent: text, number, int, bool, list, seconds, iso, flag, push, add or pair.
         public var sendAs: String
         /// What a blank answer sends: null (nil here), an empty word ("empty") or nothing ("omit").
         public var blank: String?
@@ -241,6 +301,35 @@ public enum GovernanceScreens {
             case captions
             /// The answer is shown: a closed-session record opened, and logged.
             case reveal
+            /// A paper: the reply says where it is stored, and the phone opens it.
+            case paper
+            /// A file chosen on the phone goes to a private place the server names, then the call files it.
+            case upload
+            /// A stored file is removed first, then the call writes down that it is gone.
+            case erase
+        }
+
+        /// What a file is for, so the server can say where it goes.
+        public struct Place: Sendable, Equatable {
+            public var kind: String
+            public var ref: String
+            public var district: String?
+
+            init?(_ json: JSONValue?) {
+                guard let kind = GovernanceScreens.text(json?["kind"]), let ref = GovernanceScreens.text(json?["ref"]) else { return nil }
+                self.kind = kind
+                self.ref = ref
+                district = GovernanceScreens.text(json?["district"])
+            }
+
+            /// The function that names the place, and what it is given.
+            public func asks(sha256: String, ext: String) -> (ServerCall, JSONValue) {
+                if kind == "my_grievance" {
+                    return (.my_grievance_file_path, .object(["p_district": GovernanceScreens.opt(district), "p_id": .string(ref),
+                                                              "p_sha256": .string(sha256), "p_ext": .string(ext)]))
+                }
+                return (.board_file_path, .object(["p_kind": .string(kind), "p_ref": .string(ref), "p_sha256": .string(sha256), "p_ext": .string(ext)]))
+            }
         }
 
         public var id: String
@@ -264,6 +353,9 @@ public enum GovernanceScreens {
         public var reveal: [Reveal]
         public var link: URL?
         public var documentKind: String?
+        /// For an upload, what the file is for; for an erase, the stored file to remove.
+        public var place: Place?
+        public var file: StoredFile?
 
         public static func == (a: Action, b: Action) -> Bool {
             a.id == b.id && a.label == b.label && a.call == b.call && a.args == b.args && a.fields == b.fields && a.confirm == b.confirm
@@ -299,11 +391,15 @@ public enum GovernanceScreens {
             }
             link = GovernanceScreens.text(json["link"]).flatMap(GovernanceScreens.safeLink)
             documentKind = GovernanceScreens.text(json["document_kind"])
+            place = Place(json["place"])
+            file = StoredFile(json["file"])
+            // A step whose file has no place, or whose place is not one, can't be taken whole: it is not shown.
+            if kind == .upload && place == nil || kind == .erase && file == nil { return nil }
         }
 
         /// A step with nothing to ask, nothing to confirm and nothing to pick runs as soon as it is pressed.
         public var runsAtOnce: Bool {
-            kind == .form && fields.isEmpty && confirm == nil && check == nil && disabled == nil
+            (kind == .form || kind == .paper) && fields.isEmpty && confirm == nil && check == nil && disabled == nil
         }
 
         public var destructive: Bool { style == "destructive" }
@@ -368,6 +464,8 @@ public enum GovernanceScreens {
         public var note: String?
         /// Closed-session records: never shown in a screenshot of the app switcher.
         public var isPrivate: Bool
+        /// Said beside a sign-in with an emailed code, on a public page that shows more to the person it is about.
+        public var signIn: String?
         public var empty: String?
         public var pick: Pick?
         public var search: Search?
@@ -385,6 +483,7 @@ public enum GovernanceScreens {
             intro = GovernanceScreens.text(json["intro"])
             note = GovernanceScreens.text(json["note"])
             isPrivate = json["private"]?.bool ?? false
+            signIn = GovernanceScreens.text(json["signin"])
             empty = GovernanceScreens.text(json["empty"])
             let lists: [String: [Option]] = (json["lists"]?.object ?? [:]).mapValues { Option.list($0) }
             if let p = json["pick"], p.object != nil {
@@ -480,7 +579,7 @@ public enum GovernanceScreens {
             let raw = f.asked(values) ? (values[f.name] ?? "").trimmingCharacters(in: .whitespacesAndNewlines) : ""
             let names = f.arg.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
             if raw.isEmpty {
-                if f.sendAs == "flag" || f.sendAs == "push" || f.blank == "omit" { continue }
+                if ["flag", "push", "add"].contains(f.sendAs) || f.blank == "omit" { continue }
                 let nothing: JSONValue = f.blank == "empty" ? .string("") : .null
                 for name in names { set(&args, path: name, nothing) }
                 continue
@@ -509,6 +608,8 @@ public enum GovernanceScreens {
                 var item = f.item?.object ?? [:]
                 item[f.key ?? "value"] = .string(raw)
                 append(&args, path: f.arg, .object(item))
+            case "add":
+                append(&args, path: f.arg, .string(raw))
             case "pair":
                 let parts = raw.split(separator: "|", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
                 for (i, name) in names.enumerated() {

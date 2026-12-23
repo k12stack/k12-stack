@@ -38,7 +38,7 @@ async function requestReview(id) {
   const rows = all.filter(i => f === 'all' ? true : f === 'responsive' ? verdict(i) === 'Responsive' : f === 'not' ? verdict(i) === 'Not responsive' : f === 'flagged' ? verdict(i) === 'Responsive' && (i.review.categories || []).length : !verdict(i) || verdict(i) === 'Unsure');
   const tab = (k, t, n) => `<a class="btn${f === k ? ' on' : ''}" href="${here('review', { r: id, f: k })}">${t} (${num(n)})</a>`;
   const flags = list => (list || []).map(k => pill(label[k] || k, 'warn')).join(' ');
-  main().innerHTML = head(`Review: ${r.tracking_no}`, esc(r.summary), `<a class="btn" href="${here('discovery', { r: id })}">Discovery</a> <a class="btn" href="${here('requests', { r: id })}">The request</a> <a class="btn" href="${here('review')}">Review</a>`) +
+  main().innerHTML = head(`Review: ${r.tracking_no}`, esc(r.summary), `<a class="btn" href="${here('discovery', { r: id })}">Discovery</a> <a class="btn" href="${here('release', { r: id })}">Release</a> <a class="btn" href="${here('requests', { r: id })}">The request</a> <a class="btn" href="${here('review')}">Review</a>`) +
     (r.sample ? `<p>${SAMPLE}</p>` : '') + `<p class="small muted">${esc(o.says)}</p>` +
     kpis([{ label: 'Waiting for a decision', value: `<a href="${here('review', { r: id, f: 'waiting' })}">${num(c.to_review || 0)}</a>`, tone: c.to_review ? 'warn' : 'ok', sub: c.to_review ? 'The request cannot be closed as released' : 'Every item is decided' },
       { label: 'Responsive', value: `<a href="${here('review', { r: id, f: 'responsive' })}">${num(c.responsive || 0)}</a>`, sub: `${num(c.flagged || 0)} flagged for particular care` },
@@ -56,7 +56,7 @@ async function requestReview(id) {
         { search: true, empty: f === 'waiting' ? 'Nothing is waiting for a decision.' : 'None.' }),
       live && c.no_first_look ? `<button class="ghost" id="look">Suggest a first look (${num(c.no_first_look)})</button>` : '') +
     card('The flags', table(cats, [{ h: 'Flag', v: k => k.label }, { h: 'What it means', v: k => k.says }], { search: false }) +
-      `<p class="small muted">A flag is raised by a listed word or by a model's guess. It names no exception and withholds nothing; exceptions and approvals come with redaction.
+      `<p class="small muted">A flag is raised by a listed word or by a model's guess. It names no exception and withholds nothing; taking something out, with its reason and a second person's approval, is on the Release screen.
         ${o.flagged_setting === 'policy' ? 'The district lets its AI policy decide whether a flagged item may be shown to a model.' : 'An item that raises a flag is not shown to a model.'}</p>`);
 
   bind('#look', 'click', (e, b) => { b.disabled = true; askFor(id, 'item'); });

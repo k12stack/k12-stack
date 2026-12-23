@@ -38,6 +38,7 @@ const lawPicker = (title, reqs, chosen, save) => openDialog(title, `<p class="mu
 });
 
 async function onePlan(id) {
+  if (/[?&]paper=1/.test(location.hash)) return (await import('../paper.js')).paperScreen('pf_plan_paper', { p_id: id }, planLink(id, 'Back to the plan'));
   const [p, more, com] = await Promise.all([soft(rpc('pf_plan', { p_id: id }), null), soft(rpc('pf_plan_more', { p_id: id }), {}), soft(rpc('pf_plan_committee', { p_plan: id }), {})]);
   if (!p) { main().innerHTML = head('Plan', 'This plan is not one you can open, or it does not exist. ' + go('plans', 'Back to plans')); return; }
   const E = p.can_edit, L = p.leads, reqs = p.requirements || [], cites = Object.fromEntries(reqs.map(r => [r.code, r.cite]));
@@ -52,11 +53,14 @@ async function onePlan(id) {
     E ? `<button id="submit" class="primary" ${gapList.length ? 'disabled title="Clear the list first"' : ''}>Submit for approval</button>` : '',
     p.can_approve ? '<button id="approve" class="primary">Approve and seal</button><button id="return">Return with a reason</button>' : '',
     p.can_board && p.status !== 'Superseded' ? '<button id="board">Record the board\'s action</button>' : '',
+    more.can_print ? `<a class="btn" href="#/planning_funding/plans?plan=${encodeURIComponent(id)}&paper=1">Print or save as a PDF</a>` : '',
+    more.can_publish ? (more.public ? '<button id="unpublish">Take it off the public page</button>' : '<button id="publish">Put it on the public page</button>') : '',
     more.can_revise ? '<button id="revise">Start a new version</button>' : '',
     more.can_copy_forward ? '<button id="forward">Copy to next year</button>' : '',
     '<button id="pfprint" class="ghost">Print this plan</button><button id="pfsheet" class="ghost">Download as a sheet</button>'].join(' ');
   const versions = more.versions || [], filed = more.reviews || [];
-  const versionNote = (more.draft_version ? `<p>${pill('New version in draft', 'warn')} Version ${esc(more.draft_version.version)} is being drafted. This version stays in force until that one is approved. ${planLink(more.draft_version.id, 'Open the draft')}</p>` : '') +
+  const versionNote = (more.public ? `<p>${pill('Public', 'ok')} On the <a href="${esc(more.public.url)}" target="_blank" rel="noopener">district's public page</a> since ${day(more.public.at)}, put there by ${esc(more.public.by || '')}.</p>`
+    : more.was_public ? `<p>${pill('Not on the public page', 'warn')} The version before this one was public, and came off when this one was approved. Put this one there if families should see it.</p>` : '') + (more.draft_version ? `<p>${pill('New version in draft', 'warn')} Version ${esc(more.draft_version.version)} is being drafted. This version stays in force until that one is approved. ${planLink(more.draft_version.id, 'Open the draft')}</p>` : '') +
     (p.revises ? `<p class="muted">This is version ${esc(p.version)}. ${p.status === 'Approved' ? 'It replaced' : 'When approved it replaces'} ${planLink(p.revises, 'version ' + (p.version - 1))}${p.status === 'Approved' ? '' : ', and the action steps, measurements and reviews move across'}.</p>` : '') +
     (more.copied_from ? `<p class="muted">Copied forward from ${planLink(more.copied_from, esc(more.copied_from_title || 'last year\'s plan'))}. Dates and fiscal years were moved a year. Check each baseline against this year's data before submitting.</p>` : '');
 
@@ -118,6 +122,9 @@ async function onePlan(id) {
   bind('#pfsheet', 'click', async () => (await import('../plan-print.js')).downloadPlan(p));
   bind('#submit', 'click', () => act('pf_submit_plan', { p_id: id }, 'Submitted for approval'));
   const openNew = async (fn, done) => { try { const r = await rpc(fn, { p_id: id }); toast(done(r), 'ok'); location.hash = '#/planning_funding/plans?plan=' + r.id; } catch (e) { toast(e.message, 'bad'); } };
+  bind('#publish', 'click', () => formDialog('Put this plan on the public page', [{ name: 'read', label: 'I read it. No student can be told from it.', type: 'checkbox', value: 'yes', required: true, full: true, help: 'No name, and no number about a group so small that people would know who it is.' }], 'Put it on the page',
+    () => act('pf_publish_plan', { p_id: id, p_read: true }, 'It is on the public page'), 'Families see it on the district\'s page with no sign-in: needs, goals, objectives, strategies and planned money. Staff are shown by job title. Action steps and measurements stay inside. No law found asks for this; it is the district\'s choice.'));
+  bind('#unpublish', 'click', () => formDialog('Take this plan off the public page', [{ name: 'why', label: 'Why', required: true, full: true }], 'Take it off', f => act('pf_unpublish_plan', { p_id: id, p_why: f.why }, 'It is off the page'), 'The plan itself does not change.'));
   bind('#revise', 'click', () => { if (confirm('Start a new version? You get a draft copy to change. This version stays in force and sealed until the new one is approved; then the action steps, measurements and reviews move to it.')) openNew('pf_revise_plan', r => `Version ${r.version} started`); });
   bind('#forward', 'click', () => { if (confirm('Copy this plan to next school year as a draft? Dates and fiscal years move a year. This year\'s plan and its measurements are not touched.')) openNew('pf_copy_plan_forward', r => `Copied to ${r.school_year}`); });
   bind('[data-rev]', 'click', (e, b) => { e.preventDefault(); const [oid, i] = b.dataset.rev.split(':'), o = findObj(oid), r = filed.filter(x => x.objective === oid)[+i]; reviewCard(o, r); });
@@ -304,7 +311,7 @@ const pages = {
   },
 
   async Plans() {
-    const id = decodeURIComponent(location.hash.split('?plan=')[1] || '');
+    const id = decodeURIComponent((location.hash.split('?plan=')[1] || '').split('&')[0]);
     if (id) return onePlan(id);
     const o = await soft(rpc('pf_plan_list'), null);
     if (!o) { main().innerHTML = head('Plans', NOT_YOURS); return; }

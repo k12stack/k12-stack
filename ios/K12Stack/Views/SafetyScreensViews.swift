@@ -2482,6 +2482,7 @@ struct SafetyRulesView: View {
                         }
                     }
                 }
+                ShareListButton(stack: "safety", screen: "What the rules ask", records: ListDownload.records(r.sources))
             }
             Section("How long records are kept") {
                 ForEach(r.retention) { k in

@@ -45,9 +45,9 @@ $x$  if coalesce(inv.unit_cost, 0) <= 0 then return jsonb_build_object('allowed'
   perform pg_temp.swap('request_restock(text,numeric)', $x$trim_scale(inv.reorder_point)), me, 'Recommendation')$x$, $x$trim_scale(inv.reorder_point)), me, 'Recommendation', out_)$x$);
   perform pg_temp.swap('request_restock(text,numeric)', $x$'qty', qty, 'department', it.data ->> 'department')$x$, $x$'qty', qty, 'department', dep)$x$);
   -- approving: the department's own authority check is unchanged (its limit, and never one's own request)
-  perform pg_temp.swap('approve_department_requisition(text,text)', $x$  select * into c from requisition_checks(q.vendor, q.account, q.amount);
+  perform pg_temp.swap('approve_department_requisition(text,text)', $x$  select * into c from _req_checks(q);
   update requisitions set$x$, $x$  if q.outside then return _approve_outside(q, p_note); end if;   -- 0522: Business and Finance was off when it was asked for
-  select * into c from requisition_checks(q.vendor, q.account, q.amount);
+  select * into c from _req_checks(q);
   update requisitions set$x$);
   -- the recommendation says what was not checked
   perform pg_temp.swap('recommend_requisition(text)', $x$  if stage = 'department' then
