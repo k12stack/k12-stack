@@ -46,20 +46,22 @@ Stacks never call each other. One publishes an event; another subscribes and act
 
 | When this stack | publishes | this stack | does this |
 |---|---|---|---|
-| Work Order | `facilities.part.issued` | Business and Finance | Decrements inventory; posts cost to the work order and asset |
+| Work Order | `facilities.part.issued` | Business and Finance | Decrements inventory. The cost is on the work order and asset when the part is issued |
 | Facility Rental | `rentals.reservation.approved` / `.cancelled` | Work Order | Opens or cancels setup work and HVAC |
 | Facility Rental | `rentals.payment.received`, `rentals.reservation.completed` | Business and Finance | Posts rental revenue and clears the rental's receivable; refunds the deposit |
 | Facility Rental | `rentals.charge.billed`, `rentals.reservation.cancelled` | Business and Finance | Records an approved rental as a receivable; cancels an unpaid one |
 | Business and Finance | `procurement.po.released`, `finance.payment.released` | Project Management | Commits project POs; records project actuals |
-| Business and Finance | `procurement.stock.low` | Work Order | Shows low stock on the technician's parts list |
 | Business and Finance | `procurement.contract.limit_reached` | Board and Governance | Adds a board item |
-| Board and Governance | `governance.item.approved` | Business and Finance | Raises the contract limit and releases the held PO |
+| Board and Governance | `governance.item.approved` | Business and Finance, Project Management | Releases the purchase, raises the contract limit, or puts the Board's action on the award or change order (0355) |
 | Human Resource | `people.pay_rate.approved`, `people.calendar.saved` | Business and Finance | Payroll pays the approved check amount on the calendar's pay dates (HR sets pay; Finance pays it) |
 | Human Resource | `people.timesheet.approved`, `people.extra_pay.approved` / `.reversed`, `people.pay_split.saved` | Business and Finance | Payroll pays each job's hours, extra duty, substitutes' days and comp time payouts on their own accounts, and splits regular pay from the day HR sets |
 | Human Resource | `people.employee.hired`, `people.employee.notice_given` / `.notice_cancelled`, `people.employee.terminated`, `people.final_pay.figured`, `people.position.vacated` | Business and Finance | Adds to payroll; the last check, from the days worked; releases the salary encumbrance |
-| Human Resource | `people.employee.hired` | Information Technology | Creates accounts |
+| Human Resource | `people.employee.hired`, `.leaving_soon`, `.terminated`, `.notice_cancelled` | Information Technology | Opens, moves or closes a ticket for accounts and equipment (0355) |
+| Business and Finance | `procurement.po.released` | Information Technology | Tells whoever has IT purchasing rights |
+| Student Records | `student.attendance.absent` | Communications | Emails the family the same day, if the district turns it on |
+| Transportation | `transportation.incident.reported` | Student Records | Tells the leaders of the student's campus |
 
-**Not built yet (0340):** Information Technology neither removes a leaver's access nor creates a new hire's accounts, and nothing publishes `procurement.contract.limit_reached`. Core, Stacks says so on those three lines. A purchase request at or above the Board threshold is proposed as a Board item.
+**Every link has its function (0355).** `subscriptions.handler` can't be empty, so a link isn't listed before it is built. One that fails is on Core, Overview, with Try again.
 
 Inside the Business and Finance Stack, Purchasing and Accounts Payable also talk through events (PO released → encumber budget; goods received → three-way match; invoice matched → payment run; payment released → general ledger).
 

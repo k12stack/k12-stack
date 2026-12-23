@@ -63,7 +63,7 @@ function doorDialog(r, d = {}) {
 async function inspectorsDialog(r) {
   const list = await people(), named = new Set((r.inspectors || []).map(i => i.person));
   openDialog(`Who walks the weekly inspection: ${r.name || ''}`, `<p class="muted">Pick everyone who may record the weekly inspection here. Hold Ctrl or Command to pick more than one.</p>
-    <form id="ssinsp"><select name="people" multiple size="12" style="width:100%">${list.map(p => `<option value="${esc(p.value)}" ${named.has(p.value) ? 'selected' : ''}>${esc(p.label)}</option>`).join('')}</select>
+    <form id="ssinsp"><select name="people" aria-label="People" multiple size="12" style="width:100%">${list.map(p => `<option value="${esc(p.value)}" ${named.has(p.value) ? 'selected' : ''}>${esc(p.label)}</option>`).join('')}</select>
     <div class="formactions"><button type="button" class="ghost" id="ssinspcancel">Cancel</button><button class="primary">Save</button></div></form>`, d => {
     d.querySelector('#ssinspcancel').addEventListener('click', closeDialog);
     d.querySelector('#ssinsp').addEventListener('submit', e => { e.preventDefault();

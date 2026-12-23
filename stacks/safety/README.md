@@ -120,7 +120,7 @@ the phone's browser.
 | `safety.meeting.scheduled` | `ss_save_meeting` (ids and the day) | No handler yet |
 | `safety.finding.board_item_due` | A state finding (ids and the due day) | `governance_on_safety_finding` proposes a board information item |
 | `safety.exception.renewal_due` | A good cause exception with no board renewal | `governance_on_safety_exception` proposes a board approval item |
-| `safety.incident.notice_due` | `ss_add_notice` for a parent or staff notice (ids and the audience) | No handler yet; Communications may take it later |
+| `safety.incident.notice_due` | `ss_add_notice` for a parent or staff notice (ids and the audience) | Campus leaders and Safety are told that it waits (0355) |
 
 ## Settings
 

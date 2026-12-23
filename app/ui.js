@@ -108,8 +108,8 @@ export function table(rows, cols, { empty = 'Nothing here yet.', rowAttr = null,
   </div>` : '';
   const body = rows.map((r, n) => `<tr ${rowAttr ? rowAttr(r) : ''}${tools ? ` data-ts="${esc(text[n].join(' ').toLowerCase())}"` : ''}${tools && n >= limit ? ' hidden' : ''}>${
     cols.map((c, i) => `<td class="${c.num ? 'num' : ''}"${fcols.has(i) ? ` data-f="${esc(text[n][i])}"` : ''}>${html[n][i]}</td>`).join('')}</tr>`).join('');
-  const grid = `<div class="tablewrap ${cls}"><table id="${id}"><thead><tr>${
-    cols.map(c => `<th class="${c.num ? 'num' : ''}">${esc(c.h)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
+  const grid = `<div class="tablewrap ${cls}" tabindex="0" role="region" aria-label="Table: ${esc(cols.filter(c => c.h).slice(0, 3).map(c => c.h).join(', ')) || 'list'}"><table id="${id}"><thead><tr>${
+    cols.map(c => c.h ? `<th scope="col" class="${c.num ? 'num' : ''}">${esc(c.h)}</th>` : `<td class="${c.num ? 'num' : ''}"></td>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
   if (!tools) return grid;
   return `<div class="tbox" data-tbox data-limit="${limit}">${bar}${grid}<div class="empty" data-tnone hidden>No rows match. Clear the search or a filter.</div>${
     rows.length > limit ? `<button type="button" class="btn tmore" data-tmore>Show all ${rows.length}</button>` : ''}</div>`;
@@ -154,14 +154,15 @@ export function bind(selector, ev, fn, root = document) {
   root.querySelectorAll(selector).forEach(el => el.addEventListener(ev, e => { if (ev !== 'change' && ev !== 'input') e.preventDefault(); fn(e, el); }));
 }
 export function tabs(list, current, attr = 'data-tab') {
-  return `<div class="tabs">${list.map(t => `<button class="${t === current ? 'on' : ''}" ${attr}="${esc(t)}">${esc(t)}</button>`).join('')}</div>`;
+  return `<div class="tabs">${list.map(t => `<button class="${t === current ? 'on' : ''}" aria-pressed="${t === current}" ${attr}="${esc(t)}">${esc(t)}</button>`).join('')}</div>`;
 }
 
 // ---------- dialog (forms and detail views) ----------
 export function openDialog(title, body, onReady) {
   const d = $('#dlg');
-  d.innerHTML = `<div class="dlghead"><h2>${esc(title)}</h2><button class="x" aria-label="Close">×</button></div><div class="dlgbody">${body}</div>`;
+  d.innerHTML = `<div class="dlghead"><h2 id="dlgtitle">${esc(title)}</h2><button class="x" aria-label="Close">×</button></div><div class="dlgbody">${body}</div>`;
   d.querySelector('.x').addEventListener('click', closeDialog);
+  d.setAttribute('aria-labelledby', 'dlgtitle');
   if (!d.open) d.showModal();
   if (onReady) onReady(d);
 }

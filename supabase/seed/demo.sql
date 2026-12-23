@@ -956,6 +956,13 @@ begin
   perform pg_temp.act('hr_director');
   perform pg_temp.ok(hire_employee(tch, 'T-RBE-101', late_start), 'hire demo teacher');
   perform pg_temp.ok(hire_employee((E || '11')::uuid, 'T-LMS-205', soon_start), 'hire upcoming teacher');
+  -- Technology hears of the upcoming hire (0355). Its ticket keeps a number of its own, so the help desk's sample tickets keep theirs
+  if exists (select 1 from information_schema.columns where table_name = 'it_tickets' and column_name = 'about')
+     and (select count(*) from it_tickets) = 1 and not exists (select 1 from it_tickets where id = 'IT-900') then
+    update notifications set body = replace(body, t.id, 'IT-900') from it_tickets t where topic = 'technology.account_work' and t.about = (E || '11')::uuid;
+    update it_tickets set id = 'IT-900' where about = (E || '11')::uuid and about_what = 'Starting';
+    if found then perform setval('it_seq', 1000, true); end if;
+  end if;
 
   -- ---------- Pay rates: the Specialist enters, the Director approves (never their own) ----------
   for x in select * from (values

@@ -150,6 +150,7 @@ struct HelpChatView: View {
                         .scaledToFill()
                         .frame(width: 56, height: 56)
                         .clipShape(RoundedRectangle(cornerRadius: 8))
+                        .accessibilityHidden(true)
                     Text("This photo goes with your next question.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)

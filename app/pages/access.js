@@ -11,7 +11,7 @@ let picked = {};
 
 function matrixHtml(m, editable) {
   const areas = [...new Set(m.capabilities.map(c => c.area))];
-  return areas.map(a => `<h3 class="accarea">${esc(a)}</h3><div class="acclist">${m.capabilities.filter(c => c.area === a).map(c => `
+  return areas.map(a => `<h2 class="accarea">${esc(a)}</h2><div class="acclist">${m.capabilities.filter(c => c.area === a).map(c => `
     <div class="accrow ${c.effective ? 'on' : ''}">
       <div class="accmain"><b>${esc(c.label)}</b>${c.sensitive ? ' ' + pill('Sensitive', 'warn') : ''}<div class="small muted">${esc(c.description)}</div>
         ${c.override ? `<div class="small">${c.override === 'grant' ? 'Allowed' : 'Blocked'} for this person${c.by ? ` by ${esc(c.by)}` : ''}${c.reason ? `: “${esc(c.reason)}”` : ''}</div>` : ''}</div>

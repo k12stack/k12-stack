@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
+import { check as a11y } from './a11y.mjs';
+const access = {};   // what a machine can find of WCAG 2.1 AA, on every screen, light and dark
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm' };
@@ -39,7 +41,8 @@ await page.route('**/app/vendor/supabase-js-*.mjs', async route => route.fulfill
 await page.route('https://fonts.googleapis.com/**', route => route.fulfill({ contentType: 'text/css', body: '' }));
 let checks = 0;
 const ok = (cond, msg) => { if (!cond) { console.error('FAIL - ' + msg); process.exitCode = 1; } else { checks++; console.log('ok - ' + msg); } };
-const shot = async name => { if (SHOTS) await page.screenshot({ path: join(SHOTS, name + '.png'), fullPage: true }); };
+// Every screen and dialog that is pictured is also read for accessibility
+const shot = async name => { await a11y(page, name, access); if (SHOTS) await page.screenshot({ path: join(SHOTS, name + '.png'), fullPage: true }); };
 const settled = () => page.waitForFunction(() => document.querySelector('main h1') && !/Loading/.test(document.querySelector('main').textContent));
 const calls = fn => page.evaluate(f => window.__calls.filter(c => c.fn === f), fn);
 
@@ -1492,6 +1495,21 @@ await page.click('#load'); await page.waitForFunction(() => /Committed/.test(doc
 const imp = await calls('import_rows');
 ok(imp.length === 2 && imp[0].params.p_commit === false && imp[1].params.p_commit === true && imp[1].params.p_rows[0].title === 'Grounds Lead', 'Import: Check first, then Load sends the same rows');
 
+// A large file (0356) is sent in parts, from Technology's own Import screen, and a second person approves a file of pay rates
+await page.goto(base + '/#/technology/import'); await page.waitForFunction(() => /asset_tag/.test(document.querySelector('main').textContent)); await settled();
+await page.setInputFiles('#file', { name: 'devices.csv', mimeType: 'text/csv', buffer: Buffer.from('asset_tag,name,location_key\n' + Array.from({ length: 5200 }, (_, i) => `T${i},Chromebook,RBE`).join('\n') + '\n') });
+await page.waitForSelector('#tonight');
+ok(await page.locator('#load').isDisabled() && /5,200 rows is a large file/.test(await page.textContent('#result')), 'Import: a file over 5,000 rows is offered as a large file, not loaded at once');
+await page.click('#now'); await page.waitForFunction(() => /Sent\./.test(document.querySelector('#sent')?.textContent || '')); await page.waitForSelector('#loads table');
+{ const p = (await calls('add_load_rows')).map(c => [c.params.p_from, c.params.p_rows.length]);
+  ok(JSON.stringify(p) === '[[1,2000],[2001,2000],[4001,1200]]', 'It goes in three parts, every row once'); }
+ok(/4,000 of 5,200/.test(await page.textContent('#loads')) && await page.locator('#loads [data-bad]').count() === 1, 'and its progress and the rows with a problem show under it');
+await shot('import-large');
+await page.goto(base + '/#/hr/pay-rates'); await page.waitForSelector('[data-okfile]'); await page.click('[data-okfile]'); await page.waitForSelector('#dlgform');
+await shot('hr-approve-file');
+await page.click('#dlgform button.primary'); await page.waitForFunction(() => window.__calls.filter(c => c.fn === 'approve_pay_rate_file').length === 2);
+ok(true, 'Pay rates: a second person approves a whole file, 200 at a time');
+
 // Private sandbox: the top bar says so, and Start over throws it away
 ok(/Your private sandbox/.test(await page.textContent('.topbar')), 'The top bar says this is your private sandbox');
 page.once('dialog', d => d.accept());
@@ -2152,6 +2170,9 @@ await page.waitForFunction(() => /Nothing was sent/.test(document.querySelector(
 ok((await calls('process_step')).filter(c => c.params.p_op === 'submit').length === 1, 'App: a spoken cancel sends nothing');
 await page.setViewportSize({ width: 1280, height: 900 });
 
+{ const found = Object.entries(access).sort((a, b) => b[1].length - a[1].length);
+  console.log(`Accessibility: ${found.length} problems`); for (const [what, at] of found) console.log(`  ${what} | ${at.length} | ${at[0]}`);
+  ok(found.length === 0, 'WCAG 2.1 AA: nothing a machine can find on any screen, light or dark (app/tests/a11y.mjs)'); }
 ok(errors.length === 0, 'No script errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
 console.log(`${checks} checks`);
 await browser.close();

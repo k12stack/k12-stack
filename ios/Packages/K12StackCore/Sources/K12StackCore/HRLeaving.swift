@@ -41,6 +41,33 @@ extension HRScreens {
         }
     }
 
+    /// What is left to do after someone leaves (0355). The server keeps who did each line.
+    public struct Checklist: Sendable, Equatable, Hashable {
+        public struct Line: Sendable, Equatable, Hashable, Identifiable {
+            public var id: Int
+            public var item: String
+            public var more: String
+            public var done: Bool
+        }
+        public var id: String
+        public var complete: Bool
+        public var lines: [Line]
+
+        init?(json: JSONValue?) {
+            guard let json, let id = HRScreens.id(json["id"]) else { return nil }
+            self.id = id
+            complete = HRScreens.flag(json["complete"])
+            lines = (json["items"]?.array ?? []).enumerated().compactMap { index, row in
+                guard let item = HRScreens.text(row["item"]) else { return nil }
+                let by = HRScreens.text(row["done_by"]).map { "Done by \($0.replacingOccurrences(of: " (demo)", with: ""))" }
+                return Line(id: index, item: item, more: [HRScreens.text(row["authority"]), by, HRScreens.text(row["note"])].compactMap { $0 }.joined(separator: " · "),
+                            done: HRScreens.flag(row["done"]))
+            }
+        }
+
+        public var doneWords: String { complete ? "Checklist done" : "\(lines.filter(\.done).count) of \(lines.count) done" }
+    }
+
     /// Someone who left, and when their access ended.
     public struct LeftPerson: Sendable, Equatable, Identifiable, Hashable {
         public var id: String
@@ -52,6 +79,7 @@ extension HRScreens {
         public var accessEnded: String
         public var endedNow: Bool
         public var wasStillOn: Bool
+        public var checklist: Checklist? = nil
 
         public var moreWords: String {
             var out = ["Access ended \(accessEnded)"]
@@ -99,7 +127,8 @@ extension HRScreens {
                 let how = HRScreens.text(row["how"])
                 return LeftPerson(id: id, name: LeavingScreen.who(row), title: HRScreens.text(row["title"]) ?? "", reason: HRScreens.text(row["reason"]),
                                   note: HRScreens.text(row["note"]), lastDay: HRScreens.text(row["last_day"]),
-                                  accessEnded: HRScreens.text(row["access_ended_text"]) ?? "", endedNow: how == "Ended now", wasStillOn: how == "Before 0350")
+                                  accessEnded: HRScreens.text(row["access_ended_text"]) ?? "", endedNow: how == "Ended now", wasStillOn: how == "Before 0350",
+                                  checklist: Checklist(json: row["checklist"]))
             }
         }
 
@@ -191,6 +220,17 @@ extension HRScreens {
                  return [Step(.pause_access, .object(["p_person": .string(person), "p_reason": .string(why)]))]
              },
              done: { _ in "\(name) can't sign in until you turn access back on." })
+    }
+
+    public static func tickForm(_ line: Checklist.Line, _ list: Checklist, name: String) -> Form {
+        Form(line.done ? "Not done after all" : "Mark it done",
+             intro: "\(line.item). For \(name), who left.",
+             fields: line.done ? [] : [Field("n", "Note")],
+             submit: line.done ? "Mark not done" : "Mark done",
+             steps: { v in
+                 [Step(.tick_departure_item, .object(["p_checklist": .string(list.id), "p_item": .number(Double(line.id)), "p_done": .bool(!line.done), "p_note": HRScreens.opt(v, "n")]))]
+             },
+             done: { r in r["complete"]?.bool == true ? "Everything on the list is done." : "Saved." })
     }
 
     public static func resumeAccessForm(_ p: PausedPerson) -> Form {

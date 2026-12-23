@@ -179,7 +179,7 @@ async function attendancePage(dayArg) {
   const tot = k => camps.reduce((a, c) => a + (c[k] || 0), 0);
   const codeOpts = [{ value: '', label: 'Present' }, ...codes.map(c => ({ value: c.code, label: `${c.code} ${c.label}` }))];
   main().innerHTML = head('Attendance', 'Teachers take roll for their classes. The office enters daily attendance and corrects any entry with a reason. Every change is kept.',
-      `<input type="date" id="attday" value="${esc(d)}" max="${today()}">`) +
+      `<input type="date" id="attday" aria-label="Day" value="${esc(d)}" max="${today()}">`) +
     (codes.length ? '' : '<div class="notice">No attendance codes yet. Student Services enters the district\'s list below, or loads it from Import.</div>') +
     (mine.length ? card('My classes', table(mine, [{ h: 'Period', v: c => c.period || '' }, { h: 'Class', html: c => `<b>${esc(c.name)}</b>` }, { h: 'Students', v: c => c.students },
         { h: 'Roll', html: c => c.taken ? pill(`Taken, ${c.marked} marked`, 'ok') : pill('Not taken', 'warn') },
@@ -210,7 +210,7 @@ async function attendancePage(dayArg) {
     openDialog(`${x.class} · ${day(x.day)}`, `${x.school_day ? '' : '<p class="notice">This isn\'t a school day on the calendar.</p>'}
       <p class="small muted">Mark only who is absent or late. Everyone else is present.${x.taken ? ` Taken ${when(x.taken.at)} by ${esc(x.taken.by || '')}.` : ''}</p>
       <form id="rollform"><table class="worktable"><tbody>${list(x.students).map(s => `<tr><td>${esc(s.name)}${s.office ? ` <span class="small muted">office: ${esc(s.office)}</span>` : ''}</td>
-        <td><select name="${s.id}">${codeOpts.map(o => `<option value="${esc(o.value)}" ${o.value === (s.code || '') ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table>
+        <td><select name="${s.id}" aria-label="${esc(s.name)}">${codeOpts.map(o => `<option value="${esc(o.value)}" ${o.value === (s.code || '') ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table>
       <p class="formactions"><button type="button" class="ghost" id="rollx">Cancel</button><button class="primary">Save roll</button></p></form>`, dlg => {
         dlg.querySelector('#rollx').addEventListener('click', closeDialog);
         dlg.querySelector('#rollform').addEventListener('submit', ev => { ev.preventDefault();
@@ -240,7 +240,7 @@ async function schedulingPage(year) {
   const campusPick = { name: 'campus', label: 'Campus', type: 'select', options: pick(camps) };
   if (!r.year) { main().innerHTML = head('Scheduling') + '<div class="notice">Set up the school year first, under Enrollment.</div>'; return; }
   main().innerHTML = head('Scheduling', 'Course requests become a master schedule. The scheduler fills first choices first and keeps sections balanced. Publishing sends classes, teachers and rosters to Teaching and Learning.',
-      `<select id="schedyear">${list(r.years).map(y => `<option value="${y.id}" ${y.id === r.year.id ? 'selected' : ''}>${esc(y.name)}</option>`).join('')}</select>
+      `<select id="schedyear" aria-label="School year">${list(r.years).map(y => `<option value="${y.id}" ${y.id === r.year.id ? 'selected' : ''}>${esc(y.name)}</option>`).join('')}</select>
        <button class="ghost" id="runsched">Run the scheduler</button> <button class="primary" id="pubsched">Publish</button>`) +
     kpis([{ label: 'Sections', value: secs.length, sub: `${secs.filter(x => x.status === 'Draft').length} not yet published` },
           { label: 'Seats filled', value: secs.reduce((a, x) => a + x.filled, 0), sub: `of ${secs.reduce((a, x) => a + x.seats, 0)}` },

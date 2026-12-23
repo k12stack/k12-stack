@@ -1096,6 +1096,7 @@ private struct TechnologyDiscoveryReviewView: View {
                                                  x.site, x.closet, x.ip].filter { !$0.isEmpty }.joined(separator: " · "), tone: x.tone)
                                 }
                             }
+                            .accessibilityAddTraits(picked.contains(x.id) ? .isSelected : [])
                             .buttonStyle(.plain)
                             .disabled(canManage && !x.selectable)
                         }

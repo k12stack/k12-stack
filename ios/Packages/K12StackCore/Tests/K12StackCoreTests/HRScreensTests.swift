@@ -132,6 +132,20 @@ final class HRScreensTests: XCTestCase {
         XCTAssertFalse(HRScreens.LeavingScreen(json: json(#"{"allowed": false, "reason": "No"}"#)).allowed)
     }
 
+    func testTheLeaversChecklistIsTickedALineAtATime() throws {
+        let s = HRScreens.LeavingScreen(json: json(#"""
+        {"allowed": true, "can_act": true, "left": [{"person": "p9", "name": "Nina Cole (demo)", "access_ended_text": "December 15 at midnight", "how": "Last day",
+          "checklist": {"id": "c1", "complete": false, "items": [{"item": "Return district records", "done": true, "done_by": "Hana Diaz (demo)"}, {"item": "Close accounts", "done": false}]}}]}
+        """#))
+        let list = try XCTUnwrap(s.left.first?.checklist)
+        XCTAssertEqual(list.doneWords, "1 of 2 done")
+        XCTAssertEqual(list.lines[0].more, "Done by Hana Diaz")
+        let step = try XCTUnwrap(call(HRScreens.tickForm(list.lines[1], list, name: "Nina Cole"), [:]))
+        XCTAssertEqual(step.call, .tick_departure_item)
+        XCTAssertEqual(step.args["p_done"]?.bool, true)
+        XCTAssertEqual(step.args["p_item"]?.number, 1)
+    }
+
     func testLeavingEndingAndPausingUseTheWebsitesFunctions() throws {
         let s = HRScreens.LeavingScreen(json: json(leaving))
         let held = HRScreens.PositionsScreen(json: json(positions)).positions

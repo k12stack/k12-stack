@@ -450,7 +450,9 @@ export default {
       "importKinds": [
         "transportation_vehicles",
         "transportation_stops",
-        "transportation_runs"
+        "transportation_runs",
+        "transportation_drivers",
+        "transportation_riders"
       ],
       "settingsCategories": [
         "Transportation"
@@ -813,7 +815,10 @@ export default {
         "pay_stubs",
         "training_requirements",
         "training_records",
-        "time_punches"
+        "time_punches",
+        "employees",
+        "pay_rates",
+        "employment_contracts"
       ],
       "settingsCategories": [
         "Human Resources"
@@ -1275,14 +1280,18 @@ export default {
           "Cybersecurity",
           "Team",
           "Automations",
+          "Import",
           "Settings"
         ]
       },
       "menuNeeds": {
         "Network": "technology.network.view",
-        "Cybersecurity": "technology.cyber.view"
+        "Cybersecurity": "technology.cyber.view",
+        "Import": "technology.device.manage"
       },
-      "importKinds": [],
+      "importKinds": [
+        "devices"
+      ],
       "settingsCategories": [
         "Technology"
       ],

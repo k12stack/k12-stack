@@ -37,11 +37,11 @@ test('app/styles.css uses hex only as a token value', () => {
 
 // A stack's own stylesheet (loaded with the stack, outside the first-load budget) sets no colors of its own at all.
 test('a stack stylesheet uses the tokens, never a hex color', () => {
-  for (const f of ['app/gov.css', 'app/it.css', 'app/energy.css', 'app/planning.css', 'app/time.css']) assert.doesNotMatch(read(f), /#[0-9a-fA-F]{3,6}\b/, f);
+  for (const f of ['app/gov.css', 'app/it.css', 'app/learning.css', 'app/energy.css', 'app/planning.css', 'app/time.css']) assert.doesNotMatch(read(f), /#[0-9a-fA-F]{3,6}\b/, f);
 });
 
 test('no monospace, all caps or gradients, except the network map', () => {
-  for (const f of ['app/styles.css', 'app/gov.css', 'app/it.css', 'app/energy.css', 'app/planning.css', 'app/time.css', ...js]) {
+  for (const f of ['app/styles.css', 'app/gov.css', 'app/it.css', 'app/learning.css', 'app/energy.css', 'app/planning.css', 'app/time.css', ...js]) {
     if (f === 'app/pages/it-network.js') continue;
     const s = read(f);
     for (const re of [/monospace/, /text-transform:\s*uppercase/, /gradient\(/]) assert.doesNotMatch(s, re, f);
@@ -65,4 +65,19 @@ test('every chart color is at least 3:1 against its theme\'s surface (WCAG 1.4.1
   const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
   for (const theme of ['light', 'dark']) for (const [k, v] of Object.entries(TOKENS[theme]).filter(([k]) => k.startsWith('--viz')))
     assert.ok(ratio(v, TOKENS[theme]['--surface']) >= 3, `${theme} ${k} ${v}: ${ratio(v, TOKENS[theme]['--surface']).toFixed(2)}`);
+});
+
+test('every field has a name a screen reader can say (WCAG 1.3.1, 3.3.2, 4.1.2)', () => {
+  const bad = [];
+  for (const f of js.filter(f => !/tests\/|vendor\//.test(f))) {
+    const s = read(f);
+    for (const m of s.matchAll(/<(input|select|textarea)\b((?:\$\{[^}]*\}|[^>$])*)>/g)) {
+      if (/type="?(hidden|submit)|aria-label|title=/.test(m[2])) continue;
+      const before = s.slice(Math.max(0, m.index - 300), m.index), id = m[2].match(/\bid="([^"]+)"/)?.[1];
+      if (before.lastIndexOf('<label') > before.lastIndexOf('</label>') || (id && s.includes(`for="${id}"`))) continue;
+      if (f === 'app/ui.js' && s.slice(m.index).includes('return `<label class="${f.full')) continue;   // formDialog wraps each in its label
+      bad.push(`${f}: ${m[0].slice(0, 90)}`);
+    }
+  }
+  assert.deepEqual(bad, []);
 });
