@@ -5,6 +5,7 @@ Departments: Accounting, Accounts Payable, Budget. Ported from the prototype's A
 1. **Enter** (AP staff). The duplicate check flags the same vendor and amount, or an invoice number that differs only by letters, dashes or spaces.
 2. **Match.** PO invoices need the order received, no sales tax (the district is exempt, Tax Code 151.309), and no more than $50 and 2% off the PO (`settings.ap_match_tolerance`). Non-PO invoices must be in an allowed category (`settings.ap_nonpo_categories`, CH(LOCAL)) and coded to an account.
 3. **Resolve exceptions** (Manager+): pay at PO price, accept the variance, clear a suspected duplicate, or hold.
+   An order with lines (0379) is matched by `_match_lines`: each line's count and price, or the total against what came in and is not billed yet. `invoice_accounts` holds how the bill divides, and approval, payment, void and year end post each account's part.
 4. **Approve** (Manager+, not whoever entered it). At or above $25,000 (`settings.ap_second_approval`) a second, different approver at chief level or above signs.
 5. **Payment run.** A Specialist+ builds it from everything ready to pay. Release (Manager+) is refused if the releaser built the run, entered or approved any invoice in it, or created any vendor in it.
 
