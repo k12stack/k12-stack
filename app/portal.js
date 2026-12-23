@@ -347,6 +347,7 @@ function sisFamily(h) {
       out.innerHTML = (r.days || []).length ? `<table class="worktable"><tbody>${r.days.map(d => `<tr><td>${esc(day(d.day))}</td><td>${pill(d.label, d.kind === 'absent' && !d.excused ? 'bad' : d.kind === 'tardy' ? 'warn' : '')}</td></tr>`).join('')}</tbody></table>`
         : '<p class="small">No absences or tardies in the last four months.</p>';
       if ((r.notes || []).length) out.innerHTML += `<p class="small">Notes you sent: ${r.notes.map(n => `${esc(day(n.from))} (${esc(n.status.toLowerCase())})`).join(', ')}</p>`;
+      if ((r.letters || []).length) out.innerHTML += `<h3>Letters to you</h3>${r.letters.map(l => `<details><summary>${esc(l.title)}, ${esc(day(l.on))}</summary><p style="white-space:pre-wrap">${esc(l.body)}</p></details>`).join('')}`;
     } catch (e) { toast(e.message, 'bad'); } }));
   box.querySelectorAll('[data-absent]').forEach(b => b.addEventListener('click', () => {
     const dlg = $('#dlg');

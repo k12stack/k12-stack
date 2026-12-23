@@ -7,7 +7,8 @@ import Foundation
 // readers), so a person sees exactly what the website shows them: restricted fields arrive masked, a reveal asks why
 // and is logged, and highly restricted text opens only for the people named on it. Every change goes through the
 // function the website calls for that screen, which checks again who may. Anything that releases records outside the
-// district, reaches families outside K12 Stack, or decides a discipline action stays on the website. Nothing here goes
+// district, or sends a family a welcome email stays on the website. Since 0367 the server checks every removal against the
+// district's limits, so an action is decided here too (StudentFollowUp.swift). Nothing here goes
 // to Siri, Spotlight, a widget or a notification: it is about students. This file only reads the server's answers and
 // builds the arguments.
 
@@ -24,7 +25,6 @@ public enum StudentRecordsScreens {
     public static let sharesOnWebsite = "Turning a share to another stack on or off changes who can read student records, so it's done on the website."
     public static let transcriptOnWebsite = "An official copy of a transcript leaves the district, so it's issued and printed on the website."
     public static let outgoingOnWebsite = "Marking another school's request done records that the records left the district, so it's done on the website."
-    public static let actionOnWebsite = "Deciding an action can remove a student from class, so it's decided on the website."
     public static let signatureOnWebsite = "Sending the plan for signature reaches parents outside K12 Stack, so it's sent from the website."
 
     /// Said when a screen's reader answers nothing, as the website's notice says it.
@@ -1471,6 +1471,8 @@ public enum StudentRecordsScreens {
         public var days: Double
         public var parentNotifiedOn: String?
         public var parentNotifiedHow: String?
+        /// Who said yes when a limit sent the removal to an office.
+        public var approvedBy: String? = nil
     }
 
     public struct IncidentDetail: Sendable, Equatable {
@@ -1487,6 +1489,11 @@ public enum StudentRecordsScreens {
         public var narrative: String?
         public var students: [IncidentStudent]
         public var actions: [Action]
+        /// The district's actions, the papers a limit asks for first, removals an office answers, and what is due (0367).
+        public var choices: [Option]
+        public var papers: [NeededPaper]
+        public var waiting: [Removal]
+        public var due: [Reminder]
 
         public init(json: JSONValue) {
             allowed = StudentRecordsScreens.flag(json["allowed"])
@@ -1510,8 +1517,19 @@ public enum StudentRecordsScreens {
                 return Action(id: id, student: StudentRecordsScreens.text(a["student"]) ?? "", action: StudentRecordsScreens.text(a["action"]) ?? "Action",
                               notes: StudentRecordsScreens.text(a["notes"]), startsOn: StudentRecordsScreens.text(a["starts_on"]),
                               days: StudentRecordsScreens.number(a["days"]) ?? 0, parentNotifiedOn: StudentRecordsScreens.text(a["parent_notified_on"]),
-                              parentNotifiedHow: StudentRecordsScreens.text(a["parent_notified_how"]))
+                              parentNotifiedHow: StudentRecordsScreens.text(a["parent_notified_how"]), approvedBy: StudentRecordsScreens.text(a["approved_by"]))
             }
+            choices = StudentRecordsScreens.rows(json["choices"]).compactMap { c in
+                guard let code = StudentRecordsScreens.text(c["code"]) else { return nil }
+                let label = StudentRecordsScreens.text(c["label"]) ?? code
+                return Option(code, StudentRecordsScreens.flag(c["removal"]) ? "\(label) (removal)" : label)
+            }
+            papers = StudentRecordsScreens.rows(json["papers"]).compactMap { p in
+                guard let id = StudentRecordsScreens.id(p["id"]) else { return nil }
+                return NeededPaper(id: id, label: StudentRecordsScreens.text(p["label"]) ?? "", needs: StudentRecordsScreens.text(p["for"]) ?? "")
+            }
+            waiting = StudentRecordsScreens.rows(json["waiting"]).compactMap { Removal(json: $0) }
+            due = StudentRecordsScreens.rows(json["due"]).compactMap { Reminder(json: $0) }
         }
 
         /// "Riverbend Elementary · the library · filed by Pat Doe · this opening was logged".

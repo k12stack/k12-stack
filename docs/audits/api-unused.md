@@ -8,7 +8,7 @@ meant for district tools that aren't built yet. Functions starting with `_` here
 row-level-security policies call, which must stay executable by signed-in users (0088); `orgs.test.sql` checks that. **The owner reviews this list**; a later migration revokes the ones
 confirmed unused. Each still passes its own authority check, so being on this list is not by itself a hole.
 
-320 functions:
+341 functions:
 
 - `_campus_learning`
 - `_enrolled`
@@ -29,6 +29,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `add_journal_template_line`
 - `add_meter_site`
 - `add_opening_balance_line`
+- `add_packet_paper`
 - `add_to_deposit`
 - `add_work_order_photo`
 - `ai_internal_server_remove`
@@ -47,6 +48,10 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `assign_legal_review`
 - `assign_legal_role`
 - `assign_role`
+- `attendance_follow_up`
+- `attendance_follow_up_student`
+- `attendance_letter`
+- `attendance_packet`
 - `authorize`
 - `bank_accounts_unreconciled`
 - `blanket_left`
@@ -76,10 +81,12 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `classify_ai_interaction`
 - `classify_record`
 - `clear_my_location`
+- `close_attendance_follow_up`
 - `co_cap_problem`
 - `communications_app_screen`
 - `compare_pay_run`
 - `complete_assignment`
+- `complete_discipline_reminder`
 - `confirm_lti_deletion`
 - `connection_check`
 - `contract_review_saved`
@@ -93,12 +100,17 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `current_renter_org`
 - `current_school_year`
 - `current_student_id`
+- `decide_attendance_letter`
+- `decide_discipline_request`
+- `decide_student_limit`
 - `delegate_authority`
 - `demo_mode`
 - `dept_head`
 - `dept_staff`
+- `discipline_limits`
 - `disconnect_provider`
 - `disposition_gates`
+- `draft_attendance_letter`
 - `drop_student`
 - `elevate_curriculum`
 - `elevate_file_access`
@@ -108,6 +120,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `elevate_resource_curriculum`
 - `elevate_roles`
 - `eligible_for_disposition`
+- `email_attendance_letter`
 - `employee_id_of`
 - `end_supplemental_agreement`
 - `enroll_in_school`
@@ -214,6 +227,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `planning_app_screen`
 - `planning_review_form`
 - `portal_view`
+- `prepare_attendance_packet`
 - `project_room`
 - `propose_bill_fields`
 - `propose_legal_change`
@@ -224,12 +238,15 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `receipt_account_check`
 - `receivable_balance`
 - `record_ai_vendor`
+- `record_attendance_step`
 - `record_device_transfer`
 - `record_grant_draw_received`
 - `record_holds`
+- `record_letter_delivery`
 - `record_maybe`
 - `record_notice_ok`
 - `record_notice_pass`
+- `record_packet_result`
 - `record_training`
 - `recurring_not_posted`
 - `refund_effect`
@@ -262,9 +279,12 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `retainage_held`
 - `retire_curriculum_item`
 - `return_inbox_invoice`
+- `review_attendance_packet`
 - `review_court_order`
 - `rollback_legal_change`
 - `save_alert_template`
+- `save_attendance_letter`
+- `save_attendance_template`
 - `save_class`
 - `save_comm_audience`
 - `save_course`
@@ -276,6 +296,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `save_standard`
 - `save_student`
 - `save_student_family`
+- `save_student_limit`
 - `set_arrival_notices`
 - `set_board_threshold`
 - `set_campus_address`
