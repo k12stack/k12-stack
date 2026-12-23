@@ -117,12 +117,15 @@ create or replace function same_students() returns jsonb language plpgsql stable
 declare me uuid := current_person_id(); scope uuid[] := student_campus_scope(me);
 begin
   if not has_capability(me, 'sis.enroll.manage') then return jsonb_build_object('allowed', false, 'reason', 'Enrollment isn''t part of your role.'); end if;
-  return jsonb_build_object('allowed', true, 'pairs', (select coalesce(jsonb_agg(j order by srt, nm), '[]') from (
-    select x.why <> 'Same name and birth date' srt, a.last_name nm, jsonb_build_object('why', x.why, 'a', _one_of(a, scope), 'b', _one_of(b, scope)) j
-      from students a join students b on b.id > a.id and b.org_id = a.org_id
-       and (b.birth_date = a.birth_date or (_plain_name(b.last_name) = _plain_name(a.last_name) and _plain_name(b.first_name) = _plain_name(a.first_name)))
-      cross join lateral (select _same_person(a.first_name, a.last_name, a.birth_date, b.first_name, b.last_name, b.birth_date) why) x
-     where x.why is not null and (a.campus = any (scope) or b.campus = any (scope)) and not exists (select 1 from students_differ d where d.a = a.id and d.b = b.id) limit 200) y));
+  -- Two narrow lists instead of every student against every other: same birth date, and same name
+  return (with st as materialized (select id, org_id, campus, birth_date, first_name, last_name, _plain_name(last_name) l, _plain_name(first_name) f from students),
+    near as (select a.id a, b.id b from st a join st b on b.birth_date = a.birth_date and b.org_id = a.org_id and b.id > a.id and (left(b.l, 3) = left(a.l, 3) or b.f = a.f or b.l = a.f)
+             union select a.id, b.id from st a join st b on b.l = a.l and b.f = a.f and b.org_id = a.org_id and b.id > a.id),
+    pairs as (select a.id a, b.id b, a.l nm, _same_person(a.first_name, a.last_name, a.birth_date, b.first_name, b.last_name, b.birth_date) why
+                from near n join st a on a.id = n.a join st b on b.id = n.b where a.campus = any (scope) or b.campus = any (scope)),
+    open_ as (select * from pairs p where why is not null and not exists (select 1 from students_differ d where d.a = p.a and d.b = p.b))
+    select jsonb_build_object('allowed', true, 'count', (select count(*) from open_), 'pairs', (select coalesce(jsonb_agg(jsonb_build_object('why', o.why, 'a', _one_of(sa, scope), 'b', _one_of(sb, scope)) order by o.why <> 'Same name and birth date', o.nm), '[]')
+      from (select * from open_ order by why <> 'Same name and birth date', nm limit 200) o join students sa on sa.id = o.a join students sb on sb.id = o.b)));
 end $$;
 create or replace function _one_of(s students, p_scope uuid[]) returns jsonb language sql stable security definer set search_path = public as $$
   select jsonb_build_object('id', s.id, 'name', s.last_name || ', ' || s.first_name, 'number', s.local_id, 'grade', s.grade, 'status', s.status, 'campus', (select name from records where id = s.campus), 'mine', s.campus = any (p_scope))

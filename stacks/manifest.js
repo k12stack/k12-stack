@@ -1071,11 +1071,13 @@ export default {
         "Students",
         "Families",
         "Enrollment",
+        "Next year",
         "Attendance",
         "Scheduling",
         "Report cards",
         "Discipline",
         "Special programs",
+        "Compare",
         "Data protection"
       ],
       "menus": {
@@ -1083,11 +1085,13 @@ export default {
           "Students",
           "Families",
           "Enrollment",
+          "Next year",
           "Attendance",
           "Scheduling",
           "Report cards",
           "Discipline",
           "Special programs",
+          "Compare",
           "Data protection",
           "Settings",
           "Import"
@@ -1098,11 +1102,13 @@ export default {
         "Families": "campus.family.manage",
         "Data protection": "campus.students.view",
         "Enrollment": "campus.students.view",
+        "Next year": "sis.enroll.manage",
         "Attendance": "sis.attendance.take",
         "Scheduling": "sis.schedule.manage",
         "Report cards": "sis.grades.post",
         "Discipline": "sis.discipline.report",
-        "Special programs": "sis.programs.refer"
+        "Special programs": "sis.programs.refer",
+        "Compare": "sis.calendar.manage"
       },
       "importKinds": [
         "students",
@@ -1112,7 +1118,10 @@ export default {
         "registration_requirements",
         "attendance_codes",
         "discipline_codes",
-        "graduation_requirements"
+        "graduation_requirements",
+        "past_enrollments",
+        "past_grades",
+        "past_absences"
       ],
       "settingsCategories": [
         "Parent portal",
@@ -1131,12 +1140,14 @@ export default {
       ],
       "pages": [
         "app/pages/student-records.js",
-        "app/pages/sis.js"
+        "app/pages/sis.js",
+        "app/pages/next-year.js"
       ],
       "mounts": [],
       "seeds": [
         "demo_students.sql",
         "demo_sis.sql",
+        "demo_student_record.sql",
         "demo_learning_screens.sql"
       ],
       "demoRoles": [

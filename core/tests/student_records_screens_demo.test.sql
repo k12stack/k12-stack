@@ -12,6 +12,7 @@
 \i supabase/seed/demo_students.sql
 \i supabase/seed/demo_learning.sql
 \i supabase/seed/demo_sis.sql
+\i supabase/seed/demo_student_record.sql
 
 select set_config('k12.org', 'a0000000-0000-0000-0000-000000000001', false);
 insert into auth.users (id, is_anonymous) select md5('sr9' || key)::uuid, true from demo_personas where person is not null;
