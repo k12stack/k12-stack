@@ -42,7 +42,8 @@ changed to read each account's own amount.
 | Refuse an order with lines, and say what to use | `change_po_amount` (change the lines), `make_blanket_po` (ask for one amount) |
 
 `stacks/procurement/tests/order-lines.test.sql` reads the ledger, both budgets and the journal before and after every step: order, part
-delivery, payment, void, second payment, return, change order, load and year end.
+delivery, payment, void, second payment, return, change order and load. `stacks/finance/tests/year-end-order-lines.test.sql` runs the year-end
+accrual and carry-over on an order in two accounts.
 
 ## Defaults built in, and the owner's to change
 

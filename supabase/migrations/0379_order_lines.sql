@@ -342,7 +342,9 @@ begin
   else
     update requisitions set account = _lead_account(rid) where id = rid;
   end if;
-  ev := _publish('procurement.requisition.submitted', jsonb_build_object('requisition', rid, 'status', q.status, 'amount', q.amount), null);
+  -- At or over the Board's threshold, reaching Pending approval has already said so (0355)
+  ev := coalesce((select max(id) from events where name = 'procurement.requisition.submitted' and payload ->> 'requisition' = rid),
+                 _publish('procurement.requisition.submitted', jsonb_build_object('requisition', rid, 'status', q.status, 'amount', q.amount), null));
   update requisitions set trace = ev where id = rid;
   perform write_audit('procurement.requisition.submit', case when q.status in ('Pending approval', 'Needs coding') then 'Allowed' else 'Denied' end,
                       concat_ws('; ', rid, q.status, format('%s lines', jsonb_array_length(r -> 'lines')), q.note));
@@ -1082,6 +1084,13 @@ do $do$ begin
     end if;
     if q.dept_approved_by is not null then
       reasons :=$x$);
+end $do$;
+
+-- Technology's screens show the count and price of a restock's one item. For a request with lines, one line is not the whole.
+do $do$ begin
+  perform pg_temp.swap('technology_app_purchasing()', $x$where x.requisition = q.id order by x.id limit 1) l on true$x$, $x$where x.requisition = q.id and not q.lined order by x.id limit 1) l on true$x$);
+  perform pg_temp.swap('technology_requisitions_review(jsonb)', $x$from requisition_lines x where x.requisition = q.id order by x.id limit 1;$x$, $x$from requisition_lines x where x.requisition = q.id and not q.lined order by x.id limit 1;$x$);
+  perform pg_temp.swap('technology_requisitions_review(jsonb)', $x$case when l.qty is null then 'Not given'$x$, $x$case when q.lined then (select _n_words(count(*), 'line', 'lines') from requisition_lines z where z.requisition = q.id) when l.qty is null then 'Not given'$x$);
 end $do$;
 
 create function app_order_lines(p_id text) returns jsonb language sql stable security definer set search_path = public as $$

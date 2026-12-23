@@ -147,7 +147,7 @@ function reqCard(q, D, recObj, actions) {
   const p = D.PO[q.id], l = D.L[q.id];
   return `<article class="reqcard">
     <div class="reqtop"><div><div class="small muted">${esc(q.id)}${p ? ' · ' + esc(p.id) : ''} · ${ago(q.created_at)}</div><h3>${esc(q.title)}</h3>
-      <div class="small muted">${esc(D.R.$name(q.vendor))} · ${esc(D.R.$name(q.account))}${l ? ` · ${num(l.qty)} at ${money(l.unit_cost, true)}` : ''}</div></div>
+      <div class="small muted">${esc(D.R.$name(q.vendor))} · ${esc(D.R.$name(q.account))}${l && !q.lined ? ` · ${num(l.qty)} at ${money(l.unit_cost, true)}` : ''}</div></div>
       <div class="reqamt">${money(q.amount, true)}</div></div>
     ${steps(STEP_LABELS, STEP_AT[D.stage(q)] ?? 0)}
     <p class="small">${esc(q.note || '')}${q.requested_by ? ` <span class="muted">Requested by ${esc(D.P[q.requested_by] || '')}.</span>` : ''}${p?.order_confirmation ? ` <span class="muted">Vendor confirmation ${esc(p.order_confirmation)}.</span>` : ''}</p>
