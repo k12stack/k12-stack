@@ -329,7 +329,7 @@ create function _grievance_appeal(g grievances, p_reason text, p_on date, p_file
 language plpgsql security definer set search_path = public as $$
 declare late_ boolean; prior date;
 begin
-  if g.status <> 'Decided' or g.level = 'Board' then return jsonb_build_object('allowed', false, 'reason', 'There is no decision to appeal here. After the Board''s decision, ask counsel or the Texas Education Agency about an appeal to the Commissioner (Educ. Code §7.057).'); end if;
+  if g.status <> 'Decided' or g.level = 'Board' then return jsonb_build_object('allowed', false, 'reason', 'There is no decision to appeal here. After the Board''s decision, ask counsel or the Texas Education Agency about an appeal to the Commissioner.'); end if;
   if length(trim(coalesce(p_reason, ''))) < 5 then return jsonb_build_object('allowed', false, 'reason', 'Say why the decision should change.'); end if;
   select decided_on into prior from grievance_steps where grievance = g.id order by no desc limit 1;
   late_ := p_on > g.appeal_by;

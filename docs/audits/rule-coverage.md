@@ -10,7 +10,7 @@ knowledge base's GOVERNANCE.md procedure; this report adds nothing to the baseli
 | | Count |
 |---|---|
 | Cited and in the baseline | 40 |
-| Cited and **not** in the baseline | 170 |
+| Cited and **not** in the baseline | 169 |
 | In the baseline and cited nowhere in the app or migrations | 42 |
 
 ## Cited and not in the baseline
@@ -79,7 +79,6 @@ knowledge base's GOVERNANCE.md procedure; this report adds nothing to the baseli
 | 47 U.S.C. § 254 | `supabase/migrations/0038_it_cyber_catalog.sql:28`, `supabase/migrations/0038_it_cyber_catalog.sql:29`, `supabase/migrations/0038_it_cyber_catalog.sql:30` |
 | 49 CFR § 391.41 | `supabase/migrations/0237_transportation_rules.sql:89`, `supabase/migrations/0237_transportation_rules.sql:198`, `supabase/migrations/0237_transportation_rules.sql:217` |
 | Educ. Code § 7.056 | `app/pages/hr.js:27`, `supabase/migrations/0219_hr_chro_review.sql:133`, `supabase/migrations/0219_hr_chro_review.sql:169` and 2 more |
-| Educ. Code § 7.057 | `supabase/migrations/0363_grievances.sql:332` |
 | Educ. Code § 11.005 | `supabase/migrations/0311_contract_review.sql:141` |
 | Educ. Code § 11.006 | `supabase/migrations/0311_contract_review.sql:118` |
 | Educ. Code § 11.067 | `supabase/migrations/0311_contract_review.sql:118` |

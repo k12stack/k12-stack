@@ -62,7 +62,7 @@ to `core/tests/rule_coverage.baseline.json`, the list of laws the code names tha
 - Who may see a closed-session paper, and when.
 - Chapter 26A as codified, and how days are counted.
 - Whether the district may publish its policy text: it is often licensed.
-- The appeal to the Commissioner after the Board's decision (Educ. Code §7.057). The page mentions it; no deadline is counted.
+- The appeal to the Commissioner after the Board's decision (taken out: the section was never read). The page says to ask counsel or the agency, and cites no section; no deadline is counted.
 - Whether the district's Innovation Plan exempts it from the report.
 - The five business days' notice of added information the Board will rely on. It is not automated.
 
