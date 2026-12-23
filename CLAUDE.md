@@ -21,7 +21,7 @@ app/         the web app (no build step): the demo opens on its people (app/fron
              (when screens read new tables or columns, rebuild it with scripts/app-snapshot.sh against a local database built from the migrations and scripts/load-demo.sh, with PGTZ=America/Chicago so "last week" lands where the screens expect; server-function answers for newer screens live in app/tests/rpc-fixtures.js)
              app/me/ is the App (docs/design/app.md): a phone-first screen of a person's to-dos and employee file, served at /me. It is only an interface: it calls the server functions the demo already answers (the list is in app/tests/me.test.mjs) and opens the stacks' own screens
 templates/   bulk-import templates (CSV per kind + Excel workbook), generated from scripts/import_spec.py
-supabase/seed/          the demo district: demo.sql, then demo_it, demo_it_network, demo_it_cyber, demo_hiring, demo_campus, demo_students, demo_learning, demo_sis and the rest, ending with demo_goals (scripts/load-demo.sh loads them in order; synthetic; turns on demo logins; never run in a real district)
+supabase/seed/          the demo district: demo.sql, then demo_it, demo_it_network, demo_it_cyber, demo_hiring, demo_campus, demo_students, demo_learning, demo_sis and the rest, ending with demo_goals, demo_forecast, demo_sites, demo_capital, demo_areas and demo_bids (scripts/load-demo.sh loads them in order; synthetic; turns on demo logins; never run in a real district)
 prototype/   the original single-file clickable demo (reference only; do not add features here)
 docs/        stack-map.md, deploy.md, security.md; knowledge-base/ (reference material, e.g. texas-records-management/); design/ (approved designs not yet built)
 ```

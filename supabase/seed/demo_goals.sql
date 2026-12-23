@@ -1,6 +1,6 @@
 -- Demo district: goals, targets and a little history behind the Dashboard numbers (0380 to 0383), so four weeks have four
 -- weeks to be compared with. Every person, school and record here is made up. Synthetic only; never run in a real district.
--- Run last. Safe to run again.
+-- Run after demo_order_lines.sql and everything it names. Safe to run again.
 do $seed$
 declare
   t uuid := 'a0000000-0000-0000-0000-000000000001'; today date; first date; i int := 0; r record; loc uuid[]; who uuid; made timestamptz; hrs numeric;

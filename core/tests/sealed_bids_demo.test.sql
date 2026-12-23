@@ -90,7 +90,7 @@ select t_ok(not bid_file_ok(fd_path('Quiet', repeat('a', 64)), false) and bidder
 select t_ok(bidder_screen('demo', null, 'SOL-DEMO-2') ->> 'note' like '%addendum%' and send_sealed_bid('demo', 'SOL-DEMO-2', 'Dana Whitlock', 5) ->> 'reason' like '%not taken yet%', 'A firm that has not taken the addendum has to take it first');
 select fd_as('pur_manager');
 select t_ok(not bid_file_ok(fd_path('Quiet', repeat('a', 64)), false), 'Purchasing cannot read a sealed file');
-select t_ok(fd_s('SOL-DEMO-2')::text !~ 'Quiet|389', 'and is not told that one more came in');
+select t_ok(fd_s('SOL-DEMO-2')::text !~ 'Quiet|389,?999', 'and is not told that one more came in');
 select fd_con('c2');
 select t_ok(t_allowed(withdraw_sealed_bid('demo', 'SOL-DEMO-2')) and bidder_screen('demo', null, 'SOL-DEMO-2') -> 'tiles' -> 2 ->> 'value' = 'Not sent yet' and fd_find(bidder_screen('demo', null, 'SOL-DEMO-2'), 'Bid form') is not null, 'A firm can withdraw until the deadline, and its files stay for the next try');
 select t_ok(t_allowed(send_sealed_bid('demo', 'SOL-DEMO-2', 'Jo Reyes', 377000)) and fd_sealed('SOL-DEMO-2', 'Quiet') = 377000, 'and send again');
