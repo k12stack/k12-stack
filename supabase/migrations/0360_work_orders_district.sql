@@ -821,7 +821,7 @@ insert into app_menu_screens (stack, screen, needs) values
   ('campus', 'My requests', array[]::text[])
 on conflict do nothing;
 do $$ begin
-  perform pg_temp.swap('_campus_app_may(text,text)', $x$in ('My day', 'My HR', 'Absences')$x$, $x$in ('My day', 'My requests', 'My HR', 'Absences')$x$);
+  perform pg_temp.swap('_campus_app_may(text,text)', $x$in ('My day', 'My HR', 'Absences',$x$, $x$in ('My day', 'My requests', 'My HR', 'Absences',$x$);
 end $$;
 select _register_app_screen('campus', 'My requests', 'Employee', 'My requests', 'wrench.and.screwdriver', '_campus_app_may(text,text)', 15);
 

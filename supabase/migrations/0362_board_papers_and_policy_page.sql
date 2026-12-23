@@ -472,8 +472,8 @@ do $$ begin
   perform pg_temp.swap('governance_app_screen(text,text,text)', $x$  if p_screen is null or p_screen not in ($x$,
     $x$  if p_screen in ('District policies', 'Closed papers') then return _gov_desk(p_screen, ref, q); end if;
   if p_screen is null or p_screen not in ($x$);
-  perform pg_temp.swap('_campus_app_may(text,text)', $x$  if p_screen in ('My day', 'My HR', 'Absences') then return true; end if;$x$,
-    $x$  if p_screen in ('My day', 'My HR', 'Absences', 'District policies') then return true; end if;$x$);
+  perform pg_temp.swap('_campus_app_may(text,text)', $x$'How-to guides', 'Directory') then return true; end if;$x$,
+    $x$'How-to guides', 'Directory', 'District policies') then return true; end if;$x$);
 end $$;
 
 insert into app_menu_screens (stack, screen, needs) values

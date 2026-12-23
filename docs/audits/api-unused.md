@@ -8,7 +8,7 @@ meant for district tools that aren't built yet. Functions starting with `_` here
 row-level-security policies call, which must stay executable by signed-in users (0088); `orgs.test.sql` checks that. **The owner reviews this list**; a later migration revokes the ones
 confirmed unused. Each still passes its own authority check, so being on this list is not by itself a hole.
 
-318 functions:
+353 functions:
 
 - `_campus_learning`
 - `_enrolled`
@@ -230,6 +230,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `pir_app_screen`
 - `pir_attach_upload`
 - `pir_postmark_received`
+- `pir_storage_access`
 - `place_hold`
 - `place_student`
 - `planning_app_record_meeting`
@@ -243,7 +244,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `public_grievance_guide`
 - `public_policies`
 - `public_policy`
-- `publish`
 - `purchase_thresholds_for`
 - `reads_all`
 - `receipt_account_check`
@@ -347,6 +347,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `tr_my_run_stops`
 - `tr_scenario_place_rider`
 - `trustee_file_access`
+- `unlink_asset_record`
 - `unsubmit_work`
 - `upload_court_order`
 - `ups_eval`
