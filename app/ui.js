@@ -1,6 +1,7 @@
 // Shared screen helpers. Every write is a server function that checks who is signed in; this file only shows and asks.
 import { createClient } from './vendor/supabase-js-2.45.4.mjs';
 import { allRows, LONG_READS } from './all-rows.js';
+import { moved } from './demo-keep.js';
 
 const cfg = (typeof window !== 'undefined' && window.K12_CONFIG) || {};
 export const sb = cfg.supabaseUrl && cfg.supabaseKey ? createClient(cfg.supabaseUrl, cfg.supabaseKey) : null;
@@ -43,6 +44,7 @@ export function plainError(e) {
   return !c || c.startsWith('P0') ? m : "Something went wrong in K12 Stack. Try again in a moment. If it keeps happening, tell your district's K12 Stack team.";
 }
 export async function rpc(fn, params = {}) {
+  moved(fn);
   const { data, error } = LONG_READS.has(fn) ? await allRows(() => sb.rpc(fn, params)) : await sb.rpc(fn, params);
   if (error) throw new Error(plainError(error));
   if (data && data.allowed === false) throw new Error(data.reason || data.note || data.status || 'Not allowed');

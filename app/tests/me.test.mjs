@@ -19,11 +19,13 @@ test('the App calls only the demo\'s own server functions', () => {
 });
 
 test('the App reads no table of record and writes nothing', () => {
-  const tables = new Set([...src.matchAll(/\bsel\(\s*'([a-z_]+)'/g)].map(m => m[1]));
+  const keepSrc = readFileSync(new URL('app/demo-keep.js', root), 'utf8');
+  const tables = new Set([...(src + keepSrc).matchAll(/\bsel\(\s*'([a-z_]+)'/g)].map(m => m[1]));
   assert.deepEqual([...tables], ['demo_personas'], 'the only table it reads is the demo district\'s list of people to try');
   // caches.delete is the browser's own storage on the phone: taking the downloaded model off the device (gemma.js)
   assert.doesNotMatch(src, /\.from\(|\.insert\(|\.update\(|(?<!\bcaches)\.delete\(|\.upsert\(/, 'no direct table access');
   assert.doesNotMatch(src, /localStorage/, 'a person\'s choices are kept in Core, not only in the browser');
+  // The demo's last list is the one thing the browser keeps, and only for the made-up district (app/tests/demo-keep.test.mjs)
 });
 
 test('the App saves a person\'s own display choice, and a leader\'s goals and targets, and nothing else', () => {

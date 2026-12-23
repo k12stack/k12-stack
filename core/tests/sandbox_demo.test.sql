@@ -78,6 +78,10 @@ select t_ok(((request_reservation((select v.id from venues v where v.name = 'Mai
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000f1","is_anonymous":true}', false);
 select t_ok(t_allowed(reset_sandbox()), 'Ana throws her sandbox away');
 reset role;
+-- It closes at once and is deleted by the job a few minutes later (0563)
+select t_ok(not exists (select 1 from org_members where org_id = :'ana_box'), 'Nobody can open it any more');
+update organizations set expires_at = now() - interval '3 minutes' where id = :'ana_box';
+select t_ok(ops.clear_demo_copy() = 'cleared one', 'The job deletes it');
 select t_ok(not exists (select 1 from organizations where id = :'ana_box') and not exists (select 1 from work_orders where org_id = :'ana_box')
             and not exists (select 1 from audit_log where org_id = :'ana_box'), 'Everything in it is gone');
 select t_ok((select count(*) from work_orders where org_id = :'TPL') = :tpl_wos, 'The demo district is still there');

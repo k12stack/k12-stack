@@ -15,7 +15,7 @@
 create temp table watched as
 with recursive f as (select proname, string_agg(prosrc, E'\n') src from pg_proc where pronamespace = 'public'::regnamespace group by 1),
 facts(name) as (values ('current_org'), ('_current_person_id_now'), ('_reads_all_now'), ('_has_capability_now'), ('_chief_over_now'),
-  ('_person_rank_now'), ('_hr_staff_now'), ('_app_staff_now'), ('_campus_scope_now'), ('_student_campus_scope_now'), ('_hr8_reports')),
+  ('_person_rank_now'), ('_hr_staff_now'), ('_app_staff_now'), ('_campus_scope_now'), ('_student_campus_scope_now'), ('_hr8_reports'), ('_access_state_now')),
 calls as (select f.proname, f.src from f join facts on facts.name = f.proname
           union select g.proname, g.src from calls c join f g on g.proname <> c.proname and c.src ~ ('\m' || g.proname || '\('))
 select distinct t.relname, t.oid,

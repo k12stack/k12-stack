@@ -8482,6 +8482,26 @@
           }
         }
       }
+    },
+    "Getting your to-dos": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscando tus pendientes"
+          }
+        }
+      }
+    },
+    "Checking for changes": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscando cambios"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
