@@ -1,13 +1,15 @@
 // Communications Stack (Wave 1, CM-02 to CM-06). Messages to an audience, approvals, delivery reports, family
 // languages and emergency alerts. Audiences come from the stacks that own the people; the server decides who may send.
 import { main, esc, day, sel, rpc, act, head, card, kpis, table, status, pill, bind, decide, formDialog, peopleNames, toast } from '../ui.js';
+import { audienceOptions } from '../comms-audiences.js';
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
 const go = (v, n) => `<a href="#/communications/${v}">${n}</a>`;
 const KINDS = [
   { value: 'staff_all', label: 'All staff' }, { value: 'staff_department', label: 'A department\'s staff' },
   { value: 'staff_campus', label: 'A campus\'s staff' }, { value: 'guardians_campus', label: 'A campus\'s families' },
-  { value: 'guardians_class', label: 'A class\'s families' }, { value: 'guardians_student', label: 'One student\'s family' }];
+  { value: 'guardians_class', label: 'A class\'s families' }, { value: 'guardians_student', label: 'One student\'s family' },
+  { value: 'guardians_riders', label: 'Bus riders\' families' }];
 // Only the audiences this district can reach now: a class needs class lists
 const canUse = o => KINDS.filter(k => k.value !== 'guardians_class' || o.classes !== false);
 const NO_FAMILIES = 'No family is on file yet. A principal or campus office loads Students, then Parents and guardians, on <a href="#/communications/import">Import</a>. It is the one list every stack uses, so it is never loaded twice.';
@@ -16,18 +18,22 @@ const TEXTS = { kind: 'Law not yet supplied', cite: 'C-01: the federal telephone
   text: 'Texts are off until these are supplied. UNVERIFIED — LEGAL REVIEW REQUIRED.' };
 
 async function compose(prefill = {}) {
-  const [auds, o] = await Promise.all([soft(sel('comm_audiences', 'id,name,kind,ref', q => q.order('name')), []), soft(rpc('comm_overview'), {})]);
+  const [all, c, o] = await Promise.all([soft(sel('comm_audiences', 'id,name,kind,ref', q => q.order('name')), []), soft(rpc('comm_audience_choices'), {}), soft(rpc('comm_overview'), {})]);
+  const to = audienceOptions(c), typed = Object.values(c.typed || {});
+  const auds = c.everyone ? all : all.filter(a => to.some(o => o.value === `${a.kind}|${a.ref ?? ''}`));
   formDialog('New message', [
     { name: 'title', label: 'Title', value: prefill.title || '', required: true, full: true },
     { name: 'body', label: 'What it says', type: 'textarea', value: prefill.body || '', required: true, full: true },
-    { name: 'saved', label: 'A saved audience', type: 'select', blank: 'Choose below instead', options: auds.map(a => ({ value: a.id, label: a.name })) },
-    { name: 'kind', label: 'Or: who it goes to', type: 'select', options: canUse(o), value: 'staff_department' },
-    { name: 'ref', label: 'Which department, campus, class or student', help: 'Blank for all staff. A campus is its key, e.g. RBE.' },
+    ...(auds.length ? [{ name: 'saved', label: 'A saved audience', type: 'select', blank: 'Choose below instead', options: auds.map(a => ({ value: a.id, label: a.name })) }] : []),
+    { name: 'to', label: auds.length ? 'Or: who it goes to' : 'Who it goes to', type: 'select', options: to, value: to.find(o => o.value.startsWith('staff_department|'))?.value },
+    ...(typed.length ? [{ name: 'which', label: 'Which class or student (its id)', help: typed.join(' ') }] : []),
   ], 'Save the draft', async f => {
-    const a = auds.find(x => x.id === f.saved);
-    const r = await act('draft_message', { p_title: f.title, p_body: f.body, p_audience: a ? a.kind : f.kind, p_ref: a ? a.ref : (f.ref || null) }, 'Draft saved');
+    const a = auds.find(x => x.id === f.saved), [kind, ref] = (f.to || '').split('|');
+    if (!a && !kind) return toast('There is no one you may message from here. Ask the Communications department.');
+    const r = await act('draft_message', { p_title: f.title, p_body: f.body, p_audience: a ? a.kind : kind, p_ref: a ? a.ref : (ref || f.which || null) }, 'Draft saved');
     if (r?.allowed) location.hash = '#/communications/messages';
-  }, (o.families === false ? NO_FAMILIES + ' ' : '') + 'Messages go by email and in the app. Texts: Pause and confirm (the texting rules, C-01, are not supplied).');
+  }, (o.families === false ? NO_FAMILIES + ' ' : '') + 'Messages go by email and in the app. Texts: Pause and confirm (the texting rules, C-01, are not supplied).' +
+     (c.everyone ? '' : ' You can message families and staff of your own campus or department; the Communications department sends to others.'));
 }
 
 const pages = {
@@ -54,7 +60,8 @@ const pages = {
     main().innerHTML = head('Compose', 'Write the message, pick who it goes to, then send it from Messages.', '<button class="primary" id="new">New message</button>') +
       (o.families === false ? `<div class="notice">${NO_FAMILIES}</div>` : '') +
       card('Audiences', table(canUse(o), [{ h: 'Who', k: 'label' }, { h: 'Kind', html: k => `<code>${esc(k.value)}</code>` },
-        { h: 'Where the people come from', v: k => k.value.startsWith('staff') ? 'Core (staff)' : k.value === 'guardians_class' ? 'Teaching and Learning, then Student Records' : 'Student Records' }]));
+        { h: 'Where the people come from', v: k => k.value.startsWith('staff') ? 'Core (staff)' : k.value === 'guardians_class' ? 'Teaching and Learning, then Student Records'
+          : k.value === 'guardians_riders' ? 'Transportation, then Student Records' : 'Student Records' }]));
     bind('#new', 'click', () => compose());
   },
 

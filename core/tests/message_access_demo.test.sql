@@ -57,15 +57,17 @@ select t_ok(ma8_names_family(preview_audience('guardians_campus', 'RBE'))
 
 -- ===================================================================== an unrelated department director
 select ma8_as('wo_director');
-select t_ok((preview_audience('guardians_campus', 'RBE') ->> 'allowed')::boolean
-              and (preview_audience('guardians_campus', 'RBE') ->> 'count') = (select v from ma8_v where k = 'families')
-              and (preview_audience('staff_department', 'maintenance') ->> 'count') = (select v from ma8_v where k = 'maint')
-              and (preview_audience('staff_all') ->> 'count') = (select v from ma8_v where k = 'all'),
-            'The Director of Maintenance counts an audience: the same number the phone''s send confirmation shows');
+select t_ok((preview_audience('staff_department', 'maintenance') ->> 'count') = (select v from ma8_v where k = 'maint')
+              and (select v from ma8_v where k = 'all')::int > 0
+              and ma8_refused(preview_audience('staff_all'), 'You can message staff of your own campus or department.%'),
+            'The Director of Maintenance counts their own staff: the same number the phone''s send confirmation shows (all staff is Communications'', 0560)');
+-- 0560: a campus's families are their campus's and Communications', not Maintenance's (core/tests/family_message_reach_demo.test.sql).
+select t_ok(ma8_refused(preview_audience('guardians_campus', 'RBE'), 'You can message families of your own campus or department.%'),
+            'but not a campus''s families, which Maintenance does not serve (0560)');
 select t_ok(not (preview_audience('guardians_campus', 'RBE') ? 'recipients') and not ma8_names_family(preview_audience('guardians_campus', 'RBE'))
               and not (preview_audience('guardians_student', ma8_one($$select s.id from students s join student_guardians g on g.student = s.id and g.active and g.identity_verified limit 1$$)) ? 'recipients')
-              and (preview_audience('guardians_campus', 'RBE') ->> 'note') like 'Only the number of people is shown.%',
-            'but sees no parent''s or guardian''s name, for a campus or one student, only the count and why');
+              and (preview_audience('staff_department', 'maintenance') ->> 'note') like 'Only the number of people is shown.%',
+            'and sees no parent''s or guardian''s name, for a campus or one student (0560: not even the count), only a count and why');
 
 -- Someone else's message: not changed, not approved
 insert into ma8_v values ('plan', ma8_msg('Inclement weather plan')), ('pic', ma8_msg('Riverbend picture day'));
@@ -97,8 +99,8 @@ select t_ok(ma8_one($$select count(*) from audit_log where outcome = 'Denied' an
 -- Their own message: still drafted, changed and sent, to their own staff
 set role authenticated;
 select ma8_as('wo_director');
-select t_ok(ma8_refused(draft_message('All staff (demo)', 'Everyone (demo).', 'staff_all'), 'You can draft a message only to people you may send it to%')
-              and ma8_refused(draft_message('AP team (demo)', 'Lunch (demo).', 'staff_department', 'accounts_payable'), 'You can draft a message only to people you may send it to%'),
+select t_ok(ma8_refused(draft_message('All staff (demo)', 'Everyone (demo).', 'staff_all'), 'You can message staff of your own campus or department.%')
+              and ma8_refused(draft_message('AP team (demo)', 'Lunch (demo).', 'staff_department', 'accounts_payable'), 'You can message staff of your own campus or department.%'),
             'The Director of Maintenance can''t draft to all staff or to another department''s staff, which they can''t send to');
 select t_ok((draft_message('Shop closed Friday (demo)', 'The shop closes at noon Friday (demo).', 'staff_department', 'maintenance') ->> 'allowed')::boolean,
             'but drafts their own message to their own department''s staff, as before');
@@ -119,11 +121,11 @@ select t_ok(not (cancel_message(ma8_msg('Inclement weather plan')) ->> 'allowed'
               and not (send_alert('LOCKOUT', 'staff_all', null, true) ->> 'allowed')::boolean,
             'Sending, approving, cancelling someone else''s message and alerts stay refused to them, as before');
 
--- The Superintendent reads every record but builds no family message: the count, not the names.
+-- The Superintendent reads every record but builds no message here: no names, and (0560) no count.
 select ma8_as('supt_communications');
-select t_ok((preview_audience('staff_department', 'maintenance') ->> 'count') = (select v from ma8_v where k = 'maint')
+select t_ok(not (preview_audience('staff_department', 'maintenance') ? 'count') and not (preview_audience('staff_all') ? 'count')
               and not (preview_audience('guardians_campus', 'RBE') ? 'recipients') and not (preview_audience('staff_all') ? 'recipients'),
-            'The Superintendent gets the count of an audience, not the names');
+            'The Superintendent, who sends no message from this stack, gets no names, and since 0560 no count either');
 
 -- ===================================================================== Communications builds, approves and sends
 select ma8_as('comm_specialist');

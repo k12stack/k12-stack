@@ -331,20 +331,19 @@ select t_ok((select bool_and(not (gc7_screen(stack, screen) ->> 'allowed')::bool
 select t_ok((select bool_and(gc7_refused(action, gc7_fill(action))) from gc7_steps_seen where stack = 'governance'),
             'and every Board step is refused when they send it');
 -- The district's authority rules let every department director count an audience (communications.message.draft,
--- 0147), and since 0302 that is all they get from these screens: the count, never the names; another person's draft
--- can't be changed, and a message is drafted only to people they may send to (their own staff), which none of these
--- steps' answers are. Sending, approving, cancelling and alerts stay refused.
-select t_ok((select array_agg(distinct action ->> 'call' order by action ->> 'call') from gc7_steps_seen
-              where stack = 'communications' and not gc7_refused(action, gc7_fill(action)))
-              = array['preview_audience']
-              and (select bool_and(not (gc7_try(action, gc7_fill(action)) ? 'recipients')) from gc7_steps_seen
-                    where stack = 'communications' and action ->> 'call' = 'preview_audience'),
-            'and every Communications step is refused but counting the people, which gives them the count and no names');
+-- 0147); since 0302 they get the count, never the names, and since 0560 only for families and staff they may message
+-- (their own staff), which none of these steps' audiences are. Another person's draft can't be changed, and a message
+-- is drafted only to people they may send to. Sending, approving, cancelling and alerts stay refused.
+select t_ok((select count(*) from gc7_steps_seen where stack = 'communications' and not gc7_refused(action, gc7_fill(action))) = 0
+              and exists (select 1 from gc7_steps_seen where stack = 'communications' and action ->> 'call' = 'preview_audience')
+              and (select bool_and(gc7_try(action, gc7_fill(action)) ->> 'reason' ~ '^You can message (families|staff) of your own campus or department\.')
+                     from gc7_steps_seen where stack = 'communications' and action ->> 'call' = 'preview_audience'),
+            'and every Communications step is refused, counting the people too: none of these audiences is Maintenance''s own staff (0560)');
 select t_ok((select bool_and(gc7_try(action, gc7_fill(action)) ->> 'reason' like 'Only whoever drafted this message, or the Communications department, can change it.%')
                from gc7_steps_seen where stack = 'communications' and action ->> 'call' = 'save_message_version')
-              and (select bool_and(gc7_try(action, gc7_fill(action)) ->> 'reason' like 'You can draft a message only to people you may send it to%')
+              and (select bool_and(gc7_try(action, gc7_fill(action)) ->> 'reason' like 'You can message staff of your own campus or department.%')
                from gc7_steps_seen where stack = 'communications' and action ->> 'call' = 'draft_message'),
-            'Adding a language to someone else''s draft, and drafting to people they can''t send to, are refused with a plain reason (0302)');
+            'Adding a language to someone else''s draft, and drafting to another department''s staff, are refused with a plain reason (0302, 0560)');
 select gc7_as('board_secretary');
 select t_ok(gc7_one($$select count(*) from agenda_items where title = 'A test answer (demo)'$$)::int = 0
               and gc7_one($$select count(*) from comm_messages where title = 'A test answer (demo)'$$)::int = 0,
@@ -535,7 +534,7 @@ select t_ok((gc7_do(gc7_step('governance', 'Policy audit', null, 'run')) ->> 'al
 
 -- ===================================================================== Communications: a send counts the people first
 select gc7_as('comm_specialist');
-select t_ok((gc7_do(gc7_step('communications', 'Compose', null, 'compose'), '{"title": "Phone test notice (demo)", "body": "Offices open late Friday (demo).", "kind": "staff_department", "ref": "accounts_payable"}') ->> 'allowed')::boolean
+select t_ok((gc7_do(gc7_step('communications', 'Compose', null, 'compose'), '{"title": "Phone test notice (demo)", "body": "Offices open late Friday (demo).", "kind": "staff_department", "to_staff_department": "accounts_payable"}') ->> 'allowed')::boolean
               and gc7_one($$select status from comm_messages where title = 'Phone test notice (demo)'$$) = 'Draft',
             'The Specialist drafts a message to a department; nothing is sent');
 select t_ok((gc7_args(gc7_step('communications', 'Compose', null, 'compose'), '{"title": "t", "body": "b", "kind": "staff_all", "saved": "guardians_campus|RBE"}') ->> 'p_audience') = 'guardians_campus'
@@ -553,7 +552,7 @@ select t_ok(gc7_try(gc7_step('communications', 'Messages', null, 'send', 'Phone 
               and gc7_one(format('select status from comm_messages where id = %L', (select v from gc7_v where k = 'msg'))) = 'Draft',
             'The Specialist may not send to a department, as on the website: the server says why and the draft stays a draft');
 select gc7_as('comm_director');
-select t_ok((gc7_do(gc7_step('communications', 'Compose', null, 'compose'), '{"title": "Phone test notice from the Director (demo)", "body": "Offices open late Friday (demo).", "kind": "staff_department", "ref": "accounts_payable"}') ->> 'allowed')::boolean
+select t_ok((gc7_do(gc7_step('communications', 'Compose', null, 'compose'), '{"title": "Phone test notice from the Director (demo)", "body": "Offices open late Friday (demo).", "kind": "staff_department", "to_staff_department": "accounts_payable"}') ->> 'allowed')::boolean
               and gc7_do(gc7_step('communications', 'Messages', null, 'send', 'Phone test notice from the Director (demo)')) ->> 'status' = 'Sent'
               and gc7_one($$select count(*) from comm_deliveries d join comm_messages m on m.id = d.message where m.title = 'Phone test notice from the Director (demo)'$$)::int > 0,
             'The Director''s own message, under the approval size, goes now, with a delivery for each person and channel');

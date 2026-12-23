@@ -23,7 +23,13 @@ begin
     (dir, 'communications', 'Director', t), (spec, 'communications', 'Specialist', t)
   on conflict (person_id, department_id) do nothing;
   update authority_rules set department = 'communications'
-   where org_id = t and action in ('communications.message.district', 'communications.message.approve', 'communications.alert.template');
+   where org_id = t and action in ('communications.message.district', 'communications.message.approve', 'communications.alert.template')
+     and department is null;   -- Human Resources' own all-staff row (0560) keeps its department
+  -- Human Resources' Managers and its chief message all staff too (0560, the owner's "Let HR reach all staff").
+  insert into authority_rules (action, role_min, note, department, org_id)
+  select 'communications.message.district', 'Manager', 'Human Resources: Manager and above send to all staff', 'human_resources', t
+   where exists (select 1 from org_units where org_id = t and id = 'human_resources')
+     and not exists (select 1 from authority_rules where org_id = t and action = 'communications.message.district' and department = 'human_resources');
   update settings set value = '["morgan.ellis@demo.example"]' where org_id = t and key = 'comm_alert_senders';
 
   -- The demo logins come before the early return below. demo.sql clears every login it does not list each time the

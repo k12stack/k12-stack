@@ -328,6 +328,7 @@
   "code_invoice(p_invoice text, p_category text, p_account_key text)",
   "code_requisition(p_req text, p_account_key text, p_make_rule boolean, p_note text)",
   "code_requisition_lines(p_req text, p_lines jsonb)",
+  "comm_audience_choices()",
   "comm_overview()",
   "commit_contract_to_project(p_contract_key text, p_project text, p_cost_code text, p_fund text, p_amount numeric, p_note text)",
   "communications_app_screen(p_screen text, p_ref text, p_q text)",

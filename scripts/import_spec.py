@@ -501,7 +501,7 @@ KINDS = [
   "description": "Saved audiences for district messages, so a campus or a department is picked by name. The people in each come from the stack that owns them, with parent rights applied.",
   "columns": [
     col("name", True, "text", "What people pick, e.g. Riverbend families.", "Riverbend families"),
-    col("kind", True, "staff_all | staff_department | staff_campus | guardians_campus | guardians_class | guardians_student", "Who it reaches.", "guardians_campus"),
+    col("kind", True, "staff_all | staff_department | staff_campus | guardians_campus | guardians_class | guardians_student | guardians_riders", "Who it reaches.", "guardians_campus"),
     col("ref", False, "department id, campus key, class id or student id", "Blank only for staff_all.", "RBE")]},
  {"kind": "alert_templates", "title": "Emergency alert templates", "who": "Communications (Specialist and above)",
   "description": "Pre-written emergency alerts. Each waits for a second person in Communications to approve it; once approved, the people named in Communications settings can send it with no further approval.",
