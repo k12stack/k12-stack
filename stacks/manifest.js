@@ -1011,50 +1011,19 @@ export default {
         ],
         "Class tools": "learning.class.teach",
         "Grade work": "learning.class.teach",
-        "Quizzes": [
-          "learning.class.teach",
-          "learning.content.manage"
-        ],
-        "Rubrics": [
-          "learning.class.teach",
-          "learning.content.manage"
-        ],
+        "Quizzes": ["learning.class.teach", "learning.content.manage"],
+        "Rubrics": ["learning.class.teach", "learning.content.manage"],
         "Rosters": "learning.content.manage",
         "Courses": "learning.content.manage"
       },
-      "importKinds": [
-        "courses",
-        "standards",
-        "academic_sessions",
-        "classes",
-        "enrollments",
-        "library_items"
-      ],
-      "settingsCategories": [
-        "Teaching and Learning"
-      ],
-      "folders": [
-        "stacks/learning"
-      ],
-      "dbModules": [
-        "learning"
-      ],
-      "pages": [
-        "app/pages/learning.js",
-        "app/pages/classroom.js",
-        "app/pages/quizzes.js",
-        "app/pages/connections.js"
-      ],
+      "importKinds": ["courses", "standards", "academic_sessions", "classes", "enrollments", "library_items"],
+      "settingsCategories": ["Teaching and Learning"],
+      "folders": ["stacks/learning"],
+      "dbModules": ["learning"],
+      "pages": ["app/pages/learning.js", "app/pages/classroom.js", "app/pages/quizzes.js", "app/pages/connections.js"],
       "mounts": [],
-      "seeds": [
-        "demo_learning.sql",
-        "demo_classroom.sql"
-      ],
-      "demoRoles": [
-        "Teacher",
-        "Principal",
-        "Academic chief"
-      ],
+      "seeds": ["demo_learning.sql", "demo_classroom.sql"],
+      "demoRoles": ["Teacher", "Principal", "Academic chief"],
       "tryThis": "As the Teacher, open Grading alerts: work waiting more than a week shows up before a parent asks."
     },
     {
@@ -1071,11 +1040,13 @@ export default {
         "Students",
         "Families",
         "Enrollment",
+        "Next year",
         "Attendance",
         "Scheduling",
         "Report cards",
         "Discipline",
         "Special programs",
+        "Compare",
         "Data protection"
       ],
       "menus": {
@@ -1083,11 +1054,13 @@ export default {
           "Students",
           "Families",
           "Enrollment",
+          "Next year",
           "Attendance",
           "Scheduling",
           "Report cards",
           "Discipline",
           "Special programs",
+          "Compare",
           "Data protection",
           "Settings",
           "Import"
@@ -1098,53 +1071,22 @@ export default {
         "Families": "campus.family.manage",
         "Data protection": "campus.students.view",
         "Enrollment": "campus.students.view",
+        "Next year": "sis.enroll.manage",
         "Attendance": "sis.attendance.take",
         "Scheduling": "sis.schedule.manage",
         "Report cards": "sis.grades.post",
         "Discipline": "sis.discipline.report",
-        "Special programs": "sis.programs.refer"
+        "Special programs": "sis.programs.refer",
+        "Compare": "sis.calendar.manage"
       },
-      "importKinds": [
-        "students",
-        "student_families",
-        "school_calendar",
-        "enrollment_codes",
-        "registration_requirements",
-        "attendance_codes",
-        "discipline_codes",
-        "graduation_requirements"
-      ],
-      "settingsCategories": [
-        "Parent portal",
-        "Student data protection",
-        "Enrollment",
-        "Attendance",
-        "Scheduling",
-        "Grades and transcripts",
-        "Discipline"
-      ],
-      "folders": [
-        "stacks/student"
-      ],
-      "dbModules": [
-        "student"
-      ],
-      "pages": [
-        "app/pages/student-records.js",
-        "app/pages/sis.js"
-      ],
+      "importKinds": ["students", "student_families", "school_calendar", "enrollment_codes", "registration_requirements", "attendance_codes", "discipline_codes", "graduation_requirements", "past_enrollments", "past_grades", "past_absences", "schedule_sections", "course_requests"],
+      "settingsCategories": ["Parent portal", "Student data protection", "Enrollment", "Attendance", "Scheduling", "Grades and transcripts", "Discipline"],
+      "folders": ["stacks/student"],
+      "dbModules": ["student"],
+      "pages": ["app/pages/student-records.js", "app/pages/sis.js", "app/pages/next-year.js"],
       "mounts": [],
-      "seeds": [
-        "demo_students.sql",
-        "demo_sis.sql",
-        "demo_learning_screens.sql"
-      ],
-      "demoRoles": [
-        "Campus office",
-        "General Counsel",
-        "Principal",
-        "Director of Student Services"
-      ],
+      "seeds": ["demo_students.sql", "demo_sis.sql", "demo_student_record.sql", "demo_learning_screens.sql"],
+      "demoRoles": ["Campus office", "General Counsel", "Principal", "Director of Student Services"],
       "tryThis": "As Principal, open Discipline and read an incident: the narrative is decrypted for you and the opening is logged against every student in it. Then open Data protection as Director of Student Services to see that log."
     },
     {

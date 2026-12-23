@@ -1,5 +1,6 @@
 import K12StackCore
 import SwiftUI
+import UniformTypeIdentifiers
 
 // The Student Records screens on the phone (0294), rebuilt for the phone from the website's Student Records menu:
 // Students, Families, Enrollment, Attendance, Scheduling, Report cards, Discipline, Special programs and Data
@@ -341,7 +342,8 @@ struct StudentRecordsEnrollmentView: View {
     var body: some View {
         StudentRecordsNoticeGate(title: "Enrollment") {
             SafetyPage("Enrollment", closed: StudentRecordsScreens.notYours, load: { () async throws -> StudentRecordsScreens.EnrollmentScreen? in
-                let e = StudentRecordsScreens.EnrollmentScreen(json: try await srCall(.enrollment_overview))
+                var e = StudentRecordsScreens.EnrollmentScreen(json: try await srCall(.enrollment_overview))
+                if e.canManage { e.twins = StudentRecordsScreens.Twin.list(try await srCall(.same_students)) }
                 return e.allowed ? e : nil
             }) { e, ask in
                 StudentRecordsIntro(text: "Who is enrolled where, registrations waiting for the campus office, and records moving between schools. Every entry and exit is kept as history.")
@@ -380,6 +382,22 @@ struct StudentRecordsEnrollmentView: View {
                     Text("Registrations")
                 } footer: {
                     Text("Online registration is \(e.registrationOpen ? "open" : "closed") (Settings › Enrollment). Whoever enters a registration can't approve it.")
+                }
+                if !e.twins.isEmpty {
+                    Section {
+                        ForEach(e.twins) { t in
+                            Button {
+                                ask(SafetyAction(StudentRecordsScreens.differForm(t)))
+                            } label: {
+                                StudentRecordsRow(title: t.name, detail: t.why, more: "\(t.oneLine)\n\(t.otherLine)", tone: "warn")
+                            }
+                            .foregroundStyle(Color.primary)
+                        }
+                    } header: {
+                        Text("Could these be the same student?")
+                    } footer: {
+                        Text("Records are never joined automatically. If it is one student, withdraw the extra record and keep working on the other one.")
+                    }
                 }
                 Section {
                     if e.moves.isEmpty { Text("No one entered or left in the last 30 days.").foregroundStyle(.secondary) }
@@ -425,7 +443,9 @@ struct StudentRecordsEnrollmentView: View {
                                     }
                                     Button("Mark a day") { ask(SafetyAction(StudentRecordsScreens.dayForm(y))) }
                                     if y.status == "Planning" {
-                                        Button("Make current") { ask(SafetyAction(StudentRecordsScreens.makeCurrentForm(y))) }
+                                        if e.current == nil {
+                                            Button("Make current") { ask(SafetyAction(StudentRecordsScreens.makeCurrentForm(y))) }
+                                        }
                                         Button("Re-registration") { ask(SafetyAction(StudentRecordsScreens.reregistrationForm(y))) }
                                     }
                                 }
@@ -476,8 +496,12 @@ private struct StudentRecordsRegistrationView: View {
 
     var body: some View {
         SafetyPage("Registration", closed: "This registration isn't open to you any more.", load: { () async throws -> StudentRecordsScreens.EnrollmentScreen? in
-            let e = StudentRecordsScreens.EnrollmentScreen(json: try await srCall(.enrollment_overview))
-            return e.allowed && e.registrations.contains(where: { $0.id == id }) ? e : nil
+            var e = StudentRecordsScreens.EnrollmentScreen(json: try await srCall(.enrollment_overview))
+            guard e.allowed, let r = e.registrations.first(where: { $0.id == id }) else { return nil }
+            if e.canManage && r.status == "Submitted" && !r.mine {
+                e.matches = StudentRecordsScreens.Match.list(try await srCall(.registration_matches, ["p_id": .string(id)]))
+            }
+            return e
         }) { e, ask in
             if let r = e.registrations.first(where: { $0.id == id }) {
                 Section {
@@ -485,6 +509,11 @@ private struct StudentRecordsRegistrationView: View {
                     Text(r.line).foregroundStyle(.secondary)
                     LabeledContent("Kind", value: r.kindWords)
                     LabeledContent("Status", value: r.status).foregroundStyle(srTone(StudentRecordsScreens.tone(r.status)))
+                }
+                if !e.matches.isEmpty {
+                    Section("This may be a student we already have") {
+                        ForEach(e.matches) { m in StudentRecordsRow(title: m.name, detail: m.why, more: m.line, tone: "warn") }
+                    }
                 }
                 Section("Parent or guardian") {
                     Text(r.adult ?? "Not given")
@@ -520,7 +549,7 @@ private struct StudentRecordsRegistrationView: View {
                             if r.mine {
                                 Text("You entered this registration. Someone else decides it.").foregroundStyle(.secondary)
                             } else {
-                                Button("Decide") { ask(SafetyAction(StudentRecordsScreens.decideForm(r))) }
+                                Button("Decide") { ask(SafetyAction(StudentRecordsScreens.decideForm(r, alike: e.matches))) }
                             }
                         } else {
                             Text("Decided: \(r.status).").foregroundStyle(.secondary)
@@ -789,15 +818,29 @@ struct StudentRecordsSchedulingView: View {
                     Section("What you can do") {
                         Button("Run the scheduler") { ask(SafetyAction(StudentRecordsScreens.runSchedulerForm(s))) }
                         Button("Publish the schedule") { ask(SafetyAction(StudentRecordsScreens.publishForm(s))) }
+                        NavigationLink("Schedule one student") { StudentRecordsWalkInView(year: s.yearID ?? "") }
                         Button("Add a section") { ask(SafetyAction(StudentRecordsScreens.sectionForm(s))) }
                         Button("Add a course request") { ask(SafetyAction(StudentRecordsScreens.courseRequestForm(s))) }
                         Button("Change a schedule") { ask(SafetyAction(StudentRecordsScreens.changeScheduleForm(s))) }
                     }
+                    if !s.clashes.isEmpty {
+                        Section("Double-booked") {
+                            ForEach(s.clashes) { c in StudentRecordsRow(title: c.what, detail: c.line, more: c.kindWords, tone: "bad") }
+                        }
+                    }
                     Section("Master schedule") {
                         if s.sections.isEmpty { Text("No sections yet. Add one, or look at demand below to see what is needed.").foregroundStyle(.secondary) }
                         ForEach(s.sections) { x in
-                            StudentRecordsRow(title: "\(x.course) · section \(x.section)", detail: x.seatsWords, more: x.more,
-                                              tone: x.teacher == nil || x.full ? "warn" : "")
+                            if x.status == "Draft" {
+                                Button {
+                                    ask(SafetyAction(StudentRecordsScreens.sectionForm(s, x)))
+                                } label: {
+                                    sectionRow(x)
+                                }
+                                .foregroundStyle(Color.primary)
+                            } else {
+                                sectionRow(x)
+                            }
                         }
                     }
                     Section("Demand by course") {
@@ -810,6 +853,29 @@ struct StudentRecordsSchedulingView: View {
                     Section("Conflict report") {
                         if s.unfilled.isEmpty { Text("Every first-choice request is scheduled.").foregroundStyle(.secondary) }
                         ForEach(s.unfilled) { u in StudentRecordsRow(title: u.student, detail: u.course, more: u.why) }
+                    }
+                    Section {
+                        if s.terms.isEmpty { Text("Every class runs all year. Add semesters to run half-year classes, two to a room and period.").foregroundStyle(.secondary) }
+                        ForEach(s.terms) { t in
+                            VStack(alignment: .leading, spacing: 6) {
+                                StudentRecordsRow(title: t.name, detail: t.line)
+                                if s.canTerms {
+                                    HStack {
+                                        Button("Change") { ask(SafetyAction(StudentRecordsScreens.termForm(s, t))) }
+                                        if t.sections == 0 {
+                                            Button("Remove") { ask(SafetyAction(StudentRecordsScreens.removeTermForm(t))) }
+                                        }
+                                    }
+                                    .buttonStyle(.borderless)
+                                    .font(.footnote)
+                                }
+                            }
+                        }
+                        if s.canTerms {
+                            Button("Add a term") { ask(SafetyAction(StudentRecordsScreens.termForm(s, nil))) }
+                        }
+                    } header: {
+                        Text("Terms")
                     }
                     Section {
                         if s.changes.isEmpty { Text("No changes.").foregroundStyle(.secondary) }
@@ -825,6 +891,338 @@ struct StudentRecordsSchedulingView: View {
             }
         }
         .privacySensitive()
+    }
+
+    private func sectionRow(_ x: StudentRecordsScreens.ClassSection) -> some View {
+        StudentRecordsRow(title: "\(x.course) · section \(x.section)", detail: x.seatsWords, more: x.more, tone: x.teacher == nil || x.full ? "warn" : "")
+    }
+}
+
+// One student, all at once (0408): pick the courses, see the classes that fit together, then place them.
+private struct StudentRecordsWalkInView: View {
+    let year: String
+    @State private var student = ""
+    @State private var picked: Set<String> = []
+    @State private var fit: StudentRecordsScreens.Suggested?
+    @State private var problem: String?
+    @State private var working = false
+    @State private var shownYear: String?
+
+    var body: some View {
+        SafetyPage("Schedule one student", closed: StudentRecordsScreens.notYours, load: { () async throws -> StudentRecordsScreens.ScheduleScreen? in
+            let s = StudentRecordsScreens.ScheduleScreen(json: try await srCall(.schedule_overview, ["p_year": year.isEmpty ? .null : .string(year)]))
+            shownYear = s.yearID
+            return s.allowed ? s : nil
+        }) { s, ask in
+            StudentRecordsIntro(text: "Pick the courses. K12 Stack finds classes with a seat that fit together, and nothing is saved until you place the student.")
+            Section {
+                Picker("Student", selection: $student) {
+                    Text("Choose").tag("")
+                    ForEach(s.students) { o in Text(o.label).tag(o.value) }
+                }
+            }
+            if !student.isEmpty {
+                Section("Courses") {
+                    ForEach(s.courses) { c in Toggle(c.label, isOn: ticked(c.value)) }
+                }
+                Section {
+                    Button {
+                        Task { await find(s) }
+                    } label: {
+                        if working { ProgressView() } else { Text("Find classes that fit").fontWeight(.semibold) }
+                    }
+                    .disabled(working || picked.isEmpty)
+                    if let problem { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) }
+                }
+                if let fit {
+                    Section("Classes that fit") {
+                        if fit.classes.isEmpty { Text("None of these fit.").foregroundStyle(.secondary) }
+                        ForEach(fit.classes) { c in StudentRecordsRow(title: c.course, detail: c.line) }
+                        if !fit.classes.isEmpty {
+                            Button("Place the student") { ask(SafetyAction(StudentRecordsScreens.placeForm(fit))) }
+                        }
+                    }
+                    if !fit.leftOut.isEmpty {
+                        Section("Left out") {
+                            ForEach(fit.leftOut) { c in StudentRecordsRow(title: c.course, detail: c.why, tone: "warn") }
+                        }
+                    }
+                }
+            }
+        }
+        .privacySensitive()
+        .task(id: student) { await asked() }
+    }
+
+    private func ticked(_ course: String) -> Binding<Bool> {
+        Binding(get: { picked.contains(course) }, set: { on in
+            if on { picked.insert(course) } else { picked.remove(course) }
+            fit = nil
+        })
+    }
+
+    /// The courses the student asked for are ticked already.
+    private func asked() async {
+        fit = nil
+        problem = nil
+        picked = []
+        guard !student.isEmpty, let reply = try? await srCall(.student_schedule, ["p_student": .string(student)]), !Task.isCancelled else { return }
+        picked = StudentRecordsScreens.requestedCourses(reply, year: shownYear)
+    }
+
+    private func find(_ s: StudentRecordsScreens.ScheduleScreen) async {
+        let who = student
+        working = true
+        problem = nil
+        fit = nil
+        defer { working = false }
+        do {
+            let reply = try await srCall(.suggest_schedule, StudentRecordsScreens.suggestArgs(s, student: who, courses: picked))
+            guard who == student else { return }
+            if let refused = StudentRecordsScreens.refusal(reply) { problem = refused } else { fit = StudentRecordsScreens.Suggested(json: reply) }
+        } catch {
+            problem = Assistant.message(error)
+        }
+    }
+}
+
+// MARK: - Next year
+
+struct StudentRecordsNextYearView: View {
+    @State private var show = "changed"
+    @State private var typed = ""
+    @State private var find = ""
+
+    var body: some View {
+        StudentRecordsNoticeGate(title: "Next year") {
+            SafetyPage("Next year", key: show + "|" + find, closed: StudentRecordsScreens.notYours, load: { () async throws -> StudentRecordsScreens.NextYearScreen? in
+                let y = StudentRecordsScreens.NextYearScreen(json: try await srCall(.next_year_overview, StudentRecordsScreens.nextYearArgs(show: show, find: find)))
+                return y.allowed ? y : nil
+            }) { y, ask in
+                StudentRecordsIntro(text: "Moves every student up a grade, or to the next campus, at once. Rehearse it as often as you like: a rehearsal saves nothing.")
+                StudentRecordsFirst(text: y.nextWords)
+                if y.yearID != nil {
+                    if y.canPlan { steps(y, ask) }
+                    if !y.problems.isEmpty {
+                        Section("To settle") {
+                            ForEach(y.problems, id: \.self) { p in Label(p, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) }
+                        }
+                    }
+                    if y.status != nil { plan(y, ask) }
+                }
+            }
+        }
+        .privacySensitive()
+    }
+
+    @ViewBuilder private func steps(_ y: StudentRecordsScreens.NextYearScreen, _ ask: @escaping (SafetyAction) -> Void) -> some View {
+        Section("What you can do") {
+            if y.status == nil {
+                Button("Make the plan") { ask(SafetyAction(StudentRecordsScreens.planYearForm(y))) }
+            } else if y.open {
+                Button("Refresh the plan") { ask(SafetyAction(StudentRecordsScreens.planYearForm(y))) }
+            }
+            if y.mayRehearse { Button("Rehearse") { ask(SafetyAction(StudentRecordsScreens.rehearseForm(y))) } }
+            if y.mayApprove { Button("Approve") { ask(SafetyAction(StudentRecordsScreens.approveYearForm(y))) } }
+            if y.mayStart { Button("Start the year") { ask(SafetyAction(StudentRecordsScreens.startYearForm(y))) } }
+            if y.mayUndo { Button("Undo the start") { ask(SafetyAction(StudentRecordsScreens.undoYearForm(y))) } }
+        }
+    }
+
+    @ViewBuilder private func plan(_ y: StudentRecordsScreens.NextYearScreen, _ ask: @escaping (SafetyAction) -> Void) -> some View {
+        Section("The numbers") {
+            LabeledContent("Moving up", value: "\(y.movingUp)")
+            LabeledContent("Same grade again", value: "\(y.sameGrade)")
+            LabeledContent("Finishing", value: "\(y.finishing)")
+            LabeledContent("Leaving", value: "\(y.leaving)")
+        }
+        if !y.firstThings.isEmpty {
+            Section("Worth finishing first") {
+                ForEach(y.firstThings, id: \.self) { t in Text(t) }
+            }
+        }
+        if y.open && !y.paths.isEmpty {
+            Section("Where each grade goes") {
+                ForEach(y.paths) { p in
+                    if y.canPlan {
+                        Button {
+                            ask(SafetyAction(StudentRecordsScreens.pathForm(y, p)))
+                        } label: {
+                            StudentRecordsRow(title: "Grade \(p.grade) next year", detail: p.goes, more: p.line, tone: p.toID == nil ? "bad" : "")
+                        }
+                        .foregroundStyle(Color.primary)
+                    } else {
+                        StudentRecordsRow(title: "Grade \(p.grade) next year", detail: p.goes, more: p.line, tone: p.toID == nil ? "bad" : "")
+                    }
+                }
+            }
+        }
+        Section {
+            Picker("Show", selection: $show) {
+                ForEach(StudentRecordsScreens.yearLists) { o in Text(o.label).tag(o.value) }
+            }
+            TextField("Name or student number", text: $typed)
+                .submitLabel(.search)
+                .onSubmit { find = typed }
+            if y.students.isEmpty { Text(find.isEmpty ? "Nobody in this list." : "Nobody by that name in the plan.").foregroundStyle(.secondary) }
+            ForEach(y.students) { m in
+                if y.open && y.canChange {
+                    Button {
+                        ask(SafetyAction(StudentRecordsScreens.moveForm(y, m)))
+                    } label: {
+                        StudentRecordsRow(title: m.name, detail: m.next, more: m.now, tone: m.needsCampus ? "bad" : "")
+                    }
+                    .foregroundStyle(Color.primary)
+                } else {
+                    StudentRecordsRow(title: m.name, detail: m.next, more: m.now, tone: m.needsCampus ? "bad" : "")
+                }
+            }
+        } header: {
+            Text("Students")
+        } footer: {
+            Text("The first 300 are shown. The rules for keeping a student in a grade, and for who may decide it, come from state law and board policy: pause and confirm.")
+        }
+    }
+}
+
+// MARK: - Compare
+
+struct StudentRecordsCompareView: View {
+    @State private var picking = false
+    @State private var fileName = ""
+    @State private var file: [[String: String]] = []
+    @State private var heads: [String] = []
+    @State private var map: [String: String] = [:]
+    @State private var working = false
+    @State private var sent = ""
+    @State private var problem: String?
+    @State private var result: StudentRecordsScreens.Comparison?
+    @State private var done = 0
+
+    var body: some View {
+        StudentRecordsNoticeGate(title: "Compare") {
+            SafetyPage("Compare", key: "\(done)", closed: StudentRecordsScreens.notYours, load: { () async throws -> StudentRecordsScreens.CompareScreen? in
+                let c = StudentRecordsScreens.CompareScreen(json: try await srCall(.comparison_history))
+                return c.allowed ? c : nil
+            }) { c, _ in
+                StudentRecordsIntro(text: "While two systems run side by side, bring each week's student list from the old one. You see what differs, student by student. Nothing is changed, and the file isn't kept.")
+                fileSection
+                if let result { answers(result) }
+                Section {
+                    if c.checks.isEmpty { Text("No checks yet.").foregroundStyle(.secondary) }
+                    ForEach(c.checks) { x in
+                        StudentRecordsRow(title: StudentRecordsScreens.moment(x.at), detail: x.line, more: x.more, tone: x.same == x.rows ? "ok" : "warn")
+                    }
+                } header: {
+                    Text("Earlier checks")
+                } footer: {
+                    Text("Names, birth date, grade, campus, status and credits are compared. Accents, spaces and capitals don't count as a difference.")
+                }
+            }
+        }
+        .privacySensitive()
+        .fileImporter(isPresented: $picking, allowedContentTypes: [.commaSeparatedText, .plainText]) { picked in read(picked) }
+    }
+
+    @ViewBuilder private var fileSection: some View {
+        Section {
+            Button {
+                picking = true
+            } label: {
+                Label(fileName.isEmpty ? "Choose a CSV file" : fileName, systemImage: "doc.badge.plus")
+            }
+            if !file.isEmpty {
+                Text("\(file.count) rows read. Check which column is which.").font(.footnote)
+                ForEach(StudentRecordsScreens.Comparison.columns) { column in
+                    Picker(column.label, selection: heading(column.key)) {
+                        Text("Not in this file").tag("")
+                        ForEach(heads, id: \.self) { h in Text(h).tag(h) }
+                    }
+                }
+                Button {
+                    Task { await compare() }
+                } label: {
+                    if working { ProgressView() } else { Text("Compare").fontWeight(.semibold) }
+                }
+                .disabled(working || (map["student_number"] ?? "").isEmpty)
+            }
+            if !sent.isEmpty { Text(sent).font(.footnote) }
+            if let problem { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) }
+        } header: {
+            Text("This week's file")
+        } footer: {
+            Text("Save an Excel sheet as CSV first. The phone reads CSV files.")
+        }
+    }
+
+    @ViewBuilder private func answers(_ r: StudentRecordsScreens.Comparison) -> some View {
+        Section("What differs") {
+            Text(r.words).fontWeight(.semibold)
+            ForEach(r.lines) { l in StudentRecordsRow(title: l.title, detail: l.what, more: l.detail) }
+        }
+    }
+
+    private func heading(_ key: String) -> Binding<String> {
+        Binding(get: { map[key] ?? "" }, set: { map[key] = $0 })
+    }
+
+    private func read(_ picked: Result<URL, Error>) {
+        result = nil
+        sent = ""
+        switch picked {
+        case let .failure(error):
+            problem = error.localizedDescription
+        case let .success(url):
+            let opened = url.startAccessingSecurityScopedResource()
+            defer { if opened { url.stopAccessingSecurityScopedResource() } }
+            guard let data = try? Data(contentsOf: url), let rows = try? CSV.rows(String(decoding: data, as: UTF8.self)), !rows.isEmpty else {
+                problem = "That file could not be read. The first line names the columns, and each line after it is one student."
+                return
+            }
+            file = rows
+            heads = Set(rows.flatMap(\.keys)).sorted()
+            map = StudentRecordsScreens.Comparison.match(heads)
+            fileName = url.lastPathComponent
+            problem = nil
+        }
+    }
+
+    private func compare() async {
+        let all = StudentRecordsScreens.Comparison.rows(file, map)
+        guard !all.isEmpty else {
+            problem = "There are no student numbers in that column."
+            return
+        }
+        working = true
+        problem = nil
+        result = nil
+        defer { working = false }
+        var sum = StudentRecordsScreens.Comparison()
+        do {
+            var at = 0
+            while at < all.count {
+                let end = min(at + StudentRecordsScreens.Comparison.piece, all.count)
+                let reply = try await srCall(.compare_students, StudentRecordsScreens.Comparison.compareArgs(Array(all[at..<end])))
+                if let refused = StudentRecordsScreens.refusal(reply) {
+                    problem = refused
+                    return
+                }
+                sum.take(reply)
+                at = end
+                sent = "\(end) of \(all.count) compared."
+            }
+            let last = try await srCall(.finish_comparison, sum.finishArgs(numbers: all.compactMap { $0["student_number"] }, filename: fileName))
+            if let refused = StudentRecordsScreens.refusal(last) {
+                problem = refused
+                return
+            }
+            sum.finish(last)
+            sent = ""
+            result = sum
+            done += 1
+        } catch {
+            problem = Assistant.message(error)
+        }
     }
 }
 
