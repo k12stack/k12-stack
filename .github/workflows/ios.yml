@@ -39,10 +39,11 @@ jobs:
           app="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/K12Stack.app"
           udid=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | test("^iPhone"))][0].udid')
           xcrun simctl boot "$udid" || true
-          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl bootstatus "$udid" -b; date +%T
           xcrun simctl install "$udid" "$app"
           mkdir -p "$RUNNER_TEMP/p"
-          pic() { name=$1; shift; xcrun simctl terminate "$udid" org.k12stack.app 2>/dev/null || true; sleep 1; xcrun simctl launch "$udid" org.k12stack.app "$@"; sleep 8; xcrun simctl io "$udid" screenshot "$RUNNER_TEMP/p/$name.png"; }
+          lim() { s=$1; shift; "$@" & c=$!; ( sleep $s; kill -9 $c 2>/dev/null ) & w=$!; wait $c; r=$?; kill $w 2>/dev/null || true; return $r; }
+          pic() { name=$1; shift; echo "$(date +%T) $name"; lim 20 xcrun simctl terminate "$udid" org.k12stack.app 2>/dev/null || true; sleep 1; lim 60 xcrun simctl launch "$udid" org.k12stack.app "$@" || echo "launch stuck"; sleep 8; ps aux | grep "[K]12Stack.app/K12Stack" | awk '{print "cpu", $3}'; lim 40 xcrun simctl io "$udid" screenshot "$RUNNER_TEMP/p/$name.png" || echo "picture stuck"; }
           pic ios-superintendent -pics
           pic ios-superintendent -pics
           pic ios-technician -pics -tech
