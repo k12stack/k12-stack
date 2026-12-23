@@ -115,6 +115,11 @@ do $do$ begin
     insert into role_assignments (person_id, department_id, role, starts) values (pid, 'campus_services', 'Substitute', current_date)
       on conflict (person_id, department_id) do nothing; end if;$x$);
 end $do$;
+-- A substitute who signed in before anyone added them is joined to that sign-in, the way Staff and accounts does it
+do $do$ begin
+  perform pg_temp.swap('save_substitute(text,text,text,text[],boolean,text,date,text,text)', $x$insert into people (full_name, title, level, active, email, employee_id) values (trim(p_full_name), 'Substitute', 1, true, em, nullif(trim(p_employee_id), ''))$x$,
+    $x$insert into people (full_name, title, level, active, email, employee_id, auth_user_id) values (trim(p_full_name), 'Substitute', 1, true, em, nullif(trim(p_employee_id), ''), auth_user_for_email(em))$x$);
+end $do$;
 create function _subs_on_stack() returns trigger language plpgsql security definer set search_path = public as $$
 begin
   if new.stack_id = 'employee' and coalesce(current_setting('k12.cloning', true), '') <> 'on' then
