@@ -37,6 +37,9 @@ Work that is worth doing and is not in the current work order. One line each. No
   - Work order help chat on the district's own model server (today it reaches only OpenAI or Anthropic).
   - Run the AGCM site's model calls through the same gate when it moves into this repository.
 
+- Students and families (0550 to 0553) follow-ons, not built: a payment company, refunds and posting to the ledger; a Report button on a message and deleting an
+  account in the app (App Store); files and Spanish translation in messages; staff who are also parents opening their children's pages from Settings; push notices.
+
 ## Business and Finance
 - Records: a default retention series per kind of finance record (bank statements and reconciliations GR1025-28, receipts GR1025-27a, journals GR1025-30c and 30d, payables GR1025-26a), attested by the district's records management officer, so `classify_record` does not have to be run one record at a time. The series texts are in the baseline since 0115.
 - Year-end accrual: show accrued orders as the old year's spending on the Budget screen too. Today the budget subledger records the expense when the invoice is approved; budget to actual, which reads the journal, is already right.
