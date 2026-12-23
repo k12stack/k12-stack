@@ -1252,6 +1252,28 @@ await page.click('#upd button.primary');
 await page.waitForFunction(() => window.__calls.some(c => c.fn === 'update_work_order'));
 ok((await calls('update_work_order'))[0].params.p_status === 'Completed', 'Updating a work order sends the new status');
 
+// One work order for a whole district (0360): the list pages on the server, and labor, vendor work and messages are on the order
+await page.goto(base + '/#/work_orders/overview'); await settled();
+await page.locator('[data-only]').first().click(); await page.waitForSelector('#wofind'); await settled();
+await page.fill('#wofind input[name=q]', 'light'); await page.click('#wofind button');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'work_orders_list' && c.params.p_filter.q === 'light'));
+ok(true, 'The work order list asks the server to filter'); await settled();
+await page.click('main [data-wo]'); await page.waitForSelector('#labor'); await shot('work-order-labor-vendor');
+ok(/pay comes from the time clock/.test(await page.textContent('#dlg')), 'The work order says its hours are not a timesheet');
+await page.fill('#labor input[name=h]', '1:30'); await page.click('#labor button.ghost:has-text("Add hours")');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'log_work_order_labor'));
+ok((await calls('log_work_order_labor'))[0].params.p_minutes === 90, 'Hours go in as minutes'); await settled();
+await page.click('main [data-wo]'); await page.waitForSelector('#tovendor'); await page.click('#tovendor'); await page.waitForSelector('#dlgform select[name=u]'); await page.click('#dlgform button.primary');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'send_work_to_vendor'));
+{ const v = (await calls('send_work_to_vendor'))[0].params; ok(!!v.p_po !== !!v.p_contract_key, 'Vendor work goes under one order or one contract'); } await settled();
+await page.goto(base + '/#/work_orders/parts'); await settled(); await shot('parts-places');
+ok(/Truck 7/.test(await page.textContent('main')), 'Parts lists the truck as a place');
+await page.click('[data-yes]'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'decide_stock_count')); ok(true, 'A second person approves a count'); await settled();
+await page.goto(base + '/#/work_orders/asbestos-and-pests'); await settled(); await shot('asbestos-register');
+ok(/Boiler room/.test(await page.textContent('main')), 'The register says where asbestos is');
+await page.click('.tabs button:has-text("Pests")'); await page.waitForSelector('[data-sign]'); await shot('pest-register');
+await page.click('.tabs button:has-text("Rules")'); await page.waitForFunction(() => /UNVERIFIED — LEGAL REVIEW REQUIRED/.test(document.querySelector('main').textContent)); ok(true, 'A rule that was not confirmed says so');
+
 // Inspections: record one
 await page.goto(base + '/#/work_orders/inspections'); await settled();
 await page.click('[data-ins]'); await page.waitForSelector('#insp');
@@ -1454,6 +1476,14 @@ ok(!/Pay rates|Positions|People/.test(await page.textContent('#nav')), 'The teac
 await page.evaluate(() => { const a = document.createElement('a'); a.href = '#/work_orders/requests'; a.textContent = 'x'; document.querySelector('main').append(a); a.click(); });
 await page.waitForFunction(() => /#\/campus$/.test(location.href)); await settled();
 ok(await page.inputValue('#role') === 'campus_teacher', 'A link into another stack never changes who you are');
+
+// The teacher asks for work and follows it (0360)
+await page.goto(base + '/#/campus/my-requests'); await settled(); await shot('campus-my-requests');
+await page.click('[data-req]'); await page.waitForSelector('#reopen'); await page.fill('#reopen input[name=r]', 'It still rattles'); await page.click('#reopen button');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'reopen_work_order')); ok(true, 'The person who asked can reopen a finished request'); await settled();
+await page.click('#newreq'); await page.waitForSelector('#dlgform select[name=p]');
+ok((await page.locator('#dlgform select[name=p] option').allTextContents()).join() === 'Low,Medium,High,Emergency', 'The campus form offers Emergency, which the database takes');
+await page.click('#dlgform #dlgcancel');
 
 // Campus: a principal approves an absence, the office posts a sub job, and a sub accepts by link
 await page.goto(base + '/#/campus/my-day'); await settled();

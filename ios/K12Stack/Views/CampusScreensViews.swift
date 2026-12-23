@@ -456,14 +456,14 @@ struct CampusQuickRequestForm: View {
                         }
                     }
                     Picker("How urgent", selection: $draft.priority) {
-                        ForEach(CampusScreens.urgencies, id: \.self) { level in
+                        ForEach(draft.urgencies, id: \.self) { level in
                             Text(level).tag(level)
                         }
                     }
                     TextField("Details (optional)", text: $draft.detail, axis: .vertical)
                 } footer: {
                     Text(kind == .workOrder
-                         ? "Critical means a safety problem: water, gas, power, a broken lock on an outside door. Maintenance sets the response time from how urgent it is."
+                         ? "Emergency means a safety problem: water, gas, power, a broken lock on an outside door. Maintenance sets the response time from how urgent it is."
                          : "Never put a password in a ticket. For a locked account, choose Account and access.")
                 }
                 GuideSuggestionsSection(guides: guides) {

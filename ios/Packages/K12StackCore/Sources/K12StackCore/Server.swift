@@ -225,6 +225,38 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case save_asset
     case record_inspection
 
+    // One work order with everything on it, the district's list, my requests, and parts in every place (0360)
+    case work_order_job
+    case plan_work_order
+    case reply_work_order
+    case reopen_work_order
+    case log_work_order_labor
+    case remove_work_order_labor
+    case set_person_trade
+    case send_work_to_vendor
+    case close_vendor_job
+    case match_vendor_invoice
+    case my_requests
+    case work_orders_list
+    case save_work_order_view
+    case delete_work_order_view
+    case stock_app
+    case save_stock_place
+    case move_parts
+    case record_stock_count
+    case decide_stock_count
+
+    // The asbestos and pest registers (0361)
+    case building_registers
+    case save_asbestos_place
+    case save_asbestos_plan
+    case record_asbestos_check
+    case save_building_person
+    case plan_pest_treatment
+    case pest_sign_given
+    case close_pest_treatment
+    case record_building_notice
+
     // Facility Rentals screens (0283)
     case rentals_app_overview
     case rentals_app_requests

@@ -157,7 +157,7 @@ export default {
       "id": "work_orders",
       "name": "Work Order Stack",
       "tag": "Maintenance",
-      "blurb": "Work orders with response deadlines and escalation, assets and preventive maintenance, inspections, cleanliness levels by campus, parts and campus health with FCI.",
+      "blurb": "Work orders with response deadlines and escalation, assets and preventive maintenance, inspections, labor and vendor cost, cleanliness levels by campus, parts in every stockroom and truck, asbestos and pest registers, and campus health with FCI.",
       "group": "operations",
       "status": "live",
       "sort": 1,
@@ -169,7 +169,8 @@ export default {
         "Inspections",
         "Campus health",
         "Cleanliness",
-        "Parts"
+        "Parts",
+        "Asbestos and pests"
       ],
       "menus": {
         "default": [
@@ -180,6 +181,7 @@ export default {
           "Campus health",
           "Cleanliness",
           "Parts",
+          "Asbestos and pests",
           "Settings",
           "Import"
         ]
@@ -206,7 +208,8 @@ export default {
       "seeds": [
         "demo.sql",
         "demo_cleanliness.sql",
-        "demo_procedures.sql"
+        "demo_procedures.sql",
+        "demo_work_orders.sql"
       ],
       "demoRoles": [
         "Director of Maintenance",
@@ -874,6 +877,7 @@ export default {
       "inCatalog": true,
       "modules": [
         "My day",
+        "My requests",
         "My HR",
         "Absences",
         "My team",
@@ -886,6 +890,7 @@ export default {
       "menus": {
         "default": [
           "My day",
+          "My requests",
           "My HR",
           "Absences",
           "My team",

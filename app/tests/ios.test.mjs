@@ -113,6 +113,12 @@ const MAY_CALL = [
   'ticket_events_list', 'ticket_event', 'ticket_event_save', 'ticket_issue', 'ticket_void', 'ticket_scan',
   // CarPlay (0279, 0246): a run's stops with counts for its driver and aide today; names only while the bus is stopped.
   'tr_my_run_stops', 'tr_run_riders',
+  // Work orders for a whole district (0360) and the asbestos and pest registers (0361): the stack's own functions.
+  'work_order_job', 'plan_work_order', 'reply_work_order', 'reopen_work_order', 'log_work_order_labor', 'remove_work_order_labor',
+  'set_person_trade', 'send_work_to_vendor', 'close_vendor_job', 'match_vendor_invoice', 'my_requests', 'work_orders_list',
+  'save_work_order_view', 'delete_work_order_view', 'stock_app', 'save_stock_place', 'move_parts', 'record_stock_count',
+  'decide_stock_count', 'building_registers', 'save_asbestos_place', 'save_asbestos_plan', 'record_asbestos_check', 'save_building_person',
+  'plan_pest_treatment', 'pest_sign_given', 'close_pest_treatment', 'record_building_notice',
   // Batch 3 screens: Maintenance, Facility Rentals, Projects, Energy, Transportation, Safety (0282-0287), and the record notice (0224)
   'wo_app_overview', 'wo_app_assets', 'wo_app_inspections', 'wo_app_campus_health', 'wo_app_parts', 'save_asset',
   'record_inspection', 'rentals_app_overview', 'rentals_app_requests', 'rentals_app_calendar', 'rentals_app_payments', 'rentals_app_organizations',

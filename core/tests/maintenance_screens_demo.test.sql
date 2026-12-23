@@ -30,7 +30,7 @@ select t_ok((select count(*) from app_screens where stack = 'work_orders'
               and area = 'Maintenance' and may = '_app_menu_may(text,text)'::regprocedure) = 5,
             'Five Maintenance screens are registered, in the Maintenance area, following the website''s menu');
 select t_ok((select array_agg(screen order by sort) from app_screens where stack = 'work_orders' and sort < 100)
-              = array['Overview', 'Assets and PM', 'Inspections', 'Campus health', 'Cleanliness', 'Parts'],
+              = array['Overview', 'Assets and PM', 'Inspections', 'Campus health', 'Cleanliness', 'Parts', 'Asbestos and pests'],
             'in the website''s menu order, with Cleanliness where it was');
 set role authenticated;
 

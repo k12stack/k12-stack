@@ -47,6 +47,8 @@ Stacks never call each other. One publishes an event; another subscribes and act
 | When this stack | publishes | this stack | does this |
 |---|---|---|---|
 | Work Order | `facilities.part.issued` | Business and Finance | Decrements inventory. The cost is on the work order and asset when the part is issued |
+| Work Order | `facilities.part.moved`, `facilities.stock.counted` | Business and Finance | Purchasing moves the stock between places, or corrects it to an approved count (0360) |
+| Business and Finance | `finance.invoice.approved` | Work Order | Puts a vendor's invoice on the work order it was for, or asks a manager which one. No payment step (0360) |
 | Facility Rental | `rentals.reservation.approved` / `.cancelled` | Work Order | Opens or cancels setup work and HVAC |
 | Facility Rental | `rentals.payment.received`, `rentals.reservation.completed` | Business and Finance | Posts rental revenue and clears the rental's receivable; refunds the deposit |
 | Facility Rental | `rentals.charge.billed`, `rentals.reservation.cancelled` | Business and Finance | Records an approved rental as a receivable; cancels an unpaid one |
@@ -161,6 +163,8 @@ For each department a chief owns, the workspace shows:
 | `finance.year.closed` | Finance (0113, BF-20) | Nothing yet. Raised when a fiscal year is closed to fund balance, with the closing entries and the amount, so a later stack (state reporting, the board packet) can hear it |
 | `finance.year.reopened` | Finance (0113, BF-20) | Nothing yet. Raised when a closed year is reopened, with the reason |
 | `facilities.work_order.opened` / `facilities.work_order.completed` | Facilities | Dashboards; the requester is told |
+| `facilities.work_order.reopened` | Facilities (0360) | Dashboards; the person doing the work and Maintenance's managers are told |
+| `facilities.part.moved` / `facilities.stock.counted` | Facilities (0360) | Procurement moves the stock, or corrects it once a second person approved the count |
 | `facilities.work_order.escalated` | Facilities (sweep) | The assignee and their manager are alerted |
 | `facilities.inspection.failed` / `facilities.inspection.passed` | Facilities | A failure opens follow-up work; Safety sees life-safety results |
 | `facilities.cleanliness.inspected` | Facilities | A campus's cleanliness inspection is on record; nothing listens yet |

@@ -329,6 +329,12 @@ export default {
     void caps; void ctx;
   },
 
+  // What I asked Maintenance for: updates, replies, reopening (0360)
+  async 'My requests'() {
+    const { requestsScreen } = await import('../wo-job.js');
+    await requestsScreen(async () => { let d; try { d = await rpc('my_day'); } catch (e) { toast(e.message, 'bad'); return; } quickWorkOrder(d); });
+  },
+
   async Absences(ctx) {
     let d = {}, ov = null, rows = [];
     try { d = await rpc('my_day'); } catch (e) { main().innerHTML = head('Absences') + `<div class="notice">${esc(e.message)}</div>`; return; }
@@ -403,11 +409,11 @@ async function quickWorkOrder(d) {
     { name: 't', label: 'What\'s wrong', required: true, full: true, placeholder: 'Room 118 is too warm' },
     { name: 'l', label: 'Campus', type: 'select', value: mine?.key, options: locs.map(l => ({ value: l.key, label: strip(l.name.replace(' (demo)', '')) })) },
     { name: 'room', label: 'Room or area', required: true }, { name: 'c', label: 'Kind of problem', type: 'select', options: cats },
-    { name: 'p', label: 'How urgent', type: 'select', value: 'Medium', options: ['Low', 'Medium', 'High', 'Critical'] }, { name: 'dt', label: 'Details', type: 'textarea', full: true }],
+    { name: 'p', label: 'How urgent', type: 'select', value: 'Medium', options: ['Low', 'Medium', 'High', 'Emergency'] }, { name: 'dt', label: 'Details', type: 'textarea', full: true }],
     'Send to Maintenance', f => act('create_work_order', { p_title: f.t, p_detail: f.dt || null, p_location_key: f.l, p_asset_key: null, p_priority: f.p,
       p_requested_by: strip(d.person?.name), p_channel: 'Web form', p_assign_to: null, p_category: f.c, p_room: f.room, p_client_ref: crypto.randomUUID(), p_estimated_cost: null },
-    r => `${r.id || 'Work order'} sent to Maintenance. You'll see updates by email.`),
-    'Critical means a safety problem: water, gas, power, a broken lock on an outside door. Maintenance sets the response time from how urgent it is.');
+    r => `${r.id || 'Work order'} sent to Maintenance. You'll hear as it moves, in the app and by email.`),
+    'Emergency means a safety problem: water, gas, power, a broken lock on an outside door. Maintenance sets the response time from how urgent it is.');
   offerGuides('work_orders');
 }
 async function quickTicket(d) {

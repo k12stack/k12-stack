@@ -85,6 +85,14 @@ struct WorkOrderView: View {
 
                 WorkOrderPhotosSection(id: order.id)
 
+                Section {
+                    NavigationLink {
+                        WorkOrderJobView(id: order.id)
+                    } label: {
+                        Label("Messages, plan, hours, vendors and cost", systemImage: "text.bubble")
+                    }
+                }
+
                 if let done {
                     Section {
                         Label(done, systemImage: "checkmark.circle.fill")
