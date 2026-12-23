@@ -11,7 +11,8 @@ Phase 1 (0163) is the foundation and the command center.
 - **An estimate is called an estimate.** A dollar figure on an exception is extra use times that account's own billed
   rate. With no bills on the account there is no figure. It is never shown as a saving.
 - **Sample data says so.** A meter fed by a simulator has `source = 'simulated'`; its exceptions carry `sample`, and
-  every screen that shows it carries a "Sample data" label. Simulated meters and bills are refused outside the demo.
+  every screen that shows it carries a "Sample data" label. Simulated meters, bills,
+  temperatures and connections are refused outside the demo, and a rule on the tables hides any that got in (0373).
 - **Detectors are rules and statistics on the meter's own history**, with thresholds the district sets. No language
   model decides a number is abnormal.
 - The browser reads server functions, never an energy table.
@@ -28,7 +29,8 @@ Equipment joins in phase 3.
 
 ## Functions
 Setup (Manager and above): `save_utility_provider`, `save_energy_site`, `save_utility_account`, `save_meter`,
-`add_meter_site`. Data (Clerk and above): `enter_utility_bill`, `load_meter_readings`. Exceptions (Specialist and
+`add_meter_site`. Data (Clerk and above): `enter_utility_bill`, `load_meter_readings`, and the Meter readings sheet.
+`energy_data_sources` says what is real, what is simulated and what to load next (0373). Exceptions (Specialist and
 above): `run_energy_detectors`, `work_energy_exception`. Reads: `energy_command_center`, `energy_accounts_overview`,
 `meter_profile`. `energy_detect_all` runs hourly for every district with the stack on (not visitors' sandboxes).
 

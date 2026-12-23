@@ -164,7 +164,7 @@ public enum RentalsScreens {
                 }
                 return "Waiting on Facility Rentals to approve or deny it. The renter is told either way."
             case "Approved":
-                if past { return "The event has passed. Facility Rentals closes it out on Close out events." }
+                if past { return "The event has passed. Facility Rentals closes it out on the close-out list." }
                 if balance > 0 {
                     return "Approved. The renter owes \(RentalsScreens.money(balance)); Facility Rentals records payments as they come in."
                 }

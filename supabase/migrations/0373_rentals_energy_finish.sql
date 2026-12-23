@@ -45,11 +45,15 @@ alter table reservations add column condition text check (condition in ('Good', 
 comment on column reservations.final_amount is 'What the event cost once it was over: fees less any waiver, extra hours and damage. The deposit is not part of it (0373).';
 comment on column reservations.refund_status is 'Where Finance is with the deposit or credit this close-out proposed. Finance decides it; Rentals only hears (0373).';
 
+-- After the close-out the balance is what is still owed, never below zero: what goes back is Finance's draft, not a debt
 create or replace view reservation_balances with (security_invoker = true) as
- select id as reservation, org, coalesce(final_amount, (quote ->> 'total')::numeric - waived) as due,
-    coalesce((select sum(p.amount) from rental_payments p where p.reservation = r.id), 0::numeric) as paid,
-    coalesce(final_amount, (quote ->> 'total')::numeric - waived) - coalesce((select sum(p.amount) from rental_payments p where p.reservation = r.id), 0::numeric) as balance
-   from reservations r;
+ select b.reservation, b.org, b.due, b.paid, case when b.closed then greatest(b.due - b.paid, 0) else b.due - b.paid end as balance
+   from (select r.id as reservation, r.org, r.final_amount is not null as closed, coalesce(r.final_amount, (r.quote ->> 'total')::numeric - r.waived) as due,
+                coalesce((select sum(p.amount) from rental_payments p where p.reservation = r.id), 0::numeric) as paid from reservations r) b;
+create or replace view rental_revenue with (security_invoker = true) as
+ select v.location, v.name as venue, date_trunc('month', lower(r.during))::date as month, count(*) as bookings, sum(coalesce(r.final_amount, (r.quote ->> 'total')::numeric - r.waived)) as billed,
+    sum(extract(epoch from upper(r.during) - lower(r.during)) / 3600::numeric)::numeric(10,1) as hours
+   from reservations r join venues v on v.id = r.venue where r.status in ('Approved', 'Completed') group by v.location, v.name, date_trunc('month', lower(r.during))::date;
 
 -- What closing out would come to. One place does the sum, so the screen shows the number that is saved. An extra hour costs
 -- what an hour of this booking cost: its own hourly rate and the venue's custodial rate.
@@ -305,7 +309,7 @@ end $$;
 
 -- ================================================================== Energy: a real district's own numbers
 -- Rows made by the simulator exist only while the district is a demo. The rule sits on the tables, so no screen, answer,
--- detector or later function can show one by mistake, and none can be written.
+-- detector or later function can show one by mistake, and none can be written. Readings are only ever read through their meter.
 create policy real_only on meters as restrictive for all to public using (source <> 'simulated' or (select demo_mode())) with check (source <> 'simulated' or (select demo_mode()));
 create policy real_only on utility_bills as restrictive for all to public using (source <> 'simulated' or (select demo_mode())) with check (source <> 'simulated' or (select demo_mode()));
 create policy real_only on weather_days as restrictive for all to public using (source <> 'simulated' or (select demo_mode())) with check (source <> 'simulated' or (select demo_mode()));
@@ -313,8 +317,6 @@ create policy real_only on energy_connections as restrictive for all to public u
 create policy real_only on energy_exceptions as restrictive for all to public using (not sample or (select demo_mode())) with check (not sample or (select demo_mode()));
 create policy real_only on energy_points as restrictive for all to public
   using ((select demo_mode()) or exists (select 1 from energy_connections c where c.id = connection));
-create policy real_only on meter_readings as restrictive for all to public
-  using ((select demo_mode()) or exists (select 1 from meters m where m.id = meter));
 
 do $$ begin
   perform pg_temp.swap('save_energy_connection(text,text,uuid,text,integer,boolean)', $x$  if p_protocol <> 'simulator' and not exists$x$,

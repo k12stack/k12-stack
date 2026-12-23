@@ -48,8 +48,10 @@ Stacks never call each other. One publishes an event; another subscribes and act
 |---|---|---|---|
 | Work Order | `facilities.part.issued` | Business and Finance | Decrements inventory. The cost is on the work order and asset when the part is issued |
 | Facility Rental | `rentals.reservation.approved` / `.cancelled` | Work Order | Opens or cancels setup work and HVAC |
-| Facility Rental | `rentals.payment.received`, `rentals.reservation.completed` | Business and Finance | Posts rental revenue and clears the rental's receivable; refunds the deposit |
+| Facility Rental | `rentals.payment.received`, `rentals.reservation.completed` | Business and Finance | Posts rental revenue and clears the rental's receivable; drafts the deposit's return or a credit for a second person, and bills what is still owed (0373) |
 | Facility Rental | `rentals.charge.billed`, `rentals.reservation.cancelled` | Business and Finance | Records an approved rental as a receivable; cancels an unpaid one |
+| Business and Finance | `finance.rental_refund.waiting` / `.decided` | Facility Rental | Shows where the deposit is, and tells whoever closed the event (0373) |
+| Student Records | `student.enrollment.started` / `.ended` | Teaching and Learning | Closes the classes a student left behind (0374) |
 | Business and Finance | `procurement.po.released`, `finance.payment.released` | Project Management | Commits project POs; records project actuals |
 | Business and Finance | `procurement.contract.limit_reached` | Board and Governance | Adds a board item |
 | Board and Governance | `governance.item.approved` | Business and Finance, Project Management | Releases the purchase, raises the contract limit, or puts the Board's action on the award or change order (0355) |
@@ -163,8 +165,9 @@ For each department a chief owns, the workspace shows:
 | `facilities.inspection.failed` / `facilities.inspection.passed` | Facilities | A failure opens follow-up work; Safety sees life-safety results |
 | `facilities.cleanliness.inspected` | Facilities | A campus's cleanliness inspection is on record; nothing listens yet |
 | `rentals.reservation.approved` / `rentals.reservation.cancelled` | Facility Rentals | Facilities opens or closes setup work and the HVAC run |
-| `rentals.payment.received` / `rentals.reservation.completed` | Facility Rentals | Finance posts revenue or the deposit refund, and clears the rental's receivable by what was paid (0134) |
+| `rentals.payment.received` / `rentals.reservation.completed` | Facility Rentals | Finance posts revenue and clears the rental's receivable by what was paid (0134). A closed event makes a draft in Finance, and the refund is posted when a second person approves it (0373) |
 | `rentals.charge.billed` | Facility Rentals (0134) | Finance records an approved rental's charge as a receivable, once per reservation |
+| `finance.rental_refund.waiting` / `finance.rental_refund.decided` | Business and Finance (0373) | Facility Rental shows the deposit as waiting, approved, sent back or paid. The payload says the booking, the amount and the decision |
 | `finance.receivable.billed` / `finance.receivable.written_off` | Finance (0134, BF-22) | Nothing yet. Raised when finance bills an outside party or writes a receivable off, with the amount |
 | `finance.investment.purchased` | Finance (0136, BF-24) | Nothing yet. Raised when a second person approves an investment and it posts |
 | `finance.asset.proposed` / `finance.asset.disposed` | Finance (0138, BF-26) | Nothing yet. Raised when a received order proposes a capital asset, and when one is disposed of under a board action |
