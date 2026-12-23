@@ -1,4 +1,4 @@
--- 0341: the title of one step in an appraisal starts with what the person can do. It read "Window to answer, or ask for
+-- 0561: the title of one step in an appraisal starts with what the person can do. It read "Window to answer, or ask for
 -- a second appraisal of, the formal observation of 2026-12-04", and the first person to answer our question on GitHub
 -- (discussion 277) had to read it twice. It is now "Answer or ask for a second appraisal: formal observation, Dec 4".
 -- The website and the iPhone app both show this text as the server sends it. Wording only: the dates, the rule and who
