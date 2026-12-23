@@ -17,17 +17,47 @@ jobs:
       - uses: actions/checkout@v4
       - name: Tool versions
         run: xcodebuild -version && swift --version
-      - name: Build the real app with the measuring code
-        working-directory: ios
+      - name: Build the opening for this Mac
+        working-directory: ios/Harness
         run: |
           command -v xcodegen >/dev/null || brew install xcodegen
-          xcodegen generate --spec project.yml
-          (cd ../ios/Harness && swiftc small.swift -o small)
-          xcodebuild build -project K12Stack.xcodeproj -scheme K12Stack -destination 'generic/platform=iOS Simulator' ARCHS=arm64 ONLY_ACTIVE_ARCH=YES -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || { grep -E "error:" build.log | sort -u | head -8 | while read -r l; do echo "::error::$l"; done; exit 1; }
-      - name: iPhone
-        timeout-minutes: 9
-        run: bash ios/Harness/look.sh iPhone
-      - name: iPad
+          xcodegen generate
+          for t in window chunk sheet; do swiftc $t.swift -o $t & done
+          xcodebuild build -project Harness.xcodeproj -scheme Harness -destination 'platform=macOS,variant=Mac Catalyst' -derivedDataPath "$RUNNER_TEMP/h" CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM= > build.log 2>&1 || { grep -E "error:" build.log | sort -u | head -8 | while read -r l; do echo "::error::$l"; done; exit 1; }
+          wait
+      - name: Play phone-up
+        timeout-minutes: 2
+        run: bash ios/Harness/play.sh phone-up 402 874
+      - name: Play phone-side
+        timeout-minutes: 2
+        run: bash ios/Harness/play.sh phone-side 874 402
+      - name: Play pad-up
+        timeout-minutes: 2
+        run: bash ios/Harness/play.sh pad-up 620 826
+      - name: Play pad-side
+        timeout-minutes: 2
+        run: bash ios/Harness/play.sh pad-side 1000 750
+      - name: Picture phone-up
         if: always()
-        timeout-minutes: 9
-        run: bash ios/Harness/look.sh iPad
+        timeout-minutes: 1
+        working-directory: ios/Harness
+        run: |
+          ./sheet s.png 6 $(for v in before after; do for i in 1 2 4 6 8 11; do echo phone-up-$v-$i.jpg; done; done); ./chunk s.png . | sed 's/title=piece/title=phone-up piece/'
+      - name: Picture phone-side
+        if: always()
+        timeout-minutes: 1
+        working-directory: ios/Harness
+        run: |
+          ./sheet s.png 6 $(for v in before after; do for i in 1 2 4 6 8 11; do echo phone-side-$v-$i.jpg; done; done); ./chunk s.png . | sed 's/title=piece/title=phone-side piece/'
+      - name: Picture pad-up
+        if: always()
+        timeout-minutes: 1
+        working-directory: ios/Harness
+        run: |
+          ./sheet s.png 6 $(for v in before after; do for i in 1 2 4 6 8 11; do echo pad-up-$v-$i.jpg; done; done); ./chunk s.png . | sed 's/title=piece/title=pad-up piece/'
+      - name: Picture pad-side
+        if: always()
+        timeout-minutes: 1
+        working-directory: ios/Harness
+        run: |
+          ./sheet s.png 6 $(for v in before after; do for i in 1 2 4 6 8 11; do echo pad-side-$v-$i.jpg; done; done); ./chunk s.png . | sed 's/title=piece/title=pad-side piece/'

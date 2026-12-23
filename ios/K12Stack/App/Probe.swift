@@ -17,6 +17,7 @@ enum Probe {
     static func r(_ f: CGRect) -> String { "\(Int(f.minX.rounded())),\(Int(f.minY.rounded())) \(Int(f.width.rounded()))x\(Int(f.height.rounded()))" }
     static func say(_ words: String) {
         lines += String(format: "%.2f ", Date.now.timeIntervalSince(zero)) + words + "\n"
+        FileHandle.standardOutput.write(Data((String(format: "%.2f ", Date.now.timeIntervalSince(zero)) + words + "\n").utf8))
         try? lines.write(to: folder.appending(path: "probe.txt"), atomically: true, encoding: .utf8)
     }
     static func mark() { try? Data().write(to: folder.appending(path: "film-up")) }
