@@ -5029,5 +5029,534 @@
     "example": ""
    }
   ]
+ },
+ {
+  "kind": "rental_groups",
+  "title": "Rental groups",
+  "who": "Facility Rentals (Specialist and above)",
+  "description": "Outside groups that rent from you. Each new one waits as Pending until a person looks at its insurance certificate and presses Verify. Load this before Reservations.",
+  "columns": [
+   {
+    "name": "organization",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Northside Youth Soccer"
+   },
+   {
+    "name": "contact_name",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Cody Lane"
+   },
+   {
+    "name": "email",
+    "required": false,
+    "type": "email",
+    "help": "When this person signs in to book online with the same address, they find the group.",
+    "example": "cody@league.example"
+   },
+   {
+    "name": "phone",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "555-0100"
+   },
+   {
+    "name": "rate_class",
+    "required": false,
+    "type": "Nonprofit | Commercial | District partner",
+    "help": "Blank means Nonprofit.",
+    "example": "Nonprofit"
+   },
+   {
+    "name": "insurance_expires",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "The day the certificate runs out.",
+    "example": "2027-06-30"
+   },
+   {
+    "name": "note",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "rental_equipment",
+  "title": "Equipment to rent",
+  "who": "Facility Rentals (Manager and above)",
+  "description": "What a group can add to a booking, and the price. A name already on the list gets its new price.",
+  "columns": [
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Projector and screen"
+   },
+   {
+    "name": "rate",
+    "required": true,
+    "type": "money",
+    "help": "",
+    "example": "45.00"
+   },
+   {
+    "name": "unit",
+    "required": false,
+    "type": "flat | hour",
+    "help": "flat is once for the event. Blank means flat.",
+    "example": "flat"
+   }
+  ]
+ },
+ {
+  "kind": "rental_payments",
+  "title": "Rental payments received",
+  "who": "Facility Rentals staff",
+  "description": "Payments your finance office or card processor took for bookings here. Each lowers the balance on its booking. The same booking, amount and reference counts once.",
+  "columns": [
+   {
+    "name": "reservation",
+    "required": true,
+    "type": "booking number",
+    "help": "",
+    "example": "RES-1001"
+   },
+   {
+    "name": "amount",
+    "required": true,
+    "type": "money",
+    "help": "",
+    "example": "250.00"
+   },
+   {
+    "name": "method",
+    "required": false,
+    "type": "Check | ACH | Card | Cash | Purchase order",
+    "help": "Blank means Check.",
+    "example": "Check"
+   },
+   {
+    "name": "reference",
+    "required": true,
+    "type": "text",
+    "help": "The check, receipt or journal number. Never a card number.",
+    "example": "CK-4410"
+   },
+   {
+    "name": "received_on",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "Blank means today.",
+    "example": "2026-11-04"
+   }
+  ]
+ },
+ {
+  "kind": "capital_programs",
+  "title": "Bond programs",
+  "who": "Construction (Director)",
+  "description": "Each bond or capital fund, with the board action behind it. Load this first, then Funding sources, then Capital projects.",
+  "columns": [
+   {
+    "name": "id",
+    "required": true,
+    "type": "text",
+    "help": "A short id that never changes.",
+    "example": "BOND26"
+   },
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Bond 2026"
+   },
+   {
+    "name": "kind",
+    "required": false,
+    "type": "Bond | Capital fund | Grant program | Other",
+    "help": "Blank means Bond.",
+    "example": "Bond"
+   },
+   {
+    "name": "board_action",
+    "required": true,
+    "type": "text",
+    "help": "The meeting and item that approved it.",
+    "example": "Minutes 2026-02-12, item 8"
+   },
+   {
+    "name": "election_date",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-05-02"
+   }
+  ]
+ },
+ {
+  "kind": "funding_sources",
+  "title": "Funding sources",
+  "who": "Construction (Director)",
+  "description": "What pays for the projects in a program, such as each proposition and the amount voters approved.",
+  "columns": [
+   {
+    "name": "id",
+    "required": true,
+    "type": "text",
+    "help": "A short id that never changes.",
+    "example": "PROP-A"
+   },
+   {
+    "name": "program",
+    "required": true,
+    "type": "program id or name",
+    "help": "",
+    "example": "BOND26"
+   },
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Proposition A, school buildings"
+   },
+   {
+    "name": "kind",
+    "required": false,
+    "type": "Bond proposition | Grant | Fund balance | Other",
+    "help": "Blank means Bond proposition.",
+    "example": "Bond proposition"
+   },
+   {
+    "name": "authorized",
+    "required": true,
+    "type": "money",
+    "help": "The most that may be spent.",
+    "example": "250000000"
+   },
+   {
+    "name": "purpose",
+    "required": true,
+    "type": "text",
+    "help": "What the money may be used for.",
+    "example": "New and renovated school buildings"
+   },
+   {
+    "name": "account_key",
+    "required": false,
+    "type": "account key",
+    "help": "Only where Business and Finance is on.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "bond_sales",
+  "title": "Bond sales",
+  "who": "Construction (Director) or the finance chief",
+  "description": "Bonds already sold, by series. A series on file is left alone.",
+  "columns": [
+   {
+    "name": "series",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "2026A"
+   },
+   {
+    "name": "funding_source",
+    "required": true,
+    "type": "funding source id or name",
+    "help": "",
+    "example": "PROP-A"
+   },
+   {
+    "name": "sale_date",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-08-20"
+   },
+   {
+    "name": "par_amount",
+    "required": true,
+    "type": "money",
+    "help": "",
+    "example": "80000000"
+   },
+   {
+    "name": "note",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "cost_codes",
+  "title": "Cost codes",
+  "who": "Construction (Director)",
+  "description": "The codes project budgets are kept by. A new district starts with a common set; add your own here.",
+  "columns": [
+   {
+    "name": "code",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "02-150"
+   },
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Roofing"
+   },
+   {
+    "name": "category",
+    "required": true,
+    "type": "Soft costs | Construction | FF&E | Technology | Contingency | Other",
+    "help": "",
+    "example": "Construction"
+   }
+  ]
+ },
+ {
+  "kind": "construction_contracts",
+  "title": "Construction contracts",
+  "who": "Construction (Director)",
+  "description": "Each contract on a project, committed against its budget line. Load Capital projects and Project budgets first. Where Purchasing is on, it loads the contract first, and the contractor, dates and board action come from there.",
+  "columns": [
+   {
+    "name": "contract_number",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "26-014"
+   },
+   {
+    "name": "project",
+    "required": true,
+    "type": "project number or name",
+    "help": "",
+    "example": "CP-101"
+   },
+   {
+    "name": "vendor",
+    "required": false,
+    "type": "text",
+    "help": "The contractor. Required where Purchasing is off.",
+    "example": "Bayou Builders"
+   },
+   {
+    "name": "kind",
+    "required": false,
+    "type": "Construction | Professional services",
+    "help": "Blank means Construction.",
+    "example": "Construction"
+   },
+   {
+    "name": "original_amount",
+    "required": true,
+    "type": "money",
+    "help": "Before any change order.",
+    "example": "1850000"
+   },
+   {
+    "name": "retainage_pct",
+    "required": false,
+    "type": "number",
+    "help": "Blank means none.",
+    "example": "5"
+   },
+   {
+    "name": "cost_code",
+    "required": true,
+    "type": "cost code",
+    "help": "",
+    "example": "02-100"
+   },
+   {
+    "name": "funding_source",
+    "required": true,
+    "type": "funding source id or name",
+    "help": "",
+    "example": "PROP-A"
+   },
+   {
+    "name": "starts",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "Required where Purchasing is off.",
+    "example": "2026-09-01"
+   },
+   {
+    "name": "ends",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "Required where Purchasing is off.",
+    "example": "2027-08-31"
+   },
+   {
+    "name": "board_action",
+    "required": false,
+    "type": "text",
+    "help": "Required where Purchasing is off.",
+    "example": "Minutes 2026-08-13, item 11"
+   },
+   {
+    "name": "method",
+    "required": false,
+    "type": "text",
+    "help": "How it was bought.",
+    "example": "Competitive sealed proposals"
+   },
+   {
+    "name": "sbe_goal_pct",
+    "required": false,
+    "type": "number",
+    "help": "",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "schedule_of_values",
+  "title": "Schedule of values",
+  "who": "Construction (Manager and above)",
+  "description": "The lines a contractor bills against. The lines of a contract add up to its original amount before the first pay application. Closed once billing starts.",
+  "columns": [
+   {
+    "name": "contract_number",
+    "required": true,
+    "type": "contract number",
+    "help": "Or its CC number.",
+    "example": "26-014"
+   },
+   {
+    "name": "line_no",
+    "required": true,
+    "type": "number",
+    "help": "",
+    "example": "1"
+   },
+   {
+    "name": "description",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Mobilization"
+   },
+   {
+    "name": "value",
+    "required": true,
+    "type": "money",
+    "help": "",
+    "example": "92500"
+   },
+   {
+    "name": "cost_code",
+    "required": false,
+    "type": "cost code",
+    "help": "Blank means the contract's own.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "project_spending",
+  "title": "Project spending from finance",
+  "who": "Construction (Manager and above), where Business and Finance is off",
+  "description": "What your finance program has paid on each project, by budget line. A line with the same reference and amount counts once. For a pay application, use Contractor payments instead.",
+  "columns": [
+   {
+    "name": "project",
+    "required": true,
+    "type": "project number or name",
+    "help": "",
+    "example": "CP-101"
+   },
+   {
+    "name": "cost_code",
+    "required": true,
+    "type": "cost code",
+    "help": "",
+    "example": "02-100"
+   },
+   {
+    "name": "funding_source",
+    "required": true,
+    "type": "funding source id or name",
+    "help": "",
+    "example": "PROP-A"
+   },
+   {
+    "name": "amount",
+    "required": true,
+    "type": "money",
+    "help": "",
+    "example": "14250.00"
+   },
+   {
+    "name": "paid_on",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-10-15"
+   },
+   {
+    "name": "reference",
+    "required": true,
+    "type": "text",
+    "help": "Finance's check, voucher or journal number.",
+    "example": "CK-88120"
+   }
+  ]
+ },
+ {
+  "kind": "pay_app_payments",
+  "title": "Contractor payments",
+  "who": "Construction (Manager and above), where Business and Finance is off",
+  "description": "The pay applications your finance office has paid. Each is marked Paid here and its money counts as spent.",
+  "columns": [
+   {
+    "name": "pay_app",
+    "required": true,
+    "type": "pay application number",
+    "help": "",
+    "example": "PA-1001"
+   },
+   {
+    "name": "reference",
+    "required": true,
+    "type": "text",
+    "help": "The check or payment number.",
+    "example": "CK-88240"
+   },
+   {
+    "name": "paid_on",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "Blank means today.",
+    "example": "2026-11-20"
+   },
+   {
+    "name": "amount",
+    "required": false,
+    "type": "money",
+    "help": "Checked against the amount due.",
+    "example": ""
+   }
+  ]
  }
 ]
