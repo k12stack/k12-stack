@@ -73,7 +73,7 @@ export default {
     brief: ['Command center', 'Meeting briefing', 'Agendas', 'Directives'],
   },
   public_information: {
-    needs: { ...each(LEGAL, ['Requests', 'Review', 'Legal']), ...each(ST, ['Discovery', 'Connectors']), Settings: MG },
+    needs: { ...each(LEGAL, ['Requests', 'Review', 'Release', 'Legal']), ...each(ST, ['Discovery', 'Connectors']), Settings: MG },
     brief: ['Overview', 'Requests', 'Legal'],
   },
   communications: {

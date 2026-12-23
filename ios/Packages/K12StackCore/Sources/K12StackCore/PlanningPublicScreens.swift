@@ -2,8 +2,8 @@ import Foundation
 
 // The Planning and Funding screens and the Public Information screens on the phone (0300): Planning's Overview,
 // Plans, Funding, Progress, Reviews, Committees, What the law asks, Compliance, Grants, Evidence, Requirement library
-// and Priorities, and Public Information's Overview, Requests, Discovery, Review, Department work, Legal and
-// Connectors. Each is rebuilt natively, with the same steps the website offers each person.
+// and Priorities, and Public Information's Overview, Requests, Discovery, Review, Release (0371), Department work,
+// Legal and Connectors. Each is rebuilt natively, with the same steps the website offers each person.
 //
 // Two server functions answer every screen (planning_app_screen and pir_app_screen). Each applies the website's menu
 // rule first, reads the website's own function for the screen, and lays the answer out in one shape, read here into
@@ -24,7 +24,7 @@ public enum PlanningPublicScreens {
         "Evidence", "Requirement library", "Priorities",
     ]
     public static let publicInformation: [String] = [
-        "Overview", "Requests", "Discovery", "Review", "Department work", "Legal", "Connectors",
+        "Overview", "Requests", "Discovery", "Review", "Release", "Department work", "Legal", "Connectors",
     ]
 
     /// The server function that reads one of a stack's screens.
@@ -398,6 +398,31 @@ public enum PlanningPublicScreens {
         }
     }
 
+    /// A file of a set of records to release (0371): read the original, read exactly what goes out, mark what to take
+    /// out of it, or add a record's PDF to the set (then the id is the found item's, or "new").
+    public struct FileLink: Sendable, Equatable, Identifiable {
+        public enum Kind: String, Sendable, Equatable { case original, released, mark, add }
+
+        public var file: String
+        public var which: Kind
+        public var label: String
+        public var request: String?
+        public var id: String { which.rawValue + ":" + file }
+
+        public init(file: String, which: Kind, label: String, request: String? = nil) {
+            self.file = file
+            self.which = which
+            self.label = label
+            self.request = request
+        }
+
+        init?(_ json: JSONValue) {
+            guard let file = PlanningPublicScreens.text(json["id"]), let which = Kind(rawValue: json["which"]?.string ?? ""),
+                  let label = PlanningPublicScreens.text(json["label"]) else { return nil }
+            self.init(file: file, which: which, label: label, request: PlanningPublicScreens.text(json["request"]))
+        }
+    }
+
     /// One record's row.
     public struct Row: Sendable, Equatable, Identifiable {
         public var id: String
@@ -415,10 +440,12 @@ public enum PlanningPublicScreens {
         public var lines: [Line]
         public var open: Open?
         public var actions: [Action]
+        /// The files the person may read.
+        public var files: [FileLink]
 
         public init(id: String, title: String, detail: String? = nil, value: String? = nil, status: String? = nil, tone: Tone = .none,
                     badge: String? = nil, text: String? = nil, due: String? = nil, facts: [Fact] = [], lines: [Line] = [],
-                    open: Open? = nil, actions: [Action] = []) {
+                    open: Open? = nil, actions: [Action] = [], files: [FileLink] = []) {
             self.id = id
             self.title = title
             self.detail = detail
@@ -432,10 +459,11 @@ public enum PlanningPublicScreens {
             self.lines = lines
             self.open = open
             self.actions = actions
+            self.files = files
         }
 
         /// Whether opening the record shows anything more than its row.
-        public var hasMore: Bool { !facts.isEmpty || !lines.isEmpty || !actions.isEmpty || text != nil }
+        public var hasMore: Bool { !facts.isEmpty || !lines.isEmpty || !actions.isEmpty || !files.isEmpty || text != nil }
     }
 
     public struct Section: Sendable, Equatable, Identifiable {
@@ -542,7 +570,8 @@ public enum PlanningPublicScreens {
                    status: text(json["status"]), tone: Tone(json["tone"]), badge: text(json["badge"]),
                    text: json["text"]?.string.flatMap { $0.isEmpty ? nil : $0 }, due: text(json["due"]).map { String($0.prefix(10)) },
                    facts: facts, lines: lines, open: Open(json["open"]),
-                   actions: (json["actions"]?.array ?? []).compactMap(Action.init(json:)))
+                   actions: (json["actions"]?.array ?? []).compactMap(Action.init(json:)),
+                   files: (json["files"]?.array ?? []).compactMap { FileLink($0) })
     }
 
     /// Steps that take something, grouped in the order they come: a group's steps together under its name, a step

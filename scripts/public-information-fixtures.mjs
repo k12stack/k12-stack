@@ -1,6 +1,7 @@
 // Records the answers the Public Information screens read (app/tests/public-information-fixtures.js) from a database that has every
 // migration and the demo district, through the real server functions as a demo login. Lists are cut to a few rows.
-// Usage: node scripts/public-information-fixtures.mjs <database>     When a function's answer changes shape, run it again.
+// Usage: node scripts/public-information-fixtures.mjs <database> [release]     When a function's answer changes shape, run it again. With
+// "release" it records only the Release screen's answers and the public page's (0371, 0372), in public-information-release-fixtures.js.
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 const db = process.argv[2]; if (!db) { console.error('database name'); process.exit(1); }
@@ -34,6 +35,16 @@ select set_config('request.jwt.claim.sub', '${U}', false) \\g /dev/null
 set role authenticated;
 select ${call};`, encoding: 'utf8', maxBuffer: 1 << 28 }).trim());
 const cut = v => Array.isArray(v) ? v.slice(0, 48).map(cut) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, cut(x)])) : v;
+// Release: the draft set that waits to be marked, the list, the ledger, and the public page
+if (process.argv[3] === 'release') {
+  const REL = execFileSync('psql', ['-X', '-At', '-q', '-d', db, '-c', "select s.request || ' ' || f.id from pir_sets s join pir_set_files f on f.set_id = s.id where s.status = 'Draft' limit 1"], { encoding: 'utf8' }).trim().split(' ');
+  const rel = {};
+  for (const [fn, persona, call] of [['pir_release_overview', 'pio', 'pir_release_overview()'], ['pir_release', 'records_specialist', `pir_release('${REL[0]}')`], ['pir_ledger', 'pio', 'pir_ledger()'],
+    ['pir_file_open', 'records_specialist', `pir_file_open('${REL[1]}', 'original')`], ['public_request_page', 'pio', "public_request_page('demo')"]]) rel[fn] = cut(ask(persona, call));
+  writeFileSync(new URL('../app/tests/public-information-release-fixtures.js', import.meta.url),
+    '// Recorded by scripts/public-information-fixtures.mjs (release) from the demo district. Do not edit by hand.\nexport const RELEASE = ' + JSON.stringify(rel, null, 1) + ';\n');
+  process.exit(0);
+}
 const out = {};
 for (const [fn, persona, call] of CALLS) out[fn] = cut(ask(persona, call));
 writeFileSync(new URL('../app/tests/public-information-fixtures.js', import.meta.url),

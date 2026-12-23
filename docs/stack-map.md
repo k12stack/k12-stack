@@ -186,6 +186,7 @@ For each department a chief owns, the workspace shows:
 | `governance.policy.adopted` | Board and Governance (0169) | Nothing yet. Raised when a person records the carried motion that adopted a policy revision |
 | `public_information.request.received` | Public Information (0174) | Nothing yet. Raised when a request is saved; carries the tracking number, not the requestor or the words |
 | `public_information.request.closed` | Public Information (0174) | Nothing yet. Raised when a request is closed or withdrawn, with the outcome |
+| `public_information.request.released` | Public Information (0371) | Nothing yet. Raised when an approved set of records is sent; carries the tracking number, how many files, and whether anything was withheld |
 | `elevate.framework.approved` | Elevate (0186) | Nothing yet. Raised when a second person approves a framework and it is sealed; carries the short name, version and effective date |
 | `elevate.evaluation.assigned` | Elevate (0186) | Nothing yet. Raised when an appraisal is assigned; carries who, the cycle and the framework version |
 | `elevate.observation.shared` / `elevate.summative.shared` | Elevate (0187) | Nothing yet. Raised when a visit or a summative is shared with the employee; carries who and what kind, never the words or a rating |

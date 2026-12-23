@@ -163,6 +163,7 @@ struct AreaScreenView: View {
         case ("public_information", "Requests"): PPScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("public_information", "Discovery"): PPScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("public_information", "Review"): PPScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("public_information", "Release"): PPScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("public_information", "Department work"): PPScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("public_information", "Legal"): PPScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("public_information", "Connectors"): PPScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)

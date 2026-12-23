@@ -2,7 +2,7 @@ import K12StackCore
 import SwiftUI
 
 // The Planning and Funding screens and the Public Information screens on the phone (0300). One native screen draws
-// each of the nineteen from the server's answer (planning_app_screen and pir_app_screen), which reads the website's
+// each of the twenty from the server's answer (planning_app_screen and pir_app_screen), which reads the website's
 // own function for the screen after the website's menu rule. Every step the website offers a person on these screens
 // is offered here, with the same form, and runs the website's own function for it, which checks again who may.
 //
@@ -374,6 +374,19 @@ struct PPRecordView: View {
                                 Label(open.label ?? String(localized: "Open"), systemImage: "arrow.right.circle")
                             }
                         }
+                    }
+                }
+                if !row.files.isEmpty {
+                    Section {
+                        ForEach(row.files) { file in
+                            NavigationLink {
+                                ReleaseFileDestination(file: file, title: row.title)
+                            } label: {
+                                Label(file.label, systemImage: file.which == .mark ? "highlighter" : file.which == .add ? "doc.badge.plus" : "doc.richtext")
+                            }
+                        }
+                    } header: {
+                        Text("Files")
                     }
                 }
                 if !row.facts.isEmpty {
