@@ -34,6 +34,8 @@ const MAY_CALL = [
   'whoami', 'check_sign_in', 'switch_hat', 'demo_people', 'start_demo', 'end_demo', 'reset_sandbox',
   'my_work', 'my_work_review', 'my_measures', 'my_processes', 'process_step', 'my_answers', 'answer_step',
   'ai_check',
+  // The Dashboard (Core 0380): one measure in full, the person's own choice, and a leader's goals and targets
+  'my_measure', 'save_my_measures', 'goals_board', 'save_goal', 'save_measure_target',
   // Any document, recognized, and its next step (0310); a contract sent in for review, and read (0311)
   'recognize_document', 'receipt_form', 'submit_receipt', 'attach_card_receipt', 'delivery_form', 'record_delivery', 'vendor_matches',
   'file_vendor_paper', 'keep_document', 'contract_review_form', 'submit_contract_review', 'contract_review',
@@ -592,6 +594,9 @@ test('the brand opening never holds anything up and follows Reduce Motion', () =
   assert.ok(bytes('OpeningFilm.mp4') < 6_000_000, 'the film stays small');
   assert.ok(bytes('Assets.xcassets/OpeningStill.imageset/OpeningStill.jpg') < 700_000, 'the still picture stays small');
   const root = code(read('ios/K12Stack/App/K12StackApp.swift'));
+  assert.ok(/\.frame\(maxWidth: \.infinity, maxHeight: \.infinity\)\s*\.overlay \{\s*switch opening \{/.test(root),
+    'the opening lies over the whole screen, not over the few words shown while the app loads');
+  assert.ok(/ZStack \{\s*switch model\.phase \{/.test(root), 'the opening is one view over every screen, so its film does not start over when the app has loaded');
   assert.ok(/onOpenURL[\s\S]*OpeningGate\.cameForSomething = true/.test(root), 'a link skips the opening');
   assert.ok(/onChange\(of: model\.path\)[\s\S]*endOpening\(\)/.test(root), 'a shortcut or Siri moving to a screen ends the opening');
   assert.ok(/phase == \.background[\s\S]*OpeningGate\.cameForSomething = false[\s\S]*styleOnReturn\(away:/.test(root), 'the opening plays again when the person comes back');

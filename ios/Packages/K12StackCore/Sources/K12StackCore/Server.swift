@@ -16,6 +16,12 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case my_work
     case my_work_review
     case my_measures
+    // The Dashboard (0380): one measure in full, the person's choice, and the district's goals and targets
+    case my_measure
+    case save_my_measures
+    case goals_board
+    case save_goal
+    case save_measure_target
     case my_processes
     case process_step
     case my_answers

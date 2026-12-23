@@ -296,7 +296,7 @@ create or replace function _measure_start(p_items jsonb, p_tier text, p_n int) r
                from jsonb_array_elements(p_items) x join goal_library g on g.key = x ->> 'goal'),
        -- chiefs: a turn for each stack
        c as (select id, case when scope = 'me' then 2 when top_rank is null then 1 else 0 end as late,
-                    row_number() over (partition by scope, stack order by top_rank nulls last, has desc, rank nulls last, n) as turn, sort, n from i),
+                    row_number() over (partition by scope, stack order by has desc, top_rank nulls last, rank nulls last, n) as turn, sort, n from i),
        -- everyone else: numbered inside their own work and inside the team's; one with something to count comes first
        s as (select id, scope, row_number() over (partition by scope order by has desc, rank, sort, n) as k, sort, n from i where rank is not null),
        lead as (select case when p_tier = 'lead' then 'unit' else 'me' end as first),

@@ -4052,6 +4052,286 @@
           }
         }
       }
+    },
+    "My Dashboard": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mi tablero"
+          }
+        }
+      }
+    },
+    "Dashboard": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tablero"
+          }
+        }
+      }
+    },
+    "Your goals, how your work is going and one good next step.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus metas, cómo va tu trabajo y un buen siguiente paso."
+          }
+        }
+      }
+    },
+    "A good next step": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un buen siguiente paso"
+          }
+        }
+      }
+    },
+    "Choose my measures": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegir mis medidas"
+          }
+        }
+      }
+    },
+    "Goals and targets": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metas y objetivos"
+          }
+        }
+      }
+    },
+    "All the district's goals": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todas las metas del distrito"
+          }
+        }
+      }
+    },
+    "At target": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En el objetivo"
+          }
+        }
+      }
+    },
+    "Needs attention": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Necesita atención"
+          }
+        }
+      }
+    },
+    "Getting closer": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Más cerca"
+          }
+        }
+      }
+    },
+    "Not at target yet": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no llega al objetivo"
+          }
+        }
+      }
+    },
+    "Better": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mejor"
+          }
+        }
+      }
+    },
+    "Caught up": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al día"
+          }
+        }
+      }
+    },
+    "See the numbers": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver los números"
+          }
+        }
+      }
+    },
+    "Four weeks at a time": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De cuatro en cuatro semanas"
+          }
+        }
+      }
+    },
+    "The dashed line is the target.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La línea punteada es el objetivo."
+          }
+        }
+      }
+    },
+    "Open the records": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir los registros"
+          }
+        }
+      }
+    },
+    "Open my to-dos": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir mis pendientes"
+          }
+        }
+      }
+    },
+    "The goal it serves": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La meta a la que sirve"
+          }
+        }
+      }
+    },
+    "What your work adds to": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A qué contribuye tu trabajo"
+          }
+        }
+      }
+    },
+    "What to aim for": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A qué aspirar"
+          }
+        }
+      }
+    },
+    "How it is counted": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cómo se cuenta"
+          }
+        }
+      }
+    },
+    "Read the report": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leer el informe"
+          }
+        }
+      }
+    },
+    "Make it ours": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hacerla nuestra"
+          }
+        }
+      }
+    },
+    "Change this goal": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiar esta meta"
+          }
+        }
+      }
+    },
+    "Set a target": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fijar un objetivo"
+          }
+        }
+      }
+    },
+    "Change the target": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiar el objetivo"
+          }
+        }
+      }
+    },
+    "Loading your Dashboard": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cargando tu tablero"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
