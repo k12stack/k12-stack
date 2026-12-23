@@ -53,9 +53,9 @@ begin
      {"id": "medicine_what", "kind": "long", "label": "What medicine, and when?", "required": true, "help": "The nurse and the teacher read this.", "show_if": {"q": "medicine", "is": "Yes"}},
      {"id": "ride", "kind": "short", "label": "A phone number for the day of the trip"}]}]';
   insert into forms (id, unit, title, made_by, made_at, org_id) values (trip, 'campus_rbe', 'Grade 3 science museum trip', teacher, now() - interval '6 days', t);
-  insert into form_versions (id, form, no, status, title, intro, audience, consent, opens_on, closes_on, family_to, sections, flags, sha256, made_by, made_at, decided_by, decided_at, org_id)
+  insert into form_versions (id, form, no, status, title, intro, audience, consent, opens_on, closes_on, family_to, classes, sections, flags, sha256, made_by, made_at, decided_by, decided_at, org_id)
     values (trip1, trip, 1, 'Approved', 'Grade 3 science museum trip', 'Our class is going to a science museum by school bus, and back before the end of the school day. (Demo)', 'families', 'My student may go on this trip.', current_date - 5, current_date + 9,
-      jsonb_build_object('campuses', '["campus_rbe"]'::jsonb, 'classes', jsonb_build_array(cls)), secs, _form_flags(secs), encode(sha256(convert_to(secs::text, 'UTF8')), 'hex'), teacher, now() - interval '6 days', principal, now() - interval '5 days', t);
+      '{"campuses": ["campus_rbe"]}', array[cls], secs, _form_flags(secs), encode(sha256(convert_to(secs::text, 'UTF8')), 'hex'), teacher, now() - interval '6 days', principal, now() - interval '5 days', t);
   update forms set live = trip1, told_at = now() - interval '5 days' where id = trip;
   for x in select distinct on (s.last_name, s.first_name, s.id) s.id student, sg.guardian from class_enrollments e join students s on s.id = e.student join student_guardians sg on sg.student = s.id and sg.active and sg.identity_verified
             where e.class = cls and s.id::text like 'd51%' and _transfer_adult(s.id, sg.guardian) is null order by s.last_name, s.first_name, s.id, sg.is_primary desc limit 7 loop
