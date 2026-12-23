@@ -120,7 +120,7 @@ insert into pp7_pf values ('Overview', 10, '_app_menu_may'), ('Plans', 20, '_pp_
   ('Grants', 90, '_app_menu_may'), ('Evidence', 100, '_pp_may'), ('Requirement library', 110, '_app_menu_may'), ('Priorities', 120, '_app_menu_may');
 create temp table pp7_pi (screen text, sort int, may text);
 insert into pp7_pi values ('Overview', 10, '_app_menu_may'), ('Requests', 20, '_app_menu_may'), ('Discovery', 30, '_app_menu_may'), ('Review', 40, '_app_menu_may'),
-  ('Department work', 50, '_pp_may'), ('Legal', 60, '_app_menu_may'), ('Connectors', 70, '_app_menu_may');
+  ('Release', 45, '_app_menu_may'), ('Department work', 50, '_pp_may'), ('Legal', 60, '_app_menu_may'), ('Connectors', 70, '_app_menu_may');
 grant select on pp7_pf, pp7_pi to authenticated;
 create temp table pp7_v (k text primary key, v text);
 grant select, insert, update on pp7_v to authenticated;
@@ -130,8 +130,8 @@ select t_ok((select count(*) from app_screens a join pp7_pf x on x.screen = a.sc
               where a.stack = 'planning_funding' and a.area = 'Planning and Funding') = 12,
             'Twelve Planning and Funding screens are registered in the website''s menu order, each with its may rule');
 select t_ok((select count(*) from app_screens a join pp7_pi x on x.screen = a.screen and x.sort = a.sort and a.may = (x.may || '(text,text)')::regprocedure
-              where a.stack = 'public_information' and a.area = 'Public Information') = 7,
-            'Seven Public Information screens are registered in the website''s menu order, each with its may rule');
+              where a.stack = 'public_information' and a.area = 'Public Information') = 8,
+            'Eight Public Information screens are registered in the website''s menu order, each with its may rule');
 select t_ok((select bool_and(exists (select 1 from app_menu_screens m where m.stack = 'planning_funding' and m.screen = x.screen)) from pp7_pf x)
               and (select bool_and(exists (select 1 from app_menu_screens m where m.stack = 'public_information' and m.screen = x.screen)) from pp7_pi x),
             'and every one is on the website''s menu (0281)');
@@ -178,7 +178,7 @@ select pp7_as('supt_planning_funding');
 set role authenticated;
 select t_ok(pp7_screens('planning_funding') = (select array_agg(screen order by screen collate "C") from pp7_pf)
               and pp7_screens('public_information') = (select array_agg(screen order by screen collate "C") from pp7_pi),
-            'The superintendent, who reads everything, sees all nineteen');
+            'The superintendent, who reads everything, sees all twenty');
 reset role;
 select pp7_as('planning_principal');
 set role authenticated;
@@ -315,7 +315,7 @@ select pp7_as('hr_employee');
 set role authenticated;
 select t_ok((select bool_and(pp7_refused(pp7_read('planning_funding', screen))) from pp7_pf)
               and (select bool_and(pp7_refused(pp7_read('public_information', screen))) from pp7_pi),
-            'A teacher is refused every one of the nineteen screens, with a reason');
+            'A teacher is refused every one of the twenty screens, with a reason');
 select t_ok(pp7_refused(pp7_read('planning_funding', 'Plans', jsonb_build_object('plan', pp7_one('select id from pf_plans where kind = ''District'' limit 1'))))
               and pp7_refused(pp7_read('public_information', 'Requests', jsonb_build_object('r', (select v from pp7_v where k = 'r'))))
               and pp7_refused(pp7_read('public_information', 'Department work', jsonb_build_object('a', (select v from pp7_v where k = 'a')))),

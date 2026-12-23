@@ -54,7 +54,7 @@ begin
   return true;
 end $$;
 create or replace function _pir_visitor() returns text language sql stable set search_path = public as $$
-  select left(coalesce(nullif(h ->> 'cf-connecting-ip', ''), nullif(h ->> 'x-real-ip', ''), split_part(coalesce(h ->> 'x-forwarded-for', ''), ',', 1)), 60)
+  select left(coalesce(nullif(h ->> 'cf-connecting-ip', ''), nullif(h ->> 'x-real-ip', ''), split_part(coalesce(h ->> 'x-forwarded-for', ''), ',', 1)), 64)
     from (select coalesce(nullif(current_setting('request.headers', true), ''), '{}')::jsonb h) r
 $$;
 create or replace function _pir_public_open() returns boolean language sql stable security definer set search_path = public as $$

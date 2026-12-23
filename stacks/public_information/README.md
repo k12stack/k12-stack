@@ -50,6 +50,14 @@ Phase 4 (0177) is what the office asks of each department and what each departme
 - **Each action has its role.** Intake is a Clerk's action, working details a
   Specialist's, closing and reopening a Manager's. Each is checked on the server and a refusal is logged.
 - **Sample data says so.** A request loaded for the demo carries `sample`, and every screen that shows it says "Sample data".
+- **Nothing goes out that one person decided.** Someone prepares a set of files and marks what to take out; a second person opens every file as it will
+  go out and approves it. What was approved is sealed and never changed. A mistake is answered by pulling the set back, which stops every link.
+- **A redacted copy is a new file.** It holds pictures of the pages with the marks painted into them, and nothing of the original. The copy is checked when it is made and
+  on the server before each download.
+- **A reason is the baseline's or counsel's.** The software offers education records (§552.026, §552.114) and what the district's counsel entered with
+  its law. It never makes one up.
+- **A visitor sees one request.** The public page shows where a request stands only to whoever holds its number and its follow code. A link to records opens only
+  with a code sent to the requestor's email.
 - No model is used in this phase. The browser reads server functions, never a request table.
 
 ## Data (0174)
@@ -70,7 +78,22 @@ Specialist and above: `pir_suggest` (keyword rules), `pir_assist_input` and `pir
 the person), `pir_decide_suggestion`, `pir_review_items`. Reads: `pir_reading`, `pir_review`, `pir_review_overview`.
 Closing as released or as "no responsive information" is refused while a found item is undecided or "not yet sure".
 
-Not built: suggested redactions, similar past requests, a district's own flag words, and any run against a real model.
+Not built: similar past requests, a district's own flag words, and any run against a real model.
+
+## Data (0371, 0372)
+Behind the wall: `pir_sets` (one open at a time for a request; Draft, Waiting for approval, Approved, Pulled back; what was approved is `sealed` with its fingerprint),
+`pir_set_files` (the original's fingerprint, how it goes out, the released copy's fingerprint), `pir_marks` (a box on a page and its reason; never the words under it),
+`pir_withhold_reasons` (counsel's own), `pir_deliveries` (a link and its code, as hashes), `pir_release_log` (append-only: every opening, sending and download),
+`pir_online` (the follow code of a request filed online, as a hash), `pir_public_hits` (counting only, one day). Files are in the private bucket `public-records`, at
+`<district>/<request>/<sha256>.pdf`. The service is `supabase/functions/pir-release`; the browser's parts are `app/pir-kit.js`, `app/picture-pdf.js` and `app/pii-find.js`; the phone's
+are `PicturePdf`, `PersonalDetails` and `ReleaseMarking` in K12StackCore.
+
+Specialist and above: `pir_file_path`, `pir_file_add`, `pir_file_treat`, `pir_file_remove`, `pir_mark_add`, `pir_mark_change`, `pir_released_copy`, `pir_set_submit`, `pir_set_take_back`,
+`pir_deliver`, `pir_delivery_end`. Manager and above `pir_set_decide` (counsel too) and `pir_set_pull_back`. Counsel only: `pir_save_withhold_reason`, `pir_retire_withhold_reason`.
+Reads: `pir_release`, `pir_release_overview`, `pir_ledger`, `pir_file_open` (logs the opening). For the public, with no sign-in: `public_request_page`, `public_request_submit`, `public_request_status`,
+`public_records_open`, `public_records_send_code`, `public_records_prove`, `public_records_file`.
+
+Not built: a letter to the requestor, paper copies, payment, a public library, files that are not PDFs. Work order `docs/work-orders/2026-12-23-redact-and-deliver.md`.
 
 ## Data (0178)
 Global, written only by migrations: `pir_connector_kinds` (the connectors the software knows). Behind the wall:
@@ -135,6 +158,7 @@ the System Architect only `pir_save_connector`, `pir_verify_connector`; reads `p
 |---|---|
 | `public_information.request.received` | A request is saved. Carries the tracking number, never the requestor or the words |
 | `public_information.request.closed` | A request is closed or withdrawn, with the outcome |
+| `public_information.request.released` | An approved set is sent. Carries the tracking number, how many files, and whether anything was withheld |
 
 ## Settings
 | Key | What it sets |
@@ -143,9 +167,15 @@ the System Architect only `pir_save_connector`, `pir_verify_connector`; reads `p
 | `pir_due_soon_days` | How many business days ahead a date is listed as coming up. No law sets it |
 | `pir_internal_due_days` | Business days a department is given to search. A district practice |
 | `pir_remind_days_before` | Business days before its due date that a department is reminded. A district practice |
+| `pir_delivery_days` | Days a link to released records stays open |
+| `pir_public_page` | Opens the public request page. Off until the district has approved that way of asking (§552.234) |
+| `pir_public_ways` | The other ways to ask, shown on that page |
+| `pir_public_daily_limit` | The most requests the page takes in a day |
 | `pir_escalate_after_days` | Business days past due before the office is told. A district practice |
 
 ## Tests
+`stacks/public_information/tests/release.test.sql` (reasons, marks, the copy, a second person, the link and its code, the ledger, the public page), `core/tests/records_release_demo.test.sql`
+(the demo and the phone), `app/tests/picture-pdf.test.mjs` (the file a redacted copy is, and what the server checks).
 `stacks/public_information/tests/requests.test.sql` (38): intake and the tracking number, the sealed original, the
 append-only history, the task and the hold, each role's limits and logged refusals, status moves, the reads and their
 gate. `stacks/public_information/tests/deadlines.test.sql` (69): the register's own rules, the calendar at every edge the

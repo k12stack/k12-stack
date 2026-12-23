@@ -117,6 +117,7 @@ create trigger pir_release_log_only_grows before update or delete on pir_release
 
 create or replace function _pir_keep_released() returns trigger language plpgsql set search_path = public as $$
 begin
+  if coalesce(current_setting('k12.cloning', true), '') = 'on' then return new; end if;   -- a visitor's copy of the demo is written row by row (0013)
   if tg_table_name = 'pir_set_files' then
     if row(new.original_path, new.original_sha256, new.original_bytes, new.pages, new.request, new.set_id) is distinct from row(old.original_path, old.original_sha256, old.original_bytes, old.pages, old.request, old.set_id) then
       raise exception 'The original of a released file is never changed.' using errcode = 'check_violation'; end if;
@@ -509,9 +510,10 @@ begin
   select * into s from pir_sets where id = d.set_id;
   perform _pir_rlog(d.request, d.set_id, null, d.id, 'Opened', 'The list of records was opened with the code.');
   return jsonb_build_object('allowed', true, 'state', 'open', 'district', _sig_district(), 'tracking_no', s.sealed ->> 'request', 'expires_at', d.expires_at,
-    'files', (select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id', f ->> 'id', 'title', f ->> 'title', 'pages', f -> 'pages', 'withheld', f -> 'withheld', 'marks', f -> 'marks', 'sha256', f ->> 'released_sha256',
-          'paper', (select true from pir_set_files x where x.id = (f ->> 'id')::uuid and coalesce(x.released_path, x.original_path) like 'sample:%'))) order by n), '[]')
-                from jsonb_array_elements(s.sealed -> 'files') with ordinality x(f, n)));
+    -- what was approved, in the approved words; each file is found by its fingerprint, which a copy of the demo keeps
+    'files', (select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id', x.id, 'title', f ->> 'title', 'pages', f -> 'pages', 'withheld', f -> 'withheld', 'marks', f -> 'marks', 'sha256', f ->> 'released_sha256',
+          'paper', case when coalesce(x.released_path, x.original_path) like 'sample:%' then true end)) order by n), '[]')
+                from jsonb_array_elements(s.sealed -> 'files') with ordinality z(f, n) left join pir_set_files x on x.set_id = s.id and x.removed_at is null and x.original_sha256 = f ->> 'original_sha256'));
 end $$;
 create or replace function public_records_send_code(p_token text) returns jsonb language plpgsql security definer set search_path = public as $$
 declare d pir_deliveries := _pir_by_token(p_token); st text := _pir_link_state(d); code text;
