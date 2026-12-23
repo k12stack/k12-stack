@@ -25,8 +25,8 @@
 .rublevels b { display: block; } .deskside .rublevels { grid-template-columns: 1fr 1fr; }
 .qbox { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin: 0 0 14px; background: var(--surface); min-width: 0; } .qbox legend { padding: 0 6px; } .qtop { margin: 0 0 6px; }
 .qbox.right { box-shadow: inset 3px 0 0 var(--success); } .qbox.part { box-shadow: inset 3px 0 0 var(--warning); } .qbox.wrong { box-shadow: inset 3px 0 0 var(--danger); }
-.qprompt { font-size: 17px; margin-bottom: 10px; } .qopt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; margin: 6px 0; cursor: pointer; font-weight: 400; min-height: 44px; } .qopt:has(input:checked) { border-color: var(--brand); background: var(--brand-subtle); }
-.qopt input { margin-top: 4px; min-height: 0; width: auto; } .qline { display: grid; grid-template-columns: minmax(90px, 1fr) 2fr; gap: 10px; align-items: center; margin: 8px 0; } .qline.full { display: block; }
+.qprompt { font-size: 17px; margin-bottom: 10px; } label.qopt { display: flex; flex-direction: row; color: var(--ink); font-size: 16px; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; margin: 6px 0; cursor: pointer; font-weight: 400; min-height: 44px; } .qopt:has(input:checked) { border-color: var(--brand); background: var(--brand-subtle); }
+label.qopt input { margin: 4px 0 0; min-height: 0; width: auto; flex: none; } label.qline { color: var(--ink); font-size: 15px; display: grid; grid-template-columns: minmax(90px, 1fr) 2fr; gap: 10px; align-items: center; margin: 8px 0; } label.qline.full { display: block; } .qline.full textarea { width: 100%; }
 .qorder { padding-left: 24px; } .qorder li { padding: 6px 0; } .qorder li span { display: inline-block; min-width: 45%; margin-right: 8px; }
 .qclock { position: sticky; top: 0; z-index: 3; background: var(--surface); border-bottom: 1px solid var(--line); padding: 10px 0; display: flex; gap: 14px; justify-content: space-between; align-items: center; } .qclock b { font-variant-numeric: tabular-nums; }
 .qedit { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin: 0 0 12px; background: var(--surface); } .qedit .row { display: flex; gap: 8px; align-items: center; margin: 6px 0; } .qedit .row input[type=text] { flex: 1; min-width: 0; } .qedit .row input[type=radio], .qedit .row input[type=checkbox] { width: auto; min-height: 0; }
@@ -34,4 +34,4 @@
 .rubedit .lv { display: grid; grid-template-columns: 70px 1fr 2fr auto; gap: 6px; margin: 4px 0; }
 .scorecol { width: 100px; }
 @media (max-width: 900px) { .desk { grid-template-columns: 1fr; } .deskside { position: static; } }
-@media (max-width: 640px) { .linkadd, .qline { grid-template-columns: 1fr; } .uitems > li { flex-direction: column; } .rubedit .lv { grid-template-columns: 60px 1fr; } }
+@media (max-width: 640px) { .linkadd, label.qline { grid-template-columns: 1fr; } .uitems > li { flex-direction: column; } .rubedit .lv { grid-template-columns: 60px 1fr; } }

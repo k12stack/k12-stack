@@ -21,8 +21,8 @@ function asked(w) { const a = w.assignment;
 function result(w) { const g = w.grade, a = w.assignment, com = list(w.comments);
   return (g ? `<section class="card"><h2>${g.excused ? 'Excused' : g.missing ? 'Marked missing' : g.score != null ? `${+a.points ? `${Math.round(g.score / a.points * 1000) / 10}%, ` : ''}${+g.score}${+a.points ? ` of ${+a.points}` : ''}` : 'Graded'}</h2>${g.feedback ? `<p>${esc(g.feedback).replace(/\n/g, '<br>')}</p>` : ''}</section>` : '') +
     (com.length ? `<section class="card"><h2>Comments on the work</h2><ul class="comments">${com.map((c, i) => `<li data-c="${esc(c.id)}"><span class="cno">${i + 1}</span><div>${esc(c.body)}<div class="small muted">${c.file ? esc(list(w.work?.files).find(f => f.id === c.file)?.name || 'An earlier file') + (c.page ? `, page ${c.page}` : '') : 'The whole piece'}</div></div></li>`).join('')}</ul></section>` : ''); }
-function handedIn(w) { const s = w.work; if (!s?.submitted_at) return '';
-  return `<section class="card"><h2>What was turned in</h2><p class="small muted">${esc(when(s.submitted_at))}${s.late ? ' · late' : ''}${s.receipt ? ` · receipt ${esc(s.receipt)}` : ''}</p>${s.note ? `<p><b>Note:</b> ${esc(s.note)}</p>` : ''}${s.body ? richText(s.body) : ''}${linkList(s.links)}
+function handedIn(w, title = 'What was turned in') { const s = w.work; if (!s?.submitted_at) return '';
+  return `<section class="card"><h2>${title}</h2><p class="small muted">${esc(when(s.submitted_at))}${s.late ? ' · late' : ''}${s.receipt ? ` · receipt ${esc(s.receipt)}` : ''}</p>${s.note ? `<p><b>Note:</b> ${esc(s.note)}</p>` : ''}${s.body ? richText(s.body) : ''}${linkList(s.links)}
     ${list(s.files).map(f => `<h3>${esc(f.name)} <button type="button" class="linkbtn small" data-file="${esc(f.id)}">Open</button></h3><div data-pages="${esc(f.id)}"></div>`).join('')}</section>`; }
 /** Shows the pages of what was turned in, with the teacher's comments on the spots they are about. */
 function drawPages(root, w) {
@@ -48,11 +48,11 @@ async function workPage(x, id) {
     <section class="card"><h2>What to do</h2>${asked(w)}</section>${result(w)}
     ${w.can_turn_in ? `<section class="card"><h2>Your work</h2><form id="ti"><label>Write here, if you want to<textarea name="body" rows="8">${esc(s.body || '')}</textarea></label><div id="gat"></div>
       <label>A note to go with it<input name="note" maxlength="1000" value="${esc(s.note || '')}" placeholder="Anything your teacher should know about this work"></label><p class="small muted" id="saved" role="status">Your work saves by itself until you turn it in.</p>
-      <div class="formactions"><button class="primary">Turn it in</button></div></form></section>` : handedIn(w)}
+      <div class="formactions"><button class="primary">Turn it in</button></div></form></section>${handedIn({ ...w, work: { ...s, ...(list(w.history)[0] || {}) } }, 'What you turned in before')}` : handedIn(w)}
     ${w.can_take_back ? '<p><button class="ghost" id="takeback">Take it back to change it</button> <span class="small muted">You can do this until your teacher grades it.</span></p>' : ''}
     ${!online ? `<p class="muted">${a.submission_type === 'in_class' ? 'You turn this one in at school, on paper.' : 'There is nothing to turn in for this one.'}</p>` : ''}
     <p class="small muted">Work your teacher hasn't graded yet never counts against you.</p>`);
-  const root = $('#app'); drawPages(root, w);
+  const root = $('#app'); drawPages(root, w.can_turn_in ? { ...w, work: { ...s, ...(list(w.history)[0] || {}) } } : w);
   root.querySelector('#takeback')?.addEventListener('click', async () => { try { await rpc('unsubmit_work', { p_assignment: id }); toast('You have it back. Turn it in again when it is ready.', 'ok'); again(); } catch (e) { toast(e.message, 'bad'); } });
   const f = root.querySelector('#ti'); if (!f) return;
   let timer = null, sending = false;

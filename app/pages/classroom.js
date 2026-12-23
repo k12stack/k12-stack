@@ -152,10 +152,10 @@ async function bringCourse(c) {
     ${src.length ? `<form id="cp" class="grid2"><label class="full">From<select name="from">${src.map(s => `<option value="${esc(s.id)}">${esc(strip(s.name))}, ${esc(s.session)} (${esc(tally(s))})</option>`).join('')}</select></label>
       <label>First day of that class<input type="date" name="a" value="${esc(src[0].starts_on || '')}"></label><label>First day of this one<input type="date" name="b"></label><p class="full small muted">With both days, every due date moves by the days between them. Leave the second one empty to bring the work in with no due dates.</p>
       <div class="full formactions"><button class="primary">Copy it</button></div></form>` : '<p>You have no other class to copy yet.</p>'}
-    <h3>Bring in a course from Schoology or another system</h3><p class="small">In Schoology, open the course, choose <b>Export</b> and <b>Common Cartridge</b>, and save the file. Canvas, Moodle and Blackboard have the same export. Then choose it here.</p>
+    <h3>Bring in a course from Schoology or another system</h3><p class="small">In Schoology, save the course to a collection in <b>Resources</b>, then choose <b>Export</b> there and <b>Common Cartridge</b>. Canvas, Moodle and Blackboard export the same kind of file. Then choose it here.</p>
     <p class="gatherbar"><label class="btn ghost filebtn">Choose the course file<input type="file" id="cc" accept=".imscc,.zip,.cc"></label><span class="small muted" id="ccsay" role="status">It is read on this computer first, and you see what came out before anything is saved.</span></p><div id="ccbox"></div>
-    ${list(r.imports).length ? `<h3>Brought in before</h3>${table(r.imports, [{ h: 'When', v: i => day(i.at) }, { h: 'From', v: i => strip(i.source) }, { h: 'What', v: i => i.undone ? 'Undone' : tally(i.counts) },
-      { h: '', html: i => i.undone || !i.finished ? '' : `<button class="ghost sm" data-undo="${esc(i.id)}">Undo</button>` }], { search: false })}` : ''}`, d => {
+    ${list(r.imports).length ? `<h3>Brought in before</h3>${table(r.imports, [{ h: 'When', v: i => day(i.at) }, { h: 'From', v: i => strip(i.source) }, { h: 'What', v: i => i.undone ? 'Undone' : tally(i.counts) + (i.finished ? '' : ', not finished') },
+      { h: '', html: i => i.undone || i.kind === 'copy' ? '' : `<button class="ghost sm" data-undo="${esc(i.id)}">Undo</button>` }], { search: false })}` : ''}`, d => {
     const cp = d.querySelector('#cp');
     cp?.from.addEventListener('change', () => { cp.a.value = src.find(s => s.id === cp.from.value)?.starts_on || ''; });
     cp?.addEventListener('submit', async e => { e.preventDefault(); const go = cp.querySelector('.primary'); go.disabled = true;
