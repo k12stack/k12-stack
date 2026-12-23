@@ -1,0 +1,26 @@
+/* Screens described once by the server (0450): the forecast, field work, capital plan. Loaded with the screen. */
+.ssbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin: 0 0 16px; }
+.ssbar label { display: grid; gap: 4px; font-size: 14px; color: var(--ink-secondary); }
+.ssbar select, .ssbar input { min-width: 260px; }
+.sschart { padding: 4px 16px 16px; }
+.sschart figcaption { font-weight: 600; margin: 0 0 4px; }
+.sschart svg { width: 100%; height: auto; display: block; overflow: visible; }
+.sschart text { fill: var(--ink-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.sschart .grid { stroke: var(--line); stroke-width: 1; }
+.sschart .zero { stroke: var(--line-strong); stroke-width: 1; }
+.sschart path.s { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.sschart path.quiet { stroke-dasharray: 3 4; stroke-width: 1.5; }
+.sschart .s0 { stroke: var(--viz-1); } .sschart .s1 { stroke: var(--viz-2); } .sschart .s2 { stroke: var(--viz-3); } .sschart .s3 { stroke: var(--viz-4); }
+.sschart .sq { stroke: var(--ink-muted); }
+.sschart .f0 { fill: var(--viz-1); } .sschart .f1 { fill: var(--viz-2); } .sschart .f2 { fill: var(--viz-3); } .sschart .f3 { fill: var(--viz-4); } .sschart .fq { fill: var(--ink-muted); }
+.sschart .hit { fill: transparent; } .sschart .hit:hover, .sschart .hit:focus { fill: var(--hover); fill-opacity: .5; outline: none; }
+.sskey { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 8px; padding: 0; list-style: none; font-size: 14px; color: var(--ink-secondary); }
+.sskey i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+.sskey .k0 { background: var(--viz-1); } .sskey .k1 { background: var(--viz-2); } .sskey .k2 { background: var(--viz-3); } .sskey .k3 { background: var(--viz-4); } .sskey .kq { background: var(--ink-muted); }
+.sstip { min-height: 1.5em; font-size: 14px; color: var(--ink-secondary); margin: 6px 0 0; font-variant-numeric: tabular-nums; }
+.ssfoot { color: var(--ink-muted); font-size: 14px; padding: 8px 16px 14px; margin: 0; }
+.ssrow { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--brand); cursor: pointer; text-align: left; }
+.ssrow:hover { text-decoration: underline; }
+.ssbody { white-space: pre-wrap; }
+.ssacts { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 16px 14px; }
+@media (max-width: 700px) { .ssbar select, .ssbar input { min-width: 0; width: 100%; } .ssbar label { width: 100%; } }

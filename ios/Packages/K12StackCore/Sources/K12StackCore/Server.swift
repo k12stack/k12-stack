@@ -827,6 +827,12 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case verify_law_change
     case withdraw_agenda_item
     case withdraw_board_packet
+    // Screens described once for the website and the phone (0450): the reader, then the website's own steps
+    case shared_screen
+    case start_enrollment_outlook
+    case change_enrollment_figure
+    case save_enrollment_births
+    case share_enrollment_outlook
     case hold_meeting
     // Planning and Funding and Public Information screens (0300): the two readers, and each website function the
     // screens' steps call (each checks again who may)

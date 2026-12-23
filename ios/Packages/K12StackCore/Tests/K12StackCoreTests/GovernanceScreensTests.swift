@@ -190,10 +190,24 @@ final class GovernanceScreensTests: XCTestCase {
     func testTheReaderIsTheStacksOwn() {
         XCTAssertEqual(GovernanceScreens.reader("governance"), .governance_app_screen)
         XCTAssertEqual(GovernanceScreens.reader("communications"), .communications_app_screen)
-        XCTAssertNil(GovernanceScreens.reader("business_office"))
+        XCTAssertNil(GovernanceScreens.reader("technology"))
         XCTAssertEqual(GovernanceScreens.args(screen: "Policies", q: "  purchase "), json(#"{"p_screen": "Policies", "p_ref": null, "p_q": "purchase"}"#))
         XCTAssertEqual(GovernanceScreens.governance.count, 16)
         XCTAssertEqual(GovernanceScreens.communications.count, 5)
+    }
+
+    func testAScreenDescribedOnceForTheWebsiteAndThePhoneNamesItsStack() {
+        XCTAssertEqual(GovernanceScreens.reader("business_office"), .shared_screen)
+        XCTAssertEqual(GovernanceScreens.args(screen: "Forecast", ref: "FP-1", stack: "business_office"),
+                       json(#"{"p_stack": "business_office", "p_screen": "Forecast", "p_ref": "FP-1", "p_q": null}"#))
+        XCTAssertEqual(GovernanceScreens.args(screen: "Policies", stack: "governance"), json(#"{"p_screen": "Policies", "p_ref": null, "p_q": null}"#),
+                       "A stack with its own reader is not asked for its name")
+        XCTAssertTrue(GovernanceScreens.draws("business_office", "Cash flow"))
+        XCTAssertFalse(GovernanceScreens.draws("business_office", "Payment runs"))
+        // Money is entered on the website: none of the forecast's steps is one the phone may take
+        for call in ["set_forecast_assumption", "save_cash_month", "start_forecast", "decide_forecast_version"] {
+            XCTAssertNil(ServerCall(rawValue: call))
+        }
     }
 
     func testACaptionFileIsReadIntoCaptions() {

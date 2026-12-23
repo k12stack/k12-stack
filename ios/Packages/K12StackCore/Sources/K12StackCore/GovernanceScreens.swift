@@ -39,6 +39,8 @@ public enum GovernanceScreens {
         .send_alert, .send_revision_to_board, .set_aside_law_change, .set_impact_policy, .set_minutes_status,
         .set_trustee_access, .strike_mark, .strike_motion, .strike_trustee_training, .submit_message, .verify_law_change,
         .withdraw_agenda_item, .withdraw_board_packet,
+        // Shared screens (0450). Business and Finance is view only on the phone, so none of its steps is here.
+        .start_enrollment_outlook, .change_enrollment_figure, .save_enrollment_births, .share_enrollment_outlook,
     ]
 
     /// The reader for a stack's screens, or nil for a stack these screens are not.
@@ -46,13 +48,32 @@ public enum GovernanceScreens {
         switch stack {
         case "governance": return .governance_app_screen
         case "communications": return .communications_app_screen
-        default: return nil
+        default: return shared[stack] == nil ? nil : ServerCall.shared_screen
         }
     }
 
-    /// The arguments for a screen: its record (ref) and a search (q), when there are any.
-    public static func args(screen: String, ref: String? = nil, q: String? = nil) -> JSONValue {
-        .object(["p_screen": .string(screen), "p_ref": opt(ref), "p_q": opt(q)])
+    /// The screens of other stacks that the server describes once for the website and the phone (0450, shared_screen),
+    /// by stack and website menu name. app/tests/shared-screen.test.mjs holds this to the migrations' own list.
+    public static let shared: [String: [String]] = [
+        "business_office": ["Forecast", "Cash flow", "Similar districts"],
+        "student_records": ["Enrollment outlook"],
+    ]
+
+    /// Whether this view draws the screen, so a tile or a row can open it in place.
+    public static func draws(_ stack: String, _ screen: String) -> Bool {
+        switch stack {
+        case "governance": return governance.contains(screen)
+        case "communications": return communications.contains(screen)
+        default: return shared[stack]?.contains(screen) ?? false
+        }
+    }
+
+    /// The arguments for a screen: its record (ref) and a search (q), when there are any. A shared screen names its
+    /// stack too: one function answers for all of them.
+    public static func args(screen: String, ref: String? = nil, q: String? = nil, stack: String? = nil) -> JSONValue {
+        var out: [String: JSONValue] = ["p_screen": .string(screen), "p_ref": opt(ref), "p_q": opt(q)]
+        if let stack, shared[stack] != nil { out["p_stack"] = .string(stack) }
+        return .object(out)
     }
 
     static func opt(_ text: String?) -> JSONValue {

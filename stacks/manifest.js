@@ -562,6 +562,9 @@ export default {
       "inCatalog": true,
       "modules": [
         "Budget",
+        "Forecast",
+        "Cash flow",
+        "Similar districts",
         "Requisitions",
         "Purchase orders",
         "Contracts",
@@ -578,6 +581,9 @@ export default {
           "Overview",
           "Budget",
           "Next year's budget",
+          "Forecast",
+          "Cash flow",
+          "Similar districts",
           "Chart of accounts",
           "Requisitions",
           "Purchase orders",
@@ -625,6 +631,10 @@ export default {
         "budget_organizations",
         "bank_accounts",
         "budgets",
+        "finance_history",
+        "cash_months",
+        "peer_districts",
+        "peer_money",
         "vendors",
         "contracts",
         "inventory",
@@ -656,6 +666,7 @@ export default {
       ],
       "pages": [
         "app/pages/money.js",
+        "app/pages/forecast.js",
         "app/pages/money-purchasing.js",
         "app/pages/contract-review.js",
         "app/pages/money-payables.js",
@@ -1046,6 +1057,7 @@ export default {
         "Students",
         "Families",
         "Enrollment",
+        "Enrollment outlook",
         "Attendance",
         "Scheduling",
         "Report cards",
@@ -1058,6 +1070,7 @@ export default {
           "Students",
           "Families",
           "Enrollment",
+          "Enrollment outlook",
           "Attendance",
           "Scheduling",
           "Report cards",
@@ -1073,6 +1086,7 @@ export default {
         "Families": "campus.family.manage",
         "Data protection": "campus.students.view",
         "Enrollment": "campus.students.view",
+        "Enrollment outlook": "sis.outlook.manage",
         "Attendance": "sis.attendance.take",
         "Scheduling": "sis.schedule.manage",
         "Report cards": "sis.grades.post",
@@ -1087,7 +1101,9 @@ export default {
         "registration_requirements",
         "attendance_codes",
         "discipline_codes",
-        "graduation_requirements"
+        "graduation_requirements",
+        "enrollment_history",
+        "enrollment_births"
       ],
       "settingsCategories": [
         "Parent portal",
@@ -1106,13 +1122,15 @@ export default {
       ],
       "pages": [
         "app/pages/student-records.js",
-        "app/pages/sis.js"
+        "app/pages/sis.js",
+        "app/pages/forecast.js"
       ],
       "mounts": [],
       "seeds": [
         "demo_students.sql",
         "demo_sis.sql",
-        "demo_learning_screens.sql"
+        "demo_learning_screens.sql",
+        "demo_forecast.sql"
       ],
       "demoRoles": [
         "Campus office",

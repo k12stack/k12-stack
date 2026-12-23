@@ -229,6 +229,7 @@ const MAY_CALL = [
   'pir_note', 'pir_set_status', 'pir_certify', 'pir_save_nonbusiness_day', 'pir_remove_nonbusiness_day', 'pir_set_reading',
   'pir_search_records', 'pir_queue_search', 'pir_cancel_search', 'pir_explain_sources', 'pir_decide_suggestion', 'pir_suggest',
   'pir_review_items', 'pir_save_connector', 'pir_verify_connector', 'pir_save_source', 'pir_retire_source',
+  'shared_screen', 'start_enrollment_outlook', 'change_enrollment_figure', 'save_enrollment_births', 'share_enrollment_outlook',
   // A second sign-in step (0288): the person's own status, recording a code that checked out, turning it off before the
   // last app goes, the district's rule to read, and resets two administrators approve. The authenticator apps
   // themselves are added and removed through the sign-in service's own MFA API, as the person.

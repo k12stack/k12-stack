@@ -77,9 +77,7 @@ private struct GCOpenLink<Content: View>: View {
 
     var body: some View {
         let target = open.screen ?? current
-        let ours = GovernanceScreens.governance.contains(target) && stack == "governance"
-            || GovernanceScreens.communications.contains(target) && stack == "communications"
-        if ours {
+        if GovernanceScreens.draws(stack, target) {
             NavigationLink {
                 GovernanceScreenView(stack: stack, screen: target, title: target, ref: open.ref)
             } label: {
@@ -286,7 +284,7 @@ struct GovernanceScreenView: View {
         do {
             let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
             answer = GovernanceScreens.Screen(json: try await Backend.shared.call(reader,
-                GovernanceScreens.args(screen: screen, ref: chosen, q: q.isEmpty ? nil : q)))
+                GovernanceScreens.args(screen: screen, ref: chosen, q: q.isEmpty ? nil : q, stack: stack)))
             problem = nil
         } catch {
             problem = Assistant.message(error)

@@ -1,0 +1,29 @@
+// Records what each shared screen (0450) says to a demo login (app/tests/shared-screen-fixtures.js), for the website's tests, from a
+// database that has every migration and the demo district. Lists are cut to a few rows. A new shared screen goes in WHO.
+// Usage: node scripts/shared-screen-fixtures.mjs <database>     When a screen changes, run it again.
+import { execFileSync } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+const db = process.argv[2]; if (!db) { console.error('database name'); process.exit(1); }
+export const WHO = {
+  'business_office/Forecast': 'bo_ap_manager', 'business_office/Cash flow': 'bo_ap_manager', 'business_office/Similar districts': 'bo_ap_manager',
+  'student_records/Enrollment outlook': 'student_records_director',
+};
+const U = 'ef000000-0000-0000-0000-000000000002', q = s => `'${s.replace(/'/g, "''")}'`;
+const psql = input => execFileSync('psql', ['-X', '-At', '-q', '-v', 'ON_ERROR_STOP=1', '-d', db], { input, encoding: 'utf8', maxBuffer: 1 << 28 }).trim();
+const ask = (persona, call) => JSON.parse(psql(`
+insert into auth.users (id) values ('${U}') on conflict do nothing;
+delete from demo_sessions where auth_user_id = '${U}';
+insert into demo_sessions (auth_user_id, persona) values ('${U}', '${persona}');
+select set_config('request.jwt.claims', '{"sub":"${U}"}', false) \\g /dev/null
+select set_config('request.jwt.claim.sub', '${U}', false) \\g /dev/null
+set role authenticated;
+select ${call};`));
+const have = psql("select label from core_providers where kind = 'screen' order by 1").split('\n').filter(Boolean);
+const left = have.filter(k => !WHO[k]); if (left.length) { console.error('Add to WHO in scripts/shared-screen-fixtures.mjs: ' + left.join(', ')); process.exit(1); }
+const cut = v => Array.isArray(v) ? v.slice(0, 14).map(cut) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, cut(x)])) : v;
+const out = {};
+for (const k of have) { const [stack, screen] = k.split('/'); out[k] = cut(ask(WHO[k], `shared_screen(${q(stack)}, ${q(screen)}, null, null, true)`)); if (!out[k].allowed) throw new Error(`${k}: ${out[k].reason}`); }
+psql(`delete from demo_sessions where auth_user_id = '${U}'; delete from auth.users where id = '${U}';`);
+writeFileSync(new URL('../app/tests/shared-screen-fixtures.js', import.meta.url),
+  '// Recorded by scripts/shared-screen-fixtures.mjs from the demo district. Do not edit by hand.\nexport const SCREENS = ' + JSON.stringify(out, null, 1) + ';\n');
+console.log(`Wrote app/tests/shared-screen-fixtures.js (${have.length} screens)`);

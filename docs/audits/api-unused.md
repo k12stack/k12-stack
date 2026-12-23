@@ -8,7 +8,7 @@ meant for district tools that aren't built yet. Functions starting with `_` here
 row-level-security policies call, which must stay executable by signed-in users (0088); `orgs.test.sql` checks that. **The owner reviews this list**; a later migration revokes the ones
 confirmed unused. Each still passes its own authority check, so being on this list is not by itself a hole.
 
-320 functions:
+346 functions:
 
 - `_campus_learning`
 - `_enrolled`
@@ -71,6 +71,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `capital_app_project`
 - `capital_app_projects`
 - `capital_app_rfis`
+- `change_enrollment_figure`
 - `check_investment`
 - `chief_head_over`
 - `classify_ai_interaction`
@@ -93,6 +94,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `current_renter_org`
 - `current_school_year`
 - `current_student_id`
+- `decide_forecast_version`
 - `delegate_authority`
 - `demo_mode`
 - `dept_head`
@@ -118,6 +120,9 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `extend_hold_scope`
 - `family_contacts`
 - `federal_requirement_card`
+- `finance_cash_answer`
+- `finance_forecast_answer`
+- `finance_peers_answer`
 - `finance_staff`
 - `fiscal_year_start`
 - `fmla_eligibility`
@@ -175,6 +180,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `load_payroll_ytd`
 - `load_weather_day`
 - `log_tracked_mileage`
+- `mark_forecast`
 - `match_bank_lines`
 - `module_staff`
 - `my_answers`
@@ -216,6 +222,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `portal_view`
 - `project_room`
 - `propose_bill_fields`
+- `propose_forecast_version`
 - `propose_legal_change`
 - `public_districts`
 - `publish`
@@ -240,6 +247,9 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `release_hold`
 - `release_key_status`
 - `remittance_for`
+- `remove_cash_date`
+- `remove_forecast_raise`
+- `remove_peer_group`
 - `remove_release_key`
 - `remove_solicitation_evaluator`
 - `rentals_app_blackouts`
@@ -265,11 +275,20 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `review_court_order`
 - `rollback_legal_change`
 - `save_alert_template`
+- `save_cash_date`
+- `save_cash_month`
 - `save_class`
 - `save_comm_audience`
 - `save_course`
+- `save_enrollment_births`
+- `save_enrollment_count`
+- `save_fc_history`
+- `save_forecast_raise`
 - `save_history_summary`
 - `save_local_report_rule`
+- `save_peer_district`
+- `save_peer_group`
+- `save_peer_money`
 - `save_record`
 - `save_schedule_of_values`
 - `save_session`
@@ -279,13 +298,17 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `set_arrival_notices`
 - `set_board_threshold`
 - `set_campus_address`
+- `set_cash_year`
 - `set_course_weight`
 - `set_district_jurisdiction`
+- `set_forecast_assumption`
+- `set_forecast_opening`
 - `set_override`
 - `set_payroll_release`
 - `set_primary_caregiver`
 - `set_role_limit`
 - `set_stack_enabled`
+- `share_enrollment_outlook`
 - `share_location_with_supervisors`
 - `share_my_location`
 - `signature_challenge`
@@ -300,6 +323,8 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `ss_app_people`
 - `ss_grant_people`
 - `staff_map`
+- `start_enrollment_outlook`
+- `start_forecast`
 - `start_onboarding`
 - `student_campus_scope`
 - `student_schedule`
@@ -316,6 +341,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `unsubmit_work`
 - `upload_court_order`
 - `ups_eval`
+- `use_shared_enrollment`
 - `vendor_12mo`
 - `verify_guardian`
 - `wo_app_assets`

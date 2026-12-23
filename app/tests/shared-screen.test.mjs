@@ -1,0 +1,58 @@
+// Screens the server describes once for the website and the phone (0450): the steps are built the same way in both, and
+// the three lists of them (the migrations, the website's menu, the phone) are the same list.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { buildArgs, missing, fill, asked } from '../screen-forms.js';
+import manifest from '../../stacks/manifest.js';
+import { SCREENS } from './shared-screen-fixtures.js';
+
+const root = new URL('../../', import.meta.url), read = p => readFileSync(new URL(p, root), 'utf8');
+const sql = readdirSync(new URL('supabase/migrations/', root)).filter(f => f.endsWith('.sql')).sort().map(f => read('supabase/migrations/' + f)).join('\n');
+const described = [...sql.matchAll(/_register_provider\('screen', '[^']+', '[^']+', '[^']+', '((?:[^']|'')+)'\)/g)].map(m => m[1].replace(/''/g, "'")).sort();
+
+test('an answer goes where its field says, as the kind it says', () => {
+  const a = { args: { p_plan: 'FP-1', p_fields: { keep: 1 } }, fields: [
+    { name: 'n', label: 'Amount', as: 'number', arg: 'p_fields.amount' }, { name: 'i', label: 'Years', as: 'int' }, { name: 'l', as: 'list', arg: 'p_list' }, { name: 'b', as: 'bool' },
+    { name: 'f', as: 'flag', arg: 'p_flags', item: 'late' }, { name: 'p', as: 'push', arg: 'p_votes', item: { who: 'A' }, key: 'vote' }, { name: 'pair', as: 'pair', arg: 'p_a, p_b' }, { name: 'gone', blank: 'omit' }, { name: 'none' }, { name: 'empty', blank: 'empty' }] };
+  assert.deepEqual(buildArgs(a, { n: '$1,250.50', i: '5', l: 'a, b\nc', b: 'Yes', f: 'yes', p: 'For', pair: 'x|y' }),
+    { p_plan: 'FP-1', p_fields: { keep: 1, amount: 1250.5 }, i: 5, p_list: ['a', 'b', 'c'], b: true, p_flags: ['late'], p_votes: [{ who: 'A', vote: 'For' }], p_a: 'x', p_b: 'y', none: null, empty: '' });
+  assert.deepEqual(a.args, { p_plan: 'FP-1', p_fields: { keep: 1 } }, 'the step itself is not changed');
+  assert.throws(() => buildArgs({ fields: [{ name: 'i', label: 'Years', as: 'int' }] }, { i: '2.5' }), /Years: write a whole number/);
+});
+
+test('a field that is not asked is not needed and is not sent', () => {
+  const fields = [{ name: 'kind', label: 'Kind', required: true }, { name: 'why', label: 'Why', required: true, when: { field: 'kind', is: 'Other' } }];
+  assert.deepEqual(missing(fields, { kind: 'A' }), []);
+  assert.deepEqual(missing(fields, { kind: 'Other' }), ['Why']);
+  assert.equal(asked(fields[1], { kind: 'A' }), false);
+  assert.equal(buildArgs({ fields }, { kind: 'A', why: 'left over' }).why, null);
+});
+
+test('what is said after a step comes from the server and the answers', () => {
+  assert.equal(fill('{say}', { say: 'Raise: 3%.' }), 'Raise: 3%.');
+  assert.equal(fill('Sent to {=who}.', {}, { who: '7' }, [{ name: 'who', options: [{ value: '7', label: 'Alvarez Builders' }] }]), 'Sent to Alvarez Builders.');
+});
+
+test('every described screen is on the website\'s menu and drawn by its page', async () => {
+  assert.ok(described.length >= 4);
+  const pages = readdirSync(new URL('app/pages/', root)).map(f => read('app/pages/' + f)).join('\n');
+  for (const k of described) {
+    const [stack, screen] = k.split('/'), s = manifest.stacks.find(x => x.id === stack);
+    assert.ok(Object.values(s.menus).flat().includes(screen), `${k} is on the menu`);
+    assert.ok(pages.includes(`sharedPage('${stack}', '${screen}'`), `${k} has its page`);
+  }
+});
+
+test('the phone draws the same screens, and may take every step they describe but the money ones', () => {
+  const swift = read('ios/Packages/K12StackCore/Sources/K12StackCore/GovernanceScreens.swift'), block = swift.match(/static let shared: \[String: \[String\]\] = \[([\s\S]*?)\n    \]/)[1];
+  const phone = [...block.matchAll(/"([a-z_]+)": \[([^\]]+)\]/g)].flatMap(m => [...m[2].matchAll(/"([^"]+)"/g)].map(x => `${m[1]}/${x[1]}`)).sort();
+  assert.deepEqual(phone, described);
+  const calls = swift.match(/static let calls: Set<ServerCall> = \[([\s\S]*?)\n    \]/)[1], steps = (j, out = new Set()) => { if (Array.isArray(j)) j.forEach(x => steps(x, out)); else if (j && typeof j === 'object') { if (j.call && j.fields) out.add(j.call); Object.values(j).forEach(x => steps(x, out)); } return out; };
+  for (const [k, j] of Object.entries(SCREENS)) for (const c of steps(j)) {
+    if (k.startsWith('business_office/')) assert.ok(!calls.includes(`.${c},`), `${c} stays on the website`);
+    else assert.ok(calls.includes(`.${c},`), `${k}: the phone may call ${c}`);
+  }
+});
+
+test('the recorded answers cover every screen', () => assert.deepEqual(Object.keys(SCREENS).sort(), described));
