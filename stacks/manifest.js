@@ -945,8 +945,8 @@ export default {
     {
       "id": "learning",
       "name": "Teaching and Learning Stack",
-      "tag": "Classes, TEKS and grades",
-      "blurb": "The LMS in Texas terms: classes and rosters, assignments aligned to the TEKS, a gradebook with averages and TEKS mastery from the same grades, grading alerts when work waits more than a week, a student to-do list, and grades in the family portal. Work not yet graded never counts against a student.",
+      "tag": "Classes, quizzes, TEKS and grades",
+      "blurb": "The LMS in Texas terms: a page for every class, work turned in as files, photos or links, rubrics, quizzes that mark themselves, assignments aligned to the TEKS, a gradebook with averages and TEKS mastery from the same grades, grading alerts when work waits more than a week, a student to-do list, and grades in the family portal. Work not yet graded never counts against a student.",
       "group": "academics",
       "status": "live",
       "sort": 26,
@@ -954,7 +954,11 @@ export default {
       "inCatalog": true,
       "modules": [
         "My classes",
+        "Course pages",
         "Gradebook",
+        "Grade work",
+        "Quizzes",
+        "Rubrics",
         "Grading alerts",
         "Progress notices",
         "Eligibility",
@@ -968,7 +972,11 @@ export default {
       "menus": {
         "default": [
           "My classes",
+          "Course pages",
           "Gradebook",
+          "Grade work",
+          "Quizzes",
+          "Rubrics",
           "Grading alerts",
           "Progress notices",
           "Library",
@@ -1002,6 +1010,15 @@ export default {
           "learning.library.approve"
         ],
         "Class tools": "learning.class.teach",
+        "Grade work": "learning.class.teach",
+        "Quizzes": [
+          "learning.class.teach",
+          "learning.content.manage"
+        ],
+        "Rubrics": [
+          "learning.class.teach",
+          "learning.content.manage"
+        ],
         "Rosters": "learning.content.manage",
         "Courses": "learning.content.manage"
       },
@@ -1024,11 +1041,14 @@ export default {
       ],
       "pages": [
         "app/pages/learning.js",
+        "app/pages/classroom.js",
+        "app/pages/quizzes.js",
         "app/pages/connections.js"
       ],
       "mounts": [],
       "seeds": [
-        "demo_learning.sql"
+        "demo_learning.sql",
+        "demo_classroom.sql"
       ],
       "demoRoles": [
         "Teacher",

@@ -107,8 +107,10 @@ create temp view sr_marked as
 select t_ok(
   (select coalesce(array_agg(name order by name), '{}') from sr_marked)
   = array['campus_absences', 'campus_fill_board', 'campus_grading_timeliness', 'campus_job_subs', 'campus_overview', 'campus_staff_list',
-          'class_gradebook', 'cyber_audit_run', 'cyber_overview', 'eligibility_watch', 'family_registration_status', 'hr_subs',
-          'incident_detail', 'net_discovered_list', 'net_discovery_state', 'program_case_detail', 'restraint_detail', 'reveal_student_field'],
+          'class_gradebook', 'class_page', 'cyber_audit_run', 'cyber_overview', 'eligibility_watch', 'family_registration_status',
+          'grading_desk', 'hr_subs',
+          'incident_detail', 'net_discovered_list', 'net_discovery_state', 'program_case_detail', 'quiz_attempt', 'quiz_results',
+          'restraint_detail', 'reveal_student_field', 'student_work'],
   'Only the reviewed views that read and log carry the reading mark: '
   || (select coalesce(string_agg(name, ', ' order by name), 'none') from sr_marked));
 
