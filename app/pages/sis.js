@@ -310,12 +310,14 @@ function walkIn(r, again) {
       <p class="formactions"><button class="primary">Find classes that fit</button></p></form><div id="wout" role="status"></div>`, d => {
     const f = d.querySelector('#wf'), out = d.querySelector('#wout');
     // The courses the student asked for are ticked already
-    f.student.addEventListener('change', async () => { out.innerHTML = ''; let asked = []; try { asked = list((await rpc('student_schedule', { p_student: f.student.value }))?.requests).filter(q => !q.alternate).map(q => q.course_id); } catch { /* none to tick */ }
+    f.student.addEventListener('change', async () => { const who = f.student.value; out.innerHTML = ''; let asked = []; try { asked = list((await rpc('student_schedule', { p_student: who }))?.requests).filter(q => !q.alternate && q.year_id === r.year.id).map(q => q.course_id); } catch { /* none to tick */ }
+      if (f.student.value !== who) return;
       f.querySelectorAll('[name=c]').forEach(x => { x.checked = asked.includes(x.value); }); });
     f.addEventListener('change', e => { if (e.target.name === 'c') out.innerHTML = ''; });
     f.addEventListener('submit', async e => { e.preventDefault();
       const want = [...f.querySelectorAll('[name=c]:checked')].map(x => x.value), who = f.student.value; if (!want.length) return toast('Tick at least one course.', 'bad');
       let x; try { x = await rpc('suggest_schedule', { p_student: who, p_year: r.year.id, p_courses: want }); } catch (err) { return toast(err.message, 'bad'); }
+      if (f.student.value !== who) return;            // someone else was picked while it looked
       if (x.allowed === false) return toast(x.reason, 'bad');
       const got = list(x.classes), left = list(x.left_out);
       out.innerHTML = (got.length ? table(got, [{ h: 'Period', v: c => c.period }, { h: 'Class', html: c => `<b>${esc(c.course)}</b> <span class="small muted">${esc(c.number)}${c.term ? ', ' + esc(c.term) : ''}</span>` }, { h: 'Teacher', v: c => c.teacher || 'None yet' }, { h: 'Seats left', v: c => c.left }], { search: false }) : '<p>None of these fit.</p>') +

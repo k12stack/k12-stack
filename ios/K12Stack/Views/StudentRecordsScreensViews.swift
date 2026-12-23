@@ -906,10 +906,12 @@ private struct StudentRecordsWalkInView: View {
     @State private var fit: StudentRecordsScreens.Suggested?
     @State private var problem: String?
     @State private var working = false
+    @State private var shownYear: String?
 
     var body: some View {
         SafetyPage("Schedule one student", closed: StudentRecordsScreens.notYours, load: { () async throws -> StudentRecordsScreens.ScheduleScreen? in
             let s = StudentRecordsScreens.ScheduleScreen(json: try await srCall(.schedule_overview, ["p_year": year.isEmpty ? .null : .string(year)]))
+            shownYear = s.yearID
             return s.allowed ? s : nil
         }) { s, ask in
             StudentRecordsIntro(text: "Pick the courses. K12 Stack finds classes with a seat that fit together, and nothing is saved until you place the student.")
@@ -937,7 +939,7 @@ private struct StudentRecordsWalkInView: View {
                         if fit.classes.isEmpty { Text("None of these fit.").foregroundStyle(.secondary) }
                         ForEach(fit.classes) { c in StudentRecordsRow(title: c.course, detail: c.line) }
                         if !fit.classes.isEmpty {
-                            Button("Place the student") { ask(SafetyAction(StudentRecordsScreens.placeForm(fit, student: student))) }
+                            Button("Place the student") { ask(SafetyAction(StudentRecordsScreens.placeForm(fit))) }
                         }
                     }
                     if !fit.leftOut.isEmpty {
@@ -964,17 +966,19 @@ private struct StudentRecordsWalkInView: View {
         fit = nil
         problem = nil
         picked = []
-        guard !student.isEmpty, let reply = try? await srCall(.student_schedule, ["p_student": .string(student)]) else { return }
-        picked = StudentRecordsScreens.requestedCourses(reply)
+        guard !student.isEmpty, let reply = try? await srCall(.student_schedule, ["p_student": .string(student)]), !Task.isCancelled else { return }
+        picked = StudentRecordsScreens.requestedCourses(reply, year: shownYear)
     }
 
     private func find(_ s: StudentRecordsScreens.ScheduleScreen) async {
+        let who = student
         working = true
         problem = nil
         fit = nil
         defer { working = false }
         do {
-            let reply = try await srCall(.suggest_schedule, StudentRecordsScreens.suggestArgs(s, student: student, courses: picked))
+            let reply = try await srCall(.suggest_schedule, StudentRecordsScreens.suggestArgs(s, student: who, courses: picked))
+            guard who == student else { return }
             if let refused = StudentRecordsScreens.refusal(reply) { problem = refused } else { fit = StudentRecordsScreens.Suggested(json: reply) }
         } catch {
             problem = Assistant.message(error)

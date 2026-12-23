@@ -3380,7 +3380,7 @@
   "kind": "schedule_sections",
   "title": "Master schedule",
   "who": "Campus schedulers",
-  "description": "Sections for the master schedule, before students are placed. Load Courses first, and add the year and any terms on the Scheduling screen. A teacher or room booked twice is refused, as on the screen. The same course and section number again is a change to that section.",
+  "description": "Sections for the master schedule, before students are placed. Load Courses first, and add the year and any terms on the Scheduling screen. A teacher or room booked twice is refused, as on the screen. The same course and section number again is a change to that section, and a cell left blank keeps what is there.",
   "columns": [
    {
     "name": "school_year",

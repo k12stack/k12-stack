@@ -116,11 +116,13 @@ extension StudentRecordsScreens {
             public var id: String { course }
         }
 
+        public var studentID: String
         public var student: String
         public var classes: [Seat]
         public var leftOut: [Left]
 
         public init(json: JSONValue) {
+            studentID = StudentRecordsScreens.id(json["student_id"]) ?? ""
             student = StudentRecordsScreens.text(json["student"]) ?? "The student"
             classes = StudentRecordsScreens.rows(json["classes"]).compactMap { c in
                 guard let id = StudentRecordsScreens.id(c["section"]) else { return nil }
@@ -135,20 +137,20 @@ extension StudentRecordsScreens {
         }
     }
 
-    /// The first-choice courses a student asked for, from student_schedule.
-    public static func requestedCourses(_ json: JSONValue) -> Set<String> {
-        Set(rows(json["requests"]).filter { !flag($0["alternate"]) }.compactMap { id($0["course_id"]) })
+    /// The first-choice courses a student asked for in one year, from student_schedule.
+    public static func requestedCourses(_ json: JSONValue, year: String?) -> Set<String> {
+        Set(rows(json["requests"]).filter { !flag($0["alternate"]) && id($0["year_id"]) == year }.compactMap { id($0["course_id"]) })
     }
 
     public static func suggestArgs(_ s: ScheduleScreen, student: String, courses: Set<String>) -> [String: JSONValue] {
         ["p_student": str(student), "p_year": SafetyScreens.opt(s.yearID), "p_courses": .array(courses.sorted().map { .string($0) })]
     }
 
-    public static func placeForm(_ x: Suggested, student: String) -> Form {
+    public static func placeForm(_ x: Suggested) -> Form {
         Form("Place \(x.student)", intro: "All of these classes, or none. Teachers who already have their class see the student at once.",
              fields: [Field("reason", "Why", required: true, value: "New to the campus")], submit: "Place the student",
              steps: { v in
-                 [Step(.place_student, .object(["p_student": str(student), "p_sections": .array(x.classes.map { .string($0.id) }), "p_reason": opt(v, "reason")]))]
+                 [Step(.place_student, .object(["p_student": str(x.studentID), "p_sections": .array(x.classes.map { .string($0.id) }), "p_reason": opt(v, "reason")]))]
              }, done: { reply in
                  var words = "Placed in \(count(int(reply["classes"]), "class", "classes"))."
                  if int(reply["sent"]) > 0 { words += " \(int(reply["sent"])) on the teachers' rosters now." }
