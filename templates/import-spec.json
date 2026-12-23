@@ -4981,6 +4981,150 @@
   ]
  },
  {
+  "kind": "book_titles",
+  "title": "Books and materials",
+  "who": "Technology (Manager and above), or whoever covers every campus in Student Records",
+  "description": "Titles the district hands out to students. Load these first, then the copies each campus has. A code already on file is replaced by its row.",
+  "columns": [
+   {
+    "name": "code",
+    "required": true,
+    "type": "text",
+    "help": "The district's own number for the title, or the number printed on the book.",
+    "example": "BK-0301"
+   },
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Grade 3 mathematics, student book"
+   },
+   {
+    "name": "kind",
+    "required": false,
+    "type": "Book | Material",
+    "help": "Blank means Book.",
+    "example": "Book"
+   },
+   {
+    "name": "own_tags",
+    "required": false,
+    "type": "yes | no",
+    "help": "Yes when every copy has its own barcode. No keeps a count at each campus.",
+    "example": "yes"
+   }
+  ]
+ },
+ {
+  "kind": "book_copies",
+  "title": "Copies at each campus",
+  "who": "The campus office for its campus, or Technology",
+  "description": "For a title with its own tags, one row for each copy. For a title kept by count, one row for each campus with how many it has. Load Books and materials first.",
+  "columns": [
+   {
+    "name": "title_code",
+    "required": true,
+    "type": "title code",
+    "help": "From the Books and materials sheet.",
+    "example": "BK-0301"
+   },
+   {
+    "name": "location_key",
+    "required": true,
+    "type": "location key",
+    "help": "The campus.",
+    "example": "RBE"
+   },
+   {
+    "name": "tag",
+    "required": false,
+    "type": "text",
+    "help": "The copy's barcode. Leave it blank for a title kept by count.",
+    "example": "BK-0301-0001"
+   },
+   {
+    "name": "count",
+    "required": false,
+    "type": "number",
+    "help": "For a title kept by count: all the campus has, with the ones checked out.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "checkout_prices",
+  "title": "Prices for lost and damaged items",
+  "who": "Technology (Manager and above), or whoever covers every campus in Student Records",
+  "description": "The district's own price list. A lost or damaged item is recorded with a proposed amount from it. Nothing is charged.",
+  "columns": [
+   {
+    "name": "label",
+    "required": true,
+    "type": "text",
+    "help": "What the price is for.",
+    "example": "Charger"
+   },
+   {
+    "name": "amount",
+    "required": true,
+    "type": "money",
+    "help": "",
+    "example": "30.00"
+   },
+   {
+    "name": "title_code",
+    "required": false,
+    "type": "title code",
+    "help": "Only when the price is for one book or material.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "student_checkouts",
+  "title": "Items students already have",
+  "who": "The campus office for its campus, or Technology for the campuses named for each person",
+  "description": "What is already out when a district moves over. Load students, devices, titles and copies first. A row already on file is left as it is, except for a title kept by count.",
+  "columns": [
+   {
+    "name": "student_id",
+    "required": true,
+    "type": "student number",
+    "help": "The local student number.",
+    "example": "S-1001"
+   },
+   {
+    "name": "tag",
+    "required": true,
+    "type": "text",
+    "help": "The device's tag, the copy's barcode, or the code of a title kept by count.",
+    "example": "CB-RBE-0412"
+   },
+   {
+    "name": "count",
+    "required": false,
+    "type": "number",
+    "help": "For a title kept by count. Blank means 1.",
+    "example": ""
+   },
+   {
+    "name": "condition",
+    "required": false,
+    "type": "New | Good | Worn | Damaged",
+    "help": "Blank means Good.",
+    "example": "Good"
+   },
+   {
+    "name": "due_on",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "Today or later. Blank means no date.",
+    "example": ""
+   }
+  ]
+ },
+ {
   "kind": "devices",
   "title": "Devices",
   "who": "Technology staff who may add and edit devices",
