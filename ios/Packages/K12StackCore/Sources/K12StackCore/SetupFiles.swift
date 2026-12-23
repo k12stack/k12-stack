@@ -410,8 +410,14 @@ public struct SetupAsk: Sendable, Equatable {
     public func read(_ json: JSONValue) -> SetupMatch {
         var match = SetupMatch(json: json)
         match.refused = held + match.refused.compactMap { r in theirs[r.header].map { SetupMatch.Refused(header: $0, why: r.why) } }
-        for i in match.sheets.indices {
-            for key in match.sheets[i].map.keys { match.sheets[i].map[key]?.from = (match.sheets[i].map[key]?.from ?? []).compactMap { theirs[$0] } }
+        match.sheets = match.sheets.map { sheet in
+            var sheet = sheet
+            sheet.map = sheet.map.mapValues { column in
+                var column = column
+                column.from = column.from.compactMap { theirs[$0] }
+                return column
+            }
+            return sheet
         }
         return match
     }
