@@ -73,6 +73,13 @@ begin
     end loop;
   end loop;
 
+  -- ---------- Absence notes the attendance clerk answered ----------
+  if not exists (select 1 from absence_notes where org_id = t and reason like '%(sample history)') then
+    insert into absence_notes (org_id, student, guardian, day_from, day_to, reason, status, decided_by, decided_at, created_at)
+    select t, q.student, q.guardian, today - 6 * q.n::int, today - 6 * q.n::int, 'Out sick, back today (sample history)', 'Accepted', att, now() - make_interval(days => 6 * q.n::int - 1), now() - make_interval(days => 6 * q.n::int)
+      from (select g.student, g.guardian, row_number() over (order by s.local_id) as n from student_guardians g join students s on s.id = g.student where g.org_id = t and g.active and g.is_primary order by s.local_id limit 8) q;
+  end if;
+
   -- ---------- Yearly training: most people are done, a few have one left ----------
   insert into training_records (org_id, person, requirement, completed_on, source, entered_by)
   select t, p.id, q.id, greatest(make_date(extract(year from today)::int - case when extract(month from today) < 8 then 1 else 0 end, 8, 10), today - 100), 'K12 Stack', hr

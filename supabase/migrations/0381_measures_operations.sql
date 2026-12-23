@@ -46,6 +46,7 @@ insert into measure_library (id, goal, label, scope, kind, better, span, counts,
   ('technology.tickets:past', 'technology.works', 'Tickets past their time', 'unit', 'count', 'down', 'now', 'Open tickets past the time set for their priority.', 'yes', 2, 5, null, null, null, null, null, null),
   ('technology.tickets:unassigned', 'technology.works', 'Tickets waiting for someone', 'unit', 'count', 'down', 'now', 'Open tickets nobody has yet.', 'yes', 5, null, null, null, null, null, null, null),
   ('technology.tickets:open', 'technology.works', 'Open tickets', 'unit', 'count', 'none', 'now', 'Every ticket not resolved or closed.', 'partly', null, null, null, null, null, null, null, null),
+  ('technology.tickets:my_logged', 'technology.works', 'Tickets I logged', 'me', 'count', 'none', 'window', 'Tickets you entered for the people who called or came by in the last four weeks. A count, not a score.', 'yes', 4, null, null, null, null, null, null, null),
   ('technology.tickets:my_on_time', 'technology.works', 'My tickets resolved on time', 'me', 'share', 'up', 'window', 'Tickets assigned to you that were resolved in the last four weeks, and how many made the time set for their priority.', 'partly', 1, null, 'technology.tickets:on_time', null, null, null, null, null),
   ('technology.tickets:my_past', 'technology.works', 'My tickets past their time', 'me', 'count', 'down', 'now', 'Open tickets assigned to you that are past the time set for their priority. One waiting on a part or on the requester still counts, so check those first.', 'partly', 2, null, 'technology.tickets:past', null, null, null, null, null),
   ('technology.tickets:my_done', 'technology.works', 'Tickets I resolved', 'me', 'count', 'none', 'window', 'Tickets assigned to you that were resolved in the last four weeks. A count, not a score.', 'yes', 3, null, null, null, null, null, null, null),
@@ -89,7 +90,7 @@ insert into measure_library (id, goal, label, scope, kind, better, span, counts,
    100, 'Rule: the exterior doors are inspected at least once every school week (19 TAC 103.1215).', null, null, null),
   ('safety.campuses:repairs', 'safety.ready', 'Door problems still open', 'unit', 'count', 'down', 'now', 'Door problems reported or in repair, or fixed and not checked again. A problem found is good news; one left open is not.', 'partly', 3, 3, null, null, null, null, null, null),
   ('safety.campuses:drills', 'safety.ready', 'Drills done this semester', 'unit', 'share', 'up', 'now', 'The drills each campus owes this semester, and how many are done.', 'yes', 2, 2, null,
-   100, 'Rule: each required drill is held (Educ. Code 37.114; 19 TAC 103.1209).', null, null, null),
+   100, 'Rule: the State sets the drills each campus holds every semester (19 TAC 103.1209).', null, null, null),
   ('safety.campuses:findings', 'safety.ready', 'Audit findings past their date', 'unit', 'count', 'down', 'now', 'Open safety audit findings past the date to correct them.', 'partly', 4, null, null, null, null, null, null, null),
   ('safety.campuses:my_inspections', 'safety.ready', 'Door inspections I did', 'me', 'count', 'none', 'window', 'Door inspections you recorded in the last four weeks. A count, not a score.', 'yes', 2, null, 'safety.campuses:doors', null, null, null, null, null),
   ('safety.campuses:my_rechecks', 'safety.ready', 'Repairs I checked again', 'me', 'count', 'none', 'window', 'Fixed doors you checked again in the last four weeks.', 'yes', 3, null, 'safety.campuses:repairs', null, null, null, null, null);
@@ -183,6 +184,8 @@ language sql stable security definer set search_path = public as $$
       union all select 'my_past', count(*) filter (where due_at < now()), null, (select 'Start with ' || id || ': ' || title || '.' from mine where due_at < now()) from op where assigned_to = w.me
       union all select 'my_done', count(*), null, null from done where assigned_to = w.me) m
    where exists (select 1 from it_tickets t where t.assigned_to = w.me)
+  union all select 'my_logged', null, (select count(*) from it_tickets t, _measure_window(p_args) w where t.created_by = w.me and t.created_at >= w.t1 and t.created_at < w.t2), null, null, null, null, null, '#/technology/tickets'
+   where app_staff('technology') and exists (select 1 from it_tickets t where t.created_by = current_person_id() and t.requester_person is distinct from current_person_id())
 $$;
 revoke all on function technology_ticket_measures(jsonb) from public, anon, authenticated;
 select _register_provider('measure', 'technology.tickets', 'technology', 'technology_ticket_measures(jsonb)', 'Technology tickets');

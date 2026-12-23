@@ -14,6 +14,7 @@ insert into measure_library (id, goal, label, scope, kind, better, span, counts,
   ('student.attendance:chronic', 'student.present', 'Students missing a tenth of the year', 'unit', 'share', 'down', 'now', 'Students enrolled at least ten days this year, and how many have been absent for a tenth of their days or more.', 'partly', 4, 2, null, 10),
   ('student.attendance:district', 'student.present', 'Attendance rate', 'unit', 'share', 'up', 'window', 'School days in the last four weeks times the students enrolled on them, and how many of those days a student was here. Every job in the district helps this one.', 'partly', 8, null, null, 10),
   ('student.office:notes', 'student.present', 'Absence notes waiting', 'unit', 'count', 'down', 'now', 'Notes families sent about an absence that nobody has decided.', 'yes', 3, null, null, 1),
+  ('student.office:my_notes', 'student.present', 'Family notes I answered', 'me', 'count', 'none', 'window', 'Notes from families you accepted or turned down in the last four weeks. A count, not a score.', 'yes', 1, null, null, 1),
   ('student.office:registrations', 'student.served', 'Registrations waiting', 'unit', 'count', 'down', 'now', 'Registrations families have sent in that nobody has decided.', 'yes', 1, 3, null, 1),
   ('student.office:records', 'student.served', 'Records requests past their date', 'unit', 'count', 'down', 'now', 'Requests to send or get a student''s records that are open past their date.', 'yes', 5, null, null, 1),
   ('learning.classes:my_on_time', 'learning.grow', 'My grading done on time', 'me', 'share', 'up', 'window', 'Work you graded in the last four weeks, and how much of it was graded inside the district''s grading window.', 'yes', 1, null, 'learning.campus:on_time', 1),
@@ -82,6 +83,8 @@ language sql stable security definer set search_path = public as $$
   select 'notes', see.name, (select count(*) from n)::numeric, null::numeric, null::numeric, null::numeric, null::text, case when exists (select 1 from n) then 'Read the oldest note, from ' || (select to_char(min(day_from), 'FMMonth FMDD') from n) || ', first.' end, '#/student_records/attendance' from see where record_notice_pass('student')
   union all select 'registrations', see.name, (select count(*) from g), null, null, null, null, case when exists (select 1 from g) then 'Start with the one sent ' || (select to_char(min(submitted_at) at time zone _tz(), 'FMMonth FMDD') from g) || '.' end, '#/student_records/enrollment' from see
   union all select 'records', see.name, (select count(*) from q), null, null, null, null, case when exists (select 1 from q) then 'Send the one that was due ' || (select to_char(min(due_on), 'FMMonth FMDD') from q) || ' first.' end, '#/student_records/students' from see where record_notice_pass('student')
+  union all select 'my_notes', null, (select count(*) from absence_notes a, _measure_window(p_args) w where a.decided_by = w.me and a.decided_at >= w.t1 and a.decided_at < w.t2), null, null, null, null, null, '#/student_records/attendance'
+   where exists (select 1 from absence_notes a where a.decided_by = current_person_id())
 $$;
 revoke all on function student_office_measures(jsonb) from public, anon, authenticated;
 select _register_provider('measure', 'student.office', 'student', 'student_office_measures(jsonb)', 'Campus office');
