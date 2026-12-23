@@ -73,6 +73,13 @@ begin
     end loop;
   end loop;
 
+  -- ---------- Three people who had a job title and no department, so their Dashboard shows their department's numbers ----------
+  insert into role_assignments (person_id, department_id, role, supervisor, org_id)
+  select v.p::uuid, v.d, v.r, (select a.person_id from role_assignments a where a.org_id = t and a.department_id = v.d and a.role = 'Director' limit 1), t
+    from (values ('e4000000-0000-0000-0000-000000000001', 'construction', 'Specialist'), ('e4000000-0000-0000-0000-000000000003', 'student_services', 'Specialist'),
+                 ('e4000000-0000-0000-0000-000000000004', 'federal_programs', 'Specialist')) v(p, d, r)
+   where not exists (select 1 from role_assignments a where a.person_id = v.p::uuid);
+
   -- ---------- Absence notes the attendance clerk answered ----------
   if not exists (select 1 from absence_notes where org_id = t and reason like '%(sample history)') then
     insert into absence_notes (org_id, student, guardian, day_from, day_to, reason, status, decided_by, decided_at, created_at)
