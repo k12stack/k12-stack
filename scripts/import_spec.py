@@ -5,6 +5,18 @@ def col(name, required, type_, help_, example):
     return {"name": name, "required": required, "type": type_, "help": help_, "example": example}
 
 KINDS = [
+ {"kind": "places", "title": "Schools and buildings", "who": "System Architect, or a department's Manager and above",
+  "description": "Every place the district works in. Everything else points to one: rooms, equipment, staff, students, buses. A school loaded by a System Architect is put on the org chart too.",
+  "columns": [
+    col("key", True, "text", "A short code people know, such as the campus initials. Never changes.", "RBE"),
+    col("name", True, "text", "", "Riverbend Elementary"),
+    col("kind", False, "School | Office | Other", "Blank means School.", "School"),
+    col("campus_number", False, "text", "The state's nine digit campus number, or the district's three digits.", "999999101"),
+    col("grades", False, "text", "", "PK-5"),
+    col("address", False, "text", "", "100 River Bend Dr"),
+    col("city", False, "text", "", "Riverbend"),
+    col("zip", False, "text", "", "77000"),
+    col("zone", False, "text", "A maintenance or bus zone, if you use them.", "2")]},
  {"kind": "org_units", "title": "Org chart", "who": "System Architect",
   "description": "Board, superintendent, chiefs, departments and campuses, and who each reports to. Load the campuses on Shared records first, and this before people.",
   "columns": [

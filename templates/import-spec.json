@@ -1,5 +1,76 @@
 [
  {
+  "kind": "places",
+  "title": "Schools and buildings",
+  "who": "System Architect, or a department's Manager and above",
+  "description": "Every place the district works in. Everything else points to one: rooms, equipment, staff, students, buses. A school loaded by a System Architect is put on the org chart too.",
+  "columns": [
+   {
+    "name": "key",
+    "required": true,
+    "type": "text",
+    "help": "A short code people know, such as the campus initials. Never changes.",
+    "example": "RBE"
+   },
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Riverbend Elementary"
+   },
+   {
+    "name": "kind",
+    "required": false,
+    "type": "School | Office | Other",
+    "help": "Blank means School.",
+    "example": "School"
+   },
+   {
+    "name": "campus_number",
+    "required": false,
+    "type": "text",
+    "help": "The state's nine digit campus number, or the district's three digits.",
+    "example": "999999101"
+   },
+   {
+    "name": "grades",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "PK-5"
+   },
+   {
+    "name": "address",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "100 River Bend Dr"
+   },
+   {
+    "name": "city",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Riverbend"
+   },
+   {
+    "name": "zip",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "77000"
+   },
+   {
+    "name": "zone",
+    "required": false,
+    "type": "text",
+    "help": "A maintenance or bus zone, if you use them.",
+    "example": "2"
+   }
+  ]
+ },
+ {
   "kind": "org_units",
   "title": "Org chart",
   "who": "System Architect",

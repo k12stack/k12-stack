@@ -185,7 +185,7 @@ export default {
         ]
       },
       "menuNeeds": {},
-      "importKinds": ["assets", "inspection_points", "records", "work_orders", "inventory"],
+      "importKinds": ["places", "assets", "inspection_points", "records", "work_orders", "inventory"],
       "settingsCategories": [
         "Facilities"
       ],
@@ -249,7 +249,7 @@ export default {
         ]
       },
       "menuNeeds": {},
-      "importKinds": ["venues", "blackouts", "reservations", "rental_groups", "rental_equipment", "rental_payments"],
+      "importKinds": ["places", "venues", "blackouts", "reservations", "rental_groups", "rental_equipment", "rental_payments"],
       "settingsCategories": [
         "Facility Rentals"
       ],
@@ -307,7 +307,7 @@ export default {
         ]
       },
       "menuNeeds": {},
-      "importKinds": ["capital_projects", "project_budgets", "capital_programs", "funding_sources", "bond_sales", "cost_codes", "construction_contracts", "schedule_of_values", "project_spending", "pay_app_payments"],
+      "importKinds": ["places", "capital_projects", "project_budgets", "capital_programs", "funding_sources", "bond_sales", "cost_codes", "construction_contracts", "schedule_of_values", "project_spending", "pay_app_payments"],
       "settingsCategories": [
         "Capital",
         "Capital Projects"
@@ -362,7 +362,7 @@ export default {
         ]
       },
       "menuNeeds": {},
-      "importKinds": ["utility_providers", "energy_sites", "utility_accounts", "utility_meters", "utility_bills", "energy_equipment", "energy_budgets", "weather_days", "utility_bill_payments", "meter_readings"],
+      "importKinds": ["places", "utility_providers", "energy_sites", "utility_accounts", "utility_meters", "utility_bills", "energy_equipment", "energy_budgets", "weather_days", "utility_bill_payments", "meter_readings"],
       "settingsCategories": [
         "Energy"
       ],
@@ -427,7 +427,7 @@ export default {
         ]
       },
       "menuNeeds": {},
-      "importKinds": ["transportation_vehicles", "transportation_stops", "transportation_runs", "transportation_drivers", "transportation_riders", "driver_credentials", "transportation_depots", "transportation_bell_times", "transportation_checklist"],
+      "importKinds": ["places", "transportation_vehicles", "transportation_stops", "transportation_runs", "transportation_drivers", "transportation_riders", "driver_credentials", "transportation_depots", "transportation_bell_times", "transportation_checklist"],
       "settingsCategories": [
         "Transportation"
       ],
@@ -500,7 +500,7 @@ export default {
         ]
       },
       "menuNeeds": {},
-      "importKinds": ["safety_doors", "safety_campuses", "safety_equipment", "safety_drills"],
+      "importKinds": ["places", "safety_doors", "safety_campuses", "safety_equipment", "safety_drills"],
       "settingsCategories": [
         "Safety and Security"
       ],
@@ -589,8 +589,7 @@ export default {
         ]
       },
       "menuNeeds": {},
-      "importKinds": [
-        "account_codes",
+      "importKinds": ["places", "account_codes",
         "journal_templates",
         "vendor_compliance",
         "contract_rules",
@@ -695,8 +694,7 @@ export default {
         ]
       },
       "menuNeeds": {},
-      "importKinds": [
-        "planning_priorities",
+      "importKinds": ["places", "planning_priorities",
         "planning_review_windows",
         "planning_needs",
         "planning_lines",
@@ -784,8 +782,7 @@ export default {
       "menuNeeds": {
         "Substitutes": "hr.sub.manage"
       },
-      "importKinds": [
-        "credential_types",
+      "importKinds": ["places", "credential_types",
         "positions",
         "credentials",
         "clearances",
@@ -891,8 +888,7 @@ export default {
         "Settings": "campus.desk.manage",
         "Import": "campus.desk.manage"
       },
-      "importKinds": [
-        "work_calendars",
+      "importKinds": ["places", "work_calendars",
         "positions",
         "employees",
         "leave_balances",
@@ -1004,7 +1000,7 @@ export default {
         "Rosters": "learning.content.manage",
         "Courses": "learning.content.manage"
       },
-      "importKinds": ["courses", "standards", "academic_sessions", "classes", "enrollments", "library_items", "students", "student_families", "school_years", "school_calendar"],
+      "importKinds": ["places", "courses", "standards", "academic_sessions", "classes", "enrollments", "library_items", "students", "student_families", "school_years", "school_calendar"],
       "settingsCategories": [
         "Teaching and Learning"
       ],
@@ -1076,7 +1072,7 @@ export default {
         "Discipline": "sis.discipline.report",
         "Special programs": "sis.programs.refer"
       },
-      "importKinds": ["students", "student_families", "school_calendar", "enrollment_codes", "registration_requirements", "attendance_codes", "discipline_codes", "graduation_requirements", "school_years", "grading_periods", "courses", "student_enrollments", "period_grades", "attendance_history", "past_credits"],
+      "importKinds": ["places", "students", "student_families", "school_calendar", "enrollment_codes", "registration_requirements", "attendance_codes", "discipline_codes", "graduation_requirements", "school_years", "grading_periods", "courses", "student_enrollments", "period_grades", "attendance_history", "past_credits"],
       "settingsCategories": [
         "Parent portal",
         "Student data protection",
@@ -1212,7 +1208,7 @@ export default {
         "Settings": "role:office",
         "Import": "role:office"
       },
-      "importKinds": ["elevate_resources", "elevate_descriptors", "elevate_cycles", "elevate_assignments", "elevate_measures", "elevate_orientations", "elevate_appraisers", "elevate_past_appraisals", "school_years", "school_calendar"],
+      "importKinds": ["places", "elevate_resources", "elevate_descriptors", "elevate_cycles", "elevate_assignments", "elevate_measures", "elevate_orientations", "elevate_appraisers", "elevate_past_appraisals", "school_years", "school_calendar"],
       "settingsCategories": [
         "Elevate"
       ],
@@ -1283,8 +1279,7 @@ export default {
         "Cybersecurity": "technology.cyber.view",
         "Import": "technology.device.manage"
       },
-      "importKinds": [
-        "devices",
+      "importKinds": ["places", "devices",
         "technology_supplies",
         "technology_tickets"
       ],
@@ -1372,7 +1367,7 @@ export default {
         ]
       },
       "menuNeeds": {},
-      "importKinds": ["board_meetings", "governance_obligations", "board_members", "board_policies", "agenda_items"],
+      "importKinds": ["places", "board_meetings", "governance_obligations", "board_members", "board_policies", "agenda_items"],
       "settingsCategories": [
         "Governance"
       ],
@@ -1432,7 +1427,7 @@ export default {
         ]
       },
       "menuNeeds": {},
-      "importKinds": ["records_requests", "records_request_steps", "nonbusiness_days", "records_places"],
+      "importKinds": ["places", "records_requests", "records_request_steps", "nonbusiness_days", "records_places"],
       "settingsCategories": [
         "Public Information"
       ],
@@ -1487,7 +1482,7 @@ export default {
         ]
       },
       "menuNeeds": {},
-      "importKinds": ["comm_audiences", "alert_templates", "students", "student_families"],
+      "importKinds": ["places", "comm_audiences", "alert_templates", "students", "student_families"],
       "settingsCategories": [
         "Communications"
       ],

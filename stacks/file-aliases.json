@@ -1,0 +1,1586 @@
+{
+"every_sheet": {
+"account_number": [
+"account",
+"account no",
+"acct no",
+"acct number",
+"customer account",
+"utility account"
+],
+"acquired": [
+"date acquired",
+"in service date",
+"purchase date"
+],
+"address": [
+"address 1",
+"address line 1",
+"physical address",
+"site address",
+"street",
+"street address"
+],
+"amount": [
+"amount due",
+"amt",
+"approved budget",
+"budget",
+"budget amount",
+"current charges",
+"original budget",
+"total",
+"total amount",
+"total charges",
+"total due"
+],
+"birth_date": [
+"birthdate",
+"birthday",
+"date of birth",
+"dob"
+],
+"campus": [
+"building",
+"campus id",
+"campus name",
+"campus number",
+"location",
+"school",
+"school name",
+"site"
+],
+"campus_key": [
+"building",
+"campus",
+"campus code",
+"campus id",
+"campus name",
+"campus number",
+"location",
+"school",
+"school code",
+"school id",
+"school name",
+"school number"
+],
+"capacity": [
+"max capacity",
+"occupancy",
+"seating capacity",
+"seats"
+],
+"code": [
+"account code",
+"account number"
+],
+"cost": [
+"acquisition cost",
+"original cost",
+"purchase price",
+"unit cost"
+],
+"course_code": [
+"course",
+"course id",
+"course no",
+"course number"
+],
+"credit": [
+"credit value",
+"credits"
+],
+"demand": [
+"billed demand",
+"kw",
+"peak demand"
+],
+"department": [
+"department name",
+"dept",
+"dept name"
+],
+"due_on": [
+"due date",
+"payment due"
+],
+"email": [
+"e mail",
+"e mail address",
+"email address",
+"employee email",
+"mail",
+"primary email",
+"staff email",
+"user email",
+"work email"
+],
+"employee_id": [
+"badge number",
+"emp id",
+"emp no",
+"empl id",
+"emplid",
+"employee id",
+"employee no",
+"employee number",
+"personnel number",
+"staff id"
+],
+"ends": [
+"end",
+"end date"
+],
+"ends_on": [
+"end",
+"end date",
+"through",
+"to"
+],
+"expires": [
+"exp date",
+"expiration",
+"expiration date",
+"expires on",
+"valid to",
+"valid until"
+],
+"first_name": [
+"first",
+"fname",
+"given name",
+"name first",
+"student first name"
+],
+"full_name": [
+"display name",
+"employee",
+"employee name",
+"name",
+"staff name",
+"teacher name"
+],
+"grade": [
+"current grade",
+"gr",
+"grade level",
+"grd"
+],
+"hire_date": [
+"date hired",
+"hired",
+"original hire date",
+"start date"
+],
+"invoice_number": [
+"bill number",
+"invoice",
+"invoice no"
+],
+"issued": [
+"effective date",
+"issue date",
+"issued on",
+"valid from"
+],
+"job_title": [
+"job",
+"position"
+],
+"key": [
+"code",
+"id",
+"number"
+],
+"last_name": [
+"family name",
+"last",
+"lname",
+"name last",
+"student last name",
+"surname"
+],
+"latitude": [
+"lat",
+"y"
+],
+"location": [
+"where"
+],
+"location_key": [
+"building",
+"building name",
+"campus",
+"campus name",
+"facility",
+"location",
+"location code",
+"location name",
+"school",
+"school name",
+"site",
+"site code",
+"site name"
+],
+"longitude": [
+"lng",
+"lon",
+"long",
+"x"
+],
+"make": [
+"manufacturer",
+"mfg",
+"mfr"
+],
+"model": [
+"model no",
+"model number"
+],
+"model_year": [
+"year"
+],
+"name": [
+"description",
+"title"
+],
+"note": [
+"comment",
+"comments",
+"notes",
+"remarks"
+],
+"number": [
+"id",
+"no",
+"num"
+],
+"period": [
+"per"
+],
+"period_end": [
+"bill end date",
+"end date",
+"read date",
+"service end",
+"service to",
+"to date"
+],
+"period_start": [
+"bill start date",
+"from date",
+"service from",
+"service start",
+"start date"
+],
+"phone": [
+"cell phone",
+"mobile",
+"phone number",
+"telephone",
+"work phone"
+],
+"plate": [
+"license plate",
+"license plate number",
+"tag"
+],
+"section": [
+"sec",
+"section id",
+"section number"
+],
+"serial": [
+"s n",
+"serial no",
+"serial number"
+],
+"starts": [
+"begin date",
+"start",
+"start date"
+],
+"starts_on": [
+"begin date",
+"from",
+"start",
+"start date"
+],
+"status": [
+"current status",
+"state"
+],
+"student_id": [
+"local id",
+"local student id",
+"sis id",
+"stu id",
+"student local id",
+"student no",
+"student number"
+],
+"supervisor_email": [
+"manager",
+"manager email",
+"reports to email",
+"supervisor"
+],
+"teacher_email": [
+"staff email",
+"teacher"
+],
+"title": [
+"job title",
+"position title"
+],
+"usage": [
+"consumption",
+"kwh",
+"quantity used",
+"total usage",
+"use"
+],
+"vendor_key": [
+"supplier id",
+"vendor id",
+"vendor no",
+"vendor number"
+],
+"zip": [
+"postal code",
+"postcode",
+"zip code"
+]
+},
+"one_sheet": {
+"academic_sessions": {
+"ends_on": [
+"end date",
+"enddate"
+],
+"kind": [
+"term type",
+"type"
+],
+"name": [
+"session name",
+"term",
+"term name",
+"title"
+],
+"parent": [
+"parent term",
+"school year"
+],
+"starts_on": [
+"start date",
+"startdate"
+]
+},
+"account_codes": {
+"code": [
+"account",
+"account number",
+"account string",
+"budget code",
+"full account code",
+"gl account"
+],
+"function": [
+"fnc",
+"func"
+],
+"fund": [
+"fnd"
+],
+"key": [
+"alias",
+"short code"
+],
+"name": [
+"account description",
+"account name",
+"description"
+],
+"object": [
+"obj"
+],
+"organization": [
+"org",
+"organization code"
+],
+"pic": [
+"pgm",
+"prog",
+"program intent",
+"program intent code"
+],
+"sub": [
+"so",
+"sobj",
+"sub object"
+]
+},
+"assets": {
+"acquired": [
+"purchase date"
+],
+"category": [
+"asset type",
+"classification",
+"type",
+"types"
+],
+"cost": [
+"purchase price"
+],
+"key": [
+"asset id",
+"bar code",
+"existing ascender item",
+"id",
+"item number"
+],
+"life_years": [
+"life",
+"useful life",
+"useful life years"
+],
+"location_key": [
+"building",
+"campus",
+"location",
+"location name"
+],
+"make": [
+"manufacturer"
+],
+"name": [
+"asset",
+"asset name",
+"description",
+"tag"
+],
+"serial": [
+"serial number",
+"serial number vin number"
+]
+},
+"attendance_codes": {
+"code": [
+"att code",
+"attendance code"
+],
+"excused": [
+"excused unexcused",
+"is excused"
+],
+"kind": [
+"absence type",
+"category",
+"type"
+],
+"label": [
+"attendance description",
+"description"
+]
+},
+"bank_statement_lines": {
+"posted_date": [
+"date paid"
+],
+"reference": [
+"check number"
+]
+},
+"board_meetings": {
+"date": [
+"date of meeting",
+"meeting date"
+],
+"kind": [
+"meeting type",
+"type"
+],
+"place": [
+"location",
+"where"
+],
+"starts_at": [
+"meeting time",
+"start time",
+"time"
+]
+},
+"board_members": {
+"name": [
+"board member",
+"member",
+"member name",
+"trustee",
+"trustee name"
+],
+"office": [
+"board office",
+"officer",
+"role"
+],
+"seat": [
+"district",
+"place",
+"position",
+"single member district"
+],
+"term_ends": [
+"term end",
+"term expiration",
+"term expires"
+]
+},
+"budgets": {
+"account_key": [
+"account",
+"account code",
+"account number",
+"budget code",
+"gl account",
+"short code"
+],
+"amount": [
+"budget",
+"estimated revenue budget",
+"revised budget"
+],
+"fiscal_year": [
+"budget year",
+"fy",
+"year"
+]
+},
+"capital_programs": {
+"id": [
+"bond id",
+"code",
+"program id"
+],
+"kind": [
+"program type",
+"type"
+],
+"name": [
+"bond name",
+"program",
+"program name"
+]
+},
+"capital_projects": {
+"delivery_method": [
+"delivery",
+"procurement method"
+],
+"location_key": [
+"campus",
+"school",
+"site"
+],
+"manager_email": [
+"pm",
+"pm email",
+"project manager"
+],
+"name": [
+"project",
+"project name",
+"project title"
+],
+"program": [
+"bond",
+"bond program",
+"program name"
+],
+"substantial_completion": [
+"completion date",
+"substantial completion date"
+]
+},
+"classes": {
+"campus_key": [
+"school",
+"school id",
+"schools abbreviation"
+],
+"course_code": [
+"course number",
+"courses coursenumber",
+"crs cn"
+],
+"name": [
+"class name",
+"course name",
+"courses coursename",
+"crs co",
+"section name",
+"title"
+],
+"period": [
+"external expression",
+"mst pd",
+"period number",
+"periods"
+],
+"section": [
+"car se",
+"cc sectionid",
+"classcode",
+"code",
+"section code",
+"section id",
+"section number"
+],
+"term": [
+"cc termid",
+"grading period",
+"mst sm",
+"school year",
+"semester",
+"term id",
+"term name",
+"termid"
+]
+},
+"clearances": {
+"result": [
+"fp status"
+]
+},
+"comm_audiences": {
+"name": [
+"group name"
+]
+},
+"courses": {
+"course_code": [
+"course number",
+"coursecode",
+"short name"
+],
+"credit": [
+"credit hours"
+],
+"grade_levels": [
+"grade",
+"grade level",
+"grades"
+],
+"subject": [
+"credittype",
+"department",
+"dept",
+"subject area",
+"subjects"
+],
+"title": [
+"course description",
+"course name",
+"course title",
+"description",
+"long name"
+]
+},
+"credentials": {
+"credential_type": [
+"cert desc",
+"certificate",
+"certificate type",
+"certification",
+"credential",
+"license type"
+],
+"expires": [
+"cert expire date"
+],
+"issued": [
+"cert effective date"
+],
+"number": [
+"certificate number",
+"credential number",
+"license number"
+]
+},
+"devices": {
+"asset_tag": [
+"annotatedassetid",
+"asset id",
+"barcode"
+],
+"category": [
+"categoryname",
+"template"
+],
+"cost": [
+"purchase cost"
+],
+"location_key": [
+"annotatedlocation",
+"location",
+"short site name",
+"site id or name"
+],
+"model": [
+"model name"
+],
+"name": [
+"device name",
+"devicename",
+"display name"
+],
+"purchased": [
+"purchase date"
+],
+"serial": [
+"computer serial",
+"serial number",
+"serialnumber"
+],
+"status": [
+"asset state",
+"provisionstatus"
+]
+},
+"elevate_assignments": {
+"appraiser_email": [
+"appraiser",
+"evaluator",
+"evaluator email"
+],
+"cycle": [
+"school year",
+"year"
+],
+"employee_email": [
+"educator email",
+"employee",
+"teacher email"
+],
+"framework": [
+"evaluation type",
+"rubric"
+]
+},
+"elevate_cycles": {
+"ends": [
+"end date"
+],
+"name": [
+"cycle name",
+"school year",
+"year"
+],
+"starts": [
+"start date"
+]
+},
+"employees": {
+"employment_type": [
+"employment status",
+"fte status",
+"full part time"
+],
+"hire_date": [
+"employment start date"
+],
+"overtime": [
+"flsa",
+"flsa status"
+],
+"pay_type": [
+"pay unit salary flag",
+"salary type"
+],
+"position_code": [
+"pcn",
+"position id",
+"position number"
+]
+},
+"enrollments": {
+"campus_key": [
+"school",
+"school id"
+],
+"course_code": [
+"course number",
+"coursenumber"
+],
+"section": [
+"cc sectionid",
+"section code",
+"section id",
+"section number",
+"sectionnumber"
+],
+"student_id": [
+"student",
+"student number",
+"students student number",
+"user id",
+"user unique id"
+],
+"term": [
+"grading periods",
+"school year",
+"semester",
+"term name",
+"termid"
+]
+},
+"funding_sources": {
+"authorized": [
+"amount",
+"authorized amount",
+"original amount"
+],
+"id": [
+"code",
+"fund code",
+"source id"
+],
+"name": [
+"fund name",
+"funding source",
+"source name"
+]
+},
+"inventory": {
+"item_key": [
+"name",
+"product service"
+],
+"location_key": [
+"building"
+],
+"on_hand": [
+"current quantity",
+"qty on hand"
+],
+"reorder_point": [
+"minimum quantity"
+],
+"unit_cost": [
+"cost",
+"unit price"
+]
+},
+"leave_balances": {
+"employee_id": [
+"personnel id"
+]
+},
+"old_trial_balance": {
+"account_key": [
+"account code"
+],
+"balance": [
+"balance amount"
+],
+"budget": [
+"appropriation amount"
+]
+},
+"open_purchase_orders": {
+"number": [
+"purchase order number"
+]
+},
+"people": {
+"email": [
+"e mail",
+"e mail address",
+"email address",
+"mail",
+"pcontact email",
+"staff email",
+"stf em",
+"teacher email",
+"user name required",
+"work email address"
+],
+"employee_id": [
+"externalempid",
+"id",
+"identifier",
+"individual staffnumber",
+"staff id",
+"stf id",
+"teacher number",
+"user id",
+"user unique id",
+"usernumber"
+],
+"full_name": [
+"displayname",
+"display name"
+],
+"job_title": [
+"role"
+],
+"level": [
+"app level"
+],
+"role_ends": [
+"enddate",
+"roleenddate"
+],
+"supervisor_email": [
+"manager email"
+],
+"title": [
+"job",
+"job title",
+"position",
+"position job title",
+"position title",
+"stf ti",
+"employee title",
+"jobtitle"
+]
+},
+"person_deductions": {
+"amount": [
+"employee amount"
+],
+"code": [
+"extract deduction code"
+]
+},
+"places": {
+"address": [
+"campus address",
+"school street address",
+"site street address"
+],
+"campus_number": [
+"campus id",
+"campus number",
+"cdc number",
+"county district campus",
+"school number",
+"state campus id",
+"tea campus id"
+],
+"city": [
+"school city",
+"site city"
+],
+"grades": [
+"grade range",
+"grade span",
+"grades served"
+],
+"key": [
+"abbreviation",
+"campus abbreviation",
+"code",
+"location code",
+"location id",
+"school code",
+"short name",
+"site code"
+],
+"kind": [
+"facility type",
+"instruction type",
+"location type",
+"type"
+],
+"name": [
+"building name",
+"campus name",
+"facility name",
+"location",
+"location name",
+"school",
+"school name",
+"site name"
+],
+"zip": [
+"school zip",
+"site zip"
+]
+},
+"positions": {
+"calendar_code": [
+"cal cd"
+],
+"campus_key": [
+"campus id"
+],
+"code": [
+"billet nbr",
+"pcn",
+"pos nbr",
+"position code",
+"position control number",
+"position id",
+"position number"
+],
+"department": [
+"dept"
+],
+"pay_grade": [
+"pay grd"
+],
+"reports_to_code": [
+"spvsr billet nbr",
+"spvsr pos nbr"
+],
+"title": [
+"job title",
+"pos descr",
+"position description",
+"position title"
+]
+},
+"project_budgets": {
+"amount": [
+"budget amount",
+"revised budget"
+],
+"cost_code": [
+"budget code",
+"code",
+"cost category",
+"description"
+],
+"funding_source": [
+"fund",
+"funding",
+"source"
+],
+"project": [
+"project id",
+"project no",
+"project number"
+]
+},
+"records": {
+"key": [
+"account id",
+"campus",
+"identifier",
+"school id",
+"school number"
+],
+"name": [
+"campname",
+"school name"
+]
+},
+"reservations": {
+"ends": [
+"end time",
+"local end date time"
+],
+"event_name": [
+"name"
+],
+"location_key": [
+"building",
+"facility name"
+],
+"organization": [
+"on behalf of"
+],
+"starts": [
+"date",
+"local start date time",
+"start time"
+],
+"venue": [
+"resource"
+]
+},
+"safety_doors": {
+"kind": [
+"door type",
+"type"
+],
+"location": [
+"description",
+"door location"
+],
+"number": [
+"door",
+"door no",
+"door number"
+]
+},
+"standards": {
+"case_id": [
+"teks uuid"
+],
+"grade": [
+"grade level"
+],
+"statement": [
+"title"
+],
+"subject": [
+"subject area"
+]
+},
+"student_families": {
+"email": [
+"con em",
+"contactemailprimary",
+"contacts email",
+"emailaddress email address",
+"f1 g1 email"
+],
+"full_name": [
+"contactnameprimary"
+],
+"phone": [
+"con cp",
+"contactphoneprimary",
+"contacts cellphone",
+"contacts personphonenumberassoc phone number as entered",
+"f1 g1 cell phone",
+"mobile"
+],
+"relationship": [
+"con rl"
+],
+"student_id": [
+"id",
+"other id",
+"studentcontactassoc student number"
+]
+},
+"students": {
+"birth_date": [
+"birthdate",
+"date of birth",
+"dob",
+"stu bd",
+"student birthdate",
+"student date of birth"
+],
+"campus_key": [
+"cur school code",
+"school id",
+"site short name"
+],
+"email": [
+"email 1",
+"stu email",
+"stu sem",
+"student email"
+],
+"first_name": [
+"givenname",
+"stu first name",
+"stu fn",
+"student first name",
+"student firstname"
+],
+"grade": [
+"grade level",
+"grades",
+"stu gr",
+"student grade"
+],
+"last_name": [
+"familyname",
+"stu last name",
+"stu ln",
+"student last name",
+"student lastname"
+],
+"status": [
+"enroll status",
+"enrollment status"
+],
+"student_id": [
+"district id",
+"identifier",
+"local student id",
+"stu id",
+"student local id",
+"student number",
+"student studentnumber"
+]
+},
+"substitutes": {
+"certified": [
+"certification"
+],
+"email": [
+"e mail"
+],
+"employee_id": [
+"externalid"
+],
+"full_name": [
+"firstname",
+"lastname"
+],
+"job_types": [
+"classification",
+"sub type"
+],
+"status": [
+"active"
+]
+},
+"transportation_riders": {
+"route": [
+"route id"
+],
+"stop": [
+"stop description"
+],
+"student_id": [
+"student district id"
+]
+},
+"transportation_runs": {
+"direction": [
+"am pm",
+"run dispatch type",
+"to from",
+"type"
+],
+"route": [
+"bus route",
+"route name",
+"route number"
+],
+"run": [
+"run description",
+"run id",
+"run name",
+"run name identifier"
+],
+"stops": [
+"stop list",
+"stop name identifier"
+],
+"times": [
+"stop time",
+"stop times",
+"time"
+]
+},
+"transportation_stops": {
+"name": [
+"location",
+"stop",
+"stop description",
+"stop location",
+"stop name"
+]
+},
+"transportation_vehicles": {
+"capacity": [
+"walk on capacity"
+],
+"kind": [
+"body type",
+"type",
+"vehicle type"
+],
+"make": [
+"vehicle make"
+],
+"model_year": [
+"vehicle year"
+],
+"number": [
+"asset id",
+"asset name",
+"bus",
+"bus number",
+"fleet number",
+"unit",
+"unit number",
+"vehicle fleet number",
+"vehicle id",
+"vehicle number"
+],
+"three_point_belts": [
+"3 point belts",
+"lap shoulder belts",
+"seat belts"
+],
+"wheelchair_positions": [
+"wheel chair capacity"
+]
+},
+"utility_accounts": {
+"commodity": [
+"commodity type",
+"service type",
+"type of service",
+"utility type"
+],
+"provider": [
+"supplier",
+"utility",
+"utility company",
+"vendor",
+"vendor name"
+],
+"rate_name": [
+"rate",
+"rate code",
+"rate schedule",
+"tariff"
+],
+"service_address": [
+"address",
+"premise address",
+"service address street 1",
+"service location"
+]
+},
+"utility_bills": {
+"account_number": [
+"accountcode"
+],
+"amount": [
+"amount due",
+"cost",
+"use usdollars"
+],
+"demand": [
+"billeddemand kw",
+"kw"
+],
+"due_on": [
+"duedate"
+],
+"estimated_read": [
+"ace"
+],
+"invoice_number": [
+"invoicenumber"
+],
+"period_end": [
+"end date",
+"enddate"
+],
+"period_start": [
+"start date",
+"startdate"
+],
+"usage": [
+"kwh",
+"use kwh"
+]
+},
+"utility_meters": {
+"location_key": [
+"parent building"
+],
+"meter_number": [
+"serial number"
+],
+"name": [
+"meter name"
+],
+"unit": [
+"use unit"
+]
+},
+"utility_providers": {
+"name": [
+"provider",
+"supplier",
+"utility",
+"utility company",
+"vendor",
+"vendor name"
+]
+},
+"vendors": {
+"key": [
+"supplier id",
+"supplier number",
+"vendor code",
+"vendor id",
+"vendor no",
+"vendor number"
+],
+"name": [
+"company",
+"company name",
+"supplier",
+"supplier name",
+"vendor",
+"vendor name"
+]
+},
+"venues": {
+"custodial_rate": [
+"custodial fee",
+"custodian rate"
+],
+"kind": [
+"category",
+"facility type",
+"room type",
+"space type"
+],
+"name": [
+"facility",
+"facility name",
+"resource",
+"room",
+"room name",
+"space",
+"space name"
+],
+"rate_commercial": [
+"commercial rate",
+"for profit rate",
+"hourly rate"
+],
+"rate_nonprofit": [
+"non profit rate",
+"nonprofit rate"
+]
+},
+"work_calendars": {
+"calendar_code": [
+"calendar",
+"calendar id",
+"code"
+],
+"first_day": [
+"begin date",
+"start date"
+],
+"last_day": [
+"end date"
+]
+},
+"work_orders": {
+"old_number": [
+"work order",
+"work order number",
+"wo number",
+"wo",
+"request id",
+"request number",
+"ticket number",
+"ticket",
+"id",
+"work order id",
+"wo id"
+],
+"title": [
+"subject",
+"short description",
+"request title",
+"problem",
+"summary",
+"request",
+"work requested"
+],
+"detail": [
+"description",
+"details",
+"request description",
+"problem description",
+"work description",
+"notes"
+],
+"opened_on": [
+"date submitted",
+"submitted",
+"created",
+"created date",
+"date created",
+"request date",
+"requested on",
+"date requested",
+"opened",
+"open date"
+],
+"location": [
+"building",
+"school",
+"site",
+"campus",
+"location name"
+],
+"priority": [
+"urgency",
+"priority level"
+],
+"category": [
+"craft",
+"trade",
+"problem type",
+"work type",
+"type"
+],
+"due_on": [
+"due date",
+"target date",
+"requested completion date",
+"expected completion date"
+],
+"assigned_to": [
+"technician",
+"assigned",
+"assignee",
+"worker",
+"employee"
+],
+"requested_by": [
+"requester",
+"requestor",
+"requester name",
+"submitted by",
+"requester email"
+],
+"asset": [
+"equipment",
+"asset id",
+"equipment id",
+"asset number"
+],
+"completed_on": [
+"completed",
+"date completed",
+"completion date",
+"closed",
+"closed date",
+"actual completion date"
+],
+"what_was_done": [
+"action taken",
+"resolution",
+"work performed",
+"completion notes"
+],
+"cost": [
+"total cost",
+"actual cost"
+],
+"room": [
+"room number",
+"area",
+"area number"
+],
+"status": [
+"wo status",
+"work order status",
+"request status"
+]
+}
+}
+}
