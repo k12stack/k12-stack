@@ -113,15 +113,19 @@ private func gcPaper(_ reply: JSONValue) async throws -> URL {
 private struct GCOpenLink<Content: View>: View {
     let stack: String
     var district: String? = nil
+    var student: String? = nil
     let open: GovernanceScreens.Open
     let current: String
     @ViewBuilder let label: () -> Content
 
     var body: some View {
         let target = open.screen ?? current
-        if GovernanceScreens.draws(stack, target) {
+        if stack == "student", target == "Work", let work = open.ref {
+            // A student's own work is done here: writing, a photo, a file, or a quiz (0400, 0402).
+            NavigationLink { StudentWorkView(id: work) } label: { label() }
+        } else if GovernanceScreens.draws(stack, target) {
             NavigationLink {
-                GovernanceScreenView(stack: stack, screen: target, title: target, ref: open.ref, district: district)
+                GovernanceScreenView(stack: stack, screen: target, title: target, ref: open.ref, district: district, student: student)
             } label: {
                 label()
             }
@@ -172,6 +176,8 @@ struct GovernanceScreenView: View {
     var ref: String?
     /// For a district's public Board pages (stack "portal"), the district's name in a web address.
     var district: String?
+    /// For a parent's screens (stack "family", 0553), the child they are about.
+    var student: String?
 
     @State private var paper: URL?
     @Environment(AppModel.self) private var model
@@ -303,7 +309,7 @@ struct GovernanceScreenView: View {
             Section {
                 ForEach(answer.tiles) { tile in
                     if let open = tile.open {
-                        GCOpenLink(stack: stack, district: district, open: open, current: screen) { GCTileView(tile: tile) }
+                        GCOpenLink(stack: stack, district: district, student: student, open: open, current: screen) { GCTileView(tile: tile) }
                     } else {
                         GCTileView(tile: tile)
                     }
@@ -345,9 +351,11 @@ struct GovernanceScreenView: View {
                     Text(empty).foregroundStyle(.secondary)
                 }
                 ForEach(section.rows) { row in
-                    if row.hasMore {
+                    if section.read {
+                        reading(row)
+                    } else if row.hasMore {
                         NavigationLink {
-                            GovernanceRecordView(stack: stack, screen: screen, row: row, isPrivate: answer.isPrivate, district: district) { words in
+                            GovernanceRecordView(stack: stack, screen: screen, row: row, isPrivate: answer.isPrivate, district: district, student: student) { words in
                                 note = words
                                 Task { await load() }
                             }
@@ -355,7 +363,7 @@ struct GovernanceScreenView: View {
                             GCRowView(row: row)
                         }
                     } else if let open = row.open {
-                        GCOpenLink(stack: stack, district: district, open: open, current: screen) { GCRowView(row: row) }
+                        GCOpenLink(stack: stack, district: district, student: student, open: open, current: screen) { GCRowView(row: row) }
                     } else {
                         GCRowView(row: row)
                     }
@@ -377,6 +385,23 @@ struct GovernanceScreenView: View {
         }
     }
 
+    /// A message, directions or a notice, whole, with its files and its steps beside it.
+    private func reading(_ row: GovernanceScreens.Row) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            GCRowView(row: row)
+            if let words = row.body {
+                Text(words).textSelection(.enabled)
+            }
+            CLFiles(files: row.files.compactMap(\.classFile))
+            ForEach(row.actions) { action in
+                GCActionButton(action: action, ask: { acting = $0.once() }, run: { picked in Task { await run(picked) } })
+                    .buttonStyle(.borderless)
+                    .disabled(running)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
     private func load() async {
         guard let reader = GovernanceScreens.reader(stack) else { return }
         let wanted = chosen
@@ -384,7 +409,9 @@ struct GovernanceScreenView: View {
         do {
             let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
             let reply: JSONValue
-            if let district {
+            if FamilyApp.Kind(rawValue: stack) != nil {
+                reply = try await Backend.shared.call(reader, FamilyApp.args(stack: stack, student: student, screen: screen, ref: wanted, q: q))
+            } else if let district {
                 reply = try await Backend.shared.publicPage(reader, GovernanceScreens.portalArgs(district: district, screen: screen, ref: wanted, q: q))
             } else {
                 reply = try await Backend.shared.call(reader, GovernanceScreens.args(screen: screen, ref: wanted, q: q.isEmpty ? nil : q, stack: stack))
@@ -444,6 +471,7 @@ struct GovernanceRecordView: View {
     let row: GovernanceScreens.Row
     var isPrivate = false
     var district: String? = nil
+    var student: String? = nil
     let changed: (String) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -475,7 +503,7 @@ struct GovernanceRecordView: View {
                         }
                     }
                     if let open = row.open {
-                        GCOpenLink(stack: stack, district: district, open: open, current: screen) {
+                        GCOpenLink(stack: stack, district: district, student: student, open: open, current: screen) {
                             Label("Open \(open.screen ?? screen)", systemImage: "arrow.right.circle")
                         }
                     }

@@ -122,7 +122,7 @@ struct CLFiles: View {
 }
 
 /// Where a comment points on a page.
-private struct CLPin: Identifiable {
+struct CLPin: Identifiable {
     let id: String
     let number: Int
     let page: Int
@@ -132,7 +132,7 @@ private struct CLPin: Identifiable {
 
 /// A photo or a PDF that was turned in, page by page, with the comments' places on it. Pressing a spot starts a
 /// comment there. Anything else opens in its own viewer.
-private struct CLPages: View {
+struct CLPages: View {
     let file: Classroom.ClassFile
     let pins: [CLPin]
     /// The page and the spot, each from 0 to 1. Nil when the person only reads.
@@ -209,10 +209,12 @@ private struct CLPages: View {
 }
 
 /// Store a picked file with a class: the server names the place, the file goes there, and the server records it.
-@MainActor func clStore(_ picked: PickedDocument, classID: String) async throws -> Classroom.ClassFile {
+@MainActor func clStore(_ picked: PickedDocument, classID: String, assignment: String? = nil) async throws -> Classroom.ClassFile {
     let plain = (picked.name as NSString).deletingPathExtension
     let name = "\(plain.isEmpty ? "File" : plain).\(picked.ext)"
-    let place = try await leCall(.learning_file_path, Classroom.placeArgs(name: name, sha256: picked.sha256, bytes: picked.data.count, classID: classID))
+    let asked = assignment.map { FamilyApp.filePlaceArgs(name: name, sha256: picked.sha256, bytes: picked.data.count, assignment: $0) }
+        ?? Classroom.placeArgs(name: name, sha256: picked.sha256, bytes: picked.data.count, classID: classID)
+    let place = try await leCall(.learning_file_path, asked)
     if let refused = LearningScreens.refusal(place) { throw ServerError.rejected(status: 400, code: "P0001", message: refused) }
     guard let path = place["path"]?.string else { throw ServerError.unreadable }
     try await Backend.shared.uploadClassFile(picked.data, path: path)
@@ -222,9 +224,11 @@ private struct CLPages: View {
     return file
 }
 
-/// Files, photos and links being gathered for a page, an update or an assignment.
+/// Files, photos and links being gathered for a page, an update, an assignment, or a student's own work.
 struct CLGather: View {
     let classID: String
+    /// Set for a student's own work: the assignment the file is turned in with, which has a place of its own.
+    var assignment: String? = nil
     @Binding var files: [Classroom.ClassFile]
     @Binding var links: [Classroom.ClassLink]
     @Binding var busy: Bool
@@ -276,7 +280,7 @@ struct CLGather: View {
         busy = true
         defer { busy = false }
         do {
-            let file = try await clStore(picked, classID: classID)
+            let file = try await clStore(picked, classID: classID, assignment: assignment)
             if !files.contains(where: { $0.id == file.id }) { files.append(file) }
             problem = nil
         } catch {

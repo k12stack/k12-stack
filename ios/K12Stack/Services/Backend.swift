@@ -240,6 +240,10 @@ actor Backend: ServerTransport {
     /// Read one stored document (federal documentation, a pay application), as the signed-in person. The bucket's own
     /// rule keeps it inside the person's district.
     func downloadDocument(path: String) async throws -> Data {
+        // A file of a class, named by a described screen (0553), is in the class files' own bucket.
+        if let kept = ServerRequests.classFilePath(path) {
+            return try await downloadClassFile(Classroom.ClassFile(id: path, name: "File", ext: "", path: kept))
+        }
         if let sample = ServerRequests.sampleURL(path) { return try await Self.send(URLRequest(url: sample), on: network) }
         let requests = try endpoints()
         let token = try await accessToken()
@@ -458,6 +462,13 @@ actor Backend: ServerTransport {
         if fresh.email == nil { fresh.email = ServerRequests.wholeEmail(email) }
         fresh.forPublicPages = true
         keep(fresh)
+    }
+
+    /// Marks this sign-in as a parent's or a student's, so the app never asks it for staff work.
+    func keepForPublicPages() {
+        guard var current = session() else { return }
+        current.forPublicPages = true
+        keep(current)
     }
 
     /// Ends the session on the server where it can, and always removes it from this phone.

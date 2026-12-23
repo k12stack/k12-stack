@@ -33,6 +33,14 @@ public enum GovernanceScreens {
     /// Core's lists, to read and to share (0375), read by core_app_screen. Changing them stays on the website.
     public static let core: [String] = ["Org chart", "Job titles", "Approval paths", "Stacks"]
 
+    /// A parent's screens for one child, and a student's own (0553), read by family_screen and student_screen. The server
+    /// decides which of them this person has; Class and Work open from a grade or a class.
+    public static let family: [String] = [
+        "Home", "Grades", "Messages", "Calendar", "Fees and lunch", "Books and devices", "Attendance", "Report cards", "Notices", "Forms",
+        "Bus", "Discipline", "Teaching materials", "Registration", "Family", "School news", "Class", "Work",
+    ]
+    public static let student: [String] = ["To do", "Classes", "Calendar", "Books and devices", "Fees and lunch", "Class", "Work"]
+
     /// Whether a screen name is one this view draws for a stack, so a tile or a row can open it in place.
     public static func draws(_ stack: String, _ screen: String) -> Bool {
         switch stack {
@@ -40,6 +48,8 @@ public enum GovernanceScreens {
         case "communications": return communications.contains(screen)
         case "portal": return portal.contains(screen)
         case "core": return core.contains(screen)
+        case "family": return family.contains(screen)
+        case "student": return student.contains(screen)
         default: return shared[stack]?.contains(screen) ?? false
         }
     }
@@ -86,6 +96,11 @@ public enum GovernanceScreens {
         .start_closeout, .save_closeout_item, .decide_closeout_item, .save_handover_equipment, .hand_over_equipment,
         .start_attendance_map, .save_attendance_area, .remove_attendance_area, .load_attendance_areas, .put_away_attendance_map,
         .adopt_attendance_map, .count_homes_into_blocks,
+        // Families (0551 to 0553), and what staff do beside them. A payment here is practice: no card is asked for (0552).
+        .write_to_teacher, .write_to_family, .write_to_a_family, .pause_family_thread, .start_family_payment, .finish_practice_payment,
+        .add_student_charge, .close_student_charge, .save_school_event, .cancel_school_event, .send_registration, .start_registration,
+        .report_absence, .acknowledge_progress_notice, .send_family_form, .request_material_review, .invite_family,
+        .change_family_access, .cancel_family_invitation, .ask_transfer, .answer_transfer, .withdraw_transfer,
     ]
 
     /// The screens of 0362 to 0364 and 0375 a to-do can open by its website link, with the record it names.
@@ -114,6 +129,8 @@ public enum GovernanceScreens {
         case "communications": return .communications_app_screen
         case "portal": return .public_board_screen
         case "core": return .core_app_screen
+        case "family": return .family_screen
+        case "student": return .student_screen
         default: return shared[stack] == nil ? nil : ServerCall.shared_screen
         }
     }
@@ -124,7 +141,8 @@ public enum GovernanceScreens {
         "business_office": ["Forecast", "Cash flow", "Similar districts", "Sealed bids"],
         "projects": ["Daily reports", "Site items", "Drawings", "Site meetings", "Materials", "Contractors", "Schedule", "Closeout",
                      "Project cash", "Capital plan", "Facility plan"],
-        "student_records": ["Enrollment outlook", "Attendance areas"],
+        "student_records": ["Enrollment outlook", "Attendance areas", "School events", "Fees and lunch"],
+        "learning": ["Family messages"],
     ]
 
     /// The arguments for a screen: its record (ref) and a search (q), when there are any. A shared screen names its
@@ -483,6 +501,8 @@ public enum GovernanceScreens {
         public var text: String?
         public var rows: [Row]
         public var actions: [Action]
+        /// Whole words to read where they stand, such as messages and directions, not a list to open one by one (0551).
+        public var read = false
         public var id: Int { index }
     }
 
@@ -771,7 +791,7 @@ public enum GovernanceScreens {
                         footer: GovernanceScreens.text(s["footer"]), empty: GovernanceScreens.text(s["empty"]),
                         text: GovernanceScreens.text(s["text"]),
                         rows: (s["rows"]?.array ?? []).compactMap { GovernanceScreens.row($0, lists: lists) },
-                        actions: (s["actions"]?.array ?? []).compactMap { Action($0, lists: lists) })
+                        actions: (s["actions"]?.array ?? []).compactMap { Action($0, lists: lists) }, read: s["read"]?.bool ?? false)
             }
         }
     }

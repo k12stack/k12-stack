@@ -50,6 +50,15 @@ struct SignInView: View {
                     }
                     Section {
                         NavigationLink {
+                            FamilySignInView()
+                        } label: {
+                            Label("Students and families", systemImage: "figure.and.child.holdinghands")
+                        }
+                    } footer: {
+                        Text("Grades, messages with teachers, the calendar, fees and lunch money, and work that is due.")
+                    }
+                    Section {
+                        NavigationLink {
                             PortalHomeView()
                         } label: {
                             Label("Board policies, grievances and trustees", systemImage: "building.columns")
@@ -193,7 +202,7 @@ struct ChangeUserView: View {
                 ForEach(DemoPerson.sections(found), id: \.area) { section in
                     Section(section.area) {
                         ForEach(section.people) { person in
-                            DemoPersonButton(person: person, isCurrent: person.key == model.me?.persona) {
+                            DemoPersonButton(person: person, isCurrent: person.key == (model.me?.persona ?? model.lens?.persona)) {
                                 Task { await model.changeUser(person) }
                             }
                         }

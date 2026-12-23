@@ -171,7 +171,7 @@ struct QZResultsView: View {
 }
 
 /// One marked question: the answer, the right one when it was missed, and why.
-private struct QZMarked: View {
+struct QZMarked: View {
     let number: Int
     let question: Quizzes.Question
     let answer: JSONValue?
@@ -298,7 +298,7 @@ struct QZPreviewView: View {
 }
 
 /// The answer to one question, in the control that fits its kind.
-private struct QZAnswer: View {
+struct QZAnswer: View {
     let question: Quizzes.Question
     @Binding var answer: JSONValue?
 

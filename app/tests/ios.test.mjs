@@ -31,6 +31,13 @@ const sourceSwift = swift.filter((f) => !f.includes('/Tests/'));
 // the web App's stack screens call to do the work: the phone does the work itself instead of opening the web.
 // Each of them checks the person's role and access on the server; the phone holds no rule.
 const MAY_CALL = [
+  // Students and families (0550 to 0553): who is asking, their screens as the server describes them, and each step on those screens.
+  // Payments are practice only and no card is asked for (0552). A student's own work and quizzes are the website's functions (0400, 0402).
+  'family_app', 'family_screen', 'student_app', 'student_screen', 'family_news', 'link_family_account', 'link_student_account', 'write_to_teacher',
+  'write_to_family', 'write_to_a_family', 'pause_family_thread', 'start_family_payment', 'finish_practice_payment', 'add_student_charge', 'close_student_charge', 'save_school_event',
+  'cancel_school_event', 'send_registration', 'report_absence', 'acknowledge_progress_notice', 'send_family_form', 'request_material_review', 'invite_family', 'change_family_access',
+  'cancel_family_invitation', 'ask_transfer', 'withdraw_transfer', 'my_work_detail', 'save_draft', 'submit_work', 'unsubmit_work', 'my_quiz',
+  'start_quiz', 'save_quiz_answers', 'hand_in_quiz',
   'whoami', 'check_sign_in', 'switch_hat', 'demo_people', 'start_demo', 'end_demo', 'reset_sandbox',
   'my_work', 'my_work_review', 'my_measures', 'my_processes', 'process_step', 'my_answers', 'answer_step',
   'ai_check',
@@ -941,14 +948,17 @@ test('Settings has Change user in the demo only, and it clears the last person f
   assert.match(settings, /if !me\.signedIn \{\s*NavigationLink \{\s*ChangeUserView\(\)/, 'only where nobody is signed in with their own account');
   const model = code(read('ios/K12Stack/App/AppModel.swift'));
   const change = /func changeUser\([\s\S]*?\n    \}/.exec(model)?.[0] ?? '';
-  assert.match(change, /guard me\?\.signedIn == false else \{ return \}/, 'a staff account can never use it');
+  // The demo's parent and student have it in their own More screen (0550), so the guard asks whether this is a demo visitor at all
+  assert.match(model, /var inDemo: Bool \{ me\?\.signedIn == false \|\| lens\?\.persona != nil \}/, 'a visitor in the demo, and never someone signed in with their own account');
+  assert.match(code(read('ios/Packages/K12StackCore/Sources/K12StackCore/FamilyApp.swift')), /persona = signedIn \? nil : whoami\["persona"\]\?\.string/, 'a real parent or student has no demo login');
+  assert.match(change, /guard inDemo else \{ return \}/, 'a staff account can never use it');
   assert.match(change, /forgetPersonOnScreen\(\)[\s\S]*await leavePerson\(\)[\s\S]*await startDemo\(person\)/, 'the last person\'s things go before the next one comes');
   assert.doesNotMatch(change, /backend\.signOut|end_demo/, 'the visitor keeps the same private copy');
-  assert.match(/func loadDemoPeople\([\s\S]*?\n    \}/.exec(model)?.[0] ?? '', /guard me\?\.signedIn == false/);
+  assert.match(/func loadDemoPeople\([\s\S]*?\n    \}/.exec(model)?.[0] ?? '', /guard inDemo, demoPeople\.isEmpty else \{ return \}/);
   // Start over: the visitor's own private copy, only in the demo, and only after they say so
   assert.match(settings, /if me\.privateCopy \{[\s\S]*?confirmationDialog\([\s\S]*?await model\.startOver\(\)/);
   const over = /func startOver\([\s\S]*?\n    \}/.exec(model)?.[0] ?? '';
-  assert.match(over, /guard let me, !me\.signedIn, me\.privateCopy else \{ return \}/);
+  assert.match(over, /guard inDemo, me\?\.privateCopy == true \|\| lens\?\.privateCopy == true else \{ return \}/);
   assert.match(over, /await leavePerson\(\)[\s\S]*resetDemoCopy\(\)/);
   const leave = /func leavePerson\([\s\S]*?\n    \}/.exec(model)?.[0] ?? '';
   for (const step of ['Glances.clear()', 'SpotlightIndex.clear()', 'ArrivalWatcher.shared.stop()', 'ApprovalNotifier.forgetAll()', 'stopSharingBeforeLeaving()',
@@ -987,4 +997,21 @@ test('Start your district asks what the setup board asks, and a file is matched 
   const args = /func matchArgs\([\s\S]*?\n    \}/.exec(files)?.[0] ?? '';
   assert.match(args, /table\.headers/);
   assert.doesNotMatch(args, /table\.rows/);
+});
+
+// Students and families (0550 to 0553)
+test('a parent or a student gets their own screens, none of the staff ones, and nothing of theirs is kept on the phone', () => {
+  const model = code(read('ios/K12Stack/App/AppModel.swift')), views = code(read('ios/K12Stack/Views/FamilyViews.swift')), work = code(read('ios/K12Stack/Views/StudentWorkViews.swift'));
+  const open = /func openLens\([\s\S]*?\n    \}/.exec(model)?.[0] ?? '';
+  assert.match(open, /me = nil[\s\S]*waitingLink = nil[\s\S]*phase = \.family/, 'no staff person beside them, and no staff link followed');
+  assert.match(/func open\(_ url: URL\)[\s\S]*?\n    \}/.exec(model)?.[0] ?? '', /if phase == \.family \{ return \}/);
+  assert.match(/func forgetPersonOnScreen\([\s\S]*?\n    \}/.exec(model)?.[0] ?? '', /lens = nil/);
+  for (const text of [views, work]) {
+    assert.match(text, /\.privacySensitive\(\)/, 'hidden in the app switcher');
+    assert.ok(!/OfflineStore|keepScreen|Spotlight|Glances|UserDefaults|openURL|SFSafari|WKWebView/.test(text), 'nothing kept, nothing handed to the system, and no web page inside the app');
+  }
+  const news = /func schoolNews\([\s\S]*?\n    \}/.exec(code(read('ios/K12Stack/Services/ApprovalNotifier.swift')))?.[0] ?? '';
+  assert.match(news, /body: String\(localized: "There's something new from school\. Open K12 Stack\."\)/, 'the notice names no child, grade or amount');
+  assert.ok(!/reply\[/.test(news), 'and nothing the server said goes into it');
+  assert.ok(!/card number|cardNumber|PKPayment|StoreKit|Stripe/i.test(views + work + code(read('ios/K12Stack/Views/GovernanceScreensViews.swift'))), 'no card is asked for');
 });

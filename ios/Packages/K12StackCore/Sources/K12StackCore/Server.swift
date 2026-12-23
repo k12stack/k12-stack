@@ -1022,6 +1022,42 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case contract_review_form
     case submit_contract_review
     case contract_review
+    // Students and families (0550 to 0553): who is asking, their screens, and what they may do; a student's own work and quizzes
+    case family_app
+    case family_screen
+    case student_app
+    case student_screen
+    case family_news
+    case link_family_account
+    case link_student_account
+    case write_to_teacher
+    case write_to_family
+    case write_to_a_family
+    case pause_family_thread
+    case start_family_payment
+    case finish_practice_payment
+    case add_student_charge
+    case close_student_charge
+    case save_school_event
+    case cancel_school_event
+    case send_registration
+    case report_absence
+    case acknowledge_progress_notice
+    case send_family_form
+    case request_material_review
+    case invite_family
+    case change_family_access
+    case cancel_family_invitation
+    case ask_transfer
+    case withdraw_transfer
+    case my_work_detail
+    case save_draft
+    case submit_work
+    case unsubmit_work
+    case my_quiz
+    case start_quiz
+    case save_quiz_answers
+    case hand_in_quiz
     // Board and Governance and Communications screens (0301): the readers, then each website step those screens take
     case governance_app_screen
     // Core's lists (0375)
@@ -1613,6 +1649,14 @@ public struct ServerRequests: Sendable, Equatable {
         return parts[parts.count - 1].range(of: #"^[0-9a-f]{64}\.[a-z0-9]{2,5}$"#, options: .regularExpression) != nil
     }
 
+    /// A described screen names a file of a class as "class-files/<path>" (0553), so it is read from that bucket. Nil for
+    /// anything else.
+    public static func classFilePath(_ path: String) -> String? {
+        guard path.hasPrefix("class-files/") else { return nil }
+        let rest = String(path.dropFirst("class-files/".count))
+        return isClassFilePath(rest) ? rest : nil
+    }
+
     /// Store one file of a class at the path the server gave. The same file twice is the same file, and the bucket
     /// says so with a conflict. Nil if the path is not one.
     public func uploadClassFile(_ data: Data, path: String, accessToken: String) -> URLRequest? {
@@ -1643,7 +1687,7 @@ public struct ServerRequests: Sendable, Equatable {
     /// A made-up drawing of the demo district ships with the website, so it opens in every copy of the demo. Nil for any
     /// other path.
     public static func sampleURL(_ path: String) -> URL? {
-        guard path.range(of: #"^sample/[a-z0-9-]+\.pdf$"#, options: .regularExpression) != nil else { return nil }
+        guard path.range(of: #"^sample/[a-z0-9-]+\.(pdf|jpg)$"#, options: .regularExpression) != nil else { return nil }
         return URL(string: "https://app.k12stack.org/app/samples/" + path.dropFirst(7))
     }
 

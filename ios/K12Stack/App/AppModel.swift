@@ -165,11 +165,16 @@ final class AppModel {
     enum Phase: Equatable {
         /// secondStep: signed in, but the server still wants the code from an authenticator app, or one set up
         /// (Core 0288). Not signed out: the screen asks for it.
-        case loading, setup, signIn, secondStep, ready
+        /// family: a parent or a student, who has their own screens and none of the staff ones (0553).
+        case loading, setup, signIn, secondStep, ready, family
     }
 
     private(set) var phase: Phase = .loading
     private(set) var me: Me?
+    /// The parent or student holding the phone, when it is not staff. Read from whoami, like `me`, and never set beside it.
+    private(set) var lens: FamilyApp.Lens?
+    /// A visitor in the demo, whoever they are being.
+    var inDemo: Bool { me?.signedIn == false || lens?.persona != nil }
     /// Why the sign-in screen is showing, when there is something to say.
     private(set) var note: String?
     private(set) var providers: Set<String> = []
@@ -322,6 +327,13 @@ final class AppModel {
         }
         // A parent or a trustee signed in with an emailed code has no staff screens. Their pages open from here.
         if session.forPublicPages == true {
+            do {
+                let who = try await backend.call(.whoami, .object([:]))
+                if openLens(who) { return }
+            } catch {
+                await showSignIn(Assistant.message(error), keepOffline: Outbox.isOffline(error))
+                return
+            }
             await showSignIn("You are signed in as \(session.email ?? "a member of the public") for the district's Board pages.")
             return
         }
@@ -375,6 +387,7 @@ final class AppModel {
                 who = try await backend.call(.whoami, .object([:]))
             }
             guard Self.hasPerson(who) else {
+                if !practice, openLens(who) { return }
                 await showSignIn(signedIn
                     ? staffEnded ?? "You are signed in, but no staff record is linked to this account yet. Ask your district's System Architect, or try the demo below."
                     : nil)
@@ -399,6 +412,7 @@ final class AppModel {
                 forgetPersonOnScreen()
             }
             me = found
+            lens = nil
             note = nil
             phase = .ready
             await reload()
@@ -414,6 +428,48 @@ final class AppModel {
             if Outbox.isOffline(error), await showOffline() { return }
             await showSignIn(Assistant.message(error), keepOffline: Outbox.isOffline(error))
         }
+    }
+
+    /// Opens the parent's or the student's own screens. False when whoami names neither.
+    private func openLens(_ who: JSONValue) -> Bool {
+        guard let found = FamilyApp.Lens(whoami: who) else { return false }
+        if lens != found || me != nil { forgetPersonOnScreen() }
+        me = nil
+        lens = found
+        // A staff link or a to-do that was waiting is not theirs.
+        waitingLink = nil
+        waitingToDo = nil
+        note = nil
+        phase = .family
+        return true
+    }
+
+    /// Joins the address just signed in with to the parent or student the campus has on file, then opens their screens.
+    /// Returns what stopped it, in words to show, or nil.
+    func joinDistrict(_ district: String, as kind: FamilyApp.Kind) async -> String? {
+        do {
+            await backend.keepForPublicPages()
+            let reply = try await backend.call(kind.link, .object(["p_district": .string(district)]))
+            guard reply["linked"]?.bool == true else {
+                return reply["reason"]?.string ?? (kind == .family
+                    ? String(localized: "No parent or guardian at this district has that email on file. Ask your campus office which email they have for you.")
+                    : String(localized: "No student at this district has that school account on file. Ask your campus office."))
+            }
+            await refresh()
+            return nil
+        } catch {
+            return Assistant.message(error)
+        }
+    }
+
+    /// The sign-in sheet finished for a parent or a student.
+    func finishFamilySignIn(callback: URL, verifier: String, district: String, as kind: FamilyApp.Kind) async -> String? {
+        do {
+            try await backend.finishWebSignIn(callback: callback, verifier: verifier)
+        } catch {
+            return Assistant.message(error)
+        }
+        return await joinDistrict(district, as: kind)
     }
 
     /// Opens the app from the copy kept on the phone when there is no signal. False when there is no copy to show.
@@ -486,6 +542,7 @@ final class AppModel {
     /// dropped when it comes. Used whenever the person signs out or someone else signs in.
     private func forgetPersonOnScreen() {
         signInGeneration += 1
+        lens = nil
         work = []
         offers = []
         entries = []
@@ -1513,6 +1570,7 @@ final class AppModel {
             offer(url)
             return
         }
+        if phase == .family { return }   // the app's own links open staff screens
         guard phase == .ready else {
             waitingLink = link
             return
@@ -1522,6 +1580,7 @@ final class AppModel {
 
     /// Review on a decision notification: the decision card for that to-do, or the list when there is none.
     func review(_ itemID: String?) {
+        if phase == .family { return }
         guard let itemID else {
             open(AppLink.waiting.url)
             return
@@ -1642,7 +1701,7 @@ final class AppModel {
     /// The demo's people for Change user. The phone reopens on the last person, so the sign-in screen that lists them
     /// may never have shown. Never asked for a staff account.
     func loadDemoPeople() async {
-        guard me?.signedIn == false, demoPeople.isEmpty else { return }
+        guard inDemo, demoPeople.isEmpty else { return }
         demoPeople = await backend.demoPeople()
     }
 
@@ -1650,9 +1709,9 @@ final class AppModel {
     /// kept for the last person goes first, as when signing out. A staff account is never offered this, and the
     /// server's start_demo refuses one.
     func changeUser(_ person: DemoPerson) async {
-        guard me?.signedIn == false else { return }
+        guard inDemo else { return }
         settingsOpen = false
-        guard person.key != me?.persona else { return }
+        guard person.key != (me?.persona ?? lens?.persona) else { return }
         forgetPersonOnScreen()
         phase = .loading
         await leavePerson()
@@ -1773,7 +1832,7 @@ final class AppModel {
     /// Start over, in Settings: deletes the visitor's private copy of the demo district, as on the web, and opens the
     /// list of people. The server deletes only a copy this visitor's session owns, never a district.
     func startOver() async {
-        guard let me, !me.signedIn, me.privateCopy else { return }
+        guard inDemo, me?.privateCopy == true || lens?.privateCopy == true else { return }
         settingsOpen = false
         forgetPersonOnScreen()
         phase = .loading
@@ -1788,7 +1847,7 @@ final class AppModel {
     }
 
     func signOut() async {
-        let wasSignedIn = me?.signedIn == true
+        let wasSignedIn = me?.signedIn == true || lens != nil && lens?.persona == nil
         let inPractice = me?.practice == true
         // Nothing of this person's stays on screen while signing out, and nothing still on its way is shown later.
         forgetPersonOnScreen()

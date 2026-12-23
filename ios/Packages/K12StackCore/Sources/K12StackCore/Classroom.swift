@@ -80,6 +80,7 @@ public enum Classroom {
 
         /// "PDF · 2 KB".
         public var detailWords: String {
+            if bytes <= 0 { return kindWords }
             let size = bytes >= 1_048_576 ? String(format: "%.1f MB", bytes / 1_048_576) : "\(max(1, Int((bytes / 1024).rounded()))) KB"
             return [kindWords, size].filter { !$0.isEmpty }.joined(separator: " · ")
         }

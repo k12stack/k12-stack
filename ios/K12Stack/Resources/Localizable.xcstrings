@@ -7602,6 +7602,676 @@
           }
         }
       }
+    },
+    "Students and families": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estudiantes y familias"
+          }
+        }
+      }
+    },
+    "Home": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inicio"
+          }
+        }
+      }
+    },
+    "Grades": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calificaciones"
+          }
+        }
+      }
+    },
+    "Messages": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mensajes"
+          }
+        }
+      }
+    },
+    "Calendar": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calendario"
+          }
+        }
+      }
+    },
+    "Fees and lunch": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuotas y almuerzo"
+          }
+        }
+      }
+    },
+    "Books and devices": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Libros y equipos"
+          }
+        }
+      }
+    },
+    "Attendance": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asistencia"
+          }
+        }
+      }
+    },
+    "Report cards": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boletas de calificaciones"
+          }
+        }
+      }
+    },
+    "Notices": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avisos"
+          }
+        }
+      }
+    },
+    "Forms": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formularios"
+          }
+        }
+      }
+    },
+    "Bus": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autobús"
+          }
+        }
+      }
+    },
+    "Discipline": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disciplina"
+          }
+        }
+      }
+    },
+    "Teaching materials": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Materiales de enseñanza"
+          }
+        }
+      }
+    },
+    "Registration": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inscripción"
+          }
+        }
+      }
+    },
+    "Family": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Familia"
+          }
+        }
+      }
+    },
+    "School news": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noticias de la escuela"
+          }
+        }
+      }
+    },
+    "To do": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por hacer"
+          }
+        }
+      }
+    },
+    "Classes": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clases"
+          }
+        }
+      }
+    },
+    "More": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Más"
+          }
+        }
+      }
+    },
+    "For every family": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para todas las familias"
+          }
+        }
+      }
+    },
+    "Child": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hijo o hija"
+          }
+        }
+      }
+    },
+    "Grades, messages with teachers, the calendar, fees and lunch money, and work that is due.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calificaciones, mensajes con maestros, el calendario, cuotas y dinero para el almuerzo, y tareas pendientes."
+          }
+        }
+      }
+    },
+    "No child is linked to you yet. Ask your campus office.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todavía no hay ningún estudiante vinculado a usted. Pregunte en la oficina de la escuela."
+          }
+        }
+      }
+    },
+    "Your school hasn't opened student sign-ins yet.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu escuela todavía no ha abierto el acceso para estudiantes."
+          }
+        }
+      }
+    },
+    "Notices are on": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los avisos están activados"
+          }
+        }
+      }
+    },
+    "Tell me when there's something new": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avisarme cuando haya algo nuevo"
+          }
+        }
+      }
+    },
+    "A notice says only that there is something new. It never names a child, a grade or an amount.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El aviso solo dice que hay algo nuevo. Nunca nombra a un estudiante, una calificación ni una cantidad."
+          }
+        }
+      }
+    },
+    "There's something new from school. Open K12 Stack.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hay algo nuevo de la escuela. Abra K12 Stack."
+          }
+        }
+      }
+    },
+    "Who are you?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Quién es usted?"
+          }
+        }
+      }
+    },
+    "Parent or guardian": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Padre, madre o tutor"
+          }
+        }
+      }
+    },
+    "Student": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estudiante"
+          }
+        }
+      }
+    },
+    "Use the email your child's campus has for you. If it doesn't work, the campus office can check it.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use el correo que la escuela tiene registrado para usted. Si no funciona, la oficina de la escuela puede revisarlo."
+          }
+        }
+      }
+    },
+    "Use your school account. Your district sets the youngest age for a student's own sign-in.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa tu cuenta de la escuela. Tu distrito decide la edad mínima para que un estudiante tenga su propio acceso."
+          }
+        }
+      }
+    },
+    "We'll email you a code. There is no password.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le enviaremos un código por correo. No hay contraseña."
+          }
+        }
+      }
+    },
+    "Or we'll send a code to your school email. There is no password.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O enviaremos un código a tu correo de la escuela. No hay contraseña."
+          }
+        }
+      }
+    },
+    "No district is open here yet.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todavía no hay ningún distrito abierto aquí."
+          }
+        }
+      }
+    },
+    "No parent or guardian at this district has that email on file. Ask your campus office which email they have for you.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ningún padre, madre o tutor de este distrito tiene ese correo registrado. Pregunte en la oficina de la escuela qué correo tienen para usted."
+          }
+        }
+      }
+    },
+    "No student at this district has that school account on file. Ask your campus office.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ningún estudiante de este distrito tiene esa cuenta registrada. Pregunta en la oficina de la escuela."
+          }
+        }
+      }
+    },
+    "What to do": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué hacer"
+          }
+        }
+      }
+    },
+    "No written instructions.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay instrucciones escritas."
+          }
+        }
+      }
+    },
+    "How it is scored": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cómo se califica"
+          }
+        }
+      }
+    },
+    "Grade": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calificación"
+          }
+        }
+      }
+    },
+    "Comments on the work": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comentarios sobre el trabajo"
+          }
+        }
+      }
+    },
+    "What you turned in": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que entregaste"
+          }
+        }
+      }
+    },
+    "What you turned in before": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que entregaste antes"
+          }
+        }
+      }
+    },
+    "Take it back to change it": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recuperarlo para cambiarlo"
+          }
+        }
+      }
+    },
+    "You can do this until your teacher grades it.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puedes hacerlo hasta que tu maestro lo califique."
+          }
+        }
+      }
+    },
+    "Work your teacher hasn't graded yet never counts against you.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El trabajo que tu maestro aún no ha calificado nunca cuenta en tu contra."
+          }
+        }
+      }
+    },
+    "You have it back. Turn it in again when it is ready.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya lo tienes de vuelta. Entrégalo otra vez cuando esté listo."
+          }
+        }
+      }
+    },
+    "Your work": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu trabajo"
+          }
+        }
+      }
+    },
+    "Write here, if you want to": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribe aquí, si quieres"
+          }
+        }
+      }
+    },
+    "A note to go with it": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una nota para acompañarlo"
+          }
+        }
+      }
+    },
+    "Your work saves by itself until you turn it in.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu trabajo se guarda solo hasta que lo entregues."
+          }
+        }
+      }
+    },
+    "Saved. Not turned in yet.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardado. Aún no entregado."
+          }
+        }
+      }
+    },
+    "Turn it in": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entregar"
+          }
+        }
+      }
+    },
+    "Turn this in?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Entregar esto?"
+          }
+        }
+      }
+    },
+    "Turn it in?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Entregar?"
+          }
+        }
+      }
+    },
+    "Your teacher sees it then. You can take it back until it is graded.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu maestro lo verá entonces. Puedes recuperarlo hasta que se califique."
+          }
+        }
+      }
+    },
+    "Your answers save as you go.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus respuestas se guardan mientras avanzas."
+          }
+        }
+      }
+    },
+    "The word your teacher gave you": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La palabra que te dio tu maestro"
+          }
+        }
+      }
+    },
+    "Keep working": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seguir trabajando"
+          }
+        }
+      }
+    },
+    "Every question has an answer.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todas las preguntas tienen respuesta."
+          }
+        }
+      }
+    },
+    "See your answers and the key": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver tus respuestas y las correctas"
+          }
+        }
+      }
+    },
+    "Saved.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardado."
+          }
+        }
+      }
+    },
+    "Not saved yet. Check your connection. We will keep trying.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no se guardó. Revisa tu conexión. Seguiremos intentando."
+          }
+        }
+      }
+    },
+    "Time is up. Your answers are turned in.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se acabó el tiempo. Tus respuestas fueron entregadas."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
