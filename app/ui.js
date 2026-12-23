@@ -57,7 +57,7 @@ export async function sel(table, cols = '*', build = q => q) {
 }
 // Records (vendors, accounts, locations, items, assets, contracts) by id, for names in tables
 export async function records(kinds) {
-  const rows = await sel('records', 'id,kind,key,name', q => q.in('kind', kinds));
+  const rows = (await rpc('record_names', { p_kinds: kinds })).map(([id, kind, key, name, object]) => ({ id, kind, key, name, data: { fasrg: { object } } }));
   const by = Object.fromEntries(rows.map(r => [r.id, r]));
   by.$list = kind => rows.filter(r => r.kind === kind).sort((a, b) => a.name.localeCompare(b.name));
   by.$name = id => by[id]?.name || '';
@@ -177,6 +177,7 @@ export function openDialog(title, body, onReady) {
   d.setAttribute('aria-labelledby', 'dlgtitle');
   if (!d.open) d.showModal();
   if (onReady) onReady(d);
+  if ([...d.querySelectorAll('select')].some(s => s.options.length > 25)) import('./pick.js').then(m => m.upgradeAll(d));   // type to find one of thousands
 }
 // ---------- recommendations: a verdict, a one-line summary, and every reason behind an (i) button ----------
 const INFO = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.25"/><path d="M12 11v5.5"/><circle cx="12" cy="7.6" r="0.7" fill="currentColor"/></svg>';

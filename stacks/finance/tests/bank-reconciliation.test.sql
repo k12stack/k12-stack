@@ -12,6 +12,8 @@
 \set TESS '00000000-0000-0000-0000-000000000013'
 \set RAY  '00000000-0000-0000-0000-000000000014'
 \set CFO  '00000000-0000-0000-0000-000000000003'
+-- Each bill has its own payment here, so there are three to match (0605 pays a vendor's bills together otherwise).
+update settings set value = 'false' where key = 'one_payment_per_vendor';
 set role authenticated;
 
 -- ===== Three payments: two identical (the duplicate) and one the bank will not have posted yet =====

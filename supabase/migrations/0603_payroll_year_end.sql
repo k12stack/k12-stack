@@ -152,7 +152,7 @@ declare a jsonb; r1 jsonb; r2 jsonb; fwd jsonb; back jsonb; src text := 'summer_
 begin
   a := authorize('finance.journal.enter', dept_for('accounts_payable'));
   if not (a ->> 'allowed')::boolean then return a; end if;
-  if p_as_of is null then return refuse('finance.journal.enter', 'Choose the day to work it out for.'); end if;
+  if p_as_of is null then return refuse('finance.journal.enter', 'No day is chosen. Choose the day to work it out for.'); end if;
   if exists (select 1 from journal_entries where source = src and status in ('Draft', 'Posted')) then
     return refuse('finance.journal.enter', format('The entry for %s is already drafted or posted. Look for it on the Journal screen.', to_char(p_as_of, 'FMMon FMDD, YYYY')), src); end if;
   if exists (select 1 from _summer_pay(p_as_of) s left join records r on r.id = s.account where s.owed > 0 and r.data -> 'fasrg' ->> 'fund' is null) then
@@ -164,7 +164,7 @@ begin
              union all select 2, (select key from records where id = control_account('wages', fund)), 0, sum(pay), 'Owed to staff' from x group by fund
              union all select 3, (select key from records where id = control_account('accrual', fund)), 0, sum(share), 'The district''s share, at the rate on each last check' from x group by fund having sum(share) > 0)
   select jsonb_agg(jsonb_build_object('account', key, 'debit', dr, 'credit', cr, 'memo', memo) order by o, key), jsonb_agg(jsonb_build_object('account', key, 'debit', cr, 'credit', dr, 'memo', memo) order by o, key) into fwd, back from l;
-  if fwd is null then return refuse('finance.journal.enter', 'Nobody on a contract has earned more than they were paid by that day, so there is nothing to record.'); end if;
+  if fwd is null then return refuse('finance.journal.enter', 'Nobody on a contract has earned more than they were paid by that day, so there is nothing to record. Check the day, and that contracts are on Payroll setup.'); end if;
   r1 := create_journal_entry(p_as_of, format('Pay earned through %s and not yet paid', to_char(p_as_of, 'FMMon FMDD, YYYY')), fwd, src);
   if not (r1 ->> 'allowed')::boolean then return r1; end if;
   r2 := create_journal_entry(p_as_of + 1, format('Takes back %s, because the summer checks charge these accounts again', r1 ->> 'id'), back, 'summer_pay_back:' || p_as_of);

@@ -61,15 +61,19 @@ export function readTable(t) {
 export async function download(btn) {
   const t = (btn.closest('[data-tbox]') || btn.closest('p')?.previousElementSibling)?.querySelector('table');
   if (!t) return;
-  const { stack, view } = here, { columns, rows } = readTable(t);
+  const { view } = here, { columns, rows } = readTable(t);
   if (!rows.length) return toast('No rows match, so there is nothing to download.', 'bad');
   btn.disabled = true;
   try {
-    await rpc('log_list_download', { p_stack: stack, p_screen: view, p_columns: columns, p_rows: rows.length });
-    const url = URL.createObjectURL(new Blob([csvText(columns, rows)], { type: 'text/csv;charset=utf-8' }));
-    const a = Object.assign(document.createElement('a'), { href: url, download: `${view.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${new Date().toLocaleDateString('en-CA')}.csv` });
-    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
-    toast(`${rows.length} ${rows.length === 1 ? 'row' : 'rows'} downloaded. The download is in the audit log.`, 'ok');
+    await saveCsv(view, columns, rows);
   } catch (e) { toast(e.message, 'bad'); } finally { btn.disabled = false; }
+}
+/** Asks the server, then hands over the file. `name` names the file; `screen` is the screen the list is on. */
+export async function saveCsv(name, columns, rows, screen = here.view) {
+  await rpc('log_list_download', { p_stack: here.stack, p_screen: screen, p_columns: columns, p_rows: rows.length });
+  const url = URL.createObjectURL(new Blob([csvText(columns, rows)], { type: 'text/csv;charset=utf-8' }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${new Date().toLocaleDateString('en-CA')}.csv` });
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+  toast(`${rows.length} ${rows.length === 1 ? 'row' : 'rows'} downloaded. The download is in the audit log.`, 'ok');
 }
 if (typeof document !== 'undefined') document.addEventListener('click', e => { const b = e.target.closest?.('[data-tdl]'); if (b) download(b); });
