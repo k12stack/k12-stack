@@ -828,6 +828,13 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case withdraw_agenda_item
     case withdraw_board_packet
     // Screens described once for the website and the phone (0450): the reader, then the website's own steps
+    case start_attendance_map
+    case save_attendance_area
+    case remove_attendance_area
+    case load_attendance_areas
+    case put_away_attendance_map
+    case adopt_attendance_map
+    case count_homes_into_blocks
     case save_facility_need
     case close_facility_need
     case find_facility_needs

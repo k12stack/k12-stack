@@ -224,6 +224,8 @@ final class ServerTests: XCTestCase {
             "pick_plan_need", "share_capital_plan", "save_campus_capacity", "save_facility_plan_part", "remove_facility_plan_part", "record_plan_presentation",
             "save_project_cash", "load_schedule", "mark_key_date", "start_closeout", "save_closeout_item", "decide_closeout_item",
             "save_handover_equipment", "hand_over_equipment",
+            "start_attendance_map", "save_attendance_area", "remove_attendance_area", "load_attendance_areas", "put_away_attendance_map", "adopt_attendance_map",
+            "count_homes_into_blocks",
             "mfa_status", "mfa_verified", "mfa_turn_off", "mfa_rules", "mfa_resets_list", "mfa_reset_request", "mfa_reset_decide",
             "backup_overview",
         ])

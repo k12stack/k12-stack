@@ -34,8 +34,8 @@
 
 select set_config('k12.org', 'a0000000-0000-0000-0000-000000000001', false);
 -- Only the time and pay seed, the people leaving, the second System Architect, the forecast and the job sites come after it: none adds leave
-\set loader `grep -o "demo[a-z_]*\.sql" scripts/load-demo.sh | tail -7 | tr '\n' ' '`
-select t_ok(:'loader' = 'demo_time_off.sql demo_time_pay.sql demo_leaving.sql demo_architects.sql demo_forecast.sql demo_sites.sql demo_capital.sql ', 'The demo loader loads the time off seed after the rest, then time and pay, people leaving, the second System Architect, the forecast and the job sites');
+\set loader `grep -o "demo[a-z_]*\.sql" scripts/load-demo.sh | tail -8 | tr '\n' ' '`
+select t_ok(:'loader' = 'demo_time_off.sql demo_time_pay.sql demo_leaving.sql demo_architects.sql demo_forecast.sql demo_sites.sql demo_capital.sql demo_areas.sql ', 'The demo loader loads the time off seed after the rest, then time and pay, people leaving, the second System Architect, the forecast and the job sites');
 
 create temp table to_before as select id from absences;
 \i supabase/seed/demo_time_off.sql

@@ -8,7 +8,7 @@ meant for district tools that aren't built yet. Functions starting with `_` here
 row-level-security policies call, which must stay executable by signed-in users (0088); `orgs.test.sql` checks that. **The owner reviews this list**; a later migration revokes the ones
 confirmed unused. Each still passes its own authority check, so being on this list is not by itself a hole.
 
-394 functions:
+401 functions:
 
 - `_campus_learning`
 - `_enrolled`
@@ -34,6 +34,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `add_project_file`
 - `add_to_deposit`
 - `add_work_order_photo`
+- `adopt_attendance_map`
 - `ai_internal_server_remove`
 - `ai_internal_server_save`
 - `ai_internal_server_status`
@@ -102,6 +103,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `contractor_sign_report`
 - `control_account`
 - `core_admin`
+- `count_homes_into_blocks`
 - `court_orders_due_for_review`
 - `create_task`
 - `current_guardian_id`
@@ -194,6 +196,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `legal_value`
 - `line_uncommitted`
 - `link_job_description`
+- `load_attendance_areas`
 - `load_old_trial_balance_line`
 - `load_payroll_register_line`
 - `load_payroll_ytd`
@@ -249,6 +252,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `public_districts`
 - `publish`
 - `purchase_thresholds_for`
+- `put_away_attendance_map`
 - `reads_all`
 - `receipt_account_check`
 - `receivable_balance`
@@ -270,6 +274,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `release_hold`
 - `release_key_status`
 - `remittance_for`
+- `remove_attendance_area`
 - `remove_cash_date`
 - `remove_drawing_mark`
 - `remove_facility_plan_part`
@@ -302,6 +307,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `review_court_order`
 - `rollback_legal_change`
 - `save_alert_template`
+- `save_attendance_area`
 - `save_campus_capacity`
 - `save_capital_plan`
 - `save_cash_date`
@@ -369,6 +375,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `ss_app_people`
 - `ss_grant_people`
 - `staff_map`
+- `start_attendance_map`
 - `start_closeout`
 - `start_enrollment_outlook`
 - `start_forecast`

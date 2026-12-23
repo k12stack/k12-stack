@@ -11,19 +11,21 @@ insert into auth.users (id, is_anonymous) select md5('pj' || key)::uuid, true fr
 insert into demo_sessions (auth_user_id, persona) select md5('pj' || key)::uuid, key from demo_personas where person is not null;
 create function pj_as(p_persona text) returns void language sql as $$
   select set_config('request.jwt.claim.sub', md5('pj' || p_persona)::uuid::text, false) $$;
--- The person's Projects screens.
+-- The person's Projects screens, without the ones the server describes (their own tests hold those).
+create function pj_described() returns text[] language sql security definer as $$ select array_agg(split_part(label, '/', 2)) from core_providers where kind = 'screen' and label like 'projects/%' $$;
+grant execute on function pj_described() to authenticated;
 create function pj_screens() returns text[] language sql as $$
   select coalesce(array_agg(s ->> 'screen' order by s ->> 'screen' collate "C"), '{}')
     from jsonb_array_elements(my_app_areas()) a, jsonb_array_elements(a -> 'screens') s
-   where s ->> 'stack' = 'projects' and s ->> 'screen' not in ('Settings', 'Import', 'Signatures') $$;
+   where s ->> 'stack' = 'projects' and s ->> 'screen' not in ('Settings', 'Import', 'Signatures') and not s ->> 'screen' = any (pj_described()) $$;
 create function pj_n(p jsonb, p_key text) returns int language sql as $$ select jsonb_array_length(coalesce(p -> p_key, '[]')) $$;
 grant execute on function pj_as(text), pj_screens(), pj_n(jsonb, text) to authenticated;
 
 select (select c.id from construction_contracts c where c.kind = 'Professional services' and c.project = 'CP-DEMO2' limit 1) as ae \gset
 
-select t_ok((select count(*) from app_screens where stack = 'projects' and may = '_app_menu_may(text,text)'::regprocedure) = 7,
+select t_ok((select count(*) from app_screens where stack = 'projects' and may = '_app_menu_may(text,text)'::regprocedure and screen in ('Overview', 'Projects', 'Change orders', 'Pay applications', 'RFIs and submittals', 'Board report', 'Funding')) = 7,
             'Seven Projects screens are registered, each following the website''s menu');
-select t_ok((select array_agg(screen order by sort) from app_screens where stack = 'projects' and sort < 900)
+select t_ok((select array_agg(screen order by sort) from app_screens where stack = 'projects' and sort < 900 and screen not in (select split_part(label, '/', 2) from core_providers where kind = 'screen'))
               = array['Overview', 'Projects', 'Change orders', 'Pay applications', 'RFIs and submittals', 'Board report', 'Funding'],
             'in the website''s menu order, under the Projects area');
 set role authenticated;

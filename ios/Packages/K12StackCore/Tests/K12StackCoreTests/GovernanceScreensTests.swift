@@ -247,6 +247,21 @@ final class GovernanceScreensTests: XCTestCase {
         XCTAssertFalse(load.runsAtOnce, "A file is chosen first")
     }
 
+    func testAttendanceAreasAreDrawnAndANewOneKeepsItsCorners() throws {
+        let made = GovernanceScreens.Screen(json: json(#"""
+        {"allowed": true, "stack": "student_records", "screen": "Attendance areas", "map": {"areas": [{"id": "a1", "name": "Oak Park Middle (demo)", "color": 1, "shape": [[30.9, -97.1], [30.9, -97.0], [31.0, -97.0], [31.0, -97.1]]}, {"id": "a2", "name": "Bad", "shape": [[1, 2]]}],
+          "campuses": [{"id": "c1", "name": "Oak Park Middle (demo)", "lat": 30.95, "lng": -97.05}, {"id": "c2", "name": "Nowhere"}],
+          "draw": {"id": "draw", "label": "Draw an area", "call": "save_attendance_area", "args": {"p_map": "AM-1"}, "fields": [{"name": "p_campus", "label": "Campus", "required": true}]}}}
+        """#))
+        let map = try XCTUnwrap(made.map)
+        XCTAssertEqual(map.areas.map(\.name), ["Oak Park Middle"])
+        XCTAssertEqual(map.areas[0].middle.lat, 30.95, accuracy: 0.0001)
+        XCTAssertEqual(map.campuses.map(\.id), ["c1"])
+        let step = GovernanceScreens.AreaMap.outlined(try XCTUnwrap(map.draw), corners: [.init(lat: 30.1234567, lng: -97), .init(lat: 30.2, lng: -97), .init(lat: 30.2, lng: -96.9)])
+        XCTAssertEqual(try GovernanceScreens.arguments(step, ["p_campus": "c1"]), json(#"{"p_map": "AM-1", "p_shape": [[30.123457, -97], [30.2, -97], [30.2, -96.9]], "p_campus": "c1"}"#))
+        XCTAssertNil(GovernanceScreens.Screen(json: json(#"{"allowed": true, "map": {"areas": [], "campuses": []}}"#)).map)
+    }
+
     func testAChartWithNothingInItIsNotDrawn() throws {
         let made = GovernanceScreens.Screen(json: json(#"{"allowed": true, "chart": {"kind": "bar", "title": "Money", "unit": "money", "x": ["FY 2028", "FY 2029"], "series": [{"name": "To spend", "values": [1500000, null]}, {"name": "Low", "values": [1, 2], "quiet": true}]}}"#))
         let chart = try XCTUnwrap(made.chart)

@@ -920,4 +920,13 @@ KINDS = [
     col("cost", False, "number", "", "38000"),
     col("pm_every_days", False, "number", "Days between preventive work.", "90"),
     col("warranty_ends", False, "date YYYY-MM-DD", "", "2027-08-01")]},
+ {"kind": "planning_blocks", "title": "Where students live, by block", "who": "Student Records (Specialist and above)",
+  "description": "Counts of students by small block, for attendance areas. One row for each block and level: the block's middle and how many students live around it. No names. Loading this takes the place of the homes counted from Transportation.",
+  "columns": [
+    col("block", True, "text", "Your own number for the block.", "B-014"),
+    col("lat", True, "number", "", "30.9712"),
+    col("lng", True, "number", "", "-97.0184"),
+    col("level", True, "Elementary | Middle | High", "", "Elementary"),
+    col("students", True, "number", "Living there now.", "34"),
+    col("later", False, "number", "Expected in about five years, with the homes being built.", "52")]},
 ]

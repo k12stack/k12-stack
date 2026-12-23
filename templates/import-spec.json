@@ -5081,5 +5081,55 @@
     "example": "2027-08-01"
    }
   ]
+ },
+ {
+  "kind": "planning_blocks",
+  "title": "Where students live, by block",
+  "who": "Student Records (Specialist and above)",
+  "description": "Counts of students by small block, for attendance areas. One row for each block and level: the block's middle and how many students live around it. No names. Loading this takes the place of the homes counted from Transportation.",
+  "columns": [
+   {
+    "name": "block",
+    "required": true,
+    "type": "text",
+    "help": "Your own number for the block.",
+    "example": "B-014"
+   },
+   {
+    "name": "lat",
+    "required": true,
+    "type": "number",
+    "help": "",
+    "example": "30.9712"
+   },
+   {
+    "name": "lng",
+    "required": true,
+    "type": "number",
+    "help": "",
+    "example": "-97.0184"
+   },
+   {
+    "name": "level",
+    "required": true,
+    "type": "Elementary | Middle | High",
+    "help": "",
+    "example": "Elementary"
+   },
+   {
+    "name": "students",
+    "required": true,
+    "type": "number",
+    "help": "Living there now.",
+    "example": "34"
+   },
+   {
+    "name": "later",
+    "required": false,
+    "type": "number",
+    "help": "Expected in about five years, with the homes being built.",
+    "example": "52"
+   }
+  ]
  }
 ]

@@ -55,7 +55,7 @@ export function drawScreen(root, j, { redraw, go = () => {}, href, extras = {}, 
     (j.pick?.options?.length || j.search ? `<div class="ssbar">${j.pick?.options?.length ? `<label>${esc(j.pick.label)}<select data-pick>${j.pick.none ? `<option value="">${esc(j.pick.none)}</option>` : ''}${j.pick.options.map(o => `<option value="${esc(o.value)}" ${o.value === (j.ref || j.pick.ref) ? 'selected' : ''}>${esc(plain(o.label))}</option>`).join('')}</select></label>` : ''}${
       j.search ? `<label>${esc(j.search.prompt)}<input type="search" data-search value="${esc(j.search.q || '')}"></label>` : ''}</div>` : '') +
     (j.tiles?.length ? kpis(j.tiles.map(t => ({ label: t.label, value: t.open ? `<a href="${href(t.open)}">${esc(t.value)}</a>` : esc(t.value), sub: t.detail ? esc(plain(t.detail)) : '', tone: t.tone }))) : '') +
-    (extras.before ? extras.before(j) : '') + (j.drawing ? '<div class="card dw" data-drawing></div>' : '') + (j.chart ? card('', chart(j.chart)) : '') + (j.empty && !j.sections?.length ? `<div class="empty">${esc(j.empty)}</div>` : '') + (j.sections || []).map(section).join('') + (extras.after ? extras.after(j) : '');
+    (extras.before ? extras.before(j) : '') + (j.drawing ? '<div class="card dw" data-drawing></div>' : '') + (j.map?.areas?.length || j.map?.draw ? '<div class="card" data-areas></div>' : '') + (j.chart ? card('', chart(j.chart)) : '') + (j.empty && !j.sections?.length ? `<div class="empty">${esc(j.empty)}</div>` : '') + (j.sections || []).map(section).join('') + (extras.after ? extras.after(j) : '');
   const wire = root => { bind('[data-act]', 'click', (e, b) => step(acts[+b.dataset.act], redraw, attach), root); bind('[data-file]', 'click', (e, b) => openFile(files[+b.dataset.file]), root); bind('[data-row]', 'click', (e, b) => record(rows[+b.dataset.row]), root); };
   const files = [], record = r => openDialog(plain(r.title), `${r.detail ? `<p>${esc(plain(r.detail))}</p>` : ''}${r.status ? `<p>${pill(r.status, r.tone || '')}</p>` : ''}${
     r.facts?.length || r.value ? `<dl class="facts">${[...(r.value ? [['Figure', r.value]] : []), ...(r.facts || [])].map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(plain(v))}</dd></div>`).join('')}</dl>` : ''}${
@@ -64,6 +64,7 @@ export function drawScreen(root, j, { redraw, go = () => {}, href, extras = {}, 
     r.link ? `<p><a href="${esc(r.link)}" target="_blank" rel="noopener">${esc(r.link_label || 'Open')}</a></p>` : ''}<div class="ssacts">${(r.actions || []).map(a => button(a)).join('')}</div>`, wire);
   wire(root); hovers(root);
   if (j.drawing) import('./shared-drawing.js').then(m => m.drawDrawing(root.querySelector('[data-drawing]'), j.drawing, { getFile, step: a => step(a, redraw, attach) }));
+  if (root.querySelector('[data-areas]')) import('./shared-map.js').then(m => m.drawMap(root.querySelector('[data-areas]'), j.map, { step: a => step(a, redraw, attach) }));
   bind('[data-pick]', 'change', (e, s) => go('ref', s.value), root); bind('[data-search]', 'change', (e, s) => go('q', s.value.trim()), root);
   if (extras.wire) extras.wire(j, { redraw, step: a => step(a, redraw, attach), record, go });
 }

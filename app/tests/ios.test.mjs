@@ -238,6 +238,8 @@ const MAY_CALL = [
   'pick_plan_need', 'share_capital_plan', 'save_campus_capacity', 'save_facility_plan_part', 'remove_facility_plan_part', 'record_plan_presentation',
   'save_project_cash', 'load_schedule', 'mark_key_date', 'start_closeout', 'save_closeout_item', 'decide_closeout_item',
   'save_handover_equipment', 'hand_over_equipment',
+  'start_attendance_map', 'save_attendance_area', 'remove_attendance_area', 'load_attendance_areas', 'put_away_attendance_map', 'adopt_attendance_map',
+  'count_homes_into_blocks',
   // A second sign-in step (0288): the person's own status, recording a code that checked out, turning it off before the
   // last app goes, the district's rule to read, and resets two administrators approve. The authenticator apps
   // themselves are added and removed through the sign-in service's own MFA API, as the person.

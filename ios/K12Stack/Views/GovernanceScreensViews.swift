@@ -246,6 +246,18 @@ struct GovernanceScreenView: View {
                 }
             }
         }
+        if let map = answer.map {
+            Section {
+                NavigationLink {
+                    ScreenMapView(map: map, title: GovernanceScreens.plain(answer.title ?? title)) { words in
+                        note = words
+                        Task { await load() }
+                    }
+                } label: {
+                    Label("Open the map", systemImage: "map").fontWeight(.semibold)
+                }
+            }
+        }
         if let chart = answer.chart {
             Section { ScreenChartView(chart: chart) }
         }

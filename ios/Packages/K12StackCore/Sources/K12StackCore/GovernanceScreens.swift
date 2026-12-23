@@ -50,6 +50,8 @@ public enum GovernanceScreens {
         .set_plan_money, .pick_plan_need, .share_capital_plan, .save_campus_capacity, .save_facility_plan_part,
         .remove_facility_plan_part, .record_plan_presentation, .save_project_cash, .load_schedule, .mark_key_date,
         .start_closeout, .save_closeout_item, .decide_closeout_item, .save_handover_equipment, .hand_over_equipment,
+        .start_attendance_map, .save_attendance_area, .remove_attendance_area, .load_attendance_areas, .put_away_attendance_map,
+        .adopt_attendance_map, .count_homes_into_blocks,
     ]
 
     /// The reader for a stack's screens, or nil for a stack these screens are not.
@@ -67,7 +69,7 @@ public enum GovernanceScreens {
         "business_office": ["Forecast", "Cash flow", "Similar districts"],
         "projects": ["Daily reports", "Site items", "Drawings", "Site meetings", "Materials", "Contractors", "Schedule", "Closeout",
                      "Project cash", "Capital plan", "Facility plan"],
-        "student_records": ["Enrollment outlook"],
+        "student_records": ["Enrollment outlook", "Attendance areas"],
     ]
 
     /// Whether this view draws the screen, so a tile or a row can open it in place.
@@ -465,6 +467,72 @@ public enum GovernanceScreens {
         }
     }
 
+    /// Attendance areas on a map (0480): each area's campus and corners, the campuses, and the step that draws a new one.
+    /// The server hands over no student and no count here; the counts are in the sections, and small ones are not said.
+    public struct AreaMap: Sendable, Equatable {
+        public struct Spot: Sendable, Equatable {
+            public var lat: Double
+            public var lng: Double
+            public init(lat: Double, lng: Double) {
+                self.lat = lat
+                self.lng = lng
+            }
+        }
+
+        public struct Area: Sendable, Equatable, Identifiable {
+            public var id: String
+            public var name: String
+            public var corners: [Spot]
+            /// The same campus has the same color, one of five.
+            public var color: Int
+            /// Where the name goes: the middle of the area's own box.
+            public var middle: Spot {
+                let lats = corners.map(\.lat), lngs = corners.map(\.lng)
+                return Spot(lat: ((lats.min() ?? 0) + (lats.max() ?? 0)) / 2, lng: ((lngs.min() ?? 0) + (lngs.max() ?? 0)) / 2)
+            }
+        }
+
+        public struct Campus: Sendable, Equatable, Identifiable {
+            public var id: String
+            public var name: String
+            public var spot: Spot
+        }
+
+        public var areas: [Area]
+        public var campuses: [Campus]
+        public var draw: Action?
+
+        init?(_ json: JSONValue?, lists: [String: [Option]]) {
+            guard let json, json.object != nil else { return nil }
+            areas = (json["areas"]?.array ?? []).compactMap { a in
+                guard let id = GovernanceScreens.text(a["id"]) else { return nil }
+                let corners: [Spot] = (a["shape"]?.array ?? []).compactMap { AreaMap.spot($0) }
+                guard corners.count >= 3 else { return nil }
+                return Area(id: id, name: GovernanceScreens.plain(GovernanceScreens.text(a["name"]) ?? ""), corners: corners, color: Int(a["color"]?.number ?? 0))
+            }
+            campuses = (json["campuses"]?.array ?? []).compactMap { c in
+                guard let id = GovernanceScreens.text(c["id"]), let lat = c["lat"]?.number, let lng = c["lng"]?.number, abs(lat) <= 90, abs(lng) <= 180 else { return nil }
+                return Campus(id: id, name: GovernanceScreens.plain(GovernanceScreens.text(c["name"]) ?? ""), spot: Spot(lat: lat, lng: lng))
+            }
+            draw = json["draw"].flatMap { Action($0, lists: lists) }
+            if areas.isEmpty && draw == nil { return nil }
+        }
+
+        static func spot(_ json: JSONValue) -> Spot? {
+            guard let pair = json.array, pair.count >= 2, let lat = pair[0].number, let lng = pair[1].number, abs(lat) <= 90, abs(lng) <= 180 else { return nil }
+            return Spot(lat: lat, lng: lng)
+        }
+
+        /// The step with the new area's corners in it, latitude first, the way the website keeps them.
+        public static func outlined(_ action: Action, corners: [Spot]) -> Action {
+            var made = action
+            var args = action.args.object ?? [:]
+            args["p_shape"] = .array(corners.map { .array([.number(($0.lat * 1_000_000).rounded() / 1_000_000), .number(($0.lng * 1_000_000).rounded() / 1_000_000)]) })
+            made.args = .object(args)
+            return made
+        }
+    }
+
     /// The figures a screen draws, the same ones the website draws: bars or lines side by side, or work over time (0471).
     public struct Chart: Sendable, Equatable {
         public struct Series: Sendable, Equatable, Identifiable {
@@ -562,6 +630,7 @@ public enum GovernanceScreens {
         public var sections: [Section]
         public var drawing: Drawing?
         public var chart: Chart?
+        public var map: AreaMap?
         /// Whether the phone keeps this answer to show without a signal.
         public var offline: Bool
 
@@ -596,6 +665,7 @@ public enum GovernanceScreens {
             actions = (json["actions"]?.array ?? []).compactMap { Action($0, lists: lists) }
             drawing = Drawing(json["drawing"], lists: lists)
             chart = Chart(json["chart"])
+            map = AreaMap(json["map"], lists: lists)
             offline = json["offline"]?.bool ?? false
             sections = (json["sections"]?.array ?? []).enumerated().map { index, s in
                 Section(index: index, title: GovernanceScreens.text(s["title"]).map(GovernanceScreens.plain) ?? "",
