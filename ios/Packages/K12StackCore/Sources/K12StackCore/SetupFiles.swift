@@ -220,8 +220,19 @@ public enum SetupFiles {
             lines.append(n + 1)
         }
         guard !rows.isEmpty else { throw Problem.empty }
+        // The names are what is sent to be matched. A first line that says what the rows below it say ("Nurse", "Oakdale")
+        // is a row too, so the file has no names and nothing of it is sent.
+        for (i, title) in headers.enumerated() where !usualNames.contains(title.lowercased()) {
+            guard !rows.contains(where: { $0[i].caseInsensitiveCompare(title) == .orderedSame }) else { throw Problem.noHeader }
+        }
         return SetupTable(name: name, headers: headers, rows: rows, lines: lines)
     }
+
+    /// Names a column often has that its rows may say too, such as a column School with the kind of place in it.
+    private static let usualNames: Set<String> = [
+        "school", "campus", "building", "location", "site", "office", "department", "name", "title", "position", "job", "kind", "type", "category",
+        "status", "grade", "room", "date", "phone", "email", "address", "vendor", "student", "teacher", "staff", "employee", "other", "notes", "id",
+    ]
 
     private static func clean(_ cell: String) -> String {
         cell.split(whereSeparator: \.isWhitespace).joined(separator: " ")

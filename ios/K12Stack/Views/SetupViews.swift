@@ -689,9 +689,15 @@ struct SetupHintBar: ViewModifier {
             .safeAreaInset(edge: .top) {
                 if let hint {
                     VStack(alignment: .leading, spacing: 8) {
-                        Label(hint.say, systemImage: "tray.and.arrow.down")
-                            .font(.subheadline)
-                            .multilineTextAlignment(.leading)
+                        HStack(alignment: .top) {
+                            Label(hint.say, systemImage: "tray.and.arrow.down")
+                                .font(.subheadline)
+                                .multilineTextAlignment(.leading)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            Button("Hide this", systemImage: "xmark") { self.hint = nil }
+                                .labelStyle(.iconOnly)
+                                .buttonStyle(.borderless)
+                        }
                         if hint.canLoad, let kind = hint.kind, let title = hint.title {
                             NavigationLink { SetupFileView(kind: kind, app: app) { await load() } } label: { Text("Load \(title)") }
                                 .buttonStyle(.glassProminent)
@@ -701,6 +707,8 @@ struct SetupHintBar: ViewModifier {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .pane()
                     .padding(.horizontal)
+                    // It stands over the screen, so the largest text sizes leave room for what is under it
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                 }
             }
             .task { await load() }

@@ -59,6 +59,8 @@ final class SetupFilesTests: XCTestCase {
     func testAFileWithNoNamesForItsColumnsIsNotGuessedAt() {
         // The first line would be sent as column names, and here it is a person
         XCTAssertEqual(problem("Ana Ruiz,ana@example.org,555-201-0100\nLee Park,lee@example.org,555-201-0101\nSam,Cole,Nurse\n"), .noHeader)
+        XCTAssertEqual(problem("Ana Ruiz,Nurse,Riverbend\nLee Park,Clerk,Oakdale\nSam Cole,Nurse,Oakdale\n"), .noHeader, "the first line says what a later one says")
+        XCTAssertNil(problem("Name,School\nOakdale High,School\nBus Barn,Other\n"))
         XCTAssertEqual(problem(""), .empty)
         XCTAssertEqual(problem("Name,Email\n"), .empty)
     }

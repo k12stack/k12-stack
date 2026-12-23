@@ -7062,6 +7062,16 @@
           }
         }
       }
+    },
+    "Hide this": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar esto"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

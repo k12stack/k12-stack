@@ -567,6 +567,8 @@ final class AppModel {
     /// The person's Stacks list. A district whose database is older than the app has none yet. The list kept from the
     /// last time shows at once, for the same person only, and the fresh one replaces it when it comes.
     func loadAreas() async {
+        // While working as System Architect (0354) the list stays the person's own; it is read again when they go back.
+        guard architectUntil == nil else { return }
         let generation = signInGeneration
         if areas.isEmpty, let me, let copy = OfflineStore.copy, copy.belongs(to: me.person),
            let saved = copy.areas {
