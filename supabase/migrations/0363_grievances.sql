@@ -764,6 +764,7 @@ begin
         'status', z.words, 'tone', case when z.overdue then 'bad' when z.status = 'Open' then 'warn' end, 'open', case when z.filed_via <> 'Human Resource' then jsonb_build_object('screen', 'Grievances', 'ref', z.id) end)) order by z.overdue desc, z.status <> 'Open', z.filed_on desc), '[]'), count(*) filter (where z.overdue) into rows_, bad
       from (select x.*, t as st, _grievance_state_words(x, t) words, _grievance_overdue(x, t) overdue from grievances x left join lateral (select * from grievance_steps q where q.grievance = x.id order by q.no desc limit 1) t on true
              where _grievance_part(x) is not null and x.filed_on > _gov_today() - 1100 limit 500) z;
+    if not mg and jsonb_array_length(coalesce(rows_, '[]')) = 0 then return jsonb_build_object('allowed', false, 'reason', 'You are not hearing a grievance. An employee files one under My HR.'); end if;
     if mg then
       acts := jsonb_build_array(_gc_a('enter', 'Enter one filed on paper', 'enter_grievance', '{}', jsonb_build_array(
         _gc_f('kind', 'Who filed it', 'choice', true, 'Parent or guardian', jsonb_build_object('arg', 'p_fields.filer_kind', 'options', _gc_words(array['Parent or guardian', 'Student', 'Community member']))),
