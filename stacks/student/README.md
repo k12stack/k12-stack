@@ -31,6 +31,8 @@ None registered for this stack yet. Work order task 10 checks every setting a fu
 | Discipline | 0157 | Referrals, encrypted narratives, decisions, parent notice, removals, the restraint log |
 | Discipline: limits | 0367 | The longest removal, limited grades, what must exist first, the office that decides, reminders. No number is built in: `student_limits` holds what a district entered and a second person confirmed |
 | Special programs | 0158 | One case file for four programs, named access, deadline clocks, the plan writer, accommodations for teachers |
+| Transfers | 0374 | A family asks for another campus and answers the offer; seats each campus enters; a decision with a reason. Off until the district writes its rules |
+| Athletics | 0374 | Teams, coaches, rosters by year, and a checklist. A physical is on file or not, with its date and nothing it found |
 | Data protection | 0152 | Field classes, masking and reveal, exports with a second person, shares to other stacks, the access log, access reviews |
 
 Rules for anyone adding to it:

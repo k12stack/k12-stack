@@ -752,6 +752,26 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case submit_registration
     case take_attendance
     case transfer_student
+    // Rental close-out, the district's own energy numbers, transfers and teams (0373, 0374). A family asks and answers on
+    // the family portal, and a deposit is approved and paid in Business and Finance on the website.
+    case close_out_rental
+    case rental_closeouts
+    case energy_data_sources
+    case enter_utility_bill
+    case load_meter_readings
+    case transfers_overview
+    case transfer_detail
+    case decide_transfer
+    case answer_transfer
+    case enter_transfer
+    case save_transfer_seats
+    case athletics_overview
+    case athletic_team
+    case save_athletic_team
+    case save_athletic_form
+    case set_team_coach
+    case set_team_player
+    case record_athletic_item
     case withdraw_student
     // Attendance follow-up and discipline limits (0366, 0367)
     case add_packet_paper

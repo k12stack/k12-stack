@@ -56,6 +56,9 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Put 40 CFR 763.84, 763.85, 763.92, 763.93 and 763.95, and 4 TAC 7.146, 7.201, 7.202 and 7.204, into the legal baseline by GOVERNANCE.md.
 
 ## Facility Rental
+- Paying online, the renter's insurance certificate as a file, and emails to renters when a request is decided or an event is closed out.
+- Counsel: how long a deposit may be held (0373).
+- District events on the same calendar as rentals.
 
 ## Project Management
 
@@ -236,6 +239,8 @@ Work that is worth doing and is not in the current work order. One line each. No
 - SIS safeguards: second sign-in factor before a reveal, an export approval or emergency access, once Core sign-in offers step-up to staff.
 - SIS safeguards: mask the students import and the family portal's own reads the same way (they go through server functions today, but are not in `sis_fields`).
 - SIS: state reporting feeds (PEIMS/TEDS attendance, enrollment, discipline, special programs) through the Core reporting service, once R-01 and S-01 are supplied. Nothing is registered as a report feed yet.
+- SIS: transfers from other districts, yearly renewal, transfers a law requires, and what a move means for sports (0374; counsel first).
+- SIS: a family asks for a transfer from the iPhone app. The app has no family sign-in; families use the portal on the website.
 - SIS: TREx transfer file for records requests (S-02) and the Academic Achievement Record transcript format (S-03).
 - SIS: classify SIS tables by records series (`classify_record`) once the knowledge base maps student records series; legal-hold guards are on, retention is not.
 - SIS: family portal views for the schedule and for a special programs plan (needs a parent-rights portal area for each; 0073 has none).
@@ -252,6 +257,7 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Energy: natural gas and water interval detectors beyond overnight use (flow that never reaches zero, a sudden step).
 - Energy: a meter replacement screen (close one meter, open the next, keep the history joined); today the columns exist and only Import fills them.
 - Energy: the "Run the checks now" button for a visitor's sandbox is the only sweep there; the hourly job skips sandboxes on purpose.
+- Energy: dial readings (a meter read once a month by hand, where use is this reading less the last). Interval use and bills load today (0373).
 - Energy: bills by email (a district mailbox that files each attachment and calls `receive_bill_document`); today a person uploads.
 - Energy: when Business and Finance pays or denies the requisition, show that on the bill (listen for the procurement and finance events).
 - Energy: a tariff register (rate schedules with their charges), so a demand finding can carry a dollar figure and a bill can be recomputed.
@@ -333,7 +339,8 @@ One line each; none is built or promised. Each becomes a work order only when th
 - Special programs casework: referrals, ARD and 504 meeting records, service logs, progress reports, intervention (MTSS) plans. Highly restricted data; needs counsel.
 - Assets and inventory: textbooks, library, devices and fixed assets with barcode check-out (IT inventory and capital assets exist).
 - Facility condition and capital planning: condition assessments, deficiencies, life-cycle costs, bond program planning feeding Project Management.
-- Athletics and activities: eligibility, rosters, physicals on file, schedules, officials, event tickets and gate receipts into activity funds.
+- Athletics and activities: game schedules, officials, gate receipts into activity funds, injuries and return to play (rosters and physicals on file are built, 0374).
+- Fine arts and clubs: member lists, the parent's consent (wording from counsel), and instruments and uniforms in and out.
 - Fees and payments: a family wallet for fees, fines, meals and tickets (needs a payment processor and an owning entity).
 - Records management: retention schedules, disposition approvals and the destruction log, on the Texas records knowledge base.
 - Policy and contract library: adopted policies with versions and attestations (principle 5), contracts with renewal dates.

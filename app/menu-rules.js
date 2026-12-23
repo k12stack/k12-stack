@@ -59,8 +59,8 @@ export default {
   },
   student_records: {
     brief: ['Students', 'Enrollment', 'Attendance', 'Discipline'],
-    notice: student(['Students', 'Families', 'Enrollment', 'Attendance', 'Scheduling', 'Report cards', 'Discipline',
-      'Special programs', 'Data protection']),
+    notice: student(['Students', 'Families', 'Enrollment', 'Transfers', 'Attendance', 'Scheduling', 'Report cards', 'Discipline',
+      'Special programs', 'Athletics', 'Data protection']),
   },
   elevate: { brief: ['Overview', 'Command center', 'Reports'] },
   technology: { needs: { Links: MG }, brief: ['Overview', 'Tickets', 'Replacement plan', 'Cybersecurity'] },

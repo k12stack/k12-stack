@@ -163,7 +163,7 @@ select t_ok(not t_allowed(complete_reservation(:'past', 30)), 'Damage needs a de
 select complete_reservation(:'past', 30, 'Scuffed gym floor near the door') as done \gset
 select t_ok((:'done'::jsonb ->> 'deposit_refund')::numeric = 70, 'Damage comes out of the deposit; the rest is refunded');
 reset role;  -- the ledger is finance-only (0044); check what Finance posted as the server
-select t_ok((select amount from ledger where kind = 'refund') = 70, 'Finance records the deposit refund');
+select t_ok((select count(*) from ledger where kind = 'refund') = 0 and (select status = 'Waiting' and amount = 70 from rental_refunds), 'Finance gets a draft: nothing is refunded until a second person there approves it');
 set role authenticated;
 
 -- ===== Suspended organizations and signed-out visitors =====

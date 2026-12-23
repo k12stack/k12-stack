@@ -565,6 +565,13 @@ KINDS = [
     col("kind", True, "absent | tardy | present", "", "absent"),
     col("excused", False, "yes | no", "Default no.", "no"),
     col("state_code", False, "text", "Blank if not confirmed.", "")]},
+ {"kind": "transfer_seats", "title": "Seats open to transfers", "who": "Student Records (campus office and above)",
+  "description": "How many seats each campus opens to students asking to move from another campus, by school year and grade. A row already on file is replaced. Staff see what is left when they decide a request.",
+  "columns": [
+    col("location_key", True, "location key", "The campus.", "RBE"),
+    col("school_year", True, "text", "Written as it is under Enrollment.", "2027-28"),
+    col("grade", True, "text", "", "3"),
+    col("seats", True, "number", "0 means none.", "6")]},
  {"kind": "discipline_codes", "title": "Discipline behaviors and actions", "who": "Student Services (Assistant Director and above)",
   "description": "Behaviors and actions from the district's Student Code of Conduct. Removal marks an action that takes the student out of class. The state code is the district's own mapping; leave it blank until it is confirmed.",
   "columns": [
@@ -695,6 +702,14 @@ KINDS = [
     col("station", True, "text", "The station's name or identifier. Use the same one for every day.", "KSGR"),
     col("day", True, "date", "", "2026-11-01"),
     col("avg_temp_f", True, "number", "Daily average, °F.", "68.5")]},
+ {"kind": "meter_readings", "title": "Meter readings", "who": "Energy Management (Clerk and above)",
+  "description": "What each meter measured in each interval, as the utility's or the meter's own download gives it. Load the meters first, with their interval. A time already on file is replaced by its row, so the sheet can be loaded again. A missing reading stays missing.",
+  "columns": [
+    col("meter_number", True, "meter number", "", "M-44817"),
+    col("at", True, "date and time", "The district's own clock, 24-hour: 2026-11-01 14:00.", "2026-11-01 14:00"),
+    col("value", True, "number", "Use in that interval, in the meter's unit, before its multiplier.", "182.5"),
+    col("demand", False, "number", "Highest demand in that interval, if the meter gives it.", ""),
+    col("estimated", False, "yes | no", "Yes when the utility estimated it.", "no")]},
  {"kind": "board_meetings", "title": "Board meeting schedule", "who": "Board Services (Specialist and above)",
   "description": "The year's Board meetings. Each one opens with the usual agenda sections; items are placed later. A meeting brought in this way is not published.",
   "columns": [

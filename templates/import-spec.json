@@ -3127,6 +3127,42 @@
   ]
  },
  {
+  "kind": "transfer_seats",
+  "title": "Seats open to transfers",
+  "who": "Student Records (campus office and above)",
+  "description": "How many seats each campus opens to students asking to move from another campus, by school year and grade. A row already on file is replaced. Staff see what is left when they decide a request.",
+  "columns": [
+   {
+    "name": "location_key",
+    "required": true,
+    "type": "location key",
+    "help": "The campus.",
+    "example": "RBE"
+   },
+   {
+    "name": "school_year",
+    "required": true,
+    "type": "text",
+    "help": "Written as it is under Enrollment.",
+    "example": "2027-28"
+   },
+   {
+    "name": "grade",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "3"
+   },
+   {
+    "name": "seats",
+    "required": true,
+    "type": "number",
+    "help": "0 means none.",
+    "example": "6"
+   }
+  ]
+ },
+ {
   "kind": "discipline_codes",
   "title": "Discipline behaviors and actions",
   "who": "Student Services (Assistant Director and above)",
@@ -3864,6 +3900,49 @@
     "type": "number",
     "help": "Daily average, \u00b0F.",
     "example": "68.5"
+   }
+  ]
+ },
+ {
+  "kind": "meter_readings",
+  "title": "Meter readings",
+  "who": "Energy Management (Clerk and above)",
+  "description": "What each meter measured in each interval, as the utility's or the meter's own download gives it. Load the meters first, with their interval. A time already on file is replaced by its row, so the sheet can be loaded again. A missing reading stays missing.",
+  "columns": [
+   {
+    "name": "meter_number",
+    "required": true,
+    "type": "meter number",
+    "help": "",
+    "example": "M-44817"
+   },
+   {
+    "name": "at",
+    "required": true,
+    "type": "date and time",
+    "help": "The district's own clock, 24-hour: 2026-11-01 14:00.",
+    "example": "2026-11-01 14:00"
+   },
+   {
+    "name": "value",
+    "required": true,
+    "type": "number",
+    "help": "Use in that interval, in the meter's unit, before its multiplier.",
+    "example": "182.5"
+   },
+   {
+    "name": "demand",
+    "required": false,
+    "type": "number",
+    "help": "Highest demand in that interval, if the meter gives it.",
+    "example": ""
+   },
+   {
+    "name": "estimated",
+    "required": false,
+    "type": "yes | no",
+    "help": "Yes when the utility estimated it.",
+    "example": "no"
    }
   ]
  },
@@ -5219,6 +5298,141 @@
     "type": "Yes | No",
     "help": "Blank means Yes.",
     "example": "Yes"
+   }
+  ]
+ },
+ {
+  "kind": "asset_classes",
+  "title": "Asset classes",
+  "who": "The finance chief",
+  "description": "The district's own classes of capital asset, with the useful life its capitalization policy gives each one. K12 Stack supplies no lives. A class with no life is not depreciated, such as land. Load the chart of accounts first. A code already on file is replaced, unless a year of depreciation already uses it.",
+  "columns": [
+   {
+    "name": "code",
+    "required": true,
+    "type": "text",
+    "help": "A short code.",
+    "example": "VEH"
+   },
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Vehicles"
+   },
+   {
+    "name": "life_years",
+    "required": false,
+    "type": "number",
+    "help": "The district's useful life in years. Blank means not depreciated.",
+    "example": "9"
+   },
+   {
+    "name": "salvage_percent",
+    "required": false,
+    "type": "number",
+    "help": "What it is worth at the end, as a percent of its cost. Defaults to 0.",
+    "example": "5"
+   },
+   {
+    "name": "expense_account",
+    "required": false,
+    "type": "account key",
+    "help": "The account depreciation is charged to. Required with a life.",
+    "example": "DEP-EXP"
+   },
+   {
+    "name": "accumulated_account",
+    "required": false,
+    "type": "account key",
+    "help": "The account it builds up in, in the same fund. Required with a life.",
+    "example": "DEP-ACC"
+   },
+   {
+    "name": "basis",
+    "required": false,
+    "type": "text",
+    "help": "Where the life comes from. Required with a life.",
+    "example": "Capitalization policy, made up for this example"
+   }
+  ]
+ },
+ {
+  "kind": "capital_assets",
+  "title": "Capital assets",
+  "who": "Accounts Payable (Specialist and above)",
+  "description": "The register from the system before this one, by tag. Load Asset classes first. Give the asset number when Technology or Maintenance already keeps the item, so it stays one record. A tag already on file is updated, unless its depreciation is already in an entry.",
+  "columns": [
+   {
+    "name": "tag",
+    "required": true,
+    "type": "text",
+    "help": "The number on the sticker. Each is used once.",
+    "example": "FA-10442"
+   },
+   {
+    "name": "name",
+    "required": false,
+    "type": "text",
+    "help": "Required for an item no one else keeps.",
+    "example": "Walk-in freezer"
+   },
+   {
+    "name": "asset_number",
+    "required": false,
+    "type": "text",
+    "help": "Technology's device or Maintenance's asset number, when it is on their list.",
+    "example": ""
+   },
+   {
+    "name": "cost",
+    "required": true,
+    "type": "number",
+    "help": "",
+    "example": "18500.00"
+   },
+   {
+    "name": "acquired_on",
+    "required": true,
+    "type": "date",
+    "help": "",
+    "example": "2024-08-01"
+   },
+   {
+    "name": "class",
+    "required": false,
+    "type": "text",
+    "help": "A code from Asset classes.",
+    "example": "KITCH"
+   },
+   {
+    "name": "in_service_on",
+    "required": false,
+    "type": "date",
+    "help": "Defaults to the date acquired.",
+    "example": "2024-08-15"
+   },
+   {
+    "name": "salvage_value",
+    "required": false,
+    "type": "number",
+    "help": "In dollars. Blank uses the class's percent.",
+    "example": ""
+   },
+   {
+    "name": "location_key",
+    "required": false,
+    "type": "location key",
+    "help": "The campus or building.",
+    "example": "RBE"
+   },
+   {
+    "name": "serial",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "WF-2291"
    }
   ]
  }

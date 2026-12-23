@@ -39,6 +39,7 @@ import { LEAVING } from './leaving-fixtures.js';
 import { GOV_DESK } from './gov-desk-fixtures.js';
 import { FOLLOW_UP } from './follow-up-fixtures.js';
 import COPIES_ASSETS from './copies-assets-fixtures.js';
+import { RENTALS_TRANSFERS } from './rentals-transfers-fixtures.js';
 
 export const RPC = {
   ...SIS,
@@ -65,6 +66,7 @@ export const RPC = {
   // 0362: a paper to open, in Board Services' packet and in the trustee's
   ...Object.fromEntries(['board_paper', 'trustee_paper', 'trustee_closed_paper'].map(k => [k, { allowed: true, bucket: 'district-documents', path: 'sample:board-boundary-study.pdf',
     title: 'Attendance boundary study (demo)', name: 'Attendance boundary study.pdf', sha256: 'd5a8aa515369d8b8f1124b4cfedff627917d96469c137101f16b7bb63f3abbaa' }])),
+  ...RENTALS_TRANSFERS,
   // Need to know (Core 0224): the walked persona holds every part a menu asks about except the
   // superintendent's reading part, so every screen stays on the menu; no record notice is waiting.
   stack_parts: ['staff', 'manager', 'head', 'chief', 'cabinet', 'counsel', 'supervisor', 'work:accounts_payable', 'work:purchasing', 'work:payroll'],

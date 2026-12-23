@@ -631,6 +631,8 @@ await page.goto(base + '/#/energy/command-center'); await settled();
   ok(/Likely cause/.test(await page.locator('#dlg').innerText()) && /nothing is changed at the building/.test(await page.locator('#dlg').innerText()), 'Energy: the evidence shows the load chart, the likely cause, and that nothing is controlled from here');
   if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/energy-evidence.png' });
   await page.click('#dlg .x'); }
+await page.goto(base + '/#/energy/accounts-and-meters'); await settled();
+ok(/A real district never does/.test(await page.textContent('main')) && /Simulated, demo only/i.test(await page.textContent('main')), 'Energy: Accounts and meters counts real numbers apart from simulated ones, and says a real district never shows those (0373)');
 await page.goto(base + '/#/energy/bills'); await settled();
 { const t = await page.textContent('main');
   ok(/Nothing is paid from here/.test(t) && await page.locator('main #intake tbody tr').count() === 1 && await page.locator('main #expected .pill.bad').count() === 4, 'Energy: Bills shows the document waiting to be keyed and the four bills that have not come');
@@ -1082,6 +1084,10 @@ ok(await page.locator('#imp').count() === 1 && await page.locator('#trip').count
    'Cards and travel imports statements, requests travel, and shows the district\'s mileage rate or that it is not set (BF-15)');
 await page.goto(base + '/#/business_office/receivables'); await settled();
 ok(await page.locator('#bill').count() === 1 && /Over 90 days/.test(await page.locator('main').innerText()), 'Receivables bills outside parties and shows them by age (BF-22)');
+await page.waitForSelector('#rentalrefunds [data-rfok]');
+await page.click('[data-rfok]');
+ok(/separate step for another person/.test(await page.locator('#dlg').innerText()), 'Receivables: a rental deposit waits for a second person, and approving it is not paying it (0373)');
+await page.click('#dlgcancel');
 await page.goto(base + '/#/business_office/activity-funds'); await settled();
 ok(await page.locator('#count').count() === 1 && /Unverified/.test(await page.locator('main').innerText()), 'Activity funds counts cash and labels the fund treatment unverified (BF-23)');
 await page.goto(base + '/#/business_office/investments'); await settled();
@@ -1370,8 +1376,17 @@ await page.click('#insp button.primary');
 await page.waitForFunction(() => window.__calls.some(c => c.fn === 'record_inspection'));
 ok(Object.keys((await calls('record_inspection'))[0].params.p_results).length > 0, 'Recording an inspection sends each checklist answer');
 
-// Rentals: approve a request; the renter sees the portal only
+// Rentals: close out an event that is over (0373), approve a request; the renter sees the portal only
 await page.goto(base + '/#/facility_rentals/requests'); await settled();
+await page.click('[data-tab="To close out"]'); await page.waitForSelector('main [data-close]');
+await page.click('[data-close]');
+ok(/nothing is paid from here/.test(await page.locator('#dlg').innerText()) && await page.locator('#dlgform label').count() === 4, 'Closing out asks how the space was left, extra hours and damage, and says nothing is paid from here');
+await page.fill('#dlgform input[name=h]', '1'); await page.click('#dlgform button.primary');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'close_out_rental'));
+ok((await calls('close_out_rental'))[0].params.p_extra_hours === 1, 'Closing out sends the extra hours');
+await page.click('[data-tab="Closed out"]'); await page.waitForFunction(() => /Waiting for Finance/.test(document.querySelector('main').innerText));
+ok(true, 'A closed event says its deposit is waiting for Finance');
+await page.click('[data-tab="Requested"]'); await page.waitForSelector('main [data-ok]');
 await page.click('[data-ok]');
 await page.waitForFunction(() => window.__calls.some(c => c.fn === 'approve_reservation'));
 ok(true, 'Approving a booking calls approve_reservation');
@@ -1382,6 +1397,19 @@ ok(await page.locator('#nav a').allTextContents().then(t => t.join() === 'Book a
 await page.click('#new'); await page.fill('#dlgform input[name=e]', 'Practice'); await page.click('#dlgform button.primary');
 await page.waitForFunction(() => window.__calls.some(c => c.fn === 'request_reservation'));
 ok(!('p_org' in (await calls('request_reservation'))[0].params), 'A renter request does not choose the organization');
+
+// Student Records: transfers and teams (0374)
+await page.goto(base + '/#/student_records/transfers'); await settled();
+ok(/moves only after the family says yes/.test(await page.textContent('main')) && !/dual language/.test(await page.textContent('main')), 'Transfers: the list never shows why a family asked');
+await page.click('main [data-decide]'); await page.waitForSelector('#tdec');
+ok(/dual language/.test(await page.locator('#dlg').innerText()) && /Opening this was logged/.test(await page.locator('#dlg').innerText()), 'Transfers: the reason opens for the person who decides, and says the opening was logged');
+await page.fill('#tdec input[name=on]', '2027-08-12'); await page.fill('#tdec textarea[name=why]', 'There is a seat.'); await page.click('#tdec button.primary');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'decide_transfer'));
+ok((await calls('decide_transfer'))[0].params.p_approve === true, 'Transfers: an offer is sent with its reason and first day');
+await page.goto(base + '/#/student_records/athletics'); await settled();
+await page.click('main [data-team]'); await page.waitForSelector('#back');
+{ const t = await page.textContent('main');
+  ok(/Expired/.test(t) && /Missing/.test(t) && /UNVERIFIED/.test(t) && /No grade is shown here/.test(t), 'Athletics: a team shows what is on file, says the state rules are unverified, and shows no grade'); }
 
 // Projects: open a project
 await page.goto(base + '/#/projects/projects'); await settled();
@@ -1903,6 +1931,11 @@ await page.click('.portalcard:has-text("Family portal")'); await page.waitForSel
 ok(/Hello, Maria/.test(await page.textContent('.hero h1')) && await page.locator('.stucard').count() === 2, 'The family portal shows the parent\'s students');
 ok(await page.locator('.stucard .area.on').count() > 0 && /Rosa Rivera/.test(await page.textContent('#app')), 'with what the parent can see and the family members they invited');
 await page.locator('[data-bus]').first().click(); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'tr_family_bus'));
+await page.waitForSelector('#transfercard [data-yes]');
+ok(/place is offered/.test(await page.textContent('#transfercard')) && /First day at the new campus/.test(await page.textContent('#transfercard')), 'Family portal: an offer of another campus shows its reason and first day, and waits for a yes (0374)');
+await page.click('#transfercard [data-yes]');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'answer_transfer'));
+ok((await calls('answer_transfer'))[0].params.p_accept === true, 'Family portal: saying yes sends the answer');
 { const b = await page.textContent('#sisfamily');
   ok(/Bus 101 at Sample Ridge Court/.test(b) && /about 11 minutes late/.test(b) && /near your stop/.test(b) && !/30\.95/.test(b), 'The family portal shows the bus for the parent\'s child, late or not and whether it is near, with no point written out'); }
 await page.click('[data-invite]'); await page.fill('#sf input[name=email]', 'tutor@example.org'); await page.fill('#sf input[name=rel]', 'Tutor');

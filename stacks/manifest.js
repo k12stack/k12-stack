@@ -277,7 +277,8 @@ export default {
       "seeds": [
         "demo.sql",
         "demo_tickets.sql",
-        "demo_facility_rentals_screens.sql"
+        "demo_facility_rentals_screens.sql",
+        "demo_rentals_transfers.sql"
       ],
       "demoRoles": [
         "Director of Facility Rentals",
@@ -382,6 +383,7 @@ export default {
         "utility_accounts",
         "utility_meters",
         "utility_bills",
+        "meter_readings",
         "energy_equipment",
         "energy_budgets",
         "weather_days"
@@ -1074,11 +1076,13 @@ export default {
         "Students",
         "Families",
         "Enrollment",
+        "Transfers",
         "Attendance",
         "Scheduling",
         "Report cards",
         "Discipline",
         "Special programs",
+        "Athletics",
         "Data protection"
       ],
       "menus": {
@@ -1086,11 +1090,13 @@ export default {
           "Students",
           "Families",
           "Enrollment",
+          "Transfers",
           "Attendance",
           "Scheduling",
           "Report cards",
           "Discipline",
           "Special programs",
+          "Athletics",
           "Data protection",
           "Settings",
           "Import"
@@ -1105,7 +1111,9 @@ export default {
         "Scheduling": "sis.schedule.manage",
         "Report cards": "sis.grades.post",
         "Discipline": "sis.discipline.report",
-        "Special programs": "sis.programs.refer"
+        "Special programs": "sis.programs.refer",
+        "Transfers": "campus.students.view",
+        "Athletics": "sis.athletics.view"
       },
       "importKinds": [
         "students",
@@ -1113,6 +1121,7 @@ export default {
         "school_calendar",
         "enrollment_codes",
         "registration_requirements",
+        "transfer_seats",
         "attendance_codes",
         "discipline_codes",
         "graduation_requirements"
@@ -1124,7 +1133,8 @@ export default {
         "Attendance",
         "Scheduling",
         "Grades and transcripts",
-        "Discipline"
+        "Discipline",
+        "Athletics"
       ],
       "folders": [
         "stacks/student"
@@ -1134,14 +1144,16 @@ export default {
       ],
       "pages": [
         "app/pages/student-records.js",
-        "app/pages/sis.js"
+        "app/pages/sis.js",
+        "app/pages/transfers.js"
       ],
       "mounts": [],
       "seeds": [
         "demo_students.sql",
         "demo_sis.sql",
         "demo_learning_screens.sql",
-        "demo_attendance_follow_up.sql"
+        "demo_attendance_follow_up.sql",
+        "demo_rentals_transfers.sql"
       ],
       "demoRoles": [
         "Campus office",
