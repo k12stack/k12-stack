@@ -96,6 +96,21 @@ select t_ok(:swept = 1 and (select campus from students where id = :'HUGO') = ta
 select t_ok(transfer_sweep() = 0, 'once');
 set role authenticated;
 
+-- nobody decides for their own child
+reset role;
+select id as own from transfer_requests where student = 'd5100000-0000-0000-0000-000000000082' \gset
+create function ta_parent(p_on boolean) returns void language sql security definer as $$
+  update guardians set email = case when p_on then (select email from people where id = 'd0000000-0000-0000-0000-000000000041') else 'family82@demo.example' end where id = 'd6100000-0000-0000-0000-000000000082' $$;
+update people set email = coalesce(email, 'director41@demo.example') where id = 'd0000000-0000-0000-0000-000000000041';
+grant execute on function ta_parent(boolean) to authenticated;
+select ta_parent(true);
+set role authenticated;
+select ta_as('student_records_director');
+select t_ok(not t_allowed(decide_transfer(:'own', true, 'A seat for my own child', date '2027-08-12')), 'A director who is the student''s own parent can''t decide it');
+select ta_parent(false);
+reset role;
+set role authenticated;
+
 -- a paper request, and the switch
 select ta_as('student_records_office');
 select enter_transfer('d5100000-0000-0000-0000-000000000091', ta_loc('CCE'), :'NEXT', 'Paper form') ->> 'id' as preq \gset

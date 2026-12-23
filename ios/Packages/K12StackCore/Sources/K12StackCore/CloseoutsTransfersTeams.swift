@@ -315,7 +315,7 @@ extension StudentRecordsScreens {
                       grade: StudentRecordsScreens.text(s["grade"]) ?? "", room: Room(json: s))
             }
             campuses = StudentRecordsScreens.picks(json["campuses"])
-            mine = StudentRecordsScreens.picks(.array(StudentRecordsScreens.rows(json["campuses"]).filter { StudentRecordsScreens.flag($0["mine"]) }))
+            mine = StudentRecordsScreens.picks(JSONValue.array(StudentRecordsScreens.rows(json["campuses"]).filter { StudentRecordsScreens.flag($0["mine"]) }))
             years = StudentRecordsScreens.picks(json["years"])
             students = StudentRecordsScreens.picks(json["students"])
         }
