@@ -5380,6 +5380,70 @@
   ]
  },
  {
+  "kind": "planning_needs",
+  "title": "Needs behind a plan",
+  "who": "Whoever may write the plan",
+  "description": "What your data review found, before the goals. A plan can't be submitted without at least one. Every finding names the data it comes from. About groups, never a student's name.",
+  "columns": [
+   {
+    "name": "school_year",
+    "required": true,
+    "type": "YYYY-YY",
+    "help": "",
+    "example": "2026-27"
+   },
+   {
+    "name": "plan_for",
+    "required": true,
+    "type": "District, or a campus or department",
+    "help": "",
+    "example": "RBE"
+   },
+   {
+    "name": "category",
+    "required": true,
+    "type": "text",
+    "help": "Such as Student achievement, School culture or Staff quality.",
+    "example": "Student achievement"
+   },
+   {
+    "name": "kind",
+    "required": false,
+    "type": "Need | Strength",
+    "help": "Blank means Need.",
+    "example": "Need"
+   },
+   {
+    "name": "statement",
+    "required": true,
+    "type": "text",
+    "help": "What the data shows.",
+    "example": "Two in five grade 3 students read at Meets"
+   },
+   {
+    "name": "data_source",
+    "required": true,
+    "type": "text",
+    "help": "The report, test or survey.",
+    "example": "STAAR Reading, spring 2026"
+   },
+   {
+    "name": "root_cause",
+    "required": false,
+    "type": "text",
+    "help": "If you know it.",
+    "example": ""
+   },
+   {
+    "name": "priority",
+    "required": false,
+    "type": "yes | no",
+    "help": "",
+    "example": "yes"
+   }
+  ]
+ },
+ {
   "kind": "planning_money",
   "title": "Money planned in a plan",
   "who": "Whoever may write the plan",

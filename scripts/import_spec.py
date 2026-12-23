@@ -968,6 +968,17 @@ KINDS = [
     col("starts_on", False, "date YYYY-MM-DD", "", "2026-09-08"),
     col("ends_on", False, "date YYYY-MM-DD", "", "2027-05-14"),
     col("monitoring", False, "text", "How you will watch it.", "Weekly walk-throughs")]},
+ {"kind": "planning_needs", "title": "Needs behind a plan", "who": "Whoever may write the plan",
+  "description": "What your data review found, before the goals. A plan can't be submitted without at least one. Every finding names the data it comes from. About groups, never a student's name.",
+  "columns": [
+    col("school_year", True, "YYYY-YY", "", "2026-27"),
+    col("plan_for", True, "District, or a campus or department", "", "RBE"),
+    col("category", True, "text", "Such as Student achievement, School culture or Staff quality.", "Student achievement"),
+    col("kind", False, "Need | Strength", "Blank means Need.", "Need"),
+    col("statement", True, "text", "What the data shows.", "Two in five grade 3 students read at Meets"),
+    col("data_source", True, "text", "The report, test or survey.", "STAAR Reading, spring 2026"),
+    col("root_cause", False, "text", "If you know it.", ""),
+    col("priority", False, "yes | no", "", "yes")]},
  {"kind": "planning_money", "title": "Money planned in a plan", "who": "Whoever may write the plan",
   "description": "The money behind each strategy of a draft plan. Use the strategy's exact words. This is a plan, not a budget entry: it moves no money.",
   "columns": [
