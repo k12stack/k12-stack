@@ -62,6 +62,7 @@ struct OpeningFilmView: View {
                 .opacity(1 - leaving)
             }
             .ignoresSafeArea()
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { Probe.say("opening \(Probe.r($0))") }
         }
         .allowsHitTesting(false)
         .overlay {
@@ -69,6 +70,7 @@ struct OpeningFilmView: View {
             Color.clear
                 .ignoresSafeArea()
                 .contentShape(Rectangle())
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { Probe.say("tap area \(Probe.r($0))") }
                 .onTapGesture(perform: onSkip)
                 // With VoiceOver or Switch Control the app underneath is already in use, so touches go to it.
                 .allowsHitTesting(!voiceOver && !switchControl)
@@ -84,6 +86,7 @@ struct OpeningFilmView: View {
             if await film.start(within: OpeningPlan.filmPatience) {
                 let played = film.player.currentTime().seconds
                 withAnimation(.easeOut(duration: 0.15)) { firstPicture = Date.now.addingTimeInterval(-played) }
+                Probe.say("first picture at \(played)"); Probe.mark()
             } else if !Task.isCancelled {
                 onUnplayable()
             }
@@ -173,7 +176,7 @@ final class OpeningFilm {
 private struct FilmLayer: UIViewRepresentable {
     let player: AVPlayer
 
-    final class PlayerView: UIView {
+    final class PlayerView: UIView, ProbedPlayer {
         override static var layerClass: AnyClass { AVPlayerLayer.self }
         var playerLayer: AVPlayerLayer? { layer as? AVPlayerLayer }
     }

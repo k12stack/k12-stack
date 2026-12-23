@@ -31,7 +31,7 @@ public enum OpeningPlan {
 
     /// If the film has not shown its first picture by now, the drawn opening plays instead. The first play after the
     /// phone restarts can take about a second.
-    public static let filmPatience: TimeInterval = 1.5
+    public static let filmPatience: TimeInterval = 25
 
     private static func longestWait(_ style: OpeningStyle) -> TimeInterval {
         style == .film ? longestWaitAfterFilm : longestWait

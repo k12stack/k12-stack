@@ -32,6 +32,7 @@ struct K12StackApp: App {
                         guard model.phase == .ready else { return }
                         Task { await model.reload() }
                     }
+                    if Probe.slow > 0 { try? await Task.sleep(for: .seconds(Probe.slow)) }
                     await model.boot()
                 }
                 .onOpenURL { link in
@@ -91,7 +92,9 @@ struct RootView: View {
         .environment(\.locale, Locale(identifier: model.language.rawValue))
         // An overlay is only as big as what it lies on, and "Opening K12 Stack" is a few words wide. The whole
         // screen is taken here, so the opening fills it while the app is still loading, and a tap anywhere ends it.
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(maxWidth: Probe.old ? nil : .infinity, maxHeight: Probe.old ? nil : .infinity)
+        .onAppear { Probe.begin() }
+        .onChange(of: model.phase, initial: true) { _, p in Probe.say("phase \(p)") }
         .overlay {
             switch opening {
             case .film, .still:
