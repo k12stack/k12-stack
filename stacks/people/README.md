@@ -241,3 +241,8 @@ Technology's two parts above, creating accounts and removing access, aren't buil
 
 ## Coming next (see the build plan)
 Goals and evaluation, staff planning, benefits and the TRS calculator.
+
+## Used by itself (0520, 0521)
+Sheets: Work calendars, New hire checklist, Do Not Hire Registry checks, Absences already booked. The checklist is also changed on Onboarding
+(`save_onboarding_step`). Substitutes load without the Employee Stack; they get their sign-in role when it is turned on. When Business and Finance
+is off, screens say "Tell your payroll office" in place of "Payroll was told". `tests/hr_alone_demo.test.sql`.

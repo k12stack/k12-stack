@@ -239,11 +239,12 @@ function renderShell(stack, menu) {
   const me = state.me;
   const hats = isDistrict(me) ? (me.hats || []) : [];
   const roles = hats.length ? hats.map(h => ({ key: h.person, role_label: h.label, description: h.level >= 6 ? 'Sets up Core. Never approves.' : 'Runs the stacks you turned on.' }))
+    : isDistrict(me) ? [{ key: me.person?.id, role_label: me.person?.title || 'Staff', description: '' }]   // a district's own staff are themselves, never a demo role
                             : state.personas.filter(p => p.stack === stack);
   const demo = !hats.length && !!me.persona;
   // The demo: every stack this person works in, one tap apart, as the same person
   const mine = demo ? stacksOf(state.personas, state.personas.find(p => p.key === me.persona)) : [];
-  const acting = hats.length ? me.person?.id : me.persona;
+  const acting = isDistrict(me) ? me.person?.id : me.persona;
   $('#app').innerHTML = `<a class="skip" href="#main" id="skip">Skip to the screen</a><aside class="side">
       <a class="logo" href="#/" title="${demo ? 'Change user' : 'All stacks'}">${logo()}</a>
       <a class="back" href="#/">← ${demo ? 'Change user' : 'All stacks'}</a>
@@ -287,7 +288,7 @@ function renderShell(stack, menu) {
 let lastScreen = '';
 async function render() {
   document.body.classList.remove('navopen'); $('#menu')?.setAttribute('aria-expanded', 'false');
-  district.apps = state.me?.apps || null;
+  district.apps = isDistrict(state.me) ? state.me.apps || [] : null;
   const ctx = { me: state.me, stack: route().stack, menu: state.menu || [] };
   loading(ctx.stack);   // whimsy while the screen loads; the screen replaces it
   if (await ntk?.noticeFirst(ctx.stack, state.view, render)) return;   // the notice before a protected record

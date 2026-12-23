@@ -1,7 +1,8 @@
 // Information Technology Stack: tickets tied to time and supplies, devices, supplies that reorder themselves,
 // purchasing in stages (Director, Finance, IT purchaser) with a recommendation at every decision, the team map and access.
 import { main, esc, money, num, day, when, ago, sel, rpc, act, bind, pill, status, bar, table, kpis, head, card, tabs,
-  peopleNames, formDialog, openDialog, formData, toast, $, rec } from '../ui.js';
+  peopleNames, formDialog, openDialog, formData, toast, $, rec, stackOn } from '../ui.js';
+import { saveSheet } from '../sheet.js';
 import { dueStatus, dueClass, dueWord, dueStyles } from '../due.js';
 import { accessPanel } from './access.js';
 import invPages from './it-inventory.js';
@@ -134,14 +135,15 @@ async function purchasingData() {
 const STEP_LABELS = ['Requested', 'IT Director', 'Finance', 'Ordered', 'Received'];
 const STEP_AT = { department: 1, finance: 2, stopped: 2, order: 3, ordered: 4, received: 5, returned: 1 };
 
+const STEP_OUT = ['Requested', 'IT Director', 'Sent out', 'Ordered', 'Received'];   // Business and Finance off: your own purchasing office orders (0522)
 function reqCard(q, D, recObj, actions) {
   const p = D.PO[q.id], l = D.L[q.id];
   return `<article class="reqcard">
     <div class="reqtop"><div><div class="small muted">${esc(q.id)}${p ? ' · ' + esc(p.id) : ''} · ${ago(q.created_at)}</div><h3>${esc(q.title)}</h3>
-      <div class="small muted">${esc(D.R.$name(q.vendor))} · ${esc(D.R.$name(q.account))}${l ? ` · ${num(l.qty)} at ${money(l.unit_cost, true)}` : ''}</div></div>
+      <div class="small muted">${[D.R.$name(q.vendor), D.R.$name(q.account)].filter(Boolean).map(esc).join(' · ')}${l ? ` · ${num(l.qty)} at ${money(l.unit_cost, true)}` : ''}</div></div>
       <div class="reqamt">${money(q.amount, true)}</div></div>
-    ${steps(STEP_LABELS, STEP_AT[D.stage(q)] ?? 0)}
-    <p class="small">${esc(q.note || '')}${q.requested_by ? ` <span class="muted">Requested by ${esc(D.P[q.requested_by] || '')}.</span>` : ''}${p?.order_confirmation ? ` <span class="muted">Vendor confirmation ${esc(p.order_confirmation)}.</span>` : ''}</p>
+    ${steps(q.outside ? STEP_OUT : STEP_LABELS, q.outside && D.stage(q) === 'order' ? 2 : STEP_AT[D.stage(q)] ?? 0)}
+    <p class="small">${esc(q.note || '')}${q.requested_by ? ` <span class="muted">Requested by ${esc(D.P[q.requested_by] || '')}.</span>` : ''}${p?.order_confirmation ? ` <span class="muted">${q.outside ? 'Order number' : 'Vendor confirmation'} ${esc(p.order_confirmation)}.</span>` : ''}</p>
     ${recObj ? rec(recObj) : ''}${actions || ''}</article>`;
 }
 
@@ -321,28 +323,33 @@ const pages = {
     const [C, D, me] = await Promise.all([caps(), purchasingData(), rpc('whoami')]);
     const finance = (me.roles || []).some(r => r.department === 'purchasing' && ['Manager', 'Assistant Director', 'Director'].includes(r.base)) || (me.chief_of || []).includes('cfo');
     const by = s => D.reqs.filter(q => D.stage(q) === s);
+    const out = !stackOn('business_office');
+    const mayPlace = q => C.has('technology.purchase.place') || (q.outside && (C.has('technology.requisition.submit') || C.has('technology.requisition.approve')));
     const wantRec = [...(C.has('technology.requisition.approve') ? by('department') : []), ...(finance ? by('finance') : []),
-      ...(C.has('technology.purchase.place') ? by('order') : [])];
+      ...by('order').filter(q => mayPlace(q))];
     const recs = Object.fromEntries(await Promise.all(wantRec.map(async q => [q.id, await rpc('recommend_requisition', { p_req: q.id }).catch(() => null)])));
     const section = (title, list, lead, actions, empty) => card(title, list.length ? `<p class="small muted">${lead}</p><div class="reqlist">${list.map(q => reqCard(q, D, recs[q.id], actions(q))).join('')}</div>`
       : `<div class="empty">${empty}</div>`);
-    main().innerHTML = head('Purchasing', 'Supplies reorder themselves. Each request goes to the IT Director, then Finance, then whoever has IT purchasing rights. At every step the system checks the rules first and recommends a decision; click the ⓘ to see its reasons.') +
-      section('Waiting for the IT Director', by('department'), 'The Director approves the department\'s purchases. Budget, spending pace, quantity against recent use and duplicates are checked first.',
+    main().innerHTML = head('Purchasing', out ? 'Each request goes to the IT Director, then to your own purchasing office. K12 Stack does not check your budget or procurement law here, because Business and Finance is not on. Write the order number down when they place it, and receive it when it arrives: the stock goes up by itself.'
+      : 'Supplies reorder themselves. Each request goes to the IT Director, then Finance, then whoever has IT purchasing rights. At every step the system checks the rules first and recommends a decision; click the ⓘ to see its reasons.', out && by('order').length ? '<button class="ghost" id="sendout">Download what to order</button>' : '') +
+      section('Waiting for the IT Director', by('department'), `The Director approves the department's purchases. ${out ? 'Quantity against recent use' : 'Budget, spending pace, quantity against recent use'} and duplicates are checked first.`,
         q => C.has('technology.requisition.approve') ? `<form class="row reqact" data-dept="${q.id}"><label class="grow">Note<input name="n" placeholder="Required if you go against the recommendation"></label>
           <button class="ghost" data-ret="${q.id}" type="button">Return</button><button class="primary">Approve</button></form>` : '<p class="small muted">Waiting for the IT Director.</p>',
         'Nothing waiting for the IT Director.') +
-      section('With Finance', by('finance'), 'Purchasing checks the contract, the competitive threshold (TEC 44.031), the budget and the vendor\'s paperwork, then issues the purchase order.',
+      (out && !by('finance').length ? '' : section('With Finance', by('finance'), 'Purchasing checks the contract, the competitive threshold (TEC 44.031), the budget and the vendor\'s paperwork, then issues the purchase order.',
         q => finance ? `<div class="row reqact"><button class="primary" data-fin="${q.id}">Approve and issue the purchase order</button></div>` : '<p class="small muted">Waiting for Purchasing in the Business Office.</p>',
-        'Nothing with Finance.') +
-      section('Ready to order', by('order'), 'The purchase order is approved and the money is set aside. Whoever has IT purchasing rights places the order.',
-        q => C.has('technology.purchase.place') ? `<form class="row reqact" data-place="${D.PO[q.id].id}"><label class="grow">Vendor confirmation number<input name="c" required placeholder="From the vendor's order confirmation"></label>
+        'Nothing with Finance.')) +
+      section(out ? 'Send out for ordering' : 'Ready to order', by('order'), out ? 'Approved by the department. Send it to your purchasing office, then write their order number here.' : 'The purchase order is approved and the money is set aside. Whoever has IT purchasing rights places the order.',
+        q => mayPlace(q) ? `<form class="row reqact" data-place="${D.PO[q.id].id}"><label class="grow">${q.outside ? 'Their order number' : 'Vendor confirmation number'}<input name="c" required placeholder="${q.outside ? 'From your purchasing office' : 'From the vendor\'s order confirmation'}"></label>
           <button class="primary">Mark as ordered</button></form>` : '<p class="small muted">Waiting for someone with IT purchasing rights.</p>', 'Nothing to order.') +
-      section('On order', by('ordered'), 'Receive an order when it arrives. Stock restocks automatically and Accounts Payable can match the invoice.',
+      section('On order', by('ordered'), `Receive an order when it arrives. Stock restocks automatically${out ? '.' : ' and Accounts Payable can match the invoice.'}`,
         q => C.has('technology.purchase.receive') ? `<div class="row reqact"><button class="primary" data-recv="${D.PO[q.id].id}">Receive</button></div>` : '', 'Nothing on order.') +
       card('Finished and stopped', table(D.reqs.filter(q => ['received', 'returned', 'stopped'].includes(D.stage(q))), [{ h: 'Request', html: q => `<b>${esc(q.id)}</b> ${esc(q.title)}` },
         { h: 'Amount', num: true, v: q => money(q.amount, true) }, { h: 'Result', html: q => status(D.stage(q) === 'received' ? 'Received' : q.status) }, { h: 'Note', k: 'note' }], { empty: 'Nothing yet.' }));
     bind('[data-dept]', 'submit', (e, f) => act('approve_department_requisition', { p_req: f.dataset.dept, p_note: formData(f).n || null },
-      r => r.status === 'Pending approval' ? 'Approved. Sent to Finance with its procurement check.' : `Approved, but Finance's check stopped it: ${r.status}.`));
+      r => r.outside ? 'Approved. Send it to your purchasing office.' : r.status === 'Pending approval' ? 'Approved. Sent to Finance with its procurement check.' : `Approved, but Finance's check stopped it: ${r.status}.`));
+    bind('#sendout', 'click', () => saveSheet('purchases-to-order.csv', [['request', 'title', 'vendor', 'item', 'quantity', 'unit_cost', 'amount', 'account', 'requested_by', 'approved_on', 'their_order_number'],
+      ...by('order').map(q => { const l = D.L[q.id] || {}; return [q.id, q.title, D.R.$name(q.vendor), D.R.$name(l.item), l.qty, l.unit_cost, q.amount, D.R.$name(q.account), D.P[q.requested_by] || '', String(q.dept_approved_at || '').slice(0, 10), '']; })]));
     bind('[data-ret]', 'click', (e, b) => formDialog(`Return ${b.dataset.ret}`, [{ name: 'r', label: 'Why', type: 'textarea', full: true, required: true }], 'Return request',
       f => act('return_department_requisition', { p_req: b.dataset.ret, p_reason: f.r }, 'Returned')));
     bind('[data-fin]', 'click', (e, b) => act('approve_requisition', { p_req: b.dataset.fin }, r => `${r.po} issued. It goes to the IT purchaser to order.`));

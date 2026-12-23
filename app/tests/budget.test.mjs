@@ -21,10 +21,12 @@ const KB = 1024;
 // Cleanliness on the Work Order Stack's menu (0270) together: 155.1 KB. Neither adds styles; their screens load only when opened.
 // 168 KB (2026-12-22, owner to confirm): the demo opens on its people. app/front.js and app/roles.js load with the front
 // page, so they are counted: 14.4 KB, of which 3 KB is the stack list that moved out of app/app.js.
-test('what loads before a stack is opened stays under 168 KB', () => {
+// 170 KB (2026-12-23, owner to confirm): the names of 21 more sheets and the Employee Stack's Settings and Import in the
+// manifest (0520 to 0524), 1.1 KB, and four lines in app/ui.js that say which stacks a district has on. No screen moved here.
+test('what loads before a stack is opened stays under 170 KB', () => {
   const first = ['app/index.html', 'app/theme.js', 'app/styles.css', 'app/app.js', 'app/front.js', 'app/roles.js', 'app/ui.js', 'app/stacks.js', 'stacks/manifest.js'];
   const total = first.reduce((n, p) => n + size(p), 0);
-  assert.ok(total <= 168 * KB, `${Math.round(total / KB)} KB`);
+  assert.ok(total <= 170 * KB, `${Math.round(total / KB)} KB`);
 });
 
 test('no screen file is over 90 KB', () => {

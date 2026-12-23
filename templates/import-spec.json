@@ -1264,7 +1264,7 @@
  {
   "kind": "positions",
   "title": "Positions",
-  "who": "Human Resources (Manager+)",
+  "who": "Human Resources (Manager+), or the Employee Stack's Director when Human Resources is off",
   "description": "Budgeted positions: campus, calendar, account and the credential the job requires. Load credential types first.",
   "columns": [
    {
@@ -1428,7 +1428,7 @@
  {
   "kind": "leave_balances",
   "title": "Leave balances",
-  "who": "Human Resources (Specialist+)",
+  "who": "Human Resources (Specialist+), or the Employee Stack's Director when Human Resources is off",
   "description": "Opening leave balances carried in from another system or another Texas district (state personal leave transfers, TEC 22.003(a)). Matched by employee id.",
   "columns": [
    {
@@ -1464,7 +1464,7 @@
  {
   "kind": "substitutes",
   "title": "Substitutes",
-  "who": "Human Resources (Specialist+)",
+  "who": "Human Resources (Specialist+), or the Employee Stack's Director when Human Resources is off",
   "description": "The substitute pool: who can take which jobs. Each sub signs in with this email and gets job offers by text and email.",
   "columns": [
    {
@@ -1613,7 +1613,7 @@
  {
   "kind": "training_requirements",
   "title": "Required training",
-  "who": "Human Resources (Specialist+)",
+  "who": "Human Resources (Specialist+), or the Employee Stack's Director when Human Resources is off",
   "description": "The trainings staff must complete, who must take them, and when they're due each school year.",
   "columns": [
    {
@@ -1677,7 +1677,7 @@
  {
   "kind": "training_records",
   "title": "Training completions",
-  "who": "Human Resources (Clerk+)",
+  "who": "Human Resources (Clerk+), or the Employee Stack's Director when Human Resources is off",
   "description": "Completions from the district's training system (for example a learning management system export).",
   "columns": [
    {
@@ -4550,7 +4550,7 @@
  {
   "kind": "employees",
   "title": "Employees already on staff",
-  "who": "Human Resources (Manager and above)",
+  "who": "Human Resources (Manager and above), or the Employee Stack's Director when Human Resources is off",
   "description": "People already working for the district: when they were hired and the position they hold. Load Staff and accounts, Positions and Clearances first. Nobody is hired by this sheet and no new hire notices go out. Someone with no cleared fingerprint check on file loads with a note saying so. Use Hire for a person who has not started.",
   "columns": [
    {
@@ -6026,6 +6026,816 @@
     "required": false,
     "type": "text",
     "help": "",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "work_calendars",
+  "title": "Work calendars",
+  "who": "Human Resources (Manager and above), or the Employee Stack's Director when Human Resources is off",
+  "description": "The days each group of staff works, and the days they are paid. Nobody can ask for a day off until their position has a calendar. Load this first, then put the code on each position. Saturdays and Sundays are never workdays. Loading the same code and year again replaces it.",
+  "columns": [
+   {
+    "name": "calendar_code",
+    "required": true,
+    "type": "text",
+    "help": "A short code: letters, digits, - or _.",
+    "example": "187"
+   },
+   {
+    "name": "school_year",
+    "required": true,
+    "type": "YYYY-YYYY",
+    "help": "",
+    "example": "2026-2027"
+   },
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Teachers, 187 days"
+   },
+   {
+    "name": "first_day",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "The first day this group works.",
+    "example": "2026-08-05"
+   },
+   {
+    "name": "last_day",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "The last day this group works.",
+    "example": "2027-05-28"
+   },
+   {
+    "name": "holidays",
+    "required": false,
+    "type": "dates",
+    "help": "Weekdays off, with a space between them. Use two dots for a run of days.",
+    "example": "2026-09-07 2026-11-23..2026-11-27 2026-12-21..2027-01-01"
+   },
+   {
+    "name": "pay_frequency",
+    "required": false,
+    "type": "Semimonthly | Monthly | Biweekly",
+    "help": "Blank means Semimonthly.",
+    "example": "Semimonthly"
+   },
+   {
+    "name": "first_pay_date",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "Blank means the first usual payday after the first day.",
+    "example": "2026-08-31"
+   },
+   {
+    "name": "pay_dates",
+    "required": false,
+    "type": "dates",
+    "help": "Only if your paydays follow no pattern. List every one.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "absences_booked",
+  "title": "Absences already booked",
+  "who": "Human Resources (Clerk and above), or the Employee Stack's Director when Human Resources is off",
+  "description": "Days off your present program already has for days still to come. Each one arrives as a request, and the person's supervisor approves it here. Name the substitute if one is booked: nobody else is asked. Load Substitutes and Leave balances first.",
+  "columns": [
+   {
+    "name": "employee_id",
+    "required": true,
+    "type": "text",
+    "help": "HR id, as on Staff and accounts.",
+    "example": "E10442"
+   },
+   {
+    "name": "leave_type",
+    "required": true,
+    "type": "leave type",
+    "help": "The code or the name, like LSL or Local sick leave.",
+    "example": "LSL"
+   },
+   {
+    "name": "starts",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "Today or later.",
+    "example": "2027-02-11"
+   },
+   {
+    "name": "ends",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "Blank means one day.",
+    "example": "2027-02-12"
+   },
+   {
+    "name": "portion",
+    "required": false,
+    "type": "Full day | Morning | Afternoon",
+    "help": "Blank means Full day.",
+    "example": "Full day"
+   },
+   {
+    "name": "needs_sub",
+    "required": false,
+    "type": "yes | no",
+    "help": "With yes and no substitute named, the job goes out to substitutes when it loads.",
+    "example": "yes"
+   },
+   {
+    "name": "substitute_email",
+    "required": false,
+    "type": "email",
+    "help": "The substitute already booked.",
+    "example": "pat.lee@example.org"
+   },
+   {
+    "name": "note",
+    "required": false,
+    "type": "text",
+    "help": "For the supervisor. Never a reason that is about health.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "onboarding_steps",
+  "title": "New hire checklist",
+  "who": "Human Resources (Manager and above)",
+  "description": "The steps every new hire goes through, who does each one and when it is due. A step with the same key is replaced. The steps clearance, registry and credential close by themselves when HR records them.",
+  "columns": [
+   {
+    "name": "step",
+    "required": true,
+    "type": "text",
+    "help": "A short key that never changes.",
+    "example": "handbook"
+   },
+   {
+    "name": "title",
+    "required": true,
+    "type": "text",
+    "help": "What the person reads.",
+    "example": "Read and acknowledge the employee handbook"
+   },
+   {
+    "name": "who_does_it",
+    "required": false,
+    "type": "HR | Employee",
+    "help": "Blank means HR.",
+    "example": "Employee"
+   },
+   {
+    "name": "due_days_from_start",
+    "required": false,
+    "type": "number",
+    "help": "Days after the first day of work. Less than 0 means before it. Blank means the first day.",
+    "example": "5"
+   }
+  ]
+ },
+ {
+  "kind": "registry_checks",
+  "title": "Do Not Hire Registry checks",
+  "who": "Human Resources (Specialist and above)",
+  "description": "The date and result of each registry check your district already made (TEC 22A.151). It never holds anything else from the registry.",
+  "columns": [
+   {
+    "name": "employee_id",
+    "required": true,
+    "type": "text",
+    "help": "HR id.",
+    "example": "E10442"
+   },
+   {
+    "name": "checked_on",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-07-15"
+   },
+   {
+    "name": "result",
+    "required": true,
+    "type": "Not listed | Listed",
+    "help": "",
+    "example": "Not listed"
+   }
+  ]
+ },
+ {
+  "kind": "technology_supplies",
+  "title": "Technology supplies",
+  "who": "Technology staff who may adjust stock",
+  "description": "What is on the shelf: bulbs, chargers, cables, toner. A supply already on file is replaced by its row, count and all. Load your schools and buildings first.",
+  "columns": [
+   {
+    "name": "item_key",
+    "required": true,
+    "type": "text",
+    "help": "A short number for the supply.",
+    "example": "T-BULB"
+   },
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Projector bulb"
+   },
+   {
+    "name": "location_key",
+    "required": true,
+    "type": "location key",
+    "help": "Where it is kept.",
+    "example": "RBE"
+   },
+   {
+    "name": "on_hand",
+    "required": true,
+    "type": "number",
+    "help": "How many you count today.",
+    "example": "4"
+   },
+   {
+    "name": "reorder_point",
+    "required": false,
+    "type": "number",
+    "help": "Ask for more at this many.",
+    "example": "5"
+   },
+   {
+    "name": "reorder_qty",
+    "required": false,
+    "type": "number",
+    "help": "How many to ask for.",
+    "example": "10"
+   },
+   {
+    "name": "unit_cost",
+    "required": false,
+    "type": "money",
+    "help": "Needed before you can ask for more.",
+    "example": "42.50"
+   },
+   {
+    "name": "vendor",
+    "required": false,
+    "type": "vendor number or name",
+    "help": "Who you buy it from. Needed before you can ask for more.",
+    "example": "Demo Tech Supply"
+   },
+   {
+    "name": "account_key",
+    "required": false,
+    "type": "account code",
+    "help": "Needed when Business and Finance is on.",
+    "example": ""
+   },
+   {
+    "name": "unit",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "each"
+   },
+   {
+    "name": "lead_days",
+    "required": false,
+    "type": "number",
+    "help": "Days for delivery. Blank means 10.",
+    "example": "7"
+   }
+  ]
+ },
+ {
+  "kind": "technology_tickets",
+  "title": "Open tech tickets",
+  "who": "Technology staff who may open tickets for others",
+  "description": "Tickets still open in your old help desk. Each gets a new number here and keeps the old one. Leave out the finished ones. Never put a password or a student's name in a ticket.",
+  "columns": [
+   {
+    "name": "old_ticket_number",
+    "required": true,
+    "type": "text",
+    "help": "Their number. A number already here is left alone.",
+    "example": "HD-20418"
+   },
+   {
+    "name": "title",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Projector will not turn on"
+   },
+   {
+    "name": "detail",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Power light blinks twice"
+   },
+   {
+    "name": "category",
+    "required": false,
+    "type": "ticket category",
+    "help": "As in Technology settings. Blank means Device.",
+    "example": "Classroom AV"
+   },
+   {
+    "name": "priority",
+    "required": false,
+    "type": "Low | Medium | High | Critical",
+    "help": "Blank means Medium.",
+    "example": "Medium"
+   },
+   {
+    "name": "location_key",
+    "required": false,
+    "type": "location key",
+    "help": "",
+    "example": "RBE"
+   },
+   {
+    "name": "room",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "104"
+   },
+   {
+    "name": "requested_by_email",
+    "required": false,
+    "type": "email",
+    "help": "",
+    "example": "teacher@example.org"
+   },
+   {
+    "name": "assigned_to_email",
+    "required": false,
+    "type": "email",
+    "help": "Someone who works tickets here.",
+    "example": ""
+   },
+   {
+    "name": "opened_on",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-12-02"
+   },
+   {
+    "name": "status",
+    "required": false,
+    "type": "text",
+    "help": "Open is the only one that loads.",
+    "example": "Open"
+   }
+  ]
+ },
+ {
+  "kind": "planning_lines",
+  "title": "Improvement plan",
+  "who": "Whoever may write the plan: Planning and Accountability, or the person who leads the campus or department",
+  "description": "A plan you already wrote, one row for each strategy. Repeat the goal and objective on each of their rows. It loads as a draft, and a second person approves it here. Never name a student.",
+  "columns": [
+   {
+    "name": "school_year",
+    "required": true,
+    "type": "YYYY-YY",
+    "help": "",
+    "example": "2026-27"
+   },
+   {
+    "name": "plan_for",
+    "required": true,
+    "type": "District, or a campus or department",
+    "help": "The name or key on your org chart.",
+    "example": "RBE"
+   },
+   {
+    "name": "goal",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Every student reads on grade level"
+   },
+   {
+    "name": "objective",
+    "required": true,
+    "type": "text",
+    "help": "One sentence.",
+    "example": "Raise grade 3 reading at Meets from 41 to 50 percent"
+   },
+   {
+    "name": "measure",
+    "required": false,
+    "type": "text",
+    "help": "How it is measured.",
+    "example": "STAAR Reading, Meets or above"
+   },
+   {
+    "name": "population",
+    "required": false,
+    "type": "text",
+    "help": "A group, never a person.",
+    "example": "Grade 3"
+   },
+   {
+    "name": "unit",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "percent"
+   },
+   {
+    "name": "baseline",
+    "required": false,
+    "type": "number",
+    "help": "",
+    "example": "41"
+   },
+   {
+    "name": "target",
+    "required": false,
+    "type": "number",
+    "help": "",
+    "example": "50"
+   },
+   {
+    "name": "due_on",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "Reach it by.",
+    "example": "2027-05-28"
+   },
+   {
+    "name": "strategy",
+    "required": false,
+    "type": "text",
+    "help": "One sentence. Blank loads the objective alone.",
+    "example": "Add a 30 minute small group reading block each day"
+   },
+   {
+    "name": "owner_email",
+    "required": false,
+    "type": "email",
+    "help": "Who is responsible.",
+    "example": "principal@example.org"
+   },
+   {
+    "name": "starts_on",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-09-08"
+   },
+   {
+    "name": "ends_on",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2027-05-14"
+   },
+   {
+    "name": "monitoring",
+    "required": false,
+    "type": "text",
+    "help": "How you will watch it.",
+    "example": "Weekly walk-throughs"
+   }
+  ]
+ },
+ {
+  "kind": "planning_needs",
+  "title": "Needs behind a plan",
+  "who": "Whoever may write the plan",
+  "description": "What your data review found, before the goals. A plan can't be submitted without at least one. Every finding names the data it comes from. About groups, never a student's name.",
+  "columns": [
+   {
+    "name": "school_year",
+    "required": true,
+    "type": "YYYY-YY",
+    "help": "",
+    "example": "2026-27"
+   },
+   {
+    "name": "plan_for",
+    "required": true,
+    "type": "District, or a campus or department",
+    "help": "",
+    "example": "RBE"
+   },
+   {
+    "name": "category",
+    "required": true,
+    "type": "text",
+    "help": "Such as Student achievement, School culture or Staff quality.",
+    "example": "Student achievement"
+   },
+   {
+    "name": "kind",
+    "required": false,
+    "type": "Need | Strength",
+    "help": "Blank means Need.",
+    "example": "Need"
+   },
+   {
+    "name": "statement",
+    "required": true,
+    "type": "text",
+    "help": "What the data shows.",
+    "example": "Two in five grade 3 students read at Meets"
+   },
+   {
+    "name": "data_source",
+    "required": true,
+    "type": "text",
+    "help": "The report, test or survey.",
+    "example": "STAAR Reading, spring 2026"
+   },
+   {
+    "name": "root_cause",
+    "required": false,
+    "type": "text",
+    "help": "If you know it.",
+    "example": ""
+   },
+   {
+    "name": "priority",
+    "required": false,
+    "type": "yes | no",
+    "help": "",
+    "example": "yes"
+   }
+  ]
+ },
+ {
+  "kind": "planning_money",
+  "title": "Money planned in a plan",
+  "who": "Whoever may write the plan",
+  "description": "The money behind each strategy of a draft plan. Use the strategy's exact words. This is a plan, not a budget entry: it moves no money.",
+  "columns": [
+   {
+    "name": "school_year",
+    "required": true,
+    "type": "YYYY-YY",
+    "help": "",
+    "example": "2026-27"
+   },
+   {
+    "name": "plan_for",
+    "required": true,
+    "type": "District, or a campus or department",
+    "help": "",
+    "example": "RBE"
+   },
+   {
+    "name": "strategy",
+    "required": true,
+    "type": "text",
+    "help": "Worded as in the plan.",
+    "example": "Add a 30 minute small group reading block each day"
+   },
+   {
+    "name": "source",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Title I, Part A"
+   },
+   {
+    "name": "fiscal_year",
+    "required": true,
+    "type": "YYYY",
+    "help": "",
+    "example": "2027"
+   },
+   {
+    "name": "planned",
+    "required": true,
+    "type": "money",
+    "help": "",
+    "example": "18500"
+   },
+   {
+    "name": "account_key",
+    "required": false,
+    "type": "account code",
+    "help": "Checked only when Business and Finance is on.",
+    "example": ""
+   },
+   {
+    "name": "grant_ref",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": ""
+   },
+   {
+    "name": "note",
+    "required": false,
+    "type": "text",
+    "help": "What it pays for.",
+    "example": "Two part-time reading aides"
+   }
+  ]
+ },
+ {
+  "kind": "planning_results",
+  "title": "Results for the plan",
+  "who": "The person responsible for the objective, whoever leads the plan, or Planning and Accountability",
+  "description": "A new result for each objective, from tests, attendance or surveys. Download Results we need on Progress: it has the exact words, and you fill in the date and the value. Totals only. Never a student's name.",
+  "columns": [
+   {
+    "name": "school_year",
+    "required": true,
+    "type": "YYYY-YY",
+    "help": "",
+    "example": "2026-27"
+   },
+   {
+    "name": "plan_for",
+    "required": true,
+    "type": "District, or a campus or department",
+    "help": "",
+    "example": "RBE"
+   },
+   {
+    "name": "objective",
+    "required": true,
+    "type": "text",
+    "help": "Worded as in the plan.",
+    "example": "Raise grade 3 reading at Meets from 41 to 50 percent"
+   },
+   {
+    "name": "measured_on",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "Today or earlier.",
+    "example": "2026-12-11"
+   },
+   {
+    "name": "value",
+    "required": true,
+    "type": "number",
+    "help": "",
+    "example": "44"
+   },
+   {
+    "name": "note",
+    "required": false,
+    "type": "text",
+    "help": "Where it came from.",
+    "example": "Middle of year screener"
+   }
+  ]
+ },
+ {
+  "kind": "payroll_people",
+  "title": "People and pay",
+  "who": "Payroll (Specialist and above); someone else approves the file",
+  "description": "Who payroll pays and how much, when Human Resources is in another program. Load Staff and accounts and Pay groups first. Nobody is paid from this file until a second person approves it on Payroll setup. Never put a Social Security or bank account number in any column.",
+  "columns": [
+   {
+    "name": "employee_id",
+    "required": true,
+    "type": "text",
+    "help": "HR id, as on Staff and accounts.",
+    "example": "E10442"
+   },
+   {
+    "name": "pay_group",
+    "required": true,
+    "type": "pay group id",
+    "help": "",
+    "example": "MONTHLY"
+   },
+   {
+    "name": "pay_type",
+    "required": false,
+    "type": "Salaried | Hourly",
+    "help": "Blank means Salaried.",
+    "example": "Salaried"
+   },
+   {
+    "name": "check_amount",
+    "required": false,
+    "type": "money",
+    "help": "For salaried staff: the gross amount of each check.",
+    "example": "4875.00"
+   },
+   {
+    "name": "checks_left",
+    "required": false,
+    "type": "number",
+    "help": "For salaried staff: how many of those checks are still to be paid.",
+    "example": "8"
+   },
+   {
+    "name": "hourly_rate",
+    "required": false,
+    "type": "money",
+    "help": "For hourly staff.",
+    "example": ""
+   },
+   {
+    "name": "account_key",
+    "required": false,
+    "type": "account code",
+    "help": "Where their pay is charged.",
+    "example": "SAL-TCH"
+   },
+   {
+    "name": "trs_member",
+    "required": false,
+    "type": "yes | no",
+    "help": "Blank leaves it to be confirmed.",
+    "example": "yes"
+   },
+   {
+    "name": "starts",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "First day at this pay. Blank means today.",
+    "example": "2027-01-04"
+   },
+   {
+    "name": "status",
+    "required": false,
+    "type": "Active | Left",
+    "help": "Blank means Active.",
+    "example": "Active"
+   },
+   {
+    "name": "last_day",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "For someone who left.",
+    "example": ""
+   },
+   {
+    "name": "their_reference",
+    "required": false,
+    "type": "text",
+    "help": "The number in the other program.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "payroll_hours",
+  "title": "Approved hours",
+  "who": "Payroll (Specialist and above)",
+  "description": "Hours another time clock already approved, one row for each person and week, when Human Resources is in another program. Load People and pay first. The same week again replaces the row until it is paid. A second person still approves the pay run.",
+  "columns": [
+   {
+    "name": "employee_id",
+    "required": true,
+    "type": "text",
+    "help": "HR id.",
+    "example": "E20318"
+   },
+   {
+    "name": "week_end",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "The last day of the week.",
+    "example": "2027-01-09"
+   },
+   {
+    "name": "regular_hours",
+    "required": true,
+    "type": "number",
+    "help": "At most 40.",
+    "example": "38.5"
+   },
+   {
+    "name": "overtime_hours",
+    "required": false,
+    "type": "number",
+    "help": "Hours over 40.",
+    "example": "0"
+   },
+   {
+    "name": "overtime_rate",
+    "required": false,
+    "type": "money",
+    "help": "Blank means one and a half times their rate.",
+    "example": ""
+   },
+   {
+    "name": "account_key",
+    "required": false,
+    "type": "account code",
+    "help": "Blank means the account on their pay.",
     "example": ""
    }
   ]

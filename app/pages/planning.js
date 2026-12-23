@@ -2,7 +2,8 @@
 // planned funding and progress. Every screen reads a server function; the browser never reads a pf_ table.
 // Design: docs/design/planning-funding.md.
 import '../planning-style.js';
-import { main, esc, day, money, num, rpc, act, head, card, kpis, table, status, pill, bind, checks, openDialog, closeDialog, formDialog, toast } from '../ui.js';
+import { main, esc, day, money, num, rpc, act, head, card, kpis, table, status, pill, bind, checks, openDialog, closeDialog, formDialog, toast, stackOn } from '../ui.js';
+import { saveSheet } from '../sheet.js';
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
 const go = (v, n) => `<a href="#/planning_funding/${v}">${n}</a>`;
@@ -52,7 +53,8 @@ async function onePlan(id) {
     p.can_approve ? '<button id="approve" class="primary">Approve and seal</button><button id="return">Return with a reason</button>' : '',
     p.can_board && p.status !== 'Superseded' ? '<button id="board">Record the board\'s action</button>' : '',
     more.can_revise ? '<button id="revise">Start a new version</button>' : '',
-    more.can_copy_forward ? '<button id="forward">Copy to next year</button>' : ''].join(' ');
+    more.can_copy_forward ? '<button id="forward">Copy to next year</button>' : '',
+    '<button id="pfprint" class="ghost">Print this plan</button><button id="pfsheet" class="ghost">Download as a sheet</button>'].join(' ');
   const versions = more.versions || [], filed = more.reviews || [];
   const versionNote = (more.draft_version ? `<p>${pill('New version in draft', 'warn')} Version ${esc(more.draft_version.version)} is being drafted. This version stays in force until that one is approved. ${planLink(more.draft_version.id, 'Open the draft')}</p>` : '') +
     (p.revises ? `<p class="muted">This is version ${esc(p.version)}. ${p.status === 'Approved' ? 'It replaced' : 'When approved it replaces'} ${planLink(p.revises, 'version ' + (p.version - 1))}${p.status === 'Approved' ? '' : ', and the action steps, measurements and reviews move across'}.</p>` : '') +
@@ -112,6 +114,8 @@ async function onePlan(id) {
   const all = (p.goals || []).flatMap(g => (g.objectives || []).map(o => ({ g, o })));
   const findObj = oid => all.find(x => x.o.id === oid)?.o, findStr = sid => all.flatMap(x => x.o.strategies || []).find(s => s.id === sid);
   const who = people(p.people || []);
+  bind('#pfprint', 'click', async () => { if (!(await import('../plan-print.js')).printPlan(p)) toast('Allow pop-ups for this site to print.', 'bad'); });
+  bind('#pfsheet', 'click', async () => (await import('../plan-print.js')).downloadPlan(p));
   bind('#submit', 'click', () => act('pf_submit_plan', { p_id: id }, 'Submitted for approval'));
   const openNew = async (fn, done) => { try { const r = await rpc(fn, { p_id: id }); toast(done(r), 'ok'); location.hash = '#/planning_funding/plans?plan=' + r.id; } catch (e) { toast(e.message, 'bad'); } };
   bind('#revise', 'click', () => { if (confirm('Start a new version? You get a draft copy to change. This version stays in force and sealed until the new one is approved; then the action steps, measurements and reviews move to it.')) openNew('pf_revise_plan', r => `Version ${r.version} started`); });
@@ -171,9 +175,9 @@ async function onePlan(id) {
     { name: 'source', label: 'Funding source', required: true, value: 'General Fund', help: 'General Fund, Title I, Part A, and so on.' },
     { name: 'planned', label: 'Planned amount', type: 'number', step: '0.01', min: 0, required: true },
     { name: 'fy', label: 'Fiscal year', type: 'number', required: true, value: 2000 + Number(p.school_year.slice(5)) },
-    { name: 'account', label: 'Account code, if known', help: 'The code as Business and Finance lists it.' }, { name: 'grant', label: 'Grant id, if there is one' }, { name: 'note', label: 'What it pays for', full: true }], 'Save',
+    { name: 'account', label: 'Account code, if known', help: stackOn('business_office') ? 'The code as Business and Finance lists it.' : 'The code from your finance program. It is kept as you type it and not checked here.' }, { name: 'grant', label: 'Grant id, if there is one' }, { name: 'note', label: 'What it pays for', full: true }], 'Save',
     f => act('pf_save_funding', { p_strategy: b.dataset.fund, p_source: f.source, p_planned: Number(f.planned), p_fiscal_year: Number(f.fy), p_account_key: f.account || null, p_grant_ref: f.grant || null, p_note: f.note || null }, 'Saved'),
-    'This is a plan, not a budget entry. It creates no purchase order and moves no money. Actual spending stays in Business and Finance.'));
+    `This is a plan, not a budget entry. It creates no purchase order and moves no money. Actual spending stays in ${stackOn('business_office') ? 'Business and Finance' : 'your finance program'}.`));
   bind('[data-unfund]', 'click', (e, b) => { e.preventDefault(); if (confirm('Withdraw this planned amount?')) act('pf_withdraw_funding', { p_id: b.dataset.unfund }, 'Withdrawn'); });
   bind('[data-act]', 'click', (e, b) => formDialog('Add an action step', [{ name: 'title', label: 'The step', required: true, full: true },
     { name: 'owner', label: 'Who does it', type: 'select', blank: 'Choose', options: who }, { name: 'due', label: 'Due', type: 'date' }], 'Save',
@@ -307,7 +311,7 @@ const pages = {
     const units = o.units || [];
     main().innerHTML = head('Plans', 'District, campus and department improvement plans. You see the plans you lead or have work in, and every approved plan.',
       o.office || units.length ? '<button id="newplan" class="primary">Start a plan</button>' : '') +
-      card('', table(o.plans || [], planCols, { empty: 'No plans yet.' }));
+      card('', table(o.plans || [], planCols, { empty: units.length || o.office ? 'No plans yet. Start one here, or load a plan you already wrote with the Improvement plan sheet on Import. Campus plans need your schools on the org chart first.' : 'No plans yet.' }));
     bind('#newplan', 'click', () => formDialog('Start a plan', [
       { name: 'what', label: 'Plan for', type: 'select', required: true, options: [...(o.office ? [{ value: 'District:', label: 'The district' }] : []),
         ...units.map(u => ({ value: (u.kind === 'campus' ? 'Campus:' : 'Department:') + u.id, label: u.name + (u.kind === 'campus' ? ' (campus)' : ' (department)') }))] },
@@ -321,8 +325,8 @@ const pages = {
   async Funding() {
     const o = await soft(rpc('pf_funding_overview'), null);
     if (!o) { main().innerHTML = head('Funding', NOT_YOURS); return; }
-    main().innerHTML = head('Funding', `Money planned behind each strategy. ${o.sample ? SAMPLE : ''}`) +
-      `<p class="muted">These are planned amounts entered in the plans. Actual spending, encumbrances and balances stay in Business and Finance and are not connected to this screen yet.</p>` +
+    main().innerHTML = head('Funding', `Money planned behind each strategy. ${o.sample ? SAMPLE : ''}`, (o.lines || []).length ? '<button id="pfmoney" class="ghost">Download the planned money</button>' : '') +
+      `<p class="muted">These are planned amounts entered in the plans. ${stackOn('business_office') ? 'Actual spending, encumbrances and balances stay in Business and Finance and are not connected to this screen yet.' : 'What was really spent is in your finance program. Download the planned money and send it to your budget office.'}</p>` +
       kpis([{ label: 'Planned in all', value: esc(money(o.planned)), sub: 'across the plans you can see' },
         { label: 'Funding sources', value: (o.by_source || []).length }, { label: 'Strategies with no funding', value: (o.unfunded || []).length, tone: (o.unfunded || []).length ? 'warn' : 'ok' }]) +
       card('By funding source', table(o.by_source || [], [{ h: 'Source', k: 'source' }, { h: 'Lines', num: true, k: 'lines' }, { h: 'Planned', num: true, v: s => money(s.planned) }], { empty: 'No funding planned yet.', search: false })) +
@@ -332,17 +336,23 @@ const pages = {
         { h: 'Account', k: 'account_key' }, { h: 'Grant', k: 'grant_ref' }, { h: 'Fiscal year', k: 'fiscal_year' }, { h: 'Planned', num: true, v: l => money(l.planned) }], { empty: 'No funding planned yet.' })) +
       card('Strategies with no funding planned', table(o.unfunded || [], [{ h: 'Strategy', k: 'strategy' }, { h: 'Plan', html: u => planLink(u.plan, esc(u.plan_title)) }, { h: 'Responsible', k: 'owner_name' }],
         { empty: 'Every strategy has funding planned.', search: false }));
+    bind('#pfmoney', 'click', async () => saveSheet('planned-money.csv', (await import('../plan-print.js')).moneyRows(o.lines || [])));
   },
 
   async Progress() {
     const o = await soft(rpc('pf_progress_overview'), null);
     if (!o) { main().innerHTML = head('Progress', NOT_YOURS); return; }
     const rows = o.objectives || [];
-    main().innerHTML = head('Progress', `Every objective, where it started, where it is going and the latest measurement. An objective with no measurement in ${esc(o.stale_days)} days needs an update. ${o.sample ? SAMPLE : ''}`) +
+    main().innerHTML = head('Progress', `Every objective, where it started, where it is going and the latest measurement. An objective with no measurement in ${esc(o.stale_days)} days needs an update. ${o.sample ? SAMPLE : ''}`,
+      rows.some(r => r.can_measure) ? '<button id="pfneed" class="ghost">Download the results we need</button>' : '') +
       card('', table(rows, [{ h: 'Objective', html: r => planLink(r.plan, esc(r.statement)) + `<div class="muted small">${esc(r.unit_name)} · ${esc(r.goal)}</div>` },
         { h: 'Baseline', num: true, v: r => val(r.baseline, r.unit) }, { h: 'Latest', num: true, html: r => r.standing?.latest == null ? '' : esc(val(r.standing.latest, r.unit)) + `<div class="muted small">${day(r.standing.latest_on)}</div>` },
         { h: 'Target', num: true, v: r => val(r.target, r.unit) }, { h: 'By', v: r => day(r.due_on) }, { h: 'Standing', html: r => standing(r) + (r.standing?.stale && !['Met', 'Not measurable yet'].includes(r.standing?.label) ? ' ' + pill('Needs an update', 'warn') : '') },
         { h: 'Responsible', k: 'owner_name' }, { h: '', html: r => r.can_measure && r.standing?.label !== 'Not measurable yet' ? `<button data-m="${r.id}">Record</button>` : '' }], { empty: 'No objectives yet.' }));
+    bind('#pfneed', 'click', async () => { const ready = rows.filter(r => r.can_measure && r.standing?.label !== 'Not measurable yet');
+      if (!ready.length) return toast('No objective is ready for a result yet. Each one needs a starting number, a target, a date, how it is measured, for whom, and a responsible person.', 'bad');
+      saveSheet('results-we-need.csv', (await import('../plan-print.js')).resultRows(ready));
+      toast('Fill in the date and the value, delete the rows you have no result for, and load it on Import as Results for the plan.', 'ok'); });
     bind('[data-m]', 'click', (e, b) => measureForm(rows.find(r => r.id === b.dataset.m)));
   },
 

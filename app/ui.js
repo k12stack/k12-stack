@@ -29,7 +29,7 @@ export const hours = r => { const a = rangeStart(r), b = rangeEnd(r); return a &
 // The stacks this district runs, set once somebody is signed in (app.js). A screen never says work went to one that is off,
 // and offers a form that needs one only when it is there. Before anyone is known, everything counts as on.
 export const district = { apps: null };
-export const stackOn = id => !district.apps?.length || district.apps.includes(id);
+export const stackOn = id => !district.apps || district.apps.includes(id);
 
 // ---------- data ----------
 // The database's own errors in plain words; a stack's own (P0001...) as written. Tested in app/tests/errors.test.mjs.

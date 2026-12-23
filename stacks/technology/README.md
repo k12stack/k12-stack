@@ -19,3 +19,8 @@ Publishes `technology.*` events for tickets, devices, orders, plans, network ack
 
 ## Tests
 `tests/technology_demo.test.sql`, on the demo district: a help desk clerk can't approve a department requisition and the refusal is logged; the wall holds; the director opens a ticket and approves.
+
+## Used by itself (0522)
+With Business and Finance off, a restock is marked `outside`: the department approves it, the district's own purchasing office checks the money and
+the law and places the order, and its order number is written on the request. Receiving puts the stock on the shelf. Whoever may ask for a purchase
+may write that number down, because it is not placing an order. Sheets: Technology supplies, Open tech tickets. `tests/technology_alone_demo.test.sql`.

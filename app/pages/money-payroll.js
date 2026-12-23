@@ -4,7 +4,7 @@
 // Texas), the same for every district; each rate's publisher, document, dates and last check are in payroll_rate_sources
 // and shown here. Withholding orders still wait for P-06 and show "Pause and confirm". Releasing real money is off
 // outside a demo (decision 0003, G1).
-import { main, esc, day, sel, rpc, act, head, card, kpis, table, status, pill, bind, decide, formDialog, openDialog, toast, peopleNames, money } from '../ui.js';
+import { main, esc, day, sel, rpc, act, head, card, kpis, table, status, pill, bind, decide, formDialog, openDialog, toast, peopleNames, money, stackOn } from '../ui.js';
 
 const toastBad = m => { toast(m, 'bad'); return null; };
 
@@ -129,24 +129,42 @@ const pages = {
   },
 
   async 'Payroll setup'() {
-    const [people, groups, codes, ded, P, pd, dep, orders] = await Promise.all([
+    const [people, groups, codes, ded, P, pd, dep, orders, sent] = await Promise.all([
       soft(sel('payroll_people', 'person,employee_id,pay_group,pay_type,check_amount,checks,hourly_rate,status,trs_eligible,trace'), []),
       soft(sel('pay_groups', 'id,name,frequency,pay_type'), []), soft(sel('earning_codes', 'code,name,federal_taxable,trs_creditable'), []),
       soft(sel('deduction_codes', 'code,name,side,annual_limit,reduces_federal,reduces_trs'), []), soft(peopleNames(), {}),
       soft(sel('person_deductions', 'person,code,amount,percent,starts,ends'), []), soft(sel('deposit_elections', 'person,effective,bank_name,last4', q => q.order('effective', { ascending: false })), []),
-      soft(sel('withholding_orders', 'person,kind,payee,amount,percent,starts,ends'), [])]);
+      soft(sel('withholding_orders', 'person,kind,payee,amount,percent,starts,ends'), []), soft(rpc('payroll_people_files'), null)]);
+    const hr = !sent?.here;   // people and pay come from HR's events, or from the People and pay sheet when Human Resource is off (0524)
     const flag = v => v == null ? pill('Pause and confirm', 'warn') : v ? 'Yes' : 'No';
     main().innerHTML = head('Payroll setup', 'Pay groups, codes and who is paid. A code\'s tax and TRS meaning is set only from P-01 and P-03.',
       '<button class="primary" id="grp">New pay group</button> <button id="ded">New deduction code</button>') +
-      card('Who is paid (from HR\'s events)', table(people, [{ h: 'Person', v: p => P[p.person] || p.employee_id }, { h: 'Group', html: p => p.pay_group ? esc(p.pay_group) : `<button class="sm" data-assign="${esc(p.person)}">Assign</button>` },
+      ((sent?.files || []).length ? card('People and pay waiting for a second person', table(sent.files, [
+        { h: 'File', html: f => `<b>${esc(f.filename || 'People and pay')}</b><div class="small muted">Sent by ${esc(f.by || '')}, ${esc(day(f.when))}</div>` },
+        { h: 'People', num: true, html: f => `${esc(f.waiting)}<div class="small muted">${esc(f.salaried)} salaried, ${esc(f.hourly)} hourly</div>` },
+        { h: 'Salaried pay in one payday', num: true, v: f => f.a_payday ? $(f.a_payday) : '' },
+        { h: '', html: f => `<button class="ghost sm" data-look="${esc(f.file)}">Look at each person</button>${f.no ? `<div class="small muted">${esc(f.no)}</div>` : ` <button class="primary sm" data-okpeople="${esc(f.file)}">Approve</button> <button class="ghost sm" data-nopeople="${esc(f.file)}">Return</button>`}` }], { search: false }) +
+        '<p class="small muted">Nobody here is paid until a second person approves the file. Whoever sent it can\'t release the first check of anyone in it.</p>') : '') +
+      card(hr ? 'Who is paid (from HR\'s events)' : 'Who is paid (from the People and pay sheet)', table(people, [{ h: 'Person', v: p => P[p.person] || p.employee_id }, { h: 'Group', html: p => p.pay_group ? esc(p.pay_group) : `<button class="sm" data-assign="${esc(p.person)}">Assign</button>` },
         { h: 'Pay', v: p => p.pay_type === 'Hourly' ? `${$(p.hourly_rate)} an hour` : p.check_amount ? `${$(p.check_amount)} × ${p.checks}` : '' }, { h: 'TRS member', html: p => flag(p.trs_eligible) },
         { h: 'Deductions', v: p => pd.filter(d => d.person === p.person).map(d => d.code).join(', ') },
         { h: 'Status', html: p => status(p.status) }, { h: 'Event', k: 'trace' }, { h: '', html: p => `<button class="sm" data-person="${esc(p.person)}">Manage</button>` }],
-        { empty: 'Nothing from HR yet. Payroll fills in as HR hires people and approves pay.' })) +
+        { empty: hr ? 'Nothing from HR yet. Payroll fills in as HR hires people and approves pay.' : 'Nobody yet. Load Pay groups, then the People and pay sheet, on Import. A second person approves it here.' })) +
       card('Pay groups', table(groups, [{ h: 'Id', k: 'id' }, { h: 'Name', k: 'name' }, { h: 'How often', k: 'frequency' }, { h: 'Pay type', k: 'pay_type' }], { search: false })) +
       card('Earnings codes', table(codes, [{ h: 'Code', k: 'code' }, { h: 'Name', k: 'name' }, { h: 'Federally taxable', html: c => flag(c.federal_taxable) }, { h: 'TRS creditable', html: c => flag(c.trs_creditable) }], { search: false })) +
       card('Deduction codes', table(ded, [{ h: 'Code', k: 'code' }, { h: 'Name', k: 'name' }, { h: 'Paid by', k: 'side' }, { h: 'Yearly limit', num: true, v: d => d.annual_limit ? $(d.annual_limit) : '' },
         { h: 'Reduces taxable wages', html: d => flag(d.reduces_federal) }, { h: 'Reduces TRS wages', html: d => flag(d.reduces_trs) }], { search: false, empty: 'None yet. Import them, or add one.' }));
+    const file = b => sent.files.find(x => x.file === (b.dataset.look || b.dataset.okpeople || b.dataset.nopeople));
+    bind('[data-look]', 'click', (e, b) => { const f = file(b); openDialog(f.filename || 'People and pay', table(f.people || [], [{ h: 'Person', k: 'name' }, { h: 'Group', k: 'group' }, { h: 'Pay', num: true, k: 'pay' }, { h: 'Before', num: true, v: x => x.before || 'New' },
+      { h: 'Last day', v: x => x.last_day ? day(x.last_day) : '' }], { search: (f.people || []).length > 12 }) + (f.waiting > 200 ? '<p class="small muted">The first 200 people.</p>' : '')); });
+    const decideFile = async (f, ok, note) => {   // 200 at a time
+      let done = 0, r;
+      try { do { r = await rpc('decide_payroll_people', { p_file: f.file, p_approve: ok, p_note: note || null }); if (r.allowed === false) throw new Error(r.reason); done += r.decided; } while (r.left > 0 && r.decided > 0); }
+      catch (err) { toast(err.message, 'bad'); }
+      if (done) toast(`${done} ${done === 1 ? 'person' : 'people'} ${ok ? 'approved. Payroll can pay them now.' : 'returned.'}${r?.own ? ' Yours waits for someone else.' : ''}`, 'ok');
+      await pages['Payroll setup'](); };
+    bind('[data-okpeople]', 'click', (e, b) => { const f = file(b); if (confirm(`Approve ${f.waiting} ${f.waiting === 1 ? 'person' : 'people'} and their pay? Payroll pays them from the next run.`)) decideFile(f, true); });
+    bind('[data-nopeople]', 'click', (e, b) => formDialog('Return this file', [{ name: 'n', label: 'What needs to change', required: true, full: true }], 'Return', f => { const x = file(b); document.querySelector('dialog[open]')?.close(); return decideFile(x, false, f.n); }));
     bind('#grp', 'click', () => formDialog('New pay group', [{ name: 'id', label: 'Id', required: true, help: 'Capitals, e.g. MONTHLY' }, { name: 'name', label: 'Name', required: true },
       { name: 'frequency', label: 'How often', type: 'select', options: ['monthly', 'semimonthly', 'biweekly', 'weekly'].map(v => ({ value: v, label: v })) },
       { name: 'pay_type', label: 'Pay type', type: 'select', options: ['Salaried', 'Hourly'].map(v => ({ value: v, label: v })) }], 'Save',
@@ -167,7 +185,7 @@ const pages = {
                 ['Deductions', mine.length ? mine.map(d => `${esc(d.code)} ${d.amount != null ? $(d.amount) : `${+(d.percent * 100).toFixed(2)}%`} from ${day(d.starts)}${d.ends ? ` to ${day(d.ends)}` : ''}`).join('<br>') : 'None'],
                 ['Deposit election', bank ? `${esc(bank.bank_name)}, account ending ${esc(bank.last4)} (from ${day(bank.effective)})` : 'None on file'],
                 ['Orders on file', ord.length ? ord.map(o => `${esc(o.kind)} to ${esc(o.payee)}`).join('<br>') : 'None you can see']],
-        rec: { verdict: 'Payroll\'s part of this person', tone: 'ok', summary: 'Pay rates, hours and unpaid days come from HR and can\'t be changed here. You can\'t change your own.' },
+        rec: { verdict: 'Payroll\'s part of this person', tone: 'ok', summary: hr ? 'Pay rates, hours and unpaid days come from HR and can\'t be changed here. You can\'t change your own.' : 'Pay and hours come from the sheets you load. To change someone\'s pay, send a new row; a second person approves it. You can\'t change your own.' },
         options: [
           { label: 'TRS member', what: 'Records that this person is a TRS member, so the member and district contributions are figured. Who must be a member comes only from P-03.', run: trs(true) },
           { label: 'Not a TRS member', what: 'Records that no TRS contribution is taken for this person.', run: trs(false) },
