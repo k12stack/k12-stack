@@ -22,3 +22,34 @@ jobs:
           mkdir -p pictures && cp /tmp/shots/* pictures/
           git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f pictures && git commit -m "Pictures (web)" && for i in 1 2 3; do git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && break; sleep 5; done
+  phone:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        working-directory: ios
+        run: |
+          command -v xcodegen >/dev/null || brew install xcodegen
+          xcodegen generate --spec project-widgets.yml
+          xcodebuild build -project K12Stack.xcodeproj -scheme K12Stack -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/build.log" 2>&1 || { grep -E 'error:' "$RUNNER_TEMP/build.log" | sort -u | head -40; exit 1; }
+      - name: Pictures
+        timeout-minutes: 12
+        run: |
+          app="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/K12Stack.app"
+          udid=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | test("^iPhone"))][0].udid')
+          xcrun simctl boot "$udid" || true
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl install "$udid" "$app"
+          mkdir -p "$RUNNER_TEMP/p"
+          pic() { name=$1; shift; xcrun simctl terminate "$udid" org.k12stack.app 2>/dev/null || true; sleep 1; xcrun simctl launch "$udid" org.k12stack.app "$@"; sleep 8; xcrun simctl io "$udid" screenshot "$RUNNER_TEMP/p/$name.png"; }
+          pic ios-superintendent -pics
+          pic ios-superintendent -pics
+          pic ios-technician -pics -tech
+          pic ios-detail -pics -detail
+          pic ios-goals -pics -goals
+      - name: Put the pictures on this scratch branch
+        run: |
+          mkdir -p pictures && cp "$RUNNER_TEMP"/p/*.png pictures/
+          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pictures && git commit -m "Pictures (phone)" && for i in 1 2 3; do git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && break; sleep 5; done

@@ -22,6 +22,7 @@ struct K12StackApp: App {
 
     var body: some Scene {
         WindowGroup {
+            if CommandLine.arguments.contains("-pics") { PictureDash() } else {
             RootView()
                 .environment(model)
                 .task {
@@ -48,6 +49,7 @@ struct K12StackApp: App {
                     OpeningGate.cameForSomething = true
                     model.open(link)
                 }
+            }
         }
         // Now and then, while the app is in the background, a look at what is waiting (when iOS allows it).
         .backgroundTask(.appRefresh(ApprovalNotifier.refreshTask)) {
