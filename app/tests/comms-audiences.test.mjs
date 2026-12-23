@@ -1,4 +1,4 @@
-// The website's New message form offers only the audiences the server says this person may reach (0303). The answers
+// The website's New message form offers only the audiences the server says this person may reach (0560). The answers
 // are made up here in the shape comm_audience_choices sends (core/tests/family_message_reach_demo.test.sql checks it).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

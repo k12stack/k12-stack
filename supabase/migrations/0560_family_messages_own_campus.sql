@@ -1,4 +1,4 @@
--- 0303: who may message families and staff: their own campus or department (owner's decisions, 2026-12-22).
+-- 0560: who may message families and staff: their own campus or department (owner's decisions, 2026-12-22).
 --
 -- The owner's words: "Limit to their campus or department." (families), then "Limit staff too" (staff).
 --
@@ -54,8 +54,10 @@
 -- your own campus or department. Ask the Communications department to send to other staff.", and is in the audit log.
 -- The website's and the phone's New message forms offer only the audiences the person may reach, from one server
 -- function (comm_audience_choices), so nobody meets the refusal by surprise.
--- Each function below is its latest definition (0147, 0148, 0301 or 0302) with only the access check (and the new
--- audience kind) added; signatures, grants and owners are unchanged.
+-- Each function below is its latest definition (0147, 0148, 0301 or 0302, with 0534's and 0547's changes) with only the
+-- access check (and the new audience kind) added; signatures, grants and owners are unchanged. Written as 0303 and
+-- renumbered to run after 0534 (communications on its own) and 0547 (phone setup screens), which change the same
+-- functions: their changes are carried here, so nothing of theirs is lost on a database that already has them.
 
 -- ------------------------------------------------------------------ Human Resources may send to all staff
 -- The approver rule 0147 made for Communications, for the Human Resources department too, in each district that has
@@ -244,14 +246,15 @@ $$;
 -- ------------------------------------------------------------------ _comm_recipients (0147): and bus riders; a campus's staff by key
 create or replace function _comm_recipients(p_kind text, p_ref text) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare studs jsonb; raw jsonb;
+declare studs jsonb; raw jsonb; wrong text := _comm_ref_problem(p_kind, p_ref);
 begin
+  if wrong is not null then raise exception '%', wrong; end if;
   case p_kind
     when 'staff_all' then raw := call_provider('audience', 'core.staff', '{"scope":"all"}');
     when 'staff_department' then raw := call_provider('audience', 'core.staff', jsonb_build_object('scope', 'department', 'id', p_ref));
     when 'staff_campus' then raw := call_provider('audience', 'core.staff', jsonb_build_object('scope', 'campus', 'id', coalesce(_comm_staff_unit(p_kind, p_ref), p_ref)));
-    when 'guardians_campus' then raw := call_provider('audience', 'student.guardians', jsonb_build_object('campus', p_ref));
-    when 'guardians_student' then raw := call_provider('audience', 'student.guardians', jsonb_build_object('students', jsonb_build_array(p_ref)));
+    when 'guardians_campus' then raw := call_provider('audience', 'student.guardians', jsonb_build_object('campus', _comm_campus(trim(p_ref))));
+    when 'guardians_student' then raw := call_provider('audience', 'student.guardians', jsonb_build_object('students', (select jsonb_agg(id) from students where id::text = lower(trim(p_ref)) or local_id = trim(p_ref))));
     when 'guardians_class' then
       if not exists (select 1 from core_providers where kind = 'audience' and key = 'learning.class_students') then
         raise exception 'Teaching and Learning is not supplying class lists here.';
@@ -382,20 +385,21 @@ begin
   select * into m from comm_messages where id = p_message for update;
   if not found or m.status <> 'Draft' then return jsonb_build_object('allowed', false, 'reason', 'Only a draft can be sent.'); end if;
   if m.drafted_by <> current_person_id() then return jsonb_build_object('allowed', false, 'reason', 'Only whoever drafted it sends it for approval.'); end if;
-  -- Staff: only those of the sender's own campus or department (0303), now or at a later time.
+  -- Staff: only those of the sender's own campus or department (0560), now or at a later time.
   if m.audience in ('staff_all', 'staff_department', 'staff_campus') and _comm_reach(m.audience, m.ref) = _comm_staff_no() then
     return refuse('communications.message.reach', _comm_staff_no(), concat_ws('; ', p_message, m.audience, m.ref, case when p_send_at is not null then 'scheduled' end));
   end if;
   -- A department's own Managers message its staff (and a department under it); Communications can message anyone's.
   a := authorize(_comm_scope_action(m.audience), _comm_staff_dept(current_person_id(), m.audience, m.ref));
   if not (a ->> 'allowed')::boolean then return a; end if;
-  -- Families: only those of the sender's own campus or department (0303), now or at a later time.
+  -- Families: only those of the sender's own campus or department (0560), now or at a later time.
   if not _comm_family_reach(current_person_id(), m.audience, m.ref) then
     return refuse('communications.message.reach', _comm_family_no(), concat_ws('; ', p_message, m.audience, m.ref, case when p_send_at is not null then 'scheduled' end));
   end if;
   begin cnt := jsonb_array_length(_comm_recipients(m.audience, m.ref));
   exception when others then return refuse('communications.message.send', sqlerrm, p_message); end;
-  if cnt = 0 then return refuse('communications.message.send', 'Nobody is in this audience. Check it before sending.', p_message); end if;
+  if cnt = 0 then return refuse('communications.message.send', case when m.audience like 'guardians%' and not exists (select 1 from student_guardians where active) then 'Nobody is in this audience. No family is on file yet: load Students, then Parents and guardians.'
+         else 'Nobody is in this audience. Check it before sending.' end, p_message); end if;
   update comm_messages set recipients = cnt, send_at = p_send_at where id = p_message;
   if cnt > over then
     update comm_messages set status = 'Awaiting approval' where id = p_message;
@@ -441,7 +445,7 @@ end $$;
 
 -- ------------------------------------------------------------------ comm_send_due (0147): checked again at its time, families and staff
 -- A scheduled family or staff message no Communications person approved goes back to a draft, unsent, if its drafter
--- may no longer reach those people (they moved campus, say, or it was scheduled before 0303). Its Send then says why.
+-- may no longer reach those people (they moved campus, say, or it was scheduled before 0560). Its Send then says why.
 create or replace function comm_send_due() returns int language plpgsql security definer set search_path = public as $$
 declare o uuid; m text; n int := 0; who uuid; kind_ text; ref_ text; ok_ boolean;
 begin
@@ -480,6 +484,7 @@ begin
   if p_kind not in ('staff_all', 'guardians_riders') and coalesce(trim(p_ref), '') = '' then
     return refuse('communications.audience.save', 'Say which department, campus, class or student it is for.');
   end if;
+  if _comm_ref_problem(p_kind, p_ref) is not null then return refuse('communications.audience.save', _comm_ref_problem(p_kind, p_ref), p_name); end if;
   select id into id_ from comm_audiences where lower(name) = lower(trim(p_name));
   if id_ is null then
     insert into comm_audiences (name, kind, ref, saved_by) values (trim(p_name), p_kind, nullif(trim(p_ref), ''), current_person_id()) returning id into id_;
@@ -535,7 +540,7 @@ begin
                           and (pc.case_manager = me or exists (select 1 from program_team t where t."case" = pc.id and t.person = me)))) then
     typed := jsonb_build_object('guardians_student', 'Type the student''s id, from Student Records. It must be a student of your campus, your class or your department''s.');
   end if;
-  for k in select x from jsonb_array_elements(_gc_kinds()) x loop
+  for k in select x from jsonb_array_elements(_gc_kinds_here()) x loop
     l := lists -> (k ->> 'value');
     n := case when jsonb_typeof(l) = 'array' then jsonb_array_length(l) else 0 end;
     if (k ->> 'value') = 'staff_all' then
@@ -623,12 +628,12 @@ revoke all on function _gc_compose_action() from public, anon, authenticated;
 
 create or replace function _gc_c_compose() returns jsonb
 language sql stable security definer set search_path = public as $$
-  select jsonb_build_object('title', 'Compose', 'intro', 'Write the message, pick who it goes to, then send it from Messages.',
+  select jsonb_build_object('title', 'Compose', 'intro', 'Write the message, pick who it goes to, then send it from Messages.' || _gc_families_say(),
     'actions', jsonb_build_array(_gc_compose_action()),
     'sections', jsonb_build_array(_gc_sec('Audiences', (select jsonb_agg(_gc_row(jsonb_build_object('id', k ->> 'value', 'title', k ->> 'label', 'detail', k ->> 'value',
         'status', case when k ->> 'value' like 'staff%' then 'Core (staff)' when k ->> 'value' = 'guardians_class' then 'Teaching and Learning, then Student Records'
                        when k ->> 'value' = 'guardians_riders' then 'Transportation, then Student Records' else 'Student Records' end)) order by n)
-      from jsonb_array_elements(_gc_kinds()) with ordinality y(k, n)), 'No audience kinds.',
+      from jsonb_array_elements(_gc_kinds_here()) with ordinality y(k, n)), 'No audience kinds.',
       '{"footer": "Where the people in each audience come from. Families and staff: your own campus or department; Communications sends to everyone."}')))
 $$;
 revoke all on function _gc_c_compose() from public, anon, authenticated;

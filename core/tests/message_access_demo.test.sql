@@ -60,14 +60,14 @@ select ma8_as('wo_director');
 select t_ok((preview_audience('staff_department', 'maintenance') ->> 'count') = (select v from ma8_v where k = 'maint')
               and (select v from ma8_v where k = 'all')::int > 0
               and ma8_refused(preview_audience('staff_all'), 'You can message staff of your own campus or department.%'),
-            'The Director of Maintenance counts their own staff: the same number the phone''s send confirmation shows (all staff is Communications'', 0303)');
--- 0303: a campus's families are their campus's and Communications', not Maintenance's (core/tests/family_message_reach_demo.test.sql).
+            'The Director of Maintenance counts their own staff: the same number the phone''s send confirmation shows (all staff is Communications'', 0560)');
+-- 0560: a campus's families are their campus's and Communications', not Maintenance's (core/tests/family_message_reach_demo.test.sql).
 select t_ok(ma8_refused(preview_audience('guardians_campus', 'RBE'), 'You can message families of your own campus or department.%'),
-            'but not a campus''s families, which Maintenance does not serve (0303)');
+            'but not a campus''s families, which Maintenance does not serve (0560)');
 select t_ok(not (preview_audience('guardians_campus', 'RBE') ? 'recipients') and not ma8_names_family(preview_audience('guardians_campus', 'RBE'))
               and not (preview_audience('guardians_student', ma8_one($$select s.id from students s join student_guardians g on g.student = s.id and g.active and g.identity_verified limit 1$$)) ? 'recipients')
               and (preview_audience('staff_department', 'maintenance') ->> 'note') like 'Only the number of people is shown.%',
-            'and sees no parent''s or guardian''s name, for a campus or one student (0303: not even the count), only a count and why');
+            'and sees no parent''s or guardian''s name, for a campus or one student (0560: not even the count), only a count and why');
 
 -- Someone else's message: not changed, not approved
 insert into ma8_v values ('plan', ma8_msg('Inclement weather plan')), ('pic', ma8_msg('Riverbend picture day'));
@@ -121,11 +121,11 @@ select t_ok(not (cancel_message(ma8_msg('Inclement weather plan')) ->> 'allowed'
               and not (send_alert('LOCKOUT', 'staff_all', null, true) ->> 'allowed')::boolean,
             'Sending, approving, cancelling someone else''s message and alerts stay refused to them, as before');
 
--- The Superintendent reads every record but builds no message here: no names, and (0303) no count.
+-- The Superintendent reads every record but builds no message here: no names, and (0560) no count.
 select ma8_as('supt_communications');
 select t_ok(not (preview_audience('staff_department', 'maintenance') ? 'count') and not (preview_audience('staff_all') ? 'count')
               and not (preview_audience('guardians_campus', 'RBE') ? 'recipients') and not (preview_audience('staff_all') ? 'recipients'),
-            'The Superintendent, who sends no message from this stack, gets no names, and since 0303 no count either');
+            'The Superintendent, who sends no message from this stack, gets no names, and since 0560 no count either');
 
 -- ===================================================================== Communications builds, approves and sends
 select ma8_as('comm_specialist');

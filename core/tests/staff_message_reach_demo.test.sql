@@ -1,4 +1,4 @@
--- Who may message staff (migration 0303, the owner's "Limit staff too"), on the demo district.
+-- Who may message staff (migration 0560, the owner's "Limit staff too"), on the demo district.
 -- A principal reaches their own campus's staff and is refused another campus's, another department's and all staff; a
 -- department head reaches their department's staff and is refused other departments', any campus's and all staff; a
 -- chief reaches the union of the departments and campuses they are over; Communications reaches all staff, as before;
@@ -8,7 +8,7 @@
 -- phone) offers exactly the staff audiences the server then allows; emergency alerts are unchanged. Each refusal is two
 -- plain sentences, in the audit log.
 -- Fixture: the demo district with campuses, departments, chiefs and Communications.
--- Run from the repo root, on a database with 0303 and core/tests/helpers.sql:
+-- Run from the repo root, on a database with 0560 and core/tests/helpers.sql:
 --   psql -X -q -t -A -v ON_ERROR_STOP=1 -d $db -f core/tests/staff_message_reach_demo.test.sql
 \i supabase/seed/demo.sql
 \i supabase/seed/demo_it.sql

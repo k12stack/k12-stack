@@ -1,4 +1,4 @@
--- Who may message families (migration 0303, the owner's "Limit to their campus or department"), on the demo district.
+-- Who may message families (migration 0560, the owner's "Limit to their campus or department"), on the demo district.
 -- A principal reaches their own campus's families, classes and students and is refused another campus's; Transportation
 -- reaches bus riders' families (every route, or one) and no campus's; Maintenance, which serves no families, is refused
 -- every family audience; a chief reaches the union of what they are over; Communications reaches everyone. The count is
@@ -7,7 +7,7 @@
 -- exactly the audiences that the server then allows. Each refusal is two plain sentences, in the audit log.
 -- Staff audiences have their own file (staff_message_reach_demo.test.sql).
 -- Fixture: the demo district with campuses, students, classes, special programs, Communications and Transportation.
--- Run from the repo root, on a database with 0303 and core/tests/helpers.sql:
+-- Run from the repo root, on a database with 0560 and core/tests/helpers.sql:
 --   psql -X -q -t -A -v ON_ERROR_STOP=1 -d $db -f core/tests/family_message_reach_demo.test.sql
 \i supabase/seed/demo.sql
 \i supabase/seed/demo_it.sql
@@ -127,7 +127,7 @@ select t_ok((draft_message('Staff at Riverbend (demo)', 'Hello (demo).', 'staff_
 select t_ok(fm9_refs('guardians_campus') = array['RBE'] and 'guardians_class' = any (fm9_kinds()) and not ('guardians_riders' = any (fm9_kinds()))
               and fm9_offers_match(),
             'The New message form offers the principal Riverbend''s families and classes only, and every offer is allowed');
--- A Lakeview draft made before 0303 can't be sent or scheduled now
+-- A Lakeview draft made before 0560 can't be sent or scheduled now
 reset role;
 insert into comm_messages (title, body, audience, ref, drafted_by)
   values ('Old Lakeview draft (demo)', 'Written before the rule (demo).', 'guardians_campus', 'LMS', (select person from demo_personas where key = 'campus_principal'));

@@ -1,5 +1,5 @@
 // Who a new message may go to, on the website's New message form (app/pages/comms.js): only the audiences this person
-// may reach, from the server's comm_audience_choices (0303), the same list the phone's form is built from. Families and
+// may reach, from the server's comm_audience_choices (0560), the same list the phone's form is built from. Families and
 // staff: a principal's own campus, a department's own (and bus riders for Transportation); Communications reaches all.
 // Each option is "kind|which"; a blank "which" is every route for bus riders, or typed below for a class or a student.
 export function audienceOptions(c = {}) {

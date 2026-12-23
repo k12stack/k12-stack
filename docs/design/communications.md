@@ -53,7 +53,7 @@ Work order `docs/work-orders/2026-12-03-money-and-people-loop.md`.
   a chief) drafts only to people they may send to (the same check Send makes) and gets an audience's count, never its
   names; the count is the same number, so the phone's send confirmation is unchanged. Sending, approving a message,
   cancelling and sending an alert keep their own rules. Test: `core/tests/message_access_demo.test.sql`.
-- **Whose families (0303, the owner's "Limit to their campus or department", 2026-12-22).** Before, a Manager or above
+- **Whose families (0560, the owner's "Limit to their campus or department", 2026-12-22).** Before, a Manager or above
   in any department (or any chief) could message any campus's families, and a class's or one student's family was open
   to level 2. Now: Communications' own staff reach every family, as before. Campus leaders (a Manager rank or above at
   a campus: the principal and assistant principals; the chief over the campus; the Director of Campus Services) reach
@@ -71,7 +71,7 @@ Work order `docs/work-orders/2026-12-03-money-and-people-loop.md`.
   Learning's class list now also serves Communications, the campus's leaders above it, and a scheduled send (before, a
   class message Communications approved, or one sent at its time, reached nobody). Test:
   `core/tests/family_message_reach_demo.test.sql`.
-- **Whose staff (0303, the owner's "Limit staff too", 2026-12-22).** Before, all staff was already Communications'
+- **Whose staff (0560, the owner's "Limit staff too", 2026-12-22).** Before, all staff was already Communications'
   only (a Manager or above there, or the chief over it) and a department's staff its own Managers' and chief's, but a
   campus's staff was open to any Manager or above anywhere and any chief. Now: Communications' own staff reach all
   staff, any department's and any campus's, as before (sending still needs a Manager or above there). A department's

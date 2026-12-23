@@ -24,8 +24,8 @@ begin
   on conflict (person_id, department_id) do nothing;
   update authority_rules set department = 'communications'
    where org_id = t and action in ('communications.message.district', 'communications.message.approve', 'communications.alert.template')
-     and department is null;   -- Human Resources' own all-staff row (0303) keeps its department
-  -- Human Resources' Managers and its chief message all staff too (0303, the owner's "Let HR reach all staff").
+     and department is null;   -- Human Resources' own all-staff row (0560) keeps its department
+  -- Human Resources' Managers and its chief message all staff too (0560, the owner's "Let HR reach all staff").
   insert into authority_rules (action, role_min, note, department, org_id)
   select 'communications.message.district', 'Manager', 'Human Resources: Manager and above send to all staff', 'human_resources', t
    where exists (select 1 from org_units where org_id = t and id = 'human_resources')
