@@ -165,6 +165,7 @@ async function boot() {
   state.menu = menu;
   renderShell(want.stack, menu);
   await render();
+  ntk?.sayWhy(def && MENUS[want.stack], want.view, state.view);
 }
 onRerender(() => render());
 

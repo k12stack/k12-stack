@@ -925,6 +925,23 @@ KINDS = [
     col("section", False, "text", "", "01"),
     col("teacher_email", False, "email", "", "dana.reyes@district.example"),
     col("school_year", False, "text", "Blank means the current year.", "2026-27")]},
+ {"kind": "attendance_history", "title": "Attendance so far this year", "who": "Campus office, for its own students",
+  "description": "Absences and tardies already on record this year in the old student system, one row per student and day. Load Students, School years and Attendance codes first. A day with no row counts as present. No family is written to about a day loaded here, and a day already on file is changed on the Attendance screen.",
+  "columns": [
+    col("student_id", True, "text", "Load students first.", "S-104422"),
+    col("day", True, "date YYYY-MM-DD", "Before today.", "2026-09-14"),
+    col("code", True, "attendance code", "From Attendance codes.", "A"),
+    col("note", False, "text", "Never a health detail.", "")]},
+ {"kind": "past_credits", "title": "Past courses and credits", "who": "Campus office, for its own students",
+  "description": "Courses finished before you started here, for transcripts and graduation plans. A row already on file is left alone.",
+  "columns": [
+    col("student_id", True, "text", "Load students first.", "S-101180"),
+    col("school_year", True, "text", "", "2025-26"),
+    col("school", True, "text", "Where it was earned. Your own high school counts.", "Riverbend High School"),
+    col("course_title", True, "text", "", "Algebra I"),
+    col("subject", False, "text", "Matches the subject on the graduation plan.", "Mathematics"),
+    col("grade", False, "number", "", "91"),
+    col("credit", True, "number", "Credit earned.", "1")]},
  {"kind": "elevate_appraisers", "title": "Who may appraise", "who": "Educator Effectiveness (Specialist and above)",
   "description": "Each appraiser's certificate or training for a framework. Load this before Who appraises whom: while the district asks for an authorization, nobody is assigned as an appraiser without one. A row already on file is left alone.",
   "columns": [

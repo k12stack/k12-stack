@@ -52,6 +52,13 @@ select id as cls from classes \gset
 set role authenticated;
 select t_ok(t_allowed(take_attendance(:'cls', (select max(day) from school_days where day <= current_date and kind = 'instruction' and day = current_date), '[]')) or not is_school_day(current_date, (select id from records where key = 'NES')), 'The teacher takes roll in it');
 select pg_temp.in_('b1', 'pat@alone.example');
+reset role; select day as d1 from school_days where kind = 'instruction' and day < current_date order by day desc limit 1 \gset
+set role authenticated;
+select t_ok(pg_temp.loaded('attendance_history', '[{"student_id":"S-1","day":"' || :'d1' || '","code":"A"}]') = 'Committed', 'This year''s absences come over from the old system');
+select t_ok(pg_temp.said('attendance_history', '[{"student_id":"S-1","day":"' || :'d1' || '","code":"A"}]') = 'Already on file' and pg_temp.loaded('attendance_history', '[{"student_id":"S-1","day":"' || current_date || '","code":"A"}]') ~ 'before today', 'once, and never for today');
+select t_ok(pg_temp.loaded('past_credits', '[{"student_id":"S-1","school_year":"Last year","school":"Old School","course_title":"Art","grade":"90","credit":"0.5"}]') = 'Committed'
+  and pg_temp.said('past_credits', '[{"student_id":"S-1","school_year":"Last year","school":"Old School","course_title":"Art","grade":"90","credit":"0.5"}]') = 'Already on file', 'and so do courses already finished, once');
+reset role; select t_ok(not exists (select 1 from events where name = 'student.attendance.absent') and (select count(*) from transcript_entries) = 1, 'No family is written to about an old absence'); set role authenticated;
 select t_ok(pg_temp.loaded('period_grades', '[{"student_id":"S-1","course_code":"MATH3","grading_period":"Second period","grade":"88"}]') ~ 'has not opened', 'A period that isn''t open takes no grades');
 select t_ok(t_allowed(set_grading_period_status(id, 'Open')) , 'The principal opens ' || name) from grading_periods where seq = 1;
 select t_ok(pg_temp.loaded('period_grades', '[{"student_id":"S-1","course_code":"READ3","grading_period":"First period","grade":"91","teacher_email":"tess@alone.example"}]') = 'Committed', 'and loads a grade from another gradebook');

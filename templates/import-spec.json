@@ -5111,6 +5111,99 @@
   ]
  },
  {
+  "kind": "attendance_history",
+  "title": "Attendance so far this year",
+  "who": "Campus office, for its own students",
+  "description": "Absences and tardies already on record this year in the old student system, one row per student and day. Load Students, School years and Attendance codes first. A day with no row counts as present. No family is written to about a day loaded here, and a day already on file is changed on the Attendance screen.",
+  "columns": [
+   {
+    "name": "student_id",
+    "required": true,
+    "type": "text",
+    "help": "Load students first.",
+    "example": "S-104422"
+   },
+   {
+    "name": "day",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "Before today.",
+    "example": "2026-09-14"
+   },
+   {
+    "name": "code",
+    "required": true,
+    "type": "attendance code",
+    "help": "From Attendance codes.",
+    "example": "A"
+   },
+   {
+    "name": "note",
+    "required": false,
+    "type": "text",
+    "help": "Never a health detail.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "past_credits",
+  "title": "Past courses and credits",
+  "who": "Campus office, for its own students",
+  "description": "Courses finished before you started here, for transcripts and graduation plans. A row already on file is left alone.",
+  "columns": [
+   {
+    "name": "student_id",
+    "required": true,
+    "type": "text",
+    "help": "Load students first.",
+    "example": "S-101180"
+   },
+   {
+    "name": "school_year",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "2025-26"
+   },
+   {
+    "name": "school",
+    "required": true,
+    "type": "text",
+    "help": "Where it was earned. Your own high school counts.",
+    "example": "Riverbend High School"
+   },
+   {
+    "name": "course_title",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Algebra I"
+   },
+   {
+    "name": "subject",
+    "required": false,
+    "type": "text",
+    "help": "Matches the subject on the graduation plan.",
+    "example": "Mathematics"
+   },
+   {
+    "name": "grade",
+    "required": false,
+    "type": "number",
+    "help": "",
+    "example": "91"
+   },
+   {
+    "name": "credit",
+    "required": true,
+    "type": "number",
+    "help": "Credit earned.",
+    "example": "1"
+   }
+  ]
+ },
+ {
   "kind": "elevate_appraisers",
   "title": "Who may appraise",
   "who": "Educator Effectiveness (Specialist and above)",
