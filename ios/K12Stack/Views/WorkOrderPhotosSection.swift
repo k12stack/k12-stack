@@ -44,7 +44,9 @@ struct WorkOrderPhotosSection: View {
                         .padding(.vertical, 4)
                     }
                 }
-                if photos.mayAdd, !photos.isFull {
+                if photos.mayAdd, !photos.isFull, model.me?.visitor == true {
+                    NoFilesOfYourOwn()
+                } else if photos.mayAdd, !photos.isFull {
                     HStack {
                         PhotosPicker(selection: $picked, matching: .images) {
                             Label("Add a photo", systemImage: "photo.badge.plus")
@@ -132,6 +134,7 @@ struct StoredPhoto: View {
                 Image(uiImage: image)
                     .resizable()
                     .aspectRatio(contentMode: fit ? .fit : .fill)
+                    .accessibilityLabel("Photo")
             } else {
                 Rectangle().fill(.quaternary)
                     .overlay { ProgressView() }

@@ -11,7 +11,7 @@ let picked = {};
 
 function matrixHtml(m, editable) {
   const areas = [...new Set(m.capabilities.map(c => c.area))];
-  return areas.map(a => `<h3 class="accarea">${esc(a)}</h3><div class="acclist">${m.capabilities.filter(c => c.area === a).map(c => `
+  return areas.map(a => `<h2 class="accarea">${esc(a)}</h2><div class="acclist">${m.capabilities.filter(c => c.area === a).map(c => `
     <div class="accrow ${c.effective ? 'on' : ''}">
       <div class="accmain"><b>${esc(c.label)}</b>${c.sensitive ? ' ' + pill('Sensitive', 'warn') : ''}<div class="small muted">${esc(c.description)}</div>
         ${c.override ? `<div class="small">${c.override === 'grant' ? 'Allowed' : 'Blocked'} for this person${c.by ? ` by ${esc(c.by)}` : ''}${c.reason ? `: “${esc(c.reason)}”` : ''}</div>` : ''}</div>
@@ -34,7 +34,7 @@ export async function accessPanel(el, { app, department = null, self = false, me
   const P = await peopleNames();
   let ids;
   if (all) ids = (await sel('people', 'id,level,active', q => q.eq('active', true))).filter(p => p.level >= 1 && p.level <= 5).map(p => p.id);
-  else ids = [...new Set((await sel('role_assignments', 'person_id', q => q.eq('department_id', department))).map(r => r.person_id))];
+  else ids = [...new Set((await sel('role_assignments', 'person_id,ends', q => q.eq('department_id', department))).filter(r => !r.ends || r.ends >= new Date().toISOString().slice(0, 10)).map(r => r.person_id))];
   ids = ids.filter(id => id !== me.person?.id).sort((a, b) => (P[a] || '').localeCompare(P[b] || ''));
   const key = app + ':' + (department || 'all');
   const who = ids.includes(picked[key]) ? picked[key] : ids[0];
@@ -46,7 +46,7 @@ export async function accessPanel(el, { app, department = null, self = false, me
   const roles = (m.roles || []).map(r => `${r.role} in ${r.department.replace(/^campus_/, 'campus ').replace(/_/g, ' ')}`).join(', ') || 'No job title in this stack';
   el.innerHTML = `<div class="accbar"><label>Person<select id="accwho">${ids.map(id => `<option value="${id}" ${id === who ? 'selected' : ''}>${esc(P[id] || id)}</option>`).join('')}</select></label>
       <div class="small muted">${esc(roles)}. Start from the job title's defaults, then allow or block single permissions. Sensitive ones need a reason. Every change is audited.</div>
-      ${department ? '<button class="ghost sm" id="accadd">Add someone to the team</button>' : ''}</div>
+      ${department ? '<button class="ghost sm" id="accadd">Add someone to the team</button> <button class="ghost sm" id="accend">End their role here</button>' : ''}</div>
     ${matrixHtml(m, true)}`;
   const redraw = () => accessPanel(el, { app, department, self, me, all });
   el.querySelector('#accwho').addEventListener('change', e => { picked[key] = e.target.value; redraw(); });
@@ -61,11 +61,14 @@ export async function accessPanel(el, { app, department = null, self = false, me
       document.querySelector('#dlgcancel')?.addEventListener('click', redraw);
     } else send(null);
   }));
+  el.querySelector('#accend')?.addEventListener('click', () => formDialog(`End ${P[who] || 'this person'}'s role`, [], 'End the role',
+    () => act('end_staff_role', { p_person: who, p_department: department }, r => r.note || 'Ended. They are off the team.'),
+    'They stop working here today. Their account and everything they did stay. If they are leaving the district, Human Resources records their last day.'));
   el.querySelector('#accadd')?.addEventListener('click', async () => {
     const [people, roles] = await Promise.all([sel('people', 'id,full_name,level,active', q => q.eq('active', true).order('full_name')), sel('roles', 'name,base')]);
     formDialog('Add someone to the team', [
       { name: 'p', label: 'Person', type: 'select', options: people.filter(p => p.level >= 1 && p.level <= 5 && !ids.includes(p.id) && p.id !== me.person?.id).map(p => ({ value: p.id, label: p.full_name })) },
-      { name: 'r', label: 'Job title', type: 'select', options: roles.map(r => ({ value: r.name, label: r.name === r.base ? r.name : `${r.name} (${r.base})` })) }],
+      { name: 'r', label: 'Job title', type: 'select', options: roles.filter(r => !/^campus_/.test(department) || department === 'campus_services' || !['Manager', 'Assistant Director', 'Director', 'Substitute', 'Principal'].includes(r.base)).map(r => ({ value: r.name, label: r.name === r.base ? r.name : `${r.name} (${r.base})` })) }],
     'Add to team', f => act('staff_department', { p_person: f.p, p_department: department, p_role: f.r, p_supervisor: me.person?.id || null, p_ends: null },
       'Added. They start with the job title\'s defaults.'),
     'The person starts with their job title\'s permissions. Adjust single permissions after. New people are created in Core › People.');

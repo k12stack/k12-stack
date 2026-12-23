@@ -99,7 +99,7 @@ private struct SettingRow: View {
     }
 }
 
-private struct SettingEditor: View {
+struct SettingEditor: View {
     let setting: StackSetting
     let done: (String) -> Void
     @Environment(\.dismiss) private var dismiss
@@ -221,6 +221,7 @@ private enum StackSettingWords {
 /// Load a whole sheet at once. Check runs every row through the same rules as the screens and saves nothing; Load
 /// saves only if every row passes. A person can load only what they could enter by hand.
 struct BulkImportView: View {
+    @Environment(AppModel.self) private var model
     let stack: String
     @State private var kinds: [ImportKind]?
     @State private var reason: String?
@@ -231,8 +232,11 @@ struct BulkImportView: View {
     @State private var fileName = ""
     @State private var result: ImportResult?
     @State private var working = false
+    @State private var files: [LargeFile] = []
+    @State private var sending = ""
 
     private var kind: ImportKind? { kinds?.first { $0.kind == chosen } ?? kinds?.first }
+    private var visitor: Bool { model.me?.visitor == true }
 
     var body: some View {
         List {
@@ -256,27 +260,51 @@ struct BulkImportView: View {
                             }
                         }
                         Section("Your sheet") {
-                            Button {
-                                picking = true
-                            } label: {
-                                Label(fileName.isEmpty ? "Choose a CSV file" : fileName, systemImage: "doc.badge.plus")
+                            if visitor {
+                                Button("Use our made-up rows") { Task { await ours(kind) } }
+                                    .disabled(working)
+                                NoFilesOfYourOwn()
+                            } else {
+                                Button {
+                                    picking = true
+                                } label: {
+                                    Label(fileName.isEmpty ? "Choose a CSV file" : fileName, systemImage: "doc.badge.plus")
+                                }
+                                NavigationLink { SetupFileView(kind: kind.kind, app: stack) { await loadFiles() } } label: {
+                                    Label("Load an Excel, Word or PDF list", systemImage: "tablecells")
+                                }
+                                Text("A CSV with these column names loads here. A list with other column names, or in Excel, Word or PDF, is matched for you first.")
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
                             }
-                            Text("Save an Excel sheet as CSV first. The phone reads CSV files.")
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
+                            NavigationLink { RecentLoadsView(kinds: [kind.kind]) { await loadFiles() } } label: {
+                                Label("Files loaded lately", systemImage: "clock.arrow.circlepath")
+                            }
                             if let rows {
                                 Text(rowsWords(rows.count)).font(.footnote)
-                                HStack {
-                                    Button("Check") { Task { await run(kind, commit: false) } }
-                                        .buttonStyle(.bordered)
-                                        .disabled(working)
-                                    Button("Load") { Task { await run(kind, commit: true) } }
-                                        .buttonStyle(.borderedProminent)
-                                        .disabled(working || !(result?.mayLoad ?? false))
+                                if rows.count > LargeFile.above {
+                                    largeFile(kind, rows: rows)
+                                } else {
+                                    HStack {
+                                        Button("Check") { Task { await run(kind, commit: false) } }
+                                            .buttonStyle(.bordered)
+                                            .disabled(working)
+                                        Button("Load") { Task { await run(kind, commit: true) } }
+                                            .buttonStyle(.borderedProminent)
+                                            .disabled(working || !(result?.mayLoad ?? false))
+                                    }
+                                }
+                            }
+                            if !sending.isEmpty { Text(sending).font(.footnote) }
+                        }
+                        if let result { ImportResultSection(result: result) }
+                        if !files.isEmpty {
+                            Section("Large files") {
+                                ForEach(files) { file in
+                                    LargeFileRow(file: file) { await loadFiles() }
                                 }
                             }
                         }
-                        if let result { ImportResultSection(result: result) }
                     }
                     if let problem {
                         Section { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
@@ -292,14 +320,70 @@ struct BulkImportView: View {
         .navigationTitle("Bulk import")
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
+        .task {
+            // While one is loading, its numbers move
+            while !Task.isCancelled {
+                await loadFiles()
+                try? await Task.sleep(for: .seconds(files.contains(where: \.open) ? 15 : 60))
+            }
+        }
         .onChange(of: chosen) { _, _ in
             rows = nil
             fileName = ""
             result = nil
+            sending = ""
         }
         .fileImporter(isPresented: $picking, allowedContentTypes: [.commaSeparatedText, .plainText]) { picked in
             read(picked)
         }
+    }
+
+    @ViewBuilder private func largeFile(_ kind: ImportKind, rows: [[String: String]]) -> some View {
+        if kind.inPieces {
+            Text("This is a large file. It is sent in parts and loaded for you, so you can leave this screen. Good rows are kept, and the rows with a problem are listed to fix and send again.")
+                .font(.footnote)
+            Button("Load it now") { Task { await send(kind, rows: rows, tonight: false) } }
+                .buttonStyle(.borderedProminent)
+                .disabled(working)
+            Button("Load it tonight") { Task { await send(kind, rows: rows, tonight: true) } }
+                .buttonStyle(.bordered)
+                .disabled(working)
+        } else {
+            Text("This sheet has to balance or be checked as a whole, so it loads as one file of up to 5,000 rows.")
+                .font(.footnote)
+        }
+    }
+
+    private func loadFiles() async {
+        if let reply = try? await Backend.shared.call(.my_loads, .object([:])) { files = LargeFile.list(reply) }
+    }
+
+    private func send(_ kind: ImportKind, rows: [[String: String]], tonight: Bool) async {
+        working = true
+        defer { working = false }
+        do {
+            let started = try await Backend.shared.call(.start_load, LargeFile.startArgs(kind: kind.kind, rows: rows.count, filename: fileName, tonight: tonight))
+            guard let id = started["id"]?.string else {
+                problem = started["reason"]?.string ?? "The file could not be sent."
+                return
+            }
+            let parts = LargeFile.parts(id: id, rows: rows)
+            for (n, part) in parts.enumerated() {
+                sending = "Sending part \(n + 1) of \(parts.count). Keep this screen open until it says sent."
+                let reply = try await Backend.shared.call(.add_load_rows, part)
+                if let refusal = reply["reason"]?.string {
+                    problem = refusal
+                    sending = ""
+                    return
+                }
+            }
+            problem = nil
+            sending = tonight ? "Sent. It loads tonight, and you are told when it is done." : "Sent. Loading starts within a minute, and you are told when it is done."
+        } catch {
+            problem = Assistant.message(error)
+            sending = ""
+        }
+        await loadFiles()
     }
 
     private func rowsWords(_ n: Int) -> String {
@@ -313,6 +397,21 @@ struct BulkImportView: View {
             reason = found.reason
             if chosen.isEmpty { chosen = found.kinds.first?.kind ?? "" }
             problem = nil
+        } catch {
+            problem = Assistant.message(error)
+        }
+    }
+
+    /// The made-up rows of this sheet, checked and loaded by the same function as a district's own.
+    private func ours(_ kind: ImportKind) async {
+        result = nil
+        rows = nil
+        working = true
+        defer { working = false }
+        do {
+            rows = MadeUpFile.rows(try await Backend.shared.call(.made_up_rows, .object(["p_kind": .string(kind.kind)])))
+            fileName = String(localized: "made-up rows")
+            problem = rows == nil ? String(localized: "There are no made-up rows for this sheet. Try Schools and buildings, or Vendors.") : nil
         } catch {
             problem = Assistant.message(error)
         }
@@ -350,6 +449,58 @@ struct BulkImportView: View {
             let reply = try await Backend.shared.call(.import_rows, kind.loadArgs(rows: rows, commit: commit, filename: fileName))
             result = ImportResult(json: reply)
             problem = nil
+        } catch {
+            problem = Assistant.message(error)
+        }
+    }
+}
+
+/// A file that was sent: how far it is, and the rows with a problem as a sheet to fix.
+private struct LargeFileRow: View {
+    let file: LargeFile
+    let changed: () async -> Void
+    @State private var sheet: String?
+    @State private var problem: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(file.title).fontWeight(.semibold)
+            Text(file.mine ? file.filename : "Sent by \(file.by)").font(.footnote).foregroundStyle(.secondary)
+            Text("\(file.status): \(file.loaded) of \(file.total) loaded, \(file.problems) with a problem.").font(.footnote)
+            if !file.why.isEmpty { Text(file.why).font(.footnote) }
+            if file.open, file.total > 0 {
+                ProgressView(value: Double(file.total - file.left), total: Double(file.total))
+                    .accessibilityLabel("Progress")
+                Button("Stop", role: .destructive) { Task { await stop() } }
+                    .buttonStyle(.bordered)
+            }
+            if file.mine, file.problems > 0 {
+                if let sheet {
+                    ShareLink("Share the rows with a problem", item: sheet, preview: SharePreview("\(file.kind)-to-fix.csv"))
+                } else {
+                    Button("Get the rows with a problem") { Task { await fetch() } }
+                        .buttonStyle(.bordered)
+                }
+            }
+            if let problem { Text(problem).font(.footnote).foregroundStyle(.orange) }
+        }
+        .buttonStyle(.borderless)
+    }
+
+    private func stop() async {
+        do {
+            let reply = try await Backend.shared.call(.stop_load, .object(["p_id": .string(file.id)]))
+            problem = reply["reason"]?.string
+        } catch {
+            problem = Assistant.message(error)
+        }
+        await changed()
+    }
+
+    private func fetch() async {
+        do {
+            let reply = try await Backend.shared.call(.load_problems, .object(["p_id": .string(file.id), "p_from": .number(0)]))
+            if let refusal = reply["reason"]?.string { problem = refusal } else { sheet = LargeFile.problemSheet(reply) }
         } catch {
             problem = Assistant.message(error)
         }

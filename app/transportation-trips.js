@@ -2,7 +2,7 @@
 // the forms it asks with. The server decides everything (tr_trips, tr_trip, tr_request_trip, tr_assign_trip,
 // tr_decide_trip, tr_cancel_trip, tr_complete_trip, tr_save_trip_rate); this only words it and gathers what a person types.
 // A trip carries ids, counts and money. No student is named on it, and nothing here asks for one.
-import { esc, num, day, when, pill } from './ui.js';
+import { esc, num, day, when, pill, stackOn } from './ui.js';
 
 export const STATUS_TONE = { Requested: 'warn', Approved: 'ok', Denied: 'bad', Cancelled: '', Completed: 'ok' };
 export const statusPill = s => pill(s === 'Requested' ? 'Waiting' : s, STATUS_TONE[s] ?? '');
@@ -55,8 +55,10 @@ export const requestFields = o => [
   { name: 'students', label: 'Students', type: 'number', min: 0, required: true }, { name: 'adults', label: 'Adults', type: 'number', min: 0, value: 0 },
   { name: 'wheelchair', label: 'Riders needing a wheelchair spot', type: 'number', min: 0, value: 0 },
   { name: 'miles', label: 'Round-trip miles', type: 'number', min: 0, step: '0.1', help: 'There and back, about. It makes the estimate fuller.' },
-  { name: 'account', label: 'Budget account that pays', type: 'select', required: true,
-    options: (o.accounts || []).map(a => ({ value: a.id, label: `${a.key} ${a.name || ''}`.trim() })) }];
+  // With no chart of accounts here, the account is written the way the finance office writes it (0513)
+  stackOn('business_office') ? { name: 'account', label: 'Budget account that pays', type: 'select', required: true,
+    options: (o.accounts || []).map(a => ({ value: a.id, label: `${a.key} ${a.name || ''}`.trim() })) }
+    : { name: 'account', label: 'Budget account that pays', required: true, full: true, help: 'As your finance office writes it, such as 199-11-6412.' }];
 export const requestFrom = f => Object.fromEntries(Object.entries(f).filter(([, v]) => v !== '' && v != null));
 
 // The assign form: one row of vehicle, driver and counts for each vehicle, up to `rows` of them.

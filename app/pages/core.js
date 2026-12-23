@@ -1,8 +1,9 @@
 // Core Stack: the framework every district configures. The System Architect sets structure and approves nothing.
-import { main, esc, money, when, rpc, sel, act, bind, toast, pill, status, table, kpis, head, card, opts, formDialog, $$ } from '../ui.js';
+import { main, esc, money, when, rpc, sel, act, bind, toast, pill, status, table, kpis, head, card, opts, records, formDialog, $$, stackOn } from '../ui.js';
 
 const levelName = l => ['Trustee', 'Staff', 'Staff', 'Staff', 'Chief', 'Superintendent', 'System Architect'][l] ?? l;
 const BASES = ['Clerk', 'Specialist', 'Manager', 'Assistant Director', 'Director'];
+const CAMPUS_BASES = ['Principal', 'Assistant Principal', 'Counselor', 'Administrative Assistant', 'Attendance Clerk', 'Teacher', 'Instructional Aide', 'Substitute'];
 const soft = async (p, d) => { try { return await p; } catch { return d; } };   // a table or function the database doesn't have yet
 
 // The links a district puts on its website: one directory page and one link per portal
@@ -29,6 +30,10 @@ export default {
       sel('people', 'id,level,active,demo'), sel('org_units', 'id,kind'), sel('authority_rules', 'id'), sel('settings', 'key,category'),
       rpc('whoami').then(w => w.apps || []).catch(() => []), sel('import_batches', 'id,kind,filename,status,row_count,error_count,created_at', q => q.order('created_at', { ascending: false }).limit(6)).catch(() => []),
       sel('audit_log', 'id,at,action,outcome,detail', q => q.order('id', { ascending: false }).limit(8))]);
+    const arch = await import('../architect.js'), two = await rpc('architects_overview').catch(() => null);   // at least two (0354)
+    const stuck = (await rpc('failed_hand_offs').catch(() => null))?.failed || [];   // between stacks (0355)
+    // The System Architect's own measures (0382): how the system is set up, never a record of anyone's work
+    const setup = ((await rpc('my_measures').catch(() => null))?.items || []).filter(x => x.id.startsWith('core.setup:'));
     const cats = [...new Set(settings.map(s => s.category))];
     main().innerHTML = head('Core overview', 'The district’s framework. Set it up once here and every stack uses it: who works where, who may approve what, and how the district wants things done.') +
       kpis([{ label: 'People', value: people.filter(p => p.active).length, sub: `${people.filter(p => p.level === 4).length} chiefs` },
@@ -36,15 +41,23 @@ export default {
             { label: 'Approval rules', value: rules.length, sub: 'plus limits and no self-approval' },
             { label: 'Settings', value: settings.length, sub: `${cats.length} areas` },
             { label: 'Stacks on', value: stacks.length, sub: 'see Core › Stacks' }]) +
-      `<div class="cols">` + card('Set up a district in this order', `<ol class="numlist">
+      (stuck.length ? card('Hand-offs that failed', `<p class="small">One stack told another, and the other couldn't finish. Nothing is lost: fix what stopped it, then try again.</p>` + table(stuck, [
+        { h: 'What it does', html: s => `${esc(s.purpose || s.name)}<div class="small muted">${esc(when(s.at))}</div>` }, { h: 'What stopped it', html: s => `<span class="small">${esc(s.why || '')}</span>` },
+        { h: '', html: s => `<button class="ghost sm" data-again="${s.event}" data-stack="${esc(s.stack)}">Try again</button>` }], { search: false })) : '') +
+      (setup.length ? card('How the setup is going', kpis(setup.map(x => ({ label: x.label, value: esc(x.value), tone: x.tone, sub: esc(x.next || x.change || x.waiting || '') })))) : '') +
+      (two ? arch.architectCard(two) : '') +
+      `<div class="cols">` + card('Set up a district in this order', `<p><a class="btn primary" href="#/setup">Open the setup board</a> <a class="btn ghost" href="#/api">API</a></p><ol class="numlist">
+          <li><b>System Architects</b>: name a second one. The district keeps at least two.</li>
           <li><b>Settings</b>: district name, branding, sign-in, fiscal year, thresholds.</li>
-          <li><b>Org chart</b>: chief offices and departments; give each department to a chief.</li>
-          <li><b>Job titles</b>: the district’s titles, each at one of five base roles.</li>
+          <li><b>Org chart</b>: chief offices, departments and campuses; give each one to a chief.</li>
+          <li><b>Job titles</b>: the district’s titles, each at one base role.</li>
           <li><b>People</b>: load staff from the HR export (Import › Staff and accounts).</li>
           <li><b>Approval paths</b>: who approves what, by department.</li>
           <li><b>Stacks</b>: turn on what the district uses, then load each stack’s data.</li></ol>`) +
       card('Recent imports', table(batches, [{ h: 'When', v: r => when(r.created_at) }, { h: 'What', k: 'kind' }, { h: 'File', k: 'filename' }, { h: 'Rows', k: 'row_count', num: true }, { h: '', html: r => status(r.status) }], { empty: 'No imports yet. Templates are on the Import screen.' })) + `</div>` +
       card('Latest audit entries', table(audit, [{ h: 'When', v: r => when(r.at) }, { h: 'Action', html: r => `<code>${esc(r.action)}</code>` }, { h: 'Outcome', html: r => pill(r.outcome, r.outcome === 'Allowed' ? 'ok' : 'bad') }, { h: 'Detail', k: 'detail' }]));
+    if (two) arch.wireArchitects(two);
+    bind('[data-again]', 'click', (e, b) => act('retry_hand_off', { p_event: +b.dataset.again, p_stack: b.dataset.stack }, r => r.worked ? 'It went through.' : `Still stopped: ${r.why}`));
   },
 
   async People() {
@@ -52,37 +65,54 @@ export default {
       sel('people', 'id,full_name,title,email,level,active,demo', q => q.order('full_name')),
       sel('role_assignments', 'person_id,department_id,role,ends'), sel('org_units', 'id,name,kind', q => q.order('name')),
       sel('roles', 'name,base', q => q.order('name'))]);
-    const depts = units.filter(u => u.kind === 'department');
-    const rolesOf = id => roles.filter(r => r.person_id === id).map(r => `${r.role}, ${units.find(u => u.id === r.department_id)?.name || r.department_id}`).join('; ');
+    // Campuses are staffed like departments (0351): the job titles offered follow the place
+    const places = [...units.filter(u => u.kind === 'campus'), ...units.filter(u => u.kind === 'department')], today = new Date().toISOString().slice(0, 10);
+    const place = id => units.find(u => u.id === id)?.name || id;
+    const rolesOf = id => roles.filter(r => r.person_id === id && (!r.ends || r.ends >= today));
+    const fits = kind => titles.filter(t => kind !== 'campus' || CAMPUS_BASES.includes(t.base) || t.base === 'Clerk' || t.base === 'Specialist');
     main().innerHTML = head('People and accounts', 'Add staff by email. The first time they sign in with that email, the account links to their record. Load many at once on Import › Staff and accounts.',
-        '<button class="primary" id="add">Add person</button><button class="ghost" id="staff">Assign to a department</button>') +
+        '<button class="primary" id="add">Add person</button><button class="ghost" id="staff">Give a role</button>') +
       table(people, [{ h: 'Name', html: r => `<b>${esc(r.full_name)}</b>` }, { h: 'Email', k: 'email' }, { h: 'Title', k: 'title' }, { h: 'Level', v: r => levelName(r.level) },
-        { h: 'Departments and roles', v: r => rolesOf(r.id) }, { h: '', html: r => (r.active ? '' : pill('Inactive', 'bad')) + (r.demo ? pill('Demo') : '') }]);
+        { h: 'Roles', v: r => rolesOf(r.id).map(x => `${x.role}, ${place(x.department_id)}`).join('; '),
+          html: r => rolesOf(r.id).map(x => `<div>${esc(x.role)}, ${esc(place(x.department_id))} <button class="ghost sm" data-endrole="${r.id}" data-unit="${esc(x.department_id)}">End</button></div>`).join('') }, { h: '', html: r => (r.active ? '' : pill('Inactive', 'bad')) + (r.demo ? pill('Demo') : '') }]);
     bind('#add', 'click', () => formDialog('Add a person', [
       { name: 'email', label: 'Work email', type: 'email', required: true }, { name: 'name', label: 'Full name', required: true },
       { name: 'title', label: 'Title' }, { name: 'eid', label: 'Employee number' },
       { name: 'level', label: 'Level', type: 'select', options: [1, 4, 5, 0].map(l => ({ value: String(l), label: `${l} · ${l === 1 ? 'Staff (roles come from departments)' : levelName(l)}` })) }],
       'Save person', d => act('save_person', { p_email: d.email, p_full_name: d.name, p_level: +d.level, p_title: d.title || null, p_employee_id: d.eid || null }, 'Person saved')));
-    bind('#staff', 'click', () => formDialog('Assign to a department', [
-      { name: 'p', label: 'Person', type: 'select', options: people.filter(p => p.level < 6).map(p => ({ value: p.id, label: p.full_name })) },
-      { name: 'd', label: 'Department', type: 'select', options: depts.map(d => ({ value: d.id, label: d.name })) },
-      { name: 'r', label: 'Job title', type: 'select', options: titles.map(t => ({ value: t.name, label: `${t.name} (${t.base})` })) },
-      { name: 's', label: 'Reports to', type: 'select', blank: '(none)', options: people.map(p => ({ value: p.id, label: p.full_name })) }],
-      'Assign', d => act('staff_department', { p_person: d.p, p_department: d.d, p_role: d.r, p_supervisor: d.s || null }, 'Role assigned'),
-      'The System Architect, the chief over the department, or its Director can staff it. No one assigns themselves or a role at or above their own.'));
+    bind('#staff', 'click', () => {
+      formDialog('Give a role', [
+        { name: 'p', label: 'Person', type: 'select', options: people.filter(p => p.active && p.level >= 1 && p.level < 6).map(p => ({ value: p.id, label: p.full_name })) },
+        { name: 'd', label: 'Campus or department', type: 'select', options: places.map(d => ({ value: d.id, label: d.name })) },
+        { name: 'r', label: 'Job title', type: 'select', options: fits(places[0]?.kind).map(t => ({ value: t.name, label: `${t.name} (${t.base})` })) },
+        { name: 's', label: 'Reports to', type: 'select', blank: '(none)', options: people.map(p => ({ value: p.id, label: p.full_name })) },
+        { name: 'e', label: 'Ends (blank = no end)', type: 'date' }],
+        'Give the role', d => act('staff_department', { p_person: d.p, p_department: d.d, p_role: d.r, p_supervisor: d.s || null, p_ends: d.e || null }, 'Role given'),
+        'Someone who works at two campuses gets a role at each. The System Architect, the chief over the place, or its Director or principal gives a role below their own, never to themselves.');
+      const f = document.querySelector('#dlgform');
+      f?.elements.d.addEventListener('change', () => { f.elements.r.innerHTML = opts(fits(units.find(u => u.id === f.elements.d.value)?.kind), null, t => `${t.name} (${t.base})`, t => t.name); });
+    });
+    bind('[data-endrole]', 'click', (e, b) => formDialog(`End a role: ${people.find(p => p.id === b.dataset.endrole)?.full_name || ''}`, [], 'End the role',
+      () => act('end_staff_role', { p_person: b.dataset.endrole, p_department: b.dataset.unit }, r => r.note || 'Ended. What the role opened is closed today.'),
+      `They stop working in ${place(b.dataset.unit)} today. Their account, other roles and everything they did stay. If they are leaving the district, use Human Resource › Positions instead.`));
   },
 
   async 'Org chart'() {
     const [units, people] = await Promise.all([sel('org_units', 'id,name,kind,reports_to,head_person', q => q.order('name')), sel('people', 'id,full_name')]);
     const chiefs = units.filter(u => u.kind === 'chief' || u.kind === 'superintendent');
+    const spots = (await soft(records(['location']), { $list: () => [] })).$list('location');
     const under = id => units.filter(u => u.reports_to === id);
     const nm = id => people.find(p => p.id === id)?.full_name || '';
     const node = u => `<li><div class="node ${u.kind}"><span class="kind">${esc(u.kind)}</span><b>${esc(u.name)}</b>${u.head_person ? `<span class="muted"> · ${esc(nm(u.head_person))}</span>` : ''}
-        ${u.kind === 'department' ? `<label class="inline">Chief <select data-dept="${esc(u.id)}">${chiefs.map(c => `<option value="${c.id}" ${c.id === u.reports_to ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>` : ''}</div>
+        ${u.kind === 'department' || u.kind === 'campus' ? `<label class="inline">Chief <select data-dept="${esc(u.id)}">${chiefs.map(c => `<option value="${c.id}" ${c.id === u.reports_to ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>` : ''}</div>
         ${under(u.id).length ? `<ul>${under(u.id).map(node).join('')}</ul>` : ''}</li>`;
-    main().innerHTML = head('Org chart', 'Departments move between chiefs only here. Chiefs then staff and approve within the departments they own.', '<button class="primary" id="unit">Add unit</button>') +
+    main().innerHTML = head('Org chart', 'Departments and campuses move between chiefs only here. Chiefs then staff and approve within what they own.', '<button class="primary" id="campus">Add campus</button><button class="ghost" id="unit">Add unit</button>') +
       card('', `<ul class="tree">${units.filter(u => !u.reports_to).map(node).join('')}</ul>`);
-    $$('select[data-dept]').forEach(s => s.addEventListener('change', () => act('assign_department_to_chief', { p_department: s.dataset.dept, p_chief: s.value }, 'Department moved')));
+    $$('select[data-dept]').forEach(s => s.addEventListener('change', () => act('assign_department_to_chief', { p_department: s.dataset.dept, p_chief: s.value }, 'Moved')));
+    bind('#campus', 'click', () => formDialog('Add a campus', [
+      { name: 'loc', label: 'Its place', type: 'select', options: spots.map(l => ({ value: l.key, label: `${l.name} (${l.key})` })), help: 'From Shared records. Load the campuses there first.' },
+      { name: 'name', label: 'Name', required: true }, { name: 'to', label: 'Reports to', type: 'select', options: chiefs.map(u => ({ value: u.id, label: u.name })), value: 'cao' }],
+      'Add campus', d => act('save_org_unit', { p_id: 'campus_' + d.loc.toLowerCase().replace(/[^a-z0-9]+/g, '_'), p_name: d.name, p_kind: 'campus', p_reports_to: d.to, p_location_key: d.loc }, 'Campus added. Give its principal a role on People next.')));
     bind('#unit', 'click', () => formDialog('Add an org unit', [
       { name: 'id', label: 'Short id', required: true, placeholder: 'grounds' }, { name: 'name', label: 'Name', required: true },
       { name: 'kind', label: 'Kind', type: 'select', options: ['department', 'chief', 'superintendent', 'board'] },
@@ -92,10 +122,10 @@ export default {
 
   async 'Job titles'() {
     const roles = await sel('roles', 'name,base,approval_limit,is_base', q => q.order('base').order('name'));
-    main().innerHTML = head('Job titles', 'Use the district’s own titles. Each one works at one of five base roles, which set what it may do. Approval limits are set by the finance chief.', '<button class="primary" id="add">Add title</button>') +
-      `<div class="cols">${BASES.map(b => card(b, table(roles.filter(r => r.base === b), [{ h: 'Title', k: 'name' }, { h: 'Approval limit', num: true, v: r => r.approval_limit ? money(r.approval_limit) : 'default' }]))).join('')}</div>`;
+    main().innerHTML = head('Job titles', 'Use the district’s own titles. Each one works at one base role, which sets what it may do: five for departments, eight for campuses. Approval limits are set by the finance chief.', '<button class="primary" id="add">Add title</button>') +
+      `<div class="cols">${[...BASES, ...CAMPUS_BASES].map(b => card(b, table(roles.filter(r => r.base === b), [{ h: 'Title', k: 'name' }, { h: 'Approval limit', num: true, v: r => r.approval_limit ? money(r.approval_limit) : 'default' }]))).join('')}</div>`;
     bind('#add', 'click', () => formDialog('Add a job title', [{ name: 't', label: 'Job title', required: true, placeholder: 'HVAC Supervisor' },
-      { name: 'b', label: 'Base role', type: 'select', options: BASES }], 'Save title', d => act('save_role', { p_title: d.t, p_base: d.b }, 'Title saved')));
+      { name: 'b', label: 'Base role', type: 'select', options: [...BASES, ...CAMPUS_BASES] }], 'Save title', d => act('save_role', { p_title: d.t, p_base: d.b }, 'Title saved')));
   },
 
   async 'Approval paths'({ me }) {
@@ -139,7 +169,7 @@ export default {
     const nameOf = id => catalog.find(c => c.app_id === id)?.name || (id === 'core' ? 'Core Stack' : id);
     const off = catalog.filter(c => c.status === 'live' && !apps.includes(c.app_id));
     main().innerHTML = head('Stacks', 'Your district decides who runs each stack and which departments do its work. The chief shown is the one your own org chart puts it under \u2014 rename an office or move a department and this follows. Inside each department people hold one of five roles: Clerk, Specialist, Manager, Assistant Director, Director. No two stacks share a screen or a department.',
-        off.length ? '<button class="primary" id="add">Add a stack</button>' : '') +
+        (off.length ? '<button class="primary" id="add">Add a stack</button>' : '') + '<a class="btn ghost" href="#/setup">Set up or turn off a stack</a>') +
       card('Who owns what', table(catalog, [
         { h: 'Chief', html: c => { const held = heldBy(c.app_id);
             if (held.length) return held.map(h => `<b>${esc(defaultOf(h.chief)?.short || h.chief)}</b> <span class="muted">${esc(h.chief_name)}</span>`).join('<br>');
@@ -175,21 +205,21 @@ export async function settingsScreen({ categories = null, title = 'District sett
   const rows = categories ? all.filter(r => categories.includes(r.category)) : all;
     const input = s => {
       const v = s.value;
-      if (s.value_type === 'boolean') return `<select name="v"><option value="true" ${v === true ? 'selected' : ''}>Yes</option><option value="false" ${v === false ? 'selected' : ''}>No</option></select>`;
+      if (s.value_type === 'boolean') return `<select name="v" aria-label="${esc(s.label)}"><option value="true" ${v === true ? 'selected' : ''}>Yes</option><option value="false" ${v === false ? 'selected' : ''}>No</option></select>`;
       // A list of named amounts (substitute pay by job) is a row per name, not JSON
       if (amounts(v)) return `<div class="amounts">${Object.entries(v).map(([k, n]) => `<span>${esc(k)}</span><input name="amt:${esc(k)}" aria-label="${esc(k)}" type="number" step="any" min="0" value="${esc(n)}">`).join('')}</div>`;
-      if (s.value_type === 'number') return `<input name="v" type="number" step="any" value="${esc(v)}" ${s.min_value != null ? `min="${s.min_value}"` : ''} ${s.max_value != null ? `max="${s.max_value}"` : ''}>`;
-      if (s.options) return `<select name="v">${opts(s.options, v)}</select>`;
-      if (s.value_type === 'text' || s.value_type === 'timezone') return `<input name="v" value="${esc(v ?? '')}">`;
-      if (s.value_type === 'list') return `<textarea name="v" rows="2">${esc((v || []).join('\n'))}</textarea>`;
-      return `<textarea name="v" rows="2">${esc(JSON.stringify(v))}</textarea>`;
+      if (s.value_type === 'number') return `<input name="v" aria-label="${esc(s.label)}" type="number" step="any" value="${esc(v)}" ${s.min_value != null ? `min="${s.min_value}"` : ''} ${s.max_value != null ? `max="${s.max_value}"` : ''}>`;
+      if (s.options) return `<select name="v" aria-label="${esc(s.label)}">${opts(s.options, v)}</select>`;
+      if (s.value_type === 'text' || s.value_type === 'timezone') return `<input name="v" aria-label="${esc(s.label)}" value="${esc(v ?? '')}">`;
+      if (s.value_type === 'list') return `<textarea name="v" aria-label="${esc(s.label)}" rows="2">${esc((v || []).join('\n'))}</textarea>`;
+      return `<textarea name="v" aria-label="${esc(s.label)}" rows="2">${esc(JSON.stringify(v))}</textarea>`;
     };
     const amounts = v => v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length > 0 && Object.values(v).every(n => typeof n === 'number');
     const unit = id => (units.find(u => u.id === id)?.name) || id.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
     const parse = (s, raw) => s.value_type === 'number' ? Number(raw) : s.value_type === 'boolean' ? raw === 'true'
       : (s.value_type === 'text' || s.value_type === 'timezone') ? raw
       : s.value_type === 'list' ? raw.split('\n').map(x => x.trim()).filter(Boolean) : JSON.parse(raw);
-    const owner = o => o === 'architect' ? 'System Architect' : o === 'cfo' ? 'Finance chief' : o === 'board' ? 'Board action' : (o || '').startsWith('department:') ? `Director or chief of ${unit(o.slice(11))}` : (o || '');
+    const owner = o => o === 'architect' ? 'System Architect' : o === 'cfo' ? 'Finance chief' : o === 'board' ? 'Board action' : o === 'department:human_resources' && categories?.includes('Leave and substitutes') && !stackOn('hr') ? 'Director of the Employee Stack' : (o || '').startsWith('department:') ? `Director or chief of ${unit(o.slice(11))}` : (o || '');
     const cats = [...new Set(rows.map(r => r.category))];
     main().innerHTML = head(title, intro) +
       (rows.length ? '' : '<div class="notice">This stack has no settings of its own yet.</div>') +

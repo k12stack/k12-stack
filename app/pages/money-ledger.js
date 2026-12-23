@@ -633,7 +633,7 @@ const pages = {
        ${c.closed && rec0 ? `<p class="small pad">Closed ${when(rec0.closed_at)} by ${esc(P[rec0.closed_by] || 'someone')}${rec0.note ? `: ${esc(rec0.note)}` : ''}. ${money(rec0.to_fund_balance, true)} went to fund balance in ${(rec0.entries || []).map(e => esc(e)).join(', ')}.</p>` : ''}
        ${!c.closed && stops.length ? `<ul class="small pad">${stops.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
        <p class="muted small pad">${esc(SOURCES.fasrgClosing.text)} <span class="muted">(${esc(SOURCES.fasrgClosing.cite)}, read ${day(SOURCES.fasrgClosing.verified)})</span></p></div>` +
-      (c.closed ? '' : card('Before the close', `<table><tbody>
+      (c.closed ? '' : card('Before the close', `<table><thead><tr><th scope="col">Before the close</th><th scope="col">Where it stands</th><td></td></tr></thead><tbody>
           <tr><td><b>Audit adjustments</b><br><span class="muted small">Entries dated ${day(c.ends)}, allowed into the closed last month while the adjusting period is open.</span></td>
               <td>${c.adjusting_open ? pill('Adjusting period open', 'ok') : pill('Not open')}</td>
               <td class="num">${c.adjusting_open ? `<button class="ghost sm" id="yeadj">New adjusting entry</button>` : `<button class="ghost sm" id="yeopenadj">Open the adjusting period</button>`}</td></tr>
@@ -645,7 +645,7 @@ const pages = {
               <td class="num">${rollN ? `<button class="ghost sm" id="yeroll">Review and ${lapse ? 'release' : 'carry forward'}</button>` : ''}</td></tr>
         </tbody></table>`) +
       card(`What closing fiscal year ${YE.fy} would post`,
-        entries.length ? entries.map(e => `<h4 class="pad" style="margin-top:16px">Fund ${esc(e.fund)}: ${money(Math.abs(e.to_fund_balance), true)} ${Number(e.to_fund_balance) >= 0 ? 'to' : 'out of'} fund balance</h4>` +
+        entries.length ? entries.map(e => `<h3 class="pad" style="margin-top:16px;font-size:15px">Fund ${esc(e.fund)}: ${money(Math.abs(e.to_fund_balance), true)} ${Number(e.to_fund_balance) >= 0 ? 'to' : 'out of'} fund balance</h3>` +
           table(e.lines, [
             { h: 'Account', html: l => `<b>${esc(l.account_key)}</b> <span class="muted">${esc(l.account_name || '')}</span>` },
             { h: 'Debit', num: true, v: l => Number(l.debit) ? money(l.debit, true) : '' },

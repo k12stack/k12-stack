@@ -74,6 +74,7 @@ enum ApprovalNotifier {
 
     static func forgetAll() {
         LocalSettings.alertedItems = []
+        LocalSettings.schoolSeenAt = nil
         let center = UNUserNotificationCenter.current()
         center.getDeliveredNotifications { delivered in
             let ids = delivered.map(\.request.identifier).filter { $0.hasPrefix("k12.approval") }
@@ -151,7 +152,28 @@ enum ApprovalNotifier {
     /// The background look: the list only, as the signed-in person.
     static func refreshInBackground() async {
         scheduleRefresh()
+        if let since = LocalSettings.schoolSeenAt { return await schoolNews(since: since) }
         guard let reply = try? await Backend.shared.call(.my_work, .object([:])) else { return }
         await noticed(WorkItem.list(from: reply), inBackground: true)
+    }
+
+    /// The background look for a parent or a student (0553): the server answers yes or no, and the notice names no child,
+    /// grade or amount. One notice until they open the app again.
+    private static func schoolNews(since: Date) async {
+        guard let reply = try? await Backend.shared.call(.family_news, .object(["p_since": .string(since.ISO8601Format())])),
+              let words = FamilyApp.notice(reply) else { return }
+        let center = UNUserNotificationCenter.current()
+        guard await center.notificationSettings().authorizationStatus == .authorized else { return }
+        LocalSettings.schoolSeenAt = Date()
+        await post(id: "k12.approval.school", title: words.title, body: String(localized: "There's something new from school. Open K12 Stack."), item: nil)
+    }
+
+    /// Asked for in the family's and the student's own More screen.
+    static func allowSchoolNotices() async -> Bool {
+        (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
+    }
+
+    static func schoolNoticesAllowed() async -> Bool {
+        await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .authorized
     }
 }

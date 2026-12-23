@@ -19,8 +19,40 @@ public enum GovernanceScreens {
     /// The Board and Governance screens, by their website menu name (stacks/manifest.js), in the menu's order.
     public static let governance: [String] = [
         "Command center", "Workspace", "Meeting briefing", "Agendas", "Meetings", "Directives", "Policies", "Recordings",
-        "Closed sessions", "Packets", "Trustee questions", "Training", "Public page", "Law changes", "Policy audit", "Calendar",
+        "Closed sessions", "Closed papers", "Packets", "Trustee questions", "Grievances", "Training", "Public page", "Law changes",
+        "Policy audit", "Calendar", "Records", "Legal holds", "Limits to confirm",
     ]
+
+    /// Every employee's Board screen: the policies the Board adopted (0362). Grievances and Legal holds open for the
+    /// person hearing one, or keeping records under one, from the same names above.
+    public static let staff: [String] = ["District policies"]
+
+    /// A district's Board pages for the public, families and trustees (0362 to 0364), read by public_board_screen.
+    public static let portal: [String] = ["Policies", "Grievance", "Trustee", "Packet"]
+
+    /// Core's lists, to read and to share (0375), read by core_app_screen. Changing them stays on the website.
+    public static let core: [String] = ["Org chart", "Job titles", "Approval paths", "Stacks"]
+
+    /// A parent's screens for one child, and a student's own (0553), read by family_screen and student_screen. The server
+    /// decides which of them this person has; Class and Work open from a grade or a class.
+    public static let family: [String] = [
+        "Home", "Grades", "Messages", "Calendar", "Fees and lunch", "Books and devices", "Attendance", "Report cards", "Notices", "Forms",
+        "Bus", "Discipline", "Teaching materials", "Registration", "Family", "School news", "Class", "Work",
+    ]
+    public static let student: [String] = ["To do", "Classes", "Calendar", "Books and devices", "Fees and lunch", "Class", "Work"]
+
+    /// Whether a screen name is one this view draws for a stack, so a tile or a row can open it in place.
+    public static func draws(_ stack: String, _ screen: String) -> Bool {
+        switch stack {
+        case "governance": return governance.contains(screen) || staff.contains(screen)
+        case "communications": return communications.contains(screen)
+        case "portal": return portal.contains(screen)
+        case "core": return core.contains(screen)
+        case "family": return family.contains(screen)
+        case "student": return student.contains(screen)
+        default: return shared[stack]?.contains(screen) ?? false
+        }
+    }
 
     /// The Communications screens, by their website menu name.
     public static let communications: [String] = ["Overview", "Compose", "Messages", "Alerts", "Audiences"]
@@ -39,20 +71,91 @@ public enum GovernanceScreens {
         .send_alert, .send_revision_to_board, .set_aside_law_change, .set_impact_policy, .set_minutes_status,
         .set_trustee_access, .strike_mark, .strike_motion, .strike_trustee_training, .submit_message, .verify_law_change,
         .withdraw_agenda_item, .withdraw_board_packet,
+        // Papers, policy, grievances, records and holds (0362 to 0364)
+        .acknowledge_hold, .add_grievance_file, .add_hold_custodians, .add_my_grievance_file, .approve_destruction,
+        .approve_legal_change, .ask_trustee_question, .assign_grievance, .assign_legal_role, .board_paper,
+        .cancel_destruction, .classify_records, .confirm_copy_destroyed, .decide_district_grievance, .end_legal_role,
+        .enter_grievance, .enter_grievance_appeal, .execute_destruction, .extend_hold_scope, .file_closed_paper,
+        .file_public_grievance, .grievance_file, .my_grievance_file, .my_grievance_step, .note_grievance,
+        .open_closed_paper, .place_hold, .propose_legal_change, .record_grievance_hearing, .release_closed_paper,
+        .release_hold, .remove_closed_paper, .request_destruction, .review_hold, .send_grievance_back,
+        .set_grievance_hearing, .set_grievance_named, .set_policy_public, .step_aside_from_grievance, .trustee_closed_paper,
+        .trustee_paper, .withdraw_trustee_question,
+        // Counsel confirms a count or a limit (0375)
+        .decide_student_limit,
+        // Shared screens (0450). Business and Finance is view only on the phone, so none of its steps is here.
+        .start_enrollment_outlook, .change_enrollment_figure, .save_enrollment_births, .share_enrollment_outlook,
+        .save_field_report, .sign_field_report, .add_field_report_note, .save_field_item, .fix_field_item,
+        .close_field_item, .withdraw_field_item, .add_project_file, .save_site_meeting, .save_site_action,
+        .finish_site_action, .save_site_material, .add_drawing_sheet, .share_drawing_sheet, .add_drawing_mark,
+        .remove_drawing_mark, .save_model_link, .remove_model_link, .invite_contractor, .change_contractor_access,
+        .resend_contractor_invite, .save_sub_payment,
+        .save_facility_need, .close_facility_need, .find_facility_needs, .save_unit_cost, .save_capital_plan,
+        .set_plan_money, .pick_plan_need, .share_capital_plan, .save_campus_capacity, .save_facility_plan_part,
+        .remove_facility_plan_part, .record_plan_presentation, .save_project_cash, .load_schedule, .mark_key_date,
+        .start_closeout, .save_closeout_item, .decide_closeout_item, .save_handover_equipment, .hand_over_equipment,
+        .start_attendance_map, .save_attendance_area, .remove_attendance_area, .load_attendance_areas, .put_away_attendance_map,
+        .adopt_attendance_map, .count_homes_into_blocks,
+        // Families (0551 to 0553), and what staff do beside them. A payment here is practice: no card is asked for (0552).
+        .write_to_teacher, .write_to_family, .write_to_a_family, .pause_family_thread, .start_family_payment, .finish_practice_payment,
+        .add_student_charge, .close_student_charge, .save_school_event, .cancel_school_event, .send_registration, .start_registration,
+        .report_absence, .acknowledge_progress_notice, .send_family_form, .request_material_review, .invite_family,
+        .change_family_access, .cancel_family_invitation, .ask_transfer, .answer_transfer, .withdraw_transfer,
     ]
+
+    /// The screens of 0362 to 0364 and 0375 a to-do can open by its website link, with the record it names.
+    static let deskScreens = ["Closed papers", "Grievances", "Records", "Legal holds", "Limits to confirm", "District policies"]
+
+    /// "#/governance/records?r=request:1" or "#/campus/legal-holds" as the phone's own screen; nil for any other link.
+    public static func desk(_ link: String?) -> Open? {
+        guard let link else { return nil }
+        let halves = link.split(separator: "?", maxSplits: 1).map(String.init)
+        guard let place = halves.first, let stack = ["#/governance/", "#/campus/"].first(where: { place.hasPrefix($0) }) else { return nil }
+        let slug = String(place.dropFirst(stack.count))
+        guard let screen = deskScreens.first(where: { $0.lowercased().replacingOccurrences(of: " ", with: "-") == slug }) else { return nil }
+        var ref: String?
+        if halves.count == 2 {
+            var parts = URLComponents()
+            parts.percentEncodedQuery = halves[1]
+            ref = parts.queryItems?.first { $0.name == "r" }?.value
+        }
+        return Open(screen: screen, ref: ref)
+    }
 
     /// The reader for a stack's screens, or nil for a stack these screens are not.
     public static func reader(_ stack: String) -> ServerCall? {
         switch stack {
         case "governance": return .governance_app_screen
         case "communications": return .communications_app_screen
-        default: return nil
+        case "portal": return .public_board_screen
+        case "core": return .core_app_screen
+        case "family": return .family_screen
+        case "student": return .student_screen
+        default: return shared[stack] == nil ? nil : ServerCall.shared_screen
         }
     }
 
-    /// The arguments for a screen: its record (ref) and a search (q), when there are any.
-    public static func args(screen: String, ref: String? = nil, q: String? = nil) -> JSONValue {
-        .object(["p_screen": .string(screen), "p_ref": opt(ref), "p_q": opt(q)])
+    /// The screens of other stacks that the server describes once for the website and the phone (0450, shared_screen),
+    /// by stack and website menu name. app/tests/shared-screen.test.mjs holds this to the migrations' own list.
+    public static let shared: [String: [String]] = [
+        "business_office": ["Forecast", "Cash flow", "Similar districts", "Sealed bids"],
+        "projects": ["Daily reports", "Site items", "Drawings", "Site meetings", "Materials", "Contractors", "Schedule", "Closeout",
+                     "Project cash", "Capital plan", "Facility plan"],
+        "student_records": ["Enrollment outlook", "Attendance areas", "School events", "Fees and lunch"],
+        "learning": ["Family messages"],
+    ]
+
+    /// The arguments for a screen: its record (ref) and a search (q), when there are any. A shared screen names its
+    /// stack too: one function answers for all of them.
+    public static func args(screen: String, ref: String? = nil, q: String? = nil, stack: String? = nil) -> JSONValue {
+        var out: [String: JSONValue] = ["p_screen": .string(screen), "p_ref": opt(ref), "p_q": opt(q)]
+        if let stack, shared[stack] != nil { out["p_stack"] = .string(stack) }
+        return .object(out)
+    }
+
+    /// The arguments for one of a district's public Board pages.
+    public static func portalArgs(district: String, screen: String, ref: String? = nil, q: String? = nil) -> JSONValue {
+        .object(["p_district": .string(district), "p_screen": .string(screen), "p_ref": opt(ref), "p_q": opt(q)])
     }
 
     static func opt(_ text: String?) -> JSONValue {
@@ -154,7 +257,7 @@ public enum GovernanceScreens {
         public var none: String?
         /// Where the answer goes: a dotted path into the call's arguments (p_fields.title), or two names for a pair.
         public var arg: String
-        /// How it is sent: text, number, int, bool, list, seconds, iso, flag, push or pair.
+        /// How it is sent: text, number, int, bool, list, seconds, iso, flag, push, add or pair.
         public var sendAs: String
         /// What a blank answer sends: null (nil here), an empty word ("empty") or nothing ("omit").
         public var blank: String?
@@ -241,6 +344,37 @@ public enum GovernanceScreens {
             case captions
             /// The answer is shown: a closed-session record opened, and logged.
             case reveal
+            /// A paper: the reply says where it is stored, and the phone opens it.
+            case paper
+            /// A file chosen on the phone goes to a private place the server names, then the call files it.
+            case upload
+            /// A stored file is removed first, then the call writes down that it is gone.
+            case erase
+            /// A text file read on the phone, such as a project schedule, and sent whole to the call that reads it (0471).
+            case textfile
+        }
+
+        /// What a file is for, so the server can say where it goes.
+        public struct Place: Sendable, Equatable {
+            public var kind: String
+            public var ref: String
+            public var district: String?
+
+            init?(_ json: JSONValue?) {
+                guard let kind = GovernanceScreens.text(json?["kind"]), let ref = GovernanceScreens.text(json?["ref"]) else { return nil }
+                self.kind = kind
+                self.ref = ref
+                district = GovernanceScreens.text(json?["district"])
+            }
+
+            /// The function that names the place, and what it is given.
+            public func asks(sha256: String, ext: String) -> (ServerCall, JSONValue) {
+                if kind == "my_grievance" {
+                    return (.my_grievance_file_path, .object(["p_district": GovernanceScreens.opt(district), "p_id": .string(ref),
+                                                              "p_sha256": .string(sha256), "p_ext": .string(ext)]))
+                }
+                return (.board_file_path, .object(["p_kind": .string(kind), "p_ref": .string(ref), "p_sha256": .string(sha256), "p_ext": .string(ext)]))
+            }
         }
 
         public var id: String
@@ -264,6 +398,15 @@ public enum GovernanceScreens {
         public var reveal: [Reveal]
         public var link: URL?
         public var documentKind: String?
+        /// For an upload, what the file is for; for an erase, the stored file to remove.
+        public var place: Place?
+        public var file: StoredFile?
+        /// For a text file: what the button is called, and the arguments its words and its name go in.
+        public var fileLabel: String = "File"
+        public var textArg: String = "p_text"
+        public var nameArg: String = "p_file"
+        /// Whether the step may wait on the phone for a signal (Outbox.mayWait), such as a daily report from a job site.
+        public var offline: Bool
 
         public static func == (a: Action, b: Action) -> Bool {
             a.id == b.id && a.label == b.label && a.call == b.call && a.args == b.args && a.fields == b.fields && a.confirm == b.confirm
@@ -299,11 +442,28 @@ public enum GovernanceScreens {
             }
             link = GovernanceScreens.text(json["link"]).flatMap(GovernanceScreens.safeLink)
             documentKind = GovernanceScreens.text(json["document_kind"])
+            place = Place(json["place"])
+            file = StoredFile(json["file"])
+            fileLabel = GovernanceScreens.text(json["file_label"]) ?? "File"
+            textArg = GovernanceScreens.text(json["text_arg"]) ?? "p_text"
+            nameArg = GovernanceScreens.text(json["name_arg"]) ?? "p_file"
+            offline = json["offline"]?.bool ?? false
+            // A step whose file has no place, or whose place is not one, can't be taken whole: it is not shown.
+            if kind == .upload && place == nil || kind == .erase && file == nil { return nil }
         }
 
         /// A step with nothing to ask, nothing to confirm and nothing to pick runs as soon as it is pressed.
         public var runsAtOnce: Bool {
-            kind == .form && fields.isEmpty && confirm == nil && check == nil && disabled == nil
+            (kind == .form || kind == .paper) && fields.isEmpty && confirm == nil && check == nil && disabled == nil
+        }
+
+        /// The step with "{new}" made into a mark of this one attempt, so sending its form again after a lost reply does it once.
+        public func once() -> Action {
+            var made = self
+            var object = args.object ?? [:]
+            for (key, value) in object where value.string == "{new}" { object[key] = .string(UUID().uuidString.lowercased()) }
+            made.args = .object(object)
+            return made
         }
 
         public var destructive: Bool { style == "destructive" }
@@ -325,9 +485,11 @@ public enum GovernanceScreens {
         public var linkLabel: String
         public var open: Open?
         public var actions: [Action]
+        /// The photos and files on the record, each opened on the phone.
+        public var files: [RecordFile] = []
 
         /// Whether opening the record shows anything more than its row.
-        public var hasMore: Bool { !facts.isEmpty || !lines.isEmpty || body != nil || !actions.isEmpty || link != nil }
+        public var hasMore: Bool { !files.isEmpty || !facts.isEmpty || !lines.isEmpty || body != nil || !actions.isEmpty || link != nil }
     }
 
     public struct Section: Sendable, Equatable, Identifiable {
@@ -339,6 +501,8 @@ public enum GovernanceScreens {
         public var text: String?
         public var rows: [Row]
         public var actions: [Action]
+        /// Whole words to read where they stand, such as messages and directions, not a list to open one by one (0551).
+        public var read = false
         public var id: Int { index }
     }
 
@@ -356,6 +520,212 @@ public enum GovernanceScreens {
         public var q: String?
     }
 
+    /// A drawing sheet with its marks in a layer of their own (0461): where the file is, the marks, and the steps for a new one.
+    public struct Drawing: Sendable, Equatable {
+        public struct Mark: Sendable, Equatable, Identifiable {
+            public var id: String
+            public var page: Int
+            public var isPin: Bool
+            /// Each place as a share of the page, 0 to 1 from the top left, the way the website keeps it.
+            public var points: [Place]
+            public var words: String
+            public var tone: Tone
+        }
+
+        public struct Place: Sendable, Equatable {
+            public var x: Double
+            public var y: Double
+            public init(x: Double, y: Double) {
+                self.x = min(1, max(0, x))
+                self.y = min(1, max(0, y))
+            }
+        }
+
+        public var id: String
+        public var title: String
+        public var path: String
+        public var marks: [Mark]
+        public var pin: Action?
+        public var draw: Action?
+
+        init?(_ json: JSONValue?, lists: [String: [Option]]) {
+            guard let json, let id = GovernanceScreens.text(json["id"]), let path = GovernanceScreens.text(json["path"]),
+                  ServerRequests.isDocumentPath(path) || ServerRequests.sampleURL(path) != nil else { return nil }
+            self.id = id
+            self.path = path
+            title = GovernanceScreens.text(json["title"]) ?? "Drawing"
+            pin = json["pin"].flatMap { Action($0, lists: lists) }
+            draw = json["draw"].flatMap { Action($0, lists: lists) }
+            marks = (json["marks"]?.array ?? []).compactMap { m in
+                guard let id = GovernanceScreens.text(m["id"]) else { return nil }
+                let points: [Place] = (m["points"]?.array ?? []).compactMap { p in
+                    guard let xy = p.array, xy.count == 2, let x = xy[0].number, let y = xy[1].number else { return nil }
+                    return Place(x: x, y: y)
+                }
+                guard !points.isEmpty else { return nil }
+                let words = [m["note"], m["about"], m["status"]].compactMap { GovernanceScreens.text($0) }.joined(separator: ", ")
+                return Mark(id: id, page: Int(m["page"]?.number ?? 1), isPin: m["kind"]?.string == "pin", points: points,
+                            words: words.isEmpty ? "A drawn mark" : words, tone: Tone(m["tone"]))
+            }
+        }
+
+        /// The step with the new mark's place in it. A drawn line keeps no more points than it needs.
+        public static func placed(_ action: Action, kind: String, points: [Place], page: Int) -> Action {
+            var made = action.once()
+            let step = max(1, Int((Double(points.count) / 200).rounded(.up)))
+            let kept = points.enumerated().filter { $0.offset % step == 0 || $0.offset == points.count - 1 }.map(\.element)
+            var args = action.args.object ?? [:]
+            args["p_points"] = .array(kept.map { .array([.number(($0.x * 10000).rounded() / 10000), .number(($0.y * 10000).rounded() / 10000)]) })
+            args["p_page"] = .number(Double(page))
+            args["p_kind"] = .string(kind)
+            made.args = .object(args)
+            return made
+        }
+    }
+
+    /// Attendance areas on a map (0480): each area's campus and corners, the campuses, and the step that draws a new one.
+    /// The server hands over no student and no count here; the counts are in the sections, and small ones are not said.
+    public struct AreaMap: Sendable, Equatable {
+        public struct Spot: Sendable, Equatable {
+            public var lat: Double
+            public var lng: Double
+            public init(lat: Double, lng: Double) {
+                self.lat = lat
+                self.lng = lng
+            }
+        }
+
+        public struct Area: Sendable, Equatable, Identifiable {
+            public var id: String
+            public var name: String
+            public var corners: [Spot]
+            /// The same campus has the same color, one of five.
+            public var color: Int
+            /// Where the name goes: the middle of the area's own box.
+            public var middle: Spot {
+                let lats = corners.map(\.lat), lngs = corners.map(\.lng)
+                return Spot(lat: ((lats.min() ?? 0) + (lats.max() ?? 0)) / 2, lng: ((lngs.min() ?? 0) + (lngs.max() ?? 0)) / 2)
+            }
+        }
+
+        public struct Campus: Sendable, Equatable, Identifiable {
+            public var id: String
+            public var name: String
+            public var spot: Spot
+        }
+
+        public var areas: [Area]
+        public var campuses: [Campus]
+        public var draw: Action?
+
+        init?(_ json: JSONValue?, lists: [String: [Option]]) {
+            guard let json, json.object != nil else { return nil }
+            areas = (json["areas"]?.array ?? []).compactMap { a in
+                guard let id = GovernanceScreens.text(a["id"]) else { return nil }
+                let corners: [Spot] = (a["shape"]?.array ?? []).compactMap { AreaMap.spot($0) }
+                guard corners.count >= 3 else { return nil }
+                return Area(id: id, name: GovernanceScreens.plain(GovernanceScreens.text(a["name"]) ?? ""), corners: corners, color: Int(a["color"]?.number ?? 0))
+            }
+            campuses = (json["campuses"]?.array ?? []).compactMap { c in
+                guard let id = GovernanceScreens.text(c["id"]), let lat = c["lat"]?.number, let lng = c["lng"]?.number, abs(lat) <= 90, abs(lng) <= 180 else { return nil }
+                return Campus(id: id, name: GovernanceScreens.plain(GovernanceScreens.text(c["name"]) ?? ""), spot: Spot(lat: lat, lng: lng))
+            }
+            draw = json["draw"].flatMap { Action($0, lists: lists) }
+            if areas.isEmpty && draw == nil { return nil }
+        }
+
+        static func spot(_ json: JSONValue) -> Spot? {
+            guard let pair = json.array, pair.count >= 2, let lat = pair[0].number, let lng = pair[1].number, abs(lat) <= 90, abs(lng) <= 180 else { return nil }
+            return Spot(lat: lat, lng: lng)
+        }
+
+        /// The step with the new area's corners in it, latitude first, the way the website keeps them.
+        public static func outlined(_ action: Action, corners: [Spot]) -> Action {
+            var made = action.once()
+            var args = action.args.object ?? [:]
+            args["p_shape"] = .array(corners.map { .array([.number(($0.lat * 1_000_000).rounded() / 1_000_000), .number(($0.lng * 1_000_000).rounded() / 1_000_000)]) })
+            made.args = .object(args)
+            return made
+        }
+    }
+
+    /// The figures a screen draws, the same ones the website draws: bars or lines side by side, or work over time (0471).
+    public struct Chart: Sendable, Equatable {
+        public struct Series: Sendable, Equatable, Identifiable {
+            public var name: String
+            public var values: [Double?]
+            /// Drawn lightly, such as a low and a high estimate.
+            public var quiet: Bool
+            public var id: String { name }
+        }
+
+        public struct Bar: Sendable, Equatable, Identifiable {
+            public var index: Int
+            public var label: String
+            public var from: Date
+            public var to: Date
+            /// The day it was first set for.
+            public var was: Date?
+            /// How much is done, 0 to 1.
+            public var done: Double
+            public var isPoint: Bool
+            public var tone: Tone
+            public var id: Int { index }
+        }
+
+        public var title: String
+        public var isMoney: Bool
+        public var isBars: Bool
+        public var x: [String]
+        public var series: [Series]
+        public var bars: [Bar]
+        public var from: Date?
+        public var to: Date?
+        public var today: Date?
+
+        init?(_ json: JSONValue?) {
+            guard let json, json.object != nil else { return nil }
+            title = GovernanceScreens.text(json["title"]) ?? ""
+            isMoney = json["unit"]?.string == "money"
+            isBars = json["kind"]?.string == "bar"
+            x = (json["x"]?.array ?? []).map { $0.text ?? "" }
+            series = (json["series"]?.array ?? []).compactMap { s in
+                guard let name = GovernanceScreens.text(s["name"]) else { return nil }
+                return Series(name: name, values: (s["values"]?.array ?? []).map(\.number), quiet: s["quiet"]?.bool ?? false)
+            }
+            from = Chart.day(json["from"])
+            to = Chart.day(json["to"])
+            today = Chart.day(json["today"])
+            bars = (json["bars"]?.array ?? []).enumerated().compactMap { index, b in
+                guard let label = GovernanceScreens.text(b["label"]), let end = Chart.day(b["to"]) else { return nil }
+                return Bar(index: index, label: label, from: Chart.day(b["from"]) ?? end, to: end, was: Chart.day(b["was"]),
+                           done: min(1, max(0, (b["done"]?.number ?? 0) / 100)), isPoint: b["point"]?.bool ?? false, tone: Tone(b["tone"]))
+            }
+            if json["kind"]?.string == "timeline" {
+                guard !bars.isEmpty, from != nil, to != nil else { return nil }
+            } else {
+                guard !x.isEmpty, series.contains(where: { $0.values.contains { $0 != nil } }) else { return nil }
+            }
+        }
+
+        public var isTimeline: Bool { !bars.isEmpty }
+
+        /// Where a day stands between the first and the last, 0 to 1.
+        public func place(_ day: Date) -> Double {
+            guard let from, let to, to > from else { return 0 }
+            return min(1, max(0, day.timeIntervalSince(from) / to.timeIntervalSince(from)))
+        }
+
+        static func day(_ json: JSONValue?) -> Date? {
+            guard let words = json?.string else { return nil }
+            let parts = words.prefix(10).split(separator: "-").compactMap { Int($0) }
+            guard parts.count == 3 else { return nil }
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
+            return calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
+        }
+    }
+
     /// One screen's answer.
     public struct Screen: Sendable, Equatable {
         public var allowed: Bool
@@ -368,12 +738,19 @@ public enum GovernanceScreens {
         public var note: String?
         /// Closed-session records: never shown in a screenshot of the app switcher.
         public var isPrivate: Bool
+        /// Said beside a sign-in with an emailed code, on a public page that shows more to the person it is about.
+        public var signIn: String?
         public var empty: String?
         public var pick: Pick?
         public var search: Search?
         public var tiles: [Tile]
         public var actions: [Action]
         public var sections: [Section]
+        public var drawing: Drawing?
+        public var chart: Chart?
+        public var map: AreaMap?
+        /// Whether the phone keeps this answer to show without a signal.
+        public var offline: Bool
 
         public init(json: JSONValue) {
             allowed = json["allowed"]?.bool ?? false
@@ -385,6 +762,7 @@ public enum GovernanceScreens {
             intro = GovernanceScreens.text(json["intro"])
             note = GovernanceScreens.text(json["note"])
             isPrivate = json["private"]?.bool ?? false
+            signIn = GovernanceScreens.text(json["signin"])
             empty = GovernanceScreens.text(json["empty"])
             let lists: [String: [Option]] = (json["lists"]?.object ?? [:]).mapValues { Option.list($0) }
             if let p = json["pick"], p.object != nil {
@@ -404,12 +782,16 @@ public enum GovernanceScreens {
                             tone: Tone(t["tone"]), open: Open(t["open"]))
             }
             actions = (json["actions"]?.array ?? []).compactMap { Action($0, lists: lists) }
+            drawing = Drawing(json["drawing"], lists: lists)
+            chart = Chart(json["chart"])
+            map = AreaMap(json["map"], lists: lists)
+            offline = json["offline"]?.bool ?? false
             sections = (json["sections"]?.array ?? []).enumerated().map { index, s in
                 Section(index: index, title: GovernanceScreens.text(s["title"]).map(GovernanceScreens.plain) ?? "",
                         footer: GovernanceScreens.text(s["footer"]), empty: GovernanceScreens.text(s["empty"]),
                         text: GovernanceScreens.text(s["text"]),
                         rows: (s["rows"]?.array ?? []).compactMap { GovernanceScreens.row($0, lists: lists) },
-                        actions: (s["actions"]?.array ?? []).compactMap { Action($0, lists: lists) })
+                        actions: (s["actions"]?.array ?? []).compactMap { Action($0, lists: lists) }, read: s["read"]?.bool ?? false)
             }
         }
     }
@@ -440,7 +822,7 @@ public enum GovernanceScreens {
         return Row(id: id, title: plain(title), detail: text(json["detail"]).map(plain), value: text(json["value"]),
                    status: text(json["status"]), tone: Tone(json["tone"]), facts: facts, lines: lines, body: text(json["body"]),
                    link: text(json["link"]).flatMap(safeLink), linkLabel: text(json["link_label"]) ?? "Open",
-                   open: Open(json["open"]), actions: (json["actions"]?.array ?? []).compactMap { Action($0, lists: lists) })
+                   open: Open(json["open"]), actions: (json["actions"]?.array ?? []).compactMap { Action($0, lists: lists) }, files: RecordFile.list(json["files"]))
     }
 
     /// A name as the website shows it, without the demo marker.
@@ -476,11 +858,15 @@ public enum GovernanceScreens {
     /// The call's arguments: the step's own, with each answer put where its field says.
     public static func arguments(_ action: Action, _ values: [String: String]) throws -> JSONValue {
         var args = action.args
+        // "{new}" is a mark of this one attempt, so a step sent again after the phone was offline is done once.
+        for (key, value) in args.object ?? [:] where value.string == "{new}" {
+            set(&args, path: key, .string(UUID().uuidString.lowercased()))
+        }
         for f in action.fields {
             let raw = f.asked(values) ? (values[f.name] ?? "").trimmingCharacters(in: .whitespacesAndNewlines) : ""
             let names = f.arg.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
             if raw.isEmpty {
-                if f.sendAs == "flag" || f.sendAs == "push" || f.blank == "omit" { continue }
+                if ["flag", "push", "add"].contains(f.sendAs) || f.blank == "omit" { continue }
                 let nothing: JSONValue = f.blank == "empty" ? .string("") : .null
                 for name in names { set(&args, path: name, nothing) }
                 continue
@@ -509,6 +895,8 @@ public enum GovernanceScreens {
                 var item = f.item?.object ?? [:]
                 item[f.key ?? "value"] = .string(raw)
                 append(&args, path: f.arg, .object(item))
+            case "add":
+                append(&args, path: f.arg, .string(raw))
             case "pair":
                 let parts = raw.split(separator: "|", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
                 for (i, name) in names.enumerated() {

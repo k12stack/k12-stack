@@ -11,7 +11,7 @@ import UniformTypeIdentifiers
 
 // MARK: - Shared pieces
 
-private func leTone(_ tone: String) -> Color {
+func leTone(_ tone: String) -> Color {
     switch tone {
     case "ok": return Color.green
     case "warn": return Color.orange
@@ -21,7 +21,7 @@ private func leTone(_ tone: String) -> Color {
 }
 
 /// A row's title over one or two quieter lines.
-private struct LERow: View {
+struct LERow: View {
     let title: String
     var detail: String = ""
     var more: String = ""
@@ -41,7 +41,7 @@ private struct LERow: View {
     }
 }
 
-private struct LEIntro: View {
+struct LEIntro: View {
     let text: String
 
     var body: some View {
@@ -50,7 +50,7 @@ private struct LEIntro: View {
 }
 
 /// Why a screen isn't open to this person, in the server's own words.
-private struct LEClosed: View {
+struct LEClosed: View {
     let text: String
 
     var body: some View {
@@ -59,7 +59,7 @@ private struct LEClosed: View {
 }
 
 /// A step the district keeps on the website, said where the button would be.
-private struct LEOnWebsite: View {
+struct LEOnWebsite: View {
     let text: String
 
     var body: some View {
@@ -67,17 +67,17 @@ private struct LEOnWebsite: View {
     }
 }
 
-@MainActor private func leCall(_ call: ServerCall, _ args: JSONValue = .object([:])) async throws -> JSONValue {
+@MainActor func leCall(_ call: ServerCall, _ args: JSONValue = .object([:])) async throws -> JSONValue {
     try await Backend.shared.call(call, args)
 }
 
 /// The classes the person teaches and, for a campus leader, the rest of the campus (my_classes).
-@MainActor private func leClasses() async throws -> LearningScreens.MyClasses {
+@MainActor func leClasses() async throws -> LearningScreens.MyClasses {
     LearningScreens.MyClasses(json: try await leCall(.my_classes))
 }
 
 /// A picker of classes, shown when there is more than one.
-private struct LEClassPicker: View {
+struct LEClassPicker: View {
     let classes: [LearningScreens.ClassCard]
     @Binding var pick: String
 
@@ -97,7 +97,7 @@ private struct LEClassPicker: View {
 /// The district's notice, before a screen that opens student records, as the website shows it (app/menu-rules.js
 /// marks My classes, Gradebook, Grading alerts, Progress notices, Campus, Notice tracker, Eligibility, Class tools and
 /// Rosters). The yes is logged; the screen then opens.
-private struct LENoticeGate<Content: View>: View {
+struct LENoticeGate<Content: View>: View {
     let title: String
     @ViewBuilder var content: () -> Content
     @State private var notice: TRRecordNotice?
@@ -220,6 +220,8 @@ struct LearningMyClassesView: View {
 
 struct LearningGradebookBoth: Sendable {
     var book: LearningScreens.Gradebook
+    /// The periods to post for, when Student Records is off and this person teaches the class.
+    var posting: [LearningScreens.PostingPeriod]? = nil
     var standards: [LearningScreens.Standard]
 }
 
@@ -260,6 +262,13 @@ struct LearningGradebookView: View {
                     if g.isTeacher {
                         Section {
                             Button("New assignment") { ask(SafetyAction(LearningScreens.newAssignmentForm(g, standards: both.standards))) }
+                            if let periods = both.posting {
+                                if periods.isEmpty {
+                                    Text("Load School year and grading periods on Import first.").font(.footnote).foregroundStyle(.secondary)
+                                } else {
+                                    Button("Post grades") { ask(SafetyAction(LearningScreens.postAloneForm(g.classID, periods))) }
+                                }
+                            }
                         }
                     }
                     Section("Assignments") {
@@ -297,7 +306,11 @@ struct LearningGradebookView: View {
         if book.isTeacher {
             standards = LearningScreens.Teks(json: (try? await leCall(.learning_app_teks)) ?? .null).standards
         }
-        return LearningGradebookBoth(book: book, standards: standards)
+        var posting: [LearningScreens.PostingPeriod]?
+        if book.isTeacher, let reply = try? await leCall(.grade_posting, .object(["p_class": .string(pick)])) {
+            posting = LearningScreens.postingPeriods(reply)
+        }
+        return LearningGradebookBoth(book: book, posting: posting, standards: standards)
     }
 }
 
@@ -732,6 +745,9 @@ struct LearningCampusView: View {
                         LabeledContent("Students waiting", value: "\(r.studentsWaiting)")
                     }
                     Section {
+                        if r.teachers.isEmpty {
+                            Text("No teachers to show. You see the campuses you work at or lead. If you should see one, ask the academic chief or your System Architect to add you to it.").foregroundStyle(.secondary)
+                        }
                         ForEach(r.teachers) { t in
                             if t.items.isEmpty {
                                 LERow(title: t.teacher, detail: t.detailWords)
@@ -1116,6 +1132,7 @@ private struct LEToolOpenButton: View {
 // MARK: - Rosters (OneRoster 1.2 CSV)
 
 struct LearningRostersView: View {
+    @Environment(AppModel.self) private var model
     @State private var files: [String: [[String: String]]] = [:]
     @State private var picking = false
     @State private var report: LearningScreens.RosterReport?
@@ -1129,10 +1146,14 @@ struct LearningRostersView: View {
                 GlassRows {
                     LEIntro(text: "Load classes and rosters from your student information system in OneRoster 1.2 CSV form. Unzip the bundle and choose its CSV files. Campuses and staff are matched, never created; load students first.")
                     Section {
-                        Button {
-                            picking = true
-                        } label: {
-                            Label(files.isEmpty ? "Choose the CSV files" : "Choose again", systemImage: "doc.badge.plus")
+                        if model.me?.visitor == true {
+                            NoFilesOfYourOwn()
+                        } else {
+                            Button {
+                                picking = true
+                            } label: {
+                                Label(files.isEmpty ? "Choose the CSV files" : "Choose again", systemImage: "doc.badge.plus")
+                            }
                         }
                         Text("Reads \(LearningScreens.rosterFiles.joined(separator: ", ")). Other files are ignored.")
                             .font(.footnote).foregroundStyle(.secondary)

@@ -5,6 +5,7 @@ Departments: Accounting, Accounts Payable, Budget. Ported from the prototype's A
 1. **Enter** (AP staff). The duplicate check flags the same vendor and amount, or an invoice number that differs only by letters, dashes or spaces.
 2. **Match.** PO invoices need the order received, no sales tax (the district is exempt, Tax Code 151.309), and no more than $50 and 2% off the PO (`settings.ap_match_tolerance`). Non-PO invoices must be in an allowed category (`settings.ap_nonpo_categories`, CH(LOCAL)) and coded to an account.
 3. **Resolve exceptions** (Manager+): pay at PO price, accept the variance, clear a suspected duplicate, or hold.
+   An order with lines (0379) is matched by `_match_lines`: each line's count and price, or the total against what came in and is not billed yet. `invoice_accounts` holds how the bill divides, and approval, payment, void and year end post each account's part.
 4. **Approve** (Manager+, not whoever entered it). At or above $25,000 (`settings.ap_second_approval`) a second, different approver at chief level or above signs.
 5. **Payment run.** A Specialist+ builds it from everything ready to pay. Release (Manager+) is refused if the releaser built the run, entered or approved any invoice in it, or created any vendor in it.
 
@@ -190,6 +191,19 @@ line.
 - Retention: the receipt journal is **GR1025-30c**, FE + 5 years, VERIFIED (13 TAC §7.126). The individual
   cash-receipt document and the deposit slip are **UNVERIFIED — LEGAL REVIEW REQUIRED**.
 
+## Capital assets: depreciation and one asset list (0369)
+- `asset_classes` is the district's own list: code, useful life, salvage percent, two accounts in one fund, and where the life comes from. It ships **empty**; K12 Stack supplies no lives (V-10 is
+  not supplied). The finance chief saves a class; a class or an asset already in an entry keeps its life.
+- `depreciation_schedule(year)` is straight line by month, or half a year in the first (`depreciation_first_year`), and adds up to the cent. `propose_depreciation(year)` drafts one entry for a
+  finished year; someone else posts it. A reversed entry frees the year.
+- `asset_find(words)` searches Finance's register, Technology's devices and network gear, and Maintenance's equipment. It never says who a device is assigned to, which can be a student.
+  `asset_mismatches()` lists what doesn't agree; `link_asset_record` and `settle_asset_mismatch` record a person's answer. No other stack's record is changed.
+
+## Old checks (0370)
+- `old_checks()` lists vendor and payroll checks older than `old_check_days` and not seen on a bank statement. `note_old_check` keeps what was done. Accounts Payable sees vendor checks and Payroll
+  sees paychecks; whoever released a check doesn't say it was cashed. Voiding and reissuing stay on Payment runs and Pay runs.
+- `unclaimed_property_draft()` is empty until the district enters months its counsel confirmed. **UNVERIFIED — LEGAL REVIEW REQUIRED**: no period of the Texas Property Code was read.
+
 ## Budget
 `budget_lines` per account and fiscal year (July 1 start, `settings.fiscal_year_start_month`). `ledger` holds encumbrances, liquidations and expenses. `budget_available(account)` = budget − expenses − open encumbrances.
 
@@ -201,11 +215,19 @@ line.
 | `finance.payment.released` | A payment run was released |
 | `finance.invoice.approved` | An invoice reached Ready to pay (the general ledger posts from it) |
 | `finance.deposit.recorded` | Money reached the bank (the general ledger posts the deposit from it) |
+| `finance.grant.saved` | An award was saved. Planning and Funding keeps its grant record in step (0357) |
 
 | Listens for | Handler |
 |---|---|
 | `procurement.po.released` | `finance_on_po_released`: encumbers the PO |
 | `procurement.goods.received` | `finance_on_goods_received`: re-runs the match for invoices waiting on that PO |
+| `federal_programs.grant.saved` | `finance_on_program_grant`: keeps the grant record in `grant_program_records`, so the award is set up from it |
+
+## Grants (0137, 0357)
+What an award has spent is the entries in the books in its fund (`_grant_costs`): a reversal takes its entry off once, on that entry's day, and
+the year-end closing entry is left out. When two awards of one fund cover the same day, the award year digit on the account (or local option
+code 1) says whose the cost is (`_award_for`). When nothing does, the cost is counted on neither and both worksheets show it. UNVERIFIED: that
+the state means the digit for a grant's award year. Tests: `stacks/finance/tests/grants.test.sql`, `core/tests/grants_plans_demo.test.sql`.
 
 ## Switching over (UX-09, MG-01 to MG-03, 0141)
 - **Guided setup.** `finance_setup_checklist()` reads what is already loaded and shows eight steps on the Overview until all are done: accounts, vendors, this year's budget, bank accounts linked to cash, the board threshold with its board action, approvers, **the district's own investment policy**, and the opening balances. Each says what it unlocks. It adds no settings.
@@ -213,8 +235,21 @@ line.
 - **Parallel run.** The old system's trial balance for a month (and budget, if given); `parallel_run_diff(month)` lists each account that differs, with the month's entries behind it.
 - **Cut-over checklist.** Freeze, final import, tie-out (no differences for the last month), sign-off by the chief over finance. Signing files the checklist as a sealed document.
 
+## Forecast, cash flow and similar districts (0452 to 0455)
+Described once by the server (`shared_screen`, 0450). Accounting drafts on the website, the finance chief shares, and the copy the Board
+sees needs a second person. The phone shows all three to read.
+- **Forecast:** up to five years from a budget version and closed years. Every assumption has a value, a source and who entered it; one left
+  out is held flat, and the screen says so. K12 Stack supplies no rate and does not work out state aid: the district enters the totals.
+- **The first year with a gap** leaves out one-time money. Students by year come from Student Records by event, as district totals.
+- **Cash flow:** each month from past years' shape, payroll dates, debt dates and entered state payments. Actuals replace the plan as they come.
+- **Similar districts:** the district loads the State's published files itself (`peer_districts`, `peer_money`). Budget and actual are never
+  mixed; the middle district is the median.
+
+Tests: `core/tests/forecast_screens_demo.test.sql`.
+
 ## Not yet ported
-Payroll (its own work order), the state budget and actual files (BF-29, BF-30, needing V-01), the AFR data feed (V-02) and the financial rating worksheet (BF-32, V-13). Lease amortization and depreciation wait for V-10 and the FASRG capital asset section. See `docs/backlog.md`.
+Payroll (its own work order), the state budget and actual files (BF-29, BF-30, needing V-01), the AFR data feed (V-02) and the financial rating worksheet (BF-32, V-13). Lease amortization waits for V-10. Depreciation is built (0369), but the accountant confirms its lives and accounts, because the FASRG capital asset section isn't supplied. See `docs/backlog.md`.
+Payroll (its own work order), the AFR data feed (V-02) and the financial rating worksheet (BF-32, V-13). Lease amortization and depreciation wait for V-10 and the FASRG capital asset section. See `docs/backlog.md`.
 
 ## Client
-`stacks/finance/index.js`. Tests: `stacks/finance/tests/finance.test.sql`, `stacks/finance/tests/chart-of-accounts.test.sql`, `stacks/finance/tests/journal.test.sql`, `stacks/finance/tests/closed-period.test.sql`, `stacks/finance/tests/bank-accounts.test.sql`, `stacks/finance/tests/bank-reconciliation.test.sql`, `stacks/finance/tests/receipts-deposits.test.sql`, `stacks/finance/tests/switching-over.test.sql`.
+`stacks/finance/index.js`. Tests: `stacks/finance/tests/finance.test.sql`, `stacks/finance/tests/chart-of-accounts.test.sql`, `stacks/finance/tests/journal.test.sql`, `stacks/finance/tests/closed-period.test.sql`, `stacks/finance/tests/bank-accounts.test.sql`, `stacks/finance/tests/bank-reconciliation.test.sql`, `stacks/finance/tests/receipts-deposits.test.sql`, `stacks/finance/tests/switching-over.test.sql`, `stacks/finance/tests/assets_and_old_checks_demo.test.sql`.

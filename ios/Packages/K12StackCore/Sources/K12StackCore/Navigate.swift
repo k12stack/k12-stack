@@ -260,8 +260,14 @@ public struct ToDoReview: Sendable, Equatable {
         case signature(envelope: String)
         /// Substitutes' days to confirm for pay (Employee 0323).
         case subDays
+        /// Answer IT on a ticket this person sent (Technology 0358).
+        case myTicket(String)
+        /// How-to guides to approve, or one sent back to its writer (Employee 0358).
+        case guideDesk
         /// The screen that shows a supervisor's own people, their weeks and extra work (Employee 0323).
         case myTeam
+        /// A form to fill in, an answer to approve, or a form to approve before it goes out (Core 0376).
+        case form(DistrictForms.Open)
         case web
     }
 
@@ -316,6 +322,9 @@ public struct ToDoReview: Sendable, Equatable {
             guard let step = Signatures.ToDo.step(item), step.onPhone else { return .web }
             return .signature(envelope: step.envelope)
         case "employee.sub_days": return .subDays
+        case "technology.ticket_answer": return item.key.isEmpty ? .web : .myTicket(item.key)
+        case "employee.guides": return .guideDesk
+        case "core.forms": return DistrictForms.Open(key: item.key).map(Action.form) ?? .web
         case "people.extra_duty":
             // "confirm:<job>" needs the day the work was finished, so it opens My team; "decide:<job>" is on the card.
             return item.key.hasPrefix("confirm:") ? .myTeam : .web

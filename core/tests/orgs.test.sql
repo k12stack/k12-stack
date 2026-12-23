@@ -120,6 +120,8 @@ select t_ok(not exists (
      and p.proname not in ('current_org', 'public_bond_dashboard', 'sweep_all_organizations', 'create_organization',
                            'choose_organization', 'auth_user_for_email', 'link_staff_account', 'start_demo', 'register_renter',
                            '_clone_org', 'reset_sandbox', 'my_organizations', '_enable_stacks',
+                           -- starting a district and the practice district (0500; approved by the owner on Dec 23, 2026, docs/organizations.md)
+                           '_build_organization', '_starting_district', '_stack_needs', 'start_practice', 'use_practice', '_signup_state',
                            -- the public job board (approved by the owner, Nov 2026; docs/organizations.md)
                            'public_jobs', 'public_job', 'public_districts', '_hire_orgs', 'my_applications',
                            'public_reference_form', 'public_submit_reference')),
@@ -180,6 +182,10 @@ select t_ok(not exists (
                            -- day it was read (0237). Written only by migrations. A district's riders, routes, drivers
                            -- and buses are behind the wall.
                            'tr_sources', 'tr_requirements',
+                           -- Universal data: what federal law and the Texas agency ask of a district for asbestos and
+                           -- pest control, each with its official page and the day it was read (0361). Written only by
+                           -- migrations. A district's places, checks, people and treatments are behind the wall.
+                           'building_rules',
                            -- Code: the series each kind of transportation record is classified under (0248).
                            'tr_retention_map',
                            -- Universal data: what Texas law, the commissioner's rules and agency guidance ask of a
@@ -225,7 +231,18 @@ select t_ok(not exists (
                            'app_screens',
                            -- Code: each stack's settings categories, import kinds and who sees its shared screens (0278),
                            -- copied from stacks/manifest.js and app/menu-rules.js and written only by migrations.
-                           'app_stack_settings', 'app_stack_imports', 'app_shared_screens', 'app_menu_screens')
+                           'app_stack_settings', 'app_stack_imports', 'app_shared_screens', 'app_menu_screens',
+                           -- Whether a new district may start here, and who the owner invited (0500): asked before a district exists.
+                           'signup_doors', 'signup_invites',
+                           -- Code: the fingerprints of our own made-up files (0548), written only by migrations. No row is a district's.
+                           'made_up_files',
+                           -- Code: what each stack needs to start, the words other programs use for our columns, our made-up rows
+                           -- (0540 to 0542, from stacks/start.js), and the lists that can leave the app (0543). The same for every
+                           -- district, written only by migrations. A district's progress, matches and exports are behind the wall.
+                           'setup_stacks', 'setup_items', 'setup_choices', 'setup_screens', 'setup_edges', 'setup_counts', 'setup_aliases', 'setup_samples', 'feeds',
+                           -- Code: the starter goals of each stack and the measures that serve them (0380 to 0383), the same for
+                           -- every district, written only by migrations. A district's own goals and targets are behind the wall.
+                           'goal_library', 'measure_library')
      and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname
                        and p.policyname = 'org_wall' and p.permissive = 'RESTRICTIVE')),
   'Every district table has the organization wall');

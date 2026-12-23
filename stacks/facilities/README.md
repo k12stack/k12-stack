@@ -8,9 +8,25 @@ Kinds: Corrective, Preventive, Inspection follow-up. Status: Open → Dispatched
 - **Escalation:** the sweep raises open corrective work past its deadline one level (Low → Medium → High → Emergency). Work on hold is left alone.
 - **Offline devices:** pass a `client_ref` made on the device. Retrying the same submission returns the same work order instead of a duplicate.
 - **Categories:** `settings.wo_categories`.
+- **An emergency** is "Emergency" here and "Critical" in IT. The server takes either word (0360), and the managers are told at once.
+
+## The person who asked, hours, vendors and places (0360)
+`docs/work-orders/2026-12-23-work-orders-district.md` has the whole of it.
+- **Updates:** `work_order_updates` holds each step and message. The person who asked is told when it is assigned, scheduled, waiting or done
+  (`plan_work_order`, `reply_work_order`), and can reopen it for `wo_reopen_days` (`reopen_work_order`). `my_requests` is their list, in the Employee Stack.
+- **Labor:** `log_work_order_labor` records who, when and how long, at the rate of the person's trade (`wo_trade_rates`) or the district's (`wo_labor_rate`).
+  It is a cost. It pays nobody and never reaches the time clock or payroll.
+- **Vendors:** `send_work_to_vendor` needs a purchase order or a contract, and writes a job sheet. Finance's approved invoice arrives by event.
+- **Places:** `stock_places`, `move_parts`, `record_stock_count`, `decide_stock_count`. Nobody approves their own count.
+- **The list:** `work_orders_list` answers a page at a time; `work_order_views` holds a person's saved filters.
+- `work_order_costs` is labor, parts, vendors and the total.
+
+## Asbestos and pests (0361)
+`building_registers` answers the screen: places, plans, checks, people, treatments and notices. A due date is counted only from a rule in
+`building_rules` that was read on its official page. The rest say UNVERIFIED — LEGAL REVIEW REQUIRED. No screen says a building complies.
 
 ## Parts
-`issue_part` records the part at stock cost and publishes `facilities.part.issued`. Procurement takes it out of stock in the same transaction. Short stock is refused. `work_order_costs` gives parts cost per work order.
+`issue_part` records the part at stock cost and publishes `facilities.part.issued`. Procurement takes it out of stock in the same transaction. Short stock is refused. It comes from any place that holds it (0360).
 
 ## Assets and preventive maintenance
 Assets are Core records with `asset_details`: location, cost, acquired, useful life, make, model, serial, PM interval, last and next PM, replacement cost. The sweep opens a Low-priority preventive work order `pm_lead_days` (7) before each PM is due, one per asset at a time. Completing it sets the next PM.
@@ -47,16 +63,20 @@ The sweep saves a daily snapshot to `campus_health_history` for trend lines.
 | `facilities.work_order.opened` | A work order is created (traces to the inspection or schedule that caused it) |
 | `facilities.work_order.escalated` | The sweep raised its priority |
 | `facilities.work_order.completed` | The work is done |
+| `facilities.work_order.reopened` | A finished work order was reopened (0360) |
 | `facilities.part.issued` | A part is used on a work order |
+| `facilities.part.moved` / `facilities.stock.counted` | Parts moved between places; a count was approved (0360). Procurement changes the stock |
 | `facilities.inspection.passed` / `facilities.inspection.failed` | An inspection is recorded |
 | `facilities.cleanliness.inspected` | A cleanliness inspection is recorded (the campus, its average level, how many areas met target) |
 
 | Listens for | Purpose |
 |---|---|
+| `finance.invoice.approved` | Put a vendor's invoice on the work order it was for (0360) |
 | `procurement.stock.low` | Show low stock on the technician's parts list (screen comes later) |
+| `capital.equipment.handed_over` | Take on the equipment a finished project hands over, with its warranty dates and preventive work (0471) |
 
 ## Not yet ported from MWOS
 Screens (technician home, supervisor zone analytics, dispatch map, offline queue, push alerts for emergencies) come with the chief workspace in step 5. AI troubleshooting chat and asset spec lookup come with the Core assistant. Campus locations (with nicknames, zone and map coordinates) are loaded as Core location records per district.
 
 ## Client and tests
-`stacks/facilities/index.js`. Tests: `stacks/facilities/tests/facilities.test.sql`, `operations.test.sql`, `cleanliness.test.sql`, `cleanliness_demo.test.sql` (on the demo district); the Cleanliness screen: `app/tests/facilities-cleanliness.test.mjs`; intake: `supabase/functions/wo-intake/*.test.mjs`.
+`stacks/facilities/index.js`. Tests: `stacks/facilities/tests/facilities.test.sql`, `operations.test.sql`, `cleanliness.test.sql`, `cleanliness_demo.test.sql` (on the demo district); the Cleanliness screen: `app/tests/facilities-cleanliness.test.mjs`; intake: `supabase/functions/wo-intake/*.test.mjs`; 0360 and 0361: `core/tests/work_orders_district_demo.test.sql`, `core/tests/asbestos_and_pests_demo.test.sql` and `app/tests/work-orders-district.test.mjs`.

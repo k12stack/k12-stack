@@ -19,7 +19,7 @@ public struct RecordFile: Sendable, Equatable, Identifiable, Hashable {
     init?(json: JSONValue) {
         guard let title = json["title"]?.string else { return nil }
         let path = json["path"]?.string
-        self.init(title: title, path: path.flatMap { ServerRequests.isDocumentPath($0) ? $0 : nil },
+        self.init(title: title, path: path.flatMap { ServerRequests.isDocumentPath($0) || ServerRequests.isBidPath($0) || ServerRequests.classFilePath($0) != nil || ServerRequests.sampleURL($0) != nil ? $0 : nil },
                   datedOn: json["dated_on"]?.string, note: json["note"]?.string)
     }
 
@@ -28,6 +28,14 @@ public struct RecordFile: Sendable, Equatable, Identifiable, Hashable {
 
     /// The extension of the stored copy, for the preview: "pdf", "jpg" and so on.
     public var ext: String? { path?.split(separator: ".").last.map(String.init) }
+
+    /// The same file as one of a class, when that is where it is kept (0553), or a made-up one that ships with the website.
+    public var classFile: Classroom.ClassFile? {
+        guard let path, let ext else { return nil }
+        if let kept = ServerRequests.classFilePath(path) { return Classroom.ClassFile(id: path, name: title, ext: ext, path: kept) }
+        guard ServerRequests.sampleURL(path) != nil else { return nil }
+        return Classroom.ClassFile(id: path, name: title, ext: ext, sample: "/app/samples/" + path.dropFirst("sample/".count))
+    }
 
     static func list(_ json: JSONValue?) -> [RecordFile] { (json?.array ?? []).compactMap(RecordFile.init(json:)) }
 }

@@ -19,8 +19,8 @@ create function sh_screens() returns text[] language sql as $$
    where s ->> 'screen' in ('Settings', 'Import', 'Signatures', 'Setup') $$;
 grant execute on function sh_as(text), sh_screens() to authenticated;
 
-select t_ok((select count(*) from app_screens where may = '_app_shared_may(text,text)'::regprocedure) = 31,
-            'Thirty-one shared screens are registered: 16 Settings, 14 Bulk import and the Safety setup');
+select t_ok((select count(*) from app_screens where may = '_app_shared_may(text,text)'::regprocedure) = 35,
+            'Thirty-five shared screens are registered: 17 Settings, 16 Bulk import and the Safety setup');
 select t_ok(not exists (select 1 from app_screens where screen = 'Signatures'), 'Signatures is not a screen in any stack''s Areas (0299)');
 set role authenticated;
 
@@ -34,7 +34,7 @@ select t_ok((my_stack_settings('work_orders') ->> 'allowed')::boolean
               and not exists (select 1 from jsonb_array_elements(my_stack_settings('work_orders') -> 'settings') x where x ->> 'category' <> 'Facilities'),
             'Maintenance settings are the Facilities category, as on the website');
 select t_ok((select array_agg(x ->> 'kind' order by x ->> 'kind') from jsonb_array_elements(my_import_kinds('work_orders') -> 'kinds') x)
-              = array['assets', 'inspection_points', 'records'], 'and its imports are assets, inspection points and records');
+              = array['assets', 'hand_over_answers', 'inspection_points', 'inventory', 'places', 'records', 'work_orders'], 'and its imports are its own sheets, places, and answers from another program');
 
 select sh_as('wo_tech');
 select t_ok(sh_screens() @> array['work_orders/Import'] and not ('work_orders/Settings' = any (sh_screens())),

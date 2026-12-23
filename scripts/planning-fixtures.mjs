@@ -25,6 +25,14 @@ const CALLS = [
   ['pf_progress_overview', 'planning_director', 'pf_progress_overview()'],
   ['pf_requirements_overview', 'planning_director', 'pf_requirements_overview()'],
   ['pf_priorities_overview', 'planning_director', 'pf_priorities_overview()'],
+  // the paper, the public page, one download, and the two halves of a grant (0357, 0365)
+  ['pf_plan_paper', 'planning_director', "pf_plan_paper((select (p ->> 'id')::uuid from jsonb_array_elements(pf_plan_list() -> 'plans') p where p ->> 'kind' = 'District' and p ->> 'status' = 'Approved' limit 1))"],
+  ['public_plans', 'planning_director', "public_plans('demo', (select (x ->> 'id')::uuid from jsonb_array_elements(public_plans('demo') -> 'plans') x limit 1))"],
+  ['fp_package', 'planning_federal', "fp_package((select (g ->> 'id')::uuid from jsonb_array_elements(fp_grant_list() -> 'grants') g where g ->> 'name' = 'Title I, Part A' limit 1))"],
+  ['finance_grant_records', 'bo_ap_manager', 'finance_grant_records()'],
+  ['grant_reimbursement', 'bo_ap_manager', "grant_reimbursement((select r ->> 'award' from jsonb_array_elements(finance_grant_records() -> 'records') r where r ->> 'award' is not null limit 1))"],
+  ['grant_budget_to_actual', 'bo_ap_manager', "(select jsonb_agg(to_jsonb(b)) from grant_budget_to_actual((select r ->> 'award' from jsonb_array_elements(finance_grant_records() -> 'records') r where r ->> 'award' is not null limit 1)) b)"],
+  ['grant_costs', 'bo_ap_manager', "grant_costs((select r ->> 'award' from jsonb_array_elements(finance_grant_records() -> 'records') r where r ->> 'award' is not null limit 1))"],
 ];
 const U = 'ef000000-0000-0000-0000-000000000001';
 const ask = (persona, call) => JSON.parse(execFileSync('psql', ['-X', '-At', '-q', '-d', db], { input: `

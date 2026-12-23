@@ -17,7 +17,7 @@ const apCols = (R, acts) => [{ h: 'Id', k: 'id' }, { h: 'Vendor', html: r => `<b
   { h: 'Status', html: r => status(r.status) }, { h: 'Why', html: r => `<span class="small">${esc(r.note || '')}</span>` }, { h: '', html: acts }];
 const pages = {
   async 'Accounts payable'() {
-    const [rows, R, pos, S] = await Promise.all([sel('invoices', '*', q => q.order('received', { ascending: false })), records(LOOK), sel('purchase_orders', 'id,vendor,status,amount'), rules()]);
+    const [rows, R, pos, S] = await Promise.all([sel('invoices', '*', q => q.order('received', { ascending: false })), records(LOOK), sel('purchase_orders', '*'), rules()]);
     const T = ['Needs action', 'Ready to pay', 'Paid', 'All'];
     const shown = rows.filter(r => apTab === 'All' || (apTab === 'Needs action' ? AP_OPEN.includes(r.status) : r.status === apTab));
     const acts = r => ({
@@ -62,8 +62,12 @@ const pages = {
       });
       addPapers('invoice', r.id);   // UX-08: the invoice as received, the quote, the contract
     });
-    bind('[data-res]', 'click', (e, b) => {
+    bind('[data-res]', 'click', async (e, b) => {
       const r = rows.find(x => x.id === b.dataset.res), f = facts(r), dup = r.status === 'Possible duplicate';
+      if (!dup && pos.find(p => p.id === r.po)?.lined) {   // 0379: the order's price for what this bill covers, not for the whole order
+        const c = await soft(rpc('invoice_exception_card', { p_invoice: r.id }), null);
+        if (c) f.list.splice(4, 0, ['Order price for what is billed', money(c.po_amount, true)]);
+      }
       decide(`${r.id}: ${dup ? 'possible duplicate' : 'the invoice does not match'}`, {
         facts: f.list,
         rec: dup ? { verdict: 'Hold and compare', tone: 'warn', summary: 'Look at the earlier invoice before paying. Paying twice is harder to undo than paying a few days later.', reasons: [{ ok: false, text: r.note || 'Same vendor and a matching number or amount.' }] }
@@ -82,11 +86,14 @@ const pages = {
     bind('#enter', 'click', () => formDialog('Enter an invoice', [
       { name: 'v', label: 'Vendor', type: 'select', options: R.$list('vendor').map(v => ({ value: v.key, label: v.name })) },
       { name: 'po', label: 'Purchase order', type: 'select', blank: '(non-PO invoice)', options: pos.filter(p => p.status !== 'Cancelled').map(p => ({ value: p.id, label: `${p.id} · ${R.$name(p.vendor)}` })) },
+      { name: 'whole', label: 'If the order has lines', type: 'select', options: [{ value: '', label: 'Match the invoice line by line' }, { value: 'yes', label: 'Match its total only' }] },
       { name: 'n', label: 'Invoice number', required: true }, { name: 'dt', label: 'Invoice date', type: 'date', required: true, value: new Date().toISOString().slice(0, 10) },
       { name: 'm', label: 'Amount', type: 'number', step: '0.01', required: true }, { name: 'tax', label: 'Sales tax billed', type: 'number', step: '0.01', value: '0', help: 'Districts are exempt (Tax Code 151.309); tax billed is flagged.' },
       { name: 'c', label: 'Non-PO category', type: 'select', blank: '(PO invoice)', options: ['Utilities', 'Refunds', 'Travel', 'Memberships', 'Legal services', 'Postage'] },
       { name: 'a', label: 'Non-PO account', type: 'select', blank: '(PO invoice)', options: R.$list('account_code').map(a => ({ value: a.key, label: a.name })) }],
-      'Enter and match', d => act('enter_invoice', { p_vendor_key: d.v, p_invoice_no: d.n, p_invoice_date: d.dt, p_amount: +d.m, p_tax: +d.tax || 0, p_po: d.po || null, p_category: d.c || null, p_account_key: d.a || null },
+      'Enter and match', async d => pos.find(p => p.id === d.po)?.lined && !d.whole
+        ? (await import('../order-lines.js')).billLines(d.po, () => pages['Accounts payable'](), { no: d.n, date: d.dt, amount: +d.m, tax: +d.tax || 0 })
+        : act('enter_invoice', { p_vendor_key: d.v, p_invoice_no: d.n, p_invoice_date: d.dt, p_amount: +d.m, p_tax: +d.tax || 0, p_po: d.po || null, p_category: d.c || null, p_account_key: d.a || null },
         r => `${r.id}: ${r.status}${r.note ? ' — ' + r.note : ''}`), 'Accounts Payable staff enter invoices. The match runs as soon as you save.'));
   },
 

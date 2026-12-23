@@ -48,6 +48,26 @@ struct SignInView: View {
                             .disabled(working)
                         }
                     }
+                    Section {
+                        NavigationLink {
+                            FamilySignInView()
+                        } label: {
+                            Label("Students and families", systemImage: "figure.and.child.holdinghands")
+                        }
+                    } footer: {
+                        Text("Grades, messages with teachers, the calendar, fees and lunch money, and work that is due.")
+                    }
+                    Section {
+                        NavigationLink {
+                            PortalHomeView()
+                        } label: {
+                            Label("Board policies, grievances and trustees", systemImage: "building.columns")
+                        }
+                    } header: {
+                        Text("Families, trustees and the public")
+                    } footer: {
+                        Text("Read the policies the Board adopted, file a grievance or follow yours, or open the packet for the next meeting. No staff account is needed.")
+                    }
                     if !model.demoPeople.isEmpty {
                         Section {
                             Text("Whose day do you want to see? Each person sees and does only what their job allows, the same as on the web.")
@@ -60,6 +80,7 @@ struct SignInView: View {
                                 Text("No role matches that. Try another word.")
                                     .foregroundStyle(.secondary)
                             }
+                            StartDistrictLink()
                         } header: {
                             Text("Try the demo district")
                         } footer: {
@@ -68,19 +89,9 @@ struct SignInView: View {
                         ForEach(DemoPerson.sections(found), id: \.area) { section in
                             Section(section.area) {
                                 ForEach(section.people) { person in
-                                    Button {
+                                    DemoPersonButton(person: person) {
                                         Task { await model.startDemo(person) }
-                                    } label: {
-                                        VStack(alignment: .leading, spacing: 2) {
-                                            Text(person.name)
-                                            if !person.title.isEmpty {
-                                                Text(person.title)
-                                                    .font(.footnote)
-                                                    .foregroundStyle(.secondary)
-                                            }
-                                        }
                                     }
-                                    .accessibilityLabel(person.title.isEmpty ? person.name : "\(person.name), \(person.title)")
                                     .disabled(working)
                                 }
                             }
@@ -122,6 +133,89 @@ struct SignInView: View {
             // The person closed the sheet. Nothing to say.
         } catch {
             model.signInFailed("Sign-in did not finish. Try again.")
+        }
+    }
+}
+
+/// One of the demo's people: who they are, and what their day looks like.
+struct DemoPersonButton: View {
+    let person: DemoPerson
+    var isCurrent = false
+    let choose: () -> Void
+
+    var body: some View {
+        Button(action: choose) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(person.name)
+                    if !person.title.isEmpty {
+                        Text(person.title)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                if isCurrent {
+                    Spacer()
+                    Image(systemName: "checkmark")
+                        .accessibilityHidden(true)
+                }
+            }
+        }
+        .accessibilityLabel(person.title.isEmpty ? person.name : "\(person.name), \(person.title)")
+        .accessibilityAddTraits(isCurrent ? .isSelected : [])
+    }
+}
+
+/// Settings, Change user (Thomas, 2026-12-22): the phone reopens as the last demo person, so this is the way to try the
+/// others. The same people, groups and Find a role as the sign-in screen and the web demo's first page. Only in the demo.
+struct ChangeUserView: View {
+    @Environment(AppModel.self) private var model
+    @State private var find = ""
+    @State private var loading = true
+
+    private var found: [DemoPerson] { DemoPerson.matching(find, in: model.demoPeople) }
+
+    var body: some View {
+        Form {
+            GlassRows {
+                Section {
+                    if !model.demoPeople.isEmpty {
+                        TextField("Find a role", text: $find)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                        if found.isEmpty {
+                            Text("No role matches that. Try another word.")
+                                .foregroundStyle(.secondary)
+                        }
+                    } else if loading {
+                        ProgressView()
+                    } else {
+                        Text("K12 Stack did not answer. Check that the phone is online, then open this again.")
+                            .foregroundStyle(.secondary)
+                    }
+                } footer: {
+                    Text("Your changes stay in your own private copy of the demo district, whoever you choose.")
+                }
+                if !model.demoPeople.isEmpty {
+                    Section { StartDistrictLink() }
+                }
+                ForEach(DemoPerson.sections(found), id: \.area) { section in
+                    Section(section.area) {
+                        ForEach(section.people) { person in
+                            DemoPersonButton(person: person, isCurrent: person.key == (model.me?.persona ?? model.lens?.persona)) {
+                                Task { await model.changeUser(person) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .glassList()
+        .navigationTitle("Change user")
+        .navigationBarTitleDisplayMode(.inline)
+        .task {
+            await model.loadDemoPeople()
+            loading = false
         }
     }
 }

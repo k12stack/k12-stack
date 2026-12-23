@@ -97,6 +97,25 @@ final class SharedScreensTests: XCTestCase {
         XCTAssertTrue(loaded.committed)
     }
 
+    func testALargeFileGoesInPartsAndItsProblemsComeBackAsASheet() throws {
+        let rows = (1 ... 4500).map { ["asset_tag": "T\($0)"] }
+        let parts = LargeFile.parts(id: "x", rows: rows)
+        XCTAssertEqual(parts.map { $0["p_from"] }, [.number(1), .number(2001), .number(4001)])
+        XCTAssertEqual(parts.map { $0["p_rows"]?.array?.count }, [2000, 2000, 500])
+        let sheet = LargeFile.problemSheet(try JSONValue.parse(Data("""
+        {"columns": [{"name": "asset_tag"}, {"name": "name"}],
+         "rows": [{"row": 2, "message": "No location, yet", "data": {"asset_tag": "T2", "name": "=SUM(1)"}}]}
+        """.utf8)))
+        XCTAssertEqual(sheet, "asset_tag,name,problem\nT2,'=SUM(1),\"No location, yet\"\n")
+        XCTAssertEqual(try CSV.rows(sheet), [["asset_tag": "T2", "name": "=SUM(1)"]], "a fixed sheet loads as it is")
+        let files = LargeFile.list(try JSONValue.parse(Data("""
+        [{"id": "a", "kind": "devices", "title": "Devices", "filename": "d.csv", "mine": true, "by": "Dana Reyes", "total": 9000,
+          "loaded": 4000, "skipped": 1, "problems": 3, "status": "Loading", "open": true}]
+        """.utf8)))
+        XCTAssertEqual(files.first?.left, 4996)
+        XCTAssertEqual(files.first?.open, true)
+    }
+
     // MARK: Safety setup
 
     func testACampusProfileGoesInTheServersWords() {

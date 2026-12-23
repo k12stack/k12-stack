@@ -1731,6 +1731,7 @@ public enum ElevateScreens {
             public var effectiveFrom: String?
             public var effectiveTo: String?
             public var sample: Bool
+            public var whoApproves: String? = nil
 
             /// "Approved" for an active framework, as the website says it.
             public var statusWords: String { status == "Active" ? "Approved" : status }
@@ -1809,7 +1810,8 @@ public enum ElevateScreens {
                                 domains: ElevateScreens.int(f["domains"]), dimensions: ElevateScreens.int(f["dimensions"]),
                                 indicators: ElevateScreens.int(f["indicators"]), appraisals: ElevateScreens.int(f["appraisals"]),
                                 gaps: ElevateScreens.strings(f["gaps"]), effectiveFrom: ElevateScreens.filled(f["effective_from"]?.text),
-                                effectiveTo: ElevateScreens.filled(f["effective_to"]?.text), sample: f["sample"]?.bool ?? false)
+                                effectiveTo: ElevateScreens.filled(f["effective_to"]?.text), sample: f["sample"]?.bool ?? false,
+                                whoApproves: ElevateScreens.filled(f["who_approves"]?.string))
             }
             library = (json["library"]?.array ?? []).compactMap { l in
                 guard let key = l["key"]?.text else { return nil }
@@ -1858,10 +1860,13 @@ public enum ElevateScreens {
         public var governance: [Fact]
         public var levels: [String]
         public var structure: [Frameworks.Domain]
+        /// Who can approve a draft, in the server's words, or that nobody can yet (0531). Nil once it is approved.
+        public var whoApproves: String?
 
         public init(json: JSONValue) {
             allowed = ElevateScreens.allowed(json)
             reason = ElevateScreens.reason(json, "Nothing here is yours to see with this role.")
+            whoApproves = ElevateScreens.filled(json["who_approves"]?.string)
             short = json["short"]?.string ?? ""
             name = json["name"]?.string ?? ""
             version = json["version"]?.text ?? ""

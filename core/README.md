@@ -85,6 +85,13 @@ The framework a district configures. Every screen in Core › Admin calls one of
 | Bulk import | `import_rows(kind, rows, commit)` for 17 kinds; a check run saves nothing; a load is all-or-nothing; history in `import_batches` | Anyone, with their own authority |
 | Demo logins | `start_demo`, `end_demo`, `whoami`; only with `settings.demo_mode` on, only for anonymous sessions, only onto people marked demo | Demo visitors |
 
+### Taking data out (`0368_downloads_and_copies.sql`)
+| Part | Functions | Who |
+|---|---|---|
+| Download a list | `log_list_download` answers yes or no and writes the audit line; the file is made on the screen or the phone. Only screens in `_list_download_offered` | Staff who may open that screen |
+| A full copy | `request_district_copy`, `decide_district_copy`, `district_copy_download`; sealed by `district-backup` | The System Architect asks, a second person approves, a third receives |
+| The reporting copy | Ten views in the `reporting` schema, off until turned on (`docs/reporting-copy.md`) | The System Architect turns it on; the Superintendent, the CTO and the Director of IT see it |
+
 Templates for every import kind: `templates/` (CSV per kind and one Excel workbook).
 
 ## Not in this step

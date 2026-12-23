@@ -59,3 +59,9 @@ Category `Payroll`: `payroll_release_enabled` (CFO office, off), `payroll_varian
 
 ## Tests
 `stacks/payroll/tests/`. Run: `core/tests/run.sh stacks/payroll/tests/*.sql`.
+
+## Without Human Resource (0524)
+People and pay load from a sheet and wait for a second person (`payroll_people_waiting`, `decide_payroll_people`; the rule is
+`payroll.people.approve`, Manager and above). Whoever sent the file can't release the first check of anyone in it. Approved hours from another time
+clock load one row a week. Both sheets close when Human Resource is turned on. No column holds a Social Security or bank account number.
+`tests/payroll_alone_demo.test.sql`.

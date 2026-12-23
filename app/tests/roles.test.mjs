@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { ROLES, roleGroups, roleOf, stacksOf } from '../roles.js';
+import { ROLES, roleGroups, roleOf, stacksOf, LENS } from '../roles.js';
 
 const personas = JSON.parse(readFileSync(new URL('./snapshot.json', import.meta.url), 'utf8')).demo_personas;
 const who = p => p.person || p.key;
@@ -43,7 +43,7 @@ test('the phone app lists the same people in the same groups, with the same word
   const swift = readFileSync(new URL('../../ios/Packages/K12StackCore/Sources/K12StackCore/DemoPeople.swift', import.meta.url), 'utf8');
   const table = swift.slice(swift.indexOf('static let groups'), swift.indexOf('// end of groups'));
   const phone = [...table.matchAll(/DemoGroup\("([^"]+)", \[([\s\S]*?)\n {8}\]\)/g)].map(([, group, rows]) => ({ group, list: [...rows.matchAll(/\["([a-z_]+)", "([^"]+)"\]/g)].map(m => [m[1], m[2]]) }));
-  // The phone's list has staff only: no System Architect and no outside renter (demo_people, 0227)
-  const web = ROLES.map(g => ({ group: g.group, list: g.list.filter(([k]) => { const p = personas.find(x => x.key === k); return p.person && p.stack !== 'core'; }) })).filter(g => g.list.length);
+  // The phone's list has staff, and the demo's parent and student (0550): no System Architect and no outside renter (demo_people, 0227)
+  const web = ROLES.map(g => ({ group: g.group, list: g.list.filter(([k]) => { const p = personas.find(x => x.key === k); return LENS[k] || p.person && p.stack !== 'core'; }) })).filter(g => g.list.length);
   assert.deepEqual(phone, web);
 });

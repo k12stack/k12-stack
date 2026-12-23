@@ -17,12 +17,37 @@ Publishes the substitute events (`student.sub.assigned`, `student.sub_job.filled
 A substitute's day confirmed by the campus office or HR (`confirm_sub_day`, 0322) goes to payroll as `people.extra_pay.approved`; undoing it
 sends `people.extra_pay.reversed`.
 
+## My requests
+What the person asked Maintenance for (0360): where each request stands, messages both ways, and Reopen within the district's days. The Work
+Order Stack answers it (`my_requests`, `work_order_job`); nothing about it is kept here.
+
 ## Screens for supervisors
 My team (0323) is shown to anyone who supervises people through HR's positions, or runs someone's second job: weeks to approve, second job
 hours, extra duty, grant time records and who is on the clock. Subs lists each substitute's days to confirm for pay.
+
+## Help for every employee
+My tickets, How-to guides and Directory (0358, 0359; `app/staff-help.js`) are for everyone on staff but substitutes. Guides are versions
+(`staff_guides`, `staff_guide_versions`, `staff_guide_marks`): a second person in the department approves one, and an approved version is never
+edited. The directory (`staff_contacts`, `staff_directory_left_out`) shows work email, work phone and place; Human Resources can leave a person
+out. Publishes `employee.guide.published` and `employee.guide.retired`. The tickets themselves are the Technology Stack's.
+
+## Forms
+Forms (0376; `app/forms.js`, `app/form-fill.js`) is Core's service, shown here because every employee has this stack, substitutes included.
+Core keeps `forms`, `form_versions`, `form_answers` and `form_steps`; a version is approved by a second person and sealed, and an answer is never
+edited. Families answer in the family portal (`app/family-forms.js`). To-dos come from `core.forms`: a form to fill in, an answer to approve, a form
+to approve. Publishes `core.form.approved`, `core.form.answered` and `core.form.decided`, with ids and no names. Rules: docs/work-orders/2026-12-23-forms.md.
 
 ## Settings
 `subs_pay_account`: the account that pays substitutes. Blank uses the absent person's own account.
 
 ## Tests
+`tests/directory_demo.test.sql`: who may look, what they see, who is left out, and the links to other systems.
+
 `tests/employee_demo.test.sql`, on the demo district: a teacher can't approve an absence and the refusal is logged; the wall holds; the principal's campus overview answers.
+
+## Used by itself (0520)
+While the Human Resource Stack is off, one permission, `campus.desk.manage` ("Set up leave, substitutes and calendars"), stands in for the few HR
+decisions this stack can't work without: work calendars, positions, who holds each one, leave balances, substitutes, required training, and the
+settings group Leave and substitutes. Its Director has it, and the System Architect may give it to anyone in Core › Access. It opens no pay, pay
+stub, contract, certificate or discipline record, nobody uses it on their own leave, and it stops the moment Human Resource is turned on
+(`_desk_on()`). Settings and Import show in this stack's menu only to someone who has it. `tests/employee_alone_demo.test.sql`.

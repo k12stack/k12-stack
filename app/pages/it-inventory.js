@@ -1,6 +1,6 @@
 // IT inventory: equipment (devices and network gear in one list), supplies with a recommended action for each,
 // and replacement plans that turn age, warranty, repairs and criticality into a year-by-year spend.
-import { main, esc, money, big, num, day, sel, rpc, act, bind, pill, table, tableFixed, kpis, head, card, formDialog, openDialog, toast, $, rec } from '../ui.js';
+import { main, esc, money, big, num, day, sel, rpc, act, bind, pill, table, tableFixed, kpis, head, card, formDialog, openDialog, toast, $, rec, stackOn } from '../ui.js';
 import '../it-style.js';
 
 const campus = n => String(n || '').replace(' (demo)', '');
@@ -19,8 +19,9 @@ const PAGE = 50;
 async function equipmentPage() {
   const C = await caps();
   main().innerHTML = head('Equipment', 'Every device and every piece of network gear in one list: age against expected life, warranty, repairs and what it costs to replace. The priority score feeds the replacement plan.',
-    C.has('technology.device.manage') ? '<button class="primary" id="add">Add a device</button>' : '') + '<div id="eqbody"><p class="muted">Loading…</p></div>';
+    '<button class="ghost" id="every">Find it on every list</button>' + (C.has('technology.device.manage') ? ' <button class="primary" id="add">Add a device</button>' : '')) + '<div id="eqbody"><p class="muted">Loading…</p></div>';
   bind('#add', 'click', () => addDevice());
+  bind('#every', 'click', async () => (await import('../asset-tools.js')).findDialog());   // Finance's tags and Maintenance's equipment too (0369)
   await drawEquipment(C);
 }
 
@@ -46,7 +47,7 @@ async function drawEquipment(C) {
       `<button class="chip ${f === eq.flag ? 'on' : ''}" data-flag="${esc(f)}">${f || 'All'}${f && flagCount[f] != null ? ` <span>${num(flagCount[f])}</span>` : ''}</button>`).join('')}</div>` +
     tableFixed(d.rows, [
       { h: 'Equipment', html: r => `<b>${esc(r.tag)}</b> ${esc(r.name)}<div class="small muted">${[r.model !== r.name ? r.model : '', r.serial].filter(Boolean).map(esc).join(' · ')}</div>` },
-      { h: 'Category', v: r => r.category }, { h: 'Where', html: r => `${esc(campus(r.site))}${r.assigned ? `<div class="small muted">${esc(r.assigned)}</div>` : ''}` },
+      { h: 'Category', v: r => r.category }, { h: 'Where', html: r => `${esc(campus(r.site))}${r.assigned ? `<div class="small muted nodl">${esc(r.assigned)}</div>` : ''}` },
       { h: 'Age', html: r => `<div class="agebar" title="${r.age} of ${r.life_years} years"><span style="width:${Math.min(100, r.age / r.life_years * 100)}%" class="${r.age >= r.life_years ? 'hot' : ''}"></span></div><span class="small">${r.age} of ${r.life_years} yrs</span>` },
       { h: 'Warranty', html: r => r.warranty_ends ? (new Date(r.warranty_ends) >= new Date() ? `<span class="small">Until ${day(r.warranty_ends)}</span>` : pill('Expired', 'warn')) : '<span class="small muted">None</span>' },
       { h: 'Repairs', num: true, v: r => +r.repairs ? money(r.repairs) : '' }, { h: 'Replace at', num: true, v: r => money(r.replacement_cost) },
@@ -98,6 +99,17 @@ async function addDevice() {
 }
 
 // ---------------------------------------------------------------- Supplies
+async function supplyForm() {
+  const places = await sel('records', 'key,name', q => q.eq('kind', 'location').order('name')), fin = stackOn('business_office');
+  formDialog('Add a supply', [{ name: 'k', label: 'Supply number', required: true, placeholder: 'T-BULB' }, { name: 'n', label: 'Name', required: true },
+    { name: 'l', label: 'Where it is kept', type: 'select', required: true, options: places.map(p => ({ value: p.key, label: p.name })), help: places.length ? '' : 'Load your schools and buildings first.' },
+    { name: 'oh', label: 'On hand (count)', type: 'number', min: 0, value: 0 }, { name: 'rp', label: 'Reorder at', type: 'number', min: 0, value: 0 }, { name: 'rq', label: 'Order quantity', type: 'number', min: 0, value: 0 },
+    { name: 'c', label: 'Unit cost', type: 'number', step: '0.01', min: 0 }, { name: 'v', label: 'Vendor', help: fin ? 'The number or name Purchasing has.' : 'Who you buy it from.' },
+    { name: 'a', label: 'Account code', help: fin ? 'Needed to ask for more.' : 'If you know it. It is not checked here.' }, { name: 'd', label: 'Days for delivery', type: 'number', min: 0, value: 10 }], 'Save supply',
+    f => act('save_supply', { p_key: f.k, p_name: f.n, p_location_key: f.l, p_on_hand: +f.oh || 0, p_reorder_point: +f.rp || 0, p_reorder_qty: +f.rq || 0, p_unit_cost: +f.c || 0, p_vendor: f.v || null, p_account_key: f.a || null, p_unit: null, p_lead_days: f.d === '' ? null : +f.d }, 'Supply saved'),
+    'A number already on the shelf is replaced, count and all.');
+}
+
 async function suppliesPage() {
   const C = await caps();
   const [r, used, P] = await Promise.all([rpc('recommend_supply_actions'),
@@ -106,7 +118,7 @@ async function suppliesPage() {
   const items = r.items, name = Object.fromEntries(items.map(i => [i.item, i.name]));
   const act_ = items.filter(i => i.action);
   const canReq = C.has('technology.requisition.submit') || C.has('technology.inventory.adjust'), canAdj = C.has('technology.inventory.adjust');
-  main().innerHTML = head('Supplies', 'Stock in the technology depot. Each supply gets a recommendation from how fast it is used, how long delivery takes and what is already on order. Click the ⓘ for the reasons.') +
+  main().innerHTML = head('Supplies', 'Stock in the technology depot. Each supply gets a recommendation from how fast it is used, how long delivery takes and what is already on order. Click the ⓘ for the reasons.', canAdj ? '<button class="primary" id="addsup">Add a supply</button>' : '') +
     kpis([{ label: 'Supplies', value: items.length }, { label: 'Need action', value: act_.length, tone: act_.length ? 'warn' : 'ok' },
       { label: 'Reorder now', value: items.filter(i => i.rec.verdict === 'Reorder now').length, tone: 'bad' },
       { label: 'On order', value: items.filter(i => i.open_req).length },
@@ -118,17 +130,18 @@ async function suppliesPage() {
         <div class="row">${i.action === 'restock' && canReq ? `<button class="primary sm" data-restock="${esc(i.key)}" data-qty="${i.reorder_qty}">Request ${num(i.reorder_qty)}</button>` : ''}
           ${canAdj && (i.action === 'adjust' || i.rec.verdict === 'Reorder soon') ? `<button class="ghost sm" data-adj="${esc(i.key)}">Adjust reorder point</button>` : ''}
           ${!canReq && !canAdj ? '<span class="small muted">Someone with "Request purchases" can act on this.</span>' : ''}</div></article>`).join('')}</div>`
-      : '<div class="empty">Nothing needs attention. Every supply fits how fast it is used.</div>') +
+      : items.length ? '<div class="empty">Nothing needs attention. Every supply fits how fast it is used.</div>' : '<div class="empty">No supplies yet. Load the Technology supplies sheet on Import, or add one.</div>') +
     card('All supplies', table(items, [{ h: 'Supply', html: i => `<b>${esc(i.name)}</b><div class="small muted">${esc(i.key)}</div>` },
       { h: 'On hand', num: true, v: i => num(i.on_hand) }, { h: 'Reorder at', num: true, v: i => num(i.reorder_point) }, { h: 'Order qty', num: true, v: i => num(i.reorder_qty) },
       { h: 'Used, 90 days', num: true, v: i => num(i.used90) }, { h: 'Days of stock', num: true, v: i => i.cover_days ?? '—' }, { h: 'Delivery', num: true, v: i => `${i.lead_days} days` },
-      { h: 'Unit cost', num: true, v: i => money(i.unit_cost, true) }, { h: 'Recommendation', html: i => pill(i.rec.verdict, i.rec.tone === 'ok' ? 'ok' : i.rec.tone) }])) +
+      { h: 'Unit cost', num: true, v: i => money(i.unit_cost, true) }, { h: 'Recommendation', html: i => pill(i.rec.verdict, i.rec.tone === 'ok' ? 'ok' : i.rec.tone) }], { empty: 'No supplies yet.' })) +
     card('Recently used', table(used, [{ h: 'Ticket', html: u => `<b>${esc(u.ticket)}</b>` }, { h: 'Supply', v: u => name[u.item] || '' }, { h: 'Qty', k: 'qty', num: true },
       { h: 'Cost', num: true, v: u => money(u.qty * u.unit_cost, true) }, { h: 'By', v: u => P[u.used_by] || '' }, { h: 'When', v: u => day(u.used_at) }], { empty: 'Nothing used yet.' }));
   bind('[data-restock]', 'click', (e, b) => formDialog(`Request ${items.find(i => i.key === b.dataset.restock).name}`,
     [{ name: 'q', label: 'Quantity', type: 'number', value: b.dataset.qty, required: true, min: 1 }], 'Send to the IT Director',
-    f => act('request_restock', { p_item_key: b.dataset.restock, p_qty: +f.q }, x => `${x.requisition} went to the IT Director with a budget recommendation.`),
-    'The request follows the usual path: IT Director, then Finance, then whoever has IT purchasing rights.'));
+    f => act('request_restock', { p_item_key: b.dataset.restock, p_qty: +f.q }, x => `${x.requisition} went to the IT Director${stackOn('business_office') ? ' with a budget recommendation' : ''}.`),
+    stackOn('business_office') ? 'The request follows the usual path: IT Director, then Finance, then whoever has IT purchasing rights.' : 'The IT Director approves it, then it goes to your own purchasing office.'));
+  bind('#addsup', 'click', supplyForm);
   bind('[data-adj]', 'click', (e, b) => { const i = items.find(x => x.key === b.dataset.adj);
     formDialog(`Adjust ${i.name}`, [{ name: 'oh', label: 'On hand (count)', type: 'number', value: i.on_hand },
       { name: 'rp', label: 'Reorder at', type: 'number', value: Math.max(i.suggested_reorder_point, i.action === 'adjust' && i.rec.verdict === 'Overstocked' ? i.reorder_point : 0) || i.reorder_point },

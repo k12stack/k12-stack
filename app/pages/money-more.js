@@ -25,7 +25,8 @@ const pages = {
         { h: 'Balance', num: true, v: r => money(r.status === 'Open' ? bal(r) : 0, true) },
         { h: '', html: r => status(r.status) + (r.write_off_basis ? `<div class="muted small">${esc(r.write_off_basis)}</div>` : '') },
         { h: '', html: r => r.status === 'Open' ? `${r.ar_account ? `<button class="ghost sm" data-apply="${esc(r.id)}">Apply a receipt</button> ` : ''}<button class="ghost sm" data-wo="${esc(r.id)}">Write off</button> <button class="ghost sm" data-stmt="${esc(r.customer)}">Statement</button>` : '' }],
-        { empty: 'Nothing owed to the district.' });
+        { empty: 'Nothing owed to the district.' }) + '<div id="rentalrefunds"></div>';
+    import('../rentals-close.js').then(m => m.refundCard($('#rentalrefunds')));
     bind('#bill', 'click', () => formDialog('Bill someone', [{ name: 'c', label: 'Who owes it', required: true }, { name: 'w', label: 'What for', required: true, full: true },
       { name: 'a', label: 'Amount', type: 'number', step: '0.01', min: 0.01, required: true }, { name: 'd', label: 'Due', type: 'date', required: true },
       { name: 'ar', label: 'Receivable account (1xxx)', type: 'select', options: accts('1') }, { name: 'rv', label: 'Revenue account (5xxx)', type: 'select', options: accts('5') }], 'Bill',

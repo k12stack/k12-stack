@@ -7,7 +7,7 @@ import { S, KIND, STATUS, campus, pathOf, reduced } from './it-network.js';
 export class NetMap {
 constructor(box, topo, opt = {}) {
 this.box = box; this.opt = opt; this.topo = topo; this.mode = opt.mode || 'rings'; this.ws = opt.wall ? 1.7 : 1;
-this.cv = document.createElement('canvas'); box.prepend(this.cv); this.cx = this.cv.getContext('2d');
+this.cv = document.createElement('canvas'); this.cv.setAttribute('role', 'img'); this.cv.setAttribute('aria-label', 'Map of the network. The same devices are listed under Devices.'); box.prepend(this.cv); this.cx = this.cv.getContext('2d');
 this.tip = document.createElement('div'); this.tip.className = 'maptip'; this.tip.hidden = true; box.appendChild(this.tip);
 this.status = new Map(); this.hl = new Set(); this.sel = null; this.hideAP = false; this.problemsOnly = false; this.onBattery = new Set(); this.t0 = performance.now(); this.t = 0; this.px = 0; this.pxs = 0; this._cam = { f: 0 }; this.spos = [];
 this.palette();

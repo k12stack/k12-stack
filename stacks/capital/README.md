@@ -32,10 +32,22 @@ Publishes `capital.project.created`, `capital.budget.set`, `capital.budget.trans
 | Retainage and closeout | Released at substantial completion or after final acceptance; final acceptance by the Superintendent's designee before final payment (CV(LOCAL)); the screens flag retainage still held after acceptance (2252.032(e)-(f)) |
 | RFIs and submittals | Ball in court, due dates, cost and schedule impact; submittal revisions |
 | Board report | `board_report_items`: change orders and budget adjustments by month, for the monthly information report CV(LOCAL) requires |
-| Public bond dashboard | `public_bond_dashboard()`: totals by proposition and project, no names; anyone can open it once the `public_bond_dashboard` setting is on |
+| Public bond dashboard | `public_bond_dashboard(district)`: totals by proposition and project, no names; anyone can open it at `#/public/<district>` once that district's `public_bond_dashboard` setting is on (0352). A named district shows its own page or nothing |
 
-## Next phases
-3. Field and documents: daily reports, document versions and snapshots, punch list, contractor portal.
-4. Reporting and closeout: cashflow forecast, HUB/SBE sub payments, capital planning from FCI, bid packages, asset handover to Facilities.
+## The job site, contractors and the capital plan (0460 to 0479)
+These screens are described once by the server (`shared_screen`, 0450) and drawn by the website and the phone.
+| Part | Rule |
+|---|---|
+| Daily reports, site items (0460) | One report a day for each firm; signing locks it. An item has a photo, an owner and a due date, and the person who fixed it never closes it. The phone keeps both without a signal; a photo waits for one |
+| Meetings, materials, payments to subcontractors (0460) | An action item is a task for its owner. A delivery date is compared with the day the site needs it. Payments count toward the small-business goal only with a certificate |
+| Drawings (0461) | One PDF a sheet, up to 10 MB. The newest issue is the current one. A mark sits on its own layer; the issued file never changes. A pin can open a question or an item |
+| Contractor sign-in (0462) | Off until a district turns on `contractor_portal` with its own `contractor_terms`. A manager invites a person to one contract, with a last day. `#/d/<district>/contractor`, website only. A contractor sees that contract and no budget, other bid or other firm. `_submit_pay_app` holds their pay application to the same rules as one Construction enters |
+| Capital plan, facility plan, project cash (0470) | Needs come from campus condition, equipment life and people, and a person confirms each one. `_cp_run` scores by safety 40, condition 30, room 15 and learning 15 unless the district changes it, grows costs to the year built, and funds needs whole against each year's money. Project cash is bond money by month and never mixes with the general fund. The facility plan says what is missing; it never says a plan complies |
+| Schedules (0471) | Read from Microsoft Project XML or a Primavera P6 XER file. Nothing is edited here |
+| Closeout and handover (0471) | A list of what a building still owes. Equipment is handed over as a group: `capital.equipment.handed_over` makes Maintenance's asset, with its preventive work |
+
+## Not built
+A 3D model viewer (a project keeps a link to the contractor's own), editing a schedule, a separate approval path for each district's own forms.
+
 ## Client and tests
-`stacks/capital/index.js`. Tests: `stacks/capital/tests/capital.test.sql` and `capital2.test.sql`.
+`stacks/capital/index.js`. Tests: `stacks/capital/tests/capital.test.sql`, `capital2.test.sql`, and on the demo district `core/tests/projects_screens_demo.test.sql`, `field_contractors_demo.test.sql` and `capital_screens_demo.test.sql`.

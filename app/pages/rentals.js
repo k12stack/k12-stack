@@ -1,17 +1,17 @@
 // Facility Rental Stack: requests, insurance and rate class, approvals, fees and waivers, payments, and the renter portal.
 import { sigButton } from '../sigsend.js';
-import { main, esc, money, day, when, rangeStart, rangeEnd, hours, sel, act, rpc, bind, toast, pill, status, table, kpis, head, card, tabs,
+import { main, esc, stackOn, money, day, when, rangeStart, rangeEnd, hours, sel, act, rpc, bind, toast, pill, status, table, kpis, head, card, tabs,
          records, formDialog, openDialog, formData, $ } from '../ui.js';
 
 const LAYOUTS = ['As is', 'Banquet', 'Theater', 'Classroom', 'Reception', 'Boardroom'];
 let reqTab = 'Requested';
 const strip = s => String(s || '').replace(' (demo)', '').replace(' (synthetic)', '');
 async function lookups() {
-  const [venues, orgs, R] = await Promise.all([sel('venues', 'id,name,kind,capacity,rates,deposit,custodial_rate,hvac_zone,location,active', q => q.order('name')),
-    sel('rental_orgs', 'id,name,status,rate_class,insurance_expires', q => q.order('name')), records(['location'])]);
+  const [venues, orgs, R, gear] = await Promise.all([sel('venues', 'id,name,kind,capacity,rates,deposit,custodial_rate,hvac_zone,location,active', q => q.order('name')),
+    sel('rental_orgs', 'id,name,status,rate_class,insurance_expires,contact_name,contact_email,contact_phone', q => q.order('name')), records(['location']), sel('rental_equipment', 'id,name,rate,unit', q => q.order('name'))]);
   const V = Object.fromEntries(venues.map(v => [v.id, v])), O = Object.fromEntries(orgs.map(o => [o.id, o]));
   const vname = id => V[id] ? `${V[id].name}, ${strip(R.$name(V[id].location))}` : '';
-  return { venues, orgs, R, V, O, vname };
+  return { venues, orgs, R, V, O, vname, gear };
 }
 const slot = r => { const a = rangeStart(r.during), b = rangeEnd(r.during);
   return a ? `${when(a)}–${new Date(b).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}` : ''; };
@@ -25,14 +25,16 @@ function bookingForm(L, { staff }) {
     { name: 'd', label: 'Date', type: 'date', required: true, value: tomorrow }, { name: 's', label: 'Start', type: 'time', value: '18:00', required: true },
     { name: 'h', label: 'Hours', type: 'number', value: '2', min: 1 }, { name: 'lay', label: 'Layout', type: 'select', options: LAYOUTS },
     { name: 'r', label: 'Repeat', type: 'select', options: [{ value: 'once', label: 'Once' }, { value: 'weekly', label: 'Weekly' }, { value: 'biweekly', label: 'Every two weeks' }, { value: 'monthly', label: 'Monthly' }] },
-    { name: 'n', label: 'How many times', type: 'number', value: '1', min: 1 }],
+    { name: 'n', label: 'How many times', type: 'number', value: '1', min: 1 },
+    { name: 'tb', label: 'Tables', type: 'number', value: '0', min: 0 }, { name: 'ch', label: 'Chairs', type: 'number', value: '0', min: 0 },
+    ...L.gear.map(g => ({ name: 'eq_' + g.id, label: `${g.name}, ${money(g.rate, true)} ${g.unit === 'hour' ? 'an hour' : 'an event'}`, type: 'number', value: '0', min: 0 }))],
     'Request', async f => {
       const starts = new Date(`${f.d}T${f.s}`), ends = new Date(starts.getTime() + +f.h * 36e5);
       try {
         const r = await rpc('request_reservation', { p_venue: f.v, p_event_name: f.e, p_starts: starts.toISOString(), p_ends: ends.toISOString(), p_attendance: +f.a,
-          p_layout: f.lay, p_repeat: f.r, p_count: +f.n, ...(staff ? { p_org: f.org } : {}) });
+          p_layout: f.lay, p_tables: +f.tb || 0, p_chairs: +f.ch || 0, p_equipment: Object.fromEntries(L.gear.filter(g => +f['eq_' + g.id] > 0).map(g => [g.id, +f['eq_' + g.id]])), p_repeat: f.r, p_count: +f.n, ...(staff ? { p_org: f.org } : {}) });
         openDialog('Request sent', table(r.dates, [{ h: 'Date', v: x => when(x.starts) }, { h: '', html: x => x.created ? pill('Requested', 'ok') : pill('Not booked', 'bad') },
-          { h: 'Total or reason', v: x => x.created ? money(x.total, true) : x.reason }]) + '<p class="muted">Staff confirm insurance and rate class before approving. Setup and HVAC are scheduled when it is approved.</p>');
+          { h: 'Total or reason', v: x => x.created ? money(x.total, true) : x.reason }]) + `<p class="muted">Staff confirm insurance and rate class before approving.${stackOn('work_orders') ? ' Setup and HVAC are scheduled when it is approved.' : ''}</p>`);
       } catch (e) { toast(e.message, 'bad'); }
     }, staff ? 'Staff can book on behalf of a registered organization; district notice rules don’t apply to staff.' : 'Requests need advance notice. The quote is the district’s published rate for your rate class.');
 }
@@ -42,10 +44,12 @@ const pages = {
     const [res, bal, rev, L] = await Promise.all([sel('reservations', 'id,org,venue,event_name,during,status,quote,waived'), sel('reservation_balances', '*'), sel('rental_revenue', '*'), lookups()]);
     const now = new Date();
     const upcoming = res.filter(r => r.status === 'Approved' && new Date(rangeStart(r.during)) > now).sort((a, b) => rangeStart(a.during).localeCompare(rangeStart(b.during)));
-    const owed = bal.filter(b => +b.balance > 0 && res.find(r => r.id === b.reservation)?.status === 'Approved');
-    main().innerHTML = head('Facility rentals overview', 'Community use of district facilities under GKD(LOCAL): district use first, insurance verified, published rates by rate class, and setup sent to Maintenance automatically.') +
+    const owed = bal.filter(b => +b.balance > 0 && /Approved|Completed/.test(res.find(r => r.id === b.reservation)?.status));
+    const over = res.filter(r => r.status === 'Approved' && new Date(rangeEnd(r.during)) <= now).length;
+    main().innerHTML = head('Facility rentals overview', 'Community use of district facilities under GKD(LOCAL): district use first, insurance verified, published rates by rate class' + (stackOn('work_orders') ? ', and setup sent to Maintenance automatically.' : '.')) +
       kpis([{ label: 'Waiting for a decision', value: res.filter(r => r.status === 'Requested').length, tone: 'warn' },
             { label: 'Upcoming approved', value: upcoming.length },
+            { label: 'Over, to close out', value: over ? `<a href="#/facility_rentals/requests" data-over>${over}</a>` : 0, tone: over ? 'warn' : '' },
             { label: 'Billed (approved)', value: money(rev.reduce((a, r) => a + +r.billed, 0)) },
             { label: 'Balance due', value: money(owed.reduce((a, b) => a + +b.balance, 0)), tone: owed.length ? 'warn' : '' },
             { label: 'Fees waived', value: money(res.reduce((a, r) => a + +r.waived, 0)), sub: 'public purpose recorded' },
@@ -53,25 +57,28 @@ const pages = {
       `<div class="cols">` + card('Next up', table(upcoming.slice(0, 8), [{ h: 'When', v: slot }, { h: 'Event', html: r => `<b>${esc(r.event_name)}</b><div class="small muted">${esc(strip(L.O[r.org]?.name))}</div>` }, { h: 'Venue', v: r => L.vname(r.venue) }], { empty: 'Nothing approved yet.' })) +
       card('Revenue by venue', table(rev, [{ h: 'Venue', v: r => r.venue }, { h: 'Month', v: r => new Date(r.month + 'T12:00').toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) },
         { h: 'Bookings', k: 'bookings', num: true }, { h: 'Hours', k: 'hours', num: true }, { h: 'Billed', num: true, v: r => money(r.billed) }])) + `</div>`;
+    bind('[data-over]', 'click', () => { reqTab = 'To close out'; });
   },
 
   async Requests() {
     const [res, L] = await Promise.all([sel('reservations', 'id,org,venue,event_name,attendance,during,status,status_reason,quote,waived,layout,created_at', q => q.order('created_at', { ascending: false })), lookups()]);
-    const T = ['Requested', 'Approved', 'Denied', 'Cancelled', 'All'];
+    const T = ['Requested', 'Approved', 'To close out', 'Closed out', 'Denied', 'Cancelled', 'All'];
+    const closing = /close out|Closed out/i.test(reqTab) ? await (await import('../rentals-close.js')).closeouts(reqTab) : null;
     const shown = res.filter(r => reqTab === 'All' || r.status === reqTab);
     const ins = o => !o?.insurance_expires ? pill('No insurance on file', 'bad') : new Date(o.insurance_expires) < new Date(Date.now() + 60 * 864e5) ? pill(`Insurance to ${day(o.insurance_expires)}`, 'warn') : pill('Insured', 'ok');
     main().innerHTML = head('Booking requests', 'Approve, deny with a reason the renter sees, or waive fees for a public purpose (Tex. Const. art. III, sec. 52). Approval checks insurance against the event date and blocks double-booking.',
         '<button class="primary" id="new">New booking</button>') + tabs(T, reqTab) +
-      table(shown, [{ h: 'Id', k: 'id' }, { h: 'Event', html: r => `<b>${esc(r.event_name)}</b><div class="small muted">${esc(strip(L.O[r.org]?.name))} · ${r.attendance} people · ${esc(r.layout)}</div>` },
+      (closing ? closing.html : table(shown, [{ h: 'Id', k: 'id' }, { h: 'Event', html: r => `<b>${esc(r.event_name)}</b><div class="small muted">${esc(strip(L.O[r.org]?.name))} · ${r.attendance} people · ${esc(r.layout)}</div>` },
         { h: 'Venue', v: r => L.vname(r.venue) }, { h: 'When', v: slot }, { h: 'Renter', html: r => `${pill(L.O[r.org]?.rate_class || '')} ${ins(L.O[r.org])}` },
         { h: 'Total', num: true, html: r => `${money(r.quote?.total, true)}${+r.waived ? `<div class="small">${money(r.waived)} waived</div>` : ''}` },
         { h: 'Status', html: r => status(r.status) + (r.status_reason ? `<div class="small muted">${esc(r.status_reason)}</div>` : '') },
         { h: '', html: r => r.status === 'Requested' ? `<button class="ghost sm" data-ok="${r.id}">Approve</button> <button class="ghost sm" data-no="${r.id}">Deny</button>`
             : r.status === 'Approved' ? `<button class="ghost sm" data-w="${r.id}" data-max="${(r.quote?.total || 0) - (r.quote?.deposit || 0)}">Waive fees</button> `
               + sigButton({ title: `Rental agreement: ${r.event_name}, ${strip(L.O[r.org]?.name || '')}`, stack: 'rentals', kind: 'reservation', id: r.id, ref: '#/facility_rentals/requests',
-                  short: 'Agreement', label: 'Send the rental agreement for signature', why: 'The renter signs the facility use agreement before the event.' }) : '' }], { empty: 'Nothing here.' });
+                  short: 'Agreement', label: 'Send the rental agreement for signature', why: 'The renter signs the facility use agreement before the event.' }) : '' }], { empty: 'Nothing here.' }));
+    closing?.wire();
     bind('.tabs button', 'click', (e, b) => { reqTab = b.dataset.tab; pages.Requests(); });
-    bind('[data-ok]', 'click', (e, b) => act('approve_reservation', { p_id: b.dataset.ok }, 'Approved. Setup work order and HVAC schedule sent to Maintenance.'));
+    bind('[data-ok]', 'click', (e, b) => act('approve_reservation', { p_id: b.dataset.ok }, stackOn('work_orders') ? 'Approved. Setup work order and HVAC schedule sent to Maintenance.' : 'Approved. Set up the space by hand: Work Order is off.'));
     bind('[data-no]', 'click', (e, b) => formDialog('Deny the request', [{ name: 'why', label: 'Reason the renter will see', required: true, full: true }], 'Deny',
       f => act('deny_reservation', { p_id: b.dataset.no, p_reason: f.why }, 'Denied')));
     bind('[data-w]', 'click', (e, b) => formDialog('Waive fees', [{ name: 'm', label: `Amount (up to ${money(b.dataset.max, true)}; the deposit can’t be waived)`, type: 'number', step: '0.01', value: b.dataset.max, required: true },
@@ -97,7 +104,7 @@ const pages = {
     const [res, bal, pays, L] = await Promise.all([sel('reservations', 'id,org,venue,event_name,during,status'), sel('reservation_balances', '*'),
       sel('rental_payments', '*', q => q.order('received_at', { ascending: false }).limit(50)), lookups()]);
     const R = Object.fromEntries(res.map(r => [r.id, r]));
-    const due = bal.filter(b => R[b.reservation]?.status === 'Approved' && +b.balance > 0);
+    const due = bal.filter(b => /Approved|Completed/.test(R[b.reservation]?.status) && +b.balance > 0);
     main().innerHTML = head('Payments', 'Balances on approved bookings, and payments received. Card payments go through the district’s processor; card numbers are never stored here.') +
       card('Balance due', table(due, [{ h: 'Booking', html: b => `<b>${esc(b.reservation)}</b> ${esc(R[b.reservation].event_name)}` }, { h: 'Renter', v: b => strip(L.O[b.org]?.name) },
         { h: 'When', v: b => slot(R[b.reservation]) }, { h: 'Due', num: true, v: b => money(b.due, true) }, { h: 'Paid', num: true, v: b => money(b.paid, true) },
@@ -106,15 +113,20 @@ const pages = {
     bind('[data-pay]', 'click', (e, b) => formDialog(`Record a payment on ${b.dataset.pay}`, [
       { name: 'm', label: 'Amount', type: 'number', step: '0.01', value: b.dataset.bal, required: true },
       { name: 'how', label: 'Method', type: 'select', options: ['Check', 'ACH', 'Card (processor)', 'Cash', 'Purchase order'] }, { name: 'ref', label: 'Check or receipt number' }],
-      'Record', f => act('record_rental_payment', { p_id: b.dataset.pay, p_amount: +f.m, p_method: f.how, p_reference: f.ref || null }, 'Payment recorded; revenue posts to Finance')));
+      'Record', f => act('record_rental_payment', { p_id: b.dataset.pay, p_amount: +f.m, p_method: f.how, p_reference: f.ref || null }, stackOn('business_office') ? 'Payment recorded; revenue posts to Finance' : 'Payment recorded')));
   },
 
   async Organizations() {
     const L = await lookups();
-    main().innerHTML = head('Renter organizations', 'Groups register themselves. Staff verify insurance and set the rate class before any booking can be approved.') +
-      table(L.orgs, [{ h: 'Organization', html: o => `<b>${esc(strip(o.name))}</b>` }, { h: 'Status', html: o => status(o.status) }, { h: 'Rate class', k: 'rate_class' },
+    main().innerHTML = head('Renter organizations', 'Groups register themselves, or staff add them. Staff verify insurance and set the rate class before any booking can be approved.', '<button class="primary" id="add">Add organization</button>') +
+      table(L.orgs, [{ h: 'Organization', html: o => `<b>${esc(strip(o.name))}</b>${o.contact_name || o.contact_email || o.contact_phone ? `<div class="small muted">${esc([o.contact_name, o.contact_email, o.contact_phone].filter(Boolean).join(' · '))}</div>` : ''}` }, { h: 'Status', html: o => status(o.status) }, { h: 'Rate class', k: 'rate_class' },
         { h: 'Insurance through', html: o => o.insurance_expires ? day(o.insurance_expires) : pill('None on file', 'bad') },
         { h: '', html: o => `<button class="ghost sm" data-v="${o.id}">${o.status === 'Verified' ? 'Update' : 'Verify'}</button>` }]);
+    bind('#add', 'click', () => formDialog('Add an organization', [
+      { name: 'n', label: 'Organization', required: true, full: true }, { name: 'c', label: 'Contact' }, { name: 'e', label: 'Email', type: 'email' }, { name: 'p', label: 'Phone' },
+      { name: 'r', label: 'Rate class', type: 'select', options: ['Nonprofit', 'Commercial', 'District partner'] }, { name: 'i', label: 'Insurance certificate expires', type: 'date' }],
+      'Add organization', f => act('save_rental_org', { p_name: f.n, p_contact_name: f.c || null, p_email: f.e || null, p_phone: f.p || null, p_rate_class: f.r, p_insurance_expires: f.i || null, p_note: null },
+        a => a?.new === false ? 'That organization was already here. Its contact is updated.' : 'Added. Look at its insurance certificate, then press Verify.'), 'It waits as Pending until someone verifies its insurance.'));
     bind('[data-v]', 'click', (e, b) => { const o = L.O[b.dataset.v]; formDialog(`Verify ${strip(o.name)}`, [
       { name: 'c', label: 'Rate class', type: 'select', options: ['Nonprofit', 'Commercial', 'District partner'], value: o.rate_class },
       { name: 'i', label: 'Insurance certificate expires', type: 'date', required: true, value: o.insurance_expires || '' },
@@ -127,7 +139,11 @@ const pages = {
     main().innerHTML = head('Venues and rates', 'Spaces outside groups can rent, with hourly rates by rate class, deposit, custodial rate and the building-automation zone for HVAC.', '<button class="primary" id="add">Add venue</button>') +
       table(L.venues, [{ h: 'Venue', html: v => `<b>${esc(v.name)}</b><div class="small muted">${esc(strip(L.R.$name(v.location)))}</div>` }, { h: 'Kind', k: 'kind' }, { h: 'Capacity', k: 'capacity', num: true },
         { h: 'Nonprofit', num: true, v: v => money(v.rates.Nonprofit) + '/h' }, { h: 'Commercial', num: true, v: v => money(v.rates.Commercial) + '/h' },
-        { h: 'Partner', num: true, v: v => money(v.rates['District partner']) + '/h' }, { h: 'Deposit', num: true, v: v => money(v.deposit) }, { h: 'HVAC zone', k: 'hvac_zone' }]);
+        { h: 'Partner', num: true, v: v => money(v.rates['District partner']) + '/h' }, { h: 'Deposit', num: true, v: v => money(v.deposit) }, { h: 'HVAC zone', k: 'hvac_zone' }]) +
+      card('Equipment to rent', table(L.gear, [{ h: 'Item', k: 'name' }, { h: 'Price', num: true, v: g => money(g.rate, true) }, { h: 'Charged', v: g => g.unit === 'hour' ? 'by the hour' : 'once an event' }], { empty: 'Nothing to rent yet. Add chairs, projectors or scoreboards and their price.' }), '<button class="ghost sm" id="gear">Add equipment</button>');
+    bind('#gear', 'click', () => formDialog('Add equipment to rent', [{ name: 'n', label: 'Item', required: true }, { name: 'r', label: 'Price', type: 'number', step: '0.01', min: 0, required: true },
+      { name: 'u', label: 'Charged', type: 'select', options: [{ value: 'flat', label: 'Once an event' }, { value: 'hour', label: 'By the hour' }] }],
+      'Save equipment', f => act('save_rental_equipment', { p_name: f.n, p_rate: +f.r, p_unit: f.u }, 'Equipment saved'), 'A name already on the list gets the new price.'));
     bind('#add', 'click', () => formDialog('Add a venue', [
       { name: 'l', label: 'Campus', type: 'select', options: L.R.$list('location').map(l => ({ value: l.key, label: l.name })) }, { name: 'n', label: 'Name', required: true },
       { name: 'k', label: 'Kind', type: 'select', options: ['Gym', 'Cafeteria', 'Auditorium', 'Field', 'Classroom', 'Library'] }, { name: 'c', label: 'Capacity', type: 'number', required: true },
@@ -155,7 +171,7 @@ const pages = {
     try { L = await rpc('ticket_events_list') || {}; }
     catch (e) { main().innerHTML = head('Game tickets', esc(e.message)); return; }
     const kinds = ['Athletics', 'Fine arts', 'Graduation', 'Other'];
-    const eventForm = (e = {}) => formDialog(e.id ? 'Change the event' : 'New event', [
+    const eventForm = (e = {}) => !(L.campuses || []).length ? toast('Load a school on Schools and buildings first. A ticketed event belongs to a campus.', 'bad') : formDialog(e.id ? 'Change the event' : 'New event', [
       { name: 'title', label: 'Event', required: true, value: e.title || '', placeholder: 'Varsity football vs. Riverside' },
       { name: 'kind', label: 'Kind', type: 'select', options: kinds, value: e.kind || 'Athletics' },
       { name: 'campus', label: 'Campus', type: 'select', options: L.campuses || [], value: e.campus || '' },

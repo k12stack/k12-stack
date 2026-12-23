@@ -3,6 +3,9 @@
 // Server functions are recorded in window.__calls and answer "allowed".
 const T = await (await fetch('/app/tests/snapshot.json')).json();
 const { RPC } = await import(location.origin + '/app/tests/rpc-fixtures.js');
+// Rows a migration added after the snapshot was taken. Rebuilding it (scripts/app-snapshot.sh) brings them in, and then these do nothing
+if (!T.capabilities.some(c => c.key === 'campus.desk.manage')) T.capabilities.push({ key: 'campus.desk.manage', app_id: 'campus', area: 'Set up', label: 'Set up leave, substitutes and calendars', description: 'Works only while the Human Resource Stack is off.', sensitive: true, sort: 50 });
+for (const s of T.settings || []) if (/^subs_/.test(s.key) || ['hr_leave_default_order', 'hr_leave_round_to'].includes(s.key)) s.category = 'Leave and substitutes';
 let persona = null;
 window.__calls = [];
 
@@ -39,10 +42,13 @@ function whoami() {
   if (!d) return { persona: null };
   const person = d.person ? T.people.find(p => p.id === d.person) : null;
   const org = d.renter_org ? T.rental_orgs.find(o => o.id === d.renter_org) : null;
+  if (person && window.__arch) return { persona, stack: d.stack, role_label: d.role_label, district: 'Demo ISD (synthetic)', architect_until: window.__arch, org: { kind: 'sandbox', name: 'Demo ISD (synthetic)' },
+    person: { id: 'backup', name: person.full_name + ' (System Architect backup)', title: 'System Architect backup', level: 6 }, renter_org: null, chief_of: [], apps: [] };   // 0354
   return { persona, stack: d.stack, role_label: d.role_label, district: 'Demo ISD (synthetic)',
     org: { kind: 'sandbox', name: 'Demo ISD (synthetic)', expires_at: new Date(Date.now() + 7 * 864e5).toISOString() },
     person: person && { id: person.id, name: person.full_name, title: person.title, level: person.level },
     renter_org: org && { id: org.id, name: org.name, status: org.status }, chief_of: [],
+    lenses: d.guardian_email ? [{ kind: 'family', name: 'Maria Rivera' }] : d.student_local_id ? [{ kind: 'student', name: 'Ben', grade: '10' }] : person ? [{ kind: 'staff', name: person.full_name }] : [],
     apps: T.stack_catalog.filter(c => c.status === 'live').map(c => c.app_id) };
 }
 export function createClient() {
@@ -50,11 +56,13 @@ export function createClient() {
   return {
     storage: { from: bucket => ({   // UX-07: files go nowhere; the test reads what was sent
       upload: async (path, file) => { window.__uploads.push({ bucket, path, size: file?.size }); return { data: { path }, error: null }; },
+      remove: async paths => { window.__calls.push({ fn: 'storage.remove', params: { bucket, paths } }); return { data: paths.map(name => ({ name })), error: null }; },
       createSignedUrl: async path => ({ data: { signedUrl: '#' + path }, error: null }) }) },
     auth: {
-      getSession: async () => ({ data: { session: { access_token: 'mock-sign-in', user: { id: 'anon' } } } }),
+      getSession: async () => ({ data: { session: { access_token: 'mock-sign-in', user: { id: 'anon', is_anonymous: ['family_parent', 'student_high'].includes(persona) } } } }),
       signInAnonymously: async () => ({ data: { session: { user: { id: 'anon' } } }, error: null }),
       signOut: async () => { window.__calls.push({ fn: 'auth.signOut' }); return { error: null }; },
+      onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),   // these tests are never a demo visitor (0548): files go through as a district's do
       // Supabase Auth's MFA API (0288): one verified authenticator app unless a test sets window.__factors.
       // The code 000000 is wrong; any other six digits check out.
       mfa: {
@@ -86,14 +94,37 @@ export function createClient() {
       if (fn === 'reset_sandbox') { window.__sandbox = false; persona = null; return { data: { allowed: true }, error: null }; }
       if (fn === 'end_demo') { persona = null; return { data: { allowed: true }, error: null }; }
       if (fn === 'whoami') return { data: window.__signedIn ? pilotWhoami() : whoami(), error: null };
+      // Working as System Architect (0354)
+      if (fn === 'my_architect') { const kind = /^supt_/.test(persona || '') ? 'Backup' : persona === 'it_director' ? 'Named' : null; return { data: { allowed: true, may: !!kind, kind, on: !!window.__arch, have: 2 }, error: null }; }
+      if (fn === 'start_architect') { window.__arch = new Date(Date.now() + 36e5).toISOString(); return { data: { allowed: true, until: window.__arch, until_text: '9:40 PM' }, error: null }; }
+      if (fn === 'stop_architect') { window.__arch = null; return { data: { allowed: true }, error: null }; }
       if (fn === 'my_organizations') return { data: pilot.org ? [{ id: 'org1', name: pilot.org.name, role: 'owner' }] : [], error: null };
       if (fn === 'create_organization') { pilot.org = { id: 'org1', name: params.p_name, kind: 'district' }; pilot.apps = params.p_stacks; return { data: { allowed: true, org: 'org1' }, error: null }; }
+      if (fn === 'setup_board') return { data: { allowed: true, lead: true, district: pilot.org?.name, practice: false, cfo: { name: pilot.cfo || null, waits: !pilot.cfo }, stacks: [], off: [], helpers: [] }, error: null };
+      if (fn === 'name_cfo') { pilot.cfo = params.p_name; return { data: { allowed: true, name: params.p_name, turned_on: true, say: 'Your CFO is named, and Business and Finance is on.' }, error: null }; }
       if (fn === 'switch_hat') { pilot.hat = params.p_person; return { data: { allowed: true }, error: null }; }
       if (fn === 'add_stacks') { pilot.apps = [...pilot.apps, ...params.p_app_ids]; return { data: { allowed: true }, error: null }; }
+      // Large files (0356)
+      if (fn === 'start_load') { window.__loads = [{ id: 'L-1', kind: params.p_kind, title: 'Devices', filename: params.p_filename, mine: true, total: params.p_total, loaded: 0, skipped: 0, problems: 0, status: 'Receiving', starts: new Date().toISOString(), created_at: new Date().toISOString(), open: true }]; return { data: { allowed: true, id: 'L-1', part: 2000 }, error: null }; }
+      if (fn === 'add_load_rows') { const l = window.__loads[0]; if (params.p_from + params.p_rows.length > l.total) Object.assign(l, { status: 'Loading', loaded: 4000, problems: 2 }); return { data: { allowed: true }, error: null }; }
+      if (fn === 'my_loads') return { data: structuredClone(window.__loads || []), error: null };
+      if (fn === 'pay_rate_files') return { data: [{ file: 'F-1', filename: 'rates-2026.csv', by: 'Demo HR Specialist', when: '2026-12-20T20:00:00Z', waiting: 212, yearly: 190, hourly: 22, lowest: 18400, highest: 131000, no: null }], error: null };
+      if (fn === 'approve_pay_rate_file') { const n = (window.__okd = (window.__okd || 0) + 1); return { data: { allowed: true, approved: n === 1 ? 200 : 12, left: n === 1 ? 12 : 0, own: false }, error: null }; }
       if (fn === 'import_rows') return { data: { status: params.p_commit ? 'Committed' : 'Checked', rows: params.p_rows.length, errors: 0, results: params.p_rows.map((r, i) => ({ row: i + 1, ok: true, message: 'ok' })) }, error: null };
       if (fn === 'request_reservation') return { data: { allowed: true, dates: [{ starts: params.p_starts, created: true, id: 'RES-9', total: 300 }] }, error: null };
       if (fn === 'rental_quote') return { data: { hours: 2, rate_class: 'Nonprofit', hourly: 50, rent: 100, equipment: 0, layout: 0, custodial: 120, deposit: 100, total: 320 }, error: null };
-      const fk = [`${fn}#${params?.p_id}`, `${fn}|${params?.p_name}`, `${fn}@${persona}`, `${fn}:${params?.p_app}`, `${fn}/${params?.p_op}`, fn].find(k => k in RPC);   // a recorded false or [] is an answer too
+      if (fn === 'shared_screen') return { data: structuredClone(RPC.shared_screen[`${params.p_stack}/${params.p_screen}${params.p_ref && RPC.shared_screen[`${params.p_stack}/${params.p_screen}#`] ? '#' : ''}`] || { allowed: false, reason: 'Not recorded' }), error: null };   // 0450, app/tests/shared-screen-fixtures.js
+      if (fn === 'bidder_home') return { data: structuredClone(RPC.bidder.home), error: null };
+      if (fn === 'public_bids') return { data: structuredClone(RPC.bidder.board), error: null };
+      if (fn === 'bidder_screen') return { data: structuredClone(RPC.bidder.screens[params.p_ref ? 'Out for bid#' : params.p_tab]), error: null };
+      // The demo's parent and student (0553); everyone else gets the older one-page portal, as a district without 0553 does
+      if (persona === 'family_parent' && fn === 'family_app') return { data: structuredClone(RPC.family.app), error: null };
+      if (persona === 'family_parent' && fn === 'family_screen') return { data: structuredClone(RPC.family.screens[(params.p_student ? params.p_student + '/' : '') + params.p_screen] || { allowed: false, reason: 'Not recorded' }), error: null };
+      if (persona === 'student_high' && fn === 'student_app') return { data: structuredClone(RPC.student.app), error: null };
+      if (persona === 'student_high' && fn === 'student_screen') return { data: structuredClone(RPC.student.screens[params.p_screen] || { allowed: false, reason: 'Not recorded' }), error: null };
+      if (fn === 'contractor_home') return { data: structuredClone(RPC.contractor.home), error: null };
+      if (fn === 'contractor_screen') return { data: structuredClone(RPC.contractor.tabs[params.p_tab]), error: null };
+      const fk = [`${fn}^${params?.p_screen}^${params?.p_ref}`, `${fn}^${params?.p_screen}@${persona}`, `${fn}^${params?.p_screen}`, `${fn}#${params?.p_id}`, `${fn}~${params?.p_req}`, `${fn}|${params?.p_name}`, `${fn}@${persona}`, `${fn}:${params?.p_app}`, `${fn}/${params?.p_op}`, fn].find(k => k in RPC);   // a recorded false or [] is an answer too
       if (fk) return { data: structuredClone(RPC[fk]), error: null };
       if (fn === 'employee_ids') return { data: (T.people || []).filter(p => p.employee_id).map(p => ({ person: p.id, employee_id: p.employee_id })), error: null };
       if (fn === 'my_capabilities') return { data: (T.capabilities || []).filter(c => c.app_id === params.p_app).map(c => c.key), error: null };

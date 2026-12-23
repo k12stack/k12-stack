@@ -10,7 +10,7 @@ const SAMPLE = pill('Sample data', 'warn');
 const TYPES = [{ value: 'approval', label: 'Board approval' }, { value: 'consent', label: 'Consent agenda' }, { value: 'discussion', label: 'Discussion' }, { value: 'information', label: 'Information' },
   { value: 'acknowledgment', label: 'Acknowledgment' }, { value: 'closed', label: 'Closed session' }];
 const typeName = t => TYPES.find(x => x.value === t)?.label || t;
-const SOURCE = { change_order: 'From Capital Projects', solicitation: 'From Purchasing', requisition: 'From Purchasing', budget_amendment: 'From Finance' };
+const SOURCE = { change_order: 'From Capital Projects', solicitation: 'From Purchasing', requisition: 'From Purchasing', budget_amendment: 'From Finance', outside: 'From another program' };
 const CATEGORIES = ['Budget and tax rate', 'Finance and audit', 'Investments', 'Purchasing and contracts', 'Bond and construction', 'Policy', 'Board training', 'Superintendent evaluation', 'Plans and reports', 'Elections', 'Other'];
 const law = o => o.requirement_status === 'VERIFIED' ? `<span class="small muted">${esc(o.authority)}</span>` : o.requirement_status ? pill('Needs legal review', 'warn') : '';
 const fmtTime = t => t ? new Date('2000-01-01T' + t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : 'Hour not set';
@@ -48,15 +48,16 @@ function itemFields(i = {}) {
     { name: 'amount', label: 'Amount ($)', type: 'number', min: 0, step: '0.01', value: i.amount }, { name: 'funding_source', label: 'Funding source', value: i.funding_source },
     { name: 'procurement_method', label: 'Procurement method', value: i.procurement_method }, { name: 'policy_refs', label: 'Policy references', value: i.policy_refs, help: 'For example CH(LOCAL).' },
     { name: 'needs_legal_review', label: 'Legal review', type: 'select', options: [{ value: '', label: 'Not needed' }, { value: 'y', label: 'Needs legal review before it is ready' }], value: i.needs_legal_review ? 'y' : '' },
+    ...(i.source_kind && i.source_kind !== 'outside' ? [] : [{ name: 'their_program', label: 'Program it came from', value: i.source_program, help: 'Leave blank if it started here.' }, { name: 'their_reference', label: 'That program\'s number', value: i.source_ref, help: 'The Board\'s answer goes out with it.' }]),
     { name: 'background', label: 'Background', type: 'textarea', full: true, value: i.background }];
 }
 const itemPayload = f => ({ title: f.title, action_type: f.action_type, department: f.department, summary: f.summary, recommendation: f.recommendation, amount: f.amount, funding_source: f.funding_source,
-  procurement_method: f.procurement_method, policy_refs: f.policy_refs, needs_legal_review: !!f.needs_legal_review, background: f.background });
+  procurement_method: f.procurement_method, policy_refs: f.policy_refs, needs_legal_review: !!f.needs_legal_review, background: f.background, ...('their_reference' in f ? { their_program: f.their_program, their_reference: f.their_reference } : {}) });
 
 const readyPill = i => i.status === 'Ready' ? pill('Ready', 'ok') : pill(`${i.readiness.passed} of ${i.readiness.checks} checks`, i.readiness.score >= 70 ? 'warn' : 'bad');
 const itemCard = (i, o, opts = {}) => `<div class="govitem" draggable="${o.can_build && opts.drag ? 'true' : 'false'}" data-item="${esc(i.id)}">
   <div><b>${esc(i.title)}</b> ${pill(typeName(i.action_type))} ${readyPill(i)} ${i.sample ? SAMPLE : ''}</div>
-  <div class="small muted">${[i.department, i.amount != null ? money(i.amount) : '', SOURCE[i.source_kind] ? `${SOURCE[i.source_kind]} (${i.source_ref})` : ''].filter(Boolean).map(esc).join(' · ')}</div>
+  <div class="small muted">${[i.department, i.amount != null ? money(i.amount) : '', SOURCE[i.source_kind] ? `${i.source_program ? 'From ' + i.source_program : SOURCE[i.source_kind]} (${i.source_ref})` : ''].filter(Boolean).map(esc).join(' · ')}</div>
   ${i.basis ? `<div class="small"><b>Why it is here:</b> ${esc(i.basis)}</div>` : ''}
   ${i.readiness.missing.length && i.status !== 'Ready' ? `<div class="small"><b>Missing:</b> ${esc(i.readiness.missing.join('; '))}.</div>` : ''}
   <div class="govact">${o.can_prepare && !opts.locked ? `<button class="sm" data-edit="${esc(i.id)}">Edit</button> <button class="sm" data-doc="${esc(i.id)}">Attach</button>` : ''}
@@ -215,7 +216,8 @@ const pages = {
               ${o.can_record && !closedRec && m.status === 'Held' ? `<div class="govact"><button class="sm primary" data-motion="${esc(i.id)}">Record a motion</button> <button class="sm" data-out="${esc(i.id)}">No vote: record what happened</button>
                 ${o.can_prepare ? `<button class="sm" data-dir="${esc(i.id)}">Add a directive</button>` : ''}</div>` : ''}</div>`).join(''))).join('') +
         card('Minutes', mn ? `<p>${mn.status === 'Approved' ? pill('Approved by the Board', 'ok') + ' ' + esc(day(mn.approved_at)) : pill(mn.status === 'Draft' ? 'DRAFT' : 'In review, not yet approved', 'warn') + ' These are not official minutes until the Board approves them.'}
-              ${mn.edited ? '<span class="small muted">Edited by hand after they were assembled.</span>' : '<span class="small muted">Assembled from the record. Nothing was added.</span>'}</p><pre class="govpre">${esc(mn.body)}</pre>
+              ${mn.edited ? '<span class="small muted">Edited by hand after they were assembled.</span>' : '<span class="small muted">Assembled from the record. Nothing was added.</span>'}</p>
+              ${mn.behind ? '<div class="notice">A motion was recorded after this draft was made, so the draft does not have it. Press Rebuild from the record.</div>' : ''}<pre class="govpre">${esc(mn.body)}</pre>
             <div>${o.can_record && mn.status === 'Draft' ? '<button id="md">Rebuild from the record</button> <button id="me">Edit</button> <button class="primary" id="mr">Send for review</button>' : ''}
               ${o.can_review && mn.status === 'In review' ? `<button id="mb">Back to draft</button> ${mn.mine ? '<span class="small muted">You drafted these, so someone else records the approval.</span>' : '<button class="primary" id="ma">Record the Board\'s approval</button>'}` : ''}</div>`
           : `<p class="muted">No minutes yet.</p>${o.can_record && m.status === 'Held' ? '<button class="primary" id="md">Assemble draft minutes</button>' : ''}`) +
@@ -287,18 +289,20 @@ const pages = {
     const ps = o.policies || [], c = o.counts || {}, secs = [...new Set(ps.map(p => p.section))].sort();
     const due = p => p.status !== 'In force' ? status('Retired') : p.review_days == null ? '' : p.review_days < 0 ? pill(`Review ${-p.review_days} days late`, 'bad') : p.review_days <= 90 ? pill(`Review in ${p.review_days} days`, 'warn') : esc(day(p.next_review_on));
     main().innerHTML = head('Policies', `What the Board has adopted, when each policy is next reviewed, and what is proposed. An adopted text is never edited: a change is a revision the Board adopts. ${ps.some(p => p.sample) ? SAMPLE : ''}`,
-        o.can_manage ? '<button class="primary" id="pf">File an adopted policy</button>' : '') +
+        o.can_manage ? '<button class="primary" id="pf">File an adopted policy</button> <button id="pp">Choose what the public reads</button>' : '') +
       kpis([{ label: 'In force', value: go('policies', c.in_force ?? 0) }, { label: 'Review overdue', value: go('policies', c.review_due ?? 0), tone: c.review_due ? 'bad' : 'ok' },
         { label: 'Review in 90 days', value: go('policies', c.review_soon ?? 0), tone: c.review_soon ? 'warn' : 'ok' }, { label: 'Revisions in progress', value: go('policies', c.revisions ?? 0) },
-        { label: 'No text on file', value: go('policies', c.no_text ?? 0), tone: c.no_text ? 'warn' : 'ok' }]) +
+        { label: 'No text on file', value: go('policies', c.no_text ?? 0), tone: c.no_text ? 'warn' : 'ok' },
+        { label: 'On the public page', value: num(ps.filter(p => p.public).length), sub: q ? 'of these' : '' }]) +
       `<form id="pq" class="row" style="gap:8px;margin:12px 0"><input name="q" type="search" placeholder="Search codes, titles and adopted text" value="${esc(q || '')}" aria-label="Search policies" style="flex:1"><button>Search</button>${q ? go('policies', 'Clear') : ''}</form>` +
       (q ? `<p class="small muted">${ps.length} ${ps.length === 1 ? 'policy matches' : 'policies match'} "${esc(q)}". The search reads adopted text only, not proposed revisions.</p>` : '') +
       (ps.length ? secs.map(sec => card(`Section ${esc(sec)}`, table(ps.filter(p => p.section === sec), [
         { h: 'Policy', html: p => `<a href="#/governance/policies?p=${esc(p.id)}"><b>${esc(p.code)} (${esc(p.kind.toUpperCase())})</b> ${esc(p.title)}</a> ${p.sample ? SAMPLE : ''}${p.found_in === 'text' ? '<div class="small muted">Found in the adopted text</div>' : ''}` },
         { h: 'Owner', v: p => p.department || '' }, { h: 'Adopted', html: p => (p.adopted_on ? esc(day(p.adopted_on)) : pill('No date on file', 'warn')) + (p.has_text ? '' : ' ' + pill('No text on file', 'warn')) },
-        { h: 'Version', v: p => p.version }, { h: 'Next review', html: due }, { h: 'Proposed', html: p => p.revision ? pill('Revision: ' + p.revision.toLowerCase(), 'warn') : '' }], { search: false, cls: 'govfixed' }))).join('')
+        { h: 'Version', v: p => p.version }, { h: 'Public', html: p => p.public ? pill('Public', 'ok') : '<span class="muted">Staff only</span>' }, { h: 'Next review', html: due }, { h: 'Proposed', html: p => p.revision ? pill('Revision: ' + p.revision.toLowerCase(), 'warn') : '' }], { search: false, cls: 'govfixed' }))).join('')
         : `<div class="empty">${q ? 'No adopted policy matches.' : 'No policies on file yet. File the ones the Board has adopted, or bring them in under Import.'}</div>`);
     document.getElementById('pq')?.addEventListener('submit', e => { e.preventDefault(); const v = new FormData(e.target).get('q').trim(); location.hash = '#/governance/policies' + (v ? '?q=' + encodeURIComponent(v) : ''); });
+    bind('#pp', 'click', () => publicChoice(ps.filter(p => p.status === 'In force')));
     bind('#pf', 'click', () => formDialog('File an adopted policy', [{ name: 'code', label: 'Code', required: true }, { name: 'kind', label: 'Type', type: 'select', options: ['Local', 'Legal', 'Regulation', 'Exhibit'] },
       { name: 'title', label: 'Title', required: true, full: true }, { name: 'on', label: 'Date on the adopted policy', type: 'date' }, { name: 'mo', label: 'Months between reviews', type: 'number', min: 1, help: 'Blank uses the district setting.' },
       { name: 'dept', label: 'Department that owns it' }, { name: 'src', label: 'Where this copy came from' }, { name: 'body', label: 'The adopted text', type: 'textarea', full: true }], 'File',
@@ -324,6 +328,18 @@ function redline(a, b) {
   return { added, removed, html: out.map(([k, t]) => k === 'same' ? esc(t) : k === 'ins' ? `<ins class="govins">${esc(t)}</ins>` : `<del class="govdel">${esc(t)}</del>`).join('') };
 }
 
+// Which adopted policies are on the district's public page (0362). Staff read every one either way.
+const LICENSED = 'Anyone can read a public policy, without a sign-in. Check first that the district may publish the text: policy text is often licensed.';
+function publicChoice(ps) {
+  openDialog('Choose what the public reads', `<p class="muted">${LICENSED}</p><form id="pubf">${table(ps, [{ h: 'Public', html: p => `<input type="checkbox" name="p" value="${esc(p.id)}" aria-label="${esc(p.code)} ${esc(p.title)} on the public page" ${p.public ? 'checked' : ''}>` },
+    { h: 'Policy', html: p => `<b>${esc(p.code)} (${esc(p.kind.toUpperCase())})</b> ${esc(p.title)}` }, { h: 'Adopted', v: p => p.adopted_on ? day(p.adopted_on) : 'No date on file' }], { limit: 5000 })}<div class="formactions"><button class="primary">Save</button></div></form>`, d =>
+    d.querySelector('#pubf').addEventListener('submit', async e => { e.preventDefault();
+      const on = new Set([...e.target.querySelectorAll('input[name=p]:checked')].map(x => x.value)), add = ps.filter(p => !p.public && on.has(p.id)).map(p => p.id), off = ps.filter(p => p.public && !on.has(p.id)).map(p => p.id);
+      if (off.length && add.length) { try { await rpc('set_policy_public', { p_policies: off, p_public: false }); } catch (x) { return toast(x.message, 'bad'); } return act('set_policy_public', { p_policies: add, p_public: true }, 'Saved'); }
+      if (off.length || add.length) return act('set_policy_public', { p_policies: off.length ? off : add, p_public: !off.length }, 'Saved');
+      toast('Nothing changed.'); }));
+}
+
 async function policyPage(id) {
   const o = await soft(rpc('governance_policy', { p_id: id }), null);
   if (!o || !o.policy) { main().innerHTML = head('Policy', o ? 'No such policy.' : 'Your role does not include Board Services.') + `<p>${go('policies', 'All policies')}</p>`; return; }
@@ -341,10 +357,10 @@ async function policyPage(id) {
       <p class="small muted">${d.added} words added, ${d.removed} removed. Added text is underlined; removed text is struck through.</p><pre class="govpre govred">${d.html}</pre>
       <div class="row" style="gap:8px;margin-top:10px">${next}${live && o.can_prepare && r.status !== 'With the Board' ? ` <button data-wd="${esc(r.id)}">Withdraw</button>` : ''}</div>`); };
   main().innerHTML = head(`${p.code} (${p.kind.toUpperCase()}) ${p.title}`, `${go('policies', 'All policies')} · ${p.status === 'Retired' ? 'Retired' : `Version ${esc(cur?.no ?? '')} in force`} ${p.sample ? SAMPLE : ''}`,
-      (o.can_prepare && !open && p.status === 'In force' && cur?.body ? '<button class="primary" id="pr">Propose a revision</button> ' : '') + (o.can_manage ? '<button id="pv">Record a review</button> <button id="pe">Owner and review cycle</button>' : '')) +
+      (o.can_prepare && !open && p.status === 'In force' && cur?.body ? '<button class="primary" id="pr">Propose a revision</button> ' : '') + (o.can_manage ? '<button id="pv">Record a review</button> <button id="pe">Owner and review cycle</button>' + (p.status === 'In force' ? ` <button id="pubt">${p.public ? 'Take it off the public page' : 'Put it on the public page'}</button>` : '') : '')) +
     kpis([{ label: 'Adopted', value: cur?.adopted_on ? esc(day(cur.adopted_on)) : 'No date on file' }, { label: 'Last reviewed', value: p.last_reviewed_on ? esc(day(p.last_reviewed_on)) : 'Never' },
       { label: 'Next review', value: p.next_review_on ? esc(day(p.next_review_on)) : 'Not set', tone: p.review_days < 0 ? 'bad' : p.review_days <= 90 ? 'warn' : 'ok' },
-      { label: 'Review cycle', value: `${esc(p.review_months_used)} months${p.review_months ? '' : ' (district setting)'}` }, { label: 'Owner', value: esc(p.owner || p.department || 'No owner') }]) +
+      { label: 'Review cycle', value: `${esc(p.review_months_used)} months${p.review_months ? '' : ' (district setting)'}` }, { label: 'Owner', value: esc(p.owner || p.department || 'No owner') }, { label: 'Who reads it', value: p.public ? 'Staff and the public' : 'Staff' }]) +
     (open ? revCard(open) : '') +
     card('Adopted text', cur?.body ? `<p class="small muted">${adoptedBy(cur)}</p><pre class="govpre">${esc(cur.body)}</pre>` : `<div class="empty">No text on file for this policy. ${cur?.has_document ? 'The adopted copy is filed as a document.' : 'A revision can\'t be drafted against a text that is not here.'}</div>`) +
     rs.filter(r => r !== open).map(revCard).join('') +
@@ -355,6 +371,8 @@ async function policyPage(id) {
     { name: 'note', label: 'Reference', help: 'For example the update number, or the bill.' }, { name: 'body', label: 'Proposed text', type: 'textarea', required: true, full: true, value: cur.body }], 'Save the draft',
     f => act('save_policy_revision', { p_id: null, p_fields: { policy: p.id, proposed_body: f.body, reason: f.why, origin: f.origin, origin_note: f.note } }, 'Draft saved. The adopted policy is unchanged.'),
     'Start from the adopted text and change it. The adopted policy stays as it is until the Board adopts the revision.'));
+  bind('#pubt', 'click', () => p.public ? act('set_policy_public', { p_policies: [p.id], p_public: false }, 'Off the public page. Staff still read it.')
+    : formDialog('Put it on the public page', [], 'Put it on the page', () => act('set_policy_public', { p_policies: [p.id], p_public: true }, 'On the public page.'), LICENSED));
   bind('[data-edit]', 'click', (e, b) => { const r = rev(b.dataset.edit); formDialog('Edit the proposed text', [{ name: 'why', label: 'Why the change is proposed', type: 'textarea', required: true, full: true, value: r.reason }, { name: 'body', label: 'Proposed text', type: 'textarea', required: true, full: true, value: r.proposed_body }], 'Save',
     f => act('save_policy_revision', { p_id: r.id, p_fields: { proposed_body: f.body, reason: f.why } }, 'Saved')); });
   bind('[data-move]', 'click', (e, b) => act('move_policy_revision', { p_revision: b.dataset.move, p_to: b.dataset.to, p_note: null }, b.dataset.to === 'Draft' ? 'Back to draft. An earlier legal review no longer counts.' : 'Moved'));

@@ -195,6 +195,30 @@ final class PlanningPublicScreensTests: XCTestCase {
                        json(#"{"p_screen": "Requests", "p_args": {"r": "R1"}}"#))
     }
 
+    func testARecordToReleaseListsTheFilesThePersonMayRead() throws {
+        let row = try XCTUnwrap(PlanningPublicScreens.row(json(#"""
+        {"id": "F1", "title": "Bus stop change notes", "status": "Goes out as pictures, marked parts blacked out", "tone": "ok", "facts": [],
+         "files": [{"id": "f1", "which": "released", "label": "Open what goes out"}, {"id": "f1", "which": "original", "label": "Open the original"}, {"id": "f1", "which": "mark", "label": "Mark what to take out", "request": "R1"},
+                   {"id": "f1", "which": "everything", "label": "Not a file the phone knows"}]}
+        """#)))
+        XCTAssertEqual(row.files.map(\.which), [.released, .original, .mark])
+        XCTAssertEqual(row.files[2].request, "R1")
+        XCTAssertTrue(row.hasMore)
+        XCTAssertTrue(PlanningPublicScreens.publicInformation.contains("Release"))
+        let approve = try XCTUnwrap(PlanningPublicScreens.Action(json: json(#"{"id": "approve", "label": "Approve this set", "call": "pir_set_decide", "args": {"p_set": "S1", "p_approve": true}, "fields": []}"#)))
+        XCTAssertEqual(approve.arguments([:]), json(#"{"p_set": "S1", "p_approve": true}"#))
+    }
+
+    func testAReleaseFileIsAskedForByItsIdOnly() throws {
+        let requests = ServerRequests(address: try ServerAddress(url: "https://db.example-district.org", key: "sb_publishable_test"))
+        let id = "11111111-2222-3333-4444-555555555555"
+        let made = try XCTUnwrap(requests.releaseFile(id, which: "released", accessToken: "t"))
+        XCTAssertEqual(made.url?.path, "/functions/v1/pir-release/staff")
+        XCTAssertEqual(made.httpMethod, "POST")
+        XCTAssertNil(requests.releaseFile("not-an-id", which: "released", accessToken: "t"))
+        XCTAssertNil(requests.releaseFile(id, which: "everything", accessToken: "t"))
+    }
+
     func testARefusalKeepsItsReason() {
         let s = PlanningPublicScreens.Screen(json: json(#"{"allowed": false, "reason": "This screen is for the Public Information Office."}"#))
         XCTAssertFalse(s.allowed)
