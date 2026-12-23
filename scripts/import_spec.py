@@ -667,6 +667,14 @@ KINDS = [
     col("station", True, "text", "The station's name or identifier. Use the same one for every day.", "KSGR"),
     col("day", True, "date", "", "2026-11-01"),
     col("avg_temp_f", True, "number", "Daily average, °F.", "68.5")]},
+ {"kind": "meter_readings", "title": "Meter readings", "who": "Energy Management (Clerk and above)",
+  "description": "What each meter measured in each interval, as the utility's or the meter's own download gives it. Load the meters first, with their interval. A time already on file is replaced by its row, so the sheet can be loaded again. A missing reading stays missing.",
+  "columns": [
+    col("meter_number", True, "meter number", "", "M-44817"),
+    col("at", True, "date and time", "The district's own clock, 24-hour: 2026-11-01 14:00.", "2026-11-01 14:00"),
+    col("value", True, "number", "Use in that interval, in the meter's unit, before its multiplier.", "182.5"),
+    col("demand", False, "number", "Highest demand in that interval, if the meter gives it.", ""),
+    col("estimated", False, "yes | no", "Yes when the utility estimated it.", "no")]},
  {"kind": "board_meetings", "title": "Board meeting schedule", "who": "Board Services (Specialist and above)",
   "description": "The year's Board meetings. Each one opens with the usual agenda sections; items are placed later. A meeting brought in this way is not published.",
   "columns": [

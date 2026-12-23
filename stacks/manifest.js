@@ -379,6 +379,7 @@ export default {
         "utility_accounts",
         "utility_meters",
         "utility_bills",
+        "meter_readings",
         "energy_equipment",
         "energy_budgets",
         "weather_days"

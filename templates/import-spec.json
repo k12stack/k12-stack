@@ -3685,6 +3685,49 @@
   ]
  },
  {
+  "kind": "meter_readings",
+  "title": "Meter readings",
+  "who": "Energy Management (Clerk and above)",
+  "description": "What each meter measured in each interval, as the utility's or the meter's own download gives it. Load the meters first, with their interval. A time already on file is replaced by its row, so the sheet can be loaded again. A missing reading stays missing.",
+  "columns": [
+   {
+    "name": "meter_number",
+    "required": true,
+    "type": "meter number",
+    "help": "",
+    "example": "M-44817"
+   },
+   {
+    "name": "at",
+    "required": true,
+    "type": "date and time",
+    "help": "The district's own clock, 24-hour: 2026-11-01 14:00.",
+    "example": "2026-11-01 14:00"
+   },
+   {
+    "name": "value",
+    "required": true,
+    "type": "number",
+    "help": "Use in that interval, in the meter's unit, before its multiplier.",
+    "example": "182.5"
+   },
+   {
+    "name": "demand",
+    "required": false,
+    "type": "number",
+    "help": "Highest demand in that interval, if the meter gives it.",
+    "example": ""
+   },
+   {
+    "name": "estimated",
+    "required": false,
+    "type": "yes | no",
+    "help": "Yes when the utility estimated it.",
+    "example": "no"
+   }
+  ]
+ },
+ {
   "kind": "board_meetings",
   "title": "Board meeting schedule",
   "who": "Board Services (Specialist and above)",
