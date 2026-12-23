@@ -133,8 +133,8 @@ select t_ok(jsonb_array_length(discipline_overview() -> 'incidents') >= 1
 
 -- ===================================================================== The campus office
 select sr9_as('student_records_office');
-select t_ok(sr9_screens() = array['Attendance', 'Data protection', 'Discipline', 'Enrollment', 'Families', 'Students'],
-            'The campus office gets Students, Families, Enrollment, Attendance, Discipline and Data protection');
+select t_ok(sr9_screens() = array['Attendance', 'Data protection', 'Discipline', 'Enrollment', 'Families', 'Next year', 'Students'],
+            'The campus office gets Students, Families, Enrollment, Next year, Attendance, Discipline and Data protection');
 select t_ok(schedule_overview() is null and grades_overview() is null and programs_overview() is null,
             'and the readers of the other three refuse them, as the menu does');
 select t_ok(not (discipline_overview() ->> 'can_manage')::boolean
