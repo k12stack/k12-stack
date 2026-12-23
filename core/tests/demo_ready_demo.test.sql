@@ -19,6 +19,12 @@ begin
   return out;
 end $$;
 
+-- A family leave as an older load of the demo left it, with no notice day: copying it places the HR task (0562)
+alter table absences disable trigger user;
+insert into absences (org_id, person, leave_type, starts, ends, status, workdays, calendar_days)
+  select :'TPL', id, 'FML', current_date + 30, current_date + 60, 'Requested', 21, 31 from people where org_id = :'TPL' and active and level = 1 order by full_name limit 1;
+alter table absences enable trigger user;
+
 -- ===== Making them =====
 -- The sweep's own reminders in the demo district first, so that every copy below starts from the same rows
 select sweep_all_organizations() \g /dev/null
@@ -102,6 +108,17 @@ select ops.demo_loading(false);
 select t_ok(ops.keep_demo_ready() = 'made one', 'After the load, copies are made again');
 select sweep_all_organizations();
 select t_ok((select count(*) from organizations where spare) = 1, 'The hourly sweep removes the retired ones');
+
+-- ===== When a copy can't be made (0562) =====
+update organizations set expires_at = now() where spare;
+create function pg_temp.fails() returns trigger language plpgsql as $$ begin if current_setting('k12.cloning', true) = 'on' then raise exception 'no copy today'; end if; return new; end $$;
+create trigger zz_fails before insert on work_orders for each row execute function pg_temp.fails();
+select ops.keep_demo_ready() as did \gset
+select t_ok(:'did' = 'could not make one' and not exists (select 1 from organizations where spare and expires_at > now()), 'A copy that fails leaves nothing behind');
+select t_ok(ops.keep_demo_ready() = 'the demo data is loading', 'and the job waits before it tries again');
+drop trigger zz_fails on work_orders;
+select ops.demo_loading(false);
+select t_ok(ops.keep_demo_ready() = 'made one', 'then makes one');
 
 -- ===== A district's own server =====
 update organizations set kind = 'district' where id = :'TPL';
