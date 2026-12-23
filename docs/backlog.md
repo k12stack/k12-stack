@@ -87,16 +87,17 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Counsel confirms what form satisfies the TEC 22A.055 affidavit; then track the form on file.
 - FMLA workweeks for part-time schedules (workdays are divided by five today), and the 50-employees-within-75-miles test.
 - TEC 21.0032 phase-in years for foundation subjects other than K-5 reading and mathematics, from a verified source.
-- Contract season: renewal and nonrenewal notices, resignation deadlines, the board list.
+- Contract season (0572): counsel confirms the last day for a nonrenewal notice, how it is given, the last day to resign without consent, and whether a typed name signs a contract. Continuing contracts, and the district's own contract as a file, are later.
 - `complete_onboarding_item` should refuse the registry item the way it refuses clearance and credential.
-- Appraisal (T-TESS, T-PESS). Compensation plan: salary schedules, steps, creditable service, stipends; the teacher service record.
+- Pay plans (0571): the State's minimum for the next school year when TEA publishes it; what a raise does to benefits. Service records (0570): counsel compares the printed record with the State's form.
+- Hiring desk (0574): text messages to applicants, and one interview day for many of them.
 - Benefits, TRS and retire-rehire. District-added leave types (bereavement, sick leave bank, state sick leave).
 - Time and pay (0320 to 0323), left for later: counsel confirms the comp time agreement form and any limits for grant-paid staff; approving extra
   duty could hold the budget money (today it only checks there is room); Finance could draft the correcting entry when a confirmed grant time
   record differs from the charge; shift swaps, open shifts and schedules built for a team; a wall-mounted time clock's own connector (punches
   come in by file today); meal breaks taken off automatically (not built on purpose: pay follows the punches).
 - PEIMS/TSDS staff reporting. The personnel file, the medical file, and the employee's choice to withhold a home address.
-- Turnover, time to fill and vacancy days on the overview. Voluntary EEO and veteran information on applications (counsel first).
+- Turnover on the overview (time to fill and vacancies are on the Hiring desk). Voluntary EEO and veteran information on applications (counsel first).
 - Owner decision: "Human Resource Stack" or "Human Resources Stack"; the home page says 22 employees and the demo 27; demo personas named "Demo HR Director" beside real-sounding names.
 
 ## Employee

@@ -97,11 +97,11 @@ select pg_temp.swap('_campus_app_may(text,text)', $x$'My requests', 'My HR',$x$,
 select pg_temp.swap('_campus_app_may(text,text)', $x$'My team', 'Grievances',$x$, $x$'My team', 'Staffing', 'Grievances',$x$);
 -- The Employee Stack's screens are every employee's, whether or not they do another office's work there
 select pg_temp.swap('shared_screen(text,text,text,text,boolean)', $x$if not coalesce(_app_menu_may(p_stack, p_screen), false) then$x$, $x$if not coalesce(case when p_stack = 'campus' then _campus_app_may(p_stack, p_screen) else _app_menu_may(p_stack, p_screen) end, false) then$x$);
-select _register_app_screen('hr', 'Hiring desk', 'Human Resources', 'Hiring desk', 'person.crop.rectangle.stack', '_app_menu_may(text,text)', 31);
-select _register_app_screen('hr', 'Contracts', 'Human Resources', 'Contracts', 'signature', '_app_menu_may(text,text)', 32);
-select _register_app_screen('hr', 'Pay plans', 'Human Resources', 'Pay plans', 'tablecells', '_app_menu_may(text,text)', 33);
-select _register_app_screen('hr', 'Service records', 'Human Resources', 'Service records', 'clock.arrow.circlepath', '_app_menu_may(text,text)', 34);
-select _register_app_screen('hr', 'Job descriptions', 'Human Resources', 'Job descriptions', 'doc.text', '_app_menu_may(text,text)', 35);
+select _register_app_screen('hr', 'Hiring desk', 'Human Resources', 'Hiring desk', 'person.crop.rectangle.stack', '_app_menu_may(text,text)', 41);
+select _register_app_screen('hr', 'Contracts', 'Human Resources', 'Contracts', 'signature', '_app_menu_may(text,text)', 43);
+select _register_app_screen('hr', 'Pay plans', 'Human Resources', 'Pay plans', 'tablecells', '_app_menu_may(text,text)', 44);
+select _register_app_screen('hr', 'Service records', 'Human Resources', 'Service records', 'clock.arrow.circlepath', '_app_menu_may(text,text)', 45);
+select _register_app_screen('hr', 'Job descriptions', 'Human Resources', 'Job descriptions', 'doc.text', '_app_menu_may(text,text)', 42);
 select _register_app_screen('campus', 'My job', 'Employee', 'My job', 'briefcase', '_campus_app_may(text,text)', 22);
 select _register_app_screen('campus', 'Staffing', 'Employee', 'Staffing', 'person.3.sequence', '_campus_app_may(text,text)', 45);
 select _register_app_screen('business_office', 'Positions to fund', 'Business and Finance', 'Positions to fund', 'person.badge.plus', '_app_menu_may(text,text)', 90);

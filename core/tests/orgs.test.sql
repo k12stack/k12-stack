@@ -242,7 +242,9 @@ select t_ok(not exists (
                            'setup_stacks', 'setup_items', 'setup_choices', 'setup_screens', 'setup_edges', 'setup_counts', 'setup_aliases', 'setup_samples', 'feeds',
                            -- Code: the starter goals of each stack and the measures that serve them (0380 to 0383), the same for
                            -- every district, written only by migrations. A district's own goals and targets are behind the wall.
-                           'goal_library', 'measure_library')
+                           'goal_library', 'measure_library',
+                           -- Law: the State's published minimum salaries (0571), the same for every district, written only by migrations.
+                           'state_minimum_salaries')
      and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname
                        and p.policyname = 'org_wall' and p.permissive = 'RESTRICTIVE')),
   'Every district table has the organization wall');

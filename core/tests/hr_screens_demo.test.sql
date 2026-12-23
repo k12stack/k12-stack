@@ -39,7 +39,7 @@ select t_ok((select count(*) from app_screens where stack = 'hr' and screen in (
               and may = '_hr_app_may(text,text)'::regprocedure) = 3,
             'and My HR, Jobs and My hiring follow their own test');
 select t_ok((select array_agg(screen order by sort) from app_screens where stack = 'hr' and sort < 900)
-              = array['Overview', 'People', 'Positions', 'Hiring', 'Credentials', 'Staff courses', 'Clearances', 'Calendars', 'Pay rates', 'Leave',
+              = array['Overview', 'People', 'Positions', 'Hiring', 'Hiring desk', 'Job descriptions', 'Contracts', 'Pay plans', 'Service records', 'Credentials', 'Staff courses', 'Clearances', 'Calendars', 'Pay rates', 'Leave',
                       'Substitutes', 'Time', 'Jobs and shifts', 'Kiosk', 'Relations', 'Onboarding', 'My HR', 'Jobs', 'My hiring'],
             'in the website''s menu order, with Settings and Import after them');
 select t_ok(not exists (select 1 from pg_proc where proname like 'public\_%' and pronamespace = 'public'::regnamespace

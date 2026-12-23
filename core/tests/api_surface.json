@@ -153,7 +153,7 @@
   "approve_invoice(p_invoice text)",
   "approve_job_description(p_id uuid)",
   "approve_legal_change(p_version uuid, p_role text, p_note text)",
-  "approve_loaded_postings(p_file uuid)",
+  "approve_loaded_postings(p_load uuid)",
   "approve_message(p_message text)",
   "approve_message_version(p_message text, p_language text)",
   "approve_next_year(p_year uuid)",
