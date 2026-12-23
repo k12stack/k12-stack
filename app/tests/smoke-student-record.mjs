@@ -52,9 +52,10 @@ export async function staff({ page, base, ok, shot, calls, settled }) {
 
   // A student who walks in: the courses they asked for are ticked, and only what fits is placed
   const S0 = SIS.schedule_overview, ask = S0.courses[0].id;
-  await answer({ student_schedule: { allowed: true, classes: [], requests: [{ course_id: ask, course: S0.courses[0].name, priority: 1, alternate: false }] }, suggest_schedule: { allowed: true, student: 'Reyes, Ana', classes: [{ section: 'sec1', course: 'Algebra II', number: '01', period: '1', term: null, teacher: null, room: null, left: 2 }], left_out: [{ course: 'Art I', why: 'Every section is full' }] }, place_student: { allowed: true, classes: 1, sent: 1, waiting: 0 } });
+  await answer({ student_schedule: { allowed: true, classes: [], requests: [{ course_id: ask, year_id: S0.year.id, course: S0.courses[0].name, priority: 1, alternate: false }, { course_id: S0.courses[1].id, year_id: 'another', course: S0.courses[1].name, priority: 1, alternate: false }] }, suggest_schedule: { allowed: true, student: 'Reyes, Ana', classes: [{ section: 'sec1', course: 'Algebra II', number: '01', period: '1', term: null, teacher: null, room: null, left: 2 }], left_out: [{ course: 'Art I', why: 'Every section is full' }] }, place_student: { allowed: true, classes: 1, sent: 1, waiting: 0 } });
   await settled(); await page.click('#walkin'); await page.selectOption('#wf select[name=student]', { index: 1 }); await page.waitForFunction(id => document.querySelector(`#wf input[value="${id}"]`).checked, ask);
   await page.click('#wf button.primary'); await page.waitForSelector('#wp'); await shot('walk-in');
+  ok(await page.locator('#wf input[name=c]:checked').count() === 1, 'Only this year\'s requests are ticked');
   ok(/Art I \(every section is full\)/.test(await page.textContent('#wout')), 'Schedule one student shows what fits, and why a course was left out');
   await page.click('#wp button.primary'); await called('place_student');
   p = await last(calls, 'place_student');
