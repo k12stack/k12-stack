@@ -133,7 +133,7 @@ begin
   if j is not null then
     insert into applications (app_no, posting, snapshot, answers, status, meets_minimum, rating, submitted_at, offer_waiting)
       select _hire_no('application'), j, jsonb_build_object('full_name', 'Nadia Farrow (synthetic)', 'email', 'nadia.farrow@example.com', 'phone', '(555) 010-4490', 'city', 'Cedar Springs', 'state', 'TX', 'headline', 'Special education teacher, 14 years', 'years_experience', 14), '{}', 'Recommended', true, 5, now() - interval '12 days',
-        jsonb_build_object('salary', p.salary_max + 1500, 'start', greatest(coalesce(p.start_date, today + 30), today + 14), 'respond_by', today + 7, 'why', 'Fourteen years, and the job has been open since October (demo).', 'made_by', 'd0000000-0000-0000-0000-000000000010', 'made_at', now() - interval '5 hours') from job_postings p where p.id = j and p.salary_max is not null;
+        jsonb_build_object('salary', p.salary_max + 1500, 'start', greatest(coalesce(p.start_date, today + 30), today + 14), 'respond_by', today + 7, 'why', 'Fourteen years, and the job has been open since October (demo).', 'made_by', 'd0000000-0000-0000-0000-00000000000e', 'made_at', now() - interval '5 hours') from job_postings p where p.id = j and p.salary_max is not null;
   end if;
 
   delete from demo_sessions where auth_user_id = uid;

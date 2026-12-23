@@ -83,8 +83,8 @@ select _register_provider('screen', 'people.staffing', 'people', 'people_staffin
 
 -- ---------------------------------------------------------------- where they show
 insert into app_menu_screens (stack, screen, needs) values
-  ('hr', 'Hiring desk', '{}'), ('hr', 'Contracts', '{}'), ('hr', 'Pay plans', '{}'), ('hr', 'Service records', '{}'), ('hr', 'Job descriptions', '{}'),
-  ('campus', 'My job', '{}'), ('campus', 'Staffing', array['part:supervisor']::text[]),
+  ('hr', 'Hiring desk', array[]::text[]), ('hr', 'Contracts', array[]::text[]), ('hr', 'Pay plans', array[]::text[]), ('hr', 'Service records', array[]::text[]), ('hr', 'Job descriptions', array[]::text[]),
+  ('campus', 'My job', array[]::text[]), ('campus', 'Staffing', array['part:supervisor']::text[]),
   ('business_office', 'Positions to fund', array['part:work:accounts_payable']::text[]);
 create or replace function pg_temp.swap(p_fn regprocedure, p_from text, p_to text, p_times int default 1) returns void language plpgsql as $$
 declare def text := replace(pg_get_functiondef(p_fn), E'\r', ''); n int;
@@ -95,6 +95,8 @@ begin
 end $$;
 select pg_temp.swap('_campus_app_may(text,text)', $x$'My requests', 'My HR',$x$, $x$'My requests', 'My HR', 'My job',$x$);
 select pg_temp.swap('_campus_app_may(text,text)', $x$'My team', 'Grievances',$x$, $x$'My team', 'Staffing', 'Grievances',$x$);
+-- The Employee Stack's screens are every employee's, whether or not they do another office's work there
+select pg_temp.swap('shared_screen(text,text,text,text,boolean)', $x$if not coalesce(_app_menu_may(p_stack, p_screen), false) then$x$, $x$if not coalesce(case when p_stack = 'campus' then _campus_app_may(p_stack, p_screen) else _app_menu_may(p_stack, p_screen) end, false) then$x$);
 select _register_app_screen('hr', 'Hiring desk', 'Human Resources', 'Hiring desk', 'person.crop.rectangle.stack', '_app_menu_may(text,text)', 31);
 select _register_app_screen('hr', 'Contracts', 'Human Resources', 'Contracts', 'signature', '_app_menu_may(text,text)', 32);
 select _register_app_screen('hr', 'Pay plans', 'Human Resources', 'Pay plans', 'tablecells', '_app_menu_may(text,text)', 33);
@@ -113,5 +115,6 @@ insert into import_kinds (kind, title, description, who, columns, sort) values
 on conflict (kind) do update set title = excluded.title, description = excluded.description,
   who = excluded.who, columns = excluded.columns, sort = excluded.sort;
 update import_kinds set in_pieces = true where kind in ('service_years', 'past_applicants');
+update import_kinds set no_undo = 'It is money or pay, which is corrected with an entry and never erased.' where kind = 'pay_plan_lines';
 revoke all on function people_my_job_screen(jsonb), _my_request_fields(), people_staffing_screen(jsonb), people_hr_group_todo(jsonb) from public, anon, authenticated;
 select _hand_functions_to_app();

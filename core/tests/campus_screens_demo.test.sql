@@ -29,8 +29,8 @@ grant execute on function cp4_as(text), cp4_screens(), cp4_count(text) to authen
 
 -- ===================================================================== registration
 select t_ok((select count(*) from app_screens where stack = 'campus' and area = 'Employee'
-              and may = '_campus_app_may(text,text)'::regprocedure) = 19,
-            'Nineteen Employee Stack screens are registered, in the Employee area, following the website''s menu');
+              and may = '_campus_app_may(text,text)'::regprocedure) = 21,
+            'Twenty-one Employee Stack screens are registered, in the Employee area, following the website''s menu');
 select t_ok((select array_agg(screen order by sort) from app_screens where stack = 'campus' and sort < 900)
               = array['My day', 'My requests', 'My HR', 'My courses', 'Absences', 'My team', 'My tickets', 'How-to guides', 'Directory', 'Forms', 'Subs', 'Staff', 'Access', 'District policies', 'Grievances', 'Legal holds', 'Sub jobs', 'My schedule', 'My profile'],
             'in the website''s menu order, the substitute''s screens last');

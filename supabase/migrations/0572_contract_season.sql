@@ -6,7 +6,7 @@
 -- this was written, so the days are entered by the district, signing here is off until it is turned on, and the words of each
 -- contract are the district's own.
 insert into settings (org_id, key, value, basis, category, label, description, value_type, owner)
-select o.id, 'hr_contracts_signed_here', 'false', 'Off until your attorney agrees that a typed name, sent while signed in, can sign an employment contract. Until then record each signed paper contract.', 'Human Resources', 'Employees sign their contract in K12 Stack', 'When this is on, each person reads their contract, types their name and signs. The words, the time and a fingerprint of the words are kept.', 'boolean', 'department:human_resources' from organizations o on conflict do nothing;
+select o.id, 'hr_contracts_signed_here', 'false', 'Off until your attorney agrees that a typed name, sent while signed in, can sign an employment contract. Until then record each signed paper contract.', 'Human Resources', 'Employees sign their contract in K12 Stack', 'When this is on, each person reads their contract, types their name and signs. The words, the time and a fingerprint of the words are kept. It is under My job, so the Employee Stack has to be on.', 'boolean', 'department:human_resources' from organizations o on conflict do nothing;
 insert into authority_rules (org_id, action, role_min, note) select o.id, x.a, x.r, x.n from organizations o cross join (values
   ('people.contract_season.run', 'Manager', 'Open a contract season, enter its days, record the Board''s action, send contracts and record notices'),
   ('people.contract_season.review', 'Manager', 'Agree with a supervisor''s recommendation; never your own contract or your own recommendation')) x(a, r, n)

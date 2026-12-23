@@ -30,8 +30,9 @@ create function _position_cost(p_grade text, p_fte numeric, p_calendar text) ret
 create function _leads_people(p_person uuid) returns boolean language sql stable security definer set search_path = public as $$
   select exists (select 1 from position_assignments x join positions q on q.reports_to = x.position where x.person = p_person and x.starts <= _gov_today() and (x.ends is null or x.ends >= _gov_today())) $$;
 create function request_position(p jsonb) returns jsonb language plpgsql security definer set search_path = public as $$
-declare me uuid := current_person_id(); acct uuid; camp uuid := nullif(p ->> 'campus', '')::uuid; id_ uuid; many int := coalesce(nullif(p ->> 'how_many', '')::int, 1); f numeric := coalesce(nullif(p ->> 'fte', '')::numeric, 1);
+declare me uuid := current_person_id(); acct uuid; camp uuid; id_ uuid; many int; f numeric;
 begin
+  camp := nullif(p ->> 'campus', '')::uuid; many := coalesce(nullif(p ->> 'how_many', '')::int, 1); f := coalesce(nullif(p ->> 'fte', '')::numeric, 1);
   if me is null or not (_hr_at_least(2) or _leads_people(me)) then return refuse('people.position.request', 'Someone who supervises people, or Human Resources, asks for a position.'); end if;
   if nullif(trim(p ->> 'title'), '') is null or nullif(trim(p ->> 'why'), '') is null then return refuse('people.position.request', 'Name the position and say why it is needed.'); end if;
   if f <= 0 or f > 1 or many not between 1 and 200 then return refuse('people.position.request', 'A position is up to one full job, and one request is for up to 200.'); end if;

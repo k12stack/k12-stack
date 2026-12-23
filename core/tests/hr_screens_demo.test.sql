@@ -28,13 +28,13 @@ end $$;
 grant execute on function hr8_as(text), hr8_screens(), hr8_count(text) to authenticated;
 
 create temp table hr8_staff_screens (screen text);
-insert into hr8_staff_screens values ('Overview'), ('People'), ('Positions'), ('Hiring'), ('Credentials'), ('Staff courses'), ('Clearances'),
+insert into hr8_staff_screens values ('Overview'), ('People'), ('Positions'), ('Hiring'), ('Hiring desk'), ('Job descriptions'), ('Contracts'), ('Pay plans'), ('Service records'), ('Credentials'), ('Staff courses'), ('Clearances'),
   ('Calendars'), ('Pay rates'), ('Leave'), ('Substitutes'), ('Time'), ('Jobs and shifts'), ('Kiosk'), ('Relations'), ('Onboarding');
 grant select on hr8_staff_screens to authenticated;
 
 select t_ok((select count(*) from app_screens where stack = 'hr' and area = 'Human Resources' and sort < 900
-              and may = '_app_menu_may(text,text)'::regprocedure) = 16,
-            'Sixteen HR screens are registered in the Human Resources area, following the website''s menu');
+              and may = '_app_menu_may(text,text)'::regprocedure) = 21,
+            'Twenty-one HR screens are registered in the Human Resources area, following the website''s menu');
 select t_ok((select count(*) from app_screens where stack = 'hr' and screen in ('My HR', 'Jobs', 'My hiring')
               and may = '_hr_app_may(text,text)'::regprocedure) = 3,
             'and My HR, Jobs and My hiring follow their own test');

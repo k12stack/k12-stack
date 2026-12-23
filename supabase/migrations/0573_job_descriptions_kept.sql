@@ -2,7 +2,7 @@
 -- with the one before it; whoever wrote the change doesn't approve it; managers comment before it is approved; and, when the
 -- district turns it on, each employee reads and signs the version of their job. Writing and approving stay where they were.
 insert into settings (org_id, key, value, basis, category, label, description, value_type, owner)
-select o.id, 'hr_job_description_signed', 'false', 'A district choice.', 'Human Resources', 'Employees read and sign their job description', 'When this is on, each person whose position has an approved job description gets a to-do to read it and type their name, again each time a new version is approved.', 'boolean', 'department:human_resources' from organizations o on conflict do nothing;
+select o.id, 'hr_job_description_signed', 'false', 'A district choice.', 'Human Resources', 'Employees read and sign their job description', 'When this is on, each person whose position has an approved job description gets a to-do to read it and type their name, again each time a new version is approved. It is under My job, so the Employee Stack has to be on.', 'boolean', 'department:human_resources' from organizations o on conflict do nothing;
 
 alter table job_descriptions add column edited_by uuid references people(id) deferrable;
 create table job_description_versions (
@@ -33,7 +33,7 @@ end $$;
 create trigger job_descriptions_kept after update of status on job_descriptions for each row execute function _jd_kept();
 create function _jd_kept_first() returns trigger language plpgsql security definer set search_path = public as $$
 begin
-  if new.status = 'Approved' then insert into job_description_versions (org_id, job_description, version, said, edited_by, approved_by, approved_on) values (new.org_id, new.id, new.version, _jd_said(new), new.created_by, new.approved_by, new.approved_on) on conflict do nothing; end if;
+  if new.status = 'Approved' and coalesce(current_setting('k12.cloning', true), '') <> 'on' then insert into job_description_versions (org_id, job_description, version, said, edited_by, approved_by, approved_on) values (new.org_id, new.id, new.version, _jd_said(new), new.created_by, new.approved_by, new.approved_on) on conflict do nothing; end if;
   return new;
 end $$;
 create trigger job_descriptions_kept_first after insert on job_descriptions for each row execute function _jd_kept_first();
