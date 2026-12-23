@@ -2509,7 +2509,7 @@ ok(await page.locator('.me-count').innerText() === '3', 'App: the to-do count st
 await shot('app-me-dashboard');
 await page.locator('.me-tile').first().click(); await page.waitForSelector('#dlg .me-big');
 ok(await page.locator('#dlg a.me-go').getAttribute('href') === '/#/work_orders/work-orders', 'App: every number opens the records behind it');
-ok(await page.locator('#dlg .me-bars path').count() === 2 && await page.locator('#dlg .me-bars td').count() === 12 && /How it is counted/.test(await page.locator('#dlg').innerText()), 'App: a measure opens to its four-week periods, the numbers in a table, and how it is counted');
+ok(await page.locator('#dlg .me-bars path').count() === 2 && await page.locator('#dlg .me-bars td').count() === 6 && await page.locator('#dlg .me-bars th[scope=row]').count() === 6 && /How it is counted/.test(await page.locator('#dlg').innerText()), 'App: a measure opens to its four-week periods, the numbers in a table, and how it is counted');
 await shot('app-me-measure'); await page.locator('#dlg .x').click();
 await page.evaluate(() => { window.__calls.length = 0; });
 await page.locator('#customize').click();

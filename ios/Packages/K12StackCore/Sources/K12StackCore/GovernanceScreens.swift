@@ -332,6 +332,8 @@ public enum GovernanceScreens {
             case upload
             /// A stored file is removed first, then the call writes down that it is gone.
             case erase
+            /// A text file read on the phone, such as a project schedule, and sent whole to the call that reads it (0471).
+            case textfile
         }
 
         /// What a file is for, so the server can say where it goes.
@@ -355,8 +357,6 @@ public enum GovernanceScreens {
                 }
                 return (.board_file_path, .object(["p_kind": .string(kind), "p_ref": .string(ref), "p_sha256": .string(sha256), "p_ext": .string(ext)]))
             }
-            /// A text file read on the phone, such as a project schedule, and sent whole to the call that reads it (0471).
-            case textfile
         }
 
         public var id: String
