@@ -41,7 +41,8 @@ await page.route('**/app/vendor/supabase-js-*.mjs', async route => route.fulfill
 await page.route('https://fonts.googleapis.com/**', route => route.fulfill({ contentType: 'text/css', body: '' }));
 let checks = 0;
 const ok = (cond, msg) => { if (!cond) { console.error('FAIL - ' + msg); process.exitCode = 1; } else { checks++; console.log('ok - ' + msg); } };
-const shot = async name => { if (SHOTS) await page.screenshot({ path: join(SHOTS, name + '.png'), fullPage: true }); };
+// Every screen and dialog that is pictured is also read for accessibility
+const shot = async name => { await a11y(page, name, access); if (SHOTS) await page.screenshot({ path: join(SHOTS, name + '.png'), fullPage: true }); };
 const settled = () => page.waitForFunction(() => document.querySelector('main h1') && !/Loading/.test(document.querySelector('main').textContent));
 const calls = fn => page.evaluate(f => window.__calls.filter(c => c.fn === f), fn);
 
@@ -141,7 +142,7 @@ ok(await page.locator('.stack[data-s="business_office"]').count() === 1
 const text = await page.textContent('#app');
 ok(!/AP Manager|Director of Maintenance|Acting as/.test(text), 'The list of stacks has no job-title logins');
 ok(await page.locator('input[type=password]').count() === 0, 'There is no password login');
-await shot('00-launcher'); await a11y(page, 'the list of stacks', access);
+await shot('00-launcher');
 
 for (const [stack, menu] of Object.entries(MENUS)) {
   await page.click(`.stack[data-s="${stack}"]`);
@@ -160,7 +161,6 @@ for (const [stack, menu] of Object.entries(MENUS)) {
     await settled();
     const notices = await page.locator('main .notice').allTextContents();
     ok(notices.length === 0 && (v === "Stacks" || !/Coming soon/.test(await page.textContent("main"))) && !(await page.textContent("main")).includes("undefined"), `${stack}: ${v} renders${notices.length ? ' — ' + notices.join(' | ') : ''}`);
-    await a11y(page, `${stack} ${v}`, access);
     await shot(`${stack}-${slug(v)}`);
   }
   await page.click('.side .back');
@@ -2156,7 +2156,8 @@ ok((await calls('process_step')).filter(c => c.params.p_op === 'submit').length 
 await page.setViewportSize({ width: 1280, height: 900 });
 
 { const found = Object.entries(access).sort((a, b) => b[1].length - a[1].length);
-  console.log(`Accessibility: ${found.length} problems`); for (const [what, at] of found) console.log(`  ${what} | ${at.length} | ${at[0]}`); }
+  console.log(`Accessibility: ${found.length} problems`); for (const [what, at] of found) console.log(`  ${what} | ${at.length} | ${at[0]}`);
+  ok(found.length === 0, 'WCAG 2.1 AA: nothing a machine can find on any screen, light or dark (app/tests/a11y.mjs)'); }
 ok(errors.length === 0, 'No script errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
 console.log(`${checks} checks`);
 await browser.close();

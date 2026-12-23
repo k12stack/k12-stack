@@ -11,7 +11,7 @@ export const audit = page => page.evaluate(() => {
   const shown = el => { const r = el.getBoundingClientRect(), s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none' && !el.closest('[aria-hidden="true"],[inert]'); };
   const text = el => (el?.textContent || '').trim();
   const byId = ids => (ids || '').split(/\s+/).map(i => text(document.getElementById(i))).join(' ').trim();
-  const named = el => (el.getAttribute('aria-label') || '').trim() || byId(el.getAttribute('aria-labelledby')) || text(el) || [...el.querySelectorAll('img[alt],svg title')].map(x => x.getAttribute('alt') || text(x)).join('').trim() || (el.getAttribute('title') || '').trim();
+  const named = el => (el.getAttribute('aria-label') || '').trim() || byId(el.getAttribute('aria-labelledby')) || text(el) || [...el.querySelectorAll('[aria-label],img[alt],svg title')].map(x => x.getAttribute('aria-label') || x.getAttribute('alt') || text(x)).join('').trim() || (el.getAttribute('title') || '').trim();
   const top = document.querySelector('dialog[open]') || document.body, all = q => [...top.querySelectorAll(q)].filter(shown);
 
   if (!document.documentElement.lang) add('language', '3.1.1', document.documentElement);
@@ -53,10 +53,13 @@ export const audit = page => page.evaluate(() => {
 
 /** Adds a screen's problems to the tally, in light and in dark. */
 export async function check(page, where, tally) {
+  // Colors change over a moment when the theme does; this reads where they end
+  const still = await page.addStyleTag({ content: '*,*::before,*::after{transition:none!important;animation:none!important}' });
   const was = await page.evaluate(() => document.documentElement.dataset.theme || '');
   for (const theme of ['light', 'dark']) {
     await page.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
     for (const p of await audit(page)) { const k = `${p.rule} ${p.sc} ${p.what}`; (tally[k] ||= []).push(`${where} (${theme})`); }
   }
   await page.evaluate(t => { if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; }, was);
+  await still.evaluate(el => el.remove());
 }
