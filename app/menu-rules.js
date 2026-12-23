@@ -60,10 +60,10 @@ export default {
   student_records: {
     brief: ['Students', 'Enrollment', 'Attendance', 'Discipline'],
     notice: student(['Students', 'Families', 'Enrollment', 'Transfers', 'Attendance', 'Scheduling', 'Report cards', 'Discipline',
-      'Special programs', 'Athletics', 'Data protection']),
+      'Special programs', 'Athletics', 'Check-out', 'Data protection']),
   },
   elevate: { brief: ['Overview', 'Command center', 'Reports'] },
-  technology: { needs: { Links: MG }, brief: ['Overview', 'Tickets', 'Replacement plan', 'Cybersecurity'] },
+  technology: { needs: { Links: MG }, brief: ['Overview', 'Tickets', 'Replacement plan', 'Cybersecurity'], notice: student(['Check-out']) },
   // Closed sessions stays with the board office's managers on the menu; the server decides who reads one.
   governance: {
     needs: { ...each(CAB, ['Workspace', 'Meeting briefing', 'Agendas']),

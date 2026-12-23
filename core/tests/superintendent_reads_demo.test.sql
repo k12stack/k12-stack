@@ -92,8 +92,9 @@ select t_ok(not exists (
 
 select t_ok((select count(*) from capabilities where app_id = 'student_records' and record_class is distinct from 'student') = 0
             and (select record_class from capabilities where key = 'learning.class.teach') = 'student'
-            and (select count(*) from capabilities where app_id in ('hr', 'technology', 'campus') and record_class is not null) = 0,
-  'Every Student Records capability, and the classroom ones that open a roster, is marked as opening a student record');
+            and (select count(*) from capabilities where app_id in ('hr', 'technology', 'campus') and record_class is not null and key <> 'technology.checkout.manage') = 0
+            and (select record_class from capabilities where key = 'technology.checkout.manage') = 'student',
+  'Every Student Records capability, the classroom ones that open a roster, and Technology''s check-out (0378), is marked as opening a student record');
 
 -- The reviewed views that only read and write a log line or a refusal: the only ones that carry the reading mark. The API
 -- runs them where a change is possible (they write the log), so the mark is what lets the superintendent read there.

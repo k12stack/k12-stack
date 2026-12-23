@@ -325,7 +325,7 @@ function render(d, h, s) {
   shell(d, `<section class="hero"><div class="eyebrow">${esc(d.district)} · Family portal</div><h1>Hello, ${esc(String(h.name || '').split(' ')[0])}</h1>
       <p>${kids.length ? 'Your students and what you can see for each.' : 'No students are linked to your account yet. The campus office links them after it verifies you.'}</p></section>
     ${kids.map(k => student(k)).join('')}
-    <div id="regcard"></div><div id="transfercard"></div><div id="sisfamily"></div>
+    <div id="regcard"></div><div id="itemscard"></div><div id="transfercard"></div><div id="sisfamily"></div>
     <p class="small muted">Grades, attendance and messages appear here as the district turns on its learning system. What you can see follows federal and Texas law
       (FERPA, 34 CFR §99.4; Tex. Educ. Code §26.004) and any court order on file.</p>`, s);
   bindFamily(d, h);
@@ -468,6 +468,7 @@ function classTables(classes, passing) {
 function bindFamily(d, h) {
   registrationCard();
   import('./family-transfers.js').then(m => m.transferCard($('#transfercard'), { rpc, esc, day, pill, toast }));
+  import('./family-items.js').then(m => m.itemsCard($('#itemscard'), { rpc, esc, day, pill }));
   sisFamily(h);
   document.querySelectorAll('[data-grades]').forEach(b => b.addEventListener('click', async () => {
     const box = document.getElementById('g-' + b.dataset.grades);

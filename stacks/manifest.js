@@ -1083,6 +1083,7 @@ export default {
         "Discipline",
         "Special programs",
         "Athletics",
+        "Check-out",
         "Data protection"
       ],
       "menus": {
@@ -1097,6 +1098,7 @@ export default {
           "Discipline",
           "Special programs",
           "Athletics",
+          "Check-out",
           "Data protection",
           "Settings",
           "Import"
@@ -1113,7 +1115,8 @@ export default {
         "Discipline": "sis.discipline.report",
         "Special programs": "sis.programs.refer",
         "Transfers": "campus.students.view",
-        "Athletics": "sis.athletics.view"
+        "Athletics": "sis.athletics.view",
+        "Check-out": "sis.checkout.manage"
       },
       "importKinds": [
         "students",
@@ -1124,7 +1127,9 @@ export default {
         "transfer_seats",
         "attendance_codes",
         "discipline_codes",
-        "graduation_requirements"
+        "graduation_requirements",
+        "book_copies",
+        "student_checkouts"
       ],
       "settingsCategories": [
         "Parent portal",
@@ -1147,13 +1152,20 @@ export default {
         "app/pages/sis.js",
         "app/pages/transfers.js"
       ],
-      "mounts": [],
+      "mounts": [
+        {
+          "view": "Check-out",
+          "from": "app/pages/checkout.js",
+          "export": "checkoutPage"
+        }
+      ],
       "seeds": [
         "demo_students.sql",
         "demo_sis.sql",
         "demo_learning_screens.sql",
         "demo_attendance_follow_up.sql",
-        "demo_rentals_transfers.sql"
+        "demo_rentals_transfers.sql",
+        "demo_checkout.sql"
       ],
       "demoRoles": [
         "Campus office",
@@ -1276,6 +1288,7 @@ export default {
       "modules": [
         "Tickets",
         "Equipment",
+        "Check-out",
         "Supplies",
         "Replacement plan",
         "Purchasing",
@@ -1289,6 +1302,7 @@ export default {
           "Tickets",
           "My work",
           "Equipment",
+          "Check-out",
           "Supplies",
           "Replacement plan",
           "Purchasing",
@@ -1302,12 +1316,20 @@ export default {
         ]
       },
       "menuNeeds": {
+        "Check-out": [
+          "technology.checkout.manage",
+          "technology.checkout.setup"
+        ],
         "Network": "technology.network.view",
         "Cybersecurity": "technology.cyber.view",
         "Import": "technology.device.manage"
       },
       "importKinds": [
         "devices",
+        "book_titles",
+        "book_copies",
+        "checkout_prices",
+        "student_checkouts",
         "staff_guides",
         "district_links"
       ],
@@ -1323,6 +1345,7 @@ export default {
       "pages": [
         "app/pages/it.js",
         "app/pages/it-inventory.js",
+        "app/pages/checkout.js",
         "app/pages/it-network.js",
         "app/pages/it-network-map.js",
         "app/pages/it-cyber.js"
@@ -1333,7 +1356,8 @@ export default {
         "demo_it_network.sql",
         "demo_it_cyber.sql",
         "demo_procedures.sql",
-        "demo_help_desk.sql"
+        "demo_help_desk.sql",
+        "demo_checkout.sql"
       ],
       "demoRoles": [
         "Director of Technology",
