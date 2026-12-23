@@ -215,7 +215,7 @@ language sql stable security definer set search_path = public as $$
   select 'orders', _measure_dept('technology'), count(p.id), null::numeric, null::numeric, null::numeric, null::text,
          case when count(p.id) > 0 then 'Ask the vendor about ' || (array_agg(p.id order by p.issued_at))[1] || ' first.' end, '#/technology/purchasing'
     from (select 1) one left join purchase_orders p on p.department = dept_for('technology') and p.status = 'Issued' and p.issued_at < now() - interval '14 days'
-   where app_staff('technology')
+   having app_staff('technology')
 $$;
 revoke all on function technology_buying_measures(jsonb) from public, anon, authenticated;
 select _register_provider('measure', 'technology.buying', 'technology', 'technology_buying_measures(jsonb)', 'Technology purchasing');
@@ -318,7 +318,7 @@ language sql stable security definer set search_path = public as $$
   union all select 'pretrips', see.name, (select count(*) from days join pre on pre.day = days.day join rt on rt.id = pre.route), (select count(*) from days, rt), null, null, null, null, '#/transportation/fleet' from see where see.ok
   union all select 'qualified', see.name, count(*) filter (where drv.ok), count(*), null, null, null,
          case when count(*) filter (where not drv.ok) > 0 then case when count(*) filter (where not drv.ok) = 1 then '1 driver has a credential' else count(*) filter (where not drv.ok) || ' drivers have a credential' end || ' to renew.' end, '#/transportation/drivers' from see, drv where see.ok group by see.name
-  union all select 'on_time', see.name, count(*) filter (where not exists (select 1 from tr_late_runs l where l.run = seen.run and l.day = seen.day)), count(seen.run), null, null, null, null, '#/transportation/live' from see left join seen on true where see.ok group by see.name
+  union all select 'on_time', see.name, count(*) filter (where not exists (select 1 from tr_late_runs l where l.run = seen.run and l.day = seen.day)), count(seen.run), null, null, null, null, '#/transportation/map' from see left join seen on true where see.ok group by see.name
   union all select 'riders', see.name, (select count(*) from tr_eligibility e where e.current and e.state = 'Pause and confirm'), null, null, null, null, null, '#/transportation/riders' from see where see.ok
   union all select 'my_pretrips', null, (select count(distinct day) from mine where kind = 'Pre-trip' and day in (select day from days)),
          (select count(*) from days where day >= (select min(i.day) from tr_inspections i, me where i.driver = me.id)), null, null, null, null, '#/transportation/my-bus' from me
@@ -343,7 +343,9 @@ language sql stable security definer set search_path = public as $$
        ins as (select distinct i.campus, i.week_start from ss_inspections i where i.kind = 'Weekly exterior doors' and i.during_school_hours),
        def as (select * from ss_deficiencies where status in ('Reported', 'Repair opened', 'Fixed, awaiting re-check')),
        dr as (select c.* from ss_calendar_items c, see where c.campus = any (see.ids) and c.requirement like 'drill.%' and c.requirement <> 'drill.accommodations'
-                and current_date between coalesce(c.starts_on, c.due_on - 160) and c.due_on)
+                and c.due_on >= current_date and c.due_on - current_date < 215
+                -- a drill owed once a year counts in the spring, when it comes due
+                and (extract(month from c.due_on) >= 8) = (extract(month from current_date) >= 8))
   select 'doors', see.name, (select count(*) from wk, unnest(see.ids) c(id) where exists (select 1 from ins where ins.campus = c.id and ins.week_start = wk.week)), (select count(*) from wk) * cardinality(see.ids), null::numeric, null::numeric, null::text,
          (select 'This week''s inspection is still due at ' || n.name || '.' from unnest(see.ids) c(id) join records n on n.id = c.id
            where calendar_day_kind(_ss_today(), null) = 'instruction' and not exists (select 1 from ins where ins.campus = c.id and ins.week_start = _ss_week(_ss_today())) order by n.name limit 1), '#/safety/doors' from see

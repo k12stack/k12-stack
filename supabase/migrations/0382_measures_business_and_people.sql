@@ -2,9 +2,9 @@
 -- every employee has (docs/design/goal-dashboards.md). Shape and rules: 0380.
 
 insert into goal_library (key, module, title, sort) values
-  ('finance.paid',        'finance',            'Every bill is paid right and on time', 60),
+  ('finance.paid',        'finance',            'Every bill is paid right and on time', 27),
   ('procurement.quick',   'procurement',        'Schools get what they order quickly, at a fair price', 65),
-  ('payroll.right',       'payroll',            'Everyone is paid the right amount, on the right day', 70),
+  ('payroll.right',       'payroll',            'Everyone is paid the right amount, on the right day', 28),
   ('people.staffed',      'people',             'Every position has a qualified person in it', 10),
   ('employee.covered',    'employee',           'Every class has an adult in the room', 12),
   ('planning.promises',   'planning',           'We do what our improvement plans promise', 8),
@@ -63,6 +63,7 @@ insert into measure_library (id, goal, label, scope, kind, better, span, counts,
   ('core.everyone:credentials', 'core.ready', 'My credentials that are current', 'me', 'share', 'up', 'now', 'The certificates and licenses on your file, and how many have not expired.', 'yes', 21, null, 'people.hr:credentials', null, null, null, null, null),
   ('core.everyone:timesheets', 'core.ready', 'My timesheets sent on time', 'me', 'share', 'up', 'window', 'Work weeks that ended in the last four weeks, and how many of your timesheets were sent within two days.', 'yes', 22, null, 'payroll.runs:timesheets', null, null, null, null, null),
   ('core.everyone:tasks', 'core.ready', 'Requests on my plate past their date', 'me', 'count', 'down', 'now', 'Records requests, Board questions and other tasks assigned to you that are not finished and are past their date.', 'yes', 23, null, null, null, null, null, null, null),
+  ('core.everyone:papers', 'core.ready', 'Papers waiting for my signature', 'me', 'count', 'down', 'now', 'Forms and agreements sent to you to sign that you have not signed yet.', 'yes', 25, null, null, null, null, null, null, null),
   ('core.everyone:requests', 'core.ready', 'Problems I reported that got fixed', 'me', 'share', 'up', 'year', 'Work orders and technology tickets you sent in this school year, and how many are finished. Reporting early is what gets things fixed.', 'partly', 24, null, null, null, null, null, null, null),
   -- Planning and Funding
   ('planning.objectives:objective', 'planning.promises', 'Improvement plan objective', 'unit', 'average', 'up', 'now', 'The latest measurement recorded for this objective, against where it started and the plan''s target. The plan says how it is measured.', 'partly', 2, 1, null, null, null, null, null, null),
@@ -97,7 +98,8 @@ insert into measure_library (id, goal, label, scope, kind, better, span, counts,
   ('core.legal:contracts', 'core.legal', 'Contracts waiting for review', 'unit', 'count', 'down', 'now', 'Contracts sent for review before signature that nobody has decided.', 'yes', 3, null, null, null, null, null, null, null),
   -- System Architect: how the system is set up. No record of anyone's work.
   ('core.setup:sign_in', 'core.setup', 'Staff with a role in the system', 'unit', 'share', 'up', 'now', 'Active staff, and how many have a role in a department or a campus, or run one. Someone with no role sees only their own file.', 'yes', 1, null, null, null, null, null, null, null),
-  ('core.setup:architects', 'core.setup', 'System Architects named', 'unit', 'count', 'up', 'now', 'People named as System Architect, so the district is never locked out.', 'yes', 2, null, null, null, null, null, null, null),
+  ('core.setup:architects', 'core.setup', 'System Architects named', 'unit', 'count', 'up', 'now', 'People named as System Architect, so the district is never locked out. The superintendent''s backup sign-in is not counted.', 'yes', 2, null, null,
+   2, 'Practice: at least two people, so one absence never locks the district out.', null, null, null),
   ('core.setup:departures', 'core.setup', 'Departures with access still to close', 'unit', 'count', 'down', 'now', 'People whose last day has passed and whose departure is not finished.', 'yes', 3, null, null, null, null, null, null, null),
   ('core.setup:backup', 'core.setup', 'Days since the last good backup', 'unit', 'average', 'down', 'now', 'Days since a backup finished and could be downloaded.', 'yes', 4, null, null, null, null, null, null, null);
 
@@ -132,7 +134,7 @@ language sql stable security definer set search_path = public as $$
   select 'my_waiting', null::text, count(n.id)::numeric, null::numeric, null::numeric, null::numeric, null::text,
          (array_agg(n.kind || ': ' || n.title || '.' order by n.days_left nulls last, n.id) filter (where n.id is not null))[1], '#/business_office/overview'
     from (select 1) one left join needs_me() n on true
-   where coalesce(current_level(), 0) between 1 and 4 and _measure_tier() <> 'staff'
+  having coalesce(current_level(), 0) between 1 and 4 and _measure_tier() <> 'staff'
      and (app_staff('business_office') or exists (select 1 from role_assignments a join roles r on r.name = a.role where a.person_id = current_person_id() and assignment_active(a) and r.base in ('Manager', 'Assistant Director', 'Director'))
           or chief_over(current_person_id(), null))
 $$;
@@ -183,12 +185,12 @@ language sql stable security definer set search_path = public as $$
   with w as (select * from _measure_window(p_args)), y as (select (_answer_year() ->> 'starts_on')::date as d1), see as (select hr_staff(w.me) or coalesce(current_level(), 0) = 5 as ok, _measure_dept('people') as name from w),
        jobs as (select * from job_postings where status = 'Open'), exp as (select * from credential_status where status in ('Expired', 'Critical'))
   select 'filled', see.name, count(*) filter (where p.status = 'Filled')::numeric, count(*)::numeric, null::numeric, null::numeric, null::text,
-         case when count(*) filter (where p.status = 'Vacant') > 0 then count(*) filter (where p.status = 'Vacant') || ' are vacant and ' || (select count(*) from jobs) || ' jobs are posted.' end, '#/hr/positions'
+         case when count(*) filter (where p.status = 'Vacant') > 0 then count(*) filter (where p.status = 'Vacant') || ' vacant, ' || (select count(*) from jobs) || ' posted.' end, '#/hr/positions'
     from see, positions p where see.ok and p.status in ('Filled', 'Vacant') group by see.name
   union all select 'credentials', see.name, (select count(*) from exp), null, null, null, null, (select case when status = 'Expired' then 'Expired first: ' else 'Ending first: ' end || credential || '.' from exp order by days_left limit 1), '#/hr/credentials' from see where see.ok
   union all select 'leave_waiting', see.name, (select count(*) from absences where status = 'Requested'), null, null, null, null, null, '#/hr/leave' from see where see.ok
   union all select 'onboarding', see.name, count(o.id) filter (where (o.done_at at time zone _tz())::date <= o.due), count(o.id), null, null, null,
-         case when count(o.id) filter (where o.done_at is null) > 0 then count(o.id) filter (where o.done_at is null) || ' steps are past their date.' end, '#/hr/onboarding'
+         case when count(o.id) filter (where o.done_at is null) > 0 then count(o.id) filter (where o.done_at is null) || case when count(o.id) filter (where o.done_at is null) = 1 then ' step is' else ' steps are' end || ' past their date.' end, '#/hr/onboarding'
     from see, y left join onboarding_items o on o.due >= y.d1 and o.due < current_date where see.ok group by see.name
   union all select 'open_days', see.name, (select sum(current_date - coalesce(opens_on, created_at::date)) from jobs), (select count(*) from jobs), null, null, null,
          (select 'Open longest: ' || title || '.' from jobs order by coalesce(opens_on, created_at::date) limit 1), '#/hr/hiring' from see where see.ok
@@ -217,7 +219,7 @@ select _register_provider('measure', 'people.hiring', 'people', 'people_hiring_m
 create or replace function employee_sub_measures(p_args jsonb) returns table (key text, who text, num numeric, base numeric, was numeric, target numeric, label text, next text, link text)
 language sql stable security definer set search_path = public as $$
   with w as (select * from _measure_window(p_args)), y as (select (_answer_year() ->> 'starts_on')::date as d1),
-       office as (select app_staff('campus') or hr_staff(current_person_id()) as ok),
+       office as (select _measure_office('employee') or hr_staff(current_person_id()) as ok),
        see as (select case when office.ok then _measure_dept('employee') else _measure_place(_measure_my_campuses()) end as name, office.ok as every, _measure_my_campuses() as ids from office
                 where office.ok or (cardinality(_measure_my_campuses()) > 0 and (_measure_tier() = 'lead' or campus_roles(current_person_id()) && array['Administrative Assistant', 'Attendance Clerk']))),
        j as (select s.* from sub_jobs s, see where (see.every or s.campus = any (see.ids)) and s.status in ('Open', 'Filled', 'Unfilled')),
@@ -225,11 +227,11 @@ language sql stable security definer set search_path = public as $$
   select 'fill', see.name, (select count(*) from j, w where j.starts between w.d1 and w.d2 and j.starts <= current_date and j.status = 'Filled')::numeric, (select count(*) from j, w where j.starts between w.d1 and w.d2 and j.starts <= current_date)::numeric, null::numeric, null::numeric, null::text,
          (select 'Still open for ' || to_char(starts, 'FMDay') || ': ' || title || '.' from j where status = 'Open' and starts between current_date and current_date + 7 order by starts limit 1), '#/campus/subs' from see
   union all select 'open', see.name, (select count(*) from j where status = 'Open' and starts between current_date and current_date + 7), null, null, null, null, null, '#/campus/subs' from see
-  union all select 'my_days', null, (select count(*) from y, sub_jobs s where s.assigned_sub = sub.person and s.status = 'Filled' and s.starts >= y.d1 and s.starts <= current_date), null, null, null, null, null, '#/campus/my-jobs' from sub
+  union all select 'my_days', null, (select count(*) from y, sub_jobs s where s.assigned_sub = sub.person and s.status = 'Filled' and s.starts >= y.d1 and s.starts <= current_date), null, null, null, null, null, '#/campus/sub-jobs' from sub
   union all select 'my_kept', null, (select count(*) from y, sub_jobs s where s.assigned_sub = sub.person and s.status = 'Filled' and s.starts >= y.d1),
-         (select count(distinct s.id) from y, sub_jobs s left join sub_offers o on o.job = s.id and o.sub = sub.person and o.response = 'Cancelled' where s.starts >= y.d1 and ((s.assigned_sub = sub.person and s.status = 'Filled') or o.id is not null)), null, null, null, null, '#/campus/my-jobs' from sub
+         (select count(distinct s.id) from y, sub_jobs s left join sub_offers o on o.job = s.id and o.sub = sub.person and o.response = 'Cancelled' where s.starts >= y.d1 and ((s.assigned_sub = sub.person and s.status = 'Filled') or o.id is not null)), null, null, null, null, '#/campus/sub-jobs' from sub
   union all select 'my_open', null, (select count(*) from sub_offers o join sub_jobs s on s.id = o.job where o.sub = sub.person and o.response is null and s.status = 'Open' and s.starts >= current_date), null, null, null, null,
-         (select 'Next: ' || s.title || ', ' || to_char(s.starts, 'FMDay, FMMonth FMDD') || '.' from sub_offers o join sub_jobs s on s.id = o.job where o.sub = sub.person and o.response is null and s.status = 'Open' and s.starts >= current_date order by s.starts limit 1), '#/campus/find-jobs' from sub
+         (select 'Next: ' || s.title || ', ' || to_char(s.starts, 'FMDay, FMMonth FMDD') || '.' from sub_offers o join sub_jobs s on s.id = o.job where o.sub = sub.person and o.response is null and s.status = 'Open' and s.starts >= current_date order by s.starts limit 1), '#/campus/sub-jobs' from sub
 $$;
 revoke all on function employee_sub_measures(jsonb) from public, anon, authenticated;
 select _register_provider('measure', 'employee.subs', 'employee', 'employee_sub_measures(jsonb)', 'Substitutes');
@@ -244,6 +246,7 @@ language sql stable security definer set search_path = public as $$
        hourly as (select staff.me from staff join hr_employees e on e.person = staff.me and e.pay_type = 'Hourly' and e.status <> 'Terminated'),
        ts as (select t.* from w, hourly join timesheets t on t.person = hourly.me where t.week_start + 6 between w.d1 and w.d2 and t.week_start + 8 < current_date),
        tk as (select k.title, k.due, a.id from staff join task_assignments a on a.assignee = staff.me and a.status = 'Assigned' join tasks k on k.id = a.task_id and k.status = 'Open'),
+       pa as (select e.title, e.sent_at from staff join sig_recipients r on r.person = staff.me and r.status in ('Notified', 'Viewed') and r.role = 'Signer' join sig_envelopes e on e.id = r.envelope and e.status = 'Sent'),
        rq as (select o.status = 'Completed' as done from staff, y, work_orders o where o.created_by = staff.me and o.created_at >= y.d1
               union all select t.status in ('Resolved', 'Closed') from staff, y, it_tickets t where t.requester_person = staff.me and t.created_at >= y.d1)
   select 'training', null::text, (select count(*) from tr where t ->> 'status' = 'Complete')::numeric, (select count(*) from tr)::numeric, null::numeric, null::numeric, null::text,
@@ -254,6 +257,7 @@ language sql stable security definer set search_path = public as $$
   union all select 'timesheets', null, (select count(*) from ts where status in ('Submitted', 'Approved') and (submitted_at is null or (submitted_at at time zone _tz())::date <= week_start + 8)), (select count(*) from ts), null, null, null,
          (select 'Send the week of ' || to_char(week_start, 'FMMonth FMDD') || '.' from ts where status in ('Open', 'Returned') order by week_start limit 1), '#/hr/my-hr' from hourly
   union all select 'tasks', null, (select count(*) from tk where due < current_date), null, null, null, null, (select 'Start with: ' || title || '.' from tk where due < current_date order by due limit 1), '#/me' from staff where exists (select 1 from tk)
+  union all select 'papers', null, (select count(*) from pa), null, null, null, null, (select 'Sign: ' || title || '.' from pa order by sent_at limit 1), '#/me' from staff
   union all select 'requests', null, (select count(*) from rq where done), (select count(*) from rq), null, null, null, null, '#/work_orders/work-orders' from staff where exists (select 1 from rq)
 $$;
 revoke all on function core_everyone_measures(jsonb) from public, anon, authenticated;
@@ -264,7 +268,7 @@ select _register_provider('measure', 'core.everyone', 'core', 'core_everyone_mea
 -- the academic chief's Dashboards, and a principal's shows the campus plan's.
 create or replace function planning_measures(p_args jsonb) returns table (key text, who text, num numeric, base numeric, was numeric, target numeric, label text, next text, link text)
 language sql stable security definer set search_path = public as $$
-  with me as (select current_person_id() as id, coalesce(current_level(), 0) as lvl, app_staff('planning_funding') as office,
+  with me as (select current_person_id() as id, coalesce(current_level(), 0) as lvl, app_staff('planning_funding') as office, _measure_office('learning') as academic,
                      array(select u.id from org_units u where u.kind = 'campus' and u.head_person = current_person_id()
                            union select a.department_id from role_assignments a join org_units u on u.id = a.department_id and u.kind = 'campus' join roles r on r.name = a.role
                                   where a.person_id = current_person_id() and assignment_active(a) and r.base in ('Principal', 'Assistant Principal')) as campuses),
@@ -279,7 +283,7 @@ language sql stable security definer set search_path = public as $$
   select 'objective/' || ob.id, ob.named, case when ob.target > ob.baseline then ob.latest end, case when ob.latest is not null then 1 end, ob.baseline, ob.target,
          left(coalesce(ob.measure, ob.statement), 90) || case when ob.unit = '%' then ' (%)' else '' end,
          case when ob.latest is null then 'Record the first measurement.' when ob.on_date < current_date - 60 then 'The last measurement is from ' || to_char(ob.on_date, 'FMMonth FMDD') || '. Record a new one.' end, '#/planning_funding/progress'
-    from me, ob where ob.target > ob.baseline and ((ob.plan_kind = 'District' and (me.office or me.lvl = 5 or chief_over(me.id, null))) or ob.plan_unit = any (me.campuses) or ob.owner = me.id)
+    from me, ob where ob.target > ob.baseline and ((ob.plan_kind = 'District' and (me.office or me.lvl = 5 or (me.academic and _measure_tier() = 'chief'))) or ob.plan_unit = any (me.campuses) or ob.owner = me.id)
   union all
   select 'actions', case when me.office or me.lvl = 5 then _measure_dept('planning') else (select u.name from org_units u where u.id = me.campuses[1]) end,
          count(*) filter (where ac.status = 'Done'), count(*), null, null, null, (array_agg('Next: ' || ac.title || '.' order by ac.due_on) filter (where ac.status = 'Open'))[1], '#/planning_funding/progress'
@@ -288,7 +292,7 @@ language sql stable security definer set search_path = public as $$
   select 'reviews', _measure_dept('planning'), count(*) filter (where rv.status = 'Filed'), count(*), null, null, null, (array_agg(rv.name || ' closes ' || to_char(rv.due_on, 'FMMonth FMDD') || '.' order by rv.due_on) filter (where rv.status <> 'Filed'))[1], '#/planning_funding/progress'
     from me, rv where me.office group by me.office having count(*) > 0
   union all
-  select 'my_actions', null, count(*) filter (where ac.status = 'Done'), count(*), null, null, null, (array_agg('Next: ' || ac.title || ', due ' || to_char(ac.due_on, 'FMMonth FMDD') || '.' order by ac.due_on) filter (where ac.status = 'Open'))[1], '#/planning_funding/my-work'
+  select 'my_actions', null, count(*) filter (where ac.status = 'Done'), count(*), null, null, null, (array_agg('Next: ' || ac.title || ', due ' || to_char(ac.due_on, 'FMMonth FMDD') || '.' order by ac.due_on) filter (where ac.status = 'Open'))[1], '#/planning_funding/progress'
     from me join ac on ac.owner = me.id group by me.id
 $$;
 revoke all on function planning_measures(jsonb) from public, anon, authenticated;
@@ -362,8 +366,8 @@ select _register_provider('measure', 'communications.messages', 'communications'
 create or replace function core_legal_measures(p_args jsonb) returns table (key text, who text, num numeric, base numeric, was numeric, target numeric, label text, next text, link text)
 language sql stable security definer set search_path = public as $$
   with see as (select exists (select 1 from legal_role_holders h where h.person_id = current_person_id() and h.role = 'legal_counsel' and h.ended_at is null) as ok), h as (select * from legal_holds where status = 'active')
-  select 'orders', 'Legal', (select count(*) from court_orders where review_status in ('uploaded', 'under_review', 'ambiguous'))::numeric, null::numeric, null::numeric, null::numeric, null::text, null::text, '#/student_records/court-orders' from see where see.ok
-  union all select 'holds', 'Legal', count(*) filter (where h.next_review_date >= current_date), count(*), null, null, null, (array_agg('Review next: ' || h.matter_name || '.' order by h.next_review_date) filter (where h.next_review_date < current_date))[1], '#/public_information/legal-holds' from see, h where see.ok having count(*) > 0
+  select 'orders', 'Legal', (select count(*) from court_orders where review_status in ('uploaded', 'under_review', 'ambiguous'))::numeric, null::numeric, null::numeric, null::numeric, null::text, null::text, '#/student_records/students' from see where see.ok
+  union all select 'holds', 'Legal', count(*) filter (where h.next_review_date >= current_date), count(*), null, null, null, (array_agg('Review next: ' || h.matter_name || '.' order by h.next_review_date) filter (where h.next_review_date < current_date))[1], '#/public_information/legal' from see, h where see.ok having count(*) > 0
   union all select 'contracts', 'Legal', (select count(*) from contract_reviews where status = 'In review'), null, null, null, null, (select 'Oldest: ' || title || '.' from contract_reviews where status = 'In review' order by sent_at limit 1), '#/business_office/contracts' from see where see.ok
 $$;
 revoke all on function core_legal_measures(jsonb) from public, anon, authenticated;
@@ -374,8 +378,8 @@ language sql stable security definer set search_path = public as $$
   with see as (select current_level() = 6 as ok), p as (select x.id, exists (select 1 from role_assignments a where a.person_id = x.id and assignment_active(a)) or exists (select 1 from org_units u where u.head_person = x.id) as ok from people x where x.active and x.level between 1 and 5),
        b as (select max(finished_at) as at from district_backups where status = 'ready')
   select 'sign_in', 'The district', count(*) filter (where p.ok)::numeric, count(*)::numeric, null::numeric, null::numeric, null::text,
-         case when count(*) filter (where not p.ok) > 0 then count(*) filter (where not p.ok) || ' people have no role yet.' end, '#/core/people' from see, p where see.ok having count(*) > 0
-  union all select 'architects', 'The district', (select count(*) from people x where x.active and x.level = 6 and x.architect is distinct from 'Backup'), null, null, 2, null, null, '#/core/security' from see where see.ok
+         case when count(*) filter (where not p.ok) > 0 then count(*) filter (where not p.ok) || ' with no role yet.' end, '#/core/people' from see, p where see.ok having count(*) > 0
+  union all select 'architects', 'The district', (select count(*) from people x where x.active and x.level = 6 and x.architect is distinct from 'Backup'), null, null, null, null, null, '#/core/security' from see where see.ok
   union all select 'departures', 'The district', (select count(*) from staff_departures d where d.status = 'Planned' and d.last_day < current_date), null, null, null, null, null, '#/core/people' from see where see.ok
   union all select 'backup', 'The district', (select extract(epoch from now() - at) / 86400 from b where at is not null), (select 1 from b where at is not null), null, null, null, (select 'Set up backups in Core, Backups.' from b where at is null), '#/core/backups' from see where see.ok
 $$;

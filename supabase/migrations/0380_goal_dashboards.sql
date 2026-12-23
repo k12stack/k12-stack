@@ -150,6 +150,13 @@ create or replace function _measure_dept(p_module text) returns text language sq
   select u.name from department_stacks d join org_units u on u.id = d.department_id where d.stack_id = p_module order by u.name limit 1
 $$;
 
+-- Whether the person works in the department that runs a module, is the chief over it, or is the superintendent. Narrower
+-- than app_staff() for a module whose screens every campus uses.
+create or replace function _measure_office(p_module text) returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce((select level = 5 from people where id = current_person_id()), false)
+      or exists (select 1 from department_stacks d where d.stack_id = p_module and (person_rank(current_person_id(), d.department_id) >= 1 or chief_over(current_person_id(), d.department_id)))
+$$;
+
 -- Where a person stands: 'chief' (a chief, or the superintendent), 'lead' (runs a department, a team or a campus), 'staff'
 create or replace function _measure_tier() returns text language sql stable security definer set search_path = public as $$
   select case when p.level in (4, 5) then 'chief'
@@ -171,7 +178,7 @@ create or replace function _measure_says(p_kind text, p_num numeric, p_base nume
     when 'share' then case when p_base < 10 then trim_scale(round(p_num, 0)) || ' of ' || trim_scale(round(p_base, 0))
                            when p_num < p_base and round(100.0 * p_num / p_base) = 100 then '99%'
                            else round(100.0 * p_num / p_base) || '%' end
-    when 'days'  then trim_scale(round(p_num / p_base, 1)) || case when round(p_num / p_base, 1) = 1 then ' day' else ' days' end
+    when 'days'  then case when round(p_num / p_base, 1) = 0 then 'Same day' else trim_scale(round(p_num / p_base, 1)) || case when round(p_num / p_base, 1) = 1 then ' day' else ' days' end end
     when 'average' then trim_scale(round(p_num / p_base, 1))::text
     when 'money' then to_char(round(p_num), 'FM$999,999,999,990')
     else to_char(p_num, 'FM999,999,999,990') end
@@ -252,9 +259,11 @@ begin
       'value', case when has then _measure_says((lib).kind, num, base) else 'None yet' end,
       -- Red is for a department past a line. A person's own number is never red: it says where to go next instead.
       'tone', case when not has then '' when met then 'ok' when met is false and (lib).scope = 'unit' and (lib).kind = 'count' and target = 0 then 'bad'
-                   when met is false then 'warn' when move = 'better' then 'ok' else '' end,
+                   when met is false then 'warn' when move = 'better' then 'ok'
+                   when (lib).kind = 'count' and (lib).better = 'down' and num = 0 then 'ok' else '' end,
       'met', met, 'move', move,
-      'change', case when not has or prev is null then case when has and (lib).span = 'window' and (lib).better <> 'none' then 'Nothing to compare with yet.' end
+      'change', case when has and (lib).span = 'now' and (lib).kind = 'count' and (lib).better = 'down' and num = 0 then 'All caught up.'
+                     when not has or prev is null then case when has and (lib).span = 'window' and (lib).better <> 'none' then 'Nothing to compare with yet.' end
                      when x ->> 'was' is not null then 'Started at ' || _measure_unit((lib).kind, round(prev, 1)) || '.'
                      when move = 'same' then 'Same as the four weeks before.'
                      when move = 'better' then 'Better than the four weeks before: ' || _measure_says((lib).kind, pnum, pbase) || '.'
@@ -285,11 +294,12 @@ create or replace function _measure_start(p_items jsonb, p_tier text, p_n int) r
                     (x ->> 'rank')::int as rank, (x ->> 'top_rank')::int as top_rank, (x ->> 'n')::int as n, g.sort
                from jsonb_array_elements(p_items) x join goal_library g on g.key = x ->> 'goal'),
        -- chiefs: a turn for each stack
-       c as (select id, row_number() over (partition by stack order by top_rank, n) as turn, sort, n from i where scope = 'unit' and top_rank is not null),
+       c as (select id, case when scope = 'me' then 2 when top_rank is null then 1 else 0 end as late,
+                    row_number() over (partition by scope, stack order by top_rank nulls last, has desc, rank nulls last, n) as turn, sort, n from i),
        -- everyone else: numbered inside their own work and inside the team's; one with something to count comes first
        s as (select id, scope, row_number() over (partition by scope order by has desc, rank, sort, n) as k, sort, n from i where rank is not null),
        lead as (select case when p_tier = 'lead' then 'unit' else 'me' end as first),
-       o as (select id, row_number() over (order by turn, sort, n) as pos from c where p_tier = 'chief'
+       o as (select id, row_number() over (order by late, turn, sort, n) as pos from c where p_tier = 'chief'
              union all
              select s.id, row_number() over (order by case when s.scope = lead.first and s.k <= p_n - 1 then 0 when s.scope <> lead.first and s.k = 1 then 1 else 2 end,
                                                       (s.scope <> lead.first), s.k, s.sort, s.n) from s, lead where p_tier <> 'chief')
@@ -317,8 +327,8 @@ begin
                                       order by coalesce(array_position(ids, x ->> 'id'), 1000), (x ->> 'n')::int), '[]') from jsonb_array_elements(items) x);
 
   -- The one line at the top: what went well, said about the work and never about the person
-  select count(*) filter (where x ->> 'move' = 'better'), count(*) filter (where x ? 'move'), count(*) filter (where (x ->> 'met')::boolean), count(*) filter (where x ? 'met'),
-         (array_agg(x ->> 'label') filter (where x ->> 'move' = 'better'))[1], (array_agg(x ->> 'label') filter (where (x ->> 'met')::boolean))[1]
+  select count(*) filter (where x ->> 'move' = 'better' and x ->> 'span' = 'window'), count(*) filter (where x ? 'move' and x ->> 'span' = 'window'), count(*) filter (where (x ->> 'met')::boolean), count(*) filter (where x ? 'met'),
+         (array_agg(x ->> 'label') filter (where x ->> 'move' = 'better' and x ->> 'span' = 'window'))[1], (array_agg(x ->> 'label') filter (where (x ->> 'met')::boolean))[1]
     into better, moved, met, aimed, best, at_target from jsonb_array_elements(items) x where (x ->> 'shown')::boolean;
   says := case when better > 0 and moved > 1 then format('%s of the %s numbers that can be compared %s better than the four weeks before.', better, moved, case when better = 1 then 'is' else 'are' end)
                when better > 0 then format('%s is better than the four weeks before.', best)
