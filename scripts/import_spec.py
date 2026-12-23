@@ -1365,4 +1365,12 @@ KINDS = [
     col("name", True, "text", "", "Bus maintenance files, north yard"),
     col("what_it_holds", True, "text", "", "Paper work orders and parts invoices since 2019"),
     col("owner_department", False, "org unit id or name", "", "transportation")]},
+ {"kind": "hand_over_answers", "title": "Answers from another program", "who": "The office that sent the work (Specialist and above)",
+  "description": "What came of the work you sent to another program: our number, their number and how it stands.",
+  "columns": [
+    col("number", True, "text", "The number on the list you downloaded.", "K12-104"),
+    col("their_reference", False, "text", "Their work order, invoice or purchase order number.", "WO-55121"),
+    col("status", False, "text", "", "Finished"),
+    col("date", False, "date", "", "2027-01-12"),
+    col("note", False, "text", "", "Paid on check 20114")]},
 ]

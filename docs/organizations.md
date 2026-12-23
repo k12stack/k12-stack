@@ -36,6 +36,10 @@ Only these work across organizations. Each is short and covered by tests:
 - `reset_sandbox`: throws away your own sandbox
 - `my_organizations`: lists the organizations you belong to
 - `_enable_stacks`: turns stacks on in your organization, copying the demo district's approval rules as a starting point
+- Starting a district (0500; **waiting for the owner's approval**, 2026-12-23). Each runs before the new district exists, or looks only at the caller's own practice district:
+  - `_build_organization`, `_starting_district` and `_stack_needs`: make the new district and copy its starting settings from the demo district, as `create_organization` did in one piece before
+  - `start_practice` and `use_practice`: a visitor's own practice district, made, opened and left
+  - `_signup_state`: whether a new district may start here
 - The public job board (HR hiring; approved by the owner, Nov 2026):
   - `public_jobs`, `public_job` and `public_districts`: published postings from every district, for k12stack.org/jobs
   - `_hire_orgs` and `my_applications`: a signed-in candidate's own applications across districts

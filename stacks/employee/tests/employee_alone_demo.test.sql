@@ -34,7 +34,7 @@ select t_ok(pg_temp.loaded('people', '[{"email":"principal@onlystaff-isd.example
 -- ===== The Director sets it up =====
 select pg_temp.hat('Director');
 select t_ok(my_capabilities('campus') ? 'campus.desk.manage', 'With Human Resource off, the Director sets up leave, substitutes and calendars');
-select t_ok(jsonb_array_length(my_import_kinds('campus') -> 'kinds') = 8, 'and has eight sheets to do it with');
+select t_ok(jsonb_array_length(my_import_kinds('campus') -> 'kinds') = 10, 'and has ten sheets to do it with');
 select t_ok(pg_temp.loaded('work_calendars', jsonb_build_array(jsonb_build_object('calendar_code', '187', 'school_year', '2026-2027', 'name', 'Teachers', 'first_day', to_char(current_date - 60, 'YYYY-MM-DD'), 'last_day', to_char(current_date + 200, 'YYYY-MM-DD'),
   'holidays', to_char(current_date + 100, 'YYYY-MM-DD') || '..' || to_char(current_date + 106, 'YYYY-MM-DD')))) = 'Committed', 'It loads a work calendar');
 select t_ok((select count(*) = 0 from calendar_workdays where day between current_date + 100 and current_date + 106), 'and a week written as a range is a week off');

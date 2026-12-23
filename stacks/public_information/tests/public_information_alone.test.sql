@@ -15,7 +15,7 @@ set role authenticated;
 select pg_temp.in_('a1', 'gina@alone.example');
 select t_ok(t_allowed(create_organization('Alone ISD', '{public_information}', true)), 'A district starts with Public Information only');
 select t_ok(t_allowed(save_org_unit('purchasing', 'Purchasing', 'department', 'cfo', null)) and pg_temp.hat('Director'), 'with one department to ask');
-select t_ok((select count(*) from jsonb_array_elements(my_import_kinds('public_information') -> 'kinds')) = 4, 'Its Import screen has four sheets');
+select t_ok((select count(*) from jsonb_array_elements(my_import_kinds('public_information') -> 'kinds')) = 6, 'Its Import screen has six sheets');
 select '[{"old_reference":"2026-114","request_text":"Copies of all bus maintenance invoices for October.","channel":"Email","received_at":"' || to_char(current_date - 20, 'YYYY-MM-DD') || ' 09:30","requestor_name":"Jordan Vale","requestor_email":"jordan@example.org","status":"In progress"},{"old_reference":"2026-115","request_text":"The contract with the copier company.","channel":"Mail","received_at":"' || (current_date - 9) || '"}]' as reqs \gset
 select t_ok(pg_temp.loaded('records_requests', :'reqs') = 'Committed', 'The open requests load');
 select t_ok(pg_temp.said('records_requests', :'reqs') ~ '^Already on file as PIR-.*Already on file as PIR-', 'Loading them again adds nothing');

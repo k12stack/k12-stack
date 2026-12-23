@@ -7637,5 +7637,48 @@
     "example": "transportation"
    }
   ]
+ },
+ {
+  "kind": "hand_over_answers",
+  "title": "Answers from another program",
+  "who": "The office that sent the work (Specialist and above)",
+  "description": "What came of the work you sent to another program: our number, their number and how it stands.",
+  "columns": [
+   {
+    "name": "number",
+    "required": true,
+    "type": "text",
+    "help": "The number on the list you downloaded.",
+    "example": "K12-104"
+   },
+   {
+    "name": "their_reference",
+    "required": false,
+    "type": "text",
+    "help": "Their work order, invoice or purchase order number.",
+    "example": "WO-55121"
+   },
+   {
+    "name": "status",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Finished"
+   },
+   {
+    "name": "date",
+    "required": false,
+    "type": "date",
+    "help": "",
+    "example": "2027-01-12"
+   },
+   {
+    "name": "note",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Paid on check 20114"
+   }
+  ]
  }
 ]

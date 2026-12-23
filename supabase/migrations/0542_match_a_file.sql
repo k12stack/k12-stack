@@ -127,29 +127,31 @@ create function _load_notes(p jsonb) returns jsonb language sql immutable set se
 
 -- ---------- what other programs write, made ours ----------
 create function _tidy(k import_kinds, r jsonb) returns jsonb language plpgsql stable set search_path = public as $$
-declare c jsonb; n text; v text; ex text; w text; pid uuid;
+declare c jsonb; n text; v text; ex text; w text; ty text; pid uuid;
 begin
   -- an account code can start the same way (199-51-6319.00), so account columns are not read for this
   if exists (select 1 from jsonb_each_text(r) where key !~ 'account|^code$' and value ~ '(^|[[:space:],;:(])[0-9]{3}-[0-9]{2}-[0-9]{4}([[:space:],;:).]|$)') then
     raise exception 'This row holds what looks like a Social Security number. Take that column out; it is not kept.'; end if;
   for c in select * from jsonb_array_elements(k.columns) loop
-    n := c ->> 'name'; v := nullif(trim(r ->> n), ''); ex := coalesce(c ->> 'example', '');
+    n := c ->> 'name'; v := nullif(trim(r ->> n), ''); ex := coalesce(c ->> 'example', ''); ty := lower(coalesce(c ->> 'type', ''));
     continue when v is null or v = ex;
     w := v;
-    if ex ~ '^\d{4}-\d\d-\d\d$' then
+    if ex ~ '^\d{4}-\d\d-\d\d$' or (ty like 'date%' and ty !~ 'time|dates') then
       begin
         w := case when v ~ '^\d{4}-\d\d-\d\d[T ]' then left(v, 10) when v ~ '^\d{8}$' then to_char(to_date(v, 'YYYYMMDD'), 'YYYY-MM-DD')
                   when v ~ '^\d{1,2}[/-]\d{1,2}[/-]\d{4}( .*)?$' then to_char(to_date(split_part(replace(v, '-', '/'), ' ', 1), 'MM/DD/YYYY'), 'YYYY-MM-DD')
                   when v ~ '^\d{1,2}/\d{1,2}/\d{2}$' then to_char(to_date(v, 'MM/DD/YY'), 'YYYY-MM-DD')
                   when v ~* '^[a-z]{3,9}\.? \d{1,2},? \d{4}$' then to_char(replace(replace(v, ',', ''), '.', '')::date, 'YYYY-MM-DD') else v end;
       exception when others then w := v; end;
-    elsif ex ~ '^-?\d+(\.\d+)?$' and v ~ '^\(?-?\$? ?\d{1,3}(,\d{3})*(\.\d+)?\)?$|^\(?-?\$? ?\d+(\.\d+)?\)?$' and v ~ '[$(,]' then
+    elsif (ex ~ '^-?\d+(\.\d+)?$' or ty ~ '^(number|amount|money|dollar|whole|integer|decimal|hours|\$)') and v ~ '^\(?-?\$? ?\d{1,3}(,\d{3})*(\.\d+)?\)?$|^\(?-?\$? ?\d+(\.\d+)?\)?$' and v ~ '[$(,]' then
       w := case when v ~ '^\(' then '-' else '' end || regexp_replace(v, '[$(), ]', '', 'g');
-    elsif ex in ('yes', 'no') then
+    elsif ex in ('yes', 'no') or ty ~ '^yes' then
       w := case when lower(v) in ('y', 'true', 't', '1', 'x', 'yes') then 'yes' when lower(v) in ('n', 'false', 'f', '0', 'no') then 'no' else v end;
-    elsif n in ('location_key', 'campus_key', 'campus') and k.kind <> 'places' then
+    elsif (n in ('location_key', 'campus_key', 'campus') or ty ~ '^(location key|building name)') and k.kind <> 'places' then
       begin pid := _find_place(v); exception when others then pid := null; end;
       if pid is not null then select key into w from records where id = pid; end if;
+    elsif ty like '% | %' then   -- one of a short list, however it is capitalized
+      select trim(o) into w from regexp_split_to_table(c ->> 'type', '\|') o where lower(trim(o)) = lower(v) limit 1; w := coalesce(w, v);
     end if;
     if w is distinct from v then r := r || jsonb_build_object(n, w); end if;
   end loop;
@@ -158,7 +160,8 @@ end $$;
 
 do $do$
 begin
-  perform pg_temp.swap('_load_one(import_kinds,jsonb)', 'return coalesce(_import_row(k.kind, r), ''Loaded'');', 'return coalesce(_import_row(k.kind, _tidy(k, r)), ''Loaded'');');
+  perform pg_temp.swap('_load_one(import_kinds,jsonb)', $x$  select string_agg(x, ', ') into extra$x$, $x$  r := _tidy(k, r);
+  select string_agg(x, ', ') into extra$x$);
   perform pg_temp.swap('import_rows(text,jsonb,boolean,text)', $x$  if jsonb_typeof(p_rows) <> 'array'$x$, $x$  if _practice() and coalesce(current_setting('k12.sample', true), '') <> 'on' then
     return refuse('core.import.practice', 'A practice district loads our made-up rows only. Your file was read on your device and stays there. Start your own district to load it.', p_kind); end if;
   if jsonb_typeof(p_rows) <> 'array'$x$);
