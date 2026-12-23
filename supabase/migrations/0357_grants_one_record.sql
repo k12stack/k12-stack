@@ -488,6 +488,10 @@ do $$ begin
   perform pg_temp.swap('business_app_screen(text)', $x$jsonb_build_array('Fund', gr.fund),$x$, $x$jsonb_build_array('Fund', gr.fund), jsonb_build_array('Award year on its accounts', gr.year_code), jsonb_build_array('Local code on its accounts', gr.local_code),
                                      jsonb_build_array('Grant record', (select concat_ws(', ', x ->> 'name', x ->> 'school_year') from jsonb_array_elements(j -> 'records') x where x ->> 'award' = gr.id)),
                                      jsonb_build_array('Who answers for it', (select x ->> 'director_name' from jsonb_array_elements(j -> 'records') x where x ->> 'award' = gr.id)),$x$);
+  perform pg_temp.swap('business_app_screen(text)', $x$from grant_draws d where d.grant_id = gr.id)))),$x$, $x$from grant_draws d where d.grant_id = gr.id))))
+                    || coalesce((select jsonb_build_array(jsonb_build_array('Spent to date', business_app_money((w ->> 'spent')::numeric)), jsonb_build_array('Can be requested now', business_app_money((w ->> 'request_now')::numeric)),
+                                     jsonb_build_array('Requested over what was spent', business_app_money(nullif((w ->> 'requested_over')::numeric, 0))), jsonb_build_array('In this fund, counted on no award', business_app_money(nullif((w ->> 'no_award')::numeric, 0))))
+                                   from grant_reimbursement(gr.id) w where (w ->> 'allowed')::boolean), '[]'),$x$);
   perform pg_temp.swap('business_app_screen(text)', $x$          'lines', (select jsonb_agg(jsonb_build_object('title', 'Object ' || b.object,$x$,
     $x$          'open', case when (j ->> 'opens')::boolean then (select jsonb_build_object('stack', 'planning_funding', 'screen', 'Grants', 'label', 'Open the grant record', 'args', jsonb_build_object('grant', x ->> 'record')) from jsonb_array_elements(j -> 'records') x where x ->> 'award' = gr.id) end,
           'lines', (select jsonb_agg(jsonb_build_object('title', 'Object ' || b.object,$x$);

@@ -9,9 +9,9 @@ const pages = {
   // Two awards may share a fund (0357): the date and the award year on the account say whose a cost is. The grant record in
   // Planning and Funding is the same grant; each side is offered what the other recorded, and nothing is typed twice.
   async Grants() {
-    const [gs, lines, draws, heard] = await Promise.all([soft(sel('grants', '*', q => q.order('period_end', { ascending: false })), []),
+    const [gs, lines, draws, said] = await Promise.all([soft(sel('grants', '*', q => q.order('period_end', { ascending: false })), []),
       soft(sel('grant_budget_lines', '*'), []), soft(sel('grant_draws', '*', q => q.order('requested_at', { ascending: false })), []), soft(rpc('finance_grant_records'), {})]);
-    const today = new Date().toISOString().slice(0, 10), recs = heard.records || [], recOf = g => recs.find(r => r.award === g.id), waiting = recs.filter(r => !r.award && r.status === 'Active');
+    const heard = said || {}, today = new Date().toISOString().slice(0, 10), recs = heard.records || [], recOf = g => recs.find(r => r.award === g.id), waiting = recs.filter(r => !r.award && r.status === 'Active');
     const recWords = r => `${esc(r.name)}, ${esc(r.school_year || '')}`, recLink = r => heard.opens ? `<a href="#/planning_funding/grants?grant=${encodeURIComponent(r.record)}">${recWords(r)}</a>` : recWords(r);
     main().innerHTML = head('Grants', 'Each award with its period, budget by object and funding source. What was spent comes from the journal; the worksheet says what to request.',
         '<button class="primary" id="newg">Add a grant</button>') +

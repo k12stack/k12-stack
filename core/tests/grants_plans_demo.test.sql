@@ -128,6 +128,7 @@ select t_ok(planning_app_screen('Grants')::text like '%Awards with no grant reco
 select gp_as('bo_finance_chief');
 select business_app_screen('Grants') as s \gset
 select t_ok(jsonb_path_query_array(:'s'::jsonb, '$.sections[*].rows[*] ? (@.id == "TITLE-I-DEMO").facts') @> '[["Who answers for it", "Rosa Delgado"]]' or :'s'::jsonb::text like '%["Who answers for it", "Rosa Delgado"]%', 'On the phone the award names its grant record and who answers for it');
+select t_ok(:'s'::jsonb::text like '%["Spent to date", "$%' and :'s'::jsonb::text like '%["Can be requested now", "$%', 'and shows what was spent and what can be requested, as the worksheet does');
 select t_ok(jsonb_path_exists(:'s'::jsonb, '$.sections[*].rows[*] ? (@.id == "TITLE-I-DEMO").open ? (@.stack == "planning_funding")'), 'and opens it, for whoever may');
 reset role;
 select t_ok((select count(*) from event_inbox where status = 'Failed') = 0, 'No hand-off failed');
