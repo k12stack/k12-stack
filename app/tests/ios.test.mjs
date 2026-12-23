@@ -226,7 +226,7 @@ const MAY_CALL = [
   'pf_save_objective', 'pf_save_strategy', 'pf_save_funding', 'pf_withdraw_funding', 'pf_save_action', 'pf_set_strategy_status',
   'pf_record_measurement', 'pf_set_addresses', 'pf_save_review_window', 'pf_save_committee', 'pf_save_committee_member', 'pf_end_committee_member',
   'pf_save_meeting', 'pf_save_priority', 'fp_save_grant', 'fp_add_amendment', 'fp_set_allocation', 'fp_save_requirement',
-  'fp_activate_template', 'fp_mark_not_applicable', 'fp_link_plan', 'pir_intake', 'pir_assign', 'pir_update_assignment',
+  'fp_activate_template', 'fp_mark_not_applicable', 'fp_link_plan', 'pf_plan_paper', 'pf_publish_plan', 'pf_unpublish_plan', 'fp_package', 'pir_intake', 'pir_assign', 'pir_update_assignment',
   'pir_cancel_assignment', 'pir_send_back', 'pir_record_event', 'pir_correct_event', 'pir_withdraw_by_rule', 'pir_update',
   'pir_note', 'pir_set_status', 'pir_certify', 'pir_save_nonbusiness_day', 'pir_remove_nonbusiness_day', 'pir_set_reading',
   'pir_search_records', 'pir_queue_search', 'pir_cancel_search', 'pir_explain_sources', 'pir_decide_suggestion', 'pir_suggest',

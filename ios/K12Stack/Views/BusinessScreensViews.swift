@@ -204,6 +204,13 @@ struct BusinessRecordView: View {
                             Label(BusinessScreens.approveInWaiting, systemImage: "faceid")
                         }
                     }
+                    if let open = row.open {
+                        NavigationLink {
+                            PPOpenView(stack: "planning_funding", open: open, title: row.title)
+                        } label: {
+                            Label(open.label ?? String(localized: "Open"), systemImage: "arrow.right.circle")
+                        }
+                    }
                 } header: {
                     Text("Next step")
                 }

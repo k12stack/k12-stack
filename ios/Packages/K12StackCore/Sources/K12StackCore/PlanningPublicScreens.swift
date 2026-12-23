@@ -89,19 +89,42 @@ public enum PlanningPublicScreens {
         }
     }
 
-    /// Another screen of the same stack to open, with its arguments.
+    /// Another screen to open, with its arguments: one of the same stack's, or the other half of a record that two stacks
+    /// share (a grant and its award).
     public struct Open: Sendable, Equatable, Hashable {
         public var screen: String
         public var args: [String: JSONValue]
+        /// The stack, when it is not the one the person is in, and what its link says.
+        public var stack: String?
+        public var label: String?
 
-        public init(screen: String, args: [String: JSONValue]) {
+        public init(screen: String, args: [String: JSONValue], stack: String? = nil, label: String? = nil) {
             self.screen = screen
             self.args = args
+            self.stack = stack
+            self.label = label
         }
 
         init?(_ json: JSONValue?) {
             guard let screen = PlanningPublicScreens.text(json?["screen"]) else { return nil }
-            self.init(screen: screen, args: json?["args"]?.object ?? [:])
+            self.init(screen: screen, args: json?["args"]?.object ?? [:], stack: PlanningPublicScreens.text(json?["stack"]),
+                      label: PlanningPublicScreens.text(json?["label"]))
+        }
+    }
+
+    /// A step that makes a paper to print or share: the server function that writes it.
+    public struct PaperCall: Sendable, Equatable {
+        public var call: ServerCall
+        public var args: [String: JSONValue]
+
+        public init(call: ServerCall, args: [String: JSONValue]) {
+            self.call = call
+            self.args = args
+        }
+
+        init?(_ json: JSONValue?) {
+            guard let call = json?["call"]?.string.flatMap(ServerCall.init(rawValue:)) else { return nil }
+            self.init(call: call, args: json?["args"]?.object ?? [:])
         }
     }
 
@@ -290,10 +313,12 @@ public enum PlanningPublicScreens {
         public var open: Open?
         public var opens: Opens?
         public var service: Service?
+        /// A step that makes a paper to print or share.
+        public var paper: PaperCall?
 
         public init(id: String, label: String, call: ServerCall?, args: [String: JSONValue] = [:], fields: [Field] = [],
                     help: String? = nil, done: String? = nil, confirm: String? = nil, style: Style = .plain, group: String? = nil,
-                    open: Open? = nil, opens: Opens? = nil, service: Service? = nil) {
+                    open: Open? = nil, opens: Opens? = nil, service: Service? = nil, paper: PaperCall? = nil) {
             self.id = id
             self.label = label
             self.call = call
@@ -307,6 +332,7 @@ public enum PlanningPublicScreens {
             self.open = open
             self.opens = opens
             self.service = service
+            self.paper = paper
         }
 
         /// A step the phone can take: it names a function or a service the phone may call, or opens a screen. Any
@@ -318,7 +344,8 @@ public enum PlanningPublicScreens {
             let service = Service(json["service"])
             let open = Open(json["open"])
             if named != nil && call == nil { return nil }
-            if call == nil && service == nil && open == nil { return nil }
+            let paper = PaperCall(json["paper"])
+            if call == nil && service == nil && open == nil && paper == nil { return nil }
             if json["service"] != nil && !(json["service"]?.isNull ?? true) && service == nil && call == nil { return nil }
             var opens: Opens?
             if let o = json["opens"], let screen = o["screen"]?.string, let key = o["key"]?.string {
@@ -328,7 +355,7 @@ public enum PlanningPublicScreens {
                       fields: (json["fields"]?.array ?? []).compactMap(Field.init(json:)),
                       help: PlanningPublicScreens.text(json["help"]), done: PlanningPublicScreens.text(json["done"]),
                       confirm: PlanningPublicScreens.text(json["confirm"]), style: Style(rawValue: json["style"]?.string ?? "") ?? .plain,
-                      group: PlanningPublicScreens.text(json["group"]), open: open, opens: opens, service: service)
+                      group: PlanningPublicScreens.text(json["group"]), open: open, opens: opens, service: service, paper: paper)
         }
 
         /// Only opens another screen.

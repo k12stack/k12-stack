@@ -870,6 +870,11 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case fp_activate_template
     case fp_mark_not_applicable
     case fp_link_plan
+    // A plan on paper and in public, and a grant's list with its files (0365)
+    case pf_plan_paper
+    case pf_publish_plan
+    case pf_unpublish_plan
+    case fp_package
     case pir_intake
     case pir_assign
     case pir_update_assignment
