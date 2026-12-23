@@ -824,7 +824,7 @@ struct StudentRecordsSchedulingView: View {
                     }
                     if !s.clashes.isEmpty {
                         Section("Double-booked") {
-                            ForEach(s.clashes) { c in StudentRecordsRow(title: c.what, detail: c.line, more: c.kind == "room" ? "Room" : "Teacher", tone: "bad") }
+                            ForEach(s.clashes) { c in StudentRecordsRow(title: c.what, detail: c.line, more: c.kindWords, tone: "bad") }
                         }
                     }
                     Section("Master schedule") {

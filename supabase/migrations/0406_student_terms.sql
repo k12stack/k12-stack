@@ -48,6 +48,7 @@ begin
   if not has_capability(current_person_id(), 'sis.calendar.manage') then return refuse('sis.term.remove', 'Setting up terms isn''t part of your role.', p_id::text); end if;
   if exists (select 1 from schedule_sections where term = p_id) then return jsonb_build_object('allowed', false, 'reason', 'Sections use this term. Move them first.'); end if;
   delete from school_terms where id = p_id;
+  perform write_audit('sis.term.remove', 'Allowed', p_id::text);
   return jsonb_build_object('allowed', true);
 end $$;
 
@@ -91,7 +92,7 @@ begin
   return jsonb_build_object('allowed', true, 'id', id_);
 end $$;
 
--- Rooms and seats that clash already, for a schedule built before rooms were checked or brought in from a file
+-- Rooms, teachers and students booked twice already: a schedule built before rooms were checked, or a term whose dates changed
 create or replace function _schedule_clashes(p_year uuid, p_scope uuid[]) returns jsonb language sql stable security definer set search_path = public as $$
   select coalesce(jsonb_agg(j), '[]') from (
     select jsonb_build_object('kind', 'room', 'what', a.room, 'period', a.period, 'one', ca.title || ' ' || a.section, 'two', cb.title || ' ' || b.section, 'campus', a.campus) j
@@ -100,7 +101,12 @@ create or replace function _schedule_clashes(p_year uuid, p_scope uuid[]) return
     union all
     select jsonb_build_object('kind', 'teacher', 'what', (select full_name from people where id = a.teacher), 'period', a.period, 'one', ca.title || ' ' || a.section, 'two', cb.title || ' ' || b.section, 'campus', a.campus)
       from schedule_sections a join schedule_sections b on b.year = a.year and b.teacher = a.teacher and b.period = a.period and b.id > a.id join courses ca on ca.id = a.course join courses cb on cb.id = b.course
-     where a.year = p_year and a.campus = any (p_scope) and _terms_meet(p_year, a.term, b.term) limit 100) x
+     where a.year = p_year and a.campus = any (p_scope) and _terms_meet(p_year, a.term, b.term)
+    union all
+    select jsonb_build_object('kind', 'student', 'what', count(*) || case when count(*) = 1 then ' student' else ' students' end, 'period', a.period, 'one', ca.title || ' ' || a.section, 'two', cb.title || ' ' || b.section, 'campus', a.campus)
+      from schedule_sections a join schedule_seats sa on sa.section = a.id and sa.ends_on is null join schedule_seats sb on sb.student = sa.student and sb.ends_on is null and sb.section > a.id
+      join schedule_sections b on b.id = sb.section and b.year = a.year and b.period = a.period join courses ca on ca.id = a.course join courses cb on cb.id = b.course
+     where a.year = p_year and a.campus = any (p_scope) and _terms_meet(p_year, a.term, b.term) group by a.id, b.id, a.period, a.section, a.campus, ca.title, cb.title, b.section limit 100) x
 $$;
 
 -- The rest of the scheduler, told about terms. Each change is checked against the function as it stands, so a change made

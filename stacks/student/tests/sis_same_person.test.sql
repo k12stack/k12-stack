@@ -20,7 +20,7 @@ select start_registration(jsonb_build_object('first_name', 'CAL', 'last_name', '
 select submit_registration(:'r1');
 select go(:'PRN2');
 select registration_matches(:'r1') as m \gset
-select t_ok(jsonb_array_length(:'m'::jsonb -> 'matches') = 1 and :'m'::jsonb -> 'matches' -> 0 ->> 'why' = 'Same name and birth date' and not (:'m'::jsonb -> 'matches' -> 0 ->> 'mine')::boolean, 'Oak is told the student may already be in the district, at another campus');
+select t_ok(jsonb_array_length(:'m'::jsonb -> 'matches') = 1 and :'m'::jsonb -> 'matches' -> 0 ->> 'why' = 'Same name and birth date' and not (:'m'::jsonb -> 'matches' -> 0 ->> 'mine')::boolean and not (:'m'::jsonb -> 'matches' -> 0 ?| array['name', 'number', 'grade']) and :'m'::jsonb -> 'matches' -> 0 ->> 'left_on' is null, 'Oak is told the student may already be in the district, at another campus');
 select decide_registration(:'r1', true) as d \gset
 select t_ok((:'d'::jsonb ->> 'look')::boolean and :'d'::jsonb ->> 'reason' like '1 student here could be%', 'and can''t approve without an answer');
 select t_ok(not t_allowed(decide_registration(:'r1', true, null, :'AVA')), 'It can''t be tied to a student who doesn''t match');

@@ -41,13 +41,12 @@ create or replace function _who_else(p_first text, p_last text, p_born date, p_n
 $$;
 
 create or replace function registration_matches(p_id uuid) returns jsonb language plpgsql stable security definer set search_path = public as $$
-declare r registrations; scope uuid[] := student_campus_scope(current_person_id());
+declare r registrations; scope uuid[] := _office_scope(current_person_id());
 begin
   select * into r from registrations where id = p_id;
   if r.id is null or not _sis_campus_ok(r.campus, 'sis.enroll.manage') then return jsonb_build_object('allowed', false, 'reason', 'That registration isn''t at your campuses.'); end if;
   if r.kind <> 'new' then return jsonb_build_object('allowed', true, 'matches', '[]'::jsonb); end if;
-  return jsonb_build_object('allowed', true, 'matches', (select coalesce(jsonb_agg(jsonb_build_object('id', s.id, 'name', s.last_name || ', ' || s.first_name, 'number', s.local_id, 'grade', s.grade, 'status', s.status,
-      'campus', (select name from records where id = s.campus), 'left_on', s.withdrawn_on, 'why', w.why, 'mine', s.campus = any (scope), 'can_use', s.status <> 'enrolled') order by w.why = 'Same name and birth date' desc, s.last_name, s.first_name), '[]')
+  return jsonb_build_object('allowed', true, 'matches', (select coalesce(jsonb_agg(_one_of(s, scope) || jsonb_build_object('left_on', case when s.campus = any (scope) then s.withdrawn_on end, 'why', w.why, 'can_use', s.status <> 'enrolled') order by w.why = 'Same name and birth date' desc, s.last_name, s.first_name), '[]')
     from _who_else(r.first_name, r.last_name, r.birth_date) w join students s on s.id = w.id));
 end $$;
 
@@ -114,7 +113,7 @@ end $$;
 
 -- Pairs already in the records, where you cover at least one of them
 create or replace function same_students() returns jsonb language plpgsql stable security definer set search_path = public as $$
-declare me uuid := current_person_id(); scope uuid[] := student_campus_scope(me);
+declare me uuid := current_person_id(); scope uuid[] := _office_scope(me);
 begin
   if not has_capability(me, 'sis.enroll.manage') then return jsonb_build_object('allowed', false, 'reason', 'Enrollment isn''t part of your role.'); end if;
   -- Two narrow lists instead of every student against every other: same birth date, and same name
@@ -128,7 +127,8 @@ begin
       from (select * from open_ order by why <> 'Same name and birth date', nm limit 200) o join students sa on sa.id = o.a join students sb on sb.id = o.b)));
 end $$;
 create or replace function _one_of(s students, p_scope uuid[]) returns jsonb language sql stable security definer set search_path = public as $$
-  select jsonb_build_object('id', s.id, 'name', s.last_name || ', ' || s.first_name, 'number', s.local_id, 'grade', s.grade, 'status', s.status, 'campus', (select name from records where id = s.campus), 'mine', s.campus = any (p_scope))
+  select jsonb_build_object('id', s.id, 'status', case when s.status = 'enrolled' or s.campus = any (p_scope) then s.status else 'not enrolled' end, 'campus', (select name from records where id = s.campus), 'mine', coalesce(s.campus = any (p_scope), false))
+         || case when s.campus = any (p_scope) then jsonb_build_object('name', s.last_name || ', ' || s.first_name, 'number', s.local_id, 'grade', s.grade) else '{}' end
 $$;
 create or replace function mark_students_differ(p_a uuid, p_b uuid) returns jsonb language plpgsql security definer set search_path = public as $$
 begin

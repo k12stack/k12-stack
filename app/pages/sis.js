@@ -81,7 +81,8 @@ const DOC = { Missing: 'bad', Received: 'warn', Verified: 'ok' };
 export const pick = (rows, label = x => x.name, value = x => x.id) => rows.map(x => ({ value: value(x), label: label(x) }));
 export const send = async (fn, params, ok, again) => { try { const x = await rpc(fn, params); if (x && x.allowed === false) return toast(x.reason, 'bad'); closeDialog(); toast(typeof ok === 'function' ? ok(x) : ok, 'ok'); again(); } catch (e) { toast(e.message, 'bad'); } };
 
-const twin = t => `${t.mine ? `<a href="#/student_records/students/${t.id}">${esc(t.name)}</a>` : `<b>${esc(t.name)}</b>`}<div class="small muted">${esc([t.number, t.grade ? 'Grade ' + t.grade : '', t.campus, t.status].filter(Boolean).join(' · '))}</div>`;
+const AWAY = 'A student at another campus';
+const twin = t => `${t.mine ? `<a href="#/student_records/students/${t.id}">${esc(t.name)}</a>` : `<b>${AWAY}</b>`}<div class="small muted">${esc([t.number, t.grade ? 'Grade ' + t.grade : '', t.campus, t.status].filter(Boolean).join(' · '))}</div>`;
 async function enrollmentPage() {
   const r = await load('Enrollment', 'enrollment_overview'); if (!r) return;
   const twins = r.can_manage ? list((await rpc('same_students'))?.pairs) : [];
@@ -109,7 +110,7 @@ async function enrollmentPage() {
       `<p class="small muted">Online registration is <b>${r.registration_open ? 'open' : 'closed'}</b> (Settings › Enrollment). Whoever enters a registration can't approve it.</p>`) +
     (twins.length ? card('Could these be the same student?', table(twins, [
       { h: 'One', html: t => twin(t.a) }, { h: 'The other', html: t => twin(t.b) }, { h: 'Why we ask', v: t => t.why },
-      { h: '', html: t => `<button class="ghost sm" data-differ="${t.a.id}|${t.b.id}" aria-label="${esc(t.a.name)} and ${esc(t.b.name)} are two students">Two students</button>` }], { search: false }) +
+      { h: '', html: t => `<button class="ghost sm" data-differ="${t.a.id}|${t.b.id}" aria-label="${esc(t.a.name || t.b.name)}: these are two students">Two students</button>` }], { search: false }) +
       '<p class="small muted">Records are never joined automatically. If it is one student, withdraw the extra record and keep working on the other one.</p>') : '') +
     card('Entries and exits, last 30 days', table(list(r.moves), [{ h: 'Student', v: m => m.student }, { h: 'Campus', v: m => m.campus }, { h: 'Grade', v: m => m.grade || '' },
       { h: 'Entered', v: m => day(m.entered_on) }, { h: 'Left', v: m => m.exited_on ? day(m.exited_on) : '' }, { h: 'Code', v: m => m.code || '' }], { empty: 'No one entered or left in the last 30 days.' }),
@@ -149,11 +150,11 @@ async function enrollmentPage() {
     const usable = alike.filter(m => m.can_use);
     formDialog(`Decide: ${esc(b.dataset.name)}`, [
       { name: 'approve', label: 'Decision', type: 'select', options: [{ value: 'yes', label: 'Approve and enroll' }, { value: 'no', label: 'Deny' }] },
-      ...(alike.length ? [{ name: 'who', label: 'Who is this?', type: 'select', blank: 'Choose', full: true, options: [...usable.map(m => ({ value: m.id, label: `Coming back: ${m.name}, ${m.number || 'no number'}, ${m.status}${m.left_on ? ' ' + day(m.left_on) : ''}` })), { value: 'new', label: 'Someone new. None of these is the same student.' }] }] : []),
+      ...(alike.length ? [{ name: 'who', label: 'Who is this?', type: 'select', blank: 'Choose', full: true, options: [...usable.map(m => ({ value: m.id, label: `Coming back: ${m.name || AWAY}, ${m.number || m.campus || 'no number'}, ${m.status}${m.left_on ? ' ' + day(m.left_on) : ''}` })), { value: 'new', label: 'Someone new. None of these is the same student.' }] }] : []),
       { name: 'note', label: 'Note', type: 'textarea', full: true, help: 'Needed to deny, or to enroll while a required document is missing.' }], 'Decide',
       f => f.approve === 'yes' && alike.length && !f.who ? toast('Say whether this is a student we already have.', 'bad')
         : send('decide_registration', { p_id: b.dataset.decide, p_approve: f.approve === 'yes', p_note: f.note, p_same: f.who && f.who !== 'new' ? f.who : null, p_new: f.who === 'new' }, x => x.status, again),
-      alike.length ? `<b>This may be a student we already have.</b> ${alike.map(m => `${esc(m.name)}, ${esc(m.campus || '')}, ${esc(m.status)}: ${esc(m.why.toLowerCase())}.${m.status === 'enrolled' ? ' Enrolled now, so transfer them instead and deny this one.' : ''}`).join(' ')} Bringing a student back keeps their number, grades and history.` : '');
+      alike.length ? `<b>This may be a student we already have.</b> ${alike.map(m => `${esc(m.name || AWAY)}, ${esc(m.campus || '')}, ${esc(m.status)}: ${esc(m.why.toLowerCase())}.${m.status === 'enrolled' ? ' Enrolled now, so transfer them instead and deny this one.' : ''}`).join(' ')} Bringing a student back keeps their number, grades and history.` : '');
   });
   const student = { name: 'student', label: 'Student', type: 'select', options: pick(kids) };
   bind('#withdraw', 'click', () => formDialog('Withdraw a student', [student, { name: 'on', label: 'Last day', type: 'date', value: new Date().toISOString().slice(0, 10) },
@@ -261,7 +262,7 @@ async function schedulingPage(year) {
           { label: 'Requests unfilled', value: unfilled.length, tone: unfilled.length ? 'warn' : 'ok' },
           { label: 'Double-booked', value: clashes.length, tone: clashes.length ? 'bad' : 'ok' },
           { label: 'Courses short of seats', value: demand.filter(d => d.short > 0).length, tone: demand.some(d => d.short > 0) ? 'warn' : 'ok' }]) +
-    (clashes.length ? card('Double-booked', table(clashes, [{ h: 'What', html: c => `<b>${esc(c.what)}</b> <span class="small muted">${c.kind === 'room' ? 'Room' : 'Teacher'}</span>` }, { h: 'Period', v: c => c.period }, { h: 'Class', v: c => c.one }, { h: 'And', v: c => c.two }], { search: false })) : '') +
+    (clashes.length ? card('Double-booked', table(clashes, [{ h: 'What', html: c => `<b>${esc(c.what)}</b> <span class="small muted">${{ room: 'Room', teacher: 'Teacher' }[c.kind] || 'In both classes'}</span>` }, { h: 'Period', v: c => c.period }, { h: 'Class', v: c => c.one }, { h: 'And', v: c => c.two }], { search: false })) : '') +
     card('Master schedule', table(secs, [{ h: 'Course', html: x => `<b>${esc(x.course)}</b><div class="small muted">Section ${esc(x.section)} · ${esc(campName(x.campus))}</div>` }, { h: 'Period', v: x => x.period },
       ...(terms.length ? [{ h: 'When', v: x => x.term || 'All year' }] : []), { h: 'Teacher of record', html: x => x.teacher ? esc(x.teacher) : pill('None yet', 'warn') }, { h: 'Room', v: x => x.room || '' },
       { h: 'Seats', html: x => `${x.filled} of ${x.seats}${x.filled >= x.seats ? ' ' + pill('Full', 'warn') : ''}` }, { h: 'Status', html: x => status(x.status) },

@@ -57,19 +57,19 @@ grant select on sr9_fix to authenticated;
 update settings set value = to_jsonb(30) where key = 'sis_attendance_teacher_days_back';
 
 create temp table sr9_all (screen text);
-insert into sr9_all values ('Students'), ('Families'), ('Enrollment'), ('Attendance'), ('Scheduling'), ('Report cards'),
-  ('Discipline'), ('Special programs'), ('Data protection');
+insert into sr9_all values ('Students'), ('Families'), ('Enrollment'), ('Next year'), ('Attendance'), ('Scheduling'), ('Report cards'),
+  ('Discipline'), ('Special programs'), ('Compare'), ('Data protection');
 grant select on sr9_all to authenticated;
 
 -- ===================================================================== The screens
 select t_ok((select count(*) from app_screens where stack = 'student_records' and area = 'Student Records' and sort < 900
-              and may = '_app_menu_may(text,text)'::regprocedure) = 9,
-            'Nine Student Records screens are registered in the Student Records area, following the website''s menu');
+              and may = '_app_menu_may(text,text)'::regprocedure) = 11,
+            'Eleven Student Records screens are registered in the Student Records area, following the website''s menu');
 select t_ok((select array_agg(screen order by sort) from app_screens where stack = 'student_records' and sort < 900)
-              = array['Students', 'Families', 'Enrollment', 'Attendance', 'Scheduling', 'Report cards', 'Discipline',
-                      'Special programs', 'Data protection'],
+              = array['Students', 'Families', 'Enrollment', 'Next year', 'Attendance', 'Scheduling', 'Report cards', 'Discipline',
+                      'Special programs', 'Compare', 'Data protection'],
             'in the website''s menu order, with Settings and Import after them');
-select t_ok((select count(*) from app_menu_screens m join sr9_all a on a.screen = m.screen where m.stack = 'student_records') = 9,
+select t_ok((select count(*) from app_menu_screens m join sr9_all a on a.screen = m.screen where m.stack = 'student_records') = 11,
             'and each has the website menu''s row, so the phone shows it to the same people');
 select t_ok(not exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace
                           and (proname like 'sr\_app\_%' or proname like '\_sr\_%' or proname like 'public\_%student%')),
@@ -90,7 +90,10 @@ select t_ok((select bool_and(exists (select 1 from pg_proc p where p.proname = f
                  'save_graduation_requirement', 'set_student_grad_plan', 'add_transfer_credit', 'report_incident',
                  'record_discipline_notice', 'close_incident', 'log_restraint', 'record_restraint_notice', 'save_discipline_code',
                  'refer_student', 'add_program_event', 'set_case_team', 'save_plan', 'add_plan_item', 'finalize_plan',
-                 'record_goal_progress', 'save_program_deadline_rule', 'open_sis_access_review', 'confirm_sis_access']) f),
+                 'record_goal_progress', 'save_program_deadline_rule', 'open_sis_access_review', 'confirm_sis_access', 'next_year_overview', 'plan_next_year',
+                 'set_campus_feeder', 'set_next_year', 'approve_next_year', 'rehearse_next_year', 'start_next_year', 'undo_next_year',
+                 'registration_matches', 'same_students', 'mark_students_differ', 'save_school_term', 'remove_school_term',
+                 'comparison_history', 'compare_students', 'finish_comparison']) f),
             'Every function the phone calls is the website''s own, checks the caller itself, and is open to signed-in people');
 select t_ok((select class_id is not null and school_day is not null and student is not null and case_id is not null
                 and registration is not null and incident is not null and absent is not null from sr9_fix),
@@ -99,7 +102,7 @@ set role authenticated;
 
 -- ===================================================================== A principal
 select sr9_as('student_records_principal');
-select t_ok(sr9_screens() = (select array_agg(screen order by screen collate "C") from sr9_all), 'A principal gets all nine screens');
+select t_ok(sr9_screens() = (select array_agg(screen order by screen collate "C") from sr9_all where screen <> 'Compare'), 'A principal gets every screen but Compare, which is Student Services''');
 select t_ok((record_notice('student') ->> 'needs_ack')::boolean, 'and the district''s record notice comes first');
 select t_ok((acknowledge_record_notice('student') ->> 'allowed')::boolean, 'which the principal acknowledges');
 select t_ok(not (record_notice('student') ->> 'needs_ack')::boolean, 'and then it stays out of the way');

@@ -20,7 +20,7 @@ export async function nextYearPage(at = {}) {
     : p.status === 'Started' ? `${y.name} started ${when(p.started_at)}. ${p.no_undo ? p.no_undo : 'It can still be undone.'}`
     : problems.length ? 'Settle what is listed below, then someone else approves the plan.'
     : p.status === 'Approved' ? (from?.over ? `Approved. Start ${y.name} when the last day's records are in.` : `Approved. ${y.name} can start after ${day(from?.ends_on)}. Rehearse it any time.`)
-    : p.mine ? 'Ready to approve. Someone other than you approves it.' : 'Ready to approve.';
+    : p.mine ? 'Ready to approve. You made or changed it, so someone else approves it.' : 'Ready to approve.';
   const buttons = !r.can_plan ? '' : !p ? '<button class="primary" id="plan">Make the plan</button>'
     : p.status === 'Started' ? (p.no_undo ? '' : '<button class="ghost" id="undo">Undo the start</button>')
     : `<button class="ghost" id="plan">Refresh the plan</button> ${problems.length ? '' : '<button class="ghost" id="rehearse">Rehearse</button>'}
@@ -28,7 +28,7 @@ export async function nextYearPage(at = {}) {
   main().innerHTML = head(`Next year: ${y.name}`, 'Moves every student up a grade, or to the next campus, at once. Rehearse it as often as you like: a rehearsal saves nothing.', buttons) +
     `<ol class="steps">${['Plan', 'Approve', 'Start', 'Done'].map((t, i) => `<li ${i + 1 < step || p?.status === 'Started' ? 'class="done"' : i + 1 === step ? 'class="on" aria-current="step"' : ''}>${t}</li>`).join('')}</ol>
      <p id="ny-say"><b>${esc(says)}</b></p>` +
-    (problems.length ? `<div class="notice">${problems.map(x => `${esc(x.count)} ${esc(x.what)}`).join('<br>')}</div>` : '') +
+    (problems.length ? `<div class="alertbar" role="status">${problems.map(x => `${esc(x.count)} ${esc(x.what)}`).join('<br>')}</div>` : '') +
     `<div id="rehearsed" role="status"></div>` +
     (p ? kpis([{ label: 'Moving up', value: totals.reduce((a, t) => a + t.next, 0) }, { label: 'Same grade again', value: totals.reduce((a, t) => a + t.same_grade, 0) },
       { label: 'Finishing', value: totals.reduce((a, t) => a + t.finished, 0) }, { label: 'Leaving', value: totals.reduce((a, t) => a + t.leaving, 0) }]) : '') +
@@ -54,7 +54,7 @@ export async function nextYearPage(at = {}) {
   bind('#approve', 'click', () => send('approve_next_year', { p_year: y.id }, 'Approved', again));
   const typed = (title, word, fn, ok, note) => formDialog(title, [{ name: 'y', label: `Type ${y.name} to go on`, required: true, full: true }], word, f => f.y.trim() !== y.name ? toast(`Type ${y.name} exactly.`, 'bad') : send(fn, { p_year: y.id }, ok, again), note);
   bind('#start', 'click', () => typed(`Start ${esc(y.name)}`, 'Start the year', 'start_next_year', x => `${y.name} started. ${countsLine(x.counts)}.`, `Every student in the plan moves now, last year's classes are put away, and ${esc(y.name)} becomes the current year. It can be undone until attendance or grades are entered in the new year.`));
-  bind('#undo', 'click', () => typed(`Undo the start of ${esc(y.name)}`, 'Undo', 'undo_next_year', 'Undone. Everyone is back where they were.', 'Every student goes back to the grade and campus they had. The plan stays, approved.'));
+  bind('#undo', 'click', () => typed(`Undo the start of ${esc(y.name)}`, 'Undo', 'undo_next_year', 'Undone. Everyone is back where they were.', 'Every student goes back to the grade and campus they had. The plan stays, and goes back for approval.'));
   bind('[data-path]', 'click', (e, b) => { const [c, g, to] = b.dataset.path.split('|');
     formDialog(`Where grade ${esc(g)} goes`, [{ name: 'to', label: 'Campus', type: 'select', options: pick(camps), value: to }], 'Save', f => send('set_campus_feeder', { p_year: y.id, p_campus: c, p_grade: g, p_to_campus: f.to }, x => `${s(x.students, 'student')} set`, again), 'Students set by hand keep their own campus.'); });
   bind('[data-move]', 'click', (e, b) => { const x = kids.find(k => k.id === b.dataset.move);

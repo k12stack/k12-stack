@@ -21,12 +21,21 @@ select load1('past_grades', :'G'::jsonb || '{"term": "S1", "final_grade": "88"}'
   load1('past_grades', '{"student_number": "S-1001", "school_year": "Last year", "course_title": "Pottery", "final_grade": "P", "credit_attempted": "1", "credit_earned": "1"}'),
   load1('past_grades', '{"student_number": "S-1001", "school_year": "2020-21", "course_title": "Reading", "final_grade": "80", "credit_attempted": "1", "credit_earned": "1", "school": "Elsewhere ISD"}');
 select t_ok(load1('past_grades', :'G'::jsonb || '{"credit_earned": "2"}') like '%can''t be more than%' and load1('past_grades', :'G'::jsonb || '{"school_year": "This year"}') like '%come from teachers%', 'Credit that can''t be, and this year''s grades, are refused');
+select t_ok(load1('past_grades', :'G'::jsonb || '{"final_grade": "88"}') like '%already on file by term%' and load1('past_grades', :'G'::jsonb || '{"term": "S1", "final_grade": "88.555"}') like '%isn''t a grade%' and load1('past_grades', :'G'::jsonb || '{"school_year": "2025/2026"}') like '%no school year named%',
+  'A whole-year row beside semester rows, a grade that can''t be read and a year nobody knows are refused');
+select load1('past_grades', '{"student_number": "S-1002", "school_year": "Last year", "course_code": "NEW1", "course_title": "Robotics", "final_grade": "91%", "credit_attempted": "1", "credit_earned": "1"}');
+reset role; insert into courses (code, title, subject, credit) values ('NEW1', 'Robotics I', 'Technology', 1); set role authenticated;
+select load1('past_grades', '{"student_number": "S-1002", "school_year": "Last year", "course_code": "NEW1", "course_title": "Robotics", "final_grade": "91", "credit_attempted": "1", "credit_earned": "1"}');
+reset role;
+select t_ok((select count(*) || ' ' || max(e.grade) || ' ' || count(e.course) from transcript_entries e join students s on s.id = e.student where s.local_id = 'S-1002') = '1 91.00 1' , 'A file sent again after its course joins the catalogue replaces the row');
+set role authenticated;
 select load1('past_absences', jsonb_build_object('student_number', 'S-1001', 'day', current_date - 300, 'code', 'UA'));
 select t_ok(load1('past_absences', jsonb_build_object('student_number', 'S-1001', 'day', current_date - 1, 'code', 'UA')) like '%current year%' and load1('past_absences', jsonb_build_object('student_number', 'S-1001', 'day', current_date - 301, 'code', 'ZZ')) like '%no attendance code%', 'Absences only from earlier years, with a code the district has');
 reset role;
 select t_ok((select count(*) || ' ' || max(exited_on - current_date) from enrollments where student = :'AVA' and year <> :'YEAR') = '1 -190', 'The same row again replaces the first');
 select t_ok((select count(*) from transcript_entries where student = :'AVA') = 4 and (select sum(credit_earned) from transcript_entries where student = :'AVA') = 3, 'Two half-year credits, a pass mark and another school''s course are four entries');
 select t_ok((_student_gpa(:'AVA') ->> 'average')::numeric = round((88 * 0.5 + 90 * 0.5 + 80) / 2, 2), 'The pass mark isn''t averaged');
+select t_ok((_student_gpa(:'AVA') ->> 'credits_earned')::numeric = 3, 'but its credit counts');
 select t_ok(_transcript(:'AVA')::text like '%"mark": "P"%' and _transcript(:'AVA')::text like '%"term": "S1"%', 'and the transcript shows both');
 set role authenticated;
 select go(:'PRIN');
@@ -40,6 +49,6 @@ select compare_students(jsonb_build_array(
   '{"student_number": "S-7777", "first_name": "New", "last_name": "Kid"}'::jsonb)) as c \gset
 select t_ok(:'c'::jsonb @> '{"checked": 3, "same": 1, "different": 1, "not_here": 1, "fields": {"Last name": 1, "Birth date": 1}}', 'The same facts written another way agree, and the ones that differ are counted by field');
 select t_ok(:'c' like '%Sampel%' and :'c' not like '%2013%', 'A name that differs is shown both ways; a birth date is only named');
-select finish_comparison(array['S-1001', 'S-2001', 'S-7777'], 'skyward.csv', :'c'::jsonb) as f \gset
+select finish_comparison(array['S-1001', 'S-2001', 'S-7777'], 'old-system.csv', :'c'::jsonb) as f \gset
 select t_ok((:'f'::jsonb ->> 'not_there')::int = 1 and :'f'::jsonb -> 'lines' -> 0 ->> 'number' = 'S-1002', 'Then who is here and wasn''t in the file');
-select t_ok(comparison_history() -> 'checks' -> 0 @> '{"rows": 3, "same": 1, "not_there": 1, "filename": "skyward.csv"}', 'and the check is kept, as counts');
+select t_ok(comparison_history() -> 'checks' -> 0 @> '{"rows": 3, "same": 1, "not_there": 1, "filename": "old-system.csv"}', 'and the check is kept, as counts');

@@ -3266,7 +3266,7 @@
   "kind": "past_grades",
   "title": "Earlier final grades and credit",
   "who": "Student Services (Assistant Director and above)",
-  "description": "Final grades and credit from earlier years, for transcripts, averages and graduation plans. One row for each course, or for each semester when credit is given by semester. A letter or pass mark is kept as it is and never averaged. A row for the same student, year, term and course replaces what is on file.",
+  "description": "Final grades and credit from earlier years, for transcripts, averages and graduation plans. Add the earlier school years under Enrollment first. One row for each course, or for each semester when credit is given by semester. A letter or pass mark is kept as it is and never averaged. A row for the same student, year, term and course replaces what is on file.",
   "columns": [
    {
     "name": "student_number",
@@ -3279,7 +3279,7 @@
     "name": "school_year",
     "required": true,
     "type": "text",
-    "help": "",
+    "help": "The year's name on the Enrollment screen. Any name when the credit came from another school.",
     "example": "2025-26"
    },
    {

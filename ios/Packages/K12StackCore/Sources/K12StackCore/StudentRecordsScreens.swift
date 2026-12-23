@@ -402,7 +402,7 @@ public enum StudentRecordsScreens {
 
         public static func == (a: EnrollmentScreen, b: EnrollmentScreen) -> Bool {
             a.registrations == b.registrations && a.years == b.years && a.requests == b.requests && a.students == b.students
-                && a.canManage == b.canManage && a.notEnrolled == b.notEnrolled
+                && a.canManage == b.canManage && a.notEnrolled == b.notEnrolled && a.twins == b.twins && a.matches == b.matches
         }
 
         public init(json: JSONValue) {
@@ -1018,7 +1018,7 @@ public enum StudentRecordsScreens {
         public var nextWords: String {
             guard yearID != nil else { return "Set up the school year first, under Enrollment." }
             var out: [String] = []
-            if !clashes.isEmpty { out.append("\(StudentRecordsScreens.count(clashes.count, "teacher or room is", "teachers or rooms are")) double-booked.") }
+            if !clashes.isEmpty { out.append("\(StudentRecordsScreens.count(clashes.count, "double booking", "double bookings")) to sort out.") }
             if !unfilled.isEmpty { out.append("\(StudentRecordsScreens.count(unfilled.count, "request is", "requests are")) unfilled.") }
             if short > 0 { out.append("\(StudentRecordsScreens.count(short, "course is", "courses are")) short of seats.") }
             if draft > 0 { out.append("\(StudentRecordsScreens.count(draft, "section is", "sections are")) not yet published to Teaching and Learning.") }

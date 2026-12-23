@@ -9,6 +9,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 import { check as a11y } from './a11y.mjs';
 import * as classroom from './smoke-classroom.mjs';
+import * as studentRecord from './smoke-student-record.mjs';
 const access = {};   // what a machine can find of WCAG 2.1 AA, on every screen, light and dark
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -1754,6 +1755,7 @@ await page.click('main td.gbc.edit >> nth=0'); await page.waitForSelector('#dlgf
 ok(await page.locator('#dlgform select[name=st] option[value=missing]').count() === 1, 'A cell opens the grade dialog with score, missing and excused');
 await page.keyboard.press('Escape');
 await classroom.staff({ page, base, ok, shot, calls, settled });
+await studentRecord.staff({ page, base, ok, shot, calls, settled });
 await page.goto(base + '/#/learning/campus'); await settled();
 ok(/Demo Teacher/.test(await page.textContent('main')) && await page.locator('main [data-t]').count() >= 1, 'The campus view lists teachers with overdue grading, and each count opens the work');
 await page.goto(base + '/#/learning/progress-notices'); await settled();

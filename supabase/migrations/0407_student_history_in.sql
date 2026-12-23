@@ -27,6 +27,16 @@ end $do$;
 alter table attendance drop constraint attendance_source_check;
 alter table attendance add constraint attendance_source_check check (source in ('teacher', 'office', 'note', 'history'));
 
+-- A pass mark earns its credit but has no number to average, so credits count every row and averages only the graded ones
+do $do$ begin
+  perform pg_temp.swap('_student_gpa(uuid)', $x$round(sum(t.grade * t.credit_attempted) / nullif(sum(t.credit_attempted), 0), 2),$x$, $x$round(sum(t.grade * t.credit_attempted) / nullif(sum(t.credit_attempted) filter (where t.grade is not null), 0), 2),$x$);
+  perform pg_temp.swap('_student_gpa(uuid)', $x$* t.credit_attempted) / nullif(sum(t.credit_attempted), 0), 2) end$x$, $x$* t.credit_attempted) / nullif(sum(t.credit_attempted) filter (where t.grade is not null), 0), 2) end$x$);
+  perform pg_temp.swap('_student_gpa(uuid)', $x$t.student = p_student and t.grade is not null and t.credit_attempted > 0$x$, $x$t.student = p_student and t.credit_attempted > 0$x$);
+  -- Final grades go to the campus that taught the year, though the student may have moved up since
+  perform pg_temp.swap('finalize_year_grades(uuid, uuid)', $x$and s.campus = p_campus and g.grade$x$,
+    $x$and coalesce((select e.campus from enrollments e where e.student = g.student and e.year = p_year order by e.entered_on desc limit 1), s.campus) = p_campus and g.grade$x$);
+end $do$;
+
 -- ------------------------------------------------------------------ the three sheets
 create or replace function _history_student(p_number text) returns uuid language plpgsql stable security definer set search_path = public as $$
 declare s students;
@@ -34,7 +44,7 @@ begin
   if not has_capability(current_person_id(), 'sis.calendar.manage') then raise exception 'Earlier records are brought in by Student Services.'; end if;
   select * into s from students where local_id = trim(p_number);
   if s.id is null then raise exception 'There is no student with number %.', p_number; end if;
-  if not (s.campus = any (student_campus_scope(current_person_id()))) then raise exception 'Student % isn''t at your campuses.', p_number; end if;
+  if not (s.campus = any (_office_scope(current_person_id()))) then raise exception 'Student % isn''t at your campuses.', p_number; end if;
   return s.id;
 end $$;
 
@@ -49,10 +59,10 @@ begin
   if camp is null then raise exception 'There is no campus with key %.', _cell(r, 'campus_key'); end if;
   if b < a then raise exception 'The last day is before the first day.'; end if;
   if b >= coalesce(cur.starts_on, 'infinity') then raise exception 'The last day falls in the current year.'; end if;
+  if exists (select 1 from enrollments where student = sid and not (year = y.id and entered_on = a) and daterange(entered_on, coalesce(exited_on, 'infinity'), '[]') && daterange(a, b, '[]')) then raise exception 'These days overlap an enrollment already on file.'; end if;
   if exists (select 1 from enrollments where student = sid and year = y.id and entered_on = a) then
     update enrollments set campus = camp, grade = _cell(r, 'grade'), exited_on = b, entry_code = _cell(r, 'entry_code'), exit_code = _cell(r, 'exit_code') where student = sid and year = y.id and entered_on = a;
   else
-    if exists (select 1 from enrollments where student = sid and daterange(entered_on, coalesce(exited_on, 'infinity'), '[]') && daterange(a, b, '[]')) then raise exception 'These days overlap an enrollment already on file.'; end if;
     insert into enrollments (student, year, campus, grade, entered_on, entry_code, exited_on, exit_code, created_by) values (sid, y.id, camp, _cell(r, 'grade'), a, _cell(r, 'entry_code'), b, _cell(r, 'exit_code'), current_person_id());
   end if;
   return format('%s in %s', _cell(r, 'student_number'), y.name);
@@ -60,27 +70,33 @@ end $$;
 
 create or replace function _load_past_grade(r jsonb) returns text language plpgsql security definer set search_path = public as $$
 declare sid uuid := _history_student(_cell(r, 'student_number')); c courses; g numeric; mark_ text; school_ text := _cell(r, 'school'); term_ text := coalesce(_cell(r, 'term'), ''); was uuid; yr text := _cell(r, 'school_year');
-        tried numeric := _cell(r, 'credit_attempted')::numeric; got numeric := _cell(r, 'credit_earned')::numeric; raw text := _cell(r, 'final_grade');
+        tried numeric := _cell(r, 'credit_attempted')::numeric; got numeric := _cell(r, 'credit_earned')::numeric; raw text := rtrim(_cell(r, 'final_grade'), ' %'); title_ text; y school_years; cur date := (select starts_on from school_years where status = 'Current');
 begin
   if yr = (select name from school_years where status = 'Current') then raise exception '% is the current year. Its grades come from teachers.', yr; end if;
+  if school_ is null then
+    -- One spelling of each year, or the same course would count twice
+    select * into y from school_years where name = yr;
+    if y.id is null then raise exception 'There is no school year named %. Add it under Enrollment first, or name the school if the credit came from somewhere else.', yr; end if;
+    if y.starts_on >= coalesce(cur, 'infinity') then raise exception '% isn''t an earlier year. This sheet is for years that are over.', yr; end if;
+  end if;
   if raw ~ '^[0-9]{1,3}(\.[0-9]{1,2})?$' then g := raw::numeric; if g > 120 then raise exception 'A final grade of % is too high.', raw; end if;
+  elsif raw ~ '^[0-9]' then raise exception '% isn''t a grade this can read. Use a number with up to two decimals, or a letter.', raw;
   elsif raw is not null then mark_ := left(raw, 10); end if;
   if tried < 0 or got < 0 or got > tried then raise exception 'Credit earned can''t be more than credit attempted.'; end if;
   if _cell(r, 'course_code') is not null then select * into c from courses where code = _cell(r, 'course_code'); end if;
-  if school_ is null and c.id is not null then
-    insert into transcript_entries (student, year_name, term, course, course_code, course_title, subject, grade, mark, credit_attempted, credit_earned, entered_by)
-      values (sid, yr, term_, c.id, c.code, coalesce(_cell(r, 'course_title'), c.title), coalesce(_cell(r, 'subject'), c.subject), g, mark_, tried, got, current_person_id())
-    on conflict (org_id, student, year_name, course, term) where source = 'district'
-      do update set course_title = excluded.course_title, subject = excluded.subject, grade = excluded.grade, mark = excluded.mark, credit_attempted = excluded.credit_attempted, credit_earned = excluded.credit_earned, entered_by = excluded.entered_by, entered_at = now();
+  title_ := coalesce(_cell(r, 'course_title'), c.title);
+  -- The same course again replaces its row, even if the catalogue learned the course's code in between
+  select id into was from transcript_entries t where t.student = sid and t.year_name = yr and t.term = term_ and t.school is not distinct from school_ and (t.source = 'district') = (school_ is null)
+     and (t.course = c.id or (t.course is null and (lower(t.course_code) = lower(_cell(r, 'course_code')) or lower(t.course_title) = lower(title_)))) order by t.course is null limit 1;
+  if was is null and exists (select 1 from transcript_entries t where t.student = sid and t.year_name = yr and (t.term = '') <> (term_ = '') and t.school is not distinct from school_
+     and (t.course = c.id or lower(t.course_code) = lower(_cell(r, 'course_code')) or lower(t.course_title) = lower(title_))) then
+    raise exception '% in % is already on file %. Use one way or the other, or its credit counts twice.', title_, yr, case when term_ = '' then 'by term' else 'for the whole year' end; end if;
+  if was is not null then
+    update transcript_entries set course = case when school_ is null then coalesce(c.id, course) end, course_code = coalesce(c.code, _cell(r, 'course_code')), course_title = title_, subject = coalesce(_cell(r, 'subject'), c.subject), grade = g, mark = mark_,
+      credit_attempted = tried, credit_earned = got, entered_by = current_person_id(), entered_at = now() where id = was;
   else
-    -- A course no longer in the catalogue, or taken somewhere else, keeps the name it had
-    select id into was from transcript_entries where student = sid and year_name = yr and term = term_ and course is null and lower(course_title) = lower(_cell(r, 'course_title')) and school is not distinct from school_;
-    if was is not null then
-      update transcript_entries set course_code = _cell(r, 'course_code'), subject = _cell(r, 'subject'), grade = g, mark = mark_, credit_attempted = tried, credit_earned = got, entered_by = current_person_id(), entered_at = now() where id = was;
-    else
-      insert into transcript_entries (student, year_name, term, course_code, course_title, subject, grade, mark, credit_attempted, credit_earned, source, school, entered_by)
-        values (sid, yr, term_, _cell(r, 'course_code'), _cell(r, 'course_title'), _cell(r, 'subject'), g, mark_, tried, got, case when school_ is null then 'district' else 'transfer' end, school_, current_person_id());
-    end if;
+    insert into transcript_entries (student, year_name, term, course, course_code, course_title, subject, grade, mark, credit_attempted, credit_earned, source, school, entered_by)
+      values (sid, yr, term_, case when school_ is null then c.id end, coalesce(c.code, _cell(r, 'course_code')), title_, coalesce(_cell(r, 'subject'), c.subject), g, mark_, tried, got, case when school_ is null then 'district' else 'transfer' end, school_, current_person_id());
   end if;
   return format('%s: %s, %s', _cell(r, 'student_number'), _cell(r, 'course_title'), yr);
 end $$;
@@ -105,7 +121,7 @@ do $do$ begin
 end $do$;
 insert into import_kinds (kind, title, description, who, columns, sort) values
   ('past_enrollments', 'Earlier enrollments', 'Where each student was enrolled in years that are over. Load Students and add the earlier school years under Enrollment first. The current year isn''t touched. A row for the same student, year and first day replaces what is on file.', 'Student Services (Assistant Director and above)', '[{"name": "student_number", "required": true, "type": "text", "help": "The district''s student number.", "example": "S-1001"}, {"name": "school_year", "required": true, "type": "text", "help": "The year''s name on the Enrollment screen.", "example": "2025-26"}, {"name": "campus_key", "required": true, "type": "location key", "help": "", "example": "RBE"}, {"name": "grade", "required": false, "type": "text", "help": "", "example": "3"}, {"name": "entered_on", "required": true, "type": "date", "help": "First day.", "example": "2025-08-13"}, {"name": "exited_on", "required": true, "type": "date", "help": "Last day.", "example": "2026-05-28"}, {"name": "entry_code", "required": false, "type": "text", "help": "The district''s own code.", "example": ""}, {"name": "exit_code", "required": false, "type": "text", "help": "The district''s own code.", "example": ""}]'::jsonb, 64),
-  ('past_grades', 'Earlier final grades and credit', 'Final grades and credit from earlier years, for transcripts, averages and graduation plans. One row for each course, or for each semester when credit is given by semester. A letter or pass mark is kept as it is and never averaged. A row for the same student, year, term and course replaces what is on file.', 'Student Services (Assistant Director and above)', '[{"name": "student_number", "required": true, "type": "text", "help": "The district''s student number.", "example": "S-1001"}, {"name": "school_year", "required": true, "type": "text", "help": "", "example": "2025-26"}, {"name": "term", "required": false, "type": "text", "help": "Only when credit is by semester.", "example": ""}, {"name": "course_code", "required": false, "type": "text", "help": "The code in the course catalogue. Leave blank for a course it no longer has.", "example": "ALG1"}, {"name": "course_title", "required": true, "type": "text", "help": "", "example": "Algebra I"}, {"name": "subject", "required": false, "type": "text", "help": "The subject graduation plans count it under.", "example": "Mathematics"}, {"name": "final_grade", "required": false, "type": "number, letter or mark", "help": "", "example": "88"}, {"name": "credit_attempted", "required": true, "type": "number", "help": "", "example": "1"}, {"name": "credit_earned", "required": true, "type": "number", "help": "", "example": "1"}, {"name": "school", "required": false, "type": "text", "help": "Another school''s name when the credit came from there.", "example": ""}]'::jsonb, 65),
+  ('past_grades', 'Earlier final grades and credit', 'Final grades and credit from earlier years, for transcripts, averages and graduation plans. Add the earlier school years under Enrollment first. One row for each course, or for each semester when credit is given by semester. A letter or pass mark is kept as it is and never averaged. A row for the same student, year, term and course replaces what is on file.', 'Student Services (Assistant Director and above)', '[{"name": "student_number", "required": true, "type": "text", "help": "The district''s student number.", "example": "S-1001"}, {"name": "school_year", "required": true, "type": "text", "help": "The year''s name on the Enrollment screen. Any name when the credit came from another school.", "example": "2025-26"}, {"name": "term", "required": false, "type": "text", "help": "Only when credit is by semester.", "example": ""}, {"name": "course_code", "required": false, "type": "text", "help": "The code in the course catalogue. Leave blank for a course it no longer has.", "example": "ALG1"}, {"name": "course_title", "required": true, "type": "text", "help": "", "example": "Algebra I"}, {"name": "subject", "required": false, "type": "text", "help": "The subject graduation plans count it under.", "example": "Mathematics"}, {"name": "final_grade", "required": false, "type": "number, letter or mark", "help": "", "example": "88"}, {"name": "credit_attempted", "required": true, "type": "number", "help": "", "example": "1"}, {"name": "credit_earned", "required": true, "type": "number", "help": "", "example": "1"}, {"name": "school", "required": false, "type": "text", "help": "Another school''s name when the credit came from there.", "example": ""}]'::jsonb, 65),
   ('past_absences', 'Earlier absences', 'Daily absences and tardies from years that are over. Load Attendance codes first. The current year isn''t touched.', 'Student Services (Assistant Director and above)', '[{"name": "student_number", "required": true, "type": "text", "help": "The district''s student number.", "example": "S-1001"}, {"name": "day", "required": true, "type": "date", "help": "", "example": "2025-10-14"}, {"name": "code", "required": true, "type": "attendance code", "help": "The district''s own code.", "example": "UA"}, {"name": "minutes_late", "required": false, "type": "number", "help": "", "example": ""}]'::jsonb, 66)
 on conflict (kind) do update set title = excluded.title, description = excluded.description, who = excluded.who, columns = excluded.columns, sort = excluded.sort;
 update import_kinds set in_pieces = true where kind in ('past_enrollments', 'past_grades', 'past_absences');
@@ -126,7 +142,7 @@ create or replace function _said_status(p text) returns text language sql immuta
 $$;
 -- Up to 2,000 students of a file at a time. A blank cell isn't compared. A birth date that differs is named, never shown.
 create or replace function compare_students(p_rows jsonb) returns jsonb language plpgsql stable security definer set search_path = public as $$
-declare scope uuid[] := student_campus_scope(current_person_id()); r jsonb; s students; lines jsonb := '[]'; bad jsonb := '{}'; f record; same_ int := 0; diff int := 0; gone int := 0; hit boolean; earned numeric;
+declare scope uuid[] := _office_scope(current_person_id()); r jsonb; s students; lines jsonb := '[]'; bad jsonb := '{}'; f record; same_ int := 0; diff int := 0; gone int := 0; hit boolean; earned numeric;
 begin
   if not has_capability(current_person_id(), 'sis.calendar.manage') then return jsonb_build_object('allowed', false, 'reason', 'Comparing with the old system is done by Student Services.'); end if;
   if jsonb_typeof(p_rows) is distinct from 'array' or jsonb_array_length(p_rows) not between 1 and 2000 then return jsonb_build_object('allowed', false, 'reason', 'Compare up to 2,000 students at a time.'); end if;
@@ -159,7 +175,7 @@ end $$;
 
 -- After the last part: who is enrolled here and was in no part of the file. Keeps the counts of the whole check.
 create or replace function finish_comparison(p_numbers text[], p_filename text, p_counts jsonb) returns jsonb language plpgsql security definer set search_path = public as $$
-declare scope uuid[] := student_campus_scope(current_person_id()); n int; lines jsonb;
+declare scope uuid[] := _office_scope(current_person_id()); n int; lines jsonb;
 begin
   if not has_capability(current_person_id(), 'sis.calendar.manage') then return refuse('sis.compare', 'Comparing with the old system is done by Student Services.', p_filename); end if;
   if coalesce(cardinality(p_numbers), 0) not between 1 and 250000 then return jsonb_build_object('allowed', false, 'reason', 'The file has no student numbers.'); end if;

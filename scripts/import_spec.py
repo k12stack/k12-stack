@@ -591,10 +591,10 @@ KINDS = [
     col("entry_code", False, "text", "The district's own code.", ""),
     col("exit_code", False, "text", "The district's own code.", "")]},
  {"kind": "past_grades", "title": "Earlier final grades and credit", "who": "Student Services (Assistant Director and above)",
-  "description": "Final grades and credit from earlier years, for transcripts, averages and graduation plans. One row for each course, or for each semester when credit is given by semester. A letter or pass mark is kept as it is and never averaged. A row for the same student, year, term and course replaces what is on file.",
+  "description": "Final grades and credit from earlier years, for transcripts, averages and graduation plans. Add the earlier school years under Enrollment first. One row for each course, or for each semester when credit is given by semester. A letter or pass mark is kept as it is and never averaged. A row for the same student, year, term and course replaces what is on file.",
   "columns": [
     col("student_number", True, "text", "The district's student number.", "S-1001"),
-    col("school_year", True, "text", "", "2025-26"),
+    col("school_year", True, "text", "The year's name on the Enrollment screen. Any name when the credit came from another school.", "2025-26"),
     col("term", False, "text", "Only when credit is by semester.", ""),
     col("course_code", False, "text", "The code in the course catalogue. Leave blank for a course it no longer has.", "ALG1"),
     col("course_title", True, "text", "", "Algebra I"),

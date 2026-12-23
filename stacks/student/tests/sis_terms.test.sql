@@ -49,4 +49,4 @@ select t_ok((publish_schedule(:'YEAR', :'RBE') ->> 'sections')::int = 1, 'Its se
 reset role;
 select t_ok((select e.ends_on from class_enrollments e join classes c on c.id = e.class where c.name like 'Economics%') = current_date + 20, 'with the new last day');
 update schedule_sections set term = null where course = :'GOV'; set role authenticated;
-select t_ok(jsonb_array_length(schedule_overview(:'YEAR') -> 'clashes') = 2, 'A clash already in the schedule is shown: the room and the teacher');
+select t_ok((select string_agg(c ->> 'kind', ' ' order by c ->> 'kind') from jsonb_array_elements(schedule_overview(:'YEAR') -> 'clashes') c) = 'room student teacher', 'A clash already in the schedule is shown: the room, the teacher and the students in both');

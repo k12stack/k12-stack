@@ -22,7 +22,7 @@ extension StudentRecordsScreens {
         public static func list(_ json: JSONValue) -> [Match] {
             StudentRecordsScreens.rows(json["matches"]).compactMap { m in
                 guard let id = StudentRecordsScreens.id(m["id"]) else { return nil }
-                return Match(id: id, name: StudentRecordsScreens.text(m["name"]) ?? "A student", number: StudentRecordsScreens.text(m["number"]),
+                return Match(id: id, name: StudentRecordsScreens.text(m["name"]) ?? "A student at another campus", number: StudentRecordsScreens.text(m["number"]),
                              campus: StudentRecordsScreens.text(m["campus"]), status: StudentRecordsScreens.text(m["status"]) ?? "",
                              leftOn: StudentRecordsScreens.text(m["left_on"]), why: StudentRecordsScreens.text(m["why"]) ?? "",
                              canUse: StudentRecordsScreens.flag(m["can_use"]))
@@ -41,7 +41,7 @@ extension StudentRecordsScreens {
         public var id: String { one + other }
 
         static func line(_ s: JSONValue?) -> String {
-            let parts: [String?] = [StudentRecordsScreens.text(s?["name"]), StudentRecordsScreens.text(s?["number"]),
+            let parts: [String?] = [StudentRecordsScreens.text(s?["name"]) ?? "A student at another campus", StudentRecordsScreens.text(s?["number"]),
                                     StudentRecordsScreens.text(s?["grade"]).map { "Grade \($0)" }, StudentRecordsScreens.text(s?["campus"]),
                                     StudentRecordsScreens.text(s?["status"])]
             return parts.compactMap { $0 }.joined(separator: " · ")
@@ -50,7 +50,7 @@ extension StudentRecordsScreens {
         public static func list(_ json: JSONValue) -> [Twin] {
             StudentRecordsScreens.rows(json["pairs"]).compactMap { p in
                 guard let a = StudentRecordsScreens.id(p["a"]?["id"]), let b = StudentRecordsScreens.id(p["b"]?["id"]) else { return nil }
-                return Twin(one: a, other: b, name: StudentRecordsScreens.text(p["a"]?["name"]) ?? "Two records", oneLine: line(p["a"]), otherLine: line(p["b"]),
+                return Twin(one: a, other: b, name: StudentRecordsScreens.text(p["a"]?["name"]) ?? StudentRecordsScreens.text(p["b"]?["name"]) ?? "Two records", oneLine: line(p["a"]), otherLine: line(p["b"]),
                             why: StudentRecordsScreens.text(p["why"]) ?? "")
             }
         }
@@ -82,6 +82,7 @@ extension StudentRecordsScreens {
         public var two: String
         public var id: String { kind + what + period + one + two }
         public var line: String { "Period \(period): \(one) and \(two)" }
+        public var kindWords: String { kind == "room" ? "Room" : kind == "teacher" ? "Teacher" : "In both classes" }
     }
 
     public static func termForm(_ s: ScheduleScreen, _ t: Term?) -> Form {
@@ -220,7 +221,7 @@ extension StudentRecordsScreens {
             case _ where !problems.isEmpty: return "Settle what is listed below, then someone else approves the plan."
             case "Approved": return fromOver ? "Approved. Start \(yearName) when the last day's records are in."
                 : "Approved. \(yearName) can start after \(StudentRecordsScreens.day(fromEnds)). Rehearse it any time."
-            default: return mine ? "Ready to approve. Someone other than you approves it." : "Ready to approve."
+            default: return mine ? "Ready to approve. You made or changed it, so someone else approves it." : "Ready to approve."
             }
         }
 
@@ -281,7 +282,7 @@ extension StudentRecordsScreens {
     }
 
     public static func undoYearForm(_ y: NextYearScreen) -> Form {
-        typedYear(y, "Undo the start of \(y.yearName)", submit: "Undo", confirm: "Every student goes back to the grade and campus they had. The plan stays, approved.",
+        typedYear(y, "Undo the start of \(y.yearName)", submit: "Undo", confirm: "Every student goes back to the grade and campus they had. The plan stays, and goes back for approval.",
                   .undo_next_year, done: { _ in "Undone. Everyone is back where they were." })
     }
 
