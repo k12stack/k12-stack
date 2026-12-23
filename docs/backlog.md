@@ -10,6 +10,14 @@ Work that is worth doing and is not in the current work order. One line each. No
 - SR-04 First state collections (finance budget and actual, staff, payroll): need R-01, TEA's data standards. UNVERIFIED — LEGAL REVIEW REQUIRED until supplied.
 - SR-05 Reporting calendar from R-01's submission timeline; until then a district-entered due date per collection, once a collection exists.
 - Retention series for a sealed state submission (report_runs, report_files): UNVERIFIED — LEGAL REVIEW REQUIRED.
+- Forms (0376) follow-ons, one line each, not built:
+  - A public form for people with no account; payments on a form; a file from a family (the portal has no upload).
+  - A signature step after a form's yes, through Core signatures; one PDF sent to many people to sign.
+  - A trip in Transportation that names its permission slip, by `core.form.answered`.
+  - Forms in Spanish beside the English; ready-made forms to start from; a yearly consent that starts again each school year.
+  - A form that opens on a later day tells people that day (today it shows then, and Remind sends the message).
+  - Taking an answer out of the count when the adult who gave it loses school decisions (today a court order on file is marked beside it).
+  - Someone else approving for a person who is away; a results chart; a retention series for answers (counsel first).
 - Signatures (0204) follow-ons, one line each, not built:
   - The seal certificate from a public certificate authority, or one the district brings (upload a P12), so readers trust it without a step; a strict PAdES profile (ETSI.CAdES.detached, signing-certificate attribute, a timestamp and long-term validation data, as SignuDoc's pdf-ltv).
   - Templates (roles instead of names) and send-to-many from a CSV.
@@ -335,7 +343,7 @@ One line each; none is built or promised. Each becomes a work order only when th
 - Child Nutrition: meal applications and eligibility, point of sale, menus and production records, inventory and commodity orders, claims. Federal and state rules read first.
 - Safety and Emergency Management: the emergency operations plan, drills, visitor sign-in, behavioural threat assessment records, an anonymous tip line, reunification.
 - Substitute and absence management as its own surface: the sub pool, job offers by text, fill rates (parts exist in Human Resource and Employee).
-- Forms and online registration: a district form builder with routing and signatures (Core › Signatures is built), enrollment and annual updates into Student Records.
+- Online registration and annual updates into Student Records, using Core's forms where they fit (0376).
 - Special programs casework: referrals, ARD and 504 meeting records, service logs, progress reports, intervention (MTSS) plans. Highly restricted data; needs counsel.
 - Assets and inventory: textbooks, library, devices and fixed assets with barcode check-out (IT inventory and capital assets exist).
 - Facility condition and capital planning: condition assessments, deficiencies, life-cycle costs, bond program planning feeding Project Management.

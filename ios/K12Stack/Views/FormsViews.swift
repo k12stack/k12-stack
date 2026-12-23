@@ -843,6 +843,9 @@ private struct FormStudentsView: View {
                 ForEach(students) { student in
                     Section {
                         LabeledContent("Grade \(student.grade)", value: student.state)
+                        if student.checkOrders {
+                            Label("A court order is on file: check it", systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange)
+                        }
                         ForEach(student.said) { said in
                             NavigationLink(said.words) { FormAnswerView(id: said.id) }
                         }

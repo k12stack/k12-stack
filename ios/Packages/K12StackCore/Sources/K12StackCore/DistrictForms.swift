@@ -460,6 +460,8 @@ public enum DistrictForms {
         public var grade: String
         public var state: String
         public var said: [Said]
+        /// A court order is on file for this student, so someone checks it before relying on an answer.
+        public var checkOrders: Bool
     }
 
     public struct Person: Sendable, Equatable, Identifiable, Hashable {
@@ -514,6 +516,7 @@ public enum DistrictForms {
             hiddenNames = CampusScreens.int(json["hidden_names"])
             countsHidden = json["counts_hidden"]?.bool ?? false
             smallGroup = CampusScreens.int(json["small_group"])
+            let current = CampusScreens.int(json["no"])
             students = DistrictForms.list(json["students"]).compactMap { (s: JSONValue) -> Student? in
                 guard let id = s["id"]?.string else { return nil }
                 return Student(id: id, name: s["name"]?.string ?? "", grade: s["grade"]?.text ?? "", state: s["state"]?.string ?? "", said: DistrictForms.list(s["said"]).compactMap { (a: JSONValue) -> Said? in
@@ -522,9 +525,10 @@ public enum DistrictForms {
                     if let says = a["says"]?.bool { w += says ? ": yes" : ": no" }
                     if let at = a["at"]?.string { w += ", \(PlainDay.words(at))" }
                     if a["replaced"]?.bool == true { w += " (changed since)" }
+                    if CampusScreens.int(a["no"]) < current { w += " (to version \(CampusScreens.int(a["no"])))" }
                     if a["how"]?.string?.hasPrefix("On paper") == true { w += " (on paper)" }
                     return Said(id: aid, words: w)
-                })
+                }, checkOrders: s["check_orders"]?.bool ?? false)
             }
             staff = DistrictForms.list(json["staff"]).enumerated().map { (i: Int, p: JSONValue) -> Person in
                 let answer = p["id"]?.string

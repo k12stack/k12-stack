@@ -174,11 +174,29 @@ select t_ok((:'r'::jsonb ->> 'no')::int = 2, 'Changing an approved form starts v
 select t_ok(t_allowed(submit_form((:'r'::jsonb ->> 'version')::uuid)) and form_version('f7610000-0000-0000-0000-000000000002') ->> 'status' = 'Approved', 'and version 1 stays in use until it is approved');
 select fo_as('it_director'); select t_ok(t_allowed(decide_form((:'r'::jsonb ->> 'version')::uuid, true)), 'Version 2 is approved');
 select t_ok((form_answer(:'kans2') ->> 'no')::int = 1 and form_answer(:'kans2')::text like '%Reading corner, four%', 'An answer keeps the version it answered');
+-- New words ask again; new dates don't
+select fo_as('campus_teacher');
+select form_version('f7610000-0000-0000-0000-000000000001') as tv \gset
+select save_form('f7610000-0000-0000-0000-000000000001', :'tv'::jsonb || jsonb_build_object('consent', :'tv'::jsonb -> 'consent_text', 'closes_on', current_date + 20)) as r \gset
+select t_ok(t_allowed(:'r'::jsonb) and t_allowed(submit_form((:'r'::jsonb ->> 'version')::uuid)), 'The teacher moves the last day of the trip form');
+select fo_as('campus_secretary'); select (form_answers_list(:'TRIP') ->> 'answered')::int as had \gset
+select fo_as('campus_principal'); select t_ok(t_allowed(decide_form((:'r'::jsonb ->> 'version')::uuid, true, null, true)), 'The principal approves');
+select t_ok((form_answers_list(:'TRIP') ->> 'answered')::int = :had and :had = 7, 'and the seven answers still count');
+select fo_as('campus_teacher');
+select save_form((:'r'::jsonb ->> 'version')::uuid, :'tv'::jsonb || '{"consent": "My student may go, and may swim.", "closes_on": null}') as r \gset
+select t_ok(t_allowed(submit_form((:'r'::jsonb ->> 'version')::uuid)), 'Then the teacher changes the sentence');
+select fo_as('campus_principal'); select t_ok(t_allowed(decide_form((:'r'::jsonb ->> 'version')::uuid, true, null, true)), 'It is approved');
+select t_ok((form_answers_list(:'TRIP') ->> 'answered')::int = 0 and form_answers_list(:'TRIP')::text like '%"says": true%', 'A yes to the old sentence is not a yes to the new one: everyone is asked again, and the old answers are still there to read');
+-- Someone else's form
+select fo_as('it_helpdesk'); select t_ok(not t_allowed(close_form(:'TRIP')) and not t_allowed(remind_form(:'TRIP')), 'Another department can''t close or send it again');
+select fo_as('campus_attendance'); select t_ok(not t_allowed(close_form(:'TRIP')) and not t_allowed(save_form((:'r'::jsonb ->> 'version')::uuid, '{"title": "x"}')), 'nor can a coworker who didn''t write it');
 select fo_as('campus_counselor'); select t_ok(not t_allowed(form_to_answer(:'KIT')), 'Version 2 is for teachers at one campus: a counselor there is no longer asked');
 select fo_as('hr_hourly'); select t_ok(not t_allowed(form_to_answer(:'KIT')) and jsonb_array_length(forms_home() -> 'build') = 0, 'nor is an aide, who makes no forms');
 select fo_as('campus_teacher'); select t_ok(t_allowed(form_to_answer(:'KIT')), 'a teacher is');
 -- Reminders, the list download, and the app's menu
-select t_ok(fo_why(remind_form(:'TRIP')) = 'allowed' and fo_why(remind_form(:'TRIP')) like 'People were told less than a day ago%', 'A reminder goes once a day');
+reset role; update forms set told_at = now() - interval '2 days' where id = :'TRIP'; set role authenticated; select fo_as('campus_teacher');
+select t_ok(fo_why(remind_form(:'TRIP')) = 'allowed', 'A reminder goes');
+select t_ok(fo_why(remind_form(:'TRIP')) like 'People were told less than a day ago%', 'once a day');
 select t_ok(not t_allowed(log_list_download('campus', 'Forms', array['Student', 'Answer'], 12)), 'Student answers never leave through a list download');
 select t_ok(exists (select 1 from jsonb_path_query(my_app_areas(), '$.**.screen') x where x #>> '{}' = 'Forms'), 'Forms is on the phone''s menu');
 select fo_as('campus_sub'); select t_ok(jsonb_array_length(forms_home() -> 'build') = 0, 'A substitute makes no forms');

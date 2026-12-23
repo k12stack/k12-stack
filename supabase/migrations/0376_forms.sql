@@ -61,6 +61,7 @@ create table form_versions (
   classes uuid[] not null default '{}',  -- real ids, so a private copy of the demo points at its own classes
  
   route text[] not null default '{}' check (cardinality(route) <= 2 and route <@ array['supervisor', 'principal', 'department_head']),
+  asks int not null default 1,          -- the version these words and questions date from: an answer counts while they are the same
   sections jsonb not null default '[]', flags jsonb not null default '[]', sha256 text,
   made_by uuid references people(id), made_at timestamptz not null default now(),
   decided_by uuid references people(id), decided_at timestamptz, note text, unique (form, no), check (closes_on >= opens_on)
@@ -201,6 +202,11 @@ language sql stable security definer set search_path = public as $$
   select exists (select 1 from people where id = p_person and active and level between 1 and 4) and (chief_over(p_person, p_unit)
     or exists (select 1 from role_assignments a join roles r on r.name = a.role where a.person_id = p_person and a.department_id = p_unit and assignment_active(a) and r.base not in ('Substitute', 'Instructional Aide')))
 $$;
+-- A form that exists is changed, sent, closed and reminded by whoever wrote it, or by someone above a clerk or teacher there
+create function _form_runs(p_person uuid, f forms) returns boolean
+language sql stable security definer set search_path = public as $$
+  select _form_builder(p_person, f.unit) and (f.made_by = p_person or person_rank(p_person, f.unit) >= 2 or chief_over(p_person, f.unit) or exists (select 1 from form_versions v where v.form = f.id and v.made_by = p_person))
+$$;
 -- A second person: a Manager or above there (at a campus the principal or an assistant principal), or the chief. Never who made it.
 create function _form_second(p_person uuid, v form_versions) returns boolean
 language sql stable security definer set search_path = public as $$
@@ -319,6 +325,7 @@ begin
     select * into v from form_versions where id = p_version; select * into f from forms where id = v.form; u := f.unit;
   else u := p ->> 'unit'; end if;
   if not coalesce(_form_builder(me, u), false) or (p_version is not null and f.id is null) then return refuse('core.form.save', 'Making forms for that department isn''t part of your role.', u); end if;
+  if f.id is not null and not coalesce(_form_runs(me, f), false) then return refuse('core.form.save', 'Someone else wrote this form. Ask them, or the office, to change it.', p_version::text); end if;
   if v.status = 'Waiting' then return jsonb_build_object('allowed', false, 'reason', 'This version is waiting for approval. Ask for it to be sent back to change it.'); end if;
   if v.status = 'Replaced' then return jsonb_build_object('allowed', false, 'reason', 'A newer version replaced this one. Change that one.'); end if;
   if coalesce(trim(p ->> 'title'), '') = '' then return jsonb_build_object('allowed', false, 'reason', 'Give the form a title.'); end if;
@@ -348,7 +355,7 @@ language plpgsql security definer set search_path = public as $$
 declare v form_versions; f forms; me uuid := current_person_id(); why text; n int;
 begin
   select * into v from form_versions where id = p_version for update; select * into f from forms where id = v.form;
-  if f.id is null or not coalesce(_form_builder(me, f.unit), false) then return refuse('core.form.submit', 'That form isn''t yours to send.', p_version::text); end if;
+  if f.id is null or not coalesce(_form_runs(me, f), false) then return refuse('core.form.submit', 'That form isn''t yours to send.', p_version::text); end if;
   if v.status not in ('Draft', 'Sent back') then return jsonb_build_object('allowed', false, 'reason', 'That version has already been sent.'); end if;
   why := _form_who_problem(f.unit, v.audience, v.staff_to, _form_families(v), v.route, me);
   if why is not null then return jsonb_build_object('allowed', false, 'reason', why); end if;
@@ -371,14 +378,14 @@ begin
   if v.id is null or not _form_open_now(f, v) or v.many then return 0; end if;
   if v.audience <> 'families' then
     perform notify(p.id, 'core.form_to_answer', jsonb_build_object('unit', _form_unit_name(f.unit), 'title', v.title, 'form', f.id), null) from people p
-      where p.active and p.id is distinct from f.made_by and _form_for_staff(v, p.id) and not exists (select 1 from form_answers a where a.form = f.id and a.person = p.id);
+      where p.active and p.id is distinct from f.made_by and _form_for_staff(v, p.id) and not exists (select 1 from form_answers a join form_versions av on av.id = a.version where a.form = f.id and a.person = p.id and av.asks = v.asks);
     get diagnostics n = row_count;
   end if;
   if v.audience <> 'staff' then
     -- No student, no title: anyone may open that mailbox
     perform _queue_email('family:form', null, x.hints ->> 'email', x.hints ->> 'name', 'A form from your school is waiting', E'Your school or district has a form for you to read and answer. Sign in to the family portal to open it.', _portal_link('family', null), 'Open the family portal')
       from (select distinct on (a.person) a.person, a.channel_hints hints from student_guardians_audience(jsonb_build_object('students',
-              (select coalesce(jsonb_agg(s.id), '[]') from _form_students(v) s where not exists (select 1 from form_answers w where w.form = f.id and w.student = s.id)))) a) x;
+              (select coalesce(jsonb_agg(s.id), '[]') from _form_students(v) s where not exists (select 1 from form_answers w join form_versions wv on wv.id = w.version where w.form = f.id and w.student = s.id and wv.asks = v.asks)))) a) x;
     get diagnostics m = row_count;
   end if;
   update forms set told_at = now() where id = f.id;
@@ -396,6 +403,8 @@ begin
   if p_approve and jsonb_array_length(v.flags) > 0 and not coalesce(p_read_flags, false) then
     return jsonb_build_object('allowed', false, 'reason', 'Some questions ask for private facts. Read them and say you did before you approve.'); end if;
   if p_approve then
+    -- New words or questions ask everyone again: a yes to one sentence is not a yes to another. New dates or people don't.
+    update form_versions x set asks = coalesce((select o.asks from form_versions o where o.id = f.live and (o.consent, o.intro, o.sections) is not distinct from (x.consent, x.intro, x.sections)), x.no) where x.id = v.id;
     update form_versions set status = 'Replaced' where form = f.id and status = 'Approved';
     update form_versions set status = 'Approved', decided_by = me, decided_at = now(), note = left(nullif(trim(p_note), ''), 1000),
       sha256 = encode(sha256(convert_to(jsonb_build_object('title', title, 'intro', intro, 'consent', consent, 'audience', audience, 'many', many, 'opens', opens_on, 'closes', closes_on, 'staff', staff_to, 'families', family_to, 'classes', classes, 'route', route, 'sections', sections)::text, 'UTF8')), 'hex')
@@ -414,7 +423,7 @@ language plpgsql security definer set search_path = public as $$
 declare f forms;
 begin
   select * into f from forms where id = p_form;
-  if f.id is null or not coalesce(_form_builder(current_person_id(), f.unit), false) then return refuse('core.form.close', 'That form isn''t yours to close.', p_form::text); end if;
+  if f.id is null or not coalesce(_form_runs(current_person_id(), f), false) then return refuse('core.form.close', 'That form isn''t yours to close.', p_form::text); end if;
   update forms set closed_at = now(), closed_by = current_person_id() where id = p_form and closed_at is null;
   perform write_audit('core.form.close', 'Allowed', p_form::text);
   return jsonb_build_object('allowed', true);
@@ -424,7 +433,7 @@ language plpgsql security definer set search_path = public as $$
 declare f forms; v form_versions; n int;
 begin
   select * into f from forms where id = p_form for update; select * into v from form_versions where id = f.live;
-  if f.id is null or not coalesce(_form_builder(current_person_id(), f.unit), false) then return refuse('core.form.remind', 'That form isn''t yours to send again.', p_form::text); end if;
+  if f.id is null or not coalesce(_form_runs(current_person_id(), f), false) then return refuse('core.form.remind', 'That form isn''t yours to send again.', p_form::text); end if;
   if v.id is null or not _form_open_now(f, v) then return jsonb_build_object('allowed', false, 'reason', 'The form isn''t open.'); end if;
   if v.many then return jsonb_build_object('allowed', false, 'reason', 'People fill in this form when they need it, so nobody is late.'); end if;
   if f.told_at > now() - interval '20 hours' then return jsonb_build_object('allowed', false, 'reason', 'People were told less than a day ago. Try again tomorrow.'); end if;
@@ -434,9 +443,11 @@ begin
 end $$;
 
 -- ================================================================== answering
+-- The newest answer to the words the form has now
 create function _form_last(p_form uuid, p_person uuid, p_guardian uuid, p_student uuid) returns form_answers
 language sql stable security definer set search_path = public as $$
-  select * from form_answers where form = p_form and person is not distinct from p_person and guardian is not distinct from p_guardian and student is not distinct from p_student order by seq desc limit 1
+  select a.* from form_answers a join form_versions v on v.id = a.version join forms f on f.id = a.form join form_versions l on l.id = f.live
+   where a.form = p_form and v.asks = l.asks and a.person is not distinct from p_person and a.guardian is not distinct from p_guardian and a.student is not distinct from p_student order by a.seq desc limit 1
 $$;
 create function _form_take(f forms, v form_versions, p_person uuid, p_guardian uuid, p_student uuid, p_answers jsonb, p_says boolean, p_replaces uuid, p_how text, p_by uuid) returns jsonb
 language plpgsql security definer set search_path = public as $$
@@ -614,7 +625,7 @@ begin
   select * into v from form_versions where id = p_version; select * into f from forms where id = v.form;
   if f.id is null or not (coalesce(_form_builder(me, f.unit), false) or coalesce(_form_second(me, v), false) or coalesce(reads_all(), false)) then return jsonb_build_object('allowed', false, 'reason', 'That form belongs to another department.'); end if;
   return _form_row(f, v) || jsonb_build_object('allowed', true, 'intro', v.intro, 'consent_text', v.consent, 'sections', v.sections, 'staff_to', v.staff_to, 'family_to', _form_families(v), 'route', to_jsonb(v.route), 'flags', v.flags, 'status', v.status,
-    'may_decide', coalesce(_form_second(me, v), false), 'may_change', _form_builder(me, f.unit) and v.status in ('Draft', 'Sent back', 'Approved') and not exists (select 1 from form_versions x where x.form = f.id and x.no > v.no),
+    'may_decide', coalesce(_form_second(me, v), false), 'may_change', _form_runs(me, f) and v.status in ('Draft', 'Sent back', 'Approved') and not exists (select 1 from form_versions x where x.form = f.id and x.no > v.no),
     'approved_by', case when v.status in ('Approved', 'Replaced') then (select full_name from people where id = v.decided_by) end, 'approved_at', case when v.status in ('Approved', 'Replaced') then v.decided_at end, 'sha256', v.sha256,
     'to_words', (select string_agg(w, '. ') from (values
       (case when v.audience <> 'families' then 'Staff: ' || case when coalesce((v.staff_to ->> 'everyone')::boolean, false) then 'everyone' else concat_ws('; ', (select string_agg(u.name, ', ' order by u.name) from org_units u where v.staff_to -> 'units' ? u.id),
@@ -634,10 +645,10 @@ begin
     return jsonb_build_object('allowed', false, 'reason', 'Those answers belong to another department.'); end if;
   full_ := coalesce(_form_reads(f), false);
   if v.audience <> 'staff' then
-    with last_ as (select distinct on (a.student, a.guardian) a.* from form_answers a where a.form = f.id and a.student is not null and (not v.many) order by a.student, a.guardian, a.seq desc),
+    with last_ as (select distinct on (a.student, a.guardian) a.* from form_answers a join form_versions av on av.id = a.version where a.form = f.id and a.student is not null and (not v.many) and av.asks = v.asks order by a.student, a.guardian, a.seq desc),
     st as (select s.*, l.n, l.yes, l.no, coalesce(_form_sees(me, v, s.id, s.campus), false) sees from _form_students(v) s left join lateral (select count(*) n, bool_or(says) yes, bool_or(not says) no from last_ where student = s.id) l on true)
     select count(*), count(*) filter (where n > 0), count(*) filter (where yes and not no), count(*) filter (where no and not yes), count(*) filter (where yes and no), count(*) filter (where sees),
-      coalesce(jsonb_agg(jsonb_build_object('id', st.id, 'name', last_name || ', ' || first_name, 'grade', grade, 'campus', (select name from org_units where kind = 'campus' and location = st.campus),
+      coalesce(jsonb_agg(jsonb_build_object('id', st.id, 'name', last_name || ', ' || first_name, 'grade', grade, 'check_orders', exists (select 1 from court_orders o where o.student = st.id and o.review_status <> 'superseded'), 'campus', (select name from org_units where kind = 'campus' and location = st.campus),
          'state', case when n = 0 then 'No answer' when v.consent is null then 'Answered' when yes and no then 'Two answers' when yes then 'Yes' else 'No' end,
          'said', (select coalesce(jsonb_agg(jsonb_build_object('id', a.id, 'by', (select full_name from guardians where id = a.guardian), 'says', a.says, 'at', a.at, 'how', a.how, 'status', a.status, 'no', (select no from form_versions where id = a.version),
              'replaced', exists (select 1 from form_answers x where x.replaces = a.id)) order by a.seq desc), '[]') from form_answers a where a.form = f.id and a.student = st.id)) order by last_name, first_name) filter (where sees), '[]')
@@ -645,16 +656,16 @@ begin
     if v.many then n_done := (select count(distinct student) from form_answers where form = f.id and student is not null); end if;
   end if;
   if v.audience <> 'families' then
-    select count(*), count(*) filter (where a.id is not null) into s_asked, s_done from people p left join lateral (select x.id from form_answers x where x.form = f.id and x.person = p.id limit 1) a on true where _form_for_staff(v, p.id);
+    select count(*), count(*) filter (where a.id is not null) into s_asked, s_done from people p left join lateral (select x.id from form_answers x join form_versions xv on xv.id = x.version where x.form = f.id and x.person = p.id and (v.many or xv.asks = v.asks) limit 1) a on true where _form_for_staff(v, p.id);
     if full_ then
       select coalesce(jsonb_agg(x order by (x ->> 'at') desc nulls last, x ->> 'name'), '[]') into stf from (
         select jsonb_build_object('id', a.id, 'name', p.full_name, 'title', p.title, 'at', a.at, 'says', a.says, 'status', a.status, 'no', (select no from form_versions where id = a.version), 'replaced', exists (select 1 from form_answers x where x.replaces = a.id),
            'with', (select q.full_name from form_steps s join people q on q.id = s.person where s.answer = a.id and s.status = 'Waiting' and a.status = 'Waiting' order by s.step limit 1)) x
           from form_answers a join people p on p.id = a.person where a.form = f.id
-        union all (select jsonb_build_object('name', p.full_name, 'title', p.title, 'status', 'No answer') from people p where not v.many and _form_for_staff(v, p.id) and not exists (select 1 from form_answers a where a.form = f.id and a.person = p.id) order by p.full_name limit 500)) z;
+        union all (select jsonb_build_object('name', p.full_name, 'title', p.title, 'status', 'No answer') from people p where not v.many and _form_for_staff(v, p.id) and not exists (select 1 from form_answers a join form_versions av on av.id = a.version where a.form = f.id and a.person = p.id and av.asks = v.asks) order by p.full_name limit 500)) z;
     end if;
   end if;
-  return _form_row(f, v) || jsonb_build_object('allowed', true, 'asked', n_asked, 'answered', n_done, 'staff_asked', s_asked, 'staff_answered', s_done, 'may_run', coalesce(_form_builder(me, f.unit), false), 'told_at', f.told_at,
+  return _form_row(f, v) || jsonb_build_object('allowed', true, 'asked', n_asked, 'answered', n_done, 'staff_asked', s_asked, 'staff_answered', s_done, 'may_run', coalesce(_form_runs(me, f), false), 'told_at', f.told_at,
     'yes', case when v.consent is not null and (n_done >= small or seen = n_asked) then n_yes end, 'no_', case when v.consent is not null and (n_done >= small or seen = n_asked) then n_no end, 'mixed', case when v.consent is not null and (n_done >= small or seen = n_asked) then n_mixed end,
     'small_group', small, 'counts_hidden', v.consent is not null and v.audience <> 'staff' and not (n_done >= small or seen = n_asked), 'hidden_names', n_asked - coalesce(seen, 0), 'students', fam, 'staff', stf);
 end $$;
@@ -717,7 +728,7 @@ do $$ begin
 end $$;
 select _register_app_screen('campus', 'Forms', 'Employee', 'Forms', 'list.clipboard', '_campus_app_may(text,text)', 39);
 
-revoke all on function _form_sealed(), _form_refused(text), _form_flag(text), _form_problem(jsonb, text), _form_flags(jsonb), _form_clean(jsonb, jsonb), _form_builder(uuid, text), _form_second(uuid, form_versions), _form_campus(text),
+revoke all on function _form_sealed(), _form_refused(text), _form_flag(text), _form_problem(jsonb, text), _form_flags(jsonb), _form_clean(jsonb, jsonb), _form_builder(uuid, text), _form_runs(uuid, forms), _form_second(uuid, form_versions), _form_campus(text),
   _form_open_now(forms, form_versions), _form_for_staff(form_versions, uuid), _form_students(form_versions), _form_families(form_versions), _form_sees(uuid, form_versions, uuid, uuid), _form_reads(forms), _form_reads_flagged(forms, uuid), _form_is_adult(uuid, uuid),
   _form_approver(text, text, uuid, uuid, uuid), _form_unit_name(text), _form_who_problem(text, text, jsonb, jsonb, text[], uuid), _form_tell(uuid), _form_last(uuid, uuid, uuid, uuid),
   _form_take(forms, form_versions, uuid, uuid, uuid, jsonb, boolean, uuid, text, uuid), _form_body(forms, form_versions), _form_my_step(uuid, uuid), _form_row(forms, form_versions), forms_todo(jsonb) from public, anon, authenticated;
