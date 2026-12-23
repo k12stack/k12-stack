@@ -52,7 +52,7 @@ do $do$ begin
   -- An empty checklist says what to do, in place of a code name
   perform pg_temp.swap('start_onboarding(uuid,text,date)', $x$'No onboarding checklist ' || p_template || '.'$x$, $x$'There is no new hire checklist yet. Load the New hire checklist sheet, or add a step on Onboarding.'$x$);
   perform pg_temp.swap('_import_row(text,jsonb)', $x$  case p_kind
-  when 'work_calendars' then$x$, $x$  case p_kind
+$x$, $x$  case p_kind
   when 'onboarding_steps' then
     perform _ok(save_onboarding_step(_cell(r, 'step'), _cell(r, 'title'), coalesce(_cell(r, 'who_does_it'), 'HR'), coalesce(_cell(r, 'due_days_from_start')::int, 0)));
     return 'Step ' || coalesce(_cell(r, 'title'), '');
@@ -62,7 +62,7 @@ do $do$ begin
        and check_authority(current_person_id(), 'people.clearance.record', 'human_resources') is null then return 'Already on file'; end if;
     res := _ok(record_registry_check(v, _cell(r, 'checked_on')::date, _cell(r, 'result')));
     return 'Checked ' || _cell(r, 'employee_id') || '.' || coalesce(' ' || (res ->> 'warning'), '');
-  when 'work_calendars' then$x$);
+$x$);
 end $do$;
 -- sheets: onboarding_steps registry_checks
 insert into import_kinds (kind, title, description, who, columns, sort, in_pieces) values

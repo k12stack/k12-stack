@@ -145,10 +145,10 @@ end $$;
 
 do $do$ begin
   perform pg_temp.swap('_import_row(text,jsonb)', $x$  case p_kind
-  when 'planning_lines' then$x$, $x$  case p_kind
+$x$, $x$  case p_kind
   when 'payroll_people' then return _load_payroll_person(r);
   when 'payroll_hours' then return _load_payroll_hours(r);
-  when 'planning_lines' then$x$);
+$x$);
   -- A pay stub line says where the number came from
   perform pg_temp.swap('_payroll_build(text)', $x$                format('Regular pay: check %s of %s, the amount HR approved (pay rate, event %s).', n_paid + 1, pp.checks, pp.trace));$x$,
 $x$                case when pp.from_file then format('Regular pay: check %s of %s, the amount in the People and pay file a second person approved.', n_paid + 1, pp.checks)

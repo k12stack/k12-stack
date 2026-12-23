@@ -173,13 +173,13 @@ end $$;
 
 do $do$ begin
   perform pg_temp.swap('_import_row(text,jsonb)', $x$  case p_kind
-  when 'onboarding_steps' then$x$, $x$  case p_kind
+$x$, $x$  case p_kind
   when 'technology_supplies' then
     perform _ok(save_supply(_cell(r, 'item_key'), _cell(r, 'name'), _cell(r, 'location_key'), _cell(r, 'on_hand')::numeric, _cell(r, 'reorder_point')::numeric, _cell(r, 'reorder_qty')::numeric,
                             _cell(r, 'unit_cost')::numeric, _cell(r, 'vendor'), _cell(r, 'account_key'), _cell(r, 'unit'), _cell(r, 'lead_days')::int));
     return 'Supply ' || _cell(r, 'item_key');
   when 'technology_tickets' then return _load_ticket(r);
-  when 'onboarding_steps' then$x$);
+$x$);
 end $do$;
 -- sheets: technology_supplies technology_tickets
 insert into import_kinds (kind, title, description, who, columns, sort, in_pieces) values

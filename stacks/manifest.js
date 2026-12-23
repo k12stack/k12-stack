@@ -1004,14 +1004,7 @@ export default {
         "Rosters": "learning.content.manage",
         "Courses": "learning.content.manage"
       },
-      "importKinds": [
-        "courses",
-        "standards",
-        "academic_sessions",
-        "classes",
-        "enrollments",
-        "library_items"
-      ],
+      "importKinds": ["courses", "standards", "academic_sessions", "classes", "enrollments", "library_items", "students", "student_families", "school_years", "school_calendar"],
       "settingsCategories": [
         "Teaching and Learning"
       ],
@@ -1083,16 +1076,7 @@ export default {
         "Discipline": "sis.discipline.report",
         "Special programs": "sis.programs.refer"
       },
-      "importKinds": [
-        "students",
-        "student_families",
-        "school_calendar",
-        "enrollment_codes",
-        "registration_requirements",
-        "attendance_codes",
-        "discipline_codes",
-        "graduation_requirements"
-      ],
+      "importKinds": ["students", "student_families", "school_calendar", "enrollment_codes", "registration_requirements", "attendance_codes", "discipline_codes", "graduation_requirements", "school_years", "grading_periods", "courses", "student_enrollments", "period_grades", "attendance_history", "past_credits"],
       "settingsCategories": [
         "Parent portal",
         "Student data protection",
@@ -1228,14 +1212,7 @@ export default {
         "Settings": "role:office",
         "Import": "role:office"
       },
-      "importKinds": [
-        "elevate_resources",
-        "elevate_descriptors",
-        "elevate_cycles",
-        "elevate_assignments",
-        "elevate_measures",
-        "elevate_orientations"
-      ],
+      "importKinds": ["elevate_resources", "elevate_descriptors", "elevate_cycles", "elevate_assignments", "elevate_measures", "elevate_orientations", "elevate_appraisers", "elevate_past_appraisals", "school_years", "school_calendar"],
       "settingsCategories": [
         "Elevate"
       ],
@@ -1395,12 +1372,7 @@ export default {
         ]
       },
       "menuNeeds": {},
-      "importKinds": [
-        "board_meetings",
-        "governance_obligations",
-        "board_members",
-        "board_policies"
-      ],
+      "importKinds": ["board_meetings", "governance_obligations", "board_members", "board_policies", "agenda_items"],
       "settingsCategories": [
         "Governance"
       ],
@@ -1455,11 +1427,12 @@ export default {
           "Department work",
           "Legal",
           "Connectors",
-          "Settings"
+          "Settings",
+          "Import"
         ]
       },
       "menuNeeds": {},
-      "importKinds": [],
+      "importKinds": ["records_requests", "records_request_steps", "nonbusiness_days", "records_places"],
       "settingsCategories": [
         "Public Information"
       ],
@@ -1514,10 +1487,7 @@ export default {
         ]
       },
       "menuNeeds": {},
-      "importKinds": [
-        "comm_audiences",
-        "alert_templates"
-      ],
+      "importKinds": ["comm_audiences", "alert_templates", "students", "student_families"],
       "settingsCategories": [
         "Communications"
       ],

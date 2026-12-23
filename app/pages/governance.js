@@ -10,7 +10,7 @@ const SAMPLE = pill('Sample data', 'warn');
 const TYPES = [{ value: 'approval', label: 'Board approval' }, { value: 'consent', label: 'Consent agenda' }, { value: 'discussion', label: 'Discussion' }, { value: 'information', label: 'Information' },
   { value: 'acknowledgment', label: 'Acknowledgment' }, { value: 'closed', label: 'Closed session' }];
 const typeName = t => TYPES.find(x => x.value === t)?.label || t;
-const SOURCE = { change_order: 'From Capital Projects', solicitation: 'From Purchasing', requisition: 'From Purchasing', budget_amendment: 'From Finance' };
+const SOURCE = { change_order: 'From Capital Projects', solicitation: 'From Purchasing', requisition: 'From Purchasing', budget_amendment: 'From Finance', outside: 'From another program' };
 const CATEGORIES = ['Budget and tax rate', 'Finance and audit', 'Investments', 'Purchasing and contracts', 'Bond and construction', 'Policy', 'Board training', 'Superintendent evaluation', 'Plans and reports', 'Elections', 'Other'];
 const law = o => o.requirement_status === 'VERIFIED' ? `<span class="small muted">${esc(o.authority)}</span>` : o.requirement_status ? pill('Needs legal review', 'warn') : '';
 const fmtTime = t => t ? new Date('2000-01-01T' + t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : 'Hour not set';
@@ -48,15 +48,16 @@ function itemFields(i = {}) {
     { name: 'amount', label: 'Amount ($)', type: 'number', min: 0, step: '0.01', value: i.amount }, { name: 'funding_source', label: 'Funding source', value: i.funding_source },
     { name: 'procurement_method', label: 'Procurement method', value: i.procurement_method }, { name: 'policy_refs', label: 'Policy references', value: i.policy_refs, help: 'For example CH(LOCAL).' },
     { name: 'needs_legal_review', label: 'Legal review', type: 'select', options: [{ value: '', label: 'Not needed' }, { value: 'y', label: 'Needs legal review before it is ready' }], value: i.needs_legal_review ? 'y' : '' },
+    ...(i.source_kind && i.source_kind !== 'outside' ? [] : [{ name: 'their_program', label: 'Program it came from', value: i.source_program, help: 'Leave blank if it started here.' }, { name: 'their_reference', label: 'That program\'s number', value: i.source_ref, help: 'The Board\'s answer goes out with it.' }]),
     { name: 'background', label: 'Background', type: 'textarea', full: true, value: i.background }];
 }
 const itemPayload = f => ({ title: f.title, action_type: f.action_type, department: f.department, summary: f.summary, recommendation: f.recommendation, amount: f.amount, funding_source: f.funding_source,
-  procurement_method: f.procurement_method, policy_refs: f.policy_refs, needs_legal_review: !!f.needs_legal_review, background: f.background });
+  procurement_method: f.procurement_method, policy_refs: f.policy_refs, needs_legal_review: !!f.needs_legal_review, background: f.background, ...('their_reference' in f ? { their_program: f.their_program, their_reference: f.their_reference } : {}) });
 
 const readyPill = i => i.status === 'Ready' ? pill('Ready', 'ok') : pill(`${i.readiness.passed} of ${i.readiness.checks} checks`, i.readiness.score >= 70 ? 'warn' : 'bad');
 const itemCard = (i, o, opts = {}) => `<div class="govitem" draggable="${o.can_build && opts.drag ? 'true' : 'false'}" data-item="${esc(i.id)}">
   <div><b>${esc(i.title)}</b> ${pill(typeName(i.action_type))} ${readyPill(i)} ${i.sample ? SAMPLE : ''}</div>
-  <div class="small muted">${[i.department, i.amount != null ? money(i.amount) : '', SOURCE[i.source_kind] ? `${SOURCE[i.source_kind]} (${i.source_ref})` : ''].filter(Boolean).map(esc).join(' · ')}</div>
+  <div class="small muted">${[i.department, i.amount != null ? money(i.amount) : '', SOURCE[i.source_kind] ? `${i.source_program ? 'From ' + i.source_program : SOURCE[i.source_kind]} (${i.source_ref})` : ''].filter(Boolean).map(esc).join(' · ')}</div>
   ${i.basis ? `<div class="small"><b>Why it is here:</b> ${esc(i.basis)}</div>` : ''}
   ${i.readiness.missing.length && i.status !== 'Ready' ? `<div class="small"><b>Missing:</b> ${esc(i.readiness.missing.join('; '))}.</div>` : ''}
   <div class="govact">${o.can_prepare && !opts.locked ? `<button class="sm" data-edit="${esc(i.id)}">Edit</button> <button class="sm" data-doc="${esc(i.id)}">Attach</button>` : ''}
@@ -215,7 +216,8 @@ const pages = {
               ${o.can_record && !closedRec && m.status === 'Held' ? `<div class="govact"><button class="sm primary" data-motion="${esc(i.id)}">Record a motion</button> <button class="sm" data-out="${esc(i.id)}">No vote: record what happened</button>
                 ${o.can_prepare ? `<button class="sm" data-dir="${esc(i.id)}">Add a directive</button>` : ''}</div>` : ''}</div>`).join(''))).join('') +
         card('Minutes', mn ? `<p>${mn.status === 'Approved' ? pill('Approved by the Board', 'ok') + ' ' + esc(day(mn.approved_at)) : pill(mn.status === 'Draft' ? 'DRAFT' : 'In review, not yet approved', 'warn') + ' These are not official minutes until the Board approves them.'}
-              ${mn.edited ? '<span class="small muted">Edited by hand after they were assembled.</span>' : '<span class="small muted">Assembled from the record. Nothing was added.</span>'}</p><pre class="govpre">${esc(mn.body)}</pre>
+              ${mn.edited ? '<span class="small muted">Edited by hand after they were assembled.</span>' : '<span class="small muted">Assembled from the record. Nothing was added.</span>'}</p>
+              ${mn.behind ? '<div class="notice">A motion was recorded after this draft was made, so the draft does not have it. Press Rebuild from the record.</div>' : ''}<pre class="govpre">${esc(mn.body)}</pre>
             <div>${o.can_record && mn.status === 'Draft' ? '<button id="md">Rebuild from the record</button> <button id="me">Edit</button> <button class="primary" id="mr">Send for review</button>' : ''}
               ${o.can_review && mn.status === 'In review' ? `<button id="mb">Back to draft</button> ${mn.mine ? '<span class="small muted">You drafted these, so someone else records the approval.</span>' : '<button class="primary" id="ma">Record the Board\'s approval</button>'}` : ''}</div>`
           : `<p class="muted">No minutes yet.</p>${o.can_record && m.status === 'Held' ? '<button class="primary" id="md">Assemble draft minutes</button>' : ''}`) +

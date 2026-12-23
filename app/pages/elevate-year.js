@@ -24,7 +24,7 @@ const codesOf = text => String(text || '').split(/[\s,]+/).map(s => s.trim()).fi
 function datesCard(o) {
   const d = o.deadlines || {};
   return card('Dates the rules set', (d.calendar ? `<p class="small muted">Counted on the ${esc(d.school_year || '')} instructional calendar.</p>`
-      : '<p>The district\'s instructional calendar does not cover this cycle yet, so no date is counted. Pause and confirm: Student Records keeps the one calendar every module uses (School year).</p>') +
+      : '<p>The district\'s instructional calendar does not cover this cycle yet, so no date is counted. Load School years and School calendar days on Import. It is the one calendar every stack uses, and Student Records keeps it where that stack is on.</p>') +
     table(d.items || [], [{ h: 'Step', html: x => `<b>${esc(x.what)}</b>${x.note ? `<div class="small muted">${esc(x.note)}</div>` : ''}` }, { h: 'Who', v: x => x.who },
       { h: 'Date', html: x => x.due ? `${x.window ? 'Open until' : 'By'} ${esc(day(x.due))}` : '<span class="muted">Not counted</span>' },
       { h: 'Done', html: x => x.done ? esc(day(x.done)) : '' }, { h: '', html: x => pill(x.status, DTONE[x.status] || '') }, { h: 'Rule', html: x => cite(x.rule) }], { search: false, empty: 'Nothing is counted yet.' }) +
@@ -285,7 +285,7 @@ const pages = {
           { h: 'Instructional calendar', html: c => c.school_year ? `${esc(c.school_year.name)}: ${esc(day(c.school_year.first_instruction))} to ${esc(day(c.school_year.last_instruction))}<div class="small muted">${num(c.school_year.instruction_days)} instruction days, ${num(c.school_year.staff_days)} staff days</div>` : pill('Not set up', 'warn') },
           { h: 'Appraisal calendar given to teachers', html: c => c.calendar_given_on ? `${esc(day(c.calendar_given_on))} ${c.calendar_late ? pill('Late', 'bad') : ''}` : c.calendar_due ? `Due by ${esc(day(c.calendar_due))}` : '' },
           { h: '', html: c => `<button class="ghost" data-cal="${esc(c.id)}">Record the day given</button>` }], { search: false }) +
-          '<p class="small muted">Dates are counted on the district\'s instructional calendar, the one calendar every module uses; Student Records keeps it (School year). A working day is an instruction or staff day on it. The appraisal calendar is given to teachers within three weeks of the first day of instruction (19 TAC 150.1003(d)).</p>') +
+          '<p class="small muted">Dates are counted on the district\'s instructional calendar, the one calendar every stack uses. Load School years and School calendar days on Import, or in Student Records where that stack is on. A working day is an instruction or staff day on it. The appraisal calendar is given to teachers within three weeks of the first day of instruction (19 TAC 150.1003(d)).</p>') +
         card('Orientation needed', table(o.orientation || [], [{ h: 'Teacher', v: x => x.employee }, { h: 'Framework', v: x => x.framework }, { h: 'Held', html: x => x.held_on ? esc(day(x.held_on)) : pill('Not recorded', 'warn') },
           { h: '', html: x => x.held_on ? '' : `<button class="ghost" data-orient="${esc(x.evaluation)}">Record</button>` }], { search: false, empty: 'No teacher new to T-TESS this year.' })) +
         card('Second appraisals asked for', table(o.second_appraisals || [], [{ h: 'Employee', html: s => `<a href="${here('command-center', { e: s.evaluation })}">${esc(s.employee)}</a> <span class="small muted">first appraiser ${esc(s.first_appraiser)}</span>` },

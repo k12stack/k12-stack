@@ -184,10 +184,10 @@ end $$;
 
 do $do$ begin
   perform pg_temp.swap('_import_row(text,jsonb)', $x$  case p_kind
-  when 'employees' then$x$, $x$  case p_kind
+$x$, $x$  case p_kind
   when 'work_calendars' then return _load_calendar(r);
   when 'absences_booked' then return _load_absence(r);
-  when 'employees' then$x$);
+$x$);
 end $do$;
 -- sheets: work_calendars absences_booked
 insert into import_kinds (kind, title, description, who, columns, sort, in_pieces) values

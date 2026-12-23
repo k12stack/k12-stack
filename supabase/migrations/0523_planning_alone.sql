@@ -118,12 +118,12 @@ end $$;
 
 do $do$ begin
   perform pg_temp.swap('_import_row(text,jsonb)', $x$  case p_kind
-  when 'technology_supplies' then$x$, $x$  case p_kind
+$x$, $x$  case p_kind
   when 'planning_lines' then return _pf_load_line(r);
   when 'planning_needs' then return _pf_load_need(r);
   when 'planning_money' then return _pf_load_money(r);
   when 'planning_results' then return _pf_load_result(r);
-  when 'technology_supplies' then$x$);
+$x$);
 end $do$;
 -- sheets: planning_needs planning_lines planning_money planning_results
 insert into import_kinds (kind, title, description, who, columns, sort, in_pieces) values
