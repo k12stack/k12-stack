@@ -119,7 +119,8 @@ struct DashboardView: View {
                     }
                 }
                 .padding(.horizontal, 4)
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 158), spacing: 10, alignment: .top)], alignment: .leading, spacing: 10) {
+                // One measure takes the whole width; two or more sit side by side.
+                LazyVGrid(columns: group.items.count == 1 ? [GridItem(.flexible())] : [GridItem(.adaptive(minimum: 158), spacing: 10, alignment: .top)], alignment: .leading, spacing: 10) {
                     ForEach(group.items) { item in
                         NavigationLink(value: Route.measure(item.id)) { MeasureTile(item: item) }
                             .buttonStyle(.plain)
@@ -261,7 +262,7 @@ private struct MeasureTile: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(14)
         .contentShape(Rectangle())
         .pane(radius: 18)
