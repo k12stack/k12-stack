@@ -315,7 +315,7 @@ One line each; none is built or promised. Each becomes a work order only when th
 - Records management: retention schedules, disposition approvals and the destruction log, on the Texas records knowledge base.
 - Policy and contract library: adopted policies with versions and attestations (principle 5), contracts with renewal dates.
 - Assessment data and early warning: local assessment results, state results as files, attendance and grades into one early-warning view.
-- Professional learning catalogue and registration: sessions, sign-in, credit hours (Elevate records learning; it does not schedule it).
+- Professional learning catalogue and registration: sessions, sign-in, credit hours (Elevate records learning; it does not schedule it). Short courses staff take on their own: 0409. Still open there: My courses on a substitute's menu.
 - Volunteer and visitor management: applications, approvals, hours.
 - Before and after school care: enrollment, attendance, billing.
 - The district website and mass notification (Communications sends; it does not host a site).

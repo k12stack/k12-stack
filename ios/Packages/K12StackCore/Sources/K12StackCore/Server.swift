@@ -770,6 +770,16 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case student_schedule
     case suggest_schedule
     case place_student
+    // Courses for staff (0409)
+    case staff_courses_overview
+    case staff_course_edit
+    case save_staff_course
+    case set_staff_course_status
+    case staff_course_people
+    case my_staff_courses
+    case staff_course
+    case start_staff_course
+    case do_course_step
     // Technology screens (0298)
     case technology_app_overview
     case technology_app_supplies

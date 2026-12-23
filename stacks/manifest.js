@@ -759,80 +759,19 @@ export default {
       "sort": 20,
       "defaultChief": "chro",
       "inCatalog": true,
-      "modules": [
-        "People",
-        "Positions",
-        "Hiring",
-        "Credentials",
-        "Clearances",
-        "Calendars",
-        "Pay rates",
-        "Leave",
-        "Time",
-        "Jobs and shifts",
-        "Kiosk",
-        "Relations",
-        "Onboarding",
-        "My HR"
-      ],
+      "modules": ["People", "Positions", "Hiring", "Credentials", "Staff courses", "Clearances", "Calendars", "Pay rates", "Leave", "Time", "Jobs and shifts", "Kiosk", "Relations", "Onboarding", "My HR"],
       "menus": {
-        "default": [
-          "Overview",
-          "People",
-          "Positions",
-          "Hiring",
-          "Credentials",
-          "Clearances",
-          "Calendars",
-          "Pay rates",
-          "Leave",
-          "Substitutes",
-          "Time",
-          "Jobs and shifts",
-          "Kiosk",
-          "Relations",
-          "Onboarding",
-          "My HR",
-          "Settings",
-          "Import"
-        ],
-        "employee": [
-          "My HR",
-          "Jobs",
-          "My hiring"
-        ]
+        "default": ["Overview", "People", "Positions", "Hiring", "Credentials", "Staff courses", "Clearances", "Calendars", "Pay rates", "Leave", "Substitutes", "Time", "Jobs and shifts", "Kiosk", "Relations", "Onboarding", "My HR", "Settings", "Import"],
+        "employee": ["My HR", "Jobs", "My hiring"]
       },
       "menuNeeds": {
         "Substitutes": "hr.sub.manage"
       },
-      "importKinds": [
-        "credential_types",
-        "positions",
-        "credentials",
-        "clearances",
-        "leave_balances",
-        "substitutes",
-        "pay_stubs",
-        "training_requirements",
-        "training_records",
-        "time_punches",
-        "employees",
-        "pay_rates",
-        "employment_contracts"
-      ],
-      "settingsCategories": [
-        "Human Resources"
-      ],
-      "folders": [
-        "stacks/people"
-      ],
-      "dbModules": [
-        "people"
-      ],
-      "pages": [
-        "app/pages/hr.js",
-        "app/pages/hiring.js"
-      ],
+      "importKinds": ["credential_types", "positions", "credentials", "clearances", "leave_balances", "substitutes", "pay_stubs", "training_requirements", "training_records", "time_punches", "employees", "pay_rates", "employment_contracts"],
+      "settingsCategories": ["Human Resources"],
+      "folders": ["stacks/people"],
+      "dbModules": ["people"],
+      "pages": ["app/pages/hr.js", "app/pages/hiring.js", "app/pages/staff-courses.js"],
       "mounts": [
         {
           "view": "Substitutes",
@@ -843,22 +782,15 @@ export default {
           "view": "Jobs and shifts",
           "from": "app/time-screens.js",
           "export": "hrJobsPage"
+        },
+        {
+          "view": "Staff courses",
+          "from": "app/pages/staff-courses.js",
+          "export": "staffCoursesPage"
         }
       ],
-      "seeds": [
-        "demo.sql",
-        "demo_hiring.sql",
-        "demo_time_off.sql",
-        "demo_time_pay.sql",
-        "demo_leaving.sql"
-      ],
-      "demoRoles": [
-        "Director of Human Resources",
-        "HR Specialist",
-        "HR Clerk",
-        "HR chief",
-        "Employee (teacher)"
-      ],
+      "seeds": ["demo.sql", "demo_hiring.sql", "demo_time_off.sql", "demo_time_pay.sql", "demo_leaving.sql", "demo_staff_courses.sql"],
+      "demoRoles": ["Director of Human Resources", "HR Specialist", "HR Clerk", "HR chief", "Employee (teacher)"],
       "tryThis": "Switch to Employee (teacher) and open My HR: a teacher hired mid-year reads exactly how their pay was figured."
     },
     {
@@ -871,32 +803,10 @@ export default {
       "sort": 25,
       "defaultChief": "chro",
       "inCatalog": true,
-      "modules": [
-        "My day",
-        "My HR",
-        "Absences",
-        "My team",
-        "Subs",
-        "Staff",
-        "Access",
-        "Sub jobs",
-        "My schedule"
-      ],
+      "modules": ["My day", "My HR", "My courses", "Absences", "My team", "Subs", "Staff", "Access", "Sub jobs", "My schedule"],
       "menus": {
-        "default": [
-          "My day",
-          "My HR",
-          "Absences",
-          "My team",
-          "Subs",
-          "Staff",
-          "Access"
-        ],
-        "sub": [
-          "Sub jobs",
-          "My schedule",
-          "My profile"
-        ]
+        "default": ["My day", "My HR", "My courses", "Absences", "My team", "Subs", "Staff", "Access"],
+        "sub": ["Sub jobs", "My schedule", "My profile"]
       },
       "menuNeeds": {
         "Subs": "campus.sub.fill",
@@ -905,15 +815,9 @@ export default {
       },
       "importKinds": [],
       "settingsCategories": [],
-      "folders": [
-        "stacks/employee"
-      ],
-      "dbModules": [
-        "employee"
-      ],
-      "pages": [
-        "app/pages/campus.js"
-      ],
+      "folders": ["stacks/employee"],
+      "dbModules": ["employee"],
+      "pages": ["app/pages/campus.js"],
       "mounts": [
         {
           "view": "My HR",
@@ -924,22 +828,15 @@ export default {
           "view": "My team",
           "from": "app/time-screens.js",
           "export": "teamPage"
+        },
+        {
+          "view": "My courses",
+          "from": "app/pages/staff-courses.js",
+          "export": "myCoursesPage"
         }
       ],
-      "seeds": [
-        "demo_campus.sql"
-      ],
-      "demoRoles": [
-        "Teacher",
-        "Principal",
-        "Assistant Principal",
-        "Administrative Assistant",
-        "Attendance Clerk",
-        "Counselor",
-        "Custodian",
-        "Substitute",
-        "HR chief"
-      ],
+      "seeds": ["demo_campus.sql"],
+      "demoRoles": ["Teacher", "Principal", "Assistant Principal", "Administrative Assistant", "Attendance Clerk", "Counselor", "Custodian", "Substitute", "HR chief"],
       "tryThis": "Switch to the Substitute and accept a job the way a sub would from a text message."
     },
     {

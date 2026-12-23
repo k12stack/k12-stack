@@ -210,6 +210,8 @@ const MAY_CALL = [
   'next_year_overview', 'plan_next_year', 'set_campus_feeder', 'set_next_year', 'approve_next_year', 'rehearse_next_year', 'start_next_year', 'undo_next_year',
   'registration_matches', 'same_students', 'mark_students_differ', 'save_school_term', 'remove_school_term', 'comparison_history', 'compare_students', 'finish_comparison',
   'student_schedule', 'suggest_schedule', 'place_student',
+  // Courses for staff (0409)
+  'staff_courses_overview', 'staff_course_edit', 'save_staff_course', 'set_staff_course_status', 'staff_course_people', 'my_staff_courses', 'staff_course', 'start_staff_course', 'do_course_step',
   // Batch 6 screens: Technology (0298). Marking an order placed and a collector's setup code stay on the website.
   'technology_app_overview', 'technology_app_supplies', 'technology_app_replacement', 'technology_app_plan_lines', 'technology_app_purchasing', 'technology_app_team',
   'technology_app_automations', 'equipment_search', 'save_device', 'request_restock', 'adjust_it_stock', 'create_replacement_plan',

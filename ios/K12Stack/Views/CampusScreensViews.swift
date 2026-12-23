@@ -294,6 +294,7 @@ struct CampusMyDayView: View {
                 }
                 .accessibilityElement(children: .combine)
             }
+            NavigationLink("My courses") { CampusMyCoursesView() }
         } header: {
             Text("Required training")
         }
