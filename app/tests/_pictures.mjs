@@ -18,4 +18,4 @@ const main = async () => {
   }
   await browser.close(); server.close();
 };
-writeFileSync('app/tests/_run.mjs', head.replace('if (SHOTS)', "await mkdir('/tmp/shots', { recursive: true });\nif (SHOTS)") + `\nawait (${main.toString()})();\n`);
+writeFileSync('app/tests/_run.mjs', "import { readFileSync } from 'node:fs';\n" + head.replace('if (SHOTS)', "await mkdir('/tmp/shots', { recursive: true });\nif (SHOTS)") + `\nawait (${main.toString()})();\n`);
