@@ -34,6 +34,7 @@ import { FACILITIES } from './facilities-fixtures.js';
 import { DOCUMENTS } from './document-fixtures.js';
 import { TIME } from './time-fixtures.js';
 import { LEAVING } from './leaving-fixtures.js';
+import { GOV_DESK } from './gov-desk-fixtures.js';
 
 export const RPC = {
   ...SIS,
@@ -48,6 +49,10 @@ export const RPC = {
   ...DOCUMENTS,
   ...TIME,
   ...LEAVING,
+  ...GOV_DESK,
+  // 0362: a paper to open, in Board Services' packet and in the trustee's
+  ...Object.fromEntries(['board_paper', 'trustee_paper', 'trustee_closed_paper'].map(k => [k, { allowed: true, bucket: 'district-documents', path: 'sample:board-boundary-study.pdf',
+    title: 'Attendance boundary study (demo)', name: 'Attendance boundary study.pdf', sha256: 'd5a8aa515369d8b8f1124b4cfedff627917d96469c137101f16b7bb63f3abbaa' }])),
   // Need to know (Core 0224): the walked persona holds every part a menu asks about except the
   // superintendent's reading part, so every screen stays on the menu; no record notice is waiting.
   stack_parts: ['staff', 'manager', 'head', 'chief', 'cabinet', 'counsel', 'supervisor', 'work:accounts_payable', 'work:purchasing', 'work:payroll'],
@@ -234,6 +239,8 @@ Object.assign(RPC, PORTAL);
 // when the district has chosen where the public page lives and a trustee has an email on file. Their own answers are in governance-fixtures.js.
 PORTAL.district_portals.portals.push(
   { key: 'board', name: 'Board meetings', open: true, blurb: 'Agendas, approved minutes and recordings of the Board of Trustees.' },
+  { key: 'policies', name: 'Board policies', open: true, blurb: 'The policies the Board of Trustees has adopted, with a search and the date each was adopted.' },
+  { key: 'grievance', name: 'File a grievance', open: true, blurb: 'A formal complaint, the steps it goes through, and yours once you sign in.' },
   { key: 'trustee', name: 'Trustee portal', open: true, blurb: 'Trustees: packets, questions for staff and your training record. Sign in with the email Board Services has on file.' });
 
 // Phase 3 (0078): progress notices (TEC 28.022) and the eligibility watch (TEC 33.081), recorded from the demo district
@@ -431,3 +438,9 @@ RPC.architects_overview = { allowed: true, have: 2, least: 2, can_change: true,
   architects: [{ id: 'd0000000-0000-0000-0000-0000000000a6', name: 'Demo IT Director', email: 'itdirector@demo.k12stack.org', on_staff: true, you: false, ready: true, note: null },
     { id: 'd0000000-0000-0000-0000-000000000001', name: 'Demo System Architect', email: 'core@demo.k12stack.org', on_staff: false, you: false, ready: true, note: null }],
   backup: [{ name: 'Demo Superintendent' }], used: [{ name: 'Demo Superintendent', at: '2026-12-22T21:05:00-06:00', reason: 'Trying it out' }] };
+
+// 0362: the recorded packets, with papers in the first item, and one closed-session paper released to this trustee
+{ const PAPERS = [{ id: 'd-1', title: 'Attendance boundary study (demo)', sha256: 'd5a8aa515369', file: true, opens: 3 }, { id: 'd-2', title: 'Letter kept on paper (demo)', sha256: 'aa', file: false, opens: 0 }];
+  RPC.governance_packet = { ...RPC.governance_packet, items: RPC.governance_packet.items.map((x, i) => i ? x : { ...x, documents: PAPERS }) };
+  RPC.trustee_packet = { ...RPC.trustee_packet, items: RPC.trustee_packet.items.map((x, i) => i ? x : { ...x, documents: PAPERS }) };
+  RPC.trustee_home = { ...RPC.trustee_home, closed_papers: [{ id: 'c-1', title: 'Memo on the site (demo)', date: '2026-12-17', kind: 'Regular' }] }; }

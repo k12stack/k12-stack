@@ -687,7 +687,25 @@ await page.goto(base + '/#/governance/packets'); await settled();
   await page.click('#dlg .x');
   await page.click('main a:has-text("Version 1")'); await page.waitForSelector('main h1:has-text("Packet 1")'); await settled();
   ok(await page.locator('main table').first().locator('tbody tr').count() === 3 && /Fingerprint/.test(await page.textContent('main')) && /Sample packet|Built from agenda version/.test(await page.textContent('main')), 'Governance: a packet shows its items and its fingerprint');
+  ok(await page.locator('main [data-paper]').count() === 1 && /Opened 3 times by trustees/.test(await page.textContent('main')) && /trustees see the title only/.test(await page.textContent('main')), 'Governance: a paper in the packet opens, with how many times it was opened and never by whom');
   await shot('governance-packets'); }
+// 0362 to 0364: closed-session papers, grievances, records and legal holds, drawn from the answers the iPhone draws too
+await page.goto(base + '/#/governance/closed-papers'); await settled();
+ok(/counsel/.test(await page.textContent('main .govnote')) && await page.locator('main button:has-text("File a paper")').count() === 1, 'Governance: closed-session papers say who may see one is for counsel, and take a paper for a closed item');
+await page.goto(base + '/#/governance/grievances'); await settled();
+{ ok(/No one a grievance names can hear it/.test(await page.textContent('main')), 'Governance: grievances say no one a grievance names hears it');
+  await page.click('main button:has-text("Enter one filed on paper")');
+  ok(await page.locator('#dlg label:has-text("What they ask for")').count() === 1, 'Governance: a paper grievance is typed in');
+  await page.click('#dlg .x'); }
+await page.goto(base + '/#/governance/records'); await settled();
+{ await page.click('main .kpi a >> nth=0'); await settled();
+  ok(/Being on this list is not permission/.test(await page.textContent('main')), 'Governance: the due list says being due is not permission');
+  await page.click('main button:has-text("Ask to destroy these") >> nth=0');
+  await page.click('#govstep .primary'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'request_destruction'));
+  const sent = (await calls('request_destruction'))[0].params;
+  ok(sent.p_items.length >= 1 && sent.p_items.every(x => x.table && x.id) && !!sent.p_reason, 'Governance: asking to destroy records names each record and why'); }
+await page.goto(base + '/#/governance/legal-holds'); await settled();
+ok(/can't be destroyed by anyone/.test(await page.textContent('main')), 'Governance: legal holds say a hold stops everyone');
 await page.goto(base + '/#/governance/trustee-questions'); await settled();
 { const t = await page.textContent('main');
   ok(await page.locator('main table tbody tr').count() === 2 && await page.locator('main [data-ans]').count() === 1 && /goes to every trustee|every trustee/.test(t), 'Governance: trustee questions lists a waiting question and an answered one, and says every trustee sees the answer');
@@ -1695,7 +1713,7 @@ await page.evaluate(() => { window.__answers = undefined; });
 
 // District portals: the links a district puts on its website
 await page.goto(base + '/#/d/demo'); await page.waitForSelector('.portalcard');
-ok(await page.locator('.portalcard').count() === 9 && /Demo ISD/.test(await page.textContent('.hero h1')), 'A district\'s portal page lists its open portals under its own name');
+ok(await page.locator('.portalcard').count() === 11 && /Demo ISD/.test(await page.textContent('.hero h1')), 'A district\'s portal page lists its open portals under its own name');
 ok(/Teachers/.test(await page.textContent('.portalgrid')), 'including the teacher portal, open because Teaching and Learning is on (0097)');
 ok(await page.locator('.portalcard h2').allTextContents().then(x => x.slice(0, 3).join(',') === 'Students,Teachers,Family portal'),
    'and the three portals a family or a teacher uses lead the directory as one set (0097)');
@@ -1871,6 +1889,18 @@ await page.goto(base + '/#/d/demo/board'); await page.waitForSelector('#app deta
   ok(/Board meetings/.test(await page.textContent('.hero h1')) && await page.locator('#app details').count() >= 1 && /Agenda, version 1/.test(t) && /Minutes are posted after the Board approves them/.test(t),
      'The Board page shows a published agenda, and says minutes are posted once the Board approves them');
   ok(await page.locator('#app a[href="https://example.com/demo/board-meeting-video"][rel~=noopener]').count() === 1 && !/packet|question|Draft minutes/i.test(t), 'and a recording the district put online, with no packet, question or draft minutes on it'); }
+await page.goto(base + '/#/d/demo/policies'); await page.waitForSelector('#govq');
+ok(/Adopted/.test(await page.textContent('#app')) && await page.locator('#app table a').count() >= 4, 'The public reads the policies marked public, with a search and the date adopted');
+await page.goto(base + '/#/d/demo/grievance'); await page.waitForSelector('#app [data-step]');
+{ await page.click('#app button:has-text("File a grievance")');
+  ok(await page.locator('#dlg [data-field=told]').isHidden(), 'Filing a grievance asks only what applies');
+  await page.selectOption('#dlg [name=inf]', 'Yes');
+  ok(await page.locator('#dlg [data-field=told]').isVisible(), 'and one more question when the person first tried to settle it');
+  await page.fill('#dlg [name=name]', 'Lee Hollis'); await page.fill('#dlg [name=knew]', '2026-12-01'); await page.fill('#dlg [name=title]', 'Seat plan');
+  await page.fill('#dlg [name=summary]', 'The seat plan changed with no call home.'); await page.fill('#dlg [name=relief]', 'Put it back');
+  await page.click('#govstep .primary'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'file_public_grievance'));
+  const f = (await calls('file_public_grievance'))[0].params;
+  ok(f.p_district === 'demo' && f.p_fields.informal === true && f.p_fields.title === 'Seat plan' && !('told_on' in f.p_fields), 'A grievance is sent with the district and what was written'); }
 await page.goto(base + '/#/d/demo/trustee'); await page.waitForSelector('form.ask', { state: 'attached' });
 { const t = await page.textContent('#app');
   ok(/Trustee portal/.test(await page.textContent('.hero h1')) && /Thomas Bergstrom/.test(t) && await page.locator('form.ask').count() === 2, 'The trustee portal opens for a trustee, with the upcoming meetings and a way to ask about each');
@@ -1885,6 +1915,7 @@ await page.goto(base + '/#/d/demo/trustee'); await page.waitForSelector('form.as
   // A packet has its own address, so the back link and the browser's back button both work
   await page.goto(base + '/#/d/demo/trustee/packet/00000000-0000-0000-0000-000000000001'); await page.waitForSelector('.hero h1:has-text("Packet for the")');
   ok(/counted, not named/.test(await page.textContent('#app')) && (await calls('trustee_packet')).some(c => c.params.p_packet === '00000000-0000-0000-0000-000000000001'), 'A packet opens at its own address and says opening is counted, not named');
+  ok(await page.locator('#app [data-paper]').count() === 1 && /No file is stored for this one/.test(await page.textContent('#app')), 'The papers in a packet open, and one with no file says so');
   await page.click('#app a:has-text("Back to the trustee portal")'); await page.waitForSelector('form.ask', { state: 'attached' });
   ok(/Trustee portal/.test(await page.textContent('.hero h1')), 'and the back link returns to the trustee portal'); }
 
