@@ -5,7 +5,7 @@ import SwiftUI
 // Business and Finance, so its steps are taken on the website; the phone shows where each run stands and who is on
 // first. The server decides who sees any of it.
 
-/// One of the website's screens, opened natively from the person's Areas list.
+/// One of the website's screens, opened natively from the person's Stacks list.
 struct AreaScreenView: View {
     let screen: AppArea.Screen
 
@@ -222,32 +222,70 @@ struct AreaScreenView: View {
     }
 }
 
-/// The places the person can open, by area.
-struct AreasSection: View {
-    let areas: [AppArea]
+/// The stacks the person can open, nested so a chief's long list takes one line (Thomas, 2026-12-22): Stacks, then each
+/// stack, then its screens. It starts closed, and opening one stack closes the last.
+struct StacksSection: View {
+    let stacks: [AppArea]
+    @State private var showing = false
+    @State private var open: String?
 
     var body: some View {
-        if !areas.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
-                SectionHeading("Areas")
-                ForEach(areas) { area in
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(area.name)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                        ForEach(area.screens) { screen in
-                            NavigationLink(value: Route.screen(screen)) {
-                                Label(screen.title, systemImage: screen.symbol)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                            }
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 10)
-                            .pane(radius: 16)
+        if !stacks.isEmpty {
+            DisclosureGroup(isExpanded: $showing) {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(stacks) { stack in
+                        Divider()
+                        DisclosureGroup(isExpanded: isOpen(stack)) {
+                            screens(of: stack)
+                        } label: {
+                            Text(verbatim: stack.name)
+                                .font(.body.weight(.medium))
+                                .foregroundStyle(.primary)
+                                .multilineTextAlignment(.leading)
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         }
                     }
                 }
+                .padding(.top, 8)
+            } label: {
+                HStack {
+                    Label("Stacks", systemImage: "square.stack.3d.up")
+                        .font(.headline)
+                    Spacer()
+                    Text(verbatim: "\(stacks.count)")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                .foregroundStyle(.primary)
+                .frame(minHeight: 44)
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 6)
+            .pane()
+        }
+    }
+
+    private func screens(of stack: AppArea) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(stack.screens) { screen in
+                NavigationLink(value: Route.screen(screen)) {
+                    Label(screen.title, systemImage: screen.symbol)
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
             }
         }
+        .padding(.leading, 12)
+        .padding(.bottom, 8)
+    }
+
+    /// Someone with a single stack sees its screens as soon as Stacks opens.
+    private func isOpen(_ stack: AppArea) -> Binding<Bool> {
+        Binding(get: { stacks.count == 1 || open == stack.id },
+                set: { open = $0 ? stack.id : nil })
     }
 }
 

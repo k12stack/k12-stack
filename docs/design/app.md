@@ -11,9 +11,20 @@ recommendation and connection. The website, the demo and the App follow the same
 
 **The demo opens on people, not stacks (owner, 2026-12-22).** The first page asks "Whose day do you want to see?" and
 lists each demo person once, by the kind of work they do (`app/front.js`, `app/roles.js`). Choosing one signs in as that
-person and opens the App: their to-dos, then "Where you work", which opens each stack they use as the same person. The
+person and opens the App: their to-dos, then "Stacks", which opens each stack they use as the same person. The
 list of stacks is still there, one link away, at `#/all`. The phone app's sign-in lists the same people in the same groups,
 with the same search (`DemoPeople.swift`).
+
+**Change user is in Settings (owner, 2026-12-22).** The demo reopens as the last person a visitor chose, on the web and on
+the phone, so Settings has Change user, which opens that same list. On the web Settings is beside the theme button on
+the App and on every stack's screens (`app/settings.js`), and it goes to `#/`; on the phone it is in Settings
+(`ChangeUserView`). The visitor keeps the same private copy. Start over, beside it,
+throws that copy away after asking; the web's top bar has it as well where there is room. Change user shows only in the demo: a district's own account is never
+offered it, and `start_demo` refuses one.
+
+**Stacks, not areas (owner, 2026-12-22).** The phone's home screen lists what a person can open under Stacks, closed until
+they tap it: Stacks, then each stack, then its screens. The names are the website's (`AppAreas.swift` against
+`stacks/manifest.js`). The App on the web lists the same stacks under the to-dos, folded when there are more than eight.
 
 ## The rule that decides everything else
 **The App is only an interface.** It owns no table of record, no business rule and no recommendation.
@@ -36,7 +47,7 @@ with the same search (`DemoPeople.swift`).
 - **My employee file** is the person's own records from the Employee and Human Resource stacks: pay stubs, leave,
   absences, training, credentials. It is the same answer `my_day()` gives the Employee Stack.
 - **Assistant bar** pinned to the bottom on both sides: one text field, a microphone, and Ask. No suggestion buttons.
-- **Theme:** an icon button for dark mode beside the tabs, and sign out next to it.
+- **Theme:** an icon button for dark mode beside the tabs, and Settings next to it, which holds Change user (in the demo) and sign out.
 
 ## To-dos
 - A to-do cannot be ticked off. It leaves the list only when the ask itself is done in its stack: approved, assigned,

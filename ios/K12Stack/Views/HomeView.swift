@@ -25,7 +25,7 @@ struct HomeView: View {
                         workOrders
                         tickets
                         waiting
-                        AreasSection(areas: model.areas)
+                        StacksSection(stacks: model.areas)
                         ForEach(model.entries) { entry in
                             row(entry)
                         }

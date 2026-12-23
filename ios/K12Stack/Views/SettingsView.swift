@@ -12,6 +12,7 @@ struct SettingsView: View {
     @State private var language = AppLanguage.english
     /// Setting up an authenticator app, pushed from Sign-in security (or from Set up now on the home screen).
     @State private var settingUp = false
+    @State private var startingOver = false
     @State private var securityReload = 0
 
     var body: some View {
@@ -24,6 +25,30 @@ struct SettingsView: View {
                             if !me.roleLabel.isEmpty { LabeledContent("Role", value: me.roleLabel) }
                             if !me.district.isEmpty { LabeledContent("District", value: me.district) }
                             if let email = me.email, !email.isEmpty { LabeledContent("Account", value: email) }
+                            if !me.signedIn {
+                                NavigationLink {
+                                    ChangeUserView()
+                                        .environment(model)
+                                } label: {
+                                    Label("Change user", systemImage: "person.2")
+                                }
+                            }
+                            if me.privateCopy {
+                                Button {
+                                    startingOver = true
+                                } label: {
+                                    Label("Start over", systemImage: "arrow.counterclockwise")
+                                }
+                                .confirmationDialog("Start over with a fresh copy of the demo district?",
+                                                    isPresented: $startingOver, titleVisibility: .visible) {
+                                    Button("Start over", role: .destructive) {
+                                        Task { await model.startOver() }
+                                    }
+                                    Button("Cancel", role: .cancel) {}
+                                } message: {
+                                    Text("Everything you changed will be deleted.")
+                                }
+                            }
                             Button(me.signedIn ? "Sign out" : "Leave the demo", role: .destructive) {
                                 dismiss()
                                 Task { await model.signOut() }

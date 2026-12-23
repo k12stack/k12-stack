@@ -3742,6 +3742,86 @@
           }
         }
       }
+    },
+    "Change user": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiar de usuario"
+          }
+        }
+      }
+    },
+    "Stacks": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stacks"
+          }
+        }
+      }
+    },
+    "Your changes stay in your own private copy of the demo district, whoever you choose.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus cambios se quedan en tu propia copia privada del distrito de demostración, elijas a quien elijas."
+          }
+        }
+      }
+    },
+    "K12 Stack did not answer. Check that the phone is online, then open this again.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "K12 Stack no respondió. Revisa que el teléfono tenga conexión y vuelve a abrir esto."
+          }
+        }
+      }
+    },
+    "Start over": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empezar de nuevo"
+          }
+        }
+      }
+    },
+    "Start over with a fresh copy of the demo district?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Empezar de nuevo con una copia nueva del distrito de demostración?"
+          }
+        }
+      }
+    },
+    "Everything you changed will be deleted.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se eliminará todo lo que cambiaste."
+          }
+        }
+      }
+    },
+    "Your private copy was cleared. Choose a person for a fresh one.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu copia privada se borró. Elige a una persona para tener una nueva."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
