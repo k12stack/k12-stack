@@ -287,61 +287,25 @@ export default {
       "id": "projects",
       "name": "Project Management Stack",
       "tag": "Capital and bond",
-      "blurb": "Bond program tracking from authorization to closeout: budgets by cost code, change orders under the 25 percent rule, pay applications with retainage paid through AP, RFIs, submittals and the monthly board report.",
+      "blurb": "Bond program tracking from authorization to closeout: budgets by cost code, change orders under the 25 percent rule, pay applications with retainage paid through AP, RFIs, submittals and the monthly board report. Daily reports, punch items, drawings with pins, schedules, closeout and a sign-in for contractors keep the job site in the same place. A capital plan weighs what every building needs against the money there is.",
       "group": "operations",
       "status": "live",
       "sort": 3,
       "defaultChief": "coo",
       "inCatalog": true,
-      "modules": [
-        "Projects",
-        "Change orders",
-        "Pay applications",
-        "RFIs and submittals",
-        "Board report",
-        "Funding"
-      ],
+      "modules": ["Projects", "Change orders", "Pay applications", "RFIs and submittals", "Daily reports", "Site items", "Drawings", "Site meetings", "Materials", "Contractors", "Schedule", "Closeout", "Project cash", "Capital plan", "Facility plan", "Board report", "Funding"],
       "menus": {
-        "default": [
-          "Overview",
-          "Projects",
-          "Change orders",
-          "Pay applications",
-          "RFIs and submittals",
-          "Board report",
-          "Funding",
-          "Settings",
-          "Import"
-        ]
+        "default": ["Overview", "Projects", "Change orders", "Pay applications", "RFIs and submittals", "Daily reports", "Site items", "Drawings", "Site meetings", "Materials", "Contractors", "Schedule", "Closeout", "Project cash", "Capital plan", "Facility plan", "Board report", "Funding", "Settings", "Import"]
       },
       "menuNeeds": {},
-      "importKinds": [
-        "capital_projects",
-        "project_budgets"
-      ],
-      "settingsCategories": [
-        "Capital",
-        "Capital Projects"
-      ],
-      "folders": [
-        "stacks/capital"
-      ],
-      "dbModules": [
-        "capital"
-      ],
-      "pages": [
-        "app/pages/projects.js",
-        "app/pages/construction.js"
-      ],
+      "importKinds": ["capital_projects", "project_budgets", "unit_costs", "facility_needs", "campus_capacity", "handover_equipment"],
+      "settingsCategories": ["Capital", "Capital Projects"],
+      "folders": ["stacks/capital"],
+      "dbModules": ["capital"],
+      "pages": ["app/pages/projects.js", "app/pages/construction.js", "app/pages/sites.js"],
       "mounts": [],
-      "seeds": [
-        "demo.sql"
-      ],
-      "demoRoles": [
-        "Director of Construction",
-        "Project Manager",
-        "Operations chief"
-      ],
+      "seeds": ["demo.sql", "demo_sites.sql", "demo_capital.sql"],
+      "demoRoles": ["Director of Construction", "Project Manager", "Operations chief"],
       "tryThis": "Open the public bond dashboard: what taxpayers would see, with no sign-in."
     },
     {
@@ -562,10 +526,14 @@ export default {
       "inCatalog": true,
       "modules": [
         "Budget",
+        "Forecast",
+        "Cash flow",
+        "Similar districts",
         "Requisitions",
         "Purchase orders",
         "Contracts",
         "Contract review",
+        "Sealed bids",
         "Vendors",
         "Inventory",
         "Accounts payable",
@@ -578,12 +546,16 @@ export default {
           "Overview",
           "Budget",
           "Next year's budget",
+          "Forecast",
+          "Cash flow",
+          "Similar districts",
           "Chart of accounts",
           "Requisitions",
           "Purchase orders",
           "Contracts",
           "Contract review",
           "Procurements",
+          "Sealed bids",
           "Vendors",
           "Inventory",
           "Accounts payable",
@@ -625,6 +597,10 @@ export default {
         "budget_organizations",
         "bank_accounts",
         "budgets",
+        "finance_history",
+        "cash_months",
+        "peer_districts",
+        "peer_money",
         "vendors",
         "contracts",
         "inventory",
@@ -656,6 +632,7 @@ export default {
       ],
       "pages": [
         "app/pages/money.js",
+        "app/pages/forecast.js",
         "app/pages/money-purchasing.js",
         "app/pages/contract-review.js",
         "app/pages/money-payables.js",
@@ -670,7 +647,8 @@ export default {
         "demo.sql",
         "demo_payroll.sql",
         "demo_business_screens.sql",
-        "demo_contracts.sql"
+        "demo_contracts.sql",
+        "demo_bids.sql"
       ],
       "demoRoles": [
         "AP Manager",
@@ -1042,84 +1020,31 @@ export default {
       "sort": 27,
       "defaultChief": "cao",
       "inCatalog": true,
-      "modules": [
-        "Students",
-        "Families",
-        "Enrollment",
-        "Attendance",
-        "Scheduling",
-        "Report cards",
-        "Discipline",
-        "Special programs",
-        "Data protection"
-      ],
+      "modules": ["Students", "Families", "Enrollment", "Enrollment outlook", "Attendance areas", "Attendance", "Scheduling", "Report cards", "Discipline", "Special programs", "Data protection"],
       "menus": {
-        "default": [
-          "Students",
-          "Families",
-          "Enrollment",
-          "Attendance",
-          "Scheduling",
-          "Report cards",
-          "Discipline",
-          "Special programs",
-          "Data protection",
-          "Settings",
-          "Import"
-        ]
+        "default": ["Students", "Families", "Enrollment", "Enrollment outlook", "Attendance areas", "Attendance", "Scheduling", "Report cards", "Discipline", "Special programs", "Data protection", "Settings", "Import"]
       },
       "menuNeeds": {
         "Students": "campus.students.view",
         "Families": "campus.family.manage",
         "Data protection": "campus.students.view",
         "Enrollment": "campus.students.view",
+        "Enrollment outlook": "sis.outlook.manage",
+        "Attendance areas": "sis.outlook.manage",
         "Attendance": "sis.attendance.take",
         "Scheduling": "sis.schedule.manage",
         "Report cards": "sis.grades.post",
         "Discipline": "sis.discipline.report",
         "Special programs": "sis.programs.refer"
       },
-      "importKinds": [
-        "students",
-        "student_families",
-        "school_calendar",
-        "enrollment_codes",
-        "registration_requirements",
-        "attendance_codes",
-        "discipline_codes",
-        "graduation_requirements"
-      ],
-      "settingsCategories": [
-        "Parent portal",
-        "Student data protection",
-        "Enrollment",
-        "Attendance",
-        "Scheduling",
-        "Grades and transcripts",
-        "Discipline"
-      ],
-      "folders": [
-        "stacks/student"
-      ],
-      "dbModules": [
-        "student"
-      ],
-      "pages": [
-        "app/pages/student-records.js",
-        "app/pages/sis.js"
-      ],
+      "importKinds": ["students", "student_families", "school_calendar", "enrollment_codes", "registration_requirements", "attendance_codes", "discipline_codes", "graduation_requirements", "enrollment_history", "enrollment_births", "planning_blocks"],
+      "settingsCategories": ["Parent portal", "Student data protection", "Enrollment", "Attendance", "Scheduling", "Grades and transcripts", "Discipline"],
+      "folders": ["stacks/student"],
+      "dbModules": ["student"],
+      "pages": ["app/pages/student-records.js", "app/pages/sis.js", "app/pages/forecast.js"],
       "mounts": [],
-      "seeds": [
-        "demo_students.sql",
-        "demo_sis.sql",
-        "demo_learning_screens.sql"
-      ],
-      "demoRoles": [
-        "Campus office",
-        "General Counsel",
-        "Principal",
-        "Director of Student Services"
-      ],
+      "seeds": ["demo_students.sql", "demo_sis.sql", "demo_learning_screens.sql", "demo_forecast.sql"],
+      "demoRoles": ["Campus office", "General Counsel", "Principal", "Director of Student Services"],
       "tryThis": "As Principal, open Discipline and read an incident: the narrative is decrypted for you and the opening is logged against every student in it. Then open Data protection as Director of Student Services to see that log."
     },
     {

@@ -190,10 +190,100 @@ final class GovernanceScreensTests: XCTestCase {
     func testTheReaderIsTheStacksOwn() {
         XCTAssertEqual(GovernanceScreens.reader("governance"), .governance_app_screen)
         XCTAssertEqual(GovernanceScreens.reader("communications"), .communications_app_screen)
-        XCTAssertNil(GovernanceScreens.reader("business_office"))
+        XCTAssertNil(GovernanceScreens.reader("technology"))
         XCTAssertEqual(GovernanceScreens.args(screen: "Policies", q: "  purchase "), json(#"{"p_screen": "Policies", "p_ref": null, "p_q": "purchase"}"#))
         XCTAssertEqual(GovernanceScreens.governance.count, 16)
         XCTAssertEqual(GovernanceScreens.communications.count, 5)
+    }
+
+    func testAScreenDescribedOnceForTheWebsiteAndThePhoneNamesItsStack() {
+        XCTAssertEqual(GovernanceScreens.reader("business_office"), .shared_screen)
+        XCTAssertEqual(GovernanceScreens.args(screen: "Forecast", ref: "FP-1", stack: "business_office"),
+                       json(#"{"p_stack": "business_office", "p_screen": "Forecast", "p_ref": "FP-1", "p_q": null}"#))
+        XCTAssertEqual(GovernanceScreens.args(screen: "Policies", stack: "governance"), json(#"{"p_screen": "Policies", "p_ref": null, "p_q": null}"#),
+                       "A stack with its own reader is not asked for its name")
+        XCTAssertTrue(GovernanceScreens.draws("business_office", "Cash flow"))
+        XCTAssertFalse(GovernanceScreens.draws("business_office", "Payment runs"))
+        // Money is entered on the website: none of the forecast's steps is one the phone may take
+        for call in ["set_forecast_assumption", "save_cash_month", "start_forecast", "decide_forecast_version"] {
+            XCTAssertNil(ServerCall(rawValue: call))
+        }
+    }
+
+    func testADrawingSheetCarriesItsMarksAndTheStepsForANewOne() throws {
+        let made = GovernanceScreens.Screen(json: json(#"""
+        {"allowed": true, "stack": "projects", "screen": "Drawings", "drawing": {"id": "s1", "title": "A-101 Plan", "path": "sample/a-101.pdf",
+          "pin": {"id": "pin", "label": "Pin something here", "call": "add_drawing_mark", "args": {"p_sheet": "s1"}, "fields": [{"name": "p_note", "label": "About", "required": true}]},
+          "marks": [{"id": "m1", "page": 1, "kind": "pin", "points": [[0.25, 0.5]], "note": "Which way?", "about": "RFI-9", "status": "Open", "tone": "warn"},
+                    {"id": "m2", "page": 1, "kind": "cloud", "points": [[0.1, 0.1], [2, 0.2]]}, {"id": "m3", "page": 1, "kind": "pin", "points": []}]}}
+        """#))
+        let sheet = try XCTUnwrap(made.drawing)
+        XCTAssertEqual(sheet.marks.map(\.id), ["m1", "m2"])
+        XCTAssertEqual(sheet.marks[0].words, "Which way?, RFI-9, Open")
+        XCTAssertEqual(sheet.marks[1].points[1].x, 1, "A mark never leaves the page")
+        XCTAssertNil(sheet.draw)
+        let step = GovernanceScreens.Drawing.placed(try XCTUnwrap(sheet.pin), kind: "pin", points: [.init(x: 0.333333, y: 0.5)], page: 1)
+        let args = try GovernanceScreens.arguments(step, ["p_note": "Here"])
+        XCTAssertEqual(args, json(#"{"p_sheet": "s1", "p_points": [[0.3333, 0.5]], "p_page": 1, "p_kind": "pin", "p_note": "Here"}"#))
+        XCTAssertNil(ServerRequests.sampleURL("sample/../secret.pdf"))
+        XCTAssertEqual(ServerRequests.sampleURL("sample/a-101.pdf")?.absoluteString, "https://app.k12stack.org/app/samples/a-101.pdf")
+    }
+
+    func testAScheduleIsDrawnBetweenItsFirstAndLastDay() throws {
+        let made = GovernanceScreens.Screen(json: json(#"""
+        {"allowed": true, "stack": "projects", "screen": "Schedule", "chart": {"kind": "timeline", "title": "Key dates", "from": "2027-01-01", "to": "2027-04-11", "today": "2027-02-20",
+          "bars": [{"label": "Framing", "from": "2027-01-01", "to": "2027-04-11", "was": "2027-02-20", "done": 50, "tone": "warn"}, {"label": "Move in", "to": "2027-04-11", "point": true}, {"label": "No date"}]},
+         "actions": [{"id": "load", "label": "Load a schedule", "call": "load_schedule", "kind": "textfile", "file_label": "Schedule file", "args": {"p_project": "CP-1"}, "fields": []}]}
+        """#))
+        let chart = try XCTUnwrap(made.chart)
+        XCTAssertTrue(chart.isTimeline)
+        XCTAssertEqual(chart.bars.map(\.label), ["Framing", "Move in"])
+        XCTAssertEqual(chart.bars[0].done, 0.5)
+        XCTAssertEqual(chart.place(try XCTUnwrap(chart.bars[0].was)), 0.5, accuracy: 0.001)
+        XCTAssertEqual(chart.bars[1].from, chart.bars[1].to)
+        let load = try XCTUnwrap(made.actions.first)
+        XCTAssertEqual(load.kind, .textfile)
+        XCTAssertEqual(load.textArg, "p_text")
+        XCTAssertFalse(load.runsAtOnce, "A file is chosen first")
+    }
+
+    func testAttendanceAreasAreDrawnAndANewOneKeepsItsCorners() throws {
+        let made = GovernanceScreens.Screen(json: json(#"""
+        {"allowed": true, "stack": "student_records", "screen": "Attendance areas", "map": {"areas": [{"id": "a1", "name": "Oak Park Middle (demo)", "color": 1, "shape": [[30.9, -97.1], [30.9, -97.0], [31.0, -97.0], [31.0, -97.1]]}, {"id": "a2", "name": "Bad", "shape": [[1, 2]]}],
+          "campuses": [{"id": "c1", "name": "Oak Park Middle (demo)", "lat": 30.95, "lng": -97.05}, {"id": "c2", "name": "Nowhere"}],
+          "draw": {"id": "draw", "label": "Draw an area", "call": "save_attendance_area", "args": {"p_map": "AM-1"}, "fields": [{"name": "p_campus", "label": "Campus", "required": true}]}}}
+        """#))
+        let map = try XCTUnwrap(made.map)
+        XCTAssertEqual(map.areas.map(\.name), ["Oak Park Middle"])
+        XCTAssertEqual(map.areas[0].middle.lat, 30.95, accuracy: 0.0001)
+        XCTAssertEqual(map.campuses.map(\.id), ["c1"])
+        let step = GovernanceScreens.AreaMap.outlined(try XCTUnwrap(map.draw), corners: [.init(lat: 30.1234567, lng: -97), .init(lat: 30.2, lng: -97), .init(lat: 30.2, lng: -96.9)])
+        XCTAssertEqual(try GovernanceScreens.arguments(step, ["p_campus": "c1"]), json(#"{"p_map": "AM-1", "p_shape": [[30.123457, -97], [30.2, -97], [30.2, -96.9]], "p_campus": "c1"}"#))
+        XCTAssertNil(GovernanceScreens.Screen(json: json(#"{"allowed": true, "map": {"areas": [], "campuses": []}}"#)).map)
+    }
+
+    func testAChartWithNothingInItIsNotDrawn() throws {
+        let made = GovernanceScreens.Screen(json: json(#"{"allowed": true, "chart": {"kind": "bar", "title": "Money", "unit": "money", "x": ["FY 2028", "FY 2029"], "series": [{"name": "To spend", "values": [1500000, null]}, {"name": "Low", "values": [1, 2], "quiet": true}]}}"#))
+        let chart = try XCTUnwrap(made.chart)
+        XCTAssertTrue(chart.isMoney && chart.isBars && !chart.isTimeline)
+        XCTAssertEqual(chart.series[0].values, [1_500_000, nil])
+        XCTAssertTrue(chart.series[1].quiet)
+        XCTAssertNil(GovernanceScreens.Screen(json: json(#"{"allowed": true, "chart": {"kind": "line", "title": "Empty", "x": ["A"], "series": [{"name": "S", "values": [null]}]}}"#)).chart)
+    }
+
+    func testAStepThatMayWaitForASignalCarriesItsOwnReference() throws {
+        let made = GovernanceScreens.Screen(json: json(#"""
+        {"allowed": true, "offline": true, "actions": [{"id": "new", "label": "Add an item", "call": "save_field_item", "offline": true, "args": {"p_project": "CP-1", "p_client": "{new}"}, "fields": []}]}
+        """#))
+        XCTAssertTrue(made.offline)
+        let step = try XCTUnwrap(made.actions.first)
+        XCTAssertTrue(step.offline)
+        let one = try GovernanceScreens.arguments(step, [:])["p_client"]?.string, two = try GovernanceScreens.arguments(step, [:])["p_client"]?.string
+        XCTAssertNotNil(one.flatMap { UUID(uuidString: $0) })
+        XCTAssertNotEqual(one, two)
+        let opened = step.once()
+        XCTAssertEqual(try GovernanceScreens.arguments(opened, [:]), try GovernanceScreens.arguments(opened, [:]), "one form, one reference, however many times it is sent")
+        XCTAssertNotNil(opened.args["p_client"]?.string.flatMap { UUID(uuidString: $0) })
     }
 
     func testACaptionFileIsReadIntoCaptions() {

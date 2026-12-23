@@ -4539,5 +4539,597 @@
     "example": "Riverbend front office"
    }
   ]
+ },
+ {
+  "kind": "enrollment_history",
+  "title": "Past enrollment counts",
+  "who": "Student Records (Specialist and above)",
+  "description": "How many students each campus had in each grade, one row per fall, campus and grade. Three falls are needed before a projection is shown; five are better. A row loaded again replaces the one on file. A fall with rows here is not counted from enrollment.",
+  "columns": [
+   {
+    "name": "fall",
+    "required": true,
+    "type": "number",
+    "help": "The year the school year started.",
+    "example": "2025"
+   },
+   {
+    "name": "campus",
+    "required": true,
+    "type": "text",
+    "help": "The campus's location key.",
+    "example": "RBE"
+   },
+   {
+    "name": "grade",
+    "required": true,
+    "type": "EE | PK | K | 1 to 12",
+    "help": "",
+    "example": "3"
+   },
+   {
+    "name": "students",
+    "required": true,
+    "type": "number",
+    "help": "",
+    "example": "84"
+   },
+   {
+    "name": "source",
+    "required": false,
+    "type": "text",
+    "help": "Where the count is from.",
+    "example": "Fall snapshot"
+   }
+  ]
+ },
+ {
+  "kind": "enrollment_births",
+  "title": "Births, for kindergarten",
+  "who": "Student Records (Specialist and above)",
+  "description": "Births in the area the district serves, by the fall those children reach kindergarten. Used only to project kindergarten.",
+  "columns": [
+   {
+    "name": "fall",
+    "required": true,
+    "type": "number",
+    "help": "The fall they reach kindergarten.",
+    "example": "2027"
+   },
+   {
+    "name": "births",
+    "required": true,
+    "type": "number",
+    "help": "",
+    "example": "512"
+   },
+   {
+    "name": "source",
+    "required": true,
+    "type": "text",
+    "help": "Where the number is from.",
+    "example": "State vital statistics, by county"
+   }
+  ]
+ },
+ {
+  "kind": "finance_history",
+  "title": "Past years for the forecast",
+  "who": "Accounting (Specialist and above)",
+  "description": "What came in and went out in the years before K12 Stack, by fund, function and object, and the fund balance at the end of each year. Use the object code (like 6119) or its group (like 611). A fund balance row uses object 3600. A row loaded again replaces the one on file.",
+  "columns": [
+   {
+    "name": "fiscal_year",
+    "required": true,
+    "type": "number",
+    "help": "The year it ends.",
+    "example": "2026"
+   },
+   {
+    "name": "fund",
+    "required": true,
+    "type": "text",
+    "help": "Three digits.",
+    "example": "199"
+   },
+   {
+    "name": "function",
+    "required": false,
+    "type": "text",
+    "help": "Two digits, for spending. Blank for money coming in and for the fund balance.",
+    "example": "11"
+   },
+   {
+    "name": "object",
+    "required": true,
+    "type": "text",
+    "help": "An object code or its group.",
+    "example": "6119"
+   },
+   {
+    "name": "amount",
+    "required": true,
+    "type": "number",
+    "help": "",
+    "example": "41250000"
+   },
+   {
+    "name": "source",
+    "required": false,
+    "type": "text",
+    "help": "Where the figure is from.",
+    "example": "Annual financial report"
+   }
+  ]
+ },
+ {
+  "kind": "cash_months",
+  "title": "Past months of cash",
+  "who": "Accounting (Specialist and above)",
+  "description": "What came in and went out each month, so the cash flow follows the shape your past years had. Twelve months of a year are needed before that year is used.",
+  "columns": [
+   {
+    "name": "month",
+    "required": true,
+    "type": "month YYYY-MM",
+    "help": "",
+    "example": "2025-10"
+   },
+   {
+    "name": "line",
+    "required": true,
+    "type": "Property taxes | State aid | Federal money | Other money in | Payroll and benefits | Bills and contracts | Debt payments | Other money out",
+    "help": "",
+    "example": "State aid"
+   },
+   {
+    "name": "amount",
+    "required": true,
+    "type": "number",
+    "help": "Always a positive number.",
+    "example": "3150000"
+   },
+   {
+    "name": "source",
+    "required": false,
+    "type": "text",
+    "help": "Where the figure is from.",
+    "example": "Bank statements"
+   }
+  ]
+ },
+ {
+  "kind": "peer_districts",
+  "title": "Districts to compare with",
+  "who": "Accounting (Specialist and above)",
+  "description": "One row per district and year, from the files the State publishes. Include your own district, and enter its number in Settings. Load this before their spending.",
+  "columns": [
+   {
+    "name": "number",
+    "required": true,
+    "type": "text",
+    "help": "The State's six-digit district number.",
+    "example": "123901"
+   },
+   {
+    "name": "year",
+    "required": true,
+    "type": "number",
+    "help": "The fiscal year.",
+    "example": "2026"
+   },
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Sample ISD"
+   },
+   {
+    "name": "region",
+    "required": false,
+    "type": "text",
+    "help": "The service center region.",
+    "example": "4"
+   },
+   {
+    "name": "enrollment",
+    "required": true,
+    "type": "number",
+    "help": "",
+    "example": "6400"
+   },
+   {
+    "name": "value_per_student",
+    "required": false,
+    "type": "number",
+    "help": "Taxable property value for each student.",
+    "example": "512000"
+   },
+   {
+    "name": "teachers",
+    "required": false,
+    "type": "number",
+    "help": "Full-time teachers.",
+    "example": "430"
+   },
+   {
+    "name": "teacher_pay",
+    "required": false,
+    "type": "number",
+    "help": "Average base pay of a teacher.",
+    "example": "61500"
+   },
+   {
+    "name": "fund_balance",
+    "required": false,
+    "type": "number",
+    "help": "General fund balance.",
+    "example": "21500000"
+   },
+   {
+    "name": "source",
+    "required": false,
+    "type": "text",
+    "help": "Which published file.",
+    "example": "State staff file, 2025-26"
+   }
+  ]
+ },
+ {
+  "kind": "peer_money",
+  "title": "Their spending",
+  "who": "Accounting (Specialist and above)",
+  "description": "Spending by district, function and object, from the State's budget or actual files. A budget and actual spending are kept apart and never mixed.",
+  "columns": [
+   {
+    "name": "number",
+    "required": true,
+    "type": "text",
+    "help": "The State's six-digit district number.",
+    "example": "123901"
+   },
+   {
+    "name": "year",
+    "required": true,
+    "type": "number",
+    "help": "The fiscal year.",
+    "example": "2026"
+   },
+   {
+    "name": "basis",
+    "required": true,
+    "type": "Budget | Actual",
+    "help": "",
+    "example": "Actual"
+   },
+   {
+    "name": "function",
+    "required": true,
+    "type": "text",
+    "help": "Two digits.",
+    "example": "11"
+   },
+   {
+    "name": "object",
+    "required": true,
+    "type": "text",
+    "help": "6100 to 6600.",
+    "example": "6100"
+   },
+   {
+    "name": "amount",
+    "required": true,
+    "type": "number",
+    "help": "",
+    "example": "38200000"
+   },
+   {
+    "name": "source",
+    "required": false,
+    "type": "text",
+    "help": "Which published file.",
+    "example": "State actual financial data, 2025-26"
+   }
+  ]
+ },
+ {
+  "kind": "unit_costs",
+  "title": "Unit costs for the capital plan",
+  "who": "Construction (Manager and above)",
+  "description": "What a kind of work costs for each unit, from your own bids and estimates, with the year each figure is from. The plan grows it to the year the work is done.",
+  "columns": [
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Roof replacement"
+   },
+   {
+    "name": "unit",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "square foot"
+   },
+   {
+    "name": "cost",
+    "required": true,
+    "type": "number",
+    "help": "For one unit.",
+    "example": "24.50"
+   },
+   {
+    "name": "year",
+    "required": true,
+    "type": "number",
+    "help": "The year the cost is from.",
+    "example": "2026"
+   },
+   {
+    "name": "source",
+    "required": true,
+    "type": "text",
+    "help": "Where it is from.",
+    "example": "Bid opened in June"
+   }
+  ]
+ },
+ {
+  "kind": "facility_needs",
+  "title": "What buildings need",
+  "who": "Construction (Manager and above)",
+  "description": "Needs from a facility assessment or a walk, for the capital plan. Each score is 0 to 5, where 5 is the worst. A need loaded here counts as confirmed by you.",
+  "columns": [
+   {
+    "name": "campus",
+    "required": true,
+    "type": "campus code or name",
+    "help": "",
+    "example": "CCE"
+   },
+   {
+    "name": "title",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Secure front entry"
+   },
+   {
+    "name": "kind",
+    "required": true,
+    "type": "Safety | Building condition | Equipment past its life | Rooms and space | Learning | Site | Other",
+    "help": "",
+    "example": "Safety"
+   },
+   {
+    "name": "detail",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Visitors reach the hall before the office sees them."
+   },
+   {
+    "name": "cost",
+    "required": false,
+    "type": "number",
+    "help": "In today's dollars.",
+    "example": "385000"
+   },
+   {
+    "name": "safety",
+    "required": false,
+    "type": "number",
+    "help": "0 to 5.",
+    "example": "5"
+   },
+   {
+    "name": "condition",
+    "required": false,
+    "type": "number",
+    "help": "0 to 5.",
+    "example": "1"
+   },
+   {
+    "name": "space",
+    "required": false,
+    "type": "number",
+    "help": "0 to 5.",
+    "example": "0"
+   },
+   {
+    "name": "learning",
+    "required": false,
+    "type": "number",
+    "help": "0 to 5.",
+    "example": "1"
+   }
+  ]
+ },
+ {
+  "kind": "campus_capacity",
+  "title": "How many students each campus holds",
+  "who": "Construction (Manager and above)",
+  "description": "The number of students each campus is built for, and where the figure is from. Used by the capital plan, the facility plan and attendance areas.",
+  "columns": [
+   {
+    "name": "campus",
+    "required": true,
+    "type": "campus code or name",
+    "help": "",
+    "example": "CCE"
+   },
+   {
+    "name": "students",
+    "required": true,
+    "type": "number",
+    "help": "",
+    "example": "650"
+   },
+   {
+    "name": "counted_on",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "Blank means today.",
+    "example": "2026-06-01"
+   },
+   {
+    "name": "source",
+    "required": true,
+    "type": "text",
+    "help": "Where the figure is from.",
+    "example": "Architect's count of rooms"
+   }
+  ]
+ },
+ {
+  "kind": "handover_equipment",
+  "title": "Equipment from a finished project",
+  "who": "Construction (Clerk and above)",
+  "description": "The contractor's equipment list at closeout. After you check it, one step on the Closeout screen hands it to Maintenance with its preventive work.",
+  "columns": [
+   {
+    "name": "project",
+    "required": true,
+    "type": "project number",
+    "help": "",
+    "example": "CP-101"
+   },
+   {
+    "name": "tag",
+    "required": true,
+    "type": "text",
+    "help": "The number on the equipment. No two pieces share one.",
+    "example": "RTU-12"
+   },
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Rooftop unit, 10 ton"
+   },
+   {
+    "name": "campus",
+    "required": false,
+    "type": "campus code or name",
+    "help": "Blank means the project's building.",
+    "example": "CCE"
+   },
+   {
+    "name": "category",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "HVAC"
+   },
+   {
+    "name": "make",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Sample maker"
+   },
+   {
+    "name": "model",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "RT-10"
+   },
+   {
+    "name": "serial",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "SN-100234"
+   },
+   {
+    "name": "installed_on",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "Needed before it is handed over.",
+    "example": "2026-08-01"
+   },
+   {
+    "name": "life_years",
+    "required": false,
+    "type": "number",
+    "help": "Needed before it is handed over.",
+    "example": "15"
+   },
+   {
+    "name": "cost",
+    "required": false,
+    "type": "number",
+    "help": "",
+    "example": "38000"
+   },
+   {
+    "name": "pm_every_days",
+    "required": false,
+    "type": "number",
+    "help": "Days between preventive work.",
+    "example": "90"
+   },
+   {
+    "name": "warranty_ends",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2027-08-01"
+   }
+  ]
+ },
+ {
+  "kind": "planning_blocks",
+  "title": "Where students live, by block",
+  "who": "Student Records (Specialist and above)",
+  "description": "Counts of students by small block, for attendance areas. One row for each block and level: the block's middle and how many students live around it. No names. Loading this takes the place of the homes counted from Transportation.",
+  "columns": [
+   {
+    "name": "block",
+    "required": true,
+    "type": "text",
+    "help": "Your own number for the block.",
+    "example": "B-014"
+   },
+   {
+    "name": "lat",
+    "required": true,
+    "type": "number",
+    "help": "",
+    "example": "30.9712"
+   },
+   {
+    "name": "lng",
+    "required": true,
+    "type": "number",
+    "help": "",
+    "example": "-97.0184"
+   },
+   {
+    "name": "level",
+    "required": true,
+    "type": "Elementary | Middle | High",
+    "help": "",
+    "example": "Elementary"
+   },
+   {
+    "name": "students",
+    "required": true,
+    "type": "number",
+    "help": "Living there now.",
+    "example": "34"
+   },
+   {
+    "name": "later",
+    "required": false,
+    "type": "number",
+    "help": "Expected in about five years, with the homes being built.",
+    "example": "52"
+   }
+  ]
  }
 ]
