@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 import { check as a11y } from './a11y.mjs';
+import * as classroom from './smoke-classroom.mjs';
 const access = {};   // what a machine can find of WCAG 2.1 AA, on every screen, light and dark
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -1715,6 +1716,7 @@ ok((await calls('claim_family_account')).length === 1 && !/welcome/.test(await p
 await page.click('[data-grades]'); await page.waitForSelector('.gradeclass');
 ok(/Not graded yet/.test(await page.textContent('.gradepanel')) && /waiting \d+ days for the teacher/.test(await page.textContent('.gradepanel')),
    'Family grades show work not graded yet, with how long it has waited, never as a zero');
+await classroom.family({ page, ok, shot });
 await page.click('[data-notices] >> nth=0'); await page.waitForSelector('.noticebox');
 ok(/46\.4/.test(await page.textContent('.noticebox')) && /TEC §28\.022/.test(await page.textContent('.gradepanel[id^=n-]')), 'A parent sees the progress notice with the average and the law behind it');
 await page.click('[data-sign]'); await page.fill('#sg input[name=nm]', 'Carmen Lopez'); await page.check('#sg input[name=conf]'); await page.click('#sg button.primary');
@@ -1729,10 +1731,8 @@ await page.click('[data-askreview]'); await page.fill('#rv textarea', 'Please re
 await page.waitForFunction(() => window.__calls.some(c => c.fn === 'request_material_review'));
 ok((await calls('request_material_review'))[0].params.p_subject === 'Science', 'A parent can ask the board for a review of a subject the student takes (TEC §26.0061)');
 await page.goto(base + '/#/d/demo/student'); await page.waitForSelector('.worktable');
-ok(/Hi, Mia/.test(await page.textContent('.hero h1')) && await page.locator('[data-turnin]').count() > 0, 'The student portal shows Mia\'s to-do list');
-await page.click('[data-turnin]'); await page.fill('#ti textarea', 'My answer'); await page.click('#ti button.primary');
-await page.waitForFunction(() => window.__calls.some(c => c.fn === 'submit_work'));
-ok((await calls('submit_work'))[0].params.p_body === 'My answer', 'Turning in work sends it to submit_work');
+ok(/Hi, Mia/.test(await page.textContent('.hero h1')) && await page.locator('.worktable a[href*="/student/work/"]').count() > 0, 'The student portal shows Mia\'s to-do list, and each piece of work opens');
+await classroom.portal({ page, base, ok, shot, calls });
 
 // The teacher portal (0097): a front door, not a second gradebook.
 await page.goto(base + '/#/d/demo/teacher'); await page.waitForSelector('.worktable');
@@ -1753,6 +1753,7 @@ ok(/Not graded yet/.test(await page.textContent('main table.gb')) && await page.
 await page.click('main td.gbc.edit >> nth=0'); await page.waitForSelector('#dlgform');
 ok(await page.locator('#dlgform select[name=st] option[value=missing]').count() === 1, 'A cell opens the grade dialog with score, missing and excused');
 await page.keyboard.press('Escape');
+await classroom.staff({ page, base, ok, shot, calls, settled });
 await page.goto(base + '/#/learning/campus'); await settled();
 ok(/Demo Teacher/.test(await page.textContent('main')) && await page.locator('main [data-t]').count() >= 1, 'The campus view lists teachers with overdue grading, and each count opens the work');
 await page.goto(base + '/#/learning/progress-notices'); await settled();

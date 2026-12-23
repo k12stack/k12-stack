@@ -109,7 +109,7 @@ const dueWord = w => w.due_at ? `Due ${when(w.due_at)}` : 'No due date';
 function pageBody(p, link) {
   const item = i => i.kind === 'heading' ? `<li><h3>${esc(i.title)}</h3></li>` : i.kind === 'work' ? `<li><div class="what"><h3>${link(i.work, i.title)}</h3><p class="small muted">${i.work?.kind === 'quiz' ? 'Quiz' : 'Work'} · ${esc(dueWord(i.work || {}))}</p></div>${i.work?.state ? stateWord(i.work.state) : ''}</li>`
     : i.kind === 'material' ? `<li><div class="what"><h3>${esc(i.title)}</h3>${i.material?.summary ? `<p>${esc(i.material.summary)}</p>` : ''}${linkList(i.material?.links)}</div></li>`
-    : `<li><details class="what"><summary><b>${esc(i.title)}</b> <span class="small muted">${esc(plainWords(i.body, 90))}</span></summary>${richText(i.body, 4)}${fileList(i.files)}${linkList(i.links)}</details></li>`;
+    : `<li><details class="what"><summary><b>${esc(i.title)}</b> <span class="small muted">${esc(plainWords(i.body, 90))}</span></summary>${richText(i.body, 3)}${fileList(i.files)}${linkList(i.links)}</details></li>`;
   const items = xs => `<ul class="uitems">${list(xs).map(item).join('')}</ul>`;
   return `<section class="card"><h2>Updates</h2>${list(p.updates).length ? `<div class="updates">${p.updates.map(u => `<div class="update ${u.pinned ? 'pinned' : ''}"><p class="small muted">${u.pinned ? '<b>Pinned</b> · ' : ''}${esc(u.by)} · ${esc(day(u.at))}</p>${richText(u.body)}${fileList(u.files)}${linkList(u.links)}</div>`).join('')}</div>` : '<p class="muted">No updates yet.</p>'}</section>
     ${p.class.intro ? `<section class="card">${richText(p.class.intro)}</section>` : ''}${list(p.top).length ? `<section class="card">${items(p.top)}</section>` : ''}

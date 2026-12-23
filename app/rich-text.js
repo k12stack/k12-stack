@@ -7,14 +7,16 @@ const inline = s => safe(s)
   .replace(/\[([^\]\n]{1,300})\]\((https:\/\/[^\s)]{1,2000})\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
   .replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/(^|[^*\w])\*([^*\n]+)\*(?!\w)/g, '$1<i>$2</i>');
 
-/** The marks as HTML. first: the heading level that # becomes, so a page inside a card keeps its outline. */
+/** The marks as HTML. first: the heading level of the page's biggest heading, so a page inside a card keeps its outline
+ *  and never skips a level, whichever marks the writer used. */
 export function richText(text, first = 3) {
   const out = []; let par = [], items = [], kind = null;
   const endPar = () => { if (par.length) { out.push(`<p>${par.map(inline).join('<br>')}</p>`); par = []; } };
   const endList = () => { if (items.length) { out.push(`<${kind}>${items.map(i => `<li>${inline(i)}</li>`).join('')}</${kind}>`); items = []; kind = null; } };
-  for (const line of String(text ?? '').replace(/\r/g, '').split('\n')) {
+  const lines = String(text ?? '').replace(/\r/g, '').split('\n'), used = [1, 2, 3].filter(n => lines.some(l => new RegExp(`^#{${n}}\\s+\\S`).test(l)));
+  for (const line of lines) {
     let m;
-    if ((m = line.match(/^(#{1,3})\s+(.+)/))) { endPar(); endList(); const n = Math.min(6, first + m[1].length - 1); out.push(`<h${n}>${inline(m[2])}</h${n}>`); }
+    if ((m = line.match(/^(#{1,3})\s+(.+)/))) { endPar(); endList(); const n = Math.min(6, first + used.indexOf(m[1].length)); out.push(`<h${n}>${inline(m[2])}</h${n}>`); }
     else if ((m = line.match(/^\s*([-*•])\s+(.+)/)) || (m = line.match(/^\s*(\d{1,3})[.)]\s+(.+)/))) {
       const k = /\d/.test(m[1]) ? 'ol' : 'ul'; endPar(); if (kind && kind !== k) endList(); kind = k; items.push(m[2]);
     }
@@ -33,7 +35,8 @@ const BLOCK = new Set(['p', 'div', 'section', 'article', 'header', 'footer', 'ma
 /** HTML as the marks. The page is read as data by the browser's parser, never put on the screen, so nothing in it runs or
  *  loads. onLink(kind, address, words) answers the address to keep, or null to keep only the words. */
 export function toMarks(html, onLink = (kind, u) => (/^https:\/\//i.test(u) ? u : null)) {
-  const doc = new DOMParser().parseFromString(String(html ?? ''), 'text/html');
+  const quiet = String(html ?? '').replace(/<[a-z][^>]*>/gi, t => t.replace(/\son\w+\s*=/gi, ' data-off='));   // a handler never runs here; this keeps the browser from reporting it
+  const doc = new DOMParser().parseFromString(quiet, 'text/html');
   let out = '';
   const nl = n => { out = out.replace(/[ \t]+$/, ''); const have = out.match(/\n*$/)[0].length; if (out) out += '\n'.repeat(Math.max(0, n - have)); };
   const say = t => { out += (/\s$/.test(out) || !out) ? t.replace(/^\s+/, '') : t; };

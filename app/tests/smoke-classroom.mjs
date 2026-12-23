@@ -1,0 +1,147 @@
+// The classroom in a browser (0400 to 0403): the class page, grading on the work, rubrics, quizzes and banks, a course
+// file brought in, and what a student and a family open. smoke.mjs runs both parts, each at its own place in the walk.
+import { CLASSROOM as C, CLASSROOM_STUDENT as S } from './classroom-fixtures.js';
+
+const CLS = C.class_page.class.id, WORK = C.grading_desk.assignment.id, QUIZ = C.quiz_editor.id, BANK = C.question_bank.bank.id;
+const last = async (calls, fn) => (await calls(fn)).at(-1)?.params;
+
+/** A zip with nothing squeezed, small enough to write by hand. */
+function zip(parts) {
+  const out = [], dir = []; let at = 0;
+  const w = (...v) => { const b = Buffer.alloc(v.reduce((n, [s]) => n + s, 0)); let i = 0; for (const [s, x] of v) { b.writeUIntLE(x, i, s); i += s; } return b; };
+  for (const [name, body] of Object.entries(parts)) {
+    const raw = Buffer.from(body), n = Buffer.from(name), head = [[2, 20], [2, 0], [2, 0], [4, 0], [4, 0], [4, raw.length], [4, raw.length], [2, n.length], [2, 0]];
+    out.push(w([4, 0x04034b50], ...head), n, raw); dir.push(Buffer.concat([w([4, 0x02014b50], [2, 20], ...head, [2, 0], [2, 0], [2, 0], [4, 0], [4, at]), n])); at += 30 + n.length + raw.length;
+  }
+  const d = Buffer.concat(dir); return Buffer.concat([...out, d, w([4, 0x06054b50], [2, 0], [2, 0], [2, dir.length], [2, dir.length], [4, d.length], [4, at], [2, 0])]);
+}
+const COURSE = zip({
+  'imsmanifest.xml': `<?xml version="1.0"?><manifest><metadata><lom><general><title><string>Last year's math</string></title></general></lom></metadata><organizations><organization><item identifier="r"><item identifier="u1"><title>Week 1</title><item identifier="i1" identifierref="p1"><title>Read this first</title></item></item></item></organization></organizations>
+    <resources><resource identifier="p1" type="webcontent" href="page.html"><file href="page.html"/></resource></resources></manifest>`,
+  'page.html': '<html><head><title>x</title><script>window.__ran = 1</script></head><body onload="window.__ran = 1"><h2>Welcome</h2><p>Bring a <strong>ruler</strong> and <a href="https://demo.example/a">read this</a>.</p><ul><li>One</li><li>Two</li></ul><img src="x" onerror="window.__ran = 1"></body></html>' });
+
+export async function staff({ page, base, ok, shot, calls, settled }) {
+  // The classes behind these screens, under the ids their pages have
+  const mine = { my_classes: { allowed: true, campus: null, teaching: [CLS, C.course_sources.sources[0].id].map((id, i) => ({ id, name: ['Math, Grade 3 (period 1)', 'Reading, Grade 3 (period 2)'][i], campus: 'Riverbend Elementary (demo)', period: String(i + 1), students: 12, to_grade: 4 })) } };
+  await page.evaluate(a => { window.__answers = a; }, mine);
+  const go = async h => { await page.goto(base + '/#/learning/' + h); await settled(); };
+
+  // Course pages
+  await go(`course-pages/${CLS}`);
+  let t = await page.textContent('main');
+  ok(/Unit 4: Fractions/.test(t) && /Bring your folded paper strips/.test(t) && /Opens Jan/.test(t), 'A class page shows its units, its updates, and when a hidden unit opens');
+  ok(await page.locator('main .rich b', { hasText: 'fractions' }).count() > 0, 'and its words keep their bold');
+  await page.click('main details summary >> nth=0'); await shot('classroom-page');
+  await page.click('#upd'); await page.fill('#cform textarea[name=b]', 'Quiz on Friday'); await page.check('#cform input[name=p]'); await page.click('#cform button.primary');
+  await page.waitForFunction(() => window.__calls.some(c => c.fn === 'post_class_update'));
+  let p = await last(calls, 'post_class_update');
+  ok(p.p_classes.length === 1 && p.p_body === 'Quiz on Friday' && p.p_pinned === true, 'An update goes to the class that is open, pinned when asked');
+  await settled(); await page.click('[data-move] >> nth=0'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'arrange_class_page'));
+  ok(new Set((await last(calls, 'arrange_class_page')).p_items.map(i => i.id)).size === C.class_page.units[0].items.length, 'Moving an item sends the whole unit in its new order, nothing lost');
+  await settled(); await page.click('#as'); await settled();
+  t = await page.textContent('main');
+  ok(/This is what your students see/.test(t) && !/Unit 5: Area/.test(t) && await page.locator('[data-edit]').count() === 0, 'See it as a student hides what students can\'t see, and every button that changes it');
+  await page.click('#as'); await settled();
+
+  // A course file from another system, read in the browser
+  await page.click('#bring'); await page.waitForSelector('#cc'); await shot('classroom-bring');
+  await page.setInputFiles('#cc', { name: 'course.imscc', mimeType: 'application/zip', buffer: COURSE }); await page.waitForSelector('#ccgo');
+  ok(/1 unit, 1 page/.test(await page.textContent('#ccbox')), 'A course file is read on the computer, and says what is in it before anything is saved');
+  ok((await calls('start_course_import')).length === 0, 'and nothing is sent yet');
+  await page.evaluate(() => { window.__answers = { ...window.__answers, start_course_import: { allowed: true, import: 'imp1' }, add_import_unit: { allowed: true }, finish_course_import: { allowed: true, counts: { units: 1, pages: 1 } } }; });
+  await page.click('#ccgo'); await page.waitForSelector('#ccsee');
+  const it = (await last(calls, 'add_import_unit')).p_unit.items[0];
+  ok(/# Welcome/.test(it.body) && /\*\*ruler\*\*/.test(it.body) && /\[read this\]\(https:\/\/demo\.example\/a\)/.test(it.body) && /- One\n- Two/.test(it.body), 'The page comes across as words with its heading, bold, link and list');
+  ok(!(await page.evaluate(() => window.__ran)) && !/script|onerror/.test(it.body), 'and nothing in the file runs');
+  await page.keyboard.press('Escape');
+
+  // Grade work
+  await go('grade-work');
+  ok(/Comparing fractions/.test(await page.textContent('main')) && /3|5/.test(await page.textContent('main table')), 'Grade work lists what waits, oldest first');
+  await go(`grade-work/${WORK}/${C.student_work.student.id}`); await page.waitForSelector('.pageframe .pin'); await shot('classroom-desk');
+  ok(await page.locator('.pageframe').count() === 2 && await page.locator('.pageframe .pin').count() === 2, 'The student\'s photos open on the page with the teacher\'s comments where they point');
+  await page.click('.pageframe >> nth=0', { position: { x: 60, y: 60 } }); await page.fill('#cf textarea[name=b]', 'Check this one'); await page.click('#cf button.primary, #cf button:not([type=button])');
+  await page.waitForFunction(() => window.__calls.some(c => c.fn === 'add_work_comment'));
+  p = await last(calls, 'add_work_comment');
+  ok(p.p_file && p.p_page === 1 && p.p_x > 0 && p.p_x < 1 && p.p_y > 0 && p.p_y < 1, 'Pressing a spot puts the comment there');
+  await page.click('#gf .rublevels label >> nth=1'); await page.click('#gf button.primary');
+  await page.waitForFunction(() => window.__calls.some(c => c.fn === 'grade_work' && c.params.p_rubric));
+  p = await last(calls, 'grade_work');
+  ok(p.p_score === null && p.p_rubric.r101.points === 3, 'A tap on a rubric level scores the row, and the server adds it up');
+  await go(`grade-work/${WORK}/${C.student_work.student.id}`); await page.click('#scores'); await page.fill('.scorecol >> nth=1', '17'); await page.click('#cform button.primary');
+  await page.waitForFunction(() => window.__calls.some(c => c.fn === 'enter_scores'));
+  ok((await last(calls, 'enter_scores')).p_rows.length === 1, 'A column of scores sends only the ones typed');
+
+  // Rubrics
+  await go('rubrics'); await page.click('#new'); await page.waitForSelector('.rubedit'); await shot('classroom-rubric');
+  await page.fill('#cform input[name=t]', 'Lab report'); await page.fill('.rubedit [data-t]', 'Clear steps'); await page.click('#addrow'); await page.fill('.rubedit >> nth=1 >> [data-t]', 'Data table'); await page.click('#cform button.primary:not(.sm)');
+  await page.waitForFunction(() => window.__calls.some(c => c.fn === 'save_rubric'));
+  p = await last(calls, 'save_rubric');
+  ok(p.p_criteria.map(c => c.title).join() === 'Clear steps,Data table' && p.p_criteria[1].levels.length === 4, 'A new row starts with the levels of the one above it');
+
+  // Quizzes
+  await go(`quizzes/${QUIZ}`); await shot('classroom-quiz-results');
+  ok(await page.locator('[data-mark]').count() === C.quiz_results.to_mark.length && /denominater/.test(await page.textContent('main')), 'Quiz results put written answers first, and show the common wrong ones');
+  await page.fill('[data-mark="0"] input[name=p]', '1.5'); await page.click('[data-mark="0"] button.primary'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'score_quiz_answer'));
+  ok((await last(calls, 'score_quiz_answer')).p_points === 1.5, 'and a mark goes to that answer alone');
+  await settled(); await page.click('[data-try] >> nth=0'); await page.waitForSelector('.qbox.marked'); await shot('classroom-quiz-try'); await page.keyboard.press('Escape');
+  await page.click('#try'); await page.waitForSelector('#pv .qbox'); await shot('classroom-quiz-preview');
+  ok(!/Right answer/.test(await page.textContent('#pv')), 'Trying a quiz shows no key');
+  await page.keyboard.press('Escape');
+  await go(`quizzes/${QUIZ}/edit`); await page.waitForSelector('.qedit'); await shot('classroom-quiz-edit');
+  ok(await page.locator('.qedit').count() === 8 && await page.locator('#kind').count() === 0, 'A quiz that students started keeps its questions: each can be fixed, none added or taken out');
+  await page.fill('.qedit >> nth=0 >> [data-p]', 'How much pie is left?'); await page.click('#qf .formactions button.primary');
+  await page.waitForFunction(() => window.__calls.some(c => c.fn === 'save_quiz'));
+  p = await last(calls, 'save_quiz');
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), key = q => [q.id, q.kind, q.kind === 'number' ? [q.answer.value, +q.answer.within] : q.answer, (q.choices || []).map(c => c.text), (q.options || []).map(c => c.text).sort()];
+  ok(p.p_items[0].prompt === 'How much pie is left?' && p.p_items.every((q, i) => same(key(q), key(C.quiz_editor.items[i]))), 'Saving changes the words and leaves every key as it was');
+  await go(`quizzes/new/${CLS}`); await page.selectOption('#kind', 'choice'); await page.waitForSelector('.qedit');
+  await page.fill('#qf input[name=t]', 'Warm up'); await page.fill('.qedit [data-p]', '2 + 2?'); await page.fill('.qedit [data-c] >> nth=0', '4'); await page.fill('.qedit [data-c] >> nth=1', '5'); await page.click('.qedit [data-noc] >> nth=2'); await page.check('.qedit input[type=radio] >> nth=0');
+  await page.click('#qf .formactions button.primary'); await page.waitForFunction(() => window.__calls.filter(c => c.fn === 'save_quiz').length > 1);
+  p = await last(calls, 'save_quiz');
+  ok(p.p_publish === true && p.p_items[0].answer === p.p_items[0].choices[0].id && p.p_items[0].choices.length === 2, 'A new quiz posts with the choice that was marked right');
+  await go(`quizzes/banks/${BANK}`); await shot('classroom-bank');
+  ok(await page.locator('main .qbox').count() === 8, 'A question bank opens with its questions and their keys');
+
+  // The same screens at the width of a phone
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const h of [`course-pages/${CLS}`, `grade-work/${WORK}/${C.student_work.student.id}`, `quizzes/${QUIZ}/edit`]) {
+    await go(h); ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `Nothing runs off the side at 390 px: ${h.split('/')[0]}`);
+  }
+  await page.setViewportSize({ width: 1360, height: 900 }); await page.evaluate(() => { window.__answers = null; });
+}
+
+export async function portal({ page, base, ok, shot, calls }) {
+  const at = base + '/#/d/demo/student', open = async (h, sel) => { await page.goto(at + h); await page.waitForSelector(sel); };
+  const later = q => ({ ...q, attempt: { ...q.attempt, closes_at: new Date(Date.now() + 15e5).toISOString() } });
+  await page.evaluate(a => { window.__answers = a; }, { my_work_detail: S.sent_back, class_page: S.class_page, my_quiz: S.my_quiz, start_quiz: later(S.start_quiz), family_work_detail: S.graded, family_class_page: S.class_page,
+    submit_work: { allowed: true, submitted_at: new Date().toISOString(), late: false, receipt: 'abc123', files: [], links: [] }, save_draft: { allowed: true }, save_quiz_answers: { allowed: true, seconds_left: 1490 }, hand_in_quiz: { allowed: true, receipt: 'q1w2' } });
+  await open(`/work/${WORK}`, '#ti'); await shot('student-work');
+  ok(/Your teacher sent this back/.test(await page.textContent('#app')), 'Work that was sent back says what to fix, above the student\'s own work');
+  await page.fill('#ti textarea[name=body]', 'My answer'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'save_draft'));
+  ok(/Not turned in yet/.test(await page.textContent('#saved')), 'What a student writes saves by itself, and says it isn\'t turned in yet');
+  await page.click('#ti button.primary'); await page.waitForSelector('.okbox');
+  ok((await last(calls, 'submit_work')).p_body === 'My answer' && /receipt abc123/.test(await page.textContent('.okbox')), 'Turning in work sends it to submit_work and gives a receipt');
+  await open(`/quiz/${QUIZ}`, '#go'); await page.click('#go button.primary'); await page.waitForSelector('#quiz .qbox'); await shot('student-quiz');
+  ok(!/Right answer|feedback/.test(await page.textContent('#quiz')) && /^\d+:\d\d$/.test(await page.textContent('#left')), 'A quiz opens with its clock and no key');
+  await page.check('#quiz input[type=radio] >> nth=2'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'save_quiz_answers' && c.params.p_answers.q1 === 'c'));
+  await page.click('#quiz button.primary'); await page.waitForSelector('#empty:not([hidden])');
+  ok((await calls('hand_in_quiz')).length === 0 && /haven't answered questions/.test(await page.textContent('#empty')), 'Turning in a quiz with empty questions asks once first');
+  await page.click('#quiz button.primary'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'hand_in_quiz'));
+  ok((await last(calls, 'hand_in_quiz')).p_answers.q1 === 'c', 'and then it goes with every answer on the page');
+  await open(`/class/${CLS}`, '.unit'); await shot('student-class');
+  ok(/Unit 4: Fractions/.test(await page.textContent('#app')) && await page.locator(`#app a[href$="/work/${WORK}"]`).count() > 0, 'A student opens the class page, and their work from it');
+  await page.setViewportSize({ width: 390, height: 844 }); await open(`/work/${WORK}`, '#ti');
+  ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'A student\'s work fits a phone');
+  await page.setViewportSize({ width: 1360, height: 900 }); await page.evaluate(() => { window.__answers = null; });
+}
+
+/** What a family opens from their student's grades. The family page is already open, with its grades showing. */
+export async function family({ page, ok, shot }) {
+  await page.evaluate(a => { window.__answers = a; }, { family_work_detail: S.graded, family_class_page: S.class_page });
+  await page.click('[data-fwork] >> nth=0'); await page.waitForSelector('.dlgbody .comments'); await shot('family-work');
+  ok(/Comments on the work/.test(await page.textContent('.dlgbody')) && await page.locator('.dlgbody #ti').count() === 0, 'A parent opens a graded piece of work, with the teacher\'s comments and nothing to change');
+  await page.keyboard.press('Escape'); await page.click('[data-fclass] >> nth=0'); await page.waitForSelector('.dlgbody .updates');
+  ok(/Bring your folded paper strips/.test(await page.textContent('.dlgbody')), 'and reads the class updates');
+  await page.keyboard.press('Escape'); await page.evaluate(() => { window.__answers = null; });
+}
