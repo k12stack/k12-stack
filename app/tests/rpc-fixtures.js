@@ -270,8 +270,7 @@ PORTAL.district_portals.portals.push(
   { key: 'grievance', name: 'File a grievance', open: true, blurb: 'A formal complaint, the steps it goes through, and yours once you sign in.' },
   { key: 'plans', name: 'Improvement plans', open: true, blurb: 'The district\'s and the campuses\' approved improvement plans.' },
   { key: 'trustee', name: 'Trustee portal', open: true, blurb: 'Trustees: packets, questions for staff and your training record. Sign in with the email Board Services has on file.' },
-  { key: 'records', name: 'Public information requests', open: true, blurb: 'Ask for the district\'s records and see where your request stands. No account needed.' });
-  { key: 'trustee', name: 'Trustee portal', open: true, blurb: 'Trustees: packets, questions for staff and your training record. Sign in with the email Board Services has on file.' },
+  { key: 'records', name: 'Public information requests', open: true, blurb: 'Ask for the district\'s records and see where your request stands. No account needed.' },
   // 0462 and 0481, as the demo district answers: a contractor's own contract, and what is out for bid
   { key: 'contractor', name: 'Contractors', open: true, blurb: 'Firms working on district projects: pay applications, questions, submittals and daily reports for your own contract. Sign in with the email the district invited.' },
   { key: 'bids', name: 'Bids', open: true, blurb: 'Firms: see what the district is buying, get the package, ask a question and send a sealed bid.' });

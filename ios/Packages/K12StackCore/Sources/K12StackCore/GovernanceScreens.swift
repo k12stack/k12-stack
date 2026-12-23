@@ -426,12 +426,12 @@ public enum GovernanceScreens {
             documentKind = GovernanceScreens.text(json["document_kind"])
             place = Place(json["place"])
             file = StoredFile(json["file"])
-            // A step whose file has no place, or whose place is not one, can't be taken whole: it is not shown.
-            if kind == .upload && place == nil || kind == .erase && file == nil { return nil }
             fileLabel = GovernanceScreens.text(json["file_label"]) ?? "File"
             textArg = GovernanceScreens.text(json["text_arg"]) ?? "p_text"
             nameArg = GovernanceScreens.text(json["name_arg"]) ?? "p_file"
             offline = json["offline"]?.bool ?? false
+            // A step whose file has no place, or whose place is not one, can't be taken whole: it is not shown.
+            if kind == .upload && place == nil || kind == .erase && file == nil { return nil }
         }
 
         /// A step with nothing to ask, nothing to confirm and nothing to pick runs as soon as it is pressed.
