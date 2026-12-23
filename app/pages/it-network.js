@@ -659,8 +659,8 @@ if (first.demo) await rpc('net_tick').catch(() => null);
 if (!S.ov.counts?.total && !S.ov.demo && S.ov.allowed !== false) {
 document.getElementById('nocsub').textContent = 'No network gear yet';
 document.getElementById('nocbody').innerHTML = `<div class="empty"><p>No network gear is on file yet, so there is nothing to watch.</p><p>${S.ov.can_manage ? 'Open <b>Discover</b> above and set up the collector on your district network. It finds switches, access points and battery units, and nothing it reads leaves the district.' : 'Someone with <b>Manage network devices</b> sets up the collector under Discover.'}</p></div>`;
-document.getElementById('nocsearch').hidden = true; document.getElementById('nocTv').hidden = true;
-document.querySelectorAll('.noc-tabs button').forEach(b => { b.hidden = b.dataset.t !== 'Discover'; b.addEventListener('click', () => { S.tab = b.dataset.t; render(); }); });
+for (const id of ['nocsearch', 'nocTv']) document.getElementById(id).style.display = 'none';
+document.querySelectorAll('.noc-tabs button').forEach(b => { if (b.dataset.t !== 'Discover') b.style.display = 'none'; b.addEventListener('click', () => { S.tab = b.dataset.t; render(); }); });
 return;
 }
 S.lastAt = Date.now();

@@ -29,6 +29,8 @@ select t_ok(pg_temp.hat('System Architect') and pg_temp.loaded('people', '[{"ema
 select pg_temp.hat('Director');
 select t_ok(net_overview() -> 'kinds' = '{}' and net_topology() -> 'nodes' = '[]' and net_topology() -> 'sites' = '[]', 'With no network gear, the Network screen gets empty lists and opens');
 
+select t_ok((select count(*) = 3 from jsonb_array_elements(cyber_overview() -> 'live' -> 'results') x where x ->> 'check' in ('dpa', 'consent', 'covered_devices') and x ->> 'status' = 'Not met' and x ->> 'detail' ~ 'yet'), 'Rules about apps and devices don''t read as met before any are listed');
+
 -- ===== Supplies =====
 select t_ok(pg_temp.loaded('technology_supplies', '[{"item_key":"T-BULB","name":"Projector bulb","location_key":"NES","on_hand":"2","reorder_point":"5","reorder_qty":"10","unit_cost":"42.50","vendor":"Demo Tech Supply","account_key":"199-11","lead_days":"7"},
   {"item_key":"T-TAPE","name":"Label tape","location_key":"NES","on_hand":"9"}]') = 'Committed', 'The Director loads the shelf');

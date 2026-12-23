@@ -349,7 +349,9 @@ const pages = {
         { h: 'Baseline', num: true, v: r => val(r.baseline, r.unit) }, { h: 'Latest', num: true, html: r => r.standing?.latest == null ? '' : esc(val(r.standing.latest, r.unit)) + `<div class="muted small">${day(r.standing.latest_on)}</div>` },
         { h: 'Target', num: true, v: r => val(r.target, r.unit) }, { h: 'By', v: r => day(r.due_on) }, { h: 'Standing', html: r => standing(r) + (r.standing?.stale && !['Met', 'Not measurable yet'].includes(r.standing?.label) ? ' ' + pill('Needs an update', 'warn') : '') },
         { h: 'Responsible', k: 'owner_name' }, { h: '', html: r => r.can_measure && r.standing?.label !== 'Not measurable yet' ? `<button data-m="${r.id}">Record</button>` : '' }], { empty: 'No objectives yet.' }));
-    bind('#pfneed', 'click', async () => { saveSheet('results-we-need.csv', (await import('../plan-print.js')).resultRows(rows.filter(r => r.can_measure && !['Not measurable yet'].includes(r.standing?.label))));
+    bind('#pfneed', 'click', async () => { const ready = rows.filter(r => r.can_measure && r.standing?.label !== 'Not measurable yet');
+      if (!ready.length) return toast('No objective is ready for a result yet. Each one needs a starting number, a target, a date, how it is measured, for whom, and a responsible person.', 'bad');
+      saveSheet('results-we-need.csv', (await import('../plan-print.js')).resultRows(ready));
       toast('Fill in the date and the value, delete the rows you have no result for, and load it on Import as Results for the plan.', 'ok'); });
     bind('[data-m]', 'click', (e, b) => measureForm(rows.find(r => r.id === b.dataset.m)));
   },

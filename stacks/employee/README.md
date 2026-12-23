@@ -26,3 +26,10 @@ hours, extra duty, grant time records and who is on the clock. Subs lists each s
 
 ## Tests
 `tests/employee_demo.test.sql`, on the demo district: a teacher can't approve an absence and the refusal is logged; the wall holds; the principal's campus overview answers.
+
+## Used by itself (0520)
+While the Human Resource Stack is off, one permission, `campus.desk.manage` ("Set up leave, substitutes and calendars"), stands in for the few HR
+decisions this stack can't work without: work calendars, positions, who holds each one, leave balances, substitutes, required training, and the
+settings group Leave and substitutes. Its Director has it, and the System Architect may give it to anyone in Core › Access. It opens no pay, pay
+stub, contract, certificate or discipline record, nobody uses it on their own leave, and it stops the moment Human Resource is turned on
+(`_desk_on()`). Settings and Import show in this stack's menu only to someone who has it. `tests/employee_alone_demo.test.sql`.

@@ -140,7 +140,7 @@ function reqCard(q, D, recObj, actions) {
   const p = D.PO[q.id], l = D.L[q.id];
   return `<article class="reqcard">
     <div class="reqtop"><div><div class="small muted">${esc(q.id)}${p ? ' · ' + esc(p.id) : ''} · ${ago(q.created_at)}</div><h3>${esc(q.title)}</h3>
-      <div class="small muted">${esc(D.R.$name(q.vendor))} · ${esc(D.R.$name(q.account))}${l ? ` · ${num(l.qty)} at ${money(l.unit_cost, true)}` : ''}</div></div>
+      <div class="small muted">${[D.R.$name(q.vendor), D.R.$name(q.account)].filter(Boolean).map(esc).join(' · ')}${l ? ` · ${num(l.qty)} at ${money(l.unit_cost, true)}` : ''}</div></div>
       <div class="reqamt">${money(q.amount, true)}</div></div>
     ${steps(q.outside ? STEP_OUT : STEP_LABELS, q.outside && D.stage(q) === 'order' ? 2 : STEP_AT[D.stage(q)] ?? 0)}
     <p class="small">${esc(q.note || '')}${q.requested_by ? ` <span class="muted">Requested by ${esc(D.P[q.requested_by] || '')}.</span>` : ''}${p?.order_confirmation ? ` <span class="muted">${q.outside ? 'Order number' : 'Vendor confirmation'} ${esc(p.order_confirmation)}.</span>` : ''}</p>
@@ -331,8 +331,8 @@ const pages = {
     const section = (title, list, lead, actions, empty) => card(title, list.length ? `<p class="small muted">${lead}</p><div class="reqlist">${list.map(q => reqCard(q, D, recs[q.id], actions(q))).join('')}</div>`
       : `<div class="empty">${empty}</div>`);
     main().innerHTML = head('Purchasing', out ? 'Each request goes to the IT Director, then to your own purchasing office. K12 Stack does not check your budget or procurement law here, because Business and Finance is not on. Write the order number down when they place it, and receive it when it arrives: the stock goes up by itself.'
-      : 'Supplies reorder themselves. Each request goes to the IT Director, then Finance, then whoever has IT purchasing rights. At every step the system checks the rules first and recommends a decision; click the ⓘ to see its reasons.', out && D.reqs.length ? '<button class="ghost" id="sendout">Download what to order</button>' : '') +
-      section('Waiting for the IT Director', by('department'), 'The Director approves the department\'s purchases. Budget, spending pace, quantity against recent use and duplicates are checked first.',
+      : 'Supplies reorder themselves. Each request goes to the IT Director, then Finance, then whoever has IT purchasing rights. At every step the system checks the rules first and recommends a decision; click the ⓘ to see its reasons.', out && by('order').length ? '<button class="ghost" id="sendout">Download what to order</button>' : '') +
+      section('Waiting for the IT Director', by('department'), `The Director approves the department's purchases. ${out ? 'Quantity against recent use' : 'Budget, spending pace, quantity against recent use'} and duplicates are checked first.`,
         q => C.has('technology.requisition.approve') ? `<form class="row reqact" data-dept="${q.id}"><label class="grow">Note<input name="n" placeholder="Required if you go against the recommendation"></label>
           <button class="ghost" data-ret="${q.id}" type="button">Return</button><button class="primary">Approve</button></form>` : '<p class="small muted">Waiting for the IT Director.</p>',
         'Nothing waiting for the IT Director.') +

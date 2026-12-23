@@ -84,3 +84,8 @@ ended, not deleted; meetings recorded once; the public meeting after the rating;
 ## Not built
 See the work order. In short: needs-data import and charts, templates, reminder notices, committees, publishing,
 grants and compliance, actual spending, drafting help, retention.
+
+## Used by itself (0523)
+Sheets: Improvement plan, Needs behind a plan, Money planned in a plan, Results for the plan. Rows go through the plan's own functions, so a loaded
+plan is a draft that a second person approves. With no chart of accounts here, an account code is kept in the note as typed and marked not checked.
+Any plan prints and downloads (`app/plan-print.js`); a draft says it is not approved. `tests/planning_alone_demo.test.sql`.

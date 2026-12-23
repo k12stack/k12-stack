@@ -138,7 +138,7 @@ async function suppliesPage() {
       { h: 'Cost', num: true, v: u => money(u.qty * u.unit_cost, true) }, { h: 'By', v: u => P[u.used_by] || '' }, { h: 'When', v: u => day(u.used_at) }], { empty: 'Nothing used yet.' }));
   bind('[data-restock]', 'click', (e, b) => formDialog(`Request ${items.find(i => i.key === b.dataset.restock).name}`,
     [{ name: 'q', label: 'Quantity', type: 'number', value: b.dataset.qty, required: true, min: 1 }], 'Send to the IT Director',
-    f => act('request_restock', { p_item_key: b.dataset.restock, p_qty: +f.q }, x => `${x.requisition} went to the IT Director with a budget recommendation.`),
+    f => act('request_restock', { p_item_key: b.dataset.restock, p_qty: +f.q }, x => `${x.requisition} went to the IT Director${stackOn('business_office') ? ' with a budget recommendation' : ''}.`),
     stackOn('business_office') ? 'The request follows the usual path: IT Director, then Finance, then whoever has IT purchasing rights.' : 'The IT Director approves it, then it goes to your own purchasing office.'));
   bind('#addsup', 'click', supplyForm);
   bind('[data-adj]', 'click', (e, b) => { const i = items.find(x => x.key === b.dataset.adj);

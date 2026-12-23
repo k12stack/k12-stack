@@ -59,7 +59,7 @@ $x$  if coalesce(inv.unit_cost, 0) <= 0 then return jsonb_build_object('allowed'
 $x$      case when q.outside then ' After you approve, send it to your purchasing office. Write their order number here when they place it.'
            else ' After you approve, Finance checks it against contracts and procurement law before a purchase order is issued.' end);$x$);
   perform pg_temp.swap('recommend_requisition(text)', $x$else format('Approve. %s fits the budget and matches recent use.', money_text(q.amount)) end;$x$,
-$x$when q.outside then format('Approve if you agree. %s matches recent use. The budget is not checked here.', money_text(q.amount))
+$x$when q.outside then format('Approve if you agree. It comes to %s. The budget is not checked here.', money_text(q.amount))
                     else format('Approve. %s fits the budget and matches recent use.', money_text(q.amount)) end;$x$);
   perform pg_temp.swap('recommend_requisition(text)', $x$when warn > 0 then 'Approve if you agree with the note below. The budget is there.'$x$, $x$when warn > 0 and q.outside then 'Approve if you agree with the note below.'
                     when warn > 0 then 'Approve if you agree with the note below. The budget is there.'$x$);
@@ -200,6 +200,18 @@ do $do$ declare def text; begin
   def := pg_get_functiondef('net_topology()'::regprocedure);
   if strpos(def, $x$'nodes', (select jsonb_agg($x$) = 0 or strpos(def, $x$n.hostname, u.i) order by n.i)$x$) = 0 then raise exception 'technology alone: net_topology changed; update this migration'; end if;
   execute replace(replace(def, $x$'nodes', (select jsonb_agg($x$, $x$'nodes', (select coalesce(jsonb_agg($x$), $x$n.hostname, u.i) order by n.i)$x$, $x$n.hostname, u.i) order by n.i), '[]')$x$);
+end $do$;
+
+-- ---------- 5. nothing listed is not the same as met ----------
+-- Three legal requirements about apps and devices read as met in a district that had listed none. They read Not met, and say
+-- what to list, until the first app or device is on file.
+do $do$ begin
+  perform pg_temp.swap('_cy_audit(boolean)', $x$      if n > 0 then st := 'Not met'; det := 'Found and not yet removed: ' || names || '.';$x$, $x$      if n > 0 then st := 'Not met'; det := 'Found and not yet removed: ' || names || '.';
+      elsif not exists (select 1 from cyber_prohibited) and not exists (select 1 from records where kind = 'device') then st := 'Not met'; det := 'No devices are on file yet, so there is nothing to check. Load the Devices sheet.';$x$);
+  perform pg_temp.swap('_cy_audit(boolean)', $x$      if n + m > 0 then st := 'Not met'; det := (n + m) || ' of ' || x$x$, $x$      if not exists (select 1 from cyber_apps) then st := 'Not met'; det := 'No apps are listed yet. List the apps in use, and which ones receive student data.';
+      elsif n + m > 0 then st := 'Not met'; det := (n + m) || ' of ' || x$x$);
+  perform pg_temp.swap('_cy_audit(boolean)', $x$      if n > 0 then st := 'Not met'; det := n || ' student app' ||$x$, $x$      if not exists (select 1 from cyber_apps) then st := 'Not met'; det := 'No apps are listed yet. List the apps students use.';
+      elsif n > 0 then st := 'Not met'; det := n || ' student app' ||$x$);
 end $do$;
 
 revoke all on function _approve_outside(requisitions, text), _load_ticket(jsonb) from public, anon, authenticated;
