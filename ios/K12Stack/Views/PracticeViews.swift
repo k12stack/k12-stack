@@ -63,7 +63,12 @@ struct StartDistrictView: View {
                 } header: {
                     Text("What do you want to do first?")
                 } footer: {
-                    Text("Pick one or a few. You can add the rest later.")
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Pick one or a few. You can add the rest later.")
+                        if chosen.contains("business_office") {
+                            Text("Business and Finance needs your CFO, who alone changes the finance settings. You name them on the next screen, and it turns on then.")
+                        }
+                    }
                 }
                 Section {
                     TextField("A name for it, such as Sample ISD", text: $name)

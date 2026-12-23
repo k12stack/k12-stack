@@ -22,6 +22,7 @@ create function pg_temp.district(p_stack text) returns void language plpgsql as 
 declare dep text; begin
   perform pg_temp.in_('gina@smalltown-isd.example');
   if not (create_organization('Smalltown ISD', array[p_stack], true) ->> 'allowed')::boolean then raise exception 'no district'; end if;
+  if p_stack = 'business_office' and not (name_cfo('Fay Chief', 'cfo@smalltown-isd.example') ->> 'turned_on')::boolean then raise exception 'no CFO'; end if;
   perform pg_temp.hat('Director');
   if pg_temp.loaded('records', '[{"kind":"location","key":"NES","name":"Northside Elementary"}]') <> 'Committed' then raise exception 'no school'; end if;
   perform pg_temp.hat('System Architect');

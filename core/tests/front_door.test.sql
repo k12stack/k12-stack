@@ -21,6 +21,7 @@ set role authenticated;
 -- ===== The district, set up by its owner =====
 select pg_temp.in_('a1', 'gina@smalltown-isd.example');
 select t_ok(t_allowed(create_organization('Smalltown ISD', '{campus,hr,learning,student_records,governance,facility_rentals,projects,business_office}', true)), 'A real district signs up');
+select t_ok(t_allowed(name_cfo('Fay Chief', 'cfo@smalltown-isd.example')), 'and names its CFO');
 select t_ok(pg_temp.hat('Director') and pg_temp.loaded('records', '[{"kind":"location","key":"NES","name":"Northside Elementary"}]') = 'Committed', 'with a school');
 select t_ok(pg_temp.hat('System Architect'), 'Its System Architect');
 select t_ok(t_allowed(save_org_unit('nes', 'Northside Elementary', 'campus', 'cao', null, 'NES')), 'adds the campus');

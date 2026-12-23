@@ -29,11 +29,13 @@ export function districtLauncher({ state, go, account, bindAccount, boot, WIKI }
   bind('.stack.live', 'click', (e, el) => go(el.dataset.s));
   bindAccount();
   $('#todemo')?.addEventListener('click', async () => { try { await rpc('use_practice', { p_on: false }); state.me = null; boot(); } catch (e) { toast(e.message, 'bad'); } });
+  // The server refuses Business and Finance until the CFO is named (0549), so the way there is offered
+  const cfoNext = e => { toast(e.message, 'bad'); if (/CFO/.test(e.message)) location.hash = '#/setup'; };
   $('#addstacks')?.addEventListener('click', async () => {
     const ids = [...document.querySelectorAll('.addstacks input:checked')].map(i => i.value);
     if (!ids.length) return toast('Pick at least one stack.', 'bad');
-    try { const r = await rpc('add_stacks', { p_app_ids: ids }); if (r.allowed === false) return toast(r.reason, 'bad'); toast('Added. You run them as the Director.', 'ok'); await boot(); }
-    catch (e) { toast(e.message, 'bad'); }
+    try { await rpc('add_stacks', { p_app_ids: ids }); toast('Added. You run them as the Director.', 'ok'); await boot(); }
+    catch (e) { cfoNext(e); }
   });
 }
 

@@ -39,6 +39,7 @@ do $$ declare a text; r jsonb; k record; b jsonb; loaded int; begin
     perform pg_temp.visitor('visitor ' || a);
     r := start_practice('Practice ' || a, array[a]);
     if not t_allowed(r) then raise exception 'FAIL - % would not start: %', a, r ->> 'reason'; end if;
+    if a = 'business_office' then perform name_cfo(); end if;   -- 0549
     for k in select kind from setup_items where app_id = a and need = 'needs' and not (a = 'elevate' and kind = 'elevate_assignments') order by sort loop
       r := load_sample(k.kind);
       if not t_allowed(r) then raise exception 'FAIL - % alone, %: %', a, k.kind, coalesce(r ->> 'reason', r -> 'results' #>> '{0,message}'); end if;
@@ -103,6 +104,7 @@ select t_ok(t_allowed(answer_hand_over('K12-' || :h, 'PO-77', 'Ordered')), 'and 
 select t_ok(hand_over_list('work_orders', true) -> 'items' -> 0 ->> 'their_reference' = 'PO-77', 'on the same line');
 select _publish('facilities.part.issued', '{"work_order": "WO-2", "qty": 1}', null);
 select switch_hat(person_id) from account_hats where auth_user_id = auth.uid() and not active;
+select name_cfo('Fay Chief', 'cfo@district.example');
 select t_ok(t_allowed(add_stacks(array['business_office'])), 'The architect adds the business office later');
 select t_ok((take_in_hand_overs('business_office') ->> 'taken') = '1', 'and what still waited goes to it');
 

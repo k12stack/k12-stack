@@ -1070,11 +1070,11 @@ export default {
   "better": [
    {
     "kind": "org_units",
-    "why": "Names your finance chief. Bills of $25,000 or more need that person, and so do most finance settings."
+    "why": "Names your chiefs and who reports to them. Bills of $25,000 or more need your CFO, and only your CFO changes the finance settings."
    },
    {
     "kind": "approval_paths",
-    "why": "Names who may change finance settings. Until this is loaded, no one can."
+    "why": "Names who may take each official action, beyond the suggested list. The finance settings stay with your CFO."
    },
    {
     "kind": "budget_organizations",

@@ -44,6 +44,7 @@ begin
     if not coalesce((made ->> 'allowed')::boolean, false) then
       insert into iso_fail values (s.app_id, 'sign up', coalesce(made ->> 'reason', made::text)); continue;
     end if;
+    perform name_cfo('Fay Chief', 'cfo' || i || '@iso.example');   -- Business and Finance turns on after that (0549)
     if (whoami() -> 'apps') <> jsonb_build_array(s.app_id) then
       insert into iso_fail values (s.app_id, 'sign up', 'turned on ' || (whoami() -> 'apps')::text);
     end if;

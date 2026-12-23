@@ -139,6 +139,13 @@ public struct SetupBoard: Sendable, Equatable {
         public var id: String { app }
     }
 
+    /// The CFO, who alone changes the finance settings in a district that signed itself up (0549). Business and Finance
+    /// waits until there is one.
+    public struct CFO: Sendable, Equatable {
+        public var name: String?
+        public var waits: Bool
+    }
+
     public struct Helper: Sendable, Equatable, Identifiable, Hashable {
         public var id: String
         public var name: String
@@ -154,6 +161,7 @@ public struct SetupBoard: Sendable, Equatable {
     public var stacks: [Stack]
     public var off: [Off]
     public var helpers: [Helper]
+    public var cfo: CFO?
 
     public init(json: JSONValue) {
         allowed = json["allowed"]?.bool ?? false
@@ -162,6 +170,9 @@ public struct SetupBoard: Sendable, Equatable {
         district = json["district"]?.string ?? ""
         practice = json["practice"]?.bool ?? false
         expiresAt = json["expires_at"]?.string
+        if let found = json["cfo"], found["waits"] != nil {
+            cfo = CFO(name: found["name"]?.string, waits: found["waits"]?.bool ?? false)
+        }
         stacks = (json["stacks"]?.array ?? []).compactMap(Stack.init(json:))
         off = (json["off"]?.array ?? []).compactMap { o in
             guard let app = o["app"]?.string else { return nil }
@@ -184,6 +195,26 @@ public struct SetupBoard: Sendable, Equatable {
         }
         return .object(["p_app": .string(item.app), "p_kind": .string(item.kind), "p_state": text(state), "p_person": text(person),
                         "p_due": text(due), "p_note": text(note)])
+    }
+
+    /// Who the CFO is: a new person by name and work email, someone on the staff list, or the person setting up.
+    public enum CFOChoice: String, Sendable, CaseIterable, Identifiable {
+        case new, staff, me
+        public var id: String { rawValue }
+    }
+
+    /// Nil while something is missing.
+    public static func cfoArgs(_ how: CFOChoice, name: String = "", email: String = "", person: String? = nil) -> JSONValue? {
+        switch how {
+        case .me: return .object(["p_me": .bool(true)])
+        case .staff:
+            guard let person, !person.isEmpty else { return nil }
+            return .object(["p_person": .string(person)])
+        case .new:
+            let name = name.trimmingCharacters(in: .whitespacesAndNewlines), email = email.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard name.count >= 2, email.contains("@") else { return nil }
+            return .object(["p_name": .string(name), "p_email": .string(email)])
+        }
     }
 
     public static func openArgs(_ app: String, anyway: Bool) -> JSONValue {

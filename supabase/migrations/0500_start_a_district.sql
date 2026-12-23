@@ -55,8 +55,10 @@ create function _signup_state(p_email text) returns text language sql stable sec
     else 'closed' end
 $$;
 create function signup_state() returns jsonb language sql stable security definer set search_path = public as $$
-  select jsonb_build_object('state', _signup_state(auth.jwt() ->> 'email'),
-    'district', (select district from signup_invites where email = lower(auth.jwt() ->> 'email') and used_at is null and expires_at > now()))
+  -- an invitation is only shown to an address that Google or Microsoft vouches for
+  select jsonb_build_object('state', _signup_state(m.mail),
+    'district', (select district from signup_invites where email = lower(m.mail) and used_at is null and expires_at > now()))
+    from (select case when auth.jwt() #>> '{app_metadata,provider}' in ('google', 'azure') then auth.jwt() ->> 'email' end mail) m
 $$;
 
 -- ---------- 2 and 3. one way to set up a district, real or practice ----------
@@ -121,10 +123,13 @@ begin
   return o;
 end $$;
 
--- Whose starting configuration a new district copies: the demo district, or the first district on a server without one
+-- Whose starting configuration a new district copies: the demo district, or on a server without one the district the
+-- migrations made, while nobody has ever signed in to it. Never a district that someone uses: its settings are its own.
 create function _starting_district(p_not uuid) returns uuid language sql stable security definer set search_path = public as $$
-  select coalesce((select id from organizations where kind = 'demo' and status = 'Active' and id <> p_not order by created_at limit 1),
-                  (select id from organizations where id <> p_not and kind = 'district' order by created_at limit 1))
+  select coalesce((select id from organizations where kind = 'demo' and status = 'Active' and id is distinct from p_not order by created_at limit 1),
+                  (select g.id from organizations g where g.id is distinct from p_not and g.kind = 'district'
+                      and not exists (select 1 from org_members m where m.org_id = g.id) and not exists (select 1 from people p where p.org_id = g.id and p.auth_user_id is not null)
+                    order by g.created_at limit 1))
 $$;
 
 create or replace function create_organization(p_name text, p_stacks text[] default '{}', p_accept_terms boolean default false) returns jsonb
@@ -154,6 +159,9 @@ begin
   end if;
   v_base := trim(both '-' from regexp_replace(lower(nm), '[^a-z0-9]+', '-', 'g'));
   v_base := left(case when length(v_base) < 2 then 'district' else v_base end, 40);
+  if _starting_district(null) is null then
+    return jsonb_build_object('allowed', false, 'reason', 'This server has no starting district to copy, so a new one can''t start here.');
+  end if;
   v_slug := v_base;
   while exists (select 1 from organizations where slug = v_slug) loop
     v_slug := v_base || '-' || substr(md5(gen_random_uuid()::text), 1, 4);
@@ -173,6 +181,7 @@ begin
   if length(nm) not between 2 and 120 then return jsonb_build_object('allowed', false, 'reason', 'Give the practice district a name (2 to 120 characters).'); end if;
   if coalesce(cardinality(p_stacks), 0) = 0 or exists (select 1 from unnest(p_stacks) x(a) where a not in (select app_id from stack_catalog where status = 'live')) then
     return jsonb_build_object('allowed', false, 'reason', 'Pick at least one stack.'); end if;
+  if not exists (select 1 from organizations where kind = 'demo' and status = 'Active') then return jsonb_build_object('allowed', false, 'reason', 'There is no demo on this server.'); end if;
   if (select count(*) from organizations where kind = 'sandbox' and expires_at > now()) >= 500 then
     return jsonb_build_object('allowed', false, 'reason', 'The demo is very busy right now. Please try again in a little while.'); end if;
   for o in select g.id from organizations g join org_members m on m.org_id = g.id where m.auth_user_id = uid and g.practice loop

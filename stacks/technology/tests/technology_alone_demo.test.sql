@@ -65,7 +65,8 @@ select t_ok(pg_temp.loaded('technology_tickets', '[{"old_ticket_number":"HD-2","
 
 -- ===== Business and Finance on: nothing changed =====
 select pg_temp.hat('System Architect');
-select t_ok(t_allowed(add_stacks('{business_office}')), 'The district adds Business and Finance');
+select name_cfo('Fay Chief', 'cfo@onlytech-isd.example');
+select t_ok(t_allowed(add_stacks('{business_office}')), 'The district names its CFO and adds Business and Finance');
 select pg_temp.hat('Director');
 select t_ok(save_supply('T-NEW', 'New thing', 'NES', 1, 1, 1, 5, 'Someone Else') ->> 'reason' ~ 'Purchasing adds vendors', 'Now only Purchasing adds a vendor');
 select t_ok(request_restock('T-HDMI', 6) ->> 'reason' ~ 'no account', 'and a request needs an account');

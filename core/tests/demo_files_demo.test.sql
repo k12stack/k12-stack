@@ -82,3 +82,8 @@ select t_ok(t_allowed(create_organization('New ISD', array['work_orders'], true)
 select t_ok(not demo_files_closed() and t_allowed(import_rows('places', '[{"key": "REAL", "name": "A real school"}]', true)) and t_allowed(start_load('devices', 10)), 'loads its own files as before');
 select switch_hat(p.id) from account_hats h join people p on p.id = h.person_id where h.auth_user_id = auth.uid() and p.level = 3;
 select t_ok(pg_temp.store('district-documents', document_upload_path(repeat('c', 64), 'pdf')) = 'stored', 'and stores its own documents');
+
+-- ===== The list of our own files is the same for everyone, holds fingerprints and nothing else, and nobody adds to it =====
+reset role;
+select t_ok((select string_agg(column_name, ',' order by ordinal_position) from information_schema.columns where table_name = 'made_up_files') = 'sha256,file', 'It has a fingerprint and our file''s name, and no place for a district''s words');
+select t_ok(not exists (select 1 from unnest(array['anon', 'authenticated', 'k12_app', 'service_role']) r, unnest(array['insert', 'update', 'delete', 'truncate']) x where has_table_privilege(r, 'made_up_files', x)), 'Only a database update changes it');

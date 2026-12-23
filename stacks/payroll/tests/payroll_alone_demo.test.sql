@@ -14,6 +14,7 @@ select set_config('k12.org', '', false);
 set role authenticated;
 select pg_temp.in_('a1', 'owner@onlyfinance-isd.example');
 select t_ok(t_allowed(create_organization('OnlyFinance ISD', '{business_office}', true)), 'A district signs up for Business and Finance and nothing else');
+select t_ok((name_cfo('Fay Chief', 'cfo@onlyfinance-isd.example') ->> 'turned_on')::boolean, 'and it turns on when the CFO is named');
 select t_ok(jsonb_path_exists(my_import_kinds('business_office'), '$.kinds[*] ? (@.kind == "bank_statement_lines")'), 'Its Import offers Bank statement lines, where Bank reconciliation sends people');
 reset role;
 select t_ok(not exists (select 1 from information_schema.columns where table_name = 'payroll_people_waiting' and column_name ~* 'ssn|social|bank|routing'), 'The people and pay list has no place for a Social Security or bank account number');

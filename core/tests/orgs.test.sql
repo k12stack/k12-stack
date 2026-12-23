@@ -120,7 +120,7 @@ select t_ok(not exists (
      and p.proname not in ('current_org', 'public_bond_dashboard', 'sweep_all_organizations', 'create_organization',
                            'choose_organization', 'auth_user_for_email', 'link_staff_account', 'start_demo', 'register_renter',
                            '_clone_org', 'reset_sandbox', 'my_organizations', '_enable_stacks',
-                           -- starting a district and the practice district (0500; waiting for the owner's approval, docs/organizations.md)
+                           -- starting a district and the practice district (0500; approved by the owner on Dec 23, 2026, docs/organizations.md)
                            '_build_organization', '_starting_district', '_stack_needs', 'start_practice', 'use_practice', '_signup_state',
                            -- the public job board (approved by the owner, Nov 2026; docs/organizations.md)
                            'public_jobs', 'public_job', 'public_districts', '_hire_orgs', 'my_applications',
@@ -234,13 +234,12 @@ select t_ok(not exists (
                            'app_stack_settings', 'app_stack_imports', 'app_shared_screens', 'app_menu_screens',
                            -- Whether a new district may start here, and who the owner invited (0500): asked before a district exists.
                            'signup_doors', 'signup_invites',
+                           -- Code: the fingerprints of our own made-up files (0548), written only by migrations. No row is a district's.
+                           'made_up_files',
                            -- Code: what each stack needs to start, the words other programs use for our columns, our made-up rows
                            -- (0540 to 0542, from stacks/start.js), and the lists that can leave the app (0543). The same for every
                            -- district, written only by migrations. A district's progress, matches and exports are behind the wall.
                            'setup_stacks', 'setup_items', 'setup_choices', 'setup_screens', 'setup_edges', 'setup_counts', 'setup_aliases', 'setup_samples', 'feeds',
-                           -- Universal data: the fingerprints of our own made-up sample files (0548), the same for every district, written
-                           -- only by migrations. It holds no district's file and nothing about one.
-                           'made_up_files',
                            -- Code: the starter goals of each stack and the measures that serve them (0380 to 0383), the same for
                            -- every district, written only by migrations. A district's own goals and targets are behind the wall.
                            'goal_library', 'measure_library')

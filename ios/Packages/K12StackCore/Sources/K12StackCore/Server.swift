@@ -201,6 +201,8 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case add_stacks
     case turn_off_stack
     case start_practice
+    case name_cfo
+    case set_setup_choice
     case use_practice
     case load_sample
     case made_up_papers

@@ -21,6 +21,19 @@ do $$ begin
     create or replace function demo_files_closed() returns boolean language sql stable security definer set search_path = public as $f$
       select t_demo_files_closed() and (_practice() or coalesce(current_setting('k12.test_door', true), '') = 'closed') $f$;
     revoke all on function t_demo_files_closed() from public, anon, authenticated;
-    alter function t_demo_files_closed() owner to k12_app;   -- behind the wall, like every server function (orgs.test.sql)
+    alter function t_demo_files_closed() owner to k12_app;
+    grant execute on function t_demo_files_closed() to k12_app;
+  end if;
+end $$;
+-- A new district copies its start from the demo, never from a district people use (0500). The tests without the demo have staff
+-- in the first organization, so there it stands in for the demo; core/tests/before_a_district_demo.test.sql turns that off
+-- (k12.test_door) to test the real one.
+do $$ begin
+  if to_regprocedure('public._starting_district(uuid)') is not null and to_regprocedure('public.t_starting_district(uuid)') is null then
+    execute replace(replace(pg_get_functiondef('_starting_district(uuid)'::regprocedure), 'public._starting_district(', 'public.t_starting_district('), 'SECURITY DEFINER', '');
+    revoke all on function t_starting_district(uuid) from public, anon, authenticated;
+    create or replace function _starting_district(p_not uuid) returns uuid language sql stable security definer set search_path = public as $f$
+      select case when coalesce(current_setting('k12.test_door', true), '') = 'closed' then t_starting_district(p_not)
+        else coalesce((select id from organizations where kind = 'demo' and id is distinct from p_not limit 1), (select id from organizations where id = 'a0000000-0000-0000-0000-000000000001' and id is distinct from p_not), t_starting_district(p_not)) end $f$;
   end if;
 end $$;

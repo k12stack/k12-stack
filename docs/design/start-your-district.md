@@ -16,19 +16,25 @@ Held work, December 23, 2026. Nothing here is live, and real sign-ups are closed
 - A person can load only what their role could already load, and export only what they can already see.
 - Columns for Social Security, bank, card and sign-in details are refused, and so is a row that holds a Social Security number.
 - A list that names people asks for a reason, and every download is in the log.
-- A practice district loads our made-up rows only.
+- A practice district loads our made-up rows only, and so does the demo: a visitor's own file is refused on the website, the phone and the server, and our made-up files are offered instead (0548).
+- A district that signs itself up names its CFO before Business and Finance turns on. Only the CFO changes the finance settings and the Board's purchase limit there: no other finance role, approval path or stand-in does. A district that starts with something else names its CFO later. A practice district uses a made-up CFO (0549). Districts that were here before are not changed.
 - Sign-ups have three positions in `signup_doors`: closed, invited, open. Only the server's owner moves them.
 
 ## Waiting for the owner
 
-- The six functions that work before a person belongs to a district (docs/organizations.md).
-- Finance settings follow whoever heads the finance office, only in districts that signed themselves up.
 - When sign-ups open, and who holds a real district's data.
+
+## Settled by the owner, December 23, 2026
+
+- The six functions that work before a person belongs to a district are approved (docs/organizations.md).
+- "Require a CFO", in place of an earlier draft that let whoever heads the finance office change the finance settings.
 
 ## Where it lives
 
 | Part | Website | iPhone | Database |
 | --- | --- | --- | --- |
 | Start, board, files | `app/setup.js`, `app/setup-files.js` | the setup screens | 0500, 0540 to 0542, 0544 |
+| The CFO | `app/setup.js` | the setup screens | 0549 |
+| Made-up files in the demo | `app/demo-files.js` | every upload screen | 0548 |
 | Lists out and answers back | `app/setup.js` | Lists to send | 0543 |
 | API settings | `app/api-settings.js` | API | 0545, `docs/design/api.md` |
