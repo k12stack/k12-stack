@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
+import { check as a11y } from './a11y.mjs';
+const access = {};   // what a machine can find of WCAG 2.1 AA, on every screen, light and dark
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm' };
@@ -139,7 +141,7 @@ ok(await page.locator('.stack[data-s="business_office"]').count() === 1
 const text = await page.textContent('#app');
 ok(!/AP Manager|Director of Maintenance|Acting as/.test(text), 'The list of stacks has no job-title logins');
 ok(await page.locator('input[type=password]').count() === 0, 'There is no password login');
-await shot('00-launcher');
+await shot('00-launcher'); await a11y(page, 'the list of stacks', access);
 
 for (const [stack, menu] of Object.entries(MENUS)) {
   await page.click(`.stack[data-s="${stack}"]`);
@@ -158,6 +160,7 @@ for (const [stack, menu] of Object.entries(MENUS)) {
     await settled();
     const notices = await page.locator('main .notice').allTextContents();
     ok(notices.length === 0 && (v === "Stacks" || !/Coming soon/.test(await page.textContent("main"))) && !(await page.textContent("main")).includes("undefined"), `${stack}: ${v} renders${notices.length ? ' — ' + notices.join(' | ') : ''}`);
+    await a11y(page, `${stack} ${v}`, access);
     await shot(`${stack}-${slug(v)}`);
   }
   await page.click('.side .back');
@@ -2152,6 +2155,8 @@ await page.waitForFunction(() => /Nothing was sent/.test(document.querySelector(
 ok((await calls('process_step')).filter(c => c.params.p_op === 'submit').length === 1, 'App: a spoken cancel sends nothing');
 await page.setViewportSize({ width: 1280, height: 900 });
 
+{ const found = Object.entries(access).sort((a, b) => b[1].length - a[1].length);
+  console.log(`Accessibility: ${found.length} problems`); for (const [what, at] of found) console.log(`  ${what} | ${at.length} | ${at[0]}`); }
 ok(errors.length === 0, 'No script errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
 console.log(`${checks} checks`);
 await browser.close();
