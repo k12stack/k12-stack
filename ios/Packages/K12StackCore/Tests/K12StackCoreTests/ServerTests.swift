@@ -207,7 +207,7 @@ final class ServerTests: XCTestCase {
             "business_app_screen",
             "recognize_document", "receipt_form", "submit_receipt", "attach_card_receipt", "delivery_form", "record_delivery",
             "vendor_matches", "file_vendor_paper", "keep_document", "contract_review_form", "submit_contract_review", "contract_review",
-            "governance_app_screen", "communications_app_screen", "file_document", "add_impact_obligation", "answer_trustee_question", "approve_alert_template",
+            "governance_app_screen", "core_app_screen", "communications_app_screen", "file_document", "add_impact_obligation", "answer_trustee_question", "approve_alert_template",
             "approve_message", "attach_item_document", "build_board_packet", "cancel_message", "change_closed_record", "confirm_posting",
             "correct_segment", "decide_policy_finding", "draft_message", "draft_minutes", "edit_minutes", "file_closed_record",
             "file_policy", "link_finding_revision", "load_transcript", "mark_item_ready", "move_impact", "move_policy_revision",

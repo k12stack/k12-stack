@@ -30,12 +30,16 @@ public enum GovernanceScreens {
     /// A district's Board pages for the public, families and trustees (0362 to 0364), read by public_board_screen.
     public static let portal: [String] = ["Policies", "Grievance", "Trustee", "Packet"]
 
+    /// Core's lists, to read and to share (0375), read by core_app_screen. Changing them stays on the website.
+    public static let core: [String] = ["Org chart", "Job titles", "Approval paths", "Stacks"]
+
     /// Whether a screen name is one this view draws for a stack.
     public static func draws(_ stack: String, _ screen: String) -> Bool {
         switch stack {
         case "governance": return governance.contains(screen) || staff.contains(screen)
         case "communications": return communications.contains(screen)
         case "portal": return portal.contains(screen)
+        case "core": return core.contains(screen)
         default: return false
         }
     }
@@ -96,6 +100,7 @@ public enum GovernanceScreens {
         case "governance": return .governance_app_screen
         case "communications": return .communications_app_screen
         case "portal": return .public_board_screen
+        case "core": return .core_app_screen
         default: return nil
         }
     }

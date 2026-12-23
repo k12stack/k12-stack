@@ -96,6 +96,15 @@ final class GovernanceScreensTests: XCTestCase {
         XCTAssertNil(GovernanceScreens.desk(nil))
     }
 
+    func testCoresListsAreReadAndShared() {
+        for screen in ["Org chart", "Job titles", "Approval paths", "Stacks"] {
+            XCTAssertTrue(GovernanceScreens.draws("core", screen), screen)
+            XCTAssertTrue(ListDownload.offered(stack: "core", screen: screen), screen)
+        }
+        XCTAssertFalse(GovernanceScreens.draws("core", "People"), "People carry email addresses and stay on the website")
+        XCTAssertEqual(GovernanceScreens.reader("core"), .core_app_screen)
+    }
+
     func testCounselConfirmsALimitFromTheServersOwnStep() throws {
         XCTAssertEqual(GovernanceScreens.desk("#/governance/limits-to-confirm"), GovernanceScreens.Open(screen: "Limits to confirm"))
         let s = GovernanceScreens.Screen(json: json(#"""

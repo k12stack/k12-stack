@@ -310,6 +310,7 @@
   "control_account(p_kind text, p_fund text)",
   "control_object(p_kind text)",
   "core_admin()",
+  "core_app_screen(p_screen text, p_ref text, p_q text)",
   "correct_attendance(p_student uuid, p_day date, p_code text, p_reason text, p_class uuid, p_note text)",
   "correct_comp_time(p_person uuid, p_hours numeric, p_reason text)",
   "correct_punch(p_person uuid, p_at timestamp with time zone, p_kind text, p_reason text, p_job uuid)",

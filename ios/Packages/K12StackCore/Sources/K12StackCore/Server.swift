@@ -861,6 +861,8 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case contract_review
     // Board and Governance and Communications screens (0301): the readers, then each website step those screens take
     case governance_app_screen
+    // Core's lists (0375)
+    case core_app_screen
     case communications_app_screen
     case file_document
     case add_impact_obligation

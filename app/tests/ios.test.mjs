@@ -239,7 +239,7 @@ const MAY_CALL = [
   'review_hold', 'send_grievance_back', 'set_grievance_hearing', 'set_grievance_named', 'set_policy_public', 'step_aside_from_grievance',
   'trustee_closed_paper', 'trustee_paper', 'withdraw_trustee_question', 'board_file_path', 'my_grievance_file_path', 'link_trustee_account',
   // Batch 7 screens: Board and Governance and Communications (0301), and the website's own step behind each button
-  'governance_app_screen', 'communications_app_screen', 'file_document', 'add_impact_obligation', 'answer_trustee_question', 'approve_alert_template',
+  'governance_app_screen', 'core_app_screen', 'communications_app_screen', 'file_document', 'add_impact_obligation', 'answer_trustee_question', 'approve_alert_template',
   'approve_message', 'attach_item_document', 'build_board_packet', 'cancel_message', 'change_closed_record', 'confirm_posting',
   'correct_segment', 'decide_policy_finding', 'draft_message', 'draft_minutes', 'edit_minutes', 'file_closed_record',
   'file_policy', 'link_finding_revision', 'load_transcript', 'mark_item_ready', 'move_impact', 'move_policy_revision',

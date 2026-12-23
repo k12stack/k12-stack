@@ -41,6 +41,7 @@ select t_ok(t_allowed(reverse_journal_entry('GP-2', 'Entered twice')), 'The $1,0
 select t_ok(gp_n(grant_reimbursement('TITLE-I-DEMO'), 'spent') = 5000, 'and $5,000 is left: the reversal takes $1,000 off, once');
 select t_ok((select sum(actual) from grant_budget_to_actual('TITLE-I-DEMO')) = 5000, 'Budget to actual says the same');
 select t_ok(jsonb_array_length(grant_costs('TITLE-I-DEMO') -> 'rows') = 3, 'The three entries behind the number open from it');
+select t_ok((select count(*) from jsonb_array_elements(business_app_screen('Grants') #> '{sections,0,rows}') g, jsonb_array_elements(g -> 'lines') l where g ->> 'id' like '%TITLE-I-DEMO' and l ->> 'title' like 'Entry %') = 3, 'and the phone''s award holds the same three (0375)');
 select t_ok(not t_allowed(reverse_journal_entry('GP-2', 'again')), 'An entry is reversed once');
 
 -- ===== The year-end closing entry is not money given back =====
@@ -64,6 +65,7 @@ select gp_as('bo_ap_manager');
 select t_ok(gp_n(grant_reimbursement('TITLE-I-PRIOR'), 'spent') = 700 and gp_n(grant_reimbursement('TITLE-I-DEMO'), 'spent') = 300, 'Each year''s spending is told apart by the year on its account');
 select t_ok(gp_n(grant_reimbursement('TITLE-I-PRIOR'), 'no_award') = 5000 and gp_n(grant_reimbursement('TITLE-I-DEMO'), 'no_award') = 5000, 'A cost on an account with no year is on neither, and both worksheets say how much');
 select t_ok((select count(*) from jsonb_array_elements(grant_costs('TITLE-I-DEMO', false) -> 'rows') x where x ->> 'account' = 'GP-SUP') = 3, 'and which entries');
+select t_ok((select count(*) from jsonb_array_elements(business_app_screen('Grants') #> '{sections,0,rows}') g, jsonb_array_elements(g -> 'lines') l where g ->> 'id' like '%TITLE-I-DEMO' and l ->> 'title' like 'Counted on no award%') >= 3, 'on the phone too');
 select t_ok(t_allowed(save_account_code('GP-SUP', 'Title I supplies', '211', '11', '6399', '101', '24', '00', p_year => '6')), 'Finance gives the account its year');
 select t_ok(gp_n(grant_reimbursement('TITLE-I-PRIOR'), 'spent') = 5700 and gp_n(grant_reimbursement('TITLE-I-PRIOR'), 'no_award') = 0, 'and the cost moves to that year''s award');
 select t_ok((save_account_code('GP-SUP', 'Title I supplies', '211', '11', '6399', '101', '24', '00', p_year => '7') ->> 'reason') like '%already has entries for award year 6%', 'An account that has been spent from does not change years');
