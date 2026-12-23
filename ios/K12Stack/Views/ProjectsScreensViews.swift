@@ -145,6 +145,7 @@ struct CapitalOverviewView: View {
                 }
                 .accessibilityElement(children: .combine)
             }
+            ShareListButton(stack: "projects", screen: "Overview", records: ListDownload.records(o.propositions))
         } header: {
             Text("By proposition")
         }
@@ -1049,6 +1050,7 @@ struct CapitalRFIsView: View {
                     CapitalRFIRow(rfi: rfi)
                 }
             }
+            ShareListButton(stack: "projects", screen: "RFIs and submittals", records: ListDownload.records(board.rfisInOrder))
         } header: {
             Text("RFIs, past due first")
         }
@@ -1063,6 +1065,7 @@ struct CapitalRFIsView: View {
                     CapitalSubmittalRow(submittal: sub)
                 }
             }
+            ShareListButton(stack: "projects", screen: "RFIs and submittals", records: ListDownload.records(board.submittalsInOrder))
         } header: {
             Text("Submittals, past due first")
         }
@@ -1556,6 +1559,7 @@ struct CapitalBoardReportView: View {
                     }
                     .accessibilityElement(children: .combine)
                 }
+                ShareListButton(stack: "projects", screen: "Board report", records: ListDownload.records(section.items))
             } header: {
                 Text(section.title)
             } footer: {
@@ -1612,6 +1616,7 @@ struct CapitalFundingView: View {
                 }
                 .accessibilityElement(children: .combine)
             }
+            ShareListButton(stack: "projects", screen: "Funding", records: ListDownload.records(f.programs))
         } header: {
             Text("Programs")
         }
@@ -1626,6 +1631,7 @@ struct CapitalFundingView: View {
                 }
                 .accessibilityElement(children: .combine)
             }
+            ShareListButton(stack: "projects", screen: "Funding", records: ListDownload.records(f.sources))
         } header: {
             Text("Funding sources")
         }
@@ -1645,6 +1651,7 @@ struct CapitalFundingView: View {
                 }
                 .accessibilityElement(children: .combine)
             }
+            ShareListButton(stack: "projects", screen: "Funding", records: ListDownload.records(f.sales))
         } header: {
             Text("Bond sales")
         }

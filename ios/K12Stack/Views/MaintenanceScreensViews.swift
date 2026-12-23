@@ -160,6 +160,7 @@ struct MaintenanceOverviewView: View {
                     }
                     .accessibilityElement(children: .combine)
                 }
+                ShareListButton(stack: "work_orders", screen: "Overview", records: ListDownload.records(o.byCategory))
             } header: {
                 Text("Open by category")
             }
@@ -567,6 +568,7 @@ struct MaintenanceInspectionsView: View {
                         .accessibilityElement(children: .combine)
                     }
                 }
+                ShareListButton(stack: "work_orders", screen: "Inspections", records: ListDownload.records(group.checklists))
             } header: {
                 Text(group.state)
             }
@@ -578,6 +580,7 @@ struct MaintenanceInspectionsView: View {
             ForEach(i.recent) { result in
                 MaintenanceResultRow(result: result)
             }
+            ShareListButton(stack: "work_orders", screen: "Inspections", records: ListDownload.records(i.recent))
         } header: {
             Text("Recent results")
         }
@@ -816,6 +819,7 @@ struct MaintenanceCampusHealthView: View {
                     .accessibilityElement(children: .combine)
                 }
             }
+            ShareListButton(stack: "work_orders", screen: "Campus health", records: ListDownload.records(h.lowestFirst))
         } header: {
             Text("Lowest first")
         } footer: {

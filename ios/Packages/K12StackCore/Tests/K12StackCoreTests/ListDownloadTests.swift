@@ -38,6 +38,32 @@ final class ListDownloadTests: XCTestCase {
         XCTAssertEqual(t.rows, [["Filter, 20 x 20", "2 on hand, reorder at 4", "Reorder", "FLT-20"]])
     }
 
+    func testEachListTheWebsiteDownloadsIsSharedFromThePhone() {
+        let supplies = TechnologyScreens.Supplies(json: json(#"""
+        {"allowed": true, "items": [{"key": "T-TONER", "name": "Toner", "on_hand": 5, "reorder_point": 6, "reorder_qty": 12, "used90": 9, "cover_days": 4, "lead_days": 7, "unit_cost": 89}]}
+        """#))
+        let supply = ListDownload.table(ListDownload.records(supplies.items))
+        XCTAssertEqual(supply.columns, ["Name", "Status", "Item", "On hand", "Reorder at", "Order quantity", "Used, 90 days", "Days of stock", "Unit cost"])
+        XCTAssertEqual(Array(supply.rows[0].prefix(4)), ["Toner", "Healthy", "T-TONER", "5"])
+
+        let report = ProjectsScreens.BoardReport(json: json(#"""
+        {"allowed": true, "month": "2026-11-01", "sections": [{"item": "co", "title": "Change orders", "total": 1200, "items": [{"on": "2026-11-28", "project": "CP-1", "project_name": "Riverbend", "ref": "CO-302", "description": "Added drain", "amount": 1200}]}]}
+        """#))
+        let lines = ListDownload.table(ListDownload.records(report.sections[0].items))
+        XCTAssertEqual(lines.columns, ["Name", "Details", "Amount", "Project", "Date"])
+        XCTAssertEqual(lines.rows, [["CO-302", "Added drain", "1200", "Riverbend", "Nov 28, 2026"]])
+
+        let scorecard = Cleanliness.Scorecard(json: json(#"{"allowed": true, "campuses": []}"#))
+        XCTAssertTrue(ListDownload.records(scorecard.campuses).isEmpty)
+    }
+
+    func testNoColumnIsOneTheServerStops() {
+        let health = MaintenanceScreens.Health(json: json(#"{"allowed": true, "campuses": [{"id": "c1", "key": "RBE", "name": "Riverbend", "zone": "A", "health": 44, "baseline": 71}]}"#))
+        let columns = ListDownload.table(ListDownload.records(health.campuses)).columns
+        XCTAssertTrue(columns.contains("Score"))
+        XCTAssertFalse(columns.contains("Health"), "The server stops a file with a health column")
+    }
+
     func testTheServerIsToldWhichListAndHowManyRows() {
         let args = ListDownload.args(stack: "business_office", screen: "Vendors", table: .init(columns: ["Name"], rows: [["Oak"], ["Elm"]]))
         XCTAssertEqual(args, json(#"{"p_stack": "business_office", "p_screen": "Vendors", "p_columns": ["Name"], "p_rows": 2, "p_from": "phone"}"#))

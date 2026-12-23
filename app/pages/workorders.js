@@ -115,7 +115,7 @@ const pages = {
     const rows = await sel('campus_health', '*', q => q.order('health'));
     main().innerHTML = head('Campus health and FCI', 'Health starts from each campus’s condition score and loses points for open emergencies, high-priority and late work, failing inspections and overdue PM. FCI is open repair estimates plus assets past their life, over replacement value.') +
       table(rows.filter(r => r.zone), [{ h: 'Campus', html: h => `<b>${esc(h.name.replace(' (demo)', ''))}</b><div class="small muted">Zone ${esc(h.zone)}</div>` },
-        { h: 'Health', html: h => `<span class="score sm ${healthTone(h.health)}">${h.health}</span>` }, { h: 'Emergency', k: 'open_emergency', num: true }, { h: 'High', k: 'open_high', num: true },
+        { h: 'Score', html: h => `<span class="score sm ${healthTone(h.health)}">${h.health}</span>` }, { h: 'Emergency', k: 'open_emergency', num: true }, { h: 'High', k: 'open_high', num: true },
         { h: 'Medium', k: 'open_medium', num: true }, { h: 'Late', k: 'breached', num: true }, { h: 'Failing inspections', k: 'failing_inspections', num: true },
         { h: 'PM overdue', k: 'pm_overdue', num: true }, { h: 'FCI', num: true, html: h => h.fci == null ? '' : `${(h.fci * 100).toFixed(1)}% ${h.fci > 0.1 ? pill('Poor', 'bad') : h.fci > 0.05 ? pill('Fair', 'warn') : pill('Good', 'ok')}` }]) +
       `<p class="muted small">FCI bands follow common practice: under 5% good, 5–10% fair, over 10% poor.</p>`;

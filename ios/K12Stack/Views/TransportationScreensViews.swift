@@ -2640,6 +2640,7 @@ struct TransportationRulesView: View {
                     }
                 }
             }
+            ShareListButton(stack: "transportation", screen: "What the rules ask", records: ListDownload.records(rules.sources))
         } header: {
             Text("Sources, and what was read")
         }

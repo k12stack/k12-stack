@@ -956,6 +956,7 @@ struct RentalsOrganizationsView: View {
                         ForEach(orgs.needsFirst) { org in
                             orgRow(org, orgs)
                         }
+                        ShareListButton(stack: "facility_rentals", screen: "Organizations", records: ListDownload.records(orgs.needsFirst))
                     } footer: {
                         Text(orgs.canVerify ? "Tap a group to verify it or update its insurance." : "A Facility Rentals Specialist or above verifies groups.")
                     }

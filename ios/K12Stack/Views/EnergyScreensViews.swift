@@ -220,6 +220,7 @@ struct EnergyCommandCenterView: View {
             ForEach(home.costByCommodity) { c in
                 LabeledContent(c.label, value: EnergyScreens.money(c.cost))
             }
+            ShareListButton(stack: "energy", screen: "Command center", records: ListDownload.records(home.costByCommodity))
         } header: {
             Text("Cost by utility, last 12 months")
         }
@@ -1660,6 +1661,7 @@ struct EnergyBudgetView: View {
                 }
                 .accessibilityElement(children: .combine)
             }
+            ShareListButton(stack: "energy", screen: "Budget and forecast", records: ListDownload.records(home.sites))
         } header: {
             Text("Each building against its budget, year to date")
         } footer: {
@@ -1681,6 +1683,7 @@ struct EnergyBudgetView: View {
                 }
                 .accessibilityElement(children: .combine)
             }
+            ShareListButton(stack: "energy", screen: "Budget and forecast", records: ListDownload.records(home.forecast))
         } header: {
             Text("Next month's bills")
         } footer: {

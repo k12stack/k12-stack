@@ -402,6 +402,7 @@ struct TechnologySuppliesView: View {
                                   tone: item.rec.tone == "ok" ? "" : item.rec.tone)
                         }
                     }
+                    ShareListButton(stack: "technology", screen: "Supplies", records: ListDownload.records(s.items))
                 }
                 Section("Recently used") {
                     if s.used.isEmpty { Text("Nothing used yet.").foregroundStyle(.secondary) }
@@ -481,6 +482,7 @@ struct TechnologyReplacementView: View {
                     ForEach(f.bySite) { s in
                         TERow(title: s.site, detail: "\(s.backlog) past life · \(TechnologyScreens.money(s.backlogCost)) backlog · \(TechnologyScreens.money(s.dueCost)) due in 5 years")
                     }
+                    ShareListButton(stack: "technology", screen: "Replacement plan", records: ListDownload.records(f.bySite))
                 }
                 Section("Highest risk") {
                     ForEach(f.topRisk) { e in
@@ -488,6 +490,7 @@ struct TechnologyReplacementView: View {
                             TERow(title: e.tag, detail: "\(e.name) · \(e.site)", more: "\(e.ageWords) · \(TechnologyScreens.money(e.replacementCost)) · priority \(Int(e.score.rounded()))")
                         }
                     }
+                    ShareListButton(stack: "technology", screen: "Replacement plan", records: ListDownload.records(f.topRisk))
                 }
                 Section {
                     if r.canBuild {
@@ -565,12 +568,14 @@ private struct TechnologyPlanLinesView: View {
                         }
                     }
                     let shown = lines.lines(in: year)
+                    let drawn: [TechnologyScreens.PlanLine] = Array(shown.prefix(400))
                     Section {
-                        ForEach(shown.prefix(400)) { l in
+                        ForEach(drawn) { l in
                             TERow(title: "\(l.tag) \(l.name)", detail: "\(l.plannedWords) · due FY\(l.dueFY) · \(TechnologyScreens.money(l.cost)) · priority \(Int(l.score.rounded()))",
                                   more: [TechnologyScreens.group(l.category), l.site, l.reason].filter { !$0.isEmpty }.joined(separator: " · "),
                                   tone: l.fy == nil ? "bad" : "")
                         }
+                        ShareListButton(stack: "technology", screen: "Replacement plan", records: ListDownload.records(drawn))
                     } footer: {
                         if shown.count > 400 { Text("Showing the first 400 of \(shown.count).") }
                     }
@@ -621,6 +626,7 @@ struct TechnologyPurchasingView: View {
                     ForEach(p.finished) { r in
                         TERow(title: "\(r.id) · \(r.title)", detail: "\(TechnologyScreens.money(r.amount, cents: true)) · \(r.stage == "received" ? "Received" : r.status)", more: r.note)
                     }
+                    ShareListButton(stack: "technology", screen: "Purchasing", records: ListDownload.records(p.finished))
                 }
             }
         }

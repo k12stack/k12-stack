@@ -581,6 +581,7 @@ struct AllWorkOrdersView: View {
                     .accessibilityElement(children: .combine)
                 }
             }
+            ShareListButton(stack: "work_orders", screen: "Work orders", records: ListDownload.records(l.rows))
             if l.page < l.pages {
                 Button("Next page") {
                     page = l.page + 1
