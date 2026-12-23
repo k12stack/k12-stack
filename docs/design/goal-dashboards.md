@@ -140,7 +140,7 @@ follow the same order, and skip a measure with nothing to count.
 | Job | Starting measures |
 |---|---|
 | AP Clerk | Days for me to enter an invoice*; Invoices I entered*; Invoices paid on time; My required training done* |
-| Administrative Assistant | Registrations waiting; Attendance rate; My required training done*; Papers waiting for my signature* |
+| Administrative Assistant, Student Services Coordinator | Registrations waiting; Attendance rate; My required training done*; Papers waiting for my signature* |
 | Appraisal Specialist | Feedback shared on time; Educators with a goal agreed; My required training done*; Papers waiting for my signature* |
 | Attendance Clerk | Family notes I answered*; Registrations waiting; Attendance rate; My required training done* |
 | Board Services Specialist | Board items I owe*; Board office deadlines past due; Agenda items ready for the next meeting; My required training done* |
@@ -149,10 +149,11 @@ follow the same order, and skip a measure with nothing to count.
 | Buyer | Days from request to order; Orders out more than 30 days; My required training done*; Papers waiting for my signature* |
 | Cafeteria Worker | Attendance rate; My required training done*; Papers waiting for my signature*; My timesheets sent on time* |
 | Communications Specialist | Messages I wrote that were sent*; Messages that reached people; Messages sent in every district language; My required training done* |
-| Construction Inspector, Federal Programs Coordinator, Paralegal, Student Services Coordinator | Attendance rate; My required training done*; Papers waiting for my signature* |
+| Construction Inspector | Projects within budget; Change orders, as a share of the contracts; My required training done*; Papers waiting for my signature* |
 | Counselor | Attendance rate; Students missing a tenth of the year; My required training done*; Papers waiting for my signature* |
 | Custodian | How clean my campus is; Attendance rate; My required training done*; My timesheets sent on time* |
 | Energy Specialist | Energy problems I closed*; Electricity against the same months last year; Energy cost against budget; My required training done* |
+| Federal Programs Coordinator | Plan steps done; Grant requirements with accepted proof; My required training done*; Papers waiting for my signature* |
 | Field Technician, Network Administrator | My tickets resolved on time*; My tickets past their time*; Tickets I resolved*; Tickets resolved on time |
 | HR Clerk, HR Specialist | New-hire steps I finished*; Positions filled; Timesheets approved for last week; My required training done* |
 | HVAC Technician | My repairs finished on time*; My repairs past their deadline*; Jobs I finished*; Repairs finished on time |
@@ -160,6 +161,7 @@ follow the same order, and skip a measure with nothing to count.
 | Instructional Aide | Attendance rate; My required training done*; My timesheets sent on time*; Papers waiting for my signature* |
 | Instructional Coach | People I coach who had a visit*; Visits I shared*; My feedback shared on time*; Attendance rate |
 | Lead Custodian | How clean my campus is; Attendance rate; My required training done*; My credentials that are current* |
+| Paralegal | Attendance rate; My required training done*; Papers waiting for my signature* |
 | Payroll Specialist | Pay runs I moved forward*; Timesheets approved for last week; Problems stopping a pay run; My required training done* |
 | Planning Specialist | My plan steps done*; My grant files sent in*; Plan steps done; My required training done* |
 | Records Specialist | Requests I am coordinating*; Records requests answered in time; Department searches past their date; My required training done* |

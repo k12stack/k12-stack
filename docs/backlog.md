@@ -355,3 +355,8 @@ One line each; none is built or promised. Each becomes a work order only when th
   stack exists; a signed thank-you from a supervisor for one event; a person choosing to share a number with their
   supervisor; a first-month set of learning goals for new hires; the same page as a one-page report for the Board; a
   short question each month on whether the page helps or adds stress.
+- Goal dashboards (0380 to 0383), left for later: setting many targets from a file; pairs of speed and quality (work
+  orders and tickets opened again, payments corrected); class rolls taken on time; meals served, once a food service
+  stack exists; a signed thank-you from a supervisor for one event; a person choosing to share a number with their
+  supervisor; a first-month set of learning goals for new hires; the same page as a one-page report for the Board; a
+  short question each month on whether the page helps or adds stress.
