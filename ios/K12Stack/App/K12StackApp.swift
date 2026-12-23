@@ -22,6 +22,11 @@ struct K12StackApp: App {
 
     var body: some Scene {
         WindowGroup {
+            if CommandLine.arguments.contains("-people") {
+                NavigationStack { ChangeUserView() }.environment(AppModel.picture())
+            } else if CommandLine.arguments.contains("-picture") {
+                PictureHome()
+            } else {
             RootView()
                 .environment(model)
                 .task {
@@ -48,12 +53,18 @@ struct K12StackApp: App {
                     OpeningGate.cameForSomething = true
                     model.open(link)
                 }
+            }
         }
         // Now and then, while the app is in the background, a look at what is waiting (when iOS allows it).
         .backgroundTask(.appRefresh(ApprovalNotifier.refreshTask)) {
             await ApprovalNotifier.refreshInBackground()
         }
     }
+}
+
+struct PictureHome: View {
+    @State private var model = AppModel.picture()
+    var body: some View { HomeView().environment(model) }
 }
 
 struct RootView: View {

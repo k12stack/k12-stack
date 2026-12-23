@@ -226,8 +226,8 @@ struct AreaScreenView: View {
 /// stack, then its screens. It starts closed, and opening one stack closes the last.
 struct StacksSection: View {
     let stacks: [AppArea]
-    @State private var showing = false
-    @State private var open: String?
+    @State private var showing = CommandLine.arguments.contains("-open1")
+    @State private var open: String? = CommandLine.arguments.contains("-open2") ? "Transportation" : nil
 
     var body: some View {
         if !stacks.isEmpty {
