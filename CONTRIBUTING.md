@@ -9,7 +9,7 @@ You don't need to write code to help.
 - **Report what's broken.** [Open a bug report](../../issues/new?template=bug_report.yml) in plain English.
 - **Ask for a better way.** [Suggest an enhancement](../../issues/new?template=enhancement.yml): the job you're trying to get done and how you do it today.
 - **Share how your district works.** [Tell a district story](../../issues/new?template=district_story.yml). No name or district is required.
-- **Join a discussion.** Ideas, questions and the weekly "What's broken?" thread are in [Discussions](../../discussions).
+- **Join a discussion.** Answer a question or ask your own in [Q&A](../../discussions/categories/q-a), or share an idea in [Ideas](../../discussions/categories/ideas).
 - **Review a stack as its user.** If you run work orders, rentals, purchasing or bonds, try that stack in the demo district at demo.k12stack.org and tell us where it doesn't match the work.
 
 **Never include real student, staff or district names or records** in an issue, discussion, screenshot or pull request. Use the demo district. Security problems go to [SECURITY.md](SECURITY.md), never a public issue.
