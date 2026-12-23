@@ -175,6 +175,9 @@ create function _str(p jsonb, p_key text) returns text language sql immutable se
 create function _codes_in(p jsonb) returns text[] language sql immutable set search_path = public as $$
   select coalesce(array_agg(distinct x), '{}') from (select trim(v) x from jsonb_array_elements_text(case jsonb_typeof(p) when 'array' then p else '[]' end) v) q where x <> ''
 $$;
+create function _n_days(p_n numeric, p_kind text default null) returns text language sql immutable set search_path = public as $$
+  select concat_ws(' ', trim_scale(p_n)::text, p_kind, case when p_n = 1 then 'day' else 'days' end)
+$$;
 create function _limit_reach(l student_limits) returns text language sql stable security definer set search_path = public as $$
   select coalesce((select string_agg(label, ', ' order by label) from discipline_codes c where c.kind = 'action' and c.code = any (l.actions)), 'Any removal')
     || case when l.grades <> '{}' then format(' in grade %s', array_to_string(l.grades, ', ')) else '' end
@@ -182,13 +185,13 @@ $$;
 -- A limit in words, the same on the website, the phone and a refusal
 create function _limit_words(l student_limits) returns text language sql stable security definer set search_path = public as $$
   select case l.kind
-    when 'mark' then format('%s unexcused absences %s: %s', l.absences, case when l.within_days is null then 'this school year' else format('in %s days', l.within_days) end, lower(l.step))
-      || case when l.due_days is not null then format(' within %s %s days', l.due_days, l.day_kind) else '' end
-    when 'longest' then format('%s: no more than %s days %s', _limit_reach(l), trim_scale(l.days), case l.per when 'year' then 'in the school year' else 'for one incident' end)
+    when 'mark' then format('%s unexcused %s %s: %s', l.absences, case when l.absences = 1 then 'absence' else 'absences' end, case when l.within_days is null then 'this school year' else 'in ' || _n_days(l.within_days) end, lower(l.step))
+      || case when l.due_days is not null then ' within ' || _n_days(l.due_days, l.day_kind) else '' end
+    when 'longest' then format('%s: no more than %s %s', _limit_reach(l), _n_days(l.days), case l.per when 'year' then 'in the school year' else 'for one incident' end)
     when 'grades' then format('%s is limited', _limit_reach(l))
       || case when l.behaviors <> '{}' then format(', except for %s', (select string_agg(lower(label), ', ' order by label) from discipline_codes c where c.kind = 'behavior' and c.code = any (l.behaviors))) else '' end
     when 'paper' then format('Must exist first: %s', l.label)
-    else format('%s, %s %s days after %s', l.label, l.due_days, l.day_kind, case l.due_from when 'decided' then 'the decision' else 'the ' || l.due_from end)
+    else format('%s, %s after %s', l.label, _n_days(l.due_days, l.day_kind), case l.due_from when 'decided' then 'the decision' else 'the ' || l.due_from end)
       || case when l.repeats then ', and again while the removal lasts' else '' end end
 $$;
 create function _limits_json(p_area text) returns jsonb language sql stable security definer set search_path = public as $$
@@ -730,7 +733,7 @@ select _register_provider('todo', 'student.attendance', 'student', 'student_atte
 update sis_setting_defaults set basis = 'A district choice for when a student appears on the watch list, before any count in Attendance follow-up. The counts in Tex. Educ. Code ch. 25 are entered there: UNVERIFIED — LEGAL REVIEW REQUIRED.' where key = 'sis_attendance_watch_absences';
 update settings s set basis = d.basis from sis_setting_defaults d where d.key = s.key and s.key = 'sis_attendance_watch_absences';
 
-revoke all on function _no_sis_key(), _str(jsonb, text), _codes_in(jsonb), _limit_words(student_limits), _limit_reach(student_limits), _limits_json(text), _may_enter_limits(), _year_start(), _unexcused_days(uuid[], date),
+revoke all on function _no_sis_key(), _str(jsonb, text), _n_days(numeric, text), _codes_in(jsonb), _limit_words(student_limits), _limit_reach(student_limits), _limits_json(text), _may_enter_limits(), _year_start(), _unexcused_days(uuid[], date),
   _marks_reached(uuid[]), _letter_adults(uuid), _open_follow_up(uuid), _add_attendance_step(uuid, text, date, text, uuid), _letter_staff(uuid, text), _packet_content(uuid), _packet_staff(uuid), student_attendance_todo(jsonb) from public, anon, authenticated;
 do $$ declare f text; begin
   foreach f in array array['save_student_limit(jsonb)', 'decide_student_limit(uuid, text, text)', 'record_attendance_step(uuid, text, date, text, text, date)', 'close_attendance_follow_up(uuid, text)',

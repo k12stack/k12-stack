@@ -34,9 +34,11 @@ import { FACILITIES } from './facilities-fixtures.js';
 import { DOCUMENTS } from './document-fixtures.js';
 import { TIME } from './time-fixtures.js';
 import { LEAVING } from './leaving-fixtures.js';
+import { FOLLOW_UP } from './follow-up-fixtures.js';
 
 export const RPC = {
   ...SIS,
+  ...FOLLOW_UP,
   ...ENERGY,
   ...PLANNING,
   ...TRANSPORTATION,

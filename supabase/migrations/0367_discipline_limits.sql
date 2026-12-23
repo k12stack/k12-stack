@@ -106,8 +106,8 @@ begin
        where a.student = p_student and (k.code = any (l.actions) or (l.actions = '{}' and k.removal))
          and case l.per when 'incident' then a.incident = i.id else a.starts_on >= _year_start() end;
       continue when total <= l.days;
-      if l.effect = 'refuse' then refuse_ := refuse_ || format('%s This would make %s days.', _limit_says(l), trim_scale(total)); continue; end if;
-      ask := ask || format('%s This would make %s days.', _limit_says(l), trim_scale(total));
+      if l.effect = 'refuse' then refuse_ := refuse_ || format('%s This would make %s.', _limit_says(l), _n_days(total)); continue; end if;
+      ask := ask || format('%s This would make %s.', _limit_says(l), _n_days(total));
     elsif l.kind = 'grades' then
       continue when i.behavior_code = any (l.behaviors);
       if l.effect = 'refuse' then refuse_ := refuse_ || _limit_says(l); continue; end if;
@@ -123,7 +123,7 @@ begin
      where a.student = p_student and a.incident = i.id;
     if total > watch then
       office_ := 'Student Services';
-      ask := ask || format('No longest removal is confirmed for %s, and %s days is more than the district''s watch number, %s. The limit in Tex. Educ. Code ch. 37: UNVERIFIED — LEGAL REVIEW REQUIRED.', lower(c.label), trim_scale(total), trim_scale(watch));
+      ask := ask || format('No longest removal is confirmed for %s, and %s is more than the district''s watch number, %s. The limit in Tex. Educ. Code ch. 37: UNVERIFIED — LEGAL REVIEW REQUIRED.', lower(c.label), _n_days(total), trim_scale(watch));
     end if;
   end if;
   return jsonb_build_object('refuse', to_jsonb(refuse_), 'ask', to_jsonb(ask), 'office', office_, 'papers', papers);

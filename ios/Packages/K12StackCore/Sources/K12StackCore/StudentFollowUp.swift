@@ -124,12 +124,20 @@ extension StudentRecordsScreens {
         let per: Field.Kind = .choice([Option("incident", "One incident"), Option("year", "The school year")])
         let from: Field.Kind = .choice([Option("decided", "The decision"), Option("first day", "The first day"), Option("last day", "The last day")])
         let about: Field.Kind = .choice([Option("Conference"), Option("Notice to the parent"), Option("Review"), Option("Other")])
-        let longest: [Field] = [name, Field("days", "Days at most", .number, required: true), Field("per", "Counted over", per, required: true)] + past + [someGrades] + which
-        let grades: [Field] = [name, Field("grades", "Grades, with commas", required: true)] + past + which + [Field("b1", "A behavior this does not limit", .choice(d.behaviors))]
-        let paper: [Field] = [Field("label", "What must exist first", required: true), someGrades] + which
-        let due: [Field] = [Field("label", "What is due", required: true), Field("step", "It is a", about, required: true), Field("due_days", "Days", .number, required: true),
+        var longest: [Field] = [name, Field("days", "Days at most", .number, required: true), Field("per", "Counted over", per, required: true)]
+        longest += past
+        longest.append(someGrades)
+        longest += which
+        var grades: [Field] = [name, Field("grades", "Grades, with commas", required: true)]
+        grades += past
+        grades += which
+        grades.append(Field("b1", "A behavior this does not limit", .choice(d.behaviors)))
+        var paper: [Field] = [Field("label", "What must exist first", required: true), someGrades]
+        paper += which
+        var due: [Field] = [Field("label", "What is due", required: true), Field("step", "It is a", about, required: true), Field("due_days", "Days", .number, required: true),
                             Field("day_kind", "Counted in", dayKinds, required: true, value: "school"), Field("due_from", "Counted from", from, required: true),
-                            Field("repeats", "Comes back while the removal lasts", noYes, required: true, value: "No"), someGrades] + which
+                            Field("repeats", "Comes back while the removal lasts", noYes, required: true, value: "No"), someGrades]
+        due += which
         return [limitForm("Add the longest a removal may be", "discipline", "longest", longest, today: today),
                 limitForm("Add grades where an action is limited", "discipline", "grades", grades, today: today),
                 limitForm("Add what must exist before an action", "discipline", "paper", paper, today: today),
@@ -214,7 +222,9 @@ extension StudentRecordsScreens {
         public var to: String?
         public var status: String
         public var by: String?
-        public var line: String { [status, student, to.map { "to \($0)" }, by.map { "by \($0)" }].compactMap { $0 }.joined(separator: " · ") }
+        /// "Mail, Dec 17, 2026", once a letter has gone out.
+        public var went: String?
+        public var line: String { [status, went, student, to.map { "to \($0)" }, by.map { "by \($0)" }].compactMap { $0 }.joined(separator: " · ") }
 
         init?(json: JSONValue, title fallback: String) {
             guard let id = SR.id(json["id"]) else { return nil }
@@ -224,6 +234,7 @@ extension StudentRecordsScreens {
             to = SR.text(json["to"])
             status = SR.text(json["status"]) ?? ""
             by = SR.text(json["by"])
+            went = SR.text(json["delivered_on"]).map { "\(SR.text(json["how"]) ?? "Out"), \(SR.day($0))" }
         }
     }
 
@@ -634,7 +645,7 @@ extension StudentRecordsScreens {
             canDecide = SR.flag(json["can_decide"])
         }
 
-        public var asked: String { "\(action), \(SR.figure(days)) days from \(SR.day(startsOn))" }
+        public var asked: String { "\(action), \(SR.figure(days)) \(days == 1 ? "day" : "days") from \(SR.day(startsOn))" }
         public var line: String {
             if status == "Refused" { return "Refused: \(answer ?? why)" }
             return "Waiting for \(office == "Principal" ? "the principal" : "Student Services")\(askedBy.map { ", asked by \($0)" } ?? "")"
@@ -680,6 +691,7 @@ extension StudentRecordsScreens {
     public struct LimitsScreen: Sendable, Equatable {
         public var allowed: Bool
         public var canRules: Bool
+        public var canConfirm: Bool
         public var bounded: Bool
         public var longCheck: Bool
         public var watchDays: Double
@@ -691,7 +703,8 @@ extension StudentRecordsScreens {
 
         public init(json: JSONValue) {
             allowed = SR.flag(json["allowed"])
-            canRules = SR.flag(json["can_confirm"]) || SR.flag(json["can_rules"])
+            canRules = SR.flag(json["can_rules"])
+            canConfirm = SR.flag(json["can_confirm"])
             bounded = SR.flag(json["bounded"])
             longCheck = SR.flag(json["long_check"])
             watchDays = SR.number(json["watch_days"]) ?? 5

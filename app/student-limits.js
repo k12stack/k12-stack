@@ -4,6 +4,7 @@ import { esc, day, rpc, bind, toast, pill, table, card, openDialog, closeDialog,
 
 export const list = v => Array.isArray(v) ? v : [];
 export const today = () => new Date().toLocaleDateString('en-CA');
+export const days = n => `${n} ${Number(n) === 1 ? 'day' : 'days'}`;
 export const UNVERIFIED = 'UNVERIFIED — LEGAL REVIEW REQUIRED';
 /** Calls the server, says what it answered, and refreshes the screen. A refusal is shown and the form stays open. */
 export async function send(fn, params, ok, again) {
