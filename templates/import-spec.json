@@ -3377,6 +3377,113 @@
   ]
  },
  {
+  "kind": "schedule_sections",
+  "title": "Master schedule",
+  "who": "Campus schedulers",
+  "description": "Sections for the master schedule, before students are placed. Load Courses first, and add the year and any terms on the Scheduling screen. A teacher or room booked twice is refused, as on the screen. The same course and section number again is a change to that section.",
+  "columns": [
+   {
+    "name": "school_year",
+    "required": true,
+    "type": "text",
+    "help": "The year's name on the Enrollment screen.",
+    "example": "2027-28"
+   },
+   {
+    "name": "campus_key",
+    "required": true,
+    "type": "location key",
+    "help": "",
+    "example": "FHS"
+   },
+   {
+    "name": "course_code",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "ALG2"
+   },
+   {
+    "name": "section",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "01"
+   },
+   {
+    "name": "period",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "3"
+   },
+   {
+    "name": "term",
+    "required": false,
+    "type": "text",
+    "help": "A term on the Scheduling screen. Blank for a class that runs all year.",
+    "example": ""
+   },
+   {
+    "name": "teacher_email",
+    "required": false,
+    "type": "email",
+    "help": "The teacher of record.",
+    "example": "teacher@district.example"
+   },
+   {
+    "name": "room",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Room 204"
+   },
+   {
+    "name": "seats",
+    "required": false,
+    "type": "number",
+    "help": "Defaults to the district's setting.",
+    "example": "28"
+   }
+  ]
+ },
+ {
+  "kind": "course_requests",
+  "title": "Course requests",
+  "who": "Campus schedulers and counselors",
+  "description": "What each student asked to take in the year being planned. Load Students and Courses first. The scheduler fills first choices before alternates. A row for the same student and course replaces what is on file.",
+  "columns": [
+   {
+    "name": "student_number",
+    "required": true,
+    "type": "text",
+    "help": "The district's student number.",
+    "example": "S-1001"
+   },
+   {
+    "name": "course_code",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "ALG2"
+   },
+   {
+    "name": "priority",
+    "required": false,
+    "type": "number",
+    "help": "1 is first. Defaults to 1.",
+    "example": "1"
+   },
+   {
+    "name": "alternate",
+    "required": false,
+    "type": "yes | no",
+    "help": "Yes for a second choice, used only when a first choice doesn't fit.",
+    "example": "no"
+   }
+  ]
+ },
+ {
   "kind": "planning_priorities",
   "title": "Strategic priorities",
   "who": "Planning and Accountability (Manager and above)",

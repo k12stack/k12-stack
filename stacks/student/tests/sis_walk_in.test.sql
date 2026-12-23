@@ -36,3 +36,15 @@ select t_ok((select count(*) from schedule_changes where student = :'AVA' and re
 insert into schedule_seats (section, student) values ('f5000000-0000-0000-0000-000000000005', :'CAL');
 set role authenticated;
 select t_ok(suggest_schedule(:'AVA', :'YEAR', array[:'A', :'D']::uuid[]) -> 'left_out' @> '[{"why": "Already in this course"}, {"why": "Every section is full"}]', 'A course the student has, and one that is full, say so');
+
+-- ===== The master schedule and requests from a sheet =====
+reset role;
+create function load1(p_kind text, p_row jsonb) returns text language sql as $$ select (import_rows(p_kind, jsonb_build_array(p_row), true) -> 'results' -> 0) ->> 'message' $$; grant execute on function load1(text, jsonb) to authenticated;
+update people set email = 'tch2@example.test' where id = :'TCH2';
+set role authenticated;
+\set R '{"school_year": "This year", "campus_key": "RBE", "course_code": "WE", "section": "01", "period": "6", "teacher_email": "TCH2@example.test", "room": "Lab", "seats": "12"}'
+select load1('schedule_sections', :'R'), load1('schedule_sections', :'R'::jsonb || '{"seats": "14"}');
+select t_ok((select count(*) || ' ' || max(x ->> 'seats') from jsonb_array_elements(schedule_overview(:'YEAR') -> 'sections') x where x ->> 'period' = '6') = '1 14', 'A section comes in from a sheet, and the same row again changes it');
+select t_ok(load1('schedule_sections', :'R'::jsonb || '{"course_code": "WD", "section": "09"}') like '%already has a section that period%' and load1('schedule_sections', :'R'::jsonb || '{"section": "02", "term": "Winter"}') like '%no term named Winter%', 'A double booking and a term nobody made are refused');
+select load1('course_requests', '{"student_number": "S-1001", "course_code": "WE", "priority": "2"}'), load1('course_requests', '{"student_number": "S-1001", "course_code": "WD", "alternate": "Yes"}');
+select t_ok((select count(*) from jsonb_array_elements(student_schedule(:'AVA') -> 'requests')) = 2 and load1('course_requests', '{"student_number": "S-2001", "course_code": "WE"}') like '%aren''t part of your role%', 'Requests come in the same way, for one''s own students');

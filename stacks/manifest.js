@@ -1079,7 +1079,7 @@ export default {
         "Special programs": "sis.programs.refer",
         "Compare": "sis.calendar.manage"
       },
-      "importKinds": ["students", "student_families", "school_calendar", "enrollment_codes", "registration_requirements", "attendance_codes", "discipline_codes", "graduation_requirements", "past_enrollments", "past_grades", "past_absences"],
+      "importKinds": ["students", "student_families", "school_calendar", "enrollment_codes", "registration_requirements", "attendance_codes", "discipline_codes", "graduation_requirements", "past_enrollments", "past_grades", "past_absences", "schedule_sections", "course_requests"],
       "settingsCategories": ["Parent portal", "Student data protection", "Enrollment", "Attendance", "Scheduling", "Grades and transcripts", "Discipline"],
       "folders": ["stacks/student"],
       "dbModules": ["student"],

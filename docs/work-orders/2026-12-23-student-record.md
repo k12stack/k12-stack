@@ -26,6 +26,7 @@ Done when a district can close a school year, open the next with every student i
   Compare reads the old system's student list on the person's own computer or phone, sends only the eight columns compared, and lists what differs. Only counts are kept.
 - **One student's schedule (0408).** For a student who walks in: pick the courses, see the classes with a seat that fit together, and place the student in
   all of them or none. Teachers who already have their class see the student the same day; nothing else in the schedule goes out with it.
+- **Two more sheets on Import (0408):** the master schedule, and what students asked to take.
 - Website and iPhone: Next year, Compare, and the additions to Enrollment, Scheduling and the transcript. On the iPhone, a CSV file; on the website, CSV or Excel.
 
 ## Defaults a district or the owner may change

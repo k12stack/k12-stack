@@ -235,7 +235,7 @@ Work that is worth doing and is not in the current work order. One line each. No
 - SIS: a teacher's "Post grades" and "Take roll" buttons inside Teaching and Learning's own class page; today both are on Student Records screens.
 - SIS: fees, immunisations and health records (a nurse's screen); not in this work order.
 - SIS: goal progress reports to parents on the report card cycle, and a signature captured in the family portal rather than recorded by staff.
-- SIS: import kinds for grading periods, program deadline clocks and course requests (migration from an old SIS). Earlier enrollments, grades and absences: 0407.
+- SIS: import kinds for grading periods and program deadline clocks (migration from an old SIS). Earlier enrollments, grades and absences: 0407; the master schedule and course requests: 0408.
 - Energy: natural gas and water interval detectors beyond overnight use (flow that never reaches zero, a sudden step).
 - Energy: a meter replacement screen (close one meter, open the next, keep the history joined); today the columns exist and only Import fills them.
 - Energy: the "Run the checks now" button for a visitor's sandbox is the only sweep there; the hourly job skips sandboxes on purpose.

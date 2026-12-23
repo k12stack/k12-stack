@@ -118,5 +118,55 @@ begin
 exception when sqlstate 'P0S01' then return jsonb_build_object('allowed', false, 'reason', sqlerrm);
 end $$;
 
-revoke all on function _send_sections(uuid, uuid, uuid[]), _fit_courses(jsonb, bigint[]) from public, anon, authenticated;
+-- ------------------------------------------------------------------ two sheets: the master schedule, and what students asked for
+create or replace function _load_schedule_section(r jsonb) returns text language plpgsql security definer set search_path = public as $$
+declare y uuid; camp uuid; c uuid; t uuid; who uuid; x jsonb;
+begin
+  select id into y from school_years where name = _cell(r, 'school_year') and status <> 'Closed';
+  if y is null then raise exception 'There is no open school year named %.', _cell(r, 'school_year'); end if;
+  select location into camp from org_units u join records l on l.id = u.location where u.kind = 'campus' and l.key = _cell(r, 'campus_key') limit 1;
+  if camp is null then raise exception 'There is no campus with key %.', _cell(r, 'campus_key'); end if;
+  select id into c from courses where code = _cell(r, 'course_code') and active;
+  if c is null then raise exception 'There is no course with code %.', _cell(r, 'course_code'); end if;
+  if _cell(r, 'term') is not null then
+    select id into t from school_terms where year = y and lower(name) = lower(_cell(r, 'term'));
+    if t is null then raise exception 'There is no term named % in that year. Add it on the Scheduling screen first.', _cell(r, 'term'); end if;
+  end if;
+  if _cell(r, 'teacher_email') is not null then
+    select id into who from people where lower(email) = lower(_cell(r, 'teacher_email'));
+    if who is null then raise exception 'Nobody here has the email %.', _cell(r, 'teacher_email'); end if;
+  end if;
+  x := save_schedule_section(y, camp, c, _cell(r, 'section'), _cell(r, 'period'), who, _cell(r, 'room'), _cell(r, 'seats')::int, null, t);
+  if not (x ->> 'allowed')::boolean then raise exception '%', x ->> 'reason'; end if;
+  return format('%s section %s, period %s', _cell(r, 'course_code'), _cell(r, 'section'), _cell(r, 'period'));
+end $$;
+create or replace function _load_course_request(r jsonb) returns text language plpgsql security definer set search_path = public as $$
+declare sid uuid; c uuid; x jsonb;
+begin
+  select id into sid from students where local_id = _cell(r, 'student_number');
+  if sid is null then raise exception 'There is no student with number %.', _cell(r, 'student_number'); end if;
+  select id into c from courses where code = _cell(r, 'course_code') and active;
+  if c is null then raise exception 'There is no course with code %.', _cell(r, 'course_code'); end if;
+  x := save_course_request(sid, c, coalesce(_cell(r, 'priority')::int, 1), lower(coalesce(_cell(r, 'alternate'), 'no')) in ('yes', 'y', 'true', '1'));
+  if not (x ->> 'allowed')::boolean then raise exception '%', x ->> 'reason'; end if;
+  return format('%s asks for %s', _cell(r, 'student_number'), _cell(r, 'course_code'));
+end $$;
+create or replace function pg_temp.swap(p_fn regprocedure, p_from text, p_to text, p_times int default 1) returns void language plpgsql as $$
+declare def text := replace(pg_get_functiondef(p_fn), E'\r', ''); n int;
+begin
+  n := (length(def) - length(replace(def, p_from, ''))) / length(p_from);
+  if n <> p_times then raise exception 'schedule sheets: % changed (found % of "%"); update this migration', p_fn, n, left(p_from, 60); end if;
+  execute replace(def, p_from, p_to);
+end $$;
+select pg_temp.swap('_import_row(text,jsonb)', $x$  when 'past_enrollments' then$x$, $x$  when 'schedule_sections' then return _load_schedule_section(r);
+  when 'course_requests' then return _load_course_request(r);
+  when 'past_enrollments' then$x$);
+insert into import_kinds (kind, title, description, who, columns, sort) values
+  ('schedule_sections', 'Master schedule', 'Sections for the master schedule, before students are placed. Load Courses first, and add the year and any terms on the Scheduling screen. A teacher or room booked twice is refused, as on the screen. The same course and section number again is a change to that section.', 'Campus schedulers', '[{"name": "school_year", "required": true, "type": "text", "help": "The year''s name on the Enrollment screen.", "example": "2027-28"}, {"name": "campus_key", "required": true, "type": "location key", "help": "", "example": "FHS"}, {"name": "course_code", "required": true, "type": "text", "help": "", "example": "ALG2"}, {"name": "section", "required": true, "type": "text", "help": "", "example": "01"}, {"name": "period", "required": true, "type": "text", "help": "", "example": "3"}, {"name": "term", "required": false, "type": "text", "help": "A term on the Scheduling screen. Blank for a class that runs all year.", "example": ""}, {"name": "teacher_email", "required": false, "type": "email", "help": "The teacher of record.", "example": "teacher@district.example"}, {"name": "room", "required": false, "type": "text", "help": "", "example": "Room 204"}, {"name": "seats", "required": false, "type": "number", "help": "Defaults to the district''s setting.", "example": "28"}]'::jsonb, 67),
+  ('course_requests', 'Course requests', 'What each student asked to take in the year being planned. Load Students and Courses first. The scheduler fills first choices before alternates. A row for the same student and course replaces what is on file.', 'Campus schedulers and counselors', '[{"name": "student_number", "required": true, "type": "text", "help": "The district''s student number.", "example": "S-1001"}, {"name": "course_code", "required": true, "type": "text", "help": "", "example": "ALG2"}, {"name": "priority", "required": false, "type": "number", "help": "1 is first. Defaults to 1.", "example": "1"}, {"name": "alternate", "required": false, "type": "yes | no", "help": "Yes for a second choice, used only when a first choice doesn''t fit.", "example": "no"}]'::jsonb, 68)
+on conflict (kind) do update set title = excluded.title, description = excluded.description, who = excluded.who, columns = excluded.columns, sort = excluded.sort;
+update import_kinds set in_pieces = true where kind in ('schedule_sections', 'course_requests');
+insert into app_stack_imports (stack, kind) values ('student_records', 'schedule_sections'), ('student_records', 'course_requests') on conflict do nothing;
+
+revoke all on function _send_sections(uuid, uuid, uuid[]), _fit_courses(jsonb, bigint[]), _load_schedule_section(jsonb), _load_course_request(jsonb) from public, anon, authenticated;
 select _hand_functions_to_app();
