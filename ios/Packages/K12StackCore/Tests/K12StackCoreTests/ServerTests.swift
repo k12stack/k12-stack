@@ -191,6 +191,8 @@ final class ServerTests: XCTestCase {
             "save_program_deadline_rule", "save_registration_requirement", "save_schedule_section", "save_school_year", "schedule_overview", "set_case_team",
             "set_grading_period_status", "set_school_day", "set_school_year_status", "set_student_grad_plan", "sis_protection_overview", "start_registration",
             "student_roster", "student_transcript", "submit_registration", "take_attendance", "transfer_student", "withdraw_student",
+            "next_year_overview", "plan_next_year", "set_campus_feeder", "set_next_year", "approve_next_year", "rehearse_next_year", "start_next_year", "undo_next_year",
+            "registration_matches", "same_students", "mark_students_differ", "save_school_term", "remove_school_term", "comparison_history", "compare_students", "finish_comparison",
             "technology_app_overview", "technology_app_supplies", "technology_app_replacement", "technology_app_plan_lines", "technology_app_purchasing", "technology_app_team",
             "technology_app_automations", "equipment_search", "save_device", "request_restock", "adjust_it_stock", "create_replacement_plan",
             "adopt_replacement_plan", "archive_replacement_plan", "receive_po", "approve_department_requisition", "return_department_requisition", "team_locations",

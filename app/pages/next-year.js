@@ -12,7 +12,7 @@ export const countsLine = c => c ? [s(c.students, 'student'), `${s(c.next, 'move
 export async function nextYearPage(at = {}) {
   const r = await load('Next year', 'next_year_overview', { p_year: null, p_campus: at.campus || null, p_show: at.show || 'changed', p_find: at.find || null }); if (!r) return;
   const y = r.year, p = r.plan, from = r.from, kids = list(r.students), paths = list(r.paths), totals = list(r.totals), camps = list(r.campuses), problems = list(p?.problems);
-  const again = () => nextYearPage(at), arg = { p_year: y?.id };
+  const again = () => nextYearPage(at);
   const open = p && p.status !== 'Started', openPaths = paths.filter(x => !x.to_id);
   if (!y) { main().innerHTML = head('Next year', 'Moves every student to the next year at once.') + `<div class="notice">There is no year to plan yet. ${r.can_plan ? 'Add next year under Enrollment, then come back here.' : 'Student Services adds it first.'}</div>`; return; }
   const step = !p ? 1 : p.status === 'Draft' ? (problems.length ? 1 : 2) : p.status === 'Approved' ? 3 : 4;
@@ -45,22 +45,22 @@ export async function nextYearPage(at = {}) {
         { h: '', html: x => open && r.can_change ? `<button class="ghost sm" data-move="${x.id}" aria-label="Change next year for ${esc(x.name)}">Change</button>` : '' }], { search: false, empty: at.find ? 'Nobody by that name in the plan.' : 'Nobody in this list. Choose another list, or find a student by name.' }) +
       (kids.length >= 300 ? '<p class="small muted">The first 300 are shown. Find a student by name to see the rest.</p>' : '') +
       '<p class="small muted">The reason for keeping a student in a grade is kept with the record. The rules for keeping a student in a grade, and for who may decide it, come from state law and board policy: Pause and confirm.</p>') : '');
-  bind('#plan', 'click', () => send('plan_next_year', arg, x => `${s(x.students, 'student')} in the plan. Choices made by hand were kept.`, again));
+  bind('#plan', 'click', () => send('plan_next_year', { p_year: y.id }, x => `${s(x.students, 'student')} in the plan. Choices made by hand were kept.`, again));
   bind('#rehearse', 'click', async (e, b) => {
     b.disabled = true;
-    try { const x = await rpc('rehearse_next_year', arg); if (x.allowed === false) return toast(x.reason, 'bad');
+    try { const x = await rpc('rehearse_next_year', { p_year: y.id }); if (x.allowed === false) return toast(x.reason, 'bad');
       document.getElementById('rehearsed').innerHTML = card('Rehearsal', `<p><b>It works.</b> ${esc(countsLine(x.counts))}. Nothing was saved.</p>${table(list(x.counts.by_campus), [{ h: 'Campus', v: c => c.campus }, { h: `Students in ${y.name}`, v: c => c.students }], { search: false })}`);
     } catch (err) { toast(err.message, 'bad'); } finally { b.disabled = false; } });
-  bind('#approve', 'click', () => send('approve_next_year', arg, 'Approved', again));
-  const typed = (title, word, fn, ok, note) => formDialog(title, [{ name: 'y', label: `Type ${y.name} to go on`, required: true, full: true }], word, f => f.y.trim() !== y.name ? toast(`Type ${y.name} exactly.`, 'bad') : send(fn, arg, ok, again), note);
+  bind('#approve', 'click', () => send('approve_next_year', { p_year: y.id }, 'Approved', again));
+  const typed = (title, word, fn, ok, note) => formDialog(title, [{ name: 'y', label: `Type ${y.name} to go on`, required: true, full: true }], word, f => f.y.trim() !== y.name ? toast(`Type ${y.name} exactly.`, 'bad') : send(fn, { p_year: y.id }, ok, again), note);
   bind('#start', 'click', () => typed(`Start ${esc(y.name)}`, 'Start the year', 'start_next_year', x => `${y.name} started. ${countsLine(x.counts)}.`, `Every student in the plan moves now, last year's classes are put away, and ${esc(y.name)} becomes the current year. It can be undone until attendance or grades are entered in the new year.`));
   bind('#undo', 'click', () => typed(`Undo the start of ${esc(y.name)}`, 'Undo', 'undo_next_year', 'Undone. Everyone is back where they were.', 'Every student goes back to the grade and campus they had. The plan stays, approved.'));
   bind('[data-path]', 'click', (e, b) => { const [c, g, to] = b.dataset.path.split('|');
-    formDialog(`Where grade ${esc(g)} goes`, [{ name: 'to', label: 'Campus', type: 'select', options: pick(camps), value: to }], 'Save', f => send('set_campus_feeder', { ...arg, p_campus: c, p_grade: g, p_to_campus: f.to }, x => `${s(x.students, 'student')} set`, again), 'Students set by hand keep their own campus.'); });
+    formDialog(`Where grade ${esc(g)} goes`, [{ name: 'to', label: 'Campus', type: 'select', options: pick(camps), value: to }], 'Save', f => send('set_campus_feeder', { p_year: y.id, p_campus: c, p_grade: g, p_to_campus: f.to }, x => `${s(x.students, 'student')} set`, again), 'Students set by hand keep their own campus.'); });
   bind('[data-move]', 'click', (e, b) => { const x = kids.find(k => k.id === b.dataset.move);
     formDialog(`${esc(x.name)}: ${esc(y.name)}`, [{ name: 'action', label: 'Next year', type: 'select', value: x.action, options: [...Object.entries(ACTIONS).map(([value, label]) => ({ value, label })), ...(x.by_hand ? [{ value: 'auto', label: 'Follow the plan again' }] : [])] },
       { name: 'to', label: 'Campus', type: 'select', blank: 'As the plan has it', options: pick(camps), value: x.by_hand ? x.to_id : '', help: 'Only when the student moves up or stays.' }, { name: 'reason', label: 'Why', type: 'textarea', full: true, help: 'Needed unless the student moves up. Kept with the record.' }], 'Save',
-      f => send('set_next_year', { ...arg, p_student: x.id, p_action: f.action, p_to_campus: ['next', 'same_grade'].includes(f.action) ? f.to || null : null, p_reason: f.reason || null }, 'Saved. An approved plan goes back for approval.', again)); });
+      f => send('set_next_year', { p_year: y.id, p_student: x.id, p_action: f.action, p_to_campus: ['next', 'same_grade'].includes(f.action) ? f.to || null : null, p_reason: f.reason || null }, 'Saved. An approved plan goes back for approval.', again)); });
   const show = () => nextYearPage({ show: document.getElementById('ny-show').value, campus: document.getElementById('ny-campus')?.value || '', find: document.getElementById('ny-name').value.trim() });
   bind('#ny-show', 'change', show); bind('#ny-campus', 'change', show); bind('#ny-find', 'submit', e => { e.preventDefault(); show(); });
 }

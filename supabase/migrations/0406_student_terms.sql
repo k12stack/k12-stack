@@ -20,6 +20,7 @@ create table school_terms (
 select _org_table('school_terms');
 create unique index school_terms_name on school_terms (org_id, year, name);
 create policy st_read on school_terms for select to authenticated using (true);
+create policy superintendent_reads on school_terms for select to authenticated using ((select reads_all()));
 grant select on school_terms to authenticated;
 alter table schedule_sections add column if not exists term uuid references school_terms(id);     -- null: the whole year
 

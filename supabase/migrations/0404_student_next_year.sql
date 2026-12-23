@@ -351,7 +351,9 @@ insert into subscriptions (stack, pattern, purpose, handler) values
   ('learning', 'student.year.*', 'Close last year''s classes when a new school year starts, and open them again if that is undone', 'learning_on_year')
 on conflict (stack, pattern) do update set handler = excluded.handler, purpose = excluded.purpose;
 
-insert into app_menu_screens (stack, screen, needs) values ('student_records', 'Next year', array['cap:sis.enroll.manage']::text[]) on conflict do nothing;
+insert into app_menu_screens (stack, screen, needs) values
+  ('student_records', 'Next year', array['cap:sis.enroll.manage']::text[]) on conflict do nothing;
+select _register_app_screen('student_records', 'Next year', 'Student Records', 'Next year', 'arrow.up.forward.square', '_app_menu_may(text,text)', 35);
 
 revoke all on function _grade_no(text), _next_grade(text), _year_plan(uuid), _fill_year_plan(uuid), _year_plan_problems(year_plans), _start_year(uuid), _may_start_year(year_plans), _why_no_undo(year_plans), learning_on_year(bigint)
   from public, anon, authenticated;

@@ -135,6 +135,8 @@ struct AreaScreenView: View {
         case ("student_records", "Students"): StudentRecordsStudentsView()
         case ("student_records", "Families"): StudentRecordsFamiliesView()
         case ("student_records", "Enrollment"): StudentRecordsEnrollmentView()
+        case ("student_records", "Next year"): StudentRecordsNextYearView()
+        case ("student_records", "Compare"): StudentRecordsCompareView()
         case ("student_records", "Attendance"): StudentRecordsAttendanceView()
         case ("student_records", "Scheduling"): StudentRecordsSchedulingView()
         case ("student_records", "Report cards"): StudentRecordsReportCardsView()

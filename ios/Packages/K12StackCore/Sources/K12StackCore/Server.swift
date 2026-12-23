@@ -750,6 +750,23 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case take_attendance
     case transfer_student
     case withdraw_student
+    // Next year, look-alike students, terms and Compare (0404 to 0407)
+    case next_year_overview
+    case plan_next_year
+    case set_campus_feeder
+    case set_next_year
+    case approve_next_year
+    case rehearse_next_year
+    case start_next_year
+    case undo_next_year
+    case registration_matches
+    case same_students
+    case mark_students_differ
+    case save_school_term
+    case remove_school_term
+    case comparison_history
+    case compare_students
+    case finish_comparison
     // Technology screens (0298)
     case technology_app_overview
     case technology_app_supplies
