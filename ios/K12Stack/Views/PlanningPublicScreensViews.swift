@@ -2,7 +2,7 @@ import K12StackCore
 import SwiftUI
 
 // The Planning and Funding screens and the Public Information screens on the phone (0300). One native screen draws
-// each of the nineteen from the server's answer (planning_app_screen and pir_app_screen), which reads the website's
+// each of the twenty from the server's answer (planning_app_screen and pir_app_screen), which reads the website's
 // own function for the screen after the website's menu rule. Every step the website offers a person on these screens
 // is offered here, with the same form, and runs the website's own function for it, which checks again who may.
 //
@@ -127,14 +127,18 @@ private struct PPActions: View {
                 PPActionMenu(stack: stack, group: group, actions: entry.actions, onDone: onDone)
             } else {
                 ForEach(entry.actions) { action in
-                    PPActionButton(stack: stack, action: action, onDone: onDone)
+                    if action.paper != nil {
+                        PaperButton(action: action)
+                    } else {
+                        PPActionButton(stack: stack, action: action, onDone: onDone)
+                    }
                 }
             }
         }
         ForEach(actions.filter(\.isLink)) { link in
             if let open = link.open {
                 NavigationLink {
-                    PPScreenView(stack: stack, screen: open.screen, title: link.label, args: open.args)
+                    PPOpenView(stack: stack, open: open, title: link.label)
                 } label: {
                     Label(link.label, systemImage: "arrow.right.circle")
                 }
@@ -182,7 +186,7 @@ struct PPScreenView: View {
         .navigationBarTitleDisplayMode(.inline)
         .modifier(PPSearch(search: answer?.search, text: $search, submit: { Task { await set(answer?.search?.key, search) } }))
         .navigationDestination(item: $opened) { open in
-            PPScreenView(stack: stack, screen: open.screen, title: open.screen, args: open.args)
+            PPOpenView(stack: stack, open: open)
         }
         .task { if answer == nil { await load() } }
         .refreshable { await load() }
@@ -245,7 +249,7 @@ struct PPScreenView: View {
                         }
                     } else if let open = row.open {
                         NavigationLink {
-                            PPScreenView(stack: stack, screen: open.screen, title: row.title, args: open.args)
+                            PPOpenView(stack: stack, open: open, title: row.title)
                         } label: {
                             PPRowView(row: row)
                         }
@@ -253,6 +257,9 @@ struct PPScreenView: View {
                         PPRowView(row: row)
                     }
                 }
+                ShareListButton(stack: stack, screen: screen, records: section.rows.map { row in
+                    ListDownload.Record(title: row.title, detail: row.detail, value: row.value, status: row.status, facts: row.facts.map { [$0.label, $0.value] })
+                })
             } header: {
                 Text(PlanningPublicScreens.plain(section.title))
             } footer: {
@@ -362,11 +369,24 @@ struct PPRecordView: View {
                         })
                         if let open = row.open {
                             NavigationLink {
-                                PPScreenView(stack: stack, screen: open.screen, title: open.screen, args: open.args)
+                                PPOpenView(stack: stack, open: open)
                             } label: {
-                                Label("Open", systemImage: "arrow.right.circle")
+                                Label(open.label ?? String(localized: "Open"), systemImage: "arrow.right.circle")
                             }
                         }
+                    }
+                }
+                if !row.files.isEmpty {
+                    Section {
+                        ForEach(row.files) { file in
+                            NavigationLink {
+                                ReleaseFileDestination(file: file, title: row.title)
+                            } label: {
+                                Label(file.label, systemImage: file.which == .mark ? "highlighter" : file.which == .add ? "doc.badge.plus" : "doc.richtext")
+                            }
+                        }
+                    } header: {
+                        Text("Files")
                     }
                 }
                 if !row.facts.isEmpty {

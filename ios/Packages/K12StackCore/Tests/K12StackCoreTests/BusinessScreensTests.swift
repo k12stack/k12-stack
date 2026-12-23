@@ -50,6 +50,11 @@ final class BusinessScreensTests: XCTestCase {
         XCTAssertEqual(s.waitingOnMe.map(\.id), ["REQ-1"])
     }
 
+    func testAnOrderSaysWhereItIsReceived() {
+        let s = BusinessScreens.Screen(json: json(#"{"allowed": true, "sections": [{"title": "Purchase orders", "rows": [{"id": "PO-1", "title": "Lab Co", "receive": "PO-1"}, {"id": "PO-2", "title": "Cable Co"}]}]}"#))
+        XCTAssertEqual(s.sections[0].rows.map(\.receive), ["PO-1", nil])
+    }
+
     func testARecordsOwnLinesAreRead() {
         let s = BusinessScreens.Screen(json: json(#"""
         {"allowed": true, "screen": "Cards and travel", "sections": [{"title": "Expense and mileage reports", "rows": [
@@ -86,7 +91,7 @@ final class BusinessScreensTests: XCTestCase {
     }
 
     func testTheScreensAreTheWebsitesMenuInOrderAndTheArgumentsNameOne() {
-        XCTAssertEqual(BusinessScreens.screens.count, 29)
+        XCTAssertEqual(BusinessScreens.screens.count, 30)
         XCTAssertEqual(BusinessScreens.screens.first, "Overview")
         XCTAssertEqual(BusinessScreens.screens.last, "Switching over")
         XCTAssertEqual(BusinessScreens.screens.firstIndex(of: "Contract review"), BusinessScreens.screens.firstIndex(of: "Contracts").map { $0 + 1 })

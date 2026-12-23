@@ -82,6 +82,7 @@ struct CleanlinessView: View {
                     .accessibilityElement(children: .combine)
                 }
             }
+            ShareListButton(stack: "work_orders", screen: "Cleanliness", records: ListDownload.records(card.needsFirst))
         } header: {
             Text("Campuses, most in need first")
         }
@@ -100,6 +101,7 @@ struct CleanlinessView: View {
                         }
                     }
                 }
+                ShareListButton(stack: "work_orders", screen: "Cleanliness", records: ListDownload.records(card.byArea))
             } header: {
                 Text("By area, on each campus's latest walk")
             }

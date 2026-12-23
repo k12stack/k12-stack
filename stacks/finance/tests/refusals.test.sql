@@ -11,7 +11,7 @@ create temp table _fns as
    where n.nspname = 'public' and p.prosrc ~ $$(authorize|refuse)\('(finance|procurement)\.$$;
 -- Helpers whose text is handed back as a refusal reason.
 insert into _fns select p.proname, p.prosrc from pg_proc p join pg_namespace n on n.oid = p.pronamespace
- where n.nspname = 'public' and p.proname in ('journal_unbalanced', 'reconciliation_state', 'period_closed_reason', '_receive_stop', '_doc_missing', 'receipt_form');
+ where n.nspname = 'public' and p.proname in ('journal_unbalanced', 'reconciliation_state', 'period_closed_reason', '_receive_stop', '_doc_missing', 'receipt_form', '_read_lines');
 
 -- Every literal or format() reason, with its placeholders.
 create temp table _reasons as
@@ -50,6 +50,7 @@ select t_ok(not exists (
   select 1 from _fns, regexp_matches(src, $$(?:refuse\('(?:finance|procurement)[\w.]*',\s*|'reason',\s*)([^,)]+)$$, 'g') m
    where trim(m[1]) !~ $$^(format\(|'|case\M|first \|\| case)$$
      and trim(m[1]) not in ('shut', 'bad', 'c.note', 'chk ->> ''reason''', 'st ->> ''error''', 'bad ->> ''rule''', 'p_reason', 'trim(p_reason', 'stop', 'form ->> ''duplicate''',
+       'r ->> ''error''',   -- 0379: _read_lines, whose wording is read above
        '_board_waiting_words(q')),   -- 0355: where the Board's decision stands, always two sentences
   'Every reason not written in place comes from a helper this test checks');
 

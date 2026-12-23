@@ -24,19 +24,31 @@ create temp table before_demo as select key, value from settings where org_id = 
 \i supabase/seed/demo_elevate.sql
 \i supabase/seed/demo_elevate_screens.sql
 \i supabase/seed/demo_planning.sql
+\i supabase/seed/demo_grants_plans.sql
 \i supabase/seed/demo_signatures.sql
 \i supabase/seed/demo_signature_todos.sql
 \i supabase/seed/demo_transportation.sql
 \i supabase/seed/demo_safety.sql
 \i supabase/seed/demo_cleanliness.sql
 \i supabase/seed/demo_procedures.sql
+\i supabase/seed/demo_work_orders.sql
 \i supabase/seed/demo_tickets.sql
 \i supabase/seed/demo_facility_rentals_screens.sql
+\i supabase/seed/demo_rentals_transfers.sql
+\i supabase/seed/demo_forms.sql
+\i supabase/seed/demo_checkout.sql
+\i supabase/seed/demo_order_lines.sql
 \i supabase/seed/demo_contracts.sql
 \i supabase/seed/demo_time_off.sql
 \i supabase/seed/demo_time_pay.sql
 \i supabase/seed/demo_leaving.sql
 \i supabase/seed/demo_architects.sql
+\i supabase/seed/demo_help_desk.sql
+\i supabase/seed/demo_board_desk.sql
+\i supabase/seed/demo_attendance_follow_up.sql
+\i supabase/seed/demo_assets_checks.sql
+\i supabase/seed/demo_records_release.sql
+\i supabase/seed/demo_counsel.sql
 
 create temp table demo_was as select key, value from settings where org_id = 'a0000000-0000-0000-0000-000000000001';
 insert into auth.users (id, email, email_confirmed_at, is_anonymous) values ('10000000-0000-0000-0000-0000000000a1', 'gina@smalltown-isd.example', now(), false);

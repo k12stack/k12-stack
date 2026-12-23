@@ -16,6 +16,12 @@ export function procurement(sb) {
     /** Approving issues the PO. Returns { allowed, po } or { allowed: false, reason }. */
     approveRequisition: id => call(sb, 'approve_requisition', { p_req: id }),
     receive: (po, note = null) => call(sb, 'receive_po', { p_po: po, p_note: note }),
+    // Orders made of lines (0379): lines are [{ description, qty, unit, unit_price, deliver_to, account | split: [{ account, amount }] }]
+    submitRequisitionLines: ({ title, department, vendorKey, lines }) =>
+      call(sb, 'submit_requisition_lines', { p_title: title, p_department: department, p_vendor_key: vendorKey, p_lines: lines }),
+    orderLines: id => call(sb, 'order_lines', { p_id: id }),
+    receiveLines: (po, lines, note = null) => call(sb, 'record_delivery', { p_po: po, p_lines: lines, p_note: note }),
+    returnLines: (po, lines, reason) => call(sb, 'record_return', { p_po: po, p_lines: lines, p_reason: reason }),
     setInventory: (itemKey, locationKey, { onHand, reorderPoint = 0, reorderQty = 0, unitCost = 0 }) =>
       call(sb, 'set_inventory', { p_item_key: itemKey, p_location_key: locationKey, p_on_hand: onHand,
         p_reorder_point: reorderPoint, p_reorder_qty: reorderQty, p_unit_cost: unitCost }),

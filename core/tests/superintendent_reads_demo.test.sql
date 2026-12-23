@@ -94,8 +94,9 @@ select t_ok(not exists (
 
 select t_ok((select count(*) from capabilities where app_id = 'student_records' and record_class is distinct from 'student') = 0
             and (select record_class from capabilities where key = 'learning.class.teach') = 'student'
-            and (select count(*) from capabilities where app_id in ('hr', 'technology', 'campus') and record_class is not null) = 0,
-  'Every Student Records capability, and the classroom ones that open a roster, is marked as opening a student record');
+            and (select count(*) from capabilities where app_id in ('hr', 'technology', 'campus') and record_class is not null and key <> 'technology.checkout.manage') = 0
+            and (select record_class from capabilities where key = 'technology.checkout.manage') = 'student',
+  'Every Student Records capability, the classroom ones that open a roster, and Technology''s check-out (0378), is marked as opening a student record');
 
 -- The reviewed views that only read and write a log line or a refusal: the only ones that carry the reading mark. The API
 -- runs them where a change is possible (they write the log), so the mark is what lets the superintendent read there.
@@ -108,11 +109,7 @@ create temp view sr_marked as
                    and b.proargtypes = p.proargtypes);
 select t_ok(
   (select coalesce(array_agg(name order by name), '{}') from sr_marked)
-  = array['campus_absences', 'campus_fill_board', 'campus_grading_timeliness', 'campus_job_subs', 'campus_overview', 'campus_staff_list',
-          'class_gradebook', 'class_page', 'cyber_audit_run', 'cyber_overview', 'eligibility_watch', 'family_registration_status',
-          'grading_desk', 'hr_subs',
-          'incident_detail', 'net_discovered_list', 'net_discovery_state', 'program_case_detail', 'quiz_attempt', 'quiz_results',
-          'restraint_detail', 'reveal_student_field', 'student_work'],
+  = array['athletic_team', 'attendance_follow_up_student', 'attendance_letter', 'attendance_packet', 'campus_absences', 'campus_fill_board', 'campus_grading_timeliness', 'campus_job_subs', 'campus_overview', 'campus_staff_list', 'class_gradebook', 'class_page', 'cyber_audit_run', 'cyber_overview', 'eligibility_watch', 'family_registration_status', 'form_answer', 'grading_desk', 'hr_subs', 'incident_detail', 'net_discovered_list', 'net_discovery_state', 'program_case_detail', 'quiz_attempt', 'quiz_results', 'restraint_detail', 'reveal_student_field', 'student_work', 'transfer_detail'],
   'Only the reviewed views that read and log carry the reading mark: '
   || (select coalesce(string_agg(name, ', ' order by name), 'none') from sr_marked));
 

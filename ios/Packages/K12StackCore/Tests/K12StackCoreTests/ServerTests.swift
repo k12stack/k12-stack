@@ -105,6 +105,11 @@ final class ServerTests: XCTestCase {
             "ss_campuses", "ss_save_campus_profile", "ss_counsel", "ss_grants", "ss_grant", "ss_revoke_grant", "ss_grant_people",
             "ticket_events_list", "ticket_event", "ticket_event_save", "ticket_issue", "ticket_void", "ticket_scan",
             "tr_my_run_stops", "tr_run_riders",
+            "work_order_job", "plan_work_order", "reply_work_order", "reopen_work_order", "log_work_order_labor", "remove_work_order_labor",
+            "set_person_trade", "send_work_to_vendor", "close_vendor_job", "match_vendor_invoice", "my_requests", "work_orders_list",
+            "save_work_order_view", "delete_work_order_view", "stock_app", "save_stock_place", "move_parts", "record_stock_count",
+            "decide_stock_count", "building_registers", "save_asbestos_place", "save_asbestos_plan", "record_asbestos_check", "save_building_person",
+            "plan_pest_treatment", "pest_sign_given", "close_pest_treatment", "record_building_notice",
             "wo_app_overview", "wo_app_assets", "wo_app_inspections", "wo_app_campus_health", "wo_app_parts", "save_asset",
             "record_inspection", "rentals_app_overview", "rentals_app_requests", "rentals_app_calendar", "rentals_app_payments", "rentals_app_organizations",
             "rentals_app_venues", "rentals_app_blackouts", "rentals_app_book", "rentals_app_my_bookings", "approve_reservation", "deny_reservation",
@@ -191,6 +196,20 @@ final class ServerTests: XCTestCase {
             "save_program_deadline_rule", "save_registration_requirement", "save_schedule_section", "save_school_year", "schedule_overview", "set_case_team",
             "set_grading_period_status", "set_school_day", "set_school_year_status", "set_student_grad_plan", "sis_protection_overview", "start_registration",
             "student_roster", "student_transcript", "submit_registration", "take_attendance", "transfer_student", "withdraw_student",
+            "add_packet_paper", "assign_discipline_action", "attendance_follow_up", "attendance_follow_up_student", "attendance_letter", "attendance_packet",
+            "close_attendance_follow_up", "complete_discipline_reminder", "decide_attendance_letter", "decide_discipline_request", "decide_student_limit", "discipline_limits",
+            "draft_attendance_letter", "email_attendance_letter", "prepare_attendance_packet", "record_attendance_step", "record_letter_delivery", "record_packet_result",
+            "review_attendance_packet", "save_attendance_letter", "save_attendance_template", "save_student_limit",
+            "forms_home", "form_choices", "save_form", "submit_form", "form_version", "decide_form",
+            "close_form", "remind_form", "form_to_answer", "send_form_answer", "form_answers_list", "form_answer",
+            "decide_form_answer", "form_adults", "record_paper_answer",
+            "close_out_rental", "rental_closeouts", "energy_data_sources", "enter_utility_bill", "load_meter_readings",
+            "transfers_overview", "transfer_detail", "decide_transfer", "answer_transfer", "enter_transfer",
+            "save_transfer_seats", "athletics_overview", "athletic_team", "save_athletic_team", "save_athletic_form",
+            "set_team_coach", "set_team_player", "record_athletic_item",
+            "check_out", "check_in", "checkout_overview", "checkout_students", "checkout_student", "checkout_item",
+            "record_item_loss", "take_back_item_loss", "start_item_count", "count_items", "item_count", "close_item_count",
+            "checkout_lists", "save_material_title", "save_material_copies", "save_checkout_price", "set_checkout_campus",
             "next_year_overview", "plan_next_year", "set_campus_feeder", "set_next_year", "approve_next_year", "rehearse_next_year", "start_next_year", "undo_next_year",
             "registration_matches", "same_students", "mark_students_differ", "save_school_term", "remove_school_term", "comparison_history", "compare_students", "finish_comparison",
             "student_schedule", "suggest_schedule", "place_student",
@@ -204,9 +223,9 @@ final class ServerTests: XCTestCase {
             "cyber_incident_step", "cyber_record_training", "cyber_update_staff_training", "cyber_people_options", "cyber_save_settings", "cyber_save_app",
             "cyber_save_metric", "cyber_clear_prohibited", "cyber_audit_run",
             "business_app_screen",
-            "recognize_document", "receipt_form", "submit_receipt", "attach_card_receipt", "delivery_form", "record_delivery",
+            "recognize_document", "receipt_form", "submit_receipt", "attach_card_receipt", "delivery_form", "record_delivery", "order_lines", "record_return",
             "vendor_matches", "file_vendor_paper", "keep_document", "contract_review_form", "submit_contract_review", "contract_review",
-            "governance_app_screen", "communications_app_screen", "file_document", "add_impact_obligation", "answer_trustee_question", "approve_alert_template",
+            "governance_app_screen", "core_app_screen", "communications_app_screen", "file_document", "add_impact_obligation", "answer_trustee_question", "approve_alert_template",
             "approve_message", "attach_item_document", "build_board_packet", "cancel_message", "change_closed_record", "confirm_posting",
             "correct_segment", "decide_policy_finding", "draft_message", "draft_minutes", "edit_minutes", "file_closed_record",
             "file_policy", "link_finding_revision", "load_transcript", "mark_item_ready", "move_impact", "move_policy_revision",
@@ -217,18 +236,32 @@ final class ServerTests: XCTestCase {
             "save_obligation", "save_policy", "save_policy_revision", "save_recording", "save_training_requirement", "send_alert",
             "send_revision_to_board", "set_aside_law_change", "set_impact_policy", "set_minutes_status", "set_trustee_access", "strike_mark",
             "strike_motion", "strike_trustee_training", "submit_message", "verify_law_change", "withdraw_agenda_item", "withdraw_board_packet", "hold_meeting",
+            "pir_release", "pir_file_path", "pir_file_add", "pir_file_treat", "pir_file_remove", "pir_mark_add",
+            "pir_mark_change", "pir_released_copy", "pir_set_submit", "pir_set_take_back", "pir_save_withhold_reason", "pir_retire_withhold_reason",
+            "pir_set_decide", "pir_deliver", "pir_delivery_end", "pir_set_pull_back",
             "planning_app_screen", "pir_app_screen", "planning_app_record_meeting", "pir_attach_upload", "delegate_task", "pf_create_plan",
             "pf_submit_plan", "pf_revise_plan", "pf_copy_plan_forward", "pf_record_board_action", "pf_save_need", "pf_save_goal",
             "pf_save_objective", "pf_save_strategy", "pf_save_funding", "pf_withdraw_funding", "pf_save_action", "pf_set_strategy_status",
             "pf_record_measurement", "pf_set_addresses", "pf_save_review_window", "pf_save_committee", "pf_save_committee_member", "pf_end_committee_member",
             "pf_save_meeting", "pf_save_priority", "fp_save_grant", "fp_add_amendment", "fp_set_allocation", "fp_save_requirement",
-            "fp_activate_template", "fp_mark_not_applicable", "fp_link_plan", "pir_intake", "pir_assign", "pir_update_assignment",
+            "fp_activate_template", "fp_mark_not_applicable", "fp_link_plan", "pf_plan_paper", "pf_publish_plan", "pf_unpublish_plan", "fp_package", "pir_intake", "pir_assign", "pir_update_assignment",
             "pir_cancel_assignment", "pir_send_back", "pir_record_event", "pir_correct_event", "pir_withdraw_by_rule", "pir_update",
             "pir_note", "pir_set_status", "pir_certify", "pir_save_nonbusiness_day", "pir_remove_nonbusiness_day", "pir_set_reading",
             "pir_search_records", "pir_queue_search", "pir_cancel_search", "pir_explain_sources", "pir_decide_suggestion", "pir_suggest",
             "pir_review_items", "pir_save_connector", "pir_verify_connector", "pir_save_source", "pir_retire_source",
             "mfa_status", "mfa_verified", "mfa_turn_off", "mfa_rules", "mfa_resets_list", "mfa_reset_request", "mfa_reset_decide",
             "backup_overview",
+            "reply_it_ticket", "close_my_ticket", "find_guides", "guides_for_request", "read_guide", "mark_guide", "guide_desk", "save_guide",
+            "decide_guides", "retire_guide", "staff_directory", "save_staff_contact", "leave_out_of_directory", "my_links", "links_kept", "save_link",
+            "public_board_screen", "public_districts", "public_portals", "acknowledge_hold", "add_grievance_file", "add_hold_custodians",
+            "add_my_grievance_file", "approve_destruction", "approve_legal_change", "ask_trustee_question", "assign_grievance", "assign_legal_role",
+            "board_paper", "cancel_destruction", "classify_records", "confirm_copy_destroyed", "decide_district_grievance", "end_legal_role",
+            "enter_grievance", "enter_grievance_appeal", "execute_destruction", "extend_hold_scope", "file_closed_paper", "file_public_grievance",
+            "grievance_file", "my_grievance_file", "my_grievance_step", "note_grievance", "open_closed_paper", "place_hold",
+            "propose_legal_change", "record_grievance_hearing", "release_closed_paper", "release_hold", "remove_closed_paper", "request_destruction",
+            "review_hold", "send_grievance_back", "set_grievance_hearing", "set_grievance_named", "set_policy_public", "step_aside_from_grievance",
+            "trustee_closed_paper", "trustee_paper", "withdraw_trustee_question", "board_file_path", "my_grievance_file_path", "link_trustee_account",
+            "district_copies_overview", "reporting_copy_overview", "log_list_download", "asset_find",
         ])
     }
 
@@ -243,6 +276,40 @@ final class ServerTests: XCTestCase {
         let body = try JSONValue.parse(try XCTUnwrap(request.httpBody))
         XCTAssertEqual(body["p_key"]?.string, "procurement.stock")
         XCTAssertEqual(body["p_args"], json(#"{"facts": {}}"#))
+    }
+
+    func testAPublicPageNeedsNoSignInAndNothingElseIsReadWithoutOne() throws {
+        let requests = ServerRequests(address: try address())
+        let made = try XCTUnwrap(requests.publicRPC(.public_board_screen, args: json(#"{"p_district": "demo", "p_screen": "Policies"}"#)))
+        XCTAssertEqual(made.url?.path, "/rest/v1/rpc/public_board_screen")
+        XCTAssertNil(made.value(forHTTPHeaderField: "Authorization"))
+        XCTAssertNil(requests.publicRPC(.governance_app_screen, args: .null))
+        XCTAssertEqual(ServerCall.allCases.filter(\.isPublic), [.public_board_screen, .public_districts, .public_portals])
+    }
+
+    func testSomeoneWithNoStaffAccountSignsInWithACodeEmailedToThem() throws {
+        let requests = ServerRequests(address: try address())
+        let ask = try XCTUnwrap(requests.emailCode(" Lee@Families.example "))
+        XCTAssertEqual(ask.url?.path, "/auth/v1/otp")
+        XCTAssertEqual(try JSONValue.parse(try XCTUnwrap(ask.httpBody))["email"], .string("lee@families.example"))
+        XCTAssertNil(requests.emailCode("lee@families"))
+        let check = try XCTUnwrap(requests.checkEmailCode("lee@families.example", code: "123 456"))
+        XCTAssertEqual(check.url?.path, "/auth/v1/verify")
+        XCTAssertEqual(try JSONValue.parse(try XCTUnwrap(check.httpBody))["token"], .string("123456"))
+        XCTAssertNil(requests.checkEmailCode("lee@families.example", code: "12"))
+    }
+
+    func testAStoredFileIsReadStoredAndRemovedOnlyAtItsOwnPlace() throws {
+        let requests = ServerRequests(address: try address())
+        let org = "11111111-2222-3333-4444-555555555555", sha = String(repeating: "ab", count: 32)
+        let file = StoredFile(bucket: StoredFile.boardBucket, path: "\(org)/grievance/\(org)/\(sha).pdf")
+        XCTAssertEqual(requests.readStored(file, accessToken: "t")?.url?.path, "/storage/v1/object/authenticated/board-files/\(file.path)")
+        XCTAssertEqual(requests.putStored(file, data: Data([1]), accessToken: "t")?.value(forHTTPHeaderField: "Content-Type"), "application/pdf")
+        XCTAssertEqual(requests.removeStored(file, accessToken: "t")?.httpMethod, "DELETE")
+        let other = StoredFile(bucket: "elsewhere", path: file.path)
+        XCTAssertNil(requests.readStored(other, accessToken: "t"))
+        XCTAssertNil(requests.removeStored(other, accessToken: "t"))
+        XCTAssertNil(requests.sample(file), "Only the demo's own papers come from the website")
     }
 
     func testAFunctionWithNoArgumentsSendsAnEmptyObject() throws {

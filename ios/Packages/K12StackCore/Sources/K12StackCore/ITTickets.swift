@@ -210,6 +210,10 @@ public struct ITTicketCard: Sendable, Equatable {
     /// The stack's recommended technician (recommend_assignee), with its reasons, when nobody has it yet.
     public var recommendation: CheckCard?
     public var recommendedPerson: String?
+    /// What the person who sent it and IT said to each other (0358), and whether this person may add to it.
+    public var replies: [StaffHelp.Reply]
+    public var mayReply: Bool
+    public var sentByMe: Bool
 
     public init(json: JSONValue) {
         allowed = json["allowed"]?.bool ?? false
@@ -243,6 +247,9 @@ public struct ITTicketCard: Sendable, Equatable {
         mayTake = json["may_take"]?.bool ?? false
         myID = json["my_id"]?.string
         team = TeamMember.list(json["team"])
+        replies = StaffHelp.Reply.list(json["replies"])
+        mayReply = json["may_reply"]?.bool ?? false
+        sentByMe = json["sent_by_me"]?.bool ?? false
         if let rec = json["recommendation"], !rec.isNull, let verdict = rec["verdict"]?.string {
             let reasons: [CheckReason] = (rec["reasons"]?.array ?? []).map { row in
                 CheckReason(name: "", ok: row["ok"]?.bool, text: row["text"]?.string ?? "")

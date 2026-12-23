@@ -30,3 +30,14 @@
 .pf-pick small { color: var(--ink-muted); display: block; }
 @media (max-width: 640px) { .pf-law { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .pf-meter i { transition: none; } }
+
+/* A paper: a plan to print, a plan in public, a requirement list (app/paper.js) */
+.paper { max-width: 52rem; line-height: 1.55; }
+.paper h1 { font-size: 1.7rem; margin: 0 0 .4rem; } .paper h2 { font-size: 1.25rem; margin: 2rem 0 .5rem; padding-top: .6rem; border-top: 2px solid var(--line-strong); }
+.paper h3 { font-size: 1.08rem; margin: 1.4rem 0 .3rem; } .paper h4 { font-size: 1rem; margin: 1rem 0 .2rem; }
+.paper p { margin: .3rem 0 .6rem; } .pp-facts { border-collapse: collapse; margin: .2rem 0 .8rem; width: 100%; }
+.pp-facts th { text-align: left; vertical-align: top; font-weight: 600; width: 15rem; padding: .2rem 1rem .2rem 0; } .pp-facts td { padding: .2rem 0; overflow-wrap: anywhere; }
+.pp-note { border-left: 3px solid var(--line-strong); padding-left: .8rem; } .pp-foot { margin-top: 2rem !important; font-size: .85rem; overflow-wrap: anywhere; }
+.pp-bar { display: flex; gap: 1rem; align-items: center; justify-content: space-between; margin-bottom: 1.2rem; flex-wrap: wrap; }
+@media (max-width: 560px) { .pp-facts th, .pp-facts td { display: block; width: auto; } }
+@media print { .pp-bar, .lnav, .lfoot, body.portal .notice { display: none !important; } .paper { max-width: none; font-size: 11pt; color: black; } .paper h2, .paper h3, .paper h4 { break-after: avoid; } .pp-facts tr { break-inside: avoid; } }

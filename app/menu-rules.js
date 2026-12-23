@@ -4,7 +4,7 @@
 //
 // needs: a screen shown only to people who play a part in the stack. The Core function stack_parts(stack) names the
 //   parts of the signed-in person: staff (works in a department that runs the stack), manager, head, chief,
-//   cabinet (a chief of any office), counsel, and work:<department> for each department they work in. Several in a
+//   cabinet (a chief of any office), counsel (any legal role), lawyer (the district's counsel, 0375), and work:<department> for each department they work in. Several in a
 //   list: any one opens the screen. A screen with no entry is open to everyone the stack opens for. These add to the
 //   capability and role needs in stacks/manifest.js (menuNeeds), which stay where they are.
 // brief: the short menu a reader starts on. A reader is the superintendent, who reads every screen; "All screens"
@@ -22,7 +22,7 @@ const student = screens => each('student', screens);
 
 export default {
   work_orders: {
-    needs: { ...each(ST, ['Assets and PM', 'Inspections', 'Campus health', 'Parts', 'Import']), Cleanliness: MG, Settings: MG },
+    needs: { ...each(ST, ['Assets and PM', 'Inspections', 'Campus health', 'Parts', 'Asbestos and pests', 'Import']), Cleanliness: MG, Settings: MG },
     brief: ['Overview', 'Work orders', 'Campus health', 'Cleanliness'],
   },
   facility_rentals: {
@@ -44,14 +44,14 @@ export default {
     needs: { ...each(FIN, ['Chart of accounts', 'Contracts', 'Vendors', 'Inventory', 'Accounts payable', 'Payment runs',
       'Payments by year', 'Journal', 'General ledger', 'Financial statements', 'Year end', 'Receipts', 'Receivables', 'Leases',
       'Debt', 'Working papers', 'Board report', 'Bank accounts', 'Bank reconciliation', 'Switching over']),
-      ...each(PAY, ['Payroll', 'Pay runs', 'Payroll setup']), Import: ST, Settings: MG },
+      ...each(PAY, ['Payroll', 'Pay runs', 'Payroll setup']), 'Old checks': [...FIN, PAY], Import: ST, Settings: MG },
     brief: ['Overview', 'Budget', 'Financial statements', 'Grants', 'Board report'],
   },
   transportation: { needs: { Import: ST, Settings: MG }, brief: ['Overview', 'Riders', 'Stops and routes', 'Map', 'Fleet'], notice: student(['Riders']) },
   safety: { needs: { People: ST, Setup: ST, Import: ST, Settings: MG }, brief: ['Today', 'Calendar', 'Doors', 'Drills'] },
   planning_funding: { brief: ['Overview', 'Plans', 'Progress', 'Compliance'] },
   hr: { brief: ['Overview', 'People', 'Positions', 'Hiring'] },
-  campus: { needs: { 'My team': 'part:supervisor' }, brief: ['My day', 'Absences', 'Staff'] },   // people or a job under them (0323)
+  campus: { needs: { 'My team': 'part:supervisor', Grievances: 'part:hearer', 'Legal holds': 'part:custodian' }, brief: ['My day', 'Absences', 'Staff'] },   // people or a job under them (0323)
   learning: {
     brief: ['Campus', 'Notice tracker', 'Eligibility', 'TEKS coverage'],
     notice: student(['My classes', 'Course pages', 'Gradebook', 'Grade work', 'Quizzes', 'Grading alerts', 'Progress notices', 'Campus', 'Notice tracker', 'Eligibility',
@@ -59,21 +59,21 @@ export default {
   },
   student_records: {
     brief: ['Students', 'Enrollment', 'Attendance', 'Discipline'],
-    notice: student(['Students', 'Families', 'Enrollment', 'Next year', 'Attendance', 'Scheduling', 'Report cards', 'Discipline',
-      'Special programs', 'Compare', 'Data protection']),
+    notice: student(['Students', 'Families', 'Enrollment', 'Next year', 'Transfers', 'Attendance', 'Scheduling', 'Report cards', 'Discipline',
+      'Special programs', 'Athletics', 'Check-out', 'Compare', 'Data protection']),
   },
   elevate: { brief: ['Overview', 'Command center', 'Reports'] },
-  technology: { brief: ['Overview', 'Tickets', 'Replacement plan', 'Cybersecurity'] },
+  technology: { needs: { Links: MG }, brief: ['Overview', 'Tickets', 'Replacement plan', 'Cybersecurity'], notice: student(['Check-out']) },
   // Closed sessions stays with the board office's managers on the menu; the server decides who reads one.
   governance: {
     needs: { ...each(CAB, ['Workspace', 'Meeting briefing', 'Agendas']),
       ...each(ST, ['Meetings', 'Directives', 'Policies', 'Recordings', 'Packets', 'Trustee questions', 'Training', 'Public page',
         'Law changes', 'Policy audit', 'Calendar', 'Import']),
-      'Closed sessions': MG, Settings: MG },
+      'Closed sessions': MG, 'Closed papers': MG, Grievances: [MG, 'part:counsel'], Records: [...CAB, 'part:counsel'], 'Legal holds': 'part:counsel', 'Limits to confirm': 'part:lawyer', Settings: MG },
     brief: ['Command center', 'Meeting briefing', 'Agendas', 'Directives'],
   },
   public_information: {
-    needs: { ...each(LEGAL, ['Requests', 'Review', 'Legal']), ...each(ST, ['Discovery', 'Connectors']), Settings: MG },
+    needs: { ...each(LEGAL, ['Requests', 'Review', 'Release', 'Legal']), ...each(ST, ['Discovery', 'Connectors']), Settings: MG },
     brief: ['Overview', 'Requests', 'Legal'],
   },
   communications: {

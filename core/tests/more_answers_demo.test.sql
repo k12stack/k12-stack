@@ -192,7 +192,7 @@ set role authenticated;
 select t_ok(process_step('technology.request', 'preview', '{"facts":{"title":"Projector again","location_key":"RBE","room":"Room 104","category":"Classroom AV"}}')
               #>> '{answer,review,rec,verdict}' = 'Review, then send', 'Reporting it again asks whether it is the same problem');
 select t_ok(ma_ans('core.my_requests') ->> 'say' like 'You have 1 open request. IT-%, Projector will not turn on, is new.'
-        and ma_ans('core.my_requests') ->> 'link' = '#/technology/tickets', 'Where my requests stand lists the ticket they sent');
+        and ma_ans('core.my_requests') ->> 'link' = '#/campus/my-tickets', 'Where my requests stand lists the ticket they sent');
 select ma_as('elevate_coach');
 select t_ok(ma_ans('core.my_requests') ->> 'say' not like '%Projector%', 'and nobody else''s');
 

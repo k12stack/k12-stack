@@ -27,7 +27,12 @@ insert into energy_gateways (id, name, secret_hash, enrolled_at, last_seen) valu
 set role authenticated;
 select t_ok(not t_allowed(save_energy_connection('RBE BACnet', 'bacnet_ip', '9a000000-0000-0000-0000-000000000001', 'bacnet://admin:hunter2@10.20.0.5')), 'An address that carries a password is refused');
 select save_energy_connection('RBE BACnet', 'bacnet_ip', '9a000000-0000-0000-0000-000000000001', '10.20.0.5:47808', 300) ->> 'id' as conn \gset
-select t_ok(:'conn' is not null and t_allowed(save_energy_connection('Training simulator', 'simulator')), 'A BACnet connection on the gateway, and a simulator that needs none');
+select t_ok(:'conn' is not null and not t_allowed(save_energy_connection('Training simulator', 'simulator')), 'A BACnet connection on the gateway; a simulator is refused in a real district (0373)');
+select current_setting('role') as was_role \gset
+reset role;
+insert into settings (key, value, basis) values ('demo_mode', 'true', 'Test') on conflict (org_id, key) do update set value = 'true';
+set role :was_role;
+select t_ok(t_allowed(save_energy_connection('Training simulator', 'simulator')), 'In a demo district it is allowed, and needs no gateway');
 select t_ok(t_allowed(save_equipment('RBE', 'Main building', 'RTU-3', 'rtu', 'RTU-3', 'Rooms 101 to 118')) and not t_allowed(save_equipment('RBE', 'Main building', 'RTU-9', 'rtu', 'NO-SUCH-ASSET'))
         and not t_allowed(save_equipment('RBE', 'Main building', 'Thing', 'spaceship')), 'Equipment links to the asset Work Order keeps; an unknown asset or kind is refused');
 select (x ->> 'id') as eq from jsonb_array_elements(energy_equipment_overview() -> 'equipment') x \gset

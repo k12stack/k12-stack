@@ -83,10 +83,12 @@ export const bar = (part, whole, warnAt = 90) => { const p = Math.min(100, pct(p
 // A table of records. Past 8 rows it gets a search box, up to three filters (columns with a short list of values) and
 // shows the first `limit` rows with a button for the rest, so the same screen works for a district of 40 staff or 4,000.
 // Pass { search: false } where the screen already searches (or pages on the server).
+// dl.on: app/download.js shows a Download button for signed-in staff; the server says yes or no to each file (0368).
+export const dl = {};
 let tableSeq = 0;
 const plainText = s => String(s ?? '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
   .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
-export function table(rows, cols, { empty = 'Nothing here yet.', rowAttr = null, cls = '', search = true, limit = 100 } = {}) {
+export function table(rows, cols, { empty = 'Nothing here yet.', rowAttr = null, cls = '', search = true, limit = 100, download = dl.on } = {}) {
   if (!rows.length) return `<div class="empty">${esc(empty)}</div>`;
   const cellHtml = (r, c) => c.html ? c.html(r) : esc(c.v ? c.v(r) : r[c.k]);
   const tools = search !== false && rows.length > 8;
@@ -99,18 +101,18 @@ export function table(rows, cols, { empty = 'Nothing here yet.', rowAttr = null,
       .slice(0, 3);
   }
   const fcols = new Set(filters.map(f => f.i));
-  const id = 'tb' + (++tableSeq);
+  const id = 'tb' + (++tableSeq), get = download && dl.on ? '<button type="button" class="ghost sm" data-tdl>Download</button>' : '';
   const bar = tools ? `<div class="tbar" role="search">
     <label class="tq"><span class="tsr">Search this list</span><input type="search" data-tq placeholder="Search ${rows.length} rows" aria-controls="${id}"></label>
     ${filters.map(f => `<label class="tf"><span class="tsr">${esc(f.c.h)}</span><select data-tcol="${f.i}" aria-label="${esc(f.c.h)}">
       <option value="">${esc(f.c.h)}: all</option>${f.vals.sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).map(v => `<option>${esc(v)}</option>`).join('')}</select></label>`).join('')}
-    <span class="tcount small muted" data-tcount aria-live="polite">${rows.length > limit ? `Showing ${limit} of ${rows.length}` : `${rows.length} rows`}</span>
+    <span class="tcount small muted" data-tcount aria-live="polite">${rows.length > limit ? `Showing ${limit} of ${rows.length}` : `${rows.length} rows`}</span>${get}
   </div>` : '';
   const body = rows.map((r, n) => `<tr ${rowAttr ? rowAttr(r) : ''}${tools ? ` data-ts="${esc(text[n].join(' ').toLowerCase())}"` : ''}${tools && n >= limit ? ' hidden' : ''}>${
     cols.map((c, i) => `<td class="${c.num ? 'num' : ''}"${fcols.has(i) ? ` data-f="${esc(text[n][i])}"` : ''}>${html[n][i]}</td>`).join('')}</tr>`).join('');
   const grid = `<div class="tablewrap ${cls}" tabindex="0" role="region" aria-label="Table: ${esc(cols.filter(c => c.h).slice(0, 3).map(c => c.h).join(', ')) || 'list'}"><table id="${id}"><thead><tr>${
     cols.map(c => c.h ? `<th scope="col" class="${c.num ? 'num' : ''}">${esc(c.h)}</th>` : `<td class="${c.num ? 'num' : ''}"></td>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
-  if (!tools) return grid;
+  if (!tools) return get ? `${grid}<p class="formactions">${get}</p>` : grid;
   return `<div class="tbox" data-tbox data-limit="${limit}">${bar}${grid}<div class="empty" data-tnone hidden>No rows match. Clear the search or a filter.</div>${
     rows.length > limit ? `<button type="button" class="btn tmore" data-tmore>Show all ${rows.length}</button>` : ''}</div>`;
 }
@@ -125,7 +127,7 @@ function runTable(box) {
     const ok = q.every(w => (tr.dataset.ts || '').includes(w)) && fs.every(([i, v]) => tr.cells[i]?.dataset.f === v);
     if (ok) match++;
     const vis = ok && (all || match <= limit);
-    tr.hidden = !vis;
+    tr.hidden = !vis; tr.dataset.no = ok ? '' : 1;
     if (vis) shown++;
   }
   const filtered = q.length || fs.length;
@@ -301,7 +303,7 @@ export function formDialog(title, fields, submitLabel, onSubmit, note = '') {
     const req = f.required ? 'required' : '';
     const input = f.type === 'select' ? `<select name="${f.name}" ${req}>${f.blank ? `<option value="">${esc(f.blank)}</option>` : ''}${f.options.map(o => typeof o === 'string'
         ? `<option ${o === f.value ? 'selected' : ''}>${esc(o)}</option>` : `<option value="${esc(o.value)}" ${o.value === f.value ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select>`
-      : f.type === 'textarea' ? `<textarea name="${f.name}" rows="3" ${req}>${esc(f.value ?? '')}</textarea>`
+      : f.type === 'textarea' ? `<textarea name="${f.name}" rows="${f.rows || 3}" ${req}>${esc(f.value ?? '')}</textarea>`
       : `<input name="${f.name}" type="${f.type || 'text'}" value="${esc(f.value ?? '')}" ${f.step ? `step="${f.step}"` : ''} ${f.min != null ? `min="${f.min}"` : ''} ${f.placeholder ? `placeholder="${esc(f.placeholder)}"` : ''} ${f.accept ? `accept="${esc(f.accept)}"` : ''} ${f.capture ? `capture="${esc(f.capture)}"` : ''} ${req}>`;
     return `<label class="${f.full ? 'full' : ''}">${esc(f.label)}${input}${f.help ? `<small>${esc(f.help)}</small>` : ''}</label>`;
   };

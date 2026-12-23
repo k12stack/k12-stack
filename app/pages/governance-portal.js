@@ -1,6 +1,7 @@
 // Board and Governance Stack, phase 5 (0171): board packets, trustee questions, the training tracker and the public page.
 // A person builds and publishes every packet. A packet holds the published agenda and the papers for the open items only: a
-// closed-session item is left out, and so are its papers. Staff see how many trustees opened a packet, never who. A trustee's
+// closed-session item is left out, and so are its papers. A paper opens from the packet, here and in the trustee portal
+// (0362). Staff see how many times each was opened, never who opened it. A trustee's
 // question becomes a task for Board Services, and the answer goes to every trustee. Nothing here predicts how anyone will vote.
 import '../gov-style.js';
 import { main, esc, day, when, money, num, rpc, act, head, card, kpis, table, pill, bind, openDialog, formDialog, toast } from '../ui.js';
@@ -29,13 +30,16 @@ async function packetPage(id) {
       { h: 'Item', html: i => `<b>${esc(i.title)}</b>${i.summary ? `<div class="small muted">${esc(i.summary)}</div>` : ''}` },
       { h: 'Action', v: i => i.action_type }, { h: 'Staff recommendation', v: i => i.recommendation || '' },
       { h: 'Amount', v: i => i.amount != null ? money(i.amount) : '', html: i => i.amount != null ? esc(money(i.amount)) : '' },
-      { h: 'Papers', html: i => (i.documents || []).length ? (i.documents || []).map(d => `${esc(d.title)} <span class="small muted">${esc(short(d.sha256))}</span>`).join('<br>') : '<span class="muted">None</span>' }],
+      { h: 'Papers', html: i => (i.documents || []).length ? (i.documents || []).map(d => `${esc(d.title)} <span class="small muted">${esc(short(d.sha256))}</span> ${d.file ? `<button type="button" class="ghost sm" data-paper="${esc(d.id)}" aria-label="Open ${esc(d.title)}">Open</button> <span class="small muted">Opened ${plural(d.opens || 0, 'time', 'times')} by trustees</span>` : '<span class="small muted">No file is stored, so trustees see the title only</span>'}`).join('<br>') : '<span class="muted">None</span>' }],
       { empty: 'This packet has no items.', search: false })) +
     (ck && ck.allowed !== false ? card(`Checks: ${ck.passed} of ${ck.checks} pass`, table(ck.list || [], [
         { h: 'Check', html: c => `<b>${esc(c.name)}</b><div class="small muted">${esc(c.why)}</div>` },
         { h: '', html: c => c.ok ? pill('Pass', 'ok') : pill('Look again', 'warn') }, { h: 'Where', html: c => (c.failing || []).map(esc).join('<br>') }], { search: false }) +
       `<p class="small muted">${esc(ck.note)}</p>`) : '') +
     card('Fingerprint', `<p class="small">A packet is sealed when it is built. Its fingerprint (SHA-256) is <code>${esc(o.fingerprint || '')}</code>.${o.note ? ` Note: ${esc(o.note)}` : ''}</p>`);
+  bind('[data-paper]', 'click', async (e, b) => { b.disabled = true;
+    try { const { openPaper } = await import('../gov-screens.js'); await openPaper(await rpc('board_paper', { p_packet: id, p_document: b.dataset.paper })); } catch (x) { toast(x.message, 'bad'); }
+    b.disabled = false; });
 }
 
 const pages = {

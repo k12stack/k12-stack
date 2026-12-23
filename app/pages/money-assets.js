@@ -6,53 +6,81 @@ import { soft, reason } from './money.js';
 const pages = {
   // BF-25: grants. V-12 is not supplied: the award, budget to actual from the journal, and the reimbursement
   // worksheet. The period of availability is shown, not enforced; allowability is the district's own checklist.
+  // Two awards may share a fund (0357): the date and the award year on the account say whose a cost is. The grant record in
+  // Planning and Funding is the same grant; each side is offered what the other recorded, and nothing is typed twice.
   async Grants() {
-    const [gs, lines, draws, R] = await Promise.all([soft(sel('grants', '*', q => q.order('period_end', { ascending: false })), []),
-      soft(sel('grant_budget_lines', '*'), []), soft(sel('grant_draws', '*', q => q.order('requested_at', { ascending: false })), []), records(['account_code'])]);
-    const today = new Date().toISOString().slice(0, 10);
-    main().innerHTML = head('Grants', 'Each award with its period, budget by object and funding source. Budget to actual comes from the journal for the grant\'s fund; the worksheet says what to request.',
+    const [gs, lines, draws, said] = await Promise.all([soft(sel('grants', '*', q => q.order('period_end', { ascending: false })), []),
+      soft(sel('grant_budget_lines', '*'), []), soft(sel('grant_draws', '*', q => q.order('requested_at', { ascending: false })), []), soft(rpc('finance_grant_records'), {})]);
+    const heard = said || {}, today = new Date().toISOString().slice(0, 10), recs = heard.records || [], recOf = g => recs.find(r => r.award === g.id), waiting = recs.filter(r => !r.award && r.status === 'Active');
+    const recWords = r => `${esc(r.name)}, ${esc(r.school_year || '')}`, recLink = r => heard.opens ? `<a href="#/planning_funding/grants?grant=${encodeURIComponent(r.record)}">${recWords(r)}</a>` : recWords(r);
+    main().innerHTML = head('Grants', 'Each award with its period, budget by object and funding source. What was spent comes from the journal; the worksheet says what to request.',
         '<button class="primary" id="newg">Add a grant</button>') +
       `<p class="pad muted small">${pill('Unverified', 'warn')} The federal grant rules and TEA's grants handbook have not been supplied. Dates of availability are shown, never enforced, and allowability is the district's own checklist. The award's own terms govern.</p>` +
-      table(gs, [{ h: 'Grant', html: g => `<b>${esc(g.id)}</b> ${esc(g.name)}<div class="muted small">Fund ${esc(g.fund)} · ${esc(g.funding_source)}${g.listing_number ? ` · ${esc(g.listing_number)}` : ''}</div>` },
-        { h: 'Period', html: g => `${day(g.period_start)} to ${day(g.period_end)}${g.period_end < today ? ' ' + pill('Ended', 'warn') : ''}` }, { h: 'Award', num: true, v: g => money(g.award_amount) },
+      (waiting.length ? card('Recorded by Planning and Funding, no award yet', table(waiting, [{ h: 'Grant', html: r => `<b>${recLink(r)}</b><div class="muted small">${[r.agency, r.identifier].filter(Boolean).map(esc).join(' · ')}</div>` },
+        { h: 'Who answers for it', k: 'director_name' }, { h: 'Amount, as entered there', num: true, v: r => r.amount == null ? '' : money(r.amount) },
+        { h: '', html: r => heard.can_manage ? `<button class="primary sm" data-from="${esc(r.record)}">Set up the award</button>` : '' }], { search: false })) : '') +
+      table(gs, [{ h: 'Grant', html: g => `<b>${esc(g.id)}</b> ${esc(g.name)}<div class="muted small">Fund ${esc(g.fund)}${g.year_code ? `, award year ${esc(g.year_code)}` : ''}${g.local_code ? `, local code ${esc(g.local_code)}` : ''} · ${esc(g.funding_source)}${g.listing_number ? ` · ${esc(g.listing_number)}` : ''}</div>` },
+        { h: 'Grant record', html: g => { const r = recOf(g); return r ? `${recLink(r)}${r.director_name ? `<div class="muted small">${esc(r.director_name)}</div>` : ''}` : '<span class="muted small">None in Planning and Funding yet</span>'; } },
+        { h: 'Period', html: g => `${day(g.period_start)} to ${day(g.period_end)}${g.status === 'Closed' ? ' ' + pill('Closed') : g.period_end < today ? ' ' + pill('Ended', 'warn') : ''}` }, { h: 'Award', num: true, v: g => money(g.award_amount) },
         { h: 'Requested', num: true, v: g => money(draws.filter(d => d.grant_id === g.id).reduce((t, d) => t + +d.amount, 0)) },
-        { h: '', html: g => `<button class="ghost sm" data-g="${esc(g.id)}">Budget to actual</button> <button class="ghost sm" data-w="${esc(g.id)}">Worksheet</button>` }],
+        { h: '', html: g => `<button class="ghost sm" data-g="${esc(g.id)}">Budget to actual</button> <button class="ghost sm" data-w="${esc(g.id)}">Worksheet</button>${heard.can_manage ? ` <button class="ghost sm" data-e="${esc(g.id)}">Edit</button>` : ''}` }],
         { empty: 'No grants yet.' });
-    bind('#newg', 'click', () => formDialog('Add a grant', [{ name: 'i', label: 'Code', required: true, placeholder: 'T1-2027' }, { name: 'n', label: 'Name', required: true },
-      { name: 'f', label: 'Fund (three digits)', required: true }, { name: 's', label: 'Funding source', type: 'select', options: ['Federal', 'Federal through the state', 'State', 'Local', 'Private'] },
-      { name: 'a', label: 'Award amount', type: 'number', step: '0.01', required: true }, { name: 'p1', label: 'Period starts', type: 'date', required: true }, { name: 'p2', label: 'Period ends', type: 'date', required: true },
-      { name: 'ag', label: 'Agency' }, { name: 'l', label: 'Assistance listing' }, { name: 'an', label: 'Award number' }, { name: 'ad', label: 'Award date', type: 'date' },
-      { name: 'ir', label: 'Indirect cost rate (decimal)', type: 'number', step: '0.0001' }, { name: 'rs', label: 'Rules that govern this award, as the award states them', full: true },
-      { name: 'al', label: 'Allowability checklist', type: 'textarea', full: true }, { name: 'b', label: 'Budget, one per line: object, amount', type: 'textarea', full: true, placeholder: '6119, 400000\n6399, 100000' }], 'Save',
-      d => act('save_grant', { p_id: d.i, p_name: d.n, p_fund: d.f, p_funding_source: d.s, p_period_start: d.p1, p_period_end: d.p2, p_award_amount: +d.a, p_agency: d.ag || null,
+    const budget = g => lines.filter(l => l.grant_id === g.id).map(l => `${l.object}, ${l.amount}`).join('\n');
+    const form = (g, r) => formDialog(g ? `Edit ${g.id}` : r ? `Set up the award for ${r.name}` : 'Add a grant', [...(g ? [] : [{ name: 'i', label: 'Code', required: true, placeholder: 'T1-2027' }]), { name: 'n', label: 'Name', required: true, value: g?.name || r?.name },
+      { name: 'f', label: 'Fund (three digits)', required: true, value: g?.fund }, { name: 's', label: 'Funding source', type: 'select', value: g?.funding_source, options: ['Federal', 'Federal through the state', 'State', 'Local', 'Private'] },
+      { name: 'a', label: 'Award amount', type: 'number', step: '0.01', required: true, value: g?.award_amount ?? r?.amount }, { name: 'p1', label: 'Period starts', type: 'date', required: true, value: g?.period_start || r?.period_start }, { name: 'p2', label: 'Period ends', type: 'date', required: true, value: g?.period_end || r?.period_end },
+      { name: 'y', label: 'Award year on its accounts', value: g?.year_code, placeholder: '7', help: 'One digit. Needed when another award in this fund covers some of the same days. Each account of this award carries it.' },
+      { name: 'lc', label: 'Local code on its accounts', value: g?.local_code, help: 'Only for a fund that holds two programs in the same year.' },
+      { name: 'ag', label: 'Agency', value: g?.agency || r?.agency }, { name: 'l', label: 'Assistance listing', value: g?.listing_number }, { name: 'an', label: 'Award number', value: g?.award_number || r?.identifier }, { name: 'ad', label: 'Award date', type: 'date', value: g?.award_date },
+      { name: 'ir', label: 'Indirect cost rate (decimal)', type: 'number', step: '0.0001', value: g?.indirect_rate }, { name: 'rs', label: 'Rules that govern this award, as the award states them', full: true, value: g?.rule_set },
+      { name: 'al', label: 'Allowability checklist', type: 'textarea', full: true, value: g?.allowability }, { name: 'b', label: 'Budget, one per line: object, amount', type: 'textarea', full: true, placeholder: '6119, 400000\n6399, 100000', value: g ? budget(g) : '' },
+      ...(g ? [{ name: 'c', label: 'Status', type: 'select', value: g.status, options: ['Active', 'Closed'] }] : [])], 'Save',
+      d => act('save_grant', { p_id: g?.id || d.i, p_name: d.n, p_fund: d.f, p_funding_source: d.s, p_period_start: d.p1, p_period_end: d.p2, p_award_amount: +d.a, p_agency: d.ag || null,
         p_listing_number: d.l || null, p_award_number: d.an || null, p_award_date: d.ad || null, p_indirect_rate: d.ir ? +d.ir : null, p_rule_set: d.rs || null, p_allowability: d.al || null,
-        p_budget: Object.fromEntries(d.b.split('\n').map(x => x.split(',').map(y => y.trim())).filter(x => x[0]).map(([o, a]) => [o, +a])) }, x => `${x.id} saved`)));
-    bind('[data-g]', 'click', async (e, b) => { const g = gs.find(x => x.id === b.dataset.g), rows = await soft(rpc('grant_budget_to_actual', { p_grant: g.id }), []);
-      openDialog(`${g.id}: budget to actual`, `<p class="muted small">Posted journal activity in fund ${esc(g.fund)} from ${day(g.period_start)} to ${day(g.period_end)}.</p>` +
+        p_budget: Object.fromEntries(d.b.split('\n').map(x => x.split(',').map(y => y.trim())).filter(x => x[0]).map(([o, a]) => [o, +a])), p_year_code: d.y || null, p_local_code: d.lc || null, p_record: r?.record || null, p_closed: g ? d.c === 'Closed' : null }, x => `${x.id} saved`),
+      r ? 'Filled in from the grant record in Planning and Funding. Once it is saved, the two are one grant.' : '');
+    const costs = async (g, mine, through) => { let c; try { c = await rpc('grant_costs', { p_grant: g, p_award: mine, p_through: through || null }); } catch (err) { return toast(err.message, 'bad'); }
+      openDialog(mine ? `${g}: what was spent` : `${g}: costs no award could be told for`, (mine ? '' : `<p class="small">These are in the same fund on days that more than one award covers, and their account does not say which award year it is for. They are counted on neither award. In Chart of accounts, give the account its award year, or move the cost to an account that has one.</p>`) +
+        table(c.rows || [], [{ h: 'Date', v: x => day(x.date) }, { h: 'Entry', html: x => `${esc(x.entry)}${x.reverses ? `<div class="muted small">reverses ${esc(x.reverses)}</div>` : x.status === 'Reversed' ? '<div class="muted small">reversed</div>' : ''}` }, { h: 'Account', html: x => `${esc(x.account)}<div class="muted small">${esc(x.account_name)}</div>` },
+          { h: 'What for', k: 'what' }, { h: 'Amount', num: true, v: x => money(x.amount, true) }], { empty: 'Nothing here.' })); };
+    bind('#newg', 'click', () => form(null, null));
+    bind('[data-e]', 'click', (e, b) => form(gs.find(x => x.id === b.dataset.e), null));
+    bind('[data-from]', 'click', (e, b) => form(null, recs.find(x => x.record === b.dataset.from)));
+    const actual = async g => { const rows = await soft(rpc('grant_budget_to_actual', { p_grant: g.id }), []);
+      openDialog(`${g.id}: budget to actual`, `<p class="muted small">Costs in fund ${esc(g.fund)}${g.year_code ? ` with award year ${esc(g.year_code)}` : ''}, ${day(g.period_start)} to ${day(g.period_end)}. A reversal takes its entry off. The entry that closes the fiscal year is left out.</p>` +
         table(Array.isArray(rows) ? rows : [], [{ h: 'Object', k: 'object' }, { h: 'Budget', num: true, v: r => money(r.budget, true) }, { h: 'Actual', num: true, v: r => money(r.actual, true) },
           { h: 'Left', num: true, html: r => +r.remaining < 0 ? `<b>${money(r.remaining, true)}</b>` : money(r.remaining, true) }], { search: false }) +
-        (g.allowability ? `<h3 class="dh">The district's allowability checklist</h3><p class="small">${esc(g.allowability)}</p>` : '')); });
-    bind('[data-w]', 'click', async (e, b) => { const w = await rpc('grant_reimbursement', { p_grant: b.dataset.w });
-      if (!w?.allowed) return toast(w?.reason || 'Not available', 'bad');
-      openDialog(`${w.grant}: reimbursement worksheet`, `<dl class="facts"><div><dt>Spent to date</dt><dd>${money(w.spent, true)}</dd></div><div><dt>Already requested</dt><dd>${money(w.requested, true)}</dd></div>
+        '<p class="formactions"><button class="ghost" id="gcost">The entries behind it</button></p>' + (g.allowability ? `<h3 class="dh">The district's allowability checklist</h3><p class="small">${esc(g.allowability)}</p>` : ''), dlg => dlg.querySelector('#gcost').addEventListener('click', () => costs(g.id, true))); };
+    bind('[data-g]', 'click', (e, b) => actual(gs.find(x => x.id === b.dataset.g)));
+    bind('[data-w]', 'click', async (e, b) => { let w; try { w = await rpc('grant_reimbursement', { p_grant: b.dataset.w }); } catch (err) { return toast(err.message, 'bad'); }
+      openDialog(`${w.grant}: reimbursement worksheet`, `<dl class="facts"><div><dt>Spent to date</dt><dd><button class="linkbtn" id="wspent">${money(w.spent, true)}</button></dd></div><div><dt>Already requested</dt><dd>${money(w.requested, true)}</dd></div>
         <div><dt>Received</dt><dd>${money(w.received, true)}</dd></div><div><dt>Request now</dt><dd><b>${money(w.request_now, true)}</b></dd></div></dl>
+        ${+w.requested_over > 0 ? `<p>${pill('Requested too much', 'bad')} ${money(w.requested_over, true)} more was requested than the award's costs support now. A cost was reversed or moved after the request. Settle it with the agency as the award says.</p>` : ''}
+        ${+w.no_award_entries > 0 ? `<p>${pill('Not counted', 'warn')} <button class="linkbtn" id="wloose">${money(w.no_award, true)} in ${num(w.no_award_entries)} ${w.no_award_entries === 1 ? 'entry' : 'entries'}</button> could belong to more than one award in this fund.</p>` : ''}
         ${w.outside_period ? `<p>${pill('After the period', 'warn')} The grant period ended ${day(w.period_end)}.</p>` : ''}<p class="muted small">${esc(w.note)}</p>
-        <p class="formactions"><button class="primary" id="draw">Record the request</button></p>`, dlg => dlg.querySelector('#draw').addEventListener('click', () =>
-        formDialog('Record the request', [{ name: 'a', label: 'Amount', type: 'number', step: '0.01', value: w.request_now, required: true }], 'Save',
-          d => act('request_grant_draw', { p_grant: w.grant, p_through: w.through, p_amount: +d.a }, x => `${x.id} recorded`)))); });
+        <p class="formactions"><button class="primary" id="draw" ${+w.request_now > 0 ? '' : 'disabled'}>Record the request</button></p>`, dlg => {
+        dlg.querySelector('#wspent').addEventListener('click', () => costs(w.grant, true, w.through)); dlg.querySelector('#wloose')?.addEventListener('click', () => costs(w.grant, false, w.through));
+        dlg.querySelector('#draw').addEventListener('click', () =>
+          formDialog('Record the request', [{ name: 'a', label: 'Amount', type: 'number', step: '0.01', value: w.request_now, required: true }], 'Save',
+            d => act('request_grant_draw', { p_grant: w.grant, p_through: w.through, p_amount: +d.a }, x => `${x.id} recorded`))); }); });
+    const asked = decodeURIComponent((location.hash.split('?grant=')[1] || '').split('&')[0]), one = asked && gs.find(x => x.id === asked);   // opened from the grant record
+    if (one) await actual(one);
   },
 
-  // BF-26: the capital asset register. No depreciation: FASRG and GASB guidance (V-10) are not supplied. An asset is
-  // the shared asset record IT and Work Order use; this is its accounting view.
+  // BF-26: the capital asset register. An asset is the shared asset record IT and Work Order use; this is its accounting
+  // view. Depreciation and the one list over all three stacks are in app/asset-tools.js (0369).
   async 'Capital assets'() {
+    const T = await import('../asset-tools.js'), at = new URLSearchParams(location.hash.split('?')[1] || ''), view = at.get('view');
+    if (view === 'depreciation') return T.depreciation(+at.get('fy') || null);
+    if (view === 'every-list') return T.everyList();
     const [rows, counts, R, P, people, th] = await Promise.all([soft(sel('capital_assets', '*', q => q.order('acquired_on', { ascending: false })), []),
-      soft(sel('capital_asset_counts', '*', q => q.order('counted_at', { ascending: false })), []), records(['asset', 'location', 'account_code']), peopleNames(),
+      soft(sel('capital_asset_counts', '*', q => q.order('counted_at', { ascending: false })), []), records(['asset', 'device', 'location', 'account_code']), peopleNames(),
       soft(sel('people', 'id,full_name', q => q.eq('active', true).order('full_name')), []), soft(sel('settings', 'value', q => q.eq('key', 'capital_asset_threshold')), [])]);
     const thv = th[0]?.value, active = rows.filter(r => r.status === 'Active'), counted = new Set(counts.map(c => c.asset));
     main().innerHTML = head('Capital assets', 'The register: what the district owns above its threshold, where it is, who keeps it, and how it left. A received order at or above the threshold proposes an asset.',
-        '<button class="ghost" id="addx">Add an existing asset</button> <button class="primary" id="cnt">Count</button>') +
+        '<button class="ghost" id="addx">Add an existing asset</button> <button class="primary" id="cnt">Count</button>') + T.viewLinks('Register') +
       `<p class="pad muted small">${thv == null ? `${pill('Threshold not set', 'warn')} Set the district's capital asset threshold in Settings; nothing is proposed until then.` : `Threshold: ${money(+thv)} (the district's own).`}
-        ${pill('No depreciation', 'warn')} The FASRG capital asset section and the GASB guidance have not been supplied, so this register records cost only.</p>` +
+        The register keeps cost. What each asset has lost in value is under Depreciation.</p>` +
       kpis([{ label: 'On the register', value: num(active.length) }, { label: 'Cost', value: money(active.reduce((t, r) => t + +r.cost, 0)) },
         { label: 'Not yet counted this year', value: num(active.filter(r => !counted.has(r.asset)).length) }, { label: 'Waiting to be confirmed', value: num(rows.filter(r => r.status === 'Proposed').length) }]) +
       card('Waiting to be confirmed', table(rows.filter(r => r.status === 'Proposed'), [{ h: 'Asset', v: r => R.$name(r.asset) }, { h: 'From', k: 'source_po' }, { h: 'Cost', num: true, v: r => money(r.cost, true) },
@@ -64,7 +92,7 @@ const pages = {
     bind('[data-cf]', 'click', (e, b) => formDialog('Confirm the asset', [{ name: 'y', label: 'Is it a capital asset?', type: 'select', options: [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }] },
       { name: 't', label: 'Tag' }, { name: 'l', label: 'Where it is', type: 'select', options: locs }, { name: 'c', label: 'Custodian', type: 'select', options: ppl }, { name: 'n', label: 'Note (required if not an asset)', full: true }], 'Save',
       d => act('confirm_capital_asset', { p_asset: b.dataset.cf, p_is_asset: d.y === 'yes', p_tag: d.t || null, p_location_key: d.l || null, p_custodian: d.c || null, p_note: d.n || null }, x => x.status)));
-    bind('#addx', 'click', () => formDialog('Add an asset another stack keeps', [{ name: 'a', label: 'Asset', type: 'select', options: R.$list('asset').map(a => ({ value: a.key, label: `${a.key} ${a.name}` })) },
+    bind('#addx', 'click', () => formDialog('Add an asset another stack keeps', [{ name: 'a', label: 'Asset', type: 'select', options: [...R.$list('asset'), ...R.$list('device')].map(a => ({ value: a.key, label: `${a.key} ${a.name}` })) },
       { name: 'c', label: 'Cost', type: 'number', step: '0.01', required: true }, { name: 'd', label: 'Acquired', type: 'date', required: true }, { name: 't', label: 'Tag', required: true },
       { name: 'p', label: 'Custodian', type: 'select', options: ppl }], 'Add',
       d => act('add_capital_asset', { p_asset_key: d.a, p_cost: +d.c, p_acquired_on: d.d, p_tag: d.t, p_custodian: d.p || null }, 'Added to the register'), 'It stays the same record its own stack uses.'));

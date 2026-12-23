@@ -180,6 +180,10 @@ select t_ok(not exists (
                            -- day it was read (0237). Written only by migrations. A district's riders, routes, drivers
                            -- and buses are behind the wall.
                            'tr_sources', 'tr_requirements',
+                           -- Universal data: what federal law and the Texas agency ask of a district for asbestos and
+                           -- pest control, each with its official page and the day it was read (0361). Written only by
+                           -- migrations. A district's places, checks, people and treatments are behind the wall.
+                           'building_rules',
                            -- Code: the series each kind of transportation record is classified under (0248).
                            'tr_retention_map',
                            -- Universal data: what Texas law, the commissioner's rules and agency guidance ask of a
