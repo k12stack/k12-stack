@@ -35,7 +35,7 @@ const MAY_CALL = [
   'my_work', 'my_work_review', 'my_measures', 'my_processes', 'process_step', 'my_answers', 'answer_step',
   'ai_check',
   // Any document, recognized, and its next step (0310); a contract sent in for review, and read (0311)
-  'recognize_document', 'receipt_form', 'submit_receipt', 'attach_card_receipt', 'delivery_form', 'record_delivery', 'vendor_matches',
+  'recognize_document', 'receipt_form', 'submit_receipt', 'attach_card_receipt', 'delivery_form', 'record_delivery', 'order_lines', 'record_return', 'vendor_matches',
   'file_vendor_paper', 'keep_document', 'contract_review_form', 'submit_contract_review', 'contract_review',
   // Work Orders (0004, 0227)
   'my_work_orders', 'work_order_card', 'update_work_order', 'issue_part',

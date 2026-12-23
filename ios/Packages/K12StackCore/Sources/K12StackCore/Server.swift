@@ -853,6 +853,9 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case attach_card_receipt
     case delivery_form
     case record_delivery
+    // An order by its lines: read it, count what came, and send something back (0379)
+    case order_lines
+    case record_return
     case vendor_matches
     case file_vendor_paper
     case keep_document

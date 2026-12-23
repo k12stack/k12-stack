@@ -262,3 +262,11 @@ select t_ok((select count(*) = 2 and sum(open_amount) = 400 from _open_orders_at
 select t_ok((select count(*) = 2 and sum(amount) = 400 from _received_not_invoiced(fiscal_year()) where po = :'old_po'), 'and so is what came in and was never billed');
 select t_ok((select count(*) from _received_not_invoiced(fiscal_year()) where po = :'po') = 0, 'An order that was billed in full is not');
 select t_ok(not exists (select 1 from event_inbox where status = 'Failed'), 'Every hand-off worked');
+
+-- ===== What the approver reads, on the website and the phone =====
+update settings set value = '90' where key = 'purchase_split_days';
+set role authenticated;
+select pg_temp.as_(:'DANA');
+select t_ok((recommend_requisition(:'big') -> 'reasons')::text like '%Other orders: This request is $24,500.00.%', 'The approver''s card lists the close orders');
+reset role;
+select t_ok((_finance_needs_review_0227(jsonb_build_object('key', 'Approve a requisition:' || :'big')) -> 'facts')::text like '%Motor, 1 each at $24,500.00%', 'and the lines');

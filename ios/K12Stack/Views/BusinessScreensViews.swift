@@ -223,6 +223,13 @@ struct BusinessRecordView: View {
                             Label(open.label ?? String(localized: "Open"), systemImage: "arrow.right.circle")
                         }
                     }
+                    if let order = row.receive {
+                        NavigationLink {
+                            OrderLinesView(order: order)
+                        } label: {
+                            Label("Receive or send back", systemImage: "shippingbox")
+                        }
+                    }
                 } header: {
                     Text("Next step")
                 }

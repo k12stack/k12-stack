@@ -1056,6 +1056,17 @@ final class AppModel {
         await upload(document, .record_delivery) { DeliveryForm.recordArgs(po: po, lines: lines, note: note, allHere: allHere, document: $0) }
     }
 
+    /// An order by its lines, counting what came, and sending something back (0379).
+    func orderLines(_ order: String) async -> OrderLines { OrderLines(json: await ask(.order_lines, OrderLines.args(order))) }
+
+    func receiveOrder(_ order: OrderLines, counts: [Int: String], note: String, allHere: Bool) async -> UploadResult {
+        UploadResult(json: await ask(.record_delivery, order.receiveArgs(counts, note: note, allHere: allHere)))
+    }
+
+    func returnOrder(_ order: OrderLines, counts: [Int: String], reason: String) async -> UploadResult {
+        UploadResult(json: await ask(.record_return, order.returnArgs(counts, reason: reason)))
+    }
+
     func vendorMatches(_ text: String) async -> VendorMatches {
         VendorMatches(json: await ask(.vendor_matches, VendorMatches.args(text)))
     }

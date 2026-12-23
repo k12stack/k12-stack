@@ -1064,6 +1064,25 @@ begin
       'bill', coalesce(p.lined, false) and p.status in ('Issued', 'Received') and ap)));
 end $$;
 
+-- The approver's card (the website's Waiting on you and the phone) says the same: the lines, each account's share, and the close orders.
+create function _req_line_facts(p_req text) returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_array('Line ' || l.line_no, format('%s, %s %s at $%s: %s', l.description, _qty(l.qty), l.unit, _unit_price(l.unit_cost), money_text(l.amount))) order by l.line_no), '[]')
+    from (select * from requisition_lines where requisition = p_req and line_no is not null order by line_no limit 20) l
+$$;
+do $do$ begin
+  perform pg_temp.swap('_finance_needs_review_0227(jsonb)', $x$jsonb_build_array('Account', coalesce(acct, 'None')),$x$, $x$jsonb_build_array('Account', case when q.lined
+                                   then (select string_agg(format('%s %s', rc.key, money_text((z ->> 'amount')::numeric)), ', ') from jsonb_array_elements(_req_accounts(q.id)) z join records rc on rc.id = (z ->> 'account')::uuid) else coalesce(acct, 'None') end),$x$);
+  perform pg_temp.swap('_finance_needs_review_0227(jsonb)', $x$coalesce((select full_name from people where people.id = q.requested_by), 'Unknown'))),$x$, $x$coalesce((select full_name from people where people.id = q.requested_by), 'Unknown'))) || case when q.lined then _req_line_facts(q.id) else '[]'::jsonb end,$x$);
+  -- Read, not judged: it does not change what is recommended.
+  perform pg_temp.swap('recommend_requisition(text)', $x$    if q.dept_approved_by is not null then
+      reasons :=$x$, $x$    if (purchase_split_note(q.id) ->> 'show')::boolean then
+      reasons := reasons || jsonb_build_object('ok', null, 'text', format('Other orders: %s They are %s.', purchase_split_note(q.id) ->> 'say',
+        (select string_agg(format('%s for %s', o ->> 'id', money_text((o ->> 'amount')::numeric)), ', ') from (select o from jsonb_array_elements(purchase_split_note(q.id) -> 'orders') o limit 5) z)));
+    end if;
+    if q.dept_approved_by is not null then
+      reasons :=$x$);
+end $do$;
+
 create function _app_order_lines(p_id text) returns jsonb language sql stable security definer set search_path = public as $$
   select (select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('title', concat(x ->> 'line_no', '. ', x ->> 'name'),
             'detail', concat_ws(' · ', format('%s %s at $%s', _qty((x ->> 'qty')::numeric), x ->> 'unit', _unit_price((x ->> 'unit_price')::numeric)), x ->> 'deliver_to',
@@ -1085,7 +1104,7 @@ end $do$;
 
 revoke all on function _po_lines(text), _split_amount(numeric, jsonb), _line_accounts(bigint), _req_accounts(text), _po_accounts(text), _po_open(text), _invoice_parts(text), _invoice_parts_json(text), _invoice_counts(text), _po_received(text, date),
   _purchase_checks(uuid, numeric, jsonb), _req_checks(requisitions), _account_fund(uuid), _read_lines(jsonb, uuid), _save_lines(text, jsonb), _lead_account(text), _code_lines(text, uuid), _close_if_done(text, boolean), _receive_if_done(text, text),
-  finance_on_goods_returned(bigint), _order_price(text), _unit_price(numeric), _match_lines(text), _liquidate_lined(text), _post_parts_from_rules(text, bigint, text, text, jsonb, date),
+  finance_on_goods_returned(bigint), _order_price(text), _unit_price(numeric), _req_line_facts(text), _match_lines(text), _liquidate_lined(text), _post_parts_from_rules(text, bigint, text, text, jsonb, date),
   import_order_line(text, text, text, int, text, numeric, text, numeric, text, text, numeric, date, text) from public, anon, authenticated;
 revoke all on function _app_order_lines(text) from public, anon; grant execute on function _app_order_lines(text) to authenticated;
 revoke all on function submit_requisition_lines(text, text, text, jsonb, text, text, text), resubmit_requisition_lines(text, text, jsonb), code_requisition_lines(text, jsonb), purchase_split_note(text), change_po_lines(text, jsonb, text, date),
