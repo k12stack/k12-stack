@@ -12,7 +12,8 @@ than 9 or 10." Design: `docs/design/goal-dashboards.md`. Held, on top of the End
 | Measures: facilities, technology, rentals, projects, energy, buses, safety | 0381 |
 | Measures: finance, purchasing, payroll, hiring, substitutes, planning, grants, board, records requests, communications, legal, setup, and the ones every employee has | 0382 |
 | Measures: attendance, student office, classrooms, educator growth | 0383 |
-| Dashboard, a measure's detail, choosing measures, goals and targets | Website `app/me/dash.js`; iPhone `DashboardViews.swift` |
+| A signed thank-you: the table, who may send one, and the note that tells the person | 0384 |
+| Dashboard, a measure's detail, choosing measures, goals and targets, thank-yous | Website `app/me/dash.js`; iPhone `DashboardViews.swift` |
 | Sample goals, targets and eight weeks of history | `supabase/seed/demo_goals.sql` |
 
 Before: 81 of the 90 demo staff with a sign-in opened a blank Dashboard. After: every one has at least three measures, and

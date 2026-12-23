@@ -34,9 +34,13 @@ export function byGoal(m) {
 
 export async function dashboard(state, shell) {
   if (state.goals) return goalsView(state, shell);
+  // The thank-yous are extra: if they fail to load, the Dashboard still opens.
+  const thanks = state.edit ? null : rpc('my_thanks').catch(() => null);
   let m; try { m = await rpc('my_measures'); } catch (e) { $('#pane').innerHTML = `<div class="notice">${esc(e.message)}</div>`; return; }
   if (m.allowed === false) { $('#pane').innerHTML = `<div class="notice">${esc(m.reason)}</div>`; return; }
   const all = Array.isArray(m.items) ? m.items : [], shown = all.filter(x => x.shown), max = Number(m.max) || 12, groups = byGoal(m), about = all.find(x => x.id === m.focus?.id)?.label;
+  const th = await thanks, got = th?.allowed && Array.isArray(th.received) ? th.received : [], team = th?.allowed && Array.isArray(th.people) ? th.people : [];
+  const note = t => `<blockquote class="me-thanks"><p>${esc(t.about)}</p><footer>${esc(strip(t.from))}${t.title ? ', ' + esc(strip(t.title)) : ''} · ${esc(day(t.on))}</footer></blockquote>`;
   const tile = x => `<button type="button" class="me-tile" data-measure="${esc(x.id)}"><span class="me-tl">${esc(x.label)}</span>${x.who ? `<span class="me-who">${esc(strip(x.who))}</span>` : '<span class="me-who">Yours</span>'}
       <b class="${x.has ? '' : 'none'}">${esc(x.value)}</b>${meter(x)}${x.target && x.has ? `<span class="me-aim">Target ${esc(x.target)}</span>` : ''}${chip(x)}
       <span class="me-note">${esc(x.has ? x.change || '' : x.waiting || '')}</span></button>`;
@@ -48,11 +52,14 @@ export async function dashboard(state, shell) {
           <button type="button" class="ghost sm" data-pick="${esc(x.id)}" aria-pressed="${!!x.shown}">${x.shown ? 'Remove' : 'Add'}</button></div>`).join('')}`
     : `<div class="me-lead"><h2>${esc(m.says || '')}</h2>
         ${m.focus?.text ? `<button type="button" class="me-focus" data-measure="${esc(m.focus.id)}"><span>A good next step${about ? ': ' + esc(about) : ''}</span><b>${esc(strip(m.focus.text))}</b></button>` : ''}</div>
+      ${got.length ? `<section class="me-thankbox"><h3 class="me-gh">Thank you</h3>${note(got[0])}${got.length > 1 ? `<details><summary>Earlier thank-yous (${got.length - 1})</summary>${got.slice(1).map(note).join('')}</details>` : ''}</section>` : ''}
       <div class="me-goals">${groups.map(({ goal, items }) => `<section class="me-goal${items.length > 1 ? ' many' : ''}"><h3>${esc(goal.title)}</h3>${goal.serves ? `<p class="small muted">Helps carry out: ${esc(goal.serves)}</p>` : ''}
         <div class="me-tiles">${items.map(tile).join('')}</div></section>`).join('')}</div>
       <p class="small muted me-private">${esc(m.private || '')}</p>
       <div class="me-picks">${all.length ? '<button type="button" class="ghost" id="customize">Choose my measures</button>' : ''}
-        <button type="button" class="ghost" id="goals">${m.can_set_goals ? 'Goals and targets' : 'All the district\'s goals'}</button></div>`}`;
+        <button type="button" class="ghost" id="goals">${m.can_set_goals ? 'Goals and targets' : 'All the district\'s goals'}</button>
+        ${team.length ? '<button type="button" class="ghost" id="thank">Thank someone</button>' : ''}</div>`}`;
+  $('#thank')?.addEventListener('click', () => thankSomeone(team));
   $('#customize')?.addEventListener('click', () => { state.edit = !state.edit; shell(); });
   $('#goals')?.addEventListener('click', () => { state.goals = true; shell(); });
   document.querySelectorAll('[data-measure]').forEach(b => b.addEventListener('click', () => detail(b.dataset.measure, state, shell)));
@@ -62,6 +69,17 @@ export async function dashboard(state, shell) {
     if (r?.allowed === false) toast(r.reason, 'bad');
     shell();
   }));
+}
+
+/** A signed thank-you to one person on the leader's own team (Core 0384). The person writes it; nothing sends one by itself. */
+function thankSomeone(team) {
+  openDialog('Thank someone', `<p class="small muted">It shows on their Dashboard with your name. Nobody else sees it.</p><form id="thform" class="me-form">
+    <label for="thp">Who</label><select id="thp" required><option value="">Choose a person</option>${team.map(p => `<option value="${esc(p.id)}">${esc(strip(p.name))}${p.title ? ', ' + esc(strip(p.title)) : ''}</option>`).join('')}</select>
+    <label for="tha">What they did</label><textarea id="tha" rows="3" minlength="10" maxlength="280" required placeholder="You had the gym leak fixed before first bell."></textarea>
+    <p class="small muted">One thing they did, in a sentence. Leave out students' names.</p>
+    <div class="me-cardact"><button type="submit" class="primary">Send the thank-you</button></div></form>`, d => d.querySelector('#thform').addEventListener('submit', async e => { e.preventDefault();
+    let r; try { r = await rpc('send_thanks', { p_person: $('#thp').value, p_about: $('#tha').value }); } catch (x) { return toast(x.message, 'bad'); }
+    if (r?.allowed === false) return toast(r.reason, 'bad'); closeDialog(); toast('Sent.'); }));
 }
 
 /** Six four-week bars, the latest in the brand color, with the target as a dashed line. */

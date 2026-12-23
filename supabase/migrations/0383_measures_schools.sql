@@ -15,8 +15,10 @@ insert into measure_library (id, goal, label, scope, kind, better, span, counts,
   ('student.attendance:district', 'student.present', 'Attendance rate', 'unit', 'share', 'up', 'window', 'School days in the last four weeks times the students enrolled on them, and how many of those days a student was here. Every job in the district helps this one.', 'partly', 8, null, null, 10),
   ('student.office:notes', 'student.present', 'Absence notes waiting', 'unit', 'count', 'down', 'now', 'Notes families sent about an absence that nobody has decided.', 'yes', 3, null, null, 1),
   ('student.office:my_notes', 'student.present', 'Family notes I answered', 'me', 'count', 'none', 'window', 'Notes from families you accepted or turned down in the last four weeks. A count, not a score.', 'yes', 1, null, null, 1),
+  ('student.office:rolls', 'student.present', 'Class rolls taken the same day', 'unit', 'share', 'up', 'window', 'School days in the last four weeks times the classes with students in them, and how many had the roll taken that day. A total, with no teacher named.', 'partly', 3, 4, null, 1),
   ('student.office:registrations', 'student.served', 'Registrations waiting', 'unit', 'count', 'down', 'now', 'Registrations families have sent in that nobody has decided.', 'yes', 1, 3, null, 1),
   ('student.office:records', 'student.served', 'Records requests past their date', 'unit', 'count', 'down', 'now', 'Requests to send or get a student''s records that are open past their date.', 'yes', 5, null, null, 1),
+  ('learning.classes:my_rolls', 'student.present', 'Class rolls taken the same day', 'me', 'share', 'up', 'window', 'School days in the last four weeks times your classes, and how many had the roll taken that day, by you or by whoever covered. A day you were out is left out.', 'yes', 2, null, 'student.office:rolls', 1),
   ('learning.classes:my_on_time', 'learning.grow', 'My grading done on time', 'me', 'share', 'up', 'window', 'Work you graded in the last four weeks, and how much of it was graded inside the district''s grading window.', 'yes', 1, null, 'learning.campus:on_time', 1),
   ('learning.classes:my_waiting', 'learning.grow', 'Work waiting past the grading window', 'me', 'count', 'down', 'now', 'Pieces of student work in your classes that have waited longer than the district''s grading window.', 'yes', 2, null, 'learning.campus:on_time', 1),
   ('learning.classes:my_turned_in', 'learning.grow', 'Work turned in, in my classes', 'me', 'share', 'up', 'window', 'Online assignments due in the last four weeks, and how many of them students turned in.', 'partly', 3, null, null, 10),
@@ -74,14 +76,27 @@ revoke all on function student_attendance_measures(jsonb) from public, anon, aut
 select _register_provider('measure', 'student.attendance', 'student', 'student_attendance_measures(jsonb)', 'Attendance');
 
 -- Work waiting in the campus office. For the people who do it: whoever manages attendance or enrollment at the campus.
+-- Each class and each school day before today with students in the class, and whether its roll was taken that same day.
+create or replace function _measure_rolls(p_args jsonb, p_classes uuid[]) returns table (class uuid, day date, ok boolean) language sql stable security definer set search_path = public as $$
+  select c.id, d.day, exists (select 1 from attendance_rolls r where r.class = c.id and r.day = d.day and (r.taken_at at time zone _tz())::date = d.day)
+    from _measure_window(p_args) w, lateral (select g::date as day from generate_series(w.d1, least(w.d2, (now() at time zone _tz())::date - 1), interval '1 day') g) d, classes c
+   where c.id = any (p_classes) and is_school_day(d.day, c.campus)
+     and exists (select 1 from class_enrollments e where e.class = c.id and e.starts_on <= d.day and (e.ends_on is null or e.ends_on >= d.day))
+$$;
+revoke all on function _measure_rolls(jsonb, uuid[]) from public, anon, authenticated;
+
 create or replace function student_office_measures(p_args jsonb) returns table (key text, who text, num numeric, base numeric, was numeric, target numeric, label text, next text, link text)
 language sql stable security definer set search_path = public as $$
   with see as (select s.* from _measure_student_campuses() s where s.office or campus_roles(current_person_id()) && array['Principal', 'Assistant Principal', 'Attendance Clerk', 'Administrative Assistant']),
        n as (select a.* from see, absence_notes a join students s on s.id = a.student where a.status = 'Received' and s.campus = any (see.ids)),
        g as (select r.* from see, registrations r where r.status = 'Submitted' and (see.office or r.campus = any (see.ids))),
+       cl as (select array(select c.id from see, classes c where c.campus = any (see.ids) and c.status = 'active') as ids,
+                     (select count(distinct t.person) >= 3 from see, classes c join class_staff t on t.class = c.id where c.campus = any (see.ids) and c.status = 'active' and t.role = 'teacher') as enough),
+       ro as (select count(*) as n, count(*) filter (where r.ok) as ok from cl, _measure_rolls(p_args, cl.ids) r where cl.enough),
        q as (select r.* from see, records_requests r join students s on s.id = r.student where r.status = 'Open' and r.due_on < current_date and s.campus = any (see.ids))
   select 'notes', see.name, (select count(*) from n)::numeric, null::numeric, null::numeric, null::numeric, null::text, case when exists (select 1 from n) then 'Read the oldest note, from ' || (select to_char(min(day_from), 'FMMonth FMDD') from n) || ', first.' end, '#/student_records/attendance' from see where record_notice_pass('student')
   union all select 'registrations', see.name, (select count(*) from g), null, null, null, null, case when exists (select 1 from g) then 'Start with the one sent ' || (select to_char(min(submitted_at) at time zone _tz(), 'FMMonth FMDD') from g) || '.' end, '#/student_records/enrollment' from see
+  union all select 'rolls', see.name, ro.ok, ro.n, null, null, null, null, '#/student_records/attendance' from see, ro where ro.n > 0
   union all select 'records', see.name, (select count(*) from q), null, null, null, null, case when exists (select 1 from q) then 'Send the one that was due ' || (select to_char(min(due_on), 'FMMonth FMDD') from q) || ' first.' end, '#/student_records/students' from see where record_notice_pass('student')
   union all select 'my_notes', null, (select count(*) from absence_notes a, _measure_window(p_args) w where a.decided_by = w.me and a.decided_at >= w.t1 and a.decided_at < w.t2), null, null, null, null, null, '#/student_records/attendance'
    where exists (select 1 from absence_notes a where a.decided_by = current_person_id())
@@ -106,6 +121,8 @@ language sql stable security definer set search_path = public as $$
   union all select 'my_waiting', null, (select count(*) from b), null, null, null, null, (select 'Grade ' || title || ' first.' from b order by waiting_since limit 1), '#/learning/grading-alerts' from mine where cardinality(ids) > 0
   union all select 'my_turned_in', null, (select got from t), (select owed from t), null, null, null, case when (select owed - got from t) > 0 then (select owed - got from t) || case when (select owed - got from t) = 1 then ' piece has' else ' pieces have' end || ' not come in. Ask those students what got in the way.' end, '#/learning/gradebook' from mine where cardinality(ids) > 0
   union all select 'my_feedback', null, (select count(*) from g where said), (select count(*) from g), null, null, null, null, '#/learning/gradebook' from mine where cardinality(ids) > 0
+  union all select 'my_rolls', null, count(*) filter (where r.ok), count(*), null, null, null, null, '#/student_records/attendance'
+    from w, mine, _measure_rolls(p_args, mine.ids) r where cardinality(mine.ids) > 0 and not exists (select 1 from absences x where x.person = w.me and x.status = 'Approved' and r.day between x.starts and x.ends) having count(*) > 0
 $$;
 revoke all on function learning_class_measures(jsonb) from public, anon, authenticated;
 select _register_provider('measure', 'learning.classes', 'learning', 'learning_class_measures(jsonb)', 'My classes');

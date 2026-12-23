@@ -4293,6 +4293,76 @@
         }
       }
     },
+    "Thank you": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gracias"
+          }
+        }
+      }
+    },
+    "Earlier thank-yous": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agradecimientos anteriores"
+          }
+        }
+      }
+    },
+    "Thank someone": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agradecer a alguien"
+          }
+        }
+      }
+    },
+    "Who": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A quién"
+          }
+        }
+      }
+    },
+    "Choose a person": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige a una persona"
+          }
+        }
+      }
+    },
+    "What they did": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué hizo"
+          }
+        }
+      }
+    },
+    "One thing they did, in a sentence. Leave out students' names. It shows on their Dashboard with your name, and nobody else sees it.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una cosa que hizo, en una oración. No incluyas nombres de estudiantes. Aparece en su Panel con tu nombre, y nadie más lo ve."
+          }
+        }
+      }
+    },
     "Choose my measures": {
       "localizations": {
         "es": {

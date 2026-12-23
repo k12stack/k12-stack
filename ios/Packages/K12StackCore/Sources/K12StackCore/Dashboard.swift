@@ -352,6 +352,47 @@ public enum Dashboard {
         return out
     }
 
+    /// A signed thank-you from someone the person reports to (Core 0384).
+    public struct ThankYou: Sendable, Equatable, Identifiable {
+        public var id: String
+        public var about: String
+        public var from: String
+        public var on: String
+        /// "Dana Whitfield, Director of Maintenance"
+        public var signed: String
+    }
+
+    /// The person's own thank-yous, newest first, and the people they may thank.
+    public struct Thanks: Sendable, Equatable {
+        public var received: [ThankYou]
+        public var people: [Choice]
+
+        public init(json: JSONValue) {
+            guard json["allowed"]?.bool == true else {
+                received = []
+                people = []
+                return
+            }
+            received = (json["received"]?.array ?? []).compactMap { row in
+                guard let id = row["id"]?.string, let about = row["about"]?.string, let from = row["from"]?.string.map(Dashboard.plain) else { return nil }
+                let title = row["title"]?.string.map(Dashboard.plain) ?? ""
+                return ThankYou(id: id, about: about, from: from, on: row["on"]?.string ?? "", signed: title.isEmpty ? from : "\(from), \(title)")
+            }
+            people = (json["people"]?.array ?? []).compactMap { row in
+                guard let id = row["id"]?.string, let name = row["name"]?.string.map(Dashboard.plain) else { return nil }
+                let title = row["title"]?.string.map(Dashboard.plain) ?? ""
+                return Choice(id: id, name: title.isEmpty ? name : "\(name), \(title)")
+            }
+        }
+    }
+
+    /// Nil until a person is chosen and there is a sentence to send.
+    public static func thanksArgs(to person: String, about: String) -> JSONValue? {
+        let words = about.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !person.isEmpty, words.count >= 10, words.count <= 280 else { return nil }
+        return .object(["p_person": .string(person), "p_about": .string(words)])
+    }
+
     static func plain(_ text: String) -> String {
         text.replacingOccurrences(of: " (synthetic)", with: "").replacingOccurrences(of: " (demo)", with: "")
     }

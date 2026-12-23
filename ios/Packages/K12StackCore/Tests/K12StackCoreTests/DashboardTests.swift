@@ -85,6 +85,19 @@ final class DashboardTests: XCTestCase {
         XCTAssertNil(Dashboard.targetArgs("a:b", typed: "ninety", note: "", used: true))
     }
 
+    func testAThankYouIsSignedAndNeedsAPersonAndASentence() {
+        let t = Dashboard.Thanks(json: json(#"""
+        {"allowed": true, "received": [{"id": "t1", "from": "Pat Lee (synthetic)", "title": "Director", "about": "You had the gym leak fixed before first bell.", "on": "2026-12-18"}],
+         "people": [{"id": "u1", "name": "Sam Ortiz (demo)", "title": "HVAC Technician"}, {"id": "u2", "name": "Lee Park"}]}
+        """#))
+        XCTAssertEqual(t.received.first?.signed, "Pat Lee, Director")
+        XCTAssertEqual(t.people.map(\.name), ["Sam Ortiz, HVAC Technician", "Lee Park"])
+        XCTAssertNil(Dashboard.thanksArgs(to: "", about: "You had the leak fixed"))
+        XCTAssertNil(Dashboard.thanksArgs(to: "u1", about: " Thanks "))
+        XCTAssertEqual(Dashboard.thanksArgs(to: "u1", about: " You had the leak fixed ")?["p_about"]?.string, "You had the leak fixed")
+        XCTAssertTrue(Dashboard.Thanks(json: json(#"{"allowed": false}"#)).people.isEmpty)
+    }
+
     func testTheRecordsOpenOnThePhonesOwnScreen() {
         let areas = [AppArea(name: "Work Order", screens: [.init(stack: "work_orders", screen: "Cleanliness", title: "Cleanliness", symbol: "sparkles"),
                                                            .init(stack: "work_orders", screen: "Assets and PM", title: "Assets", symbol: "shippingbox")])]

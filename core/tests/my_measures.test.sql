@@ -126,6 +126,17 @@ select t_ok(t_val(my_measures(), 'people.hr:leave_waiting') = '1', 'An HR Specia
 select t_ok(t_item(my_measures(), 'people.hr:credentials') ->> 'link' = '#/hr/credentials', 'and credentials, linked to HR''s Credentials screen');
 reset role;
 
+reset role;
+-- ===== Quality beside speed: a repair that came back within two weeks did not stay fixed (one too recent to judge is left out) =====
+insert into records (id, kind, key, name) values ('e0000000-0000-0000-0000-0000000000a1', 'location', 'C-Q', 'Quality Elementary');
+insert into work_orders (id, title, priority, status, assigned_to, created_at, due_at, completed_at, location, room, category) select v.id, 'Sink', 'Medium', v.st, :'CARL', now() - v.made, now() - v.made + interval '5 days', now() - v.done, 'e0000000-0000-0000-0000-0000000000a1'::uuid, v.room, 'Plumbing'
+  from (values ('WO-Q1', 'Completed', interval '31 days', interval '30 days', 'Q1'), ('WO-Q2', 'Open', interval '25 days', null, 'Q1'), ('WO-Q3', 'Completed', interval '31 days', interval '30 days', 'Q3'),
+               ('WO-Q4', 'Open', interval '10 days', null, 'Q3'), ('WO-Q5', 'Completed', interval '6 days', interval '5 days', 'Q5')) v (id, st, made, done, room);
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'CARL', false);
+select t_ok(t_val(my_measures(), 'facilities.work:my_stayed_fixed') = '1 of 2', 'One of his two repairs came back within two weeks; the other lasted, and a new one is not judged yet');
+reset role;
+
 -- ===== A stack that is turned off contributes nothing; the System Architect sees setup and no records =====
 delete from org_stacks where org_id = 'a0000000-0000-0000-0000-000000000001' and stack_id = 'facilities';
 set role authenticated;
