@@ -2899,7 +2899,7 @@
     "name": "code",
     "required": true,
     "type": "text",
-    "help": "A deduction code or one of K12 Stack's codes.",
+    "help": "A deduction code or one of K12 Stack's codes. CONTRACT_PAID is the regular pay already paid on this year's contract, for someone who leaves.",
     "example": "DENTAL"
    },
    {
@@ -4423,6 +4423,113 @@
     "type": "text",
     "help": "Anything the inspector should know.",
     "example": "Card reader on the left"
+   }
+  ]
+ },
+ {
+  "kind": "contract_rules",
+  "title": "District contract rules",
+  "who": "Purchasing (Manager and above)",
+  "description": "What the district's own policy or purchasing manual asks of a contract, beyond state and federal law. Each loaded rule waits for someone else in Purchasing to confirm it against the adopted policy; until then a review shows it as not confirmed. A rule with the same title replaces the one on file.",
+  "columns": [
+   {
+    "name": "title",
+    "required": true,
+    "type": "text",
+    "help": "A short name for the rule.",
+    "example": "Badge on campus"
+   },
+   {
+    "name": "asks",
+    "required": true,
+    "type": "text",
+    "help": "What the rule asks, in a sentence.",
+    "example": "Contractors wear a district badge on campus."
+   },
+   {
+    "name": "policy",
+    "required": true,
+    "type": "text",
+    "help": "Where the district wrote it down.",
+    "example": "CV(LOCAL)"
+   },
+   {
+    "name": "min_amount",
+    "required": false,
+    "type": "number",
+    "help": "The rule starts at this amount. Blank means every amount.",
+    "example": "0"
+   },
+   {
+    "name": "types",
+    "required": false,
+    "type": "text",
+    "help": "Kinds of contract, separated by semicolons: Goods; Services; Professional services; Construction or repair; Technology; Interlocal agreement; Lease or rental; Other. Blank means every kind.",
+    "example": "Services; Construction or repair"
+   },
+   {
+    "name": "phrases",
+    "required": false,
+    "type": "text",
+    "help": "Words the contract must contain, separated by semicolons. Blank means a person answers.",
+    "example": "district badge"
+   },
+   {
+    "name": "fix",
+    "required": false,
+    "type": "text",
+    "help": "What to do when it is missing.",
+    "example": "Add the badge clause from the purchasing manual."
+   }
+  ]
+ },
+ {
+  "kind": "time_punches",
+  "title": "Punches from another time clock",
+  "who": "Human Resources (Specialist and above)",
+  "description": "One row per clock-in or clock-out, exported from the time clocks the district already has. A row loaded twice counts once. A week that is already approved is not changed.",
+  "columns": [
+   {
+    "name": "employee_id",
+    "required": true,
+    "type": "text",
+    "help": "HR id.",
+    "example": "E10442"
+   },
+   {
+    "name": "date",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "The day on the clock, in the district's time zone.",
+    "example": "2026-12-14"
+   },
+   {
+    "name": "time",
+    "required": true,
+    "type": "time HH:MM",
+    "help": "The time on the clock, as 24-hour time.",
+    "example": "07:28"
+   },
+   {
+    "name": "in_or_out",
+    "required": true,
+    "type": "In | Out",
+    "help": "",
+    "example": "In"
+   },
+   {
+    "name": "job",
+    "required": false,
+    "type": "text",
+    "help": "The name of an approved second job or extra duty. Blank means their regular work.",
+    "example": ""
+   },
+   {
+    "name": "clock",
+    "required": false,
+    "type": "text",
+    "help": "Which clock it came from.",
+    "example": "Riverbend front office"
    }
   ]
  }

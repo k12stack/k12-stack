@@ -9,7 +9,8 @@ let reqTab = 'All';
 
 // UX-01: the requester says what, where and paid from what; the district's coding rules pick the account, and the
 // review step shows it with the rule's reason. With no rule, nothing is guessed: finance codes it.
-async function newRequisition(R) {
+// Scan a document (app/doc-scan.js) opens the same form from a quote: pre carries its vendor and amount, and what to do after.
+export async function newRequisition(R, pre = {}) {
   const [units, rulesList] = await Promise.all([sel('org_units', 'id,name,kind', q => q.eq('kind', 'department').order('name')),
     soft(sel('coding_rules', 'category,organization,funding', q => q.eq('active', true)), [])]);
   const cats = [...new Set(rulesList.map(r => r.category))].sort(), funds = [...new Set(['Local', ...rulesList.map(r => r.funding).filter(Boolean)])];
@@ -19,8 +20,8 @@ async function newRequisition(R) {
     { name: 'o', label: 'Where is it for', type: 'select', options: [{ value: '', label: 'The whole department' }, ...R.$list('location').map(l => ({ value: l.key, label: l.name }))] },
     { name: 'f', label: 'Paid from', type: 'select', options: funds.map(f => ({ value: f, label: f === 'Local' ? 'The department budget' : f })) },
     { name: 'd', label: 'Department', type: 'select', options: units.map(u => ({ value: u.id, label: u.name })), value: 'maintenance' },
-    { name: 'v', label: 'Vendor', type: 'select', options: R.$list('vendor').map(v => ({ value: v.key, label: v.name })) },
-    { name: 'm', label: 'Amount', type: 'number', step: '0.01', min: 0.01, required: true }],
+    { name: 'v', label: 'Vendor', type: 'select', value: pre.vendor, options: R.$list('vendor').map(v => ({ value: v.key, label: v.name })) },
+    { name: 'm', label: 'Amount', type: 'number', step: '0.01', min: 0.01, value: pre.amount, required: true }],
     'Review', async d => {
       const p = await rpc('propose_account', { p_category: d.c, p_org: d.o || null, p_funding: d.f }).catch(() => ({ found: false, why: '' }));
       decide(`Review: ${d.t}`, {
@@ -33,11 +34,11 @@ async function newRequisition(R) {
           try {
             const x = await rpc('submit_purchase_request', { p_title: d.t, p_department: d.d, p_category: d.c, p_organization: d.o || null, p_funding: d.f, p_vendor_key: d.v, p_amount: +d.m });
             closeDialog(); toast(`${x.id}: ${x.status}${x.note ? ' — ' + x.note : ''}`, x.status === 'Pending approval' || x.status === 'Needs coding' ? 'ok' : 'bad');
-            await pages.Requisitions();
+            if (pre.after) await pre.after(x); else await pages.Requisitions();
           } catch (e) { toast(e.message, 'bad'); }
         } }]
       });
-    }, 'You do not need an account code. Every request runs the contract, competitive-procurement and budget checks before anyone approves it.');
+    }, `You do not need an account code. Every request runs the contract, competitive-procurement and budget checks before anyone approves it.${pre.from ? ' ' + esc(pre.from) : ''}`);
 }
 
 const pages = {

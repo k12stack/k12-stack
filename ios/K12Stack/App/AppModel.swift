@@ -56,6 +56,9 @@ enum Route: Hashable {
     case payApp(String)
     case invoiceUpload
     case quoteUpload
+    /// A contract in review, to read, and a corrected copy of one that was sent back (Procurement 0311).
+    case contractReview(String)
+    case contractFix(String)
     /// Release a payment run with Face ID (Finance 0251).
     case release(String)
     /// A driver's pre-trip or post-trip inspection (Transportation 0244). Nil: today's bus and whichever is next.
@@ -967,6 +970,87 @@ final class AppModel {
         return nil
     }
 
+    // MARK: Any document: what it is, and the step the person picks (0310, 0311)
+
+    /// Asks the district's server for a form or a reading. Nothing is stored or changed. A failure comes back in the
+    /// server's own shape, with what to tell the person.
+    private func ask(_ call: ServerCall, _ args: JSONValue) async -> JSONValue {
+        do {
+            return try await backend.call(call, args)
+        } catch where Outbox.isOffline(error) {
+            return .object(["allowed": .bool(false), "reason": .string(String(localized: "This needs a signal. Try again when you're back online."))])
+        } catch {
+            return .object(["allowed": .bool(false), "reason": .string(Assistant.message(error))])
+        }
+    }
+
+    /// What a document looks like and what can be done with it. Only its words go, with tax ids and card and account
+    /// numbers covered. The file stays on the phone until the person confirms a step.
+    func recognize(_ document: PickedDocument, kind: String?) async -> RecognizedDocument {
+        RecognizedDocument(json: await ask(.recognize_document, RecognizedDocument.args(text: document.text, name: document.name,
+                                                                                       sha256: document.sha256, kind: kind)))
+    }
+
+    func receiptForm(amount: Decimal?, tax: Decimal?, date: String?) async -> ReceiptForm {
+        ReceiptForm(json: await ask(.receipt_form, ReceiptForm.args(amount: amount, tax: tax, date: date)))
+    }
+
+    /// `args` builds the call once the file is stored.
+    func submitReceipt(_ document: PickedDocument, _ args: (UploadedDocument?) -> JSONValue) async -> UploadResult {
+        await upload(document, .submit_receipt, args)
+    }
+
+    func attachCardReceipt(_ document: PickedDocument, statement: String, line: Int) async -> UploadResult {
+        await upload(document, .attach_card_receipt) { ReceiptForm.cardArgs(statement: statement, line: line, document: $0) }
+    }
+
+    func deliveryForm(text: String?, po: String?) async -> DeliveryForm {
+        DeliveryForm(json: await ask(.delivery_form, DeliveryForm.args(text: text, po: po)))
+    }
+
+    func recordDelivery(_ document: PickedDocument, po: String?, lines: JSONValue, note: String, allHere: Bool) async -> UploadResult {
+        await upload(document, .record_delivery) { DeliveryForm.recordArgs(po: po, lines: lines, note: note, allHere: allHere, document: $0) }
+    }
+
+    func vendorMatches(_ text: String) async -> VendorMatches {
+        VendorMatches(json: await ask(.vendor_matches, VendorMatches.args(text)))
+    }
+
+    func fileVendorPaper(_ document: PickedDocument, vendor: String, item: String, expires: String?) async -> UploadResult {
+        await upload(document, .file_vendor_paper) { VendorMatches.fileArgs(vendor: vendor, item: item, expires: expires, document: $0) }
+    }
+
+    func keepDocument(_ document: PickedDocument, kind: String, title: String, po: String?) async -> UploadResult {
+        await upload(document, .keep_document) { KeptDocument.args(document: $0, kind: kind, title: title, po: po) }
+    }
+
+    /// A utility bill for Energy Management's intake, the same step as Energy bills (0277). It waits there to be keyed.
+    func sendUtilityBill(_ document: PickedDocument) async -> UploadResult {
+        let sent = await upload(document, .energy_app_bill_upload) { stored in
+            stored.map { EnergyScreens.uploadArgs($0, name: document.name) } ?? .object([:])
+        }
+        guard sent.allowed else { return sent }
+        return UploadResult(json: .object(["allowed": .bool(true), "say": .string(String(localized: "The bill is in Energy bills.")),
+                                           "next": .string(String(localized: "It waits there until someone in Energy Management checks it and enters it."))]))
+    }
+
+    /// The questions about a contract, with what the page says already filled in. `replacing` is one in review or sent
+    /// back that a corrected copy takes the place of.
+    func contractForm(_ document: PickedDocument, replacing: String?) async -> ContractForm {
+        ContractForm(json: await ask(.contract_review_form, ContractForm.args(text: document.text, name: document.name, replacing: replacing)))
+    }
+
+    func submitContract(_ document: PickedDocument, facts: JSONValue, replacing: String?) async -> UploadResult {
+        await upload(document, .submit_contract_review) {
+            ContractForm.submitArgs(facts: facts, text: document.text, pages: document.pagesRead, replacing: replacing, document: $0)
+        }
+    }
+
+    /// One contract in review, to read. Answering the checks and clearing it stay on the website.
+    func contractReview(_ id: String) async -> ContractReview {
+        ContractReview(json: await ask(.contract_review, ContractReview.args(id)))
+    }
+
     // MARK: Bus inspections (Transportation 0244)
 
     /// Today's bus for the driver, with the district's checklist.
@@ -1108,6 +1192,20 @@ final class AppModel {
     /// challenge, Face ID unlocks this phone's key to sign it, and the payment-release service checks that signature
     /// before the signature is recorded, through the signing page's own steps.
     func signWithFaceID(_ item: WorkItem, envelope: String, entries: Signatures.Entries, fields: [Signatures.Field]) async -> FaceIDApproval {
+        await signWithFaceID(item, call: .signature_challenge, unfinished: String(localized: "Fill in each box first. Then sign again.")) {
+            entries.challengeArgs(envelope: envelope, fields: fields, phone: $0)
+        }
+    }
+
+    /// Signs the person's own grant time record with the percents they entered (0322, 0323). They wait with the
+    /// one-time challenge, so the district records exactly what was on the screen when Face ID said yes.
+    func signGrantTime(_ record: TimeScreens.GrantRecord, percents: [String: String]) async -> FaceIDApproval {
+        await signWithFaceID(record.signItem, call: .grant_time_challenge, unfinished: record.problem(percents) ?? "") {
+            record.challengeArgs(percents, phone: $0)
+        }
+    }
+
+    private func signWithFaceID(_ item: WorkItem, call: ServerCall, unfinished: String, make: (String) -> JSONValue?) async -> FaceIDApproval {
         let signer = ReleaseSigner()
         do {
             let status = ReleaseKeyStatus(json: try await backend.call(.release_key_status, .object([:])))
@@ -1117,10 +1215,8 @@ final class AppModel {
                                          : .stopped(String(localized: "Signing with Face ID is not set up for you in K12 Stack."))
             }
             guard phone.ready else { return .waiting(until: phone.usableFrom) }
-            guard let args = entries.challengeArgs(envelope: envelope, fields: fields, phone: phone.id) else {
-                return .stopped(String(localized: "Fill in each box first. Then sign again."))
-            }
-            let reply = try await backend.call(.signature_challenge, args)
+            guard let args = make(phone.id) else { return .stopped(unfinished) }
+            let reply = try await backend.call(call, args)
             guard let challenge = ApprovalChallenge(json: reply, item: item, verb: nil) else {
                 if reply["set_up"]?.bool == true {
                     signer.forget()

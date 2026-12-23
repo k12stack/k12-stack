@@ -76,10 +76,12 @@ jobs:
           done
           ls "$app"/PlugIns
           exit "$fail"
-      # A short video of the app's opening on a simulator, light and dark, for review on a pull request.
+      # A short video of the app's opening on a simulator, light and dark, for review. Only when someone starts this
+      # workflow by hand: a simulator slows the Mac so much, even once it is shut down, that the steps
+      # after it took a pull request's run past its 30 minutes when everything that matters had passed.
       # Nothing is signed or published; a simulator problem never fails the build.
       - name: Record the opening on a simulator
-        if: github.event_name != 'push'
+        if: github.event_name == 'workflow_dispatch'
         continue-on-error: true
         timeout-minutes: 8
         run: |
@@ -98,11 +100,25 @@ jobs:
             sleep 2
             xcrun simctl launch "$udid" org.k12stack.app -K12ShowOpening
             sleep 9
-            kill -INT "$recorder"; wait "$recorder" || true
+            kill -INT "$recorder"
+            # Twenty seconds to save its file, then it is stopped, so a stuck recorder can't use up the build's time.
+            for _ in $(seq 20); do kill -0 "$recorder" 2>/dev/null || break; sleep 1; done
+            kill -KILL "$recorder" 2>/dev/null || true
+            wait "$recorder" || true
           done
           ls -la "$RUNNER_TEMP/opening"
+      # When the step above runs out of time, its recorder and simulator are still going and slow every step after it.
+      - name: Stop the simulator
+        if: always() && github.event_name == 'workflow_dispatch'
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          pkill -KILL -f 'simctl io .* recordVideo' || true
+          xcrun simctl shutdown all || true
       - name: Keep the opening video
-        if: github.event_name != 'push'
+        if: github.event_name == 'workflow_dispatch'
+        continue-on-error: true
+        timeout-minutes: 3
         uses: actions/upload-artifact@v4
         with:
           name: ios-opening

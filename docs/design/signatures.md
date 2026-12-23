@@ -28,6 +28,8 @@ and stays in the stack the person is working in.
 2. **Recipients.** Up to 25 signers in steps (the same step signs at the same time) and copy recipients. Each signer
    proves who they are by one of:
    - **Sign-in**: district staff; the link opens only for that person signed in (the default for staff).
+     The page and the phone send that person's sign-in with the request for the PDF, and the `signatures` function asks
+     `public_signature_file` with it (`link.js`); without it, or with anyone else's, the PDF stays closed.
    - **Email code**: a 6-digit code emailed to the same address, 10 minutes, five wrong tries lock the link.
    - **Access code**: the sender gives it out of band; stored only as a hash.
    - **Link**: the emailed link alone.
@@ -171,7 +173,7 @@ Records (0206): `signature_start`, `signatures_for_record`, `signature_seal_cert
 `public_signature_send_code`, `public_signature_prove`, `public_signature_consent`, `public_signature_submit`,
 `public_signature_decline`, `public_signature_file`, `public_signature_verify`. Service role only:
 `signature_seal_queue`, `signature_seal_input`, `signature_seal_done`, `signature_seal_failed`, `signature_seal_identity`, `signature_seal_identity_save`. Hourly: `_sig_sweep`
-(expiry and reminders).
+(expiry and reminders, one district at a time; sample papers are left alone, 0331).
 
 ## Owner steps before it works on the dev project
 1. Apply 0204.

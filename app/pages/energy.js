@@ -2,6 +2,7 @@
 // evidence behind each item. Every screen reads a server function; the browser never reads an energy table.
 // This stack monitors and recommends. Nothing here writes to building equipment.
 import { main, esc, day, when, money, num, rpc, act, head, card, kpis, table, status, pill, bind, bar, openDialog, formDialog, fileDocument, toast } from '../ui.js';
+import '../energy-style.js';
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
 const go = (v, n) => `<a href="#/energy/${v}">${n}</a>`;

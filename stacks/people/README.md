@@ -31,6 +31,10 @@ Business and Finance Stack listens to HR's events and runs checks, taxes and ded
 | `people.time.pin` | Specialist | Reset someone's kiosk PIN (everyone sets their own) |
 | `people.timesheet.approve` | Manager | Or the employee's supervisor. Never your own; only after the week ends; no missing punches |
 | `people.timesheet.reopen` | Manager | Reopen an approved week; payroll is told to hold the hours |
+| `people.time.jobs` | Specialist | Second jobs, pay splits, shifts, places and badges |
+| `people.extra_duty.approve` | Manager | Or the employee's supervisor. Never your own, and never what you asked for |
+| `people.comp.manage` / `people.comp.payout` | Specialist / Manager | Agreements and corrections; paying hours out, by someone other than whoever entered it |
+| `people.grant_time.build` / `people.grant_time.confirm` | Specialist / Manager | Draft grant time records; confirm one (or the employee's supervisor), never your own |
 | `people.discipline.issue` | Manager | Final warnings, suspensions, termination recommendations, rescinding, the Board's decision. A supervisor issues steps 1-2 for their own team |
 | `people.er.open` | Specialist | Open an investigation; file a grievance or accommodation request for someone |
 | `people.er.assign` / `people.er.close` | Manager | Assign an investigator (never the subject, the complainant or someone who reports to the subject); close with what follows |
@@ -56,7 +60,8 @@ The CHRO (chief over Human Resources) passes every role check. The System Archit
 `pay_dates`, `positions`, `position_assignments`, `hr_employees`, `pay_rates`, `onboarding_templates`, `onboarding_items`.
 `employment_contracts`, `registry_checks`.
 `leave_types`, `leave_ledger` (every grant, carryover, use, adjustment and reversal), `absences`.
-`time_clocks`, `time_pins`, `time_punches`, `timesheets`, `time_alerts`, `er_cases`, `er_notes`, `er_alerts`.
+`time_clocks`, `time_pins`, `time_badges`, `time_punches`, `timesheets`, `time_alerts`, `time_jobs`, `time_job_oks`, `pay_splits`, `work_shifts`, `time_places`,
+`comp_agreements`, `comp_ledger`, `comp_payouts`, `grant_time_records`, `er_cases`, `er_notes`, `er_alerts`.
 Views: `credential_status`, `position_status`, `hr_roster`, `calendar_summary`, `absence_status`, `leave_balances`, `timesheet_status`, `punch_log`, `er_case_status`.
 
 ## Pay and the mid-year hire
@@ -97,9 +102,36 @@ for the workdays left, spread evenly over the checks dated on or after the start
   approved. The supervisor or HR adds or removes a punch with a reason; corrections are marked and the original stays.
 - The employee signs the week; the **supervisor approves** it (HR when there's no supervisor). `people.timesheet.approved`
   gives payroll the regular hours, overtime hours (or comp hours) and the regular and overtime rates.
-- **Reminders:** each hour the sweep gives every supervisor one task per week listing the timesheets waiting for them; after
+- **Reminders:** each hour the sweep sends every supervisor one notice per week that timesheets wait (each week is its own item
+  in their work list), and one when someone passes `hr_time_warn_hours` (36) before the week is over; after
   `hr_time_approval_days` HR gets a task; a clock-in with no clock-out after 16 hours gives the employee and supervisor a task.
 - `timesheet_explainer()` says how the week adds up; the supervisor sees hours, only HR and the employee see the rates.
+
+### Jobs, shifts, places and badges (0320 to 0323)
+- **One week, several rates.** Every shift is paid at the rate in effect that day. A week with two rates pays overtime on the
+  weighted average of what was earned (29 CFR 778.115). A shift that crosses the week's edge is split at midnight.
+- **Extra duty and second jobs** are asked for by the person, their supervisor or HR, and approved before the work by someone
+  who didn't ask. Approving checks the budget has room; it doesn't hold the money. Staff who clock in choose the job when they
+  punch. Exempt staff are paid an amount or hours once the work is confirmed. A job with its own supervisor has its hours
+  confirmed by them before the week can be approved.
+- **Pay splits** charge a person's regular pay to more than one account from a day on. Payroll carries each part to its own line.
+- **Comp time** is kept only for someone with an agreement recorded before the work, and only up to their limit (240 hours, or
+  480 with a reason, 29 U.S.C. 207(o)); the rest is paid. It is used as leave and paid out when someone leaves.
+- **Shifts** flag late, early and missed work to the supervisor. Pay always follows the punches.
+- **Places** (off by default): a phone clock-in is compared with listed places, and flagged or refused. Only the place's name and
+  the result are kept, never the phone's location. **Face ID** (off by default) is checked by the phone, which says only yes.
+  The stack keeps no fingerprint, face or measurement of one.
+- **Badges** hold a random code, kept as a hash, printed as a barcode. `hr_time_badge_pin` also asks for the PIN.
+- **No connection:** a kiosk keeps punches (encrypted on the website, in the Keychain on a phone or iPad) and `kiosk_sync` takes
+  each one once, corrected for a clock that is wrong.
+- **Bulk import** takes punches from the clocks a district already has (`time_punches`). A row loaded twice counts once.
+
+### Grant time records
+Pay charged to a federal grant rests on records of the work done, not only a planned split (2 CFR 200.430(g)). HR drafts records for a
+period; the person corrects the percents and signs; their supervisor confirms. When the work differs from the charge, HR sees it
+until the correcting entry is recorded. The rule names no interval, so the district chooses. UNVERIFIED for any added Texas or
+grantor rule: ask counsel and the grant's own terms.
+
 - Sandboxes now move the demo's dates by whole weeks, so workdays and workweeks keep their weekdays.
 
 ## Employee relations
@@ -149,16 +181,22 @@ of workweeks still divides workdays by five, which is wrong for someone who work
 ## Events
 | Event | Who listens |
 |---|---|
-| `people.pay_rate.approved` | Finance: pay the check amount from the first check date |
+| `people.pay_rate.approved` | Payroll: pay the check amount from the first check date, on the schedule the calendar pays |
 | `people.employee.hired` | Finance: add to payroll; Technology: create accounts |
-| `people.employee.terminated` | Finance: final check; Technology: remove access |
+| `people.employee.terminated` | Payroll: regular checks stop after the last day; Technology: remove access |
+| `people.final_pay.figured` | Payroll: the last check, from the workdays through the last day at the rate in effect each day (0324) |
 | `people.calendar.saved` | Finance: load the pay dates |
 | `people.position.vacated` | Finance: release the salary encumbrance |
 | `people.credential.expiring` / `.expired` | Raised once per stage by the hourly sweep, with a task for the employee and supervisor |
 | `people.onboarding.completed` | (dashboards) |
 | `people.absence.approved` | Finance: dock unpaid days at the daily rate from the next check |
 | `people.absence.cancelled` | Finance: give back any docked amount |
-| `people.timesheet.approved` | Finance: pay the regular and overtime hours (or book comp time) |
+| `people.timesheet.approved` | Payroll: pay each job's regular and overtime hours on its own accounts |
+| `people.extra_duty.approved` | (nothing yet; a budget could hold the money) |
+| `people.extra_pay.approved` / `.reversed` | Payroll: extra duty, comp time payouts and hourly paid leave as one-time pay, or take it back |
+| `people.pay_split.saved` | Payroll: charge regular pay to these accounts from this day |
+| `people.grant_time.confirmed` | (nothing yet; Finance could draft the correcting entry) |
+| `people.time.near_overtime` | A notice to the supervisor |
 | `people.timesheet.reopened` | Finance: hold or reverse the week's hours |
 | `people.timesheet.approval_due` / `.approval_late`, `people.time.missing_punch` | Raised once by the sweep, with a task |
 | `people.discipline.suspension` / `.rescinded` | Finance: dock the suspension days at the daily rate, or give them back |
@@ -166,13 +204,17 @@ of workweeks still divides workdays by five, which is wrong for someone who work
 | `people.absence.fmla_notice_due` | A task for HR to send the eligibility notice |
 | `people.discipline.issued`, `people.investigation.*`, `people.grievance.*`, `people.accommodation.*` | Tasks for the people who act next |
 
+Technology's two parts above, creating accounts and removing access, aren't built yet (0340).
+
 ## Texas rules cited
 - TEC 21.003: an educator needs the right certificate for the assignment (positions flag a holder without it).
 - 19 TAC ch. 232: standard certificates renew every five years with continuing education.
 - TEC 22.0831 and 22.0833: fingerprint-based criminal history review for certified and noncertified employees.
 - TEC 22.083: the district stores only the date and result; the record stays with DPS.
 - TEC 22.003, TEC 21.409, Gov't Code 437.202, 29 U.S.C. 2612: leave, as in the table above.
-- 29 U.S.C. 207(a) and (o), 29 CFR 778.105, 29 CFR 785.48(b): overtime, comp time, the workweek and rounding.
+- 29 U.S.C. 207(a) and (o), 29 CFR 778.105, 778.115, 778.310, 785.11, 785.48(b): overtime, comp time, the workweek, two rates in
+  one week, flat amounts, work that was allowed, and rounding.
+- 2 CFR 200.430(g): records behind pay charged to a federal grant.
 - TEC 21.104, 21.156, 21.211; TEC 22A.051, 22A.052 (misconduct reports), 22A.055 (affidavit), 22A.151 (registry); TEC 21.0032, 21.055, 7.056; DGBA(LOCAL); 42 U.S.C. 12112, 2000gg-1, 2000e(j): discipline, SBEC reporting,
   grievances and accommodations.
 - 29 U.S.C. 2611(2), 29 CFR 825.110, 29 CFR 825.300: family and medical leave eligibility and notices.

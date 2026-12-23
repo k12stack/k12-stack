@@ -195,6 +195,55 @@ public struct Decision: Sendable, Equatable {
                        call: .submit_timesheet, faceID: true),
                 Option(choice: .hold, label: "Not yet", effect: "Leaves it on your list. Nothing is sent.", call: nil),
             ]
+        case ("people.timesheets", "approve"):
+            // A week of someone this person supervises (HR 0020, 0323). approve_timesheet checks again that they may, that
+            // every clock-in has its clock-out, and that another job's supervisor has confirmed that job's hours.
+            options = [
+                Option(choice: .approve, label: "Approve",
+                       effect: "Approves the week, once Face ID confirms it's you. Payroll pays these hours on the next run.",
+                       call: .approve_timesheet, faceID: true),
+                Option(choice: .hold, label: "Hold", effect: "Leaves it waiting on your list. Nothing is sent to the employee.", call: nil),
+                Option(choice: .decline, label: "Return", effect: "Sends the week back to the employee with your reason.",
+                       needsReason: true, call: .return_timesheet),
+            ]
+        case ("people.timesheets", "job"):
+            // The hours of a second job this person runs (0320). Their own supervisor approves the week afterwards.
+            options = [
+                Option(choice: .approve, label: "Confirm",
+                       effect: "Confirms this job's hours, once Face ID confirms it's you. Their own supervisor approves the week next.",
+                       call: .confirm_job_hours, faceID: true),
+                Option(choice: .hold, label: "Not yet", effect: "Leaves it on your list. Nothing is sent.", call: nil),
+            ]
+            note = "If the hours are wrong, add or fix the punch on My team first."
+        case ("people.extra_duty", "decide"):
+            // Extra duty or a second job, before the work starts (0322). decide_extra_duty checks again that this person
+            // may, that they didn't ask for it, and that the budget has room.
+            options = [
+                Option(choice: .approve, label: "Approve",
+                       effect: "Approves the work, once Face ID confirms it's you. They can start on its first day.",
+                       call: .decide_extra_duty, faceID: true),
+                Option(choice: .hold, label: "Hold", effect: "Leaves it waiting on your list. Nothing is sent to whoever asked.", call: nil),
+                Option(choice: .decline, label: "Say no", effect: "Tells whoever asked that it isn't approved, with your reason.",
+                       needsReason: true, call: .decide_extra_duty),
+            ]
+        case ("people.grant_time_sign", "sign"):
+            // The person's own record of how a grant paid for their time (0322). Changing the percents first is on My HR.
+            options = [
+                Option(choice: .approve, label: "Sign",
+                       effect: "Signs the record as it stands, once Face ID confirms it's you: \"\(TimeScreens.GrantRecord.statement)\" Your supervisor confirms it next.",
+                       call: .sign_grant_time, faceID: true),
+                Option(choice: .hold, label: "Not yet", effect: "Leaves it on your list. Nothing is sent.", call: nil),
+            ]
+            note = "To change the percents before you sign, open it on My HR."
+        case ("people.grant_time_confirm", "confirm"):
+            options = [
+                Option(choice: .approve, label: "Confirm",
+                       effect: "Confirms the record matches the work, once Face ID confirms it's you.",
+                       call: .confirm_grant_time, faceID: true),
+                Option(choice: .hold, label: "Not yet", effect: "Leaves it on your list. Nothing is sent.", call: nil),
+                Option(choice: .decline, label: "Return", effect: "Sends it back to the employee with what doesn't match.",
+                       needsReason: true, call: .confirm_grant_time),
+            ]
         case ("learning.agreements", "agreement"):
             // A supplemental agreement offered to the teacher (TEC 21.4045, Learning 0079, 0299). Only the teacher signs
             // it, and may decline: declining takes no Face ID.
@@ -303,6 +352,21 @@ public struct Decision: Sendable, Equatable {
             return .object(["p_week": id])
         case .respond_supplemental_agreement:
             return .object(["p_id": id, "p_accept": .bool(option.choice == .approve)])
+        case .approve_timesheet:
+            return .object(["p_id": id])
+        case .return_timesheet:
+            return .object(["p_id": id, "p_note": .string(reason)])
+        case .confirm_job_hours:
+            // "job:<timesheet>:<job>"
+            let parts = item.key.split(separator: ":").map(String.init)
+            guard parts.count == 3 else { return nil }
+            return .object(["p_timesheet": .string(parts[1]), "p_job": .string(parts[2])])
+        case .decide_extra_duty:
+            return .object(["p_id": id, "p_approve": .bool(option.choice == .approve), "p_note": reason.isEmpty ? .null : .string(reason)])
+        case .sign_grant_time:
+            return .object(["p_id": id])
+        case .confirm_grant_time:
+            return .object(["p_id": id, "p_ok": .bool(option.choice == .approve), "p_note": reason.isEmpty ? .null : .string(reason)])
         default:
             return nil
         }
@@ -330,6 +394,14 @@ public struct Decision: Sendable, Equatable {
         case (.approve, .some(.approve_department_requisition)): return "Approved for the department. It goes to Finance next."
         case (.approve, .some(.submit_timesheet)): return "Signed and sent to your supervisor."
         case (.approve, .some(.respond_supplemental_agreement)): return "Signed. The agreement is in effect."
+        case (.approve, .some(.approve_timesheet)): return "Approved. Payroll was told."
+        case (.decline, .some(.return_timesheet)): return "Sent back to them with your reason."
+        case (.approve, .some(.confirm_job_hours)): return "Confirmed. Their own supervisor approves the week next."
+        case (.approve, .some(.decide_extra_duty)): return "Approved. They were told."
+        case (.decline, .some(.decide_extra_duty)): return "Not approved. They were told why."
+        case (.approve, .some(.sign_grant_time)): return "Signed. Your supervisor confirms it next."
+        case (.approve, .some(.confirm_grant_time)): return "Confirmed."
+        case (.decline, .some(.confirm_grant_time)): return "Sent back to them with your reason."
         case (.decline, .some(.respond_supplemental_agreement)): return "Declined. Whoever offered it is told."
         case (.approve, _): return "Approved."
         case (.decline, .some(.return_pay_app)): return "Sent back to the project manager with your reason."

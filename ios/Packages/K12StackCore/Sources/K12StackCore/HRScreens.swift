@@ -635,7 +635,7 @@ public enum HRScreens {
                 Field("x", "FLSA", .choice([Option("Exempt"), Option("Nonexempt")]), required: true, value: "Exempt"),
              ],
              submit: "Hire",
-             confirm: "This hires the person into the position. Payroll and Technology are told.",
+             confirm: "This hires the person into the position. Payroll is told; Technology isn't.",
              steps: { v in
                  guard let person = HRScreens.answer(v, "p"), let code = HRScreens.answer(v, "c"), let starts = HRScreens.answer(v, "s") else { return nil }
                  return [Step(.hire_employee, .object([
@@ -643,23 +643,23 @@ public enum HRScreens {
                      "p_employment_type": HRScreens.opt(v, "e"), "p_pay_type": HRScreens.opt(v, "t"), "p_flsa": HRScreens.opt(v, "x"),
                  ]))]
              },
-             done: { r in HRScreens.text(r["warning"]) ?? "Hired. Payroll and Technology were told." })
+             done: { r in HRScreens.text(r["warning"]) ?? "Hired. Payroll was told. Ask Technology to set up their accounts." })
     }
 
     public static func separationForm(_ p: Position) -> Form {
         Form("Separation: \(p.holderName ?? "employee")",
-             intro: "The position becomes vacant. Payroll gets the last day for the final check; Technology removes access.",
+             intro: "The position becomes vacant. Payroll gets the last day for the final check. Their accounts stay on until Technology turns them off.",
              fields: [
                 Field("d", "Last day worked", .date, required: true),
                 Field("r", "Reason", .choice(["Resignation", "Retirement", "End of contract", "Non-renewal", "Termination", "Other"].map { Option($0) }), required: true),
              ],
              submit: "Record separation",
-             confirm: "This ends \(p.holderName ?? "the employee")'s employment in \(p.code). Payroll and Technology are told.",
+             confirm: "This ends \(p.holderName ?? "the employee")'s employment in \(p.code). Payroll is told; Technology isn't.",
              steps: { v in
                  guard let person = p.holder, let last = HRScreens.answer(v, "d") else { return nil }
                  return [Step(.terminate_employee, .object(["p_person": .string(person), "p_last_day": .string(last), "p_reason": HRScreens.opt(v, "r")]))]
              },
-             done: { _ in "Recorded. Payroll and Technology were told." })
+             done: { _ in "Recorded. Payroll was told. Ask Technology to turn off their accounts." })
     }
 
     // MARK: - Hiring
@@ -1678,6 +1678,8 @@ public enum HRScreens {
         public var leaveDays: Double
         public var problems: Int
         public var exceptions: [String]
+        /// Late, early or away from a listed place: worth a look, never a reason pay stops.
+        public var flags: [String]
         public var decisionNote: String?
 
         init?(json: JSONValue) {
@@ -1696,6 +1698,7 @@ public enum HRScreens {
             leaveDays = HRScreens.number(json["leave_days"]) ?? 0
             problems = HRScreens.int(json["problems"])
             exceptions = HRScreens.words(json["exceptions"])
+            flags = TimeScreens.flagWords(json["flags"])
             decisionNote = HRScreens.text(json["decision_note"])
         }
 
@@ -1721,6 +1724,10 @@ public enum HRScreens {
         public var source: String?
         public var clock: String?
         public var note: String?
+        /// The second job it was for, when it wasn't their regular work.
+        public var job: String?
+        public var away: Bool
+        public var offline: Bool
         public var voided: Bool
         public var voidReason: String?
 
@@ -1734,6 +1741,9 @@ public enum HRScreens {
             source = HRScreens.text(json["source"])
             clock = HRScreens.text(json["clock"])
             note = HRScreens.text(json["note"])
+            job = HRScreens.text(json["job"])
+            away = HRScreens.text(json["place_result"]) == "Outside"
+            offline = HRScreens.flag(json["offline"])
             voided = HRScreens.text(json["voided_at"]) != nil
             voidReason = HRScreens.text(json["void_reason"])
         }
@@ -1741,7 +1751,8 @@ public enum HRScreens {
         /// "Kiosk · Lakeview custodial office", or why it was removed.
         public var moreWords: String {
             if voided { return "Removed. \(voidReason ?? "")" }
-            return [source, clock, note].compactMap { $0 }.joined(separator: " · ")
+            return [source, clock, job, away ? "Away from the listed places" : nil, offline ? "Kept while the kiosk had no connection" : nil, note]
+                .compactMap { $0 }.joined(separator: " · ")
         }
     }
 
@@ -1844,21 +1855,27 @@ public enum HRScreens {
              done: { _ in "Removed. It stays in the log, struck through." })
     }
 
-    public static func addPunchForm(people: [Option], person: String?, today: String) -> Form {
-        Form("Add a missing punch",
+    public static func addPunchForm(people: [Option], person: String?, today: String, jobs: [TimeScreens.Job] = []) -> Form {
+        var fields: [Field] = [
+            Field("p", "Employee", .choice(people), required: true, value: person),
+            Field("k", "Clock", .choice([Option("Out"), Option("In")]), required: true, value: "Out"),
+            Field("d", "Date", .date, required: true, value: today),
+            Field("t", "Time", .time, required: true),
+        ]
+        let open = jobs.filter { $0.status == "Approved" && $0.hourly }
+        if !open.isEmpty {
+            fields.append(Field("j", "Job, for a clock-in", .choice(open.map { Option($0.id, "\($0.title) (\($0.name))") }), help: "None is their regular work."))
+        }
+        fields.append(Field("r", "Reason", .longText, required: true, help: "Such as: forgot to clock out; supervisor confirmed 3:30 PM."))
+        return Form("Add a missing punch",
              intro: "The supervisor or HR adds it, with a reason, and it is marked as a correction. No one corrects their own time.",
-             fields: [
-                Field("p", "Employee", .choice(people), required: true, value: person),
-                Field("k", "Clock", .choice([Option("Out"), Option("In")]), required: true, value: "Out"),
-                Field("d", "Date", .date, required: true, value: today),
-                Field("t", "Time", .time, required: true),
-                Field("r", "Reason", .longText, required: true, help: "Such as: forgot to clock out; supervisor confirmed 3:30 PM."),
-             ],
+             fields: fields,
              submit: "Add punch",
              steps: { v in
                  guard let p = HRScreens.answer(v, "p"), let k = HRScreens.answer(v, "k"), let d = HRScreens.answer(v, "d"), let t = HRScreens.answer(v, "t"), let r = HRScreens.answer(v, "r"),
                        let at = HRScreens.moment(day: d, time: t) else { return nil }
-                 return [Step(.correct_punch, .object(["p_person": .string(p), "p_at": .string(at), "p_kind": .string(k), "p_reason": .string(r)]))]
+                 return [Step(.correct_punch, .object(["p_person": .string(p), "p_at": .string(at), "p_kind": .string(k), "p_reason": .string(r),
+                                                       "p_job": k == "In" ? HRScreens.opt(v, "j") : .null]))]
              },
              done: { _ in "Added. The week was recounted." })
     }
@@ -1895,23 +1912,6 @@ public enum HRScreens {
             reason = HRScreens.text(json["reason"])
             clocks = HRScreens.clocks(json["clocks"])
         }
-    }
-
-    /// The arguments for kiosk_punch, or nil while something is missing. The phone keeps none of them.
-    public static func kioskArgs(clock: String, key: String, employeeID: String, pin: String) -> JSONValue? {
-        let k = key.trimmingCharacters(in: .whitespacesAndNewlines)
-        let e = employeeID.trimmingCharacters(in: .whitespacesAndNewlines)
-        let digits = pin.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !clock.isEmpty, !k.isEmpty, !e.isEmpty, (4...8).contains(digits.count), digits.allSatisfy(\.isNumber) else { return nil }
-        return .object(["p_clock": .string(clock), "p_key": .string(k), "p_employee_id": .string(e), "p_pin": .string(digits)])
-    }
-
-    /// What the kiosk says once kiosk_punch answers: ok, and the words.
-    public static func kioskSaid(_ reply: JSONValue) -> (ok: Bool, words: String) {
-        if let refused = refusal(reply) { return (false, refused) }
-        let message = text(reply["message"]) ?? "Done."
-        if let name = text(reply["name"]) { return (true, "\(name): \(message)") }
-        return (true, message)
     }
 
     // MARK: - Relations
@@ -2464,13 +2464,10 @@ public enum HRScreens {
         public var leaveTypes: [LeaveType]
         // my_time
         public var tracked: Bool
-        public var webPunch: Bool
         public var hasPIN: Bool
-        public var onClock: Bool
-        public var weekHours: Double
-        public var weekOvertime: Double
-        public var weekProblems: [String]
         public var weeks: [MyWeek]
+        /// The clock-in card, extra duty, comp time and grant time records (0323).
+        public var mine: TimeScreens.MyTime?
         // my_relations
         public var cases: [MyCase]
 
@@ -2522,12 +2519,8 @@ public enum HRScreens {
                                  basis: HRScreens.text(row["basis"]), note: nil, active: true)
             }
             tracked = HRScreens.flag(time?["tracked"])
-            webPunch = HRScreens.flag(time?["web_punch"])
             hasPIN = HRScreens.flag(time?["has_pin"])
-            onClock = HRScreens.flag(time?["week"]?["on_clock"])
-            weekHours = HRScreens.number(time?["week"]?["hours"]) ?? 0
-            weekOvertime = HRScreens.number(time?["week"]?["overtime_hours"]) ?? 0
-            weekProblems = HRScreens.words(time?["week"]?["exceptions"])
+            mine = TimeScreens.MyTime(json: time)
             weeks = (time?["timesheets"]?.array ?? []).compactMap { row in
                 guard let id = HRScreens.id(row["id"]), let start = HRScreens.text(row["week_start"]) else { return nil }
                 return MyWeek(id: id, weekStart: start, hours: HRScreens.number(row["hours"]) ?? 0,
@@ -2571,6 +2564,8 @@ public enum HRScreens {
             if ack > 0 { out.append("\(HRScreens.count(ack, "notice waits", "notices wait")) for you to acknowledge.") }
             let sign = weeks.filter { canSign($0, today: today) }.count
             if sign > 0 { out.append("\(HRScreens.count(sign, "week waits", "weeks wait")) for you to sign.") }
+            let records = (self.mine?.grantRecords ?? []).filter(\.toSign).count
+            if records > 0 { out.append("\(HRScreens.count(records, "time record for a grant waits", "time records for grants wait")) for you to sign.") }
             let waiting = absences.filter { $0.status == "Requested" }.count
             if waiting > 0 { out.append("\(HRScreens.count(waiting, "leave request is", "leave requests are")) with your supervisor.") }
             return out.isEmpty ? "Nothing is waiting on you." : out.joined(separator: " ")
@@ -2591,11 +2586,6 @@ public enum HRScreens {
     public static func withdrawMyLeaveForm(_ a: MyAbsence, name: String) -> Form {
         Form("Withdraw this request", intro: "\(name), \(a.whenWords).", submit: "Withdraw", confirm: "Withdraw your request for \(a.whenWords)?",
              steps: one(.withdraw_absence, ["p_id": .string(a.id)]), done: { _ in "Withdrawn." })
-    }
-
-    public static func punchForm(onClock: Bool) -> Form {
-        Form(onClock ? "Clock out" : "Clock in", submit: onClock ? "Clock out" : "Clock in",
-             steps: one(.punch, [:]), done: { r in HRScreens.text(r["message"]) ?? "Done." })
     }
 
     /// The arguments for set_time_pin: 4 to 8 digits, or nil. The phone keeps no PIN.

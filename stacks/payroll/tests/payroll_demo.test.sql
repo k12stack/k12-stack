@@ -21,13 +21,16 @@ select t_ok((select count(*) from demo_personas where stack = 'business_office' 
 select t_ok(not exists (select 1 from tax_tables t left join payroll_rate_sources s on s.id = t.source_id where s.status is distinct from 'published')
             and not exists (select 1 from trs_rates t left join payroll_rate_sources s on s.id = t.source_id where s.status is distinct from 'published'),
             'The demo reads the same official rates as any district, each with its published source');
-select id as tpl_run from pay_runs where pay_group = 'MONTHLY' order by drafted_at, id limit 1 \gset
+select id as tpl_run from pay_runs where pay_group = 'SALARIED' order by drafted_at, id limit 1 \gset
 select t_ok((select status from pay_runs where id = :'tpl_run') = 'Submitted' and not exists (select 1 from pay_run_exceptions where run = :'tpl_run' and blocking),
-            'The Specialist''s monthly run is submitted with nothing blocking it');
+            'The Specialist''s salaried run is submitted with nothing blocking it');
 select t_ok(not exists (select 1 from pay_run_lines where run = :'tpl_run' and code in ('FIT', 'MED', 'TRS', 'TRS_ER')
                         and explanation not like '%IRS-%' and explanation not like '%TRS-%'),
             'Every tax and TRS line names the publication it came from');
 select t_ok((select count(*) from pay_adjustments where status = 'Pending') = 1, 'One adjustment waits for the Manager');
+select t_ok((select sum(l.amount) from pay_run_lines l where l.run = :'tpl_run' and l.code = 'REG') = (select sum(round(p.check_amount, 2)) from payroll_people p where p.pay_group = 'SALARIED' and p.status = 'Active' and p.first_check <= (select pay_date from pay_runs where id = :'tpl_run'))
+            and not exists (select 1 from payroll_people p join pay_groups g on g.id = p.pay_group where p.pay_type = 'Salaried' and p.pay_schedule is distinct from g.frequency),
+            'The salaried group is paid as often as Human Resources divided each salary, so a year of checks is the whole salary');
 select set_config('k12.org', '', false);
 -- Loading the demo again changes nothing
 select count(*) as n_lines from pay_run_lines \gset
@@ -36,6 +39,17 @@ select count(*) as n_rates from tax_tables \gset
 select t_ok((select count(*) from pay_run_lines) = :n_lines and (select count(*) from tax_tables) = :n_rates and (select count(*) from pay_adjustments) = 1
             and (select count(*) from pay_runs) = 1 and (select count(*) from demo_personas where key like 'pay\_%') = 3,
             'Loading the demo a second time adds and changes nothing in payroll');
+
+-- A demo loaded before 0324 paid this group once a month: loading it again moves it over
+begin;
+update pay_groups set id = 'MONTHLY', name = 'Monthly salaried', frequency = 'monthly' where id = 'SALARIED';
+update payroll_people set pay_group = 'MONTHLY' where pay_group = 'SALARIED';
+update pay_runs set pay_group = 'MONTHLY' where pay_group = 'SALARIED';
+\i supabase/seed/demo_payroll.sql
+select t_ok(not exists (select 1 from pay_groups where id = 'MONTHLY') and (select frequency from pay_groups where id = 'SALARIED') = 'semimonthly'
+            and (select status from pay_runs where id = :'tpl_run') = 'Submitted' and not exists (select 1 from pay_run_exceptions where kind = 'pay_schedule'),
+            'A demo loaded before that is moved to the right schedule the next time it is loaded');
+rollback;
 
 -- ===== The Payroll Manager: approve, release, approve an adjustment =====
 set role authenticated;
@@ -48,7 +62,7 @@ select t_ok(payroll_staff() and payroll_manager() and (whoami() ->> 'stack') = '
 select t_ok((select count(*) from payroll_rate_sources) >= 10 and (payroll_overview() ->> 'tax_loaded')::boolean
             and (payroll_overview() ->> 'trs_loaded')::boolean, 'A sandbox reads the official rates and their sources');
 -- A sandbox is a copy with its own run numbers
-select id as run1 from pay_runs where pay_group = 'MONTHLY' order by drafted_at, id limit 1 \gset
+select id as run1 from pay_runs where pay_group = 'SALARIED' order by drafted_at, id limit 1 \gset
 select t_ok((select status from pay_runs where id = :'run1') = 'Submitted', 'Her sandbox has the submitted run');
 select t_ok(t_allowed(approve_pay_run(:'run1')), 'She approves the run the Specialist drafted');
 select release_pay_run(:'run1') as rel \gset

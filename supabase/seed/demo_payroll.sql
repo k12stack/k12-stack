@@ -52,16 +52,25 @@ begin
     perform _payroll_catch_up();
 
     insert into pay_groups (id, name, frequency, pay_type, org_id) values
-      ('MONTHLY', 'Monthly salaried', 'monthly', 'Salaried', t), ('HOURLY', 'Hourly, every two weeks', 'biweekly', 'Hourly', t);
-    update payroll_people set pay_group = case when pay_type = 'Hourly' then 'HOURLY' else 'MONTHLY' end where org_id = t;
+      ('SALARIED', 'Salaried, twice a month', 'semimonthly', 'Salaried', t), ('HOURLY', 'Hourly, every two weeks', 'biweekly', 'Hourly', t);
+    update payroll_people set pay_group = case when pay_type = 'Hourly' then 'HOURLY' else 'SALARIED' end where org_id = t;
     insert into deduction_codes (code, name, side, annual_limit, org_id) values ('DENTAL', 'Dental plan', 'employee', null, t);
-    select person into someone from payroll_people where org_id = t and pay_group = 'MONTHLY' order by person limit 1;
+    select person into someone from payroll_people where org_id = t and pay_group = 'SALARIED' order by person limit 1;
     if someone is not null then
       insert into person_deductions (person, code, amount, starts, org_id) values (someone, 'DENTAL', 24.50, date '2026-09-01', t);
       insert into deposit_elections (person, effective, bank_name, last4, entered_by, org_id) values (someone, date '2026-09-01', 'Demo Community Bank', '4417', spec, t);
     end if;
 
-    insert into pay_runs (pay_group, pay_date, drafted_by, org_id) values ('MONTHLY', (date_trunc('month', current_date) + interval '1 month - 1 day')::date, spec, t);
+    insert into pay_runs (pay_group, pay_date, drafted_by, org_id) values ('SALARIED', (date_trunc('month', current_date) + interval '1 month - 1 day')::date, spec, t);
+  end if;
+
+  -- Until 0324 the demo paid its salaried staff once a month while HR's calendars divide a salary into 24 checks, which
+  -- paid half the year's pay. A demo loaded before then is moved to the schedule HR set, and its waiting run is built again.
+  if exists (select 1 from pay_groups where org_id = t and id = 'MONTHLY') then
+    insert into pay_groups (id, name, frequency, pay_type, org_id) values ('SALARIED', 'Salaried, twice a month', 'semimonthly', 'Salaried', t) on conflict (org_id, id) do nothing;
+    update payroll_people set pay_group = 'SALARIED' where org_id = t and pay_group = 'MONTHLY';
+    update pay_runs set pay_group = 'SALARIED', status = 'Draft', approved_by = null, approved_at = null where org_id = t and pay_group = 'MONTHLY' and status <> 'Released';
+    delete from pay_groups g where org_id = t and id = 'MONTHLY' and not exists (select 1 from pay_runs r where r.org_id = t and r.pay_group = 'MONTHLY');
   end if;
 
   -- ---------------------------------------------------------------- the district's answers and a run waiting for the Manager
@@ -72,11 +81,11 @@ begin
   update deduction_codes set reduces_federal = coalesce(reduces_federal, false), reduces_trs = coalesce(reduces_trs, false) where org_id = t;
   update settings set value = '"not_participating"' where org_id = t and key = 'payroll_social_security' and value = '"unknown"';
   -- The salaried group's people are marked TRS members. The hourly group's are left unknown on purpose.
-  update payroll_people set trs_eligible = true where org_id = t and pay_group = 'MONTHLY' and trs_eligible is null;
+  update payroll_people set trs_eligible = true where org_id = t and pay_group = 'SALARIED' and trs_eligible is null;
 
-  -- The Specialist's monthly draft is built again on the official rates and submitted, so the Manager has a run to
+  -- The Specialist's draft is built again on the official rates and submitted, so the Manager has a run to
   -- approve and release. Only that first run, and only while nothing blocks it.
-  select id into r from pay_runs where org_id = t and pay_group = 'MONTHLY' and drafted_by = spec order by drafted_at, id limit 1;
+  select id into r from pay_runs where org_id = t and pay_group = 'SALARIED' and drafted_by = spec order by drafted_at, id limit 1;
   if r is not null and (select status from pay_runs where id = r) = 'Draft' then
     perform _payroll_build(r);
     if not exists (select 1 from pay_run_exceptions where org_id = t and run = r and blocking) then
@@ -85,7 +94,7 @@ begin
   end if;
   -- One adjustment the Specialist entered, waiting for the Manager. Once approved it is paid in the next run drafted.
   if not exists (select 1 from pay_adjustments where org_id = t) then
-    select person into someone from payroll_people where org_id = t and pay_group = 'MONTHLY' and status = 'Active' order by person offset 1 limit 1;
+    select person into someone from payroll_people where org_id = t and pay_group = 'SALARIED' and status = 'Active' order by person offset 1 limit 1;
     if someone is not null then
       insert into pay_adjustments (person, code, amount, note, entered_by, org_id)
         values (someone, 'ADJ', 150.00, 'Stipend for covering a duty, missed on the last check', spec, t);

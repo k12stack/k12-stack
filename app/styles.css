@@ -56,6 +56,17 @@ h1, h2, h3 { font-family: var(--head); letter-spacing: -.02em; font-weight: 700;
 .layerhead h2 { font-size: 28px; margin: 0; color: var(--ink); }
 .layerhead p { color: var(--ink-muted); margin: 0; max-width: 680px; }
 .stackgroup + .stackgroup { margin-top: 28px; }
+.rolegroup { margin-top: 32px; }
+.rolegrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+.role { text-align: left; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
+.role[hidden], .rolegroup[hidden] { display: none; }
+.role:hover, .role:focus-visible { border-color: var(--brand); }
+.role[aria-busy] { opacity: .7; }
+.role b { font-size: 18px; font-weight: 600; } .role span { color: var(--ink-secondary); font-size: 15px; line-height: 1.5; } .role small { margin-top: auto; padding-top: 6px; color: var(--ink-muted); font-size: 13.5px; }
+.rolefind { display: block; margin-top: 24px; font-weight: 600; } .rolefind input { display: block; width: 100%; max-width: 480px; min-height: 48px; margin-top: 6px; font-size: 16px; }
+.browse { margin-top: 40px; } .browse a, .hero p a:not(.cta) { color: var(--brand); }
+.mine details a { display: block; } .mine summary { padding: 7px 10px; font-size: 15px; color: var(--ink-secondary); cursor: pointer; }
+.mine { display: flex; flex-direction: column; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
 .grouphead { font-size: 18px; font-weight: 600; margin: 0 0 10px; color: var(--ink); }
 .stackgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
 .stack { text-align: left; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line);
@@ -104,9 +115,9 @@ body.work #app { display: grid; grid-template-columns: 248px 1fr; min-height: 10
 .side .back:hover { color: var(--ink); }
 .stackname { font-family: var(--head); font-size: 19px; font-weight: 700; letter-spacing: -.02em; color: var(--ink); margin: 6px 8px 4px; line-height: 1.2; }
 #nav { display: flex; flex-direction: column; gap: 1px; }
-#nav a { color: var(--ink-secondary); text-decoration: none; padding: 7px 10px; border-radius: 6px; font-size: 15px; }
-#nav a:hover { background: var(--hover); color: var(--ink); }
-#nav a.on { background: var(--brand-subtle); color: var(--brand); font-weight: 600; box-shadow: none; }
+#nav a, .mine a { color: var(--ink-secondary); text-decoration: none; padding: 7px 10px; border-radius: 6px; font-size: 15px; }
+#nav a:hover, .mine a:hover { background: var(--hover); color: var(--ink); }
+#nav a.on, .mine a.on { background: var(--brand-subtle); color: var(--brand); font-weight: 600; box-shadow: none; }
 .actas { margin-top: auto; border-top: 1px solid var(--line); padding: 12px 8px 0; display: flex; flex-direction: column; gap: 4px; }
 .actas label { color: var(--ink-muted); font-size: 13px; font-weight: 600; text-transform: none; letter-spacing: 0; font-family: var(--body); }
 .actas select { width: 100%; margin-top: 4px; font-size: 14px; }
@@ -243,7 +254,7 @@ body.public { background: var(--surface-subtle); }
 }
 @media (max-width: 860px) { .pubwrap { padding: 0 16px; } }
 .topbar #resetbox { padding: 3px 10px; font-size: 12px; min-height: 28px; }
-@media (max-width: 760px) { .topbar #resetbox { display: none; } }
+@media (max-width: 760px) { .topbar #resetbox, .topbar .wide { display: none; } .topbar { gap: 8px; } .topbar > button { flex-shrink: 0; } }
 
 /* ---------- sign in, wizard, your organization ---------- */
 .lnav-r a { color: var(--ink-secondary); text-decoration: none; }
@@ -251,7 +262,7 @@ body.public { background: var(--surface-subtle); }
 .lnav-r .signin { color: var(--brand); font-weight: 600; }
 .linkbtn { background: none; border: 0; padding: 0; color: var(--brand); font: inherit; cursor: pointer; }
 .linkbtn:hover { text-decoration: underline; }
-.hero .cta { display: inline-flex; align-items: center; margin-top: 20px; min-height: 44px; padding: 0 18px; border-radius: 6px; background: var(--brand); color: var(--on-brand); font-weight: 600; text-decoration: none; }
+.hero .cta { cursor: pointer; border: 0; font: inherit; font-weight: 600; display: inline-flex; align-items: center; margin-top: 20px; min-height: 44px; padding: 0 18px; border-radius: 6px; background: var(--brand); color: var(--on-brand); font-weight: 600; text-decoration: none; }
 .hero .cta:hover { background: var(--brand-hover); }
 .hero .cta.ghost { margin-left: 8px; background: transparent; color: var(--brand); border: 1px solid var(--line-strong); }
 .hero .cta.ghost:hover { background: var(--hover); }
@@ -286,16 +297,6 @@ button.big { padding: 12px 18px; font-size: 16px; min-height: 48px; }
 .pickgroup { margin: 0; display: flex; flex-direction: column; gap: 12px; }
 .pick.soon { opacity: .6; }
 .pick.soon input { cursor: not-allowed; }
-
-/* ---------- HR kiosk: big, simple, readable across a room ---------- */
-.kiosk { max-width: 520px; margin: 16px auto; text-align: center; }
-.kclock { font-family: var(--head); font-size: 56px; font-weight: 700; letter-spacing: -.02em; color: var(--ink); margin: 8px 0 16px; font-variant-numeric: tabular-nums; }
-.kform { display: grid; gap: 12px; text-align: left; }
-.kform input { font-size: 24px; padding: 12px; }
-.kform button { font-size: 20px; padding: 14px; }
-.kmsg { min-height: 64px; margin-top: 16px; padding: 14px; border-radius: 10px; font-size: 20px; font-weight: 600; }
-.kmsg.ok { background: var(--success-subtle); color: var(--success); }
-.kmsg.bad { background: var(--danger-subtle); color: var(--danger); }
 
 /* ---------- recommendations (verdict + reasons behind the (i) button) ---------- */
 .rec { border: 1px solid var(--line); border-left: 3px solid var(--success); border-radius: 10px; background: var(--surface); padding: 12px 14px; margin: 12px 0; }
@@ -576,8 +577,8 @@ table.gb .bad, .small.bad, td.bad, a.bad { color: var(--danger); }
 .choices { width: 100%; border-collapse: collapse; } .choices td { padding: 10px 8px 10px 0; vertical-align: top; border-top: 1px solid var(--line); }
 .choices td:first-child { white-space: nowrap; width: 1%; }
 .kpi a { color: inherit; text-decoration: none; } .kpi a:hover { text-decoration: underline; }
-.topsearch { flex: 1; max-width: 460px; margin: 0 12px; }
-.topsearch input { width: 100%; }
+.topsearch { flex: 1; min-width: 0; max-width: 460px; margin: 0 12px; }
+.topsearch input { width: 100%; min-width: 0; }
 
 /* ---------- UX-07: decisions and receiving on a phone. Full-width dialogs, choices stacked, every target 44px. ---------- */
 @media (max-width: 480px) {
@@ -604,13 +605,7 @@ table.gb .bad, .small.bad, td.bad, a.bad { color: var(--danger); }
 /* Settings: a list of named amounts, one row each */
 .amounts { display: grid; grid-template-columns: 1fr 7rem; gap: 4px 8px; align-items: center; min-width: 16rem; }
 
-/* Energy: the ranked exception list and the campus tiles. Colour repeats what the words already say. */
-.exc { display: grid; grid-template-columns: 52px 1fr auto; gap: 12px; align-items: start; padding: 12px 0; border-top: 1px solid var(--line); }
-.exc:first-of-type { border-top: 0; }
-.excscore { width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; font-weight: 700; background: var(--surface-2, var(--surface)); border: 1px solid var(--line); }
-.excscore.bad { background: var(--danger-subtle); color: var(--danger); border-color: transparent; } .excscore.warn { background: var(--warning-subtle); color: var(--warning); border-color: transparent; }
-.excbody > div { margin-bottom: 4px; } .excact { white-space: nowrap; }
+/* Campus and network tiles (Energy's exception list is in app/energy.css). Colour repeats what the words say. */
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
 .tile { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; color: inherit; text-decoration: none; box-shadow: inset 3px 0 0 var(--success); }
 .tile.topen { box-shadow: inset 3px 0 0 var(--warning); } .tile.thigh { box-shadow: inset 3px 0 0 var(--danger); } .tile:hover { background: var(--surface); }
-@media (max-width: 640px) { .exc { grid-template-columns: 44px 1fr; } .excact { grid-column: 2; } }

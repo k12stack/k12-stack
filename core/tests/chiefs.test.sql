@@ -59,7 +59,10 @@ select t_ok(exists (select 1 from stack_relationships where from_app = 'facility
 select t_ok(exists (select 1 from stack_relationships where from_app = 'business_office' and to_app = 'projects'),
             'Business and Finance tells Project Management about POs and payments');
 select t_ok(exists (select 1 from stack_relationships where from_app = 'hr' and to_app = 'technology'
-                    and event = 'people.employee.terminated'), 'HR tells IT to remove a departing employee''s access');
+                    and event = 'people.employee.terminated'), 'HR announces a departure to IT, though nothing removes access yet (0340)');
+select t_ok((select count(*) from stack_relationships where purpose like 'Not built yet%' and event in
+              ('people.employee.terminated', 'people.employee.hired', 'procurement.contract.limit_reached')) = 3,
+            'The three hand-offs with nothing behind them say so in Core, Stacks (0340)');
 set role anon;
 select t_ok((select count(*) from stack_relationships) > 0 and (select count(*) from stack_catalog) = 17,
             'Anyone can read the catalog and the relationships (they hold no district data)');

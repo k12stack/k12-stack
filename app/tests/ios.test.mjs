@@ -33,6 +33,9 @@ const MAY_CALL = [
   'whoami', 'check_sign_in', 'switch_hat', 'demo_people', 'start_demo', 'end_demo',
   'my_work', 'my_work_review', 'my_measures', 'my_processes', 'process_step', 'my_answers', 'answer_step',
   'ai_check',
+  // Any document, recognized, and its next step (0310); a contract sent in for review, and read (0311)
+  'recognize_document', 'receipt_form', 'submit_receipt', 'attach_card_receipt', 'delivery_form', 'record_delivery', 'vendor_matches',
+  'file_vendor_paper', 'keep_document', 'contract_review_form', 'submit_contract_review', 'contract_review',
   // Work Orders (0004, 0227)
   'my_work_orders', 'work_order_card', 'update_work_order', 'issue_part',
   // Human Resource leave decisions (0019)
@@ -140,6 +143,11 @@ const MAY_CALL = [
   'ss_threat_step', 'ss_close_threat_entry', 'ss_save_event', 'ss_log_incident', 'ss_add_notice', 'ss_edit_notice',
   'ss_mark_notice_done', 'ss_update_incident', 'ss_start_reunification', 'ss_end_reunification', 'ss_release_student', 'ss_save_notice_template',
   'ss_file_evidence', 'ss_remove_evidence',
+  // Time and pay (0320-0323): jobs, shifts, My team, substitutes' days, grant time records and the kiosk's kept punches
+  'hr_jobs_app', 'team_time_app', 'sub_days_app', 'kiosk_sync', 'confirm_job_hours', 'request_extra_duty', 'decide_extra_duty', 'cancel_extra_duty',
+  'confirm_extra_duty', 'save_work_shift', 'end_work_shift', 'save_time_place', 'retire_time_place', 'make_time_badge', 'stop_time_badge',
+  'save_comp_agreement', 'end_comp_agreement', 'correct_comp_time', 'build_grant_time_records', 'settle_grant_time', 'sign_grant_time',
+  'grant_time_challenge', 'confirm_grant_time', 'confirm_sub_day', 'undo_sub_day',
   // Batch 4 screens: Human Resources, Employee and Elevate (0290-0292)
   'acknowledge_discipline', 'add_case_note', 'adjust_leave', 'appeal_grievance', 'approve_job_description', 'approve_timesheet',
   'assign_investigation', 'close_investigation', 'complete_onboarding_item', 'correct_punch', 'decide_accommodation', 'decide_grievance',
@@ -464,13 +472,23 @@ test('the encryption answer in Info.plist still matches the code', () => {
 });
 
 test('mileage tracking is the person\'s choice and the route never leaves the phone', () => {
-  // Location is read in one place, and that place never talks to the server.
+  // A route is read in one place, and that place never talks to the server.
   for (const file of appSwift) {
     const text = code(readFileSync(file, 'utf8'));
     if (/CLLocationManager\b/.test(text)) {
       // ArrivalWatcher asks for permission and watches campus circles; it never reads where the phone is.
       if (file.endsWith('/Services/ArrivalWatcher.swift')) {
         assert.ok(!/\.location\b|startUpdatingLocation|requestLocation|CLLocationUpdate/.test(text), 'ArrivalWatcher must not read where the phone is');
+        continue;
+      }
+      // PhonePlace asks once, for one clock-in, when the district compares clock-ins with its listed places (0320).
+      // It never watches or keeps a place, and only the clock-in card and Add a place ask it.
+      if (file.endsWith('/Services/PhonePlace.swift')) {
+        assert.ok(!/startUpdatingLocation|CLLocationUpdate|startMonitoring|allowsBackgroundLocationUpdates|requestAlwaysAuthorization|UserDefaults|FileManager|write\(/.test(text),
+          'PhonePlace asks where the phone is once and keeps nothing');
+        assert.ok(!/backend|Backend|ServerCall|\.call\(/.test(text), 'PhonePlace must not talk to the server');
+        const callers = appSwift.filter((f) => code(readFileSync(f, 'utf8')).includes('PhonePlace.shared.now()')).map((f) => f.split('/').pop());
+        assert.deepEqual(callers, ['TimeScreensViews.swift']);
         continue;
       }
       assert.ok(file.endsWith('/Services/MileageTracker.swift'), `${file} reads the phone's location outside MileageTracker`);
@@ -569,6 +587,9 @@ test('the brand opening never holds anything up and follows Reduce Motion', () =
   assert.ok(bytes('OpeningFilm.mp4') < 6_000_000, 'the film stays small');
   assert.ok(bytes('Assets.xcassets/OpeningStill.imageset/OpeningStill.jpg') < 700_000, 'the still picture stays small');
   const root = code(read('ios/K12Stack/App/K12StackApp.swift'));
+  assert.ok(/\.frame\(maxWidth: \.infinity, maxHeight: \.infinity\)\s*\.overlay \{\s*switch opening \{/.test(root),
+    'the opening lies over the whole screen, not over the few words shown while the app loads');
+  assert.ok(/ZStack \{\s*switch model\.phase \{/.test(root), 'the opening is one view over every screen, so its film does not start over when the app has loaded');
   assert.ok(/onOpenURL[\s\S]*OpeningGate\.cameForSomething = true/.test(root), 'a link skips the opening');
   assert.ok(/onChange\(of: model\.path\)[\s\S]*endOpening\(\)/.test(root), 'a shortcut or Siri moving to a screen ends the opening');
   assert.ok(/phase == \.background[\s\S]*OpeningGate\.cameForSomething = false[\s\S]*styleOnReturn\(away:/.test(root), 'the opening plays again when the person comes back');

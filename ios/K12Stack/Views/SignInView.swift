@@ -7,6 +7,7 @@ struct SignInView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.webAuthenticationSession) private var webSignIn
     @State private var working = false
+    @State private var find = ""
 
     /// The sign-in services the phone offers, by the names the server uses. The server says which are on.
     private static let known: [(id: String, label: String)] = [
@@ -17,6 +18,9 @@ struct SignInView: View {
     private var offered: [(id: String, label: String)] {
         Self.known.filter { model.providers.contains($0.id) }
     }
+
+    /// The demo's people, or those the words typed in Find a role describe.
+    private var found: [DemoPerson] { DemoPerson.matching(find, in: model.demoPeople) }
 
     var body: some View {
         NavigationStack {
@@ -46,15 +50,22 @@ struct SignInView: View {
                     }
                     if !model.demoPeople.isEmpty {
                         Section {
-                            Text("Pick someone to be. Each person sees and does only what their job allows, the same as on the web.")
+                            Text("Whose day do you want to see? Each person sees and does only what their job allows, the same as on the web.")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
+                            TextField("Find a role", text: $find)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                            if found.isEmpty {
+                                Text("No role matches that. Try another word.")
+                                    .foregroundStyle(.secondary)
+                            }
                         } header: {
                             Text("Try the demo district")
                         } footer: {
                             Text("The demo district is made up. Nothing in it is a real person or a real record.")
                         }
-                        ForEach(DemoPerson.sections(model.demoPeople), id: \.area) { section in
+                        ForEach(DemoPerson.sections(found), id: \.area) { section in
                             Section(section.area) {
                                 ForEach(section.people) { person in
                                     Button {

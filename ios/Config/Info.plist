@@ -72,7 +72,7 @@
 	<key>K12WebURL</key>
 	<string>$(K12_WEB_URL)</string>
 	<key>NSFaceIDUsageDescription</key>
-	<string>Confirm it's you before releasing a payment run. Face ID stays on this iPhone; K12 Stack only learns that this phone's release key signed.</string>
+	<string>Confirm it's you before you approve, sign or release something, or clock in where your district asks for it. Face ID stays on this iPhone; K12 Stack only learns that it was you.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Scan an equipment tag, read a maker's plate or a printed invoice, or take a photo of equipment to ask for help on a work order. Nothing the camera sees is saved to your library.</string>
 	<key>NSMicrophoneUsageDescription</key>
@@ -84,7 +84,7 @@
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>With mileage tracking on, K12 Stack measures your work driving while the app is closed, so it can ask you each evening to approve the day's miles. With arrival notices on, it notices when you reach the campus of a work order assigned to you, so the person who opened it hears you are on site. Your route stays on this iPhone. Only the miles you approve, and the work order numbers when you arrive, go to your school district. If you also choose to share your location with your supervisor, your last position is sent during work hours, never from home.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>K12 Stack uses your location only when you turn on mileage tracking or arrival notices, set your home or base, choose to share your location with your supervisor, or use K12 Stack in CarPlay, where your speed decides whether the vehicle is stopped before student names or full steps show. Your speed in CarPlay stays on this iPhone. Your mileage route stays on this iPhone. Only the miles you approve, the work order numbers when you arrive, and your last position during work hours if you choose to share it, go to your school district.</string>
+	<string>K12 Stack uses your location only when you turn on mileage tracking or arrival notices, set your home or base, choose to share your location with your supervisor, clock in where your district compares clock-ins with its listed places, or use K12 Stack in CarPlay, where your speed decides whether the vehicle is stopped before student names or full steps show. Your speed in CarPlay stays on this iPhone. Your mileage route stays on this iPhone. Only the miles you approve, the work order numbers when you arrive, your last position during work hours if you choose to share it, and where the phone is at the moment you clock in, go to your school district. For a clock-in it keeps only whether you were at a listed place.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

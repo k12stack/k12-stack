@@ -9,7 +9,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm' };
 // The production browser policy from vercel.json, so a blocked script or inline handler fails here (task 14)
 const CSP = JSON.parse(await readFile(join(root, 'vercel.json'), 'utf8')).headers[0].headers.find(h => h.key === 'Content-Security-Policy').value;
 const csp = { 'content-security-policy': CSP };
@@ -68,8 +68,34 @@ const calls = fn => page.evaluate(f => window.__calls.filter(c => c.fn === f), f
   }
 }
 
-// The launcher: stacks, not job titles
+// The front of the demo: its people, each once, grouped by their work (app/front.js, owner 2026-12-22)
 await page.goto(base + '/');
+await page.waitForSelector('.role');
+{
+  const { roleGroups } = await import('file://' + join(root, 'app/roles.js'));
+  const people = roleGroups(JSON.parse(await readFile(join(root, 'app/tests/snapshot.json'), 'utf8')).demo_personas).flatMap(g => g.list);
+  ok(await page.locator('.role').count() === people.length, `The first page shows each demo person once (${people.length})`);
+  ok(await page.locator('.role b:text-is("Superintendent")').count() === 1, 'The superintendent, with a login in every stack, is one choice');
+  ok(await page.locator('.stack, input[type=password]').count() === 0, 'No list of stacks and no password on the first page');
+  await shot('00-roles');
+  await page.fill('#rolefind', 'bus driver');
+  ok(await page.locator('.role:visible').count() === 1 && await page.locator('.rolegroup:visible').count() === 1, 'Find a role narrows the list to the one asked for');
+  await page.fill('#rolefind', 'zzz');
+  ok(await page.locator('.role:visible').count() === 0 && await page.locator('#norole').isVisible(), 'and says so when nothing matches');
+  await page.fill('#rolefind', '');
+  // An outside renter has no to-dos, so the renter opens on the rental screens; everyone on staff opens on the App
+  await page.click('[data-role="fr_renter"]'); await page.waitForSelector('#nav a'); await settled();
+  ok((await calls('start_demo')).at(-1)?.params.p_persona === 'fr_renter' && await page.locator('.mine').count() === 0, 'The renter opens the rental screens, with no to-do list');
+  await page.click('.side .back'); await page.waitForSelector('.role');
+  ok(/Continue as Outside renter/.test(await page.textContent('.hero')), 'Going back offers to continue as the same person');
+  await page.route('**/me', route => route.fulfill({ contentType: 'text/html', body: '<title>App</title>' }));
+  await page.click('.role[data-role="campus_principal"]'); await page.waitForURL('**/me');
+  ok(true, 'Choosing the principal opens their to-dos (/me)');
+  await page.unroute('**/me');
+}
+
+// Browse by stack (#/all)
+await page.goto(base + '/#/all');
 await page.waitForSelector('.stack');
 const liveN = await page.locator('.stack.live').count(), soonN = await page.locator('.stack.soon').count();
 ok(liveN === 18, `The first page shows the Core Stack and seventeen live stacks (saw ${liveN})`);
@@ -88,7 +114,7 @@ ok(await page.locator('.layer').count() === 2 && await page.locator('.layer .sta
 ok(await page.locator('.stack[data-s="business_office"]').count() === 1
    && await page.locator('.stack[data-s="purchasing"]').count() === 0, 'Purchasing is inside the Business and Finance Stack');
 const text = await page.textContent('#app');
-ok(!/AP Manager|Director of Maintenance|Acting as/.test(text), 'No job-title logins on the first page');
+ok(!/AP Manager|Director of Maintenance|Acting as/.test(text), 'The list of stacks has no job-title logins');
 ok(await page.locator('input[type=password]').count() === 0, 'There is no password login');
 await shot('00-launcher');
 
@@ -112,8 +138,20 @@ for (const [stack, menu] of Object.entries(MENUS)) {
     await shot(`${stack}-${slug(v)}`);
   }
   await page.click('.side .back');
+  await page.waitForSelector('.role');
+  await page.click('.browse a');
   await page.waitForSelector('.stack');
 }
+
+// One person, several stacks: the menu lists every stack they use, and moving between them never changes who they are
+await page.goto(base + '/#/campus'); await page.waitForSelector('#role');
+await page.selectOption('#role', 'campus_principal'); await page.waitForFunction(() => /Maya Ellison/.test(document.querySelector('.actas')?.textContent || '')); await settled();
+{ const links = await page.locator('.mine a[href^="#/"]').evaluateAll(as => as.map(a => a.getAttribute('href')));
+  ok(links.length >= 5 && links.includes('#/safety') && await page.locator('.mine a[href="/me"]').count() === 1, `The principal's menu lists their stacks and their to-dos (${links.length})`);
+  await page.click('.mine a[href="#/safety"]'); await page.waitForFunction(() => /^#\/safety/.test(location.hash) && document.querySelector('#role')?.value === 'safety_principal');
+  ok(/Maya Ellison/.test(await page.textContent('.actas')), 'and opening another keeps the same person'); await settled(); }
+await page.goto(base + '/#/work_orders'); await page.waitForSelector('#role'); await page.selectOption('#role', 'supt_work_orders'); await page.waitForSelector('.mine details');
+ok(await page.locator('.mine details[open]').count() === 0 && await page.locator('.mine details a').count() > 10, 'The superintendent\'s areas are folded, so the menu stays short'); await settled();
 
 // Each stack's own settings (work order task 8): Business and Finance shows only its own, with the law behind them
 await page.goto(base + '/#/business_office/settings'); await settled();
@@ -1265,6 +1303,40 @@ await page.waitForFunction(() => window.__calls.some(c => c.fn === 'kiosk_punch'
 const kp = (await calls('kiosk_punch'))[0].params;
 ok(kp.p_employee_id === 'DEMO-0019' && kp.p_pin === '2580' && kp.p_key === 'DEMO-KIOSK', 'The kiosk sends the clock key, employee ID and PIN');
 await shot('hr-kiosk');
+await page.waitForSelector('#kask button');
+await shot('hr-kiosk-jobs');
+await page.click('#kask button:has-text("Saturday tutoring")');
+await page.waitForFunction(() => window.__calls.filter(c => c.fn === 'kiosk_punch').length === 2);
+ok((await calls('kiosk_punch'))[1].params.p_kind === 'In' && !!(await calls('kiosk_punch'))[1].params.p_job, 'Someone with a second job picks which one they are clocking in to');
+await page.click('#kask button:has-text("Cancel")');
+await page.fill('#kpunch input[name=e]', '23456789abcdef'); await page.click('#kpunch button');
+await page.waitForFunction(() => window.__calls.filter(c => c.fn === 'kiosk_punch').length === 3);
+ok((await calls('kiosk_punch'))[2].params.p_badge === '23456789ABCDEF' && !(await calls('kiosk_punch'))[2].params.p_employee_id, 'A scanned badge clocks in with no PIN typed');
+// With no connection the kiosk asks in or out, keeps the punch encrypted, and sends it when the connection is back
+await page.click('#kask button:has-text("Cancel")');
+await page.evaluate(() => { window.__dropPunch = true; });
+await page.fill('#kpunch input[name=e]', 'DEMO-0019'); await page.fill('#kpunch input[name=p]', '2580'); await page.click('#kpunch button');
+await page.waitForSelector('#kask button:has-text("Clock in")'); await page.click('#kask button:has-text("Clock in")');
+await page.waitForFunction(() => /1 punch kept/.test(document.querySelector('#kkept').textContent));
+const keptRaw = await page.evaluate(() => new Promise(done => { const r = indexedDB.open('k12-kiosk'); r.onsuccess = () => { const q = r.result.transaction('punches').objectStore('punches').getAll(); q.onsuccess = () => { r.result.close(); done(JSON.stringify(q.result.map(x => ({ ...x, box: new TextDecoder().decode(x.box) })))); }; }; }));
+ok(!/2580|DEMO-0019/.test(keptRaw), 'A kept punch holds no readable employee ID or PIN');
+await shot('hr-kiosk-offline');
+await page.evaluate(() => { window.__dropPunch = false; });
+await page.goto(base + '/#/hr/time'); await settled(); await page.goto(base + '/#/hr/kiosk');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'kiosk_sync'));
+const ks = (await calls('kiosk_sync'))[0].params;
+ok(ks.p_punches.length === 1 && ks.p_punches[0].kind === 'In' && ks.p_punches[0].ref.length > 8 && !!ks.p_sent_at, 'When the connection is back the kiosk sends what it kept, with its own time');
+await page.waitForFunction(() => document.querySelector('#kkept') && !document.querySelector('#kkept').textContent);
+
+// Jobs and shifts: every tab, a request approved, a badge printed once
+await page.goto(base + '/#/hr/jobs-and-shifts'); await settled();
+ok(/Saturday tutoring/.test(await page.textContent('main')), 'Jobs and shifts lists extra duty');
+await shot('hr-jobs');
+for (const t of ['Accounts', 'Shifts', 'Places and badges', 'Comp time', 'Grant time']) { await page.click(`[data-tab="${t}"]`); await settled(); ok((await page.locator('main tbody tr').count()) > 0, `Jobs and shifts › ${t} shows its records`); await shot('hr-jobs-' + slug(t)); }
+await page.click('[data-tab="Accounts"]'); await settled(); await page.click('#adds'); await page.waitForSelector('#dlgform');
+await page.fill('#dlgform [name=acct]', 'SAL-AUX 60, T1-STAFF 40'); await page.click('#dlgform button.primary');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'save_pay_split'));
+ok(JSON.stringify((await calls('save_pay_split'))[0].params.p_splits) === '[{"account":"SAL-AUX","percent":60},{"account":"T1-STAFF","percent":40}]', 'A split typed on one line is sent as accounts and percents');
 
 // HR relations: assign an investigation like a work order
 await page.goto(base + '/#/hr/relations'); await settled();
@@ -1275,6 +1347,30 @@ await page.click('#dlgform button.primary');
 await page.waitForFunction(() => window.__calls.some(c => c.fn === 'assign_investigation'));
 ok(!!(await calls('assign_investigation'))[0].params.p_investigator, 'Assigning an investigation sends the investigator');
 await shot('hr-relations');
+
+// My team: a supervisor approves the week, decides extra duty and confirms a time record; My HR signs one
+await page.goto(base + '/#/campus/my-day'); await settled();
+await page.selectOption('#role', 'campus_principal'); await settled();
+await page.goto(base + '/#/campus/my-team'); await settled();
+ok(/Weeks to approve/.test(await page.textContent('main')) && (await page.locator('main [data-jok]').count()) === 1, 'My team lists the weeks to approve and the extra duty to decide');
+await shot('campus-my-team');
+await page.click('main [data-jok]'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'decide_extra_duty'));
+ok((await calls('decide_extra_duty'))[0].params.p_approve === true, 'Approving extra duty calls decide_extra_duty');
+await page.click('main [data-gok]'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'confirm_grant_time'));
+await page.goto(base + '/#/campus/subs'); await settled();
+ok(/Days to confirm for pay/.test(await page.textContent('main')), 'Subs lists the substitutes\u2019 days to confirm for pay');
+await shot('campus-sub-days');
+await page.goto(base + '/#/campus/my-day'); await settled();
+await page.selectOption('#role', 'campus_custodian'); await settled();
+ok((await page.locator('#pjob option').count()) === 2, 'The time clock on My day asks which job');
+await page.selectOption('#pjob', { index: 1 }); await page.click('#punch');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'punch' && c.params.p_job));
+await shot('campus-clock');
+await page.selectOption('#role', 'campus_teacher'); await settled();
+await page.goto(base + '/#/campus/my-hr'); await settled();
+await page.click('main [data-gsign]'); await page.waitForSelector('#dlgform'); await shot('campus-sign-time');
+await page.click('#dlgform button.primary'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'sign_grant_time'));
+ok(Object.keys((await calls('sign_grant_time'))[0].params.p_percents).length === 2, 'Signing a time record sends the percent for each account');
 
 // Employee Stack: following "How my pay is figured" keeps the teacher in her own stack and role. It used to open the
 // Human Resource Stack signed in as its default role, the Director of Human Resources.
@@ -1337,13 +1433,13 @@ ok(/Your private sandbox/.test(await page.textContent('.topbar')), 'The top bar 
 page.once('dialog', d => d.accept());
 await page.click('#resetbox');
 await page.waitForFunction(() => window.__calls.some(c => c.fn === 'reset_sandbox'));
-await page.waitForSelector('.stack');
-ok(true, 'Start over clears the sandbox and returns to the stacks');
+await page.waitForSelector('.role');
+ok(true, 'Start over clears the sandbox and returns to the roles');
 
 // Phone width: no sideways scroll on the launcher
 await page.setViewportSize({ width: 390, height: 844 });
-await page.goto(base + '/'); await page.waitForSelector('.stack');
-ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'The launcher fits a phone screen');
+await page.goto(base + '/'); await page.waitForSelector('.role');
+ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'The roles fit a phone screen');
 await shot('phone-launcher');
 await page.goto(base + '/#/work_orders/overview'); await settled();
 ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'A stack screen fits a phone screen');
@@ -1432,7 +1528,19 @@ await page.evaluate(() => { window.__answers = undefined; });
 
 // Sign up: the start page, the wizard, your organization, and hats
 await page.setViewportSize({ width: 1280, height: 900 });
+// New districts can't sign up unless the deployment says so (DISTRICT_SIGNUP): off here, as on the public demo
+await page.goto(base + '/#/'); await page.waitForSelector('.launch-wrap .hero');
+ok(/k12stack\.org\/community/.test(await page.locator('.browse a:text-is("Tell us how your district works")').getAttribute('href')),
+   'With sign-up off, the front page asks how a district works and links the community page');
+ok(!/pilot|start your district/i.test(await page.textContent('#app')) && await page.locator('.lfoot a[href="#/start"]').textContent() === 'Account sign-in', 'and offers no pilot, only a sign-in link at the foot');
+ok(await page.locator('.lfoot a[href$="/k12-stack/wiki"]').count() === 1, 'The front page links the guide');
 await page.goto(base + '/#/start'); await page.waitForSelector('.signin-box [data-provider=google]');
+ok(/Sign in to your district/.test(await page.textContent('h1')) && /once it's ready for real data/.test(await page.textContent('#signup-paused')), 'People whose district exists can still sign in, and new sign-ups say they are paused');
+await page.evaluate(() => { window.__signedIn = true; location.hash = '#/start?paused'; });
+await page.waitForFunction(() => /No district is linked/.test(document.querySelector('h1')?.textContent || ''));
+ok(await page.locator('#wizard').count() === 0 && await page.locator('#signup-paused').count() === 1, 'and a signed-in person gets no setup wizard');
+await page.evaluate(() => { window.__signedIn = false; window.K12_CONFIG.districtSignup = true; location.hash = '#/start'; });
+await page.waitForSelector('.signin-box [data-provider=google]');
 ok(/Start your district/.test(await page.textContent('h1')) && /Terms of Service/.test(await page.textContent('.signin-box')), 'Signed out, the start page offers Google sign-in and links the terms');
 ok(await page.locator('.signin-box [data-provider=azure]').count() === 1 && /Microsoft/.test(await page.textContent('.signin-box [data-provider=azure]')),
    'and a Microsoft button beside it (ID-01)');
@@ -1649,6 +1757,13 @@ ok(/Jobs/.test(await page.textContent('.hero h1')), 'The jobs portal opens for t
 { const cards = await page.locator('.joblist .jobcard').count();
   ok(cards === 4 && await page.locator('.joblist .jobcard:has-text("Sample posting")').count() === cards && /jobs aren’t real and nobody is hiring/.test(await page.textContent('#samplejobs')),
      'and lists the demo jobs, each marked as a sample posting'); }
+// After a visitor opens the demo, the server answers with the name of their private copy. Links and lookups keep "demo"
+await page.evaluate(async () => { const { RPC } = await import('/app/tests/rpc-fixtures.js');
+  window.__answers = { ...window.__answers, district_portals: { ...RPC.district_portals, slug: 'sandbox-0123456789ab' } }; });
+await page.goto(base + '/#/d/demo'); await page.waitForSelector('.portalcard');
+await page.click('.portalcard[href="#/d/demo/jobs"]'); await page.waitForSelector('.joblist .jobcard');
+ok((await calls('public_jobs')).at(-1).params.p_district === 'demo' && await page.locator('#app a[href*="sandbox-"]').count() === 0, 'and still does for someone who has already opened the demo');
+await page.evaluate(() => { delete window.__answers.district_portals; });
 // The sample application (0330): filled in with a made-up person, with nothing to type or upload
 await page.click('.joblist .jobcard:has-text("Teacher, Grade 5")'); await page.waitForSelector('#sampleform');
 { const t = await page.textContent('#app');
@@ -1721,6 +1836,19 @@ await page.click('#finish');
 await page.waitForFunction(() => window.__calls.some(c => c.fn === 'public_signature_submit'), null, { timeout: 5000 }).catch(() => {});
 ok(await page.evaluate(() => window.__calls.some(c => c.fn === 'public_signature_submit' && /^data:image\/png;base64,/.test(c.params.p_values.signature_png) && c.params.p_values.method === 'typed')),
    'Signing link: a typed signature is adopted and submitted as an image');
+// An uploaded PDF (not a demo paper) comes from the signatures function, which lets a staff signer's link open only for them
+await page.evaluate(async () => {
+  const real = window.fetch, v = (await import('/app/tests/rpc-fixtures.js')).RPC.public_signature_open;
+  window.__answers = { ...window.__answers, public_signature_open: { ...v, file: { name: 'agreement.pdf', pages: v.file.pages } } };
+  window.__unfetch = () => { window.fetch = real; delete window.__answers.public_signature_open; };
+  window.fetch = (url, o) => /\/functions\/v1\/signatures\?do=file&t=/.test(String(url))
+    ? (window.__sigfile = o?.headers, real('/app/samples/vendor-agreement.pdf')) : real(url, o);
+});
+await page.goto(base + '/#/sign/a0000000-0000-0000-0000-000000000001.' + 'y'.repeat(64));
+await page.waitForFunction(() => window.__sigfile && document.querySelector('.sigfield.mine'), null, { timeout: 15000 }).catch(() => {});
+ok(await page.evaluate(() => window.__sigfile?.Authorization === 'Bearer mock-sign-in') && await page.locator('.sigfield.mine').count() === 2,
+   'Signing link: an uploaded PDF is asked for with the signer\'s own sign-in, and opens with their fields');
+await page.evaluate(() => window.__unfetch());
 await page.goto(base + '/#/verify/demo'); await page.waitForSelector('#pick');
 await page.setInputFiles('#pick', join(root, 'app/samples/permission-slip.pdf'));
 await page.waitForSelector('.okbox', { timeout: 5000 }).catch(() => {});
@@ -1734,10 +1862,62 @@ await page.waitForSelector('#dlg .sigstrip a', { timeout: 5000 }).catch(() => {}
 ok(await page.locator('#dlg .sigstrip a').count() === 1 && await page.evaluate(() => window.__calls.some(c => c.fn === 'signatures_for_record' && c.params.p_stack === 'procurement' && c.params.p_kind === 'contract')),
    'Contracts: Signatures on a contract lists its envelopes, asked by stack, kind and record');
 await page.click('#dlg .x');
+// ===== Scan a document (0310) and Contract review (0311): read under the production browser policy, with the made-up
+// papers in app/samples. The answers were recorded from the demo district (document-fixtures.js). =====
+await page.selectOption('#role', { label: 'AP Manager' }).catch(() => {}); await settled();
+await page.goto(base + '/#/business_office/overview'); await settled();
+const scanned = async file => {
+  await page.evaluate(() => document.querySelector('#dlg').close());
+  await page.click('#scandoc'); await page.waitForSelector('#dlg #docfile', { state: 'attached' });
+  await page.setInputFiles('#docfile', join(root, 'app/samples', file));
+  await page.waitForSelector('#dlg .doccard', { timeout: 60000 }).catch(() => {});
+  return { sent: (await calls('recognize_document')).at(-1)?.params, card: await page.locator('#dlg').innerText() };
+};
+await page.click('#scandoc'); await page.waitForSelector('#dlg .docpick');
+ok(await page.locator('#dlg [data-sample]').count() === 6 && /Nothing is sent until you say so/.test(await page.locator('#dlg').innerText()), 'Scan a document: the demo offers six made-up papers, and says nothing is sent until you say so');
+{ const { sent, card } = await scanned('sample-invoice.pdf');
+  ok(/CH-90001/.test(sent?.p_text) && /invoice/i.test(card) && /Would you like to add this invoice to PO-2304\?/.test(card) && /Why K12 Stack thinks so/.test(card), 'Scan a document: a PDF invoice is read here, recognized, and offered to its order, with why');
+  ok(!(await calls('upload_invoice')).length && await page.locator('#dlg #dockind option').count() === 15, 'Scan a document: nothing is sent on recognition alone, and the kind can be corrected');
+  if (SHOTS) await shot('scan-invoice');
+  await page.locator('#dlg .docacts button.primary').first().click(); await page.waitForSelector('#dlgform');
+  ok(await page.inputValue('#dlgform [name=n]') === 'CH-90001' && await page.inputValue('#dlgform [name=p]') === 'PO-2304', 'Scan a document: the invoice form opens filled in, for a person to check'); }
+{ const { sent, card } = await scanned('sample-packing-slip.xlsx');
+  ok(/PO-2305|PO-/.test(sent?.p_text) && /packing slip/i.test(card), 'Scan a document: an Excel packing slip is read here and recognized');
+  await page.locator('#dlg .docacts button.primary').first().click(); await page.waitForSelector('#delform');
+  const boxes = page.locator('#delform input[type=number]:not([disabled])'); ok(await boxes.count() >= 1, 'Scan a document: a packing slip opens the count, line by line');
+  await boxes.first().fill('1'); await page.locator('#delform button.primary').click(); await page.waitForSelector('#dlg .docdone', { timeout: 5000 }).catch(() => {});
+  ok((await calls('record_delivery')).at(-1)?.params.p_lines.length >= 1 && /^[0-9a-f]{64}$/.test((await calls('record_delivery')).at(-1)?.params.p_doc.sha256), 'Scan a document: the person\'s count is what is recorded, with the slip'); }
+{ const { sent, card } = await scanned('sample-receipt.png');
+  ok(/36\.24/.test(sent?.p_text) && /hardware/i.test(sent?.p_text), 'Scan a document: a photo of a receipt is read on this device under the browser policy' + (sent ? '' : ': ' + card.slice(0, 200)));
+  ok(/Would you like to/.test(card) && /reimburse/i.test(card), 'Scan a document: a receipt offers reimbursement'); }
+{ const { sent, card } = await scanned('sample-contract-draft.docx');
+  ok(/contract|agreement/i.test(sent?.p_text) && /contract/i.test(card), 'Scan a document: a Word contract is read here and recognized'); }
+{ await scanned('sample-contract.pdf');
+  await page.locator('#dlg .docacts button.primary').first().click(); await page.waitForSelector('#dlgform [name=method]');
+  ok(/does not replace/.test(await page.locator('#dlg').innerText()), 'Contract review: the form says it does not replace counsel or Purchasing');
+  if (SHOTS) await shot('contract-form');
+  await page.evaluate(() => document.querySelector('#dlg').close()); }
+await page.goto(base + '/#/business_office/contract-review?r=CR-1'); await settled();
+{ const t = await page.textContent('main');
+  ok(await page.locator('main .crf').count() >= 3 && /read /.test(t) && await page.locator('main .crf a[href^="https://"]').count() >= 1, 'Contract review: every open check shows what it found, its source and the day it was read');
+  ok(await page.locator('#clear[disabled]').count() === 1, 'Contract review: it cannot be cleared while something is open');
+  await page.locator('main [data-ans]').first().click(); await page.waitForSelector('#dlgform [name=a]');
+  await page.selectOption('#dlgform [name=a]', 'Ask counsel'); await page.locator('#dlgform button.primary').click();
+  await page.waitForFunction(() => window.__calls.some(c => c.fn === 'answer_contract_finding'), null, { timeout: 5000 }).catch(() => {});
+  ok((await calls('answer_contract_finding')).at(-1)?.params.p_id === 'CR-1', 'Contract review: an answer is saved against its check'); await shot('contract-review-one'); }
+await page.goto(base + '/#/business_office/contract-review'); await settled();
+await page.click('main .tabs button:text-is("What it checks")'); await settled();
+{ const t = await page.textContent('main'); ok(/Your district's rules/.test(t) && /Texas law/.test(t) && /were not read/.test(t), 'Contract review: what it checks lists every rule and what it does not cover'); }
+
 // Signatures wait in the to-do list (0299): no stack's menu has a Signatures screen, and the page still opens by its link
 await page.goto(base + '/#/business_office/signatures'); await settled();
 ok(await page.locator('main h1').first().innerText() === 'Signatures' && await page.locator('#nav a', { hasText: 'Signatures' }).count() === 0,
    'Signatures: no stack\'s menu has it, and its page still opens from a link');
+await page.click('#new'); await page.fill('#dlgform [name=title]', 'Bus lease (demo)');
+await page.click('#dlgform button.primary');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'signature_envelope_save'), null, { timeout: 5000 }).catch(() => {});
+ok((await calls('signature_envelope_save')).at(-1)?.params?.p_fields?.title === 'Bus lease (demo)' && /signatures\?e=X-1$/.test(page.url()),
+   'Signatures: New envelope creates the draft and opens it');
 // ===== The App (app/me/): only an interface over my_work() and my_day() (docs/design/app.md) =====
 await page.setViewportSize({ width: 390, height: 844 });
 await page.goto(base + '/app/me/index.html');
@@ -1750,7 +1930,11 @@ await page.locator('[data-persona="wo_director"]').click();
 await page.waitForSelector('.me-todo');
 ok((await calls('start_demo'))[0]?.params.p_persona === 'wo_director', 'App: choosing a person is the demo\'s own start_demo');
 ok(await page.locator('.me-count').innerText() === '3' && await page.locator('.me-todo').count() === 3, 'App: the to-dos and the red count come from my_work()');
+ok(await page.locator('.me-work a').count() === 1 && await page.locator('.me-work a').getAttribute('href') === '/#/work_orders', 'App: under the to-dos, the stacks this person works in');
+ok(await page.locator('#actas option').count() === new Set(await page.locator('#actas option').evaluateAll(o => o.map(x => x.value))).size && await page.locator('#actas option:text-is("Superintendent")').count() === 1, 'App: Working as lists each person once');
 ok(await page.locator('a.me-todo').first().getAttribute('href') === '/#/work_orders/work-orders', 'App: a to-do points at its stack\'s own screen');
+{ const b = await page.locator('#scandoc').boundingBox();
+  ok(b && b.y + b.height <= 844 && b.height >= 44, 'App: Scan a document is in reach at the bottom of the list'); }
 // Due colors (Thomas, Dec 22): the two to-dos past their due day have the red edge and say so; the undated one is plain.
 ok(await page.locator('a.me-todo.due-past').count() === 2 && await page.locator('a.me-todo:not(.due)').count() === 1
    && /Past due · Dec 17/.test(await page.locator('a.me-todo.due-past').first().innerText())

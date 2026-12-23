@@ -52,7 +52,7 @@ export function createClient() {
       upload: async (path, file) => { window.__uploads.push({ bucket, path, size: file?.size }); return { data: { path }, error: null }; },
       createSignedUrl: async path => ({ data: { signedUrl: '#' + path }, error: null }) }) },
     auth: {
-      getSession: async () => ({ data: { session: { user: { id: 'anon' } } } }),
+      getSession: async () => ({ data: { session: { access_token: 'mock-sign-in', user: { id: 'anon' } } } }),
       signInAnonymously: async () => ({ data: { session: { user: { id: 'anon' } } }, error: null }),
       signOut: async () => { window.__calls.push({ fn: 'auth.signOut' }); return { error: null }; },
       // Supabase Auth's MFA API (0288): one verified authenticator app unless a test sets window.__factors.
@@ -76,6 +76,8 @@ export function createClient() {
     from: query,
     rpc: async (fn, params) => {
       window.__calls.push({ fn, params });
+      if (window.__dropPunch && /^kiosk_/.test(fn)) return { data: null, error: { message: 'TypeError: Failed to fetch' } };
+      if (fn === 'kiosk_sync') return { data: { allowed: true, results: params.p_punches.map(p => ({ ref: p.ref, taken: true })) }, error: null };
       // A test can answer a function for a while: window.__answers[fn] is the answer, or { seq: [...] } for answers in
       // turn (the last one repeats)
       const say = window.__answers?.[fn];
@@ -91,7 +93,7 @@ export function createClient() {
       if (fn === 'import_rows') return { data: { status: params.p_commit ? 'Committed' : 'Checked', rows: params.p_rows.length, errors: 0, results: params.p_rows.map((r, i) => ({ row: i + 1, ok: true, message: 'ok' })) }, error: null };
       if (fn === 'request_reservation') return { data: { allowed: true, dates: [{ starts: params.p_starts, created: true, id: 'RES-9', total: 300 }] }, error: null };
       if (fn === 'rental_quote') return { data: { hours: 2, rate_class: 'Nonprofit', hourly: 50, rent: 100, equipment: 0, layout: 0, custodial: 120, deposit: 100, total: 320 }, error: null };
-      const fk = [`${fn}#${params?.p_id}`, `${fn}@${persona}`, `${fn}:${params?.p_app}`, `${fn}/${params?.p_op}`, fn].find(k => k in RPC);   // a recorded false or [] is an answer too
+      const fk = [`${fn}#${params?.p_id}`, `${fn}|${params?.p_name}`, `${fn}@${persona}`, `${fn}:${params?.p_app}`, `${fn}/${params?.p_op}`, fn].find(k => k in RPC);   // a recorded false or [] is an answer too
       if (fk) return { data: structuredClone(RPC[fk]), error: null };
       if (fn === 'employee_ids') return { data: (T.people || []).filter(p => p.employee_id).map(p => ({ person: p.id, employee_id: p.employee_id })), error: null };
       if (fn === 'my_capabilities') return { data: (T.capabilities || []).filter(c => c.app_id === params.p_app).map(c => c.key), error: null };
