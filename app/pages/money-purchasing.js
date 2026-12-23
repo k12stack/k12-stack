@@ -6,6 +6,7 @@ import { SOURCES, fromSetting } from '../sources.js';
 import { LOOK, fy, rules, amt, reason, soft } from './money.js';
 
 let reqTab = 'All';
+const lines = () => import('../order-lines.js');   // orders made of lines (0379), loaded when one is opened
 
 // UX-01: the requester says what, where and paid from what; the district's coding rules pick the account, and the
 // review step shows it with the rule's reason. With no rule, nothing is guessed: finance codes it.
@@ -47,12 +48,16 @@ const pages = {
     const T = ['All', 'Needs coding', 'Pending approval', 'PO issued', 'Returned', 'Stopped or held'];
     const shown = rows.filter(r => reqTab === 'All' || (reqTab === 'Stopped or held' ? /Stopped|Held/.test(r.status) : r.status === reqTab));
     main().innerHTML = head('Requisitions', 'Requests to buy. Each runs three checks in order: is there a contract with room left; would 12 months of spending with the vendor reach the district threshold in CH(LOCAL) or the state competitive threshold (Tex. Educ. Code § 44.031(a)); and is there budget.',
-        '<button class="primary" id="new">New requisition</button>') + tabs(T, reqTab) +
-      table(shown, [{ h: 'Id', k: 'id' }, { h: 'What', html: r => `<b>${esc(r.title)}</b><div class="muted small">${esc(R.$name(r.vendor))} · ${esc(R.$name(r.account))}</div>` },
+        '<button class="ghost" id="newlines">New request with lines</button> <button class="primary" id="new">New requisition</button>') + tabs(T, reqTab) +
+      table(shown, [{ h: 'Id', k: 'id' }, { h: 'What', html: r => `<b>${esc(r.title)}</b><div class="muted small">${esc(R.$name(r.vendor))} · ${esc(R.$name(r.account))}</div>${r.lined ? `<button class="linkbtn" data-lines="${r.id}" aria-label="Lines of ${r.id}">See its lines</button>` : ''}` },
         { h: 'Requested by', v: r => P[r.requested_by] || '' }, { h: 'Amount', num: true, v: r => money(r.amount) }, { h: 'Status', html: r => status(r.status) },
         { h: 'Check result', html: r => `<span class="small">${esc(r.note || '')}</span>` },
         { h: '', html: r => r.status === 'Pending approval' ? `<button class="ghost sm" data-ok="${r.id}">Review</button>` : r.status === 'Needs coding' ? `<button class="ghost sm" data-coding="${r.id}">Code</button>` : r.status === 'Returned' ? `<button class="ghost sm" data-again="${r.id}">Fix and send again</button>` : '' }]);
-    bind('[data-coding]', 'click', (e, b) => { const r = rows.find(x => x.id === b.dataset.coding);   // UX-01
+    const again = () => pages.Requisitions();
+    bind('[data-lines]', 'click', async (e, b) => (await lines()).showLines(b.dataset.lines, again));
+    bind('#newlines', 'click', async () => (await lines()).requestLines(R, again));
+    bind('[data-coding]', 'click', async (e, b) => { const r = rows.find(x => x.id === b.dataset.coding);   // UX-01
+      if (r.lined) return (await lines()).codeLines(r.id, R, again);
       formDialog(`${r.id}: choose the account`, [
         { name: 'a', label: 'Account', type: 'select', options: R.$list('account_code').map(a => ({ value: a.key, label: `${a.name} (${a.key})` })) },
         { name: 'rule', label: `Make this the rule for ${r.buy_category || 'this kind of purchase'}${r.buy_organization ? ' at ' + r.buy_organization : ''}?`, type: 'select', full: true,
@@ -60,20 +65,25 @@ const pages = {
         { name: 'n', label: 'Why (requesters see it)', full: true, placeholder: 'Classroom supplies come from the instructional supplies line' }],
         'Code it', d => act('code_requisition', { p_req: r.id, p_account_key: d.a, p_make_rule: d.rule === 'yes', p_note: d.n || null }, x => `${r.id}: ${x.status}${x.rule ? ' · rule ' + x.rule + ' saved' : ''}`),
         `${esc(r.buy_category || '')}${r.buy_funding ? ', paid from ' + esc(r.buy_funding) : ''}. The contract, procurement and budget checks run on the account you choose. You cannot code your own request.`); });
-    bind('[data-again]', 'click', (e, b) => { const r = rows.find(x => x.id === b.dataset.again);
+    bind('[data-again]', 'click', async (e, b) => { const r = rows.find(x => x.id === b.dataset.again);
+      if (r.lined) { const L = await lines(), x = await L.load(r.id); return x && L.requestLines(R, again, { ...x, why: r.note }); }
       formDialog(`${r.id}: fix and send again`, [{ name: 't', label: 'What is it for', value: r.title, required: true, full: true }, { name: 'm', label: 'Amount', type: 'number', step: '0.01', min: 0.01, value: r.amount, required: true }],
         'Send again', d => act('resubmit_requisition', { p_req: r.id, p_amount: +d.m, p_title: d.t }, x => `${r.id}: ${x.status}`), `Returned because: ${esc(r.note || '')}. The three checks run again when you send it.`); });
     bind('.tabs button', 'click', (e, b) => { reqTab = b.dataset.tab; pages.Requisitions(); });
     bind('[data-ok]', 'click', async (e, b) => {
       const r = rows.find(x => x.id === b.dataset.ok), line = budget.find(x => x.key === R.$key(r.account));
       const gaps = (await soft(rpc('vendor_compliance_gaps', { p_vendor: r.vendor }), [])).filter(g => g.required);   // BF-11
-      const left = line ? +line.available - +r.amount : null, district = amt(S.board_threshold);
+      const L = r.lined ? await lines() : null, X = L && await L.load(r.id), shares = X?.accounts || [];
+      // With lines, each account is checked for its own share (0379); the one with the least left leads.
+      const lefts = shares.map(a => ({ ...a, left: (z => z ? +z.available - +a.amount : null)(budget.find(x => x.key === a.key)) })).sort((a, b) => (a.left ?? 1e12) - (b.left ?? 1e12));
+      const left = lefts.length ? lefts[0].left : line ? +line.available - +r.amount : null, district = amt(S.board_threshold), tight = lefts.length ? lefts[0].name : R.$name(r.account);
+      const close = await (L || await lines()).closeOrders(r.id);
       decide(`${r.id}: ${r.title}`, {
-        facts: [['Amount', money(r.amount, true)], ['Vendor', esc(R.$name(r.vendor))], ['Account', esc(R.$name(r.account))], ['Requested by', esc(P[r.requested_by] || '')],
+        facts: [['Amount', money(r.amount, true)], ['Vendor', esc(R.$name(r.vendor))], ['Account', lefts.length > 1 ? lefts.map(a => `${esc(a.key)} ${money(a.amount, true)}`).join('<br>') : esc(R.$name(r.account))], ['Requested by', esc(P[r.requested_by] || '')],
           ['Budget left after this', left == null ? 'No budget line found' : money(left)], ['Contract', r.contract ? esc(R.$key(r.contract)) : 'None on file'],
           ['Vendor paperwork', gaps.length ? esc(gaps.map(g => g.sentence).join(' ')) : 'Nothing the district requires is missing']],
         rec: left != null && left < 0
-          ? { verdict: 'Do not approve yet', tone: 'bad', summary: 'The account would be overspent. Ask for a budget transfer first.', reasons: [{ ok: false, text: `${money(-left)} over what is available in ${R.$name(r.account)}.` }] }
+          ? { verdict: 'Do not approve yet', tone: 'bad', summary: 'The account would be overspent. Ask for a budget transfer first.', reasons: [{ ok: false, text: `${money(-left)} over what is available in ${tight}.` }] }
           : { verdict: 'Approve', tone: 'ok', summary: 'It passed the contract, procurement and budget checks when it was submitted.',
               reasons: [{ ok: true, text: r.note || 'All three checks passed.' }, { ok: left != null, text: left == null ? 'No budget line was found for this account this year.' : `${money(left)} stays available in the account.` },
                 { ok: null, text: 'Your own approval limit and the rule against approving your own request are checked when you approve.' }] },
@@ -85,6 +95,8 @@ const pages = {
           { label: 'Deny', what: 'Closes the request. It cannot be sent again.', when: 'the purchase should not happen.',
             run: () => reason(`${r.id}: deny`, 'Why it is denied', why => act('decide_requisition', { p_req: r.id, p_decision: 'Denied', p_reason: why }, 'Denied')) }],
       });
+      const more = `${X ? `<h3 class="dh">Lines</h3>${L.linesTable(X)}` : ''}${close}`;
+      if (more) $('#dlg .choices')?.previousElementSibling?.insertAdjacentHTML('beforebegin', more);
       addPapers('requisition', r.id);   // UX-08
     });
     bind('#new', 'click', () => newRequisition(R));
@@ -98,12 +110,12 @@ const pages = {
     main().innerHTML = head('Purchase orders', 'Approving a requisition issues the PO and encumbers the budget. Receiving is done by the requesting department, never by the approver.') +
       kpis([{ label: 'Issued, not received', value: toRows(rows.filter(r => r.status === 'Issued').length) }, { label: 'Received', value: toRows(rows.filter(r => r.status === 'Received').length) },
             { label: 'Open value', value: toRows(big(rows.filter(r => r.status === 'Issued').reduce((a, r) => a + +r.amount, 0))) }]) +
-      table(rows, [{ h: 'PO', k: 'id' }, { h: 'Vendor', v: r => R.$name(r.vendor) }, { h: 'Account', v: r => R.$name(r.account) },
+      table(rows, [{ h: 'PO', html: r => r.lined ? `<button class="linkbtn" data-lines="${r.id}" aria-label="Lines of ${r.id}">${r.id}</button>` : esc(r.id) }, { h: 'Vendor', v: r => R.$name(r.vendor) }, { h: 'Account', v: r => R.$name(r.account) },
         { h: 'Contract', html: r => r.contract ? `${esc(R.$key(r.contract))}${board(r.contract)?.board_action ? `<div class="muted small">Board item ${esc(board(r.contract).board_action)}</div>` : ''}` : '' },
         { h: 'Amount', num: true, v: r => money(r.amount, true) }, { h: 'Issued', v: r => day(r.issued_at) },
         { h: 'Approved by', v: r => P[r.issued_by] || '' }, { h: 'Status', html: r => status(r.status) },
         { h: '', html: r => r.status === 'Issued' ? `<button class="ghost sm" data-rcv="${r.id}">Receive</button> <button class="ghost sm" data-chg="${r.id}">Change</button> `
-            + (r.blanket ? `<button class="ghost sm" data-rel="${r.id}">Release</button>` : `<button class="ghost sm" data-blk="${r.id}">Make blanket</button>`) : r.received_at ? `<span class="small muted">${day(r.received_at)}</span>` : '' }]) +
+            + (r.lined ? '' : r.blanket ? `<button class="ghost sm" data-rel="${r.id}">Release</button>` : `<button class="ghost sm" data-blk="${r.id}">Make blanket</button>`) : r.received_at ? `<span class="small muted">${day(r.received_at)}</span>` : '' }]) +
       (changes.length || rels.length ? card('Change orders and releases', table([...changes.map(c => ({ ...c, what: 'Change order', amt: c.difference, when: c.approved_at, who: c.approved_by, note: c.reason })),
           ...rels.map(r => ({ ...r, what: 'Release', amt: r.amount, when: r.released_at, who: r.released_by, note: r.description }))].sort((a, b) => (b.when > a.when) - (b.when < a.when)),
         [{ h: 'Id', k: 'id' }, { h: 'Order', k: 'po' }, { h: '', k: 'what' }, { h: 'Amount', num: true, v: x => (x.what === 'Change order' && +x.amt > 0 ? '+' : '') + money(x.amt, true) },
@@ -112,13 +124,17 @@ const pages = {
       d => act('make_blanket_po', { p_po: b.dataset.blk, p_ends: d.e }, 'It is a blanket order now'), 'The whole amount stays encumbered. The department releases against it, never past the total.'));
     bind('[data-rel]', 'click', (e, b) => formDialog(`${b.dataset.rel}: release`, [{ name: 'a', label: 'Amount', type: 'number', step: '0.01', min: 0.01, required: true },
       { name: 'w', label: 'What it is for', required: true, full: true }], 'Release', d => act('release_against_blanket', { p_po: b.dataset.rel, p_amount: +d.a, p_description: d.w }, x => `${x.id}: ${money(x.left, true)} left`)));
-    bind('[data-chg]', 'click', (e, b) => { const r = rows.find(x => x.id === b.dataset.chg);
+    const again = () => pages['Purchase orders']();
+    bind('[data-lines]', 'click', async (e, b) => (await lines()).showLines(b.dataset.lines, again));
+    bind('[data-chg]', 'click', async (e, b) => { const r = rows.find(x => x.id === b.dataset.chg);
+      if (r.lined) return (await lines()).changeLines(r.id, again);
       formDialog(`${r.id}: change order`, [{ name: 'a', label: 'New amount', type: 'number', step: '0.01', min: 0.01, required: true, value: r.amount },
         { name: 'w', label: 'Why it changes', required: true, full: true }, { name: 'd', label: 'Date agreed', type: 'date', required: true, value: new Date().toISOString().slice(0, 10) }], 'Approve the change',
         d => act('change_po_amount', { p_po: r.id, p_new_amount: +d.a, p_reason: d.w, p_on: d.d }, x => `${x.id}: the encumbrance moved by ${money(x.difference, true)}`),
         `${esc(SOURCES.tec440411.cite)}: ${esc(SOURCES.tec440411.text)} A month that is closed cannot take the change.`); });
     // UX-07: receive on a phone. A photo of the packing slip is filed with the order, then the order is received.
-    bind('[data-rcv]', 'click', (e, b) => { const po = b.dataset.rcv;
+    bind('[data-rcv]', 'click', async (e, b) => { const po = b.dataset.rcv;
+      if (rows.find(x => x.id === po)?.lined) return (await lines()).receiveLines(po, again);
       formDialog(`Receive ${po}`, [
         { name: 'slip', label: 'Photo of the packing slip', type: 'file', accept: 'image/*,application/pdf', capture: 'environment', full: true },
         { name: 'n', label: 'Anything short, damaged or wrong?', full: true, placeholder: 'All here' }], 'Receive',

@@ -262,7 +262,7 @@ begin
     name_ := coalesce(nullif(trim(x ->> 'description'), ''), it.name);
     if name_ is null then return jsonb_build_object('error', format('Line %s: say what it is.', n)); end if;
     if length(name_) > 300 then return jsonb_build_object('error', format('Line %s: the description is over 300 characters. Shorten it.', n)); end if;
-    if coalesce(x ->> 'qty', '') !~ '^[0-9]{1,7}(\.[0-9]{1,3})?$' or (x ->> 'qty')::numeric <= 0 then return jsonb_build_object('error', format('Line %s, %s: enter how many, more than zero.', n, name_)); end if;
+    if coalesce(x ->> 'qty', '') !~ '^[0-9]{1,7}(\.[0-9]{1,2})?$' or (x ->> 'qty')::numeric <= 0 then return jsonb_build_object('error', format('Line %s, %s: enter how many, more than zero.', n, name_)); end if;
     if coalesce(x ->> 'unit_price', '') !~ '^[0-9]{1,9}(\.[0-9]{1,4})?$' then return jsonb_build_object('error', format('Line %s, %s: enter the price of one, in dollars.', n, name_)); end if;
     q := (x ->> 'qty')::numeric; c := (x ->> 'unit_price')::numeric; amt := round(q * c, 2); total := total + amt;
     if nullif(trim(x ->> 'deliver_to'), '') is not null then
@@ -532,7 +532,7 @@ begin
     select * into l from _po_lines(p.id) z where z.id::text = x ->> 'line';
     if not found then return jsonb_build_object('allowed', false, 'reason', 'One of those lines is not on this order. Open the order again.'); end if;
     if plan @> jsonb_build_array(jsonb_build_object('line', l.id)) then return jsonb_build_object('allowed', false, 'reason', 'The same line is there twice.'); end if;
-    if coalesce(x ->> 'qty', '') !~ '^[0-9]{1,7}(\.[0-9]{1,3})?$' or coalesce(x ->> 'unit_price', '') !~ '^[0-9]{1,9}(\.[0-9]{1,4})?$' then
+    if coalesce(x ->> 'qty', '') !~ '^[0-9]{1,7}(\.[0-9]{1,2})?$' or coalesce(x ->> 'unit_price', '') !~ '^[0-9]{1,9}(\.[0-9]{1,4})?$' then
       return jsonb_build_object('allowed', false, 'reason', format('Line %s, %s: enter how many and the price of one.', l.line_no, l.description)); end if;
     q := (x ->> 'qty')::numeric; c := (x ->> 'unit_price')::numeric;
     continue when q = l.qty and c = l.unit_cost;
@@ -639,6 +639,7 @@ do $do$ begin
       into lines from requisition_lines l join records i on i.id = l.item left join records w on w.id = l.location where l.requisition = po.requisition and l.received_qty < l.qty;$x$,
     $x$_slip_qty(p_text, i.key, coalesce(l.description, i.name))) order by l.id), '[]')
       into lines from _po_lines(po.id) l left join records i on i.id = l.item left join records w on w.id = l.location where l.received_qty < l.qty;$x$);
+  perform pg_temp.swap('delivery_form(text,text)', $x$jsonb_build_object('allowed', true, 'po', po.id,$x$, $x$jsonb_build_object('allowed', true, 'extra_ok', case when po.lined and coalesce(_setting('po_over_receipt') #>> '{}', 'refuse') = 'flag' then true end, 'po', po.id,$x$);
   perform pg_temp.swap('delivery_form(text,text)', $x$from requisition_lines l where po.id is not null and l.requisition = po.requisition and l.item = s.item$x$, $x$from _po_lines(po.id) l where l.item = s.item$x$);
 
   -- "Receive" on the whole order counts every line, so the record always says what came.
@@ -669,7 +670,7 @@ begin
   if coalesce(trim(p_reason), '') = '' then return jsonb_build_object('allowed', false, 'reason', 'Say why it goes back.'); end if;
   if jsonb_typeof(coalesce(p_lines, 'null')) <> 'array' then return jsonb_build_object('allowed', false, 'reason', 'Enter how many of each go back.'); end if;
   for x in select * from jsonb_array_elements(p_lines) loop
-    if coalesce(x ->> 'qty', '') !~ '^[0-9]{1,7}(\.[0-9]{1,3})?$' then return jsonb_build_object('allowed', false, 'reason', 'Each count is a number, zero or more. Fix the one that is not.'); end if;
+    if coalesce(x ->> 'qty', '') !~ '^[0-9]{1,7}(\.[0-9]{1,2})?$' then return jsonb_build_object('allowed', false, 'reason', 'Each count is a number, zero or more. Fix the one that is not.'); end if;
     q := (x ->> 'qty')::numeric; continue when q = 0;
     select * into l from _po_lines(p.id) z where z.id::text = x ->> 'line';
     if not found then return jsonb_build_object('allowed', false, 'reason', 'One of those lines is not on this order. Open the order again.'); end if;
@@ -833,7 +834,7 @@ begin
   if tax < 0 then return jsonb_build_object('allowed', false, 'reason', 'Tax is zero or more.'); end if;
   if jsonb_typeof(coalesce(p_lines, 'null')) <> 'array' then return jsonb_build_object('allowed', false, 'reason', 'Enter how many of each line were billed.'); end if;
   for x in select * from jsonb_array_elements(p_lines) loop
-    if coalesce(x ->> 'qty', '') !~ '^[0-9]{1,7}(\.[0-9]{1,3})?$' or coalesce(x ->> 'unit_price', '') !~ '^[0-9]{1,9}(\.[0-9]{1,4})?$' then
+    if coalesce(x ->> 'qty', '') !~ '^[0-9]{1,7}(\.[0-9]{1,2})?$' or coalesce(x ->> 'unit_price', '') !~ '^[0-9]{1,9}(\.[0-9]{1,4})?$' then
       return jsonb_build_object('allowed', false, 'reason', 'Each line needs how many were billed and the price of one.'); end if;
     continue when (x ->> 'qty')::numeric = 0;
     select * into l from _po_lines(p.id) z where z.id::text = x ->> 'line';
@@ -1055,6 +1056,7 @@ begin
     'deliveries', (select coalesce(jsonb_agg(jsonb_build_object('id', d.id, 'kind', d.kind, 'on', d.received_at, 'by', (select full_name from people where id = d.received_by), 'lines', d.lines, 'note', d.note, 'flag', d.flag, 'credit', d.credit) order by d.received_at desc, d.id desc), '[]') from po_deliveries d where d.po = p.id),
     'invoices', (select coalesce(jsonb_agg(jsonb_build_object('id', v.id, 'invoice_no', v.invoice_no, 'amount', coalesce(v.pay_amount, v.amount), 'status', v.status, 'note', v.note) order by v.created_at), '[]') from invoices v where v.po = p.id),
     'stop', case when p.id is not null then _receive_stop(p) end,
+    'extra_ok', case when p.lined and coalesce(_setting('po_over_receipt') #>> '{}', 'refuse') = 'flag' then true end,
     'can', jsonb_build_object('receive', p.id is not null and _receive_stop(p) is null,
       'return', coalesce(p.lined, false) and p.status <> 'Cancelled' and exists (select 1 from _po_lines(p.id) z where z.received_qty > 0) and _receive_stop(jsonb_populate_record(p, '{"status": "Issued"}')) is null,
       'change', coalesce(p.lined, false) and p.status = 'Issued' and buyer,
@@ -1062,10 +1064,30 @@ begin
       'bill', coalesce(p.lined, false) and p.status in ('Issued', 'Received') and ap)));
 end $$;
 
+create function _app_order_lines(p_id text) returns jsonb language sql stable security definer set search_path = public as $$
+  select (select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('title', concat(x ->> 'line_no', '. ', x ->> 'name'),
+            'detail', concat_ws(' · ', format('%s %s at $%s', _qty((x ->> 'qty')::numeric), x ->> 'unit', _unit_price((x ->> 'unit_price')::numeric)), x ->> 'deliver_to',
+              case when o.j ->> 'kind' = 'order' then format('%s received, %s to come', _qty((x ->> 'received')::numeric), _qty((x ->> 'to_come')::numeric)) end,
+              (select string_agg(a ->> 'key', ', ') from jsonb_array_elements(x -> 'accounts') a)),
+            'value', business_app_money((x ->> 'amount')::numeric))) order by (x ->> 'line_no')::int) from jsonb_array_elements(o.j -> 'lines') x)
+    from (select order_lines(p_id) j) o
+$$;
+-- The same lines on the phone's Purchase orders and Requisitions screens (0297), to read. Receiving is done there too.
+do $do$ begin
+  perform pg_temp.swap('business_app_screen(text)', $x$jsonb_build_array('Contract', (select key from records where id = q.contract))))) r$x$, $x$jsonb_build_array('Contract', (select key from records where id = q.contract))),
+          'lines', case when q.lined then _app_order_lines(q.id) end)) r$x$);
+  perform pg_temp.swap('business_app_screen(text)', $x$          'lines', (select jsonb_agg(l.j order by l.w) from ($x$, $x$          'receive', case when o.status = 'Issued' or o.lined then o.id end,
+          'lines', coalesce(case when o.lined then _app_order_lines(o.id) end, '[]') || (select coalesce(jsonb_agg(l.j order by l.w), '[]') from ($x$);
+  perform pg_temp.swap('business_app_screen(text)', $x$'Next step: %s receives it on the K12 Stack website, with a photo of the packing slip.'$x$, $x$'Next step: %s receives it, here or on the K12 Stack website.'$x$);
+  perform pg_temp.swap('business_app_screen(text)', $x$'Receiving an order, changing its amount and releasing against a blanket order happen on the K12 Stack website.'$x$, $x$'Receive an order here or on the K12 Stack website. Changing it and releasing against a blanket order happen on the website.'$x$);
+  perform pg_temp.swap('business_app_screen(text)', $x$'Done: %s is issued. The department that asked receives it on the K12 Stack website.'$x$, $x$'Done: %s is issued. The department that asked receives it, on the phone or on the K12 Stack website.'$x$);
+end $do$;
+
 revoke all on function _po_lines(text), _split_amount(numeric, jsonb), _line_accounts(bigint), _req_accounts(text), _po_accounts(text), _po_open(text), _invoice_parts(text), _invoice_parts_json(text), _invoice_counts(text), _po_received(text, date),
   _purchase_checks(uuid, numeric, jsonb), _req_checks(requisitions), _account_fund(uuid), _read_lines(jsonb, uuid), _save_lines(text, jsonb), _lead_account(text), _code_lines(text, uuid), _close_if_done(text, boolean), _receive_if_done(text, text),
   finance_on_goods_returned(bigint), _order_price(text), _unit_price(numeric), _match_lines(text), _liquidate_lined(text), _post_parts_from_rules(text, bigint, text, text, jsonb, date),
   import_order_line(text, text, text, int, text, numeric, text, numeric, text, text, numeric, date, text) from public, anon, authenticated;
+revoke all on function _app_order_lines(text) from public, anon; grant execute on function _app_order_lines(text) to authenticated;
 revoke all on function submit_requisition_lines(text, text, text, jsonb, text, text, text), resubmit_requisition_lines(text, text, jsonb), code_requisition_lines(text, jsonb), purchase_split_note(text), change_po_lines(text, jsonb, text, date),
   close_po_rest(text, text), record_return(text, jsonb, text), enter_invoice_lines(text, text, date, numeric, text, jsonb), order_lines(text) from public, anon;
 grant execute on function submit_requisition_lines(text, text, text, jsonb, text, text, text), resubmit_requisition_lines(text, text, jsonb), code_requisition_lines(text, jsonb), purchase_split_note(text), change_po_lines(text, jsonb, text, date),
