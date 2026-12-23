@@ -28,7 +28,7 @@ create function save_district_filing(p jsonb) returns jsonb language plpgsql sec
 declare why text; e text := _digits(p ->> 'ein'); r text := _digits(p ->> 'bank_routing'); mode text := _numbers_mode();
 begin
   if not (chief_over(current_person_id(), 'payroll') or chief_over(current_person_id(), 'accounts_payable')) then return refuse('finance.filing.save', 'The chief over Payroll or Finance sets this. Ask them to check it against the district''s own papers.'); end if;
-  if mode <> 'off' and not _mfa_fresh() then return refuse('finance.filing.save', 'Enter a code from your authenticator app again first.'); end if;
+  if mode <> 'off' and not _mfa_fresh() then return refuse('finance.filing.save', 'Enter a code from your authenticator app again first. Then do this step once more.'); end if;
   why := case
     when exists (select 1 from unnest(array['legal_name', 'street', 'city', 'state', 'zip', 'contact_name', 'contact_phone', 'contact_email']) k where coalesce(trim(p ->> k), '') = '') then 'Something is missing. The files need the district''s legal name, address, and a contact''s name, phone and email.'
     when p ->> 'state' !~ '^[A-Za-z]{2}$' or p ->> 'zip' !~ '^[0-9]{5}(-?[0-9]{4})?$' then 'The state is two letters and the ZIP is five or nine digits. Fix the address.'
@@ -83,7 +83,7 @@ declare a jsonb := authorize(p_action, p_dept); why text;
 begin
   if not (a ->> 'allowed')::boolean then return a; end if;
   why := _numbers_stop();
-  if why is null and not _mfa_fresh() then why := 'Enter a code from your authenticator app again first.'; end if;
+  if why is null and not _mfa_fresh() then why := 'Enter a code from your authenticator app again first. Then do this step once more.'; end if;
   if why is null and not exists (select 1 from district_filing) then why := 'The district''s own details are not set. The chief over Finance enters the legal name, EIN, contact and bank first.'; end if;
   if why is not null then return refuse(p_action, why); end if;
   return null;

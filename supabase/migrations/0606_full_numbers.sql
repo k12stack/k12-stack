@@ -212,7 +212,7 @@ begin
   if p_kind not in ('tax', 'bank', 'facts') then return jsonb_build_object('allowed', false, 'reason', 'Choose the Social Security number, the bank account, or the name and address.'); end if;
   if not exists (select 1 from payroll_people where person = me and status = 'Active') then return jsonb_build_object('allowed', false, 'reason', 'Payroll does not have you on its list yet. Ask Payroll once HR has finished hiring you.'); end if;
   why := _numbers_stop();
-  if why is null and not _mfa_fresh() then why := 'Enter a code from your authenticator app again first.'; end if;
+  if why is null and not _mfa_fresh() then why := 'Enter a code from your authenticator app again first. Then do this step once more.'; end if;
   clean := _number_clean(p_kind, p_data);
   why := coalesce(why, case p_kind when 'facts' then _facts_problem(clean) when 'bank' then _bank_extra_problem(p_data) end, _number_problem(_numbers_mode(), p_kind, 'ssn', clean));
   if why is not null then return refuse('payroll.numbers.mine', why); end if;
@@ -256,7 +256,7 @@ begin
   typ := case when p_kind <> 'tax' then null when p_side = 'person' then 'ssn' else p_data ->> 'type' end;
   if p_kind = 'tax' and coalesce(typ, '') not in ('ssn', 'ein', 'itin') then return refuse(act, 'Say which kind of number it is. The W-9 has an EIN or a Social Security number.'); end if;
   why := _numbers_stop();
-  if why is null and not _mfa_fresh() then why := 'Enter a code from your authenticator app again first.'; end if;
+  if why is null and not _mfa_fresh() then why := 'Enter a code from your authenticator app again first. Then do this step once more.'; end if;
   clean := _number_clean(p_kind, p_data);
   if p_side = 'vendor' and p_kind = 'facts' then clean := clean || jsonb_build_object('business', nullif(trim(p_data ->> 'business'), '')); end if;
   why := coalesce(why, case when p_kind = 'facts' and (p_side = 'person' or clean ->> 'business' is null) then _facts_problem(clean) when p_kind = 'bank' then _bank_extra_problem(p_data) end, _number_problem(_numbers_mode(), p_kind, typ, clean));
@@ -304,7 +304,7 @@ begin
   a := authorize(act, case when p_side = 'vendor' then dept_for('purchasing') else 'payroll' end);
   if not (a ->> 'allowed')::boolean then return a; end if;
   why := _numbers_stop();
-  if why is null and not _mfa_fresh() then why := 'Enter a code from your authenticator app again first.'; end if;
+  if why is null and not _mfa_fresh() then why := 'Enter a code from your authenticator app again first. Then do this step once more.'; end if;
   if why is null and _too_many_checks() then why := 'Five of the numbers you typed in the last hour did not match. Wait an hour, or ask your supervisor to check it.'; end if;
   if why is not null then return refuse(act, why); end if;
   select id into n from locked_numbers where kind = p_kind and status in ('Entered', 'Verified') and coalesce(person, vendor) = o order by status = 'Verified' desc limit 1;
@@ -323,7 +323,7 @@ begin
   a := authorize(act, case when p_side = 'vendor' then dept_for('purchasing') else 'payroll' end, null, array_remove(array[n.entered_by, case when p_side = 'person' then o end], null));
   if not (a ->> 'allowed')::boolean then return a; end if;
   why := _numbers_stop();
-  if why is null and not _mfa_fresh() then why := 'Enter a code from your authenticator app again first.'; end if;
+  if why is null and not _mfa_fresh() then why := 'Enter a code from your authenticator app again first. Then do this step once more.'; end if;
   if why is null and n.id is null then why := 'There is nothing waiting to be verified there. It may already be done.'; end if;
   if why is null and _too_many_checks() then why := 'Five of the numbers you typed in the last hour did not match. Wait an hour, or ask someone else to verify it.'; end if;
   if why is null and not typed and p_kind = 'tax' then why := 'Type the number again from the card or the W-9. It has to match before it is used.'; end if;
@@ -356,7 +356,7 @@ create function erase_number(p_side text, p_owner text, p_kind text, p_reason te
 declare o uuid := _number_owner(p_side, p_owner); r record; done int := 0; dept text := case when p_side = 'vendor' then 'accounts_payable' else 'payroll' end;
 begin
   if not chief_over(current_person_id(), dept) then return refuse('payroll.numbers.erase', 'The chief over the office erases a number. Ask them, and say why.'); end if;
-  if not _mfa_fresh() then return refuse('payroll.numbers.erase', 'Enter a code from your authenticator app again first.'); end if;
+  if not _mfa_fresh() then return refuse('payroll.numbers.erase', 'Enter a code from your authenticator app again first. Then do this step once more.'); end if;
   if coalesce(trim(p_reason), '') = '' then return refuse('payroll.numbers.erase', 'Erasing needs a reason. It stays in the audit log; the number does not.'); end if;
   for r in select * from locked_numbers where kind = p_kind and status in ('Entered', 'Verified') and coalesce(person, vendor) = o loop
     if cardinality(_holds_on('locked_numbers', o::text, to_jsonb(r) - 'cipher')) > 0 then return refuse('payroll.numbers.erase', 'A legal hold covers this record. It can be erased once the hold is released.'); end if;
