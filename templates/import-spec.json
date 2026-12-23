@@ -4539,5 +4539,361 @@
     "example": "Riverbend front office"
    }
   ]
+ },
+ {
+  "kind": "employees",
+  "title": "Employees already on staff",
+  "who": "Human Resources (Manager and above)",
+  "description": "People already working for the district: when they were hired and the position they hold. Load Staff and accounts, Positions and Clearances first. Nobody is hired by this sheet and no new hire notices go out. Someone with no cleared fingerprint check on file loads with a note saying so. Use Hire for a person who has not started.",
+  "columns": [
+   {
+    "name": "employee_id",
+    "required": true,
+    "type": "text",
+    "help": "HR id, as on Staff and accounts.",
+    "example": "E10442"
+   },
+   {
+    "name": "hire_date",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "Their first day. Today or earlier.",
+    "example": "2019-08-05"
+   },
+   {
+    "name": "position_code",
+    "required": false,
+    "type": "position code",
+    "help": "The position they hold now. Blank for someone in no single position.",
+    "example": "T-RBE-104"
+   },
+   {
+    "name": "employment_type",
+    "required": false,
+    "type": "Full time | Part time | Substitute | Temporary",
+    "help": "Blank means Full time.",
+    "example": "Full time"
+   },
+   {
+    "name": "pay_type",
+    "required": false,
+    "type": "Salaried | Hourly",
+    "help": "Blank means Salaried.",
+    "example": "Salaried"
+   },
+   {
+    "name": "overtime",
+    "required": false,
+    "type": "Exempt | Nonexempt",
+    "help": "Overtime status. Blank means Nonexempt for hourly staff and Exempt for salaried.",
+    "example": "Exempt"
+   }
+  ]
+ },
+ {
+  "kind": "pay_rates",
+  "title": "Pay rates",
+  "who": "Human Resources (Specialist and above); someone else approves the file",
+  "description": "What each employee is paid on this year's work calendar. Load Employees first. Every rate waits until a second person approves the file under Pay; payroll hears of a rate only then. A row already on file is left alone.",
+  "columns": [
+   {
+    "name": "employee_id",
+    "required": true,
+    "type": "text",
+    "help": "HR id.",
+    "example": "E10442"
+   },
+   {
+    "name": "calendar_code",
+    "required": true,
+    "type": "calendar code",
+    "help": "The work calendar, from Work calendars.",
+    "example": "187"
+   },
+   {
+    "name": "school_year",
+    "required": false,
+    "type": "YYYY-YYYY",
+    "help": "Blank means the calendar in force on the effective date.",
+    "example": "2026-2027"
+   },
+   {
+    "name": "effective",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "The day this rate starts.",
+    "example": "2026-08-05"
+   },
+   {
+    "name": "annual_rate",
+    "required": false,
+    "type": "money",
+    "help": "A yearly amount for salaried staff. Give this or hourly_rate, not both.",
+    "example": "62500.00"
+   },
+   {
+    "name": "hourly_rate",
+    "required": false,
+    "type": "money",
+    "help": "For hourly staff.",
+    "example": ""
+   },
+   {
+    "name": "hours_per_day",
+    "required": false,
+    "type": "number",
+    "help": "Blank means 8.",
+    "example": "8"
+   },
+   {
+    "name": "position_code",
+    "required": false,
+    "type": "position code",
+    "help": "Blank means the position they hold now.",
+    "example": ""
+   },
+   {
+    "name": "basis",
+    "required": true,
+    "type": "text",
+    "help": "Where the rate comes from.",
+    "example": "2026-2027 teacher pay scale, step 7"
+   }
+  ]
+ },
+ {
+  "kind": "employment_contracts",
+  "title": "Employment contracts",
+  "who": "Human Resources (Manager and above)",
+  "description": "The employment contract each person is under. Load Employees first. A row with the same person and start date replaces what is on file, and a new start date ends the contract before it.",
+  "columns": [
+   {
+    "name": "employee_id",
+    "required": true,
+    "type": "text",
+    "help": "HR id.",
+    "example": "E10442"
+   },
+   {
+    "name": "contract_type",
+    "required": true,
+    "type": "Probationary | Term | Continuing | Non-Chapter 21 | At-will",
+    "help": "",
+    "example": "Term"
+   },
+   {
+    "name": "starts",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-08-05"
+   },
+   {
+    "name": "ends",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "Required for Probationary and Term.",
+    "example": "2027-05-28"
+   },
+   {
+    "name": "board_date",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "The meeting that approved it.",
+    "example": "2026-04-20"
+   },
+   {
+    "name": "board_action",
+    "required": false,
+    "type": "text",
+    "help": "The agenda item.",
+    "example": "9.B"
+   },
+   {
+    "name": "note",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "devices",
+  "title": "Devices",
+  "who": "Technology staff who may add and edit devices",
+  "description": "Laptops, tablets, printers and other equipment Technology keeps, by asset tag. A tag already on file is replaced by its row, so the sheet can be loaded again.",
+  "columns": [
+   {
+    "name": "asset_tag",
+    "required": true,
+    "type": "text",
+    "help": "The number on the sticker.",
+    "example": "CB-RBE-0412"
+   },
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Chromebook 0412"
+   },
+   {
+    "name": "category",
+    "required": false,
+    "type": "text",
+    "help": "As the district sorts its equipment.",
+    "example": "Chromebook"
+   },
+   {
+    "name": "location_key",
+    "required": true,
+    "type": "location key",
+    "help": "Where it is kept.",
+    "example": "RBE"
+   },
+   {
+    "name": "model",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Dell Chromebook 3110"
+   },
+   {
+    "name": "serial",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "SN933813EE4"
+   },
+   {
+    "name": "assigned_to",
+    "required": false,
+    "type": "text",
+    "help": "A cart, a room or a job. Never a student's name.",
+    "example": "Grade 4 cart B"
+   },
+   {
+    "name": "purchased",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2023-05-16"
+   },
+   {
+    "name": "warranty_ends",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-05-15"
+   },
+   {
+    "name": "cost",
+    "required": false,
+    "type": "money",
+    "help": "",
+    "example": "289.00"
+   },
+   {
+    "name": "replacement_cost",
+    "required": false,
+    "type": "money",
+    "help": "",
+    "example": "310.00"
+   },
+   {
+    "name": "life_years",
+    "required": false,
+    "type": "number",
+    "help": "Blank means 4.",
+    "example": "4"
+   },
+   {
+    "name": "status",
+    "required": false,
+    "type": "text",
+    "help": "Blank means In service.",
+    "example": "In service"
+   }
+  ]
+ },
+ {
+  "kind": "transportation_drivers",
+  "title": "Bus drivers",
+  "who": "Transportation (Specialist and above)",
+  "description": "Who drives. Each person must already have a role in the Transportation department. A driver already on file is updated.",
+  "columns": [
+   {
+    "name": "employee_id",
+    "required": true,
+    "type": "text",
+    "help": "HR id.",
+    "example": "E20318"
+   },
+   {
+    "name": "depot",
+    "required": false,
+    "type": "depot name",
+    "help": "",
+    "example": "North yard"
+   },
+   {
+    "name": "status",
+    "required": false,
+    "type": "Active | Inactive",
+    "help": "Blank means Active.",
+    "example": "Active"
+   },
+   {
+    "name": "note",
+    "required": false,
+    "type": "text",
+    "help": "Never anything about their health.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "transportation_riders",
+  "title": "Bus riders",
+  "who": "Transportation (Specialist and above)",
+  "description": "Which run and stop each student rides. Bring the riders list from Student Records and load the runs first. A student has one morning and one afternoon run; a new row for the same direction replaces the old one.",
+  "columns": [
+   {
+    "name": "student_id",
+    "required": true,
+    "type": "text",
+    "help": "The district's student number. No names.",
+    "example": "S100245"
+   },
+   {
+    "name": "run",
+    "required": true,
+    "type": "run name",
+    "help": "",
+    "example": "Riverbend north, morning"
+   },
+   {
+    "name": "route",
+    "required": false,
+    "type": "route name",
+    "help": "Only needed when two runs share a name.",
+    "example": ""
+   },
+   {
+    "name": "stop",
+    "required": true,
+    "type": "stop name",
+    "help": "A stop the run makes.",
+    "example": "Elm and 3rd"
+   },
+   {
+    "name": "starts_on",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "Blank means today.",
+    "example": "2026-08-12"
+   }
+  ]
  }
 ]

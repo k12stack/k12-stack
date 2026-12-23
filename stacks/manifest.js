@@ -188,7 +188,8 @@ export default {
       "importKinds": [
         "assets",
         "inspection_points",
-        "records"
+        "records",
+        "devices"
       ],
       "settingsCategories": [
         "Facilities"
@@ -450,7 +451,9 @@ export default {
       "importKinds": [
         "transportation_vehicles",
         "transportation_stops",
-        "transportation_runs"
+        "transportation_runs",
+        "transportation_drivers",
+        "transportation_riders"
       ],
       "settingsCategories": [
         "Transportation"
@@ -813,7 +816,10 @@ export default {
         "pay_stubs",
         "training_requirements",
         "training_records",
-        "time_punches"
+        "time_punches",
+        "employees",
+        "pay_rates",
+        "employment_contracts"
       ],
       "settingsCategories": [
         "Human Resources"
