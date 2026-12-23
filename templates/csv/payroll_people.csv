@@ -1,0 +1,2 @@
+employee_id,pay_group,pay_type,check_amount,checks_left,hourly_rate,account_key,trs_member,starts,status,last_day,their_reference
+E10442,MONTHLY,Salaried,4875.00,8,,SAL-TCH,yes,2027-01-04,Active,,

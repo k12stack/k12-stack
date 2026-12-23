@@ -1,0 +1,2 @@
+employee_id,leave_type,starts,ends,portion,needs_sub,substitute_email,note
+E10442,LSL,2027-02-11,2027-02-12,Full day,yes,pat.lee@example.org,
