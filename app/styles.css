@@ -596,3 +596,6 @@ body.portal .launch-wrap { max-width: 980px; }
 .skip { position: fixed; left: 12px; top: -60px; z-index: 50; background: var(--brand); color: var(--on-brand); padding: 10px 16px; border-radius: 8px; font-weight: 600; text-decoration: none; }
 .skip:focus { top: 12px; }
 #main:focus { outline: none; }
+th[tabindex] { cursor: pointer; }
+th[aria-sort="ascending"]::after { content: " ↑"; }
+th[aria-sort="descending"]::after { content: " ↓"; }

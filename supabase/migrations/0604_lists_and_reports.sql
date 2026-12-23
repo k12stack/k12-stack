@@ -28,13 +28,18 @@ create view rep_ledger with (security_invoker = true) as
     from ledger l left join records a on a.id = l.account;
 create view rep_budget with (security_invoker = true) as
   select b.key as account, b.name as account_name, r.data -> 'fasrg' ->> 'fund' as fund, r.data -> 'fasrg' ->> 'function' as function, r.data -> 'fasrg' ->> 'object' as object, r.data -> 'fasrg' ->> 'org' as organization,
-         r.data -> 'fasrg' ->> 'pic' as program, b.fiscal_year, b.budget, b.encumbered, b.spent, b.available, case when b.budget > 0 then round(100 * (b.encumbered + b.spent) / b.budget) end as percent_used, b.is_grant
+         r.data -> 'fasrg' ->> 'pic' as program, b.fiscal_year, b.budget, b.encumbered, b.spent, b.available, case when b.budget > 0 then round(100 * (b.encumbered + b.spent) / b.budget) end as percent_used, b.is_grant,
+         case when r.data ? 'fasrg' then format('%s-%s-%s.%s-%s-%s%s', r.data -> 'fasrg' ->> 'fund', r.data -> 'fasrg' ->> 'function', r.data -> 'fasrg' ->> 'object', r.data -> 'fasrg' ->> 'sub', r.data -> 'fasrg' ->> 'org', right(b.fiscal_year::text, 1), r.data -> 'fasrg' ->> 'pic') end as code
     from budget_status b join records r on r.id = b.account;
 create view rep_payments with (security_invoker = true) as
-  select p.id, p.number, p.paid_on, v.name as vendor, v.key as vendor_key, p.method, p.amount, i.invoice_no, p.invoice, p.run, p.status, p.entry, p.void_reason
+  select p.id, p.number, p.paid_on, v.name as vendor, v.key as vendor_key, case p.method when 'ach' then 'ACH' else initcap(p.method) end as method, p.amount, i.invoice_no, p.invoice, p.run, p.status, p.entry, p.void_reason
     from payments p left join records v on v.id = p.vendor left join invoices i on i.id = p.invoice;
 create view rep_vendors with (security_invoker = true) as
-  select v.key, v.name, coalesce(p.payment_method, 'check') as payment_method, coalesce(p.w9_on_file, false) as w9, coalesce(p.ciq_on_file, false) as ciq, p.payment_hold,
+  select v.key, v.name, case coalesce(p.payment_method, 'check') when 'ach' then 'ACH' else initcap(coalesce(p.payment_method, 'check')) end as payment_method, coalesce(p.w9_on_file, false) as w9, coalesce(p.ciq_on_file, false) as ciq, p.payment_hold, coalesce(p.basis, 'None on file') as basis, coalesce(p.exempt, false) as exempt,
+         (select count(*) from contract_terms c where c.vendor = v.id and c.ends >= current_date) as contracts,
+         case when p.payment_hold is not null then 'Held' else coalesce((select case b.status when 'Entered' then 'Waiting to be verified' else b.status end from vendor_bank_details b where b.vendor = v.id and b.status <> 'Superseded' order by b.entered_at desc limit 1), 'None') end as bank,
+         (select count(*) from settings q cross join lateral jsonb_array_elements_text(case when jsonb_typeof(q.value) = 'array' then q.value else '[]' end) k left join vendor_compliance c on c.vendor = v.id and c.kind = k
+           where q.key = 'vendor_compliance_required' and (c.vendor is null or c.status = 'Missing' or (c.status = 'On file' and c.expires < current_date))) as missing,
          (select coalesce(sum(o.amount), 0) from purchase_orders o where o.vendor = v.id and o.status <> 'Cancelled' and o.issued_at > now() - interval '1 year') as ordered_12_months,
          (select coalesce(sum(y.amount), 0) from payments y where y.vendor = v.id and y.status = 'Issued' and y.paid_on > current_date - 365) as paid_12_months
     from records v left join vendor_profiles p on p.vendor = v.id where v.kind = 'vendor';
@@ -47,8 +52,17 @@ create view rep_pay with (security_invoker = true) as
 create view rep_paychecks with (security_invoker = true) as
   select c.id, c.number, c.pay_date, c.run, p.full_name as person, w.employee_id, w.pay_group, c.gross, c.net, c.status, c.void_reason
     from paychecks c left join people p on p.id = c.person left join payroll_people w on w.person = c.person;
+create view rep_accounts with (security_invoker = true) as
+  select a.key as account, a.name as account_name, g.f ->> 'fund' as fund, n.fund_name, g.f ->> 'function' as function, n.function_name, g.f ->> 'object' as object, coalesce(c.name, 'Unknown') as class, g.f ->> 'org' as organization, g.f ->> 'pic' as program, n.program_name,
+         case when a.data ? 'fasrg' then format('%s-%s-%s.%s-%s-%s%s', g.f ->> 'fund', g.f ->> 'function', g.f ->> 'object', g.f ->> 'sub', g.f ->> 'org', right(fiscal_year()::text, 1), g.f ->> 'pic') end as code,
+         exists (select 1 from budget_lines b where b.account = a.id and b.fiscal_year = fiscal_year()) as budgeted, a.created_at::date as added
+    from records a cross join lateral (select a.data -> 'fasrg' as f) g left join fasrg_object_classes c on c.first_digit = left(g.f ->> 'object', 1)
+    cross join lateral (select case when g.f ->> 'function' = '00' then 'Not a cost' else (select x.name from fasrg_functions x where x.code = g.f ->> 'function' limit 1) end as function_name,
+      (select x.name from fasrg_funds x where g.f ->> 'fund' ~ '^[0-9]+$' and (g.f ->> 'fund')::int between x.low and x.high order by x.high - x.low limit 1) as fund_name,
+      (select x.name from fasrg_program_intents x where g.f ->> 'pic' ~ '^[0-9]+$' and (g.f ->> 'pic')::int between x.low and x.high order by x.high - x.low limit 1) as program_name) n
+   where a.kind = 'account_code';
 do $$ declare v text; begin
-  foreach v in array array['rep_invoices', 'rep_orders', 'rep_requests', 'rep_entries', 'rep_journal', 'rep_ledger', 'rep_budget', 'rep_payments', 'rep_vendors', 'rep_receipts', 'rep_pay', 'rep_paychecks'] loop
+  foreach v in array array['rep_accounts', 'rep_invoices', 'rep_orders', 'rep_requests', 'rep_entries', 'rep_journal', 'rep_ledger', 'rep_budget', 'rep_payments', 'rep_vendors', 'rep_receipts', 'rep_pay', 'rep_paychecks'] loop
     execute format('revoke all on %I from public, anon', v); execute format('grant select on %I to authenticated, k12_app', v);
   end loop; end $$;
 
@@ -63,15 +77,16 @@ create function report_columns() returns table (source text, o int, k text, labe
     ('entries', array['id|Entry|text|sd', 'entry_date|Date|date|d', 'description|What|text|sd', 'amount|Debits|money|d', 'lines|Lines|number|', 'status|Status|status|d', 'source|From|text|sd', 'written_by|Written by|text|', 'posted_by|Posted by|text|d', 'reverses|Reverses|text|', 'reversed_by|Reversed by|text|', 'adjusting|Year-end adjustment|yes|']),
     ('journal', array['entry_date|Date|date|d', 'entry|Entry|text|sd', 'description|What|text|sd', 'account|Account|text|sd', 'account_name|Account name|text|d', 'fund|Fund|text|', 'function|Function|text|', 'object|Object|text|', 'organization|Organization|text|', 'program|Program intent|text|', 'debit|Debit|money|d', 'credit|Credit|money|d', 'net|Debit less credit|money|', 'memo|Memo|text|s', 'source|From|text|s', 'status|Status|status|']),
     ('ledger', array['id|Row|number|', 'on_date|Date|date|d', 'account|Account|text|sd', 'account_name|Account name|text|d', 'kind|Kind|status|d', 'amount|Amount|money|d', 'source|From|text|sd', 'fiscal_year|Fiscal year|number|', 'fund|Fund|text|', 'function|Function|text|']),
-    ('budget', array['account|Account|text|sd', 'account_name|Account name|text|sd', 'fund|Fund|text|', 'function|Function|text|', 'object|Object|text|', 'organization|Organization|text|', 'program|Program intent|text|', 'fiscal_year|Fiscal year|number|', 'budget|Budget|money|d', 'encumbered|On order|money|d', 'spent|Spent|money|d', 'available|Left|money|d', 'percent_used|Percent used|number|', 'is_grant|Grant|yes|']),
+    ('budget', array['account|Account|text|sd', 'account_name|Account name|text|sd', 'code|State account code|text|s', 'fund|Fund|text|', 'function|Function|text|', 'object|Object|text|', 'organization|Organization|text|', 'program|Program intent|text|', 'fiscal_year|Fiscal year|number|', 'budget|Budget|money|d', 'encumbered|On order|money|d', 'spent|Spent|money|d', 'available|Left|money|d', 'percent_used|Percent used|number|', 'is_grant|Grant|yes|']),
     ('payments', array['number|Number|number|sd', 'paid_on|Paid on|date|d', 'vendor|Vendor|text|sd', 'amount|Amount|money|d', 'method|How|text|d', 'invoice_no|Invoice number|text|sd', 'status|Status|status|d', 'run|Payment run|text|s', 'entry|Entry|text|', 'invoice|Bill|text|s', 'id|Payment|text|s', 'vendor_key|Vendor number|text|s', 'void_reason|Why voided|text|']),
-    ('vendors', array['name|Vendor|text|sd', 'key|Vendor number|text|sd', 'payment_method|Paid by|text|d', 'ordered_12_months|Ordered, last 12 months|money|d', 'paid_12_months|Paid, last 12 months|money|d', 'w9|W-9 on file|yes|d', 'ciq|Conflict form on file|yes|', 'payment_hold|Payments held because|text|']),
+    ('accounts', array['account|Account|text|sd', 'account_name|Account name|text|sd', 'code|State account code|text|sd', 'fund|Fund|text|', 'fund_name|Fund name|text|sd', 'function|Function|text|', 'function_name|Function name|text|sd', 'object|Object|text|', 'class|Class|status|sd', 'organization|Organization|text|', 'program|Program intent|text|', 'program_name|Program intent name|text|s', 'budgeted|Budgeted this year|yes|d', 'added|Added|date|']),
+    ('vendors', array['name|Vendor|text|sd', 'key|Vendor number|text|sd', 'basis|How we buy|text|sd', 'payment_method|Paid by|text|d', 'bank|Bank details|status|d', 'missing|Papers missing|number|d', 'contracts|Contracts|number|', 'ordered_12_months|Ordered, last 12 months|money|d', 'paid_12_months|Paid, last 12 months|money|', 'w9|W-9 on file|yes|', 'ciq|Conflict form on file|yes|', 'exempt|Exempt|yes|', 'payment_hold|Payments held because|text|']),
     ('receipts', array['id|Receipt|text|sd', 'received_on|Received|date|d', 'payer|From|text|sd', 'description|For|text|sd', 'method|How|text|', 'reference|Reference|text|s', 'amount|Amount|money|d', 'account|Account|text|s', 'account_name|Account name|text|', 'campus|Campus|text|', 'deposit|Deposit|text|s', 'status|Status|status|d']),
     ('pay', array['pay_date|Pay date|date|d', 'run|Run|text|sd', 'pay_group|Pay group|text|', 'person|Person|text|sd', 'employee_id|Employee number|text|s', 'kind|Kind|status|', 'code|Code|text|sd', 'amount|Amount|money|d', 'hours|Hours|number|d', 'rate|Rate|number|', 'account|Account|text|s', 'account_name|Account name|text|', 'fund|Fund|text|', 'function|Function|text|', 'status|Run status|status|']),
     ('paychecks', array['id|Paycheck|text|s', 'number|Number|number|sd', 'pay_date|Pay date|date|d', 'person|Person|text|sd', 'employee_id|Employee number|text|s', 'pay_group|Pay group|text|', 'run|Run|text|s', 'gross|Gross|money|d', 'net|Net|money|d', 'status|Status|status|d', 'void_reason|Why voided|text|'])
     ) v(source, cols), unnest(v.cols) with ordinality u(c, o)) x $$;
 create function report_source_name(p_source text) returns text language sql immutable set search_path = public as $$   -- its name, or null when there is no such source
-  select n from (values ('budget', 'Budget'), ('journal', 'Journal lines'), ('entries', 'Journal entries'), ('ledger', 'Budget ledger'), ('invoices', 'Bills'), ('payments', 'Payments'), ('orders', 'Purchase orders'), ('requests', 'Purchase requests'),
+  select n from (values ('accounts', 'Chart of accounts'), ('budget', 'Budget'), ('journal', 'Journal lines'), ('entries', 'Journal entries'), ('ledger', 'Budget ledger'), ('invoices', 'Bills'), ('payments', 'Payments'), ('orders', 'Purchase orders'), ('requests', 'Purchase requests'),
     ('vendors', 'Vendors'), ('receipts', 'Receipts'), ('pay', 'Pay lines'), ('paychecks', 'Paychecks')) v(s, n) where s = p_source $$;
 
 -- What this person may build a report on, with its columns
@@ -79,7 +94,7 @@ create function report_sources() returns jsonb language plpgsql stable security 
 declare fin boolean := finance_staff() or reads_all(); pay boolean := coalesce(payroll_staff(), false);
 begin
   if not (fin or pay) then return jsonb_build_object('allowed', false, 'reason', 'The business office and Payroll build reports here.'); end if;
-  return jsonb_build_object('allowed', true, 'sources', (select jsonb_agg(jsonb_build_object('source', s.source, 'name', report_source_name(s.source), 'private', s.source in ('pay', 'paychecks'), 'columns', s.cols) order by report_source_name(s.source))
+  return jsonb_build_object('allowed', true, 'sources', (select jsonb_agg(jsonb_build_object('source', s.source, 'name', report_source_name(s.source), 'private', s.source in ('pay', 'paychecks', 'receipts'), 'columns', s.cols) order by report_source_name(s.source))
     from (select c.source, jsonb_agg(jsonb_build_object('k', c.k, 'label', c.label, 't', c.t, 'd', c.d) order by c.o) as cols from report_columns() c group by 1) s
    where case when s.source in ('pay', 'paychecks') then pay else fin end));
 end $$;
@@ -214,7 +229,7 @@ end $$;
 -- ------------------------------------------------------------------ choosing from thousands
 -- Every vendor or account in one answer: a district with 6,000 accounts asked ten times for a drop-down before.
 create function record_names(p_kinds text[]) returns jsonb language sql stable set search_path = public as $$
-  select coalesce(jsonb_agg(jsonb_build_array(r.id, r.kind, r.key, r.name, case when r.kind = 'account_code' then r.data -> 'fasrg' ->> 'object' end)), '[]') from records r where r.kind = any (p_kinds) $$;
+  select coalesce(jsonb_agg(jsonb_build_array(r.id, r.kind, r.key, r.name, case when r.kind = 'account_code' then r.data -> 'fasrg' ->> 'object' end, case when r.kind = 'account_code' then r.data -> 'fasrg' ->> 'fund' end)), '[]') from records r where r.kind = any (p_kinds) $$;
 
 create index if not exists journal_entries_date on journal_entries (org_id, entry_date desc, id desc);
 create index if not exists invoices_received on invoices (org_id, received desc, id desc);
@@ -223,5 +238,12 @@ create index if not exists purchase_orders_issued on purchase_orders (org_id, is
 create index if not exists purchase_orders_vendor on purchase_orders (vendor);
 create index if not exists payments_paid on payments (org_id, paid_on desc, number desc);
 create index if not exists payments_vendor on payments (vendor);
+
+-- ------------------------------------------------------------------ the Reports screen
+insert into app_menu_screens (stack, screen, needs) values ('business_office', 'Reports', array['part:work:accounts_payable', 'part:work:purchasing', 'part:work:payroll']::text[]);
+do $do$ declare def text := pg_get_functiondef('_list_download_offered(text, text)'::regprocedure); was text := $s$'Old checks', $s$; begin
+  if (length(def) - length(replace(def, was, ''))) / length(was) <> 1 then raise exception '0604: _list_download_offered has changed'; end if;
+  execute replace(def, was, was || $s$'Reports', $s$);
+end $do$;
 
 select _hand_functions_to_app();

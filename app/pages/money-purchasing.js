@@ -5,25 +5,27 @@ import { addPapers } from '../papers.js';
 import { SOURCES, fromSetting } from '../sources.js';
 import { LOOK, fy, rules, amt, reason, soft } from './money.js';
 
-let reqTab = 'All';
+let reqTab = 'Open', poTab = 'Open';
 const lines = () => import('../order-lines.js');   // orders made of lines (0379), loaded when one is opened
 
 // UX-01: the requester says what, where and paid from what; the district's coding rules pick the account, and the
 // review step shows it with the rule's reason. With no rule, nothing is guessed: finance codes it.
 // Scan a document (app/doc-scan.js) opens the same form from a quote: pre carries its vendor and amount, and what to do after.
+// pre can also carry a past request to copy (title, category, place, funding, department), or say it is for next year.
 export async function newRequisition(R, pre = {}) {
   const [units, rulesList] = await Promise.all([sel('org_units', 'id,name,kind', q => q.eq('kind', 'department').order('name')),
     soft(sel('coding_rules', 'category,organization,funding', q => q.eq('active', true)), [])]);
   const cats = [...new Set(rulesList.map(r => r.category))].sort(), funds = [...new Set(['Local', ...rulesList.map(r => r.funding).filter(Boolean)])];
-  formDialog('New requisition', [
-    { name: 't', label: 'What is it for', required: true, full: true, placeholder: 'HVAC filters for spring PM' },
-    { name: 'c', label: 'What are you buying', type: 'select', options: [...cats.map(c => ({ value: c, label: c })), { value: 'Something else', label: 'Something else' }] },
-    { name: 'o', label: 'Where is it for', type: 'select', options: [{ value: '', label: 'The whole department' }, ...R.$list('location').map(l => ({ value: l.key, label: l.name }))] },
-    { name: 'f', label: 'Paid from', type: 'select', options: funds.map(f => ({ value: f, label: f === 'Local' ? 'The department budget' : f })) },
-    { name: 'd', label: 'Department', type: 'select', options: units.map(u => ({ value: u.id, label: u.name })), value: 'maintenance' },
+  formDialog(pre.next ? `Request for fiscal year ${fy() + 1}` : pre.copy ? `Copy of ${pre.copy}` : 'New requisition', [
+    { name: 't', label: 'What is it for', required: true, full: true, value: pre.title, placeholder: 'HVAC filters for spring PM' },
+    { name: 'c', label: 'What are you buying', type: 'select', value: pre.category, options: [...cats.map(c => ({ value: c, label: c })), { value: 'Something else', label: 'Something else' }] },
+    { name: 'o', label: 'Where is it for', type: 'select', value: pre.organization, options: [{ value: '', label: 'The whole department' }, ...R.$list('location').map(l => ({ value: l.key, label: l.name }))] },
+    { name: 'f', label: 'Paid from', type: 'select', value: pre.funding, options: funds.map(f => ({ value: f, label: f === 'Local' ? 'The department budget' : f })) },
+    { name: 'd', label: 'Department', type: 'select', options: units.map(u => ({ value: u.id, label: u.name })), value: pre.department || 'maintenance' },
     { name: 'v', label: 'Vendor', type: 'select', value: pre.vendor, options: R.$list('vendor').map(v => ({ value: v.key, label: v.name })) },
     { name: 'm', label: 'Amount', type: 'number', step: '0.01', min: 0.01, value: pre.amount, required: true }],
-    'Review', async d => {
+    pre.next ? 'Save for next year' : 'Review', async d => {
+      if (pre.next) return act('save_next_year_request', { p_title: d.t, p_department: d.d, p_category: d.c, p_organization: d.o || null, p_funding: d.f, p_vendor_key: d.v, p_amount: +d.m, p_id: pre.next === true ? null : pre.next }, x => `${x.id} is saved for fiscal year ${x.year}.`);
       const p = await rpc('propose_account', { p_category: d.c, p_org: d.o || null, p_funding: d.f }).catch(() => ({ found: false, why: '' }));
       decide(`Review: ${d.t}`, {
         facts: [['Buying', esc(d.c)], ['For', esc(d.o ? R.$list('location').find(l => l.key === d.o)?.name || d.o : 'The whole department')], ['Paid from', esc(d.f)],
@@ -39,20 +41,45 @@ export async function newRequisition(R, pre = {}) {
           } catch (e) { toast(e.message, 'bad'); }
         } }]
       });
-    }, `You do not need an account code. Every request runs the contract, competitive-procurement and budget checks before anyone approves it.${pre.from ? ' ' + esc(pre.from) : ''}`);
+    }, pre.next ? 'It waits here until the first day of that fiscal year. Then one press sends it, and the contract, procurement and budget checks run against that year.' : `You do not need an account code. Every request runs the contract, competitive-procurement and budget checks before anyone approves it.${pre.from ? ' ' + esc(pre.from) : ''}`);
+}
+
+// The order as the vendor gets it: print it, or save it as a PDF and send it.
+async function printOrder(id) {
+  const o = await rpc('order_paper', { p_po: id }).catch(e => toast(e.message, 'bad')); if (!o) return;
+  const x = o.lined ? await (await lines()).load(id) : null, price = n => `$${(+n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`;
+  openDialog(`Purchase order ${o.id}`, `<div class="pad"><div class="row"><b>${esc(o.district)}</b><span class="grow"></span><b>${esc(o.id)}</b></div><p>Issued ${day(o.issued)}${o.issued_by ? ` by ${esc(o.issued_by)}` : ''}${o.contract ? ` · Contract ${esc(o.contract)}` : ''}</p>
+    <p><b>To:</b> ${esc(o.vendor)} <span class="muted">${esc(o.vendor_key)}</span><br><b>For:</b> ${esc(o.department || '')}${o.title ? `, ${esc(o.title)}` : ''}</p>
+    ${x ? table(x.lines, [{ h: 'Line', v: l => l.line_no }, { h: 'What', html: l => `${esc(l.name)}${l.deliver_to ? `<div class="muted small">Deliver to ${esc(l.deliver_to)}</div>` : ''}` }, { h: 'Quantity', num: true, v: l => `${+l.qty} ${l.unit}` }, { h: 'Each', num: true, v: l => price(l.unit_price) }, { h: 'Amount', num: true, v: l => money(l.amount, true) }], { search: false, download: false, limit: 500 }) : ''}
+    <p><b>Total ${money(o.amount, true)}</b></p><p class="small">Put ${esc(o.id)} on the invoice and the packing slip. The district is exempt from sales tax.</p></div><p class="pad"><button class="primary" id="prt">Print or save as PDF</button></p>`);
+  bind('#prt', 'click', () => window.print());
 }
 
 const pages = {
   async Requisitions() {
-    const [rows, R, P, S, budget] = await Promise.all([sel('requisitions', '*', q => q.order('created_at', { ascending: false })), records(LOOK), peopleNames(), rules(), sel('budget_status', '*', q => q.eq('fiscal_year', fy()))]);
-    const T = ['All', 'Needs coding', 'Pending approval', 'PO issued', 'Returned', 'Stopped or held'];
-    const shown = rows.filter(r => reqTab === 'All' || (reqTab === 'Stopped or held' ? /Stopped|Held/.test(r.status) : r.status === reqTab));
+    // Open requests are read whole; every request ever made is on its own tab, a page at a time (0604).
+    const [rows, R, P, S, later] = await Promise.all([sel('requisitions', '*', q => q.not('status', 'in', '("PO issued","Denied")').order('created_at', { ascending: false })), records(LOOK), peopleNames(), rules(), soft(sel('next_year_requests', '*', q => q.eq('status', 'Waiting').order('created_at')), [])]);
+    const T = ['Open', 'Needs coding', 'Pending approval', 'Returned', 'Stopped or held', 'For next year', 'All requests'];
+    const shown = rows.filter(r => reqTab === 'Open' || (reqTab === 'Stopped or held' ? /Stopped|Held/.test(r.status) : r.status === reqTab)), opens = later.filter(x => x.fiscal_year <= fy());
     main().innerHTML = head('Requisitions', 'Requests to buy. Each runs three checks in order: is there a contract with room left; would 12 months of spending with the vendor reach the district threshold in CH(LOCAL) or the state competitive threshold (Tex. Educ. Code § 44.031(a)); and is there budget.',
-        '<button class="ghost" id="newlines">New request with lines</button> <button class="primary" id="new">New requisition</button>') + tabs(T, reqTab) +
-      table(shown, [{ h: 'Id', k: 'id' }, { h: 'What', html: r => `<b>${esc(r.title)}</b><div class="muted small">${esc(R.$name(r.vendor))} · ${esc(R.$name(r.account))}</div>${r.lined ? `<button class="linkbtn" data-lines="${r.id}" aria-label="Lines of ${r.id}">See its lines</button>` : ''}` },
+        '<button class="ghost" id="nexty">Request for next year</button> <button class="ghost" id="newlines">New request with lines</button> <button class="primary" id="new">New requisition</button>') + tabs(T, reqTab) +
+      (reqTab === 'All requests' ? '<div id="reqlist"></div>' : reqTab === 'For next year' ? table(later, [{ h: 'Id', k: 'id' }, { h: 'Year', k: 'fiscal_year', num: true }, { h: 'What', html: x => `<b>${esc(x.title)}</b><div class="muted small">${esc(R.$name(x.vendor))} · ${esc(x.category || '')}</div>` }, { h: 'Written by', v: x => P[x.requested_by] || '' }, { h: 'Amount', num: true, v: x => money(x.amount, true) },
+          { h: '', html: x => `<button class="ghost sm" data-nyed="${esc(x.id)}">Change</button> <button class="ghost sm" data-nyrm="${esc(x.id)}">Remove</button>` }], { empty: 'Nothing is waiting for next year. Write August\'s orders now, and send them all on the first day of the fiscal year.' }) + (opens.length ? '<p class="formactions"><button class="primary" id="nysend">Send the ones whose year has started</button></p>' : '')
+      : table(shown, [{ h: 'Id', k: 'id' }, { h: 'What', html: r => `<b>${esc(r.title)}</b><div class="muted small">${esc(R.$name(r.vendor))} · ${esc(R.$name(r.account))}</div>${r.lined ? `<button class="linkbtn" data-lines="${r.id}" aria-label="Lines of ${r.id}">See its lines</button>` : ''}` },
         { h: 'Requested by', v: r => P[r.requested_by] || '' }, { h: 'Amount', num: true, v: r => money(r.amount) }, { h: 'Status', html: r => status(r.status) },
         { h: 'Check result', html: r => `<span class="small">${esc(r.note || '')}</span>` },
-        { h: '', html: r => r.status === 'Pending approval' ? `<button class="ghost sm" data-ok="${r.id}">Review</button>` : r.status === 'Needs coding' ? `<button class="ghost sm" data-coding="${r.id}">Code</button>` : r.status === 'Returned' ? `<button class="ghost sm" data-again="${r.id}">Fix and send again</button>` : '' }]);
+        { h: '', html: r => (r.status === 'Pending approval' ? `<button class="ghost sm" data-ok="${r.id}">Review</button>` : r.status === 'Needs coding' ? `<button class="ghost sm" data-coding="${r.id}">Code</button>` : r.status === 'Returned' ? `<button class="ghost sm" data-again="${r.id}">Fix and send again</button>` : '') + ` <button class="ghost sm" data-copy="${r.id}">Copy</button>` }], { empty: 'Nothing is open. Every request is on the All requests tab.' }));
+    const copy = async id => { const r = (await sel('requisitions', '*', q => q.eq('id', id)))[0]; if (!r) return;
+      if (r.lined) { const L = await lines(), x = await L.load(id); return x && L.requestLines(R, again, { copy: true, ...x, department: r.department, vendor_key: R.$key(r.vendor) }); }
+      newRequisition(R, { copy: id, title: r.title, category: r.buy_category, organization: r.buy_organization, funding: r.buy_funding, department: r.department, vendor: R.$key(r.vendor), amount: r.amount }); };
+    if (reqTab === 'All requests') (await import('../report-list.js')).reportList($('#reqlist'), { source: 'requests', screen: 'Requisitions', sort: { k: 'asked', desc: true }, columns: ['id', 'title', 'vendor', 'asked', 'asked_by', 'account', 'amount', 'status'], empty: 'No requests yet.',
+      actions: x => `<button class="ghost sm" data-cp="${esc(x.id)}">Copy</button>`, ready: box => box.querySelectorAll('[data-cp]').forEach(b => b.addEventListener('click', () => copy(b.dataset.cp))) });
+    bind('[data-copy]', 'click', (e, b) => copy(b.dataset.copy));
+    bind('#nexty', 'click', () => newRequisition(R, { next: true }));
+    bind('[data-nyed]', 'click', (e, b) => { const x = later.find(y => y.id === b.dataset.nyed); newRequisition(R, { next: x.id, title: x.title, category: x.category, organization: x.organization, funding: x.funding, department: x.department, vendor: R.$key(x.vendor), amount: x.amount }); });
+    bind('[data-nyrm]', 'click', (e, b) => act('remove_next_year_request', { p_id: b.dataset.nyrm }, 'Removed'));
+    bind('#nysend', 'click', async () => (await import('../stack.js')).stack({ title: 'Send the requests written for this year', rows: opens, amount: x => x.amount, button: 'Send the ticked requests', cols: [{ h: 'What', html: x => `<b>${esc(x.title)}</b>` }, { h: 'Vendor', v: x => R.$name(x.vendor) }, { h: 'Amount', num: true, v: x => money(x.amount, true) }],
+      run: ids => rpc('send_next_year_requests', { p_ids: ids }), said: x => `${x.done} sent.${x.held ? ` ${x.held} need something before approval.` : ''}` }));
     const again = () => pages.Requisitions();
     bind('[data-lines]', 'click', async (e, b) => (await lines()).showLines(b.dataset.lines, again));
     bind('#newlines', 'click', async () => (await lines()).requestLines(R, again));
@@ -71,9 +98,10 @@ const pages = {
         'Send again', d => act('resubmit_requisition', { p_req: r.id, p_amount: +d.m, p_title: d.t }, x => `${r.id}: ${x.status}`), `Returned because: ${esc(r.note || '')}. The three checks run again when you send it.`); });
     bind('.tabs button', 'click', (e, b) => { reqTab = b.dataset.tab; pages.Requisitions(); });
     bind('[data-ok]', 'click', async (e, b) => {
-      const r = rows.find(x => x.id === b.dataset.ok), line = budget.find(x => x.key === R.$key(r.account));
+      const r = rows.find(x => x.id === b.dataset.ok);
       const gaps = (await soft(rpc('vendor_compliance_gaps', { p_vendor: r.vendor }), [])).filter(g => g.required);   // BF-11
       const L = r.lined ? await lines() : null, X = L && await L.load(r.id), shares = X?.accounts || [];
+      const budget = await soft(sel('budget_status', '*', q => q.eq('fiscal_year', fy()).in('key', shares.length ? shares.map(a => a.key) : [R.$key(r.account)])), []), line = budget.find(x => x.key === R.$key(r.account));
       // With lines, each account is checked for its own share (0379); the one with the least left leads.
       const lefts = shares.map(a => ({ ...a, left: (z => z ? +z.available - +a.amount : null)(budget.find(x => x.key === a.key)) })).sort((a, b) => (a.left ?? 1e12) - (b.left ?? 1e12));
       const left = lefts.length ? lefts[0].left : line ? +line.available - +r.amount : null, district = amt(S.board_threshold), tight = lefts.length ? lefts[0].name : R.$name(r.account);
@@ -103,23 +131,24 @@ const pages = {
   },
 
   async 'Purchase orders'() {
-    const [rows, R, P, terms] = await Promise.all([sel('purchase_orders', '*', q => q.order('issued_at', { ascending: false })), records(LOOK), peopleNames(),
-      soft(sel('contract_terms', 'contract,board_action,method,nte'), [])]);
-    const [changes, rels] = await Promise.all([soft(sel('po_change_orders', '*'), []), soft(sel('po_releases', '*'), [])]);   // BF-14
-    const board = c => terms.find(t => t.contract === c);   // UX-08: an order under a board-approved contract shows the board item
+    const [rows, R, P, terms, tot] = await Promise.all([sel('purchase_orders', '*', q => q.eq('status', 'Issued').order('issued_at', { ascending: false })), records(LOOK), peopleNames(),
+      soft(sel('contract_terms', 'contract,board_action,method,nte'), []), soft(rpc('run_report', { p_spec: { source: 'orders', group: ['status'], columns: ['amount'] } }), { rows: [] })]);
+    const [changes, rels] = await Promise.all([soft(sel('po_change_orders', '*', q => q.order('approved_at', { ascending: false }).limit(100)), []), soft(sel('po_releases', '*', q => q.order('released_at', { ascending: false }).limit(100)), [])]);   // BF-14
+    const board = c => terms.find(t => t.contract === c), of = st => tot.rows.find(x => x.status === st) || { rows_: 0, amount: 0 };   // UX-08: an order under a board-approved contract shows the board item
     main().innerHTML = head('Purchase orders', 'Approving a requisition issues the PO and encumbers the budget. Receiving is done by the requesting department, never by the approver.') +
-      kpis([{ label: 'Issued, not received', value: toRows(rows.filter(r => r.status === 'Issued').length) }, { label: 'Received', value: toRows(rows.filter(r => r.status === 'Received').length) },
-            { label: 'Open value', value: toRows(big(rows.filter(r => r.status === 'Issued').reduce((a, r) => a + +r.amount, 0))) }]) +
-      table(rows, [{ h: 'PO', html: r => r.lined ? `<button class="linkbtn" data-lines="${r.id}" aria-label="Lines of ${r.id}">${r.id}</button>` : esc(r.id) }, { h: 'Vendor', v: r => R.$name(r.vendor) }, { h: 'Account', v: r => R.$name(r.account) },
+      kpis([{ label: 'Issued, not received', value: num(of('Issued').rows_) }, { label: 'Received', value: num(of('Received').rows_) }, { label: 'Open value', value: big(+of('Issued').amount) }]) + tabs(['Open', 'All orders'], poTab) +
+      (poTab === 'All orders' ? '<div id="polist"></div>' : table(rows, [{ h: 'PO', html: r => r.lined ? `<button class="linkbtn" data-lines="${r.id}" aria-label="Lines of ${r.id}">${r.id}</button>` : esc(r.id) }, { h: 'Vendor', v: r => R.$name(r.vendor) }, { h: 'Account', v: r => R.$name(r.account) },
         { h: 'Contract', html: r => r.contract ? `${esc(R.$key(r.contract))}${board(r.contract)?.board_action ? `<div class="muted small">Board item ${esc(board(r.contract).board_action)}</div>` : ''}` : '' },
-        { h: 'Amount', num: true, v: r => money(r.amount, true) }, { h: 'Issued', v: r => day(r.issued_at) },
-        { h: 'Approved by', v: r => P[r.issued_by] || '' }, { h: 'Status', html: r => status(r.status) },
-        { h: '', html: r => r.status === 'Issued' ? `<button class="ghost sm" data-rcv="${r.id}">Receive</button> <button class="ghost sm" data-chg="${r.id}">Change</button> `
-            + (r.lined ? '' : r.blanket ? `<button class="ghost sm" data-rel="${r.id}">Release</button>` : `<button class="ghost sm" data-blk="${r.id}">Make blanket</button>`) : r.received_at ? `<span class="small muted">${day(r.received_at)}</span>` : '' }]) +
+        { h: 'Amount', num: true, v: r => money(r.amount, true) }, { h: 'Issued', v: r => day(r.issued_at) }, { h: 'Approved by', v: r => P[r.issued_by] || '' },
+        { h: '', html: r => `<button class="ghost sm" data-rcv="${r.id}">Receive</button> <button class="ghost sm" data-print="${r.id}">Print</button> <button class="ghost sm" data-chg="${r.id}">Change</button> ` + (r.lined ? '' : r.blanket ? `<button class="ghost sm" data-rel="${r.id}">Release</button>` : `<button class="ghost sm" data-blk="${r.id}">Make blanket</button>`) }], { empty: 'No order is waiting to be received.' }) +
       (changes.length || rels.length ? card('Change orders and releases', table([...changes.map(c => ({ ...c, what: 'Change order', amt: c.difference, when: c.approved_at, who: c.approved_by, note: c.reason })),
           ...rels.map(r => ({ ...r, what: 'Release', amt: r.amount, when: r.released_at, who: r.released_by, note: r.description }))].sort((a, b) => (b.when > a.when) - (b.when < a.when)),
         [{ h: 'Id', k: 'id' }, { h: 'Order', k: 'po' }, { h: '', k: 'what' }, { h: 'Amount', num: true, v: x => (x.what === 'Change order' && +x.amt > 0 ? '+' : '') + money(x.amt, true) },
-         { h: 'Why', k: 'note' }, { h: 'By', v: x => P[x.who] || '' }, { h: 'When', v: x => day(x.when) }], { search: false })) : '');
+         { h: 'Why', k: 'note' }, { h: 'By', v: x => P[x.who] || '' }, { h: 'When', v: x => day(x.when) }], { search: false })) : ''));
+    bind('.tabs button', 'click', (e, b) => { poTab = b.dataset.tab; pages['Purchase orders'](); });
+    if (poTab === 'All orders') (await import('../report-list.js')).reportList($('#polist'), { source: 'orders', screen: 'Purchase orders', sort: { k: 'issued', desc: true }, columns: ['id', 'title', 'vendor', 'issued', 'account', 'amount', 'status'], empty: 'No orders yet.',
+      open: { id: async x => (await lines()).showLines(x.id, () => pages['Purchase orders']()) }, actions: x => `<button class="ghost sm" data-pr="${esc(x.id)}">Print</button>`, ready: box => box.querySelectorAll('[data-pr]').forEach(b => b.addEventListener('click', () => printOrder(b.dataset.pr))) });
+    bind('[data-print]', 'click', (e, b) => printOrder(b.dataset.print));
     bind('[data-blk]', 'click', (e, b) => formDialog(`${b.dataset.blk}: make a blanket order`, [{ name: 'e', label: 'Ends', type: 'date', required: true }], 'Make blanket',
       d => act('make_blanket_po', { p_po: b.dataset.blk, p_ends: d.e }, 'It is a blanket order now'), 'The whole amount stays encumbered. The department releases against it, never past the total.'));
     bind('[data-rel]', 'click', (e, b) => formDialog(`${b.dataset.rel}: release`, [{ name: 'a', label: 'Amount', type: 'number', step: '0.01', min: 0.01, required: true },
@@ -147,28 +176,19 @@ const pages = {
   },
 
   async Vendors() {
-    const [rows, VP, VC, req, P] = await Promise.all([sel('vendor_status', '*', q => q.order('name')), soft(sel('vendor_profiles', 'vendor,payment_method,remittance_email,payment_hold'), []),
-      soft(sel('vendor_compliance', '*'), []), soft(sel('settings', 'key,value', q => q.eq('key', 'vendor_compliance_required')), []), peopleNames()]);
-    const VB = await soft(sel('vendor_bank_details', '*', q => q.order('entered_at', { ascending: false })), []);   // BF-10a
+    // The list is read a page at a time (0604). What a button needs about one vendor is read when it is pressed.
+    const [req, P, V] = await Promise.all([soft(sel('settings', 'key,value', q => q.eq('key', 'vendor_compliance_required')), []), peopleNames(), records(['vendor'])]);
     const ITEMS = [['w9', 'W-9'], ['insurance', 'Insurance certificate'], ['conflict_disclosure', 'Conflict of interest disclosure'], ['interested_parties', 'Certificate of interested parties']];
     const need = Array.isArray(req?.[0]?.value) ? req[0].value : [], today = new Date().toISOString().slice(0, 10);
-    const fileOf = id => Object.fromEntries(VC.filter(c => c.vendor === id).map(c => [c.kind, c]));
-    const gapsOf = id => { const f = fileOf(id); return need.filter(k => !f[k] || f[k].status === 'Missing' || (f[k].status === 'On file' && f[k].expires && f[k].expires < today)); };
-    const V = await records(['vendor']), vid = k => V.$list('vendor').find(x => x.key === k)?.id, prof = k => VP.find(x => x.vendor === vid(k)) || {};
-    const METHOD = { check: 'Check', ach: 'ACH', card: 'Card' };
+    const vid = k => V.$list('vendor').find(x => x.key === k)?.id, one = (t, cols, k, build = q => q) => soft(sel(t, cols, q => build(q.eq('vendor', vid(k)))), []);
     main().innerHTML = head('Vendors', 'Compliance on file and twelve months of orders. Spending that would reach the district threshold (CH(LOCAL)) or the state competitive threshold (Tex. Educ. Code § 44.031(a)) without a contract holds the requisition.',
-        '<button class="primary" id="add">Add vendor</button>') +
-      table(rows, [{ h: 'Vendor', html: v => `<b>${esc(v.name)}</b> <span class="muted">${esc(v.key)}</span>` }, { h: 'How we buy', k: 'basis' },
-        { h: 'W-9', html: v => v.w9_on_file ? pill('On file', 'ok') : pill('Missing', 'bad') }, { h: 'CIQ', html: v => v.ciq_on_file ? pill('On file', 'ok') : pill('Missing', 'warn') },
-        { h: 'Contracts', k: 'active_contracts', num: true }, { h: 'POs, 12 months', num: true, v: v => money(v.po_12mo) },
-        { h: 'Paid by', html: v => `<button class="linkbtn" data-pm="${esc(v.key)}">${METHOD[prof(v.key).payment_method] || 'Check'}</button>` },
-        { h: 'Bank', html: v => { const b = VB.find(x => x.vendor === vid(v.key) && x.status !== 'Superseded');
-          return `<button class="linkbtn" data-bank="${esc(v.key)}">${prof(v.key).payment_hold ? pill('Held', 'bad') : b ? `${pill('Verified', 'ok')} <span class="muted small">ending ${esc(b.last4)}</span>` : prof(v.key).payment_method === 'ach' ? pill('None', 'bad') : 'None'}</button>`; } },
-        { h: 'Paperwork', html: v => { const g = gapsOf(vid(v.key)); return `<button class="linkbtn" data-file="${esc(v.key)}">${g.length ? pill(`${g.length} missing`, 'bad') : need.length ? pill('Complete', 'ok') : 'View'}</button>`; } },
-        { h: '', html: v => v.exempt ? pill('Exempt') : '' }]);
+        '<button class="primary" id="add">Add vendor</button>') + '<div id="vlist"></div>';
+    (await import('../report-list.js')).reportList($('#vlist'), { source: 'vendors', screen: 'Vendors', sort: { k: 'name', desc: false }, empty: 'No vendors yet.',
+      show: [{ value: 'all', label: 'All' }, { value: 'held', label: 'Payments held', filters: [{ k: 'bank', op: 'is', v: 'Held' }] }, { value: 'verify', label: 'Bank to verify', filters: [{ k: 'bank', op: 'is', v: 'Waiting to be verified' }] }, { value: 'papers', label: 'Papers missing', filters: [{ k: 'missing', op: 'from', v: '1' }] }],
+      open: { payment_method: x => paidBy(x.key), bank: x => bank(x.key), missing: x => papers(x.key), name: x => papers(x.key) } });
     // BF-11: the vendor's file. Recording and verifying are two people; the law behind each item is not yet checked.
-    bind('[data-file]', 'click', (e, b) => {
-      const key = b.dataset.file, f = fileOf(vid(key));
+    const papers = async key => {
+      const f = Object.fromEntries((await one('vendor_compliance', '*', key)).map(c => [c.kind, c]));
       openDialog(`${key}: paperwork`, table(ITEMS.map(([k, label]) => ({ k, label, c: f[k] })), [
           { h: 'Item', html: x => `<b>${esc(x.label)}</b>${need.includes(x.k) ? ' <span class="muted small">required by the district</span>' : ''}` },
           { h: 'Status', html: x => !x.c ? pill('Not on file', need.includes(x.k) ? 'bad' : 'warn') : x.c.status === 'On file' && x.c.expires && x.c.expires < today ? pill(`Expired ${day(x.c.expires)}`, 'bad') : status(x.c.status) },
@@ -184,11 +204,11 @@ const pages = {
         { name: 'x', label: 'Expires', type: 'date' }, { name: 'l4', label: 'Tax id, last four digits (W-9)', placeholder: '4417', maxlength: 4 },
         { name: 'tc', label: 'Tax classification (W-9)' }, { name: 'n', label: 'Note', full: true }], 'Save',
         d => act('save_vendor_compliance', { p_vendor_key: key, p_kind: d.k, p_status: d.s, p_expires: d.x || null, p_tax_id_last4: d.l4 || null, p_tax_classification: d.tc || null, p_note: d.n || null }, 'Saved. Someone else in Purchasing verifies it.'),
-        'Never enter a whole tax id. It is deliberately not stored anywhere in this system.'));
-    });
+        'Never enter a whole tax id here.'));
+    };
     // BF-10a: bank details. One person enters them, which holds payment; a second person confirms with the vendor.
-    bind('[data-bank]', 'click', (e, b) => {
-      const key = b.dataset.bank, id = vid(key), hist = VB.filter(x => x.vendor === id), cur = hist.find(x => x.status !== 'Superseded'), hold = prof(key).payment_hold;
+    const bank = async key => {
+      const [hist, pr] = await Promise.all([one('vendor_bank_details', '*', key, q => q.order('entered_at', { ascending: false })), one('vendor_profiles', 'payment_hold', key)]), cur = hist.find(x => x.status !== 'Superseded'), hold = pr[0]?.payment_hold;
       openDialog(`${key}: bank details`, `<p class="pad">${pill('A changed bank account is the most common way a district is defrauded', 'warn')} A second person confirms it with the vendor by phone, using a number already on file, never one from the email or letter that asked for the change.</p>` +
         (hold ? `<p class="pad"><b>Payments are held.</b> ${esc(hold)}</p>` : '') +
         table(hist, [{ h: 'Bank', html: x => `<b>${esc(x.bank_name)}</b> <span class="muted small">${esc(x.account_type)} ending ${esc(x.last4)}</span>` },
@@ -205,12 +225,12 @@ const pages = {
         { name: 'h', label: 'How the vendor confirmed them', required: true, full: true, placeholder: 'Called the number in the vendor file and spoke to their controller' }], 'Verify',
         d => act('verify_vendor_bank_details', { p_vendor_key: key, p_how_confirmed: d.h }, 'Verified. The hold is off.'),
         'You cannot verify details you entered, or for a vendor you created. The server checks.'));
-    });
-    bind('[data-pm]', 'click', (e, b) => { const p = prof(b.dataset.pm); formDialog(`How ${b.dataset.pm} is paid`, [
+    };
+    const paidBy = async key => { const p = (await one('vendor_profiles', 'payment_method,remittance_email', key))[0] || {}; formDialog(`How ${key} is paid`, [
       { name: 'm', label: 'Paid by', type: 'select', value: p.payment_method || 'check', options: [{ value: 'check', label: 'Check' }, { value: 'ach', label: 'ACH' }, { value: 'card', label: 'Card' }] },
       { name: 'e', label: 'Remittance email', type: 'email', value: p.remittance_email || '', full: true }], 'Save',
-      d => act('set_vendor_payment_method', { p_vendor_key: b.dataset.pm, p_method: d.m, p_remittance_email: d.e || null }, 'Saved'),
-      'Bank details for ACH are entered and checked by two people separately. Remittance emails go out only if the district has them turned on.'); });
+      d => act('set_vendor_payment_method', { p_vendor_key: key, p_method: d.m, p_remittance_email: d.e || null }, 'Saved'),
+      'Bank details for ACH are entered and checked by two people separately. Remittance emails go out only if the district has them turned on.'); };
     bind('#add', 'click', () => formDialog('Add a vendor', [
       { name: 'k', label: 'Vendor number', required: true, placeholder: 'V-ACME' }, { name: 'n', label: 'Name', required: true },
       { name: 'w9', label: 'W-9 on file', type: 'select', options: [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }] },

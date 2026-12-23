@@ -563,6 +563,7 @@ export default {
           "Bank accounts",
           "Bank reconciliation",
           "Old checks",
+          "Reports",
           "Switching over",
           "Settings",
           "Import"
@@ -626,6 +627,7 @@ export default {
         "app/pages/money-more.js",
         "app/pages/money-assets.js",
         "app/pages/money-checks.js",
+        "app/pages/money-reports.js",
         "app/pages/money-switch.js",
         "app/pages/money-payroll.js"
       ],

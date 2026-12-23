@@ -59,16 +59,17 @@ function editor(box, start, R) {
 const send = async (fn, params, ok, after) => {
   try { const x = await rpc(fn, params); closeDialog(); toast(ok(x), 'ok'); await after(x); } catch (e) { toast(e.message, 'bad'); } };
 
-/** A new request with lines, or (again) one that was sent back. */
+/** A new request with lines, (again) one that was sent back, or one that starts as a copy of another. */
 export async function requestLines(R, after, again = null) {
+  const from = again; if (again?.copy) again = null;
   const units = again ? [] : await sel('org_units', 'id,name,kind', x => x.eq('kind', 'department').order('name'));
-  openDialog(again ? `${again.id}: fix and send again` : 'New request with lines', `${again?.why ? `<p class="muted">Returned because: ${esc(again.why)}</p>` : ''}
+  openDialog(again ? `${again.id}: fix and send again` : from ? `Copy of ${from.id}` : 'New request with lines', `${again?.why ? `<p class="muted">Returned because: ${esc(again.why)}</p>` : ''}
     <p class="muted">The total, and what each account pays, come from the lines. One request is paid from one fund.</p>
-    <form id="olform"><div class="grid2"><label class="full">What is it for<input name="t" required value="${esc(again?.title || '')}" placeholder="Science lab restock"></label>
-      ${again ? '' : `<label>Department<select name="d">${units.map(u => `<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('')}</select></label>
-      <label>Vendor<select name="v">${R.$list('vendor').map(v => `<option value="${esc(v.key)}">${esc(v.name)}</option>`).join('')}</select></label>`}</div>
+    <form id="olform"><div class="grid2"><label class="full">What is it for<input name="t" required value="${esc(from?.title || '')}" placeholder="Science lab restock"></label>
+      ${again ? '' : `<label>Department<select name="d">${units.map(u => `<option value="${esc(u.id)}" ${u.id === from?.department ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select></label>
+      <label>Vendor<select name="v">${R.$list('vendor').map(v => `<option value="${esc(v.key)}" ${v.key === from?.vendor_key ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select></label>`}</div>
       <div id="ollines"></div><div class="formactions"><button type="button" class="ghost" id="dlgcancel">Cancel</button><button class="primary">Send</button></div></form>`, d => {
-    const read = editor(d.querySelector('#ollines'), again ? again.lines.map(l => ({ description: l.name, qty: q(l.qty), unit: l.unit, unit_price: q(l.unit_price), deliver_to: l.deliver_key,
+    const read = editor(d.querySelector('#ollines'), from?.lines ? from.lines.map(l => ({ description: l.name, qty: q(l.qty), unit: l.unit, unit_price: q(l.unit_price), deliver_to: l.deliver_key,
       ...(l.accounts.length > 1 ? { split: l.accounts.map(a => ({ account: a.key, amount: a.amount })) } : { account: l.accounts[0]?.key }) })) : [], R);
     d.querySelector('#dlgcancel').onclick = closeDialog;
     d.querySelector('#olform').onsubmit = e => { e.preventDefault(); const f = e.target;

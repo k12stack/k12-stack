@@ -12,9 +12,10 @@ const OPS = { text: [['has', 'has'], ['is', 'is'], ['starts', 'starts with'], ['
   money: [['from', 'is at least'], ['to', 'is at most'], ['is', 'is'], ['not', 'is not']], date: [['in', 'is in'], ['from', 'is on or after'], ['to', 'is on or before'], ['is', 'is on'], ['blank', 'is blank'], ['not_blank', 'is not blank']], yes: [['is', 'is']] };
 OPS.number = OPS.money; OPS.status = OPS.text;
 export const cell = (v, t) => v == null || v === '' ? '' : t === 'money' ? money(v, true) : t === 'date' ? day(v) : t === 'yes' ? (v ? 'Yes' : 'No') : t === 'number' ? String(+v) : String(v);
+const OWN = new Set(['accounts', 'invoices', 'orders', 'requests', 'journal', 'ledger', 'budget', 'receipts']);   // sources whose account opens its own page
 const html = (v, t) => t === 'status' && v ? status(v) : esc(cell(v, t));
 
-/** o: { source, screen, columns, sort, base (filters always on), show: [{ value, label, filters }], link: { k: row => href }, actions: row => html, ready: (box, rows), builder, spec, empty } */
+/** o: { source, screen, columns, sort, base (filters always on), show: [{ value, label, filters }], actions: row => html, open: { k: row => void }, ready: (box, rows), builder, spec, empty } */
 export async function reportList(host, o) {
   if (!host) return null;
   let src; try { src = (await sources()).find(s => s.source === (o.spec?.source || o.source)); } catch (e) { host.innerHTML = `<div class="empty">${esc(e.message)}</div>`; return null; }
@@ -81,15 +82,16 @@ export async function reportList(host, o) {
     const mine = ++turn, box = el('[data-rrows]'); box.setAttribute('aria-busy', 'true');
     let r; try { r = await rpc('run_report', { p_spec: asked(), p_offset: offset, p_limit: SIZE }); } catch (e) { if (mine === turn) { box.innerHTML = `<div class="empty">${esc(e.message)}</div>`; box.removeAttribute('aria-busy'); } return; }
     if (mine !== turn || !host.isConnected) return;
-    const cols = r.columns, sort = spec.sort || {}, acts = !r.grouped && o.actions;
+    const cols = r.columns, sort = spec.sort || {}, acts = !r.grouped && o.actions, opens = { ...(r.rows[0] && 'account' in r.rows[0] && OWN.has(src.source) ? { account: x => import('./account-card.js').then(m => m.openAccount(x.account)) } : {}), ...(r.grouped ? {} : o.open) };
     box.innerHTML = !r.rows.length ? `<div class="empty">${q || spec.filters.length ? 'No match. Change the search or a filter.' : esc(o.empty || 'Nothing here yet.')}</div>` : `<div class="tablewrap" tabindex="0" role="region" aria-label="${esc(src.name)}"><table><thead><tr>${cols.map(c =>
-        `<th scope="col" class="${c.t === 'money' || c.t === 'number' ? 'num' : ''}" aria-sort="${sort.k === c.k ? (sort.desc ? 'descending' : 'ascending') : 'none'}"><button type="button" class="thsort" data-sort="${c.k}">${esc(c.label)}${sort.k === c.k ? (sort.desc ? ' ↓' : ' ↑') : ''}</button></th>`).join('')}${acts ? '<td></td>' : ''}</tr></thead>
-      <tbody>${r.rows.map(x => `<tr>${cols.map(c => { const h = o.link?.[c.k]?.(x), v = html(x[c.k], c.t); return `<td class="${c.t === 'money' || c.t === 'number' ? 'num' : ''}">${h && v ? `<a href="${esc(h)}">${v}</a>` : v}</td>`; }).join('')}${acts ? `<td>${o.actions(x)}</td>` : ''}</tr>`).join('')}</tbody>
+        `<th scope="col" class="${c.t === 'money' || c.t === 'number' ? 'num' : ''}" aria-sort="${sort.k === c.k ? (sort.desc ? 'descending' : 'ascending') : 'none'}"><button type="button" class="thsort" data-sort="${c.k}">${esc(c.label)}</button></th>`).join('')}${acts ? '<td></td>' : ''}</tr></thead>
+      <tbody>${r.rows.map((x, n) => `<tr>${cols.map(c => { const v = html(x[c.k], c.t); return `<td class="${c.t === 'money' || c.t === 'number' ? 'num' : ''}">${v && opens[c.k] ? `<button type="button" class="linkbtn" data-open="${c.k}" data-n="${n}">${v}</button>` : v}</td>`; }).join('')}${acts ? `<td>${o.actions(x)}</td>` : ''}</tr>`).join('')}</tbody>
       ${r.sums && r.total > 1 ? `<tfoot><tr>${cols.map((c, i) => `<td class="${c.t === 'money' || c.t === 'number' ? 'num' : ''}">${r.sums[c.k] != null ? `<b>${esc(cell(r.sums[c.k], c.t))}</b>` : i === 0 ? '<b>Total</b>' : ''}</td>`).join('')}${acts ? '<td></td>' : ''}</tr></tfoot>` : ''}</table></div>`;
     box.removeAttribute('aria-busy');
     el('[data-rn]').textContent = r.total ? `${num(offset + 1)} to ${num(offset + r.rows.length)} of ${num(r.total)}` : '';
     el('[data-rnav]').hidden = r.total <= SIZE; el('[data-rp="-1"]').disabled = !offset; el('[data-rp="1"]').disabled = offset + r.rows.length >= r.total;
     box.querySelectorAll('[data-sort]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.sort, c = by[k], down = !c || c.t === 'money' || c.t === 'date' || c.t === 'number'; spec.sort = spec.sort?.k === k ? { k, desc: !spec.sort.desc } : { k, desc: down }; again(); }));
+    box.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => opens[b.dataset.open](r.rows[+b.dataset.n])));
     o.ready?.(box, r.rows, api);
   }
   const again = (ms = 0) => { clearTimeout(wait); offset = 0; wait = setTimeout(draw, ms); };
