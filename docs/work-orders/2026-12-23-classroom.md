@@ -52,4 +52,17 @@ bring last year's course along.
 ## Still to do
 - No real course export has been tried, only files made for the tests. No real student's work may be put in this repository.
 - Not tried on a phone in a hand, or against the hosted file store.
-- Lessons for staff (required training) on the same pages.
+- Courses for staff are their own screens: `2026-12-23-staff-courses.md`.
+
+## Speed at the size of a large district (0410)
+Tried on made-up data: 20,000 students, 4,700 classes, 560,000 pieces of work, 476,000 grades, on one 4-processor test machine.
+
+| Screen | Before | After |
+|---|---|---|
+| A student's first page | 3.0 s | 0.03 s |
+| A teacher's class list | 0.9 s | 0.02 s |
+| A gradebook (30 students, 11 pieces of work) | 0.8 s | 0.06 s |
+| Course page, one piece of work, turning in, a whole quiz, the grading desk, quiz results | 0.02 to 0.05 s | the same |
+
+With 16 people pressing at once the test machine answered about 130 requests a second, up from 70. That is the database alone, with no
+network, files or sign-in, and not the hosted plan. The answers are the same as before, and `core/tests/classroom_speed_demo.test.sql` holds them to it.
