@@ -1,0 +1,1043 @@
+
+> test:app
+> node app/tests/smoke.mjs
+
+ok - Every entry in the Stackverse is a stack in the catalog, bar Core's assistant
+ok - The Stackverse shows every stack the catalog has
+ok - work_orders: the Stackverse name matches the catalog (Work Order Stack)
+ok - work_orders: shown live to match its catalog status
+ok - work_orders: its suggested office is one the default tier offers (coo)
+ok - facility_rentals: the Stackverse name matches the catalog (Facility Rental Stack)
+ok - facility_rentals: shown live to match its catalog status
+ok - facility_rentals: its suggested office is one the default tier offers (coo)
+ok - projects: the Stackverse name matches the catalog (Project Management Stack)
+ok - projects: shown live to match its catalog status
+ok - projects: its suggested office is one the default tier offers (coo)
+ok - energy: the Stackverse name matches the catalog (Energy Management Stack)
+ok - energy: shown live to match its catalog status
+ok - energy: its suggested office is one the default tier offers (coo)
+ok - transportation: the Stackverse name matches the catalog (Transportation Stack)
+ok - transportation: shown live to match its catalog status
+ok - transportation: its suggested office is one the default tier offers (coo)
+ok - safety: the Stackverse name matches the catalog (Safety and Security Stack)
+ok - safety: shown live to match its catalog status
+ok - safety: its suggested office is one the default tier offers (coo)
+ok - business_office: the Stackverse name matches the catalog (Business and Finance Stack)
+ok - business_office: shown live to match its catalog status
+ok - business_office: its suggested office is one the default tier offers (cfo)
+ok - planning_funding: the Stackverse name matches the catalog (Planning and Funding Stack)
+ok - planning_funding: shown live to match its catalog status
+ok - planning_funding: its suggested office is one the default tier offers (cfo)
+ok - hr: the Stackverse name matches the catalog (Human Resource Stack)
+ok - hr: shown live to match its catalog status
+ok - hr: its suggested office is one the default tier offers (chro)
+ok - campus: the Stackverse name matches the catalog (Employee Stack)
+ok - campus: shown live to match its catalog status
+ok - campus: its suggested office is one the default tier offers (chro)
+ok - learning: the Stackverse name matches the catalog (Teaching and Learning Stack)
+ok - learning: shown live to match its catalog status
+ok - learning: its suggested office is one the default tier offers (cao)
+ok - student_records: the Stackverse name matches the catalog (Student Records Stack)
+ok - student_records: shown live to match its catalog status
+ok - student_records: its suggested office is one the default tier offers (cao)
+ok - elevate: the Stackverse name matches the catalog (Elevate Stack)
+ok - elevate: shown live to match its catalog status
+ok - elevate: its suggested office is one the default tier offers (cao)
+ok - technology: the Stackverse name matches the catalog (Information Technology Stack)
+ok - technology: shown live to match its catalog status
+ok - technology: its suggested office is one the default tier offers (cto)
+ok - governance: the Stackverse name matches the catalog (Board and Governance Stack)
+ok - governance: shown live to match its catalog status
+ok - governance: its suggested office is one the default tier offers (cos)
+ok - public_information: the Stackverse name matches the catalog (Public Information Stack)
+ok - public_information: shown live to match its catalog status
+ok - public_information: its suggested office is one the default tier offers (cos)
+ok - communications: the Stackverse name matches the catalog (Communications Stack)
+ok - communications: shown live to match its catalog status
+ok - communications: its suggested office is one the default tier offers (cco)
+ok - The first page shows each demo person once (61)
+ok - The superintendent, with a login in every stack, is one choice
+ok - No list of stacks and no password on the first page
+ok - Find a role narrows the list to the one asked for
+ok - and says so when nothing matches
+ok - The renter opens the rental screens, with no to-do list
+ok - Going back offers to continue as the same person
+ok - Settings says who you are in the demo
+ok - Change user in Settings opens the list of people
+ok - Settings offers System Architect access to no one else
+ok - The superintendent finds it in Settings, with what it does
+ok - With a reason, it opens Core
+ok - Every screen says so, with the way back
+ok - Overview lists the two System Architects
+ok - One is ended by name
+ok - No other stack opens while it is on
+ok - and the way back goes to their own work
+ok - Choosing the principal opens their to-dos (/me)
+ok - The first page shows the Core Stack and seventeen live stacks (saw 18)
+ok - Coming-soon stacks show but do not open (saw 1)
+ok - The launcher shows Core as Layer 1 and the operations stacks as Layer 2
+ok - Layer 2 groups the stacks the way k12stack.org does (Operations, Business and finance, People, Teaching and students, Technology, Governance and communications)
+ok - Each stack sits under its own group, not all under Operations
+ok - Purchasing is inside the Business and Finance Stack
+ok - The list of stacks has no job-title logins
+ok - There is no password login
+ok - core: opens as its default role, with a role switcher
+ok - core: menu has 18 screens
+ok - core: opens on its own overview
+ok - core: Overview renders
+ok - core: People renders
+ok - core: Org chart renders
+ok - core: Job titles renders
+ok - core: Approval paths renders
+ok - core: Settings renders
+ok - core: Sign-in renders
+ok - core: Security renders
+ok - core: Backups renders
+ok - core: Reporting renders
+ok - core: Stacks renders
+ok - core: Access renders
+ok - core: Integrations renders
+ok - core: Connections renders
+ok - core: Portals renders
+ok - core: Signatures renders
+ok - core: Import renders
+ok - core: Audit renders
+ok - work_orders: opens as its default role, with a role switcher
+ok - work_orders: menu has 9 screens
+ok - work_orders: opens on its own overview
+ok - work_orders: Overview renders
+ok - work_orders: Work orders renders
+ok - work_orders: Assets and PM renders
+ok - work_orders: Inspections renders
+ok - work_orders: Campus health renders
+ok - work_orders: Cleanliness renders
+ok - work_orders: Parts renders
+ok - work_orders: Settings renders
+ok - work_orders: Import renders
+ok - facility_rentals: opens as its default role, with a role switcher
+ok - facility_rentals: menu has 10 screens
+ok - facility_rentals: opens on its own overview
+ok - facility_rentals: Overview renders
+ok - facility_rentals: Requests renders
+ok - facility_rentals: Calendar renders
+ok - facility_rentals: Payments renders
+ok - facility_rentals: Organizations renders
+ok - facility_rentals: Venues renders
+ok - facility_rentals: Blackouts renders
+ok - facility_rentals: Game tickets renders
+ok - facility_rentals: Settings renders
+ok - facility_rentals: Import renders
+ok - projects: opens as its default role, with a role switcher
+ok - projects: menu has 9 screens
+ok - projects: opens on its own overview
+ok - projects: Overview renders
+ok - projects: Projects renders
+ok - projects: Change orders renders
+ok - projects: Pay applications renders
+ok - projects: RFIs and submittals renders
+ok - projects: Board report renders
+ok - projects: Funding renders
+ok - projects: Settings renders
+ok - projects: Import renders
+ok - energy: opens as its default role, with a role switcher
+ok - energy: menu has 7 screens
+ok - energy: opens on its own overview
+ok - energy: Command center renders
+ok - energy: Equipment renders
+ok - energy: Accounts and meters renders
+ok - energy: Bills renders
+ok - energy: Budget and forecast renders
+ok - energy: Settings renders
+ok - energy: Import renders
+ok - transportation: opens as its default role, with a role switcher
+ok - transportation: menu has 14 screens
+ok - transportation: opens on its own overview
+ok - transportation: Overview renders
+ok - transportation: Riders renders
+ok - transportation: Stops and routes renders
+ok - transportation: Map renders
+ok - transportation: Drivers renders
+ok - transportation: Fleet renders
+ok - transportation: Trips renders
+ok - transportation: Special transportation renders
+ok - transportation: Incidents renders
+ok - transportation: State reports renders
+ok - transportation: My bus renders
+ok - transportation: What the rules ask renders
+ok - transportation: Import renders
+ok - transportation: Settings renders
+ok - safety: opens as its default role, with a role switcher
+ok - safety: menu has 18 screens
+ok - safety: opens on its own overview
+ok - safety: Today renders
+ok - safety: Calendar renders
+ok - safety: Doors renders
+ok - safety: Drills renders
+ok - safety: Plans renders
+ok - safety: Committee renders
+ok - safety: Audits and findings renders
+ok - safety: People renders
+ok - safety: Equipment renders
+ok - safety: Threat teams renders
+ok - safety: Events renders
+ok - safety: Incidents renders
+ok - safety: Evidence renders
+ok - safety: Report a problem renders
+ok - safety: What the rules ask renders
+ok - safety: Setup renders
+ok - safety: Import renders
+ok - safety: Settings renders
+ok - business_office: opens as its default role, with a role switcher
+ok - business_office: menu has 37 screens
+ok - business_office: opens on its own overview
+ok - business_office: Overview renders
+ok - business_office: Budget renders
+ok - business_office: Next year's budget renders
+ok - business_office: Chart of accounts renders
+ok - business_office: Requisitions renders
+ok - business_office: Purchase orders renders
+ok - business_office: Contracts renders
+ok - business_office: Contract review renders
+ok - business_office: Procurements renders
+ok - business_office: Vendors renders
+ok - business_office: Inventory renders
+ok - business_office: Accounts payable renders
+ok - business_office: Payment runs renders
+ok - business_office: Payroll renders
+ok - business_office: Pay runs renders
+ok - business_office: Payroll setup renders
+ok - business_office: Cards and travel renders
+ok - business_office: Payments by year renders
+ok - business_office: Journal renders
+ok - business_office: General ledger renders
+ok - business_office: Financial statements renders
+ok - business_office: Year end renders
+ok - business_office: Receipts renders
+ok - business_office: Receivables renders
+ok - business_office: Activity funds renders
+ok - business_office: Investments renders
+ok - business_office: Grants renders
+ok - business_office: Capital assets renders
+ok - business_office: Leases renders
+ok - business_office: Debt renders
+ok - business_office: Working papers renders
+ok - business_office: Board report renders
+ok - business_office: Bank accounts renders
+ok - business_office: Bank reconciliation renders
+ok - business_office: Switching over renders
+ok - business_office: Settings renders
+ok - business_office: Import renders
+ok - planning_funding: opens as its default role, with a role switcher
+ok - planning_funding: menu has 14 screens
+ok - planning_funding: opens on its own overview
+ok - planning_funding: Overview renders
+ok - planning_funding: Plans renders
+ok - planning_funding: Funding renders
+ok - planning_funding: Progress renders
+ok - planning_funding: Reviews renders
+ok - planning_funding: Committees renders
+ok - planning_funding: What the law asks renders
+ok - planning_funding: Compliance renders
+ok - planning_funding: Grants renders
+ok - planning_funding: Evidence renders
+ok - planning_funding: Requirement library renders
+ok - planning_funding: Priorities renders
+ok - planning_funding: Settings renders
+ok - planning_funding: Import renders
+ok - hr: opens as its default role, with a role switcher
+ok - hr: menu has 18 screens
+ok - hr: opens on its own overview
+ok - hr: Overview renders
+ok - hr: People renders
+ok - hr: Positions renders
+ok - hr: Hiring renders
+ok - hr: Credentials renders
+ok - hr: Clearances renders
+ok - hr: Calendars renders
+ok - hr: Pay rates renders
+ok - hr: Leave renders
+ok - hr: Substitutes renders
+ok - hr: Time renders
+ok - hr: Jobs and shifts renders
+ok - hr: Kiosk renders
+ok - hr: Relations renders
+ok - hr: Onboarding renders
+ok - hr: My HR renders
+ok - hr: Settings renders
+ok - hr: Import renders
+ok - campus: opens as its default role, with a role switcher
+ok - campus: menu has 7 screens
+ok - campus: opens on its own overview
+ok - campus: My day renders
+ok - campus: My HR renders
+ok - campus: Absences renders
+ok - campus: My team renders
+ok - campus: Subs renders
+ok - campus: Staff renders
+ok - campus: Access renders
+ok - learning: opens as its default role, with a role switcher
+ok - learning: menu has 17 screens
+ok - learning: opens on its own overview
+ok - learning: My classes renders
+ok - learning: Gradebook renders
+ok - learning: Grading alerts renders
+ok - learning: Progress notices renders
+ok - learning: Library renders
+ok - learning: Campus renders
+ok - learning: Notice tracker renders
+ok - learning: Eligibility renders
+ok - learning: TEKS coverage renders
+ok - learning: Material reviews renders
+ok - learning: Class tools renders
+ok - learning: Rosters renders
+ok - learning: Connections renders
+ok - learning: TEKS renders
+ok - learning: Courses renders
+ok - learning: Settings renders
+ok - learning: Import renders
+ok - student_records: opens as its default role, with a role switcher
+ok - student_records: menu has 11 screens
+ok - student_records: opens on its own overview
+ok - student_records: Students renders
+ok - student_records: Families renders
+ok - student_records: Enrollment renders
+ok - student_records: Attendance renders
+ok - student_records: Scheduling renders
+ok - student_records: Report cards renders
+ok - student_records: Discipline renders
+ok - student_records: Special programs renders
+ok - student_records: Data protection renders
+ok - student_records: Settings renders
+ok - student_records: Import renders
+ok - elevate: opens as its default role, with a role switcher
+ok - elevate: menu has 17 screens
+ok - elevate: opens on its own overview
+ok - elevate: Overview renders
+ok - elevate: My appraisal renders
+ok - elevate: Command center renders
+ok - elevate: Visits renders
+ok - elevate: Calendar renders
+ok - elevate: Growth plan renders
+ok - elevate: Resources renders
+ok - elevate: Student growth renders
+ok - elevate: Calibration renders
+ok - elevate: Instruction renders
+ok - elevate: Frameworks renders
+ok - elevate: Assignments renders
+ok - elevate: Incentive allotment renders
+ok - elevate: Reports renders
+ok - elevate: Rules renders
+ok - elevate: Settings renders
+ok - elevate: Import renders
+ok - technology: opens as its default role, with a role switcher
+ok - technology: menu has 12 screens
+ok - technology: opens on its own overview
+ok - technology: Overview renders
+ok - technology: Tickets renders
+ok - technology: My work renders
+ok - technology: Equipment renders
+ok - technology: Supplies renders
+ok - technology: Replacement plan renders
+ok - technology: Purchasing renders
+ok - technology: Network renders
+ok - technology: Cybersecurity renders
+ok - technology: Team renders
+ok - technology: Automations renders
+ok - technology: Settings renders
+ok - governance: opens as its default role, with a role switcher
+ok - governance: menu has 18 screens
+ok - governance: opens on its own overview
+ok - governance: Command center renders
+ok - governance: Workspace renders
+ok - governance: Meeting briefing renders
+ok - governance: Agendas renders
+ok - governance: Meetings renders
+ok - governance: Directives renders
+ok - governance: Policies renders
+ok - governance: Recordings renders
+ok - governance: Closed sessions renders
+ok - governance: Packets renders
+ok - governance: Trustee questions renders
+ok - governance: Training renders
+ok - governance: Public page renders
+ok - governance: Law changes renders
+ok - governance: Policy audit renders
+ok - governance: Calendar renders
+ok - governance: Settings renders
+ok - governance: Import renders
+ok - public_information: opens as its default role, with a role switcher
+ok - public_information: menu has 8 screens
+ok - public_information: opens on its own overview
+ok - public_information: Overview renders
+ok - public_information: Requests renders
+ok - public_information: Discovery renders
+ok - public_information: Review renders
+ok - public_information: Department work renders
+ok - public_information: Legal renders
+ok - public_information: Connectors renders
+ok - public_information: Settings renders
+ok - communications: opens as its default role, with a role switcher
+ok - communications: menu has 7 screens
+ok - communications: opens on its own overview
+ok - communications: Overview renders
+ok - communications: Compose renders
+ok - communications: Messages renders
+ok - communications: Alerts renders
+ok - communications: Audiences renders
+ok - communications: Settings renders
+ok - communications: Import renders
+ok - The principal's menu lists their stacks and their to-dos (6)
+ok - and opening another keeps the same person
+ok - The superintendent's stacks are folded, so the menu stays short
+ok - A stack's own Settings screen has Change user too
+ok - Business and Finance › Settings shows the competitive threshold and the law behind it
+ok - and no other stack's settings
+ok - Public Information: the overview counts what is open and lists the oldest requests, labelled as sample data
+ok - Public Information: a request nobody is coordinating is called out, and every row opens its request
+ok - Public Information: the overview shows each open request's 10th business day with the law behind it, says it is not legal advice, and each count opens its requests
+ok - Public Information: five open requests, with open, closed and all, and a search
+ok - Public Information: intake keeps the request as written, a name is optional, and nobody is asked why
+ok - Public Information: a request opens on its original words, which no one can edit, with their fingerprint
+ok - Public Information: the request shows its history and its legal hold, and no date is counted from a status
+ok - Public Information: a request a decision was asked for on shows the 10th and 15th business days, the third party's notice and the Attorney General's own date, each with its subsection
+ok - Public Information: each date says whether counsel has confirmed its rule, and a person records each step
+ok - Public Information: the steps a person can record come from the server
+ok - Public Information: a request shows what each department was asked and certified, what one did not search, and that the search is not complete
+ok - Public Information: a department head sees the one search asked of their department, and not who asked
+ok - Public Information: the department certifies where it searched, how, what it found and what it did not search, under a statement it agrees to
+ok - Public Information: Discovery lists each open request with how many of its sources are accounted for, and every count opens the requests behind it
+ok - Public Information: a request's coverage report shows each source as searched, failed with the reason, or open
+ok - Public Information: found items say where they are held, duplicates are marked and kept, and simulator results are labelled
+ok - Public Information: Review lists each request with found items and how many wait for a decision, and counts how the suggestions held up
+ok - Public Information: each found item shows a suggestion with who made it, why and how sure, beside the person's own decision
+ok - Public Information: the flags are explained as reasons to look, and a decision to set an item aside shows its reason
+ok - Public Information: deciding an item asks the person, with the flags set where the suggestion put them
+ok - Public Information: Discovery shows the suggested reading as a draft, with words a person can choose to search for
+ok - Public Information: Connectors shows Microsoft 365 on the simulator with what it may read and the policy that lists it, and Google Workspace as not built
+ok - Public Information: it lists what is searched inside K12 Stack and the places a person searches; only the Architect is offered the switch
+ok - Public Information: the Legal screen says what was read, where and when, and that it is not legal advice
+ok - Public Information: the calendar lists the holidays the section names and the days the board designated, labelled sample
+ok - Public Information: what was not read says so, and each rule shows the district's reading: three confirmed, one paused with counsel's reason
+ok - Public Information: counsel confirms or pauses each reading, and every rule links to the statute
+ok - Elevate: the home screen has a section for each part a person plays, each led by what needs them, and every count opens
+ok - Elevate: an employee sees their appraisal, their appraiser and the framework version it keeps, labelled as sample data
+ok - Elevate: the steps are listed, ratings wait for the summative, and there is no overall score
+ok - Elevate: evidence sits under dimensions with the district's priorities as context; the employee can add evidence and answer, and cannot rate
+ok - Elevate: the appraisal shows the dates the rules set, each with its rule, and student performance beside its results
+ok - Elevate: the command center puts a visit past the district's target first, and every count and person opens
+ok - Elevate: a draft visit has a quick note box and the seven parts of feedback, and asks that students are not named
+ok - Elevate: the feedback check is plain tests that block nothing, and the target is the district's own
+ok - Elevate: the observer can attach a file or record a voice note on the visit, and is asked not to record students
+ok - Elevate: the visit says students are never named in an evaluation
+ok - Elevate: drafting help offers the observer their own AI key
+ok - Elevate: trends are for groups, small groups are hidden, campuses are not ranked, priorities are not criteria, and no one is named
+ok - Elevate: the district's frameworks, the State library with what was read, and the two rubrics side by side without an invented mapping
+ok - Elevate: the pilot rubric cannot be approved without the pilot record, because the rules that would open it are only proposed
+ok - Elevate: the rules screen shows TEA's three years, what is only proposed, and the appraisal rules of the legal baseline, each linked to its source
+ok - Elevate: the growth plan says where each need came from and suggests resources filed under the same dimension or a priority beside it
+ok - Elevate: learning is recorded and said plainly not to be evidence of better practice; the coach is named
+ok - Elevate: adding a need says a plan holds no rating
+ok - Elevate: the library links to work and says its limits; needs by dimension hide small groups; every count opens its resources
+ok - Elevate: the office assigns coaches, and is told that coaching stays between coach and teacher
+ok - Elevate: the calendar lists what is due with its rule, each cycle's days of instruction, and administrators not appraised in 15 months
+ok - Elevate: growth measures say how growth is determined; the terms come from the rule; no student is named
+ok - Elevate: a calibration set, said plainly not to score or rank anyone
+ok - Elevate: with no local designation system, the Teacher Incentive Allotment workspace says so and shows nothing
+ok - Elevate: reports show how each record is kept from the verified series, a service center draft to check, and no average
+ok - Planning: the overview is labelled as sample data and shows the chain from priority to outcome
+ok - Planning: every number on the strip opens its records, and planned money is called planned
+ok - Planning: an approved plan says who approved it and shows its fingerprint
+ok - Planning: a sealed plan offers no edit to its goals, objectives, needs or funding
+ok - Planning: the work carries on after approval: action steps and measurements
+ok - Planning: one strategy shows its three funding sources and their total
+ok - Planning: an objective shows where it stands with the numbers behind the label
+ok - Planning: the plan lists the ten items of Educ. Code 11.252(a) and never calls itself compliant
+ok - Planning: every finding in the needs assessment names its data source
+ok - Planning: Funding shows planned amounts and says actual spending is not connected
+ok - Planning: recording a measurement shows the baseline and target, and that measurements only grow
+ok - Planning: the plan in force offers a new version and a copy to next year
+ok - Planning: an objective links to its filed review
+ok - Planning: a filed review shows its numbers and says the expected value is arithmetic
+ok - Planning: Reviews says the review dates are the district's choice, not the law's
+ok - Planning: open reviews can be written, filed ones read, and overdue work is shown, not reassigned
+ok - Planning: writing a review shows the measurement on file and offers a draft before filing
+ok - Planning: a committee shows eight checks beside the statute and says they are a reading aid
+ok - Planning: a community member whose residence is not recorded is something to confirm, with its subsection
+ok - Planning: held meetings open their minutes, a planned one can be recorded, and no contact details are kept
+ok - Planning: recording a meeting takes attendance and what the committee did about its plan
+ok - Grants: every number on the compliance strip opens its records, and the demo is labelled as sample data
+ok - Grants: the dashboard says what accepted means and never says compliant
+ok - Grants: progress is shown by grant and by campus
+ok - Grants: a grant lists its requirements by area
+ok - Grants: the award is shown as entered, and spending is left to Business and Finance
+ok - Grants: the office can turn on a template and open the audit package
+ok - Grants: a template says it is guidance and asks which campuses the grant serves
+ok - Grants: the audit package lists files with their fingerprints and what is outstanding, and is not a finding
+ok - Grants: a requirement shows it comes from guidance, the statute it cites, and where the two differ
+ok - Grants: a requirement keeps its whole history, and files are only ever added
+ok - Grants: the library lists the guide's 36 items with their sources, and names what was not read
+ok - Planning: what the law asks lists twenty items, with the three statute sections linked to the State's page
+ok - Planning: guidance is labelled as guidance, and the screen says no attorney has reviewed the readings
+ok - Transportation: the overview is labelled as sample data, and every number on the strip opens its records
+ok - Transportation: a run over its seats is a warning beside what the statute says, and the overview says what is not built
+ok - Transportation: the riders list shows names and runs, and no home, stop or point
+ok - Transportation: a category waits for a person to confirm it, and the list never says a rider counts for funding
+ok - Transportation: opening a rider's home and stop asks for a reason first
+ok - Transportation: the reason goes to the server with the opening, and the screen says it is on record
+ok - Transportation: the opened rider's home point is on a small map, or the dialog says the map could not be drawn
+ok - Transportation: a rider's check card lists its checks and shows the estimate as an estimate that decides nothing
+ok - Transportation: the card never says a rider qualifies and carries no point
+ok - Transportation: recording offers the areas in the board's policy, and a routing engine's answer cannot be typed
+ok - Transportation: with the built-in estimate no typed distance goes to the server, which works it out itself
+ok - Transportation: routes list their runs, each run opens who boards, and the screen points to the map
+ok - Transportation: the Scenarios tab lists the scenarios, kept apart from what is in force
+ok - Transportation: an open scenario stands beside what is in force, labels its miles an estimate, and shows which changed runs a driver has driven
+ok - Transportation: a scenario shows how many board at a stop and names no rider
+ok - Transportation: an open scenario shows road routing, says a job holds points and counts, and with no worker in the demo creates no setup code by looking
+ok - Transportation: the check card stops a publish while a changed run has not been driven, and offers no Publish
+ok - Transportation: opening a check card publishes nothing
+ok - Transportation: the map screen lists every stop beside the map, says its lines are not the road, and carries no rider's point
+ok - Transportation: recent changes name who moved what, and the newest can be undone
+ok - Transportation: the map draws, or the screen says it could not and carries on (drawn)
+ok - Transportation: the drawn map reports no problem (none)
+ok - Transportation: picking a stop in the list shows it, with a way to move it by typing
+ok - Transportation: moving a stop on the map puts one pin down to drag, and nothing is saved yet
+ok - Transportation: a pin on the map is not a move until the person saves it
+ok - Transportation: cancelling takes the pin away
+ok - Transportation: a move typed as a point goes to the server as numbers, for that stop
+ok - Transportation: undo names the change to put back and goes to the server
+ok - Transportation: the map screen lists the board's policy, who confirmed it, and its area as counting today
+ok - Transportation: each campus shows the point distance is measured to and where it came from
+ok - Transportation: an area with two corners is not sent, and the form stays open to fix
+ok - Transportation: an area goes to the server as its corners, latitude first, under the policy that names it
+ok - Transportation: with no district map file the map screen asks nothing of any other site (none)
+ok - Transportation: the live buses tab says the buses are simulated, lists each run of the morning, and names no stop and no rider
+ok - Transportation: opening the live buses tab moves the simulated buses up to now
+ok - Transportation: planned and actual opens one run, with each stop's planned time
+ok - Transportation › Settings shows the map background and the map file, and no other stack's settings
+ok - Transportation: a vehicle with no answer on three-point belts says Not recorded, never a guess
+ok - Transportation: what the rules ask shows what was read and what could not be, and never calls the district compliant
+ok - Energy: the command center lists what needs attention, highest priority first
+ok - Energy: simulated data is labelled as sample data, on the page and on every item
+ok - Energy: every dollar figure on an item says whether it is an estimate or was billed
+ok - Energy: one tile per campus, and every number on the strip opens its records
+ok - Energy: the evidence shows the load chart, the likely cause, and that nothing is controlled from here
+ok - Energy: Bills shows the document waiting to be keyed and the four bills that have not come
+ok - Energy: a checked bill shows its findings, and a clean one can be sent for payment by a person
+ok - Energy: sending for payment says it files a requisition someone else approves
+ok - Energy: Equipment says plainly that it is read only
+ok - Energy: three pieces of equipment, two points waiting to be named, and the simulator connection marked simulated
+ok - Energy: no button on the Equipment screen changes anything in a building
+ok - Energy: each building against its budget, and a forecast that carries its range and says it is a forecast
+ok - Energy: every forecast shows how it was worked out
+ok - Governance: the command center opens on the next meeting, its readiness and its posting deadline with the law behind it
+ok - Governance: the attention list names the overdue report, the obligation nobody owns, and the items that are not ready
+ok - Governance: a closed section with no record is on the attention list and counted, with the law behind it
+ok - Governance: the pipeline holds four seeded purchasing items and one the handler proposed from the demo's own $52,000 requisition, each with why, on no agenda
+ok - Governance: it says it is not legal advice, and the demo is labelled sample data
+ok - Governance: the agenda cannot be published while items are not ready, and it says which
+ok - Governance: each item that is not ready says what it is missing
+ok - Governance: the preview shows the agenda and says it is a draft
+ok - Governance: draft minutes say they are a draft, assembled from the record
+ok - Governance: the minutes name who moved, who seconded, who was absent and who voted no
+ok - Governance: a person records motions and sends the minutes for review
+ok - Governance: three open directives, one late and one nobody owns
+ok - Governance: the decisions list shows each motion and its vote
+ok - Governance: seven policies by section, one with no text, one with a revision in legal review
+ok - Governance: the library says adopted text is not edited, and can be searched
+ok - Governance: a proposed revision is shown against the adopted text and says it is not adopted
+ok - Governance: a person records the legal review; a second revision cannot start; an origin is not binding
+ok - Governance: the versions list says how each version came to be
+ok - Governance: recordings say a transcript is not the official record, that no provider is connected, and offer no transcribe button
+ok - Governance: the archive rule says it applies, and the held meeting shows the day its recording went online
+ok - Governance: the captions can be searched, and a person files a recording
+ok - Governance: a search finds the three captions that say bond, each marked, with the agenda item it was said under
+ok - Governance: each hit opens the recording at that moment
+ok - Governance: a transcript shows 24 captions, marks the one the link points at, and says 3 inside a closed session were left out
+ok - Governance: the timestamps show each item, each motion and the closed range
+ok - Governance: the transcript says again it is not the official record
+ok - Governance: a person loads captions, adds timestamps, corrects a caption and strikes a mark
+ok - Governance: the transcript can be filtered by words, and says how many captions match
+ok - Governance: loading a caption file reads it in the browser, and waits for a file with captions in it
+ok - Governance: three closed sections: the attorney consultation needs no record, one has its certified agenda, one has none
+ok - Governance: closed sessions say K12 Stack holds only a fingerprint, leave who may see a record to counsel, and cite the law
+ok - Governance: a person files and changes records, opens one with a reason, and the log shows who looked and why
+ok - Governance: opening a closed-session record asks for the reason first
+ok - Governance: filing a record works out the fingerprint in the browser and says the file is not uploaded
+ok - Governance: packets lists a published packet, says closed-session items are never in it, and that opening is counted, not named
+ok - Governance: a person builds a packet, withdraws a published one, and publishes only a draft
+ok - Governance: building a packet says it comes from the published agenda and its open items
+ok - Governance: withdrawing a packet asks why
+ok - Governance: a packet shows its items and its fingerprint
+ok - Governance: trustee questions lists a waiting question and an answered one, and says every trustee sees the answer
+ok - Governance: answering a question says every trustee will see it
+ok - Governance: training names the law it counts and says the Education Code training was not read
+ok - Governance: seven trustees, each with a way to record training, two with something overdue
+ok - Governance: recording training asks for the date, the hours and the provider
+ok - Governance: the oath date is what the 90 days count from
+ok - Governance: the public page says where it lives and links the public page and the trustee portal
+ok - Governance: it says what visitors never see, and the preview shows minutes as not approved yet
+ok - Governance: changes in law lists three recorded changes and says nothing watches the internet
+ok - Governance: a proposed bill and a model policy update are labelled as not law, and the association is listed as not official
+ok - Governance: nine named sources, each a link
+ok - Governance: recording a change asks where and when it was read at the source
+ok - Governance: a verified change shows who verified it, its assessment with legal review, and the policies matched on words
+ok - Governance: someone other than the author can record the legal review; a verified record has no edit; no calendar entry before review
+ok - Governance: recording a legal review says the system does not perform one
+ok - Governance: the policy audit says it is a word search, that finding nothing proves nothing, and lists two possible findings
+ok - Governance: each finding quotes the passage and the words matched, and waits for a person
+ok - Governance: recording counsel's answer says the system does not give one
+ok - Governance: the workspace says it is assembled from records, by no model, and predicts nothing
+ok - Governance: eight risks on the radar, two high, each opening to the records and the rule behind it
+ok - Governance: the morning briefing has the next meeting, the dates, what changed, the departments and the scheduled work
+ok - Governance: three priorities, each changeable, and a way to add one
+ok - Governance: a priority has a kind, an owner, a date and the meeting it is headed for
+ok - Governance: the meeting briefing opens on the next meeting, counts closed items without describing them, and can switch meetings
+ok - Governance: it says the questions are the ones asked, and that each flag is a rule and a fact
+ok - Governance: a packet shows its seven checks, the two to look at again, and says a person decides
+ok - Governance: fourteen verified requirements, each linked to its source
+ok - Governance: unread requirements say they need legal review; the calendar carries the district's obligations
+ok - Payroll: each rate names its publisher and document, links to it, and a year not yet published says so
+ok - Payroll: an adjustment waiting for approval has its Approve button
+ok - Payroll: approving sends that adjustment
+ok - Payroll: an adjustment is entered for a person, with its amount and reason
+ok - Pay runs: an issued paycheck can be voided, and a voided one reissued
+ok - Pay runs: the void dialog says it moves money and who may not do it
+ok - Pay runs: a void sends the paycheck and its reason
+ok - Pay runs: a reissue drafts a run for that paycheck and opens it
+ok - Pay runs: period totals show as a worksheet that says no report file is produced
+ok - Payroll setup: one person opens with Payroll's five choices, and says pay is HR's to set
+ok - Payroll setup: TRS membership is recorded
+ok - Payroll setup: a deduction is a fixed amount or a percent, sent as one of them
+ok - Payroll setup: a deposit election keeps the bank's name and four digits, nothing more
+ok - Payroll setup: a withholding order says its rules are not supplied
+ok - Accounts payable lists the demo invoices waiting for action
+ok - An invoice decision shows what it rests on, with the prompt-payment law
+ok - It shows a recommendation and says what each choice does
+ok - Every source it cites has been checked against the primary text
+ok - A requisition decision cites the state competitive threshold at $100,000
+ok - A requisition decision shows the vendor's missing paperwork, from the district's own list (BF-11)
+ok - and cites the law behind it as not yet checked
+ok - A requisition can be approved, returned to the requester or denied
+ok - Returning sends the reason to the server
+ok - The Receipts screen lists money waiting to be banked
+ok - and totals it, because cash in a drawer is the risk
+ok - It counts what is held past the district’s own rule
+ok - and says the rule is the district’s, since no state rule is verified
+ok - The deposit that went to the bank is listed
+ok - with the journal entry it posted, so the number clicks through to the ledger
+ok - Opening a deposit shows the receipts it was made of
+ok - and names a vendor refund as reducing an expenditure rather than calling it revenue
+ok - A banked deposit says it is settled
+ok - The screen counts cash a closed month is holding out of the ledger
+ok - and says so plainly when there is none
+ok - with no stranded-cash card when nothing is stranded
+ok - and no clearing-account card when nothing is parked
+ok - Writing a receipt says the code decides what the ledger calls it
+ok - The reconciliation screen shows the line nobody accounted for
+ok - and says how many need a person
+ok - The payment the bank took twice says why it is unmatched
+ok - The payment still on its way to the bank is worked out, not typed in
+ok - The three that matched themselves are collapsed, not listed
+ok - and are described as having matched without a person
+ok - It shows the reconciliation arithmetic, not just a difference
+ok - and points out that the unexplained lines add up to exactly the difference
+ok - Signing is refused while a line is unaccounted for
+ok - and says why it is refused
+ok - Matching a line by hand goes to the server
+ok - Payment runs lists each payment with its number and how it was sent
+ok - and which bank account it came from, numbered within that account
+ok - and says a voided number is never reused
+ok - A check payment prints with the payee, the amount in words and the invoice it pays
+ok - Voiding a payment is a decision with a recommendation
+ok - and says a payment cleared on a signed reconciliation is corrected, not voided
+ok - Vendors shows how each vendor is paid
+ok - and which vendors are missing paperwork the district requires
+ok - A vendor's file shows each item, what the district requires and what has expired
+ok - and says the law behind it has not been checked
+ok - and where its remittance goes
+ok - Vendors shows whose bank details are verified and whose payments are held
+ok - A vendor's bank details show the hold and can be verified by a second person
+ok - An invoice decision shows its papers, sealed or not, and takes a new one
+ok - A purchase order under a board-approved contract shows the board item
+ok - A journal entry opens the papers behind it
+ok - Next year's budget shows the working version and a request with its reason
+ok - and rolls the lines up by fund, function and organization to the same total
+ok - A working version offers to become the proposed budget, citing the law (BF-18)
+ok - Loading shows a friendly line only after a blink: Balancing the books…
+ok - and the screen replaces it when it is ready
+ok - Next year's budget shows positions by account, and says when the district's benefit rate is not set
+ok - Accounts payable: the exception count equals the rows expanded
+ok - Accounts payable: settled items are collapsed to a count
+ok - Payment runs: the exception count equals the rows expanded
+ok - Payment runs: settled items are collapsed to a count
+ok - Receipts: the exception count equals the rows expanded
+ok - Receipts: settled items are collapsed to a count
+ok - Searching a check number finds the payment
+ok - and opens it: amount, status and the screen it lives on
+ok - Totals on the Journal click through to the entries behind them
+ok - Budget shows how Available and Encumbered were calculated
+ok - Budget offers amendments, citing § 44.006 and saying the district policy decides when the board must act (BF-19)
+ok - The explanation gives the formula, the inputs and their total, and the records behind it
+ok - Procurements starts from a held requisition, shows the state threshold, and labels the federal figures unverified (BF-13)
+ok - An issued order can take a change order or become a blanket (BF-14)
+ok - The change order cites § 44.0411
+ok - Contracts can be recorded as cooperative contracts (BF-14)
+ok - Cards and travel imports statements, requests travel, and shows the district's mileage rate or that it is not set (BF-15)
+ok - Receivables bills outside parties and shows them by age (BF-22)
+ok - Activity funds counts cash and labels the fund treatment unverified (BF-23)
+ok - Investments shows the demo district's attested policy, and the button to load a new one (BF-24)
+ok - Grants shows dates of availability without enforcing them (BF-25)
+ok - Capital assets keeps the register and says there is no depreciation (BF-26)
+ok - Leases shows the schedule only, labelled LEGAL REVIEW REQUIRED (BF-27)
+ok - Debt shows what is still owed (BF-28)
+ok - The monthly board report shows budget to actual and cash (BF-33)
+ok - Switching over shows a fund that does not balance, the parallel run and the cut-over checklist (MG-01 to MG-03)
+ok - The Overview shows the setup checklist, with loading the district's investment policy as a step (UX-09)
+ok - Accounts payable shows unpaid invoices by age, each explained
+ok - Receipts explains the money waiting to be banked
+ok - Overview explains each fund's cash
+ok - A finance chief keeps the tiles, with what needs them above (UX-02)
+ok - Payments by year lists each vendor's total with its tax classification
+ok - and says the reporting rules are unverified and exports nothing
+ok - A vendor's total opens the payments behind it
+ok - Year end asks the server for a preview, never a close, when it opens
+ok - It shows what closing the year would post
+ok - one entry per fund, to that fund's fund balance account
+ok - and says nothing is posted by looking
+ok - A year with months still open says what is in the way
+ok - It cites the state guide's closing entries
+ok - Year end lists what comes before the close: audit adjustments,
+ok - goods received and not invoiced, with how many and how much,
+ok - and purchase orders still open, with the district's own rule
+ok - Both are asked for as previews only
+ok - The accrual says not yet until the adjusting period is open
+ok - Carrying orders forward cites the state guide's section on encumbrances at year end
+ok - The close decision says not yet while anything is in the way
+ok - and offers no button to close
+ok - The Journal screen has a section for entries that repeat every month
+ok - and says drafting posts nothing
+ok - Drafting this month's recurring entries goes to the server
+ok - A new recurring entry asks for its day of the month
+ok - Financial statements opens on the balance sheet for a fund
+ok - Assets equal liabilities plus fund balance, and the screen says so
+ok - The year's result that no close has moved yet is on its own line
+ok - It names the annual report exhibit it feeds (FASRG v20), and says the exhibit's own layout was not checked
+ok - A number opens the journal lines behind it
+ok - and the lines name what happened
+ok - Revenues and expenditures ends in the net change
+ok - Budget to actual shows what is left by function
+ok - A returned requisition shows why and can be fixed and sent again
+ok - Sending it again goes to the server
+ok - The requisition form asks what is being bought, with no account field
+ok - The review step shows the account the rule chose, and why
+ok - and sends the category, never an account code
+ok - A request no rule covers waits for Accounts Payable to code it
+ok - and coding it offers to make that the rule
+ok - An invoice on hold shows why it was held
+ok - An invoice on hold can be released back into the queue
+ok - The budget shows the full state account code
+ok - Repair parts the district buys are coded to supplies (6319), not contracted repair (6249)
+ok - A transfer inside one function is recommended without an unchecked source
+ok - Approving a transfer goes to the server
+ok - The chart of accounts shows each account's full state account code
+ok - Each function code is shown with the state's own name for it
+ok - The bond accounts carry real capital projects funds, not a placeholder
+ok - An account that is not a cost says so instead of showing a function
+ok - The screen says the combination of segments has not been checked
+ok - Search by object code narrows the chart of accounts
+ok - Search by name narrows it too
+ok - The new-account form says which part has not been checked
+ok - A new account goes to the server with its segments
+ok - The journal leads with the trial balance by fund
+ok - and every fund in the demo is in balance
+ok - The payable control account the system opened is in the ledger
+ok - The posting rules are shown in plain words, not as code
+ok - and the screen says they are data
+ok - The unchecked Appendix B matrices are flagged on the journal too
+ok - The overview shows cash by bank account
+ok - identifying the account by its last four digits only
+ok - and cash by fund beside it
+ok - No fund reads negative: the general fund has banked its receipts and the bond fund its bond sale
+ok - Every fund in the demo is in a bank account
+ok - The bank accounts screen lists them
+ok - with the two-year depository term
+ok - and says plainly that the full account number is stored nowhere
+ok - The two depository points that are not settled are flagged rather than stated
+ok - Each depository field cites the law behind it
+ok - The journal says nothing about a closed month when none is closed
+ok - Month-end close counts journal entries left as drafts
+ok - and bank accounts nobody has reconciled for the month (BF-08)
+ok - and whether payables agree with the invoices behind them
+ok - and says when everything on the district's month-end list is clear
+ok - and funds that do not balance
+ok - The budget ledger still says which side of the books it is
+ok - and points at the reconciliation screen now that it exists
+ok - Month-end close shows a checklist and a recommendation
+ok - Closing the month goes to the server
+ok - The overview keeps bond-funded pay applications apart from the operating budget
+ok - Entering an invoice sends it to enter_invoice
+ok - The All tab shows every invoice
+ok - Switching role signs in as the clerk
+ok - The clerk sees what needs them instead of the tiles
+ok - Each tile's count equals the rows of that kind in the list
+ok - An invoice counts down to its prompt-payment day
+ok - and the whole overview is one click away
+ok - Work orders lists the demo work
+ok - New work order goes to create_work_order
+ok - Updating a work order sends the new status
+ok - Recording an inspection sends each checklist answer
+ok - Approving a booking calls approve_reservation
+ok - The renter sees only the renter portal
+ok - A renter request does not choose the organization
+ok - Project detail shows phase, budget lines and commitments
+ok - Project detail: Contracts tab shows records
+ok - Project detail: Change orders tab shows records
+ok - Project detail: Pay applications tab shows records
+ok - Project detail: RFIs and submittals tab shows records
+ok - A contract shows its schedule of values and the 25 percent rule
+ok - Approving a change order calls approve_change_order
+ok - A pay application sends only the lines billed this period
+ok - The board report lists the month’s change orders and budget adjustments
+ok - Leave lists the requests waiting for a decision
+ok - Approving an absence calls approve_absence
+ok - The Balances tab shows each employee's leave
+ok - Time lists last week's timesheets waiting for approval
+ok - Approving a week calls approve_timesheet
+ok - The kiosk sends the clock key, employee ID and PIN
+ok - Someone with a second job picks which one they are clocking in to
+ok - A scanned badge clocks in with no PIN typed
+ok - A kept punch holds no readable employee ID or PIN
+ok - When the connection is back the kiosk sends what it kept, with its own time
+ok - Jobs and shifts lists extra duty
+ok - Jobs and shifts › Accounts shows its records
+ok - Jobs and shifts › Shifts shows its records
+ok - Jobs and shifts › Places and badges shows its records
+ok - Jobs and shifts › Comp time shows its records
+ok - Jobs and shifts › Grant time shows its records
+ok - A split typed on one line is sent as accounts and percents
+ok - Positions shows who is leaving, paused and gone
+ok - and the position they hold says so
+ok - The form says when access ends
+ok - Notice is sent with the last day
+ok - End access now asks once more, then sends it
+ok - The bond page names its district
+ok - Give a role offers the campuses and the departments
+ok - and a campus offers campus titles
+ok - and a department its own
+ok - A campus role is sent like a department's
+ok - and a role is ended from the same screen
+ok - Add campus offers the places on Shared records
+ok - Relations lists discipline on its first tab
+ok - Assigning an investigation sends the investigator
+ok - My team lists the weeks to approve and the extra duty to decide
+ok - Approving extra duty calls decide_extra_duty
+ok - Subs lists the substitutes’ days to confirm for pay
+ok - The time clock on My day asks which job
+ok - Signing a time record sends the percent for each account
+ok - How my pay is figured opens My HR inside the Employee Stack
+ok - Opening My HR keeps the teacher signed in as the teacher
+ok - Nothing on the teacher's pages signs her in as the Director of Human Resources
+ok - The teacher's menu shows only her own screens
+ok - A link into another stack never changes who you are
+ok - The principal sees requests to approve and absences next to a weekend
+ok - Campus absences lists requests waiting for approval
+ok - Approving a campus absence calls approve_absence
+ok - The fill board lists open and filled sub jobs
+ok - Posting a sub job sends the position, the reason and a weekday
+ok - A sub job link opens without signing in
+ok - Accepting shows the confirmation code
+ok - The public bond dashboard opens without a stack or sign-in
+ok - Import: Check first, then Load sends the same rows
+ok - The top bar says this is your private sandbox
+ok - Start over clears the sandbox and returns to the roles
+ok - On a phone the top bar has no Start over
+ok - Start over asks first, and Cancel deletes nothing
+ok - Start over in Settings clears the private copy and returns to the people
+ok - The roles fit a phone screen
+ok - A stack screen fits a phone screen
+ok - The network map opens in the 3D view
+ok - The 3D map draws
+ok - Turning 3D off is remembered
+ok - An old Purchasing link opens Contracts in the Business and Finance Stack
+ok - Core › Stacks lists each stack with its one chief and its departments
+ok - Core › Stacks shows the events that connect stacks
+ok - The bell shows the unread count (CM-01)
+ok - and clicks through to the notifications
+ok - A required notification stays in the app whatever the person chooses
+ok - Core › Security: the district picks the groups that must use a second sign-in step, and administrators are always on
+ok - Core › Security: a reset for a lost phone waits for a second administrator, who approves or declines it
+ok - A step the server refuses for an old code asks for a new code, then tries once more
+ok - Core › Backups: a new key and a new storage place each wait for a second person
+ok - Core › Backups: the history shows what failed and offers the ready copy, and the schedule is in Central time
+ok - Make a backup key: the key is made in the browser, with a plain warning about the private key file
+ok - Only the public key is sent; the private key never leaves the browser
+ok - Sign-in security: a person sees their own apps and why their role needs the step, and is asked to add a spare
+ok - Removing the last app asks the server first, and stops with its reason when the role needs it
+ok - With sign-up off, the front page asks how a district works and links the community page
+ok - and offers no pilot, only a sign-in link at the foot
+ok - The front page links the guide
+ok - People whose district exists can still sign in, and new sign-ups say they are paused
+ok - and a signed-in person gets no setup wizard
+ok - Signed out, the start page offers Google sign-in and links the terms
+ok - and a Microsoft button beside it (ID-01)
+ok - which says "not connected in this demo" while the project has not turned Microsoft on
+ok - Signed in, the wizard offers the seventeen live stacks, and none is coming soon
+ok - The wizard lists every stack in the catalog
+ok - Creating sends the name, the stacks and the terms
+ok - Your organization opens with the stacks you picked
+ok - Core is always on in your organization
+ok - A stack opens with your Director hat
+ok - The pilot reminds you not to load student records
+ok - A sign-in that owes the second step gets a code screen, not a sign-out
+ok - A wrong code says so, and the server is told nothing
+ok - The right code is checked, the server is told, and the district opens
+ok - Setting up shows the code to scan as a picture and the key to type, for an authenticator app
+ok - Right after the first app, a spare on another device is offered
+ok - and it can be skipped
+ok - Before the date, the person keeps working and sees when to set it up, with Set up now
+ok - and can put it off
+ok - A district's portal page lists its open portals under its own name
+ok - including the teacher portal, open because Teaching and Learning is on (0097)
+ok - and the three portals a family or a teacher uses lead the directory as one set (0097)
+ok - The family portal shows the parent's students
+ok - with what the parent can see and the family members they invited
+ok - The family portal shows the bus for the parent's child, late or not and whether it is near, with no point written out
+ok - Inviting a family member sends the address and what they may see
+ok - A welcome link registers the account, then drops the token from the address
+ok - Family grades show work not graded yet, with how long it has waited, never as a zero
+ok - A parent sees the progress notice with the average and the law behind it
+ok - Signing sends the typed name, the conference request and a verifying record (TEC §28.022(e))
+ok - A printable handwritten option is always offered (TEC §28.022(e))
+ok - A parent reviews the teaching materials for their student's classes (TEC §26.006)
+ok - A parent can ask the board for a review of a subject the student takes (TEC §26.0061)
+ok - The student portal shows Mia's to-do list
+ok - Turning in work sends it to submit_work
+ok - The teacher portal opens for a teacher
+ok - and says how many classes they have
+ok - and how much work is waiting, which is the number a teacher opens it for
+ok - Each class shows what it has waiting
+ok - and it hands off to the gradebook in the app rather than grading here
+ok - The gradebook shows "Not graded yet" and a high alert for grading past the window
+ok - A cell opens the grade dialog with score, missing and excused
+ok - The campus view lists teachers with overdue grading, and each count opens the work
+ok - A teacher sees notices waiting for a parent signature, flagged when overdue
+ok - A returned paper notice is recorded with the signer
+ok - The notice tracker lists teachers, and each count opens the notices
+ok - The eligibility watch lists students below 70 and holds decisions until the period ends
+ok - The library shows District Approved, Campus Shared and personal materials
+ok - A teacher sees a supplemental agreement to sign, with the law behind it
+ok - Approvers see what is waiting for them
+ok - Signing an agreement sends the typed name
+ok - An item opens with its seal, lineage, history, fork and use in class
+ok - Fork copies it into the teacher's library
+ok - New material saves with its TEKS and stays private by default (TEC §31.154(c))
+ok - TEKS coverage counts District Approved materials per course
+ok - and each count opens the standards behind it
+ok - Material reviews lists a parent's request waiting for the board
+ok - TEA's CASE file is read with each standard's 19 TAC place
+ok - The TEKS are checked, then loaded through the standards import with TEA's text unchanged
+ok - A tool's score waits for the teacher, shown as it would enter the gradebook
+ok - Opening a tool starts the LTI 1.3 login at the tool with the platform's hints, and no names
+ok - Accepting sends the teacher's decision
+ok - OneRoster files are read in the browser and previewed first
+ok - The preview names what didn't match
+ok - Teachers see how to add the Claude connector and what it can do
+ok - A teacher's own material shows its Drive file and offers Drive and Canva
+ok - A pasted Drive link goes to the server to be checked and attached
+ok - Core › Connections shows both keys for each connection and the LTI platform values
+ok - The jobs portal opens for the district
+ok - and lists the demo jobs, each marked as a sample posting
+ok - and still does for someone who has already opened the demo
+ok - A sample job says it isn’t real and shows a made-up applicant
+ok - and has nothing to type into or upload
+ok - Sending it sends no personal details and saves no profile
+ok - The Board page shows a published agenda, and says minutes are posted once the Board approves them
+ok - and a recording the district put online, with no packet, question or draft minutes on it
+ok - The trustee portal opens for a trustee, with the upcoming meetings and a way to ask about each
+ok - It says the answer goes to every trustee, lets the trustee withdraw their waiting question, and shows their own training
+ok - Asking sends the district, the meeting and the question
+ok - A packet opens at its own address and says opening is counted, not named
+ok - and the back link returns to the trustee portal
+ok - Phone: what needs you fits the screen
+ok - Phone: every target in the list is at least 44 pixels tall
+ok - Phone: an approval fills the screen and every choice is at least 44 pixels tall
+ok - Phone: receiving opens the camera for the packing slip
+ok - Phone: the photo is hashed, stored, filed with the order, and the order received
+ok - Signing link: the signer sees their two fields and the earlier signature, locked
+ok - Signing link: a typed signature is adopted and submitted as an image
+ok - Signing link: an uploaded PDF is asked for with the signer's own sign-in, and opens with their fields
+ok - Verify: the file's fingerprint is computed in the browser and only the fingerprint is sent
+ok - Contracts: Signatures on a contract lists its envelopes, asked by stack, kind and record
+ok - Scan a document: the demo offers six made-up papers, and says nothing is sent until you say so
+ok - Scan a document: a PDF invoice is read here, recognized, and offered to its order, with why
+ok - Scan a document: nothing is sent on recognition alone, and the kind can be corrected
+ok - Scan a document: the invoice form opens filled in, for a person to check
+ok - Scan a document: an Excel packing slip is read here and recognized
+ok - Scan a document: a packing slip opens the count, line by line
+ok - Scan a document: the person's count is what is recorded, with the slip
+ok - Scan a document: a photo of a receipt is read on this device under the browser policy
+ok - Scan a document: a receipt offers reimbursement
+ok - Scan a document: a Word contract is read here and recognized
+ok - Contract review: the form says it does not replace counsel or Purchasing
+ok - Contract review: every open check shows what it found, its source and the day it was read
+ok - Contract review: it cannot be cleared while something is open
+ok - Contract review: an answer is saved against its check
+ok - Contract review: what it checks lists every rule and what it does not cover
+ok - Signatures: no stack's menu has it, and its page still opens from a link
+ok - Signatures: New envelope creates the draft and opens it
+ok - App: without a person it opens on sign-in, with the demo district's people to try
+ok - App: the sign-in screen carries the Orbit, a core with four rings, on black in either theme
+ok - App: choosing a person is the demo's own start_demo
+ok - App: the to-dos and the red count come from my_work()
+ok - App: under the to-dos, the stacks this person works in
+ok - App: they are called Stacks, and a short list is not folded
+ok - App: Working as lists each person once
+ok - App: a to-do points at its stack's own screen
+ok - App: Scan a document is in reach at the bottom of the list
+ok - App: a to-do past its due day has a red left edge and the words "Past due"; one with no due date is plain
+ok - App: the documents a person sent or signed are one link under the to-dos
+ok - App: nothing on the list can be ticked off or decided there
+ok - App: the first to-do starts within 20% of a phone screen (155px of 844)
+ok - App: My role and My employee file sit side by side on a phone
+ok - App: opening a to-do asks the stack for its checks (my_work_review)
+ok - App: the card shows each check as passed, needs review or stop
+ok - App: a check that did not pass says how to correct it
+ok - App: the recommendation follows the checks
+ok - App: the card has no decision on it, only the way into the stack
+ok - App: each check resolves after the one before it (0.55, 1.1, 1.65s)
+ok - App: the recommendation appears after the last check
+ok - App: opening a to-do keeps the same person in the demo
+ok - App: the employee file is the Employee Stack's my_day(): pay stubs and leave balances
+ok - App: a band says which side you are on
+ok - App: nothing runs off a phone's screen
+ok - App: Settings has Change user in the demo
+ok - App: the superintendent's stacks are folded into one line
+ok - and open with a tap
+ok - App: the dashboard shows the measures my_measures() marks as shown
+ok - App: the measures sit under the goal they serve and the district priority it carries out
+ok - App: it opens on what went well and one good next step
+ok - App: a color is always beside the word that says it
+ok - App: the to-do count stays on its tab while the dashboard is open
+ok - App: every number opens the records behind it
+ok - App: a measure opens to its four-week periods, the numbers in a table, and how it is counted
+ok - App: Customize saves the person's choice through save_my_measures()
+ok - App: a leader sees every goal and can change only the ones they lead
+ok - App: a target is saved through save_measure_target(), with the reason people see
+ok - App: it can be added to a phone, and with no push keys set it offers nothing it cannot do
+ok - App: the assistant answers kindly, knows it is a maintenance problem, and asks for the campus first
+ok - App: nothing is sent while it is still asking
+ok - App: it asks only for what is still missing, one question at a time
+ok - App: it worked out the problem and the kind of work itself, and took the campus and room from the answers
+ok - App: the stack's own checks run as a check card before anything is sent
+ok - App: still nothing sent
+ok - App: pressing Send it submits once, through the stack, and says what was opened
+ok - App: a "how many" question is answered in words with the number my_measures() publishes, where the person is, and sends nothing
+ok - App: the assistant also takes a person where they ask to go
+ok - App: the microphone says where the sound may go before it listens
+ok - App: what was heard is asked as if typed, and the question is spoken without reading out the buttons
+ok - App: a spoken request is read back, and nothing is sent before a yes
+ok - App: a spoken yes after the read-back sends the request once, as Siri does
+ok - App: a spoken cancel sends nothing
+ok - No script errors
+1038 checks
