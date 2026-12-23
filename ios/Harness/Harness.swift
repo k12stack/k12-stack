@@ -29,10 +29,13 @@ struct Root: View {
     @State private var opening: OpeningStyle = .film
     @State private var openingStarted = Date.now
     var body: some View {
-        Group {
-            if loading { ProgressView("Opening K12 Stack") } else { ZStack { Backdrop(); Text("The app's first screen").font(.title2.bold()) } }
-        }
-        .frame(maxWidth: Probe.old ? nil : .infinity, maxHeight: Probe.old ? nil : .infinity)
+        if Probe.old { layers(Group { screens }) } else { layers(ZStack { screens }.frame(maxWidth: .infinity, maxHeight: .infinity)) }
+    }
+    @ViewBuilder private var screens: some View {
+        if loading { ProgressView("Opening K12 Stack") } else { ZStack { Backdrop(); Text("The app's first screen").font(.title2.bold()) } }
+    }
+    private func layers(_ base: some View) -> some View {
+        base
         .overlay {
             switch opening {
             case .film, .still:

@@ -42,22 +42,22 @@ jobs:
         timeout-minutes: 1
         working-directory: ios/Harness
         run: |
-          ./sheet s.png 6 $(for v in before after; do for i in 1 2 4 6 8 11; do echo phone-up-$v-$i.jpg; done; done); ./chunk s.png . | sed 's/title=piece/title=phone-up piece/'
+          ./sheet s.png 6 $(for v in before after; do for i in 1 3 7 9 12 18; do echo phone-up-$v-$i.jpg; done; done); ./chunk s.png . | sed 's/title=piece/title=phone-up piece/'
       - name: Picture phone-side
         if: always()
         timeout-minutes: 1
         working-directory: ios/Harness
         run: |
-          ./sheet s.png 6 $(for v in before after; do for i in 1 2 4 6 8 11; do echo phone-side-$v-$i.jpg; done; done); ./chunk s.png . | sed 's/title=piece/title=phone-side piece/'
+          ./sheet s.png 6 $(for v in before after; do for i in 1 3 7 9 12 18; do echo phone-side-$v-$i.jpg; done; done); ./chunk s.png . | sed 's/title=piece/title=phone-side piece/'
       - name: Picture pad-up
         if: always()
         timeout-minutes: 1
         working-directory: ios/Harness
         run: |
-          ./sheet s.png 6 $(for v in before after; do for i in 1 2 4 6 8 11; do echo pad-up-$v-$i.jpg; done; done); ./chunk s.png . | sed 's/title=piece/title=pad-up piece/'
+          ./sheet s.png 6 $(for v in before after; do for i in 1 3 7 9 12 18; do echo pad-up-$v-$i.jpg; done; done); ./chunk s.png . | sed 's/title=piece/title=pad-up piece/'
       - name: Picture pad-side
         if: always()
         timeout-minutes: 1
         working-directory: ios/Harness
         run: |
-          ./sheet s.png 6 $(for v in before after; do for i in 1 2 4 6 8 11; do echo pad-side-$v-$i.jpg; done; done); ./chunk s.png . | sed 's/title=piece/title=pad-side piece/'
+          ./sheet s.png 6 $(for v in before after; do for i in 1 3 7 9 12 18; do echo pad-side-$v-$i.jpg; done; done); ./chunk s.png . | sed 's/title=piece/title=pad-side piece/'
