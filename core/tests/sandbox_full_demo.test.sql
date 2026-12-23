@@ -153,8 +153,8 @@ select t_ok(current_org() = :'box6' and t_allowed(ai_check('Gemma on this device
             'A staff member in a sandbox may use the model on the device and the vendor approved before it, and no vendor the district has not approved');
 reset role;
 -- The copy takes longer than a signed-in call is normally allowed on the hosted database (0181).
-select t_ok((select count(*) >= 1 and bool_and(exists (select 1 from unnest(p.proconfig) c where c like 'statement_timeout=%')) from pg_proc p
-              where p.pronamespace = 'public'::regnamespace and p.prosrc like '%_clone_org(%' and p.proname <> '_clone_org'),
+select t_ok((select count(*) >= 2 and bool_and(exists (select 1 from unnest(p.proconfig) c where c like 'statement_timeout=%')) from pg_proc p
+              where p.pronamespace in ('public'::regnamespace, 'ops'::regnamespace) and p.prosrc ~ '_clone_org\(|ops\.copy_demo\(' and p.proname not in ('_clone_org', 'copy_demo')),
             'Every function that copies a district carries its own time limit');
 
 -- Loading the demo again while visitors' sandboxes exist touches only the demo district (0184). The seed linked every
