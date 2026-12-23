@@ -26,6 +26,7 @@ function roles(ctx, problem) {
       <p>Choose a role, yours or one you\u2019re curious about. You\u2019ll see that person\u2019s to-dos and the work they do. No password, and your changes stay in your own private copy.</p>
       ${problem ? `<div class="notice dark">${esc(problem)}</div>` : ''}
       ${now ? `<p><button type="button" class="cta" data-role="${esc(now.key)}">Continue as ${esc(label(now))}</button></p>` : ''}
+      <p><a class="cta ghost" href="#/setup/new">Start your district</a></p>
       <label class="rolefind">Find a role<input type="search" id="rolefind" placeholder="Principal, bus driver, invoices\u2026" autocomplete="off"></label></section>
     <p id="norole" class="muted" role="status" hidden>No role matches that. Try another word, or <a href="#/all">browse by stack</a>.</p>
     ${groups.map(g => `<section class="rolegroup"><h2 class="grouphead">${esc(g.group)}</h2><div class="rolegrid">${g.list.map(card).join('')}</div></section>`).join('')}

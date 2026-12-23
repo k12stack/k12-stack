@@ -43,7 +43,7 @@ export default {
         { h: 'What it does', html: s => `${esc(s.purpose || s.name)}<div class="small muted">${esc(when(s.at))}</div>` }, { h: 'What stopped it', html: s => `<span class="small">${esc(s.why || '')}</span>` },
         { h: '', html: s => `<button class="ghost sm" data-again="${s.event}" data-stack="${esc(s.stack)}">Try again</button>` }], { search: false })) : '') +
       (two ? arch.architectCard(two) : '') +
-      `<div class="cols">` + card('Set up a district in this order', `<ol class="numlist">
+      `<div class="cols">` + card('Set up a district in this order', `<p><a class="btn primary" href="#/setup">Open the setup board</a> <a class="btn ghost" href="#/api">API</a></p><ol class="numlist">
           <li><b>System Architects</b>: name a second one. The district keeps at least two.</li>
           <li><b>Settings</b>: district name, branding, sign-in, fiscal year, thresholds.</li>
           <li><b>Org chart</b>: chief offices, departments and campuses; give each one to a chief.</li>
@@ -166,7 +166,7 @@ export default {
     const nameOf = id => catalog.find(c => c.app_id === id)?.name || (id === 'core' ? 'Core Stack' : id);
     const off = catalog.filter(c => c.status === 'live' && !apps.includes(c.app_id));
     main().innerHTML = head('Stacks', 'Your district decides who runs each stack and which departments do its work. The chief shown is the one your own org chart puts it under \u2014 rename an office or move a department and this follows. Inside each department people hold one of five roles: Clerk, Specialist, Manager, Assistant Director, Director. No two stacks share a screen or a department.',
-        off.length ? '<button class="primary" id="add">Add a stack</button>' : '') +
+        (off.length ? '<button class="primary" id="add">Add a stack</button>' : '') + '<a class="btn ghost" href="#/setup">Set up or turn off a stack</a>') +
       card('Who owns what', table(catalog, [
         { h: 'Chief', html: c => { const held = heldBy(c.app_id);
             if (held.length) return held.map(h => `<b>${esc(defaultOf(h.chief)?.short || h.chief)}</b> <span class="muted">${esc(h.chief_name)}</span>`).join('<br>');

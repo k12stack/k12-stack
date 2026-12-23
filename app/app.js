@@ -57,7 +57,7 @@ async function ensureSession() {
 const later = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } },
                 set: (k, v) => { try { sessionStorage.setItem(k, v); } catch { /* ignore */ } },
                 del: k => { try { sessionStorage.removeItem(k); } catch { /* ignore */ } } };
-const isDistrict = me => !!(me && me.signed_in && me.org && me.org.kind === 'district');
+const isDistrict = me => !!(me && me.org && (me.signed_in && me.org.kind === 'district' || me.org.practice));   // a practice district works like a real one (0500)
 
 async function signOut() {
   await sb.auth.signOut();
@@ -89,6 +89,8 @@ async function boot() {
   if (/^#\/accept\//.test(location.hash)) return (await import('./pages/campus.js')).acceptRoute(decodeURIComponent(location.hash.slice('#/accept/'.length)), { logo, themeBtn }); // a sub's one-time job link: no sign-in
   try { await ensureSession(); } catch (e) { return launcher(e.message); }
   if (/^#\/start/.test(location.hash)) return (await import('./start.js')).startPage({ state, account, bindAccount, later, open: signupOpen(), COMMUNITY }); // sign-in, your organizations, the setup wizard
+  if (/^#\/setup(\/|$)/.test(location.hash)) return (await import('./setup.js')).setupRoute({ state });   // start your district, any file, lists out
+  if (/^#\/api$/.test(location.hash)) return (await import('./api-settings.js')).apiRoute({ state });
   if (!state.personas.length) { try { state.personas = await sel('demo_personas', 'key,label,description,stack,role_label,is_default,sort,person', q => q.order('sort')); } catch { /* not set up */ } }
   const want = route();
   // Arriving from the App (app/me/) is a step in that person's work too: keep the same person.
@@ -210,11 +212,11 @@ function districtLauncher(problem) {
   const offList = OPERATIONS.filter(s => s.live && !on.has(s.id));
   $('#app').innerHTML = `<div class="launch-wrap">
     <header class="lnav"><a class="logo" href="#/">${logo()}</a>${themeBtn}<span class="lnav-r">${esc(me.org.name)} · ${account(me)}</span></header>
-    <section class="hero"><div class="eyebrow">Your organization · cloud pilot</div>
+    <section class="hero"><div class="eyebrow">${me.org.practice ? 'Practice district · made-up data only, deleted after 7 days' : 'Your organization · cloud pilot'}</div>
       <h1>${esc(me.org.name)}</h1>
       <p>Core sets up your people, org chart, approval paths and settings. Open a stack to work in it. The cloud pilot is for operations data: please don't load student records.</p>
       ${problem ? `<div class="notice dark">${esc(problem)}</div>` : ''}
-      <p><a class="cta ghost" href="/me">Your to-dos</a></p></section>
+      <p><a class="cta" href="#/setup">Set up your district</a> <a class="cta ghost" href="/me">Your to-dos</a> <a class="cta ghost" href="#/api">API</a>${me.org.practice ? ' <button class="cta ghost" id="todemo">Back to the demo</button>' : ''}</p></section>
     <section class="layer"><div class="layerhead"><span class="eyebrow">Layer 1</span><h2>Core Stack</h2><p>You set this up as the System Architect.</p></div>
       <button class="stack core live" data-s="core"><div class="stacktop"><span class="no">00</span><span class="badge live">System Architect</span></div>
         <h3>${esc(CORE.name)}</h3><div class="tag">${esc(CORE.tag)}</div><p>${esc(CORE.blurb)}</p><span class="open">Open Core</span></button></section>
@@ -226,6 +228,7 @@ function districtLauncher(problem) {
   </div>`;
   bind('.stack.live', 'click', (e, el) => go(el.dataset.s));
   bindAccount();
+  $('#todemo')?.addEventListener('click', async () => { try { await rpc('use_practice', { p_on: false }); state.me = null; boot(); } catch (e) { toast(e.message, 'bad'); } });
   $('#addstacks')?.addEventListener('click', async () => {
     const ids = [...document.querySelectorAll('.addstacks input:checked')].map(i => i.value);
     if (!ids.length) return toast('Pick at least one stack.', 'bad');
@@ -259,7 +262,7 @@ function renderShell(stack, menu) {
     </aside>
     <div class="workarea"><div class="topbar"><button class="ghost menu" id="menu" aria-label="Menu" aria-expanded="false">☰</button><span class="crumb">${esc(me.district || '')} · ${esc(STACK_NAMES[stack] || '')}</span>
       ${stack === 'business_office' ? `<form class="topsearch" id="fsearch" role="search"><input type="search" id="fq" placeholder="Search vendors, orders, invoices, checks, accounts or an amount" aria-label="Search Business and Finance"></form>` : ''}
-      ${me.org?.kind === 'sandbox'
+      ${me.org?.practice ? `<span class="demo">Practice district, made-up data only</span>` : me.org?.kind === 'sandbox'
         ? `<span class="demo" title="Only you can see this copy. It is deleted after 7 days${me.org.expires_at ? ` (${new Date(me.org.expires_at).toLocaleDateString()})` : ''}.">Your private sandbox</span><button class="ghost small" id="resetbox" title="Throw away your changes and start from a fresh copy">Start over</button>`
         : isDistrict(me) ? `<span class="demo" title="The cloud pilot is for operations data. Don't load student records.">Pilot · no student records</span>`
         : `<span class="demo">Synthetic demo data</span>`}${me.person ? `<button class="ghost small" id="scandoc" aria-label="Scan a document">Scan<span class="wide"> a document</span></button>${bellButton()}` : ''}${themeBtn}${settingsBtn}</div><main id="main" tabindex="-1"></main></div>`;
@@ -299,6 +302,7 @@ async function render() {
   try { await (page || (() => (main().innerHTML = head(state.view, 'Coming soon.'))))(ctx);
     if (state.view === 'Settings') { const { demoLine } = await import('./settings.js'); if (state.view === 'Settings') main().insertAdjacentHTML('afterbegin', demoLine(state.me, state.me.role_label)); } }
   catch (e) { main().innerHTML = head(state.view) + `<div class="notice">${esc(e.message)}</div>`; }
+  import('./setup.js').then(m => m.onScreen(ctx, state.view, isDistrict(state.me))).catch(() => {});
   // The tab and a screen reader say which screen this is, and the keyboard starts at its top (WCAG 2.4.2, 2.4.3)
   const screen = `${ctx.stack}/${state.view}`, h1 = main()?.querySelector('h1');
   document.title = `${h1?.textContent.trim() || state.view} · ${(STACK_NAMES[ctx.stack] || '').replace(/ Stack$/, '')} · K12 Stack`;
@@ -327,7 +331,7 @@ async function importPage({ stack }) {
         <button class="ghost" id="tpl" type="button">Download CSV template</button></form>
         <p>${esc(k.description)} <span class="muted">Who can load it: ${esc(k.who)}.</span></p>
         ${table(k.columns, [{ h: 'Column', html: c => `<code>${esc(c.name)}</code>` }, { h: 'Required', html: c => c.required ? pill('Required', 'warn') : '' }, { h: 'Type', k: 'type' }, { h: 'Help', k: 'help' }, { h: 'Example', k: 'example' }])}`) +
-    card('Upload', `<form class="row"><label>Sheet (CSV or Excel)<input type="file" id="file" accept=".csv,.xlsx,.xls"></label>
+    card('Upload', `<p>Your export has other column names, or is a Word file or a PDF? <a href="#/setup/${stack}/${k.kind}">Match its columns</a>.</p><form class="row"><label>Sheet (CSV or Excel)<input type="file" id="file" accept=".csv,.xlsx,.xls"></label>
           <button class="ghost" id="check" disabled>Check</button><button class="primary" id="load" disabled>Load</button></form><div id="result" role="status"></div>`) + '<div id="loads"></div>';
   const big = await import('./loads.js'); big.loadsCard($('#loads'));
   bind('#kind', 'change', async (e, s) => { state.importKind = s.value; await render(); });
