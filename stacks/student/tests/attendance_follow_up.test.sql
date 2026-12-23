@@ -98,6 +98,7 @@ select t_ok(not t_allowed(attendance_letter(:'l1')), 'A principal at another cam
 select t_ok(t_allowed(decide_attendance_letter(:'l1', 'Sent back', 'Say which school phone to call.')), 'The assistant principal sends it back');
 \set WHO :SEC
 :as_person
+select t_ok(attendance_letter(:'l1') ->> 'sent_back' = 'Say which school phone to call.', 'The office reads why');
 select t_ok(t_allowed(save_attendance_letter(:'l1', 'Attendance of Ava Sample', 'Dear Maria Sample, please call the school office about five absences.')), 'The office changes the words');
 \set WHO :AP
 :as_person
@@ -109,6 +110,21 @@ select t_ok(not t_allowed(email_attendance_letter(:'l1')), 'Email is off until t
 select t_ok(not t_allowed(record_letter_delivery(:'l1', 'Text message')) and not t_allowed(record_letter_delivery(:'l1', 'Mail', current_date - 30)), 'Delivery is one of the ways listed, after it was approved');
 select t_ok(t_allowed(record_letter_delivery(:'l1', 'Certified mail')), 'The office records how and when it went');
 select t_ok(attendance_follow_up() #>> '{list,0,next}' = 'Prevention plan', 'The letter answers the first count, and the plan is next');
+-- counsel's answer is about the words counsel read
+\set WHO :STUD
+:as_person
+select t_ok(t_allowed(save_attendance_template(jsonb_build_object('id', :'t1', 'name', 'First notice', 'title', 'Attendance of {student}', 'body', 'Dear {parent}, {student} at {campus} was away {absences} days without an excuse: {days}.', 'counsel', 'Lee Counsel, this week'))), 'Counsel''s answer is recorded with the wording');
+\set WHO :SEC
+:as_person
+select draft_attendance_letter(:'AVA', :'MOM', :'t1') ->> 'id' as l3 \gset
+select t_ok(not (attendance_letter(:'l3') ->> 'unverified')::boolean, 'A letter in those words isn''t marked');
+select t_ok(t_allowed(save_attendance_letter(:'l3', 'Attendance of Ava Sample', 'Dear Maria Sample, other words that nobody in counsel read.')) and (attendance_letter(:'l3') ->> 'unverified')::boolean, 'Changed words are marked UNVERIFIED again');
+select t_ok(t_allowed(decide_attendance_letter(:'l3', 'Withdrawn')), 'and it is withdrawn');
+\set WHO :STUD
+:as_person
+select t_ok(save_attendance_template(jsonb_build_object('id', :'t1', 'name', 'First notice', 'title', 'Attendance of {student}', 'body', 'Dear {parent}, {student} at {campus} was away {absences} days without an excuse: {days}. New words.', 'counsel', 'Lee Counsel, this week')) ->> 'note' like '%that answer came off%', 'Rewording a letter takes counsel''s answer off');
+\set WHO :SEC
+:as_person
 -- the other parent's address is confidential by court order
 select draft_attendance_letter(:'AVA', :'DAD', :'t1') ->> 'id' as l2 \gset
 select t_ok(attendance_letter(:'l2') ->> 'address' is null and not attendance_letter(:'l2')::text like '%Hidden%' and attendance_letter(:'l2') ->> 'address_note' like 'This address is confidential%', 'A confidential address is never shown or printed');
@@ -148,10 +164,12 @@ select t_ok(not t_allowed(review_attendance_packet(:'k1')), 'Whoever put it toge
 select t_ok(review_attendance_packet(:'k1') ->> 'reason' like 'Still missing from the file: Copy of the attendance policy%', 'A paper the district asks for is still missing');
 select t_ok(t_allowed(add_packet_paper(:'k1', :'p1', current_date, 'Front office file')) and t_allowed(review_attendance_packet(:'k1')), 'With it there, the principal reviews the file');
 select t_ok(not t_allowed(add_packet_paper(:'k1', :'p1', current_date, 'Somewhere else')), 'A reviewed file doesn''t change');
+select t_ok(close_attendance_follow_up(:'AVA', 'Attendance improved') ->> 'reason' like 'A reviewed referral file has no answer yet%', 'The follow-up can''t close while a reviewed file has no answer');
 select t_ok(t_allowed(record_packet_result(:'k1', false, current_date, 'The plan is working; not referred.')) and attendance_packet(:'k1') ->> 'status' = 'Not filed', 'A person records what the district decided');
-select t_ok(t_allowed(close_attendance_follow_up(:'AVA', 'Attendance improved')), 'and the follow-up closes');
+select prepare_attendance_packet(:'AVA') ->> 'id' as k2 \gset
+select t_ok(t_allowed(close_attendance_follow_up(:'AVA', 'Attendance improved')) and attendance_packet(:'k2') ->> 'status' = 'Not filed', 'and the follow-up closes, with any file nobody reviewed');
 reset role;
-select t_ok((select sha256 = encode(sha256(convert_to(extensions.pgp_sym_decrypt(content_enc, _sis_key()), 'UTF8')), 'hex') from attendance_packets), 'The reviewed file is sealed');
+select t_ok((select sha256 = encode(sha256(convert_to(extensions.pgp_sym_decrypt(content_enc, _sis_key()), 'UTF8')), 'hex') from attendance_packets where id = :'k1'), 'The reviewed file is sealed');
 select t_ok(not exists (select 1 from events where payload::text ~ 'Ava|Sample') and not exists (select 1 from notifications where title || body ~ 'Ava'), 'No event and no notice names the student');
 select set_config('k12.sis_key', '', false);
 set role authenticated;

@@ -37,7 +37,12 @@ select t_ok(not t_allowed(decide_discipline_request((:'r'::jsonb ->> 'id')::uuid
 select t_ok(exists (select 1 from jsonb_array_elements(discipline_limits() -> 'waiting') w where (w ->> 'can_decide')::boolean), 'Student Services sees it waiting');
 select t_ok(not t_allowed(decide_discipline_request((:'r'::jsonb ->> 'id')::uuid, 'Refused')), 'An answer says why');
 select t_ok(t_allowed(decide_discipline_request((:'r'::jsonb ->> 'id')::uuid, 'Refused', 'Far longer than anything we do.')), 'Student Services refuses');
+\set WHO :AP
+:as_person
+select t_ok(incident_detail(:'inc') #>> '{waiting,0,answer}' = 'Far longer than anything we do.', 'The campus reads the answer on the incident');
+select t_ok(assign_discipline_action(:'inc', :'AVA', 'OSS', current_date - 40, 1) ->> 'reason' like 'The first day can%', 'A removal can''t be dated before the incident');
 reset role;
+select t_ok((select position('longer' in encode(answer_enc, 'escape')) from discipline_requests) = 0, 'and the answer is ciphertext in the table');
 select t_ok((select count(*) from discipline_actions) = 0 and (select title from notifications where topic = 'student.discipline_decided' and person = :'AP') = 'A removal you asked for was refused', 'No removal was made, and the campus is told without a name');
 set role authenticated;
 
@@ -118,3 +123,8 @@ reset role; update settings set value = 'false' where key = 'sis_discipline_long
 select t_ok(not coalesce((assign_discipline_action(:'inc', :'CAL', 'ISS', current_date, 20) ->> 'waiting')::boolean, false), 'The district can turn the watch number check off');
 reset role;
 select t_ok(not exists (select 1 from events where payload::text ~ 'Ava|Private words'), 'No event names a student or carries a note');
+-- A reminder past the end of the school calendar has no day yet, and gets one when the calendar is entered
+update discipline_due set due_on = null, counted_from = (select max(day) from school_days where kind = 'instruction' and campus is null) where done_on is null and limit_id = :'l4';
+select t_ok((select bool_and(_due_day(d) is null) from discipline_due d where done_on is null and limit_id = :'l4'), 'Past the calendar no day is guessed');
+insert into school_days (year, day, kind) select (select id from school_years where status = 'Current'), (select max(day) from school_days) + n, 'instruction' from generate_series(1, 2) n;
+select t_ok((select bool_and(_due_day(d) = (select max(day) from school_days)) from discipline_due d where done_on is null and limit_id = :'l4'), 'and once the days are entered the reminder has its day');

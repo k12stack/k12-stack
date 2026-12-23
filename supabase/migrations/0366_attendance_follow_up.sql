@@ -1,4 +1,4 @@
--- 0366: attendance follow-up, warning letters and a referral file (docs/work-orders/2026-12-23-attendance-and-discipline-limits.md).
+-- 0366: attendance follow-up, warning letters and a referral file (docs/work-orders/2026-12-23-attendance-and-discipline.md).
 -- Student Records Stack, module `student`.
 --
 -- What was wrong, each reproduced on a copy of the demo before this file:
@@ -108,7 +108,7 @@ create table attendance_letters (
   drafted_by   uuid not null references people(id), drafted_at timestamptz not null default now(),
   approved_by  uuid references people(id), approved_at timestamptz,
   sha256       text,                                -- of the text as it was approved
-  sent_back    text,                                -- why an approver sent the draft back
+  sent_back_enc bytea,                              -- why an approver sent the draft back
   delivered_on date, delivered_how text, delivered_by uuid references people(id), emailed_at timestamptz,
   check (approved_by is null or approved_by <> drafted_by),
   check (status not in ('Approved', 'Delivered') or (approved_by is not null and sha256 is not null)),
@@ -130,7 +130,7 @@ create table attendance_packets (
   content_enc bytea, sha256 text,                   -- frozen when it is reviewed
   prepared_by uuid not null references people(id), prepared_at timestamptz not null default now(),
   reviewed_by uuid references people(id), reviewed_at timestamptz,
-  result_on   date, result_by uuid references people(id), result_note text,
+  result_on   date, result_by uuid references people(id), result_note_enc bytea,
   check (reviewed_by is null or reviewed_by <> prepared_by)
 );
 create table attendance_packet_papers (
@@ -154,11 +154,13 @@ create unique index attendance_templates_name on attendance_templates (org_id, l
 insert into sis_fields (tbl, col, class, label, mask) values
   ('attendance_steps', 'note_enc', 'high', 'Attendance follow-up note', 'hidden'),
   ('attendance_letters', 'body_enc', 'high', 'Letter to a parent about attendance', 'hidden'),
+  ('attendance_letters', 'sent_back_enc', 'high', 'Why a letter was sent back', 'hidden'),
+  ('attendance_packets', 'result_note_enc', 'high', 'What happened to a referral file', 'hidden'),
   ('attendance_packets', 'content_enc', 'high', 'Referral file', 'hidden');
 do $$ begin
   -- the list of encrypted columns: a rewrite with a new cipher (0212) reaches these too
   perform pg_temp.swap('_sis_encrypted_columns()', $x$values ('discipline_incidents', 'narrative_enc'),$x$,
-    $x$values ('attendance_steps', 'note_enc'), ('attendance_letters', 'body_enc'), ('attendance_packets', 'content_enc'), ('discipline_incidents', 'narrative_enc'),$x$);
+    $x$values ('attendance_steps', 'note_enc'), ('attendance_letters', 'body_enc'), ('attendance_letters', 'sent_back_enc'), ('attendance_packets', 'content_enc'), ('attendance_packets', 'result_note_enc'), ('discipline_incidents', 'narrative_enc'),$x$);
 end $$;
 
 -- ================================================================== entering and confirming a limit
@@ -371,6 +373,10 @@ begin
     return jsonb_build_object('allowed', false, 'reason', 'A count this student reached has no step recorded yet. Record it first.'); end if;
   if exists (select 1 from attendance_letters where follow_up = f.id and status in ('Draft', 'Approved')) then
     return jsonb_build_object('allowed', false, 'reason', 'A letter is still a draft or not delivered. Finish it or withdraw it first.'); end if;
+  if exists (select 1 from attendance_packets where follow_up = f.id and status = 'Reviewed') then
+    return jsonb_build_object('allowed', false, 'reason', 'A reviewed referral file has no answer yet. Record what the district decided first.'); end if;
+  -- a file nobody reviewed goes no further
+  update attendance_packets set status = 'Not filed', result_on = _access_today(), result_by = current_person_id() where follow_up = f.id and status = 'Draft';
   update attendance_follow_ups set status = 'Closed', outcome = p_outcome, closed_by = current_person_id(), closed_on = _access_today(), next_step = null, next_on = null where id = f.id;
   perform write_audit('sis.attendance.close', 'Allowed', format('%s %s', p_student, p_outcome));
   return jsonb_build_object('allowed', true);
@@ -379,7 +385,7 @@ end $$;
 -- ================================================================== letters
 create function save_attendance_template(p jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare id_ uuid := _str(p, 'id')::uuid; bad text; lang text := lower(coalesce(_str(p, 'language'), 'en'));
+declare id_ uuid := _str(p, 'id')::uuid; bad text; lang text := lower(coalesce(_str(p, 'language'), 'en')); lawyer text := _str(p, 'counsel'); t attendance_templates; reworded boolean := false;
 begin
   if not _may_enter_limits() then return refuse('sis.attendance.template', 'Student Services writes the district''s letters.', p ->> 'name'); end if;
   if p ->> 'active' = 'false' and id_ is not null then
@@ -393,14 +399,17 @@ begin
   if bad is not null then return jsonb_build_object('allowed', false, 'reason', format('These blanks aren''t known: %s. Use {parent}, {student}, {grade}, {campus}, {district}, {date}, {absences} and {days}.', bad)); end if;
   if id_ is null then select id into id_ from attendance_templates where active and lower(name) = lower(_str(p, 'name')) and language = lang; end if;
   if id_ is null then
-    insert into attendance_templates (name, language, title, body, basis, counsel, saved_by) values (_str(p, 'name'), lang, _str(p, 'title'), trim(p ->> 'body'), _str(p, 'basis'), _str(p, 'counsel'), current_person_id()) returning id into id_;
+    insert into attendance_templates (name, language, title, body, basis, counsel, saved_by) values (_str(p, 'name'), lang, _str(p, 'title'), trim(p ->> 'body'), _str(p, 'basis'), lawyer, current_person_id()) returning id into id_;
   else
-    update attendance_templates set name = _str(p, 'name'), language = lang, title = _str(p, 'title'), body = trim(p ->> 'body'), basis = _str(p, 'basis'), counsel = _str(p, 'counsel'), saved_by = current_person_id(), saved_at = now()
+    -- counsel's answer was about the old words, so new words start without one
+    select * into t from attendance_templates where id = id_ and active for update;
+    if lawyer = t.counsel and (t.title, t.body) is distinct from (_str(p, 'title'), trim(p ->> 'body')) then lawyer := null; reworded := true; end if;
+    update attendance_templates set name = _str(p, 'name'), language = lang, title = _str(p, 'title'), body = trim(p ->> 'body'), basis = _str(p, 'basis'), counsel = lawyer, saved_by = current_person_id(), saved_at = now()
      where id = id_ and active;
     if not found then return jsonb_build_object('allowed', false, 'reason', 'That letter is not on the list.'); end if;
   end if;
   perform write_audit('sis.attendance.template', 'Allowed', _str(p, 'name'));
-  return jsonb_build_object('allowed', true, 'id', id_, 'note', case when _str(p, 'counsel') is null then 'Saved. Until counsel has read the wording, each letter says UNVERIFIED — LEGAL REVIEW REQUIRED to the person approving it.' else 'Saved.' end);
+  return jsonb_build_object('allowed', true, 'id', id_, 'note', case when reworded then 'Saved. Counsel read the old words, so that answer came off. Until counsel has read the new ones, each letter says UNVERIFIED — LEGAL REVIEW REQUIRED to the person approving it.' when lawyer is null then 'Saved. Until counsel has read the wording, each letter says UNVERIFIED — LEGAL REVIEW REQUIRED to the person approving it.' else 'Saved.' end);
 exception when unique_violation then return jsonb_build_object('allowed', false, 'reason', 'Another letter already has that name and language.');
 end $$;
 
@@ -451,7 +460,7 @@ begin
                          when a.confidential then 'This address is confidential by court order, so it is not shown or printed. Ask whoever handles court orders at the campus how to deliver it.'
                          when (select nullif(trim(address), '') from guardians where id = l.guardian) is null then 'No address on file.' end,
     'drafted_by', (select full_name from people where id = l.drafted_by), 'drafted_at', l.drafted_at, 'approved_by', (select full_name from people where id = l.approved_by), 'approved_at', l.approved_at,
-    'sent_back', l.sent_back, 'delivered_on', l.delivered_on, 'delivered_how', l.delivered_how, 'emailed_at', l.emailed_at, 'mine', l.drafted_by = me,
+    'sent_back', sis_open(l.sent_back_enc, l.student, 'attendance_letters.sent_back_enc', 'sis.attendance.manage'), 'delivered_on', l.delivered_on, 'delivered_how', l.delivered_how, 'emailed_at', l.emailed_at, 'mine', l.drafted_by = me,
     'can_edit', l.status = 'Draft', 'can_approve', l.status = 'Draft' and l.drafted_by <> me and has_capability(me, 'sis.attendance.letters'),
     'email_on', coalesce((_setting('attendance_letter_email_on') #>> '{}')::boolean, false));
 end $$;
@@ -464,8 +473,9 @@ begin
   if l.status <> 'Draft' then return jsonb_build_object('allowed', false, 'reason', 'It was already approved. Withdraw it and draft another to change the words.'); end if;
   if nullif(trim(p_title), '') is null or length(coalesce(trim(p_body), '')) < 20 then return jsonb_build_object('allowed', false, 'reason', 'A letter needs a title and its wording.'); end if;
   no := _no_sis_key(); if no is not null then return jsonb_build_object('allowed', false, 'reason', no); end if;
-  -- whoever writes the last words can't be the one who approves them
-  update attendance_letters set title = left(trim(p_title), 200), body_enc = sis_encrypt(trim(p_body)), drafted_by = current_person_id(), drafted_at = now(), sent_back = null where id = p_id;
+  -- whoever writes the last words can't be the one who approves them, and words counsel didn't read say so again
+  update attendance_letters set unverified = unverified or title <> left(trim(p_title), 200) or extensions.pgp_sym_decrypt(body_enc, _sis_key()) <> trim(p_body),
+      title = left(trim(p_title), 200), body_enc = sis_encrypt(trim(p_body)), drafted_by = current_person_id(), drafted_at = now(), sent_back_enc = null where id = p_id;
   perform write_audit('sis.attendance.letter', 'Allowed', format('edited %s', p_id));
   return jsonb_build_object('allowed', true);
 end $$;
@@ -488,7 +498,8 @@ begin
   if l.status <> 'Draft' then return jsonb_build_object('allowed', false, 'reason', 'It isn''t a draft any more.'); end if;
   if p_decision = 'Sent back' then
     if nullif(trim(p_note), '') is null then return jsonb_build_object('allowed', false, 'reason', 'Say what to change.'); end if;
-    update attendance_letters set sent_back = left(trim(p_note), 300) where id = p_id;
+    no := _no_sis_key(); if no is not null then return jsonb_build_object('allowed', false, 'reason', no); end if;
+    update attendance_letters set sent_back_enc = sis_encrypt(left(trim(p_note), 300)) where id = p_id;
     perform write_audit('sis.attendance.letter.decide', 'Allowed', format('sent back %s', p_id));
     return jsonb_build_object('allowed', true);
   end if;
@@ -496,7 +507,7 @@ begin
   if not exists (select 1 from _letter_adults(l.student) a where a.guardian = l.guardian) then
     return refuse('sis.attendance.letter.decide', 'That adult can''t receive this student''s information now. Withdraw the letter.', p_id::text); end if;
   no := _no_sis_key(); if no is not null then return jsonb_build_object('allowed', false, 'reason', no); end if;
-  update attendance_letters set status = 'Approved', approved_by = me, approved_at = now(), sent_back = null,
+  update attendance_letters set status = 'Approved', approved_by = me, approved_at = now(), sent_back_enc = null,
       sha256 = encode(sha256(convert_to(title || E'\n' || extensions.pgp_sym_decrypt(body_enc, _sis_key()), 'UTF8')), 'hex') where id = p_id;
   perform write_audit('sis.attendance.letter.decide', 'Allowed', format('approved %s', p_id));
   return jsonb_build_object('allowed', true, 'note', 'Approved. Print it, then record how and when it was delivered.');
@@ -585,7 +596,7 @@ begin
   if p.id is null then return refuse('sis.attendance.packet.open', 'That file isn''t yours to open.', p_id::text); end if;
   insert into sensitive_access_log (person, student, action, field) values (me, p.student, 'decrypt', 'attendance_packets.content_enc');
   return jsonb_build_object('allowed', true, 'id', p.id, 'status', p.status, 'prepared_by', (select full_name from people where id = p.prepared_by), 'prepared_at', p.prepared_at,
-    'reviewed_by', (select full_name from people where id = p.reviewed_by), 'reviewed_at', p.reviewed_at, 'result_on', p.result_on, 'result_note', p.result_note, 'sha256', p.sha256,
+    'reviewed_by', (select full_name from people where id = p.reviewed_by), 'reviewed_at', p.reviewed_at, 'result_on', p.result_on, 'result_note', sis_open(p.result_note_enc, p.student, 'attendance_packets.result_note_enc', 'sis.attendance.manage'), 'sha256', p.sha256,
     'mine', p.prepared_by = me, 'can_review', p.status = 'Draft' and p.prepared_by <> me and has_capability(me, 'sis.attendance.letters'),
     'content', case when p.content_enc is null then _packet_content(p.id) else extensions.pgp_sym_decrypt(p.content_enc, _sis_key())::jsonb end,
     'warning', 'What a referral must contain, who may make one and by when are in Tex. Educ. Code ch. 25 and Tex. Fam. Code ch. 65: UNVERIFIED — LEGAL REVIEW REQUIRED. K12 Stack does not file this. A person does, after counsel or the campus agrees.');
@@ -624,13 +635,14 @@ end $$;
 
 create function record_packet_result(p_id uuid, p_filed boolean, p_on date, p_note text) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare p attendance_packets := _packet_staff(p_id); f uuid;
+declare p attendance_packets := _packet_staff(p_id); no text;
 begin
   if p.id is null or not has_capability(current_person_id(), 'sis.attendance.letters') then return refuse('sis.attendance.packet.result', 'A campus administrator or Student Services records what happened to a referral file.', p_id::text); end if;
   if p.status <> 'Reviewed' then return jsonb_build_object('allowed', false, 'reason', case when p.status = 'Draft' then 'Someone reviews the file first.' else 'What happened to it is already recorded.' end); end if;
   if p_filed is null or p_on is null or p_on > _access_today() or p_on < (p.reviewed_at at time zone _tz())::date or length(coalesce(trim(p_note), '')) < 5 then
     return jsonb_build_object('allowed', false, 'reason', 'Give the day, on or after the review, and who filed it and where, or why it wasn''t filed.'); end if;
-  update attendance_packets set status = case when p_filed then 'Filed by a person' else 'Not filed' end, result_on = p_on, result_note = left(trim(p_note), 300), result_by = current_person_id() where id = p_id;
+  no := _no_sis_key(); if no is not null then return jsonb_build_object('allowed', false, 'reason', no); end if;
+  update attendance_packets set status = case when p_filed then 'Filed by a person' else 'Not filed' end, result_on = p_on, result_note_enc = sis_encrypt(left(trim(p_note), 300)), result_by = current_person_id() where id = p_id;
   perform _add_attendance_step(p.follow_up, 'Referral review', p_on, case when p_filed then 'Filed by a person: ' else 'Not filed: ' end || trim(p_note));
   perform write_audit('sis.attendance.packet.result', 'Allowed', format('%s %s', p_id, case when p_filed then 'filed by a person' else 'not filed' end));
   return jsonb_build_object('allowed', true);
@@ -661,7 +673,7 @@ begin
                order by coalesce(least(nx.due_on, f.next_on), 'infinity'::date), (nx.step is null), s.last_name, s.first_name), '[]')
                from who join students s on s.id = who.student left join n on n.student = s.id left join f on f.student = s.id
                left join lateral (select m.step, m.due_on from m where m.student = s.id and m.answered_on is null order by m.due_on nulls last, m.reached_on limit 1) nx on true),
-    'letters', (select coalesce(jsonb_agg(jsonb_build_object('id', l.id, 'title', l.title, 'student', s.first_name || ' ' || s.last_name, 'to', (select full_name from guardians where id = l.guardian), 'status', case when l.sent_back is not null then 'Sent back' else l.status end,
+    'letters', (select coalesce(jsonb_agg(jsonb_build_object('id', l.id, 'title', l.title, 'student', s.first_name || ' ' || s.last_name, 'to', (select full_name from guardians where id = l.guardian), 'status', case when l.sent_back_enc is not null then 'Sent back' else l.status end,
                  'by', (select full_name from people where id = l.drafted_by), 'mine', l.drafted_by = me, 'on', coalesce(l.approved_at, l.drafted_at)) order by l.drafted_at), '[]')
                  from attendance_letters l join students s on s.id = l.student where l.status in ('Draft', 'Approved') and l.student = any (kids)),
     'packets', (select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'student', s.first_name || ' ' || s.last_name, 'status', p.status, 'by', (select full_name from people where id = p.prepared_by), 'mine', p.prepared_by = me, 'on', p.prepared_at) order by p.prepared_at), '[]')
@@ -680,7 +692,7 @@ begin
     'reached', (select coalesce(jsonb_agg(jsonb_build_object('words', m.words, 'step', m.step, 'on', m.reached_on, 'due', m.due_on, 'answered_on', m.answered_on) order by m.reached_on), '[]') from _marks_reached(array[s.id]) m),
     'steps', (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'kind', x.kind, 'on', x.done_on, 'by', (select full_name from people where id = x.done_by), 'closed', f.status = 'Closed',
         'note', sis_open(x.note_enc, s.id, 'attendance_steps.note_enc', 'sis.attendance.manage')) order by x.done_on desc, x.created_at desc), '[]') from attendance_steps x join attendance_follow_ups f on f.id = x.follow_up where f.student = s.id),
-    'letters', (select coalesce(jsonb_agg(jsonb_build_object('id', l.id, 'title', l.title, 'to', (select full_name from guardians where id = l.guardian), 'status', case when l.sent_back is not null then 'Sent back' else l.status end, 'delivered_on', l.delivered_on, 'how', l.delivered_how) order by l.drafted_at desc), '[]')
+    'letters', (select coalesce(jsonb_agg(jsonb_build_object('id', l.id, 'title', l.title, 'to', (select full_name from guardians where id = l.guardian), 'status', case when l.sent_back_enc is not null then 'Sent back' else l.status end, 'delivered_on', l.delivered_on, 'how', l.delivered_how) order by l.drafted_at desc), '[]')
         from attendance_letters l where l.student = s.id),
     'packets', (select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'status', p.status, 'on', p.prepared_at) order by p.prepared_at desc), '[]') from attendance_packets p where p.student = s.id),
     'adults', (select coalesce(jsonb_agg(jsonb_build_object('id', a.guardian, 'name', a.full_name, 'relationship', replace(a.relationship, '_', ' '), 'language', a.language, 'confidential', a.confidential)), '[]') from _letter_adults(s.id) a),
@@ -704,9 +716,11 @@ begin
   if not has_capability(me, 'sis.attendance.manage') then return; end if;
   select count(*), min(f.next_on) into n, d from attendance_follow_ups f where f.status = 'Open' and f.owner = me and f.next_on <= _access_today() + 3;
   if n > 0 then return query select 'attendance-next', format('Attendance follow-up: %s to do', n), 'The next step you set for a student is due. Open Attendance to see who.', d, '#/student_records/attendance'; end if;
+  select count(*) into n from attendance_letters l where l.status = 'Draft' and l.sent_back_enc is not null and l.drafted_by = me;
+  if n > 0 then return query select 'attendance-sent-back', format('Attendance letters sent back to you: %s', n), 'Someone asked for a change. Open Attendance to read what.', null::date, '#/student_records/attendance'; end if;
   if not has_capability(me, 'sis.attendance.letters') or not exists (select 1 from attendance_letters where status = 'Draft') and not exists (select 1 from attendance_packets where status = 'Draft') then return; end if;
   scope := student_campus_scope(me);
-  select (select count(*) from attendance_letters l join students s on s.id = l.student where l.status = 'Draft' and l.sent_back is null and l.drafted_by <> me and s.campus = any (scope))
+  select (select count(*) from attendance_letters l join students s on s.id = l.student where l.status = 'Draft' and l.sent_back_enc is null and l.drafted_by <> me and s.campus = any (scope))
        + (select count(*) from attendance_packets p join students s on s.id = p.student where p.status = 'Draft' and p.prepared_by <> me and s.campus = any (scope)) into n;
   if n > 0 then return query select 'attendance-approve', format('Attendance letters and files to approve: %s', n), 'Someone else wrote them. Open Attendance to read each one.', null::date, '#/student_records/attendance'; end if;
 end $$;

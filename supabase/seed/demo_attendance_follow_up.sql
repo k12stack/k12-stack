@@ -74,5 +74,5 @@ begin
     insert into discipline_papers (request, limit_id, dated, kept_at, added_by) select q.id, (k || '05')::uuid, today, 'Front office file (demo)', ap from discipline_requests q where q.incident = r.id;
   end loop;
   select a.id into act from discipline_actions a where a.incident = 'dc000000-0000-0000-0000-000000000001' order by a.decided_at limit 1;
-  if act is not null then insert into discipline_due (action, limit_id, due_on) values (act, (k || '08')::uuid, today + 1); end if;
+  if act is not null then insert into discipline_due (action, limit_id, counted_from, due_on) values (act, (k || '08')::uuid, today, today + 1); end if;
 end $seed$;

@@ -1,5 +1,5 @@
 -- 0367: limits on removing a student from class, what must exist first, and reminders
--- (docs/work-orders/2026-12-23-attendance-and-discipline-limits.md). Student Records Stack, module `student`. Uses student_limits (0366).
+-- (docs/work-orders/2026-12-23-attendance-and-discipline.md). Student Records Stack, module `student`. Uses student_limits (0366).
 --
 -- What was wrong, each reproduced on a copy of the demo before this file:
 --   - a 60-day out-of-school suspension of a kindergarten student was accepted with no question;
@@ -44,7 +44,7 @@ create table discipline_requests (
   why         text not null, office text not null check (office in ('Principal', 'Student Services')),
   asked_by    uuid not null references people(id), asked_at timestamptz not null default now(),
   status      text not null default 'Waiting' check (status in ('Waiting', 'Approved', 'Refused', 'Withdrawn')),
-  decided_by  uuid references people(id), decided_at timestamptz, answer text,
+  decided_by  uuid references people(id), decided_at timestamptz, answer_enc bytea,
   check (status not in ('Approved', 'Refused') or (decided_by is not null and decided_by <> asked_by))
 );
 create table discipline_papers (
@@ -57,7 +57,8 @@ create table discipline_papers (
 create table discipline_due (
   id       uuid primary key default gen_random_uuid(),
   action   uuid not null references discipline_actions(id), limit_id uuid not null references student_limits(id),
-  due_on   date,                                     -- blank until the school calendar reaches it
+  counted_from date not null,
+  due_on   date,                                     -- blank while the school calendar doesn't reach it: _due_day counts again
   done_on  date, done_by uuid references people(id), note_enc bytea, created_at timestamptz not null default now()
 );
 alter table discipline_actions add column approved_by uuid references people(id);
@@ -73,13 +74,13 @@ create index on discipline_requests (student); create index on discipline_papers
 create index on discipline_due (action); create index discipline_due_open on discipline_due (org_id, due_on) where done_on is null;
 insert into sis_fields (tbl, col, class, label, mask) values
   ('discipline_requests', 'notes_enc', 'high', 'Notes with a removal that waits', 'hidden'), ('discipline_requests', 'why', 'high', 'Why a removal waits', 'hidden'),
-  ('discipline_requests', 'answer', 'high', 'What the office answered', 'hidden'), ('discipline_due', 'note_enc', 'high', 'What came of a discipline reminder', 'hidden');
+  ('discipline_requests', 'answer_enc', 'high', 'What the office answered', 'hidden'), ('discipline_due', 'note_enc', 'high', 'What came of a discipline reminder', 'hidden');
 insert into notification_topics (topic, module, label, required, default_channels, subject, body, link) values
   ('student.discipline_decided', 'student', 'A removal you asked for was decided', false, '{inapp}', 'A removal you asked for was {answer}', 'Open Discipline to read the answer.', '#/student_records/discipline')
 on conflict (topic) do nothing;
 do $$ begin
   perform pg_temp.swap('_sis_encrypted_columns()', $x$('discipline_incidents', 'narrative_enc'),$x$,
-    $x$('discipline_requests', 'notes_enc'), ('discipline_due', 'note_enc'), ('discipline_incidents', 'narrative_enc'),$x$);
+    $x$('discipline_requests', 'notes_enc'), ('discipline_requests', 'answer_enc'), ('discipline_due', 'note_enc'), ('discipline_incidents', 'narrative_enc'),$x$);
 end $$;
 
 -- ================================================================== the check
@@ -143,9 +144,14 @@ begin
   select grade into g from students where id = a.student;
   for l in select x.* from student_limits x where x.kind = 'due' and _limit_fits(x, c, g) loop
     f := case l.due_from when 'decided' then (a.decided_at at time zone _tz())::date when 'first day' then a.starts_on else _removal_last_day(a) end;
-    insert into discipline_due (action, limit_id, due_on) values (p_action, l.id, _days_after(f, l.due_days, l.day_kind, null));
+    insert into discipline_due (action, limit_id, counted_from, due_on) values (p_action, l.id, coalesce(f, a.starts_on), case when f is not null then _days_after(f, l.due_days, l.day_kind, null) end);
   end loop;
 end $$;
+-- A day the calendar didn't reach when the reminder was made is counted again each time it is read
+create function _due_day(d discipline_due) returns date language sql stable security definer set search_path = public as $$
+  select coalesce(d.due_on, (select _days_after(case when l.due_from = 'last day' and d.counted_from = a.starts_on then _removal_last_day(a) else d.counted_from end, l.due_days, l.day_kind, null)
+    from student_limits l, discipline_actions a where l.id = d.limit_id and a.id = d.action))
+$$;
 create function _finish_reminder(p_due uuid, p_on date, p_note text) returns void language plpgsql security definer set search_path = public as $$
 declare d discipline_due; l student_limits; a discipline_actions; n date;
 begin
@@ -154,7 +160,7 @@ begin
   select * into l from student_limits where id = d.limit_id; select * into a from discipline_actions where id = d.action;
   if not l.repeats then return; end if;
   n := _days_after(p_on, l.due_days, l.day_kind, null);
-  if n is not null and n <= _removal_last_day(a) then insert into discipline_due (action, limit_id, due_on) values (a.id, l.id, n); end if;
+  if coalesce(n <= _removal_last_day(a), true) then insert into discipline_due (action, limit_id, counted_from, due_on) values (a.id, l.id, p_on, n); end if;
 end $$;
 
 -- ================================================================== deciding
@@ -184,6 +190,7 @@ begin
   if not exists (select 1 from discipline_students where incident = p_incident and student = p_student and role = 'involved') then
     return jsonb_build_object('allowed', false, 'reason', 'An action is for a student involved in the incident.'); end if;
   if p_starts is null or coalesce(p_days, 0) < 0 or (c.removal and coalesce(p_days, 0) <= 0) then return jsonb_build_object('allowed', false, 'reason', 'Give the first day, and for a removal how many days.'); end if;
+  if p_starts < (i.occurred_at at time zone _tz())::date then return jsonb_build_object('allowed', false, 'reason', 'The first day can''t be before the incident.'); end if;
   if p_days > 400 then return jsonb_build_object('allowed', false, 'reason', 'That is more days than a school year has. Check the number.'); end if;
   no := _no_sis_key(); if no is not null and nullif(trim(p_notes), '') is not null then return jsonb_build_object('allowed', false, 'reason', no); end if;
 
@@ -226,7 +233,7 @@ $$;
 -- p_decision: Approved, Refused, or Withdrawn by whoever asked
 create function decide_discipline_request(p_id uuid, p_decision text, p_note text default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare q discipline_requests; i discipline_incidents; c discipline_codes; k jsonb; act uuid; me uuid := current_person_id();
+declare q discipline_requests; i discipline_incidents; c discipline_codes; k jsonb; act uuid; no text; me uuid := current_person_id();
 begin
   select * into q from discipline_requests where id = p_id for update;
   if q.id is null or not (_may_answer_removal(q) or (q.asked_by = me and p_decision = 'Withdrawn')) then
@@ -234,6 +241,7 @@ begin
   if q.status <> 'Waiting' then return jsonb_build_object('allowed', false, 'reason', 'It was already decided.'); end if;
   if p_decision is null or p_decision not in ('Approved', 'Refused', 'Withdrawn') or (p_decision = 'Withdrawn' and q.asked_by <> me) then return jsonb_build_object('allowed', false, 'reason', 'Approve it or refuse it.'); end if;
   if p_decision <> 'Withdrawn' and length(coalesce(trim(p_note), '')) < 5 then return jsonb_build_object('allowed', false, 'reason', 'Say why, in a sentence. It is kept with the record.'); end if;
+  no := _no_sis_key(); if no is not null and nullif(trim(p_note), '') is not null then return jsonb_build_object('allowed', false, 'reason', no); end if;
   if p_decision = 'Approved' then
     select * into i from discipline_incidents where id = q.incident for update; select * into c from discipline_codes where kind = 'action' and code = q.action_code;
     if i.status <> 'Open' then return jsonb_build_object('allowed', false, 'reason', 'The incident was closed.'); end if;
@@ -245,7 +253,7 @@ begin
     act := _add_discipline_action(q.incident, q.student, q.action_code, q.starts_on, q.days, q.notes_enc, q.asked_by, me);
     update discipline_papers set action = act where request = p_id;
   end if;
-  update discipline_requests set status = p_decision, decided_by = case when p_decision = 'Withdrawn' then null else me end, decided_at = now(), answer = nullif(left(trim(p_note), 400), '') where id = p_id;
+  update discipline_requests set status = p_decision, decided_by = case when p_decision = 'Withdrawn' then null else me end, decided_at = now(), answer_enc = sis_encrypt(nullif(left(trim(p_note), 400), '')) where id = p_id;
   if p_decision <> 'Withdrawn' then perform notify(q.asked_by, 'student.discipline_decided', jsonb_build_object('answer', lower(p_decision)), null); end if;
   perform write_audit('sis.discipline.answer', 'Allowed', format('%s %s', p_id, p_decision));
   return jsonb_build_object('allowed', true, 'note', case p_decision when 'Approved' then 'Approved. The campus records how the parent was told.' when 'Refused' then 'Refused. The campus has been told.' else 'Withdrawn.' end);
@@ -279,20 +287,20 @@ do $$ begin
     $x$    'choices', (select coalesce(jsonb_agg(jsonb_build_object('code', c.code, 'label', c.label, 'removal', c.removal) order by c.code), '[]') from discipline_codes c where c.kind = 'action'),
     'papers', (select coalesce(jsonb_agg(jsonb_build_object('id', l.id, 'label', l.label, 'basis', l.basis, 'for', _limit_reach(l)) order by l.label), '[]') from student_limits l where l.area = 'discipline' and l.kind = 'paper' and l.status = 'Confirmed'),
     'waiting', (select coalesce(jsonb_agg(_removal_json(q) order by q.asked_at), '[]') from discipline_requests q where q.incident = p_id and q.status in ('Waiting', 'Refused')),
-    'due', (select coalesce(jsonb_agg(_reminder_json(d) order by d.due_on nulls last), '[]') from discipline_due d join discipline_actions x on x.id = d.action where x.incident = p_id),
+    'due', (select coalesce(jsonb_agg(_reminder_json(d) order by _due_day(d) nulls last), '[]') from discipline_due d join discipline_actions x on x.id = d.action where x.incident = p_id),
     'actions', (select coalesce(jsonb_agg(jsonb_build_object('id', a.id, 'approved_by', (select full_name from people where id = a.approved_by),
         'papers', (select coalesce(jsonb_agg(jsonb_build_object('label', l.label, 'dated', y.dated, 'kept_at', y.kept_at) order by l.label), '[]') from discipline_papers y join student_limits l on l.id = y.limit_id where y.action = a.id), 'student',$x$);
 end $$;
-create function _removal_json(q discipline_requests) returns jsonb language sql stable security definer set search_path = public as $$
+create function _removal_json(q discipline_requests) returns jsonb language sql security definer set search_path = public as $$
   select jsonb_build_object('id', q.id, 'incident', q.incident, 'student', (select first_name || ' ' || last_name from students where id = q.student), 'grade', (select grade from students where id = q.student),
     'campus', (select r.name from discipline_incidents i join records r on r.id = i.campus where i.id = q.incident), 'action', (select label from discipline_codes where kind = 'action' and code = q.action_code),
     'behavior', (select c.label from discipline_incidents i join discipline_codes c on c.kind = 'behavior' and c.code = i.behavior_code where i.id = q.incident),
-    'starts_on', q.starts_on, 'days', q.days, 'why', q.why, 'office', q.office, 'status', q.status, 'answer', q.answer, 'asked_by', (select full_name from people where id = q.asked_by), 'asked_at', q.asked_at,
+    'starts_on', q.starts_on, 'days', q.days, 'why', q.why, 'office', q.office, 'status', q.status, 'answer', sis_open(q.answer_enc, q.student, 'discipline_requests.answer_enc', 'sis.discipline.manage'), 'asked_by', (select full_name from people where id = q.asked_by), 'asked_at', q.asked_at,
     'mine', q.asked_by = current_person_id(), 'can_decide', q.status = 'Waiting' and _may_answer_removal(q))
 $$;
 create function _reminder_json(d discipline_due) returns jsonb language sql stable security definer set search_path = public as $$
   select jsonb_build_object('id', d.id, 'incident', a.incident, 'student', (select first_name || ' ' || last_name from students where id = a.student), 'action', (select label from discipline_codes where kind = 'action' and code = a.action_code),
-    'label', l.label, 'step', l.step, 'basis', l.basis, 'due_on', d.due_on, 'done_on', d.done_on, 'done_by', (select full_name from people where id = d.done_by), 'late', d.done_on is null and coalesce(d.due_on < _access_today(), false))
+    'label', l.label, 'step', l.step, 'basis', l.basis, 'due_on', _due_day(d), 'done_on', d.done_on, 'done_by', (select full_name from people where id = d.done_by), 'late', d.done_on is null and coalesce(_due_day(d) < _access_today(), false))
     from discipline_actions a, student_limits l where a.id = d.action and l.id = d.limit_id
 $$;
 
@@ -309,7 +317,7 @@ begin
     'actions', (select coalesce(jsonb_agg(jsonb_build_object('code', code, 'label', label) order by code), '[]') from discipline_codes where kind = 'action'),
     'behaviors', (select coalesce(jsonb_agg(jsonb_build_object('code', code, 'label', label) order by code), '[]') from discipline_codes where kind = 'behavior'),
     'waiting', (select coalesce(jsonb_agg(_removal_json(q) order by q.asked_at), '[]') from discipline_requests q join students s on s.id = q.student where q.status = 'Waiting' and s.campus = any (scope)),
-    'due', (select coalesce(jsonb_agg(_reminder_json(d) order by d.due_on nulls last), '[]') from discipline_due d join discipline_actions a on a.id = d.action join students s on s.id = a.student where d.done_on is null and s.campus = any (scope)));
+    'due', (select coalesce(jsonb_agg(_reminder_json(d) order by _due_day(d) nulls last), '[]') from discipline_due d join discipline_actions a on a.id = d.action join students s on s.id = a.student where d.done_on is null and s.campus = any (scope)));
 end $$;
 
 -- the to-do list, on the website and the phone. No student is named.
@@ -318,8 +326,8 @@ language plpgsql stable security definer set search_path = public as $$
 declare me uuid := current_person_id(); n int; d date;
 begin
   if has_capability(me, 'sis.discipline.manage') then
-    select count(*), min(x.due_on) into n, d from discipline_due x join discipline_actions a on a.id = x.action
-     where x.done_on is null and x.due_on <= _access_today() + 3 and a.decided_by = me;
+    select count(*), min(_due_day(x)) into n, d from discipline_due x join discipline_actions a on a.id = x.action
+     where x.done_on is null and _due_day(x) <= _access_today() + 3 and a.decided_by = me;
     if n > 0 then return query select 'discipline-due', format('Discipline reminders: %s due', n), 'A conference, a notice or a review is due. Open Discipline to see which.', d, '#/student_records/discipline'; end if;
   end if;
   if exists (select 1 from discipline_requests where status = 'Waiting') and (has_capability(me, 'sis.discipline.approve') or has_capability(me, 'sis.discipline.manage')) then
@@ -330,7 +338,7 @@ end $$;
 select _register_provider('todo', 'student.discipline', 'student', 'student_discipline_todo(jsonb)', 'Discipline reminders, and removals waiting for an answer');
 
 revoke all on function _limit_fits(student_limits, discipline_codes, text), _limit_says(student_limits), _discipline_check(discipline_incidents, uuid, discipline_codes, numeric), _days_after(date, int, text, uuid),
-  _removal_last_day(discipline_actions), _set_reminders(uuid), _finish_reminder(uuid, date, text), _add_discipline_action(uuid, uuid, text, date, numeric, bytea, uuid, uuid), _may_answer_removal(discipline_requests),
+  _removal_last_day(discipline_actions), _set_reminders(uuid), _due_day(discipline_due), _finish_reminder(uuid, date, text), _add_discipline_action(uuid, uuid, text, date, numeric, bytea, uuid, uuid), _may_answer_removal(discipline_requests),
   _removal_json(discipline_requests), _reminder_json(discipline_due), student_discipline_todo(jsonb) from public, anon, authenticated;
 do $$ declare f text; begin
   foreach f in array array['assign_discipline_action(uuid, uuid, text, date, numeric, text, jsonb)', 'decide_discipline_request(uuid, text, text)', 'complete_discipline_reminder(uuid, date, text)', 'discipline_limits()'] loop
