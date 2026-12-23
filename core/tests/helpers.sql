@@ -20,7 +20,7 @@ do $$ begin
     execute replace(pg_get_functiondef('demo_files_closed()'::regprocedure), 'public.demo_files_closed()', 'public.t_demo_files_closed()');
     create or replace function demo_files_closed() returns boolean language sql stable security definer set search_path = public as $f$
       select t_demo_files_closed() and (_practice() or coalesce(current_setting('k12.test_door', true), '') = 'closed') $f$;
-    revoke all on function t_demo_files_closed() from public;
+    revoke all on function t_demo_files_closed() from public, anon, authenticated;
     alter function t_demo_files_closed() owner to k12_app;   -- behind the wall, like every server function (orgs.test.sql)
   end if;
 end $$;
