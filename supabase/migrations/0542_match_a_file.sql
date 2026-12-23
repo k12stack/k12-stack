@@ -145,7 +145,7 @@ begin
       exception when others then w := v; end;
     elsif (ex ~ '^-?\d+(\.\d+)?$' or ty ~ '^(number|amount|money|dollar|whole|integer|decimal|hours|\$)') and v ~ '^\(?-?\$? ?\d{1,3}(,\d{3})*(\.\d+)?\)?$|^\(?-?\$? ?\d+(\.\d+)?\)?$' and v ~ '[$(,]' then
       w := case when v ~ '^\(' then '-' else '' end || regexp_replace(v, '[$(), ]', '', 'g');
-    elsif ex in ('yes', 'no') or ty ~ '^yes' then
+    elsif ex in ('yes', 'no') or c ->> 'type' ~ '^yes' then
       w := case when lower(v) in ('y', 'true', 't', '1', 'x', 'yes') then 'yes' when lower(v) in ('n', 'false', 'f', '0', 'no') then 'no' else v end;
     elsif (n in ('location_key', 'campus_key', 'campus') or ty ~ '^(location key|building name)') and k.kind <> 'places' then
       begin pid := _find_place(v); exception when others then pid := null; end;

@@ -58,9 +58,9 @@ select t_ok((pg_temp.read('k12_wrong', 'work_orders') ->> 'status') = '401', 'A 
 
 -- ===== Nobody's name in any list, whoever stands behind the key =====
 select pg_temp.as_('f1');
-select set_api_stack(app_id, 'read') from stack_catalog where status = 'live' and app_id <> 'work_orders';
+select set_api_stack(app_id, 'read') from stack_catalog where status = 'live' and app_id <> 'work_orders' and _app_on(app_id);
 do $$ declare s record; k jsonb; h uuid; u uuid; f record; r jsonb; bad text; n int := 0; total int := 0; begin
-  for s in select app_id from stack_catalog where status = 'live' and exists (select 1 from feeds where feeds.app_id = stack_catalog.app_id and api = 'yes') loop
+  for s in select app_id from stack_catalog where status = 'live' and _app_on(app_id) and exists (select 1 from feeds where feeds.app_id = stack_catalog.app_id and api = 'yes') loop
     perform pg_temp.as_('f1');
     k := make_api_key('Leak test ' || s.app_id, false, jsonb_build_array(jsonb_build_object('app', s.app_id, 'mode', 'read')), current_date + 5);
     if not (k ->> 'allowed')::boolean then raise exception 'FAIL - %: %', s.app_id, k ->> 'reason'; end if;
@@ -76,7 +76,7 @@ do $$ declare s record; k jsonb; h uuid; u uuid; f record; r jsonb; bad text; n 
     end loop;
   end loop;
   raise notice 'read % lists, % rows', n, total;
-  perform t_ok(n >= 30 and total > 200, 'Every list in the API was read, and nobody''s name, email or phone number was in one');
+  perform t_ok(n >= 25 and total > 100, 'Every list in the API was read, and nobody''s name, email or phone number was in one');
 end $$;
 
 -- ===== Allowed by name, for one system, for a time =====

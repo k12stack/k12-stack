@@ -34,7 +34,7 @@ select t_ok((my_stack_settings('work_orders') ->> 'allowed')::boolean
               and not exists (select 1 from jsonb_array_elements(my_stack_settings('work_orders') -> 'settings') x where x ->> 'category' <> 'Facilities'),
             'Maintenance settings are the Facilities category, as on the website');
 select t_ok((select array_agg(x ->> 'kind' order by x ->> 'kind') from jsonb_array_elements(my_import_kinds('work_orders') -> 'kinds') x)
-              = array['assets', 'inspection_points', 'inventory', 'records', 'work_orders'], 'and its imports are assets, inspection points, parts, records and work orders');
+              = array['assets', 'hand_over_answers', 'inspection_points', 'inventory', 'places', 'records', 'work_orders'], 'and its imports are its own sheets, places, and answers from another program');
 
 select sh_as('wo_tech');
 select t_ok(sh_screens() @> array['work_orders/Import'] and not ('work_orders/Settings' = any (sh_screens())),

@@ -49,6 +49,7 @@ end $do$;
 create index api_calls_lately on api_calls (key, at desc);
 create index api_calls_running on api_calls (running_in) where running_in is not null;
 create trigger a_who_changed after insert or update or delete or truncate on api_calls for each statement execute function _who_changed();
+alter table api_calls enable always trigger a_who_changed;
 
 alter table import_kinds add column api_ok boolean not null default false;   -- may a key send this sheet
 update import_kinds set api_ok = true where kind in ('work_orders', 'inventory', 'assets', 'devices', 'technology_supplies', 'venues', 'blackouts', 'rental_equipment', 'meter_readings', 'weather_days', 'utility_bills', 'energy_equipment',

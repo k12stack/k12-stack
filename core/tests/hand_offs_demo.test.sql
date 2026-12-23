@@ -96,6 +96,7 @@ select hire_employee('e5000000-0000-0000-0000-000000000003', 'T-FHS-303', _acces
 select t_ok(t_allowed(:'r') and (select title like 'Set up accounts and equipment: Iris Fontaine%' and detail like 'Starts %' from it_tickets where about = 'e5000000-0000-0000-0000-000000000003' and about_what = 'Starting'), 'A new hire''s accounts are a ticket');
 
 -- ===== An absence =====
+insert into org_stacks (org_id, stack_id) values ('a0000000-0000-0000-0000-000000000001', 'communications') on conflict do nothing;   -- messages go out only where that stack is on (0500)
 select s.id as stu from students s where s.status = 'enrolled' and exists (select 1 from student_guardians_audience(jsonb_build_object('students', jsonb_build_array(s.id)))) and not exists (select 1 from attendance a where a.student = s.id and a.day = _access_today()) order by s.id limit 1 \gset
 select code as unx from attendance_codes where kind = 'absent' and not excused order by code limit 1 \gset
 select code as pres from attendance_codes where kind = 'present' order by code limit 1 \gset
