@@ -27,7 +27,7 @@ create unique index elv_past_appraisals_one on elv_past_appraisals (org_id, pers
 revoke all on elv_past_appraisals from anon, authenticated;   -- read only through Elevate's own functions
 select _legal_hold_guard_on('elv_past_appraisals');
 
-create function _load_appraiser(r jsonb) returns text language plpgsql security definer set search_path = public as $$
+create function _elv_import_appraiser(r jsonb) returns text language plpgsql security definer set search_path = public as $$
 declare who uuid := (select id from people where lower(email) = lower(_cell(r, 'appraiser_email')) and active and level between 1 and 5 limit 1);
 begin
   perform _ok(authorize('elevate.office.manage', 'educator_effectiveness'));
@@ -38,7 +38,7 @@ begin
   return _cell(r, 'appraiser_email') || ' may appraise under ' || _cell(r, 'framework');
 end $$;
 
-create function _load_past_appraisal(r jsonb) returns text language plpgsql security definer set search_path = public as $$
+create function _elv_import_past_appraisal(r jsonb) returns text language plpgsql security definer set search_path = public as $$
 declare who uuid := (select id from people where lower(email) = lower(_cell(r, 'employee_email')) and active and level between 1 and 5 limit 1); d date := _cell(r, 'closed_on')::date;
 begin
   perform _ok(authorize('elevate.office.manage', 'educator_effectiveness'));
@@ -57,8 +57,8 @@ do $do$
 begin
   perform pg_temp.swap('_import_row(text,jsonb)', $x$  case p_kind
   when 'school_years' then$x$, $x$  case p_kind
-  when 'elevate_appraisers' then return _load_appraiser(r);
-  when 'elevate_past_appraisals' then return _load_past_appraisal(r);
+  when 'elevate_appraisers' then return _elv_import_appraiser(r);
+  when 'elevate_past_appraisals' then return _elv_import_past_appraisal(r);
   when 'school_years' then$x$);
   -- Appraised under T-TESS in this district before, wherever that was kept
   perform pg_temp.swap('_elv_needs_orientation(uuid)', $x$_elv_rulebook(x.framework) = 'T-TESS' and cx.starts < c.starts)$x$, $x$_elv_rulebook(x.framework) = 'T-TESS' and cx.starts < c.starts)
@@ -85,7 +85,7 @@ begin
   perform pg_temp.swap('elevate_framework(uuid)', $x$'governance', f.governance,$x$, $x$'governance', f.governance, 'who_approves', _elv_who_approves(f.id),$x$);
 end $do$;
 
-revoke all on function _load_appraiser(jsonb), _load_past_appraisal(jsonb), _elv_who_approves(uuid) from public, anon, authenticated;
+revoke all on function _elv_import_appraiser(jsonb), _elv_import_past_appraisal(jsonb), _elv_who_approves(uuid) from public, anon, authenticated;
 
 insert into import_kinds (kind, title, description, who, columns, sort) values
   ('elevate_appraisers', 'Who may appraise', 'Each appraiser''s certificate or training for a framework. Load this before Who appraises whom: while the district asks for an authorization, nobody is assigned as an appraiser without one. A row already on file is left alone.', 'Educator Effectiveness (Specialist and above)', '[{"name": "appraiser_email", "required": true, "type": "email", "help": "", "example": "paz.principal@district.example"}, {"name": "framework", "required": true, "type": "framework short name", "help": "", "example": "T-TESS"}, {"name": "credential", "required": true, "type": "text", "help": "The certificate or training on file.", "example": "T-TESS appraiser certification"}, {"name": "certified_on", "required": true, "type": "date YYYY-MM-DD", "help": "The day it was earned.", "example": "2026-07-15"}, {"name": "expires_on", "required": false, "type": "date YYYY-MM-DD", "help": "", "example": "2027-07-14"}]'::jsonb, 100),

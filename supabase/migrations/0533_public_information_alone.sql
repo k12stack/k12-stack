@@ -97,4 +97,8 @@ insert into app_stack_imports (stack, kind) values ('public_information', 'recor
   ('public_information', 'records_places') on conflict do nothing;
 update import_kinds set in_pieces = true where kind = 'records_requests';
 
+insert into app_shared_screens (stack, screen, area, needs, sort) values
+  ('public_information', 'Import', 'Public Information', array['part:staff']::text[], 910);
+select _register_app_screen('public_information', 'Import', 'Public Information', 'Bulk import', 'square.and.arrow.down.on.square', '_app_shared_may(text,text)', 910);
+
 select _hand_functions_to_app();

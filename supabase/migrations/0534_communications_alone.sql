@@ -26,9 +26,9 @@ begin
     when p_kind = 'guardians_student' and not exists (select 1 from students where id::text = lower(k) or local_id = k) then 'There is no student with that number.'
   end;
 end $$;
--- A campus by its key or by its id on the org chart; the answer is its key
+-- A campus by its key on Shared records, or by its id on the org chart; the answer is its key
 create function _comm_campus(p_ref text) returns text language sql stable security definer set search_path = public as $$
-  select r.key from org_units u join records r on r.id = u.location and r.kind = 'location' where u.kind = 'campus' and (u.id = p_ref or r.key = p_ref) order by (r.key = p_ref) desc limit 1
+  select key from records where kind = 'location' and (key = p_ref or id = (select location from org_units where kind = 'campus' and id = p_ref)) order by (key = p_ref) desc limit 1
 $$;
 
 do $do$
@@ -65,5 +65,11 @@ end $do$;
 revoke all on function _comm_ref_problem(text, text), _comm_campus(text) from public, anon, authenticated;
 
 insert into app_stack_imports (stack, kind) values ('communications', 'students'), ('communications', 'student_families') on conflict do nothing;
+
+-- The campus offices that keep students and families load them here, so Import opens for them as well as for Communications
+insert into app_shared_screens (stack, screen, area, needs, sort) values
+  ('communications', 'Import', 'Communications', array['part:staff', 'campus.family.manage']::text[], 910)
+on conflict (stack, screen) do update set needs = excluded.needs;
+do $do$ begin perform pg_temp.swap('_my_capabilities_now(text)', $x$where app_id = p_app and$x$, $x$where (app_id = p_app or (p_app = 'communications' and key = 'campus.family.manage')) and$x$); end $do$;
 
 select _hand_functions_to_app();

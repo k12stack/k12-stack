@@ -109,7 +109,7 @@ export async function classTools() {
 let roster = null;
 const OR_FILES = ['orgs.csv', 'academicSessions.csv', 'courses.csv', 'classes.csv', 'users.csv', 'enrollments.csv'];
 export async function rosters() {
-  main().innerHTML = head('Rosters', 'Load classes and rosters from your student information system in OneRoster 1.2 CSV form. Unzip the bundle and choose its CSV files. Campuses and staff are matched, never created; load students first.') +
+  main().innerHTML = head('Rosters', 'Load classes and rosters from your student information system in OneRoster 1.2 CSV form. Unzip the bundle and choose its CSV files. Campuses and staff are matched, never created. Load students first, on <a href="#/learning/import">Import</a>.') +
     card('Files', `<input type="file" id="orf" aria-label="OneRoster files" accept=".csv" multiple><p class="small">Reads ${OR_FILES.map(f => `<code>${f}</code>`).join(', ')}. Other files are ignored.</p>
       ${roster ? `<p>${Object.entries(roster.files).map(([k, v]) => `${esc(k)}: ${v.length} rows`).join(' · ')}</p>
         <button class="ghost" id="prev">Preview</button> <button class="primary" id="load" ${roster.previewed ? '' : 'disabled'}>Load</button>` : ''}`) +

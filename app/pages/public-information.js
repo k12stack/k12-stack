@@ -68,7 +68,7 @@ async function requestPage(id) {
     card('The request, as it arrived', `<blockquote>${esc(r.request_text).replace(/\n/g, '<br>')}</blockquote>
       <p class="small muted">This is the original. No one can edit it. Fingerprint (SHA-256): <code>${esc(r.fingerprint)}</code></p>
       <p class="small">${r.original ? `File of the original: <b>${esc(r.original.title)}</b> <span class="muted">${esc((r.original.sha256 || '').slice(0, 12))}</span>. It is attached once and not replaced.` : 'No file of the original is attached (the letter, the email or the counter form).'}
-        ${r.late_entry_reason ? `<br>Entered late: ${esc(r.late_entry_reason)}` : ''}</p>`,
+        ${r.old_reference ? `<br>Number in the old log: <b>${esc(r.old_reference)}</b>` : ''}${r.late_entry_reason ? `<br>Entered late: ${esc(r.late_entry_reason)}` : ''}</p>`,
       !r.original && r.can_intake ? '<label class="small">Attach the original <input type="file" id="orig"></label>' : '') +
     card('Dates under chapter 552', table(r.dates || [], [
         { h: 'What', html: d => `<b>${esc(d.title)}</b>${WHOSE[d.who] ? ` ${pill(WHOSE[d.who] + ' date')}` : ''}${d.optional ? ` ${pill('Only if the district sues')}` : ''}
@@ -123,7 +123,7 @@ async function requestPage(id) {
     { name: 'asked', label: 'What they are asked to find', type: 'textarea', required: true, full: true, help: 'Write what this department needs to act on. They do not see the request or who asked.' },
     { name: 'where', label: 'Where to look (optional)', type: 'textarea', full: true }], 'Ask',
     v => act('pir_assign', { p_request: id, p_unit: v.unit, p_asked: v.asked, p_where: v.where || null, p_due: v.due || null }, x => x?.warning || 'Asked. They have been told.'),
-    `It goes to the head of the department and shows among their tasks.${r.next_date ? ` The district's own next date on this request is ${esc(day(r.next_date))}; ask for an answer before it.` : ''} The due date is the district's practice, not law.`));
+    `${(r.units || []).length < 2 ? '<b>Your own office is the only one on the org chart.</b> Load your departments first: <a href="#/core/import">Org chart, on Core\'s Import</a>. ' : ''}It goes to the head of the department and shows among their tasks.${r.next_date ? ` The district's own next date on this request is ${esc(day(r.next_date))}; ask for an answer before it.` : ''} The due date is the district's practice, not law.`));
   bind('[data-chg]', 'click', (e, b) => { const a = asg(b.dataset.chg); formDialog(`Change what is asked of ${a.unit_name}`, [
     { name: 'due', label: 'Due', type: 'date', required: true, value: a.due }, { name: 'asked', label: 'What they are asked to find', type: 'textarea', required: true, full: true, value: a.asked },
     { name: 'where_to_look', label: 'Where to look', type: 'textarea', full: true, value: a.where_to_look || '' }], 'Save',
@@ -175,8 +175,14 @@ async function requestPage(id) {
         v => act('pir_set_status', { p_id: id, p_to: 'Awaiting requestor', p_note: v.note }, 'Saved.'), 'This is the office\'s bookkeeping. Whether a clock is paused is a question of law this screen does not answer.')
     : act('pir_set_status', { p_id: id, p_to: b.dataset.to }, 'Saved.'));
   bind('#close', 'click', () => formDialog('Close the request', [{ name: 'reason', label: 'How it ended', type: 'select', required: true, options: OUTCOMES },
+    ...(r.made_available ? [] : [{ name: 'on', label: 'Day the records were made available', type: 'date', help: 'Needed when records were released. It goes in the history before the request closes.' }]),
     { name: 'note', label: 'How the request was answered', type: 'textarea', required: true, full: true }], 'Close',
-    v => act('pir_set_status', { p_id: id, p_to: 'Closed', p_note: v.note, p_reason: v.reason }, 'Closed. The legal hold stays until a person releases it.'),
+    async v => {
+      if (/^Released/.test(v.reason) && !r.made_available) {
+        if (!v.on) return toast('Give the day the records were made available.', 'bad');
+        await rpc('pir_record_event', { p_id: id, p_kind: 'Made available', p_on: v.on }); r.made_available = true;
+      }
+      return act('pir_set_status', { p_id: id, p_to: 'Closed', p_note: v.note, p_reason: v.reason }, 'Closed. The legal hold stays until a person releases it.'); },
     'Closing records what happened. It releases nothing and sends nothing.'));
   bind('#withdraw', 'click', () => formDialog('Record a withdrawal', [{ name: 'note', label: 'How and when the requestor withdrew it', type: 'textarea', required: true, full: true }], 'Record',
     v => act('pir_set_status', { p_id: id, p_to: 'Withdrawn', p_note: v.note }, 'Recorded.'), 'Record only what the requestor did. Whether a request is treated as withdrawn by law is not decided here.'));

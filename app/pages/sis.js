@@ -239,7 +239,7 @@ async function schedulingPage(year) {
   const secOpts = secs.map(x => ({ value: x.id, label: `${x.course} · P${x.period} · sec ${x.section} (${x.filled}/${x.seats})` }));
   const campusPick = { name: 'campus', label: 'Campus', type: 'select', options: pick(camps) };
   if (!r.year) { main().innerHTML = head('Scheduling') + '<div class="notice">Set up the school year first, under Enrollment.</div>'; return; }
-  main().innerHTML = head('Scheduling', 'Course requests become a master schedule. The scheduler fills first choices first and keeps sections balanced. Publishing sends classes, teachers and rosters to Teaching and Learning.',
+  main().innerHTML = head('Scheduling', 'Course requests become a master schedule. The scheduler fills first choices first and keeps sections balanced. ' + (r.alone ? 'Publishing makes the classes, so teachers can take roll and enter grades.' : 'Publishing sends classes, teachers and rosters to Teaching and Learning.'),
       `<select id="schedyear" aria-label="School year">${list(r.years).map(y => `<option value="${y.id}" ${y.id === r.year.id ? 'selected' : ''}>${esc(y.name)}</option>`).join('')}</select>
        <button class="ghost" id="runsched">Run the scheduler</button> <button class="primary" id="pubsched">Publish</button>`) +
     kpis([{ label: 'Sections', value: secs.length, sub: `${secs.filter(x => x.status === 'Draft').length} not yet published` },
@@ -249,7 +249,7 @@ async function schedulingPage(year) {
     card('Master schedule', table(secs, [{ h: 'Course', html: x => `<b>${esc(x.course)}</b><div class="small muted">Section ${esc(x.section)} · ${esc(campName(x.campus))}</div>` }, { h: 'Period', v: x => x.period },
       { h: 'Teacher of record', html: x => x.teacher ? esc(x.teacher) : pill('None yet', 'warn') }, { h: 'Room', v: x => x.room || '' },
       { h: 'Seats', html: x => `${x.filled} of ${x.seats}${x.filled >= x.seats ? ' ' + pill('Full', 'warn') : ''}` }, { h: 'Status', html: x => status(x.status) }],
-      { empty: 'No sections yet. Add one, or look at demand below to see what is needed.' }), '<button class="ghost sm" id="newsec">Add a section</button>') +
+      { empty: 'No sections yet. Add one, or look at demand below to see what is needed.' }), (r.can_add_course ? '<button class="ghost sm" id="newcourse">Add a course</button> ' : '') + '<button class="ghost sm" id="newsec">Add a section</button>') +
     `<div class="cols">${card('Demand by course', table(demand, [{ h: 'Course', v: d => d.course }, { h: 'Requests', v: d => d.requests }, { h: 'Sections', v: d => d.sections }, { h: 'Seats', v: d => d.seats },
         { h: 'Short', html: d => d.short ? pill(d.short, 'bad') : '' }], { search: false, empty: 'No course requests entered.' }), '<button class="ghost sm" id="newreq2">Add a request</button>')}
       ${card('Conflict report', table(unfilled, [{ h: 'Student', v: u => u.student }, { h: 'Course', v: u => u.course }, { h: 'Why', v: u => u.why }], { empty: 'Every first-choice request is scheduled.' }))}</div>` +
@@ -257,8 +257,11 @@ async function schedulingPage(year) {
       { empty: 'No changes.' }) + '<p class="small muted">Class-size limits in law, certification for a course and state course codes are not built in: Pause and confirm.</p>', '<button class="ghost sm" id="chgsched">Change a schedule</button>');
   bind('#schedyear', 'change', (e, el) => schedulingPage(el.value));
   bind('#runsched', 'click', () => formDialog('Run the scheduler', [campusPick], 'Run', f => send('run_scheduler', { p_year: r.year.id, p_campus: f.campus }, x => `${x.placed} placed, ${x.unfilled} unfilled.`, again), 'It never moves a student who is already seated.'));
-  bind('#pubsched', 'click', () => formDialog('Publish the schedule', [campusPick], 'Publish', f => send('publish_schedule', { p_year: r.year.id, p_campus: f.campus }, x => `${x.sections} sections sent to Teaching and Learning.`, again),
+  bind('#pubsched', 'click', () => formDialog('Publish the schedule', [campusPick], 'Publish', f => send('publish_schedule', { p_year: r.year.id, p_campus: f.campus }, x => x.alone ? `${x.sections} sections published. Teachers can take roll in them now.` : `${x.sections} sections sent to Teaching and Learning.`, again),
     'Teachers see their classes and rosters once it is published.'));
+  bind('#newcourse', 'click', () => formDialog('Add a course', [{ name: 'code', label: 'Course number', required: true }, { name: 'title', label: 'Title', required: true }, { name: 'subject', label: 'Subject' },
+    { name: 'credit', label: 'High school credit', type: 'number', step: '0.5', min: 0 }], 'Add', f => send('save_course', { p_code: f.code, p_title: f.title, p_subject: f.subject || null, p_credit: f.credit ? +f.credit : null }, 'Added', again),
+    'Use the same number again to change a course. A whole catalog loads on Import.'));
   bind('#newsec', 'click', () => formDialog('Add a section', [campusPick, { name: 'course', label: 'Course', type: 'select', options: pick(list(r.courses)) }, { name: 'section', label: 'Section', required: true, placeholder: '01' },
     { name: 'period', label: 'Period', required: true }, { name: 'teacher', label: 'Teacher of record', type: 'select', blank: 'Decide later', options: pick(list(r.teachers)) }, { name: 'room', label: 'Room' }, { name: 'seats', label: 'Seats', type: 'number', min: 1 }],
     'Add', f => send('save_schedule_section', { p_year: r.year.id, p_campus: f.campus, p_course: f.course, p_section: f.section, p_period: f.period, p_teacher: f.teacher || null, p_room: f.room, p_seats: f.seats ? +f.seats : null }, 'Added', again)));
@@ -282,12 +285,16 @@ const transcriptHtml = t => `<h2>${esc(t.student?.name)} <small>${esc(t.student?
 
 async function gradesPage() {
   const r = await load('Report cards', 'grades_overview'); if (!r) return;
-  const periods = list(r.periods), mine = list(r.my_classes), again = gradesPage, kids = list(r.students);
+  const periods = list(r.periods), mine = list(r.my_classes), again = gradesPage, kids = list(r.students), typed = list(r.to_enter);
   const student = { name: 'student', label: 'Student', type: 'select', options: pick(kids) };
-  main().innerHTML = head('Report cards', 'Teachers post each grading period from their gradebook. Closing a period sends report cards to families. Final grades, credit and the transcript follow from what was posted.',
+  main().innerHTML = head('Report cards', (r.gradebook === false ? 'Teachers type each class\'s grades here, or the office loads them on Import. ' : 'Teachers post each grading period from their gradebook. ') + 'Closing a period sends report cards to families. Final grades, credit and the transcript follow from what was posted.',
       r.can_manage ? '<button class="ghost" id="transcript">Open a transcript</button>' : '') +
     (periods.length ? '' : `<div class="notice">No grading periods for ${esc(r.year_name || 'the current year')} yet. ${r.can_setup ? 'Add them below.' : 'Student Services sets them up.'}</div>`) +
-    (mine.length ? card(`My classes${r.open ? ': ' + r.open.name : ''}`, table(mine, [{ h: 'Class', html: c => `<b>${esc(c.name)}</b>` }, { h: 'Students', v: c => c.students },
+    (r.gradebook === false && r.open ? card(`Enter grades: ${r.open.name}`, table(typed, [{ h: 'Class', html: c => `<b>${esc(c.name)}</b>` }, { h: 'Teacher', v: c => c.teacher || '' },
+        { h: 'Entered', html: c => c.posted >= c.students.length ? pill('All entered', 'ok') : pill(`${c.posted} of ${c.students.length}`, 'warn') },
+        { h: '', html: c => `<button class="${c.posted ? 'ghost' : 'primary'} sm" data-type="${c.id}">Enter grades</button>` }], { empty: 'No classes yet. Publish a schedule, or load Grading period grades on Import.' }),
+        r.can_manage ? '<button class="ghost sm" id="onegrade">Enter one grade</button>' : '') : '') +
+    (r.gradebook !== false && mine.length ? card(`My classes${r.open ? ': ' + r.open.name : ''}`, table(mine, [{ h: 'Class', html: c => `<b>${esc(c.name)}</b>` }, { h: 'Students', v: c => c.students },
         { h: 'Posted', html: c => !r.open ? '<span class="muted">No period is open</span>' : c.posted ? pill(`${c.posted} posted`, 'ok') : pill('Not posted', 'warn') },
         { h: '', html: c => r.open ? `<button class="${c.posted ? 'ghost' : 'primary'} sm" data-post="${c.id}">${c.posted ? 'Post again' : 'Post grades'}</button>` : '' }], { search: false }) +
         '<p class="small muted">Posting copies each student\'s current average from your gradebook. You can post again until the period closes.</p>') : '') +
@@ -307,6 +314,13 @@ async function gradesPage() {
         { search: false, empty: 'No plan entered. The district enters its own requirements; the state programs are not built in.' }),
         (r.can_setup ? '<button class="ghost sm" id="newgradreq">Add a requirement</button> ' : '') + '<button class="ghost sm" id="setplan">Put a student on a plan</button> <button class="ghost sm" id="xfer">Enter transfer credit</button>') : '');
   bind('[data-post]', 'click', (e, b) => send('post_class_grades', { p_class: b.dataset.post, p_period: r.open.id }, x => `${x.posted} posted${x.ungraded ? `, ${x.ungraded} with no grade yet` : ''}.`, again));
+  bind('[data-type]', 'click', (e, b) => { const c = typed.find(x => x.id === b.dataset.type);
+    formDialog(`${c.name}: ${r.open.name}`, c.students.map(s => ({ name: s.id, label: s.name, type: 'number', min: 0, value: s.grade != null ? Number(s.grade) : '' })), 'Save',
+      f => send('enter_class_grades', { p_class: c.id, p_period: r.open.id, p_grades: Object.fromEntries(c.students.filter(s => f[s.id] !== '' && f[s.id] != null).map(s => [s.id, String(f[s.id])])) }, x => `${x.posted} saved.`, again),
+      'Leave a student blank if there is no grade yet. You can change a grade here until the period closes.'); });
+  bind('#onegrade', 'click', () => formDialog('Enter one grade', [{ ...student, options: kids.map(k => ({ value: k.number, label: k.name })) }, { name: 'course', label: 'Course', type: 'select', options: pick(list(r.courses)) },
+    { name: 'grade', label: 'Grade', type: 'number', min: 0, required: true }, { name: 'comment', label: 'Comment for the family', full: true }], 'Save',
+    f => send('enter_period_grade', { p_student: f.student, p_course: f.course, p_period: r.open.id, p_grade: +f.grade, p_comment: f.comment || null }, x => x.said, again)));
   bind('[data-pstat]', 'click', (e, b) => { const [id, st] = b.dataset.pstat.split('|'); send('set_grading_period_status', { p_id: id, p_status: st }, st === 'Closed' ? 'Closed. Families can see report cards.' : 'Open for posting', again); });
   bind('#newperiod', 'click', () => formDialog('Add a grading period', [{ name: 'seq', label: 'Order', type: 'number', value: periods.length + 1, min: 1 }, { name: 'name', label: 'Name', required: true }, { name: 's', label: 'First day', type: 'date', required: true },
     { name: 'e', label: 'Last day', type: 'date', required: true }], 'Add', f => send('save_grading_period', { p_year: r.year, p_seq: +f.seq, p_name: f.name, p_starts: f.s, p_ends: f.e }, 'Added', again)));

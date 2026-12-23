@@ -1011,7 +1011,11 @@ export default {
         "academic_sessions",
         "classes",
         "enrollments",
-        "library_items"
+        "library_items",
+        "students",
+        "student_families",
+        "school_years",
+        "school_calendar"
       ],
       "settingsCategories": [
         "Teaching and Learning"
@@ -1092,7 +1096,12 @@ export default {
         "registration_requirements",
         "attendance_codes",
         "discipline_codes",
-        "graduation_requirements"
+        "graduation_requirements",
+        "school_years",
+        "grading_periods",
+        "courses",
+        "student_enrollments",
+        "period_grades"
       ],
       "settingsCategories": [
         "Parent portal",
@@ -1197,7 +1206,11 @@ export default {
         "elevate_cycles",
         "elevate_assignments",
         "elevate_measures",
-        "elevate_orientations"
+        "elevate_orientations",
+        "elevate_appraisers",
+        "elevate_past_appraisals",
+        "school_years",
+        "school_calendar"
       ],
       "settingsCategories": [
         "Elevate"
@@ -1360,7 +1373,8 @@ export default {
         "board_meetings",
         "governance_obligations",
         "board_members",
-        "board_policies"
+        "board_policies",
+        "agenda_items"
       ],
       "settingsCategories": [
         "Governance"
@@ -1416,11 +1430,17 @@ export default {
           "Department work",
           "Legal",
           "Connectors",
-          "Settings"
+          "Settings",
+          "Import"
         ]
       },
       "menuNeeds": {},
-      "importKinds": [],
+      "importKinds": [
+        "records_requests",
+        "records_request_steps",
+        "nonbusiness_days",
+        "records_places"
+      ],
       "settingsCategories": [
         "Public Information"
       ],
@@ -1477,7 +1497,9 @@ export default {
       "menuNeeds": {},
       "importKinds": [
         "comm_audiences",
-        "alert_templates"
+        "alert_templates",
+        "students",
+        "student_families"
       ],
       "settingsCategories": [
         "Communications"

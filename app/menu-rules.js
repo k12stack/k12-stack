@@ -73,11 +73,12 @@ export default {
     brief: ['Command center', 'Meeting briefing', 'Agendas', 'Directives'],
   },
   public_information: {
-    needs: { ...each(LEGAL, ['Requests', 'Review', 'Legal']), ...each(ST, ['Discovery', 'Connectors']), Settings: MG },
+    needs: { ...each(LEGAL, ['Requests', 'Review', 'Legal']), ...each(ST, ['Discovery', 'Connectors', 'Import']), Settings: MG },
     brief: ['Overview', 'Requests', 'Legal'],
   },
   communications: {
-    needs: { Audiences: ST, Import: ST, Settings: MG },
+    // Import also opens for the campus offices that keep students and families: with Student Records off, this is where they load them
+    needs: { Audiences: ST, Import: [ST, 'campus.family.manage'], Settings: MG },
     brief: ['Overview', 'Messages', 'Alerts'],
   },
 };
