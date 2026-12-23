@@ -124,6 +124,7 @@ For each department a chief owns, the workspace shows:
 | `learning.work.returned` | Teaching and Learning (teacher, 0400) | The student's list shows the work sent back, with what to fix; family digests may say so |
 | `learning.class.updated` | Teaching and Learning (teacher, 0401) | Students and families of the class see the update; the payload carries only the class |
 | `learning.course.imported` | Teaching and Learning (teacher, 0403) | A course file came in as drafts; carries the class and the import, never what was in it |
+| `student.year.started` / `.undone` | Student Records (Student Services, 0404) | Teaching and Learning puts last year's classes away, or brings them back. Carries the two years and a count, never a student |
 | `learning.enrollment.added` | Teaching and Learning (campus scheduler) | The student sees the class; its teachers see the student |
 | `learning.notice.sent` | Teaching and Learning (teacher or campus office) | Parents are emailed a link to sign (TEC §28.022); the tracker counts it |
 | `learning.notice.acknowledged` | Teaching and Learning (parent or campus office) | The teacher sees the signature and any conference request |

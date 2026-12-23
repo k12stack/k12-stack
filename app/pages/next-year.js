@@ -28,7 +28,7 @@ export async function nextYearPage(at = {}) {
   main().innerHTML = head(`Next year: ${y.name}`, 'Moves every student up a grade, or to the next campus, at once. Rehearse it as often as you like: a rehearsal saves nothing.', buttons) +
     `<ol class="steps">${['Plan', 'Approve', 'Start', 'Done'].map((t, i) => `<li ${i + 1 < step || p?.status === 'Started' ? 'class="done"' : i + 1 === step ? 'class="on" aria-current="step"' : ''}>${t}</li>`).join('')}</ol>
      <p id="ny-say"><b>${esc(says)}</b></p>` +
-    (problems.length ? `<div class="alertbar" role="status">${problems.map(x => `${esc(x.count)} ${esc(x.what)}`).join('<br>')}</div>` : '') +
+    (problems.length ? `<div class="alertbar high" role="status">${problems.map(x => `${esc(x.count)} ${esc(x.what)}`).join('<br>')}</div>` : '') +
     `<div id="rehearsed" role="status"></div>` +
     (p ? kpis([{ label: 'Moving up', value: totals.reduce((a, t) => a + t.next, 0) }, { label: 'Same grade again', value: totals.reduce((a, t) => a + t.same_grade, 0) },
       { label: 'Finishing', value: totals.reduce((a, t) => a + t.finished, 0) }, { label: 'Leaving', value: totals.reduce((a, t) => a + t.leaving, 0) }]) : '') +
