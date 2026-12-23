@@ -753,6 +753,29 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case take_attendance
     case transfer_student
     case withdraw_student
+    // Attendance follow-up and discipline limits (0366, 0367)
+    case add_packet_paper
+    case assign_discipline_action
+    case attendance_follow_up
+    case attendance_follow_up_student
+    case attendance_letter
+    case attendance_packet
+    case close_attendance_follow_up
+    case complete_discipline_reminder
+    case decide_attendance_letter
+    case decide_discipline_request
+    case decide_student_limit
+    case discipline_limits
+    case draft_attendance_letter
+    case email_attendance_letter
+    case prepare_attendance_packet
+    case record_attendance_step
+    case record_letter_delivery
+    case record_packet_result
+    case review_attendance_packet
+    case save_attendance_letter
+    case save_attendance_template
+    case save_student_limit
     // Technology screens (0298)
     case technology_app_overview
     case technology_app_supplies

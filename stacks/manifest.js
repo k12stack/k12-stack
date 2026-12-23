@@ -1135,7 +1135,8 @@ export default {
       "seeds": [
         "demo_students.sql",
         "demo_sis.sql",
-        "demo_learning_screens.sql"
+        "demo_learning_screens.sql",
+        "demo_attendance_follow_up.sql"
       ],
       "demoRoles": [
         "Campus office",

@@ -25,9 +25,11 @@ None registered for this stack yet. Work order task 10 checks every setting a fu
 |---|---|---|
 | Enrollment | 0153 | School years and calendar, enrollment history, registration (office or family portal), re-registration, records requests |
 | Attendance | 0154 | Roll by the teacher, the official daily record, corrections with a trail, absence notes, a watch list |
+| Attendance: follow-up | 0366 | The district's counts, who reached one, what was done and what is next, letters a second person approves, the referral file nobody files for them |
 | Scheduling | 0155 | Course requests, sections, the scheduler, the conflict report, schedule changes; publishes to Teaching and Learning by event |
 | Report cards | 0156 | Grading periods, grades posted from the classroom by event, report cards, final grades, the transcript |
 | Discipline | 0157 | Referrals, encrypted narratives, decisions, parent notice, removals, the restraint log |
+| Discipline: limits | 0367 | The longest removal, limited grades, what must exist first, the office that decides, reminders. No number is built in: `student_limits` holds what a district entered and a second person confirmed |
 | Special programs | 0158 | One case file for four programs, named access, deadline clocks, the plan writer, accommodations for teachers |
 | Data protection | 0152 | Field classes, masking and reveal, exports with a second person, shares to other stacks, the access log, access reviews |
 

@@ -301,7 +301,7 @@ export function formDialog(title, fields, submitLabel, onSubmit, note = '') {
     const req = f.required ? 'required' : '';
     const input = f.type === 'select' ? `<select name="${f.name}" ${req}>${f.blank ? `<option value="">${esc(f.blank)}</option>` : ''}${f.options.map(o => typeof o === 'string'
         ? `<option ${o === f.value ? 'selected' : ''}>${esc(o)}</option>` : `<option value="${esc(o.value)}" ${o.value === f.value ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select>`
-      : f.type === 'textarea' ? `<textarea name="${f.name}" rows="3" ${req}>${esc(f.value ?? '')}</textarea>`
+      : f.type === 'textarea' ? `<textarea name="${f.name}" rows="${f.rows || 3}" ${req}>${esc(f.value ?? '')}</textarea>`
       : `<input name="${f.name}" type="${f.type || 'text'}" value="${esc(f.value ?? '')}" ${f.step ? `step="${f.step}"` : ''} ${f.min != null ? `min="${f.min}"` : ''} ${f.placeholder ? `placeholder="${esc(f.placeholder)}"` : ''} ${f.accept ? `accept="${esc(f.accept)}"` : ''} ${f.capture ? `capture="${esc(f.capture)}"` : ''} ${req}>`;
     return `<label class="${f.full ? 'full' : ''}">${esc(f.label)}${input}${f.help ? `<small>${esc(f.help)}</small>` : ''}</label>`;
   };

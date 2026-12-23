@@ -1441,6 +1441,52 @@ await page.click('#dlgform button.primary');
 await page.waitForFunction(() => window.__calls.some(c => c.fn === 'end_access_now'));
 ok((await calls('end_access_now'))[0].params.p_reason === 'Termination', 'End access now asks once more, then sends it');
 
+// Attendance follow-up (0366): who reached a count, a step, a letter someone else approves, and the file nobody files for them.
+// Switches the person and waits for that part of the screen to be drawn again
+const sisAs = async (role, part, sel) => {
+  if (await page.inputValue('#role') !== role) { await page.evaluate(p => document.querySelector(p)?.setAttribute('data-old', '1'), part); await page.selectOption('#role', role); }
+  await page.waitForSelector(`${part}:not([data-old]) ${sel}`); await settled(); };
+await page.goto(base + '/#/student_records/attendance'); await page.waitForSelector('#role'); await settled(); await sisAs('student_records_principal', '#followup', '[data-letter]');
+{ const t = await page.locator('#followup').innerText();
+  ok(/Walsh, Silas/.test(t) && /Nothing yet/.test(t) && /4 unexcused absences in 30 days: notice within 5 school days/.test(t) && /Made up for the demo/.test(t) && /UNVERIFIED — LEGAL REVIEW REQUIRED/.test(t),
+     'Attendance lists who reached one of the district\'s counts, what was done and what is next, and marks what nobody confirmed'); }
+await shot('student-records-attendance-follow-up');
+await page.click('#followup tr:has-text("Meyer, Abel") button[data-kid]'); await page.waitForSelector('#dlg[open] #fstep');
+ok(/a neighbor brings the student/.test(await page.textContent('#dlg')) && /this opening was logged/.test(await page.textContent('#dlg')), 'One student opens with every step and its note, and the opening is logged');
+await page.click('#fstep'); await page.waitForSelector('#dlgform [name=note]'); await page.selectOption('#dlgform [name=kind]', 'Meeting'); await page.fill('#dlgform [name=note]', 'Met with the parent.'); await page.click('#dlgform button.primary');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'record_attendance_step'));
+{ const c = (await calls('record_attendance_step'))[0].params; ok(c.p_kind === 'Meeting' && c.p_note === 'Met with the parent.' && c.p_next_on === null, 'A step is sent with what happened'); }
+await page.waitForSelector('#dlg[open] #fstep'); await page.click('#dlg .x');
+await page.click('#followup [data-letter]'); await page.waitForSelector('#dlg[open] #lok');
+ok(/Dear Finn Morales/.test(await page.textContent('#dlg')) && /This wording: UNVERIFIED — LEGAL REVIEW REQUIRED/.test(await page.textContent('#dlg')) && await page.locator('#lprint, #lsent, #lmail').count() === 0, 'A draft letter says counsel hasn\'t read it, and can\'t be printed or sent before someone approves it');
+if (SHOTS) await page.screenshot({ path: join(SHOTS, 'attendance-letter.png') });
+await page.click('#lok'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'decide_attendance_letter'));
+ok((await calls('decide_attendance_letter'))[0].params.p_decision === 'Approved', 'The principal approves it');
+await page.waitForSelector('#dlg[open] #lok'); await page.click('#dlg .x');
+await page.click('#followup [data-packet]'); await page.waitForSelector('#dlg[open] #pok');
+ok(/K12 Stack does not file this/.test(await page.textContent('#dlg')) && /Attendance record printed by the campus: missing/.test(await page.textContent('#dlg')), 'The referral file names the paper it lacks and says a person files it');
+await page.click('#dlg .x');
+// The district's own counts: entered by one person, for someone else to confirm
+await sisAs('student_records_director', '#followup', '#newlimit'); await page.click('#followup #newlimit'); await page.waitForSelector('#limform');
+await page.fill('#limform [name=absences]', '3'); await page.fill('#limform [name=basis]', 'Board policy, adopted this year'); await page.click('#limform button.primary');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'save_student_limit'));
+{ const p = (await calls('save_student_limit'))[0].params.p; ok(p.area === 'attendance' && p.kind === 'mark' && p.absences === '3' && p.step === 'Notice' && !('day_kind' in p), 'A count is entered with where it was read'); }
+// Discipline limits (0367): what waits, what is due, and the paper asked for on the form that decides
+await page.goto(base + '/#/student_records/discipline'); await settled(); await page.waitForSelector('#dlimits [data-ans]');
+ok(/Removals waiting for an answer/.test(await page.textContent('#dlimits')) && /no more than 5 days for one incident/.test(await page.textContent('#dlimits')), 'Discipline shows the removal that waits and the limits in force');
+await shot('student-records-discipline-limits');
+await page.click('#dlimits [data-ans]'); await page.waitForSelector('#dlgform [name=n]'); await page.fill('#dlgform [name=n]', 'Use the lunch plan first.'); await page.click('#dlgform button.primary');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'decide_discipline_request'));
+ok((await calls('decide_discipline_request'))[0].params.p_decision === 'Refused', 'The answer starts at no, and goes with its reason');
+await sisAs('student_records_principal', '#dlimits', '[data-opn]');
+await page.click('#dlimits [data-opn]'); await page.waitForSelector('#dlg[open] #iact');
+ok(/Waiting: Reid Pham, Out-of-school suspension, 1 day\./.test((await page.textContent('#dlg')).replace(/\s+/g, ' ')), 'The incident says a removal is waiting');
+await page.click('#iact'); await page.waitForSelector('#dlgform [name=pd0]'); await page.selectOption('#dlgform [name=action]', 'A04'); await page.fill('#dlgform [name=days]', '1');
+await page.fill('#dlgform [name=pd0]', '2026-12-21'); await page.fill('#dlgform [name=pk0]', 'Front office file'); await page.click('#dlgform button.primary');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'assign_discipline_action'));
+ok((await calls('assign_discipline_action'))[0].params.p_papers?.[0]?.kept_at === 'Front office file', 'The paper that must exist first is asked for and sent with the decision');
+await settled();
+
 // A district's bond page asks for that district, never whichever the server picks (0352)
 await page.goto(base + '/#/public/smalltown-isd'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'public_bond_dashboard'));
 ok((await calls('public_bond_dashboard')).at(-1).params.p_org === 'smalltown-isd', 'The bond page names its district');
