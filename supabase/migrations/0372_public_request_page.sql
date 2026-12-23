@@ -253,6 +253,16 @@ do $$ declare d text := pg_get_functiondef('pir_app_screen(text, jsonb)'::regpro
   execute replace(d, k, $x$    when 'Release' then _pp_pi_release(a)
 $x$ || k);
 end $$;
+-- the request and its review lead to it, as on the website
+do $$ declare d text; k text; begin
+  d := pg_get_functiondef('_pp_pi_request(jsonb)'::regprocedure); k := $x$jsonb_build_object('id', 'review', 'label', 'Review', 'open', _pp_open('Review', jsonb_build_object('r', id_))));$x$;
+  if position(k in d) = 0 then raise exception '_pp_pi_request changed; update this migration'; end if;
+  execute replace(d, k, replace(k, '))));', '))), jsonb_build_object(''id'', ''release'', ''label'', ''Release'', ''open'', _pp_open(''Release'', jsonb_build_object(''r'', id_))));'));
+  d := pg_get_functiondef('_pp_pi_request_review(jsonb)'::regprocedure); k := $x$jsonb_build_object('id', 'request', 'label', 'The request', 'open', _pp_open('Requests', jsonb_build_object('r', id_))));$x$;
+  if position(k in d) = 0 or position('exceptions and approvals come with redaction.' in d) = 0 then raise exception '_pp_pi_request_review changed; update this migration'; end if;
+  execute replace(replace(d, k, replace(k, '))));', '))), jsonb_build_object(''id'', ''release'', ''label'', ''Release'', ''open'', _pp_open(''Release'', jsonb_build_object(''r'', id_))));')),
+    'exceptions and approvals come with redaction.', 'taking something out, with its reason and a second person''''s approval, is on the Release screen.');
+end $$;
 insert into app_menu_screens (stack, screen, needs) values
   ('public_information', 'Release', array['part:staff', 'part:counsel']::text[])
 on conflict (stack, screen) do update set needs = excluded.needs;
