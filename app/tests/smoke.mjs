@@ -2431,7 +2431,7 @@ if (SHOTS) await shot('app-me-todos');
   await page.click('.me-stacks summary'); ok(await page.locator('.me-stacks a').first().isVisible(), 'and open with a tap');
   await page.selectOption('#actas', { label: 'Director of Maintenance' }); await page.waitForSelector('.me-workhead'); await page.waitForSelector('#links a');
   // Help for every employee, and the district's other systems (0358, 0359)
-  ok(await page.locator('nav[aria-label="Help and people"] a').count() === 3 && await page.locator('#links a[href^="https://"][rel="noopener noreferrer"][target="_blank"]').count() === await page.locator('#links a').count(),
+  ok(await page.locator('nav[aria-label="Help and people"] a').count() === 4 && await page.locator('#links a[href^="https://"][rel="noopener noreferrer"][target="_blank"]').count() === await page.locator('#links a').count(),
      'App: my tickets, guides and the directory are one tap away, and links to other systems open their own page'); await shot('app-me-links'); }
 // Dashboard: the stacks' own measures; the App computes nothing and saves only the person's choice
 await page.locator('[data-tab="dash"]').click();
