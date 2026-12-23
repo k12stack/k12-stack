@@ -73,6 +73,96 @@ final class GovernanceScreensTests: XCTestCase {
         XCTAssertEqual(args["p_fields"]?["needs_legal_review"], .bool(true))
     }
 
+    // MARK: Papers, policy, grievances, records and holds (0362 to 0364)
+
+    private let org = "11111111-2222-3333-4444-555555555555"
+    private let sha = String(repeating: "ab", count: 32)
+
+    func testEveryNewScreenIsDrawnAndTheStaffAndPublicOnesToo() {
+        for screen in ["Closed papers", "Grievances", "Records", "Legal holds", "Limits to confirm", "District policies"] {
+            XCTAssertTrue(GovernanceScreens.draws("governance", screen), screen)
+        }
+        XCTAssertTrue(GovernanceScreens.draws("portal", "Packet"))
+        XCTAssertFalse(GovernanceScreens.draws("portal", "Records"), "The public has no records desk")
+        XCTAssertEqual(GovernanceScreens.reader("portal"), .public_board_screen)
+        XCTAssertEqual(GovernanceScreens.portalArgs(district: "demo", screen: "Policies", q: " bond "),
+                       json(#"{"p_district": "demo", "p_screen": "Policies", "p_ref": null, "p_q": "bond"}"#))
+    }
+
+    func testAToDoOpensItsScreenAndItsRecord() {
+        XCTAssertEqual(GovernanceScreens.desk("#/governance/records?r=request:abc"), GovernanceScreens.Open(screen: "Records", ref: "request:abc"))
+        XCTAssertEqual(GovernanceScreens.desk("#/campus/legal-holds"), GovernanceScreens.Open(screen: "Legal holds"))
+        XCTAssertNil(GovernanceScreens.desk("#/governance/agendas?m=1"), "Other links go where they went before")
+        XCTAssertNil(GovernanceScreens.desk(nil))
+    }
+
+    func testCoresListsAreReadAndShared() {
+        for screen in ["Org chart", "Job titles", "Approval paths", "Stacks"] {
+            XCTAssertTrue(GovernanceScreens.draws("core", screen), screen)
+            XCTAssertTrue(ListDownload.offered(stack: "core", screen: screen), screen)
+        }
+        XCTAssertFalse(GovernanceScreens.draws("core", "People"), "People carry email addresses and stay on the website")
+        XCTAssertEqual(GovernanceScreens.reader("core"), .core_app_screen)
+    }
+
+    func testCounselConfirmsALimitFromTheServersOwnStep() throws {
+        XCTAssertEqual(GovernanceScreens.desk("#/governance/limits-to-confirm"), GovernanceScreens.Open(screen: "Limits to confirm"))
+        let s = GovernanceScreens.Screen(json: json(#"""
+        {"allowed": true, "stack": "governance", "screen": "Limits to confirm", "title": "Limits to confirm", "sections": [{"title": "Waiting to be confirmed", "rows": [
+          {"id": "l-1", "title": "Any removal: no more than 3 days in the school year", "status": "Not in force", "tone": "warn", "link": "https://statutes.capitol.texas.gov/test", "link_label": "Open the official page",
+           "actions": [{"id": "ok", "label": "Confirm", "call": "decide_student_limit", "args": {"p_id": "l-1", "p_decision": "Confirmed"}, "confirm": "Read it at its source first.",
+                        "fields": [{"name": "c", "label": "Where your answer is kept", "kind": "text", "required": false, "arg": "p_counsel"}]}]}]}]}
+        """#))
+        let row = s.sections[0].rows[0]
+        XCTAssertEqual(row.linkLabel, "Open the official page")
+        XCTAssertEqual(row.actions.count, 1, "The step is one these screens may call")
+        XCTAssertFalse(row.actions[0].runsAtOnce, "It asks before it is in force")
+        XCTAssertEqual(try GovernanceScreens.arguments(row.actions[0], ["c": "Memo of June 1"]),
+                       json(#"{"p_id": "l-1", "p_decision": "Confirmed", "p_counsel": "Memo of June 1"}"#))
+    }
+
+    func testAPaperIsOpenedFromWhereTheServerSaysAndNowhereElse() throws {
+        let s = GovernanceScreens.Screen(json: json(#"""
+        {"allowed": true, "stack": "portal", "screen": "Packet", "signin": "Sign in with your email.", "sections": [{"title": "Items", "rows": [{"id": "i-1", "title": "1. Study",
+         "actions": [{"id": "p", "label": "Open Study", "call": "trustee_paper", "kind": "paper", "args": {"p_district": "demo", "p_packet": "k", "p_document": "d"}, "fields": []},
+                     {"id": "u", "label": "Add a paper", "call": "add_grievance_file", "kind": "upload", "args": {}, "fields": []}]}]}]}
+        """#))
+        let steps = s.sections[0].rows[0].actions
+        XCTAssertEqual(s.signIn, "Sign in with your email.")
+        XCTAssertEqual(steps.map(\.kind), [.paper], "An upload with no place to go is not shown")
+        XCTAssertTrue(steps[0].runsAtOnce)
+        XCTAssertNotNil(StoredFile(json(#"{"bucket": "district-documents", "path": "sample:board-boundary-study.pdf"}"#))?.sampleName)
+        XCTAssertNotNil(StoredFile(.object(["bucket": .string("board-files"), "path": .string("\(org)/closed/\(org)/\(sha).pdf")])))
+        for (bucket, path) in [("board-files", "\(org)/other/\(org)/\(sha).pdf"), ("elsewhere", "\(org)/\(sha).pdf"), ("district-documents", "../\(sha).pdf"),
+                               ("district-documents", "sample:../../config.js")] {
+            XCTAssertNil(StoredFile(.object(["bucket": .string(bucket), "path": .string(path)])), path)
+        }
+        XCTAssertFalse(StoredFile(bucket: "district-documents", path: "\(org)/\(sha).pdf", sha256: sha).matches(String(repeating: "0", count: 64)))
+    }
+
+    func testAFileGoesWhereTheServerNamesForWhatItIsFor() throws {
+        let s = GovernanceScreens.Screen(json: json(#"""
+        {"allowed": true, "actions": [
+          {"id": "a", "label": "Add a paper", "call": "add_my_grievance_file", "kind": "upload", "args": {"p_id": "g-1"}, "fields": [], "place": {"kind": "my_grievance", "ref": "g-1", "district": "demo"}},
+          {"id": "b", "label": "File a paper", "call": "file_closed_paper", "kind": "upload", "args": {}, "fields": [], "place": {"kind": "closed", "ref": "i-1"}}]}
+        """#))
+        let mine = try XCTUnwrap(s.actions[0].place).asks(sha256: sha, ext: "pdf")
+        XCTAssertEqual(mine.0, .my_grievance_file_path)
+        XCTAssertEqual(mine.1["p_district"], .string("demo"))
+        let closed = try XCTUnwrap(s.actions[1].place).asks(sha256: sha, ext: "pdf")
+        XCTAssertEqual(closed.0, .board_file_path)
+        XCTAssertEqual(closed.1["p_kind"], .string("closed"))
+        XCTAssertFalse(s.actions[0].runsAtOnce, "A file is chosen first")
+    }
+
+    func testPeopleChosenOneAtATimeAreAddedToTheList() throws {
+        let s = GovernanceScreens.Screen(json: json(#"""
+        {"allowed": true, "actions": [{"id": "h", "label": "Tell more people", "call": "add_hold_custodians", "args": {"p_hold": "h-1", "p_people": []},
+          "fields": [{"name": "a", "label": "Who", "kind": "choice", "arg": "p_people", "as": "add"}, {"name": "b", "label": "And", "kind": "choice", "arg": "p_people", "as": "add"}]}]}
+        """#))
+        XCTAssertEqual(try GovernanceScreens.arguments(s.actions[0], ["a": "p-1", "b": ""])["p_people"], .array([.string("p-1")]))
+    }
+
     func testAPlaceIsAMeetingAndASection() throws {
         let move = GovernanceScreens.Screen(json: json(agendas)).sections[0].rows[0].actions[0]
         let here = try GovernanceScreens.arguments(move, ["where": "m-1|s-1"])
@@ -192,7 +282,7 @@ final class GovernanceScreensTests: XCTestCase {
         XCTAssertEqual(GovernanceScreens.reader("communications"), .communications_app_screen)
         XCTAssertNil(GovernanceScreens.reader("business_office"))
         XCTAssertEqual(GovernanceScreens.args(screen: "Policies", q: "  purchase "), json(#"{"p_screen": "Policies", "p_ref": null, "p_q": "purchase"}"#))
-        XCTAssertEqual(GovernanceScreens.governance.count, 16)
+        XCTAssertEqual(GovernanceScreens.governance.count, 21)
         XCTAssertEqual(GovernanceScreens.communications.count, 5)
     }
 

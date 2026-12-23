@@ -2,7 +2,7 @@ import K12StackCore
 import SwiftUI
 
 // The Business and Finance screens on the phone (0297), to read. Thomas, Dec 21: "View only on phone". One native
-// screen draws each of the twenty-nine from the server's answer (business_app_screen), which reads as the signed-in
+// screen draws each of the thirty from the server's answer (business_app_screen), which reads as the signed-in
 // person through the website's own row security. Nothing here changes anything: every finance step is taken on the
 // K12 Stack website, and each screen and record says where its next step happens and who has it. A record that waits
 // on the person's own Face ID approval (a requisition, or a mileage or expense report as supervisor) opens that to-do
@@ -131,6 +131,15 @@ struct BusinessScreenView: View {
                 }
             }
         }
+        if screen.screen == "Capital assets" {
+            Section {
+                NavigationLink {
+                    AssetFindView()
+                } label: {
+                    Label("Find an asset on every list", systemImage: "magnifyingglass")
+                }
+            }
+        }
         ForEach(answer.sections) { section in
             Section {
                 if section.rows.isEmpty {
@@ -147,6 +156,9 @@ struct BusinessScreenView: View {
                         BORowView(row: row)
                     }
                 }
+                ShareListButton(stack: screen.stack, screen: screen.screen, records: section.rows.map { row in
+                    ListDownload.Record(title: row.title, detail: row.detail, value: row.value, status: row.status, facts: row.facts.map { [$0.label, $0.value] })
+                })
             } header: {
                 Text(section.title)
             } footer: {
@@ -202,6 +214,20 @@ struct BusinessRecordView: View {
                     if let todo = row.todo {
                         NavigationLink(value: Route.toDo(todo)) {
                             Label(BusinessScreens.approveInWaiting, systemImage: "faceid")
+                        }
+                    }
+                    if let open = row.open {
+                        NavigationLink {
+                            PPOpenView(stack: "planning_funding", open: open, title: row.title)
+                        } label: {
+                            Label(open.label ?? String(localized: "Open"), systemImage: "arrow.right.circle")
+                        }
+                    }
+                    if let order = row.receive {
+                        NavigationLink {
+                            OrderLinesView(order: order)
+                        } label: {
+                            Label("Receive or send back", systemImage: "shippingbox")
                         }
                     }
                 } header: {

@@ -57,6 +57,17 @@ struct UploadView: View {
         Section {
             NavigationLink(value: Route.invoiceUpload) { kindRow(.invoice, symbol: "doc.text") }
             NavigationLink(value: Route.quoteUpload) { kindRow(.quote, symbol: "tag") }
+            // Receiving is done on the dock, with or without a slip to scan (0379)
+            NavigationLink {
+                ReceiveOrdersView()
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Label("Receive an order", systemImage: "shippingbox")
+                    Text("Count what came line by line, or send something back.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
         } header: {
             Text("Or go straight to it")
         }

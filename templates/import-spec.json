@@ -318,6 +318,13 @@
     "type": "2 digits",
     "help": "Program intent. 99 is undistributed.",
     "example": "99"
+   },
+   {
+    "name": "award_year",
+    "required": false,
+    "type": "1 digit",
+    "help": "Only for a grant account that belongs to one award year: the last digit of that year. Leave it out for every other account.",
+    "example": ""
    }
   ]
  },
@@ -3120,6 +3127,42 @@
   ]
  },
  {
+  "kind": "transfer_seats",
+  "title": "Seats open to transfers",
+  "who": "Student Records (campus office and above)",
+  "description": "How many seats each campus opens to students asking to move from another campus, by school year and grade. A row already on file is replaced. Staff see what is left when they decide a request.",
+  "columns": [
+   {
+    "name": "location_key",
+    "required": true,
+    "type": "location key",
+    "help": "The campus.",
+    "example": "RBE"
+   },
+   {
+    "name": "school_year",
+    "required": true,
+    "type": "text",
+    "help": "Written as it is under Enrollment.",
+    "example": "2027-28"
+   },
+   {
+    "name": "grade",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "3"
+   },
+   {
+    "name": "seats",
+    "required": true,
+    "type": "number",
+    "help": "0 means none.",
+    "example": "6"
+   }
+  ]
+ },
+ {
   "kind": "discipline_codes",
   "title": "Discipline behaviors and actions",
   "who": "Student Services (Assistant Director and above)",
@@ -3556,6 +3599,182 @@
   ]
  },
  {
+  "kind": "planning_plans",
+  "title": "Improvement plans",
+  "who": "Planning and Accountability, or whoever leads the campus or department the plan is for",
+  "description": "Last year's improvement plan, or one written in another program: goals, objectives, strategies and action steps. One row for each action step; repeat the goal, objective and strategy on each row that belongs to them. It goes into a draft that a person then checks, finishes and submits. An approved plan is never changed. Name no student. Loading the sheet again adds only what is new.",
+  "columns": [
+   {
+    "name": "plan_for",
+    "required": true,
+    "type": "text",
+    "help": "District, or a campus or department by its name or id.",
+    "example": "Riverbend Elementary"
+   },
+   {
+    "name": "school_year",
+    "required": true,
+    "type": "text",
+    "help": "The year the draft is for, written like 2026-27.",
+    "example": "2027-28"
+   },
+   {
+    "name": "title",
+    "required": false,
+    "type": "text",
+    "help": "The plan's title. Left blank, it is named for the campus and the year.",
+    "example": ""
+   },
+   {
+    "name": "goal",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Every student reads on grade level"
+   },
+   {
+    "name": "goal_description",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": ""
+   },
+   {
+    "name": "objective",
+    "required": false,
+    "type": "text",
+    "help": "In a sentence.",
+    "example": "Raise the share of grade 3 students reading on grade level from 58 to 66 percent."
+   },
+   {
+    "name": "measure",
+    "required": false,
+    "type": "text",
+    "help": "How it is measured.",
+    "example": "Spring reading assessment, grade 3"
+   },
+   {
+    "name": "population",
+    "required": false,
+    "type": "text",
+    "help": "Who it is for, as a group. Never a student's name.",
+    "example": "All grade 3 students"
+   },
+   {
+    "name": "unit",
+    "required": false,
+    "type": "text",
+    "help": "%, days, students and so on.",
+    "example": "%"
+   },
+   {
+    "name": "baseline",
+    "required": false,
+    "type": "number",
+    "help": "Where it starts. Check it against this year's data before the plan is submitted.",
+    "example": "58"
+   },
+   {
+    "name": "target",
+    "required": false,
+    "type": "number",
+    "help": "",
+    "example": "66"
+   },
+   {
+    "name": "objective_starts",
+    "required": false,
+    "type": "date",
+    "help": "",
+    "example": "2027-08-16"
+   },
+   {
+    "name": "objective_due",
+    "required": false,
+    "type": "date",
+    "help": "",
+    "example": "2028-05-26"
+   },
+   {
+    "name": "objective_owner_email",
+    "required": false,
+    "type": "email",
+    "help": "Who is responsible. Left blank on the plan if nobody current has it.",
+    "example": "dana.reyes@district.example"
+   },
+   {
+    "name": "strategy",
+    "required": false,
+    "type": "text",
+    "help": "In a sentence.",
+    "example": "Daily small-group reading for students below grade level."
+   },
+   {
+    "name": "strategy_department",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": ""
+   },
+   {
+    "name": "strategy_starts",
+    "required": false,
+    "type": "date",
+    "help": "",
+    "example": ""
+   },
+   {
+    "name": "strategy_ends",
+    "required": false,
+    "type": "date",
+    "help": "",
+    "example": ""
+   },
+   {
+    "name": "strategy_owner_email",
+    "required": false,
+    "type": "email",
+    "help": "",
+    "example": ""
+   },
+   {
+    "name": "monitoring",
+    "required": false,
+    "type": "text",
+    "help": "How and when the work is checked.",
+    "example": "Monthly walk-through"
+   },
+   {
+    "name": "formative",
+    "required": false,
+    "type": "text",
+    "help": "How you will know during the year that it is working.",
+    "example": "Winter reading check"
+   },
+   {
+    "name": "action_step",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Set the small-group schedule"
+   },
+   {
+    "name": "action_due",
+    "required": false,
+    "type": "date",
+    "help": "",
+    "example": "2027-09-10"
+   },
+   {
+    "name": "action_owner_email",
+    "required": false,
+    "type": "email",
+    "help": "",
+    "example": ""
+   }
+  ]
+ },
+ {
   "kind": "utility_providers",
   "title": "Utility providers",
   "who": "Energy Management (Manager and above)",
@@ -3966,6 +4185,49 @@
     "type": "number",
     "help": "Daily average, \u00b0F.",
     "example": "68.5"
+   }
+  ]
+ },
+ {
+  "kind": "meter_readings",
+  "title": "Meter readings",
+  "who": "Energy Management (Clerk and above)",
+  "description": "What each meter measured in each interval, as the utility's or the meter's own download gives it. Load the meters first, with their interval. A time already on file is replaced by its row, so the sheet can be loaded again. A missing reading stays missing.",
+  "columns": [
+   {
+    "name": "meter_number",
+    "required": true,
+    "type": "meter number",
+    "help": "",
+    "example": "M-44817"
+   },
+   {
+    "name": "at",
+    "required": true,
+    "type": "date and time",
+    "help": "The district's own clock, 24-hour: 2026-11-01 14:00.",
+    "example": "2026-11-01 14:00"
+   },
+   {
+    "name": "value",
+    "required": true,
+    "type": "number",
+    "help": "Use in that interval, in the meter's unit, before its multiplier.",
+    "example": "182.5"
+   },
+   {
+    "name": "demand",
+    "required": false,
+    "type": "number",
+    "help": "Highest demand in that interval, if the meter gives it.",
+    "example": ""
+   },
+   {
+    "name": "estimated",
+    "required": false,
+    "type": "yes | no",
+    "help": "Yes when the utility estimated it.",
+    "example": "no"
    }
   ]
  },
@@ -5004,6 +5266,150 @@
   ]
  },
  {
+  "kind": "book_titles",
+  "title": "Books and materials",
+  "who": "Technology (Manager and above), or whoever covers every campus in Student Records",
+  "description": "Titles the district hands out to students. Load these first, then the copies each campus has. A code already on file is replaced by its row.",
+  "columns": [
+   {
+    "name": "code",
+    "required": true,
+    "type": "text",
+    "help": "The district's own number for the title, or the number printed on the book.",
+    "example": "BK-0301"
+   },
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Grade 3 mathematics, student book"
+   },
+   {
+    "name": "kind",
+    "required": false,
+    "type": "Book | Material",
+    "help": "Blank means Book.",
+    "example": "Book"
+   },
+   {
+    "name": "own_tags",
+    "required": false,
+    "type": "yes | no",
+    "help": "Yes when every copy has its own barcode. No keeps a count at each campus.",
+    "example": "yes"
+   }
+  ]
+ },
+ {
+  "kind": "book_copies",
+  "title": "Copies at each campus",
+  "who": "The campus office for its campus, or Technology",
+  "description": "For a title with its own tags, one row for each copy. For a title kept by count, one row for each campus with how many it has. Load Books and materials first.",
+  "columns": [
+   {
+    "name": "title_code",
+    "required": true,
+    "type": "title code",
+    "help": "From the Books and materials sheet.",
+    "example": "BK-0301"
+   },
+   {
+    "name": "location_key",
+    "required": true,
+    "type": "location key",
+    "help": "The campus.",
+    "example": "RBE"
+   },
+   {
+    "name": "tag",
+    "required": false,
+    "type": "text",
+    "help": "The copy's barcode. Leave it blank for a title kept by count.",
+    "example": "BK-0301-0001"
+   },
+   {
+    "name": "count",
+    "required": false,
+    "type": "number",
+    "help": "For a title kept by count: all the campus has, with the ones checked out.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "checkout_prices",
+  "title": "Prices for lost and damaged items",
+  "who": "Technology (Manager and above), or whoever covers every campus in Student Records",
+  "description": "The district's own price list. A lost or damaged item is recorded with a proposed amount from it. Nothing is charged.",
+  "columns": [
+   {
+    "name": "label",
+    "required": true,
+    "type": "text",
+    "help": "What the price is for.",
+    "example": "Charger"
+   },
+   {
+    "name": "amount",
+    "required": true,
+    "type": "money",
+    "help": "",
+    "example": "30.00"
+   },
+   {
+    "name": "title_code",
+    "required": false,
+    "type": "title code",
+    "help": "Only when the price is for one book or material.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "student_checkouts",
+  "title": "Items students already have",
+  "who": "The campus office for its campus, or Technology for the campuses named for each person",
+  "description": "What is already out when a district moves over. Load students, devices, titles and copies first. A row already on file is left as it is, except for a title kept by count.",
+  "columns": [
+   {
+    "name": "student_id",
+    "required": true,
+    "type": "student number",
+    "help": "The local student number.",
+    "example": "S-1001"
+   },
+   {
+    "name": "tag",
+    "required": true,
+    "type": "text",
+    "help": "The device's tag, the copy's barcode, or the code of a title kept by count.",
+    "example": "CB-RBE-0412"
+   },
+   {
+    "name": "count",
+    "required": false,
+    "type": "number",
+    "help": "For a title kept by count. Blank means 1.",
+    "example": ""
+   },
+   {
+    "name": "condition",
+    "required": false,
+    "type": "New | Good | Worn | Damaged",
+    "help": "Blank means Good.",
+    "example": "Good"
+   },
+   {
+    "name": "due_on",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "Today or later. Blank means no date.",
+    "example": ""
+   }
+  ]
+ },
+ {
   "kind": "devices",
   "title": "Devices",
   "who": "Technology staff who may add and edit devices",
@@ -5178,6 +5584,383 @@
     "type": "date YYYY-MM-DD",
     "help": "Blank means today.",
     "example": "2026-08-12"
+   }
+  ]
+ },
+ {
+  "kind": "staff_guides",
+  "title": "How-to guides",
+  "who": "Anyone in the department; a second person in it approves",
+  "description": "How-to guides staff can search. Every guide waits until a second person in the department approves it. The same department and title is the same guide: a changed row becomes its next version, and a row already on file is left alone.",
+  "columns": [
+   {
+    "name": "department",
+    "required": true,
+    "type": "department or campus",
+    "help": "Its name or short id.",
+    "example": "Information Technology"
+   },
+   {
+    "name": "title",
+    "required": true,
+    "type": "text",
+    "help": "The way someone would ask for it, up to 120 letters.",
+    "example": "Connect a laptop to a classroom projector"
+   },
+   {
+    "name": "steps",
+    "required": true,
+    "type": "text",
+    "help": "Plain text, a step to a line. In a CSV, a | also starts a new line.",
+    "example": "1. Plug in the HDMI cable.|2. Press the Windows key and P.|3. Choose Duplicate."
+   },
+   {
+    "name": "other_names",
+    "required": false,
+    "type": "text",
+    "help": "Other words people use for it, with commas between.",
+    "example": "screen, display, HDMI, board"
+   },
+   {
+    "name": "link",
+    "required": false,
+    "type": "https address",
+    "help": "A video or a longer page.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "staff_contacts",
+  "title": "Work phones and rooms",
+  "who": "Human Resources or Technology (Specialist and above)",
+  "description": "What the staff directory shows beside a person's work email. Work numbers only: never a home or personal phone, or a home address. A row replaces what is on file for that person, and a blank cell clears it.",
+  "columns": [
+   {
+    "name": "email",
+    "required": true,
+    "type": "email",
+    "help": "Their work email, as on Staff and accounts.",
+    "example": "dana.reyes@district.example"
+   },
+   {
+    "name": "work_phone",
+    "required": false,
+    "type": "phone",
+    "help": "With the area code.",
+    "example": "(555) 555-0100"
+   },
+   {
+    "name": "extension",
+    "required": false,
+    "type": "digits",
+    "help": "",
+    "example": "4410"
+   },
+   {
+    "name": "room",
+    "required": false,
+    "type": "text",
+    "help": "Room or office, up to 80 letters.",
+    "example": "Front office"
+   }
+  ]
+ },
+ {
+  "kind": "district_links",
+  "title": "Links to other systems",
+  "who": "Technology (Manager and above)",
+  "description": "Links to the district's other systems, shown on the App's home. Leave departments, campuses and jobs blank for everyone. Each one filled in has to match. The same name is the same link.",
+  "columns": [
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "What staff call it.",
+    "example": "Library catalog"
+   },
+   {
+    "name": "address",
+    "required": true,
+    "type": "https address",
+    "help": "The page staff start on. https only.",
+    "example": "https://library.district.example/"
+   },
+   {
+    "name": "about",
+    "required": false,
+    "type": "text",
+    "help": "A few words, up to 160 letters.",
+    "example": "Find and hold books"
+   },
+   {
+    "name": "departments",
+    "required": false,
+    "type": "departments, with ; between",
+    "help": "Names or short ids.",
+    "example": ""
+   },
+   {
+    "name": "campuses",
+    "required": false,
+    "type": "campuses, with ; between",
+    "help": "Names, short ids or location keys.",
+    "example": "RBE; LMS"
+   },
+   {
+    "name": "jobs",
+    "required": false,
+    "type": "job titles, with ; between",
+    "help": "As on Job titles.",
+    "example": "Teacher"
+   },
+   {
+    "name": "order",
+    "required": false,
+    "type": "number",
+    "help": "Low numbers come first. Blank means 100.",
+    "example": "10"
+   },
+   {
+    "name": "in_use",
+    "required": false,
+    "type": "Yes | No",
+    "help": "Blank means Yes.",
+    "example": "Yes"
+   }
+  ]
+ },
+ {
+  "kind": "asset_classes",
+  "title": "Asset classes",
+  "who": "The finance chief",
+  "description": "The district's own classes of capital asset, with the useful life its capitalization policy gives each one. K12 Stack supplies no lives. A class with no life is not depreciated, such as land. Load the chart of accounts first. A code already on file is replaced, unless a year of depreciation already uses it.",
+  "columns": [
+   {
+    "name": "code",
+    "required": true,
+    "type": "text",
+    "help": "A short code.",
+    "example": "VEH"
+   },
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Vehicles"
+   },
+   {
+    "name": "life_years",
+    "required": false,
+    "type": "number",
+    "help": "The district's useful life in years. Blank means not depreciated.",
+    "example": "9"
+   },
+   {
+    "name": "salvage_percent",
+    "required": false,
+    "type": "number",
+    "help": "What it is worth at the end, as a percent of its cost. Defaults to 0.",
+    "example": "5"
+   },
+   {
+    "name": "expense_account",
+    "required": false,
+    "type": "account key",
+    "help": "The account depreciation is charged to. Required with a life.",
+    "example": "DEP-EXP"
+   },
+   {
+    "name": "accumulated_account",
+    "required": false,
+    "type": "account key",
+    "help": "The account it builds up in, in the same fund. Required with a life.",
+    "example": "DEP-ACC"
+   },
+   {
+    "name": "basis",
+    "required": false,
+    "type": "text",
+    "help": "Where the life comes from. Required with a life.",
+    "example": "Capitalization policy, made up for this example"
+   }
+  ]
+ },
+ {
+  "kind": "capital_assets",
+  "title": "Capital assets",
+  "who": "Accounts Payable (Specialist and above)",
+  "description": "The register from the system before this one, by tag. Load Asset classes first. Give the asset number when Technology or Maintenance already keeps the item, so it stays one record. A tag already on file is updated, unless its depreciation is already in an entry.",
+  "columns": [
+   {
+    "name": "tag",
+    "required": true,
+    "type": "text",
+    "help": "The number on the sticker. Each is used once.",
+    "example": "FA-10442"
+   },
+   {
+    "name": "name",
+    "required": false,
+    "type": "text",
+    "help": "Required for an item no one else keeps.",
+    "example": "Walk-in freezer"
+   },
+   {
+    "name": "asset_number",
+    "required": false,
+    "type": "text",
+    "help": "Technology's device or Maintenance's asset number, when it is on their list.",
+    "example": ""
+   },
+   {
+    "name": "cost",
+    "required": true,
+    "type": "number",
+    "help": "",
+    "example": "18500.00"
+   },
+   {
+    "name": "acquired_on",
+    "required": true,
+    "type": "date",
+    "help": "",
+    "example": "2024-08-01"
+   },
+   {
+    "name": "class",
+    "required": false,
+    "type": "text",
+    "help": "A code from Asset classes.",
+    "example": "KITCH"
+   },
+   {
+    "name": "in_service_on",
+    "required": false,
+    "type": "date",
+    "help": "Defaults to the date acquired.",
+    "example": "2024-08-15"
+   },
+   {
+    "name": "salvage_value",
+    "required": false,
+    "type": "number",
+    "help": "In dollars. Blank uses the class's percent.",
+    "example": ""
+   },
+   {
+    "name": "location_key",
+    "required": false,
+    "type": "location key",
+    "help": "The campus or building.",
+    "example": "RBE"
+   },
+   {
+    "name": "serial",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "WF-2291"
+   }
+  ]
+ },
+ {
+  "kind": "open_order_lines",
+  "title": "Open orders, line by line",
+  "who": "Accounts Payable (Specialist and above)",
+  "description": "Orders still open in the system the district is leaving, one row for each line. Rows with the same order number make one order, and its amount is what its lines add up to. Give only what is still to be paid for. Each line is set aside in its own account this fiscal year, and one order's accounts are all in one fund. An order is loaded here or on Open purchase orders, not both. Load vendors, the chart of accounts and contracts first.",
+  "columns": [
+   {
+    "name": "number",
+    "required": true,
+    "type": "text",
+    "help": "The order number in the old system, the same on each of its lines.",
+    "example": "P2026-01190"
+   },
+   {
+    "name": "line",
+    "required": true,
+    "type": "number",
+    "help": "The line's number on that order: 1, 2, 3.",
+    "example": "1"
+   },
+   {
+    "name": "vendor_key",
+    "required": true,
+    "type": "vendor number",
+    "help": "",
+    "example": "V-1001"
+   },
+   {
+    "name": "department",
+    "required": true,
+    "type": "org unit id",
+    "help": "The department that placed the order.",
+    "example": "maintenance"
+   },
+   {
+    "name": "description",
+    "required": true,
+    "type": "text",
+    "help": "What it is.",
+    "example": "Air filter 20 x 25 x 2"
+   },
+   {
+    "name": "quantity",
+    "required": true,
+    "type": "number",
+    "help": "How many are still to be paid for.",
+    "example": "40"
+   },
+   {
+    "name": "unit",
+    "required": false,
+    "type": "text",
+    "help": "Each, box, case. Blank means each.",
+    "example": "each"
+   },
+   {
+    "name": "unit_price",
+    "required": true,
+    "type": "number",
+    "help": "The price of one.",
+    "example": "6.25"
+   },
+   {
+    "name": "account_key",
+    "required": true,
+    "type": "account key",
+    "help": "",
+    "example": "SUP"
+   },
+   {
+    "name": "deliver_to",
+    "required": false,
+    "type": "location key",
+    "help": "The campus or building it goes to.",
+    "example": "RBE"
+   },
+   {
+    "name": "received",
+    "required": false,
+    "type": "number",
+    "help": "How many of them have already come in. Blank means none.",
+    "example": "0"
+   },
+   {
+    "name": "issued_on",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-05-04"
+   },
+   {
+    "name": "contract_key",
+    "required": false,
+    "type": "contract number",
+    "help": "",
+    "example": ""
    }
   ]
  }

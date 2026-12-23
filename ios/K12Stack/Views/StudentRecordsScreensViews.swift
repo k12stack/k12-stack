@@ -8,7 +8,8 @@ import UniformTypeIdentifiers
 // restricted fields arrive masked, a reveal asks why and is logged, and highly restricted text opens only for the
 // people named on it. The district's record notice comes first, as on the website. Every change goes through the
 // function the website calls for that screen, which checks again who may. Anything that releases records outside the
-// district, reaches families outside K12 Stack, or decides a discipline action stays on the website. Every screen is
+// district, or sends a family a welcome email, stays on the website. An action is decided here since 0367, because the
+// server checks each one against the district's limits. A letter or a file is printed, never shared. Every screen is
 // privacy sensitive, and nothing here is given to Siri, Spotlight, a widget or a notification: it is about students.
 
 // MARK: - Shared pieces
@@ -72,7 +73,7 @@ private struct StudentRecordsFirst: View {
 
 /// The district's notice before a student education record, as the website shows it before each of these screens.
 /// When the notice can't be read the screen opens, as on the website, and the server still holds each read.
-private struct StudentRecordsNoticeGate<Content: View>: View {
+struct StudentRecordsNoticeGate<Content: View>: View {
     let title: String
     @ViewBuilder var content: () -> Content
     @State private var notice: TRRecordNotice?
@@ -664,7 +665,12 @@ struct StudentRecordsAttendanceView: View {
                     } header: {
                         Text("Watch list")
                     } footer: {
-                        Text("\(a.watchAbsences) or more unexcused absences in \(a.watchDays) days (Settings › Attendance). This is the district's own early warning. The compulsory-attendance thresholds and notices in Tex. Educ. Code ch. 25 are not built: pause and confirm.")
+                        Text("\(a.watchAbsences) or more unexcused absences in \(a.watchDays) days (Settings › Attendance). This is the district's own early warning, before any count in Attendance follow-up.")
+                    }
+                    Section {
+                        NavigationLink("Attendance follow-up") { StudentRecordsFollowUpView() }
+                    } footer: {
+                        Text("Who reached one of the district's counts, what was done, letters and the referral file.")
                     }
                     Section("Corrections") {
                         if a.changes.isEmpty { Text("No corrections.").foregroundStyle(.secondary) }
@@ -785,6 +791,286 @@ private struct StudentRecordsRollView: View {
         } catch {
             problem = Assistant.message(error)
         }
+    }
+}
+
+// MARK: - Attendance follow-up (0366)
+
+/// Prints on the campus's own printer. Nothing is shared or saved, and the job's name says nothing about the student.
+@MainActor private func srPrint(_ words: String) {
+    let info = UIPrintInfo(dictionary: nil)
+    info.outputType = .general
+    info.jobName = "K12 Stack"
+    let formatter = UISimpleTextPrintFormatter(text: words)
+    formatter.font = UIFont.systemFont(ofSize: 12)
+    formatter.perPageContentInsets = UIEdgeInsets(top: 72, left: 72, bottom: 72, right: 72)
+    let printer = UIPrintInteractionController.shared
+    printer.printInfo = info
+    printer.printFormatter = formatter
+    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+    if UIDevice.current.userInterfaceIdiom == .pad, let window = scenes.compactMap({ $0.keyWindow }).first {
+        printer.present(from: CGRect(x: window.bounds.midX, y: window.bounds.midY, width: 1, height: 1), in: window, animated: true, completionHandler: nil)
+    } else {
+        printer.present(animated: true, completionHandler: nil)
+    }
+}
+
+/// One of the district's own counts or limits, where it was read, and whether it is in force.
+private struct StudentRecordsLimitRow: View {
+    let limit: StudentRecordsScreens.Limit
+    let canChange: Bool
+    let ask: (SafetyAction) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            StudentRecordsRow(title: limit.words, detail: limit.statusWords, more: limit.moreWords, tone: limit.inForce ? "ok" : "warn")
+            if canChange {
+                HStack {
+                    if !limit.inForce && !limit.mine {
+                        Button("Confirm") { ask(SafetyAction(StudentRecordsScreens.confirmLimitForm(limit))) }
+                    }
+                    Button("Take out") { ask(SafetyAction(StudentRecordsScreens.retireLimitForm(limit))) }
+                }
+                .buttonStyle(.borderless)
+                .font(.footnote)
+                if !limit.inForce && limit.mine {
+                    Text("You entered this one, so someone else confirms it.").font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+}
+
+private struct StudentRecordsReachedRow: View {
+    let reached: StudentRecordsScreens.Reached
+
+    var body: some View {
+        StudentRecordsRow(title: reached.words, detail: reached.line, tone: reached.answeredOn == nil ? "warn" : "ok")
+    }
+}
+
+/// Who reached one of the district's counts, what was done for each, and what is next.
+private struct StudentRecordsFollowUpView: View {
+    @State private var other = ""
+
+    var body: some View {
+        SafetyPage("Attendance follow-up", closed: "The campus attendance office works this list.", load: { () async throws -> StudentRecordsScreens.FollowUpScreen? in
+            let f = StudentRecordsScreens.FollowUpScreen(json: try await srCall(.attendance_follow_up))
+            return f.allowed ? f : nil
+        }) { f, ask in
+            StudentRecordsFirst(text: f.nextWords)
+            Section {
+                if f.list.isEmpty { Text("Nobody has reached a count, and no follow-up is open.").foregroundStyle(.secondary) }
+                ForEach(f.list) { s in
+                    NavigationLink {
+                        StudentRecordsFollowUpStudentView(student: s.id)
+                    } label: {
+                        StudentRecordsRow(title: s.name, detail: s.nextWords, more: s.line, tone: s.late ? "bad" : s.done.isEmpty ? "warn" : "")
+                    }
+                }
+            } header: {
+                Text("Students")
+            } footer: {
+                Text("Counted from the official record since the first day of this school year. A corrected or excused absence comes off by itself.")
+            }
+            Section("Start for another student") {
+                Picker("Student", selection: $other) {
+                    Text("Choose").tag("")
+                    ForEach(f.students) { s in Text(s.label).tag(s.value) }
+                }
+                if !other.isEmpty {
+                    NavigationLink("Open this student") { StudentRecordsFollowUpStudentView(student: other) }
+                }
+            }
+            if !f.letters.isEmpty || !f.packets.isEmpty {
+                Section("Letters and files to finish") {
+                    ForEach(f.letters) { l in
+                        NavigationLink {
+                            StudentRecordsLetterView(id: l.id)
+                        } label: {
+                            StudentRecordsRow(title: l.title, detail: l.line)
+                        }
+                    }
+                    ForEach(f.packets) { p in
+                        NavigationLink {
+                            StudentRecordsReferralFileView(id: p.id)
+                        } label: {
+                            StudentRecordsRow(title: p.title, detail: p.line)
+                        }
+                    }
+                }
+            }
+            Section {
+                if f.limits.isEmpty { Text("None entered. Nothing is built in.").foregroundStyle(.secondary) }
+                ForEach(f.limits) { l in StudentRecordsLimitRow(limit: l, canChange: f.canRules, ask: ask) }
+                if f.canRules {
+                    ForEach(Array(StudentRecordsScreens.attendanceLimitForms(today: srToday()).enumerated()), id: \.offset) { _, form in
+                        Button(form.title) { ask(SafetyAction(form)) }
+                    }
+                }
+            } header: {
+                Text("Counts and papers")
+            } footer: {
+                Text("How many unexcused absences ask for which step, and what a referral file must hold. One counts nothing until a second person confirms it.")
+            }
+            Section {
+                if f.templates.isEmpty { Text("No letter yet. Student Services writes the wording.").foregroundStyle(.secondary) }
+                ForEach(f.templates) { t in
+                    VStack(alignment: .leading, spacing: 6) {
+                        StudentRecordsRow(title: "\(t.name), \(t.language)", detail: t.title, more: t.counsel ?? StudentRecordsScreens.unverified)
+                        if f.canRules {
+                            Button("Change") { ask(SafetyAction(StudentRecordsScreens.templateForm(t))) }
+                                .buttonStyle(.borderless).font(.footnote)
+                        }
+                    }
+                }
+                if f.canRules {
+                    Button("Add a letter") { ask(SafetyAction(StudentRecordsScreens.templateForm(nil))) }
+                }
+            } header: {
+                Text("Letters the district wrote")
+            } footer: {
+                Text("Email to parents is \(f.emailOn ? "on" : "off") (Settings › Attendance). The email says a letter is waiting and names no student.")
+            }
+        }
+        .privacySensitive()
+    }
+}
+
+private struct StudentRecordsFollowUpStudentView: View {
+    let student: String
+
+    var body: some View {
+        SafetyPage("Follow-up", closed: "Attendance follow-up for that student isn't part of your role.", load: { () async throws -> StudentRecordsScreens.FollowUpDetail? in
+            let s = StudentRecordsScreens.FollowUpDetail(json: try await srCall(.attendance_follow_up_student, ["p_student": .string(student)]))
+            return s.allowed ? s : nil
+        }) { s, ask in
+            Section {
+                Text(s.name).font(.headline)
+                Text(s.line).font(.footnote).foregroundStyle(.secondary)
+                Button("Record a step") { ask(SafetyAction(StudentRecordsScreens.stepForm(s, today: srToday()))) }
+                if !s.adults.isEmpty && !s.templates.isEmpty {
+                    Button("Write a letter") { ask(SafetyAction(StudentRecordsScreens.letterForm(s))) }
+                }
+                if let why = s.noAdults { Text(why).font(.footnote).foregroundStyle(Color.orange) }
+            }
+            Section("Unexcused absences: \(s.absences.count)") {
+                Text(s.absenceWords)
+                ForEach(s.reached) { r in StudentRecordsReachedRow(reached: r) }
+            }
+            Section("What was done") {
+                if s.steps.isEmpty { Text("Nothing yet.").foregroundStyle(.secondary) }
+                ForEach(s.steps) { x in StudentRecordsRow(title: x.kind, detail: x.line, more: x.note ?? "") }
+            }
+            if !s.letters.isEmpty || !s.packets.isEmpty {
+                Section("Letters and files") {
+                    ForEach(s.letters) { l in
+                        NavigationLink {
+                            StudentRecordsLetterView(id: l.id)
+                        } label: {
+                            StudentRecordsRow(title: l.title, detail: l.line)
+                        }
+                    }
+                    ForEach(s.packets) { p in
+                        NavigationLink {
+                            StudentRecordsReferralFileView(id: p.id)
+                        } label: {
+                            StudentRecordsRow(title: p.title, detail: p.line)
+                        }
+                    }
+                }
+            }
+            if s.open {
+                Section {
+                    Button("Put together a referral file") { ask(SafetyAction(StudentRecordsScreens.fileForm(s))) }
+                    Button("Close the follow-up") { ask(SafetyAction(StudentRecordsScreens.closeFollowUpForm(s))) }
+                } footer: {
+                    Text("K12 Stack never files anything with a court.")
+                }
+            }
+        }
+        .privacySensitive()
+    }
+}
+
+private struct StudentRecordsLetterView: View {
+    let id: String
+
+    var body: some View {
+        SafetyPage("Letter", closed: "That letter isn't yours to open.", load: { () async throws -> StudentRecordsScreens.Letter? in
+            let l = StudentRecordsScreens.Letter(json: try await srCall(.attendance_letter, ["p_id": .string(id)]))
+            return l.allowed ? l : nil
+        }) { l, ask in
+            Section {
+                Text(l.title).font(.headline)
+                Text(l.line).font(.footnote).foregroundStyle(.secondary)
+                if l.isUnverified { Text("This wording: \(StudentRecordsScreens.unverified).").foregroundStyle(Color.orange) }
+                if let why = l.sentBack { Text("Sent back: \(why)").foregroundStyle(Color.orange) }
+                if let note = l.addressNote { Text(note).foregroundStyle(Color.orange) }
+            }
+            Section("To \(l.parent)") {
+                if let address = l.address { Text(address) }
+                Text(l.body)
+            }
+            Section {
+                if l.canApprove {
+                    Button("Approve") { ask(SafetyAction(StudentRecordsScreens.approveLetterForm(l))) }
+                    Button("Send back") { ask(SafetyAction(StudentRecordsScreens.sendBackLetterForm(l))) }
+                }
+                if l.canEdit { Button("Change the words") { ask(SafetyAction(StudentRecordsScreens.editLetterForm(l))) } }
+                if l.canGoOut { Button("Print") { srPrint(l.printed) } }
+                if l.canDeliver { Button("Record delivery") { ask(SafetyAction(StudentRecordsScreens.deliverLetterForm(l, today: srToday()))) } }
+                if l.canEmail { Button("Email that it is waiting") { ask(SafetyAction(StudentRecordsScreens.emailLetterForm(l))) } }
+                if l.canWithdraw { Button("Withdraw", role: .destructive) { ask(SafetyAction(StudentRecordsScreens.withdrawLetterForm(l))) } }
+            } footer: {
+                if l.status == "Draft" && l.mine { Text("You wrote it, so someone else approves it.") }
+            }
+        }
+        .privacySensitive()
+    }
+}
+
+private struct StudentRecordsReferralFileView: View {
+    let id: String
+
+    var body: some View {
+        SafetyPage("Referral file", closed: "That file isn't yours to open.", load: { () async throws -> StudentRecordsScreens.ReferralFile? in
+            let f = StudentRecordsScreens.ReferralFile(json: try await srCall(.attendance_packet, ["p_id": .string(id)]))
+            return f.allowed ? f : nil
+        }) { f, ask in
+            Section {
+                Text(f.student).font(.headline)
+                Text(f.about).foregroundStyle(.secondary)
+                Text(f.line).font(.footnote).foregroundStyle(.secondary)
+                Text(f.warning).font(.footnote).foregroundStyle(Color.orange)
+            }
+            Section("Unexcused absences: \(f.absences.count)") {
+                Text(f.absences.map { StudentRecordsScreens.day($0) }.joined(separator: "; "))
+                ForEach(f.counts) { r in StudentRecordsReachedRow(reached: r) }
+            }
+            Section("What was tried") {
+                ForEach(f.steps) { x in StudentRecordsRow(title: x.kind, detail: x.line, more: x.note ?? "") }
+            }
+            Section("Letters delivered") {
+                if f.letters.isEmpty { Text("None.").foregroundStyle(.secondary) }
+                ForEach(Array(f.letters.enumerated()), id: \.offset) { _, l in Text(l) }
+            }
+            Section("Papers") {
+                if f.papers.isEmpty { Text("The district lists none.").foregroundStyle(.secondary) }
+                ForEach(f.papers) { p in StudentRecordsRow(title: p.label, detail: p.line, tone: p.keptAt == nil ? "bad" : "") }
+                if f.status == "Draft" && !f.missing.isEmpty {
+                    Button("Add a paper") { ask(SafetyAction(StudentRecordsScreens.filePaperForm(f, today: srToday()))) }
+                }
+            }
+            Section {
+                Button("Print") { srPrint(f.printed) }
+                if f.canReview { Button("Mark reviewed") { ask(SafetyAction(StudentRecordsScreens.reviewFileForm(f))) } }
+                if f.status == "Reviewed" { Button("Record what happened") { ask(SafetyAction(StudentRecordsScreens.fileResultForm(f, today: srToday()))) } }
+            } footer: {
+                if f.status == "Draft" && f.mine { Text("You put it together, so someone else reviews it.") }
+            }
+        }
+        .privacySensitive()
     }
 }
 
@@ -1421,6 +1707,11 @@ struct StudentRecordsDisciplineView: View {
                         LabeledContent("Restraints and time-outs", value: "\(d.restraints.count)")
                     }
                     Section {
+                        NavigationLink("Limits and reminders") { StudentRecordsLimitsView() }
+                    } footer: {
+                        Text("Removals waiting for an answer, what is due, and the district's limits.")
+                    }
+                    Section {
                         if d.incidents.isEmpty { Text("No incidents.").foregroundStyle(.secondary) }
                         ForEach(d.incidents) { i in
                             NavigationLink {
@@ -1529,6 +1820,7 @@ private struct StudentRecordsIncidentView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         StudentRecordsRow(title: "\(a.student): \(a.action)", detail: "From \(StudentRecordsScreens.day(a.startsOn)) · \(StudentRecordsScreens.figure(a.days)) days",
                                           more: a.notes ?? "")
+                        if let who = a.approvedBy { Text("Approved by \(who)").font(.footnote).foregroundStyle(.secondary) }
                         if let on = a.parentNotifiedOn {
                             Text("Parent told \(StudentRecordsScreens.day(on))\(a.parentNotifiedHow.map { ": \($0)" } ?? "")").font(.footnote).foregroundStyle(.secondary)
                         } else {
@@ -1540,11 +1832,17 @@ private struct StudentRecordsIncidentView: View {
             } header: {
                 Text("Actions")
             }
+            if !i.waiting.isEmpty || !i.due.isEmpty {
+                Section("Waiting and due") {
+                    ForEach(i.waiting) { r in StudentRecordsRow(title: "\(r.student): \(r.asked)", detail: r.line, more: r.why, tone: r.status == "Refused" ? "bad" : "warn") }
+                    ForEach(i.due) { r in StudentRecordsReminderRow(reminder: r, ask: ask) }
+                }
+            }
             Section {
                 if i.mine {
                     Text("You filed this one, so another administrator decides it.").foregroundStyle(.secondary)
                 } else if i.canDecide {
-                    Text(StudentRecordsScreens.actionOnWebsite).font(.footnote).foregroundStyle(.secondary)
+                    Button("Decide an action") { ask(SafetyAction(StudentRecordsScreens.decideActionForm(i, today: srToday()))) }
                     Button("Close the incident") { ask(SafetyAction(StudentRecordsScreens.closeIncidentForm(i))) }
                 } else {
                     Text("This incident is closed.").foregroundStyle(.secondary)
@@ -1573,6 +1871,83 @@ private struct StudentRecordsRestraintView: View {
             }
         }
         .privacySensitive()
+    }
+}
+
+// MARK: - Discipline limits (0367)
+
+/// Removals waiting for an answer, what is due, and the district's own limits.
+private struct StudentRecordsLimitsView: View {
+    var body: some View {
+        SafetyPage("Limits and reminders", closed: "Campus administrators and Student Services see this.", load: { () async throws -> StudentRecordsScreens.LimitsScreen? in
+            let d = StudentRecordsScreens.LimitsScreen(json: try await srCall(.discipline_limits))
+            return d.allowed ? d : nil
+        }) { d, ask in
+            StudentRecordsFirst(text: d.nextWords)
+            if let words = d.unboundedWords {
+                Section { Text(words).foregroundStyle(Color.orange) }
+            }
+            Section {
+                if d.waiting.isEmpty { Text("Nothing is waiting.").foregroundStyle(.secondary) }
+                ForEach(d.waiting) { r in
+                    VStack(alignment: .leading, spacing: 6) {
+                        NavigationLink {
+                            StudentRecordsIncidentView(id: r.incident)
+                        } label: {
+                            StudentRecordsRow(title: "\(r.student): \(r.asked)", detail: r.line, more: r.why, tone: "warn")
+                        }
+                        if r.canDecide {
+                            Button("Answer") { ask(SafetyAction(StudentRecordsScreens.answerRemovalForm(r))) }
+                                .buttonStyle(.borderless).font(.footnote)
+                        } else if r.mine {
+                            Button("Withdraw") { ask(SafetyAction(StudentRecordsScreens.withdrawRemovalForm(r))) }
+                                .buttonStyle(.borderless).font(.footnote)
+                        }
+                    }
+                }
+            } header: {
+                Text("Removals waiting for an answer")
+            } footer: {
+                Text("The student stays in class until someone answers.")
+            }
+            Section {
+                if d.due.isEmpty { Text("Nothing is due.").foregroundStyle(.secondary) }
+                ForEach(d.due) { r in StudentRecordsReminderRow(reminder: r, ask: ask) }
+            } header: {
+                Text("Reminders")
+            } footer: {
+                Text("Reminders come only from the limits in force below.")
+            }
+            Section {
+                if d.limits.isEmpty { Text("None entered. Nothing is built in.").foregroundStyle(.secondary) }
+                ForEach(d.limits) { l in StudentRecordsLimitRow(limit: l, canChange: d.canConfirm, ask: ask) }
+                if d.canRules {
+                    ForEach(Array(StudentRecordsScreens.disciplineLimitForms(d, today: srToday()).enumerated()), id: \.offset) { _, form in
+                        Button(form.title) { ask(SafetyAction(form)) }
+                    }
+                }
+            } header: {
+                Text("Limits on removing a student")
+            } footer: {
+                Text("Checked when an action is decided. Hearings, alternative placements, and the rules for a student with a disability are not built in.")
+            }
+        }
+        .privacySensitive()
+    }
+}
+
+private struct StudentRecordsReminderRow: View {
+    let reminder: StudentRecordsScreens.Reminder
+    let ask: (SafetyAction) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            StudentRecordsRow(title: "\(reminder.label), \(reminder.student)", detail: reminder.line, more: reminder.basis ?? "", tone: reminder.late ? "bad" : "")
+            if reminder.doneOn == nil {
+                Button("Mark done") { ask(SafetyAction(StudentRecordsScreens.reminderForm(reminder, today: srToday()))) }
+                    .buttonStyle(.borderless).font(.footnote)
+            }
+        }
     }
 }
 
@@ -1851,6 +2226,201 @@ struct StudentRecordsDataProtectionView: View {
                             StudentRecordsRow(title: l.title, detail: l.detail, more: l.more, tone: l.action == "break_glass" ? "bad" : "")
                         }
                     }
+                }
+            }
+        }
+        .privacySensitive()
+    }
+}
+
+// MARK: - Transfers (0374)
+
+struct StudentRecordsTransfersView: View {
+    var body: some View {
+        StudentRecordsNoticeGate(title: "Transfers") {
+            SafetyPage("Transfers", closed: StudentRecordsScreens.notYours, load: { () async throws -> StudentRecordsScreens.TransfersScreen? in
+                let t = StudentRecordsScreens.TransfersScreen(json: try await srCall(.transfers_overview))
+                return t.allowed ? t : nil
+            }) { t, ask in
+                StudentRecordsIntro(text: "Families ask for another campus in the family portal. Someone who covers both campuses decides, with a reason the family reads. The student moves only after the family says yes.")
+                StudentRecordsFirst(text: t.nextWords)
+                Section {
+                    if t.requests.isEmpty { Text("No transfer requests.").foregroundStyle(.secondary) }
+                    ForEach(t.requests) { r in
+                        VStack(alignment: .leading, spacing: 6) {
+                            NavigationLink {
+                                StudentRecordsTransferView(id: r.id)
+                            } label: {
+                                StudentRecordsRow(title: r.student, detail: r.statusWords, more: "\(r.move) · \(r.year) · \(r.room.words)", tone: r.tone)
+                            }
+                            if r.canAnswer {
+                                Button("Record the family's answer") { ask(SafetyAction(StudentRecordsScreens.answerTransferForm(r))) }
+                                    .buttonStyle(.borderless)
+                                    .font(.footnote)
+                                    .accessibilityLabel("Record the answer for \(r.student)")
+                            }
+                        }
+                    }
+                    if t.canManage {
+                        Button("Enter a paper request") { ask(SafetyAction(StudentRecordsScreens.enterTransferForm(t))) }
+                    }
+                } header: {
+                    Text("Requests")
+                } footer: {
+                    Text("Opening a request shows why the family asked, to the people who decide it, and each opening is logged.")
+                }
+                Section {
+                    if t.seats.isEmpty { Text("No campus has entered seats.").foregroundStyle(.secondary) }
+                    ForEach(t.seats) { s in
+                        StudentRecordsRow(title: "\(s.campus), grade \(s.grade)", detail: s.room.words, more: s.year, tone: s.room.left > 0 ? "ok" : "warn")
+                    }
+                    if t.canManage {
+                        Button("Set seats") { ask(SafetyAction(StudentRecordsScreens.seatsForm(t))) }
+                    }
+                } header: {
+                    Text("Seats open to transfers")
+                } footer: {
+                    Text("Each campus enters its own. K12 Stack puts no family ahead of another. Transfers a law requires are not built: UNVERIFIED — LEGAL REVIEW REQUIRED.")
+                }
+            }
+        }
+        .privacySensitive()
+    }
+}
+
+private struct StudentRecordsTransferView: View {
+    let id: String
+
+    var body: some View {
+        SafetyPage("Transfer request", closed: "This request isn't open to you.", load: { () async throws -> StudentRecordsScreens.TransferDetail? in
+            StudentRecordsScreens.TransferDetail(json: try await srCall(.transfer_detail, ["p_id": .string(id)]))
+        }) { d, ask in
+            if let t = d.transfer, d.allowed {
+                Section {
+                    Text(t.student).font(.headline)
+                    Text("\(t.move) · \(t.year)").foregroundStyle(.secondary)
+                    LabeledContent("Where it stands", value: t.statusWords)
+                    LabeledContent("Seats", value: t.room.words)
+                }
+                if d.checkOrders {
+                    Section { Label("A court order is on file for this student. Read it on Students before you decide.", systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) }
+                }
+                Section {
+                    Text(d.why)
+                } header: {
+                    Text("What the family wrote")
+                } footer: {
+                    Text("\(d.from). Opening this was logged.")
+                }
+                if let decision = d.decision {
+                    Section {
+                        Text(decision)
+                        if let by = d.decidedBy { LabeledContent("Decided by", value: by) }
+                        if let starts = t.startsOn { LabeledContent("First day", value: StudentRecordsScreens.day(starts)) }
+                        if let how = d.answeredHow { LabeledContent("Answered", value: how) }
+                    } header: {
+                        Text("What the family was told")
+                    }
+                }
+                if let note = d.officeNote {
+                    Section("Office note") { Text(note) }
+                }
+                if t.canDecide {
+                    Section { Button("Decide") { ask(SafetyAction(StudentRecordsScreens.decideTransferForm(t, today: srToday()))) } }
+                }
+            } else {
+                Section { Text(d.refused ?? "This request isn't open to you.").foregroundStyle(.secondary) }
+            }
+        }
+        .privacySensitive()
+    }
+}
+
+// MARK: - Athletics (0374)
+
+struct StudentRecordsAthleticsView: View {
+    var body: some View {
+        StudentRecordsNoticeGate(title: "Athletics") {
+            SafetyPage("Athletics", closed: StudentRecordsScreens.notYours, load: { () async throws -> StudentRecordsScreens.AthleticsScreen? in
+                let a = StudentRecordsScreens.AthleticsScreen(json: try await srCall(.athletics_overview))
+                return a.allowed ? a : nil
+            }) { a, ask in
+                StudentRecordsIntro(text: "Teams, who is on them, and what is on file for each student. \(StudentRecordsScreens.athleticsNote)")
+                Section("Teams") {
+                    if a.teams.isEmpty { Text(a.canManage ? "No teams yet." : "You are not on a team yet. A campus leader adds coaches.").foregroundStyle(.secondary) }
+                    ForEach(a.teams) { t in
+                        NavigationLink {
+                            StudentRecordsTeamView(id: t.id)
+                        } label: {
+                            StudentRecordsRow(title: t.name, detail: t.line, more: t.readyWords)
+                        }
+                    }
+                    if a.canManage {
+                        Button("Add a team") { ask(SafetyAction(StudentRecordsScreens.teamForm(a))) }
+                    }
+                }
+                Section {
+                    Text("Physical")
+                    ForEach(a.forms, id: \.self) { f in Text(f) }
+                    if a.canManage {
+                        Button("Add a form") { ask(SafetyAction(StudentRecordsScreens.athleticFormForm())) }
+                    }
+                } header: {
+                    Text("What the district asks for")
+                } footer: {
+                    Text("\(a.physicalWords) \(StudentRecordsScreens.physicalNote)")
+                }
+            }
+        }
+        .privacySensitive()
+    }
+}
+
+private struct StudentRecordsTeamView: View {
+    let id: String
+
+    var body: some View {
+        SafetyPage("Team", closed: "This team isn't open to you.", load: { () async throws -> StudentRecordsScreens.TeamScreen? in
+            let t = StudentRecordsScreens.TeamScreen(json: try await srCall(.athletic_team, ["p_team": .string(id)]))
+            return t.allowed ? t : nil
+        }) { t, ask in
+            Section {
+                Text(t.name).font(.headline)
+                Text(t.line).foregroundStyle(.secondary)
+                Text(t.nextWords)
+                LabeledContent("Coaches", value: t.coaches.isEmpty ? "None yet" : t.coaches.map(\.label).joined(separator: ", "))
+                if t.canManage {
+                    Button("Change coaches") { ask(SafetyAction(StudentRecordsScreens.coachForm(t))) }
+                    Button("Add a student") { ask(SafetyAction(StudentRecordsScreens.addPlayerForm(t))) }
+                }
+            } footer: {
+                Text(StudentRecordsScreens.athleticsNote)
+            }
+            ForEach(t.players) { p in
+                Section {
+                    ForEach(p.items) { i in
+                        HStack {
+                            Text(i.words).foregroundStyle(srTone(i.tone))
+                            Spacer()
+                            if t.canManage {
+                                Menu {
+                                    Button("Record the date") { ask(SafetyAction(StudentRecordsScreens.recordItemForm(p, i, today: srToday()))) }
+                                    Button("Not on file") { ask(SafetyAction(StudentRecordsScreens.clearItemForm(p, i))) }
+                                } label: {
+                                    Image(systemName: "square.and.pencil")
+                                }
+                                .accessibilityLabel("Record \(i.label) for \(p.name)")
+                            }
+                        }
+                    }
+                    Text(p.passingWords)
+                    if t.canManage {
+                        Button("Take off the team") { ask(SafetyAction(StudentRecordsScreens.removePlayerForm(t, p))) }
+                    }
+                } header: {
+                    Text(p.grade.map { "\(p.name), grade \($0)" } ?? p.name)
+                } footer: {
+                    Text(p.ready ? "Checklist complete." : "Checklist not complete.")
                 }
             }
         }

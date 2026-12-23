@@ -8,6 +8,7 @@
 \i supabase/seed/demo_learning.sql
 \i supabase/seed/demo_sis.sql
 \i supabase/seed/demo_student_record.sql
+\i supabase/seed/demo_staff_courses.sql
 \i supabase/seed/demo_payroll.sql
 \i supabase/seed/demo_governance.sql
 \i supabase/seed/demo_safety.sql

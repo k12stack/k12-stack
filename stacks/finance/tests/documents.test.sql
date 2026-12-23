@@ -14,8 +14,11 @@ select t_ok(document_upload_path('not-a-hash', 'jpg') is null, 'Something that i
 select t_ok(document_upload_path(:'H1', 'j/../pg') = current_org()::text || '/' || :'H1' || '.jpg', 'and an extension cannot climb out of the folder');
 reset role;
 select t_ok(exists (select 1 from storage.buckets where id = 'district-documents' and not public), 'The bucket is private');
-select t_ok((select count(*) from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname like 'district_documents_%') = 2,
-  'Staff write into and read from their own district''s folder only');
+select t_ok((select array_agg(policyname::text order by policyname::text) from pg_policies where schemaname = 'storage' and tablename = 'objects'
+              and policyname like 'district_documents_%') = array['district_documents_insert', 'district_documents_read', 'district_documents_trustee_read'],
+  'Staff write into and read from their own district''s folder only, and a trustee has one way in');
+select t_ok((select qual ~ 'trustee_file_access' and cmd = 'SELECT' from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'district_documents_trustee_read'),
+  'which is to read, and only a paper the server says is in a packet of theirs (0362)');
 
 -- ===== Receiving with a packing slip =====
 set role authenticated;

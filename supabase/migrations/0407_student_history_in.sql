@@ -195,7 +195,7 @@ create or replace function comparison_history() returns jsonb language sql stabl
 $$;
 insert into app_menu_screens (stack, screen, needs) values
   ('student_records', 'Compare', array['cap:sis.calendar.manage']::text[]) on conflict do nothing;
-select _register_app_screen('student_records', 'Compare', 'Student Records', 'Compare with the old system', 'arrow.left.arrow.right.square', '_app_menu_may(text,text)', 85);
+select _register_app_screen('student_records', 'Compare', 'Student Records', 'Compare with the old system', 'arrow.left.arrow.right.square', '_app_menu_may(text,text)', 88);
 
 revoke all on function _history_student(text), _load_past_enrollment(jsonb), _load_past_grade(jsonb), _load_past_absence(jsonb), _said_status(text) from public, anon, authenticated;
 select _hand_functions_to_app();

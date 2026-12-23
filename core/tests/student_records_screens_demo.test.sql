@@ -13,6 +13,7 @@
 \i supabase/seed/demo_learning.sql
 \i supabase/seed/demo_sis.sql
 \i supabase/seed/demo_student_record.sql
+\i supabase/seed/demo_staff_courses.sql
 
 select set_config('k12.org', 'a0000000-0000-0000-0000-000000000001', false);
 insert into auth.users (id, is_anonymous) select md5('sr9' || key)::uuid, true from demo_personas where person is not null;
@@ -58,18 +59,18 @@ update settings set value = to_jsonb(30) where key = 'sis_attendance_teacher_day
 
 create temp table sr9_all (screen text);
 insert into sr9_all values ('Students'), ('Families'), ('Enrollment'), ('Next year'), ('Attendance'), ('Scheduling'), ('Report cards'),
-  ('Discipline'), ('Special programs'), ('Compare'), ('Data protection');
+  ('Discipline'), ('Special programs'), ('Compare'), ('Data protection'), ('Transfers'), ('Athletics'), ('Check-out');
 grant select on sr9_all to authenticated;
 
 -- ===================================================================== The screens
 select t_ok((select count(*) from app_screens where stack = 'student_records' and area = 'Student Records' and sort < 900
-              and may = '_app_menu_may(text,text)'::regprocedure) = 11,
-            'Eleven Student Records screens are registered in the Student Records area, following the website''s menu');
+              and may = '_app_menu_may(text,text)'::regprocedure) = 14,
+            'Fourteen Student Records screens are registered in the Student Records area, following the website''s menu');
 select t_ok((select array_agg(screen order by sort) from app_screens where stack = 'student_records' and sort < 900)
-              = array['Students', 'Families', 'Enrollment', 'Next year', 'Attendance', 'Scheduling', 'Report cards', 'Discipline',
-                      'Special programs', 'Compare', 'Data protection'],
+              = array['Students', 'Families', 'Enrollment', 'Next year', 'Transfers', 'Attendance', 'Scheduling', 'Report cards', 'Discipline',
+                      'Special programs', 'Athletics', 'Check-out', 'Compare', 'Data protection'],
             'in the website''s menu order, with Settings and Import after them');
-select t_ok((select count(*) from app_menu_screens m join sr9_all a on a.screen = m.screen where m.stack = 'student_records') = 11,
+select t_ok((select count(*) from app_menu_screens m join sr9_all a on a.screen = m.screen where m.stack = 'student_records') = 14,
             'and each has the website menu''s row, so the phone shows it to the same people');
 select t_ok(not exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace
                           and (proname like 'sr\_app\_%' or proname like '\_sr\_%' or proname like 'public\_%student%')),
@@ -133,8 +134,8 @@ select t_ok(jsonb_array_length(discipline_overview() -> 'incidents') >= 1
 
 -- ===================================================================== The campus office
 select sr9_as('student_records_office');
-select t_ok(sr9_screens() = array['Attendance', 'Data protection', 'Discipline', 'Enrollment', 'Families', 'Next year', 'Students'],
-            'The campus office gets Students, Families, Enrollment, Next year, Attendance, Discipline and Data protection');
+select t_ok(sr9_screens() = array['Attendance', 'Check-out', 'Data protection', 'Discipline', 'Enrollment', 'Families', 'Next year', 'Students', 'Transfers'],
+            'The campus office gets Students, Families, Enrollment, Next year, Transfers, Attendance, Discipline, Check-out and Data protection');
 select t_ok(schedule_overview() is null and grades_overview() is null and programs_overview() is null,
             'and the readers of the other three refuse them, as the menu does');
 select t_ok(not (discipline_overview() ->> 'can_manage')::boolean

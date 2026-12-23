@@ -35,7 +35,7 @@ const MAY_CALL = [
   'my_work', 'my_work_review', 'my_measures', 'my_processes', 'process_step', 'my_answers', 'answer_step',
   'ai_check',
   // Any document, recognized, and its next step (0310); a contract sent in for review, and read (0311)
-  'recognize_document', 'receipt_form', 'submit_receipt', 'attach_card_receipt', 'delivery_form', 'record_delivery', 'vendor_matches',
+  'recognize_document', 'receipt_form', 'submit_receipt', 'attach_card_receipt', 'delivery_form', 'record_delivery', 'order_lines', 'record_return', 'vendor_matches',
   'file_vendor_paper', 'keep_document', 'contract_review_form', 'submit_contract_review', 'contract_review',
   // Work Orders (0004, 0227)
   'my_work_orders', 'work_order_card', 'update_work_order', 'issue_part',
@@ -113,6 +113,12 @@ const MAY_CALL = [
   'ticket_events_list', 'ticket_event', 'ticket_event_save', 'ticket_issue', 'ticket_void', 'ticket_scan',
   // CarPlay (0279, 0246): a run's stops with counts for its driver and aide today; names only while the bus is stopped.
   'tr_my_run_stops', 'tr_run_riders',
+  // Work orders for a whole district (0360) and the asbestos and pest registers (0361): the stack's own functions.
+  'work_order_job', 'plan_work_order', 'reply_work_order', 'reopen_work_order', 'log_work_order_labor', 'remove_work_order_labor',
+  'set_person_trade', 'send_work_to_vendor', 'close_vendor_job', 'match_vendor_invoice', 'my_requests', 'work_orders_list',
+  'save_work_order_view', 'delete_work_order_view', 'stock_app', 'save_stock_place', 'move_parts', 'record_stock_count',
+  'decide_stock_count', 'building_registers', 'save_asbestos_place', 'save_asbestos_plan', 'record_asbestos_check', 'save_building_person',
+  'plan_pest_treatment', 'pest_sign_given', 'close_pest_treatment', 'record_building_notice',
   // Batch 3 screens: Maintenance, Facility Rentals, Projects, Energy, Transportation, Safety (0282-0287), and the record notice (0224)
   'wo_app_overview', 'wo_app_assets', 'wo_app_inspections', 'wo_app_campus_health', 'wo_app_parts', 'save_asset',
   'record_inspection', 'rentals_app_overview', 'rentals_app_requests', 'rentals_app_calendar', 'rentals_app_payments', 'rentals_app_organizations',
@@ -148,6 +154,9 @@ const MAY_CALL = [
   'ss_file_evidence', 'ss_remove_evidence',
   // People leaving (0350)
   'people_leaving', 'record_departure_notice', 'change_last_day', 'cancel_notice', 'end_access_now', 'pause_access', 'resume_access', 'tick_departure_item',
+  // Help for every employee: my tickets and guides (0358), the directory and links to other systems (0359)
+  'reply_it_ticket', 'close_my_ticket', 'find_guides', 'guides_for_request', 'read_guide', 'mark_guide', 'guide_desk', 'save_guide', 'decide_guides', 'retire_guide',
+  'staff_directory', 'save_staff_contact', 'leave_out_of_directory', 'my_links', 'links_kept', 'save_link',
   // Working as System Architect, from Settings (0354)
   'my_architect', 'start_architect', 'stop_architect', 'architects_overview', 'name_architect', 'end_architect',
   // Time and pay (0320-0323): jobs, shifts, My team, substitutes' days, grant time records and the kiosk's kept punches
@@ -206,10 +215,31 @@ const MAY_CALL = [
   'save_program_deadline_rule', 'save_registration_requirement', 'save_schedule_section', 'save_school_year', 'schedule_overview', 'set_case_team',
   'set_grading_period_status', 'set_school_day', 'set_school_year_status', 'set_student_grad_plan', 'sis_protection_overview', 'start_registration',
   'student_roster', 'student_transcript', 'submit_registration', 'take_attendance', 'transfer_student', 'withdraw_student',
+  // Attendance follow-up and discipline limits (0366, 0367). Nothing is filed with a court from either place.
+  'add_packet_paper', 'assign_discipline_action', 'attendance_follow_up', 'attendance_follow_up_student', 'attendance_letter', 'attendance_packet',
+  'close_attendance_follow_up', 'complete_discipline_reminder', 'decide_attendance_letter', 'decide_discipline_request', 'decide_student_limit', 'discipline_limits',
+  'draft_attendance_letter', 'email_attendance_letter', 'prepare_attendance_packet', 'record_attendance_step', 'record_letter_delivery', 'record_packet_result',
+  'review_attendance_packet', 'save_attendance_letter', 'save_attendance_template', 'save_student_limit',
+  // Forms any department makes (0376). A family answers in the family portal.
+  'forms_home', 'form_choices', 'save_form', 'submit_form', 'form_version', 'decide_form',
+  'close_form', 'remind_form', 'form_to_answer', 'send_form_answer', 'form_answers_list', 'form_answer',
+  'decide_form_answer', 'form_adults', 'record_paper_answer',
+  // Closing out a rental, the district's own energy numbers, transfers and teams (0373, 0374). The deposit's approval and payment stay on
+  // the website (Business and Finance), and a family asks and answers in the family portal.
+  'close_out_rental', 'rental_closeouts', 'energy_data_sources', 'enter_utility_bill', 'load_meter_readings',
+  'transfers_overview', 'transfer_detail', 'decide_transfer', 'answer_transfer', 'enter_transfer',
+  'save_transfer_seats', 'athletics_overview', 'athletic_team', 'save_athletic_team', 'save_athletic_form',
+  'set_team_coach', 'set_team_player', 'record_athletic_item',
+  // Devices, books and materials checked out to students (0378); a family sees its own in the family portal
+  'check_out', 'check_in', 'checkout_overview', 'checkout_students', 'checkout_student', 'checkout_item',
+  'record_item_loss', 'take_back_item_loss', 'start_item_count', 'count_items', 'item_count', 'close_item_count',
+  'checkout_lists', 'save_material_title', 'save_material_copies', 'save_checkout_price', 'set_checkout_campus',
   // Next year, look-alike students, terms and Compare (0404 to 0407)
   'next_year_overview', 'plan_next_year', 'set_campus_feeder', 'set_next_year', 'approve_next_year', 'rehearse_next_year', 'start_next_year', 'undo_next_year',
   'registration_matches', 'same_students', 'mark_students_differ', 'save_school_term', 'remove_school_term', 'comparison_history', 'compare_students', 'finish_comparison',
   'student_schedule', 'suggest_schedule', 'place_student',
+  // Courses for staff (0409)
+  'staff_courses_overview', 'staff_course_edit', 'save_staff_course', 'set_staff_course_status', 'staff_course_people', 'my_staff_courses', 'staff_course', 'start_staff_course', 'do_course_step',
   // Batch 6 screens: Technology (0298). Marking an order placed and a collector's setup code stay on the website.
   'technology_app_overview', 'technology_app_supplies', 'technology_app_replacement', 'technology_app_plan_lines', 'technology_app_purchasing', 'technology_app_team',
   'technology_app_automations', 'equipment_search', 'save_device', 'request_restock', 'adjust_it_stock', 'create_replacement_plan',
@@ -221,8 +251,18 @@ const MAY_CALL = [
   'cyber_save_metric', 'cyber_clear_prohibited', 'cyber_audit_run',
   // Batch 6 screens: Business and Finance, to read (0297)
   'business_app_screen',
+  // Board papers, policy, grievances, records and legal holds (0362 to 0364). The first three are a district's public
+  // pages; the last three name the place a file goes to, and join a trustee's sign-in to the address on file.
+  'public_board_screen', 'public_districts', 'public_portals', 'acknowledge_hold', 'add_grievance_file', 'add_hold_custodians',
+  'add_my_grievance_file', 'approve_destruction', 'approve_legal_change', 'ask_trustee_question', 'assign_grievance', 'assign_legal_role',
+  'board_paper', 'cancel_destruction', 'classify_records', 'confirm_copy_destroyed', 'decide_district_grievance', 'end_legal_role',
+  'enter_grievance', 'enter_grievance_appeal', 'execute_destruction', 'extend_hold_scope', 'file_closed_paper', 'file_public_grievance',
+  'grievance_file', 'my_grievance_file', 'my_grievance_step', 'note_grievance', 'open_closed_paper', 'place_hold',
+  'propose_legal_change', 'record_grievance_hearing', 'release_closed_paper', 'release_hold', 'remove_closed_paper', 'request_destruction',
+  'review_hold', 'send_grievance_back', 'set_grievance_hearing', 'set_grievance_named', 'set_policy_public', 'step_aside_from_grievance',
+  'trustee_closed_paper', 'trustee_paper', 'withdraw_trustee_question', 'board_file_path', 'my_grievance_file_path', 'link_trustee_account',
   // Batch 7 screens: Board and Governance and Communications (0301), and the website's own step behind each button
-  'governance_app_screen', 'communications_app_screen', 'file_document', 'add_impact_obligation', 'answer_trustee_question', 'approve_alert_template',
+  'governance_app_screen', 'core_app_screen', 'communications_app_screen', 'file_document', 'add_impact_obligation', 'answer_trustee_question', 'approve_alert_template',
   'approve_message', 'attach_item_document', 'build_board_packet', 'cancel_message', 'change_closed_record', 'confirm_posting',
   'correct_segment', 'decide_policy_finding', 'draft_message', 'draft_minutes', 'edit_minutes', 'file_closed_record',
   'file_policy', 'link_finding_revision', 'load_transcript', 'mark_item_ready', 'move_impact', 'move_policy_revision',
@@ -239,11 +279,15 @@ const MAY_CALL = [
   'pf_save_objective', 'pf_save_strategy', 'pf_save_funding', 'pf_withdraw_funding', 'pf_save_action', 'pf_set_strategy_status',
   'pf_record_measurement', 'pf_set_addresses', 'pf_save_review_window', 'pf_save_committee', 'pf_save_committee_member', 'pf_end_committee_member',
   'pf_save_meeting', 'pf_save_priority', 'fp_save_grant', 'fp_add_amendment', 'fp_set_allocation', 'fp_save_requirement',
-  'fp_activate_template', 'fp_mark_not_applicable', 'fp_link_plan', 'pir_intake', 'pir_assign', 'pir_update_assignment',
+  'fp_activate_template', 'fp_mark_not_applicable', 'fp_link_plan', 'pf_plan_paper', 'pf_publish_plan', 'pf_unpublish_plan', 'fp_package', 'pir_intake', 'pir_assign', 'pir_update_assignment',
   'pir_cancel_assignment', 'pir_send_back', 'pir_record_event', 'pir_correct_event', 'pir_withdraw_by_rule', 'pir_update',
   'pir_note', 'pir_set_status', 'pir_certify', 'pir_save_nonbusiness_day', 'pir_remove_nonbusiness_day', 'pir_set_reading',
   'pir_search_records', 'pir_queue_search', 'pir_cancel_search', 'pir_explain_sources', 'pir_decide_suggestion', 'pir_suggest',
   'pir_review_items', 'pir_save_connector', 'pir_verify_connector', 'pir_save_source', 'pir_retire_source',
+  // Release (0371): preparing and marking a set, a second person's decision, sending it, and counsel's reasons
+  'pir_release', 'pir_file_path', 'pir_file_add', 'pir_file_treat', 'pir_file_remove', 'pir_mark_add',
+  'pir_mark_change', 'pir_released_copy', 'pir_set_submit', 'pir_set_take_back', 'pir_save_withhold_reason', 'pir_retire_withhold_reason',
+  'pir_set_decide', 'pir_deliver', 'pir_delivery_end', 'pir_set_pull_back',
   // A second sign-in step (0288): the person's own status, recording a code that checked out, turning it off before the
   // last app goes, the district's rule to read, and resets two administrators approve. The authenticator apps
   // themselves are added and removed through the sign-in service's own MFA API, as the person.
@@ -251,11 +295,13 @@ const MAY_CALL = [
   // District backups (0289): status and history to read; Run now goes through the district-backup service. Keys, where
   // copies go, approvals and downloads stay on the website.
   'backup_overview',
+  // Full copies and the reporting copy to read, a list shared as a spreadsheet (0368), one asset search (0369)
+  'district_copies_overview', 'reporting_copy_overview', 'log_list_download', 'asset_find',
 ];
 
 // The district's own services the phone may reach, as the signed-in person. Each asks the database first.
-// Public Information's screens (0300) reach two routes of pir-discovery and one of pir-assist, as the website does.
-const MAY_REACH = ['wo-help', 'payment-release', 'signatures', 'wallet-pass', 'pir-discovery/run', 'pir-discovery/check', 'pir-assist/suggest', 'district-backup'];
+// Public Information's screens (0300) reach two routes of pir-discovery and one of pir-assist, and Release (0371) the staff route of pir-release, as the website does.
+const MAY_REACH = ['wo-help', 'payment-release', 'signatures', 'wallet-pass', 'pir-discovery/run', 'pir-discovery/check', 'pir-assist/suggest', 'pir-release/staff', 'district-backup'];
 // Addresses the phone shows for a person to copy and never calls itself: Learning's Connections screen shows the
 // Claude connector's address, as the website does, for a teacher to paste into Claude.
 const SHOWN_NOT_CALLED = ['mcp'];

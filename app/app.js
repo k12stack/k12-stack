@@ -1,6 +1,6 @@
 // K12 Stack demo app. No build step: plain ES modules, supabase-js from a CDN.
 // Opens on the demo district's people: choose a role and work as that person (app/front.js). The server decides everything.
-import { sb, $, main, esc, rpc, sel, toast, bind, onRerender, closeDialog, table, pill, head, card, kpis, big, loading } from './ui.js';
+import { sb, $, main, esc, rpc, sel, toast, bind, onRerender, closeDialog, table, pill, head, card, loading } from './ui.js';
 import { bellButton, wireBell } from './notifications.js';
 import { CORE, GROUPS, OPERATIONS, STACK_NAMES, MENUS, MENU_NEEDS, IMPORT_KINDS, ALIASES } from './stacks.js';
 import { logo, themeBtn, settingsBtn } from './brand.js';
@@ -82,7 +82,7 @@ async function boot() {
   closeDialog();
   const first = door; door = false;
   if (!sb) { $('#app').innerHTML = `<div class="launch-wrap"><div class="notice dark">Not connected. Set <code>SUPABASE_URL</code> and <code>SUPABASE_PUBLISHABLE_KEY</code> in Vercel, then redeploy.</div></div>`; return; }
-  if (/^#\/public(?![\w-])/.test(location.hash)) return publicDashboard();   // no sign-in
+  if (/^#\/public(?![\w-])/.test(location.hash)) return (await import('./public-bond.js')).publicDashboard();   // no sign-in
   if (/^#\/(careers|reference)\b/.test(location.hash)) return (await import('./careers.js')).careersRoute({ logo, themeBtn }); // candidates and references: k12stack.org/jobs sends them here
   if (/^#\/d\//.test(location.hash)) return (await import('./portal.js')).portalRoute({ logo, themeBtn }); // a district's portals: linked from its own website
   if (/^#\/(sign|verify|signatures)\b/.test(location.hash)) return (await import('./sign.js')).route({ logo, themeBtn }); // signing links, Verify: no account
@@ -156,8 +156,8 @@ async function boot() {
   // focus only: every server function still checks who may see what.
   const def = OPERATIONS.find(x => x.id === want.stack);
   state.shown = null;
+  ntk ||= await import('./need-to-know.js');
   if (def) {
-    ntk ||= await import('./need-to-know.js');
     state.shown = await ntk.menuFor({ stack: want.stack, menu, own: MENU_NEEDS[want.stack], rolesFn: def.menuRoles, staff: !!state.me.person, view: want.view });
     menu = state.shown.menu;
   }
@@ -167,32 +167,6 @@ async function boot() {
   await render();
 }
 onRerender(() => render());
-
-// ---------- the public bond dashboard: totals only, off unless the district turns it on ----------
-async function publicDashboard() {
-  document.body.className = 'public';
-  let d;
-  // #/public/<district>: that district's page. #/public alone: the visitor's own district, or the demo
-  const of = location.hash.match(/^#\/public\/([a-z0-9-]+)/)?.[1];
-  try { d = await rpc('public_bond_dashboard', of ? { p_org: of } : {}); } catch (e) { d = { enabled: false, error: e.message }; }
-  if (!d.enabled) { $('#app').innerHTML = `<div class="pubwrap"><h1>Bond program dashboard</h1><div class="notice">This district hasn’t published its bond dashboard.</div></div>`; return; }
-  const sum = k => d.propositions.reduce((a, p) => a + +p[k], 0);
-  const PH = ['Planning', 'Design', 'Procurement', 'Construction', 'Closeout', 'Complete'];
-  $('#app').innerHTML = `<header class="pubhead"><div class="pubwrap"><div class="eyebrow">${esc(d.district || '')} · Public bond dashboard</div>
-      <h1>Where the bond money is going</h1><p>Updated ${new Date(d.as_of).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })} from the district’s project records. Totals only.</p></div></header>
-    <div class="pubwrap">${kpis([{ label: 'Approved by voters', value: big(sum('authorized')) }, { label: 'Bonds sold', value: big(sum('sold')) }, { label: 'Budgeted to projects', value: big(sum('budgeted')) },
-        { label: 'Under contract', value: big(sum('committed')) }, { label: 'Spent', value: big(sum('spent')), tone: 'ok' }, { label: 'Projects', value: d.projects.length }])}
-      ${card('By proposition', table(d.propositions, [{ h: 'Proposition', html: p => `<b>${esc(p.name)}</b>` }, { h: 'Approved by voters', num: true, v: p => big(p.authorized) },
-        { h: 'Sold', num: true, v: p => big(p.sold) }, { h: 'Budgeted', num: true, v: p => big(p.budgeted) }, { h: 'Spent', num: true, v: p => big(p.spent) },
-        { h: 'Spent of approved', html: p => `<div class="bar"><span style="width:${Math.min(100, Math.round(p.spent / p.authorized * 100))}%"></span></div>` }]))}
-      ${card('Projects', table(d.projects, [{ h: 'Project', html: p => `<b>${esc(p.name)}</b><div class="small muted">${esc(String(p.campus || '').replace(' (demo)', ''))} · ${esc(p.delivery_method)}</div>` },
-        { h: 'Phase', html: p => `<div class="ministeps">${PH.map((x, i) => `<i class="${i < PH.indexOf(p.phase) ? 'done' : x === p.phase ? 'on' : ''}" title="${x}"></i>`).join('')}</div><span class="small">${esc(p.phase)}</span>` },
-        { h: 'Budget', num: true, v: p => big(p.budget) }, { h: 'Change orders', num: true, v: p => big(p.change_orders) }, { h: 'Spent', num: true, v: p => big(p.spent) },
-        { h: 'Spent of budget', html: p => `<div class="bar"><span style="width:${Math.min(100, Math.round((p.spent || 0) / (p.budget || 1) * 100))}%"></span></div>` },
-        { h: 'Substantial completion', v: p => p.substantial_completion ? new Date(p.substantial_completion + 'T12:00').toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : '' }]))}
-      <p class="muted small">Published under the district’s commitment to a transparent construction program. Detailed records are available through a public information request (Gov’t Code ch. 552).</p></div>`;
-}
-
 
 // ---------- the front of the demo: choose a role, or browse by stack (app/front.js, loaded when it is shown) ----------
 async function launcher(problem = null) {
@@ -289,7 +263,7 @@ async function render() {
   document.body.classList.remove('navopen'); $('#menu')?.setAttribute('aria-expanded', 'false');
   const ctx = { me: state.me, stack: route().stack, menu: state.menu || [] };
   loading(ctx.stack);   // whimsy while the screen loads; the screen replaces it
-  if (await ntk?.noticeFirst(ctx.stack, state.view, render)) return;   // the notice before a protected record
+  if (await ntk?.noticeFirst(ctx.stack, state.view, render, state.me.person?.level > 0)) return;   // the notice before a protected record
   const page = state.view === 'Import' ? importPage : state.view === 'Settings' && ctx.stack !== 'core' ? settingsPage
     : state.view === 'Signatures' ? (await import('./pages/signatures.js')).default.Signatures
     : (await pagesFor(ctx.stack))[state.view];

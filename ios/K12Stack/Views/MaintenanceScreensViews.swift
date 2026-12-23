@@ -89,6 +89,11 @@ struct MaintenanceOverviewView: View {
             NavigationLink(value: Route.workOrders) {
                 Label("Open the work orders", systemImage: "wrench.and.screwdriver")
             }
+            NavigationLink {
+                AllWorkOrdersView()
+            } label: {
+                Label("Find any work order", systemImage: "magnifyingglass")
+            }
         } header: {
             Text("Who's on first")
         }
@@ -155,6 +160,7 @@ struct MaintenanceOverviewView: View {
                     }
                     .accessibilityElement(children: .combine)
                 }
+                ShareListButton(stack: "work_orders", screen: "Overview", records: ListDownload.records(o.byCategory))
             } header: {
                 Text("Open by category")
             }
@@ -166,6 +172,7 @@ struct MaintenanceOverviewView: View {
             ForEach(o.urgent) { order in
                 MaintenanceOrderRow(order: order)
             }
+            ShareListButton(stack: "work_orders", screen: "Overview", records: ListDownload.records(o.urgent))
         } header: {
             Text("Most urgent")
         } footer: {
@@ -279,6 +286,7 @@ struct MaintenanceAssetsView: View {
                     .accessibilityElement(children: .combine)
                 }
             }
+            ShareListButton(stack: "work_orders", screen: "Assets and PM", records: ListDownload.records(shown))
         } header: {
             Text("Assets, next PM first")
         }
@@ -561,6 +569,7 @@ struct MaintenanceInspectionsView: View {
                         .accessibilityElement(children: .combine)
                     }
                 }
+                ShareListButton(stack: "work_orders", screen: "Inspections", records: ListDownload.records(group.checklists))
             } header: {
                 Text(group.state)
             }
@@ -572,6 +581,7 @@ struct MaintenanceInspectionsView: View {
             ForEach(i.recent) { result in
                 MaintenanceResultRow(result: result)
             }
+            ShareListButton(stack: "work_orders", screen: "Inspections", records: ListDownload.records(i.recent))
         } header: {
             Text("Recent results")
         }
@@ -810,6 +820,7 @@ struct MaintenanceCampusHealthView: View {
                     .accessibilityElement(children: .combine)
                 }
             }
+            ShareListButton(stack: "work_orders", screen: "Campus health", records: ListDownload.records(h.lowestFirst))
         } header: {
             Text("Lowest first")
         } footer: {
@@ -924,12 +935,17 @@ struct MaintenancePartsView: View {
 
     @ViewBuilder private func content(_ p: MaintenanceScreens.Parts) -> some View {
         Section {
-            Text("Stock in the warehouse and parts issued to work orders. Issuing a part takes it out of stock and adds it to the job cost; Purchasing hears when stock is low.")
+            Text("Stock in every place and parts issued to work orders. Issuing a part takes it out of stock and adds it to the job cost; Purchasing hears when stock is low.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-            Text("To issue a part, open its work order and choose Issue a part.")
+            Text("To use a part, open its work order and choose where it comes from.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
+            NavigationLink {
+                StockPlacesView()
+            } label: {
+                Label("Places, moves and counts", systemImage: "shippingbox")
+            }
             LabeledContent("Parts to reorder", value: "\(p.reorderCount)")
                 .foregroundStyle(p.reorderCount > 0 ? Color.red : Color.primary)
         }
@@ -955,6 +971,7 @@ struct MaintenancePartsView: View {
                     .accessibilityElement(children: .combine)
                 }
             }
+            ShareListButton(stack: "work_orders", screen: "Parts", records: ListDownload.records(p.stock))
         } header: {
             Text("Stock")
         }

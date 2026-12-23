@@ -381,7 +381,7 @@ on conflict (stack, pattern) do update set handler = excluded.handler, purpose =
 
 insert into app_menu_screens (stack, screen, needs) values
   ('student_records', 'Next year', array['cap:sis.enroll.manage']::text[]) on conflict do nothing;
-select _register_app_screen('student_records', 'Next year', 'Student Records', 'Next year', 'arrow.up.forward.square', '_app_menu_may(text,text)', 35);
+select _register_app_screen('student_records', 'Next year', 'Student Records', 'Next year', 'arrow.up.forward.square', '_app_menu_may(text,text)', 33);
 
 revoke all on function _grade_no(text), _next_grade(text), _year_plan(uuid), _fill_year_plan(uuid), _year_plan_problems(year_plans), _start_year(uuid), _may_start_year(year_plans), _why_no_undo(year_plans), _office_scope(uuid), _already_in(uuid, uuid), _next_campus(uuid, text), _year_plan_changed(uuid), learning_on_year(bigint)
   from public, anon, authenticated;

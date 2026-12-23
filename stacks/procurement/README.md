@@ -23,6 +23,8 @@ Dashboard numbers: `contract_left(contract)`, `vendor_12mo(vendor)`.
 | `procurement.requisition.submitted` | Every requisition, with its check result |
 | `procurement.po.released` | Approval issued the PO (Finance encumbers) |
 | `procurement.goods.received` | The order was received (Finance re-runs the match) |
+| `procurement.goods.part_received` | Part of an order with lines came in (Finance matches what is billed for it) |
+| `procurement.goods.returned` | Goods went back (Finance matches again, and asks for a credit) |
 | `procurement.stock.low` | Stock fell to the reorder point after a part was issued |
 
 | Listens for | Handler |
@@ -31,6 +33,20 @@ Dashboard numbers: `contract_left(contract)`, `vendor_12mo(vendor)`.
 
 ## Client
 `stacks/procurement/index.js`. Tests: `stacks/procurement/tests/procurement.test.sql`.
+
+## Orders made of lines (0379)
+Work order: `docs/work-orders/2026-12-23-order-lines.md`.
+- `submit_requisition_lines`, `resubmit_requisition_lines`, `code_requisition_lines`: ask, send again and code by line. A line can be split
+  between accounts of one fund. The header's amount is always the lines' total.
+- `order_lines(id)`: an order or a request with its lines, deliveries, returns, bills, and what this person may do.
+- `record_delivery` (0310) counts by line; `record_return` sends back. Setting `po_over_receipt`: refuse or flag.
+- `change_po_lines`, `close_po_rest`: `procurement.po.change`, as for a change of amount.
+- `purchase_split_note(requisition)`: other recent orders to the vendor when together they pass a limit. Setting `purchase_split_days`.
+- `import_order_line`: import kind `open_order_lines`.
+- For money by account use `_po_accounts`, `_po_open` and `_po_received`, never `purchase_orders.account`: on an order with lines it is
+  only the account with the most on it.
+
+Tests: `stacks/procurement/tests/order-lines.test.sql`, `core/tests/order_lines_demo.test.sql`, `app/tests/order-lines.test.mjs`.
 
 ## Vendor paperwork (BF-11, 0117)
 - `vendor_compliance`: each vendor's W-9, insurance certificate, conflict of interest disclosure and certificate of

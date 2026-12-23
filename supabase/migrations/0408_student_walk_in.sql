@@ -217,7 +217,7 @@ $x$, $x$  perform 1 from schedule_sections where year = p_year and campus = p_ca
 $x$);
 select pg_temp.swap('withdraw_student(uuid,date,text,text)', $x$  perform _publish('student.enrollment.ended'$x$, $x$  perform _leave_classes(p_student, null, p_on);
   perform _publish('student.enrollment.ended'$x$);
-select pg_temp.swap('transfer_student(uuid,uuid,date)', $x$  perform _enroll(p_student,$x$, $x$  perform _leave_classes(p_student, e.campus, p_on - 1);
+select pg_temp.swap('_move_student(uuid,uuid,date)', $x$  perform _enroll(p_student,$x$, $x$  perform _leave_classes(p_student, e.campus, p_on - 1);
   perform _enroll(p_student,$x$);
 select pg_temp.swap('drop_student(uuid,uuid,date)', $x$  return jsonb_build_object('allowed', true);$x$, $x$  perform _publish('learning.enrollment.ended', jsonb_build_object('class_source', (select source_id from classes where id = p_class), 'student', p_student, 'on', coalesce(p_ends, current_date)), null);
   return jsonb_build_object('allowed', true);$x$);

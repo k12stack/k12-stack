@@ -33,8 +33,9 @@ select set_config('request.jwt.claim.sub', :'FSP', false);
 select t_ok(not t_allowed(fp_save_grant(null, '{"name":"Title I, Part A","program":"Title I, Part A","school_year":"2026-27"}')), 'A Specialist cannot create a grant');
 select set_config('request.jwt.claim.sub', :'FDR', false);
 select t_ok(not t_allowed(fp_save_grant(null, '{"name":"Title I, Part A","program":"Title I, Part A","school_year":"2026"}')), 'The school year is written like 2026-27');
-select fp_save_grant(null, jsonb_build_object('name', 'Title I, Part A', 'program', 'Title I, Part A', 'agency', 'Texas Education Agency', 'school_year', '2026-27', 'award', 480000, 'director', :'FDR', 'grant_ref', 'T1A-27')) ->> 'id' as g \gset
+select fp_save_grant(null, jsonb_build_object('name', 'Title I, Part A', 'program', 'Title I, Part A', 'agency', 'Texas Education Agency', 'school_year', '2026-27', 'award', 480000, 'director', :'FDR')) ->> 'id' as g \gset
 select t_ok(:'g' is not null, 'The Director creates the Title I, Part A grant');
+select t_ok((fp_save_grant(:'g', '{"grant_ref":"T1A-27"}') ->> 'reason') like 'Business and Finance has no award T1A-27%', 'An award is chosen, not typed: one that Business and Finance never recorded is refused (0357)');
 select t_ok(not t_allowed(fp_save_grant(null, '{"name":"title i, part a","program":"Title I, Part A","school_year":"2026-27"}')), 'The same grant is not entered twice for a year');
 select t_ok(t_allowed(fp_add_amendment(:'g', :'today'::date - 30, 12500, 'Final allocation')) and t_allowed(fp_set_allocation(:'g', 'campus_t', 150000)) and t_allowed(fp_set_allocation(:'g', 'campus_t', 155000)),
             'An amendment and a campus allocation are entered; setting a campus again replaces its amount');

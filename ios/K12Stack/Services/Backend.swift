@@ -71,6 +71,7 @@ actor Backend: ServerTransport {
             let data = try await Self.send(request, on: network)
             guard var fresh = SessionTokens(tokenReply: try JSONValue.parse(data)) else { throw ServerError.unreadable }
             if fresh.email == nil { fresh.email = current.email }
+            fresh.forPublicPages = current.forPublicPages
             return fresh
         }
         refreshing = task
@@ -169,8 +170,9 @@ actor Backend: ServerTransport {
     }
 
     /// One request to the sign-in service as the signed-in person, once more with a fresh token if it was turned away.
-    private func asPerson(_ make: (ServerRequests, String) -> URLRequest?) async throws -> Data {
+    private func asPerson(slow: Bool = false, _ make: (ServerRequests, String) -> URLRequest?) async throws -> Data {
         let requests = try endpoints()
+        let network = slow ? slowNetwork : self.network
         let token = try await accessToken()
         guard let made = make(requests, token) else { throw ServerError.unreadable }
         do {
@@ -263,6 +265,73 @@ actor Backend: ServerTransport {
         }
     }
 
+    /// One of a district's public pages: as the person when there is a session, and with no sign-in when there is none.
+    func publicPage(_ function: ServerCall, _ args: JSONValue) async throws -> JSONValue {
+        if session() != nil { return try await call(function, args) }
+        guard let made = try endpoints().publicRPC(function, args: args) else { throw ServerError.signedOut }
+        return try JSONValue.parse(try await Self.send(made, on: network))
+    }
+
+    /// Read a stored file (a Board paper, a grievance's paper), as the signed-in person, and check it against its
+    /// fingerprint. The demo's own papers come from the website, which serves them to anyone.
+    func readStored(_ file: StoredFile) async throws -> Data {
+        let data: Data
+        if file.sampleName != nil {
+            guard let made = try endpoints().sample(file) else { throw ServerError.unreadable }
+            data = try await Self.send(made, on: network)
+        } else {
+            data = try await asPerson(slow: true) { requests, token in requests.readStored(file, accessToken: token) }
+        }
+        guard file.matches(WorkOrderPhotos.hex(SHA256.hash(data: data))) else { throw ServerError.unreadable }
+        return data
+    }
+
+    /// Store a file where the server said. The same file again is already there, which is no failure.
+    func putStored(_ file: StoredFile, data: Data) async throws {
+        do {
+            _ = try await asPerson(slow: true) { requests, token in requests.putStored(file, data: data, accessToken: token) }
+        } catch let error as ServerError {
+            guard case let .rejected(status, _, message) = error,
+                  status == 409 || message.localizedCaseInsensitiveContains("exists") || message.localizedCaseInsensitiveContains("duplicate") else { throw error }
+        }
+    }
+
+    /// Remove a stored file, and make sure it is gone. False when it is still there, so nobody writes down that it isn't.
+    func removeStored(_ file: StoredFile) async throws -> Bool {
+        do {
+            _ = try await asPerson { requests, token in requests.removeStored(file, accessToken: token) }
+        } catch let error as ServerError {
+            // Refused, or already gone: the look below tells which.
+            guard case .rejected = error else { throw error }
+        }
+        do {
+            _ = try await asPerson(slow: true) { requests, token in requests.readStored(file, accessToken: token) }
+            return false
+        } catch let error as ServerError {
+            // Storage answers 400 or 404 when there is no such file. Anything else proves nothing.
+            guard case let .rejected(status, _, _) = error, status == 400 || status == 404 else { throw error }
+            return true
+        }
+    }
+
+    /// Store a record's PDF, or the copy made of it, in the district's private store for records to release (0371).
+    func uploadRelease(_ data: Data, path: String) async throws {
+        let requests = try endpoints()
+        let token = try await accessToken()
+        guard let made = requests.uploadRelease(data, path: path, accessToken: token) else { throw ServerError.unreadable }
+        do {
+            _ = try await Self.send(made, on: slowNetwork)
+        } catch let error as ServerError {
+            guard case let .rejected(status, _, _) = error else { throw error }
+            // The same bytes are already there under their own fingerprint: that is the same file.
+            if status == 409 { return }
+            guard status == 401 else { throw error }
+            let fresh = try await accessToken(forceRefresh: true)
+            guard let again = requests.uploadRelease(data, path: path, accessToken: fresh) else { throw ServerError.unreadable }
+            _ = try await Self.send(again, on: slowNetwork)
+        }
+    }
+
     /// Read one file of a class, as the signed-in person. The bucket's own rule checks them again. A made-up file of
     /// the demo district is kept with the district's own website, and holds nothing about anyone.
     func downloadClassFile(_ file: Classroom.ClassFile) async throws -> Data {
@@ -279,6 +348,21 @@ actor Backend: ServerTransport {
             guard case let .rejected(status, _, _) = error, status == 401 else { throw error }
             let fresh = try await accessToken(forceRefresh: true)
             guard let again = requests.downloadClassFile(path: file.path, accessToken: fresh) else { throw ServerError.unreadable }
+            return try await Self.send(again, on: slowNetwork)
+        }
+    }
+
+    /// One file of a set of records to release, as the signed-in person: the original, or what goes out (0371).
+    func downloadReleaseFile(_ file: String, which: String) async throws -> Data {
+        let requests = try endpoints()
+        let access = try await accessToken()
+        guard let made = requests.releaseFile(file, which: which, accessToken: access) else { throw ServerError.unreadable }
+        do {
+            return try await Self.send(made, on: slowNetwork)
+        } catch let error as ServerError {
+            guard case let .rejected(status, _, _) = error, status == 401 else { throw error }
+            let fresh = try await accessToken(forceRefresh: true)
+            guard let again = requests.releaseFile(file, which: which, accessToken: fresh) else { throw ServerError.unreadable }
             return try await Self.send(again, on: slowNetwork)
         }
     }
@@ -350,6 +434,22 @@ actor Backend: ServerTransport {
         if let current = session(), current.isAnonymous { return }
         let data = try await Self.send(try endpoints().anonymous(), on: network)
         guard let fresh = SessionTokens(tokenReply: try JSONValue.parse(data)) else { throw ServerError.unreadable }
+        keep(fresh)
+    }
+
+    /// Emails a sign-in code to someone with no staff account (a parent, a trustee), as the district's page does.
+    func emailCode(_ email: String) async throws {
+        guard let made = try endpoints().emailCode(email) else { throw ServerError.unreadable }
+        _ = try await Self.send(made, on: network)
+    }
+
+    /// Signs that person in with the code. The session is kept as any other is, and replaces a demo visitor's.
+    func checkEmailCode(_ email: String, code: String) async throws {
+        guard let made = try endpoints().checkEmailCode(email, code: code) else { throw ServerError.unreadable }
+        let data = try await Self.send(made, on: network)
+        guard var fresh = SessionTokens(tokenReply: try JSONValue.parse(data)) else { throw ServerError.unreadable }
+        if fresh.email == nil { fresh.email = ServerRequests.wholeEmail(email) }
+        fresh.forPublicPages = true
         keep(fresh)
     }
 

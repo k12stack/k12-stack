@@ -7,6 +7,7 @@
 create temp table iso_calls (app text, fn text);
 insert into iso_calls values
   ('business_office', 'period_status'),
+  ('work_orders', 'work_orders_list'), ('work_orders', 'stock_app'), ('work_orders', 'building_registers'), ('work_orders', 'my_work_orders'), ('campus', 'my_requests'),
   ('hr', 'my_hr'), ('hr', 'my_leave'), ('hr', 'my_relations'), ('hr', 'my_time'),
   ('campus', 'campus_fill_board'), ('campus', 'campus_staff_list'), ('campus', 'integrations_state'), ('campus', 'my_day'), ('campus', 'my_sub_home'),
   ('learning', 'lms_connections_state'), ('learning', 'my_classes'), ('learning', 'my_connections'), ('learning', 'my_grading_alerts'), ('learning', 'my_progress_notices'),

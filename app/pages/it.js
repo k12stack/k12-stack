@@ -4,6 +4,7 @@ import { main, esc, money, num, day, when, ago, sel, rpc, act, bind, pill, statu
   peopleNames, formDialog, openDialog, formData, toast, $, rec } from '../ui.js';
 import { dueStatus, dueClass, dueWord, dueStyles } from '../due.js';
 import { accessPanel } from './access.js';
+import { linksPage, offerGuides, thread } from '../staff-help.js';
 import invPages from './it-inventory.js';
 import netPages from './it-network.js';
 import cyberPages from './it-cyber.js';
@@ -17,7 +18,7 @@ const tDue = t => CLOSED.includes(t.status) ? null : dueStatus(t.due_at);
 const tDueRow = t => tDue(t) ? `class="${dueClass(tDue(t))}"` : '';
 const prio = p => pill(p, p === 'Critical' ? 'bad' : p === 'High' ? 'warn' : '');
 const campus = n => String(n || '').replace(' (demo)', '');
-let ticketTab = 'Open', ticketCampus = '', lastNearby = null;
+let ticketTab = 'Open', ticketCampus = '', lastNearby = null, opened = null;
 
 // ---------- shared loading ----------
 async function caps() {
@@ -54,16 +55,18 @@ async function newTicket(C) {
     ...(staff.length ? [{ name: 'to', label: 'Assign to', type: 'select', blank: '(dispatch later)', options: staff }] : [])],
   'Open ticket', f => act('create_it_ticket', { p_title: f.t, p_detail: f.d || null, p_category: f.c, p_priority: f.p, p_location_key: f.l, p_room: f.room || null,
     p_device_key: f.dev || null, p_requester: f.by || null, p_channel: 'Web form', p_assign_to: f.to || null }, r => `${r.id} opened. The response time is set by priority.`),
-  'Anyone can open a ticket for themselves. The response time comes from the priority (a district setting).');
+  'Anyone can open a ticket for themselves. The response time comes from the priority (a district setting). Type a name or work email that is one person on staff, and they see the ticket too.');
+  offerGuides('technology');
 }
 
 // ---------- ticket detail ----------
 async function detail(id, C) {
   C = C || await caps();
-  const [[t], [sla], [cost], supplies, time, R, P, inv, me] = await Promise.all([
+  const [[t], [sla], [cost], supplies, time, R, P, inv, me, talk] = await Promise.all([
     sel('it_tickets', '*', q => q.eq('id', id)), sel('it_ticket_sla', '*', q => q.eq('ticket', id)), sel('it_ticket_costs', '*', q => q.eq('ticket', id)),
     sel('it_ticket_supplies', '*', q => q.eq('ticket', id).order('used_at')), sel('it_time_entries', '*', q => q.eq('ticket', id).order('started_at')),
-    itRecords(), peopleNames(), sel('inventory', 'item,on_hand,reorder_point'), rpc('whoami')]);
+    itRecords(), peopleNames(), sel('inventory', 'item,on_hand,reorder_point'), rpc('whoami'),
+    rpc('it_ticket_card', { p_id: id }).catch(() => ({}))]);
   const myId = me.person?.id;
   const open = !CLOSED.includes(t.status);
   const running = time.find(e => !e.ended_at && e.person_id === myId);
@@ -90,6 +93,10 @@ async function detail(id, C) {
         : C.has('technology.ticket.work') && t.assigned_to !== myId ? `<label>Assign<select name="a"><option value="">(no change)</option><option value="${myId}">Take it myself</option></select></label>` : ''}
       <label class="full">Note<input name="n" placeholder="What you found or did. Required to resolve."></label>
       <div class="full formactions"><button class="primary">Save update</button></div></form>` : ''}
+    <h3>Replies</h3>${thread(talk.replies)}
+    ${talk.may_reply ? `<form class="grid2" id="rep"><label class="full">Reply to ${esc(t.requester || 'the person who sent it')}<textarea name="b" rows="2" maxlength="4000" required></textarea></label>
+      <div class="full formactions">${open && !talk.sent_by_me ? '<button type="button" class="ghost" id="askwait">Send and wait for their answer</button>' : ''}<button class="ghost">Send reply</button></div></form>`
+      : open && !t.requester_person ? '<p class="small muted">Nobody on staff is on record as sending this ticket, so replies are off. Notes stay with IT.</p>' : ''}
     <h3>Time</h3>${table(time, [{ h: 'Who', v: e => P[e.person_id] || '' }, { h: 'Started', v: e => when(e.started_at) },
       { h: 'Minutes', num: true, html: e => e.ended_at ? num(e.minutes) : pill('Running', 'warn') }, { h: 'Cost', num: true, v: e => e.minutes ? money(e.minutes / 60 * (e.rate || 32), true) : '' }, { h: 'Note', k: 'note' }],
       { empty: 'No time logged yet.' })}
@@ -105,6 +112,8 @@ async function detail(id, C) {
     d.querySelector('#upd')?.addEventListener('submit', async e => { e.preventDefault(); const f = formData(e.target);
       const r = await act('update_it_ticket', { p_id: id, p_status: f.s && f.s !== t.status ? f.s : null, p_priority: f.p && f.p !== t.priority ? f.p : null,
         p_assign_to: f.a || null, p_note: f.n || null }, 'Ticket updated'); if (r) again(); });
+    const reply = async then => { const f = d.querySelector('#rep'); if (f.reportValidity() && await act('reply_it_ticket', { p_id: id, p_body: formData(f).b, p_then: then }, 'Sent. They are told.')) again(); };
+    d.querySelector('#rep')?.addEventListener('submit', e => { e.preventDefault(); reply(null); }); d.querySelector('#askwait')?.addEventListener('click', () => reply('Wait'));
     d.querySelector('#start')?.addEventListener('click', async () => { if (await act('start_it_timer', { p_ticket: id }, 'Timer started')) again(); });
     d.querySelector('#stop')?.addEventListener('click', async () => { if (await act('stop_it_timer', { p_ticket: id, p_note: null }, r => `Logged ${r.minutes} minutes`)) again(); });
     d.querySelector('#logt')?.addEventListener('submit', async e => { e.preventDefault(); const f = formData(e.target);
@@ -138,7 +147,7 @@ function reqCard(q, D, recObj, actions) {
   const p = D.PO[q.id], l = D.L[q.id];
   return `<article class="reqcard">
     <div class="reqtop"><div><div class="small muted">${esc(q.id)}${p ? ' · ' + esc(p.id) : ''} · ${ago(q.created_at)}</div><h3>${esc(q.title)}</h3>
-      <div class="small muted">${esc(D.R.$name(q.vendor))} · ${esc(D.R.$name(q.account))}${l ? ` · ${num(l.qty)} at ${money(l.unit_cost, true)}` : ''}</div></div>
+      <div class="small muted">${esc(D.R.$name(q.vendor))} · ${esc(D.R.$name(q.account))}${l && !q.lined ? ` · ${num(l.qty)} at ${money(l.unit_cost, true)}` : ''}</div></div>
       <div class="reqamt">${money(q.amount, true)}</div></div>
     ${steps(STEP_LABELS, STEP_AT[D.stage(q)] ?? 0)}
     <p class="small">${esc(q.note || '')}${q.requested_by ? ` <span class="muted">Requested by ${esc(D.P[q.requested_by] || '')}.</span>` : ''}${p?.order_confirmation ? ` <span class="muted">Vendor confirmation ${esc(p.order_confirmation)}.</span>` : ''}</p>
@@ -257,6 +266,8 @@ const pages = {
         { h: 'Due', html: t => `${esc(when(t.due_at))}${dueWord(tDue(t))}` }, { h: '', html: t => C.has('technology.ticket.work') ? (running?.ticket === t.id ? `<button class="primary sm" data-stop="${t.id}">Stop timer</button>` : `<button class="ghost sm" data-start="${t.id}">Start timer</button>`) : '' }],
         { empty: 'Nothing assigned to you.', rowAttr: tDueRow }));
     bind('[data-t]', 'click', (e, a) => detail(a.dataset.t, C));
+    const want = new URLSearchParams(location.hash.split('?')[1] || '').get('t');   // from a notice (0358)
+    if (want && want !== opened) { opened = want; detail(want, C).catch(e => toast(e.message, 'bad')); }
     bind('#share', 'submit', async (e, f) => { if (await act('set_location_sharing', { p_on: true, p_hours: +formData(f).h }, 'Location sharing is on')) { if (!demo) sendDeviceLocation(); } });
     bind('#stopshare', 'click', async () => { lastNearby = null; await act('set_location_sharing', { p_on: false, p_hours: null }, 'Location sharing is off. Your point was deleted.'); });
     bind('#sendloc', 'click', () => sendDeviceLocation());
@@ -387,5 +398,5 @@ const pages = {
   },
 };
 delete pages.Devices;
-Object.assign(pages, invPages, netPages, cyberPages);
+Object.assign(pages, invPages, netPages, cyberPages, { Links: linksPage });
 export default pages;

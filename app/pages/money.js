@@ -77,7 +77,7 @@ const pages = {
           { h: 'Bank', k: 'bank' }, { h: 'Purpose', k: 'purpose' },
           { h: 'Funds in it', num: true, html: b => link('journal', String(b.cash_accounts)) },
           { h: 'Cash', num: true, html: b => link('journal', money(b.balance, true)) }],
-          { empty: 'No bank accounts recorded yet.' }) +
+          { empty: 'No bank accounts recorded yet.', download: false }) +
         table(cashFund, [
           { h: 'Fund', html: f => `<b>${esc(f.fund)}</b> <span class="muted">${esc(f.fund_name || '')}</span>` },
           { h: 'Cash account', k: 'account_key' },
@@ -377,10 +377,11 @@ const pages = {
       { name: 'obj', label: 'Object', required: true, placeholder: '6319' },
       { name: 'sub', label: 'Sub-object', placeholder: '00', help: 'Local option code 1. Leave it out if the district does not use it.' },
       { name: 'org', label: 'Organization', required: true, value: '999', placeholder: '999' },
-      { name: 'pic', label: 'Program intent', required: true, value: '99', placeholder: '99' }],
+      { name: 'pic', label: 'Program intent', required: true, value: '99', placeholder: '99' },
+      { name: 'yr', label: 'Award year', placeholder: '7', help: 'Only for a grant account that belongs to one award year: the last digit of that year.' }],
       'Save account',
       d => act('save_account_code', { p_key: d.k, p_name: d.n, p_fund: d.fund, p_function: d.fn, p_object: d.obj,
-                                      p_org: d.org, p_pic: d.pic, p_sub: d.sub || null },
+                                      p_org: d.org, p_pic: d.pic, p_sub: d.sub || null, p_year: d.yr || null },
                r => `${d.k} saved as ${r.code}`),
       `Each segment is checked against the state's code lists, and a segment the state does not define is refused with the rule behind it. Whether the segments are allowed together comes from the Appendix B matrices, which have not been checked: pause and confirm that part.`));
   },
