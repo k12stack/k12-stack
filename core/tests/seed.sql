@@ -65,3 +65,6 @@ insert into authority_rules (action, person_id, note) values
 
 -- Helpers for the tests
 \i core/tests/helpers.sql
+
+-- The test district has every stack on: an event goes nowhere when the stack that would act is off (0500)
+insert into org_stacks (org_id, stack_id) select 'a0000000-0000-0000-0000-000000000001', stack_id from catalog_departments on conflict do nothing;

@@ -150,7 +150,7 @@ export async function draw(el, again) {
     (r ? card('Road routing', roadCard(r, d), roadActions(r, d)) : '') +
     card('Publish a stage', table(stages, [{ h: 'Campus', k: 'name' }, { h: 'What a publish would do', k: 'what' }, { h: 'Riders moved', v: g => num(g.riders_moved), num: true },
       { h: '', html: g => g.ready ? `<button data-scheck="${esc(g.campus)}">${d.can_publish ? 'Check and publish' : 'Check'}</button>` : '' }], { empty: 'Nothing to publish.', search: false }) +
-      ((d.tiers || []).length ? `<p class="small">Or check a whole tier: <select id="scntier">${d.tiers.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</select> <button id="scntiercheck">Check</button></p>` : '') +
+      ((d.tiers || []).length ? `<p class="small">Or check a whole tier: <select id="scntier" aria-label="Tier">${d.tiers.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</select> <button id="scntiercheck">Check</button></p>` : '') +
       '<p class="muted small">A scenario is never published in one step. Each stage has its own check card, and nothing is published past a check that stops.</p>') +
     ((d.publishes || []).length ? card('Published stages', table(d.publishes, [
       { h: 'Stage', v: p => [p.campus_name, p.tier_name].filter(Boolean).join(', ') }, { h: 'Published', html: p => `${esc(when(p.published_at))}<div class="small muted">${esc(p.published_by || '')}</div>` },

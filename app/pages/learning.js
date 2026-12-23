@@ -2,6 +2,7 @@
 // alerts, the principal's campus view, and the district's TEKS and course catalog.
 // The rule this stack keeps: work a teacher hasn't graded yet never counts against a student and never shows as a zero.
 // Every write is a server function that checks the person; this file only shows and asks.
+import '../learning-style.js';
 import { pickFile, callFunction, PROVIDERS, linkList } from '../cloud.js';
 import { parseCasePackage, parseCaseCsv } from '../teks.js';
 import { parseCSV } from '/stacks/rentals/index.js';
@@ -47,7 +48,8 @@ async function myClasses() {
        Families and students are waiting. <a href="#/learning/grading-alerts">See what to grade</a></div>` : '') +
     (c.teaching.length ? `<div class="classgrid">${c.teaching.map(k => `<a class="card classcard" href="#" data-open="${esc(k.id)}">
         <h2>${esc(strip(k.name))}</h2><p class="small">${esc(strip(k.campus))}${k.period ? ` · Period ${esc(k.period)}` : ''}</p>
-        <p>${k.students} student${k.students === 1 ? '' : 's'}${k.to_grade ? ` · <b>${k.to_grade} to grade</b>` : ''}</p></a>`).join('')}</div>`
+        <p>${k.students} student${k.students === 1 ? '' : 's'}${k.to_grade ? ` · <b>${k.to_grade} to grade</b>` : ''}</p></a>`).join('')}</div>
+      <p class="formactions"><a class="btn ghost" href="#/learning/course-pages">Course pages</a><a class="btn ghost" href="#/learning/grade-work">Grade work</a><a class="btn ghost" href="#/learning/quizzes">Quizzes</a></p>`
       : card('', '<p>You don\'t teach any classes this term. Campus schedulers assign teachers to classes.</p>')) +
     (c.campus?.length ? card('Every class at your campus', table(c.campus, [{ h: 'Class', html: k => `<a href="#" data-open="${esc(k.id)}">${esc(strip(k.name))}</a>` },
       { h: 'Teacher', v: k => strip(k.teacher) }, { h: 'Period', v: k => k.period }, { h: 'Campus', v: k => strip(k.campus) }]) +
@@ -65,21 +67,22 @@ async function gradebook() {
   if (g.allowed === false) { main().innerHTML = head('Gradebook') + `<div class="notice">${esc(g.reason)}</div>`; return; }
   const teacher = g.viewer === 'teacher';
   const as = list(g.assignments), st = list(g.students);
+  const due = teacher ? await rpc('grade_posting', { p_class: current }).catch(() => ({})) : {};   // only while Student Records is off
   const overdue = as.filter(a => a.overdue).length;
   main().innerHTML = head('Gradebook', `${esc(strip(g.class.course))} · ${esc(strip(g.class.campus))}${g.class.period ? ` · Period ${esc(g.class.period)}` : ''}${teacher ? '' : ' · <b>read-only, logged</b>'}`,
-      `<select id="pick">${all.map(x => `<option value="${esc(x.id)}" ${x.id === current ? 'selected' : ''}>${esc(strip(x.name))}</option>`).join('')}</select>
-       ${teacher ? '<button class="primary" id="new">New assignment</button>' : ''}`) +
+      `<select id="pick" aria-label="Class">${all.map(x => `<option value="${esc(x.id)}" ${x.id === current ? 'selected' : ''}>${esc(strip(x.name))}</option>`).join('')}</select>
+       ${due.here ? '<button class="ghost" id="post">Post grades</button> ' : ''}${teacher ? '<button class="primary" id="new">New assignment</button>' : ''}`) +
     (overdue ? `<div class="alertbar high"><b>${overdue} assignment${overdue === 1 ? '' : 's'} with work waiting more than ${g.window_days} days for a grade.</b> Ungraded work isn't in any average.</div>` : '') +
     kpis([{ label: 'Students', value: st.length }, { label: 'Assignments', value: as.length },
           { label: 'Below passing', value: `<a href="#" id="low">${st.filter(s => s.average != null && s.average < g.passing).length}</a>`, sub: `under ${g.passing}` },
           { label: 'Missing work', value: `<a href="#" id="miss">${st.reduce((n, s) => n + (+s.missing || 0), 0)}</a>` }]) +
-    `<div class="tablewrap gbwrap"><table class="gb"><thead><tr><th class="sticky">Student</th><th class="num">Average</th>
+    `<div class="tablewrap gbwrap" tabindex="0" role="region" aria-label="Gradebook"><table class="gb"><thead><tr><th class="sticky">Student</th><th class="num">Average</th>
       ${as.map(a => `<th class="${a.overdue ? 'overdue' : ''}" title="${esc(a.category || '')} · ${a.points ?? ''} pts · ${esc(TURNED_IN[a.submission_type] || '')}">
         ${teacher ? `<a href="#" data-asg="${esc(a.id)}">${esc(a.title)}</a>` : esc(a.title)}<div class="small">${a.due_at ? 'Due ' + short(a.due_at) : 'No due date'}${a.points != null ? ` · ${Number(a.points)} pts` : ''}${a.status === 'draft' ? ' · draft' : ''}</div>
         ${list(a.teks).length ? `<div class="small teks">${list(a.teks).map(esc).join(', ')}</div>` : ''}${a.overdue ? '<div class="small bad">Grading overdue</div>' : ''}</th>`).join('')}</tr></thead>
-    <tbody>${st.map(s => `<tr><th class="sticky">${esc(s.name)}${s.missing ? ` <span class="small bad">${s.missing} missing</span>` : ''}</th>
+    <tbody>${st.map(s => `<tr><th scope="row" class="sticky">${esc(s.name)}${s.missing ? ` <span class="small bad">${s.missing} missing</span>` : ''}</th>
       <td class="num ${s.average != null && s.average < g.passing ? 'bad' : ''}">${s.average != null ? `<b>${s.average}%</b>` : '<span class="small muted">no grades yet</span>'}</td>
-      ${as.map(a => `<td class="gbc ${teacher ? 'edit' : ''}" ${teacher ? `data-g="${esc(a.id)}|${esc(s.id)}"` : ''}>${cell(s.work?.[a.id], a, g.passing)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      ${as.map(a => `<td class="gbc ${teacher ? 'edit' : ''}" ${teacher ? `data-g="${esc(a.id)}|${esc(s.id)}"` : ''}>${teacher ? `<button type="button" class="linkbtn gbcell" aria-label="${esc(s.name)}, ${esc(a.title)}: ${cell(s.work?.[a.id], a, g.passing).replace(/<[^>]*>/g, ' ').trim() || 'nothing yet'}">${cell(s.work?.[a.id], a, g.passing) || '…'}</button>` : cell(s.work?.[a.id], a, g.passing)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
     <p class="small muted">Averages count only grades you've entered${'' /* plus missing work if the district counts it */}. "Not graded yet" and "Turned in" never count as zero.
       Grades reflect mastery and no minimum grade is required (TEC §28.0216). Below ${g.passing} at the end of a grading period affects extracurricular eligibility (TEC §33.081).</p>` +
     (st.some(s => list(s.mastery).length) ? card('TEKS mastery', table(st, [{ h: 'Student', v: s => s.name },
@@ -92,6 +95,10 @@ async function gradebook() {
     [{ h: 'Student', k: 's' }, { h: 'Assignment', k: 'a' }, { h: 'Due', v: r => day(r.d) }])));
   if (!teacher) return;
   bind('#new', 'click', () => newAssignment(g));
+  bind('#post', 'click', () => formDialog('Post grades for a grading period', [{ name: 'p', label: 'Grading period', type: 'select', required: true, options: list(due.periods).map(x => ({ value: x.id,
+      label: x.name + (x.posted_at ? `, posted ${day(x.posted_at)}` : '') })) }], 'Post', async f => { if (!f.p) return toast('Load School year and grading periods on Import first.', 'bad');
+    const r = await rpc('post_class_grades', { p_class: current, p_period: f.p }); closeDialog(); toast(`${r.posted} posted${r.ungraded ? `, ${r.ungraded} with no grade yet` : ''}.`, 'ok'); gradebook(); },
+    'Sends each student\'s current average for your student records office. You can post again if a grade changes.'));
   bind('[data-asg]', 'click', (e, b) => assignmentMenu(g, as.find(a => a.id === b.dataset.asg)));
   bind('[data-g]', 'click', (e, el) => { const [aid, sid] = el.dataset.g.split('|'); gradeDialog(g, as.find(a => a.id === aid), st.find(s => s.id === sid)); });
 }
@@ -108,12 +115,14 @@ async function newAssignment(g) {
     { name: 's', label: 'TEKS (hold Ctrl or ⌘ to pick several)', type: 'select', full: true, options: teks.filter(x => x.active).map(x => ({ value: x.id,
         label: `${x.code}${x.staar_designation ? ' · ' + x.staar_designation : ''} · ${String(x.statement).slice(0, 80)}` })) },
     { name: 'i', label: 'Instructions', type: 'textarea', full: true },
+    { name: 'x', label: 'Files, links or a rubric?', type: 'select', options: [{ value: 'no', label: 'No' }, { value: 'yes', label: 'Add them next' }] },
     { name: 'pub', label: 'Post now?', type: 'select', options: [{ value: 'yes', label: 'Post to students now' }, { value: 'no', label: 'Save as a draft' }] }],
     'Save', async f => {
       const picked = [...document.querySelectorAll('#dlgform select[name=s] option:checked')].map(o => o.value);
       act('save_assignment', { p_class: g.class.id, p_title: f.t, p_instructions: f.i || null, p_category: f.c || null, p_points: f.p === '' ? null : +f.p,
-        p_due_date: f.d || null, p_standards: picked, p_publish: f.pub === 'yes', p_submission_type: f.k }, f.pub === 'yes' ? 'Posted' : 'Saved as a draft');
-    });
+        p_due_date: f.d || null, p_standards: picked, p_publish: f.pub === 'yes', p_submission_type: f.k }, f.pub === 'yes' ? 'Posted' : 'Saved as a draft')
+        .then(async r => { if (r && f.x === 'yes') (await import('./classroom.js')).setUpWork(r.id); });
+    }, 'For a quiz that marks itself, use <a href="#/learning/quizzes">Quizzes</a>.');
   document.querySelector('#dlgform select[name=s]')?.setAttribute('multiple', '');
 }
 
@@ -121,7 +130,10 @@ function assignmentMenu(g, a) {
   openDialog(a.title, `<p class="small">${esc(a.category || 'No category')} · ${a.points ?? 'not scored'} pts · ${esc(TURNED_IN[a.submission_type] || '')} · ${a.due_at ? 'due ' + esc(when(a.due_at)) : 'no due date'}</p>
     ${list(a.teks).length ? `<p class="small">TEKS: ${list(a.teks).map(esc).join(', ')}</p>` : ''}
     <p class="formactions">${a.status === 'draft' ? '<button class="primary" id="pub">Post to students</button>' : ''}
+      <a class="btn ghost" href="#/learning/${a.kind === 'quiz' ? 'quizzes' : 'grade-work'}/${esc(a.id)}">${a.kind === 'quiz' ? 'Open the quiz' : 'Grade the work'}</a>${a.kind === 'quiz' ? '' : '<button class="ghost" id="files">Files and rubric</button>'}
       ${!a.released ? '<button class="ghost" id="rel">Release grades to students and families</button>' : ''}</p>`, d => {
+    d.querySelector('a.btn').addEventListener('click', closeDialog);
+    d.querySelector('#files')?.addEventListener('click', async () => (await import('./classroom.js')).setUpWork(a.id));
     d.querySelector('#pub')?.addEventListener('click', () => act('publish_assignment', { p_id: a.id }, 'Posted'));
     d.querySelector('#rel')?.addEventListener('click', () => act('release_grades', { p_assignment: a.id }, 'Released'));
   });
@@ -169,7 +181,8 @@ async function campusView() {
           { label: 'Students waiting', value: late.reduce((n, x) => n + +x.overdue_students, 0) }]) +
     table(t, [{ h: 'Teacher', html: x => `<b>${esc(strip(x.teacher))}</b>` }, { h: 'Classes', num: true, v: x => x.classes },
       { h: 'Overdue assignments', html: x => +x.overdue_items ? `<a href="#" class="bad" data-t="${esc(x.person)}">${x.overdue_items}</a>` : '0' },
-      { h: 'Students waiting', num: true, v: x => x.overdue_students }, { h: 'Oldest', v: x => x.oldest_days ? `${x.oldest_days} days` : '' }]) +
+      { h: 'Students waiting', num: true, v: x => x.overdue_students }, { h: 'Oldest', v: x => x.oldest_days ? `${x.oldest_days} days` : '' }],
+      { empty: 'No teachers to show. You see the campuses you work at or lead. If you should see one, ask the academic chief or your System Architect to add you to it.' }) +
     '<p class="small muted">The window is a district setting (Settings › Teaching and Learning). Texas sets no statewide deadline for entering grades.</p>';
   bind('#allover', 'click', () => openDialog('Overdue grading at your campus', table(late.flatMap(x => list(x.items).map(i => ({ ...i, teacher: x.teacher }))),
     [{ h: 'Teacher', v: i => strip(i.teacher) }, { h: 'Class', v: i => strip(i.class_name) }, { h: 'Assignment', v: i => i.title }, { h: 'Waiting', num: true, v: i => `${i.days} days` }])));
@@ -200,7 +213,7 @@ function teaDialog() {
   openDialog('Load the TEKS from TEA', `<p>Download the TEKS for a course or subject from TEA's machine-readable TEKS site,
       <a href="https://teks.texasgateway.org" target="_blank" rel="noopener">teks.texasgateway.org</a>, with the district's account: the CASE JSON package or the CSV.
       Then choose the file here. The official text is loaded exactly as TEA publishes it.</p>
-    <p><input type="file" id="teaf" accept=".json,.csv,application/json,text/csv"></p><div id="teasum"></div>`, d => {
+    <p><input type="file" id="teaf" aria-label="TEKS file" accept=".json,.csv,application/json,text/csv"></p><div id="teasum"></div>`, d => {
     const sum = d.querySelector('#teasum');
     const load = async commit => {
       const rows = parsed.rows; let done = 0, errors = 0, bad = [];
@@ -276,7 +289,7 @@ async function library() {
       { h: 'Basis', html: x => x.under_agreement ? pill('Under a signed agreement', 'ok') : '' }, { h: 'Status', v: x => x.status },
       { h: '', html: x => x.status === 'open' && x.mine ? `<button class="ghost sm" data-done="${esc(x.id)}">Done</button>` : '' }], { search: false })) : '') +
     `<div class="libbar">${tabs(['All', 'District Approved', 'Campus Shared', 'Mine'], libTier)}
-       <input type="search" id="libq" placeholder="Search titles, courses or TEKS codes" value="${esc(libQ)}"></div>` +
+       <input type="search" id="libq" aria-label="Search the library" placeholder="Search titles, courses or TEKS codes" value="${esc(libQ)}"></div>` +
     (items.length ? `<div class="libgrid">${items.map(i => `<button class="libcard" data-open="${esc(i.id)}">
         <div class="cardhead">${tierPill(i)}${i.sboe_approved ? pill('SBOE approved', 'ok') : ''}</div>
         <h3>${esc(i.title)}</h3><p class="small muted">${esc(kindWord(i.kind))}${i.course ? ' · ' + esc(i.course_title || i.course) : ''} · ${esc(strip(i.owner))}</p>
@@ -323,7 +336,7 @@ async function openItem(id, lib) {
     <details><summary class="small">History</summary>${table(list(r.history), [{ h: 'When', v: h => day(h.at) }, { h: 'What', v: h => h.action }, { h: 'Who', v: h => strip(h.by) },
       { h: 'Note', v: h => h.note || '' }], { search: false })}</details>
     <div class="formactions">${lib?.can_write ? '<button class="ghost" id="fork">Fork</button>' : ''}
-      ${list(lib?.my_classes).length && i.status === 'active' ? `<select id="usecls">${list(lib.my_classes).map(c => `<option value="${esc(c.id)}">${esc(strip(c.name))}</option>`).join('')}</select><button class="ghost" id="use">Use in class</button>` : ''}
+      ${list(lib?.my_classes).length && i.status === 'active' ? `<select id="usecls" aria-label="Class to use it in">${list(lib.my_classes).map(c => `<option value="${esc(c.id)}">${esc(strip(c.name))}</option>`).join('')}</select><button class="ghost" id="use">Use in class</button>` : ''}
       ${i.mine && i.tier === 'personal' && i.status !== 'pending' ? '<button class="ghost" id="edit">Edit</button>' : ''}
       ${i.mine && i.status !== 'pending' && i.tier === 'personal' ? '<button class="ghost" id="subc">Share with my campus</button>' : ''}
       ${i.mine && i.status !== 'pending' && i.tier !== 'district' ? '<button class="ghost" id="subd">Submit for District Approved</button>' : ''}
@@ -494,7 +507,7 @@ async function eligibility() {
   if (r.allowed === false) { main().innerHTML = head('Eligibility') + `<div class="notice">${esc(r.reason)}</div>`; return; }
   const p = r.period, st = list(r.students);
   main().innerHTML = head('Eligibility', esc(r.basis),
-      `<select id="per">${list(r.periods).map(x => `<option value="${esc(x.id)}" ${p && x.id === p.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`) +
+      `<select id="per" aria-label="Grading period">${list(r.periods).map(x => `<option value="${esc(x.id)}" ${p && x.id === p.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`) +
     (p ? `<p>${esc(p.name)}: ${esc(day(p.starts_on))} to ${esc(day(p.ends_on))}. ${p.ended ? '<b>Ended: review each student.</b>' : 'In progress: this is a watch list. Decisions come after the period ends.'}</p>` : '<p>No grading periods yet.</p>') +
     table(st, [{ h: 'Student', html: x => `<b>${esc(x.name)}</b><div class="small muted">${esc(x.local_id)} · grade ${esc(x.grade || '')}</div>` },
       { h: 'Below 70', html: x => list(x.classes).map(c => `${esc(strip(c.class))}: <b class="bad">${esc(c.average)}</b>`).join('<br>') },

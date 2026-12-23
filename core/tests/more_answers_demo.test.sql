@@ -10,6 +10,8 @@
 \i supabase/seed/demo_students.sql
 \i supabase/seed/demo_learning.sql
 \i supabase/seed/demo_sis.sql
+\i supabase/seed/demo_student_record.sql
+\i supabase/seed/demo_staff_courses.sql
 \i supabase/seed/demo_comms.sql
 \i supabase/seed/demo_payroll.sql
 \i supabase/seed/demo_energy.sql
@@ -162,7 +164,7 @@ select t_ok(ma_ans('procurement.approvals') ->> 'say' = 'No requisitions are wai
 -- ===== My dashboard, my leave =====
 select ma_as('wo_director');
 select t_ok((ma_ans('core.measures') ->> 'count')::int = (select count(*) from jsonb_array_elements(my_measures() -> 'items') x where (x ->> 'shown')::boolean)
-        and ma_ans('core.measures') ->> 'say' like 'Your dashboard shows % measures. Open work orders, %',
+        and ma_ans('core.measures') ->> 'say' like 'Your dashboard shows % measures. ' || (select x ->> 'label' from jsonb_array_elements(my_measures() -> 'items') x where (x ->> 'shown')::boolean limit 1) || ', %',
   'My KPIs are the measures my Home screen shows, read out');
 select ma_as('hr_employee');
 select t_ok(ma_ans('people.leave_balance') ->> 'say' like 'You have % of %leave%' and ma_ans('people.leave_balance') ->> 'link' = '#/hr/my-hr',
@@ -190,7 +192,7 @@ set role authenticated;
 select t_ok(process_step('technology.request', 'preview', '{"facts":{"title":"Projector again","location_key":"RBE","room":"Room 104","category":"Classroom AV"}}')
               #>> '{answer,review,rec,verdict}' = 'Review, then send', 'Reporting it again asks whether it is the same problem');
 select t_ok(ma_ans('core.my_requests') ->> 'say' like 'You have 1 open request. IT-%, Projector will not turn on, is new.'
-        and ma_ans('core.my_requests') ->> 'link' = '#/technology/tickets', 'Where my requests stand lists the ticket they sent');
+        and ma_ans('core.my_requests') ->> 'link' = '#/campus/my-tickets', 'Where my requests stand lists the ticket they sent');
 select ma_as('elevate_coach');
 select t_ok(ma_ans('core.my_requests') ->> 'say' not like '%Projector%', 'and nobody else''s');
 

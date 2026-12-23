@@ -855,6 +855,7 @@ private struct TicketScanResultPanel: View {
             Image(systemName: symbol)
                 .font(.system(size: 76, weight: .bold))
                 .foregroundStyle(color)
+                .accessibilityHidden(true)
             Text(result.title)
                 .font(.largeTitle.weight(.bold))
                 .foregroundStyle(color)

@@ -38,6 +38,14 @@ struct WorkOrdersView: View {
                                 .listRowBackground(RowPane())
                         }
                     }
+                    Section {
+                        NavigationLink {
+                            AllWorkOrdersView()
+                        } label: {
+                            Label("Find any work order", systemImage: "magnifyingglass")
+                        }
+                        .listRowBackground(RowPane())
+                    }
                     if list.mayAssign, !list.waiting.isEmpty {
                         Section {
                             ForEach(list.waiting) { order in
@@ -49,7 +57,9 @@ struct WorkOrdersView: View {
                         } header: {
                             Text("New, nobody has them")
                         } footer: {
-                            Text("Open one to assign it.")
+                            Text(list.waitingTotal > list.waiting.count
+                                 ? "Open one to assign it. These are the \(list.waiting.count) due first of \(list.waitingTotal); Find any work order has the rest."
+                                 : "Open one to assign it.")
                         }
                     }
                     if !list.finished.isEmpty {

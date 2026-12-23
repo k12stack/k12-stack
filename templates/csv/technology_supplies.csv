@@ -1,0 +1,2 @@
+item_key,name,location_key,on_hand,reorder_point,reorder_qty,unit_cost,vendor,account_key,unit,lead_days
+T-BULB,Projector bulb,RBE,4,5,10,42.50,Demo Tech Supply,,each,7

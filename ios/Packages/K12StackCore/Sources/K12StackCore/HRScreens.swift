@@ -625,7 +625,7 @@ public enum HRScreens {
 
     public static func hireForm(_ s: PositionsScreen) -> Form {
         Form("Hire into a position",
-             intro: "A cleared fingerprint check (TEC 22.0831, 22.0833) and a Do Not Hire Registry check (TEC 22A.151) must be on file. The person must already be in K12 Stack.",
+             intro: "A cleared fingerprint check (TEC 22.0831, 22.0833) and a Do Not Hire Registry check (TEC 22A.151) must be on file. The person must already be in K12 Stack; someone who worked here before is in the list, marked left, and is hired again on their own record.",
              fields: [
                 Field("p", "Person", .choice(s.people), required: true),
                 Field("c", "Vacant position", .choice(s.positions.filter(\.isVacant).map { Option($0.code, "\($0.code) \($0.title)") }), required: true),
@@ -644,22 +644,6 @@ public enum HRScreens {
                  ]))]
              },
              done: { r in HRScreens.text(r["warning"]) ?? "Hired. Payroll was told. Ask Technology to set up their accounts." })
-    }
-
-    public static func separationForm(_ p: Position) -> Form {
-        Form("Separation: \(p.holderName ?? "employee")",
-             intro: "The position becomes vacant. Payroll gets the last day for the final check. Their accounts stay on until Technology turns them off.",
-             fields: [
-                Field("d", "Last day worked", .date, required: true),
-                Field("r", "Reason", .choice(["Resignation", "Retirement", "End of contract", "Non-renewal", "Termination", "Other"].map { Option($0) }), required: true),
-             ],
-             submit: "Record separation",
-             confirm: "This ends \(p.holderName ?? "the employee")'s employment in \(p.code). Payroll is told; Technology isn't.",
-             steps: { v in
-                 guard let person = p.holder, let last = HRScreens.answer(v, "d") else { return nil }
-                 return [Step(.terminate_employee, .object(["p_person": .string(person), "p_last_day": .string(last), "p_reason": HRScreens.opt(v, "r")]))]
-             },
-             done: { _ in "Recorded. Payroll was told. Ask Technology to turn off their accounts." })
     }
 
     // MARK: - Hiring
@@ -2443,6 +2427,8 @@ public enum HRScreens {
     public struct MyHR: Sendable, Equatable {
         public var allowed: Bool
         public var reason: String?
+        /// Their last day, once notice is in and until it comes (0350).
+        public var lastDay: String?
         public var me: String?
         public var name: String
         public var positionTitle: String?
@@ -2475,6 +2461,7 @@ public enum HRScreens {
         public init(hr: JSONValue, leave: JSONValue?, time: JSONValue?, relations: JSONValue?) {
             allowed = hr["allowed"]?.bool ?? (hr["person"] != nil)
             reason = HRScreens.text(hr["reason"])
+            lastDay = HRScreens.text(hr["employee"]?["status"]) == "Terminated" ? nil : HRScreens.text(hr["employee"]?["last_day"])
             me = HRScreens.id(hr["person"]?["id"])
             name = HRScreens.text(hr["person"]?["name"]).map { $0.replacingOccurrences(of: " (demo)", with: "") } ?? ""
             positionTitle = HRScreens.text(hr["position"]?["title"])

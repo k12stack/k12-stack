@@ -1,8 +1,12 @@
 // Shared screen helpers. Every write is a server function that checks who is signed in; this file only shows and asks.
 import { createClient } from './vendor/supabase-js-2.45.4.mjs';
+import { allRows, LONG_READS } from './all-rows.js';
 
 const cfg = (typeof window !== 'undefined' && window.K12_CONFIG) || {};
 export const sb = cfg.supabaseUrl && cfg.supabaseKey ? createClient(cfg.supabaseUrl, cfg.supabaseKey) : null;
+// A visitor to the demo uses our made-up files, never their own (0548, demo-files.js)
+export let visitor = false; let guarded;
+sb?.auth.onAuthStateChange((_, s) => { visitor = !!s?.user?.is_anonymous; if (visitor) guarded ||= import('./demo-files.js').then(m => m.guard(sb, () => visitor)); });
 export const $ = s => document.querySelector(s);
 export const $$ = s => [...document.querySelectorAll(s)];
 export const main = () => $('#main');
@@ -25,6 +29,11 @@ export const rangeStart = r => rangePart(r, 0);
 export const rangeEnd = r => rangePart(r, 1);
 export const hours = r => { const a = rangeStart(r), b = rangeEnd(r); return a && b ? (new Date(b) - new Date(a)) / 36e5 : null; };
 
+// The stacks this district runs, set once somebody is signed in (app.js). A screen never says work went to one that is off,
+// and offers a form that needs one only when it is there. Before anyone is known, everything counts as on.
+export const district = { apps: null };
+export const stackOn = id => !district.apps || district.apps.includes(id);
+
 // ---------- data ----------
 // The database's own errors in plain words; a stack's own (P0001...) as written. Tested in app/tests/errors.test.mjs.
 export function plainError(e) {
@@ -34,13 +43,13 @@ export function plainError(e) {
   return !c || c.startsWith('P0') ? m : "Something went wrong in K12 Stack. Try again in a moment. If it keeps happening, tell your district's K12 Stack team.";
 }
 export async function rpc(fn, params = {}) {
-  const { data, error } = await sb.rpc(fn, params);
+  const { data, error } = LONG_READS.has(fn) ? await allRows(() => sb.rpc(fn, params)) : await sb.rpc(fn, params);
   if (error) throw new Error(plainError(error));
   if (data && data.allowed === false) throw new Error(data.reason || data.note || data.status || 'Not allowed');
   return data;
 }
 export async function sel(table, cols = '*', build = q => q) {
-  const { data, error } = await build(sb.from(table).select(cols));
+  const { data, error } = await allRows(() => build(sb.from(table).select(cols)));
   if (error) throw new Error(plainError(error));
   return data || [];
 }
@@ -82,10 +91,12 @@ export const bar = (part, whole, warnAt = 90) => { const p = Math.min(100, pct(p
 // A table of records. Past 8 rows it gets a search box, up to three filters (columns with a short list of values) and
 // shows the first `limit` rows with a button for the rest, so the same screen works for a district of 40 staff or 4,000.
 // Pass { search: false } where the screen already searches (or pages on the server).
+// dl.on: app/download.js shows a Download button for signed-in staff; the server says yes or no to each file (0368).
+export const dl = {};
 let tableSeq = 0;
 const plainText = s => String(s ?? '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
   .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
-export function table(rows, cols, { empty = 'Nothing here yet.', rowAttr = null, cls = '', search = true, limit = 100 } = {}) {
+export function table(rows, cols, { empty = 'Nothing here yet.', rowAttr = null, cls = '', search = true, limit = 100, download = dl.on } = {}) {
   if (!rows.length) return `<div class="empty">${esc(empty)}</div>`;
   const cellHtml = (r, c) => c.html ? c.html(r) : esc(c.v ? c.v(r) : r[c.k]);
   const tools = search !== false && rows.length > 8;
@@ -98,18 +109,18 @@ export function table(rows, cols, { empty = 'Nothing here yet.', rowAttr = null,
       .slice(0, 3);
   }
   const fcols = new Set(filters.map(f => f.i));
-  const id = 'tb' + (++tableSeq);
+  const id = 'tb' + (++tableSeq), get = download && dl.on ? '<button type="button" class="ghost sm" data-tdl>Download</button>' : '';
   const bar = tools ? `<div class="tbar" role="search">
     <label class="tq"><span class="tsr">Search this list</span><input type="search" data-tq placeholder="Search ${rows.length} rows" aria-controls="${id}"></label>
     ${filters.map(f => `<label class="tf"><span class="tsr">${esc(f.c.h)}</span><select data-tcol="${f.i}" aria-label="${esc(f.c.h)}">
       <option value="">${esc(f.c.h)}: all</option>${f.vals.sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).map(v => `<option>${esc(v)}</option>`).join('')}</select></label>`).join('')}
-    <span class="tcount small muted" data-tcount aria-live="polite">${rows.length > limit ? `Showing ${limit} of ${rows.length}` : `${rows.length} rows`}</span>
+    <span class="tcount small muted" data-tcount aria-live="polite">${rows.length > limit ? `Showing ${limit} of ${rows.length}` : `${rows.length} rows`}</span>${get}
   </div>` : '';
   const body = rows.map((r, n) => `<tr ${rowAttr ? rowAttr(r) : ''}${tools ? ` data-ts="${esc(text[n].join(' ').toLowerCase())}"` : ''}${tools && n >= limit ? ' hidden' : ''}>${
     cols.map((c, i) => `<td class="${c.num ? 'num' : ''}"${fcols.has(i) ? ` data-f="${esc(text[n][i])}"` : ''}>${html[n][i]}</td>`).join('')}</tr>`).join('');
-  const grid = `<div class="tablewrap ${cls}"><table id="${id}"><thead><tr>${
-    cols.map(c => `<th class="${c.num ? 'num' : ''}">${esc(c.h)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
-  if (!tools) return grid;
+  const grid = `<div class="tablewrap ${cls}" tabindex="0" role="region" aria-label="Table: ${esc(cols.filter(c => c.h).slice(0, 3).map(c => c.h).join(', ')) || 'list'}"><table id="${id}"><thead><tr>${
+    cols.map(c => c.h ? `<th scope="col" class="${c.num ? 'num' : ''}">${esc(c.h)}</th>` : `<td class="${c.num ? 'num' : ''}"></td>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
+  if (!tools) return get ? `${grid}<p class="formactions">${get}</p>` : grid;
   return `<div class="tbox" data-tbox data-limit="${limit}">${bar}${grid}<div class="empty" data-tnone hidden>No rows match. Clear the search or a filter.</div>${
     rows.length > limit ? `<button type="button" class="btn tmore" data-tmore>Show all ${rows.length}</button>` : ''}</div>`;
 }
@@ -124,7 +135,7 @@ function runTable(box) {
     const ok = q.every(w => (tr.dataset.ts || '').includes(w)) && fs.every(([i, v]) => tr.cells[i]?.dataset.f === v);
     if (ok) match++;
     const vis = ok && (all || match <= limit);
-    tr.hidden = !vis;
+    tr.hidden = !vis; tr.dataset.no = ok ? '' : 1;
     if (vis) shown++;
   }
   const filtered = q.length || fs.length;
@@ -153,14 +164,15 @@ export function bind(selector, ev, fn, root = document) {
   root.querySelectorAll(selector).forEach(el => el.addEventListener(ev, e => { if (ev !== 'change' && ev !== 'input') e.preventDefault(); fn(e, el); }));
 }
 export function tabs(list, current, attr = 'data-tab') {
-  return `<div class="tabs">${list.map(t => `<button class="${t === current ? 'on' : ''}" ${attr}="${esc(t)}">${esc(t)}</button>`).join('')}</div>`;
+  return `<div class="tabs">${list.map(t => `<button class="${t === current ? 'on' : ''}" aria-pressed="${t === current}" ${attr}="${esc(t)}">${esc(t)}</button>`).join('')}</div>`;
 }
 
 // ---------- dialog (forms and detail views) ----------
 export function openDialog(title, body, onReady) {
   const d = $('#dlg');
-  d.innerHTML = `<div class="dlghead"><h2>${esc(title)}</h2><button class="x" aria-label="Close">×</button></div><div class="dlgbody">${body}</div>`;
+  d.innerHTML = `<div class="dlghead"><h2 id="dlgtitle">${esc(title)}</h2><button class="x" aria-label="Close">×</button></div><div class="dlgbody">${body}</div>`;
   d.querySelector('.x').addEventListener('click', closeDialog);
+  d.setAttribute('aria-labelledby', 'dlgtitle');
   if (!d.open) d.showModal();
   if (onReady) onReady(d);
 }
@@ -299,7 +311,7 @@ export function formDialog(title, fields, submitLabel, onSubmit, note = '') {
     const req = f.required ? 'required' : '';
     const input = f.type === 'select' ? `<select name="${f.name}" ${req}>${f.blank ? `<option value="">${esc(f.blank)}</option>` : ''}${f.options.map(o => typeof o === 'string'
         ? `<option ${o === f.value ? 'selected' : ''}>${esc(o)}</option>` : `<option value="${esc(o.value)}" ${o.value === f.value ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select>`
-      : f.type === 'textarea' ? `<textarea name="${f.name}" rows="3" ${req}>${esc(f.value ?? '')}</textarea>`
+      : f.type === 'textarea' ? `<textarea name="${f.name}" rows="${f.rows || 3}" ${req}>${esc(f.value ?? '')}</textarea>`
       : `<input name="${f.name}" type="${f.type || 'text'}" value="${esc(f.value ?? '')}" ${f.step ? `step="${f.step}"` : ''} ${f.min != null ? `min="${f.min}"` : ''} ${f.placeholder ? `placeholder="${esc(f.placeholder)}"` : ''} ${f.accept ? `accept="${esc(f.accept)}"` : ''} ${f.capture ? `capture="${esc(f.capture)}"` : ''} ${req}>`;
     return `<label class="${f.full ? 'full' : ''}">${esc(f.label)}${input}${f.help ? `<small>${esc(f.help)}</small>` : ''}</label>`;
   };

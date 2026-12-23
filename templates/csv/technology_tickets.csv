@@ -1,0 +1,2 @@
+old_ticket_number,title,detail,category,priority,location_key,room,requested_by_email,assigned_to_email,opened_on,status
+HD-20418,Projector will not turn on,Power light blinks twice,Classroom AV,Medium,RBE,104,teacher@example.org,,2026-12-02,Open

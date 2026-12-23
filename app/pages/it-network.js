@@ -45,7 +45,7 @@ background:radial-gradient(1200px 600px at 60% -10%,rgba(40,120,170,.22),transpa
 .noc-tabs{display:flex;gap:2px;border:1px solid var(--line);border-radius:8px;padding:3px;background:var(--surface)}
 .noc-tabs button{background:transparent;border:0;color:var(--ink-2);padding:7px 14px;border-radius:6px;font-size:14px;cursor:pointer}.noc-tabs button.on{background:var(--brand-soft);color:var(--brand);box-shadow:inset 0 0 0 1px var(--line-strong)}
 .noc-tabs button:focus-visible,.noc button:focus-visible,.noc input:focus-visible,.noc select:focus-visible,.noc textarea:focus-visible,.noc [tabindex]:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
-.noc-tabs .n{display:inline-block;min-width:18px;margin-left:6px;padding:0 5px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center}
+.noc-tabs .n{display:inline-block;min-width:18px;margin-left:6px;padding:0 5px;border-radius:9px;background:var(--bad);color:var(--surface);font-size:11px;font-weight:700;line-height:18px;text-align:center}
 .noc-search{position:relative}.noc-search input{width:280px;padding:9px 12px 9px 34px}.noc-search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--muted)}
 .hud{position:relative;background:linear-gradient(180deg,var(--hud),var(--hud-2));border:1px solid var(--line);border-radius:6px;padding:16px}
 html[data-theme=dark] .hud{border-radius:4px}
@@ -656,6 +656,13 @@ const first = await rpc('net_overview');
 if (first.demo) await rpc('net_tick').catch(() => null);
 [S.ov, S.topo] = await Promise.all([rpc('net_overview'), rpc('net_topology')]);
 } catch (e) { document.getElementById('nocbody').innerHTML = `<div class="notice">${esc(e.message)}</div>`; return; }
+if (!S.ov.counts?.total && S.ov.allowed !== false) {
+document.getElementById('nocsub').textContent = 'No network gear yet';
+document.getElementById('nocbody').innerHTML = `<div class="empty"><p>No network gear is on file yet, so there is nothing to watch.</p><p>${S.ov.can_manage ? 'Open <b>Discover</b> above and set up the collector on your district network. It finds switches, access points and battery units, and nothing it reads leaves the district.' : 'Someone with <b>Manage network devices</b> sets up the collector under Discover.'}</p></div>`;
+for (const id of ['nocsearch', 'nocTv']) document.getElementById(id).style.display = 'none';
+document.querySelectorAll('.noc-tabs button').forEach(b => { if (b.dataset.t !== 'Discover') b.style.display = 'none'; b.addEventListener('click', () => { S.tab = b.dataset.t; render(); }); });
+return;
+}
 S.lastAt = Date.now();
 document.getElementById('nocfoot').textContent = S.ov.demo
 ? 'Demo: a simulated poller changes the network every few seconds so you can watch it work. In a district, a small poller on the district network (SNMP and ping) writes the same data; nothing leaves the district.'

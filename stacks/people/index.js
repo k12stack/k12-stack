@@ -10,7 +10,16 @@ export const people = sb => {
       p_pay_grade: o.grade ?? null, p_status: o.status ?? null, p_reports_to_code: o.reportsTo ?? null }),
     hire: (person, positionCode, starts, o = {}) => call('hire_employee', { p_person: person, p_position_code: positionCode, p_starts: starts,
       p_employment_type: o.employment ?? 'Full time', p_pay_type: o.payType ?? 'Salaried', p_flsa: o.flsa ?? 'Exempt' }),
+    // People leaving (0350_end_access.sql). separate keeps its old name: a last day today or ahead is notice, a past one ends access now.
     separate: (person, lastDay, reason = null) => call('terminate_employee', { p_person: person, p_last_day: lastDay, p_reason: reason }),
+    leaving: () => call('people_leaving', {}),
+    recordNotice: (person, lastDay, { noticeDate = null, reason = null } = {}) =>
+      call('record_departure_notice', { p_person: person, p_notice_date: noticeDate, p_last_day: lastDay, p_reason: reason }),
+    changeLastDay: (person, lastDay) => call('change_last_day', { p_person: person, p_last_day: lastDay }),
+    cancelNotice: person => call('cancel_notice', { p_person: person }),
+    endAccessNow: (person, reason, note = null) => call('end_access_now', { p_person: person, p_reason: reason, p_note: note }),
+    pauseAccess: (person, reason) => call('pause_access', { p_person: person, p_reason: reason }),
+    resumeAccess: person => call('resume_access', { p_person: person }),
     enterPayRate: (person, calendarCode, effective, basis, { annual = null, hourly = null, position = null } = {}) =>
       call('enter_pay_rate', { p_person: person, p_calendar_code: calendarCode, p_effective: effective, p_basis: basis, p_annual: annual, p_hourly: hourly, p_position_code: position }),
     approvePayRate: id => call('approve_pay_rate', { p_id: id }),

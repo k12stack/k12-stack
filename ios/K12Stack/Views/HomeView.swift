@@ -19,13 +19,16 @@ struct HomeView: View {
                     VStack(alignment: .leading, spacing: 14) {
                         greeting
                         offline
+                        PracticePane()
+                        dashboard
                         scanDocument
                         secondStepSoon
                         sharingNote
                         workOrders
                         tickets
                         waiting
-                        AreasSection(areas: model.areas)
+                        OtherSystemsSection(links: model.otherSystems)
+                        StacksSection(stacks: model.areas)
                         ForEach(model.entries) { entry in
                             row(entry)
                         }
@@ -54,6 +57,7 @@ struct HomeView: View {
             .alert("A change made offline wasn't saved",
                    isPresented: Binding(get: { model.offlineProblem != nil },
                                         set: { if !$0 { model.offlineProblem = nil } })) {
+                Button("Copy these words") { UIPasteboard.general.string = model.offlineProblem }
                 Button("OK", role: .cancel) {}
             } message: {
                 Text(model.offlineProblem ?? "")
@@ -126,6 +130,7 @@ struct HomeView: View {
                 case let .inspection(vehicle, kind): BusInspectionView(vehicle: vehicle, kind: kind)
                 case .tickets: ITTicketsView()
                 case let .ticket(id): ITTicketView(id: id)
+                case let .myTicket(id): MyTicketView(id: id)
                 case let .coding(id): RequisitionCodingView(id: id)
                 case let .invoiceException(id): InvoiceExceptionView(id: id)
                 case let .planningReview(objective, window): PlanningReviewView(objective: objective, window: window)
@@ -136,7 +141,12 @@ struct HomeView: View {
                 case let .appraisal(id): AppraisalView(id: id, mine: false)
                 case let .visitFeedback(id): VisitFeedbackView(id: id)
                 case let .elevateConference(item): ConferenceView(item: item)
-                case let .screen(screen): AreaScreenView(screen: screen)
+                case .dashboard: DashboardView()
+                case let .measure(id): MeasureDetailView(id: id)
+                case .goals: GoalsView()
+                case let .screen(screen):
+                    AreaScreenView(screen: screen)
+                        .modifier(SetupHintBar(app: screen.stack, screen: screen.screen))
                 case let .payRun(id): PayRunView(id: id)
                 case let .payrollPerson(id): PayrollPersonView(id: id)
                 case let .cleanlinessCampus(id): CleanlinessCampusView(location: id)
@@ -144,6 +154,7 @@ struct HomeView: View {
                 case let .safetyDoors(id): SafetyDoorsView(campus: id)
                 case let .safetyReports(id): SafetyReportsView(campus: id)
                 case let .safetyReport(id): SafetyReportsView(campus: nil, report: id)
+                case .setup: SetupBoardView()
                 case let .signing(item): SignatureToDoView(item: item)
                 }
             }
@@ -160,7 +171,7 @@ struct HomeView: View {
                     .accessibilityAddTraits(.isHeader)
                 Text([me.roleLabel, me.district].filter { !$0.isEmpty }.joined(separator: ", "))
                     .foregroundStyle(.secondary)
-                if !me.signedIn {
+                if !me.signedIn, !me.practice {
                     Text("Demo district. Nothing here is a real record.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
@@ -188,6 +199,39 @@ struct HomeView: View {
             Label(waiting, systemImage: "arrow.triangle.2.circlepath")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
+        }
+    }
+
+    /// The person's goals and measures (0380). The Dashboard says what went well first, then one good next step.
+    @ViewBuilder private var dashboard: some View {
+        if model.me != nil {
+            NavigationLink(value: Route.dashboard) {
+                HStack(spacing: 14) {
+                    Image(systemName: "chart.bar.fill")
+                        .font(.title)
+                        .foregroundStyle(Color.accentColor)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("My Dashboard")
+                            .font(.title3.weight(.semibold))
+                        Text("Your goals, how your work is going and one good next step.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.leading)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                        .accessibilityHidden(true)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .pane()
+            .accessibilityElement(children: .combine)
         }
     }
 

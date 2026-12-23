@@ -79,7 +79,7 @@ export default {
     "id": "core",
     "name": "Core Stack",
     "tag": "The foundation",
-    "blurb": "One district-owned framework under every stack: people and accounts, the org chart, job titles, approval paths, settings, bulk import, the event bus and a hash-chained audit log.",
+    "blurb": "The district's Board business in one place: what needs attention and why, agendas, meetings, minutes, directives and searchable recordings. Trustees open the packet and its papers. Staff and the public read adopted policy. Grievances go level by level to someone they don't name. Records are kept, held or destroyed only as people approve. Changes in law get a policy audit. A person decides everything. Legal rules carry their source and the date they were read.",
     "modules": [
       "People",
       "Org chart",
@@ -157,7 +157,7 @@ export default {
       "id": "work_orders",
       "name": "Work Order Stack",
       "tag": "Maintenance",
-      "blurb": "Work orders with response deadlines and escalation, assets and preventive maintenance, inspections, cleanliness levels by campus, parts and campus health with FCI.",
+      "blurb": "Work orders with response deadlines and escalation, assets and preventive maintenance, inspections, labor and vendor cost, cleanliness levels by campus, parts in every stockroom and truck, asbestos and pest registers, and campus health with FCI.",
       "group": "operations",
       "status": "live",
       "sort": 1,
@@ -169,7 +169,8 @@ export default {
         "Inspections",
         "Campus health",
         "Cleanliness",
-        "Parts"
+        "Parts",
+        "Asbestos and pests"
       ],
       "menus": {
         "default": [
@@ -180,16 +181,13 @@ export default {
           "Campus health",
           "Cleanliness",
           "Parts",
+          "Asbestos and pests",
           "Settings",
           "Import"
         ]
       },
       "menuNeeds": {},
-      "importKinds": [
-        "assets",
-        "inspection_points",
-        "records"
-      ],
+      "importKinds": ["places", "hand_over_answers", "assets", "inspection_points", "records", "work_orders", "inventory"],
       "settingsCategories": [
         "Facilities"
       ],
@@ -206,7 +204,8 @@ export default {
       "seeds": [
         "demo.sql",
         "demo_cleanliness.sql",
-        "demo_procedures.sql"
+        "demo_procedures.sql",
+        "demo_work_orders.sql"
       ],
       "demoRoles": [
         "Director of Maintenance",
@@ -253,11 +252,7 @@ export default {
         ]
       },
       "menuNeeds": {},
-      "importKinds": [
-        "venues",
-        "blackouts",
-        "reservations"
-      ],
+      "importKinds": ["places", "hand_over_answers", "venues", "blackouts", "reservations", "rental_groups", "rental_equipment", "rental_payments"],
       "settingsCategories": [
         "Facility Rentals"
       ],
@@ -274,7 +269,8 @@ export default {
       "seeds": [
         "demo.sql",
         "demo_tickets.sql",
-        "demo_facility_rentals_screens.sql"
+        "demo_facility_rentals_screens.sql",
+        "demo_rentals_transfers.sql"
       ],
       "demoRoles": [
         "Director of Facility Rentals",
@@ -287,61 +283,25 @@ export default {
       "id": "projects",
       "name": "Project Management Stack",
       "tag": "Capital and bond",
-      "blurb": "Bond program tracking from authorization to closeout: budgets by cost code, change orders under the 25 percent rule, pay applications with retainage paid through AP, RFIs, submittals and the monthly board report.",
+      "blurb": "Bond program tracking from authorization to closeout: budgets by cost code, change orders under the 25 percent rule, pay applications with retainage paid through AP, RFIs, submittals and the monthly board report. Daily reports, punch items, drawings with pins, schedules, closeout and a sign-in for contractors keep the job site in the same place. A capital plan weighs what every building needs against the money there is.",
       "group": "operations",
       "status": "live",
       "sort": 3,
       "defaultChief": "coo",
       "inCatalog": true,
-      "modules": [
-        "Projects",
-        "Change orders",
-        "Pay applications",
-        "RFIs and submittals",
-        "Board report",
-        "Funding"
-      ],
+      "modules": ["Projects", "Change orders", "Pay applications", "RFIs and submittals", "Daily reports", "Site items", "Drawings", "Site meetings", "Materials", "Contractors", "Schedule", "Closeout", "Project cash", "Capital plan", "Facility plan", "Board report", "Funding"],
       "menus": {
-        "default": [
-          "Overview",
-          "Projects",
-          "Change orders",
-          "Pay applications",
-          "RFIs and submittals",
-          "Board report",
-          "Funding",
-          "Settings",
-          "Import"
-        ]
+        "default": ["Overview", "Projects", "Change orders", "Pay applications", "RFIs and submittals", "Daily reports", "Site items", "Drawings", "Site meetings", "Materials", "Contractors", "Schedule", "Closeout", "Project cash", "Capital plan", "Facility plan", "Board report", "Funding", "Settings", "Import"]
       },
       "menuNeeds": {},
-      "importKinds": [
-        "capital_projects",
-        "project_budgets"
-      ],
-      "settingsCategories": [
-        "Capital",
-        "Capital Projects"
-      ],
-      "folders": [
-        "stacks/capital"
-      ],
-      "dbModules": [
-        "capital"
-      ],
-      "pages": [
-        "app/pages/projects.js",
-        "app/pages/construction.js"
-      ],
+      "importKinds": ["places", "hand_over_answers", "capital_projects", "project_budgets", "capital_programs", "funding_sources", "bond_sales", "cost_codes", "construction_contracts", "schedule_of_values", "project_spending", "pay_app_payments", "unit_costs", "facility_needs", "campus_capacity", "handover_equipment"],
+      "settingsCategories": ["Capital", "Capital Projects"],
+      "folders": ["stacks/capital"],
+      "dbModules": ["capital"],
+      "pages": ["app/pages/projects.js", "app/pages/construction.js", "app/pages/sites.js"],
       "mounts": [],
-      "seeds": [
-        "demo.sql"
-      ],
-      "demoRoles": [
-        "Director of Construction",
-        "Project Manager",
-        "Operations chief"
-      ],
+      "seeds": ["demo.sql", "demo_sites.sql", "demo_capital.sql"],
+      "demoRoles": ["Director of Construction", "Project Manager", "Operations chief"],
       "tryThis": "Open the public bond dashboard: what taxpayers would see, with no sign-in."
     },
     {
@@ -373,16 +333,7 @@ export default {
         ]
       },
       "menuNeeds": {},
-      "importKinds": [
-        "utility_providers",
-        "energy_sites",
-        "utility_accounts",
-        "utility_meters",
-        "utility_bills",
-        "energy_equipment",
-        "energy_budgets",
-        "weather_days"
-      ],
+      "importKinds": ["places", "hand_over_answers", "utility_providers", "energy_sites", "utility_accounts", "utility_meters", "utility_bills", "energy_equipment", "energy_budgets", "weather_days", "utility_bill_payments", "meter_readings"],
       "settingsCategories": [
         "Energy"
       ],
@@ -447,11 +398,7 @@ export default {
         ]
       },
       "menuNeeds": {},
-      "importKinds": [
-        "transportation_vehicles",
-        "transportation_stops",
-        "transportation_runs"
-      ],
+      "importKinds": ["places", "hand_over_answers", "transportation_vehicles", "transportation_stops", "transportation_runs", "transportation_drivers", "transportation_riders", "driver_credentials", "transportation_depots", "transportation_bell_times", "transportation_checklist"],
       "settingsCategories": [
         "Transportation"
       ],
@@ -524,9 +471,7 @@ export default {
         ]
       },
       "menuNeeds": {},
-      "importKinds": [
-        "safety_doors"
-      ],
+      "importKinds": ["places", "hand_over_answers", "safety_doors", "safety_campuses", "safety_equipment", "safety_drills"],
       "settingsCategories": [
         "Safety and Security"
       ],
@@ -562,10 +507,14 @@ export default {
       "inCatalog": true,
       "modules": [
         "Budget",
+        "Forecast",
+        "Cash flow",
+        "Similar districts",
         "Requisitions",
         "Purchase orders",
         "Contracts",
         "Contract review",
+        "Sealed bids",
         "Vendors",
         "Inventory",
         "Accounts payable",
@@ -578,12 +527,16 @@ export default {
           "Overview",
           "Budget",
           "Next year's budget",
+          "Forecast",
+          "Cash flow",
+          "Similar districts",
           "Chart of accounts",
           "Requisitions",
           "Purchase orders",
           "Contracts",
           "Contract review",
           "Procurements",
+          "Sealed bids",
           "Vendors",
           "Inventory",
           "Accounts payable",
@@ -609,14 +562,14 @@ export default {
           "Board report",
           "Bank accounts",
           "Bank reconciliation",
+          "Old checks",
           "Switching over",
           "Settings",
           "Import"
         ]
       },
       "menuNeeds": {},
-      "importKinds": [
-        "account_codes",
+      "importKinds": ["places", "hand_over_answers", "account_codes",
         "journal_templates",
         "vendor_compliance",
         "contract_rules",
@@ -625,6 +578,10 @@ export default {
         "budget_organizations",
         "bank_accounts",
         "budgets",
+        "finance_history",
+        "cash_months",
+        "peer_districts",
+        "peer_money",
         "vendors",
         "contracts",
         "inventory",
@@ -638,7 +595,12 @@ export default {
         "deduction_codes",
         "person_deductions",
         "payroll_ytd",
-        "payroll_register"
+        "payroll_register",
+        "bank_statement_lines",
+        "payroll_people",
+        "payroll_hours",
+        "asset_classes",
+        "capital_assets"
       ],
       "settingsCategories": [
         "Finance",
@@ -656,12 +618,14 @@ export default {
       ],
       "pages": [
         "app/pages/money.js",
+        "app/pages/forecast.js",
         "app/pages/money-purchasing.js",
         "app/pages/contract-review.js",
         "app/pages/money-payables.js",
         "app/pages/money-ledger.js",
         "app/pages/money-more.js",
         "app/pages/money-assets.js",
+        "app/pages/money-checks.js",
         "app/pages/money-switch.js",
         "app/pages/money-payroll.js"
       ],
@@ -670,7 +634,10 @@ export default {
         "demo.sql",
         "demo_payroll.sql",
         "demo_business_screens.sql",
-        "demo_contracts.sql"
+        "demo_contracts.sql",
+        "demo_assets_checks.sql",
+        "demo_order_lines.sql",
+        "demo_bids.sql"
       ],
       "demoRoles": [
         "AP Manager",
@@ -718,9 +685,7 @@ export default {
         ]
       },
       "menuNeeds": {},
-      "importKinds": [
-        "planning_priorities",
-        "planning_review_windows"
+      "importKinds": ["places", "hand_over_answers", "planning_priorities", "planning_review_windows", "planning_needs", "planning_lines", "planning_money", "planning_results", "planning_plans"
       ],
       "settingsCategories": [
         "Planning and Funding"
@@ -738,7 +703,8 @@ export default {
       ],
       "mounts": [],
       "seeds": [
-        "demo_planning.sql"
+        "demo_planning.sql",
+        "demo_grants_plans.sql"
       ],
       "demoRoles": [
         "Director of Planning and Accountability",
@@ -757,77 +723,19 @@ export default {
       "sort": 20,
       "defaultChief": "chro",
       "inCatalog": true,
-      "modules": [
-        "People",
-        "Positions",
-        "Hiring",
-        "Credentials",
-        "Clearances",
-        "Calendars",
-        "Pay rates",
-        "Leave",
-        "Time",
-        "Jobs and shifts",
-        "Kiosk",
-        "Relations",
-        "Onboarding",
-        "My HR"
-      ],
+      "modules": ["People", "Positions", "Hiring", "Credentials", "Staff courses", "Clearances", "Calendars", "Pay rates", "Leave", "Time", "Jobs and shifts", "Kiosk", "Relations", "Onboarding", "My HR"],
       "menus": {
-        "default": [
-          "Overview",
-          "People",
-          "Positions",
-          "Hiring",
-          "Credentials",
-          "Clearances",
-          "Calendars",
-          "Pay rates",
-          "Leave",
-          "Substitutes",
-          "Time",
-          "Jobs and shifts",
-          "Kiosk",
-          "Relations",
-          "Onboarding",
-          "My HR",
-          "Settings",
-          "Import"
-        ],
-        "employee": [
-          "My HR",
-          "Jobs",
-          "My hiring"
-        ]
+        "default": ["Overview", "People", "Positions", "Hiring", "Credentials", "Staff courses", "Clearances", "Calendars", "Pay rates", "Leave", "Substitutes", "Time", "Jobs and shifts", "Kiosk", "Relations", "Onboarding", "My HR", "Settings", "Import"],
+        "employee": ["My HR", "Jobs", "My hiring"]
       },
       "menuNeeds": {
         "Substitutes": "hr.sub.manage"
       },
-      "importKinds": [
-        "credential_types",
-        "positions",
-        "credentials",
-        "clearances",
-        "leave_balances",
-        "substitutes",
-        "pay_stubs",
-        "training_requirements",
-        "training_records",
-        "time_punches"
-      ],
-      "settingsCategories": [
-        "Human Resources"
-      ],
-      "folders": [
-        "stacks/people"
-      ],
-      "dbModules": [
-        "people"
-      ],
-      "pages": [
-        "app/pages/hr.js",
-        "app/pages/hiring.js"
-      ],
+      "importKinds": ["places", "hand_over_answers", "credential_types", "positions", "credentials", "clearances", "leave_balances", "substitutes", "pay_stubs", "training_requirements", "training_records", "time_punches", "employees", "pay_rates", "employment_contracts", "work_calendars", "absences_booked", "onboarding_steps", "registry_checks", "staff_contacts"],
+      "settingsCategories": ["Human Resources", "Leave and substitutes"],
+      "folders": ["stacks/people"],
+      "dbModules": ["people"],
+      "pages": ["app/pages/hr.js", "app/pages/hiring.js", "app/pages/staff-courses.js"],
       "mounts": [
         {
           "view": "Substitutes",
@@ -838,21 +746,15 @@ export default {
           "view": "Jobs and shifts",
           "from": "app/time-screens.js",
           "export": "hrJobsPage"
+        },
+        {
+          "view": "Staff courses",
+          "from": "app/pages/staff-courses.js",
+          "export": "staffCoursesPage"
         }
       ],
-      "seeds": [
-        "demo.sql",
-        "demo_hiring.sql",
-        "demo_time_off.sql",
-        "demo_time_pay.sql"
-      ],
-      "demoRoles": [
-        "Director of Human Resources",
-        "HR Specialist",
-        "HR Clerk",
-        "HR chief",
-        "Employee (teacher)"
-      ],
+      "seeds": ["demo.sql", "demo_hiring.sql", "demo_time_off.sql", "demo_time_pay.sql", "demo_leaving.sql", "demo_staff_courses.sql"],
+      "demoRoles": ["Director of Human Resources", "HR Specialist", "HR Clerk", "HR chief", "Employee (teacher)"],
       "tryThis": "Switch to Employee (teacher) and open My HR: a teacher hired mid-year reads exactly how their pay was figured."
     },
     {
@@ -865,49 +767,23 @@ export default {
       "sort": 25,
       "defaultChief": "chro",
       "inCatalog": true,
-      "modules": [
-        "My day",
-        "My HR",
-        "Absences",
-        "My team",
-        "Subs",
-        "Staff",
-        "Access",
-        "Sub jobs",
-        "My schedule"
-      ],
+      "modules": ["My day", "My requests", "My HR", "My courses", "Absences", "My team", "Subs", "Staff", "Access", "Sub jobs", "My schedule", "District policies", "Grievances", "Legal holds"],
       "menus": {
-        "default": [
-          "My day",
-          "My HR",
-          "Absences",
-          "My team",
-          "Subs",
-          "Staff",
-          "Access"
-        ],
-        "sub": [
-          "Sub jobs",
-          "My schedule",
-          "My profile"
-        ]
+        "default": ["My day", "My requests", "My HR", "My courses", "Absences", "My team", "My tickets", "How-to guides", "Directory", "Forms", "Subs", "Staff", "Access", "District policies", "Grievances", "Legal holds", "Settings", "Import"],
+        "sub": ["Forms", "Sub jobs", "My schedule", "My profile", "My courses"]
       },
       "menuNeeds": {
         "Subs": "campus.sub.fill",
         "Staff": "campus.staff.view",
-        "Access": "campus.team.manage"
+        "Access": "campus.team.manage",
+        "Settings": "campus.desk.manage",
+        "Import": "campus.desk.manage"
       },
-      "importKinds": [],
-      "settingsCategories": [],
-      "folders": [
-        "stacks/employee"
-      ],
-      "dbModules": [
-        "employee"
-      ],
-      "pages": [
-        "app/pages/campus.js"
-      ],
+      "importKinds": ["places", "hand_over_answers", "work_calendars", "positions", "employees", "leave_balances", "substitutes", "absences_booked", "training_requirements", "training_records"],
+      "settingsCategories": ["Leave and substitutes"],
+      "folders": ["stacks/employee"],
+      "dbModules": ["employee"],
+      "pages": ["app/pages/campus.js", "app/pages/gov-staff.js"],
       "mounts": [
         {
           "view": "My HR",
@@ -918,29 +794,22 @@ export default {
           "view": "My team",
           "from": "app/time-screens.js",
           "export": "teamPage"
+        },
+        {
+          "view": "My courses",
+          "from": "app/pages/staff-courses.js",
+          "export": "myCoursesPage"
         }
       ],
-      "seeds": [
-        "demo_campus.sql"
-      ],
-      "demoRoles": [
-        "Teacher",
-        "Principal",
-        "Assistant Principal",
-        "Administrative Assistant",
-        "Attendance Clerk",
-        "Counselor",
-        "Custodian",
-        "Substitute",
-        "HR chief"
-      ],
+      "seeds": ["demo_campus.sql", "demo_forms.sql"],
+      "demoRoles": ["Teacher", "Principal", "Assistant Principal", "Administrative Assistant", "Attendance Clerk", "Counselor", "Custodian", "Substitute", "HR chief"],
       "tryThis": "Switch to the Substitute and accept a job the way a sub would from a text message."
     },
     {
       "id": "learning",
       "name": "Teaching and Learning Stack",
-      "tag": "Classes, TEKS and grades",
-      "blurb": "The LMS in Texas terms: classes and rosters, assignments aligned to the TEKS, a gradebook with averages and TEKS mastery from the same grades, grading alerts when work waits more than a week, a student to-do list, and grades in the family portal. Work not yet graded never counts against a student.",
+      "tag": "Classes, quizzes, TEKS and grades",
+      "blurb": "The LMS in Texas terms: a page for every class, work turned in as files, photos or links, rubrics, quizzes that mark themselves, assignments aligned to the TEKS, a gradebook with averages and TEKS mastery from the same grades, grading alerts when work waits more than a week, a student to-do list, and grades in the family portal. Work not yet graded never counts against a student.",
       "group": "academics",
       "status": "live",
       "sort": 26,
@@ -948,7 +817,12 @@ export default {
       "inCatalog": true,
       "modules": [
         "My classes",
+        "Course pages",
+        "Family messages",
         "Gradebook",
+        "Grade work",
+        "Quizzes",
+        "Rubrics",
         "Grading alerts",
         "Progress notices",
         "Eligibility",
@@ -962,7 +836,12 @@ export default {
       "menus": {
         "default": [
           "My classes",
+          "Course pages",
+          "Family messages",
           "Gradebook",
+          "Grade work",
+          "Quizzes",
+          "Rubrics",
           "Grading alerts",
           "Progress notices",
           "Library",
@@ -996,39 +875,21 @@ export default {
           "learning.library.approve"
         ],
         "Class tools": "learning.class.teach",
+        "Family messages": ["learning.class.teach", "learning.campus.view"],
+        "Grade work": "learning.class.teach",
+        "Quizzes": ["learning.class.teach", "learning.content.manage"],
+        "Rubrics": ["learning.class.teach", "learning.content.manage"],
         "Rosters": "learning.content.manage",
         "Courses": "learning.content.manage"
       },
-      "importKinds": [
-        "courses",
-        "standards",
-        "academic_sessions",
-        "classes",
-        "enrollments",
-        "library_items"
-      ],
-      "settingsCategories": [
-        "Teaching and Learning"
-      ],
-      "folders": [
-        "stacks/learning"
-      ],
-      "dbModules": [
-        "learning"
-      ],
-      "pages": [
-        "app/pages/learning.js",
-        "app/pages/connections.js"
-      ],
+      "importKinds": ["places", "hand_over_answers", "courses", "standards", "academic_sessions", "classes", "enrollments", "library_items", "students", "student_families", "school_years", "school_calendar"],
+      "settingsCategories": ["Teaching and Learning"],
+      "folders": ["stacks/learning"],
+      "dbModules": ["learning"],
+      "pages": ["app/pages/learning.js", "app/pages/connections.js", "app/pages/classroom.js", "app/pages/quizzes.js", "app/pages/family-messages.js"],
       "mounts": [],
-      "seeds": [
-        "demo_learning.sql"
-      ],
-      "demoRoles": [
-        "Teacher",
-        "Principal",
-        "Academic chief"
-      ],
+      "seeds": ["demo_learning.sql", "demo_classroom.sql"],
+      "demoRoles": ["Teacher", "Principal", "Academic chief"],
       "tryThis": "As the Teacher, open Grading alerts: work waiting more than a week shows up before a parent asks."
     },
     {
@@ -1041,84 +902,44 @@ export default {
       "sort": 27,
       "defaultChief": "cao",
       "inCatalog": true,
-      "modules": [
-        "Students",
-        "Families",
-        "Enrollment",
-        "Attendance",
-        "Scheduling",
-        "Report cards",
-        "Discipline",
-        "Special programs",
-        "Data protection"
-      ],
+      "modules": ["Students", "Families", "Enrollment", "Next year", "Transfers", "Enrollment outlook", "Attendance areas", "Attendance", "Scheduling", "Report cards", "Discipline", "Special programs", "Athletics", "School events", "Check-out", "Compare", "Fees and lunch", "Data protection"],
       "menus": {
-        "default": [
-          "Students",
-          "Families",
-          "Enrollment",
-          "Attendance",
-          "Scheduling",
-          "Report cards",
-          "Discipline",
-          "Special programs",
-          "Data protection",
-          "Settings",
-          "Import"
-        ]
+        "default": ["Students", "Families", "Enrollment", "Next year", "Transfers", "Enrollment outlook", "Attendance areas", "Attendance", "Scheduling", "Report cards", "Discipline", "Special programs", "Athletics", "School events", "Check-out", "Compare", "Fees and lunch", "Data protection", "Settings", "Import"]
       },
       "menuNeeds": {
         "Students": "campus.students.view",
         "Families": "campus.family.manage",
         "Data protection": "campus.students.view",
         "Enrollment": "campus.students.view",
+        "Enrollment outlook": "sis.outlook.manage",
+        "Attendance areas": "sis.outlook.manage",
+        "Next year": "sis.enroll.manage",
         "Attendance": "sis.attendance.take",
         "Scheduling": "sis.schedule.manage",
         "Report cards": "sis.grades.post",
         "Discipline": "sis.discipline.report",
-        "Special programs": "sis.programs.refer"
+        "Special programs": "sis.programs.refer",
+        "Transfers": "campus.students.view",
+        "Athletics": "sis.athletics.view",
+        "Check-out": "sis.checkout.manage",
+        "Compare": "sis.calendar.manage",
+        "Fees and lunch": "sis.fees.manage",
+        "School events": "sis.events.manage"
       },
-      "importKinds": [
-        "students",
-        "student_families",
-        "school_calendar",
-        "enrollment_codes",
-        "registration_requirements",
-        "attendance_codes",
-        "discipline_codes",
-        "graduation_requirements"
+      "importKinds": ["places", "hand_over_answers", "students", "student_families", "school_calendar", "enrollment_codes", "registration_requirements", "attendance_codes", "discipline_codes", "graduation_requirements", "school_years", "grading_periods", "courses", "student_enrollments", "period_grades", "attendance_history", "past_credits", "transfer_seats", "book_copies", "student_checkouts", "enrollment_history", "enrollment_births", "planning_blocks", "past_enrollments", "past_grades", "past_absences", "schedule_sections", "course_requests", "lunch_balances", "student_charges", "school_events"],
+      "settingsCategories": ["Parent portal", "Student data protection", "Enrollment", "Attendance", "Scheduling", "Grades and transcripts", "Discipline", "Athletics"],
+      "folders": ["stacks/student"],
+      "dbModules": ["student"],
+      "pages": ["app/pages/student-records.js", "app/pages/sis.js", "app/pages/transfers.js", "app/pages/forecast.js", "app/pages/next-year.js"],
+      "mounts": [
+        {
+          "view": "Check-out",
+          "from": "app/pages/checkout.js",
+          "export": "checkoutPage"
+        }
       ],
-      "settingsCategories": [
-        "Parent portal",
-        "Student data protection",
-        "Enrollment",
-        "Attendance",
-        "Scheduling",
-        "Grades and transcripts",
-        "Discipline"
-      ],
-      "folders": [
-        "stacks/student"
-      ],
-      "dbModules": [
-        "student"
-      ],
-      "pages": [
-        "app/pages/student-records.js",
-        "app/pages/sis.js"
-      ],
-      "mounts": [],
-      "seeds": [
-        "demo_students.sql",
-        "demo_sis.sql",
-        "demo_learning_screens.sql"
-      ],
-      "demoRoles": [
-        "Campus office",
-        "General Counsel",
-        "Principal",
-        "Director of Student Services"
-      ],
+      "seeds": ["demo_students.sql", "demo_sis.sql", "demo_student_record.sql", "demo_learning_screens.sql", "demo_attendance_follow_up.sql", "demo_rentals_transfers.sql", "demo_checkout.sql", "demo_forecast.sql", "demo_family.sql"],
+      "demoRoles": ["Campus office", "General Counsel", "Principal", "Director of Student Services"],
       "tryThis": "As Principal, open Discipline and read an incident: the narrative is decrypted for you and the opening is logged against every student in it. Then open Data protection as Director of Student Services to see that log."
     },
     {
@@ -1171,28 +992,59 @@ export default {
       "menuRoles": "elevate_roles",
       "menuNeeds": {
         "My appraisal": "role:employee",
-        "Command center": ["role:appraiser", "role:lead"],
-        "Visits": ["role:appraiser", "role:lead", "role:coach", "role:employee"],
-        "Calendar": ["role:appraiser", "role:lead", "role:office"],
-        "Growth plan": ["role:employee", "role:coach", "role:appraiser", "role:lead"],
-        "Student growth": ["role:office", "role:appraiser", "role:lead"],
-        "Calibration": ["role:office", "role:appraiser", "role:lead"],
-        "Instruction": ["role:instruction", "role:lead", "role:office"],
-        "Frameworks": ["role:office", "role:instruction"],
+        "Command center": [
+          "role:appraiser",
+          "role:lead"
+        ],
+        "Visits": [
+          "role:appraiser",
+          "role:lead",
+          "role:coach",
+          "role:employee"
+        ],
+        "Calendar": [
+          "role:appraiser",
+          "role:lead",
+          "role:office"
+        ],
+        "Growth plan": [
+          "role:employee",
+          "role:coach",
+          "role:appraiser",
+          "role:lead"
+        ],
+        "Student growth": [
+          "role:office",
+          "role:appraiser",
+          "role:lead"
+        ],
+        "Calibration": [
+          "role:office",
+          "role:appraiser",
+          "role:lead"
+        ],
+        "Instruction": [
+          "role:instruction",
+          "role:lead",
+          "role:office"
+        ],
+        "Frameworks": [
+          "role:office",
+          "role:instruction"
+        ],
         "Assignments": "role:office",
-        "Incentive allotment": ["role:office", "role:instruction"],
-        "Reports": ["role:office", "role:instruction"],
+        "Incentive allotment": [
+          "role:office",
+          "role:instruction"
+        ],
+        "Reports": [
+          "role:office",
+          "role:instruction"
+        ],
         "Settings": "role:office",
         "Import": "role:office"
       },
-      "importKinds": [
-        "elevate_resources",
-        "elevate_descriptors",
-        "elevate_cycles",
-        "elevate_assignments",
-        "elevate_measures",
-        "elevate_orientations"
-      ],
+      "importKinds": ["places", "hand_over_answers", "elevate_resources", "elevate_descriptors", "elevate_cycles", "elevate_assignments", "elevate_measures", "elevate_orientations", "elevate_appraisers", "elevate_past_appraisals", "school_years", "school_calendar"],
       "settingsCategories": [
         "Elevate"
       ],
@@ -1225,7 +1077,7 @@ export default {
       "id": "technology",
       "name": "Information Technology Stack",
       "tag": "Help desk and devices",
-      "blurb": "Help desk tickets tied to time and supplies, devices with age, warranty and repair cost, depot stock that reorders itself, purchasing that runs Director, Finance, then IT purchaser with a recommendation at every step, per-person access built from the org chart, opt-in location so technicians see open tickets nearby, and a network command center with a live map, alerts folded to root cause and UPS runtime, and a cybersecurity compliance dashboard checked against Texas and federal law.",
+      "blurb": "Help desk tickets tied to time and supplies, devices with age, warranty and repair cost, devices and books checked out to students, depot stock that reorders itself, purchasing that runs Director, Finance, then IT purchaser with a recommendation at every step, per-person access built from the org chart, opt-in location so technicians see open tickets nearby, and a network command center with a live map, alerts folded to root cause and UPS runtime, and a cybersecurity compliance dashboard checked against Texas and federal law.",
       "group": "technology",
       "status": "live",
       "sort": 30,
@@ -1234,6 +1086,7 @@ export default {
       "modules": [
         "Tickets",
         "Equipment",
+        "Check-out",
         "Supplies",
         "Replacement plan",
         "Purchasing",
@@ -1247,6 +1100,7 @@ export default {
           "Tickets",
           "My work",
           "Equipment",
+          "Check-out",
           "Supplies",
           "Replacement plan",
           "Purchasing",
@@ -1254,14 +1108,22 @@ export default {
           "Cybersecurity",
           "Team",
           "Automations",
+          "Links",
+          "Import",
           "Settings"
         ]
       },
       "menuNeeds": {
+        "Check-out": [
+          "technology.checkout.manage",
+          "technology.checkout.setup"
+        ],
         "Network": "technology.network.view",
-        "Cybersecurity": "technology.cyber.view"
+        "Cybersecurity": "technology.cyber.view",
+        "Import": "technology.device.manage"
       },
-      "importKinds": [],
+      "importKinds": ["places", "hand_over_answers", "devices", "technology_supplies", "technology_tickets", "book_titles", "book_copies", "checkout_prices", "student_checkouts", "staff_guides", "district_links"
+      ],
       "settingsCategories": [
         "Technology"
       ],
@@ -1274,6 +1136,7 @@ export default {
       "pages": [
         "app/pages/it.js",
         "app/pages/it-inventory.js",
+        "app/pages/checkout.js",
         "app/pages/it-network.js",
         "app/pages/it-network-map.js",
         "app/pages/it-cyber.js"
@@ -1283,7 +1146,9 @@ export default {
         "demo_it.sql",
         "demo_it_network.sql",
         "demo_it_cyber.sql",
-        "demo_procedures.sql"
+        "demo_procedures.sql",
+        "demo_help_desk.sql",
+        "demo_checkout.sql"
       ],
       "demoRoles": [
         "Director of Technology",
@@ -1321,7 +1186,12 @@ export default {
         "Policy audit",
         "Workspace",
         "Meeting briefing",
-        "Calendar"
+        "Calendar",
+        "Closed papers",
+        "Grievances",
+        "Records",
+        "Legal holds",
+        "Limits to confirm"
       ],
       "menus": {
         "default": [
@@ -1334,24 +1204,24 @@ export default {
           "Policies",
           "Recordings",
           "Closed sessions",
+          "Closed papers",
           "Packets",
           "Trustee questions",
+          "Grievances",
           "Training",
           "Public page",
           "Law changes",
           "Policy audit",
           "Calendar",
+          "Records",
+          "Legal holds",
+          "Limits to confirm",
           "Settings",
           "Import"
         ]
       },
       "menuNeeds": {},
-      "importKinds": [
-        "board_meetings",
-        "governance_obligations",
-        "board_members",
-        "board_policies"
-      ],
+      "importKinds": ["places", "hand_over_answers", "board_meetings", "governance_obligations", "board_members", "board_policies", "agenda_items"],
       "settingsCategories": [
         "Governance"
       ],
@@ -1366,17 +1236,20 @@ export default {
         "app/pages/governance-recordings.js",
         "app/pages/governance-portal.js",
         "app/pages/governance-watch.js",
-        "app/pages/governance-workspace.js"
+        "app/pages/governance-workspace.js",
+        "app/pages/governance-desk.js"
       ],
       "mounts": [],
       "seeds": [
-        "demo_governance.sql"
+        "demo_governance.sql",
+        "demo_board_desk.sql",
+        "demo_counsel.sql"
       ],
       "demoRoles": [
         "Board Secretary",
         "Board Services Specialist"
       ],
-      "tryThis": "As the Board Secretary, open the Workspace: each risk opens to the rule and the records behind it. Open Agendas and try to publish: it tells you what stands in the way, with the law behind each rule. Open Packets to see the checks on a packet, Law changes to see a change recorded from its source, and Recordings to search the captions for bond."
+      "tryThis": "As the Board Secretary, open the Workspace: each risk opens to its rule and records. Try to publish an agenda: it says what stands in the way. Open Packets and read a paper, Grievances to see who hears each one, and Records to see what is due."
     },
     {
       "id": "public_information",
@@ -1393,6 +1266,7 @@ export default {
         "Requests",
         "Discovery",
         "Review",
+        "Release",
         "Department work",
         "Legal",
         "Connectors"
@@ -1403,14 +1277,16 @@ export default {
           "Requests",
           "Discovery",
           "Review",
+          "Release",
           "Department work",
           "Legal",
           "Connectors",
-          "Settings"
+          "Settings",
+          "Import"
         ]
       },
       "menuNeeds": {},
-      "importKinds": [],
+      "importKinds": ["places", "hand_over_answers", "records_requests", "records_request_steps", "nonbusiness_days", "records_places"],
       "settingsCategories": [
         "Public Information"
       ],
@@ -1423,11 +1299,13 @@ export default {
       "pages": [
         "app/pages/public-information.js",
         "app/pages/public-information-discovery.js",
-        "app/pages/public-information-review.js"
+        "app/pages/public-information-review.js",
+        "app/pages/public-information-release.js"
       ],
       "mounts": [],
       "seeds": [
-        "demo_public_information.sql"
+        "demo_public_information.sql",
+        "demo_records_release.sql"
       ],
       "demoRoles": [
         "Public Information Officer",
@@ -1435,7 +1313,7 @@ export default {
         "District Counsel",
         "Department Head"
       ],
-      "tryThis": "As the Public Information Officer, open Requests and enter a request that came by mail. Open it: the original cannot be edited, the legal hold is already on it, and every step you take is added to its history. Then open Discovery and Review."
+      "tryThis": "As the Public Information Officer, open Requests and enter a request that came by mail. Open it: the original cannot be edited, the legal hold is already on it, and every step you take is added to its history. Then open Discovery and Review, and Release to approve a set of records a colleague prepared."
     },
     {
       "id": "communications",
@@ -1465,10 +1343,7 @@ export default {
         ]
       },
       "menuNeeds": {},
-      "importKinds": [
-        "comm_audiences",
-        "alert_templates"
-      ],
+      "importKinds": ["places", "hand_over_answers", "comm_audiences", "alert_templates", "students", "student_families"],
       "settingsCategories": [
         "Communications"
       ],

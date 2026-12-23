@@ -482,6 +482,16 @@ final class CampusScreensTests: XCTestCase {
         XCTAssertNil(CampusScreens.addToTeamArgs(person: "p4", department: "campus_rbe", role: "", supervisor: nil))
     }
 
+    func testEndingARoleSaysWhatIsLeftToChange() {
+        XCTAssertEqual(CampusScreens.endRoleArgs(person: "p4", department: "campus_rbe"),
+                       .object(["p_person": .string("p4"), "p_department": .string("campus_rbe")]))
+        XCTAssertEqual(CampusScreens.roleEnded(json(#"{"allowed": true, "classes": 0, "note": null}"#)).words, "Ended. They are off the team.")
+        let left = CampusScreens.roleEnded(json(#"{"allowed": true, "classes": 2, "note": "They are still on 2 classes at Riverbend Elementary. Change that in the schedule."}"#))
+        XCTAssertTrue(left.ok)
+        XCTAssertEqual(left.words, "They are still on 2 classes at Riverbend Elementary. Change that in the schedule.")
+        XCTAssertFalse(CampusScreens.roleEnded(json(#"{"allowed": false, "reason": "They hold no role there."}"#)).ok)
+    }
+
     // MARK: Substitutes
 
     private let subHome = #"""

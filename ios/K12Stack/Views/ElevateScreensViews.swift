@@ -2093,6 +2093,7 @@ struct ElevateFrameworksView: View {
                         ElSmall("For \(d.kind.lowercased()). From \(d.origin.lowercased()). \(d.partsWords).")
                         Text(d.statusWords).font(.footnote).foregroundStyle(d.status == "Active" ? Color.green : (d.status == "Draft" ? Color.orange : Color.secondary))
                         if d.status == "Draft", !d.gaps.isEmpty { ElSmall("\(ElevateScreens.plural(d.gaps.count, "thing", "things")) before approval") }
+                        if let who = d.whoApproves { ElSmall(who) }
                         if d.status != "Draft", let from = d.effectiveFrom {
                             ElSmall("From \(ElevateScreens.dayWords(from))\(d.effectiveTo.map { " to \(ElevateScreens.dayWords($0))" } ?? "")")
                         }
@@ -2194,6 +2195,7 @@ struct ElevateFrameworkView: View {
                 }
                 ForEach(f.gaps, id: \.self) { Text($0) }
                 if let by = f.draftedBy { ElSmall("Drafted by \(by). A draft decides no rating.") }
+                if let who = f.whoApproves { ElSmall(who) }
             } header: {
                 Text("Before it can be approved")
             }

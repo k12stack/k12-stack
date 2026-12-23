@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import manifest from '../../stacks/manifest.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ios = join(root, 'ios');
@@ -30,11 +31,20 @@ const sourceSwift = swift.filter((f) => !f.includes('/Tests/'));
 // the web App's stack screens call to do the work: the phone does the work itself instead of opening the web.
 // Each of them checks the person's role and access on the server; the phone holds no rule.
 const MAY_CALL = [
-  'whoami', 'check_sign_in', 'switch_hat', 'demo_people', 'start_demo', 'end_demo',
+  // Students and families (0550 to 0553): who is asking, their screens as the server describes them, and each step on those screens.
+  // Payments are practice only and no card is asked for (0552). A student's own work and quizzes are the website's functions (0400, 0402).
+  'family_app', 'family_screen', 'student_app', 'student_screen', 'family_news', 'link_family_account', 'link_student_account', 'write_to_teacher',
+  'write_to_family', 'write_to_a_family', 'pause_family_thread', 'start_family_payment', 'finish_practice_payment', 'add_student_charge', 'close_student_charge', 'save_school_event',
+  'cancel_school_event', 'send_registration', 'report_absence', 'acknowledge_progress_notice', 'send_family_form', 'request_material_review', 'invite_family', 'change_family_access',
+  'cancel_family_invitation', 'ask_transfer', 'withdraw_transfer', 'my_work_detail', 'save_draft', 'submit_work', 'unsubmit_work', 'my_quiz',
+  'start_quiz', 'save_quiz_answers', 'hand_in_quiz',
+  'whoami', 'check_sign_in', 'switch_hat', 'demo_people', 'start_demo', 'end_demo', 'reset_sandbox',
   'my_work', 'my_work_review', 'my_measures', 'my_processes', 'process_step', 'my_answers', 'answer_step',
   'ai_check',
+  // The Dashboard (Core 0380): one measure in full, the person's own choice, and a leader's goals and targets
+  'my_measure', 'save_my_measures', 'goals_board', 'save_goal', 'save_measure_target', 'my_thanks', 'send_thanks',
   // Any document, recognized, and its next step (0310); a contract sent in for review, and read (0311)
-  'recognize_document', 'receipt_form', 'submit_receipt', 'attach_card_receipt', 'delivery_form', 'record_delivery', 'vendor_matches',
+  'recognize_document', 'receipt_form', 'submit_receipt', 'attach_card_receipt', 'delivery_form', 'record_delivery', 'order_lines', 'record_return', 'vendor_matches',
   'file_vendor_paper', 'keep_document', 'contract_review_form', 'submit_contract_review', 'contract_review',
   // Work Orders (0004, 0227)
   'my_work_orders', 'work_order_card', 'update_work_order', 'issue_part',
@@ -99,6 +109,17 @@ const MAY_CALL = [
   'ss_today', 'ss_door_walk', 'ss_record_inspection', 'ss_deficiencies', 'ss_mark_fixed', 'ss_recheck_deficiency', 'ss_report_options', 'ss_report_deficiency',
   // The screens every stack shares (0278): Settings and Bulk import, with the website's own set_setting and import_rows.
   'my_stack_settings', 'set_setting', 'my_import_kinds', 'import_rows',
+  // and a large file, sent in parts and loaded by the server (0356)
+  'start_load', 'add_load_rows', 'stop_load', 'my_loads', 'load_problems',
+  // Start your district (0500, 0540 to 0545): the board, any file matched to our sheets by its column names and shapes
+  // (never a value), a practice district, taking a load back, lists to send, work for another program, the API's settings.
+  'setup_board', 'save_setup_task', 'open_stack', 'add_stacks', 'turn_off_stack', 'start_practice', 'name_cfo', 'set_setup_choice', 'use_practice',
+  'load_sample', 'made_up_papers', 'made_up_rows', 'setup_hint', 'match_file', 'save_match', 'setup_import', 'recent_loads', 'undo_load', 'my_exports',
+  'export_list', 'export_history', 'hand_over_list', 'mark_handed', 'answer_hand_over', 'take_in_hand_overs',
+  'api_screen', 'set_api', 'set_api_stack', 'set_api_person', 'make_api_key', 'answer_api_key', 'cancel_api_key',
+  'allow_api_private', 'stop_api_private', 'api_key_calls',
+  // A stack used on its own (0520 to 0534)
+  'enter_class_grades', 'enter_period_grade', 'save_course', 'grade_posting', 'save_supply', 'onboarding_checklist', 'save_onboarding_step',
   // Signatures (0204): the person's envelopes, and the signing steps with the link's own token, as a signer's page
   // takes them, up to the signature itself, which takes Face ID checked by the district (0299).
   'signature_envelopes', 'signature_envelope', 'signature_remind', 'signature_void', 'signature_sign_link',
@@ -110,6 +131,12 @@ const MAY_CALL = [
   'ticket_events_list', 'ticket_event', 'ticket_event_save', 'ticket_issue', 'ticket_void', 'ticket_scan',
   // CarPlay (0279, 0246): a run's stops with counts for its driver and aide today; names only while the bus is stopped.
   'tr_my_run_stops', 'tr_run_riders',
+  // Work orders for a whole district (0360) and the asbestos and pest registers (0361): the stack's own functions.
+  'work_order_job', 'plan_work_order', 'reply_work_order', 'reopen_work_order', 'log_work_order_labor', 'remove_work_order_labor',
+  'set_person_trade', 'send_work_to_vendor', 'close_vendor_job', 'match_vendor_invoice', 'my_requests', 'work_orders_list',
+  'save_work_order_view', 'delete_work_order_view', 'stock_app', 'save_stock_place', 'move_parts', 'record_stock_count',
+  'decide_stock_count', 'building_registers', 'save_asbestos_place', 'save_asbestos_plan', 'record_asbestos_check', 'save_building_person',
+  'plan_pest_treatment', 'pest_sign_given', 'close_pest_treatment', 'record_building_notice',
   // Batch 3 screens: Maintenance, Facility Rentals, Projects, Energy, Transportation, Safety (0282-0287), and the record notice (0224)
   'wo_app_overview', 'wo_app_assets', 'wo_app_inspections', 'wo_app_campus_health', 'wo_app_parts', 'save_asset',
   'record_inspection', 'rentals_app_overview', 'rentals_app_requests', 'rentals_app_calendar', 'rentals_app_payments', 'rentals_app_organizations',
@@ -143,6 +170,13 @@ const MAY_CALL = [
   'ss_threat_step', 'ss_close_threat_entry', 'ss_save_event', 'ss_log_incident', 'ss_add_notice', 'ss_edit_notice',
   'ss_mark_notice_done', 'ss_update_incident', 'ss_start_reunification', 'ss_end_reunification', 'ss_release_student', 'ss_save_notice_template',
   'ss_file_evidence', 'ss_remove_evidence',
+  // People leaving (0350)
+  'people_leaving', 'record_departure_notice', 'change_last_day', 'cancel_notice', 'end_access_now', 'pause_access', 'resume_access', 'tick_departure_item',
+  // Help for every employee: my tickets and guides (0358), the directory and links to other systems (0359)
+  'reply_it_ticket', 'close_my_ticket', 'find_guides', 'guides_for_request', 'read_guide', 'mark_guide', 'guide_desk', 'save_guide', 'decide_guides', 'retire_guide',
+  'staff_directory', 'save_staff_contact', 'leave_out_of_directory', 'my_links', 'links_kept', 'save_link',
+  // Working as System Architect, from Settings (0354)
+  'my_architect', 'start_architect', 'stop_architect', 'architects_overview', 'name_architect', 'end_architect',
   // Time and pay (0320-0323): jobs, shifts, My team, substitutes' days, grant time records and the kiosk's kept punches
   'hr_jobs_app', 'team_time_app', 'sub_days_app', 'kiosk_sync', 'confirm_job_hours', 'request_extra_duty', 'decide_extra_duty', 'cancel_extra_duty',
   'confirm_extra_duty', 'save_work_shift', 'end_work_shift', 'save_time_place', 'retire_time_place', 'make_time_badge', 'stop_time_badge',
@@ -159,11 +193,11 @@ const MAY_CALL = [
   'punch', 'record_background_check', 'record_cert_exception', 'record_finding', 'record_fmla_notice', 'record_misconduct_report',
   'record_registry_check', 'register_time_clock', 'reopen_timesheet', 'request_absence', 'request_accommodation', 'resolve_discipline',
   'retire_time_clock', 'return_timesheet', 'save_contract', 'save_credential', 'save_credential_type', 'save_position',
-  'save_substitute', 'set_position_subject', 'set_time_pin', 'submit_timesheet', 'terminate_employee', 'timesheet_explainer',
+  'save_substitute', 'set_position_subject', 'set_time_pin', 'submit_timesheet', 'timesheet_explainer',
   'verify_credential', 'void_punch', 'withdraw_absence', 'campus_absences', 'campus_app_access', 'campus_app_leave_types',
   'campus_app_request_options', 'campus_assign_sub', 'campus_fill_board', 'campus_job_action', 'campus_job_subs', 'campus_post_job',
   'campus_request_absence', 'campus_staff_list', 'capability_matrix', 'create_it_ticket', 'my_day', 'my_sub_home',
-  'set_person_capability', 'staff_department', 'sub_accept', 'sub_drop', 'sub_favorite', 'sub_save_profile',
+  'set_person_capability', 'staff_department', 'end_staff_role', 'sub_accept', 'sub_drop', 'sub_favorite', 'sub_save_profile',
   'sub_set_days', 'elevate_appraiser_save', 'elevate_assign', 'elevate_calendar', 'elevate_calibration', 'elevate_calibration_attempt',
   'elevate_calibration_expert', 'elevate_calibration_open', 'elevate_calibration_save', 'elevate_coach_assign', 'elevate_coach_end', 'elevate_coaches',
   'elevate_command_center', 'elevate_cycle_calendar', 'elevate_cycle_save', 'elevate_esc_summary', 'elevate_framework', 'elevate_framework_adopt',
@@ -175,6 +209,15 @@ const MAY_CALL = [
   'my_classes', 'my_grading_alerts', 'class_gradebook', 'campus_grading_timeliness', 'my_progress_notices', 'notice_tracker',
   'eligibility_watch', 'curriculum_library', 'curriculum_item', 'materials_coverage', 'material_reviews', 'class_tools',
   'my_connections', 'learning_app_teks', 'learning_app_courses', 'grade_work', 'save_assignment', 'publish_assignment',
+  // Course pages, Grade work, Rubrics and Quizzes (0400 to 0403)
+  'class_page', 'save_class_page', 'save_unit', 'post_unit', 'remove_unit', 'save_class_item', 'remove_class_item',
+  'arrange_class_page', 'post_class_update', 'remove_class_update', 'course_sources', 'copy_class',
+  'undo_course_import', 'my_grading_queue', 'grading_desk', 'student_work', 'return_work', 'add_work_comment',
+  'remove_work_comment', 'forget_saved_comment', 'enter_scores', 'set_assignment_files', 'set_assignment_rubric',
+  'my_rubrics', 'save_rubric', 'retire_rubric', 'learning_file_path', 'add_learning_file', 'my_quizzes',
+  'quiz_results', 'quiz_attempt', 'score_quiz_answer', 'allow_quiz_try', 'set_extra_time', 'preview_quiz',
+  'check_quiz_preview', 'quiz_editor', 'save_quiz', 'my_question_banks', 'question_bank', 'save_question_bank',
+  'retire_question_bank', 'save_questions', 'retire_question',
   'release_grades', 'draft_progress_notices', 'update_progress_notice', 'record_handwritten_notice', 'exempt_progress_notice', 'draft_twelve_week_notices',
   'decide_eligibility', 'fork_curriculum_item', 'use_curriculum_item', 'submit_curriculum_item', 'decide_curriculum_item', 'finish_development_request',
   'respond_supplemental_agreement', 'save_curriculum_item', 'request_material_development', 'offer_supplemental_agreement', 'record_materials_certification', 'decide_material_review',
@@ -190,6 +233,31 @@ const MAY_CALL = [
   'save_program_deadline_rule', 'save_registration_requirement', 'save_schedule_section', 'save_school_year', 'schedule_overview', 'set_case_team',
   'set_grading_period_status', 'set_school_day', 'set_school_year_status', 'set_student_grad_plan', 'sis_protection_overview', 'start_registration',
   'student_roster', 'student_transcript', 'submit_registration', 'take_attendance', 'transfer_student', 'withdraw_student',
+  // Attendance follow-up and discipline limits (0366, 0367). Nothing is filed with a court from either place.
+  'add_packet_paper', 'assign_discipline_action', 'attendance_follow_up', 'attendance_follow_up_student', 'attendance_letter', 'attendance_packet',
+  'close_attendance_follow_up', 'complete_discipline_reminder', 'decide_attendance_letter', 'decide_discipline_request', 'decide_student_limit', 'discipline_limits',
+  'draft_attendance_letter', 'email_attendance_letter', 'prepare_attendance_packet', 'record_attendance_step', 'record_letter_delivery', 'record_packet_result',
+  'review_attendance_packet', 'save_attendance_letter', 'save_attendance_template', 'save_student_limit',
+  // Forms any department makes (0376). A family answers in the family portal.
+  'forms_home', 'form_choices', 'save_form', 'submit_form', 'form_version', 'decide_form',
+  'close_form', 'remind_form', 'form_to_answer', 'send_form_answer', 'form_answers_list', 'form_answer',
+  'decide_form_answer', 'form_adults', 'record_paper_answer',
+  // Closing out a rental, the district's own energy numbers, transfers and teams (0373, 0374). The deposit's approval and payment stay on
+  // the website (Business and Finance), and a family asks and answers in the family portal.
+  'close_out_rental', 'rental_closeouts', 'energy_data_sources', 'enter_utility_bill', 'load_meter_readings',
+  'transfers_overview', 'transfer_detail', 'decide_transfer', 'answer_transfer', 'enter_transfer',
+  'save_transfer_seats', 'athletics_overview', 'athletic_team', 'save_athletic_team', 'save_athletic_form',
+  'set_team_coach', 'set_team_player', 'record_athletic_item',
+  // Devices, books and materials checked out to students (0378); a family sees its own in the family portal
+  'check_out', 'check_in', 'checkout_overview', 'checkout_students', 'checkout_student', 'checkout_item',
+  'record_item_loss', 'take_back_item_loss', 'start_item_count', 'count_items', 'item_count', 'close_item_count',
+  'checkout_lists', 'save_material_title', 'save_material_copies', 'save_checkout_price', 'set_checkout_campus',
+  // Next year, look-alike students, terms and Compare (0404 to 0407)
+  'next_year_overview', 'plan_next_year', 'set_campus_feeder', 'set_next_year', 'approve_next_year', 'rehearse_next_year', 'start_next_year', 'undo_next_year',
+  'registration_matches', 'same_students', 'mark_students_differ', 'save_school_term', 'remove_school_term', 'comparison_history', 'compare_students', 'finish_comparison',
+  'student_schedule', 'suggest_schedule', 'place_student',
+  // Courses for staff (0409)
+  'staff_courses_overview', 'staff_course_edit', 'save_staff_course', 'set_staff_course_status', 'staff_course_people', 'my_staff_courses', 'staff_course', 'start_staff_course', 'do_course_step',
   // Batch 6 screens: Technology (0298). Marking an order placed and a collector's setup code stay on the website.
   'technology_app_overview', 'technology_app_supplies', 'technology_app_replacement', 'technology_app_plan_lines', 'technology_app_purchasing', 'technology_app_team',
   'technology_app_automations', 'equipment_search', 'save_device', 'request_restock', 'adjust_it_stock', 'create_replacement_plan',
@@ -201,8 +269,18 @@ const MAY_CALL = [
   'cyber_save_metric', 'cyber_clear_prohibited', 'cyber_audit_run',
   // Batch 6 screens: Business and Finance, to read (0297)
   'business_app_screen',
+  // Board papers, policy, grievances, records and legal holds (0362 to 0364). The first three are a district's public
+  // pages; the last three name the place a file goes to, and join a trustee's sign-in to the address on file.
+  'public_board_screen', 'public_districts', 'public_portals', 'acknowledge_hold', 'add_grievance_file', 'add_hold_custodians',
+  'add_my_grievance_file', 'approve_destruction', 'approve_legal_change', 'ask_trustee_question', 'assign_grievance', 'assign_legal_role',
+  'board_paper', 'cancel_destruction', 'classify_records', 'confirm_copy_destroyed', 'decide_district_grievance', 'end_legal_role',
+  'enter_grievance', 'enter_grievance_appeal', 'execute_destruction', 'extend_hold_scope', 'file_closed_paper', 'file_public_grievance',
+  'grievance_file', 'my_grievance_file', 'my_grievance_step', 'note_grievance', 'open_closed_paper', 'place_hold',
+  'propose_legal_change', 'record_grievance_hearing', 'release_closed_paper', 'release_hold', 'remove_closed_paper', 'request_destruction',
+  'review_hold', 'send_grievance_back', 'set_grievance_hearing', 'set_grievance_named', 'set_policy_public', 'step_aside_from_grievance',
+  'trustee_closed_paper', 'trustee_paper', 'withdraw_trustee_question', 'board_file_path', 'my_grievance_file_path', 'link_trustee_account',
   // Batch 7 screens: Board and Governance and Communications (0301), and the website's own step behind each button
-  'governance_app_screen', 'communications_app_screen', 'file_document', 'add_impact_obligation', 'answer_trustee_question', 'approve_alert_template',
+  'governance_app_screen', 'core_app_screen', 'communications_app_screen', 'file_document', 'add_impact_obligation', 'answer_trustee_question', 'approve_alert_template',
   'approve_message', 'attach_item_document', 'build_board_packet', 'cancel_message', 'change_closed_record', 'confirm_posting',
   'correct_segment', 'decide_policy_finding', 'draft_message', 'draft_minutes', 'edit_minutes', 'file_closed_record',
   'file_policy', 'link_finding_revision', 'load_transcript', 'mark_item_ready', 'move_impact', 'move_policy_revision',
@@ -219,11 +297,26 @@ const MAY_CALL = [
   'pf_save_objective', 'pf_save_strategy', 'pf_save_funding', 'pf_withdraw_funding', 'pf_save_action', 'pf_set_strategy_status',
   'pf_record_measurement', 'pf_set_addresses', 'pf_save_review_window', 'pf_save_committee', 'pf_save_committee_member', 'pf_end_committee_member',
   'pf_save_meeting', 'pf_save_priority', 'fp_save_grant', 'fp_add_amendment', 'fp_set_allocation', 'fp_save_requirement',
-  'fp_activate_template', 'fp_mark_not_applicable', 'fp_link_plan', 'pir_intake', 'pir_assign', 'pir_update_assignment',
+  'fp_activate_template', 'fp_mark_not_applicable', 'fp_link_plan', 'pf_plan_paper', 'pf_publish_plan', 'pf_unpublish_plan', 'fp_package', 'pir_intake', 'pir_assign', 'pir_update_assignment',
   'pir_cancel_assignment', 'pir_send_back', 'pir_record_event', 'pir_correct_event', 'pir_withdraw_by_rule', 'pir_update',
   'pir_note', 'pir_set_status', 'pir_certify', 'pir_save_nonbusiness_day', 'pir_remove_nonbusiness_day', 'pir_set_reading',
   'pir_search_records', 'pir_queue_search', 'pir_cancel_search', 'pir_explain_sources', 'pir_decide_suggestion', 'pir_suggest',
   'pir_review_items', 'pir_save_connector', 'pir_verify_connector', 'pir_save_source', 'pir_retire_source',
+  // Release (0371): preparing and marking a set, a second person's decision, sending it, and counsel's reasons
+  'pir_release', 'pir_file_path', 'pir_file_add', 'pir_file_treat', 'pir_file_remove', 'pir_mark_add',
+  'pir_mark_change', 'pir_released_copy', 'pir_set_submit', 'pir_set_take_back', 'pir_save_withhold_reason', 'pir_retire_withhold_reason',
+  'pir_set_decide', 'pir_deliver', 'pir_delivery_end', 'pir_set_pull_back',
+  'shared_screen', 'start_enrollment_outlook', 'change_enrollment_figure', 'save_enrollment_births', 'share_enrollment_outlook',
+  'save_field_report', 'sign_field_report', 'add_field_report_note', 'save_field_item', 'fix_field_item', 'close_field_item',
+  'withdraw_field_item', 'add_project_file', 'save_site_meeting', 'save_site_action', 'finish_site_action', 'save_site_material',
+  'add_drawing_sheet', 'share_drawing_sheet', 'add_drawing_mark', 'remove_drawing_mark', 'save_model_link', 'remove_model_link',
+  'invite_contractor', 'change_contractor_access', 'resend_contractor_invite', 'save_sub_payment',
+  'save_facility_need', 'close_facility_need', 'find_facility_needs', 'save_unit_cost', 'save_capital_plan', 'set_plan_money',
+  'pick_plan_need', 'share_capital_plan', 'save_campus_capacity', 'save_facility_plan_part', 'remove_facility_plan_part', 'record_plan_presentation',
+  'save_project_cash', 'load_schedule', 'mark_key_date', 'start_closeout', 'save_closeout_item', 'decide_closeout_item',
+  'save_handover_equipment', 'hand_over_equipment',
+  'start_attendance_map', 'save_attendance_area', 'remove_attendance_area', 'load_attendance_areas', 'put_away_attendance_map', 'adopt_attendance_map',
+  'count_homes_into_blocks',
   // A second sign-in step (0288): the person's own status, recording a code that checked out, turning it off before the
   // last app goes, the district's rule to read, and resets two administrators approve. The authenticator apps
   // themselves are added and removed through the sign-in service's own MFA API, as the person.
@@ -231,11 +324,13 @@ const MAY_CALL = [
   // District backups (0289): status and history to read; Run now goes through the district-backup service. Keys, where
   // copies go, approvals and downloads stay on the website.
   'backup_overview',
+  // Full copies and the reporting copy to read, a list shared as a spreadsheet (0368), one asset search (0369)
+  'district_copies_overview', 'reporting_copy_overview', 'log_list_download', 'asset_find',
 ];
 
 // The district's own services the phone may reach, as the signed-in person. Each asks the database first.
-// Public Information's screens (0300) reach two routes of pir-discovery and one of pir-assist, as the website does.
-const MAY_REACH = ['wo-help', 'payment-release', 'signatures', 'wallet-pass', 'pir-discovery/run', 'pir-discovery/check', 'pir-assist/suggest', 'district-backup'];
+// Public Information's screens (0300) reach two routes of pir-discovery and one of pir-assist, and Release (0371) the staff route of pir-release, as the website does.
+const MAY_REACH = ['wo-help', 'payment-release', 'signatures', 'wallet-pass', 'pir-discovery/run', 'pir-discovery/check', 'pir-assist/suggest', 'pir-release/staff', 'district-backup'];
 // Addresses the phone shows for a person to copy and never calls itself: Learning's Connections screen shows the
 // Claude connector's address, as the website does, for a teacher to paste into Claude.
 const SHOWN_NOT_CALLED = ['mcp'];
@@ -658,7 +753,7 @@ test('offline, only work order changes wait, kept locked on the phone and gone a
   assert.ok(/\.completeFileProtection/.test(store) && /isExcludedFromBackup = true/.test(store), 'kept locked and out of backups');
   assert.ok(!/UserDefaults|URLSession/.test(store));
   const model = code(read('ios/K12Stack/App/AppModel.swift'));
-  for (const name of ['func signOut', 'func forgetServer']) {
+  for (const name of ['func leavePerson', 'func forgetServer']) {
     const body = new RegExp(`${name}\\(\\) async \\{([\\s\\S]*?)\\n    \\}`).exec(model)?.[1] ?? '';
     assert.ok(/OfflineStore\.forgetAll\(\)/.test(body), `${name} leaves nothing offline behind`);
   }
@@ -671,7 +766,7 @@ test('Spotlight finds work orders by number and campuses by name, and nothing an
   const index = code(read('ios/K12Stack/Services/SpotlightIndex.swift'));
   assert.ok(/protectionClass: \.complete/.test(index), 'the index is readable only while the phone is unlocked');
   const model = code(read('ios/K12Stack/App/AppModel.swift'));
-  for (const name of ['func signOut', 'func forgetServer']) {
+  for (const name of ['func leavePerson', 'func forgetServer']) {
     const body = new RegExp(`${name}\\(\\) async \\{([\\s\\S]*?)\\n    \\}`).exec(model)?.[1] ?? '';
     assert.ok(/SpotlightIndex\.clear\(\)/.test(body), `${name} empties Spotlight`);
   }
@@ -686,7 +781,7 @@ test('a shared photo is redrawn on the phone and the Share sheet sends nothing i
   assert.ok(!/Backend|ServerCall|URLSession|Keychain|SessionTokens/.test(share), 'the Share extension holds no sign-in and sends nothing');
   const model = code(read('ios/K12Stack/App/AppModel.swift'));
   assert.ok(/func pickUpSharedPhoto\(\)[\s\S]*?guard phase == \.ready/.test(model), 'a shared photo waits until the person is signed in');
-  const body = /func signOut\(\) async \{([\s\S]*?)\n    \}/.exec(model)?.[1] ?? '';
+  const body = /func leavePerson\(\) async \{([\s\S]*?)\n    \}/.exec(model)?.[1] ?? '';
   assert.ok(/SharedPhoto\.forget\(\)/.test(body), 'signing out drops a waiting photo');
   const server = code(read('ios/Packages/K12StackCore/Sources/K12StackCore/Server.swift'));
   assert.ok(/photoBucket = "work-order-photos"/.test(server), 'photos go only to the private work order bucket');
@@ -702,7 +797,7 @@ test('an arrival sends only the work order number, starts off, and stops on sign
   assert.ok(/\.call\(\.work_order_arrived, ArrivalPlan\.args\(id\)\)/.test(watcher), 'no place leaves the phone');
   const model = code(read('ios/K12Stack/App/AppModel.swift'));
   assert.ok(/var arrivalNoticesOn = false/.test(model), 'arrival notices start off');
-  const body = /func signOut\(\) async \{([\s\S]*?)\n    \}/.exec(model)?.[1] ?? '';
+  const body = /func leavePerson\(\) async \{([\s\S]*?)\n    \}/.exec(model)?.[1] ?? '';
   assert.ok(/ArrivalWatcher\.shared\.stop\(\)/.test(body), 'signing out stops watching for arrivals');
   const settings = code(read('ios/K12Stack/Views/SettingsView.swift'));
   assert.ok(/confirmationDialog\([\s\S]*?ArrivalPlan\.disclosure/.test(settings), 'the person reads what is sent before turning it on');
@@ -720,7 +815,7 @@ test('the Apple Watch holds no sign-in, reaches no server, and approves only on 
   const settings = read('ios/K12Stack/Services/LocalSettings.swift');
   assert.ok(/var watchApprovals: Bool \{\s*get \{ store\.bool\(/.test(settings), 'watch approvals start off');
   const model = code(read('ios/K12Stack/App/AppModel.swift'));
-  const body = /func signOut\(\) async \{([\s\S]*?)\n    \}/.exec(model)?.[1] ?? '';
+  const body = /func leavePerson\(\) async \{([\s\S]*?)\n    \}/.exec(model)?.[1] ?? '';
   assert.ok(/LocalSettings\.watchApprovals = false/.test(body), 'signing out turns watch approvals off');
 });
 
@@ -754,6 +849,21 @@ test('a document goes only to the district bucket, and nothing is entered or sen
   assert.ok(/func startRequisition[\s\S]*?assistant\.open\(\.process, key: QuoteForm\.process/.test(model));
   const migration = read('supabase/migrations/0250_phone_uploads.sql');
   assert.ok(/'finance\.invoice_inbox'[\s\S]*?'\{inapp\}'/.test(migration), 'an invoice sent to Accounts Payable sends no email by default');
+});
+
+test('a visitor to the demo sends no file of their own from the phone', () => {
+  const backend = code(read('ios/K12Stack/Services/Backend.swift'));
+  // Every function that puts a file in the district's store asks first, so a new one can't be forgotten
+  const puts = [...backend.matchAll(/func (upload\w+|putStored)\([^)]*\)[^{]*\{([\s\S]*?)\n {4}\}/g)];
+  assert.deepEqual(puts.map(m => m[1]).sort(), ['putStored', 'uploadClassFile', 'uploadDocument', 'uploadPhoto', 'uploadRelease']);
+  for (const [, name, body] of puts) assert.ok(/^\s*(if madeHere, session\(\)\?\.isAnonymous == true \{ return \}\s*)?if try await isMadeUp\(data\) \{ return \}/.test(body), name);
+  assert.ok(/func isMadeUp[\s\S]*?guard session\(\)\?\.isAnonymous == true[\s\S]*?madeUpFiles\(\)\.contains[\s\S]*?throw/.test(backend));
+  // and the screens that read a whole list take none from a visitor
+  for (const f of ['UploadViews', 'WorkOrderPhotosSection', 'HelpChatView', 'SharedScreensViews', 'StudentRecordsScreensViews', 'LearningScreensViews', 'GovernanceScreensViews'])
+    assert.ok(/me\?\.visitor/.test(code(read(`ios/K12Stack/Views/${f}.swift`))), f);
+  // A place that opens a file or a photo is one of those, or reads it on the phone only
+  const pickers = sourceSwift.filter(f => /fileImporter\(|PhotosPicker\(|CameraPicker|DocumentCamera \{/.test(code(readFileSync(f, 'utf8')))).map(f => f.split('/').pop().replace('.swift', '')).sort();
+  assert.deepEqual(pickers, ['GovernanceScreensViews', 'HelpChatView', 'LearningScreensViews', 'ScanView', 'SetupFileViews', 'SharedScreensViews', 'StudentRecordsScreensViews', 'UploadViews', 'WorkOrderPhotosSection']);
 });
 
 test('a payment run is released only with a Face ID signature from a key kept in the Secure Enclave', () => {
@@ -844,4 +954,79 @@ test('a second sign-in step is asked for on the phone, never skipped, and backup
   assert.ok(/runNowRoute = "request"/.test(core) && routes.length > 0, 'Run now goes through district-backup');
   for (const r of routes) assert.ok(/^, route: BackupOverview\.runNowRoute,/.test(r), 'the phone reaches only Run now on district-backup');
   assert.ok(/BackupOverview\.websiteOnly/.test(views), 'the backups screen says what stays on the website');
+});
+
+// Thomas, Dec 22: "If you have visited before and it retains your login, you need a way to change user in the settings so
+// you can check them all out."
+test('Settings has Change user in the demo only, and it clears the last person first', () => {
+  const settings = code(read('ios/K12Stack/Views/SettingsView.swift'));
+  assert.match(settings, /if !me\.signedIn \{\s*NavigationLink \{\s*ChangeUserView\(\)/, 'only where nobody is signed in with their own account');
+  const model = code(read('ios/K12Stack/App/AppModel.swift'));
+  const change = /func changeUser\([\s\S]*?\n    \}/.exec(model)?.[0] ?? '';
+  // The demo's parent and student have it in their own More screen (0550), so the guard asks whether this is a demo visitor at all
+  assert.match(model, /var inDemo: Bool \{ me\?\.signedIn == false \|\| lens\?\.persona != nil \}/, 'a visitor in the demo, and never someone signed in with their own account');
+  assert.match(code(read('ios/Packages/K12StackCore/Sources/K12StackCore/FamilyApp.swift')), /persona = signedIn \? nil : whoami\["persona"\]\?\.string/, 'a real parent or student has no demo login');
+  assert.match(change, /guard inDemo else \{ return \}/, 'a staff account can never use it');
+  assert.match(change, /forgetPersonOnScreen\(\)[\s\S]*await leavePerson\(\)[\s\S]*await startDemo\(person\)/, 'the last person\'s things go before the next one comes');
+  assert.doesNotMatch(change, /backend\.signOut|end_demo/, 'the visitor keeps the same private copy');
+  assert.match(/func loadDemoPeople\([\s\S]*?\n    \}/.exec(model)?.[0] ?? '', /guard inDemo, demoPeople\.isEmpty else \{ return \}/);
+  // Start over: the visitor's own private copy, only in the demo, and only after they say so
+  assert.match(settings, /if me\.privateCopy \{[\s\S]*?confirmationDialog\([\s\S]*?await model\.startOver\(\)/);
+  const over = /func startOver\([\s\S]*?\n    \}/.exec(model)?.[0] ?? '';
+  assert.match(over, /guard inDemo, me\?\.privateCopy == true \|\| lens\?\.privateCopy == true else \{ return \}/);
+  assert.match(over, /await leavePerson\(\)[\s\S]*resetDemoCopy\(\)/);
+  const leave = /func leavePerson\([\s\S]*?\n    \}/.exec(model)?.[0] ?? '';
+  for (const step of ['Glances.clear()', 'SpotlightIndex.clear()', 'ArrivalWatcher.shared.stop()', 'ApprovalNotifier.forgetAll()', 'stopSharingBeforeLeaving()',
+                      'mileage.deleteEverything()', 'OfflineStore.forgetAll()', 'photoCache.removeAll()', 'SharedPhoto.forget()']) {
+    assert.ok(leave.includes(step), `leavePerson: ${step}`);
+  }
+  assert.match(/func signOut\([\s\S]*?\n    \}/.exec(model)?.[0] ?? '', /await leavePerson\(\)/, 'signing out clears the same things');
+});
+
+// Thomas, Dec 22: the home screen's long list "needs to be collapsed into a nested menu... Let's call it Stacks instead of areas".
+test('the home screen lists Stacks, nested and closed, by the website\'s names', () => {
+  const swift = read('ios/Packages/K12StackCore/Sources/K12StackCore/AppAreas.swift');
+  const table = swift.slice(swift.indexOf('static let stackNames'), swift.indexOf('// end of stack names'));
+  const phone = Object.fromEntries([...table.matchAll(/"([a-z_]+)": "([^"]+)"/g)].map((m) => [m[1], m[2]]));
+  assert.deepEqual(phone, Object.fromEntries(manifest.stacks.filter((s) => s.status === 'live').map((s) => [s.id, s.name.replace(/ Stack$/, '')])));
+  const view = code(read('ios/K12Stack/Views/PayrollViews.swift'));
+  const section = view.slice(view.indexOf('struct StacksSection'), view.indexOf('struct OnTheWebsiteFooter'));
+  assert.equal((section.match(/DisclosureGroup\(isExpanded:/g) || []).length, 2, 'Stacks opens to the stacks, and a stack to its screens');
+  assert.match(section, /@State private var showing = false/, 'closed until the person opens it');
+  assert.match(section, /NavigationLink\(value: Route\.screen\(screen\)\)/);
+  for (const f of appSwift) assert.doesNotMatch(readFileSync(f, 'utf8'), /"Areas"/, f);
+});
+
+// Start your district: the first question is asked before there is a district to ask, so the phone holds its answers
+test('Start your district asks what the setup board asks, and a file is matched by its column names alone', () => {
+  const phone = read('ios/Packages/K12StackCore/Sources/K12StackCore/SetupDistrict.swift');
+  const table = phone.slice(phone.indexOf('// start of setup wants'), phone.indexOf('// end of setup wants'));
+  const wants = Object.fromEntries([...table.matchAll(/app: "([a-z_]+)", want: "([^"]+)"/g)].map((m) => [m[1], m[2]]));
+  const sql = read('supabase/migrations/0541_setup_catalog.sql');
+  const rows = sql.slice(sql.indexOf('insert into setup_stacks'), sql.indexOf('insert into setup_items'));
+  const server = Object.fromEntries([...rows.matchAll(/^  \('([a-z_]+)', '((?:[^']|'')+)', '/gm)].map((m) => [m[1], m[2].replace(/''/g, "'")]));
+  assert.equal(Object.keys(server).length, 17);
+  assert.deepEqual(wants, server);
+  // What is sent to be matched is built from the headers and their shapes, and the rows go only from our own columns
+  const files = code(read('ios/Packages/K12StackCore/Sources/K12StackCore/SetupFiles.swift'));
+  const args = /func matchArgs\([\s\S]*?\n    \}/.exec(files)?.[0] ?? '';
+  assert.match(args, /table\.headers/);
+  assert.doesNotMatch(args, /table\.rows/);
+});
+
+// Students and families (0550 to 0553)
+test('a parent or a student gets their own screens, none of the staff ones, and nothing of theirs is kept on the phone', () => {
+  const model = code(read('ios/K12Stack/App/AppModel.swift')), views = code(read('ios/K12Stack/Views/FamilyViews.swift')), work = code(read('ios/K12Stack/Views/StudentWorkViews.swift'));
+  const open = /func openLens\([\s\S]*?\n    \}/.exec(model)?.[0] ?? '';
+  assert.match(open, /me = nil[\s\S]*waitingLink = nil[\s\S]*phase = \.family/, 'no staff person beside them, and no staff link followed');
+  assert.match(/func open\(_ url: URL\)[\s\S]*?\n    \}/.exec(model)?.[0] ?? '', /if phase == \.family \{ return \}/);
+  assert.match(/func forgetPersonOnScreen\([\s\S]*?\n    \}/.exec(model)?.[0] ?? '', /lens = nil/);
+  for (const text of [views, work]) {
+    assert.match(text, /\.privacySensitive\(\)/, 'hidden in the app switcher');
+    assert.ok(!/OfflineStore|keepScreen|Spotlight|Glances|UserDefaults|openURL|SFSafari|WKWebView/.test(text), 'nothing kept, nothing handed to the system, and no web page inside the app');
+  }
+  const news = /func schoolNews\([\s\S]*?\n    \}/.exec(code(read('ios/K12Stack/Services/ApprovalNotifier.swift')))?.[0] ?? '';
+  assert.match(news, /body: String\(localized: "There's something new from school\. Open K12 Stack\."\)/, 'the notice names no child, grade or amount');
+  assert.ok(!/reply\[/.test(news), 'and nothing the server said goes into it');
+  assert.ok(!/card number|cardNumber|PKPayment|StoreKit|Stripe/i.test(views + work + code(read('ios/K12Stack/Views/GovernanceScreensViews.swift'))), 'no card is asked for');
 });

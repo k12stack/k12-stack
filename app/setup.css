@@ -1,0 +1,21 @@
+/* Start your district and the API settings (app/setup.js, app/api-settings.js): one page across, no side menu. */
+body.setup #app { display: block; }
+body.setup .workarea { max-width: none; }
+body.setup main { max-width: 1120px; margin: 0 auto; }
+body.setup .topbar { gap: 12px; flex-wrap: wrap; }
+body.setup .topbar .crumb { flex: 1; }
+body.setup .topbar button { white-space: nowrap; }
+body.setup fieldset { border: 0; padding: 0; margin: 0 0 16px; min-width: 0; }
+body.setup legend { padding: 0; margin-bottom: 12px; font-size: 1.05rem; }
+.setup .pickgroup { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.setup .pick { display: flex; flex-direction: row; align-items: flex-start; gap: 10px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; color: var(--ink, inherit); cursor: pointer; }
+.setup .pick:has(input:checked) { border-color: var(--brand); background: var(--brand-subtle); }
+.setup .pick input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; }
+.setup .pick small { display: block; margin-top: 2px; }
+.setup details.card > summary { cursor: pointer; font-size: 1.05rem; }
+.setup details.card > summary .small { margin: 4px 0 0 18px; font-size: .9rem; }
+.setup details.card h3 { margin: 22px 0 8px; }
+.setup td .btn, .setup td button { margin: 2px 0; }
+@media (max-width: 640px) { body.setup main { padding: 16px 12px; } .setup .pickgroup { grid-template-columns: 1fr; } }
+.setup .checkline { display: flex; flex-direction: row; align-items: center; gap: 10px; } .setup .checkline input { width: 20px; height: 20px; margin: 0; flex: none; }
+.cfonote[hidden], #cfoform [hidden] { display: none; }

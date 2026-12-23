@@ -150,6 +150,12 @@ final class DocumentsTests: XCTestCase {
         XCTAssertEqual(DeliveryForm.args(text: nil, po: "PO-9"), .object(["p_po": .string("PO-9")]))
     }
 
+    func testADistrictThatMarksExtrasLetsTheWholeCountIn() {
+        let form = DeliveryForm(json: json(#"{"allowed": true, "extra_ok": true, "po": "PO-1", "lines": [{"line": 1, "name": "Chair", "ordered": 5, "left": 5, "slip": 7}]}"#))
+        XCTAssertEqual(form.startingCounts()["line:1"], "7")
+        XCTAssertTrue(form.over(["line:1": "7"]).isEmpty)
+    }
+
     func testACountIsAPlainNumber() {
         XCTAssertEqual(Quantity.parse(" 1,200 "), 1200)
         XCTAssertEqual(Quantity.parse("2.5"), Decimal(string: "2.5"))

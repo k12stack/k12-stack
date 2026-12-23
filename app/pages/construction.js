@@ -1,8 +1,9 @@
 // Project Management phase 2: construction contracts, change orders, pay applications, RFIs, submittals, board report.
 // Server rules: supabase/migrations/0010_capital_phase2.sql (TEC 44.0411, CV(LOCAL), Gov't Code 2252.032 and 2251.021).
 import { sigStrip, sigButton } from '../sigsend.js';
-import { main, $, esc, money, big, day, when, pct, sel, act, rpc, bind, toast, pill, status, bar, table, kpis, head, card, tabs,
+import { main, $, esc, stackOn, money, big, day, when, pct, sel, act, rpc, bind, toast, pill, status, bar, table, kpis, head, card, tabs,
          peopleNames, formDialog, openDialog, formData } from '../ui.js';
+import { saveCsv } from '../csv.js';
 
 export const CO_REASONS = ['Owner request', 'Unforeseen condition', 'Design error or omission', 'Code or regulatory', 'Value engineering', 'Allowance reconciliation'];
 const daysTo = d => d ? Math.round((new Date(d + 'T12:00') - new Date()) / 864e5) : null;
@@ -34,7 +35,7 @@ export function newChangeOrder(ccs, codes) {
 }
 export function bindChangeOrderActions() {
   bind('[data-coa]', 'click', (e, b) => b.dataset.board === 'true'
-    ? formDialog(`Approve ${b.dataset.coa} with Board action`, [{ name: 'ba', label: 'Board action (meeting and item)', required: true, full: true, placeholder: 'Minutes 2026-12-14, item 7' }],
+    ? formDialog(`Approve ${b.dataset.coa} with Board action`, [{ name: 'ba', label: 'Board action (meeting and item)', required: true, full: true, placeholder: 'Minutes 2026-12-14, item 7', value: b.dataset.ba || '' }],
         'Approve', f => act('approve_change_order', { p_id: b.dataset.coa, p_board_action: f.ba }, 'Approved; project budget amended'),
         'This change order raises the Board-approved project budget, so the Board must act first (CV(LOCAL)).')
     : act('approve_change_order', { p_id: b.dataset.coa }, 'Approved and committed; the schedule of values gets a new line'));
@@ -48,7 +49,7 @@ export function changeOrderTable(cos, ccs, P, { project = true } = {}) {
     { h: 'Change', html: c => `<b>${esc(c.title)}</b><div class="small muted">${esc(c.reason)}${c.days ? ` · ${c.days} days` : ''} · ${esc(C[c.cc]?.vendor || '')}</div>` },
     { h: 'Amount', num: true, v: c => money(c.amount) }, { h: 'Entered', v: c => `${day(c.submitted_at)} · ${P[c.submitted_by] || ''}` },
     { h: 'Status', html: c => status(c.status) + (c.board_action ? `<div class="small muted">Board: ${esc(c.board_action)}</div>` : '') + (c.note ? `<div class="small muted">${esc(c.note)}</div>` : '') },
-    { h: '', html: c => /Pending|Needs board/.test(c.status) ? `<button class="ghost sm" data-coa="${c.id}" data-board="${c.status === 'Needs board approval'}">Approve</button> <button class="ghost sm" data-cor="${c.id}">Reject</button>` : '' }],
+    { h: '', html: c => /Pending|Needs board/.test(c.status) ? `<button class="ghost sm" data-coa="${c.id}" data-board="${c.status === 'Needs board approval'}" data-ba="${esc(c.board_action || '')}">Approve</button> <button class="ghost sm" data-cor="${c.id}">Reject</button>` : '' }],
     { empty: 'No change orders.' });
 }
 
@@ -66,8 +67,8 @@ export async function newPayApp(ccs, ccId = null) {
       <label>Period ending<input type="date" name="period" required value="${new Date().toISOString().slice(0, 10)}"></label><div></div>
       <div class="full">${table(lines, [{ h: '#', k: 'line_no' }, { h: 'Line', k: 'description' }, { h: 'Scheduled', num: true, v: l => money(l.scheduled_value) },
         { h: 'Billed before', num: true, v: l => l.scheduled_value < 0 ? 'credited' : money(prior(l.id)) },
-        { h: 'This period', html: l => l.scheduled_value < 0 ? '' : `<input type="number" step="0.01" min="0" name="t_${l.id}" style="min-width:110px">` },
-        { h: 'Stored', html: l => l.scheduled_value < 0 ? '' : `<input type="number" step="0.01" min="0" name="s_${l.id}" style="min-width:90px">` }], { empty: 'Set up the schedule of values first.' })}</div>
+        { h: 'This period', html: l => l.scheduled_value < 0 ? '' : `<input type="number" step="0.01" min="0" name="t_${l.id}" aria-label="This period: ${esc(l.description)}" style="min-width:110px">` },
+        { h: 'Stored', html: l => l.scheduled_value < 0 ? '' : `<input type="number" step="0.01" min="0" name="s_${l.id}" aria-label="Stored: ${esc(l.description)}" style="min-width:90px">` }], { empty: 'Set up the schedule of values first.' })}</div>
       <div class="full formactions"><button type="button" class="ghost" id="pacancel">Cancel</button><button class="primary">Submit pay application</button></div></form>
       <p class="muted small">Retainage is held at the contract’s rate. One open pay application per contract; no line can bill past its scheduled value.</p>`, d => {
     d.querySelector('#pacc').addEventListener('change', e => newPayApp(ccs, e.target.value));
@@ -81,7 +82,10 @@ export async function newPayApp(ccs, ccId = null) {
 }
 export function bindPayAppActions() {
   bind('[data-pac]', 'click', (e, b) => act('certify_pay_app', { p_id: b.dataset.pac }, 'Certified'));
-  bind('[data-paa]', 'click', (e, b) => act('approve_pay_app', { p_id: b.dataset.paa }, r => `Approved; ${r.invoice} sent to Accounts Payable`));
+  bind('[data-paa]', 'click', (e, b) => act('approve_pay_app', { p_id: b.dataset.paa }, r => r?.invoice ? `Approved; ${r.invoice} sent to Accounts Payable` : 'Approved. Send it to your finance office to pay, then record the payment here.'));
+  bind('[data-pay]', 'click', (e, b) => formDialog(`Record the payment of ${b.dataset.pay}`, [{ name: 'r', label: 'Check or payment number', required: true }, { name: 'd', label: 'Paid on', type: 'date', required: true, value: new Date().toLocaleDateString('en-CA') }],
+    'Mark it paid', f => act('record_pay_app_paid', { p_id: b.dataset.pay, p_reference: f.r, p_paid_on: f.d, p_amount: null }, 'Marked paid. The money now counts as spent on the project.'),
+    `Your finance office paid ${money(b.dataset.due, true)}. Record it once the payment has gone out.`));
   bind('[data-par]', 'click', (e, b) => formDialog(`Return ${b.dataset.par}`, [{ name: 'why', label: 'What to fix', required: true, full: true }], 'Return',
     f => act('return_pay_app', { p_id: b.dataset.par, p_reason: f.why }, 'Returned to the contractor')));
 }
@@ -96,11 +100,48 @@ export function payAppTable(pas, ccs, inv, P, { project = true } = {}) {
     { h: 'Status', html: p => status(p.status) + (p.invoice ? `<div class="small muted">${esc(p.invoice)}: ${esc(I[p.invoice]?.status || '')}</div>` : '') + (p.note && p.status === 'Returned' ? `<div class="small muted">${esc(p.note)}</div>` : '') },
     { h: 'Prompt pay', html: p => dueTag(p, I[p.invoice]?.status) },
     { h: '', html: p => p.status === 'Submitted' ? `<button class="ghost sm" data-pac="${p.id}">Certify</button> <button class="ghost sm" data-par="${p.id}">Return</button>`
-        : p.status === 'Certified' ? `<button class="ghost sm" data-paa="${p.id}">Approve</button> <button class="ghost sm" data-par="${p.id}">Return</button>` : '' }],
+        : p.status === 'Certified' ? `<button class="ghost sm" data-paa="${p.id}">Approve</button> <button class="ghost sm" data-par="${p.id}">Return</button>`
+        : p.status === 'Approved' && !stackOn('business_office') ? `<button class="primary sm" data-pay="${p.id}" data-due="${p.amount_due}">Record the payment</button>` : '' }],
     { empty: 'No pay applications.' });
 }
 
 // ---------- a contract ----------
+// Where Purchasing is on, the contract is already on its list; where it is off, Construction records it here (0512)
+export async function newContract(project, lineOpts, save = act) {
+  if (!lineOpts.length) return toast('Set a budget line on this project first. A contract is committed against one.', 'bad');
+  const buying = stackOn('business_office'), known = buying ? await sel('records', 'key,name', q => q.eq('kind', 'contract').order('name')) : [];
+  if (buying && !known.length) return toast('Purchasing loads the contract first. Then set it up on this project.', 'bad');
+  formDialog(`Set up a contract on ${project.id}`, [
+    buying ? { name: 'k', label: 'Contract', type: 'select', full: true, options: known.map(c => ({ value: c.key, label: `${c.key} ${c.name}` })) } : { name: 'k', label: 'Contract number', required: true, placeholder: '26-014' },
+    ...(buying ? [] : [{ name: 'v', label: 'Contractor', required: true }]),
+    { name: 'kd', label: 'Kind', type: 'select', options: ['Construction', 'Professional services'] }, { name: 'm', label: 'Original amount', type: 'number', step: '0.01', min: 0, required: true },
+    { name: 'rt', label: 'Retainage percent', type: 'number', step: '0.01', min: 0, value: '5' }, { name: 'l', label: 'Budget line', type: 'select', options: lineOpts, full: true },
+    ...(buying ? [] : [{ name: 's', label: 'Starts', type: 'date', required: true }, { name: 'e', label: 'Ends', type: 'date', required: true }, { name: 'b', label: 'Board action that approved it', required: true, full: true, placeholder: 'Minutes 2026-08-13, item 11' }])],
+    'Set up the contract', f => { const [cc, fund] = f.l.split('|');
+      save('set_up_contract', { p_project: project.id, p_contract_number: f.k, p_vendor_name: f.v || null, p_kind: f.kd, p_amount: +f.m, p_retainage_pct: +f.rt || 0, p_cost_code: cc, p_fund: fund, p_starts: f.s || null, p_ends: f.e || null, p_board_action: f.b || null },
+        r => `${r?.id || 'The contract'} is set up. Open it under Contracts to enter its schedule of values.`); },
+    'The amount is committed against the budget line. Change orders and pay applications start from here.');
+}
+/** The lines a contractor bills against. They must add up to the contract; the server checks again. */
+export async function sovDialog(c, lines, after) {
+  const codes = await sel('cost_codes', 'code,name', q => q.order('code'));
+  const row = (l = {}) => `<tr><td><input name="d" aria-label="Line" style="width:100%;min-width:120px" value="${esc(l.description || '')}" placeholder="Mobilization"></td>
+    <td><select name="k" aria-label="Cost code" style="width:130px;min-width:0">${codes.map(x => `<option value="${esc(x.code)}" ${x.code === (l.cost_code || c.cost_code) ? 'selected' : ''}>${esc(x.code)} ${esc(x.name)}</option>`).join('')}</select></td>
+    <td><input name="v" aria-label="Value" type="number" step="0.01" min="0" value="${esc(l.scheduled_value ?? '')}" style="width:110px;min-width:0"></td></tr>`;
+  openDialog(`Schedule of values: ${c.id}`, `<p class="muted">List the lines of the contract. They add up to ${money(c.original_amount, true)} before the first pay application. To load a long one, use Schedule of values on Import.</p>
+    <form id="sovf"><div class="tablewrap"><table><thead><tr><th scope="col">Line</th><th scope="col">Cost code</th><th scope="col">Value</th></tr></thead><tbody>${(lines.length ? lines : [{}, {}, {}, {}]).map(row).join('')}</tbody></table></div>
+    <p id="sovleft" role="status" aria-live="polite"></p>
+    <div class="formactions"><button type="button" class="ghost" id="sovadd">Add a line</button><button class="primary">Save the schedule</button></div></form>`, d => {
+    const read = () => [...d.querySelectorAll('tbody tr')].map(tr => ({ description: tr.querySelector('[name=d]').value.trim(), cost_code: tr.querySelector('[name=k]').value, value: +tr.querySelector('[name=v]').value || 0 }));
+    const tell = () => { const left = Math.round((+c.original_amount - read().reduce((a, l) => a + l.value, 0)) * 100) / 100;
+      d.querySelector('#sovleft').textContent = !left ? 'The lines add up to the contract.' : left > 0 ? `${money(left, true)} left to list.` : `${money(-left, true)} over the contract.`; };
+    tell(); d.querySelector('#sovf').addEventListener('input', tell);
+    d.querySelector('#sovadd').addEventListener('click', () => { d.querySelector('tbody').insertAdjacentHTML('beforeend', row()); d.querySelector('tbody tr:last-child input').focus(); });
+    d.querySelector('#sovf').addEventListener('submit', e => { e.preventDefault(); const L = read().filter(l => l.description || l.value);
+      if (L.some(l => !l.description)) return toast('Name every line.', 'bad');
+      act('save_schedule_of_values', { p_cc: c.id, p_lines: L }, 'Schedule of values saved').then(r => r && after?.()); });
+  });
+}
 export async function contractDialog(id, after) {
   const [[c], lines, cos, pas, plines, P] = await Promise.all([sel('construction_contract_status', '*', q => q.eq('id', id)), sel('sov_lines', '*', q => q.eq('cc', id).order('line_no')),
     sel('change_orders', '*', q => q.eq('cc', id).order('number')), sel('pay_apps', '*', q => q.eq('cc', id).order('number')), sel('pay_app_lines', '*'), peopleNames()]);
@@ -116,16 +157,17 @@ export async function contractDialog(id, after) {
       ${c.status !== 'Active' && +c.retainage_held > 0 ? '<button class="ghost sm" id="rr">Release retainage</button>' : ''}
       ${/Active|Substantially/.test(c.status) ? '<button class="ghost sm" id="fa">Accept the work (final)</button>' : ''}</div>
     ${c.status === 'Final accepted' && +c.retainage_held > 0 ? `<div class="notice">The work is accepted and ${money(c.retainage_held)} retainage is still held. After completion it may be held only over a bona fide dispute, with written notice (Gov’t Code 2252.032).</div>` : ''}
-    <h3>Schedule of values</h3>${table(lines, [{ h: '#', k: 'line_no' }, { h: 'Line', html: l => esc(l.description) + (l.change_order ? ' ' + pill('CO') : '') }, { h: 'Cost code', k: 'cost_code' },
+    <h3>Schedule of values</h3>${pas.some(p => p.status !== 'Returned') ? '' : `<p><button class="ghost sm" id="sov">${lines.some(l => !l.change_order) ? 'Change the schedule of values' : 'Set up the schedule of values'}</button> <span class="muted small">The lines the contractor bills against. They close once billing starts.</span></p>`}${table(lines, [{ h: '#', k: 'line_no' }, { h: 'Line', html: l => esc(l.description) + (l.change_order ? ' ' + pill('CO') : '') }, { h: 'Cost code', k: 'cost_code' },
       { h: 'Scheduled', num: true, v: l => money(l.scheduled_value) }, { h: 'Billed', num: true, v: l => money(billed(l)) }, { h: '', html: l => l.scheduled_value > 0 ? bar(billed(l), l.scheduled_value, 101) : '' }])}
     ${sigStrip({ title: `Construction contract ${c.contract_key}: ${c.vendor}`, stack: 'capital', kind: 'construction_contract', id: c.id, ref: '#/projects/projects', why: 'The contractor and the district sign the contract.' })}
     <h3>Change orders</h3>${table(cos, [{ h: '#', k: 'number' }, { h: 'Change', k: 'title' }, { h: 'Amount', num: true, v: x => money(x.amount) }, { h: '', html: x => status(x.status) },
       { h: '', html: x => sigButton({ title: `Change order ${x.number} on ${c.contract_key}: ${x.title}`, stack: 'capital', kind: 'change_order', id: x.id, ref: '#/projects/change-orders', why: 'The contractor, the architect and the district sign the change order.' }) }], { empty: 'None.' })}
     <h3>Pay applications</h3>${table(pas, [{ h: '#', k: 'number' }, { h: 'Period', v: p => day(p.period_to) }, { h: 'Kind', k: 'kind' }, { h: 'Due', num: true, v: p => money(p.amount_due, true) }, { h: '', html: p => status(p.status) }], { empty: 'None yet.' })}`, d => {
+    d.querySelector('#sov')?.addEventListener('click', () => sovDialog(c, lines.filter(l => !l.change_order), after));
     d.querySelector('#sc')?.addEventListener('click', () => act('mark_substantial_completion', { p_cc: id, p_date: new Date().toISOString().slice(0, 10) }, 'Substantial completion recorded').then(after));
     d.querySelector('#fa')?.addEventListener('click', () => act('accept_final', { p_cc: id }, r => `Work accepted. Retainage still held: ${money(r.retainage_held, true)}`).then(after));
     d.querySelector('#rr')?.addEventListener('click', () => formDialog(`Release retainage on ${id}`, [{ name: 'm', label: `Amount (held: ${money(c.retainage_held, true)})`, type: 'number', step: '0.01', value: c.retainage_held, required: true },
-      { name: 'n', label: 'Note', full: true }], 'Release', f => act('release_retainage', { p_cc: id, p_amount: +f.m, p_note: f.n || null }, r => `${r.id} sent to Accounts Payable as ${r.invoice}`)));
+      { name: 'n', label: 'Note', full: true }], 'Release', f => act('release_retainage', { p_cc: id, p_amount: +f.m, p_note: f.n || null }, r => r?.invoice ? `${r.id} sent to Accounts Payable as ${r.invoice}` : `${r?.id || 'It'} is approved. Send it to your finance office to pay, then record the payment.`)));
   });
 }
 
@@ -152,17 +194,20 @@ export const constructionPages = {
     const [pas, ccs, inv, P] = await Promise.all([sel('pay_apps', '*', q => q.order('submitted_at', { ascending: false })), contracts(),
       sel('invoices', 'id,status', q => q.eq('category', 'Construction pay application')), peopleNames()]);
     const I = Object.fromEntries(inv.map(i => [i.id, i.status]));
-    const unpaid = pas.filter(p => p.invoice && I[p.invoice] !== 'Paid');
-    main().innerHTML = head('Pay applications', 'Contractor billing against the schedule of values. Construction certifies the work is in place, the director approves, and the pay application becomes an Accounts Payable invoice with its prompt-payment date (Gov’t Code 2251.021).',
-        '<button class="primary" id="new">New pay application</button>') +
+    const ap = stackOn('business_office'), unpaid = pas.filter(p => ap ? p.invoice && I[p.invoice] !== 'Paid' : p.status === 'Approved');
+    main().innerHTML = head('Pay applications', 'Contractor billing against the schedule of values. Construction certifies the work is in place, the director approves, and ' + (ap ? 'the pay application becomes an Accounts Payable invoice with its prompt-payment date (Gov’t Code 2251.021).' : 'your finance office pays it by its prompt-payment date (Gov’t Code 2251.021). Record the payment here.'),
+        '<button class="primary" id="new">New pay application</button>' + (!ap && unpaid.length ? '<button class="ghost" id="topay">Download what to pay</button>' : '')) +
       kpis([{ label: 'To certify', value: pas.filter(p => p.status === 'Submitted').length, tone: 'warn' }, { label: 'To approve', value: pas.filter(p => p.status === 'Certified').length, tone: 'warn' },
-            { label: 'In Accounts Payable', value: unpaid.length, sub: money(unpaid.reduce((a, p) => a + +p.amount_due, 0)) },
+            { label: ap ? 'In Accounts Payable' : 'Waiting to be paid', value: unpaid.length, sub: money(unpaid.reduce((a, p) => a + +p.amount_due, 0)) },
             { label: 'Past the prompt-pay date', value: unpaid.filter(p => daysTo(p.due_on) < 0).length, tone: unpaid.some(p => daysTo(p.due_on) < 0) ? 'bad' : 'ok' },
             { label: 'Retainage held', value: money(ccs.reduce((a, c) => a + +c.retainage_held, 0)) }]) +
       card('Contracts', table(ccs, [{ h: 'Contract', html: c => `<a href="#" data-cc="${c.id}"><b>${esc(c.id)}</b> ${esc(c.vendor)}</a><div class="small muted">${esc(c.project)} · ${esc(c.kind)}</div>` },
         { h: 'Revised', num: true, v: c => money(c.revised_amount) }, { h: 'Billed', html: c => `${bar(c.billed_to_date, c.revised_amount, 101)}<span class="small">${c.pct_complete ?? 0}%</span>` },
         { h: 'Retainage held', num: true, v: c => `${money(c.retainage_held)} (${c.retainage_pct}%)` }, { h: 'Paid', num: true, v: c => money(c.paid_to_date) }, { h: '', html: c => status(c.status) }])) +
       payAppTable(pas, ccs, inv, P);
+    const C = Object.fromEntries(ccs.map(c => [c.id, c]));
+    bind('#topay', 'click', () => saveCsv('pay-applications-to-pay.csv', [['pay_app', p => p.id], ['contract_number', p => C[p.cc]?.contract_key], ['vendor_name', p => C[p.cc]?.vendor], ['project', p => C[p.cc]?.project],
+      ['period_to', p => p.period_to], ['work_to_date', p => p.work_to_date], ['retainage_to_date', p => p.retainage_to_date], ['amount_due', p => p.amount_due], ['due_on', p => p.due_on], ['approved_at', p => String(p.approved_at || '').slice(0, 10)]], unpaid));
     bind('#new', 'click', () => newPayApp(ccs));
     bind('[data-cc]', 'click', (e, a) => contractDialog(a.dataset.cc, () => constructionPages['Pay applications']()));
     bindPayAppActions();

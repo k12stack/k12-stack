@@ -9,8 +9,8 @@ const files = readdirSync(new URL('app/me/', root)).filter(f => f.endsWith('.js'
 const src = files.map(f => readFileSync(new URL('app/me/' + f, root), 'utf8')).join('\n');
 
 // Add a function here only when the demo answers it, in the same pull request that makes the App call it.
-const MAY_CALL = new Set(['whoami', 'switch_hat', 'start_demo', 'end_demo', 'my_work', 'my_work_review', 'my_day', 'my_measures', 'save_my_measures', 'my_processes', 'process_step',
-  'save_push_subscription', 'remove_push_subscription', 'ai_check']);
+const MAY_CALL = new Set(['whoami', 'switch_hat', 'start_demo', 'end_demo', 'my_work', 'my_work_review', 'my_day', 'my_measures', 'my_measure', 'save_my_measures', 'goals_board', 'save_goal', 'save_measure_target', 'my_thanks', 'send_thanks', 'my_links', 'my_processes', 'process_step',
+  'save_push_subscription', 'remove_push_subscription', 'ai_check', 'check_sign_in']);
 
 test('the App calls only the demo\'s own server functions', () => {
   const called = new Set([...src.matchAll(/\brpc\(\s*'([a-z_0-9]+)'/g)].map(m => m[1]));
@@ -26,15 +26,19 @@ test('the App reads no table of record and writes nothing', () => {
   assert.doesNotMatch(src, /localStorage/, 'a person\'s choices are kept in Core, not only in the browser');
 });
 
-test('the only thing the App saves is a person\'s own display choice', () => {
+test('the App saves a person\'s own display choice, and a leader\'s goals and targets, and nothing else', () => {
   const writes = [...src.matchAll(/\brpc\(\s*'([a-z_0-9]+)'/g)].map(m => m[1]).filter(f => !/^(whoami|my_|start_demo|end_demo|switch_hat)/.test(f));
+  // save_goal and save_measure_target keep the district's goals and targets (Core 0380): the server lets only the
+  // department's Director, its chief or the superintendent save one. goals_board reads them. None holds a person's number.
+  // send_thanks sends a leader's own written thank-you to someone who reports to them (Core 0384).
   // save_my_measures keeps the person's display choice. process_step is the assistant's walk-through: it reads, and on
   // the person's own yes it runs the stack's existing function with that function's own checks (Core 0211).
   // save_push_subscription and remove_push_subscription turn this device's notifications on and off (Core 0222): the
   // person's own delivery choice, like the channels they pick on the bell.
   // ai_check (Core 0072) asks whether the district allows the model on this device. It saves nothing the person chose:
   // the district's server logs that the question was asked and what it answered (app/tests/gemma.test.mjs).
-  assert.deepEqual([...new Set(writes)].sort(), ['ai_check', 'process_step', 'remove_push_subscription', 'save_my_measures', 'save_push_subscription']);
+  // check_sign_in reads the district's sign-in rules, and why a staff access that ended or is paused opens nothing (0350).
+  assert.deepEqual([...new Set(writes)].sort(), ['ai_check', 'check_sign_in', 'goals_board', 'process_step', 'remove_push_subscription', 'save_goal', 'save_measure_target', 'save_my_measures', 'save_push_subscription', 'send_thanks']);
 });
 
 test('the assistant sends nothing without the person pressing send', () => {
@@ -99,7 +103,7 @@ test('choosing a role lands on the App, and choosing another stays one tap away'
   assert.equal([...me.matchAll(/class="logo" href="\/#\/"/g)].length, 2);
   // The demo opens on its people (owner, 2026-12-22): app/front.js signs in as the role chosen and opens the App.
   assert.match(front, /if \(p\.person && p\.stack !== 'core'\) location\.href = '\/me'; else go\(p\.stack\);/, 'a role opens on its own to-dos');
-  assert.match(app, /href="\/me">Your to-dos</, 'and a district\'s own launcher links to the App');
+  assert.match(readFileSync(new URL('app/district.js', root), 'utf8'), /href="\/me">Your to-dos</, 'and a district\'s own launcher links to the App');
 });
 
 test('the sign-in screen carries the Orbit, on black, and it stops for people who ask for less motion', () => {
@@ -109,4 +113,21 @@ test('the sign-in screen carries the Orbit, on black, and it stops for people wh
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{ \.me-orbit i, \.me-orbit b \{ animation: none; \} \}/);
   assert.equal([...css.matchAll(/animation:(?! none)/g)].length, 2, 'the rings and the core are the only things in the App that move');
   assert.doesNotMatch(css, /#[0-9a-fA-F]{3,6}\b/, 'the App\'s stylesheet sets no color of its own, the Orbit included');
+});
+
+// Thomas, Dec 22: "If you have visited before and it retains your login, you need a way to change user in the settings
+// so you can check them all out." Settings is on the App and on every stack's screens, and only the demo has Change user.
+test('Settings has Change user in the demo, and never for a district\'s own account', async () => {
+  const { isDemo, demoLine } = await import('../settings.js');
+  assert.equal(isDemo({ persona: 'campus_teacher', signed_in: false }), true);
+  for (const me of [null, {}, { signed_in: true, email: 'a@example.org' }, { signed_in: true, persona: 'campus_teacher' }]) {
+    assert.equal(isDemo(me), false); assert.equal(demoLine(me, 'Teacher'), '');
+  }
+  assert.match(demoLine({ persona: 'campus_teacher' }, 'Teacher <b>'), /Teacher &lt;b&gt;<\/b>\. <a href="\/#\/">Change user<\/a>/);
+  const settings = readFileSync(new URL('app/settings.js', root), 'utf8');
+  assert.match(settings, /demo \? `<p><button type="button" class="primary" id="changeuser">/);
+  assert.match(settings, /location\.href = '\/#\/'/, 'the list of people by its own address, which never sends a returning visitor to the App');
+  for (const f of ['app/app.js', 'app/me/me.js']) { const src = readFileSync(new URL(f, root), 'utf8'); assert.ok(src.includes('${settingsBtn}') && src.includes('.openSettings({'), f); }
+  // Leaving the demo from a stack ends the demo login only: signing out would throw away the visitor's private copy
+  assert.match(readFileSync(new URL('app/app.js', root), 'utf8'), /signOut: demo \? leaveDemo : signOut/);
 });

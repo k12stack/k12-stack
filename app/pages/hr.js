@@ -2,8 +2,11 @@
 // explainer, credentials, clearances, onboarding, leave and absences, and timekeeping with a kiosk. HR sets the rate, the calendar and the leave;
 // payroll in the Business and Finance Stack pays it and docks unpaid days. Every write is a server function that
 // checks who you are (supabase/migrations/0016_hr.sql, 0019_hr_leave.sql).
-import { main, esc, money, day, sel, rpc, act, bind, pill, status, table, kpis, head, card, tabs, records, formDialog, openDialog } from '../ui.js';
+import { main, esc, money, num, day, when as at, sel, rpc, act, bind, pill, status, table, kpis, head, card, tabs, records, formDialog, openDialog, closeDialog, toast, stackOn } from '../ui.js';
+import { loadLeaving, lastDays, leavingCards, bindLeaving, leavingForm } from '../hr-leaving.js';
 import { explainWeek, flagsCell, weekApproved, clockCard, bindClock, myTimeMore, bindMyTime, addPunch, kioskPage } from '../time-screens.js';
+// What to say about payroll: it is told only when it is on here. Otherwise the person's own payroll office has to be.
+const told = (yes, no = 'Tell your payroll office.') => stackOn('business_office') ? yes : no;
 
 const strip = s => String(s ?? '').replace(' (demo)', '').replace(' (synthetic)', '');
 const TONE = { Active: 'ok', 'No expiration': 'ok', Expiring: 'warn', Critical: 'bad', Expired: 'bad' };
@@ -30,7 +33,7 @@ const reportCell = c => !c.report_track ? '' : c.reported_at ? pill(`Reported to
 
 async function people() {
   // The employee ID is not in the staff directory (0218): the server hands it to Human Resources, Payroll and its owner.
-  const [rows, ids] = await Promise.all([sel('people', 'id,full_name,title'), rpc('employee_ids').catch(() => [])]);
+  const [rows, ids] = await Promise.all([sel('people', 'id,full_name,title,active'), rpc('employee_ids').catch(() => [])]);
   const eid = Object.fromEntries((ids || []).map(x => [x.person, x.employee_id]));
   rows.forEach(r => { r.employee_id = eid[r.id] || null; });
   const by = Object.fromEntries(rows.map(p => [p.id, p]));
@@ -38,7 +41,7 @@ async function people() {
   by.$list = () => rows.slice().sort((a, b) => a.full_name.localeCompare(b.full_name));
   return by;
 }
-const personOpts = P => P.$list().map(p => ({ value: p.id, label: `${strip(p.full_name)}${p.employee_id ? ' · ' + p.employee_id : ''}` }));
+const personOpts = P => P.$list().map(p => ({ value: p.id, label: `${strip(p.full_name)}${p.employee_id ? ' · ' + p.employee_id : ''}${p.active === false ? ' (left)' : ''}` }));
 
 // The explainer: how a pay rate was figured, in the words the employee reads
 async function explain(id) {
@@ -138,8 +141,9 @@ const pages = {
   },
 
   async Positions() {
-    const [pos, R, P, creds, cals] = await Promise.all([sel('position_status', '*', q => q.order('code')), records(['location', 'account_code']), people(),
-      sel('credential_types', 'id,name'), sel('calendar_summary', 'code,school_year')]);
+    const [pos, R, P, creds, cals, going] = await Promise.all([sel('position_status', '*', q => q.order('code')), records(['location', 'account_code']), people(),
+      sel('credential_types', 'id,name'), sel('calendar_summary', 'code,school_year'), loadLeaving()]);
+    const last = lastDays(going);
     main().innerHTML = head('Positions', 'Budgeted positions by campus, filled or vacant, with the account that pays each and the certificate it requires (TEC 21.003).',
       '<button class="ghost" id="hire">Hire into a position</button><button class="primary" id="add">Add position</button>') +
       kpis([{ label: 'Positions', value: pos.length }, { label: 'Filled', value: pos.filter(p => p.status === 'Filled').length },
@@ -147,9 +151,11 @@ const pages = {
       table(pos, [{ h: 'Position', html: p => `<b>${esc(p.code)}</b> ${esc(p.title)}<div class="small muted">${esc(strip(R.$name(p.campus)) || p.department_id || '')}</div>` },
         { h: 'Calendar', k: 'calendar_code' }, { h: 'Account', v: p => strip(R.$name(p.account)) },
         { h: 'Requires', html: p => `${esc(p.credential || '')}${p.subject_area ? `<div class="small muted">${esc(p.subject_area)}${p.grade_band ? `, ${esc(p.grade_band)}` : ''}</div>` : ''}` },
-        { h: 'Held by', html: p => p.holder ? `${esc(strip(p.holder_name))}<div class="small muted">since ${day(p.holder_since)}</div>` : '<span class="muted">Vacant</span>' },
+        { h: 'Held by', html: p => p.holder ? `${esc(strip(p.holder_name))}<div class="small muted">since ${day(p.holder_since)}</div>${last[p.holder] ? pill(`Leaving ${day(last[p.holder])}`, 'warn') : ''}` : '<span class="muted">Vacant</span>' },
         { h: '', html: p => p.missing_credential ? `${pill(p.cert_status === 'Not allowed' ? 'Missing certificate: not allowed' : p.cert_status === 'Allowed' ? 'Missing certificate: allowed' : 'Missing certificate: check', CERT_TONE[p.cert_status] || 'bad')}<div class="small muted">${esc(p.cert_reason || '')}</div>` : status(p.status) },
-        { h: '', html: p => `${p.credential ? `<button class="ghost sm" data-subj="${esc(p.code)}">Subject</button> ` : ''}${p.missing_credential ? `<button class="ghost sm" data-exc="${esc(p.code)}">Permit or waiver</button> ` : ''}${p.holder ? `<button class="ghost sm" data-end="${p.holder}">Separation</button>` : ''}` }]);
+        { h: '', html: p => `${p.credential ? `<button class="ghost sm" data-subj="${esc(p.code)}">Subject</button> ` : ''}${p.missing_credential ? `<button class="ghost sm" data-exc="${esc(p.code)}">Permit or waiver</button> ` : ''}${p.holder ? `<button class="ghost sm" data-end="${p.holder}">Leaving</button>` : ''}` }]) +
+      leavingCards(going);
+    bindLeaving(going);
     bind('[data-subj]', 'click', (e, b) => { const x = pos.find(q => q.code === b.dataset.subj) || {};
       formDialog(`Subject and grades: ${x.code} ${x.title}`, [
         { name: 's', label: 'Subject', type: 'select', blank: 'Not a teaching position', options: SUBJECTS, value: x.subject_area || '' },
@@ -178,13 +184,9 @@ const pages = {
       { name: 'e', label: 'Employment', type: 'select', options: ['Full time', 'Part time', 'Substitute', 'Temporary'] },
       { name: 't', label: 'Pay type', type: 'select', options: ['Salaried', 'Hourly'] }, { name: 'x', label: 'FLSA', type: 'select', options: ['Exempt', 'Nonexempt'] }],
       'Hire', f => act('hire_employee', { p_person: f.p, p_position_code: f.c, p_starts: f.s, p_employment_type: f.e, p_pay_type: f.t, p_flsa: f.x },
-        r => r.warning || 'Hired. Payroll was told. Ask Technology to set up their accounts.'),
-      'A cleared fingerprint check (TEC 22.0831, 22.0833) and a Do Not Hire Registry check (TEC 22A.151) must be on file. Add the person in Core › People first.'));
-    bind('[data-end]', 'click', (e, b) => formDialog(`Separation: ${P.$name(b.dataset.end)}`, [
-      { name: 'd', label: 'Last day worked', type: 'date', required: true },
-      { name: 'r', label: 'Reason', type: 'select', options: ['Resignation', 'Retirement', 'End of contract', 'Non-renewal', 'Termination', 'Other'] }],
-      'Record separation', f => act('terminate_employee', { p_person: b.dataset.end, p_last_day: f.d, p_reason: f.r }, 'Recorded. Payroll was told. Ask Technology to turn off their accounts.'),
-      'The position becomes vacant. Payroll gets the last day for the final check. Their accounts stay on until Technology turns them off.'));
+        r => [r.warning || 'Hired.', told('Payroll was told.'), stackOn('technology') ? 'Technology has a ticket for their accounts.' : 'Ask Technology to set up their accounts.'].join(' ')),
+      'A cleared fingerprint check (TEC 22.0831, 22.0833) and a Do Not Hire Registry check (TEC 22A.151) must be on file. Someone who worked here before is in the list, marked “left”: hire them again on their own record. Add a new person in Core › People first.'));
+    bind('[data-end]', 'click', (e, b) => leavingForm(b.dataset.end, P.$name(b.dataset.end), going));
   },
 
   async Credentials() {
@@ -265,14 +267,19 @@ const pages = {
   },
 
   async 'Pay rates'() {
-    const [rates, P, pos, cals] = await Promise.all([sel('pay_rates', '*', q => q.order('entered_at', { ascending: false })), people(),
-      sel('position_status', 'id,code,title,calendar_code,holder'), sel('calendar_summary', 'id,code,school_year')]);
+    const [rates, P, pos, cals, files] = await Promise.all([sel('pay_rates', '*', q => q.order('entered_at', { ascending: false })), people(),
+      sel('position_status', 'id,code,title,calendar_code,holder'), sel('calendar_summary', 'id,code,school_year'), rpc('pay_rate_files', {}).catch(() => [])]);
     const C = Object.fromEntries(cals.map(c => [c.id, c]));
     const T = ['Waiting for approval', 'Approved', 'All'];
     const shown = payTab === 'Waiting for approval' ? rates.filter(r => r.status === 'Pending') : payTab === 'Approved' ? rates.filter(r => r.status === 'Approved') : rates;
     main().innerHTML = head('Pay rates', 'HR sets the rate; payroll in the Business and Finance Stack pays it. Someone who starts after the first day is paid the daily rate for the days left, spread over the checks left.',
       '<button class="primary" id="add">Enter a pay rate</button>') +
-      tabs(T, payTab) + table(shown, [{ h: 'Employee', html: r => `<b>${esc(P.$name(r.person))}</b><div class="small muted">${esc(r.basis)}</div>` },
+      tabs(T, payTab) + (payTab === 'Waiting for approval' && files?.length ? card('Files waiting for a second person', table(files, [
+        { h: 'File', html: f => `<b>${esc(f.filename || 'Pay rates')}</b><div class="small muted">Sent by ${esc(f.by || '')}, ${esc(at(f.when))}</div>` },
+        { h: 'Waiting', num: true, html: f => `${num(f.waiting)}<div class="small muted">${num(f.yearly)} yearly, ${num(f.hourly)} hourly</div>` },
+        { h: 'This year, lowest to highest', num: true, v: f => `${money(f.lowest)} to ${money(f.highest)}` },
+        { h: '', html: f => f.no ? `<span class="small muted">${esc(f.no)}</span>` : `<button class="primary sm" data-okfile="${f.file}">Approve the file</button>` }], { search: false })) : '') +
+      table(shown, [{ h: 'Employee', html: r => `<b>${esc(P.$name(r.person))}</b><div class="small muted">${esc(r.basis)}</div>` },
         { h: 'Calendar', v: r => C[r.calendar]?.code || '' }, { h: 'Starts', v: r => day(r.effective) },
         { h: 'Rate', num: true, v: r => r.pay_type === 'Salaried' ? `${money(r.annual_rate)}/yr` : `${money(r.hourly_rate, true)}/hr` },
         { h: 'Days', num: true, html: r => r.days_paid < r.contract_days ? `${r.days_paid} of ${r.contract_days} ${pill('Mid-year', 'warn')}` : esc(r.contract_days) },
@@ -282,7 +289,19 @@ const pages = {
         { empty: payTab === 'Waiting for approval' ? 'Nothing waiting for approval.' : 'No pay rates yet.' });
     bind('.tabs button', 'click', (e, b) => { payTab = b.dataset.tab; pages['Pay rates'](); });
     bind('[data-exp]', 'click', (e, b) => explain(b.dataset.exp));
-    bind('[data-ok]', 'click', (e, b) => act('approve_pay_rate', { p_id: b.dataset.ok }, 'Approved. Payroll was told.'));
+    bind('[data-okfile]', 'click', (e, b) => {   // 200 at a time (0356)
+      const f = files.find(x => x.file === b.dataset.okfile);
+      formDialog('Approve this file', [], `Approve ${num(f.waiting)} pay rates`, async () => {
+        const go = document.querySelector('#dlgform button.primary'); go.disabled = true;
+        try {
+          let done = 0, r;
+          do { r = await rpc('approve_pay_rate_file', { p_file: f.file }); if (r.allowed === false) { toast(r.reason, 'bad'); break; } done += r.approved; go.textContent = `${num(done)} approved`; } while (r.left > 0 && r.approved > 0);
+          if (done) toast(`${num(done)} pay rates approved.${r.own ? ' Yours waits for someone else.' : ''}`, 'ok');
+        } catch (err) { toast(err.message, 'bad'); }
+        closeDialog(); pages['Pay rates']();
+      }, `${esc(f.filename || 'Pay rates')}, sent by ${esc(f.by || '')}. From ${money(f.lowest)} to ${money(f.highest)} this year. Payroll is told of each one. Your own rate, if it is in the file, waits for someone else.`);
+    });
+    bind('[data-ok]', 'click', (e, b) => act('approve_pay_rate', { p_id: b.dataset.ok }, `Approved. ${told('Payroll was told.')}`));
     const held = pos.filter(p => p.holder);
     bind('#add', 'click', () => formDialog('Enter a pay rate', [
       { name: 'p', label: 'Employee and position', type: 'select', full: true, options: held.map(p => ({ value: `${p.holder}|${p.code}|${p.calendar_code || ''}`, label: `${P.$name(p.holder)} · ${p.code} ${p.title}` })) },
@@ -345,11 +364,11 @@ const pages = {
         first ? `${list(a.fml_basis?.lines).map(esc).join(' ')} Tell the employee in writing within five business days of the request (29 CFR 825.300(b)).`
           : 'Tell the employee in writing whether the leave counts as family and medical leave, within five business days of having enough to decide (29 CFR 825.300(d)).'); });
     bind('[data-yes]', 'click', (e, b) => act('approve_absence', { p_id: b.dataset.yes }, r => +r.dock_amount > 0
-      ? `Approved. ${days(r.unpaid_days)} unpaid: payroll will dock ${money(r.dock_amount, true)}.` : 'Approved. Payroll was told.'));
+      ? `Approved. ${days(r.unpaid_days)} unpaid: ${told('payroll will dock', 'tell your payroll office to dock')} ${money(r.dock_amount, true)}.` : `Approved. ${told('Payroll was told.', '')}`));
     bind('[data-no]', 'click', (e, b) => formDialog('Deny this request', [{ name: 'n', label: 'Why (the employee sees this)', required: true, full: true }],
       'Deny', f => act('deny_absence', { p_id: b.dataset.no, p_note: f.n }, 'Denied')));
     bind('[data-undo]', 'click', (e, b) => formDialog('Cancel an approved absence', [{ name: 'n', label: 'Why', required: true, full: true }],
-      'Cancel the absence', f => act('withdraw_absence', { p_id: b.dataset.undo, p_note: f.n }, 'Cancelled. The days went back to the balance; payroll was told.'),
+      'Cancel the absence', f => act('withdraw_absence', { p_id: b.dataset.undo, p_note: f.n }, `Cancelled. The days went back to the balance. ${told('Payroll was told.')}`),
       'Use this when the employee came to work after all, or the absence was entered by mistake.'));
     bind('#rec', 'click', () => requestDialog(types, P, null));
     bind('#grant', 'click', () => formDialog('Grant the year’s leave', [{ name: 'y', label: 'School year', type: 'select', options: years }],
@@ -407,7 +426,7 @@ const pages = {
     bind('[data-back]', 'click', (e, b) => formDialog('Send this week back', [{ name: 'n', label: 'What needs to change', required: true, full: true }],
       'Send back', f => act('return_timesheet', { p_id: b.dataset.back, p_note: f.n }, 'Sent back to the employee')));
     bind('[data-reopen]', 'click', (e, b) => formDialog('Reopen an approved week', [{ name: 'n', label: 'Why', required: true, full: true }],
-      'Reopen', f => act('reopen_timesheet', { p_id: b.dataset.reopen, p_reason: f.n }, 'Reopened. Payroll was told to hold these hours.'), 'HR only. Fix the punches, then approve it again.'));
+      'Reopen', f => act('reopen_timesheet', { p_id: b.dataset.reopen, p_reason: f.n }, `Reopened. ${told('Payroll was told to hold these hours.', 'Tell your payroll office to hold these hours.')}`), 'HR only. Fix the punches, then approve it again.'));
     bind('[data-void]', 'click', (e, b) => formDialog('Remove a punch', [{ name: 'n', label: 'Why', required: true, full: true }],
       'Remove', f => act('void_punch', { p_id: b.dataset.void, p_reason: f.n }, 'Removed. It stays in the log, struck through.'), 'For a duplicate or a punch on the wrong person. No one changes their own time.'));
     bind('#fixp', 'click', () => addPunch(personOpts(P)));
@@ -507,7 +526,7 @@ const pages = {
       'Save', f => act('decide_accommodation', { p_id: b.dataset.acc, p_status: f.s, p_granted: f.g || null, p_note: f.n, p_review_on: f.r || null, p_medical_on_file: !!f.m }, 'Saved'),
       'Don’t record a diagnosis or medical details. The supervisor is told only what to provide.'));
     bind('[data-board]', 'click', (e, b) => formDialog('Record the Board’s decision', [{ name: 'o', label: 'Decision', type: 'select', options: ['Board approved', 'Board declined'] },
-      { name: 'n', label: 'Board action (date and item)', required: true, full: true }], 'Record', f => act('resolve_discipline', { p_id: b.dataset.board, p_outcome: f.o, p_note: f.n }, 'Recorded. Payroll was told if pay changes.')));
+      { name: 'n', label: 'Board action (date and item)', required: true, full: true }], 'Record', f => act('resolve_discipline', { p_id: b.dataset.board, p_outcome: f.o, p_note: f.n }, `Recorded. ${told('Payroll was told if pay changes.', 'Tell your payroll office if pay changes.')}`)));
     bind('[data-rescind]', 'click', (e, b) => formDialog('Rescind this action', [{ name: 'n', label: 'Why', required: true, full: true }],
       'Rescind', f => act('resolve_discipline', { p_id: b.dataset.rescind, p_outcome: 'Rescinded', p_note: f.n }, 'Rescinded. Any docked pay is given back.')));
     bind('#newgr', 'click', () => formDialog('File a grievance for an employee', [{ name: 'p', label: 'Employee', type: 'select', options: personOpts(P), full: true },
@@ -521,14 +540,28 @@ const pages = {
   },
 
   async Onboarding() {
-    const [items, P] = await Promise.all([sel('onboarding_items', '*', q => q.order('due')), people()]);
+    const [items, P, list] = await Promise.all([sel('onboarding_items', '*', q => q.order('due')), people(), rpc('onboarding_checklist').catch(() => null)]);
+    const steps = list?.steps || [], may = !!list?.can_change;
     const who = [...new Set(items.map(i => i.person))];
     main().innerHTML = head('Onboarding', 'A checklist for each new hire. Clearance and credential items close themselves when HR records them; the employee checks off their own items in My HR.') +
       (who.length ? who.map(p => { const mine = items.filter(i => i.person === p); const done = mine.filter(i => i.done_at).length;
         return card(`${P.$name(p)} · ${done} of ${mine.length} done`, table(mine, [{ h: 'Item', k: 'label' }, { h: 'Who', v: i => i.owner === 'hr' ? 'HR' : 'Employee' },
           { h: 'Due', v: i => day(i.due) }, { h: '', html: i => i.done_at ? pill('Done', 'ok') : i.owner === 'hr' && !['clearance', 'credential', 'registry'].includes(i.item_key)
             ? `<button class="ghost sm" data-done="${i.id}">Mark done</button>` : pill('Open', 'warn') }])); }).join('')
-        : '<div class="empty">No one is onboarding right now.</div>');
+        : `<div class="empty">No one is onboarding right now.${steps.length ? ' Hire someone and their checklist starts here.' : ''}</div>`) +
+      (list ? card('The new hire checklist', table(steps, [{ h: 'Step', html: x => `${esc(x.title)}${x.closes_itself ? '<div class="small muted">Closes by itself when HR records it</div>' : ''}` }, { h: 'Who', v: x => x.who === 'hr' ? 'HR' : 'Employee' },
+        { h: 'Due', v: x => x.days === 0 ? 'The first day' : `${Math.abs(x.days)} day${Math.abs(x.days) === 1 ? '' : 's'} ${x.days < 0 ? 'before' : 'after'} the first day` },
+        { h: '', html: x => may ? `<button class="ghost sm" data-step="${esc(x.key)}">Change</button> <button class="ghost sm" data-nostep="${esc(x.key)}">Take away</button>` : '' }],
+        { search: false, empty: 'No steps yet, so hiring someone starts nothing. Add a step, or load the New hire checklist sheet on Import.' }) +
+        '<p class="small muted">Everyone hired from now on gets these steps. People already onboarding keep the steps they have.</p>', may ? '<button id="addstep">Add a step</button>' : '') : '');
+    const stepForm = x => formDialog(x ? 'Change this step' : 'Add a step', [{ name: 't', label: 'What the person reads', required: true, full: true, value: x?.title || '' },
+      { name: 'w', label: 'Who does it', type: 'select', value: x?.who || 'hr', options: [{ value: 'hr', label: 'HR' }, { value: 'employee', label: 'The employee' }] },
+      { name: 'd', label: 'Days after the first day', type: 'number', value: x?.days ?? 0, help: 'Less than 0 means before it.' }], 'Save',
+      f => act('save_onboarding_step', { p_key: x?.key || null, p_title: f.t, p_who: f.w, p_days: Math.round(+f.d || 0) }, 'Saved'));
+    bind('#addstep', 'click', () => stepForm(null));
+    bind('[data-step]', 'click', (e, b) => stepForm(steps.find(x => x.key === b.dataset.step)));
+    bind('[data-nostep]', 'click', (e, b) => { const x = steps.find(y => y.key === b.dataset.nostep);
+      if (confirm(`Take "${x.title}" off the checklist?`)) act('save_onboarding_step', { p_key: x.key, p_title: x.title, p_who: x.who, p_days: x.days, p_remove: true }, 'Taken off the checklist'); });
     bind('[data-done]', 'click', (e, b) => act('complete_onboarding_item', { p_id: b.dataset.done }, 'Done'));
   },
 
@@ -547,6 +580,7 @@ const pages = {
     try { ER = await rpc('my_relations') || {}; } catch { /* employee relations isn't set up */ }
     const erc = list(ER.cases);
     main().innerHTML = head('My HR', `${esc(strip(d.person?.name || ''))}${d.position ? ` · ${esc(d.position.title)}` : ''}${d.supervisor ? ` · reports to ${esc(strip(d.supervisor))}` : ''}`) +
+      (d.employee?.last_day && d.employee.status !== 'Terminated' ? `<div class="notice">Your last day is ${esc(day(d.employee.last_day))}. Save your pay stubs before then: your staff access ends that day.</div>` : '') +
       kpis([{ label: 'Next payday', value: cal?.next_pay ? day(cal.next_pay) : '—' },
         { label: 'Days worked this year', value: cal ? `${cal.days_worked ?? 0} of ${cal.contract_days ?? 0}` : '—', sub: cal ? `${esc(cal.code || '')} calendar` : '' },
         { label: 'Per check', value: pay.numbers?.check_amount != null ? money(pay.numbers.check_amount, true) : '—', sub: 'before deductions' },

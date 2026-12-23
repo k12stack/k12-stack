@@ -1,7 +1,8 @@
 // Time and pay (0320 to 0323): Jobs and shifts for Human Resources, My team for anyone who supervises people or a job,
 // the kiosk, the clock-in card on My day and My HR, and a substitute's days to confirm. HR's Time page is in hr.js.
 // Every write is a server function that checks who you are; this file only shows and asks.
-import { main, esc, money, day, rpc, act, bind, pill, table, kpis, head, card, tabs, sel, formDialog, openDialog, toast } from './ui.js';
+import { main, esc, money, day, rpc, act, bind, pill, table, kpis, head, card, tabs, sel, formDialog, openDialog, toast, stackOn } from './ui.js';
+const told = () => stackOn('business_office') ? 'Payroll was told.' : 'Tell your payroll office.';   // payroll hears of it only when it is on here
 import { code39Svg } from './code39.js';
 import { keepPunch, keptCount, sendKept } from './kiosk-keep.js';
 import './time-style.js';
@@ -27,7 +28,7 @@ export async function explainWeek(id) {
 }
 export const flagsCell = t => list(t.exceptions).map(e => `<div class="small">${esc(e)}</div>`).join('') + list(t.flags).map(f => `<div class="small muted">${esc(f.text)}</div>`).join('');
 export const weekApproved = r => +r.overtime_hours > 0
-  ? `Approved: ${hrs(r.regular_hours)} regular and ${hrs(r.overtime_hours)} overtime hours.${+r.comp_hours ? ` ${hrs(r.comp_hours)} hours went to comp time.` : ''}${r.comp_note ? ` ${r.comp_note}` : ''} Payroll was told.` : 'Approved. Payroll was told.';
+  ? `Approved: ${hrs(r.regular_hours)} regular and ${hrs(r.overtime_hours)} overtime hours.${+r.comp_hours ? ` ${hrs(r.comp_hours)} hours went to comp time.` : ''}${r.comp_note ? ` ${r.comp_note}` : ''} ${told()}` : `Approved. ${told()}`;
 
 // Accounts as "INST 60, T1 40": one line people can type, checked by the server. One account needs no percent.
 const readSplits = s => { const parts = String(s || '').split(',').map(x => x.trim()).filter(Boolean);
@@ -131,7 +132,7 @@ export async function subDays(el) {
     ${done.length ? `<details><summary>Confirmed in the last 30 days (${done.length})</summary>${table(done, [{ h: 'Day', v: x => day(x.day) }, { h: 'Substitute', k: 'name' }, { h: 'Campus', k: 'campus' }, { h: '', html: x => x.worked ? `${esc(x.portion)}${x.amount ? ` · ${money(x.amount, true)}` : ''}` : pill('Not worked', '') },
       { h: '', html: x => `<button class="ghost sm" data-sdu="${x.id}">Undo</button>` }])}</details>` : ''}`);
   const on = (s, fn) => el.querySelectorAll(s).forEach(b => b.addEventListener('click', () => fn(b)));
-  const send = (x, more) => act('confirm_sub_day', { p_job: x.job, p_day: x.day, ...more }, a => a.worked === false ? 'Recorded: not worked, so nothing is paid.' : `Confirmed.${a.amount ? ` ${money(a.amount, true)} goes to payroll.` : ''}`);
+  const send = (x, more) => act('confirm_sub_day', { p_job: x.job, p_day: x.day, ...more }, a => a.worked === false ? 'Recorded: not worked, so nothing is paid.' : `Confirmed.${a.amount ? ` ${money(a.amount, true)} ${stackOn('business_office') ? 'goes to payroll.' : 'is owed: tell your payroll office.'}` : ''}`);
   on('[data-sd]', b => send(w[+b.dataset.sd], { p_worked: true }));
   on('[data-sdx]', b => { const x = w[+b.dataset.sdx]; formDialog(`${x.name}, ${day(x.day)}`, [{ name: 'k', label: 'What happened', type: 'select', options: ['Half day', 'Full day', 'Didn’t work'] }, { name: 'n', label: 'Note', required: true, full: true }],
     'Save', f => send(x, f.k === 'Didn’t work' ? { p_worked: false, p_note: f.n } : { p_worked: true, p_portion: f.k, p_note: f.n })); });
@@ -211,7 +212,7 @@ export async function hrJobsPage() {
   bindJobs(J); bindGrants(G);
   bind('#addj', 'click', () => askExtraDuty({ people: P, accounts: A, hr: true, campuses: list(r.campuses) }));
   bind('#adds', 'click', () => formDialog('Split someone’s pay', [{ name: 'p', label: 'Who', type: 'select', options: opt(P), full: true }, { name: 's', label: 'From', type: 'date', required: true, value: today() }, { ...splitField(A), required: true, help: 'Each account and its percent, separated by commas. They add up to 100.' }, { name: 'n', label: 'Why', full: true }],
-    'Save', f => act('save_pay_split', { p_person: f.p, p_starts: f.s, p_splits: readSplits(f.acct), p_note: f.n || null }, 'Saved. Payroll was told.')));
+    'Save', f => act('save_pay_split', { p_person: f.p, p_starts: f.s, p_splits: readSplits(f.acct), p_note: f.n || null }, `Saved. ${told()}`)));
   bind('#addw', 'click', () => formDialog('Add a shift', [{ name: 'p', label: 'One person', type: 'select', blank: 'Or choose a position', options: opt(clockers) }, { name: 'c', label: 'Everyone in a position', type: 'select', blank: 'Or choose a person', options: list(r.positions) },
     { name: 'w', label: 'Days', type: 'select', options: [{ value: '1,2,3,4,5', label: 'Monday to Friday' }, { value: '1,2,3,4', label: 'Monday to Thursday' }, { value: '7,1,2,3,4', label: 'Sunday to Thursday' }, { value: '6,7', label: 'Saturday and Sunday' }, ...DAYS.map((d, i) => ({ value: String(i + 1), label: `${d} only` }))] },
     { name: 'a', label: 'Starts at', type: 'time', required: true }, { name: 'b', label: 'Ends at', type: 'time', required: true, help: 'Earlier than the start means the next day.' }, { name: 's', label: 'First day', type: 'date', required: true, value: today() }],
@@ -230,7 +231,7 @@ export async function hrJobsPage() {
   bind('[data-eag]', 'click', (e, b) => act('end_comp_agreement', { p_person: b.dataset.eag }, 'Ended. New overtime is paid, and the hours already held stay.'));
   bind('[data-cash]', 'click', (e, b) => formDialog('Pay out comp time', [{ name: 'h', label: 'Hours', type: 'number', step: '0.25', min: 0, required: true, value: hrs(C.find(c => c.person === b.dataset.cash)?.balance) }], 'Send for approval', f => act('cash_out_comp', { p_person: b.dataset.cash, p_hours: +f.h }, 'Sent. Someone else approves it.')));
   bind('[data-corr]', 'click', (e, b) => formDialog('Correct comp time', [{ name: 'h', label: 'Hours to add, or minus to take away', type: 'number', step: '0.25', required: true }, { name: 'n', label: 'Why', required: true, full: true }], 'Save', f => act('correct_comp_time', { p_person: b.dataset.corr, p_hours: +f.h, p_reason: f.n }, a => `Saved. The balance is ${hrs(a.balance)} hours.`)));
-  bind('[data-pok]', 'click', (e, b) => act('decide_comp_payout', { p_id: b.dataset.pok, p_approve: true }, a => `Approved. ${money(a.amount, true)} goes to payroll.`));
+  bind('[data-pok]', 'click', (e, b) => act('decide_comp_payout', { p_id: b.dataset.pok, p_approve: true }, a => `Approved. ${money(a.amount, true)} ${stackOn('business_office') ? 'goes to payroll.' : 'is owed: tell your payroll office.'}`));
   bind('[data-pno]', 'click', (e, b) => act('decide_comp_payout', { p_id: b.dataset.pno, p_approve: false }, 'Cancelled. The hours stay.'));
   bind('#addg', 'click', () => formDialog('Draft time records', [{ name: 'a', label: 'First day', type: 'date', required: true }, { name: 'b', label: 'Last day', type: 'date', required: true }], 'Draft them', f => act('build_grant_time_records', { p_from: f.a, p_to: f.b },
     a => `${a.built} drafted.${a.already_signed ? ` ${a.already_signed} already signed were left alone.` : ''}${a.weeks_open ? ` ${a.weeks_open} wait for their weeks to be approved.` : ''}`), 'Everyone with pay charged to a federal grant in the period gets a record to sign.'));

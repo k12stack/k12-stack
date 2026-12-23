@@ -225,6 +225,13 @@ struct TechnologyEquipmentView: View {
                 TEClosed(text: page.reason ?? "Equipment isn't open to you.")
             } else {
                 TEIntro(text: "Every device and every piece of network gear in one list: age against expected life, warranty, repairs and what it costs to replace. The priority score feeds the replacement plan.")
+                Section {
+                    NavigationLink {
+                        AssetFindView()
+                    } label: {
+                        Label("Find it on every list", systemImage: "magnifyingglass")
+                    }
+                }
                 if form?.canManageDevices == true, let form {
                     Section {
                         Button {
@@ -269,6 +276,9 @@ struct TechnologyEquipmentView: View {
                                   more: [r.category, r.site, r.ageWords].filter { !$0.isEmpty }.joined(separator: " · "), tone: r.flagTone)
                         }
                     }
+                    ShareListButton(stack: "technology", screen: "Equipment", records: page.rows.map { r in
+                        ListDownload.Record(title: r.tag, detail: r.name, status: r.flag, facts: [["Category", r.category], ["Campus", r.site], ["Age", r.ageWords]])
+                    })
                 } header: {
                     Text("\(page.total) items · page \(filter.page + 1) of \(filter.pages(page.total))")
                 } footer: {
@@ -338,6 +348,8 @@ private struct TechnologyEquipmentDetailView: View {
 // MARK: - Supplies
 
 struct TechnologySuppliesView: View {
+    @Environment(AppModel.self) private var app
+
     var body: some View {
         SafetyPage("Supplies", closed: "No supplies yet.", load: { () async throws -> TechnologyScreens.Supplies? in
             TechnologyScreens.Supplies(json: try await teCall(.technology_app_supplies))
@@ -376,6 +388,10 @@ struct TechnologySuppliesView: View {
                     }
                 }
                 Section("All supplies") {
+                    if s.items.isEmpty { Text("No supplies yet. Load the Technology supplies sheet on Import, or add one.").foregroundStyle(.secondary) }
+                    if s.canAdjust {
+                        Button("Add a supply") { ask(SafetyAction(TechnologyScreens.addSupplyForm(finance: app.me?.isOff("business_office") != true))) }
+                    }
                     ForEach(s.items) { item in
                         DisclosureGroup {
                             LabeledContent("Order quantity", value: TechnologyScreens.figure(item.reorderQty))
@@ -392,6 +408,7 @@ struct TechnologySuppliesView: View {
                                   tone: item.rec.tone == "ok" ? "" : item.rec.tone)
                         }
                     }
+                    ShareListButton(stack: "technology", screen: "Supplies", records: ListDownload.records(s.items))
                 }
                 Section("Recently used") {
                     if s.used.isEmpty { Text("Nothing used yet.").foregroundStyle(.secondary) }
@@ -471,6 +488,7 @@ struct TechnologyReplacementView: View {
                     ForEach(f.bySite) { s in
                         TERow(title: s.site, detail: "\(s.backlog) past life · \(TechnologyScreens.money(s.backlogCost)) backlog · \(TechnologyScreens.money(s.dueCost)) due in 5 years")
                     }
+                    ShareListButton(stack: "technology", screen: "Replacement plan", records: ListDownload.records(f.bySite))
                 }
                 Section("Highest risk") {
                     ForEach(f.topRisk) { e in
@@ -478,6 +496,7 @@ struct TechnologyReplacementView: View {
                             TERow(title: e.tag, detail: "\(e.name) · \(e.site)", more: "\(e.ageWords) · \(TechnologyScreens.money(e.replacementCost)) · priority \(Int(e.score.rounded()))")
                         }
                     }
+                    ShareListButton(stack: "technology", screen: "Replacement plan", records: ListDownload.records(f.topRisk))
                 }
                 Section {
                     if r.canBuild {
@@ -555,12 +574,14 @@ private struct TechnologyPlanLinesView: View {
                         }
                     }
                     let shown = lines.lines(in: year)
+                    let drawn: [TechnologyScreens.PlanLine] = Array(shown.prefix(400))
                     Section {
-                        ForEach(shown.prefix(400)) { l in
+                        ForEach(drawn) { l in
                             TERow(title: "\(l.tag) \(l.name)", detail: "\(l.plannedWords) · due FY\(l.dueFY) · \(TechnologyScreens.money(l.cost)) · priority \(Int(l.score.rounded()))",
                                   more: [TechnologyScreens.group(l.category), l.site, l.reason].filter { !$0.isEmpty }.joined(separator: " · "),
                                   tone: l.fy == nil ? "bad" : "")
                         }
+                        ShareListButton(stack: "technology", screen: "Replacement plan", records: ListDownload.records(drawn))
                     } footer: {
                         if shown.count > 400 { Text("Showing the first 400 of \(shown.count).") }
                     }
@@ -598,11 +619,16 @@ struct TechnologyPurchasingView: View {
             if !p.allowed {
                 TEClosed(text: p.reason ?? "Purchasing isn't open to you.")
             } else {
-                TEIntro(text: "Supplies reorder themselves. Each request goes to the IT Director, then Finance, then whoever has IT purchasing rights. At every step the system checks the rules first and recommends a decision.")
+                TEIntro(text: p.outside
+                    ? "Each request goes to the IT Director, then to your own purchasing office. K12 Stack does not check your budget or procurement law here, because Business and Finance is not on. Write the order number down when they place it, and receive it when it arrives: the stock goes up by itself."
+                    : "Supplies reorder themselves. Each request goes to the IT Director, then Finance, then whoever has IT purchasing rights. At every step the system checks the rules first and recommends a decision.")
                 TEPurchaseSection(title: "Waiting for the IT Director", lead: "The Director approves the department's purchases, with Face ID on the phone. Budget, spending pace, quantity against recent use and duplicates are checked first.",
                                   empty: "Nothing waiting for the IT Director.", list: p.at("department"), p: p, ask: ask)
-                TEPurchaseSection(title: "With Finance", lead: TechnologyScreens.financeStep, empty: "Nothing with Finance.", list: p.at("finance"), p: p, ask: ask)
-                TEPurchaseSection(title: "Ready to order", lead: "The purchase order is approved and the money is set aside. Whoever has IT purchasing rights places the order.",
+                if !p.outside || !p.at("finance").isEmpty {
+                    TEPurchaseSection(title: "With Finance", lead: TechnologyScreens.financeStep, empty: "Nothing with Finance.", list: p.at("finance"), p: p, ask: ask)
+                }
+                TEPurchaseSection(title: p.outside ? "Send out for ordering" : "Ready to order",
+                                  lead: p.outside ? "Approved by the department. Send it to your purchasing office." : "The purchase order is approved and the money is set aside. Whoever has IT purchasing rights places the order.",
                                   empty: "Nothing to order.", list: p.at("order"), p: p, ask: ask)
                 TEPurchaseSection(title: "On order", lead: "Receive an order when it arrives. Stock restocks automatically and Accounts Payable can match the invoice.",
                                   empty: "Nothing on order.", list: p.at("ordered"), p: p, ask: ask)
@@ -611,6 +637,7 @@ struct TechnologyPurchasingView: View {
                     ForEach(p.finished) { r in
                         TERow(title: "\(r.id) · \(r.title)", detail: "\(TechnologyScreens.money(r.amount, cents: true)) · \(r.stage == "received" ? "Received" : r.status)", more: r.note)
                     }
+                    ShareListButton(stack: "technology", screen: "Purchasing", records: ListDownload.records(p.finished))
                 }
             }
         }
@@ -631,7 +658,7 @@ private struct TEPurchaseSection: View {
             ForEach(list) { r in
                 VStack(alignment: .leading, spacing: 6) {
                     TERow(title: r.title, detail: "\(TechnologyScreens.money(r.amount, cents: true)) · \(r.refWords)", more: r.detailWords)
-                    Text("Step \(min(r.stepsDone + 1, 5)) of 5: \(TechnologyScreens.stageWords(r.stage))").font(.footnote).foregroundStyle(.secondary)
+                    Text("Step \(min(r.stepsDone + 1, 5)) of 5: \(r.outside && r.stage == "order" ? "Sent out" : TechnologyScreens.stageWords(r.stage))").font(.footnote).foregroundStyle(.secondary)
                     if !r.note.isEmpty || !r.requestedBy.isEmpty {
                         Text([r.note, r.requestedBy.isEmpty ? "" : "Requested by \(r.requestedBy)."].filter { !$0.isEmpty }.joined(separator: " "))
                             .font(.footnote).foregroundStyle(.secondary)
@@ -654,7 +681,7 @@ private struct TEPurchaseSection: View {
                 Label(r.stage == "department" ? "Approve or return it" : "Decide it", systemImage: "faceid")
             }
         } else if r.stage == "order" {
-            TEOnWebsite(text: TechnologyScreens.orderOnWebsite)
+            TEOnWebsite(text: r.outside ? TechnologyScreens.outsideOnWebsite : TechnologyScreens.orderOnWebsite)
         } else if r.stage == "ordered", p.canReceive, let form = TechnologyScreens.receiveForm(r) {
             Button("Receive") { ask(SafetyAction(form)) }.buttonStyle(.borderless)
         } else if let waiting = p.waitingWords(r) {
@@ -1096,6 +1123,7 @@ private struct TechnologyDiscoveryReviewView: View {
                                                  x.site, x.closet, x.ip].filter { !$0.isEmpty }.joined(separator: " · "), tone: x.tone)
                                 }
                             }
+                            .accessibilityAddTraits(picked.contains(x.id) ? .isSelected : [])
                             .buttonStyle(.plain)
                             .disabled(canManage && !x.selectable)
                         }
@@ -1742,7 +1770,7 @@ struct TechnologyTeamView: View {
                         }
                         if t.team.isEmpty { Text("No one to manage yet.").foregroundStyle(.secondary) }
                         ForEach(t.team) { member in
-                            NavigationLink { CampusPersonAccessView(person: member, canManage: t.canManage, app: "technology") } label: {
+                            NavigationLink { CampusPersonAccessView(person: member, canManage: t.canManage, app: "technology", department: "technology", departmentName: "Information Technology") } label: {
                                 TERow(title: member.name, detail: member.roles.isEmpty ? (member.title ?? "") : member.roles.joined(separator: ", "))
                             }
                         }

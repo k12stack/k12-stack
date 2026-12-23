@@ -10,6 +10,7 @@ enum LocalSettings {
     private static let languageKey = "k12.language"
     private static let helpOnPhoneKey = "k12.help.on.phone.first"
     private static let alertedKey = "k12.approvals.alerted"
+    private static let schoolKey = "k12.school.seen"
     private static let arrivalKey = "k12.arrival.campuses"
     /// The system's own list of the languages this app should use, read when the app starts.
     private static let appleLanguagesKey = "AppleLanguages"
@@ -23,6 +24,13 @@ enum LocalSettings {
     static var alertedItems: Set<String> {
         get { Set(store.stringArray(forKey: alertedKey) ?? []) }
         set { store.set(newValue.isEmpty ? nil : Array(newValue.sorted().suffix(300)), forKey: alertedKey) }
+    }
+
+    /// When a parent or a student last looked, so the phone can ask whether anything is new since. Only a time: no name,
+    /// grade or amount. Nil for staff, and cleared on sign-out.
+    static var schoolSeenAt: Date? {
+        get { store.object(forKey: schoolKey) as? Date }
+        set { store.set(newValue, forKey: schoolKey) }
     }
 
     /// For "your technician is on site": the campuses of the technician's own open work orders, each with those
@@ -104,6 +112,12 @@ enum LocalSettings {
                 store.removeObject(forKey: roomKey)
             }
         }
+    }
+
+    /// The day this visitor's practice district is deleted (0500), so the demo's first screen can offer the way back to it.
+    static var practiceUntil: Date? {
+        get { (store.object(forKey: "k12.practice.until") as? Date).flatMap { $0 > Date() ? $0 : nil } }
+        set { store.set(newValue, forKey: "k12.practice.until") }
     }
 
     /// Off unless the person turns it on. A budget answer's amounts are on the card either way.

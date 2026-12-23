@@ -816,6 +816,8 @@ public enum CampusScreens {
 
     /// How urgent, as the website's quick forms offer it.
     public static let urgencies = ["Low", "Medium", "High", "Critical"]
+    /// A work order calls its most urgent an Emergency. Until 0360 the form sent "Critical", which the server refused.
+    public static let workOrderUrgencies = ["Low", "Medium", "High", "Emergency"]
 
     /// My day's Work order for Maintenance (create_work_order) or Tech ticket for IT (create_it_ticket).
     public struct QuickRequest: Sendable, Equatable {
@@ -833,6 +835,9 @@ public enum CampusScreens {
         public init(kind: Kind) {
             self.kind = kind
         }
+
+        /// How urgent, in the words the stack that gets it takes.
+        public var urgencies: [String] { kind == .workOrder ? CampusScreens.workOrderUrgencies : CampusScreens.urgencies }
 
         public var problems: [String] {
             var out: [String] = []
@@ -1630,6 +1635,16 @@ public enum CampusScreens {
         let what = effect == "grant" ? "allowed" : (effect == "deny" ? "blocked" : "back to the job title default")
         let can = json["effective"]?.bool == true ? " (can)" : " (can't)"
         return outcome(json, "\(label): \(what)\(can).")
+    }
+
+    /// The arguments for end_staff_role (0351): the person's role at this campus or department ends today.
+    public static func endRoleArgs(person: String, department: String) -> JSONValue {
+        .object(["p_person": .string(person), "p_department": .string(department)])
+    }
+
+    /// What ending a role did. The server says so when classes are still in the person's name.
+    public static func roleEnded(_ json: JSONValue) -> (ok: Bool, words: String) {
+        outcome(json, filled(json["note"]?.string) ?? "Ended. They are off the team.")
     }
 
     /// The arguments for staff_department, adding someone to the campus team with a job title.

@@ -11,9 +11,20 @@ recommendation and connection. The website, the demo and the App follow the same
 
 **The demo opens on people, not stacks (owner, 2026-12-22).** The first page asks "Whose day do you want to see?" and
 lists each demo person once, by the kind of work they do (`app/front.js`, `app/roles.js`). Choosing one signs in as that
-person and opens the App: their to-dos, then "Where you work", which opens each stack they use as the same person. The
+person and opens the App: their to-dos, then "Stacks", which opens each stack they use as the same person. The
 list of stacks is still there, one link away, at `#/all`. The phone app's sign-in lists the same people in the same groups,
 with the same search (`DemoPeople.swift`).
+
+**Change user is in Settings (owner, 2026-12-22).** The demo reopens as the last person a visitor chose, on the web and on
+the phone, so Settings has Change user, which opens that same list. On the web Settings is beside the theme button on
+the App and on every stack's screens (`app/settings.js`), and it goes to `#/`; on the phone it is in Settings
+(`ChangeUserView`). The visitor keeps the same private copy. Start over, beside it,
+throws that copy away after asking; the web's top bar has it as well where there is room. Change user shows only in the demo: a district's own account is never
+offered it, and `start_demo` refuses one.
+
+**Stacks, not areas (owner, 2026-12-22).** The phone's home screen lists what a person can open under Stacks, closed until
+they tap it: Stacks, then each stack, then its screens. The names are the website's (`AppAreas.swift` against
+`stacks/manifest.js`). The App on the web lists the same stacks under the to-dos, folded when there are more than eight.
 
 ## The rule that decides everything else
 **The App is only an interface.** It owns no table of record, no business rule and no recommendation.
@@ -35,8 +46,10 @@ with the same search (`DemoPeople.swift`).
   zero. A person with more than one hat picks it on the line under the header ("Working as"); that calls `switch_hat`.
 - **My employee file** is the person's own records from the Employee and Human Resource stacks: pay stubs, leave,
   absences, training, credentials. It is the same answer `my_day()` gives the Employee Stack.
+- **Under the to-dos:** Help and people (My tickets, How-to guides, Directory; 0358, 0359), then Other systems, the links Technology
+  keeps for this person (`my_links`), then the person's stacks. A link opens the other system's own page and is sent nothing.
 - **Assistant bar** pinned to the bottom on both sides: one text field, a microphone, and Ask. No suggestion buttons.
-- **Theme:** an icon button for dark mode beside the tabs, and sign out next to it.
+- **Theme:** an icon button for dark mode beside the tabs, and Settings next to it, which holds Change user (in the demo) and sign out.
 
 ## To-dos
 - A to-do cannot be ticked off. It leaves the list only when the ask itself is done in its stack: approved, assigned,
@@ -60,9 +73,10 @@ with the same search (`DemoPeople.swift`).
   its cards by naming its checks and adding the correction to each reason (`name`, `fix`).
 
 ## Dashboard
-- Measures are published by stacks, never computed in the App. A person chooses which ones show; a district sets the
-  starting set for a role. A measure a person may not see is not offered to them.
+- Measures are published by stacks and put under the district's goals by Core, never computed in the App. A person starts
+  with a set for their job and chooses which ones show. A measure a person may not see is not offered to them.
 - Every number opens the records behind it (CLAUDE.md, Conventions).
+- A person's own numbers are shown to them alone. The full design is `docs/design/goal-dashboards.md`.
 
 ## Assistant
 - It runs on the server with the signed-in person's own permissions and only drafts (docs/security.md). Anything that

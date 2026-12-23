@@ -96,6 +96,11 @@ text, metadata, attachments and layers are stripped, and a check re-reads the ex
 be gone. This needs a document worker (decision P5). Every redaction names the exception it rests on and the person
 who approved it.
 
+*As built (0371).* The document worker was not needed for a PDF: the browser (or the phone) draws each page as a picture, paints the marks into the
+picture, and writes a new file of only those pictures, which a strict check rebuilds and compares byte for byte when it is made and on the server before
+each download. Marks, a second person's approval, delivery by a private link with a code, and the ledger are built; so is the public request page (0372). The
+library, payment and other kinds of file are not.
+
 **AI.** Drafts only, behind `ai_check`, through a provider-neutral interface: reading a request into a search plan,
 suggesting departments, flagging possible confidential content, suggesting redactions, finding similar past requests.
 Every suggestion says why, how sure, and what a person must approve. With no provider connected every screen still

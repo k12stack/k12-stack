@@ -75,8 +75,15 @@ final class ServerTests: XCTestCase {
 
     func testTheAppCallsOnlyTheseFunctions() {
         XCTAssertEqual(Set(ServerCall.allCases.map(\.rawValue)), [
-            "whoami", "check_sign_in", "switch_hat", "demo_people", "start_demo", "end_demo",
-            "my_work", "my_work_review", "my_measures", "my_processes", "process_step", "my_answers", "answer_step",
+            // A parent's or a student's own screens and steps, and the staff side of them (0550 to 0553). No step pays with a card.
+            "family_app", "family_screen", "family_news", "link_family_account", "student_app", "student_screen", "link_student_account",
+            "write_to_teacher", "write_to_family", "write_to_a_family", "pause_family_thread", "start_family_payment", "finish_practice_payment",
+            "report_absence", "acknowledge_progress_notice", "send_family_form", "ask_transfer", "withdraw_transfer", "send_registration",
+            "invite_family", "cancel_family_invitation", "change_family_access", "request_material_review",
+            "my_work_detail", "save_draft", "submit_work", "unsubmit_work", "my_quiz", "start_quiz", "save_quiz_answers", "hand_in_quiz",
+            "add_student_charge", "close_student_charge", "save_school_event", "cancel_school_event",
+            "whoami", "check_sign_in", "switch_hat", "demo_people", "start_demo", "end_demo", "reset_sandbox",
+            "my_work", "my_work_review", "my_measures", "my_measure", "save_my_measures", "goals_board", "save_goal", "save_measure_target", "my_thanks", "send_thanks", "my_processes", "process_step", "my_answers", "answer_step",
             "my_work_orders", "work_order_card", "update_work_order", "issue_part", "my_campuses", "set_campus_address", "asset_by_code", "create_work_order",
             "approve_absence", "deny_absence", "approve_requisition", "decide_requisition", "approve_invoice", "ai_check",
             "my_mileage", "log_tracked_mileage", "submit_expense_report", "decide_expense_report",
@@ -98,13 +105,25 @@ final class ServerTests: XCTestCase {
             "my_app_areas", "payroll_app", "payroll_run_app", "payroll_setup_app", "payroll_person_app", "approval_challenge",
             "cleanliness_scorecard", "cleanliness_walks", "record_cleanliness_inspection",
             "ss_today", "ss_door_walk", "ss_record_inspection", "ss_deficiencies", "ss_mark_fixed", "ss_recheck_deficiency", "ss_report_options", "ss_report_deficiency",
-            "my_stack_settings", "set_setting", "my_import_kinds", "import_rows",
+            "my_stack_settings", "set_setting", "my_import_kinds", "import_rows", "start_load", "add_load_rows", "stop_load", "my_loads", "load_problems",
+            "setup_board", "save_setup_task", "open_stack", "add_stacks", "turn_off_stack", "start_practice", "name_cfo", "set_setup_choice",
+            "use_practice", "load_sample", "made_up_papers", "made_up_rows", "setup_hint", "match_file", "save_match", "setup_import", "recent_loads",
+            "undo_load", "my_exports", "export_list", "export_history", "hand_over_list", "mark_handed",
+            "answer_hand_over", "take_in_hand_overs", "api_screen", "set_api", "set_api_stack", "set_api_person",
+            "make_api_key", "answer_api_key", "cancel_api_key", "allow_api_private", "stop_api_private",
+            "api_key_calls", "enter_class_grades", "enter_period_grade", "save_course", "grade_posting", "save_supply", "onboarding_checklist",
+            "save_onboarding_step",
             "signature_envelopes", "signature_envelope", "signature_remind", "signature_void", "signature_sign_link",
             "public_signature_open", "public_signature_send_code", "public_signature_prove", "public_signature_consent",
             "public_signature_decline", "signature_challenge",
             "ss_campuses", "ss_save_campus_profile", "ss_counsel", "ss_grants", "ss_grant", "ss_revoke_grant", "ss_grant_people",
             "ticket_events_list", "ticket_event", "ticket_event_save", "ticket_issue", "ticket_void", "ticket_scan",
             "tr_my_run_stops", "tr_run_riders",
+            "work_order_job", "plan_work_order", "reply_work_order", "reopen_work_order", "log_work_order_labor", "remove_work_order_labor",
+            "set_person_trade", "send_work_to_vendor", "close_vendor_job", "match_vendor_invoice", "my_requests", "work_orders_list",
+            "save_work_order_view", "delete_work_order_view", "stock_app", "save_stock_place", "move_parts", "record_stock_count",
+            "decide_stock_count", "building_registers", "save_asbestos_place", "save_asbestos_plan", "record_asbestos_check", "save_building_person",
+            "plan_pest_treatment", "pest_sign_given", "close_pest_treatment", "record_building_notice",
             "wo_app_overview", "wo_app_assets", "wo_app_inspections", "wo_app_campus_health", "wo_app_parts", "save_asset",
             "record_inspection", "rentals_app_overview", "rentals_app_requests", "rentals_app_calendar", "rentals_app_payments", "rentals_app_organizations",
             "rentals_app_venues", "rentals_app_blackouts", "rentals_app_book", "rentals_app_my_bookings", "approve_reservation", "deny_reservation",
@@ -142,6 +161,8 @@ final class ServerTests: XCTestCase {
             "save_comp_agreement", "end_comp_agreement", "correct_comp_time", "build_grant_time_records", "settle_grant_time", "sign_grant_time",
             "grant_time_challenge", "confirm_grant_time", "confirm_sub_day", "undo_sub_day",
             "acknowledge_discipline", "add_case_note", "adjust_leave", "appeal_grievance", "approve_job_description", "approve_timesheet",
+            "people_leaving", "record_departure_notice", "change_last_day", "cancel_notice", "end_access_now", "pause_access", "resume_access", "tick_departure_item",
+            "my_architect", "start_architect", "stop_architect", "architects_overview", "name_architect", "end_architect",
             "assign_investigation", "close_investigation", "complete_onboarding_item", "correct_punch", "decide_accommodation", "decide_grievance",
             "file_grievance", "flag_misconduct_evidence", "grant_annual_leave", "hire_employee", "hr_app_calendars", "hr_app_clearances",
             "hr_app_credentials", "hr_app_hiring", "hr_app_kiosk", "hr_app_leave", "hr_app_my_hiring", "hr_app_onboarding",
@@ -151,11 +172,11 @@ final class ServerTests: XCTestCase {
             "punch", "record_background_check", "record_cert_exception", "record_finding", "record_fmla_notice", "record_misconduct_report",
             "record_registry_check", "register_time_clock", "reopen_timesheet", "request_absence", "request_accommodation", "resolve_discipline",
             "retire_time_clock", "return_timesheet", "save_contract", "save_credential", "save_credential_type", "save_position",
-            "save_substitute", "set_position_subject", "set_time_pin", "submit_timesheet", "terminate_employee", "timesheet_explainer",
+            "save_substitute", "set_position_subject", "set_time_pin", "submit_timesheet", "timesheet_explainer",
             "verify_credential", "void_punch", "withdraw_absence", "campus_absences", "campus_app_access", "campus_app_leave_types",
             "campus_app_request_options", "campus_assign_sub", "campus_fill_board", "campus_job_action", "campus_job_subs", "campus_post_job",
             "campus_request_absence", "campus_staff_list", "capability_matrix", "create_it_ticket", "my_day", "my_sub_home",
-            "set_person_capability", "staff_department", "sub_accept", "sub_drop", "sub_favorite", "sub_save_profile",
+            "set_person_capability", "staff_department", "end_staff_role", "sub_accept", "sub_drop", "sub_favorite", "sub_save_profile",
             "sub_set_days", "elevate_appraiser_save", "elevate_assign", "elevate_calendar", "elevate_calibration", "elevate_calibration_attempt",
             "elevate_calibration_expert", "elevate_calibration_open", "elevate_calibration_save", "elevate_coach_assign", "elevate_coach_end", "elevate_coaches",
             "elevate_command_center", "elevate_cycle_calendar", "elevate_cycle_save", "elevate_esc_summary", "elevate_framework", "elevate_framework_adopt",
@@ -166,6 +187,14 @@ final class ServerTests: XCTestCase {
             "my_classes", "my_grading_alerts", "class_gradebook", "campus_grading_timeliness", "my_progress_notices", "notice_tracker",
             "eligibility_watch", "curriculum_library", "curriculum_item", "materials_coverage", "material_reviews", "class_tools",
             "my_connections", "learning_app_teks", "learning_app_courses", "grade_work", "save_assignment", "publish_assignment",
+            "class_page", "save_class_page", "save_unit", "post_unit", "remove_unit", "save_class_item",
+            "remove_class_item", "arrange_class_page", "post_class_update", "remove_class_update", "course_sources",
+            "copy_class", "undo_course_import", "my_grading_queue", "grading_desk", "student_work", "return_work",
+            "add_work_comment", "remove_work_comment", "forget_saved_comment", "enter_scores", "set_assignment_files",
+            "set_assignment_rubric", "my_rubrics", "save_rubric", "retire_rubric", "learning_file_path",
+            "add_learning_file", "my_quizzes", "quiz_results", "quiz_attempt", "score_quiz_answer", "allow_quiz_try",
+            "set_extra_time", "preview_quiz", "check_quiz_preview", "quiz_editor", "save_quiz", "my_question_banks",
+            "question_bank", "save_question_bank", "retire_question_bank", "save_questions", "retire_question",
             "release_grades", "draft_progress_notices", "update_progress_notice", "record_handwritten_notice", "exempt_progress_notice", "draft_twelve_week_notices",
             "decide_eligibility", "fork_curriculum_item", "use_curriculum_item", "submit_curriculum_item", "decide_curriculum_item", "finish_development_request",
             "respond_supplemental_agreement", "save_curriculum_item", "request_material_development", "offer_supplemental_agreement", "record_materials_certification", "decide_material_review",
@@ -181,6 +210,24 @@ final class ServerTests: XCTestCase {
             "save_program_deadline_rule", "save_registration_requirement", "save_schedule_section", "save_school_year", "schedule_overview", "set_case_team",
             "set_grading_period_status", "set_school_day", "set_school_year_status", "set_student_grad_plan", "sis_protection_overview", "start_registration",
             "student_roster", "student_transcript", "submit_registration", "take_attendance", "transfer_student", "withdraw_student",
+            "add_packet_paper", "assign_discipline_action", "attendance_follow_up", "attendance_follow_up_student", "attendance_letter", "attendance_packet",
+            "close_attendance_follow_up", "complete_discipline_reminder", "decide_attendance_letter", "decide_discipline_request", "decide_student_limit", "discipline_limits",
+            "draft_attendance_letter", "email_attendance_letter", "prepare_attendance_packet", "record_attendance_step", "record_letter_delivery", "record_packet_result",
+            "review_attendance_packet", "save_attendance_letter", "save_attendance_template", "save_student_limit",
+            "forms_home", "form_choices", "save_form", "submit_form", "form_version", "decide_form",
+            "close_form", "remind_form", "form_to_answer", "send_form_answer", "form_answers_list", "form_answer",
+            "decide_form_answer", "form_adults", "record_paper_answer",
+            "close_out_rental", "rental_closeouts", "energy_data_sources", "enter_utility_bill", "load_meter_readings",
+            "transfers_overview", "transfer_detail", "decide_transfer", "answer_transfer", "enter_transfer",
+            "save_transfer_seats", "athletics_overview", "athletic_team", "save_athletic_team", "save_athletic_form",
+            "set_team_coach", "set_team_player", "record_athletic_item",
+            "check_out", "check_in", "checkout_overview", "checkout_students", "checkout_student", "checkout_item",
+            "record_item_loss", "take_back_item_loss", "start_item_count", "count_items", "item_count", "close_item_count",
+            "checkout_lists", "save_material_title", "save_material_copies", "save_checkout_price", "set_checkout_campus",
+            "next_year_overview", "plan_next_year", "set_campus_feeder", "set_next_year", "approve_next_year", "rehearse_next_year", "start_next_year", "undo_next_year",
+            "registration_matches", "same_students", "mark_students_differ", "save_school_term", "remove_school_term", "comparison_history", "compare_students", "finish_comparison",
+            "student_schedule", "suggest_schedule", "place_student",
+            "staff_courses_overview", "staff_course_edit", "save_staff_course", "set_staff_course_status", "staff_course_people", "my_staff_courses", "staff_course", "start_staff_course", "do_course_step",
             "technology_app_overview", "technology_app_supplies", "technology_app_replacement", "technology_app_plan_lines", "technology_app_purchasing", "technology_app_team",
             "technology_app_automations", "equipment_search", "save_device", "request_restock", "adjust_it_stock", "create_replacement_plan",
             "adopt_replacement_plan", "archive_replacement_plan", "receive_po", "approve_department_requisition", "return_department_requisition", "team_locations",
@@ -190,9 +237,9 @@ final class ServerTests: XCTestCase {
             "cyber_incident_step", "cyber_record_training", "cyber_update_staff_training", "cyber_people_options", "cyber_save_settings", "cyber_save_app",
             "cyber_save_metric", "cyber_clear_prohibited", "cyber_audit_run",
             "business_app_screen",
-            "recognize_document", "receipt_form", "submit_receipt", "attach_card_receipt", "delivery_form", "record_delivery",
+            "recognize_document", "receipt_form", "submit_receipt", "attach_card_receipt", "delivery_form", "record_delivery", "order_lines", "record_return",
             "vendor_matches", "file_vendor_paper", "keep_document", "contract_review_form", "submit_contract_review", "contract_review",
-            "governance_app_screen", "communications_app_screen", "file_document", "add_impact_obligation", "answer_trustee_question", "approve_alert_template",
+            "governance_app_screen", "core_app_screen", "communications_app_screen", "file_document", "add_impact_obligation", "answer_trustee_question", "approve_alert_template",
             "approve_message", "attach_item_document", "build_board_packet", "cancel_message", "change_closed_record", "confirm_posting",
             "correct_segment", "decide_policy_finding", "draft_message", "draft_minutes", "edit_minutes", "file_closed_record",
             "file_policy", "link_finding_revision", "load_transcript", "mark_item_ready", "move_impact", "move_policy_revision",
@@ -203,18 +250,43 @@ final class ServerTests: XCTestCase {
             "save_obligation", "save_policy", "save_policy_revision", "save_recording", "save_training_requirement", "send_alert",
             "send_revision_to_board", "set_aside_law_change", "set_impact_policy", "set_minutes_status", "set_trustee_access", "strike_mark",
             "strike_motion", "strike_trustee_training", "submit_message", "verify_law_change", "withdraw_agenda_item", "withdraw_board_packet", "hold_meeting",
+            "pir_release", "pir_file_path", "pir_file_add", "pir_file_treat", "pir_file_remove", "pir_mark_add",
+            "pir_mark_change", "pir_released_copy", "pir_set_submit", "pir_set_take_back", "pir_save_withhold_reason", "pir_retire_withhold_reason",
+            "pir_set_decide", "pir_deliver", "pir_delivery_end", "pir_set_pull_back",
             "planning_app_screen", "pir_app_screen", "planning_app_record_meeting", "pir_attach_upload", "delegate_task", "pf_create_plan",
             "pf_submit_plan", "pf_revise_plan", "pf_copy_plan_forward", "pf_record_board_action", "pf_save_need", "pf_save_goal",
             "pf_save_objective", "pf_save_strategy", "pf_save_funding", "pf_withdraw_funding", "pf_save_action", "pf_set_strategy_status",
             "pf_record_measurement", "pf_set_addresses", "pf_save_review_window", "pf_save_committee", "pf_save_committee_member", "pf_end_committee_member",
             "pf_save_meeting", "pf_save_priority", "fp_save_grant", "fp_add_amendment", "fp_set_allocation", "fp_save_requirement",
-            "fp_activate_template", "fp_mark_not_applicable", "fp_link_plan", "pir_intake", "pir_assign", "pir_update_assignment",
+            "fp_activate_template", "fp_mark_not_applicable", "fp_link_plan", "pf_plan_paper", "pf_publish_plan", "pf_unpublish_plan", "fp_package", "pir_intake", "pir_assign", "pir_update_assignment",
             "pir_cancel_assignment", "pir_send_back", "pir_record_event", "pir_correct_event", "pir_withdraw_by_rule", "pir_update",
             "pir_note", "pir_set_status", "pir_certify", "pir_save_nonbusiness_day", "pir_remove_nonbusiness_day", "pir_set_reading",
             "pir_search_records", "pir_queue_search", "pir_cancel_search", "pir_explain_sources", "pir_decide_suggestion", "pir_suggest",
             "pir_review_items", "pir_save_connector", "pir_verify_connector", "pir_save_source", "pir_retire_source",
+            "shared_screen", "start_enrollment_outlook", "change_enrollment_figure", "save_enrollment_births", "share_enrollment_outlook",
+            "save_field_report", "sign_field_report", "add_field_report_note", "save_field_item", "fix_field_item", "close_field_item",
+            "withdraw_field_item", "add_project_file", "save_site_meeting", "save_site_action", "finish_site_action", "save_site_material",
+            "add_drawing_sheet", "share_drawing_sheet", "add_drawing_mark", "remove_drawing_mark", "save_model_link", "remove_model_link",
+            "invite_contractor", "change_contractor_access", "resend_contractor_invite", "save_sub_payment",
+            "save_facility_need", "close_facility_need", "find_facility_needs", "save_unit_cost", "save_capital_plan", "set_plan_money",
+            "pick_plan_need", "share_capital_plan", "save_campus_capacity", "save_facility_plan_part", "remove_facility_plan_part", "record_plan_presentation",
+            "save_project_cash", "load_schedule", "mark_key_date", "start_closeout", "save_closeout_item", "decide_closeout_item",
+            "save_handover_equipment", "hand_over_equipment",
+            "start_attendance_map", "save_attendance_area", "remove_attendance_area", "load_attendance_areas", "put_away_attendance_map", "adopt_attendance_map",
+            "count_homes_into_blocks",
             "mfa_status", "mfa_verified", "mfa_turn_off", "mfa_rules", "mfa_resets_list", "mfa_reset_request", "mfa_reset_decide",
             "backup_overview",
+            "reply_it_ticket", "close_my_ticket", "find_guides", "guides_for_request", "read_guide", "mark_guide", "guide_desk", "save_guide",
+            "decide_guides", "retire_guide", "staff_directory", "save_staff_contact", "leave_out_of_directory", "my_links", "links_kept", "save_link",
+            "public_board_screen", "public_districts", "public_portals", "acknowledge_hold", "add_grievance_file", "add_hold_custodians",
+            "add_my_grievance_file", "approve_destruction", "approve_legal_change", "ask_trustee_question", "assign_grievance", "assign_legal_role",
+            "board_paper", "cancel_destruction", "classify_records", "confirm_copy_destroyed", "decide_district_grievance", "end_legal_role",
+            "enter_grievance", "enter_grievance_appeal", "execute_destruction", "extend_hold_scope", "file_closed_paper", "file_public_grievance",
+            "grievance_file", "my_grievance_file", "my_grievance_step", "note_grievance", "open_closed_paper", "place_hold",
+            "propose_legal_change", "record_grievance_hearing", "release_closed_paper", "release_hold", "remove_closed_paper", "request_destruction",
+            "review_hold", "send_grievance_back", "set_grievance_hearing", "set_grievance_named", "set_policy_public", "step_aside_from_grievance",
+            "trustee_closed_paper", "trustee_paper", "withdraw_trustee_question", "board_file_path", "my_grievance_file_path", "link_trustee_account",
+            "district_copies_overview", "reporting_copy_overview", "log_list_download", "asset_find",
         ])
     }
 
@@ -229,6 +301,40 @@ final class ServerTests: XCTestCase {
         let body = try JSONValue.parse(try XCTUnwrap(request.httpBody))
         XCTAssertEqual(body["p_key"]?.string, "procurement.stock")
         XCTAssertEqual(body["p_args"], json(#"{"facts": {}}"#))
+    }
+
+    func testAPublicPageNeedsNoSignInAndNothingElseIsReadWithoutOne() throws {
+        let requests = ServerRequests(address: try address())
+        let made = try XCTUnwrap(requests.publicRPC(.public_board_screen, args: json(#"{"p_district": "demo", "p_screen": "Policies"}"#)))
+        XCTAssertEqual(made.url?.path, "/rest/v1/rpc/public_board_screen")
+        XCTAssertNil(made.value(forHTTPHeaderField: "Authorization"))
+        XCTAssertNil(requests.publicRPC(.governance_app_screen, args: .null))
+        XCTAssertEqual(ServerCall.allCases.filter(\.isPublic), [.public_board_screen, .public_districts, .public_portals])
+    }
+
+    func testSomeoneWithNoStaffAccountSignsInWithACodeEmailedToThem() throws {
+        let requests = ServerRequests(address: try address())
+        let ask = try XCTUnwrap(requests.emailCode(" Lee@Families.example "))
+        XCTAssertEqual(ask.url?.path, "/auth/v1/otp")
+        XCTAssertEqual(try JSONValue.parse(try XCTUnwrap(ask.httpBody))["email"], .string("lee@families.example"))
+        XCTAssertNil(requests.emailCode("lee@families"))
+        let check = try XCTUnwrap(requests.checkEmailCode("lee@families.example", code: "123 456"))
+        XCTAssertEqual(check.url?.path, "/auth/v1/verify")
+        XCTAssertEqual(try JSONValue.parse(try XCTUnwrap(check.httpBody))["token"], .string("123456"))
+        XCTAssertNil(requests.checkEmailCode("lee@families.example", code: "12"))
+    }
+
+    func testAStoredFileIsReadStoredAndRemovedOnlyAtItsOwnPlace() throws {
+        let requests = ServerRequests(address: try address())
+        let org = "11111111-2222-3333-4444-555555555555", sha = String(repeating: "ab", count: 32)
+        let file = StoredFile(bucket: StoredFile.boardBucket, path: "\(org)/grievance/\(org)/\(sha).pdf")
+        XCTAssertEqual(requests.readStored(file, accessToken: "t")?.url?.path, "/storage/v1/object/authenticated/board-files/\(file.path)")
+        XCTAssertEqual(requests.putStored(file, data: Data([1]), accessToken: "t")?.value(forHTTPHeaderField: "Content-Type"), "application/pdf")
+        XCTAssertEqual(requests.removeStored(file, accessToken: "t")?.httpMethod, "DELETE")
+        let other = StoredFile(bucket: "elsewhere", path: file.path)
+        XCTAssertNil(requests.readStored(other, accessToken: "t"))
+        XCTAssertNil(requests.removeStored(other, accessToken: "t"))
+        XCTAssertNil(requests.sample(file), "Only the demo's own papers come from the website")
     }
 
     func testAFunctionWithNoArgumentsSendsAnEmptyObject() throws {

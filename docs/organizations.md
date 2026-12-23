@@ -36,6 +36,11 @@ Only these work across organizations. Each is short and covered by tests:
 - `reset_sandbox`: throws away your own sandbox
 - `my_organizations`: lists the organizations you belong to
 - `_enable_stacks`: turns stacks on in your organization, copying the demo district's approval rules as a starting point
+- Starting a district (0500; approved by the owner, Dec 23, 2026). Each runs before the new district exists, or looks only at the caller's own practice district. `core/tests/before_a_district_demo.test.sql` checks what a stranger gets from each:
+  - `_build_organization`, `_starting_district` and `_stack_needs`: make the new district and copy its starting settings from the demo district, as `create_organization` did in one piece before. Never from a district that people use: a server with no demo copies the untouched one its migrations made, or refuses
+  - `start_practice` and `use_practice`: a visitor's own practice district, made, opened and left
+  - `_signup_state`: whether a new district may start here. An invitation shows only to an address that Google or Microsoft vouches for
+  - The API's functions (0545) are not on this list. They run behind the wall, in the district the key itself names, and a wrong key gets one sentence whatever is or isn't there
 - The public job board (HR hiring; approved by the owner, Nov 2026):
   - `public_jobs`, `public_job` and `public_districts`: published postings from every district, for k12stack.org/jobs
   - `_hire_orgs` and `my_applications`: a signed-in candidate's own applications across districts

@@ -150,6 +150,7 @@ struct HelpChatView: View {
                         .scaledToFill()
                         .frame(width: 56, height: 56)
                         .clipShape(RoundedRectangle(cornerRadius: 8))
+                        .accessibilityHidden(true)
                     Text("This photo goes with your next question.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
@@ -168,22 +169,24 @@ struct HelpChatView: View {
                     .foregroundStyle(.orange)
             }
             HStack(alignment: .bottom, spacing: 10) {
-                Menu {
-                    if UIImagePickerController.isSourceTypeAvailable(.camera) {
-                        Button {
-                            camera = true
-                        } label: {
-                            Label("Take a photo", systemImage: "camera")
+                if model.me?.visitor != true {
+                    Menu {
+                        if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                            Button {
+                                camera = true
+                            } label: {
+                                Label("Take a photo", systemImage: "camera")
+                            }
                         }
+                        PhotosPicker(selection: $picked, matching: .images) {
+                            Label("Choose a photo", systemImage: "photo.on.rectangle")
+                        }
+                    } label: {
+                        Image(systemName: "camera.fill")
+                            .font(.title3)
                     }
-                    PhotosPicker(selection: $picked, matching: .images) {
-                        Label("Choose a photo", systemImage: "photo.on.rectangle")
-                    }
-                } label: {
-                    Image(systemName: "camera.fill")
-                        .font(.title3)
+                    .accessibilityLabel("Add a photo")
                 }
-                .accessibilityLabel("Add a photo")
                 TextField("Ask about this work order", text: $draft, axis: .vertical)
                     .lineLimit(1...4)
                     .textFieldStyle(.roundedBorder)

@@ -78,12 +78,13 @@ const pages = {
   // ---------------------------------------------------------------- the briefing before a meeting
   async 'Meeting briefing'() {
     const id = qp().get('m');
-    const o = await soft(rpc('governance_meeting_briefing', { p_meeting: id || null }), null);
-    if (!o) return noRole('Meeting briefing');
-    if (o.allowed === false) { main().innerHTML = head('Meeting briefing', esc(o.reason || 'No meeting is planned.')); return; }
+    let why = '';
+    const o = await rpc('governance_meeting_briefing', { p_meeting: id || null }).catch(e => { why = e.message; return null; });
+    if (!o && !why) return noRole('Meeting briefing');
+    if (!o) { main().innerHTML = head('Meeting briefing', `${esc(why)} ${why === 'No meeting is planned.' ? `<a href="${go('agendas')}">Plan a meeting</a>, or load the Board meeting schedule on <a href="#/governance/import">Import</a>.` : ''}`); return; }
     const m = o.meeting, v = o.overview || {}, mo = o.money || {};
     main().innerHTML = head(`Briefing: ${day(m.date)} ${m.kind} meeting`, `${esc(inDays(m.days))}${m.place ? ' · ' + esc(m.place) : ''}. ${esc(o.assembled)}`,
-        (o.choices || []).length > 1 ? `<select id="pick">${o.choices.map(c => `<option value="${esc(c.id)}" ${c.id === m.id ? 'selected' : ''}>${esc(c.label)}</option>`).join('')}</select>` : '') +
+        (o.choices || []).length > 1 ? `<select id="pick" aria-label="Meeting">${o.choices.map(c => `<option value="${esc(c.id)}" ${c.id === m.id ? 'selected' : ''}>${esc(c.label)}</option>`).join('')}</select>` : '') +
       kpis([{ label: 'Items', value: num(v.items || 0), sub: `${num(v.ready || 0)} ready` }, { label: 'For approval', value: num(v.approvals || 0), sub: `${num(v.consent || 0)} on consent` },
         { label: 'Money on the agenda', value: mo.total != null ? money(mo.total) : 'None', sub: `${plural(mo.items || 0, 'item', 'items')} with an amount` },
         { label: 'Closed-session items', value: num(v.closed || 0), sub: 'counted, never described here' }]) +

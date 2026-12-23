@@ -49,10 +49,13 @@ export function geo(data) {
   const areas = (data?.areas || []).filter(a => a.active !== false && Array.isArray(a.shape) && a.shape.length >= 3)
     .map(a => ({ ...a, ring: a.shape.map(p => [Number(p[1]), Number(p[0])]) }));   // kept latitude first, drawn longitude first
   const campuses = (data?.campuses || []).filter(placed);
+  // attendance areas (0480): the campus's name and a colour by campus, never a count and never a student
+  const zones = (data?.zones || []).filter(z => Array.isArray(z.shape) && z.shape.length >= 3).map(z => ({ ...z, ring: z.shape.map(p => [Number(p[1]), Number(p[0])]) }));
   const buses = (data?.buses || []).filter(placed);   // the Live buses tab (0243): where each bus last reported, and its number
   return {
     areas: collection(areas.map(a => ({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [[...a.ring, a.ring[0]]] },
       properties: { id: a.id, name: a.name, counts: a.counts === true } }))),
+    zones: collection(zones.map(z => ({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [[...z.ring, z.ring[0]]] }, properties: { id: z.id, name: z.name, color: Number(z.color || 0) % 5 } }))),
     campuses: collection(campuses.map(c => ({ type: 'Feature', geometry: { type: 'Point', coordinates: at(c) }, properties: { id: c.id, name: c.name } }))),
     depots: collection(depots.map(d => ({ type: 'Feature', geometry: { type: 'Point', coordinates: at(d) }, properties: { id: d.id, name: d.name } }))),
     stops: collection(stops.map(s => ({ type: 'Feature', geometry: { type: 'Point', coordinates: at(s) },
@@ -61,7 +64,7 @@ export function geo(data) {
       properties: { id: r.id, name: r.name, route: r.route } }))),
     buses: collection(buses.map(b => ({ type: 'Feature', geometry: { type: 'Point', coordinates: at(b) },
       properties: { id: b.vehicle, name: String(b.bus ?? ''), late: b.late === true } }))),
-    points: [...depots.map(at), ...stops.map(at), ...campuses.map(at), ...areas.flatMap(a => a.ring), ...buses.map(at)],
+    points: [...depots.map(at), ...stops.map(at), ...campuses.map(at), ...areas.flatMap(a => a.ring), ...zones.flatMap(z => z.ring), ...buses.map(at)],
   };
 }
 
@@ -119,7 +122,7 @@ export function style(C, tiles, origins = own()) {
 function colours() {
   const css = getComputedStyle(document.documentElement), v = n => css.getPropertyValue(n).trim();
   return { land: v('--surface-subtle'), water: v('--brand-subtle'), road: v('--line-strong'), ink: v('--ink'), line: v('--line'),
-    brand: v('--brand'), surface: v('--surface'), muted: v('--ink-muted'), warn: v('--warning'), bad: v('--danger') };
+    brand: v('--brand'), surface: v('--surface'), muted: v('--ink-muted'), warn: v('--warning'), bad: v('--danger'), zones: [1, 2, 3, 4, 5].map(i => v('--viz-' + i)) };
 }
 
 let libP = null, pmP = null, protocol = null;
@@ -197,7 +200,16 @@ export async function draw(el, data, opt = {}) {
 
   let chosen = opt.selected || null, pin = null;
   const on = () => ['==', ['get', 'id'], chosen || ''];
+  const zoneColour = ['match', ['get', 'color'], 0, C.zones[0], 1, C.zones[1], 2, C.zones[2], 3, C.zones[3], C.zones[4]];
+  let outline = null;       // the corners being drawn, when someone is drawing an area
+  const traced = () => { const c = outline?.points || []; return collection([...(c.length > 1 ? [{ type: 'Feature', geometry: c.length > 2 ? { type: 'Polygon', coordinates: [[...c, c[0]]] } : { type: 'LineString', coordinates: c }, properties: {} }] : []),
+    ...c.map(p => ({ type: 'Feature', geometry: { type: 'Point', coordinates: p }, properties: {} }))]); };
+  map.on('click', e => { if (!outline) return; outline.points.push([Number(e.lngLat.lng.toFixed(6)), Number(e.lngLat.lat.toFixed(6))]); map.getSource('trace')?.setData(traced()); outline.told(outline.points.length); });
   map.on('load', () => {
+    // Attendance areas (0480), under everything: a light wash in the campus's colour, its edge, and its name.
+    map.addSource('zones', { type: 'geojson', data: g.zones });
+    map.addLayer({ id: 'zones', type: 'fill', source: 'zones', paint: { 'fill-color': zoneColour, 'fill-opacity': 0.2 } });
+    map.addLayer({ id: 'zone-lines', type: 'line', source: 'zones', layout: { 'line-join': 'round' }, paint: { 'line-color': zoneColour, 'line-width': 2 } });
     // Hazardous areas go under everything else: an outline and a light wash. One that does not count today is dashed.
     map.addSource('areas', { type: 'geojson', data: g.areas });
     map.addSource('campuses', { type: 'geojson', data: g.campuses });
@@ -219,6 +231,11 @@ export async function draw(el, data, opt = {}) {
     map.addLayer({ id: 'campus-names', type: 'symbol', source: 'campuses', layout: label, paint: ink });
     map.addLayer({ id: 'depot-names', type: 'symbol', source: 'depots', layout: label, paint: ink });
     map.addLayer({ id: 'stop-names', type: 'symbol', source: 'stops', minzoom: 11, layout: label, paint: ink });
+    map.addLayer({ id: 'zone-names', type: 'symbol', source: 'zones', layout: { ...label, 'text-anchor': 'center', 'text-offset': [0, 0], 'text-size': 13 }, paint: ink });
+    map.addSource('trace', { type: 'geojson', data: traced() });
+    map.addLayer({ id: 'trace-fill', type: 'fill', source: 'trace', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': C.brand, 'fill-opacity': 0.15 } });
+    map.addLayer({ id: 'trace-line', type: 'line', source: 'trace', filter: ['!=', ['geometry-type'], 'Point'], paint: { 'line-color': C.brand, 'line-width': 2.5 } });
+    map.addLayer({ id: 'trace-points', type: 'circle', source: 'trace', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 5, 'circle-color': C.surface, 'circle-stroke-color': C.brand, 'circle-stroke-width': 2.5 } });
     // Buses (0243) go on top: a dot with its number, in the danger colour when its run is late.
     map.addSource('buses', { type: 'geojson', data: g.buses });
     map.addLayer({ id: 'buses', type: 'circle', source: 'buses', paint: { 'circle-radius': 9, 'circle-color': ['case', ['==', ['get', 'late'], true], C.bad, C.ink],
@@ -245,6 +262,11 @@ export async function draw(el, data, opt = {}) {
       const tell = () => { const p = pin.getLngLat(); if (opt.onDrag) opt.onDrag({ lat: Number(p.lat.toFixed(6)), lng: Number(p.lng.toFixed(6)) }); };
       pin.on('dragend', tell); tell(); },
     cancel() { if (pin) { pin.remove(); pin = null; } },
+    // Drawing an area: each press adds a corner. told(count) hears each one; corners() is latitude first, the way it is kept.
+    trace(told) { outline = { points: [], told }; map.getCanvas().style.cursor = 'crosshair'; },
+    back() { if (outline?.points.length) { outline.points.pop(); map.getSource('trace')?.setData(traced()); outline.told(outline.points.length); } },
+    corners() { return (outline?.points || []).map(([x, y]) => [y, x]); },
+    untrace() { outline = null; map.getCanvas().style.cursor = ''; map.getSource('trace')?.setData(traced()); },
     remove() { watch.disconnect(); api.cancel(); try { map.remove(); } catch { /* already gone */ } if (live === api) live = null; },
   };
   live = api;

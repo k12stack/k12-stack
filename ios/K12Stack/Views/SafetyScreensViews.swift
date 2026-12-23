@@ -107,6 +107,7 @@ extension SafetyPage where Top == EmptyView {
 struct SafetyFormView: View {
     let action: SafetyAction
     let finished: (String) -> Void
+    @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     @State private var values: [String: String] = [:]
     @State private var started = false
@@ -117,7 +118,7 @@ struct SafetyFormView: View {
     var body: some View {
         Form {
             if !action.intro.isEmpty {
-                Section { Text(action.intro).font(.footnote).foregroundStyle(.secondary) }
+                Section { Text(said(action.intro)).font(.footnote).foregroundStyle(.secondary) }
             }
             Section {
                 ForEach(action.fields) { field in
@@ -162,8 +163,13 @@ struct SafetyFormView: View {
             Button(action.submit) { Task { await send() } }
             Button("Not now", role: .cancel) {}
         } message: {
-            Text(action.confirm ?? "")
+            Text(said(action.confirm ?? ""))
         }
+    }
+
+    /// Where payroll is done somewhere else, the person is asked to tell that office instead of being told it knows.
+    private func said(_ words: String) -> String {
+        app.me?.isOff("business_office") == true ? HRScreens.payrollElsewhere(words) : words
     }
 
     private func binding(_ name: String) -> Binding<String> {
@@ -185,23 +191,34 @@ struct SafetyFormView: View {
                 last = reply
             }
             problem = nil
-            finished(action.done(last))
+            finished(said(action.done(last)))
         } catch {
             problem = Assistant.message(error)
         }
     }
 }
 
-private struct SafetyFieldRow: View {
+struct SafetyFieldRow: View {
     let field: SafetyScreens.Field
     @Binding var value: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
+            // A field's own prompt goes away once something is in it, so its name stays above
+            if typed, !value.isEmpty {
+                Text(field.label).font(.caption).foregroundStyle(.secondary).accessibilityHidden(true)
+            }
             control
             if !field.help.isEmpty {
                 Text(field.help).font(.caption).foregroundStyle(.secondary)
             }
+        }
+    }
+
+    private var typed: Bool {
+        switch field.kind {
+        case .text, .longText, .number: return true
+        default: return false
         }
     }
 
@@ -219,7 +236,7 @@ private struct SafetyFieldRow: View {
         case .longText:
             TextField(prompt, text: $value, axis: .vertical).lineLimit(2...6)
         case .number:
-            TextField(prompt, text: $value).keyboardType(.numberPad)
+            TextField(prompt, text: $value).keyboardType(.decimalPad)
         case .yesNo:
             Picker(field.label, selection: $value) {
                 Text(noAnswer).tag("")
@@ -2465,6 +2482,7 @@ struct SafetyRulesView: View {
                         }
                     }
                 }
+                ShareListButton(stack: "safety", screen: "What the rules ask", records: ListDownload.records(r.sources))
             }
             Section("How long records are kept") {
                 ForEach(r.retention) { k in

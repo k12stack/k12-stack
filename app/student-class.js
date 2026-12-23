@@ -1,0 +1,144 @@
+// The student portal's class page, work and quizzes, and what a family sees of them (0400 to 0402). Loaded by portal.js
+// when one is opened. A comment from the teacher shows here once the work is graded or sent back; there is no messaging
+// between a student and one adult anywhere in this file, on purpose (docs/design/lms.md).
+import './class-style.js';
+import { $, esc, rpc, toast, day, when, pill, openDialog } from './ui.js';
+import { richText, plainWords } from './rich-text.js';
+import { fileList, linkList, bindFiles, gather, showPages } from './class-files.js';
+import { questionForm, questionMarked, wireQuestions, readAnswers } from './quiz-view.js';
+
+const list = v => Array.isArray(v) ? v : [];
+const n1 = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+const SAY = { graded: ['Graded', 'ok'], excused: ['Excused', ''], missing: ['Missing', 'bad'], submitted: ['Turned in, not graded yet', 'warn'], submitted_late: ['Turned in late, not graded yet', 'warn'],
+  returned: ['Sent back to fix', 'warn'], not_graded: ['Not graded yet', ''], draft: ['Started', ''], not_started: ['Not started', ''] };
+export const stateWord = s => { const [t, tone] = SAY[s] || [s, '']; return pill(t, tone); };
+
+// ---------------------------------------------------------------- one piece of work, for a student or a family
+const rubricTable = (rub, marks) => list(rub).length ? `<details ${marks ? 'open' : ''}><summary>How it is scored</summary><div class="tablewrap" tabindex="0" role="region" aria-label="Rubric"><table class="worktable"><thead><tr><th>What the teacher looks at</th><th>Levels</th></tr></thead><tbody>${rub.map(c => { const m = marks?.[c.id];
+  return `<tr><th scope="row">${esc(c.title)}${c.about ? `<div class="small muted">${esc(c.about)}</div>` : ''}</th><td>${c.levels.map(l => { const on = m && +m.points === +l.points; return `<div class="small">${on ? '<b>✓ ' : ''}${esc(l.label)}, ${n1(+l.points, 'point')}${l.about ? `: ${esc(l.about)}` : ''}${on ? '</b>' : ''}</div>`; }).join('')}${m?.note ? `<div class="small"><b>Note:</b> ${esc(m.note)}</div>` : ''}</td></tr>`; }).join('')}</tbody></table></div></details>` : '';
+function asked(w) { const a = w.assignment;
+  return `${a.instructions ? richText(a.instructions) : '<p class="muted">No written instructions.</p>'}${fileList(a.files)}${linkList(a.links)}${list(a.teks).length ? `<p class="small muted">TEKS: ${a.teks.map(t => `<span title="${esc(t.statement)}">${esc(t.code)}</span>`).join(', ')}</p>` : ''}${rubricTable(a.rubric, w.grade?.rubric && Object.keys(w.grade.rubric).length ? w.grade.rubric : null)}`; }
+function result(w) { const g = w.grade, a = w.assignment, com = list(w.comments);
+  return (g ? `<section class="card"><h2>${g.excused ? 'Excused' : g.missing ? 'Marked missing' : g.score != null ? `${+a.points ? `${Math.round(g.score / a.points * 1000) / 10}%, ` : ''}${+g.score}${+a.points ? ` of ${+a.points}` : ''}` : 'Graded'}</h2>${g.feedback ? `<p>${esc(g.feedback).replace(/\n/g, '<br>')}</p>` : ''}</section>` : '') +
+    (com.length ? `<section class="card"><h2>Comments on the work</h2><ul class="comments">${com.map((c, i) => `<li data-c="${esc(c.id)}"><span class="cno">${i + 1}</span><div>${esc(c.body)}<div class="small muted">${c.file ? esc(list(w.work?.files).find(f => f.id === c.file)?.name || 'An earlier file') + (c.page ? `, page ${c.page}` : '') : 'The whole piece'}</div></div></li>`).join('')}</ul></section>` : ''); }
+function handedIn(w, title = 'What was turned in') { const s = w.work; if (!s?.submitted_at) return '';
+  return `<section class="card"><h2>${title}</h2><p class="small muted">${esc(when(s.submitted_at))}${s.late ? ' · late' : ''}${s.receipt ? ` · receipt ${esc(s.receipt)}` : ''}</p>${s.note ? `<p><b>Note:</b> ${esc(s.note)}</p>` : ''}${s.body ? richText(s.body) : ''}${linkList(s.links)}
+    ${list(s.files).map(f => `<h3>${esc(f.name)} <button type="button" class="linkbtn small" data-file="${esc(f.id)}">Open</button></h3><div data-pages="${esc(f.id)}"></div>`).join('')}</section>`; }
+/** Shows the pages of what was turned in, with the teacher's comments on the spots they are about. */
+function drawPages(root, w) {
+  for (const f of list(w.work?.files)) { const box = root.querySelector(`[data-pages="${CSS.escape(f.id)}"]`); if (box) showPages(box, f, (frame, n) => list(w.comments).forEach((c, i) => {
+    if (c.file !== f.id || +c.page !== n || c.x == null) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'pin'; b.style.left = `${c.x * 100}%`; b.style.top = `${c.y * 100}%`; b.textContent = i + 1; b.setAttribute('aria-label', `Comment ${i + 1}: ${c.body}`);
+    b.addEventListener('click', () => toast(c.body)); frame.append(b); })); }
+  bindFiles(root, [...list(w.assignment.files), ...list(w.work?.files)]);
+}
+
+/** Saves what is waiting when the person leaves: another page here, another tab, or the phone put away. */
+function onLeave(form, save) {
+  const go = e => { if (e.type === 'hashchange' || document.hidden) save(); if (!form.isConnected || e.type === 'hashchange') { document.removeEventListener('visibilitychange', go); window.removeEventListener('hashchange', go); } };
+  document.addEventListener('visibilitychange', go); window.addEventListener('hashchange', go);
+}
+
+/** The student portal's inner pages. ctx: { d, s, shell } from portal.js. */
+export async function studentPage(ctx, kind, id) {
+  const home = `#/d/${ctx.d.slug}/student`, back = '<p><a href="' + esc(home) + '">Back to my classes</a></p>';
+  const page = html => ctx.shell(ctx.d, html, ctx.s), fail = e => page(`${back}<section class="hero"><h1>That didn't open</h1><p>${esc(e.message)}</p></section>`);
+  try { return await ({ work: workPage, quiz: quizPage, class: classPage }[kind])({ ...ctx, home, back, page }, id); } catch (e) { fail(e); }
+}
+
+async function workPage(x, id) {
+  const w = await rpc('my_work_detail', { p_assignment: id }), a = w.assignment, s = w.work || {};
+  if (a.kind === 'quiz') return quizPage(x, id);
+  const again = () => workPage(x, id), online = a.submission_type === 'online';
+  x.page(`<p><a href="${esc(x.home)}/class/${esc(a.class)}">${esc(a.class_name)}</a> · <a href="${esc(x.home)}">My classes</a></p><section class="hero"><h1>${esc(a.title)}</h1><p>${a.due_at ? `Due ${esc(when(a.due_at))}` : 'No due date'}${a.points != null ? ` · ${+a.points} points` : ''} ${stateWord(w.state)}</p></section>
+    ${s.returned_note && w.can_turn_in ? `<div class="notice"><b>Your teacher sent this back:</b> ${esc(s.returned_note)}</div>` : ''}
+    <section class="card"><h2>What to do</h2>${asked(w)}</section>${result(w)}
+    ${w.can_turn_in ? `<section class="card"><h2>Your work</h2><form id="ti"><label>Write here, if you want to<textarea name="body" rows="8">${esc(s.body || '')}</textarea></label><div id="gat"></div>
+      <label>A note to go with it<input name="note" maxlength="1000" value="${esc(s.note || '')}" placeholder="Anything your teacher should know about this work"></label><p class="small muted" id="saved" role="status">Your work saves by itself until you turn it in.</p>
+      <div class="formactions"><button class="primary">Turn it in</button></div></form></section>${handedIn({ ...w, work: { ...s, ...(list(w.history)[0] || {}) } }, 'What you turned in before')}` : handedIn(w)}
+    ${w.can_take_back ? '<p><button class="ghost" id="takeback">Take it back to change it</button> <span class="small muted">You can do this until your teacher grades it.</span></p>' : ''}
+    ${!online ? `<p class="muted">${a.submission_type === 'in_class' ? 'You turn this one in at school, on paper.' : 'There is nothing to turn in for this one.'}</p>` : ''}
+    <p class="small muted">Work your teacher hasn't graded yet never counts against you.</p>`);
+  const root = $('#app'); drawPages(root, w.can_turn_in ? { ...w, work: { ...s, ...(list(w.history)[0] || {}) } } : w);
+  root.querySelector('#takeback')?.addEventListener('click', async () => { try { await rpc('unsubmit_work', { p_assignment: id }); toast('You have it back. Turn it in again when it is ready.', 'ok'); again(); } catch (e) { toast(e.message, 'bad'); } });
+  const f = root.querySelector('#ti'); if (!f) return;
+  let timer = null, sending = false;
+  const args = () => ({ p_assignment: id, p_body: f.body.value, p_files: got.files.map(y => ({ id: y.id })), p_links: got.links, p_note: f.note.value });
+  const save = async (leaving = false) => { clearTimeout(timer); timer = null; if (sending || !(leaving || f.isConnected)) return; const say = f.querySelector('#saved');
+    try { await rpc('save_draft', args()); say.textContent = `Saved ${new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}. Not turned in yet.`; } catch (e) { say.textContent = `Not saved: ${e.message}`; } };
+  const soon = () => { clearTimeout(timer); timer = setTimeout(save, 1500); };
+  onLeave(f, () => { if (timer) save(true); });
+  const got = gather(f.querySelector('#gat'), { files: s.files, links: s.links }, { assignment: id }, { onChange: soon, note: `Up to ${w.file_mb || 25} MB each. A photo of your paper is fine.` });
+  f.addEventListener('input', e => { if (e.target.name) soon(); });
+  f.addEventListener('submit', async e => { e.preventDefault(); if (got.busy) return toast('A file is still uploading. Wait a moment.', 'bad');
+    const b = f.querySelector('button.primary'); clearTimeout(timer); sending = true; b.disabled = true;
+    try { const r = await rpc('submit_work', args());
+      f.innerHTML = `<div class="okbox"><b>Turned in${r.late ? ', late' : ''}.</b><p>${esc(when(r.submitted_at))} · receipt ${esc(r.receipt)}</p>${list(r.files).length || list(r.links).length ? `<p class="small">With it: ${esc([...list(r.files), ...list(r.links)].join(', '))}</p>` : ''}<p><button type="button" class="ghost" id="ok">See it</button></p></div>`; f.querySelector('#ok').addEventListener('click', again); f.querySelector('#ok').focus(); }
+    catch (err) { sending = false; b.disabled = false; toast(err.message, 'bad'); } });
+}
+
+// ---------------------------------------------------------------- a quiz
+async function quizPage(x, id) {
+  const q = await rpc('my_quiz', { p_assignment: id });
+  if (q.open) return takeQuiz(x, id, q, q.open);
+  const left = q.tries == null || q.tries > 1000 ? 'As many tries as you like' : `${n1(q.tries, 'try', 'tries')}${q.used ? `, ${q.used} used` : ''}`;
+  x.page(`${x.back}<section class="hero"><h1>${esc(q.title)}</h1><p>${q.due_at ? `Due ${esc(when(q.due_at))}` : 'No due date'} · ${n1(q.questions, 'question')}${q.points != null ? ` · ${+q.points} points` : ''}</p></section>
+    <section class="card">${q.instructions ? richText(q.instructions) : ''}<ul><li>${left}${q.tries > 1 ? `. Your ${q.keep === 'latest' ? 'last' : 'best'} one counts` : ''}.</li>${q.minutes ? `<li>You have ${q.minutes} minutes from when you start. The clock keeps going if you leave, and your answers are turned in when it runs out.</li>` : '<li>There is no time limit.</li>'}<li>Your answers save as you go.</li></ul>
+      ${q.may_start ? `<form id="go">${q.needs_code ? '<label>The word your teacher gave you<input name="code" autocomplete="off" required></label>' : ''}<div class="formactions"><button class="primary">${q.used ? 'Try again' : 'Start'}</button></div></form>` : `<p><b>${esc(q.why_not || '')}</b></p>`}</section>
+    ${q.grade?.score != null ? `<section class="card"><h2>${Math.round(q.grade.score / q.points * 1000) / 10}%, ${+q.grade.score} of ${+q.points}</h2>${q.grade.feedback ? `<p>${esc(q.grade.feedback)}</p>` : ''}</section>` : ''}
+    ${list(q.attempts).map(t => `<section class="card"><h2>Try ${t.number}</h2><p class="small muted">Turned in ${esc(when(t.submitted_at))}${t.ran_out ? ', when time ran out' : ''}${t.score != null ? ` · ${+t.score} of ${+t.possible}` : t.waiting ? ` · ${n1(t.waiting, 'answer')} waiting for your teacher` : ''}</p>${list(t.questions).length ? `<details><summary>See your answers and the key</summary>${t.questions.map((k, i) => questionMarked(k, i + 1, t.answers?.[k.id])).join('')}</details>` : ''}</section>`).join('')}`);
+  const f = $('#go'); wireQuestions($('#app'), list(q.attempts).flatMap(t => list(t.questions)));
+  f?.addEventListener('submit', async e => { e.preventDefault(); const b = f.querySelector('button'); b.disabled = true;
+    try { const r = await rpc('start_quiz', { p_assignment: id, p_code: f.code?.value || null }); takeQuiz(x, id, q, r.attempt); } catch (err) { b.disabled = false; toast(err.message, 'bad'); } });
+}
+function takeQuiz(x, id, q, t) {
+  const qs = list(t.questions); let left = t.seconds_left ?? null, dirty = new Set(), timer = null, tick = null, done = false;
+  x.page(`<section class="hero"><h1>${esc(q.title)}</h1></section><div class="qclock"><span>${left != null ? '<b id="left"></b> left' : 'No time limit'}</span><span class="small muted" id="qsave" role="status">Your answers save as you go.</span></div>
+    <form id="quiz">${qs.map((k, i) => questionForm(k, i + 1, t.answers?.[k.id])).join('')}<p id="empty" class="notice" hidden></p><div class="formactions"><button class="primary">Turn it in</button></div></form>`);
+  const f = $('#quiz'), say = m => { const s = $('#qsave'); if (s) s.textContent = m; }, live = () => f.isConnected && !done;
+  const ended = () => { done = true; clearInterval(tick); clearTimeout(timer); };
+  const clock = () => { const c = $('#left'); if (c) c.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; };
+  const save = async (leaving = false) => { clearTimeout(timer); if (done || !(leaving || f.isConnected)) return; const all = readAnswers(f, qs), send = Object.fromEntries([...dirty].map(k => [k, all[k] ?? null])); dirty = new Set();
+    try { const r = await rpc('save_quiz_answers', { p_attempt: t.id, p_answers: send }); if (r.seconds_left != null) { left = r.seconds_left; clock(); } say(`Saved ${new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`); }
+    catch (e) { if (/turned in/i.test(e.message)) { ended(); toast(e.message); return quizPage(x, id); } Object.keys(send).forEach(k => dirty.add(k)); say('Not saved. Check your connection. We will keep trying.'); timer = setTimeout(save, 5000); } };
+  const hand = async () => { if (done) return; const all = readAnswers(f, qs); ended(); f.querySelector('button.primary').disabled = true;
+    try { const r = await rpc('hand_in_quiz', { p_attempt: t.id, p_answers: Object.fromEntries(qs.map(k => [k.id, all[k.id] ?? null])) });
+      toast(r.ran_out ? 'Time is up. Your answers are turned in.' : `Turned in. Receipt ${r.receipt}`, 'ok'); quizPage(x, id); }
+    catch (e) { done = false; f.querySelector('button.primary').disabled = false; toast(`${e.message} Your answers are still here. Try again.`, 'bad'); start(); } };
+  const start = () => { if (left == null) return; clock(); tick = setInterval(() => { if (!f.isConnected) return ended(); left = Math.max(0, left - 1); clock(); if (left === 300) say('Five minutes left'); if (left === 0) hand(); }, 1000); };
+  wireQuestions(f, qs, k => { dirty.add(k); clearTimeout(timer); timer = setTimeout(save, 1200); }); start(); if (left != null) save();
+  onLeave(f, () => { if (dirty.size) save(true); });
+  // Enter in a box is not turning it in
+  f.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) e.preventDefault(); });
+  f.addEventListener('submit', e => { e.preventDefault(); const have = readAnswers(f, qs), none = qs.map((k, i) => k.id in have ? null : i + 1).filter(Boolean), box = $('#empty');
+    if (none.length && box.hidden) { box.hidden = false; box.textContent = `You haven't answered ${none.length === 1 ? 'question' : 'questions'} ${none.join(', ')}. Press Turn it in again if you are done.`; return; } hand(); });
+}
+
+// ---------------------------------------------------------------- the class page
+const dueWord = w => w.due_at ? `Due ${when(w.due_at)}` : 'No due date';
+function pageBody(p, link) {
+  const item = i => i.kind === 'heading' ? `<li><h3>${esc(i.title)}</h3></li>` : i.kind === 'work' ? `<li><div class="what"><h3>${link(i.work, i.title)}</h3><p class="small muted">${i.work?.kind === 'quiz' ? 'Quiz' : 'Work'} · ${esc(dueWord(i.work || {}))}</p></div>${i.work?.state ? stateWord(i.work.state) : ''}</li>`
+    : i.kind === 'material' ? `<li><div class="what"><h3>${esc(i.title)}</h3>${i.material?.summary ? `<p>${esc(i.material.summary)}</p>` : ''}${linkList(i.material?.links)}</div></li>`
+    : `<li><details class="what"><summary><b>${esc(i.title)}</b> <span class="small muted">${esc(plainWords(i.body, 90))}</span></summary>${richText(i.body, 3)}${fileList(i.files)}${linkList(i.links)}</details></li>`;
+  const items = xs => `<ul class="uitems">${list(xs).map(item).join('')}</ul>`;
+  return `<section class="card"><h2>Updates</h2>${list(p.updates).length ? `<div class="updates">${p.updates.map(u => `<div class="update ${u.pinned ? 'pinned' : ''}"><p class="small muted">${u.pinned ? '<b>Pinned</b> · ' : ''}${esc(u.by)} · ${esc(day(u.at))}</p>${richText(u.body)}${fileList(u.files)}${linkList(u.links)}</div>`).join('')}</div>` : '<p class="muted">No updates yet.</p>'}</section>
+    ${p.class.intro ? `<section class="card">${richText(p.class.intro)}</section>` : ''}${list(p.top).length ? `<section class="card">${items(p.top)}</section>` : ''}
+    ${list(p.units).map(u => `<section class="unit"><h2>${esc(u.title)}</h2>${u.summary ? `<p class="muted">${esc(u.summary)}</p>` : ''}${list(u.items).length ? items(u.items) : '<p class="small muted">Nothing here yet.</p>'}</section>`).join('')}
+    ${list(p.other_work).length ? `<section class="card"><h2>Other work</h2><ul class="uitems">${p.other_work.map(w => `<li><div class="what"><h3>${link(w, w.title)}</h3><p class="small muted">${esc(dueWord(w))}</p></div>${w.state ? stateWord(w.state) : ''}</li>`).join('')}</ul></section>` : ''}`;
+}
+const pageFiles = p => [...list(p.updates), ...list(p.top), ...list(p.units).flatMap(u => list(u.items))].flatMap(i => list(i.files));
+async function classPage(x, id) {
+  const p = await rpc('class_page', { p_class: id });
+  x.page(`${x.back}<section class="hero"><h1>${esc(p.class.name)}</h1><p>${esc(p.class.teacher || '')}</p></section>${pageBody(p, (w, t) => `<a href="${esc(x.home)}/${w?.kind === 'quiz' ? 'quiz' : 'work'}/${esc(w?.id)}">${esc(t)}</a>`)}`);
+  bindFiles($('#app'), pageFiles(p));
+}
+
+// ---------------------------------------------------------------- what a family opens, in a dialog
+export async function familyWork(student, id) {
+  const w = await rpc('family_work_detail', { p_student: student, p_assignment: id }), a = w.assignment, s = w.work || {};
+  openDialog(a.title, `<p class="small muted">${esc(a.class_name)} · ${a.due_at ? `Due ${esc(when(a.due_at))}` : 'No due date'} ${stateWord(w.state)}</p>${s.returned_note ? `<div class="notice"><b>The teacher sent this back:</b> ${esc(s.returned_note)}</div>` : ''}<section class="card"><h2>What to do</h2>${asked(w)}</section>${result(w)}${handedIn(w)}`, d => drawPages(d, w));
+}
+export async function familyClass(student, id) {
+  const p = await rpc('family_class_page', { p_student: student, p_class: id });
+  openDialog(p.class.name, `<p class="small muted">${esc(p.class.teacher || '')}</p>${pageBody(p, (w, t) => `<button type="button" class="linkbtn" data-fw="${esc(w?.id)}">${esc(t)}</button>`)}${p.page_shared === false ? '<p class="small muted">The teacher shares updates here. The rest of the class page is for students.</p>' : ''}`, d => {
+    bindFiles(d, pageFiles(p)); d.querySelectorAll('[data-fw]').forEach(b => b.addEventListener('click', () => familyWork(student, b.dataset.fw).catch(e => toast(e.message, 'bad')))); });
+}

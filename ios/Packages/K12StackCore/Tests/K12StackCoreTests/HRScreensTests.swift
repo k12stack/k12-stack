@@ -96,7 +96,7 @@ final class HRScreensTests: XCTestCase {
         XCTAssertEqual(s.people.first?.label, "Sam Lee · DEMO-1009")
     }
 
-    func testHiringIntoAVacantPositionAndASeparationUseTheWebsitesFunctions() {
+    func testHiringIntoAVacantPositionUsesTheWebsitesFunction() {
         let s = HRScreens.PositionsScreen(json: json(positions))
         let hire = HRScreens.hireForm(s)
         guard case let .choice(vacant)? = hire.fields.first(where: { $0.name == "c" })?.kind else { return XCTFail("No position choice") }
@@ -105,13 +105,78 @@ final class HRScreensTests: XCTestCase {
         XCTAssertEqual(step?.call, .hire_employee)
         XCTAssertEqual(step?.args["p_position_code"]?.string, "T-105")
         XCTAssertNotNil(hire.confirm)
+    }
 
-        let separation = HRScreens.separationForm(s.positions[0])
-        XCTAssertNotNil(separation.confirm, "Ending someone's employment is read back first")
-        let end = call(separation, ["d": "2026-12-31", "r": "Resignation"])
-        XCTAssertEqual(end?.call, .terminate_employee)
-        XCTAssertEqual(end?.args["p_person"]?.string, "p1")
-        XCTAssertNil(HRScreens.separationForm(s.positions[1]).calls(["d": "2026-12-31", "r": "Resignation"]), "A vacant position has nobody to separate")
+    // MARK: People leaving (0350)
+
+    private let leaving = #"""
+    {"allowed": true, "can_act": true, "today": "2026-12-22", "ends_hour": 24, "reasons": ["Resignation", "Retirement", "Termination"],
+     "leaving": [{"person": "p1", "name": "Ana Ruiz (demo)", "title": "Teacher", "notice_date": "2026-12-01", "last_day": "2027-01-12", "days_left": 21,
+                  "access_ends_text": "at midnight on January 12, 2027", "reason": "Resignation", "flags": ["6 people report to them."]}],
+     "paused": [{"person": "p2", "name": "Bo Diaz", "title": "Aide", "since": "2026-12-20T15:00:00+00:00", "reason": "Under review", "paused_by": "Pat Hill (demo)"}],
+     "left": [{"person": "p3", "name": "Cy Webb", "title": "Coach", "last_day": "2026-11-01", "access_ended_text": "November 1, 2026", "how": "Before 0350", "reason": "Other"}]}
+    """#
+
+    func testPeopleLeavingSaysWhenAccessEndsAndWhatNobodyHasTakenOver() {
+        let s = HRScreens.LeavingScreen(json: json(leaving))
+        XCTAssertTrue(s.canAct)
+        XCTAssertEqual(s.leaving.first?.name, "Ana Ruiz")
+        XCTAssertEqual(s.leaving.first?.whenWords, "Last day Jan 12, 2027, in 21 days")
+        XCTAssertEqual(s.leaving.first?.flags, ["6 people report to them."])
+        XCTAssertEqual(s.paused.first?.pausedBy, "Pat Hill")
+        XCTAssertEqual(s.left.first?.wasStillOn, true)
+        XCTAssertEqual(s.lastDay(of: "p1"), "2027-01-12")
+        XCTAssertNil(s.lastDay(of: "p9"))
+        XCTAssertEqual(s.endsWords, "at midnight at the end of that day")
+        XCTAssertEqual(HRScreens.LeavingScreen(json: json(#"{"allowed": true, "ends_hour": 17}"#)).endsWords, "at 5:00 PM that day")
+        XCTAssertFalse(HRScreens.LeavingScreen(json: json(#"{"allowed": false, "reason": "No"}"#)).allowed)
+    }
+
+    func testTheLeaversChecklistIsTickedALineAtATime() throws {
+        let s = HRScreens.LeavingScreen(json: json(#"""
+        {"allowed": true, "can_act": true, "left": [{"person": "p9", "name": "Nina Cole (demo)", "access_ended_text": "December 15 at midnight", "how": "Last day",
+          "checklist": {"id": "c1", "complete": false, "items": [{"item": "Return district records", "done": true, "done_by": "Hana Diaz (demo)"}, {"item": "Close accounts", "done": false}]}}]}
+        """#))
+        let list = try XCTUnwrap(s.left.first?.checklist)
+        XCTAssertEqual(list.doneWords, "1 of 2 done")
+        XCTAssertEqual(list.lines[0].more, "Done by Hana Diaz")
+        let step = try XCTUnwrap(call(HRScreens.tickForm(list.lines[1], list, name: "Nina Cole"), [:]))
+        XCTAssertEqual(step.call, .tick_departure_item)
+        XCTAssertEqual(step.args["p_done"]?.bool, true)
+        XCTAssertEqual(step.args["p_item"]?.number, 1)
+    }
+
+    func testLeavingEndingAndPausingUseTheWebsitesFunctions() throws {
+        let s = HRScreens.LeavingScreen(json: json(leaving))
+        let held = HRScreens.PositionsScreen(json: json(positions)).positions
+        let notice = try XCTUnwrap(HRScreens.leavingForm(held[0], s))
+        XCTAssertNotNil(notice.confirm, "Someone's last day is read back first")
+        XCTAssertEqual(notice.fields.first(where: { $0.name == "d" })?.value, "2027-01-12", "The day on record is offered again")
+        XCTAssertNil(notice.calls(["g": "2026-12-01", "r": "Resignation"]), "A last day is required")
+        let step = call(notice, ["g": "2026-12-01", "d": "2027-01-15", "r": "Resignation"])
+        XCTAssertEqual(step?.call, .record_departure_notice)
+        XCTAssertEqual(step?.args["p_person"]?.string, "p1")
+        XCTAssertEqual(step?.args["p_last_day"]?.string, "2027-01-15")
+        XCTAssertNil(HRScreens.leavingForm(held[1], s), "A vacant position has nobody to leave it")
+
+        let change = call(HRScreens.changeLastDayForm(s.leaving[0]), ["d": "2027-02-01"])
+        XCTAssertEqual(change?.call, .change_last_day)
+        XCTAssertEqual(call(HRScreens.stayingForm(s.leaving[0]), [:])?.call, .cancel_notice)
+        XCTAssertEqual(call(HRScreens.resumeAccessForm(s.paused[0]), [:])?.args["p_person"]?.string, "p2")
+
+        let now = HRScreens.endAccessNowForm(person: "p1", name: "Ana Ruiz", s)
+        XCTAssertNotNil(now.confirm, "Signing someone out everywhere is read back first")
+        XCTAssertEqual(call(now, ["r": "Termination"])?.call, .end_access_now)
+        let pause = HRScreens.pauseAccessForm(person: "p1", name: "Ana Ruiz")
+        XCTAssertNil(pause.calls([:]), "A pause needs its reason")
+        XCTAssertEqual(call(pause, ["r": "Under review"])?.args["p_reason"]?.string, "Under review")
+    }
+
+    func testMyHRSaysTheLastDayUntilItComes() {
+        let on = HRScreens.MyHR(hr: json(#"{"allowed": true, "employee": {"status": "Active", "last_day": "2027-01-12"}}"#), leave: nil, time: nil, relations: nil)
+        XCTAssertEqual(on.lastDay, "2027-01-12")
+        let gone = HRScreens.MyHR(hr: json(#"{"allowed": true, "employee": {"status": "Terminated", "last_day": "2026-11-01"}}"#), leave: nil, time: nil, relations: nil)
+        XCTAssertNil(gone.lastDay)
     }
 
     func testThePositionsSubjectAndAPermitUseTheWebsitesFunctions() {

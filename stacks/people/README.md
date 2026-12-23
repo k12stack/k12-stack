@@ -18,7 +18,7 @@ Business and Finance Stack listens to HR's events and runs checks, taxes and ded
 | `people.employee.hire` | Manager | Cleared fingerprint check on file before the start date (TEC 22.0831, 22.0833) and a Do Not Hire Registry check that found the person not listed (TEC 22A.151) |
 | `people.contract.save` | Manager | The employment contract (probationary, term, continuing, non-Chapter 21, at-will). Never your own |
 | `people.misconduct.report` | Specialist | Start the 48-hour misconduct report, record that it was filed. The assigned investigator may start it; the Superintendent may record the filing |
-| `people.employee.terminate` | Manager | Vacates the position |
+| `people.employee.terminate` | Manager | Notice, the last day, End access now, and a pause. Never your own. See People leaving |
 | `people.pay_rate.enter` | Specialist | Never your own pay |
 | `people.pay_rate.approve` | Manager | Not whoever entered it, never your own pay |
 | `people.onboarding.start` / `.complete` | Specialist / Clerk | The employee checks off their own items |
@@ -178,12 +178,32 @@ hours (29 CFR 825.110(c)(3)) and anyone else is left for HR to confirm. HR gets 
 within five business days, then records it and the designation notice (29 CFR 825.300(b), (d)). Not built: the count
 of workweeks still divides workdays by five, which is wrong for someone who works fewer days a week (see the backlog).
 
+## People leaving (0350)
+- **Two dates.** Notice and the last day are kept apart. Recording notice changes nothing about sign-in, the clock, pay or
+  the position. After the last day the position opens, and roles, classes and delegations end.
+- **Access ends on time by itself.** Every request asks whether the person's access is still on, so it stops at the hour
+  even if the hourly job is late or off, in a session that is already open too. The hour is the end of the last day in
+  the district's time zone; the setting `access_ends_hour` can make it earlier (noon to midnight, Human Resources).
+- **End access now** makes today the last day and signs the person out everywhere. It asks once more first.
+- **Pause access** stops sign-in and nothing else, for leave during an investigation. The person stays employed, keeps
+  the position and is paid. They are told that access is paused, not why.
+- **It ends the person's staff work, not their family's.** Every staff record on the same sign-in ends; a parent, student,
+  applicant, renter or trustee account on it stays.
+- **What stops:** sign-in, approvals, delegations to and from them, notices and emails, the kiosk PIN and badge, their own
+  AI key and connected accounts. Nothing they did is deleted, and their name stays on it.
+- **Only a rehire turns them on again,** on the record they already have, with none of their old roles.
+- **Not built:** the hand-over of open work (approvals, tasks and papers waiting for them), a Technology ticket for the
+  Microsoft or Google account and equipment, and the checklist. A person who is also a System Architect keeps that
+  account until another System Architect turns it off; the screen says so.
+
 ## Events
 | Event | Who listens |
 |---|---|
 | `people.pay_rate.approved` | Payroll: pay the check amount from the first check date, on the schedule the calendar pays |
 | `people.employee.hired` | Finance: add to payroll; Technology: create accounts |
-| `people.employee.terminated` | Payroll: regular checks stop after the last day; Technology: remove access |
+| `people.employee.notice_given` / `.notice_cancelled` | Payroll: the last day is known, or taken back. Nothing about access or pay changes until then |
+| `people.employee.terminated` | Payroll: regular checks stop after the last day. Raised when the last day is over, not when notice is typed |
+| `people.employee.access_ended`, `.access_paused`, `.access_resumed` | A record of when access stopped and who said so. K12 Stack ends its own access; no stack has to act on these |
 | `people.final_pay.figured` | Payroll: the last check, from the workdays through the last day at the rate in effect each day (0324) |
 | `people.calendar.saved` | Finance: load the pay dates |
 | `people.position.vacated` | Finance: release the salary encumbrance |
@@ -221,3 +241,8 @@ Technology's two parts above, creating accounts and removing access, aren't buil
 
 ## Coming next (see the build plan)
 Goals and evaluation, staff planning, benefits and the TRS calculator.
+
+## Used by itself (0520, 0521)
+Sheets: Work calendars, New hire checklist, Do Not Hire Registry checks, Absences already booked. The checklist is also changed on Onboarding
+(`save_onboarding_step`). Substitutes load without the Employee Stack; they get their sign-in role when it is turned on. When Business and Finance
+is off, screens say "Tell your payroll office" in place of "Payroll was told". `tests/hr_alone_demo.test.sql`.

@@ -157,6 +157,10 @@ public struct DemoPerson: Sendable, Equatable, Identifiable, Hashable {
             ["comm_director", "Messages to approve and alerts to send."],
             ["comm_specialist", "Messages and alerts to draft."],
         ]),
+        DemoGroup("Students and families", [
+            ["family_parent", "Two children at one campus: grades, messages with teachers, the calendar, fees and lunch money."],
+            ["student_high", "What is due, your grades, the school calendar and the library books you still have."],
+        ]),
     ]
     // end of groups
 }
