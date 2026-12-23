@@ -12,7 +12,8 @@ recommendation and connection. The website, the demo and the App follow the same
 **The demo opens on people, not stacks (owner, 2026-12-22).** The first page asks "Whose day do you want to see?" and
 lists each demo person once, by the kind of work they do (`app/front.js`, `app/roles.js`). Choosing one signs in as that
 person and opens the App: their to-dos, then "Where you work", which opens each stack they use as the same person. The
-list of stacks is still there, one link away, at `#/all`.
+list of stacks is still there, one link away, at `#/all`. The phone app's sign-in lists the same people in the same groups,
+with the same search (`DemoPeople.swift`).
 
 ## The rule that decides everything else
 **The App is only an interface.** It owns no table of record, no business rule and no recommendation.

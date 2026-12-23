@@ -88,19 +88,36 @@ final class NavigateTests: XCTestCase {
 
     // MARK: Demo people
 
-    func testEachDemoPersonIsListedOnceUnderWhereTheyWork() {
+    func testEachDemoPersonIsListedOnceByTheWorkTheyDo() {
         let people = DemoPerson.list(from: json(##"""
-        [{"key": "wo_tech", "name": "Demo HVAC Technician", "title": "HVAC Technician", "area": "Facilities"},
-         {"key": "fac_mgr", "name": "Demo Facilities Manager", "title": "Facilities Manager", "area": "Facilities"},
-         {"key": "hr_dir", "name": "Demo HR Director", "title": "HR Director", "area": "Human resources"},
-         {"key": "wo_tech", "name": "Demo HVAC Technician", "title": "HVAC Technician", "area": "Facilities"},
+        [{"key": "wo_tech", "name": "HVAC Technician", "title": "Works orders", "area": "Work Order Stack"},
+         {"key": "new_login", "name": "Librarian", "title": "Runs the library", "area": "Library Stack"},
+         {"key": "wo_director", "name": "Director of Maintenance", "title": "Dispatch", "area": "Work Order Stack"},
+         {"key": "supt_business_office", "name": "Superintendent", "title": "Reads every record", "area": "Business and Finance Stack"},
+         {"key": "safety_principal", "name": "Principal, Riverbend Elementary", "title": "Open Today", "area": "Safety and Security Stack"},
+         {"key": "wo_tech", "name": "HVAC Technician", "title": "Works orders", "area": "Work Order Stack"},
          {"key": "", "name": "no key"}]
         """##))
-        XCTAssertEqual(people.map(\.key), ["wo_tech", "fac_mgr", "hr_dir"])
+        XCTAssertEqual(people.map(\.key), ["wo_tech", "new_login", "wo_director", "supt_business_office", "safety_principal"])
         let sections = DemoPerson.sections(people)
-        XCTAssertEqual(sections.map(\.area), ["Facilities", "Human resources"])
-        XCTAssertEqual(sections[0].people.map(\.name), ["Demo HVAC Technician", "Demo Facilities Manager"])
+        // By their work, as on the web's front page: no stack names, and the principal is at a school
+        XCTAssertEqual(sections.map(\.area), ["District leadership", "At a school", "Buildings, rentals and construction", "More roles"])
+        XCTAssertEqual(sections[1].people.map(\.key), ["safety_principal"])
+        XCTAssertEqual(sections[2].people.map(\.name), ["Director of Maintenance", "HVAC Technician"])
+        XCTAssertEqual(sections[2].people[1].title, "The jobs assigned to you, the parts they need and the inspections due.")
+        XCTAssertEqual(sections[3].people.map(\.title), ["Runs the library"], "someone new is still listed, in the server's words")
         XCTAssertEqual(DemoPerson.list(from: json(#"{"allowed": false}"#)), [])
+    }
+
+    func testFindARoleNarrowsTheDemoList() {
+        let people = DemoPerson.list(from: json(##"""
+        [{"key": "transportation_driver", "name": "Bus Driver", "title": "", "area": ""},
+         {"key": "bo_ap_clerk", "name": "AP Clerk", "title": "", "area": ""}]
+        """##))
+        XCTAssertEqual(DemoPerson.matching("bus DRIVER", in: people).map(\.key), ["transportation_driver"])
+        XCTAssertEqual(DemoPerson.matching("invoices", in: people).map(\.key), ["bo_ap_clerk"])
+        XCTAssertEqual(DemoPerson.matching("  ", in: people).count, 2)
+        XCTAssertEqual(DemoPerson.matching("zzz", in: people), [])
     }
 
     func testTheDemoListComesFromAServerFunction() throws {

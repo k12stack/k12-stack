@@ -1,5 +1,6 @@
 // The demo's front door: its people, grouped by their work. A demo login belongs to one stack, so a person in several
-// stacks has several logins; here they show once. Labels come from the database. Checked by app/tests/roles.test.mjs.
+// stacks has several logins; here they show once. Labels come from the database. The phone app lists
+// the same groups (DemoPeople.swift). Checked by app/tests/roles.test.mjs.
 export const ROLES = [
   { group: 'District leadership', list: [
     ['supt_business_office', 'The whole district at a glance, and every record when you ask for it.'],
@@ -24,6 +25,7 @@ export const ROLES = [
   ] },
   { group: 'Buildings, rentals and construction', list: [
     ['wo_director', 'Every open work order, what is late, and the condition of each campus.'],
+    ['wo_supervisor', 'How clean each campus is, area by area, and which one needs attention.'],
     ['wo_tech', 'The jobs assigned to you, the parts they need and the inspections due.'],
     ['fr_director', 'Requests to approve, fee waivers, venues and rates.'],
     ['fr_coordinator', 'Bookings, insurance checks and payments.'],
@@ -44,6 +46,9 @@ export const ROLES = [
     ['pur_buyer', 'Vendors, contracts and stock.'],
     ['bo_ap_manager', 'Invoices to approve and payment runs to build.'],
     ['bo_ap_clerk', 'Invoices to enter and code.'],
+    ['pay_director', 'Pay runs waiting for a second person, and paychecks to void.'],
+    ['pay_manager', 'Pay runs to approve and release, and one-time adjustments.'],
+    ['pay_specialist', 'Pay runs to draft, adjustments, deductions and deposit choices.'],
     ['planning_director', 'Improvement plans waiting for you and what they still need.'],
     ['planning_specialist', 'Objectives, measurements and the money planned behind them.'],
     ['planning_federal', 'Grant requirements and the campus files to review.'],
