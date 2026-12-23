@@ -1083,7 +1083,7 @@ do $do$ begin
       reasons :=$x$);
 end $do$;
 
-create function _app_order_lines(p_id text) returns jsonb language sql stable security definer set search_path = public as $$
+create function app_order_lines(p_id text) returns jsonb language sql stable security definer set search_path = public as $$
   select (select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('title', concat(x ->> 'line_no', '. ', x ->> 'name'),
             'detail', concat_ws(' · ', format('%s %s at $%s', _qty((x ->> 'qty')::numeric), x ->> 'unit', _unit_price((x ->> 'unit_price')::numeric)), x ->> 'deliver_to',
               case when o.j ->> 'kind' = 'order' then format('%s received, %s to come', _qty((x ->> 'received')::numeric), _qty((x ->> 'to_come')::numeric)) end,
@@ -1094,9 +1094,9 @@ $$;
 -- The same lines on the phone's Purchase orders and Requisitions screens (0297), to read. Receiving is done there too.
 do $do$ begin
   perform pg_temp.swap('business_app_screen(text)', $x$jsonb_build_array('Contract', (select key from records where id = q.contract))))) r$x$, $x$jsonb_build_array('Contract', (select key from records where id = q.contract))),
-          'lines', case when q.lined then _app_order_lines(q.id) end)) r$x$);
+          'lines', case when q.lined then app_order_lines(q.id) end)) r$x$);
   perform pg_temp.swap('business_app_screen(text)', $x$          'lines', (select jsonb_agg(l.j order by l.w) from ($x$, $x$          'receive', case when o.status = 'Issued' or o.lined then o.id end,
-          'lines', coalesce(case when o.lined then _app_order_lines(o.id) end, '[]') || (select coalesce(jsonb_agg(l.j order by l.w), '[]') from ($x$);
+          'lines', coalesce(case when o.lined then app_order_lines(o.id) end, '[]') || (select coalesce(jsonb_agg(l.j order by l.w), '[]') from ($x$);
   perform pg_temp.swap('business_app_screen(text)', $x$'Next step: %s receives it on the K12 Stack website, with a photo of the packing slip.'$x$, $x$'Next step: %s receives it, here or on the K12 Stack website.'$x$);
   perform pg_temp.swap('business_app_screen(text)', $x$'Receiving an order, changing its amount and releasing against a blanket order happen on the K12 Stack website.'$x$, $x$'Receive an order here or on the K12 Stack website. Changing it and releasing against a blanket order happen on the website.'$x$);
   perform pg_temp.swap('business_app_screen(text)', $x$'Done: %s is issued. The department that asked receives it on the K12 Stack website.'$x$, $x$'Done: %s is issued. The department that asked receives it, on the phone or on the K12 Stack website.'$x$);
@@ -1106,7 +1106,7 @@ revoke all on function _po_lines(text), _split_amount(numeric, jsonb), _line_acc
   _purchase_checks(uuid, numeric, jsonb), _req_checks(requisitions), _account_fund(uuid), _read_lines(jsonb, uuid), _save_lines(text, jsonb), _lead_account(text), _code_lines(text, uuid), _close_if_done(text, boolean), _receive_if_done(text, text),
   finance_on_goods_returned(bigint), _order_price(text), _unit_price(numeric), _req_line_facts(text), _match_lines(text), _liquidate_lined(text), _post_parts_from_rules(text, bigint, text, text, jsonb, date),
   import_order_line(text, text, text, int, text, numeric, text, numeric, text, text, numeric, date, text) from public, anon, authenticated;
-revoke all on function _app_order_lines(text) from public, anon; grant execute on function _app_order_lines(text) to authenticated;
+revoke all on function app_order_lines(text) from public, anon; grant execute on function app_order_lines(text) to authenticated;
 revoke all on function submit_requisition_lines(text, text, text, jsonb, text, text, text), resubmit_requisition_lines(text, text, jsonb), code_requisition_lines(text, jsonb), purchase_split_note(text), change_po_lines(text, jsonb, text, date),
   close_po_rest(text, text), record_return(text, jsonb, text), enter_invoice_lines(text, text, date, numeric, text, jsonb), order_lines(text) from public, anon;
 grant execute on function submit_requisition_lines(text, text, text, jsonb, text, text, text), resubmit_requisition_lines(text, text, jsonb), code_requisition_lines(text, jsonb), purchase_split_note(text), change_po_lines(text, jsonb, text, date),

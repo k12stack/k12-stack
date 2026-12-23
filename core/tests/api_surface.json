@@ -106,6 +106,7 @@
   "answer_transfer(p_id uuid, p_accept boolean, p_how text)",
   "answer_trustee_question(p_question uuid, p_answer text)",
   "app_departments(p_app text)",
+  "app_order_lines(p_id text)",
   "app_staff(VARIADIC p_apps text[])",
   "appeal_grievance(p_id uuid, p_reason text)",
   "application_emails(p_id uuid)",

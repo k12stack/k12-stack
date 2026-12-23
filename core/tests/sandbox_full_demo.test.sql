@@ -32,6 +32,7 @@
 \i supabase/seed/demo_tickets.sql
 \i supabase/seed/demo_facility_rentals_screens.sql
 \i supabase/seed/demo_rentals_transfers.sql
+\i supabase/seed/demo_order_lines.sql
 \i supabase/seed/demo_time_off.sql
 \i supabase/seed/demo_contracts.sql
 \i supabase/seed/demo_time_pay.sql
@@ -184,6 +185,7 @@ create temp table effects_box as select id from court_order_effects where org_id
 \i supabase/seed/demo_tickets.sql
 \i supabase/seed/demo_facility_rentals_screens.sql
 \i supabase/seed/demo_rentals_transfers.sql
+\i supabase/seed/demo_order_lines.sql
 \i supabase/seed/demo_time_off.sql
 \i supabase/seed/demo_contracts.sql
 \i supabase/seed/demo_time_pay.sql
