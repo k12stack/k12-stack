@@ -234,6 +234,7 @@ Object.assign(RPC, PORTAL);
 // when the district has chosen where the public page lives and a trustee has an email on file. Their own answers are in governance-fixtures.js.
 PORTAL.district_portals.portals.push(
   { key: 'board', name: 'Board meetings', open: true, blurb: 'Agendas, approved minutes and recordings of the Board of Trustees.' },
+  { key: 'plans', name: 'Improvement plans', open: true, blurb: 'The district\'s and the campuses\' approved improvement plans.' },
   { key: 'trustee', name: 'Trustee portal', open: true, blurb: 'Trustees: packets, questions for staff and your training record. Sign in with the email Board Services has on file.' });
 
 // Phase 3 (0078): progress notices (TEC 28.022) and the eligibility watch (TEC 33.081), recorded from the demo district

@@ -424,7 +424,11 @@ await page.goto(base + '/#/planning_funding/compliance'); await settled();
 await page.goto(base + '/#/planning_funding/grants?grant=demo'); await settled();
 { const t = await page.textContent('main');
   ok(/^Title I, Part A/.test(await page.textContent('main h1')) && await page.locator('main .card').count() >= 8 && /Parent and Family Engagement/.test(t), 'Grants: a grant lists its requirements by area');
-  ok(/The award of record, its budget and what has been spent are in Business and Finance/.test(t) && /as entered/.test(t), 'Grants: the award is shown as entered, and spending is left to Business and Finance');
+  ok(/Business and Finance has not set this award up, or this record is not linked to it yet/.test(t) && /as entered/.test(t) && await page.locator('main #linkaward').count() === 1, 'Grants: a record with no award says so, and offers to link the one Business and Finance has');
+  await page.locator('main #linkaward').click(); await page.waitForSelector('#dlg[open]');
+  ok(await page.locator('#dlg select[name=grant_ref] option').count() >= 2, 'Grants: linking chooses an award from a list; no id is typed');
+  await page.keyboard.press('Escape');
+  ok(await page.locator('main #files').count() === 1, 'Grants: the office can take the list and its files in one download');
   ok(await page.locator('main #tmpl').count() === 1 && await page.locator('main #pack').count() === 1, 'Grants: the office can turn on a template and open the audit package');
   await page.locator('main #tmpl').click(); await page.waitForSelector('#dlg[open]');
   ok(/agency's guidance, not the statute/.test(await page.locator('#dlg').innerText()) && await page.locator('#dlg input[name=u]').count() >= 2, 'Grants: a template says it is guidance and asks which campuses the grant serves');
@@ -433,6 +437,15 @@ await page.goto(base + '/#/planning_funding/grants?grant=demo'); await settled()
   ok(/It is not a finding of compliance/.test(await page.locator('#dlg').innerText()) && /SHA-256 [0-9a-f]{64}/.test(await page.locator('#dlg').innerText()) && /are outstanding/.test(await page.locator('#dlg').innerText()),
      'Grants: the audit package lists files with their fingerprints and what is outstanding, and is not a finding');
   await shot('planning-grant'); await page.keyboard.press('Escape'); }
+await page.goto(base + '/#/planning_funding/grants'); await settled();
+ok(await page.locator('main [data-start]').count() >= 1 && /Awards with no grant record yet/.test(await page.textContent('main')), 'Grants: an award Business and Finance recorded is offered as a grant record, filled in');
+// A plan on paper and in public
+await page.goto(base + '/#/planning_funding/plans?plan=demo&paper=1'); await settled();
+{ const t = await page.textContent('main');
+  ok(await page.locator('main .paper h2').count() >= 3 && await page.locator('main #ppprint').count() === 1 && /Fingerprint/.test(t) && !/\bcompliant\b/i.test(t), 'Planning: an approved plan has a page to print or save as a PDF');
+  await shot('planning-paper'); }
+await page.goto(base + '/#/planning_funding/plans?plan=demo'); await settled();
+ok(await page.locator('main #unpublish').count() === 1 && /On the district's public page/.test(await page.textContent('main')), 'Planning: a plan in public says where it is, and can be taken off');
 await page.goto(base + '/#/planning_funding/evidence?requirement=demo'); await settled();
 { const t = await page.textContent('main');
   ok(/Agency guidance/.test(t) && /It is not the statute/.test(t) && /20 U\.S\.C\. 6318/.test(t) && /Where the guide and the statute differ/.test(t), 'Grants: a requirement shows it comes from guidance, the statute it cites, and where the two differ');
@@ -1026,6 +1039,10 @@ ok(/Policy loaded/.test(await page.locator('main').innerText()) && /\(demo\)/.te
    'Investments shows the demo district\'s attested policy, and the button to load a new one (BF-24)');
 await page.goto(base + '/#/business_office/grants'); await settled();
 ok(await page.locator('#newg').count() === 1 && /never enforced/.test(await page.locator('main').innerText()), 'Grants shows dates of availability without enforcing them (BF-25)');
+ok(/Recorded by Planning and Funding, no award yet/.test(await page.locator('main').innerText()) && await page.locator('main [data-from]').count() >= 1, 'and offers the grant record Planning and Funding started, filled in (0357)');
+await page.locator('main [data-from]').first().click(); await page.waitForSelector('#dlg[open]');
+ok(await page.locator('#dlg input[name=n]').inputValue() === 'Title I, Part A' && await page.locator('#dlg input[name=y]').count() === 1, 'The award starts from what was entered there, and may say which award year its accounts carry');
+await shot('finance-award'); await page.keyboard.press('Escape');
 await page.goto(base + '/#/business_office/capital-assets'); await settled();
 ok(await page.locator('#cnt').count() === 1 && /No depreciation/.test(await page.locator('main').innerText()), 'Capital assets keeps the register and says there is no depreciation (BF-26)');
 await page.goto(base + '/#/business_office/leases'); await settled();
@@ -1695,10 +1712,15 @@ await page.evaluate(() => { window.__answers = undefined; });
 
 // District portals: the links a district puts on its website
 await page.goto(base + '/#/d/demo'); await page.waitForSelector('.portalcard');
-ok(await page.locator('.portalcard').count() === 9 && /Demo ISD/.test(await page.textContent('.hero h1')), 'A district\'s portal page lists its open portals under its own name');
+ok(await page.locator('.portalcard').count() === 10 && /Demo ISD/.test(await page.textContent('.hero h1')), 'A district\'s portal page lists its open portals under its own name');
 ok(/Teachers/.test(await page.textContent('.portalgrid')), 'including the teacher portal, open because Teaching and Learning is on (0097)');
 ok(await page.locator('.portalcard h2').allTextContents().then(x => x.slice(0, 3).join(',') === 'Students,Teachers,Family portal'),
    'and the three portals a family or a teacher uses lead the directory as one set (0097)');
+await page.goto(base + '/#/d/demo/plans'); await page.waitForSelector('.tbl');
+await page.locator('.tbl a').first().click(); await page.waitForSelector('.paper h2');
+ok(/Goal 1\./.test(await page.textContent('.paper')) && !/Approved by|Action steps/.test(await page.textContent('.paper')), 'Anyone can read a plan the district put in public, with no staff name and no action step');
+await shot('portal-plan');
+await page.goto(base + '/#/d/demo'); await page.waitForSelector('.portalcard');
 await page.click('.portalcard:has-text("Family portal")'); await page.waitForSelector('.stucard');
 ok(/Hello, Maria/.test(await page.textContent('.hero h1')) && await page.locator('.stucard').count() === 2, 'The family portal shows the parent\'s students');
 ok(await page.locator('.stucard .area.on').count() > 0 && /Rosa Rivera/.test(await page.textContent('#app')), 'with what the parent can see and the family members they invited');

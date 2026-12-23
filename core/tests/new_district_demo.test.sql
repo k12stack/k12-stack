@@ -21,6 +21,7 @@ create temp table before_demo as select key, value from settings where org_id = 
 \i supabase/seed/demo_elevate.sql
 \i supabase/seed/demo_elevate_screens.sql
 \i supabase/seed/demo_planning.sql
+\i supabase/seed/demo_grants_plans.sql
 \i supabase/seed/demo_signatures.sql
 \i supabase/seed/demo_signature_todos.sql
 \i supabase/seed/demo_transportation.sql

@@ -7,6 +7,7 @@
 //   #/d/<district>/rentals    facility rentals for community groups
 //   #/d/<district>/bond       the public bond dashboard
 //   #/d/<district>/board      agendas, approved minutes and recordings of the Board (or a link to the district's own page)
+//   #/d/<district>/plans      the improvement plans a person put in public; plans/plan/<id> is one of them
 //   #/d/<district>/trustee    the trustee portal: packets, questions for staff, the trustee's own training record
 //   #/d/<district>/trustee/packet/<id>   one published packet
 // Welcome and invitation emails link to #/d/<district>/family/welcome/<token> and #/d/<district>/family/invite/<token>.
@@ -79,7 +80,7 @@ function wireSignIn(again) {
 // ---------------------------------------------------------------- router
 export async function portalRoute(helpers) {
   H = { ...H, ...helpers };
-  const m = location.hash.match(/^#\/d\/([a-z0-9-]+)(?:\/([a-z]+))?(?:\/(welcome|invite|packet)\/([0-9a-f.-]+))?/);
+  const m = location.hash.match(/^#\/d\/([a-z0-9-]+)(?:\/([a-z]+))?(?:\/(welcome|invite|packet|plan)\/([0-9a-f.-]+))?/);
   if (!m) return notFound();
   const [, slug, portal, action, token] = m;
   let d;
@@ -105,6 +106,7 @@ export async function portalRoute(helpers) {
   if (portal === 'rentals') return rentals(d);
   if (portal === 'finance') return spending(d);
   if (portal === 'board') return board(d);
+  if (portal === 'plans') return (await import('./paper.js')).plansPortal(d, action === 'plan' ? token : null, shell);
   if (portal === 'trustee') return trustee(d, action === 'packet' ? token : null);
   return directory(d);
 }

@@ -721,6 +721,7 @@ export default {
       },
       "menuNeeds": {},
       "importKinds": [
+        "planning_plans",
         "planning_priorities",
         "planning_review_windows"
       ],
@@ -740,7 +741,8 @@ export default {
       ],
       "mounts": [],
       "seeds": [
-        "demo_planning.sql"
+        "demo_planning.sql",
+        "demo_grants_plans.sql"
       ],
       "demoRoles": [
         "Director of Planning and Accountability",
