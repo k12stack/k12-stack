@@ -40,6 +40,7 @@ insert into guardians (id, auth_user_id, full_name, email) values (:'GA', :'GA',
 insert into student_guardians (student, guardian, relationship, identity_verified, is_primary) values (:'AVA', :'GA', 'parent', true, true);
 insert into family_access_grants (student, guardian, scopes, granted_by) values (:'AVA', :'GMA', '{attendance}', :'GA');
 
+grant select on storage.objects to authenticated;   -- as on Supabase; the policies decide which rows
 set role authenticated;
 -- ===== The catalog =====
 select set_config('request.jwt.claim.sub', :'TCH', false);
@@ -92,7 +93,13 @@ select t_ok(t_allowed(save_draft(:'a1', 'Started...')), 'She saves a draft');
 select t_ok((select state from submissions where assignment = :'a1') = 'draft', 'which stays a draft');
 select t_ok(not t_allowed(submit_work(:'a1', '', '[]')), 'Turning in nothing is refused') ;
 select t_ok(not t_allowed(submit_work(:'a1', null, '[{"name": "a.pdf", "sha256": "nothash"}]')), 'A file that didn''t finish uploading is refused');
-select submit_work(:'a1', 'My answers', ('[{"name": "work.pdf", "document": null, "sha256": "' || repeat('b', 64) || '"}]')::jsonb) as sub \gset
+select (learning_file_path('work.pdf', repeat('b', 64), 2048, :'a1') ->> 'path') as wp \gset
+select t_ok(not t_allowed(add_learning_file(:'wp', 'work.pdf', 2048)), 'A file counts only once it is stored');
+reset role;
+insert into storage.objects (bucket_id, name) values ('learning-files', :'wp');
+set role authenticated;
+select add_learning_file(:'wp', 'work.pdf', 2048) -> 'file' ->> 'id' as wf \gset
+select submit_work(:'a1', 'My answers', jsonb_build_array(jsonb_build_object('id', :'wf'))) as sub \gset
 select t_ok((:'sub'::jsonb ->> 'allowed')::boolean and length(:'sub'::jsonb ->> 'receipt') = 12 and (:'sub'::jsonb -> 'files' ->> 0) = 'work.pdf',
   'She turns it in and gets a receipt naming the file');
 select t_ok(not (:'sub'::jsonb ->> 'late')::boolean, 'It isn''t late');
