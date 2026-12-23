@@ -10,7 +10,7 @@ Asked for by the owner on December 22, 2026. Built overnight, held.
 
 ## To release (each waits for the owner's typed yes)
 
-1. Merge after the gap repairs (`core/hand-offs`).
+1. Merge the joined branch (`setup/joined`), after bringing in the newest `core/joined`.
 2. Apply 0500 to 0547 in order.
 3. Deploy the `api` function.
 4. Signed iPhone build.
@@ -26,6 +26,7 @@ Asked for by the owner on December 22, 2026. Built overnight, held.
 ## Not done
 
 - On the website only: Planning downloads, the People and pay card, Technology's order number box.
+- Two pairs of sheets overlap: Past courses and credits with Earlier final grades and credit, and the two improvement plan sheets.
 - One page for the AI keys in the architect's settings.
 - The ordinary demo still accepts a visitor's own file.
-- A real iPhone, real district files, the live database, and the API over the network are untested.
+- A real iPhone, real district files, the live database, and the API on the live server are untested.
