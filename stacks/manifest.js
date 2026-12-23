@@ -505,68 +505,9 @@ export default {
       "sort": 10,
       "defaultChief": "cfo",
       "inCatalog": true,
-      "modules": [
-        "Budget",
-        "Forecast",
-        "Cash flow",
-        "Similar districts",
-        "Requisitions",
-        "Purchase orders",
-        "Contracts",
-        "Contract review",
-        "Sealed bids",
-        "Vendors",
-        "Inventory",
-        "Accounts payable",
-        "Payment runs",
-        "Payroll",
-        "General ledger"
-      ],
+      "modules": ["Budget", "Forecast", "Cash flow", "Similar districts", "Requisitions", "Purchase orders", "Contracts", "Contract review", "Sealed bids", "Positions to fund", "Vendors", "Inventory", "Accounts payable", "Payment runs", "Payroll", "General ledger"],
       "menus": {
-        "default": [
-          "Overview",
-          "Budget",
-          "Next year's budget",
-          "Forecast",
-          "Cash flow",
-          "Similar districts",
-          "Chart of accounts",
-          "Requisitions",
-          "Purchase orders",
-          "Contracts",
-          "Contract review",
-          "Procurements",
-          "Sealed bids",
-          "Vendors",
-          "Inventory",
-          "Accounts payable",
-          "Payment runs",
-          "Payroll",
-          "Pay runs",
-          "Payroll setup",
-          "Cards and travel",
-          "Payments by year",
-          "Journal",
-          "General ledger",
-          "Financial statements",
-          "Year end",
-          "Receipts",
-          "Receivables",
-          "Activity funds",
-          "Investments",
-          "Grants",
-          "Capital assets",
-          "Leases",
-          "Debt",
-          "Working papers",
-          "Board report",
-          "Bank accounts",
-          "Bank reconciliation",
-          "Old checks",
-          "Switching over",
-          "Settings",
-          "Import"
-        ]
+        "default": ["Overview", "Budget", "Next year's budget", "Forecast", "Cash flow", "Similar districts", "Chart of accounts", "Requisitions", "Purchase orders", "Contracts", "Contract review", "Procurements", "Sealed bids", "Positions to fund", "Vendors", "Inventory", "Accounts payable", "Payment runs", "Payroll", "Pay runs", "Payroll setup", "Cards and travel", "Payments by year", "Journal", "General ledger", "Financial statements", "Year end", "Receipts", "Receivables", "Activity funds", "Investments", "Grants", "Capital assets", "Leases", "Debt", "Working papers", "Board report", "Bank accounts", "Bank reconciliation", "Old checks", "Switching over", "Settings", "Import"]
       },
       "menuNeeds": {},
       "importKinds": ["places", "hand_over_answers", "account_codes",
@@ -616,19 +557,7 @@ export default {
         "finance",
         "payroll"
       ],
-      "pages": [
-        "app/pages/money.js",
-        "app/pages/forecast.js",
-        "app/pages/money-purchasing.js",
-        "app/pages/contract-review.js",
-        "app/pages/money-payables.js",
-        "app/pages/money-ledger.js",
-        "app/pages/money-more.js",
-        "app/pages/money-assets.js",
-        "app/pages/money-checks.js",
-        "app/pages/money-switch.js",
-        "app/pages/money-payroll.js"
-      ],
+      "pages": ["app/pages/money.js", "app/pages/forecast.js", "app/pages/staffing.js", "app/pages/money-purchasing.js", "app/pages/contract-review.js", "app/pages/money-payables.js", "app/pages/money-ledger.js", "app/pages/money-more.js", "app/pages/money-assets.js", "app/pages/money-checks.js", "app/pages/money-switch.js", "app/pages/money-payroll.js"],
       "mounts": [],
       "seeds": [
         "demo.sql",
@@ -723,19 +652,19 @@ export default {
       "sort": 20,
       "defaultChief": "chro",
       "inCatalog": true,
-      "modules": ["People", "Positions", "Hiring", "Credentials", "Staff courses", "Clearances", "Calendars", "Pay rates", "Leave", "Time", "Jobs and shifts", "Kiosk", "Relations", "Onboarding", "My HR"],
+      "modules": ["People", "Positions", "Hiring", "Hiring desk", "Job descriptions", "Contracts", "Pay plans", "Service records", "Credentials", "Staff courses", "Clearances", "Calendars", "Pay rates", "Leave", "Time", "Jobs and shifts", "Kiosk", "Relations", "Onboarding", "My HR"],
       "menus": {
-        "default": ["Overview", "People", "Positions", "Hiring", "Credentials", "Staff courses", "Clearances", "Calendars", "Pay rates", "Leave", "Substitutes", "Time", "Jobs and shifts", "Kiosk", "Relations", "Onboarding", "My HR", "Settings", "Import"],
+        "default": ["Overview", "People", "Positions", "Hiring", "Hiring desk", "Job descriptions", "Contracts", "Pay plans", "Service records", "Credentials", "Staff courses", "Clearances", "Calendars", "Pay rates", "Leave", "Substitutes", "Time", "Jobs and shifts", "Kiosk", "Relations", "Onboarding", "My HR", "Settings", "Import"],
         "employee": ["My HR", "Jobs", "My hiring"]
       },
       "menuNeeds": {
         "Substitutes": "hr.sub.manage"
       },
-      "importKinds": ["places", "hand_over_answers", "credential_types", "positions", "credentials", "clearances", "leave_balances", "substitutes", "pay_stubs", "training_requirements", "training_records", "time_punches", "employees", "pay_rates", "employment_contracts", "work_calendars", "absences_booked", "onboarding_steps", "registry_checks", "staff_contacts"],
+      "importKinds": ["places", "hand_over_answers", "credential_types", "positions", "credentials", "clearances", "leave_balances", "substitutes", "pay_stubs", "training_requirements", "training_records", "time_punches", "employees", "pay_rates", "employment_contracts", "work_calendars", "absences_booked", "onboarding_steps", "registry_checks", "staff_contacts", "service_years", "pay_plan_lines", "job_descriptions", "open_postings", "past_applicants"],
       "settingsCategories": ["Human Resources", "Leave and substitutes"],
       "folders": ["stacks/people"],
       "dbModules": ["people"],
-      "pages": ["app/pages/hr.js", "app/pages/hiring.js", "app/pages/staff-courses.js"],
+      "pages": ["app/pages/hr.js", "app/pages/hiring.js", "app/pages/staff-courses.js", "app/pages/staffing.js"],
       "mounts": [
         {
           "view": "Substitutes",
@@ -753,7 +682,7 @@ export default {
           "export": "staffCoursesPage"
         }
       ],
-      "seeds": ["demo.sql", "demo_hiring.sql", "demo_time_off.sql", "demo_time_pay.sql", "demo_leaving.sql", "demo_staff_courses.sql"],
+      "seeds": ["demo.sql", "demo_hiring.sql", "demo_time_off.sql", "demo_time_pay.sql", "demo_leaving.sql", "demo_staff_courses.sql", "demo_hr_group.sql"],
       "demoRoles": ["Director of Human Resources", "HR Specialist", "HR Clerk", "HR chief", "Employee (teacher)"],
       "tryThis": "Switch to Employee (teacher) and open My HR: a teacher hired mid-year reads exactly how their pay was figured."
     },
@@ -767,9 +696,9 @@ export default {
       "sort": 25,
       "defaultChief": "chro",
       "inCatalog": true,
-      "modules": ["My day", "My requests", "My HR", "My courses", "Absences", "My team", "Subs", "Staff", "Access", "Sub jobs", "My schedule", "District policies", "Grievances", "Legal holds"],
+      "modules": ["My day", "My requests", "My HR", "My job", "My courses", "Absences", "My team", "Subs", "Staffing", "Staff", "Access", "Sub jobs", "My schedule", "District policies", "Grievances", "Legal holds"],
       "menus": {
-        "default": ["My day", "My requests", "My HR", "My courses", "Absences", "My team", "My tickets", "How-to guides", "Directory", "Forms", "Subs", "Staff", "Access", "District policies", "Grievances", "Legal holds", "Settings", "Import"],
+        "default": ["My day", "My requests", "My HR", "My job", "My courses", "Absences", "My team", "My tickets", "How-to guides", "Directory", "Forms", "Subs", "Staffing", "Staff", "Access", "District policies", "Grievances", "Legal holds", "Settings", "Import"],
         "sub": ["Forms", "Sub jobs", "My schedule", "My profile", "My courses"]
       },
       "menuNeeds": {
@@ -783,7 +712,7 @@ export default {
       "settingsCategories": ["Leave and substitutes"],
       "folders": ["stacks/employee"],
       "dbModules": ["employee"],
-      "pages": ["app/pages/campus.js", "app/pages/gov-staff.js"],
+      "pages": ["app/pages/campus.js", "app/pages/gov-staff.js", "app/pages/staffing.js"],
       "mounts": [
         {
           "view": "My HR",
@@ -888,7 +817,7 @@ export default {
       "dbModules": ["learning"],
       "pages": ["app/pages/learning.js", "app/pages/connections.js", "app/pages/classroom.js", "app/pages/quizzes.js", "app/pages/family-messages.js"],
       "mounts": [],
-      "seeds": ["demo_learning.sql", "demo_classroom.sql"],
+      "seeds": ["demo_learning.sql", "demo_classroom.sql", "demo_everyday_grading.sql"],
       "demoRoles": ["Teacher", "Principal", "Academic chief"],
       "tryThis": "As the Teacher, open Grading alerts: work waiting more than a week shows up before a parent asks."
     },

@@ -1,0 +1,2 @@
+employee_id,school_year,employer,kind,position,county,state,percent_day,days,first_day,last_day,sick_before,sick_earned,sick_used,personal_before,personal_earned,personal_used,note
+E10442,2019-2020,Sample Valley ISD,Another district,"Teacher, Grade 4",Travis,Texas,100,187,2019-08-05,2020-05-29,,,,3,5,2,

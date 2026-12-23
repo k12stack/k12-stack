@@ -39,7 +39,7 @@ public struct MadeUpFile: Sendable, Equatable, Identifiable {
 
     /// The ones a place for documents takes, the papers made for it first. office: Word and Excel files too.
     public static func fits(_ files: [MadeUpFile], office: Bool) -> [MadeUpFile] {
-        files.filter { office || !["docx", "xlsx", "pptx"].contains($0.ext) }
+        files.filter { $0.ext != "wav" && (office || !["docx", "xlsx", "pptx"].contains($0.ext)) }
             .sorted { a, b in
                 let first = (a.file.hasPrefix("sample-"), b.file.hasPrefix("sample-"))
                 return first.0 == first.1 ? a.file < b.file : first.0

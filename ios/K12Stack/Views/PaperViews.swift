@@ -96,7 +96,7 @@ private struct PaperSheet: View {
                 data = try await zip(paper, name: name)
                 file = place.appendingPathComponent(name).appendingPathExtension("zip")
             } else {
-                data = Self.pdf(paper.html())
+                data = PaperPDF.data(paper.html())
                 file = place.appendingPathComponent(paper.fileName).appendingPathExtension("pdf")
             }
             try data.write(to: file, options: [.atomic, .completeFileProtection])
@@ -140,9 +140,12 @@ private struct PaperSheet: View {
         let list = Data(paper.html(problems: wrong).utf8)
         return Zip.store([(name: "\(name)/00 Requirement list.html", data: list)] + files)
     }
+}
 
+/// Makes a paper's HTML a PDF.
+enum PaperPDF {
     /// The paper as a PDF on US Letter, drawn by iOS's own printing.
-    @MainActor private static func pdf(_ html: String) -> Data {
+    @MainActor static func data(_ html: String) -> Data {
         let renderer = UIPrintPageRenderer()
         renderer.addPrintFormatter(UIMarkupTextPrintFormatter(markupText: html), startingAtPageAt: 0)
         let page = CGRect(x: 0, y: 0, width: 612, height: 792)
