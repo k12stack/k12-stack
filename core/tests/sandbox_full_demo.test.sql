@@ -272,6 +272,10 @@ begin
   return r;
 end $$;
 select t_ok((select count(*) from pir_events where org_id = :'box6') > 0 and t_allowed(pg_temp.start_over('00000000-0000-0000-0000-0000000000a6')), 'A visitor with requests in the sandbox presses Start over');
+-- It closes at once, and the job deletes it a few minutes later, history and all (0563)
+select t_ok(not exists (select 1 from org_members where org_id = :'box6') and exists (select 1 from organizations where id = :'box6' and expires_at <= now()), 'Nobody can open the sandbox any more');
+update organizations set expires_at = now() - interval '3 minutes' where id = :'box6';
+select t_ok(ops.clear_demo_copy() = 'cleared one', 'The job deletes it');
 select t_ok(not exists (select 1 from organizations where id = :'box6') and not exists (select 1 from pir_events where org_id = :'box6')
         and not exists (select 1 from pir_reviews where org_id = :'box6') and not exists (select 1 from legal_holds where org_id = :'box6'),
             'A visitor starts over: the sandbox and its request history are gone');

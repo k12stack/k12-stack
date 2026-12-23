@@ -8,7 +8,10 @@ struct WaitingView: View {
 
     var body: some View {
         List {
-            if model.work.isEmpty {
+            if model.checkingWork {
+                ProgressView { Text(model.work.isEmpty ? "Getting your to-dos" : "Checking for changes") }
+                    .listRowBackground(RowPane())
+            } else if model.work.isEmpty {
                 Text("Nothing is waiting on you.")
                     .foregroundStyle(.secondary)
                     .listRowBackground(RowPane())

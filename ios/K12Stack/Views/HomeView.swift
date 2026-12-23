@@ -411,7 +411,13 @@ struct HomeView: View {
         let miles = model.mileage.due()
         let count = model.work.count + (miles.isEmpty ? 0 : 1)
         VStack(alignment: .leading, spacing: 8) {
-            SectionHeading(count == 0 ? "Nothing is waiting on you" : "Waiting on you: \(count)")
+            SectionHeading(count > 0 ? "Waiting on you: \(count)" : model.checkingWork ? "Getting your to-dos" : "Nothing is waiting on you")
+            if model.checkingWork, count > 0 {
+                Text("Checking for changes")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 4)
+            }
             if count > 0 {
                 // Said aloud: how many and from where, never what. The summary on the screen stays on this phone.
                 ReadOutRow(label: "Read it to me") {

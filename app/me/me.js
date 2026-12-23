@@ -12,32 +12,57 @@ import { dashboard } from './dash.js';
 import { worker, badge, phoneRow } from './push.js';
 import { modelRow } from './gemma.js';
 import { dueStatus, dueClass, dueWord, dueStyles } from '../due.js';
+import { last, keep as keepDemo, forget, people, demoPeople } from '../demo-keep.js';
 
 const keep = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } },
                set: (k, v) => { try { sessionStorage.setItem(k, v); } catch { /* ignore */ } } };
-const state = { me: null, personas: [], side: keep.get('k12.me.side') === 'file' ? 'file' : 'role', tab: keep.get('k12.me.tab') === 'dash' ? 'dash' : 'todo', edit: false };
+const state = { me: null, uid: null, work: null, personas: [], side: keep.get('k12.me.side') === 'file' ? 'file' : 'role', tab: keep.get('k12.me.tab') === 'dash' ? 'dash' : 'todo', edit: false };
 const isDistrict = me => !!(me && me.signed_in && me.org && me.org.kind === 'district');
 const strip = s => String(s || '').replace(/ \(synthetic\)| \(demo\)/g, '');
 // A staff person the lists can answer for: signed in or in the demo, and not the System Architect (who reads no records).
 const hasPerson = me => !!(me && me.person && (me.person.level ?? 0) < 6);
 
+// The to-do list is asked for as the page opens, beside who this is and not after it. Each answer is checked on the
+// server by itself, so neither needs the other to be right.
+const askWork = () => rpc('my_work').catch(e => ({ items: [], count: 0, problem: e.message }));
+
 async function boot() {
   if (!sb) { $('#app').innerHTML = '<div class="me-signin"><div class="notice dark">Not connected. Set <code>SUPABASE_URL</code> and <code>SUPABASE_PUBLISHABLE_KEY</code>, then redeploy.</div></div>'; return; }
-  let session = (await sb.auth.getSession()).data.session;
-  if (!session) { const { error } = await sb.auth.signInAnonymously(); if (error) return signIn(error.message); }
-  if (!state.personas.length) { try { state.personas = await sel('demo_personas', 'key,label,stack,role_label,sort,person', q => q.order('sort')); } catch { /* not a demo project */ } }
-  try { state.me = await rpc('whoami'); } catch { state.me = {}; }
+  // A returning demo visitor sees the page as they left it while the server is asked again (demo-keep.js, made-up data only)
+  let was = state.me ? null : last(), answer = null;
+  if (was && people()) {
+    state.personas = people(); state.me = was.me; state.uid = was.uid; state.work = was.work;
+    shell(new Promise(done => { answer = done; }));
+  } else was = null;
+  let session = (await sb.auth.getSession()).data.session, work = null;
+  if (session) work = state.side === 'file' ? null : askWork();   // the employee file has no list on it
+  else {
+    const { data, error } = await sb.auth.signInAnonymously(); if (error) return signIn(error.message);
+    session = data.session;
+  }
+  const uid = session.user.id, list = state.personas.length && !was ? null : demoPeople(sel, state);
+  const who = rpc('whoami').catch(e => ({ failed: e.message }));
+  await list;
+  const me = await who; state.uid = uid;
+  if (was && me.failed) return answer({ items: [], problem: me.failed });   // no answer just now: what is on screen stays, and says so
+  state.me = me;
   if (state.me.architect_until) { location.replace('/#/core'); return; }   // working as System Architect (0354)
   // Your own district: the App is for your work, so use the hat that is not the System Architect
   if (isDistrict(state.me) && !hasPerson(state.me)) {
     const hat = (state.me.hats || []).find(h => h.level < 6);
-    if (hat) { try { await rpc('switch_hat', { p_person: hat.person }); state.me = await rpc('whoami'); } catch (e) { return signIn(e.message); } }
+    if (hat) { try { await rpc('switch_hat', { p_person: hat.person }); state.me = await rpc('whoami'); work = null; } catch (e) { return signIn(e.message); } }
   }
   // A parent or a student has no staff side: their own page is the district's family or student page (0553)
   const lens = !hasPerson(state.me) && (state.me?.lenses || []).find(l => l.kind === 'family' || l.kind === 'student');
   if (lens && state.me.org?.slug) { location.replace(`/#/d/${/^sandbox-/.test(state.me.org.slug) ? 'demo' : state.me.org.slug}/${lens.kind}`); return; }
-  if (!hasPerson(state.me)) return signIn(null, state.me?.signed_in ? await whyNot() : null);
-  await shell();
+  if (!hasPerson(state.me)) {
+    forget(); state.work = null;
+    if (was) { location.replace('/#/'); return; }   // their private copy is gone: choose a person again
+    return signIn(null, state.me?.signed_in ? await whyNot() : null);
+  }
+  if (was && was.uid === uid && was.me.person.id === state.me.person.id && was.me.persona === state.me.persona) return answer(work);
+  state.work = null;   // somebody else: nothing of the last person stays on screen
+  await shell(work);
 }
 
 // Signed in, but nobody here: a staff access that ended or is paused says so (0350)
@@ -67,7 +92,7 @@ async function actAs(key) {
 }
 async function signOut() {
   try { if (state.me?.signed_in) await sb.auth.signOut(); else await rpc('end_demo'); } catch { /* already out */ }
-  state.me = null; await boot();
+  forget(); state.me = null; state.work = null; await boot();
 }
 
 // ---------- the shell ----------
@@ -76,7 +101,9 @@ function demoRoles() { demoRoles.all ||= roleGroups(state.personas); return demo
 // The stacks this person works in: a demo person's logins, or the stacks a district turned on for them
 const myStacks = me => (isDistrict(me) ? (me.apps || []).filter(id => id !== 'core') : stacksOf(state.personas, state.personas.find(p => p.key === me.persona))).filter(id => STACK_NAMES[id]);
 let bar = { person: null, el: null };
-async function shell() {
+let drawn = 0;   // which drawing of the page is the latest, so a slow answer never fills in an older one
+async function shell(ask = null) {
+  const mine = ++drawn;
   const me = state.me, file = state.side === 'file';
   // "Working as": the demo district's people, or your own hats. Choosing one is the server's switch, not the App's.
   const hats = isDistrict(me) ? (me.hats || []).filter(h => h.level < 6).map(h => ({ v: 'hat:' + h.person, t: h.label, on: h.person === me.person.id }))
@@ -100,11 +127,19 @@ async function shell() {
     try { await rpc('switch_hat', { p_person: id }); } catch (err) { toast(err.message, 'bad'); }
     await boot();
   });
-  await (file ? employeeFile() : roleSide());
-  // A link into a stack is a step in this person's work: the demo keeps the same person (app/app.js, boot)
-  document.querySelectorAll('#main a[href^="/#/"]').forEach(a => a.addEventListener('click', () => keep.set('k12.from', 'app')));
-  $('#settings')?.addEventListener('click', async () => (await import('../settings.js')).openSettings({ me, label: title, signOut }));
-  await wireBell();
+  // My role shows its tabs at once and fills the list in when it comes. The bell waits for the list, which matters more.
+  const filled = file ? employeeFile() : roleSide(ask || askWork(), () => mine === drawn);
+  if (file) await filled;
+  if (mine !== drawn) return;
+  $('#settings')?.addEventListener('click', async () => (await import('../settings.js')).openSettings({ me: state.me, label: title, signOut }));
+  assistant(me);
+  await filled;
+  if (mine === drawn) await wireBell();
+}
+// A link into a stack is a step in this person's work: the demo keeps the same person (app/app.js, boot)
+if (typeof document !== 'undefined') document.addEventListener('click', e => { if (e.target.closest?.('#main a[href^="/#/"]')) keep.set('k12.from', 'app'); }, true);
+
+function assistant(me) {
   // The assistant: where this person can go in the App, and whatever their stacks let them ask for (assistant.js)
   const to = (side, tab) => async () => { state.side = side; if (tab) state.tab = tab; keep.set('k12.me.side', side); keep.set('k12.me.tab', state.tab); await shell(); };
   // One bar per person, kept across screens so what it said stays on screen when it takes you somewhere
@@ -120,18 +155,31 @@ const tools = () => `<span class="me-tools">${bellButton()}${themeBtn}${settings
 
 // ---------- My role: two tabs. To-dos come straight from my_work() (Core, 0208); nothing can be ticked off here. ----------
 const appOf = link => (String(link || '').match(/^#\/([a-z_]+)/) || [])[1];
-async function roleSide() {
-  let w; try { w = await rpc('my_work'); } catch (e) { w = { items: [], count: 0, problem: e.message }; }
-  const n = Number(w.count) || 0, dash = state.tab === 'dash';
-  badge(n);   // the App's icon shows the same number as the tab
+const tabCount = n => n ? `<span class="me-count" aria-label="${n} open">${n > 99 ? '99+' : n}</span>` : '';
+async function roleSide(ask, current) {
+  const dash = state.tab === 'dash', n = Number(state.work?.count) || 0;
   $('#main').innerHTML = `<h1 class="sr">${dash ? 'My dashboard' : 'My to-dos'}</h1>
     <div class="me-tabs"><div role="tablist" aria-label="My role">
-      <button type="button" role="tab" class="me-tab" data-tab="todo" aria-selected="${!dash}">To-dos${n ? `<span class="me-count" aria-label="${n} open">${n > 99 ? '99+' : n}</span>` : ''}</button>
+      <button type="button" role="tab" class="me-tab" data-tab="todo" aria-selected="${!dash}">To-dos${tabCount(n)}</button>
       <button type="button" role="tab" class="me-tab" data-tab="dash" aria-selected="${dash}">Dashboard</button></div>${tools()}</div>
-    <div id="pane"></div>`;
+    <div id="pane">${dash ? '<p class="loading">Loading…</p>' : ''}</div>`;
   document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { state.tab = b.dataset.tab; state.edit = false; state.goals = false; keep.set('k12.me.tab', state.tab); shell(); }));
-  if (dash) await dashboard(state, shell); else toDos(w);
+  if (!dash) toDos(state.work, true);
+  const board = dash ? dashboard(state, shell) : null;
+  const w = await ask;
+  if (!w || !current()) return;
+  const now = Number(w.count) || 0, tab = $('[data-tab="todo"]');
+  // The list could not be read just now: keep showing the last one, and say so
+  if (w.problem && state.work && !state.work.problem) { if (!dash) checking(w.problem); await board; return; }
+  const same = state.work && JSON.stringify(state.work) === JSON.stringify(w);
+  state.work = w; keepDemo(state.uid, state.me, w);
+  badge(now);   // the App's icon shows the same number as the tab
+  if (tab) tab.innerHTML = `To-dos${tabCount(now)}`;
+  if (dash) { await board; return; }
+  if (same) checking(''); else toDos(w);
+  links($('#links'));
 }
+const checking = t => { const c = $('#checking'); if (c) { c.textContent = t; c.hidden = !t; c.className = t ? 'notice' : 'small muted'; } };
 // Signatures wait in this list (0299): a document, your timesheet, an agreement offered to you, and the papers signed
 // on the website. Each opens its own signing page; the envelopes a person sent are one link away.
 const SIGNING = new Set(['core.signatures', 'people.timesheet_sign', 'learning.agreements', 'core.signoffs']);
@@ -147,22 +195,24 @@ async function links(at) {
   l = (Array.isArray(l) ? l : []).filter(x => /^https:\/\//i.test(x.address)); if (!l.length || !at) return;
   at.innerHTML = `<h2 class="me-helphead">Other systems</h2><nav class="me-help" aria-label="Other systems">${l.map(x => `<a href="${esc(x.address)}" target="_blank" rel="noopener noreferrer" title="${esc([x.about, x.host].filter(Boolean).join(' · '))}">${esc(x.name)}<span class="sr"> (opens another site)</span></a>`).join('')}</nav>`;
 }
-function toDos(w) {
-  const items = Array.isArray(w.items) ? w.items : [];
+// w is null while the first answer is on its way; early says this one is the last answer, shown until the new one comes
+function toDos(w, early = false) {
+  const items = Array.isArray(w?.items) ? w.items : [];
   dueStyles();
   // Each card's left edge says how close it is to its due date: red past due, yellow due within 24 hours, green with
   // time to do it, and the word beside it. A date alone ends at the end of that day in the district (my_work's time_zone).
-  const row = i => { const where = STACK_NAMES[appOf(i.link)] || (i.stack === 'core' ? 'Core' : ''), st = dueStatus(i.due, { timeZone: w.time_zone });
+  const row = i => { const where = STACK_NAMES[appOf(i.link)] || (i.stack === 'core' ? 'Core' : ''), st = dueStatus(i.due, { timeZone: w?.time_zone });
     const body = `<b>${esc(strip(i.title))}</b><span>${esc([where, i.due ? 'Due ' + day(i.due) : ''].filter(Boolean).join(' · '))}</span>${i.detail ? `<span>${esc(strip(i.detail))}</span>` : ''}${dueWord(st, i.due)}`;
     return `<a class="me-todo ${dueClass(st)}" href="${i.link ? '/' + esc(i.link) : '#'}" data-source="${esc(i.source)}" data-key="${esc(i.key)}">${body}</a>`; };
-  $('#pane').innerHTML = `${w.problem ? `<div class="notice">${esc(w.problem)}</div>` : ''}
-    ${(w.unavailable || []).length ? `<div class="notice">Not shown right now: ${esc(w.unavailable.map(u => u.label).join('; '))}.</div>` : ''}
-    <div class="me-list">${items.length ? items.map(row).join('') : w.problem ? '' : '<p class="me-empty">Nothing is waiting on you.</p>'}</div>
+  $('#pane').innerHTML = `${w?.problem ? `<div class="notice">${esc(w.problem)}</div>` : ''}
+    <p id="checking" class="small muted" role="status"${early && w ? '' : ' hidden'}>${early && w ? 'Checking for changes…' : ''}</p>
+    ${(w?.unavailable || []).length ? `<div class="notice">Not shown right now: ${esc(w.unavailable.map(u => u.label).join('; '))}.</div>` : ''}
+    <div class="me-list">${items.length ? items.map(row).join('') : !w ? '<p class="loading" role="status">Getting your to-dos…</p>' : w.problem ? '' : '<p class="me-empty">Nothing is waiting on you.</p>'}</div>
     <p class="me-scan"><button type="button" class="primary" id="scandoc">Scan a document</button></p>
     <p class="small muted">A to-do leaves this list when the work is done in its stack. Open one to finish it. A signature you need to give is here too.</p>${helpRow()}<div id="links"></div>${workRow()}
     <p class="small"><a id="sentdocs" href="/#/signatures">Documents you sent or signed</a></p><div id="phone"></div><div id="model"></div>`;
   $('#sentdocs')?.addEventListener('click', () => keep.set('k12.from', 'app'));
-  phoneRow($('#phone')); modelRow($('#model')); links($('#links'));
+  phoneRow($('#phone')); modelRow($('#model'));
   $('#scandoc').addEventListener('click', async () => (await import('../doc-scan.js')).scanDocument({ demo: !isDistrict(state.me) }));   // 0310
   document.querySelectorAll('.me-list a.me-todo').forEach(a => a.addEventListener('click', e => { e.preventDefault();
     card(items.find(i => i.source === a.dataset.source && String(i.key) === a.dataset.key)); }));

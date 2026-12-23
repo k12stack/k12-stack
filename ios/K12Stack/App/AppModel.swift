@@ -185,6 +185,8 @@ final class AppModel {
     private(set) var demoPeople: [DemoPerson] = []
     private(set) var entries: [Entry] = []
     private(set) var work: [WorkItem] = []
+    /// The list is on its way: the screen says so instead of saying that nothing waits.
+    private(set) var checkingWork = false
     /// A widget or Lock Screen link that came before the person was signed in.
     private var waitingLink: AppLink?
     /// A to-do opened from a notification's Review before the person was signed in.
@@ -339,6 +341,9 @@ final class AppModel {
             await showSignIn("You are signed in as \(session.email ?? "a member of the public") for the district's Board pages.")
             return
         }
+        // Somebody whose list is kept on this phone almost always opens the app as the same person, so their list is
+        // asked for beside who they are, not after. It is used only when the server says it is still that person.
+        let early = askEarly()
         do {
             // Working as System Architect right now (0354): the screen that started it stays as it is until they leave it.
             var who = try await backend.call(.whoami, .object([:]))
@@ -417,7 +422,8 @@ final class AppModel {
             lens = nil
             note = nil
             phase = .ready
-            await reload()
+            showKeptWork()
+            await reload(early: early.flatMap { $0.person == found.person ? $0.reply : nil })
             if let link = waitingLink {
                 waitingLink = nil
                 follow(link)
@@ -430,6 +436,18 @@ final class AppModel {
             if Outbox.isOffline(error), await showOffline() { return }
             await showSignIn(Assistant.message(error), keepOffline: Outbox.isOffline(error))
         }
+    }
+
+    private func askEarly() -> (person: String, reply: Task<JSONValue, Error>)? {
+        guard architectUntil == nil, let person = OfflineStore.copy?.person else { return nil }
+        let backend = backend
+        return (person, Task { try await backend.call(.my_work, .object([:])) })
+    }
+
+    /// The list kept from the last time, for the same person only, until the fresh one comes.
+    private func showKeptWork() {
+        guard work.isEmpty, let copy = OfflineStore.copy, copy.isUsable(), copy.belongs(to: me?.person), let saved = copy.work else { return }
+        work = WorkItem.list(from: saved)
     }
 
     /// Opens the parent's or the student's own screens. False when whoami names neither.
@@ -591,12 +609,18 @@ final class AppModel {
     }
 
     /// What is waiting on the person and what they can ask, fresh from the server.
-    func reload() async {
+    func reload(early: Task<JSONValue, Error>? = nil) async {
         // Working as System Architect (0354): that record has no work of its own, and the person's list stays as it was.
         guard architectUntil == nil else { return }
         let generation = signInGeneration
+        checkingWork = true
         do {
-            let reply = try await backend.call(.my_work, .object([:]))
+            defer { checkingWork = false }
+            var asked = try? await early?.value
+            // A list the server refused (a second sign-in step was still due when it was asked) is asked for again.
+            if asked?["allowed"]?.bool != true { asked = nil }
+            let reply: JSONValue
+            if let asked { reply = asked } else { reply = try await backend.call(.my_work, .object([:])) }
             // Signed out, or someone else signed in, while this was on its way: it isn't theirs to see.
             guard stillSignedIn(generation) else { return }
             work = WorkItem.list(from: reply)
