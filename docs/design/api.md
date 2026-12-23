@@ -11,9 +11,9 @@ Held work, December 23, 2026. Off until a System Architect turns it on.
 
 `supabase/functions/api` takes the key in the Authorization header, hashes it and asks `api_read` or `api_write`. The organization is part of the key, so nothing searches across districts. Only the hash is kept.
 
-- `GET /lists` says what this key may read or send.
-- `GET /lists/{list}?page=0` returns up to 500 rows.
-- `POST /sheets/{sheet}` sends rows through the same checks as a file. Only sheets marked `api_ok` take rows.
+- `GET /v1` says what this key may read or send.
+- `GET /v1/lists/{list}?from=0&limit=200` returns up to 500 rows.
+- `POST /v1/sheets/{sheet}` sends rows through the same checks as a file. Add `?check=1` to try them without saving. Only sheets marked `api_ok` take rows.
 
 Limits: 60 calls a minute, 5,000 a day. Keys end within a year. Every call is logged, refused ones too, without the rows.
 
