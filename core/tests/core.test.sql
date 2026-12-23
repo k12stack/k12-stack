@@ -92,7 +92,7 @@ select t_ok(exists (select 1 from events where name = 'finance.board_threshold.c
 set role authenticated;
 select set_config('request.jwt.claim.sub', :'MIKE', false);
 select publish('facilities.part.issued', '{"part":"P-1001","qty":2,"work_order":"WO-55"}') as part_event \gset
-select t_ok((select count(*) from event_inbox where event_id = :part_event) = 2, 'Part issued reaches Procurement and Finance');
+select t_ok((select count(*) from event_inbox where event_id = :part_event) = 1, 'Part issued reaches Procurement');   -- Finance's link did nothing and was taken off (0355)
 select publish('procurement.stock.low', '{"part":"P-1001"}', :part_event) as low_event \gset
 select t_ok((select string_agg(name, ' > ' order by depth desc) from event_trace(:low_event)) = 'facilities.part.issued > procurement.stock.low', 'Trace shows why an event happened');
 select ack_event(:part_event, 'procurement', 'Handled', 'Inventory decremented');

@@ -49,7 +49,8 @@ select t_ok(not exists (
 select t_ok(not exists (
   select 1 from _fns, regexp_matches(src, $$(?:refuse\('(?:finance|procurement)[\w.]*',\s*|'reason',\s*)([^,)]+)$$, 'g') m
    where trim(m[1]) !~ $$^(format\(|'|case\M|first \|\| case)$$
-     and trim(m[1]) not in ('shut', 'bad', 'c.note', 'chk ->> ''reason''', 'st ->> ''error''', 'bad ->> ''rule''', 'p_reason', 'trim(p_reason', 'stop', 'form ->> ''duplicate''')),
+     and trim(m[1]) not in ('shut', 'bad', 'c.note', 'chk ->> ''reason''', 'st ->> ''error''', 'bad ->> ''rule''', 'p_reason', 'trim(p_reason', 'stop', 'form ->> ''duplicate''',
+       '_board_waiting_words(q')),   -- 0355: where the Board's decision stands, always two sentences
   'Every reason not written in place comes from a helper this test checks');
 
 -- The helpers, run.

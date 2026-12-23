@@ -256,6 +256,7 @@ begin
   select * into p from people where id = (e ->> 'person')::uuid;
   if p.id is null then return; end if;
   starts := coalesce((e ->> 'starts')::date, _access_today());
+  if starts < _access_today() - 14 then return; end if;   -- someone who started long ago and is only now recorded has their accounts
   update it_tickets set status = 'Closed', resolved_at = now(), resolution = 'They were hired again.' where about = p.id and about_what = 'Leaving' and status not in ('Resolved', 'Closed');
   perform _it_people_ticket(p.id, 'Starting', format('Set up accounts and equipment: %s', p.full_name),
     format('Starts %s as %s. They need a district email and network account, and any equipment the job uses. Their K12 Stack account links itself the first time they sign in with that email.',
