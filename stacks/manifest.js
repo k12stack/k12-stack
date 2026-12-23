@@ -1403,6 +1403,7 @@ export default {
         "Requests",
         "Discovery",
         "Review",
+        "Release",
         "Department work",
         "Legal",
         "Connectors"
@@ -1413,6 +1414,7 @@ export default {
           "Requests",
           "Discovery",
           "Review",
+          "Release",
           "Department work",
           "Legal",
           "Connectors",
@@ -1433,11 +1435,13 @@ export default {
       "pages": [
         "app/pages/public-information.js",
         "app/pages/public-information-discovery.js",
-        "app/pages/public-information-review.js"
+        "app/pages/public-information-review.js",
+        "app/pages/public-information-release.js"
       ],
       "mounts": [],
       "seeds": [
-        "demo_public_information.sql"
+        "demo_public_information.sql",
+        "demo_records_release.sql"
       ],
       "demoRoles": [
         "Public Information Officer",
@@ -1445,7 +1449,7 @@ export default {
         "District Counsel",
         "Department Head"
       ],
-      "tryThis": "As the Public Information Officer, open Requests and enter a request that came by mail. Open it: the original cannot be edited, the legal hold is already on it, and every step you take is added to its history. Then open Discovery and Review."
+      "tryThis": "As the Public Information Officer, open Requests and enter a request that came by mail. Open it: the original cannot be edited, the legal hold is already on it, and every step you take is added to its history. Then open Discovery and Review, and Release to approve a set of records a colleague prepared."
     },
     {
       "id": "communications",

@@ -509,7 +509,8 @@ begin
   select * into s from pir_sets where id = d.set_id;
   perform _pir_rlog(d.request, d.set_id, null, d.id, 'Opened', 'The list of records was opened with the code.');
   return jsonb_build_object('allowed', true, 'state', 'open', 'district', _sig_district(), 'tracking_no', s.sealed ->> 'request', 'expires_at', d.expires_at,
-    'files', (select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id', f ->> 'id', 'title', f ->> 'title', 'pages', f -> 'pages', 'withheld', f -> 'withheld', 'marks', f -> 'marks', 'sha256', f ->> 'released_sha256')) order by n), '[]')
+    'files', (select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id', f ->> 'id', 'title', f ->> 'title', 'pages', f -> 'pages', 'withheld', f -> 'withheld', 'marks', f -> 'marks', 'sha256', f ->> 'released_sha256',
+          'paper', (select true from pir_set_files x where x.id = (f ->> 'id')::uuid and coalesce(x.released_path, x.original_path) like 'sample:%'))) order by n), '[]')
                 from jsonb_array_elements(s.sealed -> 'files') with ordinality x(f, n)));
 end $$;
 create or replace function public_records_send_code(p_token text) returns jsonb language plpgsql security definer set search_path = public as $$

@@ -6,6 +6,7 @@
 //   #/d/<district>/jobs       the district's open jobs (applications use the K12 Stack careers pages)
 //   #/d/<district>/rentals    facility rentals for community groups
 //   #/d/<district>/bond       the public bond dashboard
+//   #/d/<district>/records    file a public information request and follow it (portal-records.js); /records/delivery/<token> opens released records
 //   #/d/<district>/board      agendas, approved minutes and recordings of the Board (or a link to the district's own page)
 //   #/d/<district>/trustee    the trustee portal: packets, questions for staff, the trustee's own training record
 //   #/d/<district>/trustee/packet/<id>   one published packet
@@ -79,7 +80,7 @@ function wireSignIn(again) {
 // ---------------------------------------------------------------- router
 export async function portalRoute(helpers) {
   H = { ...H, ...helpers };
-  const m = location.hash.match(/^#\/d\/([a-z0-9-]+)(?:\/([a-z]+))?(?:\/(welcome|invite|packet)\/([0-9a-f.-]+))?/);
+  const m = location.hash.match(/^#\/d\/([a-z0-9-]+)(?:\/([a-z]+))?(?:\/(welcome|invite|packet|delivery)\/([0-9a-f.-]+))?/);
   if (!m) return notFound();
   const [, slug, portal, action, token] = m;
   let d;
@@ -97,6 +98,7 @@ export async function portalRoute(helpers) {
   if (!portal) return directory(d);
   if (portal === 'staff') { location.hash = '#/start'; return; }
   if (portal === 'bond') { location.hash = `#/public/${slug}`; return; }
+  if (portal === 'records' && action === 'delivery') return (await import('./portal-records.js')).recordsPortal({ d, shell, action, token });   // a link already sent works whether or not the page is open
   if (!open(portal)) return shell(d, `<section class="hero"><h1>This portal isn't open</h1><p>${esc(d.district)} doesn't offer it yet. <a href="#/d/${esc(slug)}">See every portal</a>.</p></section>`);
   if (portal === 'family') return family(d, action, token);
   if (portal === 'student') return studentPortal(d);
@@ -105,6 +107,7 @@ export async function portalRoute(helpers) {
   if (portal === 'rentals') return rentals(d);
   if (portal === 'finance') return spending(d);
   if (portal === 'board') return board(d);
+  if (portal === 'records') return (await import('./portal-records.js')).recordsPortal({ d, shell });
   if (portal === 'trustee') return trustee(d, action === 'packet' ? token : null);
   return directory(d);
 }

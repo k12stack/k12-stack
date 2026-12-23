@@ -138,7 +138,7 @@ select t_ok(public_records_file(:'tok', :'pass', :'f1') ->> 'path' like '%' || r
 set role authenticated;
 select set_config('k12.org', :'ORG', false);
 select pg_temp.as_user(:'SPC');
-select t_ok((select x ->> 'opens' = '1' and x ->> 'downloads' = '2' and x ->> 'state' = 'Open' from jsonb_array_elements(pg_temp.set_of(:'r1') -> 'deliveries') x) and jsonb_array_length(pir_ledger(:'r1') -> 'rows') = 1
+select t_ok((select x ->> 'opens' = '2' and x ->> 'downloads' = '2' and x ->> 'state' = 'Open' from jsonb_array_elements(pg_temp.set_of(:'r1') -> 'deliveries') x) and jsonb_array_length(pir_ledger(:'r1') -> 'rows') = 1
         and pir_ledger(:'r1') #> '{rows,0,files,0,marks}' @> '[{"count":1,"label":"Test reason from counsel"}]' and pir_ledger(:'r1') #>> '{rows,0,files,2,withheld,citation}' = 'Test citation 1.23', 'The ledger says what was given, what was withheld under what, and each opening');
 select t_ok(pir_app_screen('Release', jsonb_build_object('r', :'r1')) ->> 'title' like 'Release: %' and pir_app_screen('Release', '{"f":"ledger"}') #>> '{sections,0,rows,0,lines,0,detail}' like 'Withheld: 2 parts: Education record%' , 'The phone shows the same');
 
@@ -162,7 +162,8 @@ set role authenticated;
 select pg_temp.as_user(:'SPC');
 select t_ok(not t_allowed(pir_set_pull_back(:'s1', 'A name was missed')), 'A Specialist does not pull a set back');
 select pg_temp.as_user(:'DIR');
-select t_ok((pir_set_pull_back(:'s1', 'A name was missed') ->> 'downloads')::int = 2 and public_records_open(:'tok2') ->> 'state' = 'ended' and not t_allowed(pir_deliver(:'s1')) and pir_ledger(:'r1') #>> '{rows,0,status}' = 'Pulled back', 'Pulling back stops every link, says how often it was downloaded, and stays in the ledger');
+select t_ok((pir_set_pull_back(:'s1', 'A name was missed') ->> 'downloads')::int = 2 and public_records_open(:'tok2') ->> 'state' = 'ended' and not t_allowed(pir_deliver(:'s1')), 'Pulling back stops every link and says how often it was downloaded');
+select t_ok(pir_ledger(:'r1') #>> '{rows,0,status}' = 'Pulled back' and jsonb_array_length(pir_ledger(:'r1') #> '{rows,0,files}') = 3, 'It stays in the ledger as it was');
 -- the Director prepared the next one: counsel approves it
 select (pir_file_add(:'r1', jsonb_build_object('title', 'Contract', 'sha256', repeat('b', 64), 'bytes', 900, 'pages', '[{"w":612,"h":792}]'::jsonb)) ->> 'id') as f4 \gset
 select pir_file_treat(:'f4', 'As it is'), pg_temp.set_of(:'r1') ->> 'id' as s2 \gset

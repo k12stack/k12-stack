@@ -75,9 +75,14 @@ export function findPersonal(t) {
   return hits.sort((a, b) => a.from - b.from);
 }
 
+/** Every place some words appear in a line, in any case. */
+export const findWords = words => { const w = String(words).trim().toLowerCase().replace(/\s+/g, ' ');
+  return t => { const out = [], low = t.toLowerCase(); if (w.length < 2) return out; for (let i = low.indexOf(w); i >= 0; i = low.indexOf(w, i + w.length)) out.push({ kind: 'words', from: i, to: i + w.length }); return out; }; };
+
 /** The lines of a page and the box around each match, in fractions of the page.
+ *  find: what to look for in a line (findPersonal, or findWords for words a person typed).
  *  items: pdf.js text items ({ str, transform, width, height }); vp: { width, height, transform } of the page as shown. */
-export function personalBoxes(items, vp) {
+export function personalBoxes(items, vp, find = findPersonal) {
   const mul = (a, b) => [a[0] * b[0] + a[2] * b[1], a[1] * b[0] + a[3] * b[1], a[0] * b[2] + a[2] * b[3], a[1] * b[2] + a[3] * b[3], a[0] * b[4] + a[2] * b[5] + a[4], a[1] * b[4] + a[3] * b[5] + a[5]];
   const at = items.filter(i => i.str).map(i => { const m = mul(vp.transform, i.transform), tall = Math.hypot(m[2], m[3]) || i.height || 10, flat = Math.abs(m[1]) < Math.abs(m[0]) * 0.1;
     const wide = i.width * (Math.hypot(m[0], m[1]) / (Math.hypot(i.transform[0], i.transform[1]) || 1)); return { s: i.str, x: m[4], y: m[5], wide, tall, flat }; });
@@ -85,7 +90,7 @@ export function personalBoxes(items, vp) {
   for (const i of at) { const l = lines[lines.length - 1]; if (l && Math.abs(l.y - i.y) < Math.max(l.tall, i.tall) * 0.5 && i.x >= l.right - l.tall) { const gap = i.x - l.right; if (gap > i.tall * 0.2 && !/\s$/.test(l.t)) l.t += ' '; l.parts.push({ ...i, at: l.t.length }); l.t += i.s; l.right = i.x + i.wide; }
     else lines.push({ y: i.y, tall: i.tall, right: i.x + i.wide, t: i.s, parts: [{ ...i, at: 0 }] }); }
   const out = [];
-  for (const l of lines) for (const h of findPersonal(l.t)) {
+  for (const l of lines) for (const h of find(l.t)) {
     const box = l.parts.filter(p => h.from < p.at + p.s.length && h.to > p.at).map(p => {
       const each = p.wide / p.s.length, a = Math.max(h.from - p.at, 0), b = Math.min(h.to - p.at, p.s.length);   // letters differ in width, so the box is a little wider than the words
       return { l: p.x + (a === 0 ? 0 : a - 1.5) * each, r: p.x + (b === p.s.length ? p.s.length : b + 1.5) * each, t: p.y - p.tall * 1.05, b: p.y + p.tall * 0.35 };
