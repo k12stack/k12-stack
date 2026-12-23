@@ -842,22 +842,22 @@
  },
  {
   "kind": "inventory",
-  "title": "Inventory",
-  "who": "Purchasing (Specialist+)",
-  "description": "Stock on hand by item and location.",
+  "title": "Parts on hand",
+  "who": "Purchasing (Specialist and above). Where Purchasing is off, Maintenance (Specialist and above)",
+  "description": "Parts and supplies on the shelf, by item and place. Loading a part again replaces its count.",
   "columns": [
    {
     "name": "item_key",
     "required": true,
     "type": "item key",
-    "help": "Load items on the Shared records sheet first.",
+    "help": "The part number.",
     "example": "P-FILTER"
    },
    {
     "name": "location_key",
     "required": true,
-    "type": "location key",
-    "help": "",
+    "type": "location key or name",
+    "help": "Where it is kept.",
     "example": "WH-MAIN"
    },
    {
@@ -887,6 +887,13 @@
     "type": "number",
     "help": "",
     "example": "12.50"
+   },
+   {
+    "name": "item_name",
+    "required": false,
+    "type": "text",
+    "help": "Only for a part that is not on the list yet.",
+    "example": ""
    }
   ]
  },
@@ -899,8 +906,8 @@
    {
     "name": "template",
     "required": true,
-    "type": "fire_extinguisher | aed | exit_lighting | playground | hvac_filter | roof",
-    "help": "",
+    "type": "fire_extinguisher | aed | exit_lighting | playground | hvac_filter | roof | custodial_walkthrough",
+    "help": "The checklist to use.",
     "example": "fire_extinguisher"
    },
    {
@@ -4893,6 +4900,133 @@
     "type": "date YYYY-MM-DD",
     "help": "Blank means today.",
     "example": "2026-08-12"
+   }
+  ]
+ },
+ {
+  "kind": "work_orders",
+  "title": "Work orders",
+  "who": "Maintenance (Manager and above)",
+  "description": "Open and past work orders from the program you use now, or from a list. Load schools first. Each one gets a new number and keeps its old one. Open work gets a fresh deadline from the day it loads. A canceled one is left out. Load the sheet again to close work that has since been finished.",
+  "columns": [
+   {
+    "name": "old_number",
+    "required": true,
+    "type": "text",
+    "help": "Its number in the old program.",
+    "example": "18204"
+   },
+   {
+    "name": "title",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Room 118 too warm"
+   },
+   {
+    "name": "opened_on",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "A time may follow the date.",
+    "example": "2026-10-02"
+   },
+   {
+    "name": "location",
+    "required": false,
+    "type": "location key or name",
+    "help": "The school or building.",
+    "example": "RBE"
+   },
+   {
+    "name": "status",
+    "required": false,
+    "type": "Open | In progress | On hold | Completed",
+    "help": "The old program's own words are read too, such as New, Pending, Closed. Blank means Completed when there is a completed day, and Open when there is not.",
+    "example": "Open"
+   },
+   {
+    "name": "priority",
+    "required": false,
+    "type": "Low | Medium | High | Emergency",
+    "help": "Blank means Medium. Urgent and Critical are read as Emergency.",
+    "example": "High"
+   },
+   {
+    "name": "category",
+    "required": false,
+    "type": "text",
+    "help": "One from the setting Work order categories. Any other is kept in the details.",
+    "example": "HVAC"
+   },
+   {
+    "name": "detail",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Teacher says 80 degrees by noon"
+   },
+   {
+    "name": "room",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "118"
+   },
+   {
+    "name": "due_on",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": ""
+   },
+   {
+    "name": "assigned_to",
+    "required": false,
+    "type": "email, employee id or name",
+    "help": "Someone on staff here. Any other name is kept in the details.",
+    "example": ""
+   },
+   {
+    "name": "requested_by",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Front office"
+   },
+   {
+    "name": "asset",
+    "required": false,
+    "type": "asset tag or name",
+    "help": "",
+    "example": ""
+   },
+   {
+    "name": "completed_on",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "Required when it is finished.",
+    "example": ""
+   },
+   {
+    "name": "what_was_done",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": ""
+   },
+   {
+    "name": "cost",
+    "required": false,
+    "type": "money",
+    "help": "What it cost, or the estimate while it is open.",
+    "example": ""
+   },
+   {
+    "name": "kind",
+    "required": false,
+    "type": "Corrective | Preventive",
+    "help": "Blank means Corrective, a repair.",
+    "example": ""
    }
   ]
  }

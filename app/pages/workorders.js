@@ -1,5 +1,5 @@
 // Work Order Stack: work orders with response deadlines, assets and PM, inspections, cleanliness, parts, campus health and FCI.
-import { main, esc, money, num, day, when, ago, sel, act, bind, pill, status, bar, table, kpis, head, card, tabs,
+import { main, esc, rpc, money, num, day, when, ago, sel, act, bind, pill, status, bar, table, kpis, head, card, tabs,
          records, peopleNames, formDialog, openDialog, formData, $ } from '../ui.js';
 import { cleanlinessScreen } from '../facilities-cleanliness.js';
 import { dueStatus, dueClass, dueWord, dueStyles } from '../due.js';
@@ -11,6 +11,8 @@ const prioPill = p => pill(p, p === 'Emergency' ? 'bad' : p === 'High' ? 'warn' 
 const healthTone = h => h >= 80 ? 'ok' : h >= 65 ? 'warn' : 'bad';
 // How close an open work order is to its due time (Thomas, Dec 22): red past due, yellow due within 24 hours, green
 // with time to do it, on the row's left edge with the word. A finished one, or one with no due time, is plain.
+const DONE_MAX = 500;
+const OPEN_SLA = q => q.not('sla', 'in', '(Met,Missed)');   // finished work is in the thousands; its deadline is worked out on the page
 const woDue = w => w.status === 'Completed' ? null : dueStatus(w.due_at);
 
 async function categories() {
@@ -40,15 +42,17 @@ async function newWorkOrder() {
 }
 
 async function detail(id) {
-  const [[w], sla, parts, R, P, staff] = await Promise.all([sel('work_orders', '*', q => q.eq('id', id)), sel('work_order_sla', '*', q => q.eq('work_order', id)),
-    sel('work_order_parts', '*', q => q.eq('work_order', id)), records(['location', 'asset', 'item']), peopleNames(), maintenanceStaff()]);
+  const [[w], sla, parts, R, P, staff, stock] = await Promise.all([sel('work_orders', '*', q => q.eq('id', id)), sel('work_order_sla', '*', q => q.eq('work_order', id)),
+    sel('work_order_parts', '*', q => q.eq('work_order', id)), records(['location', 'asset', 'item']), peopleNames(), maintenanceStaff(), sel('inventory', 'item,location,on_hand')]);
   const s = sla[0] || {};
+  const shelf = stock.filter(x => +x.on_hand > 0 && R.$name(x.item)).sort((a, b) => R.$name(a.item).localeCompare(R.$name(b.item)));
   openDialog(`${w.id} · ${w.title}`, `<div class="facts">
       <div><span>Status</span>${status(w.status)}</div><div><span>Priority</span>${prioPill(w.priority)}</div>
       <div><span>Deadline</span>${s.sla ? status(s.sla) : ''} <small>${w.due_at ? when(w.due_at) : ''}</small></div>
       <div><span>Where</span>${esc(R.$name(w.location))}${w.room ? ' · ' + esc(w.room) : ''}</div>
       <div><span>Asset</span>${esc(R.$name(w.asset) || '—')}</div><div><span>Kind</span>${esc(w.kind)} · ${esc(w.category || '')}</div>
       <div><span>Assigned</span>${esc(P[w.assigned_to] || 'Not dispatched')}</div><div><span>Came in</span>${esc(w.channel || '')} · ${esc(w.requested_by || '')} · ${ago(w.created_at)}</div>
+      ${w.old_number ? `<div><span>Old number</span>${esc(w.old_number)}</div>` : ''}
       <div><span>Estimate</span>${w.estimated_cost ? money(w.estimated_cost) : '—'}</div></div>
     ${w.detail ? `<p>${esc(w.detail)}</p>` : ''}${w.note ? `<p class="muted">Latest note: ${esc(w.note)}</p>` : ''}
     <h3>Update</h3><form class="grid2" id="upd">
@@ -59,21 +63,23 @@ async function detail(id) {
       <label class="full">Note<input name="n" placeholder="What was done or found"></label>
       <div class="full formactions"><button class="primary">Save update</button></div></form>
     <h3>Parts used</h3>${table(parts, [{ h: 'Part', v: p => R.$name(p.item) }, { h: 'Qty', k: 'qty', num: true }, { h: 'Cost', num: true, v: p => money(p.qty * p.unit_cost, true) }, { h: 'When', v: p => when(p.issued_at) }], { empty: 'No parts issued yet.' })}
-    ${w.status !== 'Completed' ? `<form class="row" id="part"><label>Issue a part<select name="i">${R.$list('item').map(i => `<option value="${esc(i.key)}">${esc(i.name)}</option>`).join('')}</select></label>
-      <label>Qty<input name="q" type="number" value="1" min="1" style="min-width:70px"></label><button class="ghost">Issue from warehouse</button></form>` : ''}`, d => {
+    ${w.status === 'Completed' ? '' : !shelf.length ? '<p class="muted small">No parts are on the shelf. Count them on Parts, or load Parts on hand.</p>'
+      : `<form class="row" id="part"><label>Issue a part<select name="i">${shelf.map(x => `<option value="${esc(x.item + '|' + x.location)}">${esc(R.$name(x.item))} (${num(x.on_hand)} at ${esc(R.$name(x.location))})</option>`).join('')}</select></label>
+      <label>Qty<input name="q" type="number" value="1" min="1" style="min-width:70px"></label><button class="ghost">Issue the part</button></form>`}`, d => {
     d.querySelector('#upd').addEventListener('submit', e => { e.preventDefault(); const f = formData(e.target);
       act('update_work_order', { p_id: w.id, p_status: f.s !== w.status ? f.s : null, p_assign_to: f.a || null, p_note: f.n || null, p_priority: f.p !== w.priority ? f.p : null,
         p_estimated_cost: f.e !== '' && +f.e !== +w.estimated_cost ? +f.e : null }, 'Work order updated'); });
     d.querySelector('#part')?.addEventListener('submit', e => { e.preventDefault(); const f = formData(e.target);
-      act('issue_part', { p_work_order: w.id, p_item_key: f.i, p_location_key: 'WH-MAIN', p_qty: +f.q }, 'Part issued; stock and job cost updated'); });
+      const [item, place] = f.i.split('|');
+      act('issue_part', { p_work_order: w.id, p_item_key: R.$key(item), p_location_key: R.$key(place), p_qty: +f.q }, 'Part issued; stock and job cost updated'); });
   });
 }
 
 const pages = {
   async Overview() {
-    const [wo, sla, health, insp, assets, R] = await Promise.all([sel('work_orders', 'id,title,priority,status,location,category,created_at,completed_at,kind'),
-      sel('work_order_sla', 'work_order,sla'), sel('campus_health', '*', q => q.order('health')), sel('inspections_due', 'state'), sel('asset_status', 'pm_state'), records(['location'])]);
-    const open = wo.filter(w => w.status !== 'Completed');
+    const [open, done, sla, health, insp, assets, R] = await Promise.all([sel('work_orders', 'id,title,priority,status,location,category,created_at,completed_at,kind', q => q.neq('status', 'Completed')),
+      sel('work_orders', 'id', q => q.eq('status', 'Completed').gte('completed_at', new Date(Date.now() - 30 * 864e5).toISOString())),
+      sel('work_order_sla', 'work_order,sla', OPEN_SLA), sel('campus_health', '*', q => q.order('health')), sel('inspections_due', 'state'), sel('asset_status', 'pm_state'), records(['location'])]);
     const S = Object.fromEntries(sla.map(s => [s.work_order, s.sla]));
     const cats = [...new Set(open.map(w => w.category || 'Other'))].map(c => ({ c, n: open.filter(w => (w.category || 'Other') === c).length })).sort((a, b) => b.n - a.n);
     main().innerHTML = head('Maintenance overview', 'Open work, response deadlines and campus condition. Deadlines come from priority; overdue work escalates every hour.', '<button class="primary" id="new">New work order</button>') +
@@ -82,7 +88,7 @@ const pages = {
             { label: 'Past deadline', value: open.filter(w => S[w.id] === 'Breached').length, tone: 'bad', sub: `${open.filter(w => S[w.id] === 'At risk').length} at risk` },
             { label: 'Inspections overdue', value: insp.filter(i => i.state === 'Overdue' || i.state === 'Never inspected').length, tone: 'warn' },
             { label: 'PM overdue', value: assets.filter(a => a.pm_state === 'PM overdue').length, tone: 'bad' },
-            { label: 'Completed', value: wo.filter(w => w.status === 'Completed').length, tone: 'ok' }]) +
+            { label: 'Completed', value: done.length, tone: 'ok', sub: 'in the last 30 days' }]) +
       card('Campus health', `<div class="campuses">${health.filter(h => h.zone).map(h => `<div class="campus"><div class="cname">${esc(h.name.replace(' (demo)', ''))}</div>
           <div class="score ${healthTone(h.health)}">${h.health}</div><div class="small muted">FCI ${h.fci == null ? '—' : (h.fci * 100).toFixed(1) + '%'}</div>
           <div class="small">${h.open_emergency ? pill(`${h.open_emergency} emergency`, 'bad') + ' ' : ''}${h.breached ? pill(`${h.breached} late`, 'warn') : ''}</div></div>`).join('')}</div>`) +
@@ -95,16 +101,21 @@ const pages = {
   },
 
   async 'Work orders'() {
-    const [wo, sla, R, P] = await Promise.all([sel('work_orders', 'id,title,room,priority,status,kind,category,location,assigned_to,created_at,due_at', q => q.order('created_at', { ascending: false }).limit(500)),
-      sel('work_order_sla', 'work_order,sla,hours_left'), records(['location']), peopleNames()]);
+    const cols = 'id,old_number,title,room,priority,status,kind,category,location,assigned_to,created_at,due_at,completed_at', wantDone = woTab === 'Completed' || woTab === 'All';
+    const [openOnes, done, sla, R, P] = await Promise.all([sel('work_orders', cols, q => q.neq('status', 'Completed')),
+      wantDone ? sel('work_orders', cols, q => { const x = q.eq('status', 'Completed'); return (woCampus ? x.eq('location', woCampus) : x).order('completed_at', { ascending: false }).limit(DONE_MAX); }) : [],
+      sel('work_order_sla', 'work_order,sla,hours_left', OPEN_SLA), records(['location']), peopleNames()]);
+    const wo = [...openOnes, ...done].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
     const S = Object.fromEntries(sla.map(s => [s.work_order, s]));
+    for (const w of done) if (w.kind === 'Corrective' && w.due_at) S[w.id] = { sla: new Date(w.completed_at) <= new Date(w.due_at) ? 'Met' : 'Missed' };
     const T = ['Open', 'Past deadline', 'Unassigned', 'Completed', 'All'];
     const shown = wo.filter(w => (!woCampus || w.location === woCampus) && (woTab === 'All' || (woTab === 'Open' ? w.status !== 'Completed'
       : woTab === 'Past deadline' ? S[w.id]?.sla === 'Breached' : woTab === 'Unassigned' ? !w.assigned_to && w.status !== 'Completed' : w.status === 'Completed')));
     dueStyles();
     main().innerHTML = head('Work orders', 'Click a work order to update it, reassign it or issue parts.', '<button class="primary" id="new">New work order</button>') +
       `<div class="toolbar">${tabs(T, woTab)}<label class="inline">Campus <select id="campus"><option value="">All campuses</option>${R.$list('location').map(l => `<option value="${l.id}" ${l.id === woCampus ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></label></div>` +
-      table(shown, [{ h: 'Id', html: w => `<a href="#" data-wo="${w.id}"><b>${esc(w.id)}</b></a>` }, { h: 'Problem', html: w => `<a href="#" data-wo="${w.id}">${esc(w.title)}</a><div class="small muted">${esc(w.kind)} · ${esc(w.category || '')}</div>${dueWord(woDue(w))}` },
+      (done.length >= DONE_MAX ? `<p class="muted small">The newest ${num(DONE_MAX)} finished work orders are listed. Pick a campus to go further back.</p>` : '') +
+      table(shown, [{ h: 'Id', html: w => `<a href="#" data-wo="${w.id}"><b>${esc(w.id)}</b></a>${w.old_number ? `<div class="small muted">was ${esc(w.old_number)}</div>` : ''}` }, { h: 'Problem', html: w => `<a href="#" data-wo="${w.id}">${esc(w.title)}</a><div class="small muted">${esc(w.kind)} · ${esc(w.category || '')}</div>${dueWord(woDue(w))}` },
         { h: 'Where', html: w => `${esc(R.$name(w.location).replace(' (demo)', ''))}<div class="small muted">${esc(w.room || '')}</div>` }, { h: 'Priority', html: w => prioPill(w.priority) },
         { h: 'Status', html: w => status(w.status) }, { h: 'Assigned', v: w => P[w.assigned_to] || '' }, { h: 'Opened', v: w => ago(w.created_at) },
         { h: 'Deadline', html: w => S[w.id]?.sla && S[w.id].sla !== 'Not tracked' ? status(S[w.id].sla) : '<span class="muted small">—</span>' }],
@@ -178,12 +189,19 @@ const pages = {
   async Cleanliness() { await cleanlinessScreen(); },
 
   async Parts() {
-    const [inv, used, R] = await Promise.all([sel('inventory', '*'), sel('work_order_parts', '*', q => q.order('issued_at', { ascending: false }).limit(50)), records(['item', 'location'])]);
-    main().innerHTML = head('Parts', 'Stock in the warehouse and parts issued to work orders. Issuing a part takes it out of stock and adds it to the job cost; Purchasing hears when stock is low.') +
-      `<div class="cols">` + card('Stock', table(inv, [{ h: 'Part', v: r => R.$name(r.item) }, { h: 'On hand', num: true, v: r => num(r.on_hand) }, { h: 'Reorder at', num: true, v: r => num(r.reorder_point) },
-        { h: '', html: r => +r.on_hand <= +r.reorder_point ? pill('Reorder', 'bad') : pill('OK', 'ok') }])) +
+    const [desk, inv, used, R] = await Promise.all([rpc('parts_desk'), sel('inventory', '*'), sel('work_order_parts', '*', q => q.order('issued_at', { ascending: false }).limit(50)), records(['item', 'location'])]);
+    main().innerHTML = head('Parts', 'Parts on the shelf and parts issued to work orders. Issuing a part takes it off the shelf and adds it to the job cost.' + (desk.kept_by === 'Maintenance' ? '' : ' Purchasing hears when stock is low.'),
+        desk.may ? '<button class="primary" id="count">Count a part</button>' : '') +
+      `<div class="cols">` + card('Stock', table(inv, [{ h: 'Part', html: r => `<b>${esc(R.$name(r.item))}</b><div class="small muted">${esc(R.$key(r.item))}</div>` }, { h: 'Where', v: r => R.$name(r.location) }, { h: 'On hand', num: true, v: r => num(r.on_hand) }, { h: 'Reorder at', num: true, v: r => num(r.reorder_point) },
+        { h: '', html: r => +r.on_hand <= +r.reorder_point ? pill('Reorder', 'bad') : pill('OK', 'ok') }],
+        { empty: desk.may ? 'No parts yet. Press Count a part, or load Parts on hand from Import.' : `No parts yet. ${desk.kept_by || 'Purchasing'} counts the shelf.` })) +
       card('Recently issued', table(used, [{ h: 'Work order', k: 'work_order' }, { h: 'Part', v: r => R.$name(r.item) }, { h: 'Qty', k: 'qty', num: true },
         { h: 'Cost', num: true, v: r => money(r.qty * r.unit_cost, true) }, { h: 'When', v: r => when(r.issued_at) }], { empty: 'No parts issued yet. Open a work order to issue one.' })) + `</div>`;
+    bind('#count', 'click', () => formDialog('Count a part', [
+      { name: 'k', label: 'Part number', required: true, full: true, placeholder: 'P-FILTER' }, { name: 'n', label: 'Name, if it is new', full: true },
+      { name: 'l', label: 'Where it is kept', type: 'select', options: R.$list('location').map(l => ({ value: l.key, label: l.name })) }, { name: 'q', label: 'On hand', type: 'number', required: true },
+      { name: 're', label: 'Reorder at', type: 'number' }, { name: 'c', label: 'Cost of one', type: 'number', step: '0.01' }],
+      'Save the count', f => act('count_part', { p_item_key: f.k, p_name: f.n || null, p_location: f.l, p_on_hand: +f.q, p_reorder_point: f.re ? +f.re : 0, p_reorder_qty: 0, p_unit_cost: f.c ? +f.c : 0 }, 'Count saved')));
   },
 };
 export default pages;
