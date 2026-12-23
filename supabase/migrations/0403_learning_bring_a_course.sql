@@ -257,7 +257,8 @@ select _register_app_screen('learning', 'Rubrics', 'Teaching and Learning', 'Rub
 -- ---------------------------------------------------------------- a private copy of the demo
 -- Opening the demo copies the district with new ids (0013). Ids kept inside a list of files, a paper or a set of TEKS
 -- levels have to move with them, or a pinned comment loses its file and a level loses its TEKS.
-create or replace function _clone_learning_ids() returns trigger language plpgsql security definer set search_path = public as $$
+-- It runs as whoever is copying (the server's own copy step owns the list of new ids), so it is not a definer function.
+create or replace function _clone_learning_ids() returns trigger language plpgsql set search_path = public as $$
 declare col text; j jsonb := to_jsonb(new); t text; x text; was text;
 begin
   if current_setting('k12.cloning', true) is distinct from 'on' or to_regclass('pg_temp._clone_map') is null then return new; end if;

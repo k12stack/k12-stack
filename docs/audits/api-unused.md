@@ -158,6 +158,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `it_ticket_card`
 - `learning_app_courses`
 - `learning_app_teks`
+- `learning_file_access`
 - `leave_balance`
 - `legal_change_missing_roles`
 - `legal_compliance_summary`
@@ -313,7 +314,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `tr_driver_check`
 - `tr_my_run_stops`
 - `tr_scenario_place_rider`
-- `unsubmit_work`
 - `upload_court_order`
 - `ups_eval`
 - `vendor_12mo`
