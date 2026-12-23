@@ -103,6 +103,8 @@ insert into measure_library (id, goal, label, scope, kind, better, span, counts,
   ('core.setup:departures', 'core.setup', 'Departures with access still to close', 'unit', 'count', 'down', 'now', 'People whose last day has passed and whose departure is not finished.', 'yes', 3, null, null, null, null, null, null, null),
   ('core.setup:backup', 'core.setup', 'Days since the last good backup', 'unit', 'average', 'down', 'now', 'Days since a backup finished and could be downloaded.', 'yes', 4, null, null, null, null, null, null, null);
 
+update measure_library set own_target = true where id = 'planning.objectives:objective';
+
 -- ------------------------------------------------------------------------------------------------ Accounts Payable and money decisions
 create or replace function finance_payables_measures(p_args jsonb) returns table (key text, who text, num numeric, base numeric, was numeric, target numeric, label text, next text, link text)
 language sql stable security definer set search_path = public as $$
@@ -245,7 +247,8 @@ language sql stable security definer set search_path = public as $$
        cr as (select c.credential, c.status, c.days_left from staff join credential_status c on c.person = staff.me),
        hourly as (select staff.me from staff join hr_employees e on e.person = staff.me and e.pay_type = 'Hourly' and e.status <> 'Terminated'),
        ts as (select t.* from w, hourly join timesheets t on t.person = hourly.me where t.week_start + 6 between w.d1 and w.d2 and t.week_start + 8 < current_date),
-       tk as (select k.title, k.due, a.id from staff join task_assignments a on a.assignee = staff.me and a.status = 'Assigned' join tasks k on k.id = a.task_id and k.status = 'Open'),
+       -- a task's title can name another person, so the page says only when it was due
+       tk as (select k.due, a.id from staff join task_assignments a on a.assignee = staff.me and a.status = 'Assigned' join tasks k on k.id = a.task_id and k.status = 'Open'),
        pa as (select e.title, e.sent_at from staff join sig_recipients r on r.person = staff.me and r.status in ('Notified', 'Viewed') and r.role = 'Signer' join sig_envelopes e on e.id = r.envelope and e.status = 'Sent'),
        rq as (select o.status = 'Completed' as done from staff, y, work_orders o where o.created_by = staff.me and o.created_at >= y.d1
               union all select t.status in ('Resolved', 'Closed') from staff, y, it_tickets t where t.requester_person = staff.me and t.created_at >= y.d1)
@@ -256,7 +259,7 @@ language sql stable security definer set search_path = public as $$
     from staff where exists (select 1 from cr)
   union all select 'timesheets', null, (select count(*) from ts where status in ('Submitted', 'Approved') and (submitted_at is null or (submitted_at at time zone _tz())::date <= week_start + 8)), (select count(*) from ts), null, null, null,
          (select 'Send the week of ' || to_char(week_start, 'FMMonth FMDD') || '.' from ts where status in ('Open', 'Returned') order by week_start limit 1), '#/hr/my-hr' from hourly
-  union all select 'tasks', null, (select count(*) from tk where due < current_date), null, null, null, null, (select 'Start with: ' || title || '.' from tk where due < current_date order by due limit 1), '#/me' from staff where exists (select 1 from tk)
+  union all select 'tasks', null, (select count(*) from tk where due < current_date), null, null, null, null, (select 'Start with the one that was due ' || to_char(due, 'FMMonth FMDD') || '.' from tk where due < current_date order by due limit 1), '#/me' from staff where exists (select 1 from tk)
   union all select 'papers', null, (select count(*) from pa), null, null, null, null, (select 'Sign: ' || title || '.' from pa order by sent_at limit 1), '#/me' from staff
   union all select 'requests', null, (select count(*) from rq where done), (select count(*) from rq), null, null, null, null, '#/work_orders/work-orders' from staff where exists (select 1 from rq)
 $$;
@@ -330,7 +333,7 @@ $$;
 revoke all on function governance_measures(jsonb) from public, anon, authenticated;
 select _register_provider('measure', 'governance.board', 'governance', 'governance_measures(jsonb)', 'Board office');
 
-create or replace function public_information_measures(p_args jsonb) returns table (key text, who text, num numeric, base numeric, was numeric, target numeric, label text, next text, link text)
+create or replace function pir_measures(p_args jsonb) returns table (key text, who text, num numeric, base numeric, was numeric, target numeric, label text, next text, link text)
 language sql stable security definer set search_path = public as $$
   with see as (select app_staff('public_information') as ok, _measure_dept('public_information') as name), y as (select (_answer_year() ->> 'starts_on')::date as d1), t as (select _pir_today() as d),
        r as materialized (select q.*, _pir_tenth(q) as tenth from see, y, pir_requests q where see.ok and (q.received_at at time zone _tz())::date >= y.d1),
@@ -343,8 +346,8 @@ language sql stable security definer set search_path = public as $$
   union all select 'mine', null, count(*), null, null, null, null, (array_agg('Search for ' || a.tracking_no || ' by ' || to_char(a.due, 'FMMonth FMDD') || '.' order by a.due))[1], '#/public_information/department-work' from a where a.person = current_person_id() having count(*) > 0
   union all select 'my_requests', null, count(*), null, null, null, null, null, '#/public_information/requests' from pir_requests q where q.coordinator = current_person_id() and q.status not in ('Closed', 'Withdrawn') having count(*) > 0
 $$;
-revoke all on function public_information_measures(jsonb) from public, anon, authenticated;
-select _register_provider('measure', 'public_information.requests', 'public_information', 'public_information_measures(jsonb)', 'Records requests');
+revoke all on function pir_measures(jsonb) from public, anon, authenticated;
+select _register_provider('measure', 'public_information.requests', 'public_information', 'pir_measures(jsonb)', 'Records requests');
 
 create or replace function communications_measures(p_args jsonb) returns table (key text, who text, num numeric, base numeric, was numeric, target numeric, label text, next text, link text)
 language sql stable security definer set search_path = public as $$

@@ -9,7 +9,7 @@ const files = readdirSync(new URL('app/me/', root)).filter(f => f.endsWith('.js'
 const src = files.map(f => readFileSync(new URL('app/me/' + f, root), 'utf8')).join('\n');
 
 // Add a function here only when the demo answers it, in the same pull request that makes the App call it.
-const MAY_CALL = new Set(['whoami', 'switch_hat', 'start_demo', 'end_demo', 'my_work', 'my_work_review', 'my_day', 'my_measures', 'save_my_measures', 'my_processes', 'process_step',
+const MAY_CALL = new Set(['whoami', 'switch_hat', 'start_demo', 'end_demo', 'my_work', 'my_work_review', 'my_day', 'my_measures', 'my_measure', 'save_my_measures', 'goals_board', 'save_goal', 'save_measure_target', 'my_processes', 'process_step',
   'save_push_subscription', 'remove_push_subscription', 'ai_check', 'check_sign_in']);
 
 test('the App calls only the demo\'s own server functions', () => {
@@ -26,8 +26,10 @@ test('the App reads no table of record and writes nothing', () => {
   assert.doesNotMatch(src, /localStorage/, 'a person\'s choices are kept in Core, not only in the browser');
 });
 
-test('the only thing the App saves is a person\'s own display choice', () => {
+test('the App saves a person\'s own display choice, and a leader\'s goals and targets, and nothing else', () => {
   const writes = [...src.matchAll(/\brpc\(\s*'([a-z_0-9]+)'/g)].map(m => m[1]).filter(f => !/^(whoami|my_|start_demo|end_demo|switch_hat)/.test(f));
+  // save_goal and save_measure_target keep the district's goals and targets (Core 0380): the server lets only the
+  // department's Director, its chief or the superintendent save one. goals_board reads them. None holds a person's number.
   // save_my_measures keeps the person's display choice. process_step is the assistant's walk-through: it reads, and on
   // the person's own yes it runs the stack's existing function with that function's own checks (Core 0211).
   // save_push_subscription and remove_push_subscription turn this device's notifications on and off (Core 0222): the
@@ -35,7 +37,7 @@ test('the only thing the App saves is a person\'s own display choice', () => {
   // ai_check (Core 0072) asks whether the district allows the model on this device. It saves nothing the person chose:
   // the district's server logs that the question was asked and what it answered (app/tests/gemma.test.mjs).
   // check_sign_in reads the district's sign-in rules, and why a staff access that ended or is paused opens nothing (0350).
-  assert.deepEqual([...new Set(writes)].sort(), ['ai_check', 'check_sign_in', 'process_step', 'remove_push_subscription', 'save_my_measures', 'save_push_subscription']);
+  assert.deepEqual([...new Set(writes)].sort(), ['ai_check', 'check_sign_in', 'goals_board', 'process_step', 'remove_push_subscription', 'save_goal', 'save_measure_target', 'save_my_measures', 'save_push_subscription']);
 });
 
 test('the assistant sends nothing without the person pressing send', () => {

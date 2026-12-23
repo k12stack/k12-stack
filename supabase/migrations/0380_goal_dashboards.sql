@@ -44,6 +44,7 @@ create table measure_library (
   min_base    int not null default 1,              -- fewer than this behind a share or an average and no number shows
   limit_num   numeric, limit_basis text,           -- the number a law or a rule already sets, and which
   mark_num    numeric, mark_basis text, mark_url text,   -- a published figure, whose, and where it was read
+  own_target  boolean not null default false,      -- each record carries its own target (a plan's objective), so none is set here
   check ((limit_num is null) = (limit_basis is null)),
   check ((mark_num is null) = (mark_basis is null) and (mark_num is null) = (mark_url is null)),
   check ((scope = 'me') or feeds is null)
@@ -427,7 +428,7 @@ begin
         'measures', (select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id', l.id, 'label', l.label, 'scope', l.scope, 'counts', l.counts, 'better', l.better, 'kind', l.kind,
               'used', coalesce(t.used, true), 'target', t.target, 'target_says', case when t.target is not null then _measure_unit(l.kind, t.target) end, 'note', t.note,
               'set_by', s.full_name, 'set_on', case when t.id is not null then (t.set_at at time zone _tz())::date end,
-              'rule', l.limit_basis, 'published', case when l.mark_num is not null then _measure_unit(l.kind, l.mark_num) end, 'published_basis', l.mark_basis, 'published_url', l.mark_url))
+              'rule', l.limit_basis, 'plan_sets', case when l.own_target then true end, 'always', case when l.id like 'core.everyone:%' then true end, 'published', case when l.mark_num is not null then _measure_unit(l.kind, l.mark_num) end, 'published_basis', l.mark_basis, 'published_url', l.mark_url))
               order by (l.scope = 'me'), coalesce(l.rank, 99), l.label), '[]')
             from measure_library l left join measure_targets t on t.measure = l.id left join people s on s.id = t.set_by where l.goal = g.key))) order by g.sort), '[]')
       from goal_library g left join district_goals d on d.goal = g.key left join pf_priorities p on p.id = d.serves left join people o on o.id = d.owner
@@ -460,6 +461,7 @@ begin
   select * into g from goal_library where key = l.goal;
   if not _goal_can_set(g.module) then return refuse('core.measure.target', who, p_measure); end if;
   if p_target is not null then
+    if l.own_target then return jsonb_build_object('allowed', false, 'reason', 'The improvement plan sets this target. Change it in the plan.'); end if;
     if l.better = 'none' then return jsonb_build_object('allowed', false, 'reason', 'This one is a count for information. More is not better, so it takes no target.'); end if;
     if p_target < 0 then return jsonb_build_object('allowed', false, 'reason', 'A target is zero or more.'); end if;
     if l.kind = 'share' and p_target > 100 then return jsonb_build_object('allowed', false, 'reason', 'A share is 100% at most.'); end if;
@@ -468,13 +470,16 @@ begin
       return jsonb_build_object('allowed', false, 'reason', l.limit_basis || ' A target can ask for better than that, not worse.');
     end if;
   end if;
+  if not coalesce(p_used, true) and l.id like 'core.everyone:%' then
+    return jsonb_build_object('allowed', false, 'reason', 'Every employee has this one, so no one''s Dashboard is ever blank. It stays on.');
+  end if;
   insert into measure_targets (measure, target, used, note, set_by) values (p_measure, p_target, coalesce(p_used, true), nullif(trim(p_note), ''), current_person_id())
     on conflict (org_id, measure) do update set target = excluded.target, used = excluded.used, note = excluded.note, set_by = excluded.set_by, set_at = now();
   perform write_audit('core.measure.target', 'Allowed', format('%s = %s%s', p_measure, coalesce(p_target::text, 'no target'), case when coalesce(p_used, true) then '' else ', left out' end));
   return jsonb_build_object('allowed', true);
 end $$;
 
-revoke all on function _measure_window(jsonb), _measure_my_campuses(), _measure_place(uuid[]), _measure_dept(text), _measure_tier(), _measure_value(text, numeric, numeric),
+revoke all on function _measure_window(jsonb), _measure_my_campuses(), _measure_office(text), _measure_place(uuid[]), _measure_dept(text), _measure_tier(), _measure_value(text, numeric, numeric),
   _measure_says(text, numeric, numeric), _measure_unit(text, numeric), _measure_rows(date, date, text[]), _measure_items(text), _measure_start(jsonb, text, int),
   _goal_can_set(text) from public, anon, authenticated;
 revoke execute on function my_measures(), my_measure(text), save_my_measures(text[]), goals_board(), save_goal(text, jsonb), save_measure_target(text, numeric, text, boolean) from public, anon;
