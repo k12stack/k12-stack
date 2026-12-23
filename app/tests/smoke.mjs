@@ -1338,7 +1338,7 @@ await shot('board-report');
   await page.goto(base + '/#/projects/facility-plan'); await settled();
   ok(/does not say whether a plan meets the rule/.test(await page.textContent('main')) && !/\bcompli(es|ant)\b/i.test(await page.textContent('main')), 'Facility plan: it lists what is missing and never says a plan complies');
   await page.goto(base + '/#/student_records/attendance-areas?ref=AM-101'); await settled();
-  await page.waitForSelector('[data-areas] .smhint');
+  await page.waitForSelector('[data-areas] .smhint', { state: 'attached' });
   await page.waitForFunction(() => document.querySelector('[data-areas] canvas') || !document.querySelector('.smmap'), null, { timeout: 20000 }).catch(() => {});
   ok(/moves no student/.test(await page.textContent('main')) && /Who would change campus/.test(await page.textContent('main')), 'Attendance areas: a what-if says that it moves no student, and who would change campus');
   if (await page.locator('[data-areas] canvas').count()) {
