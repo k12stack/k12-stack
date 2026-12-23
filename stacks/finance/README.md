@@ -201,11 +201,19 @@ line.
 | `finance.payment.released` | A payment run was released |
 | `finance.invoice.approved` | An invoice reached Ready to pay (the general ledger posts from it) |
 | `finance.deposit.recorded` | Money reached the bank (the general ledger posts the deposit from it) |
+| `finance.grant.saved` | An award was saved. Planning and Funding keeps its grant record in step (0357) |
 
 | Listens for | Handler |
 |---|---|
 | `procurement.po.released` | `finance_on_po_released`: encumbers the PO |
 | `procurement.goods.received` | `finance_on_goods_received`: re-runs the match for invoices waiting on that PO |
+| `federal_programs.grant.saved` | `finance_on_program_grant`: keeps the grant record in `grant_program_records`, so the award is set up from it |
+
+## Grants (0137, 0357)
+What an award has spent is the entries in the books in its fund (`_grant_costs`): a reversal takes its entry off once, on that entry's day, and
+the year-end closing entry is left out. When two awards of one fund cover the same day, the award year digit on the account (or local option
+code 1) says whose the cost is (`_award_for`). When nothing does, the cost is counted on neither and both worksheets show it. UNVERIFIED: that
+the state means the digit for a grant's award year. Tests: `stacks/finance/tests/grants.test.sql`, `core/tests/grants_plans_demo.test.sql`.
 
 ## Switching over (UX-09, MG-01 to MG-03, 0141)
 - **Guided setup.** `finance_setup_checklist()` reads what is already loaded and shows eight steps on the Overview until all are done: accounts, vendors, this year's budget, bank accounts linked to cash, the board threshold with its board action, approvers, **the district's own investment policy**, and the opening balances. Each says what it unlocks. It adds no settings.

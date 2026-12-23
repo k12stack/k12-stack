@@ -350,7 +350,8 @@ end $$;
 update fp_grants g set restrictions = concat_ws(' ', g.restrictions, format('Grant id typed here before the two records were linked: %s.', g.grant_ref)), grant_ref = null
  where g.grant_ref is not null and not exists (select 1 from grants a where a.org_id = g.org_id and a.id = upper(trim(g.grant_ref)));
 update fp_grants set grant_ref = upper(trim(grant_ref)) where grant_ref is not null;
-update fp_grants g set grant_ref = null where g.grant_ref is not null and exists (select 1 from fp_grants x where x.org_id = g.org_id and x.grant_ref = g.grant_ref and (x.created_at, x.id) > (g.created_at, g.id));
+update fp_grants g set restrictions = concat_ws(' ', g.restrictions, format('Award %s was typed on more than one grant record; the newest one keeps it.', g.grant_ref)), grant_ref = null
+ where g.grant_ref is not null and exists (select 1 from fp_grants x where x.org_id = g.org_id and x.grant_ref = g.grant_ref and (x.created_at, x.id) > (g.created_at, g.id));
 create unique index fp_grants_award on fp_grants (org_id, grant_ref) where grant_ref is not null;
 insert into fp_awards (org_id, id, name, funding_source, agency, listing_number, award_number, period_start, period_end, amount, status)
   select org_id, id, name, funding_source, agency, listing_number, award_number, period_start, period_end, award_amount, status from grants;
@@ -512,3 +513,12 @@ grant execute on function save_grant(text, text, text, text, date, date, numeric
   save_account_code(text, text, text, text, text, text, text, text, bigint, text), grant_costs(text, boolean, date), finance_grant_records() to authenticated;
 
 select _hand_functions_to_app();
+
+-- Records that already named a real award take its facts now, one district at a time and behind its wall
+do $$ declare g record; begin
+  for g in select org_id, id from fp_grants where grant_ref is not null and status = 'Active' loop
+    perform set_config('k12.org', g.org_id::text, true);
+    perform _fp_take_award(g.id), _fp_say(g.id);
+  end loop;
+  perform set_config('k12.org', '', true);
+end $$;
