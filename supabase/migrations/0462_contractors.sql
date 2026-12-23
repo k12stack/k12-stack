@@ -126,7 +126,7 @@ create function _save_sub_payment(p_cc text, p_month date, p_firm text, p_amount
 declare m date := date_trunc('month', p_month)::date;
 begin
   if m is null or m > _gov_today() then return jsonb_build_object('allowed', false, 'reason', 'Choose the month the payment was made.'); end if;
-  if length(trim(coalesce(p_firm, ''))) < 2 or p_amount is null or p_amount < 0 then return jsonb_build_object('allowed', false, 'reason', 'Name the subcontractor and enter what they were paid.'); end if;
+  if length(trim(coalesce(p_firm, ''))) < 2 or p_amount is null or p_amount < 0 or p_amount > 9999999999 then return jsonb_build_object('allowed', false, 'reason', 'Name the subcontractor and enter what they were paid.'); end if;
   if coalesce(p_small, false) and length(trim(coalesce(p_certificate, ''))) < 2 then return jsonb_build_object('allowed', false, 'reason', 'A small business counts toward the goal only with who certified it and the number.'); end if;
   insert into sub_payments (cc, month, firm, small_business, certificate, work, amount, reported_by, reported_by_contact) values (p_cc, m, trim(p_firm), coalesce(p_small, false), nullif(trim(p_certificate), ''), nullif(trim(p_work), ''), p_amount, p_person, p_contact)
     on conflict (org_id, cc, month, firm) do update set small_business = excluded.small_business, certificate = excluded.certificate, work = coalesce(excluded.work, sub_payments.work), amount = excluded.amount, reported_by = excluded.reported_by, reported_by_contact = excluded.reported_by_contact, reported_at = now();
@@ -228,7 +228,7 @@ begin
 end $$;
 create function _contractor_no() returns jsonb language sql immutable set search_path = public as $$ select jsonb_build_object('allowed', false, 'reason', 'This sign-in is not open to you, or your access has ended. Ask the district''s project manager.') $$;
 create function contractor_send_pay_app(p_district text, p_cc text, p_period_to date, p_lines jsonb) returns jsonb language plpgsql security definer set search_path = public as $$
-declare k contractor_people := _contractor_ready(p_district, p_cc); ls jsonb; r jsonb;
+declare k contractor_people := _contractor_ready(p_district, p_cc); ls jsonb; r jsonb; over_ text;
 begin
   if k.id is null then return _contractor_no(); end if;
   if p_period_to is null or p_period_to > (date_trunc('month', _gov_today()) + interval '1 month - 1 day')::date then return jsonb_build_object('allowed', false, 'reason', 'Choose the last day this pay application covers.'); end if;
@@ -236,6 +236,11 @@ begin
   select jsonb_agg(jsonb_build_object('sov_line', z.id, 'this_period', z.tp, 'stored', z.st)) into ls from (select (x ->> 'sov_line')::bigint id, sum(coalesce(nullif(regexp_replace(x ->> 'this_period', '[^0-9.\-]', '', 'g'), '')::numeric, 0)) tp, sum(coalesce(nullif(regexp_replace(x ->> 'stored', '[^0-9.\-]', '', 'g'), '')::numeric, 0)) st
       from jsonb_array_elements(coalesce(p_lines, '[]')) x where (x ->> 'sov_line')::bigint in (select id from sov_lines where org_id = current_org() and cc = p_cc) group by 1) z;
   if exists (select 1 from jsonb_array_elements(coalesce(ls, '[]')) x where (x ->> 'this_period')::numeric < 0 or (x ->> 'stored')::numeric < 0) then return jsonb_build_object('allowed', false, 'reason', 'An amount cannot be less than zero.'); end if;
+  -- Work and stored materials together never pass a line's own value
+  select format('Line %s (%s) would come to %s of %s, with what is stored on site.', s.line_no, s.description, money_text(z.t), money_text(s.scheduled_value)) into over_ from sov_lines s
+    cross join lateral (select (x ->> 'this_period')::numeric + (x ->> 'stored')::numeric + coalesce((select sum(l.this_period) from pay_app_lines l join pay_apps a on a.id = l.pay_app where l.sov_line = s.id and a.status <> 'Returned'), 0) t from jsonb_array_elements(coalesce(ls, '[]')) x where (x ->> 'sov_line')::bigint = s.id) z
+    where s.org_id = current_org() and s.cc = p_cc and s.scheduled_value >= 0 and z.t > s.scheduled_value order by s.line_no limit 1;
+  if over_ is not null then return jsonb_build_object('allowed', false, 'reason', over_); end if;
   r := _submit_pay_app(p_cc, p_period_to, coalesce(ls, '[]'), null, k.id);
   return case when (r ->> 'allowed')::boolean then r || jsonb_build_object('say', format('Pay application %s is in, for %s. A construction manager reads it next.', r ->> 'id', money_text((r ->> 'amount_due')::numeric))) else r end;
 end $$;
@@ -304,23 +309,26 @@ declare k contractor_people := _contractor_ready(p_district, p_cc); v text; e te
 begin
   if k.id is null or lower(coalesce(p_sha256, '')) !~ '^[0-9a-f]{64}$' or e not in ('pdf', 'png', 'jpg', 'jpeg', 'heic', 'webp') then return null; end if;
   if (select count(*) from contractor_uploads where org_id = current_org() and person = k.id and at > now() - interval '1 day') >= 200 then return null; end if;
-  v := current_org()::text || '/' || lower(p_sha256) || '.' || e;
+  -- In the person's own folder. The district's files are kept by what they hold (0125): a contractor who could name any of them could read it, or be there first
+  v := current_org()::text || '/' || k.id || '/' || lower(p_sha256) || '.' || e;
   insert into contractor_uploads (path, person) values (v, k.id) on conflict (org_id, path, person) do update set at = now();
   return v;
 end $$;
 create function contractor_add_file(p_district text, p_cc text, p_about text, p_ref text, p_sha256 text, p_ext text, p_title text, p_caption text default null) returns jsonb language plpgsql security definer set search_path = public as $$
-declare k contractor_people := _contractor_ready(p_district, p_cc); v text; d uuid; there boolean := true; ok boolean;
+declare k contractor_people := _contractor_ready(p_district, p_cc); v text; d uuid; there boolean := true; ok boolean; mark text;
 begin
   if k.id is null then return _contractor_no(); end if;
   ok := case p_about when 'report' then exists (select 1 from field_reports where org_id = current_org() and id = p_ref and cc = p_cc and written_by is null) when 'item' then exists (select 1 from field_items where org_id = current_org() and id = p_ref and cc = p_cc) when 'question' then exists (select 1 from rfis where org_id = current_org() and id = p_ref and cc = p_cc)
              when 'submittal' then exists (select 1 from submittals where org_id = current_org() and id = p_ref and cc = p_cc) when 'pay_app' then exists (select 1 from pay_apps where org_id = current_org() and id = p_ref and cc = p_cc) when 'closeout' then exists (select 1 from closeout_items where org_id = current_org() and id::text = p_ref and cc = p_cc and status in ('Waiting', 'Received')) else false end;
   if not ok then return jsonb_build_object('allowed', false, 'reason', 'That record is not on your contract.'); end if;
-  v := current_org()::text || '/' || lower(coalesce(p_sha256, '')) || '.' || lower(regexp_replace(coalesce(p_ext, ''), '[^A-Za-z0-9]', '', 'g'));
+  v := current_org()::text || '/' || k.id || '/' || lower(coalesce(p_sha256, '')) || '.' || lower(regexp_replace(coalesce(p_ext, ''), '[^A-Za-z0-9]', '', 'g'));
   if not exists (select 1 from contractor_uploads where org_id = current_org() and path = v and person = k.id) then return jsonb_build_object('allowed', false, 'reason', 'The file did not arrive. Try again.'); end if;
   if to_regclass('storage.objects') is not null then execute 'select exists (select 1 from storage.objects where bucket_id = $1 and name = $2)' into there using 'district-documents', v; end if;
   if not there then return jsonb_build_object('allowed', false, 'reason', 'The file did not finish uploading. Try again.'); end if;
-  insert into documents (title, kind, sha256, storage_path) values (left(coalesce(nullif(trim(p_title), ''), 'A file'), 200), 'contractor_file', lower(p_sha256), v) on conflict (org_id, sha256) do nothing;
-  select id into d from documents where org_id = current_org() and sha256 = lower(p_sha256);
+  -- The mark is the contractor's word for what the file holds, so it is kept apart from the district's own files
+  mark := encode(sha256(convert_to(k.id || ':' || lower(p_sha256), 'UTF8')), 'hex');
+  insert into documents (title, kind, sha256, storage_path) values (left(coalesce(nullif(trim(p_title), ''), 'A file'), 200), 'contractor_file', mark, v) on conflict (org_id, sha256) do nothing;
+  select id into d from documents where org_id = current_org() and sha256 = mark;
   update contractor_uploads set filed = true where org_id = current_org() and path = v and person = k.id;
   return _add_project_file(p_about, p_ref, d, coalesce(nullif(trim(p_caption), ''), p_title), null, k.id);
 end $$;
@@ -372,7 +380,7 @@ begin
             'actions', case when q.status in ('Revise and resubmit', 'Rejected') then jsonb_build_array(_gc_a('again', 'Send it again', 'contractor_send_submittal', me || jsonb_build_object('p_id', q.id), jsonb_build_array(_gc_f('p_note', 'What changed', 'long', true)), '{"done":"Sent.","style":"primary"}')) else '[]'::jsonb end
               || case when q.status = 'Submitted' or q.status in ('Revise and resubmit', 'Rejected') then jsonb_build_array(_gc_a('file', 'Add a file', 'contractor_add_file', me || jsonb_build_object('p_about', 'submittal', 'p_ref', q.id), jsonb_build_array(_gc_f('p_caption', 'What it is', 'text')), '{"kind":"attach","done":"Added."}')) else '[]'::jsonb end)) order by q.status not in ('Revise and resubmit', 'Rejected'), q.created_at desc) from submittals q where q.org_id = current_org() and q.cc = p_cc), 'None yet.')));
   elsif p_tab = 'Daily reports' then
-    r := jsonb_build_object('intro', 'One report a day for your firm. Once you sign it, it never changes.', 'actions', jsonb_build_array(_gc_a('new', 'Write a report', 'contractor_save_report', me, jsonb_build_array(_gc_f('p_day', 'Day', 'date', true, _gov_today()::text)) || _report_fields(ours), '{"done":"Saved. Sign it when it is finished.","style":"primary"}')),
+    r := jsonb_build_object('intro', 'One report a day for your firm. Once you sign it, it never changes.', 'actions', jsonb_build_array(_gc_a('new', 'Write a report', 'contractor_save_report', me || '{"p_fields":{"is_new":"true"}}', jsonb_build_array(_gc_f('p_day', 'Day', 'date', true, _gov_today()::text)) || _report_fields(ours), '{"done":"Saved. Sign it when it is finished.","style":"primary"}')),
       'sections', jsonb_build_array(_gc_sec('Your firm''s reports', (select jsonb_agg(_report_row(q, case when q.status = 'Draft' and q.written_by is null then jsonb_build_array(_gc_a('edit', 'Change it', 'contractor_save_report', me || jsonb_build_object('p_day', q.day), _report_fields(q), '{"done":"Saved."}'), _gc_a('photo', 'Add a photo', 'contractor_add_file', me || jsonb_build_object('p_about', 'report', 'p_ref', q.id), jsonb_build_array(_gc_f('p_caption', 'What it shows', 'text')), '{"kind":"attach","done":"Added."}'),
             _gc_a('sign', 'Sign it', 'contractor_sign_report', me || jsonb_build_object('p_id', q.id), '[]', '{"confirm":"Sign this report? After that it never changes.","done":"Signed.","style":"primary"}')) else '[]'::jsonb end) order by q.day desc) from (select * from field_reports where org_id = current_org() and cc = p_cc order by day desc limit 40) q), 'None yet.')));
   elsif p_tab = 'Site items' then

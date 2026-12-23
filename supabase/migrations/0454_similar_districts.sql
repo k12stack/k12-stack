@@ -11,11 +11,11 @@ create table peer_districts (
 select _org_table('peer_districts');
 alter table peer_districts add primary key (org_id, number, year);
 create table peer_money (
-  number text not null, year int not null, basis text not null check (basis in ('Budget', 'Actual')), function text not null check (function ~ '^[0-9]{2}$'), grp text not null, amount numeric(16,2) not null, source text not null,
+  number text not null, year int not null, basis text not null check (basis in ('Budget', 'Actual')), function text not null check (function ~ '^[0-9]{2}$'), grp text not null, object text not null default '', amount numeric(16,2) not null, source text not null,
   saved_by uuid references people(id) deferrable, saved_at timestamptz not null default now()
 );
 select _org_table('peer_money');
-alter table peer_money add primary key (org_id, number, year, basis, function, grp);
+alter table peer_money add primary key (org_id, number, year, basis, function, grp, object);
 create table peer_groups (
   id uuid primary key default gen_random_uuid(), name text not null, picked_by text not null check (picked_by in ('Enrollment', 'Region', 'Property value', 'By hand')), within numeric, members text[] not null default '{}', reason text,
   created_by uuid references people(id) deferrable, created_at timestamptz not null default now()
@@ -46,14 +46,18 @@ begin
   return a || jsonb_build_object('said', format('%s, %s', p_fields ->> 'name', _fy((p_fields ->> 'year')::int)));
 end $$;
 create function save_peer_money(p_number text, p_year int, p_basis text, p_function text, p_object text, p_amount numeric, p_source text) returns jsonb language plpgsql security definer set search_path = public as $$
-declare a jsonb := authorize('finance.forecast.edit', dept_for('accounts_payable')); n text := lpad(regexp_replace(coalesce(p_number, ''), '\D', '', 'g'), 6, '0'); g text := _fc_group(regexp_replace(coalesce(p_object, ''), '\D', '', 'g'));
+declare a jsonb := authorize('finance.forecast.edit', dept_for('accounts_payable')); n text := lpad(regexp_replace(coalesce(p_number, ''), '\D', '', 'g'), 6, '0'); g text := _fc_group(regexp_replace(coalesce(p_object, ''), '\D', '', 'g')); ob text;
 begin
   if not (a ->> 'allowed')::boolean then return a; end if;
   if not exists (select 1 from peer_districts where org_id = current_org() and number = n and year = p_year) then return refuse('finance.forecast.edit', 'That district is not on file for that year. Load it and its enrollment first.', p_number); end if;
   if p_basis is null or p_basis not in ('Budget', 'Actual') then return refuse('finance.forecast.edit', 'The kind of figure is missing. Say whether it is Budget or Actual.', p_basis); end if;
   if not exists (select 1 from _fc_groups() where grp = g and kind = 'spending') then return refuse('finance.forecast.edit', 'That is not a spending object. Enter one from 6100 to 6600.', p_object); end if;
-  insert into peer_money (number, year, basis, function, grp, amount, source, saved_by) values (n, p_year, p_basis, lpad(coalesce(p_function, '00'), 2, '0'), g, coalesce(p_amount, 0), coalesce(nullif(trim(p_source), ''), 'Loaded by the district'), current_person_id())
-    on conflict (org_id, number, year, basis, function, grp) do update set amount = excluded.amount, source = excluded.source, saved_by = excluded.saved_by, saved_at = now();
+  ob := case when regexp_replace(coalesce(p_object, ''), '\D', '', 'g') ~ '^[0-9]{3}[1-9]$' then regexp_replace(p_object, '\D', '', 'g') else '' end;
+  if exists (select 1 from peer_money x where x.org_id = current_org() and x.number = n and x.year = p_year and x.basis = p_basis and x.function = lpad(coalesce(p_function, '00'), 2, '0') and x.grp = g and (x.object = '') <> (ob = '') and x.amount <> 0) then
+    return refuse('finance.forecast.edit', 'That group already has a figure loaded the other way: as one total, or by object code. Load one or the other, and enter 0 for the one you do not want.', p_object);
+  end if;
+  insert into peer_money (number, year, basis, function, grp, object, amount, source, saved_by) values (n, p_year, p_basis, lpad(coalesce(p_function, '00'), 2, '0'), g, ob, coalesce(p_amount, 0), coalesce(nullif(trim(p_source), ''), 'Loaded by the district'), current_person_id())
+    on conflict (org_id, number, year, basis, function, grp, object) do update set amount = excluded.amount, source = excluded.source, saved_by = excluded.saved_by, saved_at = now();
   return a || jsonb_build_object('said', format('%s, %s %s, function %s', n, _fy(p_year), lower(p_basis), p_function));
 end $$;
 create function finance_peer_district_row(p_args jsonb) returns jsonb language sql security definer set search_path = public as $$

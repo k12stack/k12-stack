@@ -34,9 +34,13 @@ final class OfflineTests: XCTestCase {
         XCTAssertNil(copy.screens?[key])
         copy.keep(screen: json(#"{"allowed": true, "offline": true}"#), for: key)
         XCTAssertNotNil(copy.screens?[key])
-        for n in 1...20 { copy.keep(screen: json(#"{"allowed": true, "offline": true}"#), for: "x\(n)") }
+        let day = Date(timeIntervalSince1970: 1_800_000_000)
+        for n in 1...20 { copy.keep(screen: json(#"{"allowed": true, "offline": true}"#), for: "x\(n)", at: day.addingTimeInterval(Double(n) * 60)) }
         XCTAssertEqual(copy.screens?.count, OfflineCopy.mostScreens)
         XCTAssertNotNil(copy.screens?["x20"])
+        XCTAssertEqual(copy.screenTimes?["x20"], day.addingTimeInterval(1200), "each one keeps its own time")
+        XCTAssertNil(copy.screens?["x2"], "the one read longest ago goes first")
+        XCTAssertNotNil(copy.screens?["x15"])
     }
 
     func testOnlyAMissingSignalCountsAsOffline() {

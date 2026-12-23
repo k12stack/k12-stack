@@ -35,22 +35,24 @@ select o.id, 'finance.cash.plan', 'Specialist', 'Plan cash by month and enter wh
 
 create function _cash_lines() returns table (line text, way text, label text, grps text[], sort int) language sql immutable set search_path = public as $$
   values ('property', 'in', 'Property taxes', array['571'], 1), ('state', 'in', 'State aid', array['58'], 2), ('federal', 'in', 'Federal money', array['59'], 3), ('local', 'in', 'Other money in', array['57', '79'], 4),
-         ('payroll', 'out', 'Payroll and benefits', array['611', '612', '613', '614'], 11), ('bills', 'out', 'Bills and contracts', array['62', '63', '64', '66'], 12), ('debt', 'out', 'Debt payments', array['65'], 13), ('other', 'out', 'Other money out', array['89'], 14) $$;
+         ('payroll', 'out', 'Payroll and benefits', array['611', '612', '613', '614'], 11), ('bills', 'out', 'Bills and contracts', array['62', '63', '64', '66'], 12), ('debt', 'out', 'Debt payments', array['65'], 13), ('other', 'out', 'Other money out', array['89'], 14),
+         ('once_in', 'in', 'One-time money in', array['one_time_in'], 5), ('once_out', 'out', 'One-time spending', array['one_time_out'], 15) $$;
 
 create function _cash_run(p_year int) returns table (month date, line text, way text, amount numeric, basis text) language sql stable security definer set search_path = public as $$
   with y as (select * from cash_years where org_id = current_org() and fiscal_year = p_year),
        m as (select (fiscal_year_start(p_year) + make_interval(months => g))::date as month from generate_series(0, 11) g),
-       tot as (select l.line, coalesce(sum(r.amount), 0) as amount from _cash_lines() l left join (select f.grp, f.amount from y, _fc_run(y.plan) f where f.fiscal_year = p_year) r on r.grp = any (l.grps) group by 1),
+       tot as (select l.line, coalesce(sum(r.amount), 0) as amount from _cash_lines() l left join (select case when f.grp = 'ONE' then f.kind else f.grp end as grp, f.amount from y, _fc_run(y.plan) f where f.fiscal_year = p_year) r on r.grp = any (l.grps) group by 1),
        past as (select c.line, extract(month from c.month)::int as mo, c.amount / nullif(sum(c.amount) over (partition by c.fiscal_year, c.line), 0) as share, count(*) over (partition by c.fiscal_year, c.line) as n
                   from cash_months c where c.org_id = current_org() and c.fiscal_year between p_year - 5 and p_year - 1),
        share as (select p.line, p.mo, avg(p.share) as s from past p where p.n >= 12 group by 1, 2),
        norm as (select s.line, s.mo, s.s / nullif(sum(s.s) over (partition by s.line), 0) as s from share s)
-  select m.month, l.line, l.way, coalesce(a.amount, d.amount, case when exists (select 1 from cash_dates z where z.org_id = current_org() and z.fiscal_year = p_year and z.line = l.line) then 0 end, round(tot.amount * coalesce(n.s, 1.0 / 12), 2)),
+  select m.month, l.line, l.way, coalesce(a.amount, d.amount, case when exists (select 1 from cash_dates z where z.org_id = current_org() and z.fiscal_year = p_year and z.line = l.line) then 0 end, round(tot.amount * sum(coalesce(n.s, 1.0 / 12)) over w, 2) - round(tot.amount * (sum(coalesce(n.s, 1.0 / 12)) over w - coalesce(n.s, 1.0 / 12)), 2)),
          case when a.amount is not null then 'Happened' when exists (select 1 from cash_dates z where z.org_id = current_org() and z.fiscal_year = p_year and z.line = l.line) then 'Dated' when tot.amount = 0 then 'None' when n.s is not null then 'Past years' else 'Spread evenly' end
     from y cross join m cross join _cash_lines() l join tot on tot.line = l.line
     left join cash_months a on a.org_id = current_org() and a.month = m.month and a.line = l.line and a.fiscal_year = p_year
     left join norm n on n.line = l.line and n.mo = extract(month from m.month)::int
     left join lateral (select sum(z.amount) as amount from cash_dates z where z.org_id = current_org() and z.fiscal_year = p_year and z.line = l.line and date_trunc('month', z.on_date)::date = m.month) d on true
+  window w as (partition by l.line order by m.month)  -- rounded as it adds up, so the twelve months make the year to the cent
 $$;
 create function _cash_ends(p_year int) returns table (month date, money_in numeric, money_out numeric, ends numeric, happened boolean) language sql stable security definer set search_path = public as $$
   select r.month, sum(r.amount) filter (where r.way = 'in'), sum(r.amount) filter (where r.way = 'out'),

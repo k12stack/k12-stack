@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { buildArgs, missing, fill, asked } from '../screen-forms.js';
+import { buildArgs, missing, fill, asked, once } from '../screen-forms.js';
 import { chart } from '../screen-chart.js';
 import manifest from '../../stacks/manifest.js';
 import { SCREENS } from './shared-screen-fixtures.js';
@@ -69,4 +69,19 @@ test('work over time is drawn between its first and last day, with the day it wa
   assert.equal(w, 596); assert.equal(d, 298, 'half of it is done');
   assert.ok(svg.includes('class="today"') && svg.includes('class="tok" d="M'));
   assert.ok(!/NaN|undefined/.test(svg + charts.map(chart).join('')), 'and every demo screen\'s chart draws');
+});
+
+test('one opening of a form keeps one reference, and the next has its own', () => {
+  const a = { call: 'save_field_item', args: { p_project: 'CP-1', p_client: '{new}' }, fields: [] }, one = once(a);
+  assert.equal(buildArgs(one, {}).p_client, buildArgs(one, {}).p_client);
+  assert.notEqual(one.args.p_client, once(a).args.p_client);
+  assert.equal(a.args.p_client, '{new}');
+});
+
+test('a chart tells close figures apart, and says when its scale does not start at zero', () => {
+  const svg = chart({ kind: 'line', title: 'Fund balance', unit: 'money', x: ['A', 'B'], series: [{ name: 'S', values: [33230000, 33370000] }] });
+  assert.ok(svg.includes('A: S $33.2M') && svg.includes('$33.4M'));
+  assert.match(svg, /The scale starts at \$3\d(\.\d)?M, not at zero/);
+  const small = chart({ kind: 'bar', title: 'Days', x: ['A', 'B'], series: [{ name: 'S', values: [3, 9] }] });
+  assert.ok(small.includes('>2.5<') && small.includes('>7.5<') && !/not at zero/.test(small));
 });

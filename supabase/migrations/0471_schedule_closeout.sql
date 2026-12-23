@@ -41,7 +41,7 @@ end $$;
 -- ---------------------------------------------------------------- reading a schedule file
 create function _sched_date(t text) returns date language plpgsql immutable set search_path = public as $$ begin return left(nullif(trim(t), ''), 10)::date; exception when others then return null; end $$;
 create function _read_schedule(p_text text) returns table (sort int, ref text, wbs text, name text, starts date, ends date, base_ends date, done_pct numeric, milestone boolean, summary boolean, critical boolean, after text[]) language plpgsql stable set search_path = public as $$
-declare x xml; ln text; f text[]; cols text[]; tbl text; n int := 0; preds jsonb := '{}'; rows jsonb := '[]'; r jsonb;
+declare x xml;
 begin
   if p_text ~ '^\s*\ufeff?\s*<' then
     begin x := regexp_replace(ltrim(p_text, E'\ufeff \n\r\t'), '^<\?xml[^>]*\?>', '')::xml; exception when others then raise exception 'That file is not a whole XML file.' using errcode = 'P0001'; end;
@@ -52,19 +52,14 @@ begin
     return;
   end if;
   if p_text !~ '^\s*\ufeff?ERMHDR' then raise exception 'K12 Stack reads a Microsoft Project XML file or a Primavera P6 XER file. In Microsoft Project, choose Save As, then XML.' using errcode = 'P0001'; end if;
-  for ln in select l from string_to_table(replace(p_text, E'\r', ''), E'\n') l loop
-    f := string_to_array(ln, E'\t');
-    if f[1] = '%T' then tbl := f[2];
-    elsif f[1] = '%F' then cols := f;
-    elsif f[1] = '%R' and tbl in ('TASK', 'TASKPRED') then
-      select jsonb_object_agg(c, v) filter (where c is not null) into r from unnest(cols, f) z(c, v) where c <> '%F';
-      if tbl = 'TASKPRED' then preds := jsonb_set(preds, array[r ->> 'task_id'], coalesce(preds -> (r ->> 'task_id'), '[]') || to_jsonb(r ->> 'pred_task_id'));
-      else rows := rows || r; end if;
-    end if;
-  end loop;
-  return query select o::int, y ->> 'task_id', nullif(y ->> 'task_code', ''), left(y ->> 'task_name', 300), _sched_date(coalesce(nullif(y ->> 'act_start_date', ''), nullif(y ->> 'early_start_date', ''), y ->> 'target_start_date')), _sched_date(coalesce(nullif(y ->> 'act_end_date', ''), nullif(y ->> 'early_end_date', ''), y ->> 'target_end_date')), _sched_date(y ->> 'target_end_date'),
-      case when y ->> 'status_code' = 'TK_Complete' then 100 else least(100, greatest(0, coalesce(nullif(y ->> 'phys_complete_pct', '')::numeric, 0))) end, y ->> 'task_type' in ('TT_Mile', 'TT_FinMile'), y ->> 'task_type' = 'TT_WBS', coalesce(nullif(y ->> 'total_float_hr_cnt', '')::numeric <= 0 and y ->> 'status_code' <> 'TK_Complete', false), coalesce((select array_agg(z) from jsonb_array_elements_text(preds -> (y ->> 'task_id')) z), '{}')
-    from jsonb_array_elements(rows) with ordinality q(y, o) where nullif(trim(y ->> 'task_name'), '') is not null and _sched_date(coalesce(nullif(y ->> 'act_end_date', ''), nullif(y ->> 'early_end_date', ''), y ->> 'target_end_date')) is not null;
+  -- P6 rewrites its planned dates as the work moves, so the file holds no baseline to trust: the first one loaded is the baseline (_sched_now)
+  return query with l as materialized (select q.o, string_to_array(q.t, E'\t') f from string_to_table(replace(p_text, E'\r', ''), E'\n') with ordinality q(t, o)),
+      h as materialized (select l.o, l.f, l.f[1] k, count(*) filter (where l.f[1] = '%T') over (order by l.o) tn from l),
+      r as materialized (select h.o, b.f[2] tbl, (select jsonb_object_agg(z.c, z.v) from unnest(c.f, h.f) z(c, v) where z.c is not null and z.c <> '%F') y from h join h b on b.tn = h.tn and b.k = '%T' and b.f[2] in ('TASK', 'TASKPRED') join h c on c.tn = h.tn and c.k = '%F' where h.k = '%R'),
+      pr as materialized (select y ->> 'task_id' t, array_agg(y ->> 'pred_task_id' order by o) p from r where tbl = 'TASKPRED' and y ->> 'pred_task_id' is not null group by 1)
+    select row_number() over (order by o)::int, y ->> 'task_id', nullif(y ->> 'task_code', ''), left(y ->> 'task_name', 300), _sched_date(coalesce(nullif(y ->> 'act_start_date', ''), nullif(y ->> 'early_start_date', ''), y ->> 'target_start_date')), _sched_date(coalesce(nullif(y ->> 'act_end_date', ''), nullif(y ->> 'early_end_date', ''), y ->> 'target_end_date')), null::date,
+      case when y ->> 'status_code' = 'TK_Complete' then 100 else least(100, greatest(0, coalesce(nullif(y ->> 'phys_complete_pct', '')::numeric, 0))) end, y ->> 'task_type' in ('TT_Mile', 'TT_FinMile'), y ->> 'task_type' = 'TT_WBS', coalesce(nullif(y ->> 'total_float_hr_cnt', '')::numeric <= 0 and y ->> 'status_code' <> 'TK_Complete', false), coalesce(pr.p, '{}')
+    from r left join pr on pr.t = y ->> 'task_id' where tbl = 'TASK' and nullif(trim(y ->> 'task_name'), '') is not null and _sched_date(coalesce(nullif(y ->> 'act_end_date', ''), nullif(y ->> 'early_end_date', ''), y ->> 'target_end_date')) is not null;
 end $$;
 create function load_schedule(p_project text, p_as_of date, p_text text, p_file text default null) returns jsonb language plpgsql security definer set search_path = public as $$
 declare v uuid; n int; k int; words text;

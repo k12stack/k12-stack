@@ -281,6 +281,9 @@ final class GovernanceScreensTests: XCTestCase {
         let one = try GovernanceScreens.arguments(step, [:])["p_client"]?.string, two = try GovernanceScreens.arguments(step, [:])["p_client"]?.string
         XCTAssertNotNil(one.flatMap { UUID(uuidString: $0) })
         XCTAssertNotEqual(one, two)
+        let opened = step.once()
+        XCTAssertEqual(try GovernanceScreens.arguments(opened, [:]), try GovernanceScreens.arguments(opened, [:]), "one form, one reference, however many times it is sent")
+        XCTAssertNotNil(opened.args["p_client"]?.string.flatMap { UUID(uuidString: $0) })
     }
 
     func testACaptionFileIsReadIntoCaptions() {

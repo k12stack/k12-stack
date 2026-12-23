@@ -29,7 +29,7 @@ create index on facility_needs (location);
 create table capital_plans (
   id text not null default 'CAP-' || nextval('cplan_seq'), name text not null, first_year int not null, years int not null default 5 check (years between 1 and 10), growth numeric not null default 4 check (growth between 0 and 25), growth_source text,
   w_safety int not null default 40 check (w_safety between 0 and 100), w_condition int not null default 30 check (w_condition between 0 and 100), w_space int not null default 15 check (w_space between 0 and 100), w_learning int not null default 15 check (w_learning between 0 and 100),
-  status text not null default 'Draft' check (status in ('Draft', 'Shared', 'Put away')), created_by uuid references people(id) deferrable, created_at timestamptz not null default now(), shared_by uuid references people(id) deferrable, shared_at timestamptz, check (w_safety + w_condition + w_space + w_learning = 100)
+  status text not null default 'Draft' check (status in ('Draft', 'Shared', 'Put away')), created_by uuid references people(id) deferrable, created_at timestamptz not null default now(), shared_by uuid references people(id) deferrable, shared_at timestamptz, frozen jsonb, check (w_safety + w_condition + w_space + w_learning = 100)
 );
 select _org_table('capital_plans');
 alter table capital_plans add primary key (org_id, id);
@@ -94,7 +94,7 @@ begin
   return a || jsonb_build_object('found', n, 'say', case when n = 0 then 'Nothing new. Every one it can find is already on the list.' else format('%s added. Each waits for a person to confirm it.', _n_words(n, 'suggestion', 'suggestions')) end);
 end $$;
 create function save_facility_need(p_location uuid, p_title text, p_kind text, p_detail text default null, p_cost numeric default null, p_unit uuid default null, p_quantity numeric default null, p_safety int default 0, p_condition int default 0, p_space int default 0, p_learning int default 0, p_id text default null) returns jsonb language plpgsql security definer set search_path = public as $$
-declare a jsonb := _need_gate(); u unit_costs; c numeric := p_cost; y int := extract(year from current_date); b text := 'An estimate entered by a person'; v_id text := p_id;
+declare a jsonb := _need_gate(); u unit_costs; c numeric := p_cost; y int := extract(year from current_date); b text := 'An estimate entered by a person'; v_id text := p_id; old facility_needs;
 begin
   if not (a ->> 'allowed')::boolean then return a; end if;
   if length(trim(coalesce(p_title, ''))) < 3 then return refuse('capital.needs.edit', 'Say what the building needs in a few words.'); end if;
@@ -105,7 +105,11 @@ begin
     select * into u from unit_costs where org_id = current_org() and id = p_unit;
     if u.id is null or coalesce(p_quantity, 0) <= 0 then return refuse('capital.needs.edit', 'Enter how many units, such as square feet.'); end if;
     c := round(u.cost * p_quantity, 2); y := u.cost_year; b := format('%s %s at %s, from %s', trim_scale(p_quantity), u.unit, money_text(u.cost), u.source);
-  elsif c is null and v_id is not null then select cost, cost_year, cost_basis into c, y, b from facility_needs where org_id = current_org() and id = v_id; end if;
+  elsif v_id is not null then
+    -- the form sends the cost back as it was: the year it is from stays, or its growth to the year built would be lost
+    select * into old from facility_needs where org_id = current_org() and id = v_id;
+    if c is null or c = old.cost then c := old.cost; y := coalesce(old.cost_year, y); b := coalesce(old.cost_basis, b); u.id := old.unit_cost; p_quantity := old.quantity; end if;
+  end if;
   if v_id is null then
     insert into facility_needs (location, title, kind, detail, status, cost, cost_year, cost_basis, unit_cost, quantity, safety, condition, space, learning, created_by, confirmed_by, confirmed_at) values (p_location, trim(p_title), p_kind, nullif(trim(p_detail), ''), 'Confirmed', c, case when c is not null then y end, case when c is not null then b end, u.id, p_quantity,
       coalesce(p_safety, 0), coalesce(p_condition, 0), coalesce(p_space, 0), coalesce(p_learning, 0), current_person_id(), current_person_id(), now()) returning id into v_id;
@@ -206,7 +210,7 @@ declare a jsonb := authorize('capital.plan.share', dept_for('capital'));
 begin
   if not (a ->> 'allowed')::boolean then return a; end if;
   if not exists (select 1 from capital_plan_money where org_id = current_org() and plan = p_id) then return refuse('capital.plan.share', 'Enter what there is to spend first.', p_id); end if;
-  update capital_plans set status = 'Shared', shared_by = current_person_id(), shared_at = now() where org_id = current_org() and id = p_id and status = 'Draft';
+  update capital_plans set status = 'Shared', shared_by = current_person_id(), shared_at = now(), frozen = (select coalesce(jsonb_agg(to_jsonb(r)), '[]') from _cp_work(p_id) r) where org_id = current_org() and id = p_id and status = 'Draft';
   if not found then return refuse('capital.plan.share', 'That plan is already shared.', p_id); end if;
   perform _publish('capital.plan.shared', jsonb_build_object('plan', p_id), null);
   return a;
@@ -215,7 +219,7 @@ end $$;
 -- The plan worked out. A need's score is its four marks, 0 to 5, by the plan's weights, out of 100. Each year, picks made by hand
 -- come first, then the highest scores that still fit; a need too large for what is left waits, and a smaller one may go ahead of
 -- it. Costs grow each year from the year each is from. Nothing is funded in part.
-create function _cp_run(p_plan text) returns table (need text, score numeric, fiscal_year int, cost numeric, by_hand boolean, reason text, why_out text) language plpgsql stable security definer set search_path = public as $$
+create function _cp_work(p_plan text) returns table (need text, score numeric, fiscal_year int, cost numeric, by_hand boolean, reason text, why_out text) language plpgsql stable security definer set search_path = public as $$
 declare p capital_plans; y int; have numeric; x record; done text[] := '{}'; c numeric;
 begin
   select * into p from capital_plans where org_id = current_org() and id = p_plan;
@@ -233,6 +237,13 @@ begin
   return query select n.id, round((n.safety * p.w_safety + n.condition * p.w_condition + n.space * p.w_space + n.learning * p.w_learning) / 5.0, 1), null::int, round(n.cost * power(1 + p.growth / 100, greatest(0, p.first_year - coalesce(n.cost_year, p.first_year))), 0), k.need is not null, k.reason,
       case when k.need is not null then 'Left out by hand' when n.cost is null then 'It has no cost yet' else 'It does not fit the money' end
     from facility_needs n left join capital_plan_picks k on k.org_id = n.org_id and k.plan = p_plan and k.need = n.id where n.org_id = current_org() and n.status = 'Confirmed' and not n.id = any (done);
+end $$;
+-- What a plan says: worked out now while it is a draft, and as it stood on the day it was shared after that
+create function _cp_run(p_plan text) returns table (need text, score numeric, fiscal_year int, cost numeric, by_hand boolean, reason text, why_out text) language plpgsql stable security definer set search_path = public as $$
+declare f jsonb;
+begin
+  select frozen into f from capital_plans where org_id = current_org() and id = p_plan and status <> 'Draft';
+  if f is null then return query select * from _cp_work(p_plan); else return query select z.* from jsonb_to_recordset(f) as z(need text, score numeric, fiscal_year int, cost numeric, by_hand boolean, reason text, why_out text); end if;
 end $$;
 
 -- ---------------------------------------------------------------- the Capital plan screen

@@ -142,6 +142,8 @@ public struct OfflineCopy: Codable, Sendable, Equatable {
     public var areas: JSONValue?
     /// Job site screens the person opened, as the server sent them, so they still open where there is no signal (0460).
     public var screens: [String: JSONValue]?
+    /// When each of them was sent, so an old one says its own age.
+    public var screenTimes: [String: Date]?
     /// Whose copy this is (the person's id from whoami). A copy with no person, kept by an earlier build, or with
     /// another person's id, is never shown.
     public var person: String?
@@ -192,12 +194,20 @@ public struct OfflineCopy: Codable, Sendable, Equatable {
     public static func screenKey(_ stack: String, _ screen: String, _ ref: String?) -> String { "\(stack)/\(screen)/\(ref ?? "")" }
 
     /// Keeps a screen the server just sent, when the server says it may be kept, dropping others past the limit.
-    public mutating func keep(screen: JSONValue, for key: String) {
+    public mutating func keep(screen: JSONValue, for key: String, at time: Date = Date()) {
         guard screen["allowed"]?.bool == true, screen["offline"]?.bool == true else { return }
         var kept = screens ?? [:]
+        var times = screenTimes ?? [:]
         kept[key] = screen
-        while kept.count > Self.mostScreens, let other = kept.keys.sorted().first(where: { $0 != key }) { kept[other] = nil }
+        times[key] = time
+        // Past the limit, the one read longest ago goes first
+        while kept.count > Self.mostScreens,
+              let oldest = kept.keys.filter({ $0 != key }).min(by: { (times[$0] ?? .distantPast, $0) < (times[$1] ?? .distantPast, $1) }) {
+            kept[oldest] = nil
+            times[oldest] = nil
+        }
         screens = kept
+        screenTimes = times
     }
 
     /// The person's work orders as last read, with the changes still waiting shown on them.

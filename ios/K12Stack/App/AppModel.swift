@@ -1328,7 +1328,7 @@ final class AppModel {
     /// A job site screen as last read, and when, for a phone with no signal.
     func keptScreen(_ key: String) -> (JSONValue, Date)? {
         guard let copy = OfflineStore.copy, copy.isUsable(), copy.belongs(to: me?.person), let kept = copy.screens?[key] else { return nil }
-        return (kept, copy.savedAt)
+        return (kept, copy.screenTimes?[key] ?? copy.savedAt)
     }
 
     /// Keeps a daily report or a site item on the phone until there is a signal. Returns what stopped it, or nil when kept.

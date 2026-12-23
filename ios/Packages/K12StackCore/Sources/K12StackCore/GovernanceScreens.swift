@@ -352,6 +352,15 @@ public enum GovernanceScreens {
             kind == .form && fields.isEmpty && confirm == nil && check == nil && disabled == nil
         }
 
+        /// The step with "{new}" made into a mark of this one attempt, so sending its form again after a lost reply does it once.
+        public func once() -> Action {
+            var made = self
+            var object = args.object ?? [:]
+            for (key, value) in object where value.string == "{new}" { object[key] = .string(UUID().uuidString.lowercased()) }
+            made.args = .object(object)
+            return made
+        }
+
         public var destructive: Bool { style == "destructive" }
         public var primary: Bool { style == "primary" }
     }
@@ -455,7 +464,7 @@ public enum GovernanceScreens {
 
         /// The step with the new mark's place in it. A drawn line keeps no more points than it needs.
         public static func placed(_ action: Action, kind: String, points: [Place], page: Int) -> Action {
-            var made = action
+            var made = action.once()
             let step = max(1, Int((Double(points.count) / 200).rounded(.up)))
             let kept = points.enumerated().filter { $0.offset % step == 0 || $0.offset == points.count - 1 }.map(\.element)
             var args = action.args.object ?? [:]
@@ -525,7 +534,7 @@ public enum GovernanceScreens {
 
         /// The step with the new area's corners in it, latitude first, the way the website keeps them.
         public static func outlined(_ action: Action, corners: [Spot]) -> Action {
-            var made = action
+            var made = action.once()
             var args = action.args.object ?? [:]
             args["p_shape"] = .array(corners.map { .array([.number(($0.lat * 1_000_000).rounded() / 1_000_000), .number(($0.lng * 1_000_000).rounded() / 1_000_000)]) })
             made.args = .object(args)

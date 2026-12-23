@@ -17,12 +17,13 @@ create table fc_history (
   kind text not null check (kind in ('revenue', 'spending', 'source', 'use', 'balance')),
   function text not null default '00' check (function ~ '^[0-9]{2}$'),
   grp text not null,                                                   -- the object group (_fc_groups)
+  object text not null default '',                                     -- the object code as loaded; blank for a group's own total
   amount numeric(16,2) not null,
   source text not null default 'Loaded by the district',
   saved_by uuid references people(id) deferrable, saved_at timestamptz not null default now()
 );
 select _org_table('fc_history');
-alter table fc_history add primary key (org_id, fiscal_year, fund, kind, function, grp);
+alter table fc_history add primary key (org_id, fiscal_year, fund, kind, function, grp, object);
 create sequence fc_plan_seq;
 create table fc_plans (
   id text not null default 'FP-' || nextval('fc_plan_seq'),
@@ -134,7 +135,7 @@ language sql stable security definer set search_path = public as $$
    where l.org_id = current_org() and l.fund = any (p_funds) and journal_in_books(e.status) and not journal_is_closing(e.source)
      and e.entry_date >= fiscal_year_start(p_year) and e.entry_date < fiscal_year_start(p_year + 1)
      and fasrg_class(r.data -> 'fasrg') in ('revenue', 'expenditure', 'other_source', 'other_use')
-     and not exists (select 1 from fc_history h where h.org_id = current_org() and h.fiscal_year = p_year and h.fund = any (p_funds) and h.kind <> 'balance')
+     and not exists (select 1 from fc_history h where h.org_id = current_org() and h.fiscal_year = p_year and h.fund = l.fund and h.kind <> 'balance')
    group by 1, 2, 3, 4
 $$;
 create function _fc_history_years(p_funds text[]) returns int[] language sql stable security definer set search_path = public as $$
@@ -236,7 +237,7 @@ end $$;
 -- ---------------------------------------------------------------- what people do
 create function save_fc_history(p_year int, p_fund text, p_kind text, p_function text, p_group text, p_amount numeric, p_source text default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare a jsonb := authorize('finance.forecast.edit', dept_for('accounts_payable')); g text; k text;
+declare a jsonb := authorize('finance.forecast.edit', dept_for('accounts_payable')); g text; k text; ob text; fn text;
 begin
   if not (a ->> 'allowed')::boolean then return a; end if;
   if p_year is null or p_year not between 1990 and 2100 then return refuse('finance.forecast.edit', 'That is not a fiscal year. Enter the year it ends, like 2026.'); end if;
@@ -245,8 +246,13 @@ begin
   if g is null then return refuse('finance.forecast.edit', 'That object group is not one the forecast uses. Enter an object code, like 6119, or its group.', p_group); end if;
   if p_kind is not null and p_kind <> k then return refuse('finance.forecast.edit', format('Object group %s is %s, not %s. Check the object code.', g, k, p_kind)); end if;
   if p_amount is null then return refuse('finance.forecast.edit', 'The amount is missing. Enter it in dollars.'); end if;
-  insert into fc_history (fiscal_year, fund, kind, function, grp, amount, source, saved_by) values (p_year, p_fund, k, case when k = 'spending' then lpad(coalesce(nullif(p_function, ''), '00'), 2, '0') else '00' end, g, p_amount, coalesce(nullif(trim(p_source), ''), 'Loaded by the district'), current_person_id())
-    on conflict (org_id, fiscal_year, fund, kind, function, grp) do update set amount = excluded.amount, source = excluded.source, saved_by = excluded.saved_by, saved_at = now();
+  -- Object codes add up to their group. A group's own total and its objects cannot both count
+  ob := case when k <> 'balance' and p_group ~ '^[0-9]{4}$' then p_group else '' end; fn := case when k = 'spending' then lpad(coalesce(nullif(p_function, ''), '00'), 2, '0') else '00' end;
+  if exists (select 1 from fc_history h where h.org_id = current_org() and h.fiscal_year = p_year and h.fund = p_fund and h.kind = k and h.function = fn and h.grp = g and (h.object = '') <> (ob = '') and h.amount <> 0) then
+    return refuse('finance.forecast.edit', format('%s already has %s for that year, fund and function. Load one or the other, and enter 0 for the one you do not want.', g, case when ob = '' then 'figures by object code' else 'one total' end), p_group);
+  end if;
+  insert into fc_history (fiscal_year, fund, kind, function, grp, object, amount, source, saved_by) values (p_year, p_fund, k, fn, g, ob, p_amount, coalesce(nullif(trim(p_source), ''), 'Loaded by the district'), current_person_id())
+    on conflict (org_id, fiscal_year, fund, kind, function, grp, object) do update set amount = excluded.amount, source = excluded.source, saved_by = excluded.saved_by, saved_at = now();
   return a || jsonb_build_object('said', format('%s, fund %s, %s %s', _fy(p_year), p_fund, (select label from _fc_groups() x where x.grp = g), money_text(p_amount)));
 end $$;
 create function finance_history_row(p_args jsonb) returns jsonb language sql security definer set search_path = public as $$

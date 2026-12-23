@@ -63,10 +63,12 @@ Tests: `core/tests/recognize_documents_demo.test.sql`, `core/tests/contract_revi
 Off for every district until it turns on `electronic_bids` with its own `bidder_terms`. Whether a district may take sealed bids this
 way, and how it has to, is for its attorney; nothing in the code says that it may.
 - **Sealed:** what a firm sends is in `bid_sealed` and `bid_sealed_files`. No role reads them, no function returns them to staff, and
-  `_backup_excluded` keeps them out of a district's backup. Before the deadline staff are not told how many bids came in.
+  `_backup_excluded` keeps them out of a district's backup. Before the opening staff are not told how many bids came in, or
+  which firms tried, and the record of who sent what is written only at the opening. A backup made after the opening has the opened bids (`bid_opened`).
 - **On time:** `_bid_gate` asks the server's clock. A late try is refused and recorded. A deadline only moves later.
-- **Opened by two people:** `start_bid_opening`, then `open_bids` by someone else within half an hour. Amounts go to `bid_envelopes`
-  and, for a firm matched to a vendor, to `solicitation_responses`, which keeps its own reading rules (0223).
+- **Opened by two people:** `start_bid_opening`, then `open_bids` by someone else within half an hour. Amounts go to `bid_opened`
+  and, for a firm matched to a vendor, to `solicitation_responses`, which keeps its own reading rules (0223). A bid
+  typed in and a bid sent here never replace each other, and a firm once matched stays matched.
 - **A firm:** `#/d/<district>/bids`, website only. It registers with a confirmed email, accepts the terms, takes the package (each file
   taken is on record), asks questions every firm sees answered, and has to take every addendum before it sends a bid.
 - **Not covered:** a person who runs the database itself can read any table. A bond or a form a firm uploads is not checked.

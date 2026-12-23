@@ -27,6 +27,7 @@ create function fd_set(p_key text, p jsonb) returns void language sql security d
 create function fd_mail(p text) returns int language sql security definer as $$ select count(*)::int from email_outbox where kind = 'bid_notice' and subject like p $$;
 create function fd_audit(p text) returns int language sql security definer as $$ select count(*)::int from audit_log where detail like p $$;
 create function fd_event(p text) returns int language sql security definer as $$ select count(*)::int from events where name = p $$;
+create function fd_opened(p text) returns int language sql security definer as $$ select count(*)::int from bid_opened where solicitation = p $$;
 create function fd_responses(p text) returns int language sql security definer as $$ select count(*)::int from solicitation_responses where solicitation = p $$;
 grant execute on all functions in schema public to authenticated;
 revoke execute on function procurement_bids_todo(jsonb), _bid_response(uuid), _bidder(text) from authenticated;
@@ -38,7 +39,7 @@ grant execute on function fd_stored(text) to authenticated;
 
 -- ===== 1. Off until a district turns it on =====
 select t_ok((select count(*) from settings where key = 'electronic_bids' and value = 'true' and org_id <> 'a0000000-0000-0000-0000-000000000001') = 0, 'No district has electronic bids on by itself');
-select t_ok((select count(*) from unnest(array['bid_sealed', 'bid_sealed_files', 'bid_uploads']) x where not x = any (_backup_excluded())) = 0, 'What is still sealed stays out of the district''s backup');
+select t_ok((select count(*) from unnest(array['bid_envelopes', 'bid_sealed', 'bid_sealed_files', 'bid_uploads']) x where not x = any (_backup_excluded())) = 0 and not 'bid_opened' = any (_backup_excluded()), 'What is still sealed, and who sent it, stays out of the district''s backup until the opening');
 select t_ok((select count(*) from pg_policies where tablename like 'bid\_%' and policyname not in ('app_all', 'org_wall')) = 0, 'No bid table has a rule that lets a browser read it');
 set role authenticated;
 
@@ -78,10 +79,10 @@ select t_ok(bidder_upload_path('demo', 'SOL-DEMO-2', repeat('a', 64), 'exe') is 
 select t_ok(bidder_add_file('demo', 'SOL-DEMO-2', repeat('a', 64), 'pdf', 'form.pdf') ->> 'reason' like '%did not finish%' or to_regclass('storage.objects') is null, 'A file that never landed is not added');
 select fd_stored(fd_path('Quiet', repeat('a', 64)));
 select t_ok(t_allowed(bidder_add_file('demo', 'SOL-DEMO-2', repeat('a', 64), 'pdf', 'form.pdf', 'Bid form')) and not t_allowed(bidder_add_file('demo', 'SOL-DEMO-2', repeat('b', 64), 'pdf', 'x.pdf')), 'and is added only after it arrives');
-select t_ok(send_sealed_bid('demo', 'SOL-DEMO-2', 'Jo Reyes') ->> 'reason' like '%amount%', 'An amount is needed when the district asked for one');
+select t_ok(send_sealed_bid('demo', 'SOL-DEMO-2', 'Jo Reyes') ->> 'reason' like '%amount%' and send_sealed_bid('demo', 'SOL-DEMO-2', 'Jo Reyes', 'NaN') ->> 'reason' like '%not an amount%', 'An amount is needed when the district asked for one');
 select send_sealed_bid('demo', 'SOL-DEMO-2', 'Jo Reyes', 389999, 'We can start in March.') as sent \gset
-select t_ok(t_allowed(:'sent') and length(:'sent'::jsonb ->> 'receipt') = 10 and (fd_env('SOL-DEMO-2', 'Quiet')).amount is null and fd_sealed('SOL-DEMO-2', 'Quiet') = 389999, 'It is sealed with a receipt, and the amount is only in the sealed place');
-select t_ok(fd_audit('%389%') = 0 and fd_audit('%Quiet Pine%sealed%') = 0 and fd_audit('%' || (:'sent'::jsonb ->> 'receipt') || '%') = 1, 'The audit log has the receipt, and neither the amount nor the firm');
+select t_ok(t_allowed(:'sent') and length(:'sent'::jsonb ->> 'receipt') = 10 and fd_opened('SOL-DEMO-2') = 0 and fd_sealed('SOL-DEMO-2', 'Quiet') = 389999, 'It is sealed with a receipt, and the amount is only in the sealed place');
+select t_ok(fd_audit('%389%') = 0 and fd_audit('%sealed bid%') = 0 and fd_audit('%' || (:'sent'::jsonb ->> 'receipt') || '%') = 0, 'The audit log says nothing of a bid while it is sealed: not that one came in');
 select t_ok(not t_allowed(send_sealed_bid('demo', 'SOL-DEMO-2', 'Jo Reyes', 1)) and not t_allowed(bidder_add_file('demo', 'SOL-DEMO-2', repeat('a', 64), 'pdf', 'x.pdf')) and bidder_upload_path('demo', 'SOL-DEMO-2', repeat('c', 64), 'pdf') is null, 'A sealed bid does not change');
 select t_ok(bid_file_ok(fd_path('Quiet', repeat('a', 64)), false), 'The firm can read its own file');
 select fd_con('c1');
@@ -99,7 +100,7 @@ select t_ok(register_bidder('demo', 'Someone Else', 'Pat Doe') ->> 'reason' like
 -- ===== 4. The deadline is the server's =====
 select fd_due('SOL-DEMO-2', now() - interval '1 second');
 select fd_con('c2');
-select t_ok(withdraw_sealed_bid('demo', 'SOL-DEMO-2') ->> 'reason' like '%late bid is not taken%' and bidder_ask('demo', 'SOL-DEMO-2', 'One more question?') ->> 'reason' like '%passed%', 'After the deadline nothing is withdrawn or asked');
+select t_ok(withdraw_sealed_bid('demo', 'SOL-DEMO-2') ->> 'reason' like '%late bid is not taken%' and fd_audit('%Quiet%after the deadline%') = 0 and fd_audit('%a firm tried to withdraw%') = 1 and bidder_ask('demo', 'SOL-DEMO-2', 'One more question?') ->> 'reason' like '%passed%', 'After the deadline nothing is withdrawn or asked');
 select fd_con('c1');
 select t_ok(send_sealed_bid('demo', 'SOL-DEMO-2', 'Dana Whitlock', 5) ->> 'reason' like '%late bid is not taken%' and fd_audit('SOL-DEMO-2: Brightline%after the deadline%') >= 1, 'A late bid is refused and the try is on record');
 
@@ -115,8 +116,9 @@ select fd_s('SOL-DEMO-2') as j \gset
 select t_ok(:'j'::jsonb -> 'sections' -> 0 -> 'rows' -> 0 ->> 'title' = 'Quiet Pine Electric' and :'j'::jsonb -> 'sections' -> 0 -> 'rows' -> 0 ->> 'value' like '%377,000%', 'The bids show, lowest first');
 select t_ok(bid_file_ok(fd_path('Quiet', repeat('a', 64)), false), 'and now their files open');
 select t_ok(not t_allowed(open_bids('SOL-DEMO-2')) and not t_allowed(start_bid_opening('SOL-DEMO-2')), 'Bids are opened once');
-select t_ok(match_bid_firm(fd_firm('Quiet'), 'V-BUILDCO') ->> 'reason' like '%already matched%' and t_allowed(match_bid_firm(fd_firm('Quiet'), 'V-POWER')) and fd_responses('SOL-DEMO-2') = 2, 'A new firm is matched to a vendor by hand, once, and its bid follows');
-select t_ok(match_bid_firm(fd_firm('Prairie'), 'V-ROOF') is not null and record_solicitation_response('SOL-DEMO-2', 'V-ARCH', 450000) is not null and fd_responses('SOL-DEMO-2') = 3, 'A paper bid is typed in after the opening');
+select t_ok(fd_audit('SOL-DEMO-2: receipt%opened') = 3 and fd_audit('SOL-DEMO-2: 3 bids opened%; 1 withdrawn%') = 1, 'and the audit log now has each receipt and when it came in');
+select t_ok(record_solicitation_response('SOL-DEMO-2', 'V-BUILDCO', 1) ->> 'reason' like '%does not change%' and t_allowed(record_solicitation_response('SOL-DEMO-2', 'V-CLEANCO', 450000)) and match_bid_firm(fd_firm('Quiet'), 'V-CLEANCO') ->> 'reason' like '%typed in for that vendor%', 'A typed-in bid never replaces one a firm sent, either way round');
+select t_ok(match_bid_firm(fd_firm('Quiet'), 'V-BUILDCO') ->> 'reason' like '%already matched%' and t_allowed(match_bid_firm(fd_firm('Quiet'), 'V-POWER')) and fd_responses('SOL-DEMO-2') = 3 and not t_allowed(match_bid_firm(fd_firm('Quiet'), 'V-ARCH')), 'A new firm is matched to a vendor by hand, once, and its bid follows');
 select fd_as('bo_ap_manager');
 select t_ok(not bid_file_ok(fd_path('Quiet', repeat('a', 64)), false), 'Accounts payable reads no bid before the award, as before');
 select fd_con('c1');
@@ -124,7 +126,7 @@ select t_ok(bidder_screen('demo', null, 'SOL-DEMO-2')::text !~ '377|Quiet', 'A f
 
 -- ===== 6. Cancelled means never opened =====
 select fd_as('pur_buyer');
-select t_ok(t_allowed(start_bid_opening('SOL-DEMO-3')) and t_allowed(cancel_solicitation('SOL-DEMO-3', 'The roof was replaced under warranty.')) and (fd_env('SOL-DEMO-3', 'Prairie')).status = 'Never opened' and (fd_env('SOL-DEMO-3', 'Prairie')).amount is null and fd_mail('Cancelled%') = 3, 'A cancelled procurement''s bids are never opened, and every firm is told');
+select t_ok(t_allowed(start_bid_opening('SOL-DEMO-3')) and t_allowed(cancel_solicitation('SOL-DEMO-3', 'The roof was replaced under warranty.')) and (fd_env('SOL-DEMO-3', 'Prairie')).status = 'Never opened' and fd_opened('SOL-DEMO-3') = 0 and fd_mail('Cancelled%') = 3, 'A cancelled procurement''s bids are never opened, and every firm is told');
 select fd_as('pur_manager');
 select t_ok(open_bids('SOL-DEMO-3') ->> 'reason' like '%nothing sealed%' and fd_s('SOL-DEMO-3')::text !~ '171900|171,900|Prairie', 'Nobody can open them afterwards');
 

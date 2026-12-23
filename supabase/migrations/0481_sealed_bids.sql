@@ -3,11 +3,11 @@
 --
 -- How a bid stays sealed
 --   * What a firm sends (amount, note, files) goes to bid_sealed and bid_sealed_files. No role can read those tables, no
---     function returns them to staff, and the district backup leaves them out. Before the opening staff see how many have come
---     in only after the deadline, and no names or amounts.
+--     function returns them to staff, and the district backup leaves them out, with who sent one (bid_envelopes). The audit log
+--     says nothing about a sealed bid until the opening. Staff see how many came in after the deadline, and no names or amounts.
 --   * The server's clock decides what is late, never the firm's. A late bid is refused and the try is on record.
 --   * Two people open them, within half an hour of each other, after the deadline. Only then do amounts and names move to
---     bid_envelopes and on to solicitation_responses (0131), under the reading rules those already have (0223).
+--     bid_opened and on to solicitation_responses (0131), under the reading rules those already have (0223).
 --   * A cancelled procurement's bids are never opened.
 -- What it is not: a person who runs the database itself can read any table in it. docs/security.md says who that is.
 
@@ -35,7 +35,7 @@ create table bid_firms (
 );
 select _org_table('bid_firms');
 alter table bid_firms add constraint bid_firms_once unique (org_id, email);
-create index on bid_firms (auth_user_id);
+create unique index bid_firms_one_sign_in on bid_firms (org_id, auth_user_id);
 -- Who took which file, and when. A firm here hears about every addendum
 create table bid_downloads (solicitation text not null, firm uuid not null references bid_firms(id) on delete cascade, file uuid not null references bid_files(id) on delete cascade, at timestamptz not null default now());
 select _org_table('bid_downloads');
@@ -45,10 +45,7 @@ select _org_table('bid_questions');
 alter table bid_questions add foreign key (org_id, solicitation) references bid_postings (org_id, solicitation);
 create table bid_envelopes (
   id uuid primary key default gen_random_uuid(), solicitation text not null, firm uuid not null references bid_firms(id) on delete cascade, status text not null default 'Draft' check (status in ('Draft', 'Sealed', 'Withdrawn', 'Opened', 'Never opened')),
-  started_at timestamptz not null default now(), sent_at timestamptz, receipt text, withdrawn_at timestamptz,
-  -- empty until the opening
-  amount numeric(14,2), note text, signer text, files jsonb,
-  check (status = 'Opened' or (amount is null and note is null and signer is null and files is null))
+  started_at timestamptz not null default now(), sent_at timestamptz, receipt text, withdrawn_at timestamptz
 );
 select _org_table('bid_envelopes');
 alter table bid_envelopes add foreign key (org_id, solicitation) references bid_postings (org_id, solicitation);
@@ -57,18 +54,23 @@ create table bid_sealed (envelope uuid primary key references bid_envelopes(id) 
 select _org_table('bid_sealed');
 create table bid_sealed_files (envelope uuid not null references bid_envelopes(id) on delete cascade, path text not null, title text not null, at timestamptz not null default now(), primary key (envelope, path));
 select _org_table('bid_sealed_files');
+-- The record of an opening: what each firm sent, from the moment two people opened it. This one is in the district's backup
+create table bid_opened (id uuid primary key default gen_random_uuid(), envelope uuid not null, solicitation text not null, firm uuid not null references bid_firms(id), amount numeric(14,2), note text, signer text not null, files jsonb not null default '[]', receipt text not null, sent_at timestamptz not null, opened_at timestamptz not null default now());
+select _org_table('bid_opened');
+alter table bid_opened add unique (org_id, envelope);
+alter table bid_opened add foreign key (org_id, solicitation) references bid_postings (org_id, solicitation);
 create table bid_uploads (path text not null, firm uuid not null references bid_firms(id) on delete cascade, solicitation text not null, at timestamptz not null default now());
 select _org_table('bid_uploads');
 alter table bid_uploads add primary key (org_id, path, firm);
-select _legal_hold_guard_on(t) from unnest(array['bid_postings', 'bid_files', 'bid_firms', 'bid_downloads', 'bid_questions', 'bid_envelopes', 'bid_sealed', 'bid_sealed_files', 'bid_uploads']::regclass[]) t;
+select _legal_hold_guard_on(t) from unnest(array['bid_postings', 'bid_files', 'bid_firms', 'bid_downloads', 'bid_questions', 'bid_envelopes', 'bid_sealed', 'bid_sealed_files', 'bid_opened', 'bid_uploads']::regclass[]) t;
 -- No read policy on any of them: the screens below say what each person may see, and when.
 
--- A backup is a copy somebody can open. What is still sealed stays out of it, and so does where a bid's files are kept
+-- A backup is a copy somebody can open. What is sealed stays out of it, and so does who sent it (bid_envelopes)
 do $do$
 declare def text := pg_get_functiondef('_backup_excluded()'::regprocedure); was text := $s$'backup_events']$s$;
 begin
   if position(was in def) = 0 then raise exception '0481: _backup_excluded is not the function this migration expects'; end if;
-  execute replace(def, was, $s$'backup_events', 'bid_sealed', 'bid_sealed_files', 'bid_uploads']$s$);
+  execute replace(def, was, $s$'backup_events', 'bid_envelopes', 'bid_sealed', 'bid_sealed_files', 'bid_uploads']$s$);
 end $do$;
 
 -- ---------------------------------------------------------------- small pieces
@@ -98,13 +100,13 @@ begin
   if not (a ->> 'allowed')::boolean then return a; end if;
   if not _bids_on() then return refuse('procurement.bids.post', 'Electronic bids are off. Turn them on in Settings, with your district''s own terms.', p_solicitation); end if;
   select * into s from solicitations where org_id = current_org() and id = p_solicitation for update;
-  if s.id is null or s.status <> 'Open' then return refuse('procurement.bids.post', 'That procurement is not open.', p_solicitation); end if;
+  if s.id is null or s.status <> 'Open' then return refuse('procurement.bids.post', 'That procurement is not open. Open it on Procurement, then put it out for bid here.', p_solicitation); end if;
   select * into b from bid_postings where org_id = current_org() and solicitation = p_solicitation;
   if b.solicitation is null and exists (select 1 from solicitation_responses where org_id = current_org() and solicitation = p_solicitation) then return refuse('procurement.bids.post', 'It already has responses typed in. Bids sent here have to be the only ones read before the opening.', p_solicitation); end if;
   due := case when b.solicitation is null then coalesce(p_due_at, s.due_at) else s.due_at end;
-  if due is null or due <= now() then return refuse('procurement.bids.post', 'Set a deadline that is still ahead.', p_solicitation); end if;
-  if length(trim(coalesce(p_summary, ''))) < 10 or length(trim(coalesce(p_send, ''))) < 10 then return refuse('procurement.bids.post', 'Say what is being bought, and what each firm has to send.', p_solicitation); end if;
-  if p_questions_until is not null and p_questions_until >= due then return refuse('procurement.bids.post', 'Questions have to stop before the deadline.', p_solicitation); end if;
+  if due is null or due <= now() then return refuse('procurement.bids.post', 'That deadline has passed or is missing. Set one that is still ahead.', p_solicitation); end if;
+  if length(trim(coalesce(p_summary, ''))) < 10 or length(trim(coalesce(p_send, ''))) < 10 then return refuse('procurement.bids.post', 'The package has no description. Say what is being bought, and what each firm has to send.', p_solicitation); end if;
+  if p_questions_until is not null and p_questions_until >= due then return refuse('procurement.bids.post', 'Questions have to stop before the deadline. Choose an earlier last day for them.', p_solicitation); end if;
   insert into bid_postings (solicitation, summary, send, amount_asked, questions_until, posted_by) values (p_solicitation, trim(p_summary), trim(p_send), coalesce(p_amount_asked, true), p_questions_until, current_person_id())
     on conflict (org_id, solicitation) do update set summary = excluded.summary, send = excluded.send, amount_asked = excluded.amount_asked, questions_until = excluded.questions_until;
   update solicitations set due_at = due where org_id = current_org() and id = p_solicitation;
@@ -116,8 +118,8 @@ create function add_bid_file(p_solicitation text, p_document uuid, p_title text)
 declare a jsonb := authorize('procurement.bids.post', dept_for('purchasing')); k text; n int := 0; s solicitations;
 begin
   if not (a ->> 'allowed')::boolean then return a; end if;
-  if not _bid_live(p_solicitation) then return refuse('procurement.bids.post', 'The deadline has passed, or it is not online.', p_solicitation); end if;
-  if length(trim(coalesce(p_title, ''))) < 3 or not exists (select 1 from documents where org_id = current_org() and id = p_document and storage_path is not null) then return refuse('procurement.bids.post', 'Choose the file and name it.', p_solicitation); end if;
+  if not _bid_live(p_solicitation) then return refuse('procurement.bids.post', 'The deadline has passed, or it is not online. Nothing in the package changes after the deadline.', p_solicitation); end if;
+  if length(trim(coalesce(p_title, ''))) < 3 or not exists (select 1 from documents where org_id = current_org() and id = p_document and storage_path is not null) then return refuse('procurement.bids.post', 'The file or its name is missing. Choose the file and name it.', p_solicitation); end if;
   select * into s from solicitations where org_id = current_org() and id = p_solicitation;
   -- Once a firm has the package, anything more is an addendum: every firm that has it hears, and has to get it before it bids
   k := case when exists (select 1 from bid_downloads where org_id = current_org() and solicitation = p_solicitation) then 'Addendum' else 'Package' end;
@@ -131,9 +133,9 @@ declare a jsonb := authorize('procurement.solicitation.manage', dept_for('purcha
 begin
   if not (a ->> 'allowed')::boolean then return a; end if;
   select * into q from bid_questions where org_id = current_org() and id = p_id;
-  if q.id is null or not _bid_live(q.solicitation) then return refuse('procurement.solicitation.manage', 'The deadline has passed, or that question is gone.', p_id::text); end if;
+  if q.id is null or not _bid_live(q.solicitation) then return refuse('procurement.solicitation.manage', 'The deadline has passed, or that question is gone. Look at the package again to see what is still waiting.', p_id::text); end if;
   if q.answer is not null then return refuse('procurement.solicitation.manage', 'It is answered. Firms have read it, so put a change in an addendum.', p_id::text); end if;
-  if length(trim(coalesce(p_answer, ''))) < 2 then return refuse('procurement.solicitation.manage', 'Write the answer.', p_id::text); end if;
+  if length(trim(coalesce(p_answer, ''))) < 2 then return refuse('procurement.solicitation.manage', 'The answer is empty. Write it, and every firm that has the package reads it.', p_id::text); end if;
   update bid_questions set answer = trim(p_answer), answered_by = current_person_id(), answered_at = now() where id = p_id;
   select * into s from solicitations where org_id = current_org() and id = q.solicitation;
   perform _bid_mail(s.id, 'A question was answered: ' || s.title, format(E'%s answered a question about %s. Every firm sees the same question and answer, and no firm is named.', _district_display(), s.title));
@@ -145,8 +147,8 @@ declare a jsonb := authorize('procurement.bids.post', dept_for('purchasing')); s
 begin
   if not (a ->> 'allowed')::boolean then return a; end if;
   select * into s from solicitations where org_id = current_org() and id = p_solicitation for update;
-  if not _bid_live(p_solicitation) then return refuse('procurement.bids.post', 'The deadline has passed, or it is not online.', p_solicitation); end if;
-  if p_due_at is null or p_due_at <= s.due_at then return refuse('procurement.bids.post', 'A deadline only moves later.', p_solicitation); end if;
+  if not _bid_live(p_solicitation) then return refuse('procurement.bids.post', 'The deadline has passed, or it is not online. Nothing in the package changes after the deadline.', p_solicitation); end if;
+  if p_due_at is null or p_due_at <= s.due_at then return refuse('procurement.bids.post', 'A deadline only moves later. Choose a time after the one it has.', p_solicitation); end if;
   if length(trim(coalesce(p_why, ''))) < 5 then return refuse('procurement.bids.post', 'Say why. Every firm that has the package reads it.', p_solicitation); end if;
   update solicitations set due_at = p_due_at where org_id = current_org() and id = p_solicitation;
   n := _bid_mail(p_solicitation, 'New deadline: ' || s.title, format(E'%s moved the deadline for %s to %s.\n\n%s\n\nA bid you already sent still stands.', _district_display(), s.title, _gc_when(p_due_at), trim(p_why)));
@@ -159,17 +161,17 @@ begin
   if not (a ->> 'allowed')::boolean then return a; end if;
   select * into b from bid_postings where org_id = current_org() and solicitation = p_solicitation for update;
   select * into s from solicitations where org_id = current_org() and id = p_solicitation;
-  if not _bids_sealed(p_solicitation) then return refuse('procurement.bids.open', 'There is nothing sealed to open.', p_solicitation); end if;
-  if s.due_at > now() then return refuse('procurement.bids.open', format('Bids stay sealed until %s.', _gc_when(s.due_at)), p_solicitation); end if;
+  if not _bids_sealed(p_solicitation) then return refuse('procurement.bids.open', 'There is nothing sealed to open. Bids show here once a firm sends one.', p_solicitation); end if;
+  if s.due_at > now() then return refuse('procurement.bids.open', format('Bids stay sealed until %s. Come back then with a second person.', _gc_when(s.due_at)), p_solicitation); end if;
   update bid_postings set opening_by = current_person_id(), opening_at = now() where org_id = current_org() and solicitation = p_solicitation;
   perform write_audit('procurement.bids.open', 'Allowed', format('%s: first person ready to open', p_solicitation));
   return a;
 end $$;
 create function _bid_response(p_envelope uuid) returns boolean language plpgsql security definer set search_path = public as $$
-declare e bid_envelopes; v uuid;
+declare e bid_opened; v uuid;
 begin
-  select * into e from bid_envelopes where org_id = current_org() and id = p_envelope and status = 'Opened'; select vendor into v from bid_firms where id = e.firm;
-  if e.id is null or v is null then return false; end if;
+  select * into e from bid_opened where org_id = current_org() and envelope = p_envelope; select vendor into v from bid_firms where id = e.firm;
+  if e.envelope is null or v is null then return false; end if;
   insert into solicitation_responses (solicitation, vendor, amount, received_at, note, entered_by) values (e.solicitation, v, e.amount, e.sent_at, concat_ws('. ', 'Sent electronically, receipt ' || e.receipt, e.note), current_person_id()) on conflict (org_id, solicitation, vendor) do nothing;
   return true;
 end $$;
@@ -179,32 +181,38 @@ begin
   if not (a ->> 'allowed')::boolean then return a; end if;
   select * into b from bid_postings where org_id = current_org() and solicitation = p_solicitation for update;
   select * into s from solicitations where org_id = current_org() and id = p_solicitation;
-  if not _bids_sealed(p_solicitation) then return refuse('procurement.bids.open', 'There is nothing sealed to open.', p_solicitation); end if;
-  if s.due_at > now() then return refuse('procurement.bids.open', format('Bids stay sealed until %s.', _gc_when(s.due_at)), p_solicitation); end if;
+  if not _bids_sealed(p_solicitation) then return refuse('procurement.bids.open', 'There is nothing sealed to open. Bids show here once a firm sends one.', p_solicitation); end if;
+  if s.due_at > now() then return refuse('procurement.bids.open', format('Bids stay sealed until %s. Come back then with a second person.', _gc_when(s.due_at)), p_solicitation); end if;
   if b.opening_by is null or b.opening_at < now() - interval '30 minutes' then return refuse('procurement.bids.open', 'Two people open bids together. The first one starts it, and the second opens them within half an hour.', p_solicitation); end if;
-  if b.opening_by = current_person_id() then return refuse('procurement.bids.open', 'You started the opening, so someone else opens them.', p_solicitation); end if;
-  for e in select x.id, z.amount, z.note, z.signer from bid_envelopes x join bid_sealed z on z.envelope = x.id where x.org_id = current_org() and x.solicitation = p_solicitation and x.status = 'Sealed' order by x.sent_at loop
-    update bid_envelopes set status = 'Opened', amount = e.amount, note = e.note, signer = e.signer, files = (select coalesce(jsonb_agg(jsonb_build_object('title', f.title, 'path', f.path) order by f.at), '[]') from bid_sealed_files f where f.envelope = e.id) where id = e.id;
+  if b.opening_by = current_person_id() then return refuse('procurement.bids.open', 'You started the opening, so someone else opens them. Ask a second person who may open bids to press it.', p_solicitation); end if;
+  for e in select x.*, z.amount, z.note, z.signer from bid_envelopes x join bid_sealed z on z.envelope = x.id where x.org_id = current_org() and x.solicitation = p_solicitation and x.status = 'Sealed' order by x.sent_at loop
+    update bid_envelopes set status = 'Opened' where id = e.id;
+    insert into bid_opened (envelope, solicitation, firm, amount, note, signer, receipt, sent_at, files) values (e.id, p_solicitation, e.firm, e.amount, e.note, e.signer, e.receipt, e.sent_at, (select coalesce(jsonb_agg(jsonb_build_object('title', f.title, 'path', f.path) order by f.at), '[]') from bid_sealed_files f where f.envelope = e.id));
+    perform write_audit('procurement.bids.open', 'Allowed', format('%s: receipt %s, which came in %s, opened', p_solicitation, e.receipt, _gc_when(e.sent_at)));
     if not _bid_response(e.id) then un := un + 1; end if;
     n := n + 1;
   end loop;
   update bid_postings set opened_by = current_person_id(), opened_at = now() where org_id = current_org() and solicitation = p_solicitation;
   update solicitations set opened_at = now() where org_id = current_org() and id = p_solicitation;
   perform _publish('procurement.bids.opened', jsonb_build_object('solicitation', p_solicitation, 'bids', n), null);
-  perform write_audit('procurement.bids.open', 'Allowed', format('%s: %s opened, started by %s', p_solicitation, _n_words(n, 'bid', 'bids'), _site_name(b.opening_by, null)));
+  perform write_audit('procurement.bids.open', 'Allowed', format('%s: %s opened, started by %s; %s withdrawn before the deadline', p_solicitation, _n_words(n, 'bid', 'bids'), _site_name(b.opening_by, null), (select count(*) from bid_envelopes where org_id = current_org() and solicitation = p_solicitation and status = 'Withdrawn')));
   return a || jsonb_build_object('opened', n, 'unmatched', un);
 end $$;
 create function match_bid_firm(p_firm uuid, p_vendor_key text) returns jsonb language plpgsql security definer set search_path = public as $$
-declare a jsonb := authorize('procurement.solicitation.manage', dept_for('purchasing')); v uuid; e record; n int := 0;
+declare a jsonb := authorize('procurement.solicitation.manage', dept_for('purchasing')); v uuid; e record; n int := 0; typed text;
 begin
   if not (a ->> 'allowed')::boolean then return a; end if;
   -- A firm is a name only once its bid is open
-  if not exists (select 1 from bid_envelopes where org_id = current_org() and firm = p_firm and status = 'Opened') then return refuse('procurement.solicitation.manage', 'That firm has no opened bid.', p_firm::text); end if;
+  if not exists (select 1 from bid_opened where org_id = current_org() and firm = p_firm) then return refuse('procurement.solicitation.manage', 'That firm has no opened bid. Open the bids first.', p_firm::text); end if;
+  if (select vendor from bid_firms where org_id = current_org() and id = p_firm) is not null then return refuse('procurement.solicitation.manage', 'That firm is already matched. Its bid is on the procurement under that vendor.', p_firm::text); end if;
   select id into v from records where org_id = current_org() and kind = 'vendor' and key = p_vendor_key;
   if v is null then return refuse('procurement.solicitation.manage', 'Choose a vendor. Add the firm on Vendors first if it is new.', p_vendor_key); end if;
   if exists (select 1 from bid_firms where org_id = current_org() and vendor = v and id <> p_firm) then return refuse('procurement.solicitation.manage', 'Another firm here is already matched to that vendor. Check which one is right.', p_vendor_key); end if;
+  -- a bid someone typed in for that vendor never takes the place of the one the firm sent
+  select x.solicitation into typed from bid_opened x join solicitation_responses r on r.org_id = x.org_id and r.solicitation = x.solicitation and r.vendor = v where x.org_id = current_org() and x.firm = p_firm limit 1;
+  if typed is not null then return refuse('procurement.solicitation.manage', format('%s already has a bid typed in for that vendor. Check which vendor this firm is.', typed), p_vendor_key); end if;
   update bid_firms set vendor = v, vendor_by = current_person_id() where org_id = current_org() and id = p_firm;
-  for e in select x.id from bid_envelopes x join solicitations s on s.org_id = x.org_id and s.id = x.solicitation where x.org_id = current_org() and x.firm = p_firm and x.status = 'Opened' and s.status = 'Open' loop perform _bid_response(e.id); n := n + 1; end loop;
+  for e in select x.envelope from bid_opened x join solicitations s on s.org_id = x.org_id and s.id = x.solicitation where x.org_id = current_org() and x.firm = p_firm and s.status = 'Open' loop perform _bid_response(e.envelope); n := n + 1; end loop;
   perform write_audit('procurement.solicitation.manage', 'Allowed', format('Bidder matched to vendor %s; %s added to procurements', p_vendor_key, _n_words(n, 'bid', 'bids')));
   return a || jsonb_build_object('added', n);
 end $$;
@@ -217,7 +225,8 @@ begin
   def := pg_get_functiondef('record_solicitation_response(text,text,numeric,timestamptz,text)'::regprocedure); was := $s$  select id into v from records where kind = 'vendor' and key = p_vendor_key;$s$;
   if position(was in def) = 0 then raise exception '0481: record_solicitation_response is not the function this migration expects'; end if;
   execute replace(def, was, $s$  if _bids_sealed(p_id) then return refuse('procurement.solicitation.manage', 'Its bids are sealed. Type in a paper bid after the opening.', p_id); end if;
-$s$ || was);
+$s$ || was || $s$
+  if exists (select 1 from bid_opened o join bid_firms f on f.id = o.firm where o.org_id = current_org() and o.solicitation = p_id and f.vendor = v) then return refuse('procurement.solicitation.manage', 'That vendor sent its bid electronically. What it sent does not change.', p_id); end if;$s$);
   def := pg_get_functiondef('save_solicitation_timeline(text,date,date,timestamptz,timestamptz)'::regprocedure); was := $s$  update solicitations set first_notice_on = p_first_notice_on,$s$;
   if position(was in def) = 0 then raise exception '0481: save_solicitation_timeline is not the function this migration expects'; end if;
   execute replace(def, was, $s$  if _bids_sealed(p_id) and (p_due_at is distinct from s.due_at or p_opened_at is distinct from s.opened_at) then return refuse('procurement.solicitation.manage', 'Its bids are sealed. Move the deadline, or open the bids, on Sealed bids.', p_id); end if;
@@ -278,8 +287,11 @@ begin
   if length(trim(coalesce(p_firm, ''))) < 2 or length(trim(coalesce(p_contact, ''))) < 3 then return jsonb_build_object('allowed', false, 'reason', 'Enter your firm''s legal name and your own name.'); end if;
   -- One email, one firm. A name change after a bid would change who sent it
   if b.id is not null and exists (select 1 from bid_envelopes where firm = b.id and status in ('Sealed', 'Opened')) and trim(p_firm) <> b.firm then return jsonb_build_object('allowed', false, 'reason', 'Your firm has a bid here, so its name stays. Ask Purchasing.'); end if;
-  insert into bid_firms (firm, contact, email, phone, auth_user_id) values (left(trim(p_firm), 200), left(trim(p_contact), 120), em, nullif(left(trim(p_phone), 40), ''), auth.uid())
-    on conflict (org_id, email) do update set firm = excluded.firm, contact = excluded.contact, phone = excluded.phone, auth_user_id = excluded.auth_user_id where bid_firms.auth_user_id is null or bid_firms.auth_user_id = auth.uid();
+  -- One sign-in, one firm, whatever becomes of the email: the same person comes back to the same firm, and a sign-in made again for a confirmed email takes over its firm
+  if b.id is not null and exists (select 1 from bid_firms where org_id = o.id and email = em and id <> b.id) then return jsonb_build_object('allowed', false, 'reason', 'Another firm here is registered with that email. Ask Purchasing.'); end if;
+  if b.id is null then select * into b from bid_firms where org_id = o.id and email = em; end if;
+  if b.id is null then insert into bid_firms (firm, contact, email, phone, auth_user_id) values (left(trim(p_firm), 200), left(trim(p_contact), 120), em, nullif(left(trim(p_phone), 40), ''), auth.uid());
+  else update bid_firms set firm = case when exists (select 1 from bid_envelopes where firm = b.id and status in ('Sealed', 'Opened')) then firm else left(trim(p_firm), 200) end, contact = left(trim(p_contact), 120), phone = nullif(left(trim(p_phone), 40), ''), email = em, auth_user_id = auth.uid() where id = b.id; end if;
   perform write_audit('procurement.bidder.register', 'Allowed', format('%s registered to bid', left(trim(p_firm), 200)));
   return jsonb_build_object('allowed', true);
 end $$;
@@ -322,7 +334,8 @@ begin
   select * into s from solicitations where org_id = current_org() and id = p_id;
   if s.id is null or not _bids_sealed(p_id) then return 'That is not out for bid.'; end if;
   if s.due_at <= now() then
-    perform write_audit('procurement.bidder.late', 'Denied', format('%s: %s tried to %s after the deadline, at %s', p_id, p_firm.firm, p_doing, _gc_when(now())));
+    -- a firm that has one sealed is not named: that would say who bid before the opening
+    perform write_audit('procurement.bidder.late', 'Denied', format('%s: %s tried to %s after the deadline, at %s', p_id, case when _bid_is_sealed(p_id, p_firm.id) or p_doing = 'withdraw a bid' then 'a firm' else p_firm.firm end, p_doing, _gc_when(now())));
     return format('Bids were due %s by the district''s clock. A late bid is not taken.', _gc_when(s.due_at));
   end if;
   return null;
@@ -372,6 +385,7 @@ begin
   if _bid_is_sealed(p_id, b.id) then return jsonb_build_object('allowed', false, 'reason', 'Your bid is already sealed. Withdraw it to change it.'); end if;
   select * into p from bid_postings where org_id = current_org() and solicitation = p_id; select * into s from solicitations where org_id = current_org() and id = p_id;
   if _bid_missing(p_id, b.id) > 0 then return jsonb_build_object('allowed', false, 'reason', 'There are files you have not taken yet. Get them and read them first.'); end if;
+  if p_amount > 99999999999 then return jsonb_build_object('allowed', false, 'reason', 'That is not an amount. Enter it in dollars.'); end if;
   if p.amount_asked and coalesce(p_amount, 0) <= 0 then return jsonb_build_object('allowed', false, 'reason', 'Enter the amount of your bid.'); end if;
   if length(trim(coalesce(p_signer, ''))) < 3 then return jsonb_build_object('allowed', false, 'reason', 'Enter the name of the person who may bind your firm.'); end if;
   e := _bid_draft(p_id, b.id);
@@ -380,8 +394,7 @@ begin
   insert into bid_sealed (envelope, amount, note, signer) values (e, p_amount, nullif(left(trim(p_note), 4000), ''), left(trim(p_signer), 200)) on conflict (envelope) do update set amount = excluded.amount, note = excluded.note, signer = excluded.signer;
   update bid_envelopes set status = 'Sealed', sent_at = now(), receipt = r where id = e;
   -- No receipt goes out by email: the district's own record of what it sent would say who bid. The page keeps it.
-  -- The record says that a bid came in and its receipt. It never says whose, or for how much
-  perform write_audit('procurement.bidder.send', 'Allowed', format('%s: a sealed bid came in, receipt %s', p_id, r));
+  -- Nor does the audit log hear of it yet: the opening writes each receipt and when it came in
   return jsonb_build_object('allowed', true, 'receipt', r);
 end $$;
 create function withdraw_sealed_bid(p_district text, p_id text) returns jsonb language plpgsql security definer set search_path = public as $$
@@ -394,7 +407,6 @@ begin
   -- The files carry over to a new draft, so a change does not mean starting again. The amount does not
   n := _bid_draft(p_id, b.id);
   insert into bid_sealed_files (envelope, path, title, at) select n, path, title, at from bid_sealed_files where envelope = e.id;
-  perform write_audit('procurement.bidder.withdraw', 'Allowed', format('%s: a sealed bid was withdrawn, receipt %s', p_id, e.receipt));
   return jsonb_build_object('allowed', true);
 end $$;
 
@@ -410,7 +422,7 @@ begin
     select * into e from bid_envelopes where org_id = current_org() and solicitation = p_ref and firm = b.id order by status in ('Draft', 'Sealed', 'Opened') desc, started_at desc limit 1;
     select jsonb_agg(_gc_row(jsonb_build_object('id', f.path, 'title', f.title, 'detail', 'Added ' || _gc_when(f.at), 'files', jsonb_build_array(jsonb_build_object('title', 'Open it', 'path', _bid_path(f.path))),
       'actions', case when live and e.status = 'Draft' then jsonb_build_array(_gc_a('out', 'Take it out', 'bidder_remove_file', me || jsonb_build_object('p_path', f.path), '[]', '{"done":"Taken out."}')) end)) order by f.at) into fs from bid_sealed_files f where f.envelope = e.id;
-    r := jsonb_build_object('title', s.title, 'intro', p.summary, 'note', case when s.status = 'Cancelled' then 'The district cancelled this. Your bid was never opened.' when not live then 'The deadline has passed. Nothing more can be sent.' when have and miss > 0 then 'There is an addendum you have not taken. Get it before you send your bid.' end,
+    r := jsonb_build_object('title', s.title, 'intro', p.summary, 'note', case when s.status = 'Cancelled' then 'The district cancelled this.' || case when p.opened_at is null then ' Your bid was never opened.' else '' end when not live then 'The deadline has passed. Nothing more can be sent.' when have and miss > 0 then 'There is an addendum you have not taken. Get it before you send your bid.' end,
       'tiles', jsonb_build_array(_gc_tile('Bids due', _gc_when(s.due_at), case when live then null else 'warn' end, 'By the district''s clock. It is now ' || _gc_when(now())), _gc_tile('Questions until', coalesce(_gc_when(p.questions_until), 'The deadline')),
         _gc_tile('Your bid', case coalesce(e.status, '') when 'Sealed' then 'Sealed' when 'Draft' then 'Not sent yet' when 'Opened' then 'Opened' when 'Never opened' then 'Never opened' when 'Withdrawn' then 'Withdrawn' else 'Not started' end, case e.status when 'Sealed' then 'ok' when 'Opened' then 'ok' when 'Draft' then 'warn' end, case when e.status in ('Sealed', 'Opened') then 'Receipt ' || e.receipt end)),
       'actions', case when live and (miss > 0) then jsonb_build_array(_gc_a('get', case when have then 'Get the addendum' else 'Get the bid package' end, 'bidder_get_files', me, '[]', jsonb_build_object('done', 'The files are below.', 'style', 'primary', 'confirm', case when not have then 'Get the package? The district records that your firm has it, and you hear about every addendum.' end))) else '[]'::jsonb end
@@ -440,7 +452,7 @@ begin
     select * into p from bid_postings where org_id = current_org() and solicitation = ref; select * into s from solicitations where org_id = current_org() and id = ref;
     if p.solicitation is null then return null; end if;
     due := s.due_at <= now(); select count(*) into n from bid_envelopes where org_id = current_org() and solicitation = ref and status in ('Sealed', 'Opened');
-    return jsonb_build_object('title', s.title, 'intro', p.summary, 'note', case when s.status = 'Cancelled' then 'Cancelled. Its bids were never opened, and never will be.' when p.opened_at is null and due then 'The deadline has passed. Two people open the bids together.' when p.opened_at is null then 'Nobody can read a bid, or see who sent one, before the opening.' end,
+    return jsonb_build_object('title', s.title, 'intro', p.summary, 'note', case when s.status = 'Cancelled' then case when p.opened_at is null then 'Cancelled. Its bids were never opened, and never will be.' else 'Cancelled after the bids were opened.' end when p.opened_at is null and due then 'The deadline has passed. Two people open the bids together.' when p.opened_at is null then 'Nobody can read a bid, or see who sent one, before the opening.' end,
       'tiles', jsonb_build_array(_gc_tile('Bids due', _gc_when(s.due_at)), _gc_tile('Firms with the package', (select count(distinct firm) from bid_downloads where org_id = current_org() and solicitation = ref)::text),
         _gc_tile('Bids', case when p.opened_at is not null then n::text when due and s.status <> 'Cancelled' then n::text else 'Sealed' end, null, case when p.opened_at is not null then 'Opened ' || _gc_when(p.opened_at) when due then 'Sealed' else 'The count shows at the deadline' end)),
       'actions', case when s.status <> 'Open' or p.opened_at is not null then '[]'::jsonb when due then
@@ -450,8 +462,8 @@ begin
           _gc_a('file', case when exists (select 1 from bid_downloads where org_id = current_org() and solicitation = ref) then 'Add an addendum' else 'Add a file to the package' end, 'add_bid_file', jsonb_build_object('p_solicitation', ref), jsonb_build_array(_gc_f('p_title', 'What it is', 'text', true)), '{"kind":"attach","document_kind":"bid_package","done":"Added.","style":"primary"}'),
           _gc_a('later', 'Move the deadline', 'move_bid_deadline', jsonb_build_object('p_solicitation', ref), jsonb_build_array(_gc_f('p_due_at', 'New deadline', 'datetime', true, null, '{"as":"iso"}'), _gc_f('p_why', 'Why it moves. Every firm reads this', 'long', true)), '{"done":"Moved. Every firm that has the package was told."}'),
           _gc_a('edit', 'Change what it says', 'post_bid', jsonb_build_object('p_solicitation', ref), jsonb_build_array(_gc_f('p_summary', 'What is being bought', 'long', true, p.summary), _gc_f('p_send', 'What each firm sends', 'long', true, p.send), _gc_f('p_amount_asked', 'Ask for one total amount?', 'yesno', false, case when p.amount_asked then 'Yes' else 'No' end, '{"as":"bool"}'), _gc_f('p_questions_until', 'Questions until', 'datetime', false, to_char(p.questions_until at time zone _tz(), 'YYYY-MM-DD"T"HH24:MI'), '{"as":"iso"}')), '{"done":"Saved."}')) end,
-      'sections', case when p.opened_at is not null then jsonb_build_array(_gc_sec('Bids, lowest first', (select jsonb_agg(_gc_row(jsonb_build_object('id', e.id, 'title', f.firm, 'detail', concat_ws(' · ', 'Signed by ' || e.signer, 'Sent ' || _gc_when(e.sent_at)), 'value', money_text(e.amount), 'status', case when f.vendor is null then 'Match to a vendor' end, 'tone', 'warn', 'body', e.note, 'facts', jsonb_build_array(jsonb_build_array('Receipt', e.receipt), jsonb_build_array('Contact', concat_ws(', ', f.contact, f.email, f.phone)), jsonb_build_array('Vendor', (select v.name from records v where v.id = f.vendor))),
-            'files', (select jsonb_agg(jsonb_build_object('title', x ->> 'title', 'path', _bid_path(x ->> 'path'))) from jsonb_array_elements(e.files) x), 'actions', case when f.vendor is null then jsonb_build_array(_gc_a('match', 'Match to a vendor', 'match_bid_firm', jsonb_build_object('p_firm', f.id), jsonb_build_array(_gc_f('p_vendor_key', 'Vendor', 'choice', true, null, jsonb_build_object('options', (select jsonb_agg(jsonb_build_object('value', v.key, 'label', v.name) order by v.name) from records v where v.org_id = current_org() and v.kind = 'vendor')))), '{"done":"Matched. The bid is on the procurement."}')) end)) order by e.amount nulls last, f.firm) from bid_envelopes e join bid_firms f on f.id = e.firm where e.org_id = current_org() and e.solicitation = ref and e.status = 'Opened'), 'No bids came in.', jsonb_build_object('footer', 'The lowest amount is not always the award. Score and award on Procurements.')))
+      'sections', case when p.opened_at is not null then jsonb_build_array(_gc_sec('Bids, lowest first', (select jsonb_agg(_gc_row(jsonb_build_object('id', e.envelope, 'title', f.firm, 'detail', concat_ws(' · ', 'Signed by ' || e.signer, 'Sent ' || _gc_when(e.sent_at)), 'value', money_text(e.amount), 'status', case when f.vendor is null then 'Match to a vendor' end, 'tone', 'warn', 'body', e.note, 'facts', jsonb_build_array(jsonb_build_array('Receipt', e.receipt), jsonb_build_array('Contact', concat_ws(', ', f.contact, f.email, f.phone)), jsonb_build_array('Vendor', (select v.name from records v where v.id = f.vendor))),
+            'files', (select jsonb_agg(jsonb_build_object('title', x ->> 'title', 'path', _bid_path(x ->> 'path'))) from jsonb_array_elements(e.files) x), 'actions', case when f.vendor is null then jsonb_build_array(_gc_a('match', 'Match to a vendor', 'match_bid_firm', jsonb_build_object('p_firm', f.id), jsonb_build_array(_gc_f('p_vendor_key', 'Vendor', 'choice', true, null, jsonb_build_object('options', (select jsonb_agg(jsonb_build_object('value', v.key, 'label', v.name) order by v.name) from records v where v.org_id = current_org() and v.kind = 'vendor')))), '{"done":"Matched. The bid is on the procurement."}')) end)) order by e.amount nulls last, f.firm) from bid_opened e join bid_firms f on f.id = e.firm where e.org_id = current_org() and e.solicitation = ref), 'No bids came in.', jsonb_build_object('footer', 'The lowest amount is not always the award. Score and award on Procurements.')))
           else '[]'::jsonb end || jsonb_build_array(
         jsonb_build_object('title', 'What each firm sends', 'text', p.send, 'rows', '[]'::jsonb),
         _gc_sec('Questions', (select jsonb_agg(_gc_row(jsonb_build_object('id', q.id, 'title', q.question, 'detail', 'Asked ' || _gc_when(q.asked_at), 'body', q.answer, 'status', case when q.answer is null then 'Needs an answer' else 'Answered' end, 'tone', case when q.answer is null then 'warn' else 'ok' end, 'actions', case when q.answer is null and not due and s.status = 'Open' then jsonb_build_array(_gc_a('say', 'Answer it', 'answer_bid_question', jsonb_build_object('p_id', q.id), jsonb_build_array(_gc_f('p_answer', 'Answer. Every firm reads it', 'long', true)), '{"done":"Answered for every firm.","style":"primary"}')) end)) order by q.answer is not null, q.asked_at) from bid_questions q where q.org_id = current_org() and q.solicitation = ref), 'None yet.', '{"footer":"The firm that asked is not shown."}'),
@@ -464,7 +476,7 @@ begin
     'sections', jsonb_build_array(
       _gc_sec('Ready to open', (select jsonb_agg(_gc_row(jsonb_build_object('id', z.id, 'title', z.title, 'detail', concat_ws(' · ', z.id, 'Was due ' || _gc_when(z.due_at)), 'status', case when q.opening_at > now() - interval '30 minutes' then 'Waiting for the second person' else 'Sealed' end, 'tone', 'warn', 'open', jsonb_build_object('ref', z.id))) order by z.due_at) from bid_postings q join solicitations z on z.org_id = q.org_id and z.id = q.solicitation where q.org_id = current_org() and q.opened_at is null and z.status = 'Open' and z.due_at <= now()), 'Nothing is waiting to be opened.'),
       _gc_sec('Out for bid', (select jsonb_agg(_gc_row(jsonb_build_object('id', z.id, 'title', z.title, 'detail', concat_ws(' · ', z.id, 'Due ' || _gc_when(z.due_at)), 'status', case when exists (select 1 from bid_questions x where x.org_id = z.org_id and x.solicitation = z.id and x.answer is null) then 'A question needs an answer' end, 'tone', 'warn', 'open', jsonb_build_object('ref', z.id))) order by z.due_at) from bid_postings q join solicitations z on z.org_id = q.org_id and z.id = q.solicitation where q.org_id = current_org() and z.status = 'Open' and z.due_at > now()), 'Nothing is out for bid.'),
-      _gc_sec('Opened', (select jsonb_agg(_gc_row(jsonb_build_object('id', z.id, 'title', z.title, 'detail', concat_ws(' · ', z.id, 'Opened ' || _gc_when(q.opened_at)), 'value', _n_words((select count(*) from bid_envelopes e where e.org_id = z.org_id and e.solicitation = z.id and e.status = 'Opened'), 'bid', 'bids'), 'status', case z.status when 'Open' then 'Not awarded yet' else z.status end, 'open', jsonb_build_object('ref', z.id))) order by q.opened_at desc) from bid_postings q join solicitations z on z.org_id = q.org_id and z.id = q.solicitation where q.org_id = current_org() and q.opened_at is not null), 'None yet.')));
+      _gc_sec('Opened', (select jsonb_agg(_gc_row(jsonb_build_object('id', z.id, 'title', z.title, 'detail', concat_ws(' · ', z.id, 'Opened ' || _gc_when(q.opened_at)), 'value', _n_words((select count(*) from bid_opened e where e.org_id = z.org_id and e.solicitation = z.id), 'bid', 'bids'), 'status', case z.status when 'Open' then 'Not awarded yet' else z.status end, 'open', jsonb_build_object('ref', z.id))) order by q.opened_at desc) from bid_postings q join solicitations z on z.org_id = q.org_id and z.id = q.solicitation where q.org_id = current_org() and q.opened_at is not null), 'None yet.')));
 end $$;
 select _register_provider('screen', 'procurement.bids', 'procurement', 'procurement_bids_screen(jsonb)', 'business_office/Sealed bids');
 create function procurement_bids_todo(p_args jsonb) returns table (key text, title text, detail text, due date, link text) language sql stable security definer set search_path = public as $$
@@ -492,7 +504,7 @@ begin
   select exists (select 1 from bid_firms f join bid_uploads u on u.org_id = f.org_id and u.firm = f.id where f.org_id = o::uuid and f.auth_user_id = auth.uid() and f.terms_hash = _bids_hash() and _bids_on() and u.path = p_name and (not p_write or (u.at > now() - interval '1 hour' and _bid_live(u.solicitation)))) into ok;
   perform set_config('k12.org', coalesce(was, ''), true);
   if not ok and not p_write and o = current_org()::text then
-    select exists (select 1 from bid_envelopes e where e.org_id = current_org() and e.status = 'Opened' and e.files @> jsonb_build_array(jsonb_build_object('path', p_name)) and (reads_all() or solicitation_read(e.solicitation, 'responses'))) into ok;
+    select exists (select 1 from bid_opened e where e.org_id = current_org() and e.files @> jsonb_build_array(jsonb_build_object('path', p_name)) and (reads_all() or solicitation_read(e.solicitation, 'responses'))) into ok;
   end if;
   return coalesce(ok, false);
 end $$;

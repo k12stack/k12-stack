@@ -1338,10 +1338,12 @@ await shot('board-report');
   await page.goto(base + '/#/projects/facility-plan'); await settled();
   ok(/does not say whether a plan meets the rule/.test(await page.textContent('main')) && !/\bcompli(es|ant)\b/i.test(await page.textContent('main')), 'Facility plan: it lists what is missing and never says a plan complies');
   await page.goto(base + '/#/student_records/attendance-areas?ref=AM-101'); await settled();
+  await page.waitForSelector('[data-areas] .smhint');
   await page.waitForFunction(() => document.querySelector('[data-areas] canvas') || !document.querySelector('.smmap'), null, { timeout: 20000 }).catch(() => {});
   ok(/moves no student/.test(await page.textContent('main')) && /Who would change campus/.test(await page.textContent('main')), 'Attendance areas: a what-if says that it moves no student, and who would change campus');
   if (await page.locator('[data-areas] canvas').count()) {
-    await page.waitForTimeout(1500); await page.click('[data-areas] [data-go]'); const b = await page.locator('[data-areas] canvas').boundingBox();
+    ok(!await page.locator('[data-areas] [data-done]').isVisible(), 'Attendance areas: finishing an area is not offered before one is begun');
+    await page.waitForTimeout(1500); await page.click('[data-areas] [data-go]'); await page.locator('.smmap').scrollIntoViewIfNeeded(); await page.waitForTimeout(300); const b = await page.locator('[data-areas] canvas').boundingBox();
     for (const [x, y] of [[.3, .3], [.6, .3], [.6, .6]]) { await page.mouse.click(b.x + b.width * x, b.y + b.height * y); await page.waitForTimeout(400); }
     ok(/3 corners/.test(await page.textContent('.smhint')), 'Attendance areas: each press on the map adds a corner'); await shot('attendance-areas');
     await page.click('[data-areas] [data-done]'); await page.waitForSelector('#dlg form'); await page.selectOption('#dlg [name="p_campus"]', { index: 1 }); await page.click('#dlg form button.primary');
@@ -1353,7 +1355,7 @@ await shot('board-report');
   await page.click('.cptabs a:text-is("Closeout")'); await page.waitForFunction(() => /still owes the district/.test(document.querySelector('#cpage')?.textContent || ''));
   ok(!/Accept it|Hand the equipment/.test(await page.textContent('#cpage')) && await page.locator('#cpage [data-act]').count() >= 1, 'Contractors: it can send what it owes and decide none of it');
   await shot('contractor');
-  await page.goto(base + '/#/d/demo/bids'); await page.waitForSelector('.cptabs');
+  await page.goto(base + '/#/d/demo/bids'); await page.waitForFunction(() => /Stadium lighting/.test(document.querySelector('#cpage')?.textContent || ''));
   ok(/Brightline Electrical/.test(await page.textContent('.hero h1')) && /Stadium lighting/.test(await page.textContent('#cpage')), 'Bids: a firm sees what is out for bid');
   await page.goto(base + '/#/d/demo/bids?ref=SOL-DEMO-2'); await page.waitForFunction(() => /What to send/.test(document.querySelector('#cpage')?.textContent || ''));
   ok(/Get the addendum/.test(await page.textContent('#cpage')) && !/Seal and send your bid/.test(await page.textContent('.cphead')) && !/398,?400|Pecan/.test(await page.textContent('#cpage')), 'Bids: a firm takes the addendum before it can send, and sees no other firm');

@@ -1255,7 +1255,9 @@ public struct ServerRequests: Sendable, Equatable {
     }
 
     public static func isDocumentPath(_ path: String) -> Bool {
-        let parts = path.split(separator: "/", omittingEmptySubsequences: false)
+        // "<org>/<sha256>.<ext>", or a contractor's own folder between the two (0462)
+        var parts = path.split(separator: "/", omittingEmptySubsequences: false)
+        if parts.count == 3, UUID(uuidString: String(parts[1])) != nil { parts.remove(at: 1) }
         guard parts.count == 2, UUID(uuidString: String(parts[0])) != nil else { return false }
         let file = parts[1].split(separator: ".", omittingEmptySubsequences: false)
         guard file.count == 2, file[0].count == 64, file[0].allSatisfy({ $0.isHexDigit && !$0.isUppercase }),

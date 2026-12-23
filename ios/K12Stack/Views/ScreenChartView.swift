@@ -74,7 +74,7 @@ struct ScreenChartView: View {
         let sign = number < 0 ? "-" : ""
         let mark = chart.isMoney ? "$" : ""
         func words(_ x: Double, _ unit: String) -> String {
-            "\(sign)\(mark)\(x.formatted(.number.precision(.fractionLength(x < 10 && x != x.rounded() ? 1 : 0))))\(unit)"
+            "\(sign)\(mark)\(x.formatted(.number.precision(.fractionLength(x < 100 ? 0...1 : 0...0))))\(unit)"
         }
         if size >= 1_000_000_000 { return words(size / 1_000_000_000, "B") }
         if size >= 1_000_000 { return words(size / 1_000_000, "M") }
@@ -93,6 +93,7 @@ private struct ScreenTimeline: View {
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(alignment: .firstTextBaseline) {
                         Text(GovernanceScreens.plain(bar.label)).font(.footnote).lineLimit(2)
+                        if bar.tone == .bad { Text("Late").font(.footnote).fontWeight(.semibold).foregroundStyle(Color.red) }
                         Spacer(minLength: 8)
                         Text(day(bar.to)).font(.footnote).foregroundStyle(.secondary)
                     }
@@ -111,7 +112,7 @@ private struct ScreenTimeline: View {
                             if let was = bar.was, was != bar.to {
                                 Rectangle().fill(Color.primary.opacity(0.6)).frame(width: 2, height: 14).offset(x: chart.place(was) * width - 1, y: -3)
                             }
-                            if let today = chart.today {
+                            if let today = chart.today, let from = chart.from, let to = chart.to, today >= from, today <= to {
                                 Rectangle().fill(Color.accentColor).frame(width: 1, height: 14).offset(x: chart.place(today) * width, y: -3)
                             }
                         }
@@ -142,6 +143,7 @@ private struct ScreenTimeline: View {
     private func words(_ bar: GovernanceScreens.Chart.Bar) -> String {
         var said = bar.isPoint || bar.from == bar.to ? "\(bar.label), \(day(bar.to))" : "\(bar.label), \(day(bar.from)) to \(day(bar.to)), \(Int((bar.done * 100).rounded())) percent done"
         if let was = bar.was, was != bar.to { said += ", first set for \(day(was))" }
+        if bar.tone == .bad { said += ", late" }
         return said
     }
 }

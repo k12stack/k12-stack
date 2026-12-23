@@ -22,6 +22,8 @@
 .ssfoot { color: var(--ink-muted); font-size: 14px; padding: 8px 16px 14px; margin: 0; }
 .ssrow { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--brand); cursor: pointer; text-align: left; }
 .ssrow:hover { text-decoration: underline; }
+[data-areas] button[hidden] { display: none; }
+.sswhy { align-self: center; }
 .ssbody { white-space: pre-wrap; }
 .ssacts { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 16px 14px; }
 .cptabs { display: flex; flex-wrap: wrap; gap: 4px 18px; border-bottom: 1px solid var(--line); margin: 0 0 18px; }
@@ -35,6 +37,7 @@
 .dwpage.marking svg { cursor: crosshair; touch-action: none; }
 .dwpin circle { fill: var(--ink-muted); stroke: white; stroke-width: 2; } .dwpin circle.in { fill: white; stroke: none; }
 .dwpin.warn circle:first-child { fill: var(--warning); } .dwpin.bad circle:first-child { fill: var(--danger); } .dwpin.ok circle:first-child { fill: var(--success); }
+.dwaim { stroke: var(--danger); stroke-width: 2; fill: none; pointer-events: none; }
 .dwline polyline, .dwlive { fill: none; stroke: var(--viz-3); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
 .dwpin:focus circle:first-child, .dwline:focus polyline { stroke: var(--brand); stroke-width: 4; } .dwpin:focus, .dwline:focus { outline: none; }
 @media (max-width: 700px) { .ssbar select, .ssbar input { min-width: 0; width: 100%; } .ssbar label { width: 100%; } }

@@ -2,7 +2,7 @@
 // answer (GovernanceScreenView), so neither can have something the other lacks. A screen is a few tiles, a chart, sections
 // of records and the steps the signed-in person may take. The server decides who sees what and checks every step again.
 import { sb, main, esc, rpc, toast, pill, table, kpis, head, card, openDialog, closeDialog, bind, fileDocument } from './ui.js';
-import { asked, missing, buildArgs, fill } from './screen-forms.js';
+import { asked, missing, buildArgs, fill, once } from './screen-forms.js';
 import { chart } from './screen-chart.js';
 
 if (typeof document !== 'undefined' && document.head && !document.querySelector('link[data-shared]')) {
@@ -31,23 +31,28 @@ const fileAsStaff = async (file, a, args) => { const d = await fileDocument(file
 
 /** A page for a stack's menu: export default { Forecast: sharedPage('business_office', 'Forecast') } */
 export const sharedPage = (stack, screen, extras = {}) => async () => {
-  const q = query(), redraw = () => sharedPage(stack, screen, extras)();
+  // A slow answer never draws over the page someone has moved on to
+  const q = query(), here = location.hash, page = here.split('?')[0], redraw = () => location.hash.split('?')[0] === page ? sharedPage(stack, screen, extras)() : undefined;
   const j = await rpc('shared_screen', { p_stack: stack, p_screen: screen, p_ref: q.get('ref'), p_q: q.get('q'), p_web: true });
+  if (location.hash !== here) return;
   const go = (k, v) => { const p = query(); v ? p.set(k, v) : p.delete(k); if (k === 'ref') p.delete('q'); location.hash = `#/${stack}/${slug(screen)}${[...p].length ? '?' + p : ''}`; };
   drawScreen(main(), j, { redraw, go, extras, title: screen, href: o => `#/${stack}/${slug(o.screen || screen)}${o.ref ? `?ref=${encodeURIComponent(o.ref)}` : ''}` });
 };
 
 /** Draws a described screen into `root`: a stack's page, or the contractor's page of a district's portal (portal-contractor.js). */
 export function drawScreen(root, j, { redraw, go = () => {}, href, extras = {}, title = '', heading, attach = fileAsStaff }) {
-  const acts = [], button = (a, small = true) => { acts.push(a); return `<button type="button" class="${a.style === 'primary' ? 'primary' : 'ghost'}${small ? ' sm' : ''}${a.style === 'destructive' ? ' danger' : ''}" data-act="${acts.length - 1}" ${a.disabled ? `disabled title="${esc(a.disabled)}"` : ''}>${esc(a.label)}</button>`; };
+  const acts = [], why = a => a.disabled ? ` <span class="small muted sswhy">${esc(a.disabled)}</span>` : '', button = (a, small = true) => { acts.push(a); return `<button type="button" class="${a.style === 'primary' ? 'primary' : 'ghost'}${small ? ' sm' : ''}${a.style === 'destructive' ? ' danger' : ''}" data-act="${acts.length - 1}" ${a.disabled ? 'disabled' : ''}>${esc(a.label)}</button>${why(a)}`; };
   const rows = [];
   const section = s => {
-    const list = s.rows || [], shown = s.table && !list.some(r => r.actions?.length || r.lines?.length || r.open);
-    const body = shown ? table(s.table.rows, s.table.cols.map((h, i) => ({ h: h || ' ', num: i > 0 && s.table.rows.some(r => /^-?\$?[\d,.]+/.test(r[i] || '')), v: r => plain(r[i]) })), { empty: s.empty || 'Nothing here.', search: s.table.rows.length > 14 })
-      : list.length ? table(list, [
+    const list = s.rows || [], steps = list.some(r => r.actions?.length || r.lines?.length), opens = list.some(r => r.open), same = s.table && list.length === s.table.rows.length && list.every((r, i) => plain(r.title) === plain(s.table.rows[i][0]));
+    // A table that says the same as the list stands in for it, keeping each row's link and state; one that says something else (a comparison) goes under it
+    const grid = () => { const at = new Map(s.table.rows.map((r, i) => [r, same ? list[i] : null])); return table(s.table.rows, s.table.cols.map((h, i) => ({ h: h || ' ', num: i > 0 && s.table.rows.some(r => /^-?\$?[\d,.]+/.test(r[i] || '')),
+      ...(i ? { v: r => plain(r[i]) } : { html: r => { const o = at.get(r), t = esc(plain(r[0])); return (o?.open ? `<a href="${href(o.open)}"><b>${t}</b></a>` : t) + (o?.status ? ' ' + pill(o.status, o.tone || '') : ''); } }) })), { empty: s.empty || 'Nothing here.', search: s.table.rows.length > 14 }); };
+    const only = s.table && !steps && (same || !opens), both = s.table && !same && (steps || opens);
+    const body = only ? grid() : list.length ? table(list, [
           { h: 'What', html: r => { rows.push(r); const t = esc(plain(r.title)); return (more(r) ? `<button type="button" class="ssrow" data-row="${rows.length - 1}">${t}</button>` : r.open ? `<a href="${href(r.open)}"><b>${t}</b></a>` : `<b>${t}</b>`) + (r.detail ? `<div class="small muted">${esc(plain(r.detail))}</div>` : ''); } },
           ...(list.some(r => r.value) ? [{ h: 'Figure', num: true, v: r => r.value ?? '' }] : []), ...(list.some(r => r.status) ? [{ h: 'Status', html: r => r.status ? pill(r.status, r.tone || '') : '' }] : []),
-          ...(list.some(r => r.actions?.length || r.open) ? [{ h: '', html: r => (r.actions || []).slice(0, 2).map(a => button(a)).join(' ') + (r.open && more(r) ? ` <a href="${href(r.open)}">Open</a>` : '') }] : [])], { empty: s.empty || 'Nothing here.' })
+          ...(list.some(r => r.actions?.length || r.open) ? [{ h: '', html: r => (r.actions || []).slice(0, 2).map(a => button(a)).join(' ') + (r.open && more(r) ? ` <a href="${href(r.open)}">Open</a>` : '') }] : [])], { empty: s.empty || 'Nothing here.' }) + (both ? grid() : '')
         : s.text ? '' : `<div class="empty">${esc(s.empty || 'Nothing here.')}</div>`;
     return card(plain(s.title), (s.text ? `<p class="pad">${esc(s.text)}</p>` : '') + body + (s.footer ? `<p class="ssfoot">${esc(s.footer)}</p>` : '') + (s.actions?.length ? `<div class="ssacts">${s.actions.map(a => button(a)).join('')}</div>` : ''));
   };
@@ -77,13 +82,18 @@ async function run(a, values, file, after, attach) {
   if (a.kind === 'textfile' && file) args = { ...args, [a.text_arg || 'p_text']: await file.text(), [a.name_arg || 'p_file']: file.name };
   const r = await rpc(a.call, args); closeDialog(); toast(fill(a.done, r, values, a.fields) || 'Done.', 'ok'); await after(); return r;
 }
-export function step(a, after, attach = fileAsStaff) {
+const going = new Set();
+export function step(asked_, after, attach = fileAsStaff) {
+  const a = once(asked_);   // one mark for this attempt, however many times its button is pressed
   const fields = a.fields || [], confirm = (values, file) => a.confirm
     ? openDialog(a.title || a.label, `<p class="pad">${esc(fill(a.confirm, {}, values, fields))}</p><div class="formactions"><button type="button" class="ghost" data-no>Not now</button> <button type="button" class="primary" data-yes>${esc(a.submit || a.label)}</button></div>`, d => {
         d.querySelector('[data-no]').addEventListener('click', closeDialog);
         d.querySelector('[data-yes]').addEventListener('click', e => { e.target.disabled = true; run(a, values, file, after, attach).catch(x => { toast(x.message, 'bad'); e.target.disabled = false; }); }); })
     : run(a, values, file, after, attach);
-  if (!fields.length && a.kind !== 'attach' && a.kind !== 'textfile') return Promise.resolve(confirm({}, null)).catch(x => toast(x.message, 'bad'));
+  if (!fields.length && a.kind !== 'attach' && a.kind !== 'textfile') {
+    if (going.has(asked_)) return Promise.resolve();
+    going.add(asked_); return Promise.resolve(confirm({}, null)).catch(x => toast(x.message, 'bad')).finally(() => going.delete(asked_));
+  }
   const id = 'ssf' + (++seq), options = f => (f.options || []).map(o => typeof o === 'string' ? { value: o, label: o } : o);
   const today = new Date().toLocaleDateString('en-CA');
   const input = f => { const v = f.value ?? (f.required && f.kind === 'date' ? today : ''), req = f.required && !f.when ? 'required' : '';

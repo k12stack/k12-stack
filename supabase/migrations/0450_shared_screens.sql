@@ -52,7 +52,7 @@ $$;
 
 create or replace function shared_screen(p_stack text, p_screen text, p_ref text default null, p_q text default null, p_web boolean default false) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare me uuid := current_person_id(); k text; out jsonb; ref text := nullif(trim(coalesce(p_ref, '')), ''); changes boolean;
+declare me uuid := current_person_id(); k text; out jsonb; ref text := nullif(trim(coalesce(p_ref, '')), ''); changes boolean; gone boolean := false;
 begin
   if me is null then return jsonb_build_object('allowed', false, 'reason', 'Sign in to see this screen.'); end if;
   select key into k from core_providers where kind = 'screen' and label = p_stack || '/' || p_screen;
@@ -61,6 +61,11 @@ begin
     return refuse('core.screen.view', 'This screen is for the office that does this work. Ask your supervisor if your work needs it.', p_stack || '/' || p_screen);
   end if;
   out := call_provider('screen', k, jsonb_build_object('ref', ref, 'q', nullif(trim(coalesce(p_q, '')), ''), 'web', coalesce(p_web, false)));
+  -- A record that was put away, or that this person may not see: the screen opens on its first one and says so
+  if out is null and ref is not null then
+    out := call_provider('screen', k, jsonb_build_object('ref', null, 'q', nullif(trim(coalesce(p_q, '')), ''), 'web', coalesce(p_web, false)));
+    if out is not null then ref := null; gone := true; end if;
+  end if;
   if out is null then
     return jsonb_build_object('allowed', false, 'reason', case when ref is not null then 'That record is not available to you, or it is no longer there.' else 'Your role does not include this screen.' end);
   end if;
@@ -69,6 +74,7 @@ begin
     out := _shared_view_only(out);
     if changes then out := out || jsonb_build_object('note', concat_ws(' ', out ->> 'note', 'Changes are made on the K12 Stack website.')); end if;
   end if;
+  if gone and out ->> 'pick' is not null then out := out || jsonb_build_object('note', concat_ws(' ', 'The one you opened is no longer here, or it is not yours to see. This is the first on the list.', out ->> 'note')); end if;
   return jsonb_build_object('allowed', true, 'stack', p_stack, 'screen', p_screen) || out || jsonb_build_object('ref', coalesce(ref, out -> 'pick' ->> 'ref'));
 end $$;
 revoke all on function _shared_view_only(jsonb) from public, anon, authenticated;

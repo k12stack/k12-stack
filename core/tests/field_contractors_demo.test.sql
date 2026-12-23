@@ -125,7 +125,7 @@ select t_ok(:'up' like 'a0000000-0000-0000-0000-000000000001/%.pdf' and contract
 select t_ok(contractor_upload_path('demo', 'CC-100', repeat('ab', 32), 'exe') is null and contractor_upload_path('demo', 'CC-101', repeat('ab', 32), 'pdf') is null, 'not a program, and not on another contract');
 reset role; select set_config('k12.org', 'a0000000-0000-0000-0000-000000000001', false); insert into rfis (project, cc, subject, question) values ('CP-DEMO2', 'CC-101', 'Other firm', 'Private') returning id as oq \gset
 -- As on Supabase, signed-in people can read storage.objects; the policies decide which rows
-do $$ begin if to_regclass('storage.objects') is not null then grant usage on schema storage to authenticated; grant select on storage.objects to authenticated; execute format('insert into storage.objects (bucket_id, name) values (%L, %L)', 'district-documents', 'a0000000-0000-0000-0000-000000000001/' || repeat('ab', 32) || '.pdf'); end if; end $$;
+do $$ begin if to_regclass('storage.objects') is not null then grant usage on schema storage to authenticated; grant select on storage.objects to authenticated; execute (select format('insert into storage.objects (bucket_id, name) select %L, %L', 'district-documents', path) from contractor_uploads where path like '%' || repeat('ab', 32) || '.pdf'); end if; end $$;
 set role authenticated; select fd_con('c3');
 select t_ok(not t_allowed(contractor_add_file('demo', 'CC-100', 'question', :'oq', repeat('ab', 32), 'pdf', 'Detail')), 'A file cannot be put on another firm''s question');
 select contractor_add_file('demo', 'CC-100', 'question', :'cq', repeat('ab', 32), 'pdf', 'Detail', 'Dock detail');

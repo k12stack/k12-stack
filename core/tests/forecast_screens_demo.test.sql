@@ -108,7 +108,7 @@ insert into cash_years (fiscal_year, opening, opening_source, plan) values (2021
 select t_ok((select sum(amount) = 2100 and bool_and(basis = 'Spread evenly') from _cash_run(2021) where line = 'state'), 'With no past months, a year is spread evenly and says so');
 insert into cash_dates (fiscal_year, on_date, line, what, amount, source) values (2021, '2020-09-25', 'state', 'First payment', 700, 'Hand'), (2021, '2021-01-25', 'state', 'Second payment', 1400, 'Hand');
 select t_ok((select sum(amount) = 2100 and count(*) filter (where amount > 0) = 2 from _cash_run(2021) where line = 'state'), 'Dated amounts stand for that kind of money');
-select t_ok((select round(ends, 2) = 500 + 3330 - 3120 from _cash_ends(2021) order by month desc limit 1), 'The year ends with the opening cash and what is left over');
+select t_ok((select round(ends, 2) = 500 + 3330 - 3120 - 50 from _cash_ends(2021) order by month desc limit 1), 'The year ends with the opening cash and what is left over, after the 50 of one-time spending');
 set role authenticated;
 select fc_as('bo_ap_manager');
 select t_ok(save_cash_month((current_date + 40)::date, 'state', 5, 'x') ->> 'reason' like '%month is not over yet%', 'What happened is not entered before it happens');

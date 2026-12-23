@@ -135,6 +135,8 @@ struct GovernanceScreenView: View {
     @State private var chosen: String?
     @State private var started = false
     @State private var query = ""
+    /// What was showing before another record was chosen, to go back to when that one can't be read.
+    @State private var before: (ref: String?, answer: GovernanceScreens.Screen)?
 
     var body: some View {
         List {
@@ -213,6 +215,10 @@ struct GovernanceScreenView: View {
         if let pick = answer.pick, !pick.options.isEmpty {
             Section {
                 Picker(pick.label, selection: Binding(get: { chosen ?? answer.ref ?? "" }, set: { picked in
+                    // The record that was showing goes at once, with its steps, so nothing is filed under the wrong one
+                    before = (chosen, answer)
+                    self.answer = nil
+                    problem = nil
                     chosen = picked.isEmpty ? nil : picked
                     Task { await load() }
                 })) {
@@ -264,7 +270,7 @@ struct GovernanceScreenView: View {
         if !answer.actions.isEmpty {
             Section {
                 ForEach(answer.actions) { action in
-                    GCActionButton(action: action, ask: { acting = $0 }, run: { picked in Task { await run(picked) } })
+                    GCActionButton(action: action, ask: { acting = $0.once() }, run: { picked in Task { await run(picked) } })
                         .disabled(running)
                 }
             }
@@ -297,7 +303,7 @@ struct GovernanceScreenView: View {
                     }
                 }
                 ForEach(section.actions) { action in
-                    GCActionButton(action: action, ask: { acting = $0 }, run: { picked in Task { await run(picked) } })
+                    GCActionButton(action: action, ask: { acting = $0.once() }, run: { picked in Task { await run(picked) } })
                         .disabled(running)
                 }
             } header: {
@@ -310,20 +316,33 @@ struct GovernanceScreenView: View {
 
     private func load() async {
         guard let reader = GovernanceScreens.reader(stack) else { return }
-        let key = OfflineCopy.screenKey(stack, screen, chosen)
+        let wanted = chosen
+        let key = OfflineCopy.screenKey(stack, screen, wanted)
         do {
             let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
-            let reply = try await Backend.shared.call(reader, GovernanceScreens.args(screen: screen, ref: chosen, q: q.isEmpty ? nil : q, stack: stack))
-            answer = GovernanceScreens.Screen(json: reply)
+            let reply = try await Backend.shared.call(reader, GovernanceScreens.args(screen: screen, ref: wanted, q: q.isEmpty ? nil : q, stack: stack))
+            // A slow answer for a record someone has moved on from is dropped
+            guard wanted == chosen else { return }
+            let read = GovernanceScreens.Screen(json: reply)
+            answer = read
             problem = nil
             if q.isEmpty { model.keepScreen(reply, for: key) }
+            // The one asked for was put away: the server showed the first one, so its steps and the list agree
+            if wanted != nil, GovernanceScreens.shared[stack] != nil, let ref = read.ref, ref != wanted { chosen = ref }
         } catch where Outbox.isOffline(error) && model.keptScreen(key) != nil {
+            guard wanted == chosen else { return }
             if let (kept, at) = model.keptScreen(key) {
                 answer = GovernanceScreens.Screen(json: kept)
                 problem = "You're offline. This is what K12 Stack sent at \(at.formatted(date: .abbreviated, time: .shortened))."
             }
         } catch {
+            guard wanted == chosen else { return }
             problem = Assistant.message(error)
+            if answer == nil, let before {
+                chosen = before.ref
+                answer = before.answer
+                problem = "That one could not be opened, so this is still the one you had. \(Assistant.message(error))"
+            }
         }
     }
 
@@ -398,7 +417,7 @@ struct GovernanceRecordView: View {
                 if !row.actions.isEmpty {
                     Section {
                         ForEach(row.actions) { action in
-                            GCActionButton(action: action, ask: { acting = $0 }, run: { picked in Task { await run(picked) } })
+                            GCActionButton(action: action, ask: { acting = $0.once() }, run: { picked in Task { await run(picked) } })
                                 .disabled(running)
                         }
                     }

@@ -103,13 +103,16 @@ create function _site_said(p jsonb, p_why text) returns jsonb language sql immut
 create function _save_field_report(p_project text, p_cc text, p_day date, p jsonb, p_person uuid, p_contact uuid, p_client uuid) returns jsonb language plpgsql security definer set search_path = public as $$
 declare r field_reports; v_id text;
 begin
-  if p_client is not null then select * into r from field_reports where org_id = current_org() and client_ref = p_client; if r.id is not null and r.status = 'Signed' then return jsonb_build_object('allowed', true, 'id', r.id); end if; end if;
+  if p_client is not null then select * into r from field_reports where org_id = current_org() and client_ref = p_client; if r.id is not null then return jsonb_build_object('allowed', true, 'id', r.id); end if; end if;   -- sent twice: what is there may have been changed since
   if p_day is null or p_day > _gov_today() or p_day < _gov_today() - 60 then return jsonb_build_object('allowed', false, 'reason', 'A daily report is for today or one of the last 60 days.'); end if;
   if nullif(trim(coalesce(p ->> 'work', '')), '') is null then return jsonb_build_object('allowed', false, 'reason', 'Say what work was done, or that there was none.'); end if;
   if p_cc is not null and not exists (select 1 from construction_contracts where org_id = current_org() and id = p_cc and project = p_project) then return jsonb_build_object('allowed', false, 'reason', 'That firm has no contract on this project.'); end if;
   if not exists (select 1 from capital_projects where org_id = current_org() and id = p_project) then return jsonb_build_object('allowed', false, 'reason', 'That project is not in this district.'); end if;
   select * into r from field_reports where org_id = current_org() and project = p_project and cc is not distinct from p_cc and day = p_day;
   if r.status = 'Signed' then return jsonb_build_object('allowed', false, 'reason', format('The report for %s is signed. Add a note to it instead.', _gc_day(p_day))); end if;
+  -- A new report never lands on one that is already started, and staff do not write in a firm's own report
+  if r.id is not null and (p_client is not null or p ->> 'is_new' = 'true') then return jsonb_build_object('allowed', false, 'reason', format('There is already a report for %s. Open it to change it.', _gc_day(p_day))); end if;
+  if r.id is not null and p_person is not null and r.written_by is null then return jsonb_build_object('allowed', false, 'reason', 'The firm is writing that report. Add a site item for what you saw.'); end if;
   if r.id is null then
     insert into field_reports (project, cc, day, written_by, written_by_contact, client_ref) values (p_project, p_cc, p_day, p_person, p_contact, p_client) returning id into v_id;
   else v_id := r.id; end if;

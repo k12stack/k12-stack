@@ -11,6 +11,7 @@ final class UploadsTests: XCTestCase {
         XCTAssertFalse(ServerRequests.isDocumentPath("\(org)/\(sha).exe"))
         XCTAssertFalse(ServerRequests.isDocumentPath("\(org)/\(sha)"), "no extension")
         XCTAssertFalse(ServerRequests.isDocumentPath("\(org)/x/\(sha).pdf"))
+        XCTAssertTrue(ServerRequests.isDocumentPath("\(org)/\(org)/\(sha).pdf"), "a contractor's own folder")
         XCTAssertTrue(ServerRequests.isBidPath("sealed-bids/\(org)/\(org)/\(sha).pdf"))
         XCTAssertFalse(ServerRequests.isBidPath("sealed-bids/\(org)/x/\(sha).pdf"))
         XCTAssertFalse(ServerRequests.isBidPath("\(org)/\(sha).pdf"))

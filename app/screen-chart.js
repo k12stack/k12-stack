@@ -3,8 +3,8 @@
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 // ---------- a chart: lines over time, or bars side by side. The table under it carries every figure ----------
-const short = (n, unit) => { const a = Math.abs(n), s = n < 0 ? '-' : '', m = unit === 'money' ? '$' : ''; const t = (x, u) => `${s}${m}${+x.toFixed(x < 10 ? 1 : 0)}${u}`;
-  return a >= 1e9 ? t(a / 1e9, 'B') : a >= 1e6 ? t(a / 1e6, 'M') : a >= 1e4 ? t(a / 1e3, 'K') : `${s}${m}${Math.round(a).toLocaleString('en-US')}`; };
+const short = (n, unit) => { const a = Math.abs(n), s = n < 0 ? '-' : '', m = unit === 'money' ? '$' : ''; const t = (x, u) => `${s}${m}${+x.toFixed(x < 100 ? 1 : 0)}${u}`;
+  return a >= 1e9 ? t(a / 1e9, 'B') : a >= 1e6 ? t(a / 1e6, 'M') : a >= 1e4 ? t(a / 1e3, 'K') : `${s}${m}${(+a.toFixed(a < 100 ? 1 : 0)).toLocaleString('en-US')}`; };
 export function chart(c) {
   if (c.kind === 'timeline') return timeline(c);
   const W = 860, H = 260, L = 58, R = 12, T = 10, B = 28, all = c.series.flatMap(s => s.values).filter(v => v != null).map(Number);
@@ -23,16 +23,16 @@ export function chart(c) {
   return `<figure class="sschart" data-chart><figcaption>${esc(c.title)}</figcaption>${c.series.length > 1 ? `<ul class="sskey">${c.series.map(s => `<li><i class="k${k(s)}"></i>${esc(s.name)}</li>`).join('')}</ul>` : ''}
     <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`${c.title}. ${say(0)}. ${say(n - 1)}.`)}">${ticks.map(v => `<line class="${Math.abs(v) < tick / 1e6 && lo < 0 ? 'zero' : 'grid'}" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${esc(short(v, c.unit))}</text>`).join('')}
       ${c.x.map((t, i) => `<rect class="hit" x="${L + w * i}" y="${T}" width="${w}" height="${H - T - B}" data-tip="${esc(say(i))}"/>${i % every ? '' : `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">${esc(bars && t.length > 14 ? t.slice(0, 13) + '…' : t)}</text>`}`).join('')}
-      <g pointer-events="none">${marks}</g></svg><p class="sstip" aria-live="polite">${esc(say(n - 1))}</p></figure>`;
+      <g pointer-events="none">${marks}</g></svg><p class="sstip" aria-live="polite">${esc(say(n - 1))}</p>${lo > 0 ? `<p class="small muted">The scale starts at ${esc(short(lo, c.unit))}, not at zero.</p>` : ''}</figure>`;
 }
 /** Work over time: a bar from start to finish, how much is done, a mark for one day, and a line where it first was. */
 export function timeline(c) {
   const day = d => Date.parse(d + 'T00:00:00Z') / 864e5, a = day(c.from), b = Math.max(day(c.to), a + 7), W = 860, L = 250, R = 14, row = 26, T = 24, H = T + c.bars.length * row + 8, x = d => L + (W - L - R) * (day(d) - a) / (b - a);
   const nice = d => new Date(day(d) * 864e5).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' }), months = [];
   for (let d = new Date(a * 864e5); d.getTime() / 864e5 <= b; d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1))) if (d.getUTCDate() === 1) months.push(d);
-  const every = Math.max(1, Math.ceil(months.length / 8)), iso = d => d.toISOString().slice(0, 10), say = s => `${s.label}: ${s.point || s.from === s.to ? nice(s.to) : `${nice(s.from)} to ${nice(s.to)}`}${s.done != null ? `, ${Math.round(s.done)}% done` : ''}${s.was && s.was !== s.to ? `, first set for ${nice(s.was)}` : ''}`;
+  const every = Math.max(1, Math.ceil(months.length / 8)), iso = d => d.toISOString().slice(0, 10), say = s => `${s.label}: ${s.point || s.from === s.to ? nice(s.to) : `${nice(s.from)} to ${nice(s.to)}`}${s.done != null ? `, ${Math.round(s.done)}% done` : ''}${s.was && s.was !== s.to ? `, first set for ${nice(s.was)}` : ''}${s.tone === 'bad' ? ', late' : ''}`;
   return `<figure class="sschart sstime" data-chart><figcaption>${esc(c.title)}</figcaption><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(c.bars.map(say).join('. '))}">${months.filter((_, i) => i % every === 0).map(d => `<line class="grid" x1="${x(iso(d))}" x2="${x(iso(d))}" y1="${T - 6}" y2="${H}"/>${x(iso(d)) > W - 48 ? '' : `<text x="${x(iso(d)) + 3}" y="12">${d.toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', year: 'numeric' })}</text>`}`).join('')}
     ${c.bars.map((s, i) => { const y = T + i * row, x0 = x(s.from), x1 = Math.max(x(s.to), x0 + 3), t = s.tone || 'ok';
-      return `<rect class="hit" x="0" y="${y - 2}" width="${W}" height="${row}" data-tip="${esc(say(s))}"/><g pointer-events="none"><text x="0" y="${y + 14}">${esc(s.label.length > 38 ? s.label.slice(0, 37) + '…' : s.label)}</text>${s.point ? `<path class="t${t}" d="M${x1} ${y + 3}l7 7-7 7-7-7z"/>` : `<rect class="t${t} rest" x="${x0}" y="${y + 5}" width="${x1 - x0}" height="10" rx="3"/><rect class="t${t}" x="${x0}" y="${y + 5}" width="${(x1 - x0) * (s.done || 0) / 100}" height="10" rx="3"/>`}${s.was && s.was !== s.to ? `<line class="was" x1="${x(s.was)}" x2="${x(s.was)}" y1="${y + 1}" y2="${y + 19}"/>` : ''}</g>`; }).join('')}
+      return `<rect class="hit" x="0" y="${y - 2}" width="${W}" height="${row}" data-tip="${esc(say(s))}"/><g pointer-events="none"><text x="0" y="${y + 14}">${esc((k => k.length > 38 ? k.slice(0, 37) + '…' : k)(s.tone === 'bad' ? 'Late: ' + s.label : s.label))}</text>${s.point ? `<path class="t${t}" d="M${x1} ${y + 3}l7 7-7 7-7-7z"/>` : `<rect class="t${t} rest" x="${x0}" y="${y + 5}" width="${x1 - x0}" height="10" rx="3"/><rect class="t${t}" x="${x0}" y="${y + 5}" width="${(x1 - x0) * (s.done || 0) / 100}" height="10" rx="3"/>`}${s.was && s.was !== s.to ? `<line class="was" x1="${x(s.was)}" x2="${x(s.was)}" y1="${y + 1}" y2="${y + 19}"/>` : ''}</g>`; }).join('')}
     ${c.today >= c.from && c.today <= c.to ? `<line class="today" x1="${x(c.today)}" x2="${x(c.today)}" y1="${T - 6}" y2="${H}"/><text class="todayw" x="${x(c.today) + 3}" y="${T - 2}">Today</text>` : ''}</svg><p class="sstip" aria-live="polite">${esc(say(c.bars[0]))}</p></figure>`;
 }

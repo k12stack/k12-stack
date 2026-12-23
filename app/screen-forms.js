@@ -7,10 +7,12 @@ const get = (o, path) => path.split('.').reduce((a, k) => a?.[k], o);
 export const asked = (f, values) => !f.when || String(values[f.when.field] ?? '') === String(f.when.is ?? '');
 export const missing = (fields, values) => fields.filter(f => f.required && asked(f, values) && blank(values[f.name])).map(f => f.label);
 
+/** The step with "{new}" made into a mark of this one attempt, so pressing its button again after a lost reply does it once. */
+export const once = action => ({ ...action, args: Object.fromEntries(Object.entries(action.args || {}).map(([k, v]) => [k, v === '{new}' ? crypto.randomUUID() : v])) });
+
 /** The call's arguments: the step's own, with each answer where its field says. Throws in words a person can act on. */
 export function buildArgs(action, values) {
   const args = structuredClone(action.args || {});
-  // "{new}" is a mark of this one attempt, so a step sent twice by a phone that came back online is done once
   for (const k of Object.keys(args)) if (args[k] === '{new}') args[k] = crypto.randomUUID();
   for (const f of action.fields || []) {
     const raw = asked(f, values) ? String(values[f.name] ?? '').trim() : '', arg = f.arg || f.name, as = f.as || 'text';

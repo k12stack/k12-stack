@@ -94,7 +94,7 @@ select t_ok(load_schedule('CP-DEMO3', fd_today(), repeat('not a schedule ', 9)) 
 select E'ERMHDR\t19.12\n%T\tTASK\n%F\ttask_id\ttask_code\ttask_name\ttask_type\tstatus_code\tphys_complete_pct\ttarget_start_date\ttarget_end_date\tearly_start_date\tearly_end_date\tact_start_date\tact_end_date\ttotal_float_hr_cnt\n'
   || E'%R\t11\tA100\tTear off the old roof\tTT_Task\tTK_Active\t40\t2027-01-04 08:00\t2027-02-05 17:00\t2027-01-11 08:00\t2027-02-19 17:00\t\t\t0\n%R\t12\tA200\tRoof is dry\tTT_FinMile\tTK_NotStart\t0\t2027-03-01 08:00\t2027-03-01 17:00\t2027-03-15 08:00\t2027-03-15 17:00\t\t\t0\n%T\tTASKPRED\n%F\ttask_pred_id\ttask_id\tpred_task_id\n%R\t1\t12\t11\n%E' as xer \gset
 select t_ok(t_allowed(load_schedule('CP-DEMO3', fd_today(), :'xer', 'roof.xer')) , 'A Primavera P6 file is read');
-select t_ok((select ends = '2027-03-15' and base_ends = '2027-03-01' and milestone and critical and after = '{11}' from schedule_tasks where name = 'Roof is dry'), 'with its dates, its first dates and what comes before it');
+select t_ok((select ends = '2027-03-15' and base_ends is null and milestone and critical and after = '{11}' from schedule_tasks where name = 'Roof is dry'), 'with its dates and what comes before it; the first file loaded is what later ones are measured against');
 select t_ok(jsonb_array_length((select s -> 'rows' from jsonb_array_elements(shared_screen('projects', 'Schedule', 'CP-DEMO1', 'wing b', true) -> 'sections') s limit 1)) >= 3, 'A task is found by its words');
 select fd_as('wo_tech');
 select t_ok(not t_allowed(load_schedule('CP-DEMO1', fd_today(), :'xer')) and (select count(*) from schedule_tasks) = 0, 'Someone outside Construction loads and sees none');

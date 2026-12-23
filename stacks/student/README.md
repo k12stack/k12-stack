@@ -32,7 +32,7 @@ None registered for this stack yet. Work order task 10 checks every setting a fu
 | Data protection | 0152 | Field classes, masking and reveal, exports with a second person, shares to other stacks, the access log, access reviews |
 
 | Enrollment outlook | 0451 | Counts by campus and grade, carried forward by each grade's own past; three falls at least; a changed figure needs a reason |
-| Attendance areas | 0480 | Which campus serves which streets, and a what-if beside it. Counts come from blocks about half a mile wide that no browser reads; a group under ten is never a number; recording an adopted map moves no student |
+| Attendance areas | 0480 | Which campus serves which streets, and a what-if beside it. Counts come from blocks about half a mile wide that no browser reads; counts are said to the nearest ten and a group under ten is never a number; recording an adopted map moves no student |
 
 Rules for anyone adding to it:
 
