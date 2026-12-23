@@ -184,6 +184,39 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case stop_load
     case my_loads
     case load_problems
+    // Start your district (0500, 0540 to 0545): the board, any file matched on the phone, a practice district, lists to
+    // send, work for another program and the API's settings
+    case setup_board
+    case save_setup_task
+    case open_stack
+    case add_stacks
+    case turn_off_stack
+    case start_practice
+    case use_practice
+    case load_sample
+    case setup_hint
+    case match_file
+    case save_match
+    case setup_import
+    case recent_loads
+    case undo_load
+    case my_exports
+    case export_list
+    case export_history
+    case hand_over_list
+    case mark_handed
+    case answer_hand_over
+    case take_in_hand_overs
+    case api_screen
+    case set_api
+    case set_api_stack
+    case set_api_person
+    case make_api_key
+    case answer_api_key
+    case cancel_api_key
+    case allow_api_private
+    case stop_api_private
+    case api_key_calls
     case signature_envelopes
     case signature_envelope
     case signature_remind

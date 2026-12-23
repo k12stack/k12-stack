@@ -283,10 +283,7 @@ public struct LargeFile: Sendable, Equatable, Identifiable {
         let names = (json["columns"]?.array ?? []).compactMap { $0["name"]?.string }
         let lines = (json["rows"]?.array ?? []).map { row -> String in
             let values = names.map { row["data"]?[$0]?.text ?? "" } + [row["message"]?.text ?? ""]
-            return CSV.line(values.map { value in
-                guard let first = value.first, "=+-@".contains(first), Double(value) == nil else { return value }
-                return "'" + value
-            })
+            return CSV.line(values.map(CSV.safe))
         }
         return ([CSV.line(names + ["problem"])] + lines).joined(separator: "\n") + "\n"
     }
@@ -354,7 +351,7 @@ public enum CSV {
     }
 
     /// Cells by line, with quoted values that hold commas, quotes ("") or line breaks.
-    static func cells(_ text: String) -> [[String]] {
+    static func cells(_ text: String, separator: Character = ",", keepBlank: Bool = false) -> [[String]] {
         var table: [[String]] = []
         var line: [String] = []
         var cell = ""
@@ -372,13 +369,13 @@ public enum CSV {
                 }
             } else if c == "\"" {
                 quoted = true
-            } else if c == "," {
+            } else if c == separator {
                 line.append(cell)
                 cell = ""
             } else if c == "\n" || c == "\r" || c == "\r\n" {
                 line.append(cell)
                 cell = ""
-                if line.count > 1 || !(line.first ?? "").isEmpty { table.append(line) }
+                if keepBlank || line.count > 1 || !(line.first ?? "").isEmpty { table.append(line) }
                 line = []
             } else {
                 cell.append(c)
@@ -386,6 +383,12 @@ public enum CSV {
             i += 1
         }
         return table
+    }
+
+    /// A value a spreadsheet would run as a formula, kept as words.
+    static func safe(_ value: String) -> String {
+        guard let first = value.first, "=+-@".contains(first), Double(value) == nil else { return value }
+        return "'" + value
     }
 
     static func line(_ values: [String]) -> String {
