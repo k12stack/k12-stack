@@ -67,7 +67,7 @@ public enum ListDownload {
         var columns: [(name: String, cells: [String])] = [
             ("Name", records.map(\.title)),
             ("Details", records.map { $0.detail ?? "" }),
-            ("Amount", records.map { $0.value ?? "" }),
+            ("Amount", records.map { plainAmount($0.value ?? "") }),
             ("Status", records.map { $0.status ?? "" }),
         ]
         for label in labels {
@@ -76,6 +76,12 @@ public enum ListDownload {
         }
         let kept = columns.filter { column in column.cells.contains { !$0.isEmpty } }
         return Table(columns: kept.map(\.name), rows: records.indices.map { i in kept.map { $0.cells[i] } })
+    }
+
+    /// "$1,200.50" as 1200.50, a number a spreadsheet can add, as the website writes it. Anything else stays as it reads.
+    static func plainAmount(_ text: String) -> String {
+        let bare = text.replacingOccurrences(of: "$", with: "").replacingOccurrences(of: ",", with: "")
+        return isPlainNumber(bare) ? bare : text
     }
 
     /// The question to the server before a file is made.
@@ -115,6 +121,65 @@ public enum ListDownload {
             row.map { "\"" + safeCell($0).replacingOccurrences(of: "\"", with: "\"\"") + "\"" }.joined(separator: ",")
         }
         return "\u{FEFF}" + lines.joined(separator: "\r\n") + "\r\n"
+    }
+}
+
+// The lists of the stacks that draw their own screens, as records to share. Each holds what its rows show.
+extension ListDownload {
+    public static func records(_ assets: [MaintenanceScreens.Asset]) -> [Record] {
+        assets.map { asset in
+            let facts: [[String]] = [["Campus", asset.campus ?? ""], ["Category", asset.category ?? ""], ["Next PM", asset.nextPM ?? ""], ["Open work", String(asset.openWork)]]
+            return Record(title: asset.key, detail: asset.name, status: asset.pmState, facts: facts)
+        }
+    }
+
+    public static func records(_ stock: [MaintenanceScreens.Stock]) -> [Record] {
+        stock.map { part in
+            Record(title: part.name, detail: part.stockWords, status: part.reorder ? "Reorder" : "OK", facts: [["Item", part.item]])
+        }
+    }
+
+    public static func records(_ projects: [ProjectsScreens.Project]) -> [Record] {
+        projects.map { project in
+            let facts: [[String]] = [["Budget", ProjectsScreens.dollars(project.budget)], ["Spent", ProjectsScreens.dollars(project.spent)], ["Substantial completion", project.substantialCompletion ?? ""]]
+            return Record(title: project.id, detail: project.name, status: project.phase, facts: facts)
+        }
+    }
+
+    public static func records(_ orders: [ProjectsScreens.ChangeOrder]) -> [Record] {
+        orders.map { order in
+            Record(title: order.id, detail: order.title, value: ProjectsScreens.dollars(order.amount, cents: true), status: order.status, facts: [["Project", order.projectName]])
+        }
+    }
+
+    public static func records(_ applications: [ProjectsScreens.PayApp]) -> [Record] {
+        applications.map { pay in
+            Record(title: pay.id, detail: pay.vendor, value: ProjectsScreens.dollars(pay.amountDue, cents: true), status: pay.status, facts: [["Project", pay.projectName]])
+        }
+    }
+
+    public static func records(_ accounts: [EnergyScreens.Account]) -> [Record] {
+        accounts.map { account in
+            let facts: [[String]] = [["Utility", EnergyScreens.commodityWords(account.commodity)], ["Last bill", account.lastBill ?? ""]]
+            return Record(title: account.number, detail: account.provider, status: account.status, facts: facts)
+        }
+    }
+
+    public static func records(_ bills: [EnergyScreens.Bill]) -> [Record] {
+        bills.map { bill in
+            Record(title: bill.accountNumber, detail: bill.periodWords, value: bill.amountWords, status: bill.status, facts: [["Checks", bill.checksWords]])
+        }
+    }
+
+    public static func records(_ venues: [RentalsScreens.Venue]) -> [Record] {
+        venues.map { venue in
+            let facts: [[String]] = [["Kind", venue.kind], ["Holds", String(venue.capacity)], ["Rates", venue.ratesWords]]
+            return Record(title: venue.name, detail: venue.campus, status: venue.active ? "Open" : "Not open for booking", facts: facts)
+        }
+    }
+
+    public static func records(_ blackouts: [RentalsScreens.Blackout]) -> [Record] {
+        blackouts.map { Record(title: $0.reason, detail: $0.datesWords, facts: [["Place", $0.place]]) }
     }
 }
 

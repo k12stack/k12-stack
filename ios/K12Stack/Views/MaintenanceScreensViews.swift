@@ -279,6 +279,7 @@ struct MaintenanceAssetsView: View {
                     .accessibilityElement(children: .combine)
                 }
             }
+            ShareListButton(stack: "work_orders", screen: "Assets and PM", records: ListDownload.records(shown))
         } header: {
             Text("Assets, next PM first")
         }
@@ -955,6 +956,7 @@ struct MaintenancePartsView: View {
                     .accessibilityElement(children: .combine)
                 }
             }
+            ShareListButton(stack: "work_orders", screen: "Parts", records: ListDownload.records(p.stock))
         } header: {
             Text("Stock")
         }

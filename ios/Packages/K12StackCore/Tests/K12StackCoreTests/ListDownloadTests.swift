@@ -21,7 +21,21 @@ final class ListDownloadTests: XCTestCase {
             .init(title: "Elm", facts: [["Terms", "Net 45"]]),
         ])
         XCTAssertEqual(t.columns, ["Name", "Amount", "Status", "Terms", "Status, detail"], "Details is empty for both, so it is left out")
-        XCTAssertEqual(t.rows, [["Oak Supply", "$1,200.00", "Active", "Net 30", "Verified"], ["Elm", "", "", "Net 45", ""]])
+        XCTAssertEqual(t.rows, [["Oak Supply", "1200.00", "Active", "Net 30", "Verified"], ["Elm", "", "", "Net 45", ""]])
+    }
+
+    func testAnAmountIsANumberASpreadsheetCanAdd() {
+        XCTAssertEqual(ListDownload.plainAmount("$1,200.50"), "1200.50")
+        XCTAssertEqual(ListDownload.plainAmount("-$3"), "-3")
+        XCTAssertEqual(ListDownload.plainAmount("Net 30"), "Net 30")
+        XCTAssertEqual(ListDownload.plainAmount(""), "")
+    }
+
+    func testAStacksOwnListIsSharedAsItsRowsShow() {
+        let parts = MaintenanceScreens.Parts(json: json(#"{"allowed": true, "stock": [{"item": "FLT-20", "name": "Filter, 20 x 20", "on_hand": 2, "reorder_point": 4, "reorder": true}]}"#))
+        let t = ListDownload.table(ListDownload.records(parts.stock))
+        XCTAssertEqual(t.columns, ["Name", "Details", "Status", "Item"])
+        XCTAssertEqual(t.rows, [["Filter, 20 x 20", "2 on hand, reorder at 4", "Reorder", "FLT-20"]])
     }
 
     func testTheServerIsToldWhichListAndHowManyRows() {
