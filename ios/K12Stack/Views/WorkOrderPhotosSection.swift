@@ -132,6 +132,7 @@ struct StoredPhoto: View {
                 Image(uiImage: image)
                     .resizable()
                     .aspectRatio(contentMode: fit ? .fit : .fill)
+                    .accessibilityLabel("Photo")
             } else {
                 Rectangle().fill(.quaternary)
                     .overlay { ProgressView() }
