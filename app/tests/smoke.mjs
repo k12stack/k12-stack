@@ -919,7 +919,7 @@ ok(!(await page.locator('#dlg').innerText()).includes('Not yet checked'), 'Every
 if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '-ap.png' });
 await page.click('#dlgcancel');
 await page.goto(base + '/#/business_office/requisitions'); await settled();
-await page.click('main [data-ok]');
+await page.click('main [data-ok]'); await page.waitForSelector('#dlg[open] .choices');
 ok((await page.locator('#dlg').innerText()).includes('Tex. Educ. Code § 44.031(a)') && (await page.locator('#dlg').innerText()).includes('$100,000'), 'A requisition decision cites the state competitive threshold at $100,000');
 if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '-req.png' });
 ok(/Vendor paperwork/.test(await page.locator('#dlg').innerText()) && /Insurance certificate expired/.test(await page.locator('#dlg').innerText()),
@@ -1447,7 +1447,7 @@ ok(/Approve an answer: Classroom equipment request/.test(await page.textContent(
 await page.goto(base + '/#/campus/forms?r=f7600000-0000-0000-0000-000000000001'); await page.waitForSelector('main [data-paper]');
 { const t = await page.textContent('main'); ok(/No answer/.test(t) && /changed since/.test(t) && !/inhaler/i.test(t), 'Forms: the list shows who answered, who has not and a change of mind, and holds no answer'); }
 ok(await page.locator('main [data-tdl]').count() === 0, 'Forms: student answers have no download'); await shot('forms-answers');
-await page.click('main .kpis a[href$="s=No%20answer"]'); await page.waitForFunction(() => /s=No/.test(location.hash)); await settled();
+await page.click('main .kpis a[href$="s=No%20answer"]'); await page.waitForFunction(() => /s=No/.test(location.hash) && !/changed since/.test(document.querySelector('main').textContent)); await settled();
 ok(!/changed since/.test(await page.textContent('main')), 'Forms: a number opens the students behind it');
 await page.goto(base + '/#/campus/forms?a=x'); await page.waitForSelector('#dec'); await page.fill('#dec textarea[name=n]', 'How many students?'); await page.click('#no');
 await page.waitForFunction(() => window.__calls.some(c => c.fn === 'decide_form_answer'));
@@ -2014,7 +2014,7 @@ await page.click('.portalcard:has-text("Family portal")'); await page.waitForSel
 ok(/Hello, Maria/.test(await page.textContent('.hero h1')) && await page.locator('.stucard').count() === 2, 'The family portal shows the parent\'s students');
 ok(await page.locator('.stucard .area.on').count() > 0 && /Rosa Rivera/.test(await page.textContent('#app')), 'with what the parent can see and the family members they invited');
 await page.locator('[data-bus]').first().click(); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'tr_family_bus'));
-await page.waitForSelector('#formscard [data-form]');
+await page.waitForSelector('#formscard summary');
 await page.locator('#formscard summary').first().click(); await page.locator('#formscard [data-form] input[value=no]').first().check(); await page.locator('#formscard [data-form] button.primary').first().click();
 await page.waitForFunction(() => window.__calls.some(c => c.fn === 'send_family_form'));
 ok((await calls('send_family_form'))[0].params.p_says === false, 'Family portal: a parent answers a form with a no, and nothing else is asked (0376)');
