@@ -135,7 +135,7 @@ end $do$;
 
 -- Teaching and Learning's side: a class in a term belongs to that term's session, inside the year's
 create or replace function learning_on_schedule_published(p_event bigint) returns void language plpgsql security definer set search_path = public as $$
-declare e jsonb; sess uuid; s jsonb; cls uuid; st jsonb; here uuid;
+declare e jsonb; sess uuid; s jsonb; cls uuid; here uuid;
 begin
   select payload into e from events where id = p_event;
   select id into sess from academic_sessions where kind = 'school_year' and starts_on = (e #>> '{year,starts_on}')::date and ends_on = (e #>> '{year,ends_on}')::date limit 1;
@@ -167,10 +167,11 @@ begin
         on conflict (org_id, class, person, role) do update set ends_on = null;
     end if;
     -- A student leaves a one-term class on its last day without anyone doing it
-    for st in select * from jsonb_array_elements(s -> 'students') loop
-      insert into class_enrollments (class, student, starts_on, ends_on) values (cls, (st ->> 'student')::uuid, (st ->> 'starts_on')::date, coalesce((st ->> 'ends_on')::date, case when s #>> '{term,ends_on}' is not null then greatest((st ->> 'starts_on')::date, (s #>> '{term,ends_on}')::date) end))
-        on conflict (org_id, class, student) do update set ends_on = excluded.ends_on;
-    end loop;
+    insert into class_enrollments (class, student, starts_on, ends_on)
+      select distinct on (x.student) cls, x.student, x.starts_on, coalesce(x.ends_on, case when s #>> '{term,ends_on}' is not null then greatest(x.starts_on, (s #>> '{term,ends_on}')::date) end)
+        from (select (k ->> 'student')::uuid student, (k ->> 'starts_on')::date starts_on, (k ->> 'ends_on')::date ends_on from jsonb_array_elements(s -> 'students') k) x
+       order by x.student, x.ends_on desc nulls first, x.starts_on desc                                    -- someone who left and came back has two seats: the open one counts
+      on conflict (org_id, class, student) do update set ends_on = excluded.ends_on where class_enrollments.ends_on is distinct from excluded.ends_on;
   end loop;
 end $$;
 revoke all on function learning_on_schedule_published(bigint), _terms_meet(uuid, uuid, uuid), _shared_room(text), _schedule_clashes(uuid, uuid[]) from public, anon, authenticated;

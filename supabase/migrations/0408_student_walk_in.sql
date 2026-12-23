@@ -230,5 +230,10 @@ on conflict (kind) do update set title = excluded.title, description = excluded.
 update import_kinds set in_pieces = true where kind in ('schedule_sections', 'course_requests');
 insert into app_stack_imports (stack, kind) values ('student_records', 'schedule_sections'), ('student_records', 'course_requests') on conflict do nothing;
 
+-- A whole campus or district at once can take longer than the few seconds a screen's call is given (0181)
+do $do$ declare f regprocedure; begin
+  foreach f in array array['publish_schedule(uuid,uuid)', 'run_scheduler(uuid,uuid)', 'plan_next_year(uuid)', 'rehearse_next_year(uuid)', 'start_next_year(uuid)', 'undo_next_year(uuid)']::regprocedure[] loop
+    execute format('alter function %s set statement_timeout = %L', f, '60s'); end loop;
+end $do$;
 revoke all on function _courses_now(uuid, uuid), _term_over(uuid, uuid), _leave_classes(uuid, uuid, date), sis_on_student_dropped(bigint), _send_sections(uuid, uuid, uuid[]), _fit_courses(jsonb, bigint[]), _load_schedule_section(jsonb), _load_course_request(jsonb) from public, anon, authenticated;
 select _hand_functions_to_app();
