@@ -90,7 +90,7 @@ struct StartDistrictView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    private func go(_ step: () async -> String?) async {
+    private func go(_ step: @MainActor () async -> String?) async {
         working = true
         defer { working = false }
         problem = await step()

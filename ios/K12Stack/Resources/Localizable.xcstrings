@@ -7032,6 +7032,26 @@
           }
         }
       }
+    },
+    "Load an Excel, Word or PDF list": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cargar una lista de Excel, Word o PDF"
+          }
+        }
+      }
+    },
+    "A CSV with these column names loads here. A list with other column names, or in Excel, Word or PDF, is matched for you first.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un CSV con estos nombres de columna se carga aquí. Una lista con otros nombres de columna, o en Excel, Word o PDF, primero se empareja por ti."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
