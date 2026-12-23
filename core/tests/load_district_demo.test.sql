@@ -128,7 +128,8 @@ select pg_temp.send('transportation_riders', jsonb_build_array(jsonb_build_objec
 select pg_temp.nobody(); call run_loads(20);
 select t_ok((select loaded = 1 and problems = 2 from load_jobs where id = :'id') and exists (select 1 from tr_assignments a join tr_runs u on u.id = a.run where a.rider = :'rider' and u.name = :'run' and a.ends_on is null), 'A rider is put on a run and stop');
 select pg_temp.as_(:'office');
-select p.employee_id as driver from tr_drivers d join people p on p.id = d.person where p.employee_id is not null limit 1 \gset
+update people set employee_id = 'DRV-1' where id = (select person from tr_drivers order by created_at, id limit 1);
+select 'DRV-1' as driver \gset
 select pg_temp.send('transportation_drivers', jsonb_build_array(jsonb_build_object('employee_id', :'driver', 'depot', (select name from tr_depots order by name limit 1), 'note', 'Loaded'), jsonb_build_object('employee_id', 'DEMO-0024'))) as id \gset
 select pg_temp.nobody(); call run_loads(20);
 select t_ok((select loaded = 1 and problems = 1 from load_jobs where id = :'id') and exists (select 1 from tr_drivers where note = 'Loaded'), 'A driver on file is updated, and someone outside Transportation is refused');

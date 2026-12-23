@@ -52,8 +52,12 @@ create index load_rows_waiting on load_rows (job, n) where state = 'Waiting';
 create index load_jobs_open on load_jobs (org_id, start_after) where status in ('Receiving', 'Waiting', 'Loading');
 revoke all on load_jobs, load_rows from anon, authenticated;   -- read through my_loads() and load_problems()
 
+-- Who is signed in rests on this table while a file loads, so a change to it is seen at once (0353)
+create trigger a_who_changed after insert or update or delete or truncate on load_jobs for each statement execute function _who_changed();
+alter table load_jobs enable always trigger a_who_changed;
+
 insert into settings (org_id, key, value, basis, category, label, description, value_type, owner, min_value, max_value)
-select o.id, x.key, x.value, 'District practice.', 'Loading data', x.label, x.about, 'number', 'architect', x.lo, x.hi
+select o.id, x.key, x.value, 'District practice.', 'District', x.label, x.about, 'number', 'architect', x.lo, x.hi
   from organizations o, (values
     ('load_night_hour', '20'::jsonb, 'Load files at night from (hour)', 'When someone sends a large file and picks tonight, loading starts at this hour in the district''s time zone.', 17, 23),
     ('load_keep_days', '14'::jsonb, 'Keep rows with a problem (days)', 'A row that loads is erased from the waiting list at once. A row with a problem is kept this many days so it can be fixed and sent again, and is then erased.', 1, 60)) x(key, value, label, about, lo, hi)
