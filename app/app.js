@@ -274,7 +274,7 @@ async function importPage({ stack }) {
         ${table(k.columns, [{ h: 'Column', html: c => `<code>${esc(c.name)}</code>` }, { h: 'Required', html: c => c.required ? pill('Required', 'warn') : '' }, { h: 'Type', k: 'type' }, { h: 'Help', k: 'help' }, { h: 'Example', k: 'example' }])}`) +
     (visitor ? card('Upload', `<p>${ours ? 'Load our made-up rows to see how it works.' : 'There are no made-up rows for this sheet. Try <b>Schools and buildings</b> or <b>Vendors</b>.'} The demo doesn't take a file of your own, so nobody's real records end up here.</p>
         <p class="row"><button class="ghost" id="check" ${ours ? '' : 'disabled'}>Check our ${ours?.length || ''} rows</button><button class="primary" id="load" disabled>Load</button></p>
-        <p class="small">To check a list of your own, <a href="#/setup">set up a practice district</a>. It reads the file on your device and sends none of it.</p><div id="result" role="status"></div>`) :
+        <p class="small">To check a list of your own, <a href="#/setup">set up a practice district</a>. It reads the file on your device and never sends what is in its rows.</p><div id="result" role="status"></div>`) :
     card('Upload', `<p>Your export has other column names, or is a Word file or a PDF? <a href="#/setup/${stack}/${k.kind}">Match its columns</a>.</p><form class="row"><label>Sheet (CSV or Excel)<input type="file" id="file" accept=".csv,.xlsx,.xls"></label>
           <button class="ghost" id="check" disabled>Check</button><button class="primary" id="load" disabled>Load</button></form><div id="result" role="status"></div>`)) + '<div id="loads"></div>';
   const big = await import('./loads.js'); big.loadsCard($('#loads'));

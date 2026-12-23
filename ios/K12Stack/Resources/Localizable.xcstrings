@@ -5463,22 +5463,42 @@
         }
       }
     },
-    "Your file is read on this phone and stays here. A practice district loads our made-up rows only.": {
+    "What is in your file stays on this phone. A practice district loads our made-up rows only.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu archivo se lee en este teléfono y se queda aquí. Un distrito de práctica solo carga nuestras filas inventadas."
+            "value": "Lo que hay en tu archivo se queda en este teléfono. Un distrito de práctica solo carga nuestras filas inventadas."
           }
         }
       }
     },
-    "Excel, CSV, Word or PDF. The phone reads it. Only the names of its columns are sent to find the right sheet, and only the columns you match are loaded.": {
+    "Excel, CSV, Word or PDF. The phone reads it. Your rows are sent when you press Check or Load, with only the columns you matched.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Excel, CSV, Word o PDF. El teléfono lo lee. Solo se envían los nombres de sus columnas para encontrar la hoja correcta, y solo se cargan las columnas que emparejes."
+            "value": "Excel, CSV, Word o PDF. El teléfono lo lee. Tus filas se envían cuando pulsas Comprobar o Cargar, solo con las columnas que emparejaste."
+          }
+        }
+      }
+    },
+    "To suggest where each column goes, we send two things. The first is the column names we know, such as \"room number\"; one we don't know is sent as \"column 7\". The second is the pattern of what is under each column, such as 99/99/9999 for a date.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para sugerir dónde va cada columna, enviamos dos cosas. La primera son los nombres de columna que conocemos, como \"room number\"; uno que no conocemos se envía como \"column 7\". La segunda es el patrón de lo que hay debajo de cada columna, como 99/99/9999 para una fecha."
+          }
+        }
+      }
+    },
+    "See exactly what was sent to suggest this": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver exactamente qué se envió para sugerir esto"
           }
         }
       }

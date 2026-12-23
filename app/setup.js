@@ -2,7 +2,8 @@
 // work for another program (docs/design/start-your-district.md). Loaded when #/setup is opened. The server decides who may do what.
 import { $, main, esc, rpc, sel, num, when, day, toast, bind, card, table, pill, head, openDialog, closeDialog, sb, plainError } from './ui.js';
 import { logo, themeBtn } from './brand.js';
-import { TAKES, readTables, shapes, secretColumns, applyMap, holes, csv } from './setup-files.js';
+import { TAKES, readTables, shapes, secretColumns, sendable, applyMap, holes, csv } from './setup-files.js';
+import { isPrivate } from './download.js';
 
 export const save = (name, text) => Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([text], { type: 'text/csv' })), download: name }).click();
 let css = false;
@@ -139,11 +140,13 @@ async function recent(box, kinds = null) {
 }
 
 // ---------- a file ----------
+const ASKED = 'To suggest where each column goes, we send two things. The first is the column names we know, such as "room number"; one we don\'t know is sent as "column 7". The second is the pattern of what is under each column, such as 99/99/9999 for a date.';
+let known = null;   // the column names K12 Stack knows (0562)
 async function loading(me, app, kind) {
   const practice = !!me.org?.practice, k = (await sel('import_kinds', 'kind,title,description,who,columns,in_pieces,no_undo', q => q.eq('kind', kind)))[0];
   if (!k) throw new Error('There is no such sheet.');
   shell(me, head(k.title, esc(k.description), `<button class="ghost" id="tpl">Blank sheet (CSV)</button>`) + nav + card('Your file', `<p>Use the export you already have. Its columns can have any names.</p><p><label>CSV, Excel, Word or PDF<input type="file" id="file" ${practice ? 'data-local' : ''} accept="${TAKES}"></label></p>
-    ${practice ? '<p class="small"><b>Your file stays on your device.</b> A practice district loads our made-up rows.</p><p><button class="primary" id="sample">Load our made-up rows</button></p>' : `<p class="small muted">Who can load it: ${esc(k.who)}. Your file is read on your device. Only the columns you match are sent.</p>`}`) + '<div id="flow" role="status"></div><div id="recent"></div>');
+    ${practice ? `<p class="small"><b>What is in your file stays on your device.</b> ${ASKED} That is all a practice district is sent. It loads our made-up rows.</p><p><button class="primary" id="sample">Load our made-up rows</button></p>` : `<p class="small muted">Who can load it: ${esc(k.who)}. Your file is read on your device. ${ASKED} Your rows are sent when you press Check, with only the columns you matched.</p>`}`) + '<div id="flow" role="status"></div><div id="recent"></div>');
   recent($('#recent'), [kind]);
   $('#tpl').onclick = () => save(`${kind}.csv`, csv(k.columns.map(c => c.name), [Object.fromEntries(k.columns.map(c => [c.name, c.example]))]));
   if (practice) $('#sample').onclick = async e => { e.target.disabled = true; try { const r = await sb.rpc('load_sample', { p_kind: kind }); const d = r.data; if (r.error || !d.allowed) throw new Error(r.error ? plainError(r.error) : d.reason || d.results?.find(x => !x.ok)?.message); toast(`${num(d.rows)} made-up rows loaded.`, 'ok'); location.hash = '#/setup'; } catch (err) { e.target.disabled = false; say(err); } };
@@ -159,15 +162,19 @@ async function loading(me, app, kind) {
 async function match(me, app, k, file, t, practice, box) {
   const secret = secretColumns(t); let tab = t;
   if (secret.length) tab = { ...t, headers: t.headers.filter(h => !secret.includes(h)) };   // it stays on this device
-  const m = await rpc('match_file', { p_headers: tab.headers, p_shapes: shapes(tab), p_kind: k.kind, p_app: app }), s = m.sheets[0], refused = [...secret, ...m.refused.map(r => r.header)], heads = tab.headers.filter(h => !refused.includes(h));
+  known ||= await rpc('known_headers');
+  const { sent, held } = sendable(tab.headers, known), theirs = Object.fromEntries(Object.entries(sent).map(([h, x]) => [x, h])), all = shapes(tab), ask = { p_headers: Object.values(sent), p_shapes: Object.fromEntries(Object.entries(sent).filter(([h]) => all[h]).map(([h, x]) => [x, all[h]])) };
+  const m = ask.p_headers.length ? await rpc('match_file', { ...ask, p_kind: k.kind, p_app: app }) : { sheets: [], refused: [] }, s = m.sheets[0], refused = [...secret, ...Object.keys(held), ...m.refused.map(r => theirs[r.header])], heads = tab.headers.filter(h => !refused.includes(h));
+  for (const x of Object.values(s?.map || {})) if (x.from) x.from = x.from.map(h => theirs[h]).filter(Boolean);
   const map = s?.map || {}, first = h => esc((t.rows.find(r => r[h]) || {})[h]?.slice(0, 40) || '');
-  const other = !Object.keys(map).length || s.score < 0.4 ? (await rpc('match_file', { p_headers: tab.headers, p_shapes: shapes(tab) })).sheets.find(x => x.kind !== k.kind && x.score > 0.6) : null;
+  const other = !Object.keys(map).length || s.score < 0.4 ? ask.p_headers.length && (await rpc('match_file', { p_headers: ask.p_headers, p_shapes: ask.p_shapes })).sheets.find(x => x.kind !== k.kind && x.score > 0.6) : null;
   const pick = c => { const at = map[c.name], v = at?.how === 'join' ? '+join' : at?.how === 'same' ? '+same' : at?.how ? `${at.how}:${at.from[0]}` : at?.from?.[0] || '';
     return `<select data-col="${esc(c.name)}" aria-label="Column for ${esc(c.name)}"><option value="">${c.required ? 'Choose a column' : 'Leave out'}</option>${at?.how === 'join' ? `<option value="+join" selected>${esc(at.from.join(' + '))}</option>` : ''}${['first', 'last'].includes(at?.how) ? `<option value="${esc(v)}" selected>${esc(at.from[0])} (${at.how} name)</option>` : ''}${heads.map(h => `<option value="${esc(h)}" ${v === h ? 'selected' : ''}>${esc(h)}</option>`).join('')}<option value="+same">The same for every row…</option></select>`; };
   box.innerHTML = card('Match the columns', `<p>${num(t.rows.length)} rows read from ${esc(file.name)}.${t.skipped.length ? ` ${num(t.skipped.length)} lines were left out (${esc([...new Set(t.skipped.map(x => x.why))].join('; '))}: line ${t.skipped.slice(0, 6).map(x => x.line).join(', ')}).` : ''}</p>
     ${t.unsure ? '<div class="notice">This came from a PDF, so look at a few rows before you load. A CSV or Excel export of the same report is safer.</div>' : ''}
     ${refused.length ? `<div class="notice"><b>Left on your device:</b> ${esc([...new Set(refused)].join(', '))}. K12 Stack does not take Social Security, bank, card or sign-in numbers.</div>` : ''}
     ${other ? `<div class="notice">This looks more like <a href="#/setup/${app}/${other.kind}">${esc(other.title)}</a>.</div>` : ''}
+    <details class="small"><summary>See exactly what was sent to suggest this</summary><p>${Object.entries(ask.p_shapes).map(([h, x]) => `${esc(h)}: <code>${esc(x)}</code>`).concat(ask.p_headers.filter(h => !(h in ask.p_shapes)).map(h => `${esc(h)}: empty`)).join('<br>') || 'Nothing.'}</p></details>
     <div class="tablewrap" tabindex="0" role="region" aria-label="Columns"><table><thead><tr><th scope="col">We need</th><th scope="col">Your column</th><th scope="col">First value</th></tr></thead><tbody>${k.columns.map(c => `<tr><td><b>${esc(c.name.replace(/_/g, ' '))}</b> ${c.required ? pill('Needed', 'warn') : ''}<div class="small muted">${esc(c.help || c.type || '')}</div></td><td>${pick(c)} ${map[c.name] && !map[c.name].sure && s.how !== 'saved' ? pill('Check this', 'warn') : ''}</td><td class="small" data-first="${esc(c.name)}">${map[c.name]?.from ? map[c.name].from.map(first).join(' ') : ''}</td></tr>`).join('')}</tbody></table></div>
     <p><button class="primary" id="check">${practice ? 'Check it on this device' : 'Check'}</button></p><div id="out"></div>`);
   const fixes = {};
@@ -180,7 +187,7 @@ async function match(me, app, k, file, t, practice, box) {
     const out = $('#out'), missing = k.columns.filter(c => c.required && !map[c.name]).map(c => c.name.replace(/_/g, ' '));
     if (missing.length) { out.innerHTML = `<div class="notice">Choose a column for: ${esc(missing.join(', '))}. If your file has none, pick "The same for every row".</div>`; return; }
     const rows = applyMap(t, map, fixes), empty = holes(rows, k.columns);
-    if (practice) { out.innerHTML = `<div class="notice"><b>${num(rows.length - empty.length)} of ${num(rows.length)} rows have everything they need.</b> ${empty.length ? `Row ${empty.slice(0, 8).map(x => x.row).join(', ')} is missing ${esc([...new Set(empty.flatMap(x => x.missing))].join(', ').replace(/_/g, ' '))}.` : ''} Your file stayed on your device. In your own district this button checks every row against the rules and loads it.</div>`; return; }
+    if (practice) { out.innerHTML = `<div class="notice"><b>${num(rows.length - empty.length)} of ${num(rows.length)} rows have everything they need.</b> ${empty.length ? `Row ${empty.slice(0, 8).map(x => x.row).join(', ')} is missing ${esc([...new Set(empty.flatMap(x => x.missing))].join(', ').replace(/_/g, ' '))}.` : ''} What is in your file stayed on your device. In your own district this button checks every row against the rules and loads it.</div>`; return; }
     out.innerHTML = '<p>Checking every row. Nothing is saved yet…</p>';
     const keep = Object.fromEntries(Object.entries(map).filter(([, x]) => x.from?.length));
     try {
@@ -189,7 +196,7 @@ async function match(me, app, k, file, t, practice, box) {
         const { sendFile } = await import('./loads.js'); await sendFile((f, p) => asEither(me, () => rpc(f, p)), k.kind, rows, file.name, false, (n, of) => { out.innerHTML = `<p>Sending ${num(n)} of ${num(of)} rows. Keep this page open until it says sent.</p>`; });
         out.innerHTML = '<div class="notice"><b>Sent.</b> It loads by itself now. You are told when it is done, and any row with a problem is listed to fix.</div>'; return; }
       const r = await one(rows, commit);
-      if (r.allowed && commit) { rpc('save_match', { p_kind: k.kind, p_headers: tab.headers, p_map: keep }).catch(() => {}); toast(`${num(r.rows)} rows loaded.`, 'ok'); location.hash = '#/setup'; return; }
+      if (r.allowed && commit) { rpc('save_match', { p_kind: k.kind, p_headers: ask.p_headers, p_map: Object.fromEntries(Object.entries(keep).map(([c, x]) => [c, { ...x, from: x.from.map(h => sent[h]) }])) }).catch(() => {}); toast(`${num(r.rows)} rows loaded.`, 'ok'); location.hash = '#/setup'; return; }
       result(r, rows, false);
     } catch (err) { out.innerHTML = `<div class="notice">${esc(err.message)}</div>`; }
   }
@@ -234,14 +241,15 @@ async function sending(me, app) {
 }
 
 // ---------- on every stack's screens ----------
-/** What an empty screen says in a district that is setting up, and a way to save the lists on any screen as a file. */
+const takesNow = {};   // does this person have a list of this stack to take out, asked once
+const takes = ctx => { const k = `${ctx.me?.org?.id} ${ctx.me?.person?.id} ${ctx.stack}`; if (!ctx.me?.person) return false; return takesNow[k] ??= rpc('my_exports', { p_app: ctx.stack }).then(l => Array.isArray(l) && l.length > 0).catch(() => { delete takesNow[k]; return false; }); };
+/** What an empty screen says in a district that is setting up, and where the lists of a private screen are taken out. */
 export async function onScreen(ctx, view, isDistrict) {
   const m = main(), page = m?.querySelector('.pagehead'); if (!page || view === 'Settings' || view === 'Import') return;
   if (isDistrict && m.querySelector('.empty')) { const h = await rpc('setup_hint', { p_app: ctx.stack, p_screen: view }).catch(() => null);
     if (h?.say && page.isConnected) page.insertAdjacentHTML('afterend', `<div class="notice" style="border-color:var(--brand);background:var(--brand-subtle)">${esc(h.say)}${h.kind && h.can_load ? ` <a href="#/setup/${esc(ctx.stack)}/${esc(h.kind)}">Load ${esc(h.title)}</a>` : ''}</div>`); }
-  const grids = [...m.querySelectorAll('.tablewrap > table')].filter(t => t.tBodies[0]?.rows.length); if (!grids.length || m.querySelector('[data-savelists]')) return;
-  m.insertAdjacentHTML('beforeend', '<p class="small"><button class="linkbtn" data-savelists>Save the lists on this screen as a file</button></p>');
-  m.querySelector('[data-savelists]').onclick = () => { const txt = c => c.innerText.replace(/\s+/g, ' ').trim(); let out = '', n = 0;
-    for (const t of m.querySelectorAll('.tablewrap > table')) { const heads = [...(t.tHead?.rows[0]?.cells || [])].map(txt), keep = heads.map((h, i) => h ? i : -1).filter(i => i >= 0), rows = [...t.tBodies[0].rows].map(r => Object.fromEntries(keep.map(i => [heads[i], r.cells[i] ? txt(r.cells[i]) || r.cells[i].textContent.trim() : '']))); if (rows.length) { out += (out ? '\r\n' : '') + csv(keep.map(i => heads[i]), rows); n += rows.length; } }
-    rpc('note_screen_export', { p_app: ctx.stack, p_screen: view, p_rows: n }).catch(() => {}); save(`${ctx.stack}-${view.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.csv`, out); };
+  // A list leaves a screen through the Download button, where someone cleared that screen (download.js). On any other screen a
+  // list may name or describe people, so this says where the same lists are taken out with a reason.
+  if (isPrivate(ctx.stack, view) && m.querySelector('.tablewrap > table') && !m.querySelector('[data-takelists]') && await takes(ctx) && page.isConnected)
+    m.insertAdjacentHTML('beforeend', `<p class="small muted" data-takelists>The lists on this screen aren't saved as a file, because they can name or describe people. <a href="#/setup/lists/${esc(ctx.stack)}">Lists to send</a> has the ones you may take out, and asks why when a list names people.</p>`);
 }

@@ -145,7 +145,7 @@ struct HomeView: View {
                 case let .measure(id): MeasureDetailView(id: id)
                 case .goals: GoalsView()
                 case let .screen(screen):
-                    AreaScreenView(screen: screen)
+                    AreaScreenView(screen: screen).modifier(ListsToSendMenu(screen: screen, person: model.me?.person))
                         .modifier(SetupHintBar(app: screen.stack, screen: screen.screen))
                 case let .payRun(id): PayRunView(id: id)
                 case let .payrollPerson(id): PayrollPersonView(id: id)

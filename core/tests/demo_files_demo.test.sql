@@ -45,7 +45,7 @@ select coalesce(string_agg(p.proname, ', ' order by p.proname), '') as open_ fro
     and p.proname not in ('add_load_rows',        -- adds to a load that start_load already refused
       'setup_import', 'stage_roster_pull',        -- call import_rows and oneroster_import
       'load_meter_readings', 'enter_scores',      -- a few lines a person types
-      'log_list_download', 'note_export', 'note_screen_export',   -- a count of rows
+      'log_list_download', 'note_export',   -- a count of rows
       'post_class_update', 'save_class_item', 'save_draft', 'set_assignment_files', 'submit_application', 'submit_work',   -- name files that would have been stored first
       'add_work_comment', 'attach_cloud_file', 'approve_pay_rate_file', 'decide_payroll_people', 'grievance_file', 'my_grievance_file', 'pf_save_review',
       'pir_file_open', 'pir_file_remove', 'pir_file_treat', 'pir_mark_add', 'pir_released_copy', 'public_records_file') \gset

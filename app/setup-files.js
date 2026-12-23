@@ -1,6 +1,6 @@
 // Any file to our sheets, on the person's own device (docs/design/start-your-district.md). A CSV, an Excel or Word file or a PDF
-// becomes a plain table here. The server is asked which sheet it is with the column names and the SHAPE of the values, never a
-// value (match_file, 0542). Only the matched columns are ever sent. The phone does the same (ios K12StackCore SetupFiles).
+// becomes a plain table here. The server is asked which sheet it is with the column names we know and the SHAPE of the values,
+// never a value and never a column name in the file's own words (match_file, 0542; sendable, 0562). Only the matched columns are ever sent. The phone does the same (ios K12StackCore SetupFiles).
 export const TAKES = '.csv,.tsv,.txt,.xlsx,.xls,.docx,.pdf';
 const MOST = 200000;
 
@@ -44,7 +44,7 @@ export function tableOf(raw, exact = false) {
   return { headers: headers.filter(Boolean), rows, skipped };
 }
 
-/** The commonest shape under each column: letters as one a, digits as 9. This and the names are all the server hears. */
+/** The commonest shape under each column: letters as one a, digits as 9. This and sendable's names are all the server hears. */
 export const shape = v => clean(v).slice(0, 40).replace(/[^\x00-\x7F]/g, 'a').replace(/[a-z]+/gi, 'a').replace(/\d/g, '9').replace(/[^a9@/.,:$()#+ -]/g, '.');
 export function shapes(t) {
   const out = {};
@@ -56,6 +56,24 @@ export function shapes(t) {
 const SSN = /(^|[\s,;:(])\d{3}-\d{2}-\d{4}([\s,;:).]|$)/;
 /** Columns that hold what looks like Social Security numbers. An account code can start the same way, so account columns pass. */
 export const secretColumns = t => t.headers.filter(h => !/account|budget|\bgl\b|code/i.test(h) && t.rows.some(r => SSN.test(r[h] || '')));
+
+// ---------- what the server is told a column is called (0562) ----------
+const plainName = h => String(h ?? '').toLowerCase().replace(/\[[^\]]*\]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();   // as _norm_header
+// Names that say identity, bank, card or sign-in numbers (as _header_refused): those columns stay here
+const REFUSED = [[/(^| )(ssn|ssn[0-9]*|soc sec.*|social security.*|social|itin|taxpayer id.*|tax id( number| no)?$|ein|fein|tin|passport.*|visa number|alien.*number)( |$)/, 'identity numbers'],
+  [/(^| )(routing.*|aba.*|iban|swift.*|bank account.*|direct deposit account.*|dd account.*|account no dd|card number|credit card.*|cvv|cvc|pin|password|passcode)( |$)/, 'bank, card or sign-in numbers']];
+/** What each column is called when the server is asked: a name K12 Stack already knows (known_headers), part of one with the
+ *  column's number, or "column 7". A file with no line of column names has a person's row there, and none of it is sent.
+ *  Gives { sent: { their header: the name sent }, held: { their header: why it stays here } }. */
+export function sendable(headers, known) {
+  const names = new Set(known.names), sent = {}, held = {}, used = new Set();
+  headers.forEach((h, i) => { const n = plainName(h); let s;
+    if (names.has(n) && !used.has(n)) s = n;
+    else { const no = REFUSED.find(([re]) => re.test(n)); if (no) { held[h] = no[1]; return; }
+      const part = known.parts.find(p => ` ${n} `.includes(` ${p} `)); s = `${part || 'column'} ${i + 1}`; }
+    used.add(s); sent[h] = s; });
+  return { sent, held };
+}
 
 const name = (v, part) => { const s = clean(v), c = s.indexOf(','); if (c > 0) return part === 'last' ? s.slice(0, c).trim() : s.slice(c + 1).trim().split(' ')[0];
   const w = s.split(' '); return part === 'last' ? w.slice(1).join(' ') || w[0] : w[0]; };

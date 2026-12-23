@@ -209,6 +209,7 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case made_up_rows
     case setup_hint
     case match_file
+    case known_headers
     case save_match
     case setup_import
     case recent_loads

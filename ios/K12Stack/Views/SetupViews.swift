@@ -618,7 +618,7 @@ struct SetupItemView: View {
         .task {
             // The sheet's own columns, asked for with no file: its name is all that is sent
             guard sheet == nil, let item = desk.item(id) else { return }
-            let empty = SetupTable(headers: ["Name"], rows: [])
+            let empty = SetupAsk(SetupTable(headers: ["Name"], rows: []), known: KnownHeaders(names: ["name"], parts: []))
             sheet = await SetupServer.ask(.match_file, SetupFiles.matchArgs(empty, kind: item.kind, app: nil)).reply.flatMap { SetupMatch(json: $0).sheets.first }
         }
     }

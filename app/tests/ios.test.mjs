@@ -114,7 +114,7 @@ const MAY_CALL = [
   // Start your district (0500, 0540 to 0545): the board, any file matched to our sheets by its column names and shapes
   // (never a value), a practice district, taking a load back, lists to send, work for another program, the API's settings.
   'setup_board', 'save_setup_task', 'open_stack', 'add_stacks', 'turn_off_stack', 'start_practice', 'name_cfo', 'set_setup_choice', 'use_practice',
-  'load_sample', 'made_up_papers', 'made_up_rows', 'setup_hint', 'match_file', 'save_match', 'setup_import', 'recent_loads', 'undo_load', 'my_exports',
+  'load_sample', 'made_up_papers', 'made_up_rows', 'setup_hint', 'match_file', 'known_headers', 'save_match', 'setup_import', 'recent_loads', 'undo_load', 'my_exports',
   'export_list', 'export_history', 'hand_over_list', 'mark_handed', 'answer_hand_over', 'take_in_hand_overs',
   'api_screen', 'set_api', 'set_api_stack', 'set_api_person', 'make_api_key', 'answer_api_key', 'cancel_api_key',
   'allow_api_private', 'stop_api_private', 'api_key_calls',
@@ -998,7 +998,7 @@ test('the home screen lists Stacks, nested and closed, by the website\'s names',
 });
 
 // Start your district: the first question is asked before there is a district to ask, so the phone holds its answers
-test('Start your district asks what the setup board asks, and a file is matched by its column names alone', () => {
+test('Start your district asks what the setup board asks, and a file is matched by the column names we know alone', () => {
   const phone = read('ios/Packages/K12StackCore/Sources/K12StackCore/SetupDistrict.swift');
   const table = phone.slice(phone.indexOf('// start of setup wants'), phone.indexOf('// end of setup wants'));
   const wants = Object.fromEntries([...table.matchAll(/app: "([a-z_]+)", want: "([^"]+)"/g)].map((m) => [m[1], m[2]]));
@@ -1007,11 +1007,16 @@ test('Start your district asks what the setup board asks, and a file is matched 
   const server = Object.fromEntries([...rows.matchAll(/^  \('([a-z_]+)', '((?:[^']|'')+)', '/gm)].map((m) => [m[1], m[2].replace(/''/g, "'")]));
   assert.equal(Object.keys(server).length, 17);
   assert.deepEqual(wants, server);
-  // What is sent to be matched is built from the headers and their shapes, and the rows go only from our own columns
+  // What is sent to be matched is the names we know and the shapes (SetupAsk, 0562), and the rows go only from our own columns
   const files = code(read('ios/Packages/K12StackCore/Sources/K12StackCore/SetupFiles.swift'));
   const args = /func matchArgs\([\s\S]*?\n    \}/.exec(files)?.[0] ?? '';
-  assert.match(args, /table\.headers/);
-  assert.doesNotMatch(args, /table\.rows/);
+  assert.match(args, /_ asked: SetupAsk[\s\S]*asked\.names[\s\S]*asked\.shapes/);
+  assert.doesNotMatch(args, /table/);
+  assert.match(/func saveArgs\([\s\S]*?\n    \}/.exec(files)?.[0] ?? '', /asked\.names[\s\S]*asked\.sentNames/);
+  // The same columns are held back on both, by the same words as the server's
+  const held = (s) => s.replace(/\s+/g, ''), web = read('app/setup-files.js'), server_ = read('supabase/migrations/0542_match_a_file.sql');
+  for (const words of ['ssn|ssn[0-9]*|soc sec.*|social security.*|social|itin|taxpayer id.*|tax id( number| no)?$|ein|fein|tin|passport.*|visa number|alien.*number', 'routing.*|aba.*|iban|swift.*|bank account.*|direct deposit account.*|dd account.*|account no dd|card number|credit card.*|cvv|cvc|pin|password|passcode'])
+    for (const [where, text] of [['phone', files], ['website', web], ['server', server_]]) assert.ok(held(text).includes(held(words)), `${where}: ${words.slice(0, 20)}`);
 });
 
 // Students and families (0550 to 0553)

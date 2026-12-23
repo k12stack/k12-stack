@@ -1,8 +1,8 @@
 import Foundation
 
 // Start your district: any file a district already has, read on the phone and matched to our sheets by the names of its
-// columns (0542). The file stays here. What goes to the server first is only each column's name and the shape of what is
-// under it ("a", "99/99/9999"), never a value. When the person loads the sheet, the rows are built with our columns
+// columns (0542). The file stays here. What goes to the server first is only the column names K12 Stack knows (0562) and the
+// shape of what is under each ("a", "99/99/9999"), never a value and never a column name in the file's own words. When the person loads the sheet, the rows are built with our columns
 // only, so a column nobody matched never leaves the phone.
 
 /// A sheet read from a file: the names of its columns, its rows, and the line of the file each row came from.
@@ -343,14 +343,98 @@ public enum SetupFiles {
         header.lowercased().range(of: #"account|acct|budget|code|(^|[^a-z])gl([^a-z]|$)"#, options: .regularExpression) != nil
     }
 
-    /// What match_file is asked: the names of the columns, the shape under each, and which sheet, when that is known.
-    public static func matchArgs(_ table: SetupTable, kind: String?, app: String?) -> JSONValue {
+    /// What match_file is asked: what each column is called, the shape under each, and which sheet, when that is known.
+    public static func matchArgs(_ asked: SetupAsk, kind: String?, app: String?) -> JSONValue {
         .object([
-            "p_headers": .array(table.headers.map { .string(String($0.prefix(200))) }),
-            "p_shapes": .object(shapes(table).reduce(into: [:]) { $0[String($1.key.prefix(200))] = .string($1.value) }),
+            "p_headers": .array(asked.names.map { .string($0) }),
+            "p_shapes": .object(asked.shapes.mapValues { .string($0) }),
             "p_kind": kind.map { .string($0) } ?? .null,
             "p_app": app.map { .string($0) } ?? .null,
         ])
+    }
+}
+
+/// The column names K12 Stack knows, from its own sheets and other programs' exports (known_headers, 0562).
+public struct KnownHeaders: Sendable, Equatable {
+    public var names: Set<String>
+    /// Our own columns' names, the longest first, looked for inside a longer one.
+    public var parts: [String]
+
+    public init(names: Set<String>, parts: [String]) {
+        self.names = names
+        self.parts = parts
+    }
+
+    public init?(json: JSONValue) {
+        let names = (json["names"]?.array ?? []).compactMap(\.string)
+        guard !names.isEmpty else { return nil }
+        self.init(names: Set(names), parts: (json["parts"]?.array ?? []).compactMap(\.string))
+    }
+}
+
+/// What the server is told about a file, and nothing else (0562, the same as sendable in app/setup-files.js). A column is
+/// called by a name K12 Stack already knows, by part of one with the column's number, or "column 7". A file with no line of
+/// column names has a person's row there, and none of it is sent.
+public struct SetupAsk: Sendable, Equatable {
+    /// The names sent, in the file's order.
+    public private(set) var names: [String] = []
+    /// The commonest shape under each of them.
+    public private(set) var shapes: [String: String] = [:]
+    /// Columns that stay here because their name says identity, bank, card or sign-in numbers.
+    public private(set) var held: [SetupMatch.Refused] = []
+    private var theirs: [String: String] = [:]
+    private var sent: [String: String] = [:]
+
+    public init(_ table: SetupTable, known: KnownHeaders) {
+        let all = SetupFiles.shapes(table)
+        for (i, header) in table.headers.enumerated() {
+            let plain = SetupAsk.plain(header)
+            let name: String
+            if known.names.contains(plain), theirs[plain] == nil {
+                name = plain
+            } else if let why = SetupAsk.refused(plain) {
+                held.append(SetupMatch.Refused(header: header, why: why))
+                continue
+            } else {
+                let part = known.parts.first { " \(plain) ".contains(" \($0) ") }
+                name = "\(part ?? "column") \(i + 1)"
+            }
+            names.append(name)
+            theirs[name] = header
+            sent[header] = name
+            if let shape = all[header] { shapes[name] = shape }
+        }
+    }
+
+    /// The server's answer, in the file's own column names again.
+    public func read(_ json: JSONValue) -> SetupMatch {
+        var match = SetupMatch(json: json)
+        match.refused = held + match.refused.compactMap { r in theirs[r.header].map { SetupMatch.Refused(header: $0, why: r.why) } }
+        for i in match.sheets.indices {
+            for key in match.sheets[i].map.keys { match.sheets[i].map[key]?.from = (match.sheets[i].map[key]?.from ?? []).compactMap { theirs[$0] } }
+        }
+        return match
+    }
+
+    /// The names sent for these columns of the file, for the match a district keeps.
+    func sentNames(_ headers: [String]) -> [String] { headers.compactMap { sent[$0] } }
+
+    /// One line for each column, exactly as it was sent.
+    public var lines: [String] { names.map { "\($0): \(shapes[$0] ?? "empty")" } }
+
+    /// As _norm_header on the server: letters and digits, small, with nothing in square brackets.
+    static func plain(_ header: String) -> String {
+        header.lowercased().replacingOccurrences(of: #"\[[^\]]*\]"#, with: "", options: .regularExpression)
+            .replacingOccurrences(of: "[^a-z0-9]+", with: " ", options: .regularExpression)
+            .trimmingCharacters(in: .whitespaces)
+    }
+
+    /// As _header_refused on the server.
+    static func refused(_ plain: String) -> String? {
+        func says(_ words: String) -> Bool { plain.range(of: "(^| )(\(words))( |$)", options: .regularExpression) != nil }
+        if says("ssn|ssn[0-9]*|soc sec.*|social security.*|social|itin|taxpayer id.*|tax id( number| no)?$|ein|fein|tin|passport.*|visa number|alien.*number") { return "identity numbers" }
+        if says("routing.*|aba.*|iban|swift.*|bank account.*|direct deposit account.*|dd account.*|account no dd|card number|credit card.*|cvv|cvc|pin|password|passcode") { return "bank, card or sign-in numbers" }
+        return nil
     }
 }
 
@@ -498,11 +582,15 @@ public struct SetupSheet: Sendable, Equatable, Identifiable {
         return (rows, lines)
     }
 
-    public func saveArgs(_ headers: [String]) -> JSONValue {
+    public func saveArgs(_ asked: SetupAsk) -> JSONValue {
         .object([
             "p_kind": .string(kind.kind),
-            "p_headers": .array(headers.map { .string($0) }),
-            "p_map": .object(map.filter { isMatched($0.key) }.mapValues(\.json)),
+            "p_headers": .array(asked.names.map { .string($0) }),
+            "p_map": .object(map.filter { isMatched($0.key) }.mapValues { match in
+                var match = match
+                match.from = asked.sentNames(match.from)
+                return match.json
+            }),
         ])
     }
 }
