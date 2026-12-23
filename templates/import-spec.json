@@ -3199,6 +3199,184 @@
   ]
  },
  {
+  "kind": "past_enrollments",
+  "title": "Earlier enrollments",
+  "who": "Student Services (Assistant Director and above)",
+  "description": "Where each student was enrolled in years that are over. Load Students and add the earlier school years under Enrollment first. The current year isn't touched. A row for the same student, year and first day replaces what is on file.",
+  "columns": [
+   {
+    "name": "student_number",
+    "required": true,
+    "type": "text",
+    "help": "The district's student number.",
+    "example": "S-1001"
+   },
+   {
+    "name": "school_year",
+    "required": true,
+    "type": "text",
+    "help": "The year's name on the Enrollment screen.",
+    "example": "2025-26"
+   },
+   {
+    "name": "campus_key",
+    "required": true,
+    "type": "location key",
+    "help": "",
+    "example": "RBE"
+   },
+   {
+    "name": "grade",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "3"
+   },
+   {
+    "name": "entered_on",
+    "required": true,
+    "type": "date",
+    "help": "First day.",
+    "example": "2025-08-13"
+   },
+   {
+    "name": "exited_on",
+    "required": true,
+    "type": "date",
+    "help": "Last day.",
+    "example": "2026-05-28"
+   },
+   {
+    "name": "entry_code",
+    "required": false,
+    "type": "text",
+    "help": "The district's own code.",
+    "example": ""
+   },
+   {
+    "name": "exit_code",
+    "required": false,
+    "type": "text",
+    "help": "The district's own code.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "past_grades",
+  "title": "Earlier final grades and credit",
+  "who": "Student Services (Assistant Director and above)",
+  "description": "Final grades and credit from earlier years, for transcripts, averages and graduation plans. One row for each course, or for each semester when credit is given by semester. A letter or pass mark is kept as it is and never averaged. A row for the same student, year, term and course replaces what is on file.",
+  "columns": [
+   {
+    "name": "student_number",
+    "required": true,
+    "type": "text",
+    "help": "The district's student number.",
+    "example": "S-1001"
+   },
+   {
+    "name": "school_year",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "2025-26"
+   },
+   {
+    "name": "term",
+    "required": false,
+    "type": "text",
+    "help": "Only when credit is by semester.",
+    "example": ""
+   },
+   {
+    "name": "course_code",
+    "required": false,
+    "type": "text",
+    "help": "The code in the course catalogue. Leave blank for a course it no longer has.",
+    "example": "ALG1"
+   },
+   {
+    "name": "course_title",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Algebra I"
+   },
+   {
+    "name": "subject",
+    "required": false,
+    "type": "text",
+    "help": "The subject graduation plans count it under.",
+    "example": "Mathematics"
+   },
+   {
+    "name": "final_grade",
+    "required": false,
+    "type": "number, letter or mark",
+    "help": "",
+    "example": "88"
+   },
+   {
+    "name": "credit_attempted",
+    "required": true,
+    "type": "number",
+    "help": "",
+    "example": "1"
+   },
+   {
+    "name": "credit_earned",
+    "required": true,
+    "type": "number",
+    "help": "",
+    "example": "1"
+   },
+   {
+    "name": "school",
+    "required": false,
+    "type": "text",
+    "help": "Another school's name when the credit came from there.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "past_absences",
+  "title": "Earlier absences",
+  "who": "Student Services (Assistant Director and above)",
+  "description": "Daily absences and tardies from years that are over. Load Attendance codes first. The current year isn't touched.",
+  "columns": [
+   {
+    "name": "student_number",
+    "required": true,
+    "type": "text",
+    "help": "The district's student number.",
+    "example": "S-1001"
+   },
+   {
+    "name": "day",
+    "required": true,
+    "type": "date",
+    "help": "",
+    "example": "2025-10-14"
+   },
+   {
+    "name": "code",
+    "required": true,
+    "type": "attendance code",
+    "help": "The district's own code.",
+    "example": "UA"
+   },
+   {
+    "name": "minutes_late",
+    "required": false,
+    "type": "number",
+    "help": "",
+    "example": ""
+   }
+  ]
+ },
+ {
   "kind": "planning_priorities",
   "title": "Strategic priorities",
   "who": "Planning and Accountability (Manager and above)",
