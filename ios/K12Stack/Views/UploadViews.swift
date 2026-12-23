@@ -57,6 +57,17 @@ struct UploadView: View {
         Section {
             NavigationLink(value: Route.invoiceUpload) { kindRow(.invoice, symbol: "doc.text") }
             NavigationLink(value: Route.quoteUpload) { kindRow(.quote, symbol: "tag") }
+            // Receiving is done on the dock, with or without a slip to scan (0379)
+            NavigationLink {
+                ReceiveOrdersView()
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Label("Receive an order", systemImage: "shippingbox")
+                    Text("Count what came line by line, or send something back.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
         } header: {
             Text("Or go straight to it")
         }
@@ -207,6 +218,43 @@ struct RecognizedSections: View {
 
 // MARK: The file
 
+/// Our made-up papers, for a visitor to the demo (0548).
+struct MadeUpFileMenu: View {
+    static let why: LocalizedStringKey = "The demo takes our made-up files only, so nobody's real records end up here."
+    @Environment(AppModel.self) private var model
+    var office = false
+    let use: (MadeUpFile) async -> Void
+    @State private var papers: [MadeUpFile] = []
+    @State private var asked = false
+
+    var body: some View {
+        Menu {
+            ForEach(MadeUpFile.fits(papers, office: office)) { paper in
+                Button(paper.title) { Task { await use(paper) } }
+            }
+        } label: {
+            Label("Use a made-up paper", systemImage: "doc.on.doc")
+                .frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .disabled(papers.isEmpty)
+        .task {
+            papers = await model.madeUpFiles()
+            asked = true
+        }
+        if asked, papers.isEmpty {
+            Text("The made-up papers could not be reached. Try again in a moment.").font(.footnote).foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// Said in place of a button that would take a visitor's own file or photo.
+struct NoFilesOfYourOwn: View {
+    var body: some View {
+        Label { Text(MadeUpFileMenu.why).font(.footnote) } icon: { Image(systemName: "lock.doc") }
+            .foregroundStyle(.secondary)
+    }
+}
+
 /// Pick the document: scan it with the camera, choose a PDF from Files, or choose a photo.
 struct DocumentPickerSection: View {
     let title: LocalizedStringKey
@@ -215,13 +263,19 @@ struct DocumentPickerSection: View {
     var office = false
     /// One large Scan button first, where picking the file is what the screen is for.
     var prominent = false
+    /// What happens to the file, said under the buttons.
+    var says: LocalizedStringKey = "The page is read on your phone to fill in the form. The file is kept with the record in your district's K12 Stack."
     let read: (PickedDocument) -> Void
 
+    @Environment(AppModel.self) private var model
     @State private var scanning = false
     @State private var importing = false
     @State private var photo: PhotosPickerItem?
     @State private var reading = false
     @State private var problem: String?
+
+    /// A visitor to the demo picks one of our papers here, and never a file of their own (0548).
+    private var visitor: Bool { model.me?.visitor == true }
 
     var body: some View {
         Section {
@@ -240,7 +294,20 @@ struct DocumentPickerSection: View {
             if reading {
                 ProgressView("Reading the page")
             }
-            if prominent, VNDocumentCameraViewController.isSupported {
+            if visitor {
+                MadeUpFileMenu(office: office) { paper in
+                    reading = true
+                    problem = nil
+                    do {
+                        take(try await model.madeUpDocument(paper))
+                    } catch {
+                        reading = false
+                        problem = Assistant.message(error)
+                    }
+                }
+                .disabled(reading)
+            }
+            if !visitor, prominent, VNDocumentCameraViewController.isSupported {
                 Button { scanning = true } label: {
                     Label(document == nil ? "Scan a document" : "Scan another", systemImage: "doc.viewfinder")
                         .font(.title3.weight(.semibold))
@@ -249,18 +316,20 @@ struct DocumentPickerSection: View {
                 .buttonStyle(.borderedProminent)
                 .disabled(reading)
             }
-            HStack {
-                if !prominent, VNDocumentCameraViewController.isSupported {
-                    Button { scanning = true } label: { Label("Scan", systemImage: "doc.viewfinder") }
+            if !visitor {
+                HStack {
+                    if !prominent, VNDocumentCameraViewController.isSupported {
+                        Button { scanning = true } label: { Label("Scan", systemImage: "doc.viewfinder") }
+                    }
+                    Spacer()
+                    Button { importing = true } label: { Label("Files", systemImage: "folder") }
+                    Spacer()
+                    PhotosPicker(selection: $photo, matching: .images) { Label("Photo", systemImage: "photo") }
                 }
-                Spacer()
-                Button { importing = true } label: { Label("Files", systemImage: "folder") }
-                Spacer()
-                PhotosPicker(selection: $photo, matching: .images) { Label("Photo", systemImage: "photo") }
+                .buttonStyle(.borderless)
+                .disabled(reading)
+                .frame(minHeight: prominent ? 44 : 0)
             }
-            .buttonStyle(.borderless)
-            .disabled(reading)
-            .frame(minHeight: prominent ? 44 : 0)
             if let problem {
                 Label(problem, systemImage: "exclamationmark.triangle.fill")
                     .foregroundStyle(.orange)
@@ -268,7 +337,7 @@ struct DocumentPickerSection: View {
         } header: {
             Text(title)
         } footer: {
-            Text("The page is read on your phone to fill in the form. The file is kept with the record in your district's K12 Stack.")
+            if visitor { Text(MadeUpFileMenu.why) } else { Text(says) }
         }
         .fullScreenCover(isPresented: $scanning) {
             DocumentCamera { pages in

@@ -85,6 +85,8 @@ struct RootView: View {
                 SecondStepView()
             case .ready:
                 HomeView()
+            case .family:
+                FamilyRootView()
             }
         }
         // A sensitive step asked for a fresh code (0288). Settings shows its own while it is open.
@@ -150,7 +152,7 @@ struct RootView: View {
                 Task { await model.reload() }
                 model.pickUpSharedPhoto()
             }
-            if phase == .background, model.phase == .ready {
+            if phase == .background, model.phase == .ready || model.phase == .family {
                 ApprovalNotifier.scheduleRefresh()
             }
         }

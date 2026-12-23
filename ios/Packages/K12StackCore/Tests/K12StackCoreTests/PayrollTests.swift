@@ -2,7 +2,7 @@ import XCTest
 @testable import K12StackCore
 
 /// Payroll on the phone (Payroll 0272): the Payroll screen, a pay run's card, Payroll setup and one person, all to
-/// read, and the Areas list that opens them. Payroll's steps stay on the website.
+/// read, and the Stacks list that opens them. Payroll's steps stay on the website.
 final class PayrollTests: XCTestCase {
     private func json(_ text: String) -> JSONValue { try! JSONValue.parse(Data(text.utf8)) }
 
@@ -84,14 +84,21 @@ final class PayrollTests: XCTestCase {
         XCTAssertEqual(person.facts.last?.1, "Sample Bank, account ending 1234")
     }
 
-    func testTheAreasListGroupsScreensByArea() {
+    func testTheStacksListGroupsScreensByStackAndNamesItAsTheWebsiteDoes() {
         let areas = AppArea.list(json(#"""
         [{"area": "Payroll", "screens": [{"stack": "business_office", "screen": "Payroll", "title": "Payroll", "symbol": "dollarsign.circle"},
                                          {"stack": "business_office", "screen": "Pay runs", "title": "Pay runs", "symbol": "list.bullet.rectangle"}]},
+         {"area": "Business and Finance", "screens": [{"stack": "business_office", "screen": "Settings", "title": "Settings"},
+                                                      {"stack": "business_office", "screen": "Budget", "title": "Budget"}]},
+         {"area": "Maintenance", "screens": [{"stack": "work_orders", "screen": "Parts", "title": "Parts"}]},
+         {"area": "Library", "screens": [{"stack": "library", "screen": "Overview", "title": "Overview"}]},
          {"area": "Empty", "screens": []}]
         """#))
-        XCTAssertEqual(areas.map(\.name), ["Payroll"])
-        XCTAssertEqual(areas.first?.screens.map(\.id), ["business_office/Payroll", "business_office/Pay runs"])
+        // Payroll is part of Business and Finance; a stack the app doesn't know yet keeps the server's name.
+        XCTAssertEqual(areas.map(\.name), ["Business and Finance", "Library", "Work Order"])
+        // Every screen is there once, with the stack's Settings after its work.
+        XCTAssertEqual(areas.first?.screens.map(\.id), ["business_office/Payroll", "business_office/Pay runs",
+                                                        "business_office/Budget", "business_office/Settings"])
     }
 
     func testPayrollStepsSayTheyAreOnTheWebsite() {

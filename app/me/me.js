@@ -4,10 +4,11 @@
 import { sb, $, esc, rpc, sel, toast, day, money, rec, openDialog, closeDialog } from '../ui.js';
 import { providerButtons, wireProviders } from '../signin.js';
 import { bellButton, wireBell } from '../notifications.js';
-import { logo, themeBtn } from '../brand.js';
+import { logo, themeBtn, settingsBtn } from '../brand.js';
 import { STACK_NAMES } from '../stacks.js';
-import { roleGroups, roleOf, stacksOf } from '../roles.js';
+import { roleGroups, roleOf, stacksOf, LENS } from '../roles.js';
 import { mountAssistant } from './assistant.js';
+import { dashboard } from './dash.js';
 import { worker, badge, phoneRow } from './push.js';
 import { modelRow } from './gemma.js';
 import { dueStatus, dueClass, dueWord, dueStyles } from '../due.js';
@@ -26,18 +27,25 @@ async function boot() {
   if (!session) { const { error } = await sb.auth.signInAnonymously(); if (error) return signIn(error.message); }
   if (!state.personas.length) { try { state.personas = await sel('demo_personas', 'key,label,stack,role_label,sort,person', q => q.order('sort')); } catch { /* not a demo project */ } }
   try { state.me = await rpc('whoami'); } catch { state.me = {}; }
+  if (state.me.architect_until) { location.replace('/#/core'); return; }   // working as System Architect (0354)
   // Your own district: the App is for your work, so use the hat that is not the System Architect
   if (isDistrict(state.me) && !hasPerson(state.me)) {
     const hat = (state.me.hats || []).find(h => h.level < 6);
     if (hat) { try { await rpc('switch_hat', { p_person: hat.person }); state.me = await rpc('whoami'); } catch (e) { return signIn(e.message); } }
   }
-  if (!hasPerson(state.me)) return signIn();
+  // A parent or a student has no staff side: their own page is the district's family or student page (0553)
+  const lens = !hasPerson(state.me) && (state.me?.lenses || []).find(l => l.kind === 'family' || l.kind === 'student');
+  if (lens && state.me.org?.slug) { location.replace(`/#/d/${/^sandbox-/.test(state.me.org.slug) ? 'demo' : state.me.org.slug}/${lens.kind}`); return; }
+  if (!hasPerson(state.me)) return signIn(null, state.me?.signed_in ? await whyNot() : null);
   await shell();
 }
 
+// Signed in, but nobody here: a staff access that ended or is paused says so (0350)
+async function whyNot() { try { return (await rpc('check_sign_in'))?.staff_ended || null; } catch (e) { return e.message; } }
+
 // ---------- sign-in: the demo's own providers, or one of the demo district's people ----------
-async function signIn(problem = null) {
-  const people = roleGroups(state.personas).flatMap(g => g.list).filter(p => p.person && p.stack !== 'core');   // each person once
+async function signIn(problem = null, ended = null) {
+  const people = roleGroups(state.personas).flatMap(g => g.list).filter(p => (p.person || LENS[p.key]) && p.stack !== 'core');   // each person once
   // The Orbit (docs/design/app.md, Look and motion): a core with four tilted rings, on true black in both themes
   $('#app').innerHTML = `<div class="me-wrap"><main class="me-signin" data-theme="dark"><div>
     <div class="me-orbit" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
@@ -45,7 +53,7 @@ async function signIn(problem = null) {
     <h1>Sign in to your work</h1>
     <p class="lead">One sign-in opens your to-dos for your role and your own employee file.</p>
     ${problem ? `<div class="notice">${esc(problem)}</div>` : ''}
-    ${state.me?.signed_in ? '<div class="notice">You are signed in, but no staff record is linked to this account yet. Ask your district\'s System Architect, or try the demo below.</div>' : await providerButtons()}
+    ${ended ? `<div class="notice">${esc(ended)}</div>` : state.me?.signed_in ? '<div class="notice">You are signed in, but no staff record is linked to this account yet. Ask your district\'s System Architect, or try the demo below.</div>' : await providerButtons()}
     ${people.length ? `<h2 class="dh">Or try the demo district as</h2><div class="me-personas">${people.map(p =>
       `<button type="button" data-persona="${esc(p.key)}">${esc(p.role_label || p.label)}<span>${esc(p.sees)}</span></button>`).join('')}</div>` : ''}
     <p class="small muted">No passwords. The demo district is synthetic, and your copy of it is private to you. <a href="https://github.com/k12stack/k12-stack/wiki" target="_blank" rel="noopener">Guide</a></p></div></main></div>`;
@@ -54,6 +62,7 @@ async function signIn(problem = null) {
 }
 async function actAs(key) {
   try { const r = await rpc('start_demo', { p_persona: key }); if (r && r.allowed === false) return toast(r.reason, 'bad'); } catch (e) { return toast(e.message, 'bad'); }
+  if (LENS[key]) { location.href = `/#/d/demo/${LENS[key]}`; return; }
   await boot();
 }
 async function signOut() {
@@ -63,7 +72,7 @@ async function signOut() {
 
 // ---------- the shell ----------
 // The demo's people, each once however many stacks they work in (app/roles.js)
-function demoRoles() { demoRoles.all ||= roleGroups(state.personas); return demoRoles.all.flatMap(g => g.list).filter(p => p.person && p.stack !== 'core'); }
+function demoRoles() { demoRoles.all ||= roleGroups(state.personas); return demoRoles.all.flatMap(g => g.list).filter(p => (p.person || LENS[p.key]) && p.stack !== 'core'); }
 // The stacks this person works in: a demo person's logins, or the stacks a district turned on for them
 const myStacks = me => (isDistrict(me) ? (me.apps || []).filter(id => id !== 'core') : stacksOf(state.personas, state.personas.find(p => p.key === me.persona))).filter(id => STACK_NAMES[id]);
 let bar = { person: null, el: null };
@@ -94,7 +103,7 @@ async function shell() {
   await (file ? employeeFile() : roleSide());
   // A link into a stack is a step in this person's work: the demo keeps the same person (app/app.js, boot)
   document.querySelectorAll('#main a[href^="/#/"]').forEach(a => a.addEventListener('click', () => keep.set('k12.from', 'app')));
-  $('#signout')?.addEventListener('click', signOut);
+  $('#settings')?.addEventListener('click', async () => (await import('../settings.js')).openSettings({ me, label: title, signOut }));
   await wireBell();
   // The assistant: where this person can go in the App, and whatever their stacks let them ask for (assistant.js)
   const to = (side, tab) => async () => { state.side = side; if (tab) state.tab = tab; keep.set('k12.me.side', side); keep.set('k12.me.tab', state.tab); await shell(); };
@@ -107,7 +116,7 @@ async function shell() {
     { label: 'your dashboard', words: ['dashboard', 'measures', 'numbers', 'how many'], run: to('role', 'dash') },
     { label: 'your employee file', words: ['employee file', 'pay stub', 'pay stubs', 'paystub', 'leave balance', 'my pay', 'paid'], run: to('file') }] });
 }
-const tools = () => `<span class="me-tools">${bellButton()}${themeBtn}<button class="themebtn" id="signout" type="button" aria-label="Sign out" title="Sign out"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></button></span>`;
+const tools = () => `<span class="me-tools">${bellButton()}${themeBtn}${settingsBtn}</span>`;
 
 // ---------- My role: two tabs. To-dos come straight from my_work() (Core, 0208); nothing can be ticked off here. ----------
 const appOf = link => (String(link || '').match(/^#\/([a-z_]+)/) || [])[1];
@@ -120,13 +129,24 @@ async function roleSide() {
       <button type="button" role="tab" class="me-tab" data-tab="todo" aria-selected="${!dash}">To-dos${n ? `<span class="me-count" aria-label="${n} open">${n > 99 ? '99+' : n}</span>` : ''}</button>
       <button type="button" role="tab" class="me-tab" data-tab="dash" aria-selected="${dash}">Dashboard</button></div>${tools()}</div>
     <div id="pane"></div>`;
-  document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { state.tab = b.dataset.tab; state.edit = false; keep.set('k12.me.tab', state.tab); shell(); }));
-  if (dash) await dashboard(); else toDos(w);
+  document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { state.tab = b.dataset.tab; state.edit = false; state.goals = false; keep.set('k12.me.tab', state.tab); shell(); }));
+  if (dash) await dashboard(state, shell); else toDos(w);
 }
 // Signatures wait in this list (0299): a document, your timesheet, an agreement offered to you, and the papers signed
 // on the website. Each opens its own signing page; the envelopes a person sent are one link away.
 const SIGNING = new Set(['core.signatures', 'people.timesheet_sign', 'learning.agreements', 'core.signoffs']);
-const workRow = () => { const l = myStacks(state.me); return l.length ? `<h2 class="me-workhead">Where you work</h2><nav class="me-work" aria-label="Where you work">${l.map(id => `<a href="/#/${esc(id)}">${esc(STACK_NAMES[id].replace(/ Stack$/, ''))}</a>`).join('')}</nav>` : ''; };
+// The stacks this person works in, one tap apart. A long list is folded, as the phone app's Stacks list is.
+const workRow = () => { const l = myStacks(state.me); if (!l.length) return '';
+  const nav = `<nav class="me-work" aria-label="Stacks">${l.map(id => `<a href="/#/${esc(id)}">${esc(STACK_NAMES[id].replace(/ Stack$/, ''))}</a>`).join('')}</nav>`;
+  return l.length > 8 ? `<details class="me-stacks"><summary>Stacks <span class="muted">${l.length}</span></summary>${nav}</details>` : `<h2 class="me-workhead">Stacks</h2>${nav}`; };
+// Help for every employee, and the district's other systems (0358, 0359). Technology keeps the list and says who sees each
+// link; a link opens that system's own page, and this page sends it nothing.
+const helpRow = () => `<h2 class="me-helphead">Help and people</h2><nav class="me-help" aria-label="Help and people"><a href="/#/campus/my-tickets">My tickets</a><a href="/#/campus/how-to-guides">How-to guides</a><a href="/#/campus/directory">Directory</a><a href="/#/campus/forms">Forms</a></nav>`;
+async function links(at) {
+  let l = []; try { l = await rpc('my_links'); } catch { return; }   // a server without them yet shows none
+  l = (Array.isArray(l) ? l : []).filter(x => /^https:\/\//i.test(x.address)); if (!l.length || !at) return;
+  at.innerHTML = `<h2 class="me-helphead">Other systems</h2><nav class="me-help" aria-label="Other systems">${l.map(x => `<a href="${esc(x.address)}" target="_blank" rel="noopener noreferrer" title="${esc([x.about, x.host].filter(Boolean).join(' · '))}">${esc(x.name)}<span class="sr"> (opens another site)</span></a>`).join('')}</nav>`;
+}
 function toDos(w) {
   const items = Array.isArray(w.items) ? w.items : [];
   dueStyles();
@@ -139,10 +159,10 @@ function toDos(w) {
     ${(w.unavailable || []).length ? `<div class="notice">Not shown right now: ${esc(w.unavailable.map(u => u.label).join('; '))}.</div>` : ''}
     <div class="me-list">${items.length ? items.map(row).join('') : w.problem ? '' : '<p class="me-empty">Nothing is waiting on you.</p>'}</div>
     <p class="me-scan"><button type="button" class="primary" id="scandoc">Scan a document</button></p>
-    <p class="small muted">A to-do leaves this list when the work is done in its stack. Open one to finish it. A signature you need to give is here too.</p>${workRow()}
+    <p class="small muted">A to-do leaves this list when the work is done in its stack. Open one to finish it. A signature you need to give is here too.</p>${helpRow()}<div id="links"></div>${workRow()}
     <p class="small"><a id="sentdocs" href="/#/signatures">Documents you sent or signed</a></p><div id="phone"></div><div id="model"></div>`;
   $('#sentdocs')?.addEventListener('click', () => keep.set('k12.from', 'app'));
-  phoneRow($('#phone')); modelRow($('#model'));
+  phoneRow($('#phone')); modelRow($('#model')); links($('#links'));
   $('#scandoc').addEventListener('click', async () => (await import('../doc-scan.js')).scanDocument({ demo: !isDistrict(state.me) }));   // 0310
   document.querySelectorAll('.me-list a.me-todo').forEach(a => a.addEventListener('click', e => { e.preventDefault();
     card(items.find(i => i.source === a.dataset.source && String(i.key) === a.dataset.key)); }));
@@ -163,28 +183,6 @@ async function card(i) {
     <p class="small muted">Nothing is decided here. ${i.link ? 'The decision is made on that screen, and this to-do leaves your list when it is done.' : 'It leaves your list when it is marked done where it was assigned.'}</p>`,
     d => { d.querySelector('#notnow').addEventListener('click', closeDialog);
       d.querySelector('.me-go')?.addEventListener('click', () => keep.set('k12.from', 'app')); });
-}
-
-// ---------- Dashboard: the measures stacks publish (my_measures, Core 0209). The App computes no number; each one
-// opens the records behind it. Which ones show is the person's own choice, saved in Core. ----------
-async function dashboard() {
-  let m; try { m = await rpc('my_measures'); } catch (e) { $('#pane').innerHTML = `<div class="notice">${esc(e.message)}</div>`; return; }
-  const all = Array.isArray(m.items) ? m.items : [], shown = all.filter(x => x.shown), max = Number(m.max) || 12;
-  const tone = x => x.tone === 'bad' ? ' bad' : x.tone === 'warn' ? ' warn' : '';
-  $('#pane').innerHTML = `<div class="me-row me-dashhead"><span class="small muted">${state.edit ? `Choose up to ${max}. Your choice is saved to your account.` : 'Your measures. Each number opens its records.'}</span>
-      ${all.length ? `<button type="button" class="ghost sm" id="customize">${state.edit ? 'Done' : 'Customize'}</button>` : ''}</div>
-    ${(m.unavailable || []).length ? `<div class="notice">Not shown right now: ${esc(m.unavailable.map(u => u.label).join('; '))}.</div>` : ''}
-    ${state.edit ? all.map(x => `<div class="me-row"><span><b>${esc(x.label)}</b><span class="small muted"> · ${esc(x.group || '')}</span></span>
-          <button type="button" class="ghost sm" data-pick="${esc(x.id)}" aria-pressed="${!!x.shown}">${x.shown ? 'Remove' : 'Add'}</button></div>`).join('')
-      : shown.length ? `<div class="me-tiles">${shown.map(x => `<a class="me-tile" href="/${esc(x.link)}"><span>${esc(x.label)}</span><b class="${tone(x).trim()}">${esc(x.value)}</b><span>${esc(x.group || '')}</span></a>`).join('')}</div>`
-      : `<p class="me-empty">${all.length ? 'No measures chosen. Use Customize to add some.' : 'No stack you work in publishes measures for your role yet.'}</p>`}`;
-  $('#customize')?.addEventListener('click', () => { state.edit = !state.edit; shell(); });
-  document.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', async () => {
-    const ids = shown.map(x => x.id), id = b.dataset.pick;
-    const next = ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id];
-    try { await rpc('save_my_measures', { p_ids: next }); } catch (e) { return toast(e.message, 'bad'); }
-    shell();
-  }));
 }
 
 // ---------- My employee file: the Employee Stack's own answer, my_day() ----------

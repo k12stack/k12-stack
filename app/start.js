@@ -4,6 +4,7 @@ import { $, esc, rpc, sel, toast, bind } from './ui.js';
 import { providerButtons, wireProviders } from './signin.js';
 import { OPERATIONS } from './stacks.js';
 import { logo, themeBtn } from './brand.js';
+import { CFO_SAYS, cfoNote } from './setup.js';
 
 export async function startPage({ state, account, bindAccount, later, open, COMMUNITY }) {
   document.body.className = 'launch';
@@ -38,6 +39,7 @@ export async function startPage({ state, account, bindAccount, later, open, COMM
           <div class="pickgroup">
             ${catalog.map(c => { const soon = c.status && c.status !== 'live';
               return `<label class="pick ${soon ? 'soon' : ''}"><input type="checkbox" name="stack" value="${c.app_id}" ${soon ? 'disabled' : c.app_id === 'work_orders' ? 'checked' : ''}><span><b>${esc(c.name)}</b>${soon ? ' <span class="badge">Coming soon</span>' : ''}<small>${esc(blurb(c.app_id))}</small></span></label>`; }).join('')}</div>
+          <p class="notice cfonote" hidden>${CFO_SAYS}</p>
         </fieldset>
         <label class="terms"><input type="checkbox" name="terms" required> 3. I agree to the <a href="https://k12stack.org/terms" target="_blank" rel="noopener">Terms of Service</a> and <a href="https://k12stack.org/privacy" target="_blank" rel="noopener">Privacy Policy</a>, and I won't load student records into the cloud pilot.</label>
         <p class="small">You'll be the System Architect (you set up Core) and the Director of each stack you pick, and you can switch between the two. Approvals still need a second person, so invite your team in Core › People.</p>
@@ -48,13 +50,14 @@ export async function startPage({ state, account, bindAccount, later, open, COMM
     try { const r = await rpc('choose_organization', { p_org: b.dataset.org }); if (r.allowed === false) return toast(r.reason, 'bad'); state.me = null; location.hash = '#/'; }
     catch (err) { toast(err.message, 'bad'); }
   });
+  if ($('#wizard')) cfoNote($('#wizard'), 'stack');
   $('#wizard')?.addEventListener('submit', async e => {
     e.preventDefault();
     const f = new FormData(e.target);
     try {
       const r = await rpc('create_organization', { p_name: f.get('name'), p_stacks: f.getAll('stack'), p_accept_terms: f.get('terms') === 'on' });
       if (r.allowed === false) return toast(r.reason, 'bad');
-      toast(`${f.get('name')} is ready.`, 'ok'); state.me = null; location.hash = '#/';
+      toast(`${f.get('name')} is ready.`, 'ok'); state.me = null; location.hash = f.getAll('stack').includes('business_office') ? '#/setup' : '#/';
     } catch (err) { toast(err.message, 'bad'); }
   });
 }

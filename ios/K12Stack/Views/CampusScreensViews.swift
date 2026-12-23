@@ -294,6 +294,7 @@ struct CampusMyDayView: View {
                 }
                 .accessibilityElement(children: .combine)
             }
+            NavigationLink("My courses") { CampusMyCoursesView() }
         } header: {
             Text("Required training")
         }
@@ -421,6 +422,7 @@ struct CampusQuickRequestForm: View {
     @Environment(\.dismiss) private var dismiss
     @State private var draft: CampusScreens.QuickRequest
     @State private var options: CampusScreens.RequestOptions?
+    @State private var guides: [StaffHelp.Guide] = []
     @State private var confirming = false
     @State private var working = false
     @State private var problem: String?
@@ -455,15 +457,18 @@ struct CampusQuickRequestForm: View {
                         }
                     }
                     Picker("How urgent", selection: $draft.priority) {
-                        ForEach(CampusScreens.urgencies, id: \.self) { level in
+                        ForEach(draft.urgencies, id: \.self) { level in
                             Text(level).tag(level)
                         }
                     }
                     TextField("Details (optional)", text: $draft.detail, axis: .vertical)
                 } footer: {
                     Text(kind == .workOrder
-                         ? "Critical means a safety problem: water, gas, power, a broken lock on an outside door. Maintenance sets the response time from how urgent it is."
+                         ? "Emergency means a safety problem: water, gas, power, a broken lock on an outside door. Maintenance sets the response time from how urgent it is."
                          : "Never put a password in a ticket. For a locked account, choose Account and access.")
+                }
+                GuideSuggestionsSection(guides: guides) {
+                    onSent("Glad that worked. Nothing was sent.")
                 }
                 let problems = draft.problems
                 if !problems.isEmpty {
@@ -494,6 +499,9 @@ struct CampusQuickRequestForm: View {
             }
         }
         .task { await loadOptions() }
+        .task(id: "\(draft.title)|\(draft.detail)") {
+            if let found = await GuideSuggestionsSection.look(title: draft.title, detail: draft.detail, workOrder: kind == .workOrder) { guides = found }
+        }
         .confirmationDialog(draft.readBack(campusName: campusName), isPresented: $confirming, titleVisibility: .visible) {
             Button(kind == .workOrder ? "Send to Maintenance" : "Send to IT") {
                 Task { await send() }
@@ -1728,12 +1736,16 @@ struct CampusApprovalView: View {
 // MARK: - Subs (the fill board)
 
 struct CampusSubsView: View {
+    @Environment(AppModel.self) private var model
     @State private var board: CampusScreens.FillBoard?
     @State private var problem: String?
     @State private var note: String?
     @State private var from = Date()
     @State private var to = Calendar.current.date(byAdding: .day, value: 14, to: Date()) ?? Date()
     @State private var posting = false
+
+    /// Human Resource is off here, so this stack keeps the substitutes too.
+    private var hrOff: Bool { model.me?.isOff("hr") == true }
 
     var body: some View {
         List {
@@ -1786,9 +1798,12 @@ struct CampusSubsView: View {
             }
             .disabled(b.positions.isEmpty)
             if b.positions.isEmpty {
-                Text("No positions with a sub type yet. HR sets the sub type on each position.").font(.footnote).foregroundStyle(.secondary)
+                Text(hrOff ? "No positions yet that a sub can fill. Load the Positions sheet first." : "No positions with a sub type yet. HR sets the sub type on each position.").font(.footnote).foregroundStyle(.secondary)
             }
             TimeSubDaysLink()
+            if hrOff {
+                NavigationLink { HRSubstitutesView() } label: { Label("Your substitutes", systemImage: "person.2") }
+            }
         } header: {
             Text("Who's on first")
         }
@@ -2292,7 +2307,7 @@ struct CampusAccessView: View {
                         }
                         ForEach(shown) { member in
                             NavigationLink {
-                                CampusPersonAccessView(person: member, canManage: team.canManage)
+                                CampusPersonAccessView(person: member, canManage: team.canManage, department: team.department, departmentName: team.departmentName)
                             } label: {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(member.name).fontWeight(.semibold)
@@ -2348,12 +2363,19 @@ struct CampusPersonAccessView: View {
     let canManage: Bool
     /// The stack whose access this is: the Employee Stack here, the Information Technology Stack on its Team screen.
     let app: String
+    /// The campus or department whose role can be ended here (0351), or nil when every staff member is listed.
+    let department: String?
+    let departmentName: String?
 
-    init(person: CampusScreens.TeamMember, canManage: Bool, app: String = "campus") {
+    init(person: CampusScreens.TeamMember, canManage: Bool, app: String = "campus", department: String? = nil, departmentName: String? = nil) {
         self.person = person
         self.canManage = canManage
         self.app = app
+        self.department = department
+        self.departmentName = departmentName
     }
+
+    @State private var endingRole = false
 
     @State private var matrix: CampusScreens.Matrix?
     @State private var problem: String?
@@ -2393,6 +2415,14 @@ struct CampusPersonAccessView: View {
                             Text(area.area)
                         }
                     }
+                    if canManage, department != nil {
+                        Section {
+                            Button("End their role here", role: .destructive) { endingRole = true }
+                                .disabled(working)
+                        } footer: {
+                            Text("They stop working here today. Their account and everything they did stay. If they are leaving the district, Human Resources records their last day.")
+                        }
+                    }
                 } else if let matrix {
                     Section { Text(matrix.reason ?? "Only someone who manages this team can see another person's access.").foregroundStyle(.secondary) }
                 } else if let problem {
@@ -2413,6 +2443,12 @@ struct CampusPersonAccessView: View {
         .confirmationDialog(changeWords, isPresented: pendingShown, titleVisibility: .visible, presenting: pending) { change in
             Button(change.effect == "grant" ? "Allow" : (change.effect == "deny" ? "Block" : "Use the default")) {
                 Task { await apply(change, reason: "") }
+            }
+            Button("Not yet", role: .cancel) {}
+        }
+        .confirmationDialog("End \(person.name)'s role at \(departmentName ?? "this place")?", isPresented: $endingRole, titleVisibility: .visible) {
+            Button("End the role", role: .destructive) {
+                Task { await endRole() }
             }
             Button("Not yet", role: .cancel) {}
         }
@@ -2508,6 +2544,25 @@ struct CampusPersonAccessView: View {
             let args: JSONValue = .object(["p_person": .string(person.id), "p_app": .string(app)])
             matrix = CampusScreens.Matrix(json: try await Backend.shared.call(.capability_matrix, args))
             problem = nil
+        } catch {
+            problem = Assistant.message(error)
+        }
+    }
+
+    private func endRole() async {
+        guard let department else { return }
+        working = true
+        defer { working = false }
+        do {
+            let reply = try await Backend.shared.call(.end_staff_role, CampusScreens.endRoleArgs(person: person.id, department: department))
+            let result = CampusScreens.roleEnded(reply)
+            if result.ok {
+                note = result.words
+                problem = nil
+            } else {
+                problem = result.words
+            }
+            await load()
         } catch {
             problem = Assistant.message(error)
         }

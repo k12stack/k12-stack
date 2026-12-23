@@ -14,6 +14,7 @@ struct ITTicketView: View {
     @State private var problem: String?
     @State private var done: String?
     @State private var note = ""
+    @State private var reply = ""
     @State private var logMinutes = 15
     @State private var supplyKey = ""
     @State private var supplyCount = 1
@@ -92,6 +93,13 @@ struct ITTicketView: View {
                         Label(problem, systemImage: "exclamationmark.triangle.fill")
                             .foregroundStyle(.orange)
                     }
+                }
+
+                if !card.replies.isEmpty || card.mayReply {
+                    TicketRepliesSection(replies: card.replies)
+                }
+                if card.mayReply {
+                    replySection(ticket, card)
                 }
 
                 if card.mayAssign {
@@ -325,7 +333,26 @@ struct ITTicketView: View {
         }
     }
 
+    /// A reply the person who sent the ticket reads (0358). A note stays IT's own.
+    @ViewBuilder private func replySection(_ ticket: ITTicket, _ card: ITTicketCard) -> some View {
+        Section {
+            TextField("Reply to \(CampusScreens.plain(ticket.requester))", text: $reply, axis: .vertical)
+            Button("Send reply") { Task { await sendReply(ticket, then: nil) } }
+                .disabled(StaffHelp.replyArgs(ticket.id, body: reply) == nil)
+            if !ticket.isDone, !card.sentByMe {
+                Button("Send and wait for their answer") { Task { await sendReply(ticket, then: .wait) } }
+                    .disabled(StaffHelp.replyArgs(ticket.id, body: reply) == nil)
+            }
+        }
+    }
+
     // MARK: Doing
+
+    private func sendReply(_ ticket: ITTicket, then: StaffHelp.After?) async {
+        guard let args = StaffHelp.replyArgs(ticket.id, body: reply, then: then) else { return }
+        await run(.reply_it_ticket, args, saying: "Sent. They are told.")
+        if problem == nil { reply = "" }
+    }
 
     private func supplyName(_ card: ITTicketCard) -> String {
         card.stock.first { $0.key == supplyKey }?.name ?? "supplies"

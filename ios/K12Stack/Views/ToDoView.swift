@@ -313,6 +313,34 @@ struct ToDoView: View {
             } footer: {
                 Text("Say who worked. A confirmed day goes to payroll at the substitute's daily rate.")
             }
+        case let .myTicket(id):
+            Section {
+                NavigationLink(value: Route.myTicket(id)) {
+                    Label("Read it and answer", systemImage: "bubble.left.and.bubble.right")
+                }
+            } footer: {
+                Text("IT can't go on until you answer. Your reply puts the ticket back to work.")
+            }
+        case .guideDesk:
+            Section {
+                NavigationLink {
+                    GuideDeskView()
+                } label: {
+                    Label("Open the guides on the way", systemImage: "text.book.closed")
+                }
+            } footer: {
+                Text("Read each one, then approve it or say what to change. Never one you wrote.")
+            }
+        case let .form(open):
+            Section {
+                NavigationLink {
+                    FormOpenView(open: open)
+                } label: {
+                    Label("Open it", systemImage: "list.clipboard")
+                }
+            } footer: {
+                Text("Fill it in or decide it here. Nobody approves their own.")
+            }
         case .myTeam:
             Section {
                 NavigationLink {
@@ -324,7 +352,16 @@ struct ToDoView: View {
                 Text("Enter the day the work was finished. It goes on the next check once you confirm it.")
             }
         case .web:
-            if let link = model.webLink(item.link) {
+            if let open = GovernanceScreens.desk(item.link), let screen = open.screen {
+                // A grievance to hear, records to sign for, a legal hold to read or review (0363, 0364).
+                Section {
+                    NavigationLink {
+                        GovernanceScreenView(stack: "governance", screen: screen, title: screen, ref: open.ref)
+                    } label: {
+                        Label("Open \(screen)", systemImage: "arrow.right.circle")
+                    }
+                }
+            } else if let link = model.webLink(item.link) {
                 Section {
                     Button {
                         openURL(link)

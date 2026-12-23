@@ -28,6 +28,7 @@ public enum TechnologyScreens {
     /// Said where the website's Add a collector button is.
     public static let collectorOnWebsite = "Adding a collector makes a one-time setup code, a secret shown only once, so it's done on the website."
     /// Said under the Finance step of a purchase.
+    public static let outsideOnWebsite = "Send it to your purchasing office. When they place it, write their order number on the website."
     public static let financeStep = "Purchasing in the Business Office checks the contract, the competitive threshold (TEC 44.031), the budget and the vendor's paperwork, then issues the purchase order."
 
     // MARK: Reading the server's answers
@@ -861,10 +862,13 @@ public enum TechnologyScreens {
         public var rec: Rec?
         /// The person's own to-do for this request, "source|key", when it is on their list.
         public var todo: String?
+        /// Asked for while Business and Finance was off, so the district's own purchasing office orders it.
+        public var outside: Bool
 
         init?(json: JSONValue) {
             guard let id = TechnologyScreens.text(json["id"]) else { return nil }
             self.id = id
+            outside = TechnologyScreens.flag(json["outside"])
             title = TechnologyScreens.text(json["title"]) ?? id
             amount = TechnologyScreens.number(json["amount"]) ?? 0
             status = TechnologyScreens.text(json["status"]) ?? ""
@@ -906,6 +910,8 @@ public enum TechnologyScreens {
 
     public struct Purchasing: Sendable, Equatable {
         public var allowed: Bool
+        /// Business and Finance is off (0522): the district's own purchasing office places the orders.
+        public var outside: Bool
         public var reason: String?
         public var requests: [Request]
         public var canApprove: Bool
@@ -917,6 +923,7 @@ public enum TechnologyScreens {
             allowed = json["allowed"]?.bool ?? false
             reason = TechnologyScreens.text(json["reason"])
             requests = (json["requests"]?.array ?? []).compactMap { Request(json: $0) }
+            outside = TechnologyScreens.flag(json["outside"])
             canApprove = TechnologyScreens.flag(json["can_approve"])
             finance = TechnologyScreens.flag(json["finance"])
             canPlace = TechnologyScreens.flag(json["can_place"])
@@ -931,7 +938,7 @@ public enum TechnologyScreens {
             switch r.stage {
             case "department": return canApprove ? nil : "Waiting for the IT Director."
             case "finance": return finance ? nil : "Waiting for Purchasing in the Business Office."
-            case "order": return canPlace ? nil : "Waiting for someone with IT purchasing rights."
+            case "order": return canPlace || r.outside ? nil : "Waiting for someone with IT purchasing rights."
             case "ordered": return canReceive ? nil : "Waiting to be received when it arrives."
             default: return nil
             }

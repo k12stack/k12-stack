@@ -1,0 +1,38 @@
+/* Class pages, turned-in work, rubrics and quizzes (app/pages/classroom.js, app/pages/quizzes.js, app/student-class.js) */
+.rich { max-width: 72ch; line-height: 1.6; } .rich p { margin: 0 0 10px; } .rich ul, .rich ol { margin: 0 0 10px; padding-left: 22px; } .rich h2, .rich h3, .rich h4, .rich h5 { margin: 14px 0 6px; font-size: 1.05rem; }
+.rich > :last-child { margin-bottom: 0; }
+.cfiles { list-style: none; margin: 6px 0; padding: 0; } .cfiles li { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; padding: 4px 0; }
+.gatherbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+.filebtn { position: relative; display: inline-flex; align-items: center; } .filebtn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; } .filebtn:focus-within { outline: 2px solid var(--brand); outline-offset: 2px; }
+.linkadd { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; margin-top: 8px; } .linkadd[hidden] { display: none; }
+.unit { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); margin: 0 0 16px; padding: 16px 18px; }
+.unit > .cardhead h2 { margin: 0; } .unit.closed { border-style: dashed; }
+.uitems { list-style: none; margin: 10px 0 0; padding: 0; } .uitems > li { border-top: 1px solid var(--line); padding: 10px 0; display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; }
+.uitems .what { min-width: 0; flex: 1; } .uitems h3 { font-size: 1rem; margin: 0; } .uitems .tools { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.updates { display: grid; gap: 10px; } .update { border-left: 3px solid var(--line); padding: 2px 0 2px 12px; } .update.pinned { border-color: var(--brand); }
+.desk { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start; }
+.deskside { position: sticky; top: 12px; display: grid; gap: 14px; } .deskside .card { margin: 0; }
+.desklist { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 12px; } .desklist button.on { background: var(--ink); color: var(--canvas); }
+.pageframe { position: relative; margin: 0 0 12px; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--paper); } .pageframe img, .pageframe canvas { display: block; width: 100%; height: auto; }
+.pageframe.placing { cursor: crosshair; }
+.pin { position: absolute; transform: translate(-50%, -50%); min-width: 28px; height: 28px; border-radius: 999px; border: 2px solid var(--surface); background: var(--brand); color: var(--on-brand); font: 600 13px/1 var(--body); cursor: pointer; padding: 0 6px; }
+.pin.on { background: var(--ink); color: var(--canvas); }
+.comments { list-style: none; margin: 0; padding: 0; } .comments li { padding: 8px 0; border-top: 1px solid var(--line); display: flex; gap: 8px; } .comments li:first-child { border-top: 0; } .comments .on { font-weight: 600; }
+.cno { flex: none; min-width: 24px; height: 24px; border-radius: 999px; background: var(--brand-subtle); color: var(--brand); font-weight: 600; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; }
+.savedlines { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; } .savedlines button { text-align: left; }
+.rub { border: 0; margin: 0 0 12px; padding: 0; } .rub legend { font-weight: 600; padding: 0; } .rublevels { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 6px; margin-top: 6px; }
+.rublevels label { border: 1px solid var(--line-strong); border-radius: 8px; padding: 8px; cursor: pointer; font-size: 14px; font-weight: 400; display: block; } .rublevels label:has(input:checked) { border-color: var(--brand); box-shadow: inset 0 0 0 1px var(--brand); background: var(--brand-subtle); color: var(--ink); }
+.rublevels b { display: block; } .deskside .rublevels { grid-template-columns: 1fr 1fr; }
+.qbox { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin: 0 0 14px; background: var(--surface); min-width: 0; } .qbox legend { padding: 0 6px; } .qtop { margin: 0 0 6px; }
+.qbox.right { box-shadow: inset 3px 0 0 var(--success); } .qbox.part { box-shadow: inset 3px 0 0 var(--warning); } .qbox.wrong { box-shadow: inset 3px 0 0 var(--danger); }
+.qprompt { font-size: 17px; margin-bottom: 10px; } label.qopt { display: flex; flex-direction: row; color: var(--ink); font-size: 16px; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; margin: 6px 0; cursor: pointer; font-weight: 400; min-height: 44px; } .qopt:has(input:checked) { border-color: var(--brand); background: var(--brand-subtle); }
+label.qopt input { margin: 4px 0 0; min-height: 0; width: auto; flex: none; } label.qline { color: var(--ink); font-size: 15px; display: grid; grid-template-columns: minmax(90px, 1fr) 2fr; gap: 10px; align-items: center; margin: 8px 0; } label.qline.full { display: block; } .qline.full textarea { width: 100%; }
+.qorder { padding-left: 24px; } .qorder li { padding: 6px 0; } .qorder li span { display: inline-block; min-width: 45%; margin-right: 8px; }
+.qclock { position: sticky; top: 0; z-index: 3; background: var(--surface); border-bottom: 1px solid var(--line); padding: 10px 0; display: flex; gap: 14px; justify-content: space-between; align-items: center; } .qclock b { font-variant-numeric: tabular-nums; }
+.qedit { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin: 0 0 12px; background: var(--surface); } .qedit .row { display: flex; gap: 8px; align-items: center; margin: 6px 0; } .qedit .row input[type=text] { flex: 1; min-width: 0; } .qedit .row input[type=radio], .qedit .row input[type=checkbox] { width: auto; min-height: 0; }
+.dist { display: grid; gap: 4px; } .dist div { display: grid; grid-template-columns: minmax(0, 1fr) 90px 28px; gap: 8px; align-items: center; font-size: 14px; } .dist i { display: block; height: 8px; border-radius: 4px; background: var(--line-strong); } .dist .right i { background: var(--success); }
+.rubedit .lv { display: grid; grid-template-columns: 70px 1fr 2fr auto; gap: 6px; margin: 4px 0; }
+.scorecol { width: 100px; }
+@media (max-width: 900px) { .desk { grid-template-columns: 1fr; } .deskside { position: static; } }
+@media (max-width: 640px) { .linkadd, label.qline { grid-template-columns: 1fr; } .uitems > li { flex-direction: column; } .rubedit .lv { grid-template-columns: 60px 1fr; } }
+#qf .grid2 > *, .qedit .grid2 > * { min-width: 0; } #qf select, .qedit select { max-width: 100%; width: 100%; }

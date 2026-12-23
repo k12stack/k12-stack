@@ -164,7 +164,7 @@ public enum RentalsScreens {
                 }
                 return "Waiting on Facility Rentals to approve or deny it. The renter is told either way."
             case "Approved":
-                if past { return "The event has passed. Facility Rentals closes it out on the website." }
+                if past { return "The event has passed. Facility Rentals closes it out on the close-out list." }
                 if balance > 0 {
                     return "Approved. The renter owes \(RentalsScreens.money(balance)); Facility Rentals records payments as they come in."
                 }
@@ -251,6 +251,8 @@ public enum RentalsScreens {
         public var reason: String?
         public var waiting: Int
         public var upcoming: Int
+        /// Events that are over and not closed out yet (0373).
+        public var toClose: Int
         public var billed: Double
         public var balanceDue: Double
         public var owing: Int
@@ -265,6 +267,7 @@ public enum RentalsScreens {
             reason = json["reason"]?.string
             waiting = Int(json["waiting"]?.number ?? 0)
             upcoming = Int(json["upcoming"]?.number ?? 0)
+            toClose = Int(json["to_close"]?.number ?? 0)
             billed = json["billed"]?.number ?? 0
             balanceDue = json["balance_due"]?.number ?? 0
             owing = Int(json["owing"]?.number ?? 0)

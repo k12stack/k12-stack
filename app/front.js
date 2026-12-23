@@ -3,7 +3,7 @@
 import { $, esc, rpc, toast, bind } from './ui.js';
 import { CORE, GROUPS, OPERATIONS, STACK_NAMES } from './stacks.js';
 import { logo, themeBtn } from './brand.js';
-import { roleGroups, roleOf } from './roles.js';
+import { roleGroups, roleOf, LENS } from './roles.js';
 
 const foot = ({ signupOpen, WIKI }) => `<footer class="lfoot">Free and district-owned. K12 Stack is open source under the AGPL-3.0 license. <a href="https://github.com/k12stack/k12-stack" target="_blank" rel="noopener">Source on GitHub</a> · <a href="${WIKI}" target="_blank" rel="noopener">Guide</a> · <a href="https://www.k12stack.org" target="_blank" rel="noopener">k12stack.org</a> · <a href="#/public">Public bond dashboard</a> · <a href="/prototype/">Original prototype</a> · <a href="#/start">${signupOpen ? 'Account sign-in · Start your district' : 'Account sign-in'}</a></footer>`;
 const none = (state, problem) => { if (state.personas.length === 0 && !problem) $('.hero').insertAdjacentHTML('beforeend', '<div class="notice dark">No demo logins are set up. Run <code>supabase/seed/demo.sql</code> in the demo project.</div>'); };
@@ -15,7 +15,7 @@ function roles(ctx, problem) {
   const { state, go, account, bindAccount, COMMUNITY } = ctx;
   const groups = roleGroups(state.personas), now = roleOf(groups, state.personas, state.me?.persona);
   const names = r => r.stacks.map(id => STACK_NAMES[id].replace(/ Stack$/, ''));
-  const uses = r => r.stacks.length > 10 ? 'Works across every stack' : names(r).join(' · ');
+  const uses = r => !names(r).length ? 'The family and student side' : r.stacks.length > 10 ? 'Works across every stack' : names(r).join(' · ');
   const label = r => r.role_label || r.label;
   const card = r => `<button type="button" class="role" data-role="${esc(r.key)}" data-find="${esc([label(r), r.sees, ...names(r)].join(' ').toLowerCase())}">
       <b>${esc(label(r))}</b><span>${esc(r.sees)}</span><small>${esc(uses(r))}</small></button>`;
@@ -26,6 +26,7 @@ function roles(ctx, problem) {
       <p>Choose a role, yours or one you\u2019re curious about. You\u2019ll see that person\u2019s to-dos and the work they do. No password, and your changes stay in your own private copy.</p>
       ${problem ? `<div class="notice dark">${esc(problem)}</div>` : ''}
       ${now ? `<p><button type="button" class="cta" data-role="${esc(now.key)}">Continue as ${esc(label(now))}</button></p>` : ''}
+      <p><a class="cta ghost" href="#/setup/new">Start your district</a></p>
       <label class="rolefind">Find a role<input type="search" id="rolefind" placeholder="Principal, bus driver, invoices\u2026" autocomplete="off"></label></section>
     <p id="norole" class="muted" role="status" hidden>No role matches that. Try another word, or <a href="#/all">browse by stack</a>.</p>
     ${groups.map(g => `<section class="rolegroup"><h2 class="grouphead">${esc(g.group)}</h2><div class="rolegrid">${g.list.map(card).join('')}</div></section>`).join('')}
@@ -51,7 +52,9 @@ function roles(ctx, problem) {
       // Already this person: nothing to switch
       if (state.me?.persona !== p.key) { const r = await rpc('start_demo', { p_persona: p.key }); if (r && r.allowed === false) throw new Error(r.reason); }
       // A person's day opens on their to-dos. The System Architect and an outside renter have none, so they open their stack.
-      if (p.person && p.stack !== 'core') location.href = '/me'; else go(p.stack);
+      // The demo's parent and student open their own page, not an employee's.
+      if (LENS[p.key]) location.hash = `#/d/demo/${LENS[p.key]}`;
+      else if (p.person && p.stack !== 'core') location.href = '/me'; else go(p.stack);
     } catch (err) { busy = false; el.innerHTML = was; el.removeAttribute('aria-busy'); toast(err.message, 'bad'); }
   });
   bindAccount();

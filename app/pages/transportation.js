@@ -8,7 +8,7 @@
 // person confirmed; the system reminds and never files (app/transportation-reports.js).
 // Every screen reads a server function; the browser never reads a tr_ table. Design: docs/design/transportation.md.
 // A rider's home and stop are restricted: no list shows them. They open one rider at a time, with a reason that is kept.
-import { main, esc, day, when, num, rpc, act, head, card, kpis, table, pill, bind, tabs, openDialog, closeDialog, formDialog, toast, checks, rec } from '../ui.js';
+import { main, esc, stackOn, day, when, num, rpc, act, head, card, kpis, table, pill, bind, tabs, openDialog, closeDialog, formDialog, toast, checks, rec } from '../ui.js';
 import { draw, corners, cornersText } from '../maps.js';
 import * as T from '../transportation-trips.js';   // field and activity trips (phase 8)
 import * as S from '../transportation-special.js'; // special transportation and incidents (phase 9)
@@ -234,6 +234,7 @@ const pages = {
   async Riders() {
     const [o, rt] = await Promise.all([soft(rpc('tr_riders'), null), soft(rpc('tr_routes'), {})]);
     if (!o) { main().innerHTML = head('Riders', NOT_YOURS); return; }
+    const sis = stackOn('student_records'), stackMayLoad = !sis && o.can_confirm;   // a Manager or above; the server decides
     const riders = o.riders || [], by = Object.fromEntries(riders.map(r => [r.id, r]));
     const runs = (rt.routes || []).filter(x => x.active).flatMap(x => (x.runs || []).filter(n => n.active).map(n => ({ ...n, route: x.name })));
     const acts = r => [
@@ -242,9 +243,9 @@ const pages = {
       o.can_route && r.enrolled ? `<button data-assign="${r.id}">Assign</button>` : '',
       o.can_reveal ? `<button data-reveal="${r.id}">Home and stop</button>` : '',
       o.can_route && r.review ? `<button data-clear="${r.id}">Checked</button>` : ''].join(' ');
-    main().innerHTML = head('Riders', `Each rider is a student in Student Records. Names are read from there when this screen opens; nothing is copied. ${o.sample ? SAMPLE + ' ' + esc(sampleNote) : ''}`,
-      o.can_route ? '<button id="sync">Bring in enrolled students</button>' : '') +
-      (o.share_on ? '' : card('Names are not shared', `<p>${esc(o.share_note || '')} Student Records turns the share on. Until then this list shows riders without names, and no new student becomes a rider by this button.</p>`)) +
+    main().innerHTML = head('Riders', `${sis ? 'Each rider is a student in Student Records. Names are read from there when this screen opens; nothing is copied.' : 'Who rides, from the list you load from your student system: number, name, grade and campus, and nothing else about a student.'} ${o.sample ? SAMPLE + ' ' + esc(sampleNote) : ''}`,
+      !sis ? (stackMayLoad ? '<button class="primary" id="addrider">Add a rider</button>' : '') : o.can_route ? '<button id="sync">Bring in enrolled students</button>' : '') +
+      (o.share_on || !sis ? '' : card('Names are not shared', `<p>${esc(o.share_note || '')} Student Records turns the share on. Until then this list shows riders without names, and no new student becomes a rider by this button.</p>`)) +
       card('Riders', table(riders, [
         { h: 'Rider', html: r => `${r.name ? esc(r.name) : '<span class="muted">Name not shared</span>'}${r.enrolled ? '' : ' ' + pill('No longer enrolled', 'warn')}${
           r.review ? `<div class="small">${pill('Look at this', 'bad')} ${esc(r.review)}</div>` : ''}` },
@@ -252,9 +253,13 @@ const pages = {
         { h: 'Category', html: elig },
         { h: 'To school', html: r => runCell(r, 'to_school', o.can_route) }, { h: 'From school', html: r => runCell(r, 'from_school', o.can_route) },
         { h: 'Home point', html: r => r.has_home ? pill('On file') : '<span class="muted">None</span>' },
-        { h: '', html: acts }], { empty: 'No riders yet. A student becomes a rider when Student Records enrolls them, once the share is on.' })) +
+        { h: '', html: acts }], { empty: sis ? 'No riders yet. A student becomes a rider when Student Records enrolls them, once the share is on.' : 'No riders yet. Load Bus riders from your student system on Import, or press Add a rider.' })) +
       card('About the category', `<p class="muted">The category is a person's answer: what it rests on, the measurement and how it was made. It says "Pause and confirm" until a Manager or above confirms it. A built-in estimate is never enough to confirm. Check opens what the record shows for one rider, beside what was read, and is where a Manager or above confirms. Plan-required transportation is recorded on Special transportation. School of origin is not recorded here yet. ${READING}</p>`);
     bind('#sync', 'click', () => act('tr_sync_riders', {}, r => `${r.added} added, ${r.ended} ended`));
+    bind('#addrider', 'click', () => formDialog('Add a rider', [{ name: 'n', label: 'Student number', required: true, full: true }, { name: 'f', label: 'First name', required: true }, { name: 'l', label: 'Last name', required: true },
+      { name: 'g', label: 'Grade' }, { name: 'c', label: 'Campus', type: 'select', options: (o.campuses || []).map(c => c.name), required: true }],
+      'Add the rider', f => act('tr_load_rider', { p_student_id: f.n, p_first: f.f, p_last: f.l, p_grade: f.g || null, p_campus: f.c }, r => r?.new === false ? 'That student was already here. The rider is updated.' : 'Rider added. Assign a run next.'),
+      'Only what a ride needs. Never write a health need, an address or a family matter here.'));
     bind('[data-check]', 'click', (e, el) => checkCard(by[el.dataset.check]));
     bind('[data-cat]', 'click', async (e, el) => { const r = by[el.dataset.cat], k = await soft(rpc('tr_eligibility_check', { p_rider: r.id }), null);
       if (k) recordForm(r, k); else toast('Your role does not include recording why a rider rides.', 'bad'); });
@@ -473,24 +478,27 @@ const pages = {
   async Drivers() {
     const o = await soft(rpc('tr_drivers'), null);
     if (!o) { main().innerHTML = head('Drivers', NOT_YOURS); return; }
-    const E = o.can_drivers, by = Object.fromEntries((o.drivers || []).map(d => [d.id, d]));
+    const hr = stackOn('hr'), E = o.can_drivers, by = Object.fromEntries((o.drivers || []).map(d => [d.id, d]));
     const cov = await soft(rpc('tr_coverage', { p_day: coverDay }), null);
     const req = (o.required || []).map(r => esc(r.name)).join(', ');
     const covRows = cov ? (cov.routes || []) : [], rBy = Object.fromEntries(covRows.map(r => [r.id, r]));
-    main().innerHTML = head('Drivers', `A driver is a person in the Transportation department. The name and the credentials come from Human Resource; nothing is copied and no number is shown. ${o.sample ? SAMPLE + ' ' + esc(sampleNote) : ''}`,
+    main().innerHTML = head('Drivers', `A driver is a person in the Transportation department. ${hr ? 'The name and the credentials come from Human Resource; nothing is copied and no number is shown.' : 'Record what each one holds and when it runs out. Never write a licence number here.'} ${o.sample ? SAMPLE + ' ' + esc(sampleNote) : ''}`,
       E ? '<button id="adddriver" class="primary">Name a driver</button>' : '') +
-      card('Drivers', `<p class="muted small">${req ? `A driver needs: ${req}. A driver missing one, or holding one that has expired, is not put on a route or a day's coverage. The district names these in Settings.` : 'No credential is named in Settings, so nobody is checked. Name the Human Resource credentials a driver needs there.'}</p>` +
+      card('Drivers', `<p class="muted small">${req ? `A driver needs: ${req}. A driver missing one, or holding one that has expired, is not put on a route or a day's coverage. The district names these in Settings.` : `No credential is named in Settings, so nobody is checked. ${hr ? 'Name the Human Resource credentials a driver needs there.' : 'Record what each driver holds first, then name the ones a driver must have in Settings.'}`}</p>` +
         table(o.drivers || [], [{ h: 'Driver', k: 'name' }, { h: 'Depot', k: 'depot_name' }, { h: 'Route', html: d => d.route ? esc(d.route) : '<span class="muted">None</span>' },
         { h: 'May drive today', html: d => F.checkCell(d.check) }, { h: 'Background check', html: d => F.clearedCell(d.check) },
-        { h: 'Status', html: d => pill(d.status, d.status === 'Active' ? 'ok' : '') }, { h: 'Note', k: 'note' }, { h: '', html: d => E ? `<button data-driver="${d.id}">Edit</button>` : '' }],
+        { h: 'Status', html: d => pill(d.status, d.status === 'Active' ? 'ok' : '') }, { h: 'Note', k: 'note' }, { h: '', html: d => E ? `<button data-driver="${d.id}">Edit</button>${hr ? '' : ` <button data-cred="${d.id}">Credential</button>`}` : '' }],
         { empty: 'No drivers named yet.' })) +
-      (cov ? card('Who drives each route', `<p class="muted small">From Human Resource's absences: a driver who is off leaves the route to cover. Why a driver is off is not shown here.</p>
+      (cov ? card('Who drives each route', `<p class="muted small">${hr ? 'From Human Resource\'s absences: a driver who is off leaves the route to cover. Why a driver is off is not shown here.' : 'Name a cover driver for a day when someone is off. Nothing here knows who is absent.'}</p>
         <label class="small">Day <input type="date" id="coverday" value="${esc(cov.day)}"></label>${cov.school_day ? '' : ' ' + pill('Not a school day')}` +
         table(covRows, [{ h: 'Route', k: 'name' }, { h: 'Driver', html: r => r.driver_name ? esc(r.driver_name) : '<span class="muted">None</span>' }, { h: 'That day', html: F.coverState },
           { h: '', html: r => cov.can_cover ? (F.hasCover(r) ? (F.needsCover(r) ? `<button data-cover="${r.id}">Cover</button> ` : '') + `<button data-uncover="${r.id}">Remove cover</button>` : F.needsCover(r) ? `<button data-cover="${r.id}">Cover</button>` : '') : '' }],
           { empty: 'No routes in use.', search: false })) : '') +
       card('What was read about drivers', `<p class="muted">Licences, certificates, physicals and record checks stay in Human Resource. This screen reads whether each credential the district names is on file and in date, and whether a background check is on file as cleared. It does not say a driver meets the law. ${READING}</p>` +
         (o.rules || []).map(rule).join(''));
+    bind('[data-cred]', 'click', (e, el) => { const d = by[el.dataset.cred]; formDialog(`What ${d.name} holds`, [{ name: 'c', label: 'Credential', required: true, full: true, placeholder: 'School bus certificate' },
+      { name: 'e', label: 'Expires', type: 'date' }, { name: 'i', label: 'Issued', type: 'date' }], 'Save',
+      f => act('tr_save_driver_credential', { p_driver: d.id, p_credential: f.c, p_expires: f.e || null, p_issued: f.i || null }, 'On file'), 'The name and the dates only. Never the number.'); });
     bind('#coverday', 'change', (e, el) => { coverDay = el.value || null; pages.Drivers(); });
     bind('[data-cover]', 'click', (e, el) => { const r = rBy[el.dataset.cover], opts = F.coverCandidates(cov, r);
       if (!opts.length) { toast('No driver is ready and free that day. A driver with a route of their own needs that route covered first.', 'bad'); return; }
@@ -649,7 +657,7 @@ const pages = {
         ((dr.runs_without || []).length ? `<p>${pill(`${dr.runs_without.length} run${dr.runs_without.length === 1 ? '' : 's'} with no drill this year`, 'warn')} ${esc(dr.runs_without.join(', '))}</p>` : '') +
         '<p><button id="adddrill">Record a drill</button></p>');
     bind('#addneed', 'click', () => {
-      if (!allR.length) { toast('No enrolled rider is listed yet. Riders come from Student Records.', 'bad'); return; }
+      if (!allR.length) { toast(stackOn('student_records') ? 'No enrolled rider is listed yet. Riders come from Student Records.' : 'No rider is listed yet. Load Bus riders on Import.', 'bad'); return; }
       formDialog('Which rider?', [{ name: 'rider', label: 'Rider', type: 'select', required: true, full: true,
         options: allR.map(r => ({ value: r.id, label: `${r.name || 'Name not shared'}, ${r.campus_name || ''}` })) }], 'Next',
         f => { const r = allR.find(x => x.id === f.rider); needForm({ rider: r.id, name: r.name }, o, null); });

@@ -183,6 +183,8 @@ public struct ImportKind: Sendable, Equatable, Identifiable {
     public var detail: String
     public var who: String
     public var columns: [Column]
+    /// Safe to load row by row, so a large file can be sent in parts (0356).
+    public var inPieces: Bool
     public var id: String { kind }
 
     public init?(json: JSONValue) {
@@ -191,6 +193,7 @@ public struct ImportKind: Sendable, Equatable, Identifiable {
         title = json["title"]?.string ?? kind
         detail = json["description"]?.string ?? ""
         who = json["who"]?.string ?? ""
+        inPieces = json["in_pieces"]?.bool ?? false
         columns = (json["columns"]?.array ?? []).compactMap { c in
             guard let name = c["name"]?.string else { return nil }
             return Column(name: name, required: c["required"]?.bool ?? false, type: c["type"]?.text ?? "",
@@ -217,6 +220,72 @@ public struct ImportKind: Sendable, Equatable, Identifiable {
             "p_commit": .bool(commit),
             "p_filename": .string(filename),
         ])
+    }
+}
+
+/// A large file (0356): sent in parts, loaded by the server now or tonight. Good rows are kept, and the rows with a
+/// problem are listed to fix and send again.
+public struct LargeFile: Sendable, Equatable, Identifiable {
+    /// More rows than this go as a large file. The server says the same.
+    public static let above = 5000
+    static let part = 2000
+
+    public var id: String
+    public var kind: String
+    public var title: String
+    public var filename: String
+    public var mine: Bool
+    public var by: String
+    public var total: Int
+    public var loaded: Int
+    public var problems: Int
+    public var left: Int
+    public var status: String
+    public var why: String
+    public var open: Bool
+
+    public init?(json: JSONValue) {
+        guard let id = json["id"]?.string else { return nil }
+        self.id = id
+        kind = json["kind"]?.string ?? ""
+        title = json["title"]?.string ?? kind
+        filename = json["filename"]?.string ?? ""
+        mine = json["mine"]?.bool ?? false
+        by = json["by"]?.string ?? ""
+        total = Int(json["total"]?.number ?? 0)
+        loaded = Int(json["loaded"]?.number ?? 0)
+        problems = Int(json["problems"]?.number ?? 0)
+        left = max(0, total - loaded - problems - Int(json["skipped"]?.number ?? 0))
+        status = json["status"]?.string ?? ""
+        why = json["why"]?.string ?? ""
+        open = json["open"]?.bool ?? false
+    }
+
+    public static func list(_ json: JSONValue) -> [LargeFile] { (json.array ?? []).compactMap(LargeFile.init(json:)) }
+
+    public static func startArgs(kind: String, rows: Int, filename: String, tonight: Bool) -> JSONValue {
+        .object(["p_kind": .string(kind), "p_total": .number(Double(rows)), "p_filename": .string(filename), "p_tonight": .bool(tonight)])
+    }
+
+    /// The parts to send, each numbered from the file's first row. A part sent twice counts once.
+    public static func parts(id: String, rows: [[String: String]]) -> [JSONValue] {
+        stride(from: 0, to: rows.count, by: part).map { from in
+            .object([
+                "p_id": .string(id),
+                "p_from": .number(Double(from + 1)),
+                "p_rows": .array(rows[from ..< min(from + part, rows.count)].map { row in .object(row.mapValues { .string($0) }) }),
+            ])
+        }
+    }
+
+    /// The rows with a problem as a sheet, with the reason in the last column. Text a spreadsheet would run is quoted.
+    public static func problemSheet(_ json: JSONValue) -> String {
+        let names = (json["columns"]?.array ?? []).compactMap { $0["name"]?.string }
+        let lines = (json["rows"]?.array ?? []).map { row -> String in
+            let values = names.map { row["data"]?[$0]?.text ?? "" } + [row["message"]?.text ?? ""]
+            return CSV.line(values.map(CSV.safe))
+        }
+        return ([CSV.line(names + ["problem"])] + lines).joined(separator: "\n") + "\n"
     }
 }
 
@@ -269,8 +338,11 @@ public enum CSV {
         var out: [[String: String]] = []
         for line in table.dropFirst() {
             var row: [String: String] = [:]
-            for (i, name) in names.enumerated() where !name.isEmpty {
-                row[name] = i < line.count ? line[i].trimmingCharacters(in: .whitespacesAndNewlines) : ""
+            // "problem" is the reason column of a file sent back to fix (LargeFile.problemSheet)
+            for (i, name) in names.enumerated() where !name.isEmpty && name != "problem" {
+                var value = i < line.count ? line[i].trimmingCharacters(in: .whitespacesAndNewlines) : ""
+                if value.hasPrefix("'"), let next = value.dropFirst().first, "=+-@".contains(next) { value.removeFirst() }
+                row[name] = value
             }
             if row.values.contains(where: { !$0.isEmpty }) { out.append(row) }
         }
@@ -279,7 +351,7 @@ public enum CSV {
     }
 
     /// Cells by line, with quoted values that hold commas, quotes ("") or line breaks.
-    static func cells(_ text: String) -> [[String]] {
+    static func cells(_ text: String, separator: Character = ",", keepBlank: Bool = false) -> [[String]] {
         var table: [[String]] = []
         var line: [String] = []
         var cell = ""
@@ -297,13 +369,13 @@ public enum CSV {
                 }
             } else if c == "\"" {
                 quoted = true
-            } else if c == "," {
+            } else if c == separator {
                 line.append(cell)
                 cell = ""
             } else if c == "\n" || c == "\r" || c == "\r\n" {
                 line.append(cell)
                 cell = ""
-                if line.count > 1 || !(line.first ?? "").isEmpty { table.append(line) }
+                if keepBlank || line.count > 1 || !(line.first ?? "").isEmpty { table.append(line) }
                 line = []
             } else {
                 cell.append(c)
@@ -311,6 +383,12 @@ public enum CSV {
             i += 1
         }
         return table
+    }
+
+    /// A value a spreadsheet would run as a formula, kept as words.
+    static func safe(_ value: String) -> String {
+        guard let first = value.first, "=+-@".contains(first), Double(value) == nil else { return value }
+        return "'" + value
     }
 
     static func line(_ values: [String]) -> String {

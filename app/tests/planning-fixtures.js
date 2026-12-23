@@ -1004,7 +1004,16 @@ export const PLANNING = {
   "copied_from": null,
   "draft_version": null,
   "can_copy_forward": true,
-  "copied_from_title": null
+  "copied_from_title": null,
+  "can_print": true,
+  "can_publish": true,
+  "public": {
+   "at": "2026-12-03T06:10:50.697116+00:00",
+   "by": "Imani Brooks",
+   "url": "https://app.k12stack.org/#/d/demo/plans/plan/32aebbd7-3f2f-4f49-8b07-e0cee83bbd6f",
+   "path": "32aebbd7-3f2f-4f49-8b07-e0cee83bbd6f"
+  },
+  "was_public": false
  },
  "pf_reviews_overview": {
   "sample": true,
@@ -2644,7 +2653,37 @@ export const PLANNING = {
   ],
   "allowed": true,
   "this_year": "2026-27",
-  "can_manage": true
+  "can_manage": true,
+  "awards": [
+   {
+    "id": "TITLE-I-DEMO",
+    "name": "Title I, Part A (demo)",
+    "opens": false,
+    "agency": "Texas Education Agency (demo)",
+    "amount": 450000,
+    "status": "Active",
+    "heard_at": "2026-12-23T06:09:50.29409+00:00",
+    "period_end": "2027-09-30",
+    "award_number": "DEMO-2027-TITLE-I",
+    "period_start": "2026-07-01",
+    "funding_source": "Federal through the state",
+    "listing_number": "84.010A"
+   },
+   {
+    "id": "TITLE-II-A-2026",
+    "name": "Title II, Part A, 2026 award (sample)",
+    "opens": false,
+    "agency": "Texas Education Agency",
+    "amount": 88000,
+    "status": "Active",
+    "heard_at": "2026-12-23T06:10:50.697116+00:00",
+    "period_end": "2027-09-30",
+    "award_number": "SAMPLE-2026-T2A",
+    "period_start": "2025-07-01",
+    "funding_source": "Federal through the state",
+    "listing_number": "84.367A"
+   }
+  ]
  },
  "fp_grant": {
   "id": "df9ad3b6-12d2-4433-8fa8-e842b0530fbc",
@@ -3897,7 +3936,38 @@ export const PLANNING = {
    }
   ],
   "restrictions": "Sample data. Schoolwide programs at both campuses.",
-  "director_name": "Rosa Delgado"
+  "director_name": "Rosa Delgado",
+  "awards": [
+   {
+    "id": "TITLE-I-DEMO",
+    "name": "Title I, Part A (demo)",
+    "opens": false,
+    "agency": "Texas Education Agency (demo)",
+    "amount": 450000,
+    "status": "Active",
+    "heard_at": "2026-12-23T06:09:50.29409+00:00",
+    "period_end": "2027-09-30",
+    "award_number": "DEMO-2027-TITLE-I",
+    "period_start": "2026-07-01",
+    "funding_source": "Federal through the state",
+    "listing_number": "84.010A"
+   },
+   {
+    "id": "TITLE-II-A-2026",
+    "name": "Title II, Part A, 2026 award (sample)",
+    "opens": false,
+    "agency": "Texas Education Agency",
+    "amount": 88000,
+    "status": "Active",
+    "heard_at": "2026-12-23T06:10:50.697116+00:00",
+    "period_end": "2027-09-30",
+    "award_number": "SAMPLE-2026-T2A",
+    "period_start": "2025-07-01",
+    "funding_source": "Federal through the state",
+    "listing_number": "84.367A"
+   }
+  ],
+  "award_record": null
  },
  "fp_my_evidence": {
   "mine": [
@@ -7425,5 +7495,1603 @@ export const PLANNING = {
     "description": "Graduates are ready for college, a career or military service."
    }
   ]
+ },
+ "pf_plan_paper": {
+  "foot": "Printed December 23, 2026 by Imani Brooks.",
+  "title": "District improvement plan, 2026-27, version 1",
+  "blocks": [
+   {
+    "k": "h1",
+    "x": "District improvement plan, 2026-27"
+   },
+   {
+    "k": "p",
+    "x": "Demo ISD. District improvement plan. School year 2026-27. Version 1."
+   },
+   {
+    "k": "note",
+    "x": "Sample data. The plan, its numbers and its names are made up."
+   },
+   {
+    "k": "facts",
+    "x": [
+     [
+      "Approved",
+      "September 19, 2026"
+     ],
+     [
+      "Approved by",
+      "Imani Brooks"
+     ],
+     [
+      "Board action",
+      "Performance objectives approved 7-0 (sample data), September 24, 2026"
+     ],
+     [
+      "Fingerprint",
+      "f80ea7e8a305d04820a4bdc8e163a3931ac55fb6ff45438b93913b9f38fcbc71"
+     ]
+    ]
+   },
+   {
+    "k": "h2",
+    "x": "What the plan is built on"
+   },
+   {
+    "k": "h3",
+    "x": "Attendance (a priority)"
+   },
+   {
+    "k": "p",
+    "x": "Attendance fell to 93.1 percent; grade 9 is lowest at 90.4 percent."
+   },
+   {
+    "k": "facts",
+    "x": [
+     [
+      "Where the finding comes from",
+      "Attendance report, prior year (sample data)"
+     ],
+     [
+      "Why, as the committee sees it",
+      "Absences are followed up late, after the fifth day."
+     ]
+    ]
+   },
+   {
+    "k": "h3",
+    "x": "Student achievement (a priority)"
+   },
+   {
+    "k": "p",
+    "x": "Grade 3 reading at Meets or above is 58 percent districtwide, and 41 percent for students who are economically disadvantaged."
+   },
+   {
+    "k": "facts",
+    "x": [
+     [
+      "Where the finding comes from",
+      "State assessment results, spring (sample data)"
+     ],
+     [
+      "Why, as the committee sees it",
+      "Small-group intervention time is uneven across campuses."
+     ]
+    ]
+   },
+   {
+    "k": "h3",
+    "x": "Staffing"
+   },
+   {
+    "k": "p",
+    "x": "Ninety-four percent of teachers returned this year."
+   },
+   {
+    "k": "facts",
+    "x": [
+     [
+      "Where the finding comes from",
+      "Human Resource staffing report (sample data)"
+     ]
+    ]
+   },
+   {
+    "k": "h3",
+    "x": "Stakeholder feedback"
+   },
+   {
+    "k": "p",
+    "x": "Parents ask for clearer information about course choices before grade 9."
+   },
+   {
+    "k": "facts",
+    "x": [
+     [
+      "Where the finding comes from",
+      "Parent survey, 412 responses (sample data)"
+     ]
+    ]
+   },
+   {
+    "k": "h2",
+    "x": "Goal 1. Every student reads on grade level"
+   },
+   {
+    "k": "p",
+    "x": "Close the grade 3 reading gap in three years."
+   },
+   {
+    "k": "facts",
+    "x": [
+     [
+      "Serves the priority",
+      "Early literacy"
+     ]
+    ]
+   },
+   {
+    "k": "h3",
+    "x": "Objective 1.1"
+   },
+   {
+    "k": "p",
+    "x": "Raise grade 3 reading at Meets or above from 58 percent to 70 percent."
+   },
+   {
+    "k": "facts",
+    "x": [
+     [
+      "Measure",
+      "State reading assessment, percent at Meets or above"
+     ],
+     [
+      "Who it is for",
+      "All grade 3 students"
+     ],
+     [
+      "Baseline",
+      "58%"
+     ],
+     [
+      "Target",
+      "70%"
+     ],
+     [
+      "Dates",
+      "August 25, 2026 to June 21, 2027"
+     ],
+     [
+      "Responsible",
+      "Theo Vance, Planning Specialist"
+     ]
+    ]
+   },
+   {
+    "k": "h4",
+    "x": "Strategy 1.1.1"
+   },
+   {
+    "k": "p",
+    "x": "Daily small-group reading intervention in kindergarten to grade 3, taught by trained interventionists."
+   },
+   {
+    "k": "facts",
+    "x": [
+     [
+      "Responsible",
+      "Theo Vance, Planning Specialist"
+     ],
+     [
+      "Department",
+      "Curriculum and Instruction"
+     ],
+     [
+      "Dates",
+      "September 4, 2026 to June 11, 2027"
+     ],
+     [
+      "How it is monitored",
+      "Every six weeks, at the campus data meeting"
+     ],
+     [
+      "How we will know it is working",
+      "Benchmark results at the start, middle and end of year"
+     ],
+     [
+      "Planned money",
+      "Title II, Part A, $10,000.00, fiscal year 2027; Title I, Part A, $25,000.00, fiscal year 2027; General Fund, $85,000.00, fiscal year 2027"
+     ]
+    ]
+   },
+   {
+    "k": "p",
+    "x": "Action steps on the day this was printed:"
+   },
+   {
+    "k": "list",
+    "x": [
+     "Train interventionists on the adopted reading materials, Theo Vance, done",
+     "Schedule a 30-minute intervention block at every elementary campus, Carmen Ruiz (synthetic), due December 3, 2026",
+     "Share middle-of-year benchmark results with principals, Theo Vance, due January 13, 2027"
+    ]
+   },
+   {
+    "k": "h4",
+    "x": "Strategy 1.1.2"
+   },
+   {
+    "k": "p",
+    "x": "A summer reading program for students entering grades 1 to 3 who are below benchmark."
+   },
+   {
+    "k": "facts",
+    "x": [
+     [
+      "Responsible",
+      "Imani Brooks, Director of Planning and Accountability"
+     ],
+     [
+      "Department",
+      "Curriculum and Instruction"
+     ],
+     [
+      "Dates",
+      "May 22, 2027 to July 11, 2027"
+     ],
+     [
+      "How it is monitored",
+      "Weekly during the program"
+     ],
+     [
+      "How we will know it is working",
+      "Entry and exit screening"
+     ]
+    ]
+   },
+   {
+    "k": "h2",
+    "x": "Goal 2. Students are in school every day"
+   },
+   {
+    "k": "facts",
+    "x": [
+     [
+      "Serves the priority",
+      "Every day counts"
+     ]
+    ]
+   },
+   {
+    "k": "h3",
+    "x": "Objective 2.1"
+   },
+   {
+    "k": "p",
+    "x": "Raise the district attendance rate from 93.1 percent to 95 percent."
+   },
+   {
+    "k": "facts",
+    "x": [
+     [
+      "Measure",
+      "Attendance rate, year to date"
+     ],
+     [
+      "Who it is for",
+      "All students"
+     ],
+     [
+      "Baseline",
+      "93%"
+     ],
+     [
+      "Target",
+      "95%"
+     ],
+     [
+      "Dates",
+      "August 25, 2026 to June 21, 2027"
+     ],
+     [
+      "Responsible",
+      "Imani Brooks, Director of Planning and Accountability"
+     ]
+    ]
+   },
+   {
+    "k": "h4",
+    "x": "Strategy 2.1.1"
+   },
+   {
+    "k": "p",
+    "x": "Call home on the second absence, and meet with the family on the fifth."
+   },
+   {
+    "k": "facts",
+    "x": [
+     [
+      "Responsible",
+      "Imani Brooks, Director of Planning and Accountability"
+     ],
+     [
+      "Department",
+      "Student Services"
+     ],
+     [
+      "Dates",
+      "September 4, 2026 to June 11, 2027"
+     ],
+     [
+      "How it is monitored",
+      "Monthly"
+     ],
+     [
+      "How we will know it is working",
+      "Attendance rate by campus and grade"
+     ],
+     [
+      "Planned money",
+      "General Fund, $18,000.00, fiscal year 2027"
+     ]
+    ]
+   },
+   {
+    "k": "h2",
+    "x": "Goal 3. Families know their choices"
+   },
+   {
+    "k": "facts",
+    "x": [
+     [
+      "Serves the priority",
+      "Ready for what comes next"
+     ]
+    ]
+   },
+   {
+    "k": "h3",
+    "x": "Objective 3.1"
+   },
+   {
+    "k": "p",
+    "x": "Raise the share of grade 8 families who attend a course-planning night from 35 percent to 60 percent."
+   },
+   {
+    "k": "facts",
+    "x": [
+     [
+      "Measure",
+      "Sign-in sheets against grade 8 enrollment"
+     ],
+     [
+      "Who it is for",
+      "Grade 8 families"
+     ],
+     [
+      "Baseline",
+      "35%"
+     ],
+     [
+      "Target",
+      "60%"
+     ],
+     [
+      "Dates",
+      "August 25, 2026 to April 22, 2027"
+     ],
+     [
+      "Responsible",
+      "Imani Brooks, Director of Planning and Accountability"
+     ]
+    ]
+   },
+   {
+    "k": "h4",
+    "x": "Strategy 3.1.1"
+   },
+   {
+    "k": "p",
+    "x": "Hold a course-planning night at each middle school with counselors, covering admissions and financial aid."
+   },
+   {
+    "k": "facts",
+    "x": [
+     [
+      "Responsible",
+      "Imani Brooks, Director of Planning and Accountability"
+     ],
+     [
+      "Department",
+      "Student Services"
+     ],
+     [
+      "Dates",
+      "November 23, 2026 to April 2, 2027"
+     ],
+     [
+      "How it is monitored",
+      "After each event"
+     ],
+     [
+      "How we will know it is working",
+      "Attendance and a short exit survey"
+     ]
+    ]
+   },
+   {
+    "k": "h2",
+    "x": "Planned money, by source"
+   }
+  ],
+  "allowed": true,
+  "made_at": "2026-12-23T06:13:28.477001+00:00"
+ },
+ "public_plans": {
+  "plan": {
+   "id": "32aebbd7-3f2f-4f49-8b07-e0cee83bbd6f",
+   "title": "District improvement plan, 2026-27",
+   "blocks": [
+    {
+     "k": "h1",
+     "x": "District improvement plan, 2026-27"
+    },
+    {
+     "k": "p",
+     "x": "Demo ISD. District improvement plan. School year 2026-27. Version 1."
+    },
+    {
+     "k": "note",
+     "x": "Sample data. The plan, its numbers and its names are made up."
+    },
+    {
+     "k": "facts",
+     "x": [
+      [
+       "Approved",
+       "September 19, 2026"
+      ],
+      [
+       "Board action",
+       "Performance objectives approved 7-0 (sample data), September 24, 2026"
+      ]
+     ]
+    },
+    {
+     "k": "h2",
+     "x": "What the plan is built on"
+    },
+    {
+     "k": "h3",
+     "x": "Attendance (a priority)"
+    },
+    {
+     "k": "p",
+     "x": "Attendance fell to 93.1 percent; grade 9 is lowest at 90.4 percent."
+    },
+    {
+     "k": "facts",
+     "x": [
+      [
+       "Where the finding comes from",
+       "Attendance report, prior year (sample data)"
+      ],
+      [
+       "Why, as the committee sees it",
+       "Absences are followed up late, after the fifth day."
+      ]
+     ]
+    },
+    {
+     "k": "h3",
+     "x": "Student achievement (a priority)"
+    },
+    {
+     "k": "p",
+     "x": "Grade 3 reading at Meets or above is 58 percent districtwide, and 41 percent for students who are economically disadvantaged."
+    },
+    {
+     "k": "facts",
+     "x": [
+      [
+       "Where the finding comes from",
+       "State assessment results, spring (sample data)"
+      ],
+      [
+       "Why, as the committee sees it",
+       "Small-group intervention time is uneven across campuses."
+      ]
+     ]
+    },
+    {
+     "k": "h3",
+     "x": "Staffing"
+    },
+    {
+     "k": "p",
+     "x": "Ninety-four percent of teachers returned this year."
+    },
+    {
+     "k": "facts",
+     "x": [
+      [
+       "Where the finding comes from",
+       "Human Resource staffing report (sample data)"
+      ]
+     ]
+    },
+    {
+     "k": "h3",
+     "x": "Stakeholder feedback"
+    },
+    {
+     "k": "p",
+     "x": "Parents ask for clearer information about course choices before grade 9."
+    },
+    {
+     "k": "facts",
+     "x": [
+      [
+       "Where the finding comes from",
+       "Parent survey, 412 responses (sample data)"
+      ]
+     ]
+    },
+    {
+     "k": "h2",
+     "x": "Goal 1. Every student reads on grade level"
+    },
+    {
+     "k": "p",
+     "x": "Close the grade 3 reading gap in three years."
+    },
+    {
+     "k": "facts",
+     "x": [
+      [
+       "Serves the priority",
+       "Early literacy"
+      ]
+     ]
+    },
+    {
+     "k": "h3",
+     "x": "Objective 1.1"
+    },
+    {
+     "k": "p",
+     "x": "Raise grade 3 reading at Meets or above from 58 percent to 70 percent."
+    },
+    {
+     "k": "facts",
+     "x": [
+      [
+       "Measure",
+       "State reading assessment, percent at Meets or above"
+      ],
+      [
+       "Who it is for",
+       "All grade 3 students"
+      ],
+      [
+       "Baseline",
+       "58%"
+      ],
+      [
+       "Target",
+       "70%"
+      ],
+      [
+       "Dates",
+       "August 25, 2026 to June 21, 2027"
+      ],
+      [
+       "Responsible",
+       "Planning Specialist"
+      ]
+     ]
+    },
+    {
+     "k": "h4",
+     "x": "Strategy 1.1.1"
+    },
+    {
+     "k": "p",
+     "x": "Daily small-group reading intervention in kindergarten to grade 3, taught by trained interventionists."
+    },
+    {
+     "k": "facts",
+     "x": [
+      [
+       "Responsible",
+       "Planning Specialist"
+      ],
+      [
+       "Department",
+       "Curriculum and Instruction"
+      ],
+      [
+       "Dates",
+       "September 4, 2026 to June 11, 2027"
+      ],
+      [
+       "How it is monitored",
+       "Every six weeks, at the campus data meeting"
+      ],
+      [
+       "How we will know it is working",
+       "Benchmark results at the start, middle and end of year"
+      ],
+      [
+       "Planned money",
+       "Title II, Part A, $10,000.00, fiscal year 2027; Title I, Part A, $25,000.00, fiscal year 2027; General Fund, $85,000.00, fiscal year 2027"
+      ]
+     ]
+    },
+    {
+     "k": "h4",
+     "x": "Strategy 1.1.2"
+    },
+    {
+     "k": "p",
+     "x": "A summer reading program for students entering grades 1 to 3 who are below benchmark."
+    },
+    {
+     "k": "facts",
+     "x": [
+      [
+       "Responsible",
+       "Director of Planning and Accountability"
+      ],
+      [
+       "Department",
+       "Curriculum and Instruction"
+      ],
+      [
+       "Dates",
+       "May 22, 2027 to July 11, 2027"
+      ],
+      [
+       "How it is monitored",
+       "Weekly during the program"
+      ],
+      [
+       "How we will know it is working",
+       "Entry and exit screening"
+      ]
+     ]
+    },
+    {
+     "k": "h2",
+     "x": "Goal 2. Students are in school every day"
+    },
+    {
+     "k": "facts",
+     "x": [
+      [
+       "Serves the priority",
+       "Every day counts"
+      ]
+     ]
+    },
+    {
+     "k": "h3",
+     "x": "Objective 2.1"
+    },
+    {
+     "k": "p",
+     "x": "Raise the district attendance rate from 93.1 percent to 95 percent."
+    },
+    {
+     "k": "facts",
+     "x": [
+      [
+       "Measure",
+       "Attendance rate, year to date"
+      ],
+      [
+       "Who it is for",
+       "All students"
+      ],
+      [
+       "Baseline",
+       "93%"
+      ],
+      [
+       "Target",
+       "95%"
+      ],
+      [
+       "Dates",
+       "August 25, 2026 to June 21, 2027"
+      ],
+      [
+       "Responsible",
+       "Director of Planning and Accountability"
+      ]
+     ]
+    },
+    {
+     "k": "h4",
+     "x": "Strategy 2.1.1"
+    },
+    {
+     "k": "p",
+     "x": "Call home on the second absence, and meet with the family on the fifth."
+    },
+    {
+     "k": "facts",
+     "x": [
+      [
+       "Responsible",
+       "Director of Planning and Accountability"
+      ],
+      [
+       "Department",
+       "Student Services"
+      ],
+      [
+       "Dates",
+       "September 4, 2026 to June 11, 2027"
+      ],
+      [
+       "How it is monitored",
+       "Monthly"
+      ],
+      [
+       "How we will know it is working",
+       "Attendance rate by campus and grade"
+      ],
+      [
+       "Planned money",
+       "General Fund, $18,000.00, fiscal year 2027"
+      ]
+     ]
+    },
+    {
+     "k": "h2",
+     "x": "Goal 3. Families know their choices"
+    },
+    {
+     "k": "facts",
+     "x": [
+      [
+       "Serves the priority",
+       "Ready for what comes next"
+      ]
+     ]
+    },
+    {
+     "k": "h3",
+     "x": "Objective 3.1"
+    },
+    {
+     "k": "p",
+     "x": "Raise the share of grade 8 families who attend a course-planning night from 35 percent to 60 percent."
+    },
+    {
+     "k": "facts",
+     "x": [
+      [
+       "Measure",
+       "Sign-in sheets against grade 8 enrollment"
+      ],
+      [
+       "Who it is for",
+       "Grade 8 families"
+      ],
+      [
+       "Baseline",
+       "35%"
+      ],
+      [
+       "Target",
+       "60%"
+      ],
+      [
+       "Dates",
+       "August 25, 2026 to April 22, 2027"
+      ],
+      [
+       "Responsible",
+       "Director of Planning and Accountability"
+      ]
+     ]
+    },
+    {
+     "k": "h4",
+     "x": "Strategy 3.1.1"
+    },
+    {
+     "k": "p",
+     "x": "Hold a course-planning night at each middle school with counselors, covering admissions and financial aid."
+    },
+    {
+     "k": "facts",
+     "x": [
+      [
+       "Responsible",
+       "Director of Planning and Accountability"
+      ],
+      [
+       "Department",
+       "Student Services"
+      ],
+      [
+       "Dates",
+       "November 23, 2026 to April 2, 2027"
+      ],
+      [
+       "How it is monitored",
+       "After each event"
+      ],
+      [
+       "How we will know it is working",
+       "Attendance and a short exit survey"
+      ]
+     ]
+    },
+    {
+     "k": "h2",
+     "x": "Planned money, by source"
+    },
+    {
+     "k": "p",
+     "x": "These are plans, not spending. What was spent is in the district's books."
+    },
+    {
+     "k": "facts",
+     "x": [
+      [
+       "General Fund",
+       "$103,000.00"
+      ],
+      [
+       "Title I, Part A",
+       "$25,000.00"
+      ],
+      [
+       "Title II, Part A",
+       "$10,000.00"
+      ]
+     ]
+    }
+   ],
+   "sha256": "f80ea7e8a305d04820a4bdc8e163a3931ac55fb6ff45438b93913b9f38fcbc71",
+   "published_at": "2026-12-03T06:10:50.697116+00:00"
+  },
+  "found": true,
+  "plans": [
+   {
+    "id": "32aebbd7-3f2f-4f49-8b07-e0cee83bbd6f",
+    "kind": "District",
+    "title": "District improvement plan, 2026-27",
+    "unit_name": "District",
+    "approved_at": "2026-09-20T02:25:33.577569+00:00",
+    "school_year": "2026-27"
+   }
+  ],
+  "district": "Demo ISD"
+ },
+ "fp_package": {
+  "name": "Title I, Part A 2026-27 District",
+  "files": [
+   {
+    "name": "04 Written district engagement policy, District/01 District parent and family engagement policy (sample)",
+    "path": null,
+    "title": "District parent and family engagement policy (sample)",
+    "sha256": "d988a4773b1fbf946d3724c0fa33ba46d9b3a39db82a608c90e4621415b255f0",
+    "document": "8e4687ff-dade-44a0-a9a3-853b17eabbc4"
+   },
+   {
+    "name": "07 Campus engagement policy, Riverbend Elementary/01 Riverbend parent and family engagement policy with the school-parent c",
+    "path": null,
+    "title": "Riverbend parent and family engagement policy with the school-parent compact (sample)",
+    "sha256": "57e244c49d9bcc5e02497ee19602bb8b4a10c3f0f9ae6c2d8d0e5be723910f09",
+    "document": "aeb54811-088e-47fc-a500-81e128fd45f6"
+   },
+   {
+    "name": "09 Annual Title I meeting, Riverbend Elementary/01 Annual Title I meeting invitation, agenda and sign-in, two sessions (s",
+    "path": null,
+    "title": "Annual Title I meeting: invitation, agenda and sign-in, two sessions (sample)",
+    "sha256": "404373567c2f58b0cce9027a43f701b498f4c6dff4de69a08d961ce1b46e724a",
+    "document": "38f8fd25-5b3b-4484-a3ee-4f4ed87a3cb4"
+   },
+   {
+    "name": "11 School-parent compact, Riverbend Elementary/01 Riverbend parent and family engagement policy with the school-parent c",
+    "path": null,
+    "title": "Riverbend parent and family engagement policy with the school-parent compact (sample)",
+    "sha256": "57e244c49d9bcc5e02497ee19602bb8b4a10c3f0f9ae6c2d8d0e5be723910f09",
+    "document": "aeb54811-088e-47fc-a500-81e128fd45f6"
+   },
+   {
+    "name": "18 Notice teacher qualifications, District/01 Right-to-know notice in the student handbook, page 14 (sample)",
+    "path": null,
+    "title": "Right-to-know notice in the student handbook, page 14 (sample)",
+    "sha256": "aaab02a45cbf77eb4a68e10ad78af5e5008a0bcaddd543592b4a8cf15ef1133d",
+    "document": "9552eebf-0de9-4fc4-b67f-cdc22d030598"
+   }
+  ],
+  "title": "Requirement list",
+  "blocks": [
+   {
+    "k": "h1",
+    "x": "Title I, Part A, 2026-27, District"
+   },
+   {
+    "k": "note",
+    "x": "Sample data. The grant, its numbers and its files are made up."
+   },
+   {
+    "k": "facts",
+    "x": [
+     [
+      "District",
+      "Demo ISD"
+     ],
+     [
+      "Program",
+      "Title I, Part A"
+     ],
+     [
+      "Awarding agency",
+      "Texas Education Agency"
+     ],
+     [
+      "Award or application number",
+      "Sample application 27-T1A"
+     ],
+     [
+      "Period",
+      "July 26, 2026 to October 19, 2027"
+     ],
+     [
+      "Award",
+      "$630,400.00"
+     ],
+     [
+      "Responsible",
+      "Rosa Delgado"
+     ],
+     [
+      "Still open",
+      "39"
+     ],
+     [
+      "Made",
+      "December 23, 2026 by Rosa Delgado"
+     ]
+    ]
+   },
+   {
+    "k": "note",
+    "x": "This lists what is on file and who decided what. It is not a finding that the district met the law. Each file's fingerprint (SHA-256) is beside its name, so a copy can be checked."
+   },
+   {
+    "k": "h3",
+    "x": "1. Plan developed in consultation, District"
+   },
+   {
+    "k": "facts",
+    "x": [
+     [
+      "Area",
+      "LEA Program Plan"
+     ],
+     [
+      "Citation, as the source prints it",
+      "Section 1112(a)(1)(A); Section 1116(b)(4)"
+     ],
+     [
+      "Status",
+      "Assigned"
+     ],
+     [
+      "Responsible",
+      "Rosa Delgado"
+     ],
+     [
+      "Due",
+      "February 6, 2027"
+     ]
+    ]
+   },
+   {
+    "k": "p",
+    "x": "No file."
+   },
+   {
+    "k": "h3",
+    "x": "2. Plan includes the required descriptions, District"
+   },
+   {
+    "k": "facts",
+    "x": [
+     [
+      "Area",
+      "LEA Program Plan"
+     ],
+     [
+      "Citation, as the source prints it",
+      "Section 1112(b)(1-13)"
+     ],
+     [
+      "Status",
+      "Assigned"
+     ],
+     [
+      "Responsible",
+      "Rosa Delgado"
+     ],
+     [
+      "Due",
+      "February 6, 2027"
+     ]
+    ]
+   },
+   {
+    "k": "p",
+    "x": "No file."
+   },
+   {
+    "k": "h3",
+    "x": "3. Plan reviewed and revised, District"
+   },
+   {
+    "k": "facts",
+    "x": [
+     [
+      "Area",
+      "LEA Program Plan"
+     ],
+     [
+      "Citation, as the source prints it",
+      "Section 1112(a)(5)"
+     ],
+     [
+      "Status",
+      "Assigned"
+     ],
+     [
+      "Responsible",
+      "Rosa Delgado"
+     ],
+     [
+      "Due",
+      "February 6, 2027"
+     ]
+    ]
+   },
+   {
+    "k": "p",
+    "x": "No file."
+   },
+   {
+    "k": "h3",
+    "x": "4. Written district engagement policy, District"
+   },
+   {
+    "k": "facts",
+    "x": [
+     [
+      "Area",
+      "Parent and Family Engagement"
+     ],
+     [
+      "Citation, as the source prints it",
+      "Section 1116(a)(2)"
+     ],
+     [
+      "Status",
+      "Accepted"
+     ],
+     [
+      "Responsible",
+      "Theo Vance"
+     ],
+     [
+      "Due",
+      "January 12, 2027"
+     ],
+     [
+      "Submitted",
+      "Theo Vance, December 3, 2026"
+     ],
+     [
+      "Reviewed",
+      "Rosa Delgado, December 4, 2026"
+     ]
+    ]
+   },
+   {
+    "k": "list",
+    "x": [
+     "01 District parent and family engagement policy (sample), dated August 25, 2026 (no file is stored for it). SHA-256 d988a4773b1fbf946d3724c0fa33ba46d9b3a39db82a608c90e4621415b255f0"
+    ]
+   },
+   {
+    "k": "h3",
+    "x": "5. Annual evaluation of the policy, District"
+   },
+   {
+    "k": "facts",
+    "x": [
+     [
+      "Area",
+      "Parent and Family Engagement"
+     ],
+     [
+      "Citation, as the source prints it",
+      "Section 1116(a)(2)(D)"
+     ],
+     [
+      "Status",
+      "Assigned"
+     ],
+     [
+      "Responsible",
+      "Rosa Delgado"
+     ],
+     [
+      "Due",
+      "January 12, 2027"
+     ]
+    ]
+   },
+   {
+    "k": "p",
+    "x": "No file."
+   },
+   {
+    "k": "h3",
+    "x": "6. Campus engagement policy, Founders High"
+   },
+   {
+    "k": "facts",
+    "x": [
+     [
+      "Area",
+      "Parent and Family Engagement"
+     ],
+     [
+      "Citation, as the source prints it",
+      "Section 1116(b)(1); Section 1116(b)(2); Section 1116(b)(3)"
+     ],
+     [
+      "Status",
+      "Assigned"
+     ],
+     [
+      "Responsible",
+      "Renee Castillo (synthetic)"
+     ],
+     [
+      "Due",
+      "January 12, 2027"
+     ]
+    ]
+   },
+   {
+    "k": "p",
+    "x": "No file."
+   },
+   {
+    "k": "h3",
+    "x": "7. Campus engagement policy, Riverbend Elementary"
+   },
+   {
+    "k": "facts",
+    "x": [
+     [
+      "Area",
+      "Parent and Family Engagement"
+     ],
+     [
+      "Citation, as the source prints it",
+      "Section 1116(b)(1); Section 1116(b)(2); Section 1116(b)(3)"
+     ],
+     [
+      "Status",
+      "Submitted"
+     ],
+     [
+      "Responsible",
+      "Maya Ellison (synthetic)"
+     ],
+     [
+      "Due",
+      "January 12, 2027"
+     ],
+     [
+      "Submitted",
+      "Maya Ellison (synthetic), December 20, 2026"
+     ]
+    ]
+   },
+   {
+    "k": "list",
+    "x": [
+     "01 Riverbend parent and family engagement policy with the school-parent c, dated September 24, 2026 (no file is stored for it). SHA-256 57e244c49d9bcc5e02497ee19602bb8b4a10c3f0f9ae6c2d8d0e5be723910f09"
+    ]
+   },
+   {
+    "k": "h3",
+    "x": "8. Annual Title I meeting, Founders High"
+   },
+   {
+    "k": "facts",
+    "x": [
+     [
+      "Area",
+      "Parent and Family Engagement"
+     ],
+     [
+      "Citation, as the source prints it",
+      "Section 1116(c)(1)"
+     ],
+     [
+      "Status",
+      "Assigned"
+     ],
+     [
+      "Responsible",
+      "Renee Castillo (synthetic)"
+     ],
+     [
+      "Due",
+      "January 12, 2027"
+     ]
+    ]
+   },
+   {
+    "k": "p",
+    "x": "No file."
+   },
+   {
+    "k": "h3",
+    "x": "9. Annual Title I meeting, Riverbend Elementary"
+   },
+   {
+    "k": "facts",
+    "x": [
+     [
+      "Area",
+      "Parent and Family Engagement"
+     ],
+     [
+      "Citation, as the source prints it",
+      "Section 1116(c)(1)"
+     ],
+     [
+      "Status",
+      "Accepted"
+     ],
+     [
+      "Responsible",
+      "Maya Ellison (synthetic)"
+     ],
+     [
+      "Due",
+      "January 12, 2027"
+     ],
+     [
+      "Submitted",
+      "Maya Ellison (synthetic), November 28, 2026"
+     ],
+     [
+      "Reviewed",
+      "Theo Vance, November 30, 2026"
+     ]
+    ]
+   },
+   {
+    "k": "list",
+    "x": [
+     "01 Annual Title I meeting invitation, agenda and sign-in, two sessions (s, dated October 14, 2026 (no file is stored for it). SHA-256 404373567c2f58b0cce9027a43f701b498f4c6dff4de69a08d961ce1b46e724a"
+    ]
+   },
+   {
+    "k": "h3",
+    "x": "10. School-parent compact, Founders High"
+   },
+   {
+    "k": "facts",
+    "x": [
+     [
+      "Area",
+      "Parent and Family Engagement"
+     ],
+     [
+      "Citation, as the source prints it",
+      "Section 1116(d)"
+     ],
+     [
+      "Status",
+      "Assigned"
+     ],
+     [
+      "Responsible",
+      "Renee Castillo (synthetic)"
+     ],
+     [
+      "Due",
+      "January 12, 2027"
+     ]
+    ]
+   },
+   {
+    "k": "p",
+    "x": "No file."
+   },
+   {
+    "k": "h3",
+    "x": "11. School-parent compact, Riverbend Elementary"
+   },
+   {
+    "k": "facts",
+    "x": [
+     [
+      "Area",
+      "Parent and Family Engagement"
+     ],
+     [
+      "Citation, as the source prints it",
+      "Section 1116(d)"
+     ],
+     [
+      "Status",
+      "Submitted"
+     ],
+     [
+      "Responsible",
+      "Maya Ellison (synthetic)"
+     ],
+     [
+      "Due",
+      "January 12, 2027"
+     ],
+     [
+      "Submitted",
+      "Maya Ellison (synthetic), December 20, 2026"
+     ]
+    ]
+   },
+   {
+    "k": "list",
+    "x": [
+     "01 Riverbend parent and family engagement policy with the school-parent c, dated September 24, 2026 (no file is stored for it). SHA-256 57e244c49d9bcc5e02497ee19602bb8b4a10c3f0f9ae6c2d8d0e5be723910f09"
+    ]
+   },
+   {
+    "k": "h3",
+    "x": "12. Help parents understand standards and assessments, District"
+   },
+   {
+    "k": "facts",
+    "x": [
+     [
+      "Area",
+      "Parent and Family Engagement"
+     ],
+     [
+      "Citation, as the source prints it",
+      "Section 1116(e)(1)"
+     ],
+     [
+      "Status",
+      "Assigned"
+     ],
+     [
+      "Responsible",
+      "Rosa Delgado"
+     ],
+     [
+      "Due",
+      "January 12, 2027"
+     ]
+    ]
+   },
+   {
+    "k": "p",
+    "x": "No file."
+   },
+   {
+    "k": "h3",
+    "x": "13. Materials and training for parents, District"
+   },
+   {
+    "k": "facts",
+    "x": [
+     [
+      "Area",
+      "Parent and Family Engagement"
+     ],
+     [
+      "Citation, as the source prints it",
+      "Section 1116(e)(2)"
+     ],
+     [
+      "Status",
+      "Assigned"
+     ],
+     [
+      "Responsible",
+      "Rosa Delgado"
+     ],
+     [
+      "Due",
+      "January 12, 2027"
+     ]
+    ]
+   },
+   {
+    "k": "p",
+    "x": "No file."
+   },
+   {
+    "k": "h3",
+    "x": "14. Staff trained to work with parents, District"
+   },
+   {
+    "k": "facts",
+    "x": [
+     [
+      "Area",
+      "Parent and Family Engagement"
+     ],
+     [
+      "Citation, as the source prints it",
+      "Section 1116(e)(3)"
+     ],
+     [
+      "Status",
+      "Assigned"
+     ],
+     [
+      "Responsible",
+      "Rosa Delgado"
+     ],
+     [
+      "Due",
+      "January 12, 2027"
+     ]
+    ]
+   },
+   {
+    "k": "p",
+    "x": "No file."
+   },
+   {
+    "k": "h3",
+    "x": "15. Coordination with other programs, District"
+   },
+   {
+    "k": "facts",
+    "x": [
+     [
+      "Area",
+      "Parent and Family Engagement"
+     ],
+     [
+      "Citation, as the source prints it",
+      "Section 1116(e)(4)"
+     ],
+     [
+      "Status",
+      "Assigned"
+     ],
+     [
+      "Responsible",
+      "Rosa Delgado"
+     ],
+     [
+      "Due",
+      "January 12, 2027"
+     ]
+    ]
+   }
+  ],
+  "reason": null,
+  "allowed": true,
+  "requirements": 47
+ },
+ "finance_grant_records": {
+  "opens": false,
+  "allowed": true,
+  "records": [
+   {
+    "name": "Title I, Part A",
+    "award": null,
+    "agency": "Texas Education Agency",
+    "amount": 630400,
+    "record": "60aa20a6-56d3-459d-9d92-e8981aed31f8",
+    "status": "Active",
+    "program": "Title I, Part A",
+    "identifier": "Sample application 27-T1A",
+    "period_end": "2027-10-19",
+    "school_year": "2026-27",
+    "period_start": "2026-07-26",
+    "director_name": "Rosa Delgado"
+   },
+   {
+    "name": "Title II, Part A",
+    "award": "TITLE-II-A-2027",
+    "agency": "Texas Education Agency",
+    "amount": 91500,
+    "record": "7a3fc22c-7cfa-4ad7-99c9-ab352401122a",
+    "status": "Active",
+    "program": "Title II, Part A",
+    "identifier": "SAMPLE-2027-T2A",
+    "period_end": "2028-09-30",
+    "school_year": "2026-27",
+    "period_start": "2026-07-01",
+    "director_name": "Rosa Delgado"
+   }
+  ],
+  "can_manage": true
+ },
+ "grant_reimbursement": {
+  "note": "The period of availability is shown, not enforced. The award's own terms decide what may be charged.",
+  "award": 91500,
+  "grant": "TITLE-II-A-2027",
+  "spent": 2650,
+  "allowed": true,
+  "through": "2026-12-23",
+  "no_award": 0,
+  "received": 0,
+  "requested": 0,
+  "period_end": "2028-09-30",
+  "request_now": 2650,
+  "period_start": "2026-07-01",
+  "outside_period": false,
+  "requested_over": 0,
+  "no_award_entries": 0
+ },
+ "grant_budget_to_actual": [
+  {
+   "actual": 2650,
+   "budget": 42000,
+   "object": "6399",
+   "remaining": 39350
+  }
+ ],
+ "grant_costs": {
+  "rows": [
+   {
+    "date": "2026-12-23",
+    "what": "Reverses JE-17: entered twice (sample)",
+    "entry": "JE-18",
+    "amount": -1000,
+    "object": "6399",
+    "status": "Posted",
+    "account": "T2-SUP-7",
+    "reverses": "JE-17",
+    "account_name": "Title II training supplies, 2027 award (sample)"
+   },
+   {
+    "date": "2026-12-23",
+    "what": "Reading academy materials, entered twice (sample)",
+    "entry": "JE-17",
+    "amount": 1000,
+    "object": "6399",
+    "status": "Reversed",
+    "account": "T2-SUP-7",
+    "reverses": null,
+    "account_name": "Title II training supplies, 2027 award (sample)"
+   },
+   {
+    "date": "2026-12-23",
+    "what": "Reading academy materials (sample)",
+    "entry": "JE-16",
+    "amount": 2650,
+    "object": "6399",
+    "status": "Posted",
+    "account": "T2-SUP-7",
+    "reverses": null,
+    "account_name": "Title II training supplies, 2027 award (sample)"
+   }
+  ],
+  "grant": "TITLE-II-A-2027",
+  "allowed": true
  }
 };

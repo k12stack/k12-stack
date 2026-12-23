@@ -3,10 +3,11 @@
 // district requires it, required training, certificates, and quick work orders and tech tickets. Campus leaders also see who
 // is out, sub coverage, approvals and absence patterns; the office fills sub jobs; substitutes get their own calendar.
 // Every write is a server function that checks the person; this file only shows and asks.
-import { main, esc, rpc, sel, act, pill, table, head, card, kpis, money, day, when, bind, formDialog, openDialog, closeDialog, toast } from '../ui.js';
+import { main, esc, rpc, sel, act, stackOn, pill, table, head, card, kpis, money, day, when, bind, formDialog, openDialog, closeDialog, toast } from '../ui.js';
 import { accessPanel } from './access.js';
 import { callFunction } from '../cloud.js';
 import { clockCard, bindClock, subDays } from '../time-screens.js';
+import { myTicketsPage, guidesPage, directoryPage, offerGuides } from '../staff-help.js';
 
 const list = v => Array.isArray(v) ? v : (typeof v === 'string' ? JSON.parse(v || '[]') : []);
 const strip = s => String(s || '').replace(/ \(synthetic\)/g, '');
@@ -91,7 +92,7 @@ function approvalsTable(pend) {
     { empty: 'Nothing waiting for you.', search: false });
 }
 function bindApprovals() {
-  bind('[data-yes]', 'click', (e, b) => act('approve_absence', { p_id: b.dataset.yes, p_note: null }, r => +r.dock_amount > 0 ? `Approved. Payroll was told to dock ${money(r.dock_amount, true)}.` : 'Approved.'));
+  bind('[data-yes]', 'click', (e, b) => act('approve_absence', { p_id: b.dataset.yes, p_note: null }, r => +r.dock_amount > 0 ? `Approved. ${stackOn('business_office') ? 'Payroll was told to dock' : 'Tell your payroll office to dock'} ${money(r.dock_amount, true)}.` : +r.unpaid_days > 0 && !stackOn('business_office') ? `Approved. ${days(r.unpaid_days)} unpaid: tell your payroll office.` : 'Approved.'));
   bind('[data-no]', 'click', (e, b) => formDialog('Deny the request', [{ name: 'n', label: 'Why (the employee sees this)', required: true, full: true }],
     'Deny', f => act('deny_absence', { p_id: b.dataset.no, p_note: f.n }, 'Denied. Any sub job for it was cancelled and the sub was told.')));
 }
@@ -139,7 +140,7 @@ async function fillBoard(el, { scopeLabel = '', from = todayIso(), to = addDays(
     'Cancel the job', async f => { try { await rpc('campus_job_action', { p_job: x.dataset.cancel, p_action: f.a, p_note: f.n }); closeDialog(); toast('Done. A booked sub was told by text and email.', 'ok'); redraw(); } catch (e) { toast(e.message, 'bad'); } })));
   el.querySelector('#post').addEventListener('click', () => {
     const pos = list(b.positions);
-    if (!pos.length) return toast('No positions with a sub type yet. HR sets the sub type on each position.', 'bad');
+    if (!pos.length) return toast(stackOn('hr') ? 'No positions with a sub type yet. HR sets the sub type on each position.' : 'No positions yet that a sub can fill. Load the Positions sheet first.', 'bad');
     formDialog('Post a sub job', [
       { name: 'p', label: 'Position', type: 'select', full: true, options: pos.map(p => ({ value: p.id, label: `${p.title} · ${p.campus}${p.holder ? ` (${strip(p.holder)})` : ' (vacant)'}` })) },
       { name: 'r', label: 'Why', type: 'select', options: ['Vacancy', 'Duty coverage', 'Absence'] },
@@ -312,7 +313,7 @@ export default {
         <p class="small muted">${from(d, 'pay') || 'Loaded from payroll after each pay run.'} <a href="#/campus/my-hr">How my pay is figured</a></p>`) +
       card('Required training', table(tr, [{ h: 'Training', html: x => `${esc(x.title)}<div class="small muted">${esc(x.basis || '')}</div>` },
           { h: 'Due', v: x => x.status === 'Complete' ? `Done ${day(x.completed_on)}` : day(x.due) }, { h: '', html: x => pill(x.status, TRAIN_TONE[x.status]) }],
-        { empty: 'No required training set up.', search: false })) + `</div>` +
+        { empty: 'No required training set up.', search: false }) + '<p><a href="#/campus/my-courses">My courses</a></p>') + `</div>` +
       card('My certificates and licenses', table(creds, [{ h: 'Credential', k: 'credential' }, { h: 'Number', v: c => c.number || '' }, { h: 'Expires', v: c => c.expires ? day(c.expires) : 'Doesn\'t expire' },
         { h: '', html: c => pill(c.status || 'Current', ['Expired', 'Critical'].includes(c.status) ? 'bad' : c.status === 'Warning' ? 'warn' : 'ok') }], { empty: 'None on file.', search: false })) +
       (list(d.favorites).length ? card('My favorite subs', `<p class="small muted">Your favorites get the first look at your sub jobs before they go to every sub.</p>
@@ -326,6 +327,12 @@ export default {
     bind('#tk', 'click', () => quickTicket(d));
     if (d.leader?.may_approve && list(d.leader.pending).length) { /* approvals live on the Absences screen */ }
     void caps; void ctx;
+  },
+
+  // What I asked Maintenance for: updates, replies, reopening (0360)
+  async 'My requests'() {
+    const { requestsScreen } = await import('../wo-job.js');
+    await requestsScreen(async () => { let d; try { d = await rpc('my_day'); } catch (e) { toast(e.message, 'bad'); return; } quickWorkOrder(d); });
   },
 
   async Absences(ctx) {
@@ -362,7 +369,9 @@ export default {
     void ctx;
   },
 
-  async Subs() {
+  async Subs(ctx) {
+    // With Human Resource off, whoever sets up leave here keeps the substitute list too (0520)
+    if (!stackOn('hr') && (await rpc('my_capabilities', { p_app: 'campus' }).catch(() => [])).includes('campus.desk.manage')) return hrSubstitutesPage(ctx);
     main().innerHTML = head('Sub jobs', 'Every sub job for your campus. Jobs go out by text and email the moment they post; favorites get a head start. If a job is still open close to the day, call down the list: eligible subs, with phone numbers, favorites first.') + '<div id="sdays"></div><div id="board"></div>';
     await Promise.all([subDays(document.querySelector('#sdays')), fillBoard(document.querySelector('#board'))]);
   },
@@ -374,7 +383,7 @@ export default {
     main().innerHTML = head('Campus staff', 'Everyone assigned to a position at your campus, with who is out today.') +
       kpis([{ label: 'Staff', value: rows.length }, { label: 'Out today', value: rows.filter(x => x.out).length }]) +
       card('', table(rows, [{ h: 'Name', html: x => `<b>${esc(strip(x.name))}</b>${x.email ? `<div class="small"><a href="mailto:${esc(x.email)}">${esc(x.email)}</a></div>` : ''}` },
-        { h: 'Position', v: x => x.title }, { h: 'Campus', v: x => x.campus }, { h: 'Campus role', v: x => list(x.roles).join(', ') }, { h: 'Today', html: x => x.out ? pill('Out', 'warn') : pill('In', 'ok') }]));
+        { h: 'Position', v: x => x.title }, { h: 'Campus', v: x => x.campus }, { h: 'Campus role', v: x => list(x.roles).join(', ') }, { h: 'Today', html: x => x.out ? pill('Out', 'warn') : pill('In', 'ok') }], { empty: 'No one is placed at your campus yet. Load Positions, then Employees already on staff.' }));
   },
 
   async Access(ctx) {
@@ -384,6 +393,12 @@ export default {
     await accessPanel(document.querySelector('#acc'), { app: 'campus', department: unit || null, all: !unit, me: ctx.me });
   },
 
+  // Help for every employee (0358, 0359), in app/staff-help.js
+  'My tickets': myTicketsPage(async () => { try { await quickTicket(await rpc('my_day')); } catch (e) { toast(e.message, 'bad'); } }),
+  'How-to guides': guidesPage,
+  Directory: directoryPage,
+  // Forms a department makes, and the ones sent to you (0376), loaded when the screen is opened
+  Forms: async ctx => (await import('../forms.js')).formsPage(ctx),
   ...subPages,
 };
 
@@ -398,11 +413,12 @@ async function quickWorkOrder(d) {
     { name: 't', label: 'What\'s wrong', required: true, full: true, placeholder: 'Room 118 is too warm' },
     { name: 'l', label: 'Campus', type: 'select', value: mine?.key, options: locs.map(l => ({ value: l.key, label: strip(l.name.replace(' (demo)', '')) })) },
     { name: 'room', label: 'Room or area', required: true }, { name: 'c', label: 'Kind of problem', type: 'select', options: cats },
-    { name: 'p', label: 'How urgent', type: 'select', value: 'Medium', options: ['Low', 'Medium', 'High', 'Critical'] }, { name: 'dt', label: 'Details', type: 'textarea', full: true }],
+    { name: 'p', label: 'How urgent', type: 'select', value: 'Medium', options: ['Low', 'Medium', 'High', 'Emergency'] }, { name: 'dt', label: 'Details', type: 'textarea', full: true }],
     'Send to Maintenance', f => act('create_work_order', { p_title: f.t, p_detail: f.dt || null, p_location_key: f.l, p_asset_key: null, p_priority: f.p,
       p_requested_by: strip(d.person?.name), p_channel: 'Web form', p_assign_to: null, p_category: f.c, p_room: f.room, p_client_ref: crypto.randomUUID(), p_estimated_cost: null },
-    r => `${r.id || 'Work order'} sent to Maintenance. You'll see updates by email.`),
-    'Critical means a safety problem: water, gas, power, a broken lock on an outside door. Maintenance sets the response time from how urgent it is.');
+    r => `${r.id || 'Work order'} sent to Maintenance. You'll hear as it moves, in the app and by email.`),
+    'Emergency means a safety problem: water, gas, power, a broken lock on an outside door. Maintenance sets the response time from how urgent it is.');
+  offerGuides('work_orders');
 }
 async function quickTicket(d) {
   const locs = await campusRecords(), mine = locs.find(l => l.id === d.campus_id);
@@ -413,18 +429,19 @@ async function quickTicket(d) {
     { name: 'room', label: 'Room or area' }, { name: 'c', label: 'Kind of problem', type: 'select', options: cats },
     { name: 'p', label: 'How urgent', type: 'select', value: 'Medium', options: ['Low', 'Medium', 'High', 'Critical'] }, { name: 'dt', label: 'Details', type: 'textarea', full: true }],
     'Send to IT', f => act('create_it_ticket', { p_title: f.t, p_detail: f.dt || null, p_category: f.c, p_priority: f.p, p_location_key: f.l, p_room: f.room || null,
-      p_device_key: null, p_requester: null, p_channel: 'Web form', p_assign_to: null }, r => `${r.id} opened with IT.`),
+      p_device_key: null, p_requester: null, p_channel: 'Web form', p_assign_to: null }, r => `${r.id} opened with IT. It is under My tickets.`),
     'Never put a password in a ticket. For a locked account, choose "Account and access".');
+  offerGuides('technology');
 }
 
 // ---------------------------------------------------------------- HR stack: the substitute pool
-export async function hrSubstitutesPage() {
+export async function hrSubstitutesPage(ctx) {
   let r;
   try { r = await rpc('hr_subs'); } catch (e) { main().innerHTML = head('Substitutes') + `<div class="notice">${esc(e.message)}</div>`; return; }
   const subs = list(r.subs), fr = r.fill_rate || {};
   const rate = fr.jobs ? Math.round(fr.filled / fr.jobs * 100) : null;
   main().innerHTML = head('Substitutes', 'The substitute pool and every sub job in the district. Subs sign in with their email and get offers by text and email; the first to accept gets the job. Load a whole roster from Import.',
-    '<button class="primary" id="addsub">Add a substitute</button><a class="btn ghost" href="#/hr/import">Import a roster</a>') +
+    '<button class="primary" id="addsub">Add a substitute</button><a class="btn ghost" href="#/' + (ctx?.stack === 'campus' ? 'campus' : 'hr') + '/import">Import a roster</a>') +
     kpis([{ label: 'Active subs', value: subs.filter(s => s.status === 'Active').length }, { label: 'Fill rate, last 30 days', value: rate == null ? '—' : `${rate}%`, sub: `${fr.filled || 0} of ${fr.jobs || 0} jobs`, tone: rate == null ? '' : rate >= 90 ? 'ok' : rate >= 75 ? 'warn' : 'bad' },
       { label: 'Booked ahead', value: subs.reduce((n, s) => n + (+s.booked || 0), 0) }, { label: 'Texts on', value: subs.filter(s => s.sms_ok && s.phone).length, sub: 'of ' + subs.length }]) +
     '<div id="sdays"></div>' +
@@ -432,7 +449,7 @@ export async function hrSubstitutesPage() {
       { h: 'Can take', html: s => `${esc(list(s.kinds).join(', '))}${s.certified ? '<div class="small muted">certified teacher</div>' : ''}` },
       { h: 'Cleared', v: s => s.cleared_on ? day(s.cleared_on) : 'Not on file' }, { h: 'Jobs, last 12 months', num: true, v: s => s.jobs_this_year },
       { h: 'Last worked', v: s => s.last_worked ? day(s.last_worked) : '' }, { h: '', html: s => pill(s.status, s.status === 'Active' ? 'ok' : s.status === 'Do not use' ? 'bad' : '') },
-      { h: '', html: s => `<button class="ghost sm" data-edit="${s.id}">Edit</button>` }])) +
+      { h: '', html: s => `<button class="ghost sm" data-edit="${s.id}">Edit</button>` }], { empty: 'No substitutes yet. Load the Substitutes sheet, or add one person.' })) +
     card('Every sub job', '<div id="board"></div>');
   const form = (s = {}) => formDialog(s.id ? `Edit ${strip(s.name)}` : 'Add a substitute', [
     { name: 'e', label: 'Email (they sign in with it)', type: 'email', required: true, value: s.email || '' }, { name: 'n', label: 'Full name', required: true, value: strip(s.name || '') },

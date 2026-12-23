@@ -1,15 +1,86 @@
 [
  {
+  "kind": "places",
+  "title": "Schools and buildings",
+  "who": "System Architect, or a department's Manager and above",
+  "description": "Every place the district works in. Everything else points to one: rooms, equipment, staff, students, buses. A school loaded by a System Architect is put on the org chart too.",
+  "columns": [
+   {
+    "name": "key",
+    "required": true,
+    "type": "text",
+    "help": "A short code people know, such as the campus initials. Never changes.",
+    "example": "RBE"
+   },
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Riverbend Elementary"
+   },
+   {
+    "name": "kind",
+    "required": false,
+    "type": "School | Office | Other",
+    "help": "Blank means School.",
+    "example": "School"
+   },
+   {
+    "name": "campus_number",
+    "required": false,
+    "type": "text",
+    "help": "The state's nine digit campus number, or the district's three digits.",
+    "example": "999999101"
+   },
+   {
+    "name": "grades",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "PK-5"
+   },
+   {
+    "name": "address",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "100 River Bend Dr"
+   },
+   {
+    "name": "city",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Riverbend"
+   },
+   {
+    "name": "zip",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "77000"
+   },
+   {
+    "name": "zone",
+    "required": false,
+    "type": "text",
+    "help": "A maintenance or bus zone, if you use them.",
+    "example": "2"
+   }
+  ]
+ },
+ {
   "kind": "org_units",
   "title": "Org chart",
   "who": "System Architect",
-  "description": "Board, superintendent, chiefs and departments, and who each reports to. Load before people.",
+  "description": "Board, superintendent, chiefs, departments and campuses, and who each reports to. Load the campuses on Shared records first, and this before people.",
   "columns": [
    {
     "name": "id",
     "required": true,
     "type": "text",
-    "help": "Short id, letters, digits and _ only. Never changes.",
+    "help": "Short id, letters, digits and _ only. Never changes. A campus's id starts with campus_.",
     "example": "maintenance"
    },
    {
@@ -22,7 +93,7 @@
    {
     "name": "kind",
     "required": true,
-    "type": "board | superintendent | chief | department",
+    "type": "board | superintendent | chief | department | campus",
     "help": "What it is.",
     "example": "department"
    },
@@ -30,7 +101,7 @@
     "name": "reports_to",
     "required": false,
     "type": "org unit id",
-    "help": "The unit above it. A department reports to a chief.",
+    "help": "The unit above it. A department or a campus reports to a chief.",
     "example": "coo"
    },
    {
@@ -39,6 +110,13 @@
     "type": "email",
     "help": "The head's email; that person must be loaded too (load people, then re-run).",
     "example": "dana.reyes@district.example"
+   },
+   {
+    "name": "location_key",
+    "required": false,
+    "type": "location key",
+    "help": "For a campus: its key on Shared records.",
+    "example": ""
    }
   ]
  },
@@ -46,7 +124,7 @@
   "kind": "roles",
   "title": "Job titles",
   "who": "System Architect",
-  "description": "Job titles and the base role each works at. Base roles set what a title may do: Clerk enters, Specialist corrects, Manager+ approves within a limit, Director staffs.",
+  "description": "Job titles and the base role each works at. Base roles set what a title may do: Clerk enters, Specialist corrects, Manager+ approves within a limit, Director staffs. A campus title works at a campus role, such as Teacher or Counselor.",
   "columns": [
    {
     "name": "title",
@@ -58,8 +136,8 @@
    {
     "name": "base_role",
     "required": true,
-    "type": "Clerk | Specialist | Manager | Assistant Director | Director",
-    "help": "The level it works at.",
+    "type": "Clerk | Specialist | Manager | Assistant Director | Director | Principal | Assistant Principal | Counselor | Administrative Assistant | Attendance Clerk | Teacher | Instructional Aide | Substitute",
+    "help": "The role it works at.",
     "example": "Manager"
    }
   ]
@@ -68,7 +146,7 @@
   "kind": "people",
   "title": "Staff and accounts",
   "who": "System Architect",
-  "description": "Staff, their level, and their department role. When someone signs in with this email, their account links automatically.",
+  "description": "Staff, their level, and their role in a department or at a campus. Someone who works at two campuses gets a row for each. When someone signs in with this email, their account links automatically.",
   "columns": [
    {
     "name": "email",
@@ -108,15 +186,15 @@
    {
     "name": "department",
     "required": false,
-    "type": "org unit id",
-    "help": "Department for the role below.",
+    "type": "org unit id or campus key",
+    "help": "Department or campus for the role below. A campus can be given by its location key, such as RBE.",
     "example": "maintenance"
    },
    {
     "name": "job_title",
     "required": false,
     "type": "job title",
-    "help": "From the Job titles sheet. Required with department.",
+    "help": "From the Job titles sheet, or a campus title such as Teacher. Required with department.",
     "example": "Director"
    },
    {
@@ -311,6 +389,13 @@
     "type": "2 digits",
     "help": "Program intent. 99 is undistributed.",
     "example": "99"
+   },
+   {
+    "name": "award_year",
+    "required": false,
+    "type": "1 digit",
+    "help": "Only for a grant account that belongs to one award year: the last digit of that year. Leave it out for every other account.",
+    "example": ""
    }
   ]
  },
@@ -835,22 +920,22 @@
  },
  {
   "kind": "inventory",
-  "title": "Inventory",
-  "who": "Purchasing (Specialist+)",
-  "description": "Stock on hand by item and location.",
+  "title": "Parts on hand",
+  "who": "Purchasing (Specialist and above). Where Purchasing is off, Maintenance (Specialist and above)",
+  "description": "Parts and supplies on the shelf, by item and place. Loading a part again replaces its count.",
   "columns": [
    {
     "name": "item_key",
     "required": true,
     "type": "item key",
-    "help": "Load items on the Shared records sheet first.",
+    "help": "The part number.",
     "example": "P-FILTER"
    },
    {
     "name": "location_key",
     "required": true,
-    "type": "location key",
-    "help": "",
+    "type": "location key or name",
+    "help": "Where it is kept.",
     "example": "WH-MAIN"
    },
    {
@@ -880,6 +965,13 @@
     "type": "number",
     "help": "",
     "example": "12.50"
+   },
+   {
+    "name": "item_name",
+    "required": false,
+    "type": "text",
+    "help": "Only for a part that is not on the list yet.",
+    "example": ""
    }
   ]
  },
@@ -892,8 +984,8 @@
    {
     "name": "template",
     "required": true,
-    "type": "fire_extinguisher | aed | exit_lighting | playground | hvac_filter | roof",
-    "help": "",
+    "type": "fire_extinguisher | aed | exit_lighting | playground | hvac_filter | roof | custodial_walkthrough",
+    "help": "The checklist to use.",
     "example": "fire_extinguisher"
    },
    {
@@ -1250,7 +1342,7 @@
  {
   "kind": "positions",
   "title": "Positions",
-  "who": "Human Resources (Manager+)",
+  "who": "Human Resources (Manager+), or the Employee Stack's Director when Human Resources is off",
   "description": "Budgeted positions: campus, calendar, account and the credential the job requires. Load credential types first.",
   "columns": [
    {
@@ -1414,7 +1506,7 @@
  {
   "kind": "leave_balances",
   "title": "Leave balances",
-  "who": "Human Resources (Specialist+)",
+  "who": "Human Resources (Specialist+), or the Employee Stack's Director when Human Resources is off",
   "description": "Opening leave balances carried in from another system or another Texas district (state personal leave transfers, TEC 22.003(a)). Matched by employee id.",
   "columns": [
    {
@@ -1450,7 +1542,7 @@
  {
   "kind": "substitutes",
   "title": "Substitutes",
-  "who": "Human Resources (Specialist+)",
+  "who": "Human Resources (Specialist+), or the Employee Stack's Director when Human Resources is off",
   "description": "The substitute pool: who can take which jobs. Each sub signs in with this email and gets job offers by text and email.",
   "columns": [
    {
@@ -1599,7 +1691,7 @@
  {
   "kind": "training_requirements",
   "title": "Required training",
-  "who": "Human Resources (Specialist+)",
+  "who": "Human Resources (Specialist+), or the Employee Stack's Director when Human Resources is off",
   "description": "The trainings staff must complete, who must take them, and when they're due each school year.",
   "columns": [
    {
@@ -1663,7 +1755,7 @@
  {
   "kind": "training_records",
   "title": "Training completions",
-  "who": "Human Resources (Clerk+)",
+  "who": "Human Resources (Clerk+), or the Employee Stack's Director when Human Resources is off",
   "description": "Completions from the district's training system (for example a learning management system export).",
   "columns": [
    {
@@ -2950,14 +3042,14 @@
  {
   "kind": "school_calendar",
   "title": "School calendar days",
-  "who": "Student Services (Assistant Director and above)",
-  "description": "Days that are not ordinary instruction days: holidays, staff days and closures. Build the year's weekdays on the Enrollment screen first, then load these. A campus key makes the day apply to that campus only.",
+  "who": "Student Services (Assistant Director and above). With Student Records off, the Director of Curriculum and Instruction or Educator Effectiveness",
+  "description": "Days that are not ordinary instruction days: holidays, staff days and closures. Load School years first, then these. A campus key makes the day apply to that campus only.",
   "columns": [
    {
     "name": "school_year",
     "required": true,
     "type": "text",
-    "help": "The year's name as set up on the Enrollment screen.",
+    "help": "The year's name, as on School years.",
     "example": "2026-27"
    },
    {
@@ -3113,6 +3205,42 @@
   ]
  },
  {
+  "kind": "transfer_seats",
+  "title": "Seats open to transfers",
+  "who": "Student Records (campus office and above)",
+  "description": "How many seats each campus opens to students asking to move from another campus, by school year and grade. A row already on file is replaced. Staff see what is left when they decide a request.",
+  "columns": [
+   {
+    "name": "location_key",
+    "required": true,
+    "type": "location key",
+    "help": "The campus.",
+    "example": "RBE"
+   },
+   {
+    "name": "school_year",
+    "required": true,
+    "type": "text",
+    "help": "Written as it is under Enrollment.",
+    "example": "2027-28"
+   },
+   {
+    "name": "grade",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "3"
+   },
+   {
+    "name": "seats",
+    "required": true,
+    "type": "number",
+    "help": "0 means none.",
+    "example": "6"
+   }
+  ]
+ },
+ {
   "kind": "discipline_codes",
   "title": "Discipline behaviors and actions",
   "who": "Student Services (Assistant Director and above)",
@@ -3192,6 +3320,291 @@
   ]
  },
  {
+  "kind": "past_enrollments",
+  "title": "Earlier enrollments",
+  "who": "Student Services (Assistant Director and above)",
+  "description": "Where each student was enrolled in years that are over. Load Students and add the earlier school years under Enrollment first. The current year isn't touched. A row for the same student, year and first day replaces what is on file.",
+  "columns": [
+   {
+    "name": "student_number",
+    "required": true,
+    "type": "text",
+    "help": "The district's student number.",
+    "example": "S-1001"
+   },
+   {
+    "name": "school_year",
+    "required": true,
+    "type": "text",
+    "help": "The year's name on the Enrollment screen.",
+    "example": "2025-26"
+   },
+   {
+    "name": "campus_key",
+    "required": true,
+    "type": "location key",
+    "help": "",
+    "example": "RBE"
+   },
+   {
+    "name": "grade",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "3"
+   },
+   {
+    "name": "entered_on",
+    "required": true,
+    "type": "date",
+    "help": "First day.",
+    "example": "2025-08-13"
+   },
+   {
+    "name": "exited_on",
+    "required": true,
+    "type": "date",
+    "help": "Last day.",
+    "example": "2026-05-28"
+   },
+   {
+    "name": "entry_code",
+    "required": false,
+    "type": "text",
+    "help": "The district's own code.",
+    "example": ""
+   },
+   {
+    "name": "exit_code",
+    "required": false,
+    "type": "text",
+    "help": "The district's own code.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "past_grades",
+  "title": "Earlier final grades and credit",
+  "who": "Student Services (Assistant Director and above)",
+  "description": "Final grades and credit from earlier years, for transcripts, averages and graduation plans. Add the earlier school years under Enrollment first. One row for each course, or for each semester when credit is given by semester. A letter or pass mark is kept as it is and never averaged. A row for the same student, year, term and course replaces what is on file.",
+  "columns": [
+   {
+    "name": "student_number",
+    "required": true,
+    "type": "text",
+    "help": "The district's student number.",
+    "example": "S-1001"
+   },
+   {
+    "name": "school_year",
+    "required": true,
+    "type": "text",
+    "help": "The year's name on the Enrollment screen. Any name when the credit came from another school.",
+    "example": "2025-26"
+   },
+   {
+    "name": "term",
+    "required": false,
+    "type": "text",
+    "help": "Only when credit is by semester.",
+    "example": ""
+   },
+   {
+    "name": "course_code",
+    "required": false,
+    "type": "text",
+    "help": "The code in the course catalogue. Leave blank for a course it no longer has.",
+    "example": "ALG1"
+   },
+   {
+    "name": "course_title",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Algebra I"
+   },
+   {
+    "name": "subject",
+    "required": false,
+    "type": "text",
+    "help": "The subject graduation plans count it under.",
+    "example": "Mathematics"
+   },
+   {
+    "name": "final_grade",
+    "required": false,
+    "type": "number, letter or mark",
+    "help": "",
+    "example": "88"
+   },
+   {
+    "name": "credit_attempted",
+    "required": true,
+    "type": "number",
+    "help": "",
+    "example": "1"
+   },
+   {
+    "name": "credit_earned",
+    "required": true,
+    "type": "number",
+    "help": "",
+    "example": "1"
+   },
+   {
+    "name": "school",
+    "required": false,
+    "type": "text",
+    "help": "Another school's name when the credit came from there.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "past_absences",
+  "title": "Earlier absences",
+  "who": "Student Services (Assistant Director and above)",
+  "description": "Daily absences and tardies from years that are over. Load Attendance codes first. The current year isn't touched.",
+  "columns": [
+   {
+    "name": "student_number",
+    "required": true,
+    "type": "text",
+    "help": "The district's student number.",
+    "example": "S-1001"
+   },
+   {
+    "name": "day",
+    "required": true,
+    "type": "date",
+    "help": "",
+    "example": "2025-10-14"
+   },
+   {
+    "name": "code",
+    "required": true,
+    "type": "attendance code",
+    "help": "The district's own code.",
+    "example": "UA"
+   },
+   {
+    "name": "minutes_late",
+    "required": false,
+    "type": "number",
+    "help": "",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "schedule_sections",
+  "title": "Master schedule",
+  "who": "Campus schedulers",
+  "description": "Sections for the master schedule, before students are placed. Load Courses first, and add the year and any terms on the Scheduling screen. A teacher or room booked twice is refused, as on the screen. The same course and section number again is a change to that section, and a cell left blank keeps what is there.",
+  "columns": [
+   {
+    "name": "school_year",
+    "required": true,
+    "type": "text",
+    "help": "The year's name on the Enrollment screen.",
+    "example": "2027-28"
+   },
+   {
+    "name": "campus_key",
+    "required": true,
+    "type": "location key",
+    "help": "",
+    "example": "FHS"
+   },
+   {
+    "name": "course_code",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "ALG2"
+   },
+   {
+    "name": "section",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "01"
+   },
+   {
+    "name": "period",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "3"
+   },
+   {
+    "name": "term",
+    "required": false,
+    "type": "text",
+    "help": "A term on the Scheduling screen. Blank for a class that runs all year.",
+    "example": ""
+   },
+   {
+    "name": "teacher_email",
+    "required": false,
+    "type": "email",
+    "help": "The teacher of record.",
+    "example": "teacher@district.example"
+   },
+   {
+    "name": "room",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Room 204"
+   },
+   {
+    "name": "seats",
+    "required": false,
+    "type": "number",
+    "help": "Defaults to the district's setting.",
+    "example": "28"
+   }
+  ]
+ },
+ {
+  "kind": "course_requests",
+  "title": "Course requests",
+  "who": "Campus schedulers and counselors",
+  "description": "What each student asked to take in the year being planned. Load Students and Courses first. The scheduler fills first choices before alternates. A row for the same student and course replaces what is on file.",
+  "columns": [
+   {
+    "name": "student_number",
+    "required": true,
+    "type": "text",
+    "help": "The district's student number.",
+    "example": "S-1001"
+   },
+   {
+    "name": "course_code",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "ALG2"
+   },
+   {
+    "name": "priority",
+    "required": false,
+    "type": "number",
+    "help": "1 is first. Defaults to 1.",
+    "example": "1"
+   },
+   {
+    "name": "alternate",
+    "required": false,
+    "type": "yes | no",
+    "help": "Yes for a second choice, used only when a first choice doesn't fit.",
+    "example": "no"
+   }
+  ]
+ },
+ {
   "kind": "planning_priorities",
   "title": "Strategic priorities",
   "who": "Planning and Accountability (Manager and above)",
@@ -3260,6 +3673,182 @@
     "type": "date",
     "help": "On or after the day it opens.",
     "example": "2026-11-20"
+   }
+  ]
+ },
+ {
+  "kind": "planning_plans",
+  "title": "Improvement plans",
+  "who": "Planning and Accountability, or whoever leads the campus or department the plan is for",
+  "description": "Last year's improvement plan, or one written in another program: goals, objectives, strategies and action steps. One row for each action step; repeat the goal, objective and strategy on each row that belongs to them. It goes into a draft that a person then checks, finishes and submits. An approved plan is never changed. Name no student. Loading the sheet again adds only what is new.",
+  "columns": [
+   {
+    "name": "plan_for",
+    "required": true,
+    "type": "text",
+    "help": "District, or a campus or department by its name or id.",
+    "example": "Riverbend Elementary"
+   },
+   {
+    "name": "school_year",
+    "required": true,
+    "type": "text",
+    "help": "The year the draft is for, written like 2026-27.",
+    "example": "2027-28"
+   },
+   {
+    "name": "title",
+    "required": false,
+    "type": "text",
+    "help": "The plan's title. Left blank, it is named for the campus and the year.",
+    "example": ""
+   },
+   {
+    "name": "goal",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Every student reads on grade level"
+   },
+   {
+    "name": "goal_description",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": ""
+   },
+   {
+    "name": "objective",
+    "required": false,
+    "type": "text",
+    "help": "In a sentence.",
+    "example": "Raise the share of grade 3 students reading on grade level from 58 to 66 percent."
+   },
+   {
+    "name": "measure",
+    "required": false,
+    "type": "text",
+    "help": "How it is measured.",
+    "example": "Spring reading assessment, grade 3"
+   },
+   {
+    "name": "population",
+    "required": false,
+    "type": "text",
+    "help": "Who it is for, as a group. Never a student's name.",
+    "example": "All grade 3 students"
+   },
+   {
+    "name": "unit",
+    "required": false,
+    "type": "text",
+    "help": "%, days, students and so on.",
+    "example": "%"
+   },
+   {
+    "name": "baseline",
+    "required": false,
+    "type": "number",
+    "help": "Where it starts. Check it against this year's data before the plan is submitted.",
+    "example": "58"
+   },
+   {
+    "name": "target",
+    "required": false,
+    "type": "number",
+    "help": "",
+    "example": "66"
+   },
+   {
+    "name": "objective_starts",
+    "required": false,
+    "type": "date",
+    "help": "",
+    "example": "2027-08-16"
+   },
+   {
+    "name": "objective_due",
+    "required": false,
+    "type": "date",
+    "help": "",
+    "example": "2028-05-26"
+   },
+   {
+    "name": "objective_owner_email",
+    "required": false,
+    "type": "email",
+    "help": "Who is responsible. Left blank on the plan if nobody current has it.",
+    "example": "dana.reyes@district.example"
+   },
+   {
+    "name": "strategy",
+    "required": false,
+    "type": "text",
+    "help": "In a sentence.",
+    "example": "Daily small-group reading for students below grade level."
+   },
+   {
+    "name": "strategy_department",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": ""
+   },
+   {
+    "name": "strategy_starts",
+    "required": false,
+    "type": "date",
+    "help": "",
+    "example": ""
+   },
+   {
+    "name": "strategy_ends",
+    "required": false,
+    "type": "date",
+    "help": "",
+    "example": ""
+   },
+   {
+    "name": "strategy_owner_email",
+    "required": false,
+    "type": "email",
+    "help": "",
+    "example": ""
+   },
+   {
+    "name": "monitoring",
+    "required": false,
+    "type": "text",
+    "help": "How and when the work is checked.",
+    "example": "Monthly walk-through"
+   },
+   {
+    "name": "formative",
+    "required": false,
+    "type": "text",
+    "help": "How you will know during the year that it is working.",
+    "example": "Winter reading check"
+   },
+   {
+    "name": "action_step",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Set the small-group schedule"
+   },
+   {
+    "name": "action_due",
+    "required": false,
+    "type": "date",
+    "help": "",
+    "example": "2027-09-10"
+   },
+   {
+    "name": "action_owner_email",
+    "required": false,
+    "type": "email",
+    "help": "",
+    "example": ""
    }
   ]
  },
@@ -3678,6 +4267,49 @@
   ]
  },
  {
+  "kind": "meter_readings",
+  "title": "Meter readings",
+  "who": "Energy Management (Clerk and above)",
+  "description": "What each meter measured in each interval, as the utility's or the meter's own download gives it. Load the meters first, with their interval. A time already on file is replaced by its row, so the sheet can be loaded again. A missing reading stays missing.",
+  "columns": [
+   {
+    "name": "meter_number",
+    "required": true,
+    "type": "meter number",
+    "help": "",
+    "example": "M-44817"
+   },
+   {
+    "name": "at",
+    "required": true,
+    "type": "date and time",
+    "help": "The district's own clock, 24-hour: 2026-11-01 14:00.",
+    "example": "2026-11-01 14:00"
+   },
+   {
+    "name": "value",
+    "required": true,
+    "type": "number",
+    "help": "Use in that interval, in the meter's unit, before its multiplier.",
+    "example": "182.5"
+   },
+   {
+    "name": "demand",
+    "required": false,
+    "type": "number",
+    "help": "Highest demand in that interval, if the meter gives it.",
+    "example": ""
+   },
+   {
+    "name": "estimated",
+    "required": false,
+    "type": "yes | no",
+    "help": "Yes when the utility estimated it.",
+    "example": "no"
+   }
+  ]
+ },
+ {
   "kind": "board_meetings",
   "title": "Board meeting schedule",
   "who": "Board Services (Specialist and above)",
@@ -3767,7 +4399,7 @@
   "kind": "board_members",
   "title": "Board of Trustees",
   "who": "Board Services (Manager and above)",
-  "description": "The trustees, for recording attendance and votes. This does not give anyone a sign-in.",
+  "description": "The trustees, for recording attendance and votes. An email lets that trustee sign in to the trustee portal, and nowhere else. An oath date starts the clock on open meetings training. Both can be left blank and added later.",
   "columns": [
    {
     "name": "name",
@@ -3796,6 +4428,20 @@
     "type": "date",
     "help": "",
     "example": "2028-05-31"
+   },
+   {
+    "name": "email",
+    "required": false,
+    "type": "email",
+    "help": "The address they sign in to the trustee portal with. Blank leaves what is on file.",
+    "example": "ana.ruiz@board.example"
+   },
+   {
+    "name": "oath_on",
+    "required": false,
+    "type": "date",
+    "help": "The day they took the oath. Blank leaves what is on file.",
+    "example": "2025-05-20"
    }
   ]
  },
@@ -4002,7 +4648,7 @@
   "kind": "elevate_cycles",
   "title": "Appraisal cycles",
   "who": "Educator Effectiveness (Specialist and above)",
-  "description": "The appraisal years or periods. Appraisals are assigned within a cycle. T-TESS dates are counted from the district's instructional calendar, which every module shares (load it in Student Records); a cycle keeps only the day its appraisal calendar was given to teachers.",
+  "description": "The appraisal years or periods. Appraisals are assigned within a cycle. T-TESS dates are counted from the district's instructional calendar, which every module shares (load School years, then School calendar days); a cycle keeps only the day its appraisal calendar was given to teachers.",
   "columns": [
    {
     "name": "name",
@@ -4530,6 +5176,4275 @@
     "type": "text",
     "help": "Which clock it came from.",
     "example": "Riverbend front office"
+   }
+  ]
+ },
+ {
+  "kind": "employees",
+  "title": "Employees already on staff",
+  "who": "Human Resources (Manager and above), or the Employee Stack's Director when Human Resources is off",
+  "description": "People already working for the district: when they were hired and the position they hold. Load Staff and accounts, Positions and Clearances first. Nobody is hired by this sheet and no new hire notices go out. Someone with no cleared fingerprint check on file loads with a note saying so. Use Hire for a person who has not started.",
+  "columns": [
+   {
+    "name": "employee_id",
+    "required": true,
+    "type": "text",
+    "help": "HR id, as on Staff and accounts.",
+    "example": "E10442"
+   },
+   {
+    "name": "hire_date",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "Their first day. Today or earlier.",
+    "example": "2019-08-05"
+   },
+   {
+    "name": "position_code",
+    "required": false,
+    "type": "position code",
+    "help": "The position they hold now. Blank for someone in no single position.",
+    "example": "T-RBE-104"
+   },
+   {
+    "name": "employment_type",
+    "required": false,
+    "type": "Full time | Part time | Substitute | Temporary",
+    "help": "Blank means Full time.",
+    "example": "Full time"
+   },
+   {
+    "name": "pay_type",
+    "required": false,
+    "type": "Salaried | Hourly",
+    "help": "Blank means Salaried.",
+    "example": "Salaried"
+   },
+   {
+    "name": "overtime",
+    "required": false,
+    "type": "Exempt | Nonexempt",
+    "help": "Overtime status. Blank means Nonexempt for hourly staff and Exempt for salaried.",
+    "example": "Exempt"
+   }
+  ]
+ },
+ {
+  "kind": "pay_rates",
+  "title": "Pay rates",
+  "who": "Human Resources (Specialist and above); someone else approves the file",
+  "description": "What each employee is paid on this year's work calendar. Load Employees first. Every rate waits until a second person approves the file under Pay; payroll hears of a rate only then. A row already on file is left alone.",
+  "columns": [
+   {
+    "name": "employee_id",
+    "required": true,
+    "type": "text",
+    "help": "HR id.",
+    "example": "E10442"
+   },
+   {
+    "name": "calendar_code",
+    "required": true,
+    "type": "calendar code",
+    "help": "The work calendar, from Work calendars.",
+    "example": "187"
+   },
+   {
+    "name": "school_year",
+    "required": false,
+    "type": "YYYY-YYYY",
+    "help": "Blank means the calendar in force on the effective date.",
+    "example": "2026-2027"
+   },
+   {
+    "name": "effective",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "The day this rate starts.",
+    "example": "2026-08-05"
+   },
+   {
+    "name": "annual_rate",
+    "required": false,
+    "type": "money",
+    "help": "A yearly amount for salaried staff. Give this or hourly_rate, not both.",
+    "example": "62500.00"
+   },
+   {
+    "name": "hourly_rate",
+    "required": false,
+    "type": "money",
+    "help": "For hourly staff.",
+    "example": ""
+   },
+   {
+    "name": "hours_per_day",
+    "required": false,
+    "type": "number",
+    "help": "Blank means 8.",
+    "example": "8"
+   },
+   {
+    "name": "position_code",
+    "required": false,
+    "type": "position code",
+    "help": "Blank means the position they hold now.",
+    "example": ""
+   },
+   {
+    "name": "basis",
+    "required": true,
+    "type": "text",
+    "help": "Where the rate comes from.",
+    "example": "2026-2027 teacher pay scale, step 7"
+   }
+  ]
+ },
+ {
+  "kind": "employment_contracts",
+  "title": "Employment contracts",
+  "who": "Human Resources (Manager and above)",
+  "description": "The employment contract each person is under. Load Employees first. A row with the same person and start date replaces what is on file, and a new start date ends the contract before it.",
+  "columns": [
+   {
+    "name": "employee_id",
+    "required": true,
+    "type": "text",
+    "help": "HR id.",
+    "example": "E10442"
+   },
+   {
+    "name": "contract_type",
+    "required": true,
+    "type": "Probationary | Term | Continuing | Non-Chapter 21 | At-will",
+    "help": "",
+    "example": "Term"
+   },
+   {
+    "name": "starts",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-08-05"
+   },
+   {
+    "name": "ends",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "Required for Probationary and Term.",
+    "example": "2027-05-28"
+   },
+   {
+    "name": "board_date",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "The meeting that approved it.",
+    "example": "2026-04-20"
+   },
+   {
+    "name": "board_action",
+    "required": false,
+    "type": "text",
+    "help": "The agenda item.",
+    "example": "9.B"
+   },
+   {
+    "name": "note",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "book_titles",
+  "title": "Books and materials",
+  "who": "Technology (Manager and above), or whoever covers every campus in Student Records",
+  "description": "Titles the district hands out to students. Load these first, then the copies each campus has. A code already on file is replaced by its row.",
+  "columns": [
+   {
+    "name": "code",
+    "required": true,
+    "type": "text",
+    "help": "The district's own number for the title, or the number printed on the book.",
+    "example": "BK-0301"
+   },
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Grade 3 mathematics, student book"
+   },
+   {
+    "name": "kind",
+    "required": false,
+    "type": "Book | Material",
+    "help": "Blank means Book.",
+    "example": "Book"
+   },
+   {
+    "name": "own_tags",
+    "required": false,
+    "type": "yes | no",
+    "help": "Yes when every copy has its own barcode. No keeps a count at each campus.",
+    "example": "yes"
+   }
+  ]
+ },
+ {
+  "kind": "book_copies",
+  "title": "Copies at each campus",
+  "who": "The campus office for its campus, or Technology",
+  "description": "For a title with its own tags, one row for each copy. For a title kept by count, one row for each campus with how many it has. Load Books and materials first.",
+  "columns": [
+   {
+    "name": "title_code",
+    "required": true,
+    "type": "title code",
+    "help": "From the Books and materials sheet.",
+    "example": "BK-0301"
+   },
+   {
+    "name": "location_key",
+    "required": true,
+    "type": "location key",
+    "help": "The campus.",
+    "example": "RBE"
+   },
+   {
+    "name": "tag",
+    "required": false,
+    "type": "text",
+    "help": "The copy's barcode. Leave it blank for a title kept by count.",
+    "example": "BK-0301-0001"
+   },
+   {
+    "name": "count",
+    "required": false,
+    "type": "number",
+    "help": "For a title kept by count: all the campus has, with the ones checked out.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "checkout_prices",
+  "title": "Prices for lost and damaged items",
+  "who": "Technology (Manager and above), or whoever covers every campus in Student Records",
+  "description": "The district's own price list. A lost or damaged item is recorded with a proposed amount from it. Nothing is charged.",
+  "columns": [
+   {
+    "name": "label",
+    "required": true,
+    "type": "text",
+    "help": "What the price is for.",
+    "example": "Charger"
+   },
+   {
+    "name": "amount",
+    "required": true,
+    "type": "money",
+    "help": "",
+    "example": "30.00"
+   },
+   {
+    "name": "title_code",
+    "required": false,
+    "type": "title code",
+    "help": "Only when the price is for one book or material.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "student_checkouts",
+  "title": "Items students already have",
+  "who": "The campus office for its campus, or Technology for the campuses named for each person",
+  "description": "What is already out when a district moves over. Load students, devices, titles and copies first. A row already on file is left as it is, except for a title kept by count.",
+  "columns": [
+   {
+    "name": "student_id",
+    "required": true,
+    "type": "student number",
+    "help": "The local student number.",
+    "example": "S-1001"
+   },
+   {
+    "name": "tag",
+    "required": true,
+    "type": "text",
+    "help": "The device's tag, the copy's barcode, or the code of a title kept by count.",
+    "example": "CB-RBE-0412"
+   },
+   {
+    "name": "count",
+    "required": false,
+    "type": "number",
+    "help": "For a title kept by count. Blank means 1.",
+    "example": ""
+   },
+   {
+    "name": "condition",
+    "required": false,
+    "type": "New | Good | Worn | Damaged",
+    "help": "Blank means Good.",
+    "example": "Good"
+   },
+   {
+    "name": "due_on",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "Today or later. Blank means no date.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "devices",
+  "title": "Devices",
+  "who": "Technology staff who may add and edit devices",
+  "description": "Laptops, tablets, printers and other equipment Technology keeps, by asset tag. A tag already on file is replaced by its row, so the sheet can be loaded again.",
+  "columns": [
+   {
+    "name": "asset_tag",
+    "required": true,
+    "type": "text",
+    "help": "The number on the sticker.",
+    "example": "CB-RBE-0412"
+   },
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Chromebook 0412"
+   },
+   {
+    "name": "category",
+    "required": false,
+    "type": "text",
+    "help": "As the district sorts its equipment.",
+    "example": "Chromebook"
+   },
+   {
+    "name": "location_key",
+    "required": true,
+    "type": "location key",
+    "help": "Where it is kept.",
+    "example": "RBE"
+   },
+   {
+    "name": "model",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Dell Chromebook 3110"
+   },
+   {
+    "name": "serial",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "SN933813EE4"
+   },
+   {
+    "name": "assigned_to",
+    "required": false,
+    "type": "text",
+    "help": "A cart, a room or a job. Never a student's name.",
+    "example": "Grade 4 cart B"
+   },
+   {
+    "name": "purchased",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2023-05-16"
+   },
+   {
+    "name": "warranty_ends",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-05-15"
+   },
+   {
+    "name": "cost",
+    "required": false,
+    "type": "money",
+    "help": "",
+    "example": "289.00"
+   },
+   {
+    "name": "replacement_cost",
+    "required": false,
+    "type": "money",
+    "help": "",
+    "example": "310.00"
+   },
+   {
+    "name": "life_years",
+    "required": false,
+    "type": "number",
+    "help": "Blank means 4.",
+    "example": "4"
+   },
+   {
+    "name": "status",
+    "required": false,
+    "type": "text",
+    "help": "Blank means In service.",
+    "example": "In service"
+   }
+  ]
+ },
+ {
+  "kind": "transportation_drivers",
+  "title": "Bus drivers",
+  "who": "Transportation (Specialist and above)",
+  "description": "Who drives. Each person must already have a role in the Transportation department. A driver already on file is updated.",
+  "columns": [
+   {
+    "name": "employee_id",
+    "required": true,
+    "type": "text",
+    "help": "HR id.",
+    "example": "E20318"
+   },
+   {
+    "name": "depot",
+    "required": false,
+    "type": "depot name",
+    "help": "",
+    "example": "North yard"
+   },
+   {
+    "name": "status",
+    "required": false,
+    "type": "Active | Inactive",
+    "help": "Blank means Active.",
+    "example": "Active"
+   },
+   {
+    "name": "note",
+    "required": false,
+    "type": "text",
+    "help": "Never anything about their health.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "transportation_riders",
+  "title": "Bus riders",
+  "who": "Transportation (Specialist and above). Where Student Records is off, Manager and above",
+  "description": "Which run and stop each student rides. Load the runs first. A student has one morning and one afternoon run; a new row for the same direction replaces the old one. Where Student Records is on, bring the riders list from it first and leave the names blank. Where it is off, this sheet also says who the riders are: give the name, the grade and the campus, and nothing else about a student.",
+  "columns": [
+   {
+    "name": "student_id",
+    "required": true,
+    "type": "text",
+    "help": "The district's student number.",
+    "example": "S100245"
+   },
+   {
+    "name": "run",
+    "required": false,
+    "type": "run name",
+    "help": "Blank for a rider with no run yet, where Student Records is off.",
+    "example": "Riverbend north, morning"
+   },
+   {
+    "name": "route",
+    "required": false,
+    "type": "route name",
+    "help": "Only needed when two runs share a name.",
+    "example": ""
+   },
+   {
+    "name": "stop",
+    "required": false,
+    "type": "stop name",
+    "help": "A stop the run makes.",
+    "example": "Elm and 3rd"
+   },
+   {
+    "name": "starts_on",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "Blank means today.",
+    "example": "2026-08-12"
+   },
+   {
+    "name": "first_name",
+    "required": false,
+    "type": "text",
+    "help": "Only where Student Records is off.",
+    "example": ""
+   },
+   {
+    "name": "last_name",
+    "required": false,
+    "type": "text",
+    "help": "Only where Student Records is off.",
+    "example": ""
+   },
+   {
+    "name": "grade",
+    "required": false,
+    "type": "text",
+    "help": "Only where Student Records is off.",
+    "example": ""
+   },
+   {
+    "name": "campus_key",
+    "required": false,
+    "type": "location key or name",
+    "help": "Only where Student Records is off.",
+    "example": ""
+   },
+   {
+    "name": "status",
+    "required": false,
+    "type": "Enrolled | Withdrawn",
+    "help": "Only where Student Records is off. Withdrawn ends the ride.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "work_orders",
+  "title": "Work orders",
+  "who": "Maintenance (Manager and above)",
+  "description": "Open and past work orders from the program you use now, or from a list. Load schools first. Each one gets a new number and keeps its old one. Open work gets a fresh deadline from the day it loads. A canceled one is left out. Load the sheet again to close work that has since been finished.",
+  "columns": [
+   {
+    "name": "old_number",
+    "required": true,
+    "type": "text",
+    "help": "Its number in the old program.",
+    "example": "18204"
+   },
+   {
+    "name": "title",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Room 118 too warm"
+   },
+   {
+    "name": "opened_on",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "A time may follow the date.",
+    "example": "2026-10-02"
+   },
+   {
+    "name": "location",
+    "required": false,
+    "type": "location key or name",
+    "help": "The school or building.",
+    "example": "RBE"
+   },
+   {
+    "name": "status",
+    "required": false,
+    "type": "Open | In progress | On hold | Completed",
+    "help": "The old program's own words are read too, such as New, Pending, Closed. Blank means Completed when there is a completed day, and Open when there is not.",
+    "example": "Open"
+   },
+   {
+    "name": "priority",
+    "required": false,
+    "type": "Low | Medium | High | Emergency",
+    "help": "Blank means Medium. Urgent and Critical are read as Emergency.",
+    "example": "High"
+   },
+   {
+    "name": "category",
+    "required": false,
+    "type": "text",
+    "help": "One from the setting Work order categories. Any other is kept in the details.",
+    "example": "HVAC"
+   },
+   {
+    "name": "detail",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Teacher says 80 degrees by noon"
+   },
+   {
+    "name": "room",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "118"
+   },
+   {
+    "name": "due_on",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": ""
+   },
+   {
+    "name": "assigned_to",
+    "required": false,
+    "type": "email, employee id or name",
+    "help": "Someone on staff here. Any other name is kept in the details.",
+    "example": ""
+   },
+   {
+    "name": "requested_by",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Front office"
+   },
+   {
+    "name": "asset",
+    "required": false,
+    "type": "asset tag or name",
+    "help": "",
+    "example": ""
+   },
+   {
+    "name": "completed_on",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "Required when it is finished.",
+    "example": ""
+   },
+   {
+    "name": "what_was_done",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": ""
+   },
+   {
+    "name": "cost",
+    "required": false,
+    "type": "money",
+    "help": "What it cost, or the estimate while it is open.",
+    "example": ""
+   },
+   {
+    "name": "kind",
+    "required": false,
+    "type": "Corrective | Preventive",
+    "help": "Blank means Corrective, a repair.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "rental_groups",
+  "title": "Rental groups",
+  "who": "Facility Rentals (Specialist and above)",
+  "description": "Outside groups that rent from you. Each new one waits as Pending until a person looks at its insurance certificate and presses Verify. Load this before Reservations.",
+  "columns": [
+   {
+    "name": "organization",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Northside Youth Soccer"
+   },
+   {
+    "name": "contact_name",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Cody Lane"
+   },
+   {
+    "name": "email",
+    "required": false,
+    "type": "email",
+    "help": "When this person signs in to book online with the same address, they find the group.",
+    "example": "cody@league.example"
+   },
+   {
+    "name": "phone",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "555-0100"
+   },
+   {
+    "name": "rate_class",
+    "required": false,
+    "type": "Nonprofit | Commercial | District partner",
+    "help": "Blank means Nonprofit.",
+    "example": "Nonprofit"
+   },
+   {
+    "name": "insurance_expires",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "The day the certificate runs out.",
+    "example": "2027-06-30"
+   },
+   {
+    "name": "note",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "rental_equipment",
+  "title": "Equipment to rent",
+  "who": "Facility Rentals (Manager and above)",
+  "description": "What a group can add to a booking, and the price. A name already on the list gets its new price.",
+  "columns": [
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Projector and screen"
+   },
+   {
+    "name": "rate",
+    "required": true,
+    "type": "money",
+    "help": "",
+    "example": "45.00"
+   },
+   {
+    "name": "unit",
+    "required": false,
+    "type": "flat | hour",
+    "help": "flat is once for the event. Blank means flat.",
+    "example": "flat"
+   }
+  ]
+ },
+ {
+  "kind": "rental_payments",
+  "title": "Rental payments received",
+  "who": "Facility Rentals staff",
+  "description": "Payments your finance office or card processor took for bookings here. Each lowers the balance on its booking. The same booking, amount and reference counts once.",
+  "columns": [
+   {
+    "name": "reservation",
+    "required": true,
+    "type": "booking number",
+    "help": "",
+    "example": "RES-1001"
+   },
+   {
+    "name": "amount",
+    "required": true,
+    "type": "money",
+    "help": "",
+    "example": "250.00"
+   },
+   {
+    "name": "method",
+    "required": false,
+    "type": "Check | ACH | Card | Cash | Purchase order",
+    "help": "Blank means Check.",
+    "example": "Check"
+   },
+   {
+    "name": "reference",
+    "required": true,
+    "type": "text",
+    "help": "The check, receipt or journal number. Never a card number.",
+    "example": "CK-4410"
+   },
+   {
+    "name": "received_on",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "Blank means today.",
+    "example": "2026-11-04"
+   }
+  ]
+ },
+ {
+  "kind": "capital_programs",
+  "title": "Bond programs",
+  "who": "Construction (Director)",
+  "description": "Each bond or capital fund, with the board action behind it. Load this first, then Funding sources, then Capital projects.",
+  "columns": [
+   {
+    "name": "id",
+    "required": true,
+    "type": "text",
+    "help": "A short id that never changes.",
+    "example": "BOND26"
+   },
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Bond 2026"
+   },
+   {
+    "name": "kind",
+    "required": false,
+    "type": "Bond | Capital fund | Grant program | Other",
+    "help": "Blank means Bond.",
+    "example": "Bond"
+   },
+   {
+    "name": "board_action",
+    "required": true,
+    "type": "text",
+    "help": "The meeting and item that approved it.",
+    "example": "Minutes 2026-02-12, item 8"
+   },
+   {
+    "name": "election_date",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-05-02"
+   }
+  ]
+ },
+ {
+  "kind": "funding_sources",
+  "title": "Funding sources",
+  "who": "Construction (Director)",
+  "description": "What pays for the projects in a program, such as each proposition and the amount voters approved.",
+  "columns": [
+   {
+    "name": "id",
+    "required": true,
+    "type": "text",
+    "help": "A short id that never changes.",
+    "example": "PROP-A"
+   },
+   {
+    "name": "program",
+    "required": true,
+    "type": "program id or name",
+    "help": "",
+    "example": "BOND26"
+   },
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Proposition A, school buildings"
+   },
+   {
+    "name": "kind",
+    "required": false,
+    "type": "Bond proposition | Grant | Fund balance | Other",
+    "help": "Blank means Bond proposition.",
+    "example": "Bond proposition"
+   },
+   {
+    "name": "authorized",
+    "required": true,
+    "type": "money",
+    "help": "The most that may be spent.",
+    "example": "250000000"
+   },
+   {
+    "name": "purpose",
+    "required": true,
+    "type": "text",
+    "help": "What the money may be used for.",
+    "example": "New and renovated school buildings"
+   },
+   {
+    "name": "account_key",
+    "required": false,
+    "type": "account key",
+    "help": "Only where Business and Finance is on.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "bond_sales",
+  "title": "Bond sales",
+  "who": "Construction (Director) or the finance chief",
+  "description": "Bonds already sold, by series. A series on file is left alone.",
+  "columns": [
+   {
+    "name": "series",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "2026A"
+   },
+   {
+    "name": "funding_source",
+    "required": true,
+    "type": "funding source id or name",
+    "help": "",
+    "example": "PROP-A"
+   },
+   {
+    "name": "sale_date",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-08-20"
+   },
+   {
+    "name": "par_amount",
+    "required": true,
+    "type": "money",
+    "help": "",
+    "example": "80000000"
+   },
+   {
+    "name": "note",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "cost_codes",
+  "title": "Cost codes",
+  "who": "Construction (Director)",
+  "description": "The codes project budgets are kept by. A new district starts with a common set; add your own here.",
+  "columns": [
+   {
+    "name": "code",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "02-150"
+   },
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Roofing"
+   },
+   {
+    "name": "category",
+    "required": true,
+    "type": "Soft costs | Construction | FF&E | Technology | Contingency | Other",
+    "help": "",
+    "example": "Construction"
+   }
+  ]
+ },
+ {
+  "kind": "construction_contracts",
+  "title": "Construction contracts",
+  "who": "Construction (Director)",
+  "description": "Each contract on a project, committed against its budget line. Load Capital projects and Project budgets first. Where Purchasing is on, it loads the contract first, and the contractor, dates and board action come from there.",
+  "columns": [
+   {
+    "name": "contract_number",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "26-014"
+   },
+   {
+    "name": "project",
+    "required": true,
+    "type": "project number or name",
+    "help": "",
+    "example": "CP-101"
+   },
+   {
+    "name": "vendor",
+    "required": false,
+    "type": "text",
+    "help": "The contractor. Required where Purchasing is off.",
+    "example": "Bayou Builders"
+   },
+   {
+    "name": "kind",
+    "required": false,
+    "type": "Construction | Professional services",
+    "help": "Blank means Construction.",
+    "example": "Construction"
+   },
+   {
+    "name": "original_amount",
+    "required": true,
+    "type": "money",
+    "help": "Before any change order.",
+    "example": "1850000"
+   },
+   {
+    "name": "retainage_pct",
+    "required": false,
+    "type": "number",
+    "help": "Blank means none.",
+    "example": "5"
+   },
+   {
+    "name": "cost_code",
+    "required": true,
+    "type": "cost code",
+    "help": "",
+    "example": "02-100"
+   },
+   {
+    "name": "funding_source",
+    "required": true,
+    "type": "funding source id or name",
+    "help": "",
+    "example": "PROP-A"
+   },
+   {
+    "name": "starts",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "Required where Purchasing is off.",
+    "example": "2026-09-01"
+   },
+   {
+    "name": "ends",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "Required where Purchasing is off.",
+    "example": "2027-08-31"
+   },
+   {
+    "name": "board_action",
+    "required": false,
+    "type": "text",
+    "help": "Required where Purchasing is off.",
+    "example": "Minutes 2026-08-13, item 11"
+   },
+   {
+    "name": "method",
+    "required": false,
+    "type": "text",
+    "help": "How it was bought.",
+    "example": "Competitive sealed proposals"
+   },
+   {
+    "name": "sbe_goal_pct",
+    "required": false,
+    "type": "number",
+    "help": "",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "schedule_of_values",
+  "title": "Schedule of values",
+  "who": "Construction (Manager and above)",
+  "description": "The lines a contractor bills against. The lines of a contract add up to its original amount before the first pay application. Closed once billing starts.",
+  "columns": [
+   {
+    "name": "contract_number",
+    "required": true,
+    "type": "contract number",
+    "help": "Or its CC number.",
+    "example": "26-014"
+   },
+   {
+    "name": "line_no",
+    "required": true,
+    "type": "number",
+    "help": "",
+    "example": "1"
+   },
+   {
+    "name": "description",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Mobilization"
+   },
+   {
+    "name": "value",
+    "required": true,
+    "type": "money",
+    "help": "",
+    "example": "92500"
+   },
+   {
+    "name": "cost_code",
+    "required": false,
+    "type": "cost code",
+    "help": "Blank means the contract's own.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "project_spending",
+  "title": "Project spending from finance",
+  "who": "Construction (Manager and above), where Business and Finance is off",
+  "description": "What your finance program has paid on each project, by budget line. A line with the same reference and amount counts once. For a pay application, use Contractor payments instead.",
+  "columns": [
+   {
+    "name": "project",
+    "required": true,
+    "type": "project number or name",
+    "help": "",
+    "example": "CP-101"
+   },
+   {
+    "name": "cost_code",
+    "required": true,
+    "type": "cost code",
+    "help": "",
+    "example": "02-100"
+   },
+   {
+    "name": "funding_source",
+    "required": true,
+    "type": "funding source id or name",
+    "help": "",
+    "example": "PROP-A"
+   },
+   {
+    "name": "amount",
+    "required": true,
+    "type": "money",
+    "help": "",
+    "example": "14250.00"
+   },
+   {
+    "name": "paid_on",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-10-15"
+   },
+   {
+    "name": "reference",
+    "required": true,
+    "type": "text",
+    "help": "Finance's check, voucher or journal number.",
+    "example": "CK-88120"
+   }
+  ]
+ },
+ {
+  "kind": "pay_app_payments",
+  "title": "Contractor payments",
+  "who": "Construction (Manager and above), where Business and Finance is off",
+  "description": "The pay applications your finance office has paid. Each is marked Paid here and its money counts as spent.",
+  "columns": [
+   {
+    "name": "pay_app",
+    "required": true,
+    "type": "pay application number",
+    "help": "",
+    "example": "PA-1001"
+   },
+   {
+    "name": "reference",
+    "required": true,
+    "type": "text",
+    "help": "The check or payment number.",
+    "example": "CK-88240"
+   },
+   {
+    "name": "paid_on",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "Blank means today.",
+    "example": "2026-11-20"
+   },
+   {
+    "name": "amount",
+    "required": false,
+    "type": "money",
+    "help": "Checked against the amount due.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "driver_credentials",
+  "title": "Driver credentials",
+  "who": "Transportation (Manager and above), where Human Resource is off",
+  "description": "What each driver holds and when it runs out, such as a licence or a physical. Load Bus drivers first. Then name the ones a driver must have in Settings. No licence number is asked for. Where Human Resource is on, it keeps these.",
+  "columns": [
+   {
+    "name": "employee_id",
+    "required": true,
+    "type": "text",
+    "help": "HR id.",
+    "example": "E20318"
+   },
+   {
+    "name": "credential",
+    "required": true,
+    "type": "text",
+    "help": "The name you use for it.",
+    "example": "School bus certificate"
+   },
+   {
+    "name": "expires",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "Blank for one that does not run out.",
+    "example": "2027-05-31"
+   },
+   {
+    "name": "issued",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "transportation_depots",
+  "title": "Bus depots",
+  "who": "Transportation (Specialist and above)",
+  "description": "Where the buses are kept.",
+  "columns": [
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "North yard"
+   },
+   {
+    "name": "address",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "1200 Depot Road"
+   },
+   {
+    "name": "latitude",
+    "required": false,
+    "type": "number",
+    "help": "Both or neither.",
+    "example": "29.7601"
+   },
+   {
+    "name": "longitude",
+    "required": false,
+    "type": "number",
+    "help": "",
+    "example": "-95.3701"
+   }
+  ]
+ },
+ {
+  "kind": "transportation_bell_times",
+  "title": "Bell times",
+  "who": "Transportation (Specialist and above)",
+  "description": "Groups of campuses that start and end together.",
+  "columns": [
+   {
+    "name": "tier",
+    "required": true,
+    "type": "text",
+    "help": "A name for the group.",
+    "example": "Elementary"
+   },
+   {
+    "name": "morning_bell",
+    "required": false,
+    "type": "time 07:30",
+    "help": "Give one bell or both.",
+    "example": "07:45"
+   },
+   {
+    "name": "afternoon_bell",
+    "required": false,
+    "type": "time 15:30",
+    "help": "",
+    "example": "15:05"
+   },
+   {
+    "name": "campuses",
+    "required": true,
+    "type": "location keys or names",
+    "help": "Put semicolons between them.",
+    "example": "RBE;CPE"
+   },
+   {
+    "name": "note",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "transportation_checklist",
+  "title": "Bus inspection checklist",
+  "who": "Transportation (Specialist and above)",
+  "description": "What a driver checks before and after a trip. A critical item that fails takes the bus out of service.",
+  "columns": [
+   {
+    "name": "kind",
+    "required": true,
+    "type": "Pre-trip | Post-trip",
+    "help": "",
+    "example": "Pre-trip"
+   },
+   {
+    "name": "item",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Brakes hold"
+   },
+   {
+    "name": "critical",
+    "required": false,
+    "type": "yes | no",
+    "help": "Blank means no.",
+    "example": "yes"
+   },
+   {
+    "name": "order",
+    "required": false,
+    "type": "number",
+    "help": "",
+    "example": "10"
+   }
+  ]
+ },
+ {
+  "kind": "utility_bill_payments",
+  "title": "Utility bills paid",
+  "who": "Energy Management (Specialist and above), where Business and Finance is off",
+  "description": "The bills your finance office has paid. Each is marked Paid here, so it is not sent twice.",
+  "columns": [
+   {
+    "name": "account_number",
+    "required": true,
+    "type": "utility account number",
+    "help": "",
+    "example": "100045-2"
+   },
+   {
+    "name": "invoice_number",
+    "required": false,
+    "type": "text",
+    "help": "This, the last day of service, or both.",
+    "example": "INV-8841"
+   },
+   {
+    "name": "period_end",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "The last day of the service period.",
+    "example": ""
+   },
+   {
+    "name": "reference",
+    "required": true,
+    "type": "text",
+    "help": "The check, voucher or payment number.",
+    "example": "CK-90112"
+   },
+   {
+    "name": "paid_on",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "Blank means today.",
+    "example": "2026-11-18"
+   },
+   {
+    "name": "amount",
+    "required": false,
+    "type": "money",
+    "help": "Checked against the bill.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "safety_campuses",
+  "title": "Campus safety facts",
+  "who": "Safety and Security (Manager and above)",
+  "description": "What the safety rules need to know about each campus. The year's calendar is built from it. Load schools first.",
+  "columns": [
+   {
+    "name": "campus",
+    "required": true,
+    "type": "location key or name",
+    "help": "",
+    "example": "RBE"
+   },
+   {
+    "name": "railroad_within_1000_yards",
+    "required": false,
+    "type": "yes | no",
+    "help": "Blank means not answered yet.",
+    "example": "no"
+   },
+   {
+    "name": "polling_place",
+    "required": false,
+    "type": "yes | no",
+    "help": "Blank means not answered yet.",
+    "example": "yes"
+   },
+   {
+    "name": "fire_drills_each_semester",
+    "required": false,
+    "type": "number",
+    "help": "Only when your fire authority set a number.",
+    "example": ""
+   },
+   {
+    "name": "fire_authority",
+    "required": false,
+    "type": "text",
+    "help": "Who set it. Required with a number.",
+    "example": ""
+   },
+   {
+    "name": "in_use",
+    "required": false,
+    "type": "yes | no",
+    "help": "Blank means yes.",
+    "example": "yes"
+   },
+   {
+    "name": "note",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "safety_equipment",
+  "title": "Safety equipment",
+  "who": "Safety and Security (Specialist and above)",
+  "description": "Panic alerts, radios, AEDs and the rest, at each campus. The same tag at a campus is updated, not doubled.",
+  "columns": [
+   {
+    "name": "campus",
+    "required": true,
+    "type": "location key or name",
+    "help": "",
+    "example": "RBE"
+   },
+   {
+    "name": "kind",
+    "required": true,
+    "type": "Silent panic alert | Radio | Key box | Breaching tool | Ballistic shield | Bleeding control station | AED | Opioid antagonist | 9-1-1 location data | Other",
+    "help": "Any other word is kept as Other, with your word beside it.",
+    "example": "AED"
+   },
+   {
+    "name": "location",
+    "required": true,
+    "type": "text",
+    "help": "The room or area.",
+    "example": "Front office"
+   },
+   {
+    "name": "tag",
+    "required": false,
+    "type": "text",
+    "help": "The number on it.",
+    "example": "AED-0412"
+   },
+   {
+    "name": "label",
+    "required": false,
+    "type": "text",
+    "help": "What it is, for Other.",
+    "example": ""
+   },
+   {
+    "name": "installed_on",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2025-08-01"
+   },
+   {
+    "name": "expires_on",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2027-08-01"
+   },
+   {
+    "name": "test_days",
+    "required": false,
+    "type": "number",
+    "help": "Days between tests, 7 to 400. Blank uses the district's setting.",
+    "example": "30"
+   },
+   {
+    "name": "status",
+    "required": false,
+    "type": "In service | Out of service | Removed",
+    "help": "Blank means In service.",
+    "example": "In service"
+   }
+  ]
+ },
+ {
+  "kind": "safety_drills",
+  "title": "Drills held",
+  "who": "Safety and Security. Drills from before a campus started here: Manager and above",
+  "description": "Drills already held this school year. Counts and times only, never a student's name. A drill held before the campus started here may be older than 30 days, and its notes say it came from your own records.",
+  "columns": [
+   {
+    "name": "campus",
+    "required": true,
+    "type": "location key or name",
+    "help": "",
+    "example": "RBE"
+   },
+   {
+    "name": "kind",
+    "required": true,
+    "type": "Secure | Lockdown | Evacuation | Shelter | Fire",
+    "help": "",
+    "example": "Fire"
+   },
+   {
+    "name": "day",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-09-14"
+   },
+   {
+    "name": "started_at",
+    "required": false,
+    "type": "time 09:30",
+    "help": "",
+    "example": "09:30"
+   },
+   {
+    "name": "minutes",
+    "required": true,
+    "type": "number",
+    "help": "How long it took.",
+    "example": "12"
+   },
+   {
+    "name": "participants",
+    "required": false,
+    "type": "number",
+    "help": "",
+    "example": "540"
+   },
+   {
+    "name": "announced",
+    "required": false,
+    "type": "yes | no",
+    "help": "",
+    "example": "no"
+   },
+   {
+    "name": "kept_at",
+    "required": false,
+    "type": "text",
+    "help": "Where the paper record is kept.",
+    "example": "Safety office, 2026 binder"
+   },
+   {
+    "name": "notes",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "work_calendars",
+  "title": "Work calendars",
+  "who": "Human Resources (Manager and above), or the Employee Stack's Director when Human Resources is off",
+  "description": "The days each group of staff works, and the days they are paid. Nobody can ask for a day off until their position has a calendar. Load this first, then put the code on each position. Saturdays and Sundays are never workdays. Loading the same code and year again replaces it.",
+  "columns": [
+   {
+    "name": "calendar_code",
+    "required": true,
+    "type": "text",
+    "help": "A short code: letters, digits, - or _.",
+    "example": "187"
+   },
+   {
+    "name": "school_year",
+    "required": true,
+    "type": "YYYY-YYYY",
+    "help": "",
+    "example": "2026-2027"
+   },
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Teachers, 187 days"
+   },
+   {
+    "name": "first_day",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "The first day this group works.",
+    "example": "2026-08-05"
+   },
+   {
+    "name": "last_day",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "The last day this group works.",
+    "example": "2027-05-28"
+   },
+   {
+    "name": "holidays",
+    "required": false,
+    "type": "dates",
+    "help": "Weekdays off, with a space between them. Use two dots for a run of days.",
+    "example": "2026-09-07 2026-11-23..2026-11-27 2026-12-21..2027-01-01"
+   },
+   {
+    "name": "pay_frequency",
+    "required": false,
+    "type": "Semimonthly | Monthly | Biweekly",
+    "help": "Blank means Semimonthly.",
+    "example": "Semimonthly"
+   },
+   {
+    "name": "first_pay_date",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "Blank means the first usual payday after the first day.",
+    "example": "2026-08-31"
+   },
+   {
+    "name": "pay_dates",
+    "required": false,
+    "type": "dates",
+    "help": "Only if your paydays follow no pattern. List every one.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "absences_booked",
+  "title": "Absences already booked",
+  "who": "Human Resources (Clerk and above), or the Employee Stack's Director when Human Resources is off",
+  "description": "Days off your present program already has for days still to come. Each one arrives as a request, and the person's supervisor approves it here. Name the substitute if one is booked: nobody else is asked. Load Substitutes and Leave balances first.",
+  "columns": [
+   {
+    "name": "employee_id",
+    "required": true,
+    "type": "text",
+    "help": "HR id, as on Staff and accounts.",
+    "example": "E10442"
+   },
+   {
+    "name": "leave_type",
+    "required": true,
+    "type": "leave type",
+    "help": "The code or the name, like LSL or Local sick leave.",
+    "example": "LSL"
+   },
+   {
+    "name": "starts",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "Today or later.",
+    "example": "2027-02-11"
+   },
+   {
+    "name": "ends",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "Blank means one day.",
+    "example": "2027-02-12"
+   },
+   {
+    "name": "portion",
+    "required": false,
+    "type": "Full day | Morning | Afternoon",
+    "help": "Blank means Full day.",
+    "example": "Full day"
+   },
+   {
+    "name": "needs_sub",
+    "required": false,
+    "type": "yes | no",
+    "help": "With yes and no substitute named, the job goes out to substitutes when it loads.",
+    "example": "yes"
+   },
+   {
+    "name": "substitute_email",
+    "required": false,
+    "type": "email",
+    "help": "The substitute already booked.",
+    "example": "pat.lee@example.org"
+   },
+   {
+    "name": "note",
+    "required": false,
+    "type": "text",
+    "help": "For the supervisor. Never a reason that is about health.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "onboarding_steps",
+  "title": "New hire checklist",
+  "who": "Human Resources (Manager and above)",
+  "description": "The steps every new hire goes through, who does each one and when it is due. A step with the same key is replaced. The steps clearance, registry and credential close by themselves when HR records them.",
+  "columns": [
+   {
+    "name": "step",
+    "required": true,
+    "type": "text",
+    "help": "A short key that never changes.",
+    "example": "handbook"
+   },
+   {
+    "name": "title",
+    "required": true,
+    "type": "text",
+    "help": "What the person reads.",
+    "example": "Read and acknowledge the employee handbook"
+   },
+   {
+    "name": "who_does_it",
+    "required": false,
+    "type": "HR | Employee",
+    "help": "Blank means HR.",
+    "example": "Employee"
+   },
+   {
+    "name": "due_days_from_start",
+    "required": false,
+    "type": "number",
+    "help": "Days after the first day of work. Less than 0 means before it. Blank means the first day.",
+    "example": "5"
+   }
+  ]
+ },
+ {
+  "kind": "registry_checks",
+  "title": "Do Not Hire Registry checks",
+  "who": "Human Resources (Specialist and above)",
+  "description": "The date and result of each registry check your district already made (TEC 22A.151). It never holds anything else from the registry.",
+  "columns": [
+   {
+    "name": "employee_id",
+    "required": true,
+    "type": "text",
+    "help": "HR id.",
+    "example": "E10442"
+   },
+   {
+    "name": "checked_on",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-07-15"
+   },
+   {
+    "name": "result",
+    "required": true,
+    "type": "Not listed | Listed",
+    "help": "",
+    "example": "Not listed"
+   }
+  ]
+ },
+ {
+  "kind": "technology_supplies",
+  "title": "Technology supplies",
+  "who": "Technology staff who may adjust stock",
+  "description": "What is on the shelf: bulbs, chargers, cables, toner. A supply already on file is replaced by its row, count and all. Load your schools and buildings first.",
+  "columns": [
+   {
+    "name": "item_key",
+    "required": true,
+    "type": "text",
+    "help": "A short number for the supply.",
+    "example": "T-BULB"
+   },
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Projector bulb"
+   },
+   {
+    "name": "location_key",
+    "required": true,
+    "type": "location key",
+    "help": "Where it is kept.",
+    "example": "RBE"
+   },
+   {
+    "name": "on_hand",
+    "required": true,
+    "type": "number",
+    "help": "How many you count today.",
+    "example": "4"
+   },
+   {
+    "name": "reorder_point",
+    "required": false,
+    "type": "number",
+    "help": "Ask for more at this many.",
+    "example": "5"
+   },
+   {
+    "name": "reorder_qty",
+    "required": false,
+    "type": "number",
+    "help": "How many to ask for.",
+    "example": "10"
+   },
+   {
+    "name": "unit_cost",
+    "required": false,
+    "type": "money",
+    "help": "Needed before you can ask for more.",
+    "example": "42.50"
+   },
+   {
+    "name": "vendor",
+    "required": false,
+    "type": "vendor number or name",
+    "help": "Who you buy it from. Needed before you can ask for more.",
+    "example": "Demo Tech Supply"
+   },
+   {
+    "name": "account_key",
+    "required": false,
+    "type": "account code",
+    "help": "Needed when Business and Finance is on.",
+    "example": ""
+   },
+   {
+    "name": "unit",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "each"
+   },
+   {
+    "name": "lead_days",
+    "required": false,
+    "type": "number",
+    "help": "Days for delivery. Blank means 10.",
+    "example": "7"
+   }
+  ]
+ },
+ {
+  "kind": "technology_tickets",
+  "title": "Open tech tickets",
+  "who": "Technology staff who may open tickets for others",
+  "description": "Tickets still open in your old help desk. Each gets a new number here and keeps the old one. Leave out the finished ones. Never put a password or a student's name in a ticket.",
+  "columns": [
+   {
+    "name": "old_ticket_number",
+    "required": true,
+    "type": "text",
+    "help": "Their number. A number already here is left alone.",
+    "example": "HD-20418"
+   },
+   {
+    "name": "title",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Projector will not turn on"
+   },
+   {
+    "name": "detail",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Power light blinks twice"
+   },
+   {
+    "name": "category",
+    "required": false,
+    "type": "ticket category",
+    "help": "As in Technology settings. Blank means Device.",
+    "example": "Classroom AV"
+   },
+   {
+    "name": "priority",
+    "required": false,
+    "type": "Low | Medium | High | Critical",
+    "help": "Blank means Medium.",
+    "example": "Medium"
+   },
+   {
+    "name": "location_key",
+    "required": false,
+    "type": "location key",
+    "help": "",
+    "example": "RBE"
+   },
+   {
+    "name": "room",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "104"
+   },
+   {
+    "name": "requested_by_email",
+    "required": false,
+    "type": "email",
+    "help": "",
+    "example": "teacher@example.org"
+   },
+   {
+    "name": "assigned_to_email",
+    "required": false,
+    "type": "email",
+    "help": "Someone who works tickets here.",
+    "example": ""
+   },
+   {
+    "name": "opened_on",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-12-02"
+   },
+   {
+    "name": "status",
+    "required": false,
+    "type": "text",
+    "help": "Open is the only one that loads.",
+    "example": "Open"
+   }
+  ]
+ },
+ {
+  "kind": "planning_lines",
+  "title": "Improvement plan, by strategy",
+  "who": "Whoever may write the plan: Planning and Accountability, or the person who leads the campus or department",
+  "description": "A plan you already wrote, one row for each strategy. Repeat the goal and objective on each of their rows. It loads as a draft, and a second person approves it here. Never name a student.",
+  "columns": [
+   {
+    "name": "school_year",
+    "required": true,
+    "type": "YYYY-YY",
+    "help": "",
+    "example": "2026-27"
+   },
+   {
+    "name": "plan_for",
+    "required": true,
+    "type": "District, or a campus or department",
+    "help": "The name or key on your org chart.",
+    "example": "RBE"
+   },
+   {
+    "name": "goal",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Every student reads on grade level"
+   },
+   {
+    "name": "objective",
+    "required": true,
+    "type": "text",
+    "help": "One sentence.",
+    "example": "Raise grade 3 reading at Meets from 41 to 50 percent"
+   },
+   {
+    "name": "measure",
+    "required": false,
+    "type": "text",
+    "help": "How it is measured.",
+    "example": "STAAR Reading, Meets or above"
+   },
+   {
+    "name": "population",
+    "required": false,
+    "type": "text",
+    "help": "A group, never a person.",
+    "example": "Grade 3"
+   },
+   {
+    "name": "unit",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "percent"
+   },
+   {
+    "name": "baseline",
+    "required": false,
+    "type": "number",
+    "help": "",
+    "example": "41"
+   },
+   {
+    "name": "target",
+    "required": false,
+    "type": "number",
+    "help": "",
+    "example": "50"
+   },
+   {
+    "name": "due_on",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "Reach it by.",
+    "example": "2027-05-28"
+   },
+   {
+    "name": "strategy",
+    "required": false,
+    "type": "text",
+    "help": "One sentence. Blank loads the objective alone.",
+    "example": "Add a 30 minute small group reading block each day"
+   },
+   {
+    "name": "owner_email",
+    "required": false,
+    "type": "email",
+    "help": "Who is responsible.",
+    "example": "principal@example.org"
+   },
+   {
+    "name": "starts_on",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-09-08"
+   },
+   {
+    "name": "ends_on",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2027-05-14"
+   },
+   {
+    "name": "monitoring",
+    "required": false,
+    "type": "text",
+    "help": "How you will watch it.",
+    "example": "Weekly walk-throughs"
+   }
+  ]
+ },
+ {
+  "kind": "planning_needs",
+  "title": "Needs behind a plan",
+  "who": "Whoever may write the plan",
+  "description": "What your data review found, before the goals. A plan can't be submitted without at least one. Every finding names the data it comes from. About groups, never a student's name.",
+  "columns": [
+   {
+    "name": "school_year",
+    "required": true,
+    "type": "YYYY-YY",
+    "help": "",
+    "example": "2026-27"
+   },
+   {
+    "name": "plan_for",
+    "required": true,
+    "type": "District, or a campus or department",
+    "help": "",
+    "example": "RBE"
+   },
+   {
+    "name": "category",
+    "required": true,
+    "type": "text",
+    "help": "Such as Student achievement, School culture or Staff quality.",
+    "example": "Student achievement"
+   },
+   {
+    "name": "kind",
+    "required": false,
+    "type": "Need | Strength",
+    "help": "Blank means Need.",
+    "example": "Need"
+   },
+   {
+    "name": "statement",
+    "required": true,
+    "type": "text",
+    "help": "What the data shows.",
+    "example": "Two in five grade 3 students read at Meets"
+   },
+   {
+    "name": "data_source",
+    "required": true,
+    "type": "text",
+    "help": "The report, test or survey.",
+    "example": "STAAR Reading, spring 2026"
+   },
+   {
+    "name": "root_cause",
+    "required": false,
+    "type": "text",
+    "help": "If you know it.",
+    "example": ""
+   },
+   {
+    "name": "priority",
+    "required": false,
+    "type": "yes | no",
+    "help": "",
+    "example": "yes"
+   }
+  ]
+ },
+ {
+  "kind": "planning_money",
+  "title": "Money planned in a plan",
+  "who": "Whoever may write the plan",
+  "description": "The money behind each strategy of a draft plan. Use the strategy's exact words. This is a plan, not a budget entry: it moves no money.",
+  "columns": [
+   {
+    "name": "school_year",
+    "required": true,
+    "type": "YYYY-YY",
+    "help": "",
+    "example": "2026-27"
+   },
+   {
+    "name": "plan_for",
+    "required": true,
+    "type": "District, or a campus or department",
+    "help": "",
+    "example": "RBE"
+   },
+   {
+    "name": "strategy",
+    "required": true,
+    "type": "text",
+    "help": "Worded as in the plan.",
+    "example": "Add a 30 minute small group reading block each day"
+   },
+   {
+    "name": "source",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Title I, Part A"
+   },
+   {
+    "name": "fiscal_year",
+    "required": true,
+    "type": "YYYY",
+    "help": "",
+    "example": "2027"
+   },
+   {
+    "name": "planned",
+    "required": true,
+    "type": "money",
+    "help": "",
+    "example": "18500"
+   },
+   {
+    "name": "account_key",
+    "required": false,
+    "type": "account code",
+    "help": "Checked only when Business and Finance is on.",
+    "example": ""
+   },
+   {
+    "name": "grant_ref",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": ""
+   },
+   {
+    "name": "note",
+    "required": false,
+    "type": "text",
+    "help": "What it pays for.",
+    "example": "Two part-time reading aides"
+   }
+  ]
+ },
+ {
+  "kind": "planning_results",
+  "title": "Results for the plan",
+  "who": "The person responsible for the objective, whoever leads the plan, or Planning and Accountability",
+  "description": "A new result for each objective, from tests, attendance or surveys. Download Results we need on Progress: it has the exact words, and you fill in the date and the value. Totals only. Never a student's name.",
+  "columns": [
+   {
+    "name": "school_year",
+    "required": true,
+    "type": "YYYY-YY",
+    "help": "",
+    "example": "2026-27"
+   },
+   {
+    "name": "plan_for",
+    "required": true,
+    "type": "District, or a campus or department",
+    "help": "",
+    "example": "RBE"
+   },
+   {
+    "name": "objective",
+    "required": true,
+    "type": "text",
+    "help": "Worded as in the plan.",
+    "example": "Raise grade 3 reading at Meets from 41 to 50 percent"
+   },
+   {
+    "name": "measured_on",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "Today or earlier.",
+    "example": "2026-12-11"
+   },
+   {
+    "name": "value",
+    "required": true,
+    "type": "number",
+    "help": "",
+    "example": "44"
+   },
+   {
+    "name": "note",
+    "required": false,
+    "type": "text",
+    "help": "Where it came from.",
+    "example": "Middle of year screener"
+   }
+  ]
+ },
+ {
+  "kind": "payroll_people",
+  "title": "People and pay",
+  "who": "Payroll (Specialist and above); someone else approves the file",
+  "description": "Who payroll pays and how much, when Human Resources is in another program. Load Staff and accounts and Pay groups first. Nobody is paid from this file until a second person approves it on Payroll setup. Never put a Social Security or bank account number in any column.",
+  "columns": [
+   {
+    "name": "employee_id",
+    "required": true,
+    "type": "text",
+    "help": "HR id, as on Staff and accounts.",
+    "example": "E10442"
+   },
+   {
+    "name": "pay_group",
+    "required": true,
+    "type": "pay group id",
+    "help": "",
+    "example": "MONTHLY"
+   },
+   {
+    "name": "pay_type",
+    "required": false,
+    "type": "Salaried | Hourly",
+    "help": "Blank means Salaried.",
+    "example": "Salaried"
+   },
+   {
+    "name": "check_amount",
+    "required": false,
+    "type": "money",
+    "help": "For salaried staff: the gross amount of each check.",
+    "example": "4875.00"
+   },
+   {
+    "name": "checks_left",
+    "required": false,
+    "type": "number",
+    "help": "For salaried staff: how many of those checks are still to be paid.",
+    "example": "8"
+   },
+   {
+    "name": "hourly_rate",
+    "required": false,
+    "type": "money",
+    "help": "For hourly staff.",
+    "example": ""
+   },
+   {
+    "name": "account_key",
+    "required": false,
+    "type": "account code",
+    "help": "Where their pay is charged.",
+    "example": "SAL-TCH"
+   },
+   {
+    "name": "trs_member",
+    "required": false,
+    "type": "yes | no",
+    "help": "Blank leaves it to be confirmed.",
+    "example": "yes"
+   },
+   {
+    "name": "starts",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "First day at this pay. Blank means today.",
+    "example": "2027-01-04"
+   },
+   {
+    "name": "status",
+    "required": false,
+    "type": "Active | Left",
+    "help": "Blank means Active.",
+    "example": "Active"
+   },
+   {
+    "name": "last_day",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "For someone who left.",
+    "example": ""
+   },
+   {
+    "name": "their_reference",
+    "required": false,
+    "type": "text",
+    "help": "The number in the other program.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "payroll_hours",
+  "title": "Approved hours",
+  "who": "Payroll (Specialist and above)",
+  "description": "Hours another time clock already approved, one row for each person and week, when Human Resources is in another program. Load People and pay first. The same week again replaces the row until it is paid. A second person still approves the pay run.",
+  "columns": [
+   {
+    "name": "employee_id",
+    "required": true,
+    "type": "text",
+    "help": "HR id.",
+    "example": "E20318"
+   },
+   {
+    "name": "week_end",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "The last day of the week.",
+    "example": "2027-01-09"
+   },
+   {
+    "name": "regular_hours",
+    "required": true,
+    "type": "number",
+    "help": "At most 40.",
+    "example": "38.5"
+   },
+   {
+    "name": "overtime_hours",
+    "required": false,
+    "type": "number",
+    "help": "Hours over 40.",
+    "example": "0"
+   },
+   {
+    "name": "overtime_rate",
+    "required": false,
+    "type": "money",
+    "help": "Blank means one and a half times their rate.",
+    "example": ""
+   },
+   {
+    "name": "account_key",
+    "required": false,
+    "type": "account code",
+    "help": "Blank means the account on their pay.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "school_years",
+  "title": "School years",
+  "who": "Student Services (Assistant Director and above). With Student Records off, the Director of Curriculum and Instruction or Educator Effectiveness",
+  "description": "The school year every stack counts on: its first and last day. Loading it fills in the weekdays as school days. Load this first, then School calendar days takes out the holidays and staff days.",
+  "columns": [
+   {
+    "name": "school_year",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "2026-27"
+   },
+   {
+    "name": "first_day",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-08-12"
+   },
+   {
+    "name": "last_day",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2027-05-27"
+   },
+   {
+    "name": "status",
+    "required": false,
+    "type": "Planning | Current | Closed",
+    "help": "Blank makes the year that covers today the current one.",
+    "example": "Current"
+   }
+  ]
+ },
+ {
+  "kind": "grading_periods",
+  "title": "Grading periods",
+  "who": "Student Services (Assistant Director and above)",
+  "description": "The periods report cards are made for. Load School years first. A period opens for grades on the Report cards screen.",
+  "columns": [
+   {
+    "name": "school_year",
+    "required": true,
+    "type": "text",
+    "help": "As on School years.",
+    "example": "2026-27"
+   },
+   {
+    "name": "order",
+    "required": true,
+    "type": "number",
+    "help": "1 for the first period.",
+    "example": "1"
+   },
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "First nine weeks"
+   },
+   {
+    "name": "starts_on",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-08-12"
+   },
+   {
+    "name": "ends_on",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-10-09"
+   }
+  ]
+ },
+ {
+  "kind": "student_enrollments",
+  "title": "Entries and exits",
+  "who": "Campus office, for its own students",
+  "description": "The days each student entered and left a campus this year, from the old student system. Load Students and School years first. A student still here has no exit day. Nobody is told, and a row already on file is corrected.",
+  "columns": [
+   {
+    "name": "student_id",
+    "required": true,
+    "type": "text",
+    "help": "Load students first.",
+    "example": "S-104422"
+   },
+   {
+    "name": "campus_key",
+    "required": true,
+    "type": "location key",
+    "help": "",
+    "example": "RBE"
+   },
+   {
+    "name": "grade",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "3"
+   },
+   {
+    "name": "entered_on",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "The first day at this campus.",
+    "example": "2026-08-12"
+   },
+   {
+    "name": "entry_code",
+    "required": false,
+    "type": "text",
+    "help": "From Entry and exit codes.",
+    "example": ""
+   },
+   {
+    "name": "exited_on",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "Blank while the student is still here.",
+    "example": ""
+   },
+   {
+    "name": "exit_code",
+    "required": false,
+    "type": "text",
+    "help": "From Entry and exit codes.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "period_grades",
+  "title": "Grading period grades",
+  "who": "Campus office, for its own students",
+  "description": "Each student's grade for one course in one grading period, from another gradebook or from periods that ended before you started here. Load Courses and Grading periods first. A grade already posted is never replaced by this sheet: it is changed on Report cards, with the reason.",
+  "columns": [
+   {
+    "name": "student_id",
+    "required": true,
+    "type": "text",
+    "help": "Load students first.",
+    "example": "S-104422"
+   },
+   {
+    "name": "course_code",
+    "required": true,
+    "type": "text",
+    "help": "From Courses.",
+    "example": "MATH7"
+   },
+   {
+    "name": "grading_period",
+    "required": true,
+    "type": "text",
+    "help": "The period's name.",
+    "example": "First nine weeks"
+   },
+   {
+    "name": "grade",
+    "required": true,
+    "type": "number, 0 to 120",
+    "help": "",
+    "example": "88"
+   },
+   {
+    "name": "comment",
+    "required": false,
+    "type": "text",
+    "help": "Families read this on the report card.",
+    "example": ""
+   },
+   {
+    "name": "section",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "01"
+   },
+   {
+    "name": "teacher_email",
+    "required": false,
+    "type": "email",
+    "help": "",
+    "example": "dana.reyes@district.example"
+   },
+   {
+    "name": "school_year",
+    "required": false,
+    "type": "text",
+    "help": "Blank means the current year.",
+    "example": "2026-27"
+   }
+  ]
+ },
+ {
+  "kind": "attendance_history",
+  "title": "Attendance so far this year",
+  "who": "Campus office, for its own students",
+  "description": "Absences and tardies already on record this year in the old student system, one row per student and day. Load Students, School years and Attendance codes first. A day with no row counts as present. No family is written to about a day loaded here, and a day already on file is changed on the Attendance screen.",
+  "columns": [
+   {
+    "name": "student_id",
+    "required": true,
+    "type": "text",
+    "help": "Load students first.",
+    "example": "S-104422"
+   },
+   {
+    "name": "day",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "Before today.",
+    "example": "2026-09-14"
+   },
+   {
+    "name": "code",
+    "required": true,
+    "type": "attendance code",
+    "help": "From Attendance codes.",
+    "example": "A"
+   },
+   {
+    "name": "note",
+    "required": false,
+    "type": "text",
+    "help": "Never a health detail.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "past_credits",
+  "title": "Past courses and credits",
+  "who": "Campus office, for its own students",
+  "description": "Courses finished before you started here, for transcripts and graduation plans. A row already on file is left alone.",
+  "columns": [
+   {
+    "name": "student_id",
+    "required": true,
+    "type": "text",
+    "help": "Load students first.",
+    "example": "S-101180"
+   },
+   {
+    "name": "school_year",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "2025-26"
+   },
+   {
+    "name": "school",
+    "required": true,
+    "type": "text",
+    "help": "Where it was earned. Your own high school counts.",
+    "example": "Riverbend High School"
+   },
+   {
+    "name": "course_title",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Algebra I"
+   },
+   {
+    "name": "subject",
+    "required": false,
+    "type": "text",
+    "help": "Matches the subject on the graduation plan.",
+    "example": "Mathematics"
+   },
+   {
+    "name": "grade",
+    "required": false,
+    "type": "number",
+    "help": "",
+    "example": "91"
+   },
+   {
+    "name": "credit",
+    "required": true,
+    "type": "number",
+    "help": "Credit earned.",
+    "example": "1"
+   }
+  ]
+ },
+ {
+  "kind": "elevate_appraisers",
+  "title": "Who may appraise",
+  "who": "Educator Effectiveness (Specialist and above)",
+  "description": "Each appraiser's certificate or training for a framework. Load this before Who appraises whom: while the district asks for an authorization, nobody is assigned as an appraiser without one. A row already on file is left alone.",
+  "columns": [
+   {
+    "name": "appraiser_email",
+    "required": true,
+    "type": "email",
+    "help": "",
+    "example": "paz.principal@district.example"
+   },
+   {
+    "name": "framework",
+    "required": true,
+    "type": "framework short name",
+    "help": "",
+    "example": "T-TESS"
+   },
+   {
+    "name": "credential",
+    "required": true,
+    "type": "text",
+    "help": "The certificate or training on file.",
+    "example": "T-TESS appraiser certification"
+   },
+   {
+    "name": "certified_on",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "The day it was earned.",
+    "example": "2026-07-15"
+   },
+   {
+    "name": "expires_on",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2027-07-14"
+   }
+  ]
+ },
+ {
+  "kind": "elevate_past_appraisals",
+  "title": "Last appraisal before Elevate",
+  "who": "Educator Effectiveness (Specialist and above)",
+  "description": "The day each educator's last appraisal closed in the old program. It keeps a teacher who was already appraised under T-TESS off the new to T-TESS list, and counts toward an administrator's last appraisal. No rating goes in this file.",
+  "columns": [
+   {
+    "name": "employee_email",
+    "required": true,
+    "type": "email",
+    "help": "",
+    "example": "ana.teacher@district.example"
+   },
+   {
+    "name": "framework",
+    "required": true,
+    "type": "framework short name",
+    "help": "",
+    "example": "T-TESS"
+   },
+   {
+    "name": "cycle",
+    "required": true,
+    "type": "text",
+    "help": "The year it was for.",
+    "example": "2025-26"
+   },
+   {
+    "name": "closed_on",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-05-08"
+   },
+   {
+    "name": "appraiser",
+    "required": false,
+    "type": "text",
+    "help": "Who appraised them.",
+    "example": "Paz Hill"
+   },
+   {
+    "name": "their_reference",
+    "required": false,
+    "type": "text",
+    "help": "The old program's number for it.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "agenda_items",
+  "title": "Board agenda items",
+  "who": "Board Services (Specialist and above)",
+  "description": "Items for a coming meeting, from an old agenda program, a shared list, or purchasing and construction programs that need a vote. Load the meeting schedule first. An item with a reference keeps it, so the Board's answer can go back to the right record. A row with the same reference updates its item.",
+  "columns": [
+   {
+    "name": "meeting_date",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "Blank leaves the item off any agenda for now.",
+    "example": "2027-01-21"
+   },
+   {
+    "name": "title",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Approve the roof replacement at Riverbend Elementary"
+   },
+   {
+    "name": "action_type",
+    "required": false,
+    "type": "approval | consent | discussion | information | acknowledgment",
+    "help": "Default approval. It also picks the part of the agenda.",
+    "example": "approval"
+   },
+   {
+    "name": "department",
+    "required": false,
+    "type": "text",
+    "help": "The department that owns it. Its head hears what the Board decided.",
+    "example": "Maintenance"
+   },
+   {
+    "name": "summary",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Replaces the 2004 roof."
+   },
+   {
+    "name": "recommendation",
+    "required": false,
+    "type": "text",
+    "help": "What the Board is asked to do.",
+    "example": "Approve the contract as presented."
+   },
+   {
+    "name": "amount",
+    "required": false,
+    "type": "number",
+    "help": "",
+    "example": "412000"
+   },
+   {
+    "name": "funding_source",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "2023 bond"
+   },
+   {
+    "name": "procurement_method",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Competitive sealed proposals"
+   },
+   {
+    "name": "their_program",
+    "required": false,
+    "type": "text",
+    "help": "The program the item came from.",
+    "example": "Old purchasing system"
+   },
+   {
+    "name": "their_reference",
+    "required": false,
+    "type": "text",
+    "help": "That program's number for it.",
+    "example": "REQ-20418"
+   }
+  ]
+ },
+ {
+  "kind": "records_requests",
+  "title": "Open public information requests",
+  "who": "Public Information Office (Specialist and above)",
+  "description": "Requests that were already open in the old log. Give the day each one really arrived: every date the rules set is counted from it. Load Steps already taken on requests next. A request already loaded is left alone.",
+  "columns": [
+   {
+    "name": "old_reference",
+    "required": true,
+    "type": "text",
+    "help": "The old log's number. It stays on the request.",
+    "example": "2026-114"
+   },
+   {
+    "name": "request_text",
+    "required": true,
+    "type": "text",
+    "help": "The request in the requestor's own words.",
+    "example": "Copies of all bus maintenance invoices for October 2026."
+   },
+   {
+    "name": "channel",
+    "required": true,
+    "type": "Email | Mail | In person | Fax | Other",
+    "help": "How it arrived.",
+    "example": "Email"
+   },
+   {
+    "name": "received_at",
+    "required": true,
+    "type": "date YYYY-MM-DD, or date and time",
+    "help": "When the district received it. A date alone is read as the start of that day.",
+    "example": "2026-12-14 09:30"
+   },
+   {
+    "name": "requestor_name",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Jordan Vale"
+   },
+   {
+    "name": "requestor_organization",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": ""
+   },
+   {
+    "name": "requestor_email",
+    "required": false,
+    "type": "email",
+    "help": "",
+    "example": "jordan.vale@example.org"
+   },
+   {
+    "name": "requestor_phone",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": ""
+   },
+   {
+    "name": "requestor_address",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": ""
+   },
+   {
+    "name": "delivery",
+    "required": false,
+    "type": "Electronic copies | Paper copies | Inspection in person",
+    "help": "",
+    "example": "Electronic copies"
+   },
+   {
+    "name": "date_from",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "The first day of the records asked for.",
+    "example": "2026-10-01"
+   },
+   {
+    "name": "date_to",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-10-31"
+   },
+   {
+    "name": "status",
+    "required": false,
+    "type": "Received | In progress | Awaiting requestor",
+    "help": "Default Received.",
+    "example": "In progress"
+   },
+   {
+    "name": "coordinator_email",
+    "required": false,
+    "type": "email",
+    "help": "Blank gives it to the head of the office.",
+    "example": ""
+   },
+   {
+    "name": "late_entry_reason",
+    "required": false,
+    "type": "text",
+    "help": "Why it is entered now. Default: Moved from the old log.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "records_request_steps",
+  "title": "Steps already taken on requests",
+  "who": "Public Information Office (Specialist and above)",
+  "description": "What was already done on each open request, so the dates count right. Load Open public information requests first, and list each request's steps in the order they happened.",
+  "columns": [
+   {
+    "name": "old_reference",
+    "required": true,
+    "type": "text",
+    "help": "As on Open public information requests.",
+    "example": "2026-114"
+   },
+   {
+    "name": "step",
+    "required": true,
+    "type": "Clarification sent | Clarification answered | Cost estimate sent | Cost estimate answered | Deposit required | Deposit received | Certified a later date | Ruling requested | Requestor told of ruling request | Ruling submission sent | Comments copied to requestor | AG decision received | Made available",
+    "help": "",
+    "example": "Cost estimate sent"
+   },
+   {
+    "name": "happened_on",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-12-16"
+   },
+   {
+    "name": "amount",
+    "required": false,
+    "type": "number",
+    "help": "For a cost estimate or a deposit.",
+    "example": "86.50"
+   },
+   {
+    "name": "detail",
+    "required": false,
+    "type": "text",
+    "help": "How a clarification was sent, the answer to an estimate, the day records will be available, or a decision's number.",
+    "example": ""
+   },
+   {
+    "name": "consequences_stated",
+    "required": false,
+    "type": "Yes | No",
+    "help": "For Clarification sent: whether it said what happens if there is no answer.",
+    "example": ""
+   },
+   {
+    "name": "reference",
+    "required": false,
+    "type": "text",
+    "help": "The district's own number for a letter.",
+    "example": ""
+   },
+   {
+    "name": "note",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "nonbusiness_days",
+  "title": "Days the office does not count",
+  "who": "Public Information Office (Manager and above)",
+  "description": "Nonbusiness days the Board has designated, optional holidays, and holidays observed on another day. National and state holidays are already in the count. A day already entered is left alone.",
+  "columns": [
+   {
+    "name": "day",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-11-25"
+   },
+   {
+    "name": "kind",
+    "required": true,
+    "type": "designated | optional holiday | observed holiday",
+    "help": "",
+    "example": "designated"
+   },
+   {
+    "name": "label",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Fall break"
+   },
+   {
+    "name": "board_reference",
+    "required": false,
+    "type": "text",
+    "help": "For a designated day: the Board meeting's date and the item.",
+    "example": "August 20, 2026, item 6"
+   }
+  ]
+ },
+ {
+  "kind": "records_places",
+  "title": "Places records are kept",
+  "who": "Public Information Office (Manager and above)",
+  "description": "The files, vaults and programs a person has to look in when a request comes. They make the search checklist on each request. A place already on the list is updated.",
+  "columns": [
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Bus maintenance files, north yard"
+   },
+   {
+    "name": "what_it_holds",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Paper work orders and parts invoices since 2019"
+   },
+   {
+    "name": "owner_department",
+    "required": false,
+    "type": "org unit id or name",
+    "help": "",
+    "example": "transportation"
+   }
+  ]
+ },
+ {
+  "kind": "hand_over_answers",
+  "title": "Answers from another program",
+  "who": "The office that sent the work (Specialist and above)",
+  "description": "What came of the work you sent to another program: our number, their number and how it stands.",
+  "columns": [
+   {
+    "name": "number",
+    "required": true,
+    "type": "text",
+    "help": "The number on the list you downloaded.",
+    "example": "K12-104"
+   },
+   {
+    "name": "their_reference",
+    "required": false,
+    "type": "text",
+    "help": "Their work order, invoice or purchase order number.",
+    "example": "WO-55121"
+   },
+   {
+    "name": "status",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Finished"
+   },
+   {
+    "name": "date",
+    "required": false,
+    "type": "date",
+    "help": "",
+    "example": "2027-01-12"
+   },
+   {
+    "name": "note",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Paid on check 20114"
+   }
+  ]
+ },
+ {
+  "kind": "staff_guides",
+  "title": "How-to guides",
+  "who": "Anyone in the department; a second person in it approves",
+  "description": "How-to guides staff can search. Every guide waits until a second person in the department approves it. The same department and title is the same guide: a changed row becomes its next version, and a row already on file is left alone.",
+  "columns": [
+   {
+    "name": "department",
+    "required": true,
+    "type": "department or campus",
+    "help": "Its name or short id.",
+    "example": "Information Technology"
+   },
+   {
+    "name": "title",
+    "required": true,
+    "type": "text",
+    "help": "The way someone would ask for it, up to 120 letters.",
+    "example": "Connect a laptop to a classroom projector"
+   },
+   {
+    "name": "steps",
+    "required": true,
+    "type": "text",
+    "help": "Plain text, a step to a line. In a CSV, a | also starts a new line.",
+    "example": "1. Plug in the HDMI cable.|2. Press the Windows key and P.|3. Choose Duplicate."
+   },
+   {
+    "name": "other_names",
+    "required": false,
+    "type": "text",
+    "help": "Other words people use for it, with commas between.",
+    "example": "screen, display, HDMI, board"
+   },
+   {
+    "name": "link",
+    "required": false,
+    "type": "https address",
+    "help": "A video or a longer page.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "staff_contacts",
+  "title": "Work phones and rooms",
+  "who": "Human Resources or Technology (Specialist and above)",
+  "description": "What the staff directory shows beside a person's work email. Work numbers only: never a home or personal phone, or a home address. A row replaces what is on file for that person, and a blank cell clears it.",
+  "columns": [
+   {
+    "name": "email",
+    "required": true,
+    "type": "email",
+    "help": "Their work email, as on Staff and accounts.",
+    "example": "dana.reyes@district.example"
+   },
+   {
+    "name": "work_phone",
+    "required": false,
+    "type": "phone",
+    "help": "With the area code.",
+    "example": "(555) 555-0100"
+   },
+   {
+    "name": "extension",
+    "required": false,
+    "type": "digits",
+    "help": "",
+    "example": "4410"
+   },
+   {
+    "name": "room",
+    "required": false,
+    "type": "text",
+    "help": "Room or office, up to 80 letters.",
+    "example": "Front office"
+   }
+  ]
+ },
+ {
+  "kind": "district_links",
+  "title": "Links to other systems",
+  "who": "Technology (Manager and above)",
+  "description": "Links to the district's other systems, shown on the App's home. Leave departments, campuses and jobs blank for everyone. Each one filled in has to match. The same name is the same link.",
+  "columns": [
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "What staff call it.",
+    "example": "Library catalog"
+   },
+   {
+    "name": "address",
+    "required": true,
+    "type": "https address",
+    "help": "The page staff start on. https only.",
+    "example": "https://library.district.example/"
+   },
+   {
+    "name": "about",
+    "required": false,
+    "type": "text",
+    "help": "A few words, up to 160 letters.",
+    "example": "Find and hold books"
+   },
+   {
+    "name": "departments",
+    "required": false,
+    "type": "departments, with ; between",
+    "help": "Names or short ids.",
+    "example": ""
+   },
+   {
+    "name": "campuses",
+    "required": false,
+    "type": "campuses, with ; between",
+    "help": "Names, short ids or location keys.",
+    "example": "RBE; LMS"
+   },
+   {
+    "name": "jobs",
+    "required": false,
+    "type": "job titles, with ; between",
+    "help": "As on Job titles.",
+    "example": "Teacher"
+   },
+   {
+    "name": "order",
+    "required": false,
+    "type": "number",
+    "help": "Low numbers come first. Blank means 100.",
+    "example": "10"
+   },
+   {
+    "name": "in_use",
+    "required": false,
+    "type": "Yes | No",
+    "help": "Blank means Yes.",
+    "example": "Yes"
+   }
+  ]
+ },
+ {
+  "kind": "asset_classes",
+  "title": "Asset classes",
+  "who": "The finance chief",
+  "description": "The district's own classes of capital asset, with the useful life its capitalization policy gives each one. K12 Stack supplies no lives. A class with no life is not depreciated, such as land. Load the chart of accounts first. A code already on file is replaced, unless a year of depreciation already uses it.",
+  "columns": [
+   {
+    "name": "code",
+    "required": true,
+    "type": "text",
+    "help": "A short code.",
+    "example": "VEH"
+   },
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Vehicles"
+   },
+   {
+    "name": "life_years",
+    "required": false,
+    "type": "number",
+    "help": "The district's useful life in years. Blank means not depreciated.",
+    "example": "9"
+   },
+   {
+    "name": "salvage_percent",
+    "required": false,
+    "type": "number",
+    "help": "What it is worth at the end, as a percent of its cost. Defaults to 0.",
+    "example": "5"
+   },
+   {
+    "name": "expense_account",
+    "required": false,
+    "type": "account key",
+    "help": "The account depreciation is charged to. Required with a life.",
+    "example": "DEP-EXP"
+   },
+   {
+    "name": "accumulated_account",
+    "required": false,
+    "type": "account key",
+    "help": "The account it builds up in, in the same fund. Required with a life.",
+    "example": "DEP-ACC"
+   },
+   {
+    "name": "basis",
+    "required": false,
+    "type": "text",
+    "help": "Where the life comes from. Required with a life.",
+    "example": "Capitalization policy, made up for this example"
+   }
+  ]
+ },
+ {
+  "kind": "capital_assets",
+  "title": "Capital assets",
+  "who": "Accounts Payable (Specialist and above)",
+  "description": "The register from the system before this one, by tag. Load Asset classes first. Give the asset number when Technology or Maintenance already keeps the item, so it stays one record. A tag already on file is updated, unless its depreciation is already in an entry.",
+  "columns": [
+   {
+    "name": "tag",
+    "required": true,
+    "type": "text",
+    "help": "The number on the sticker. Each is used once.",
+    "example": "FA-10442"
+   },
+   {
+    "name": "name",
+    "required": false,
+    "type": "text",
+    "help": "Required for an item no one else keeps.",
+    "example": "Walk-in freezer"
+   },
+   {
+    "name": "asset_number",
+    "required": false,
+    "type": "text",
+    "help": "Technology's device or Maintenance's asset number, when it is on their list.",
+    "example": ""
+   },
+   {
+    "name": "cost",
+    "required": true,
+    "type": "number",
+    "help": "",
+    "example": "18500.00"
+   },
+   {
+    "name": "acquired_on",
+    "required": true,
+    "type": "date",
+    "help": "",
+    "example": "2024-08-01"
+   },
+   {
+    "name": "class",
+    "required": false,
+    "type": "text",
+    "help": "A code from Asset classes.",
+    "example": "KITCH"
+   },
+   {
+    "name": "in_service_on",
+    "required": false,
+    "type": "date",
+    "help": "Defaults to the date acquired.",
+    "example": "2024-08-15"
+   },
+   {
+    "name": "salvage_value",
+    "required": false,
+    "type": "number",
+    "help": "In dollars. Blank uses the class's percent.",
+    "example": ""
+   },
+   {
+    "name": "location_key",
+    "required": false,
+    "type": "location key",
+    "help": "The campus or building.",
+    "example": "RBE"
+   },
+   {
+    "name": "serial",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "WF-2291"
+   }
+  ]
+ },
+ {
+  "kind": "open_order_lines",
+  "title": "Open orders, line by line",
+  "who": "Accounts Payable (Specialist and above)",
+  "description": "Orders still open in the system the district is leaving, one row for each line. Rows with the same order number make one order, and its amount is what its lines add up to. Give only what is still to be paid for. Each line is set aside in its own account this fiscal year, and one order's accounts are all in one fund. An order is loaded here or on Open purchase orders, not both. Load vendors, the chart of accounts and contracts first.",
+  "columns": [
+   {
+    "name": "number",
+    "required": true,
+    "type": "text",
+    "help": "The order number in the old system, the same on each of its lines.",
+    "example": "P2026-01190"
+   },
+   {
+    "name": "line",
+    "required": true,
+    "type": "number",
+    "help": "The line's number on that order: 1, 2, 3.",
+    "example": "1"
+   },
+   {
+    "name": "vendor_key",
+    "required": true,
+    "type": "vendor number",
+    "help": "",
+    "example": "V-1001"
+   },
+   {
+    "name": "department",
+    "required": true,
+    "type": "org unit id",
+    "help": "The department that placed the order.",
+    "example": "maintenance"
+   },
+   {
+    "name": "description",
+    "required": true,
+    "type": "text",
+    "help": "What it is.",
+    "example": "Air filter 20 x 25 x 2"
+   },
+   {
+    "name": "quantity",
+    "required": true,
+    "type": "number",
+    "help": "How many are still to be paid for.",
+    "example": "40"
+   },
+   {
+    "name": "unit",
+    "required": false,
+    "type": "text",
+    "help": "Each, box, case. Blank means each.",
+    "example": "each"
+   },
+   {
+    "name": "unit_price",
+    "required": true,
+    "type": "number",
+    "help": "The price of one.",
+    "example": "6.25"
+   },
+   {
+    "name": "account_key",
+    "required": true,
+    "type": "account key",
+    "help": "",
+    "example": "SUP"
+   },
+   {
+    "name": "deliver_to",
+    "required": false,
+    "type": "location key",
+    "help": "The campus or building it goes to.",
+    "example": "RBE"
+   },
+   {
+    "name": "received",
+    "required": false,
+    "type": "number",
+    "help": "How many of them have already come in. Blank means none.",
+    "example": "0"
+   },
+   {
+    "name": "issued_on",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-05-04"
+   },
+   {
+    "name": "contract_key",
+    "required": false,
+    "type": "contract number",
+    "help": "",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "enrollment_history",
+  "title": "Past enrollment counts",
+  "who": "Student Records (Specialist and above)",
+  "description": "How many students each campus had in each grade, one row per fall, campus and grade. Three falls are needed before a projection is shown; five are better. A row loaded again replaces the one on file. A fall with rows here is not counted from enrollment.",
+  "columns": [
+   {
+    "name": "fall",
+    "required": true,
+    "type": "number",
+    "help": "The year the school year started.",
+    "example": "2025"
+   },
+   {
+    "name": "campus",
+    "required": true,
+    "type": "text",
+    "help": "The campus's location key.",
+    "example": "RBE"
+   },
+   {
+    "name": "grade",
+    "required": true,
+    "type": "EE | PK | K | 1 to 12",
+    "help": "",
+    "example": "3"
+   },
+   {
+    "name": "students",
+    "required": true,
+    "type": "number",
+    "help": "",
+    "example": "84"
+   },
+   {
+    "name": "source",
+    "required": false,
+    "type": "text",
+    "help": "Where the count is from.",
+    "example": "Fall snapshot"
+   }
+  ]
+ },
+ {
+  "kind": "enrollment_births",
+  "title": "Births, for kindergarten",
+  "who": "Student Records (Specialist and above)",
+  "description": "Births in the area the district serves, by the fall those children reach kindergarten. Used only to project kindergarten.",
+  "columns": [
+   {
+    "name": "fall",
+    "required": true,
+    "type": "number",
+    "help": "The fall they reach kindergarten.",
+    "example": "2027"
+   },
+   {
+    "name": "births",
+    "required": true,
+    "type": "number",
+    "help": "",
+    "example": "512"
+   },
+   {
+    "name": "source",
+    "required": true,
+    "type": "text",
+    "help": "Where the number is from.",
+    "example": "State vital statistics, by county"
+   }
+  ]
+ },
+ {
+  "kind": "finance_history",
+  "title": "Past years for the forecast",
+  "who": "Accounting (Specialist and above)",
+  "description": "What came in and went out in the years before K12 Stack, by fund, function and object, and the fund balance at the end of each year. Use the object code (like 6119) or its group (like 611). A fund balance row uses object 3600. A row loaded again replaces the one on file.",
+  "columns": [
+   {
+    "name": "fiscal_year",
+    "required": true,
+    "type": "number",
+    "help": "The year it ends.",
+    "example": "2026"
+   },
+   {
+    "name": "fund",
+    "required": true,
+    "type": "text",
+    "help": "Three digits.",
+    "example": "199"
+   },
+   {
+    "name": "function",
+    "required": false,
+    "type": "text",
+    "help": "Two digits, for spending. Blank for money coming in and for the fund balance.",
+    "example": "11"
+   },
+   {
+    "name": "object",
+    "required": true,
+    "type": "text",
+    "help": "An object code or its group.",
+    "example": "6119"
+   },
+   {
+    "name": "amount",
+    "required": true,
+    "type": "number",
+    "help": "",
+    "example": "41250000"
+   },
+   {
+    "name": "source",
+    "required": false,
+    "type": "text",
+    "help": "Where the figure is from.",
+    "example": "Annual financial report"
+   }
+  ]
+ },
+ {
+  "kind": "cash_months",
+  "title": "Past months of cash",
+  "who": "Accounting (Specialist and above)",
+  "description": "What came in and went out each month, so the cash flow follows the shape your past years had. Twelve months of a year are needed before that year is used.",
+  "columns": [
+   {
+    "name": "month",
+    "required": true,
+    "type": "month YYYY-MM",
+    "help": "",
+    "example": "2025-10"
+   },
+   {
+    "name": "line",
+    "required": true,
+    "type": "Property taxes | State aid | Federal money | Other money in | Payroll and benefits | Bills and contracts | Debt payments | Other money out",
+    "help": "",
+    "example": "State aid"
+   },
+   {
+    "name": "amount",
+    "required": true,
+    "type": "number",
+    "help": "Always a positive number.",
+    "example": "3150000"
+   },
+   {
+    "name": "source",
+    "required": false,
+    "type": "text",
+    "help": "Where the figure is from.",
+    "example": "Bank statements"
+   }
+  ]
+ },
+ {
+  "kind": "peer_districts",
+  "title": "Districts to compare with",
+  "who": "Accounting (Specialist and above)",
+  "description": "One row per district and year, from the files the State publishes. Include your own district, and enter its number in Settings. Load this before their spending.",
+  "columns": [
+   {
+    "name": "number",
+    "required": true,
+    "type": "text",
+    "help": "The State's six-digit district number.",
+    "example": "123901"
+   },
+   {
+    "name": "year",
+    "required": true,
+    "type": "number",
+    "help": "The fiscal year.",
+    "example": "2026"
+   },
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Sample ISD"
+   },
+   {
+    "name": "region",
+    "required": false,
+    "type": "text",
+    "help": "The service center region.",
+    "example": "4"
+   },
+   {
+    "name": "enrollment",
+    "required": true,
+    "type": "number",
+    "help": "",
+    "example": "6400"
+   },
+   {
+    "name": "value_per_student",
+    "required": false,
+    "type": "number",
+    "help": "Taxable property value for each student.",
+    "example": "512000"
+   },
+   {
+    "name": "teachers",
+    "required": false,
+    "type": "number",
+    "help": "Full-time teachers.",
+    "example": "430"
+   },
+   {
+    "name": "teacher_pay",
+    "required": false,
+    "type": "number",
+    "help": "Average base pay of a teacher.",
+    "example": "61500"
+   },
+   {
+    "name": "fund_balance",
+    "required": false,
+    "type": "number",
+    "help": "General fund balance.",
+    "example": "21500000"
+   },
+   {
+    "name": "source",
+    "required": false,
+    "type": "text",
+    "help": "Which published file.",
+    "example": "State staff file, 2025-26"
+   }
+  ]
+ },
+ {
+  "kind": "peer_money",
+  "title": "Their spending",
+  "who": "Accounting (Specialist and above)",
+  "description": "Spending by district, function and object, from the State's budget or actual files. A budget and actual spending are kept apart and never mixed.",
+  "columns": [
+   {
+    "name": "number",
+    "required": true,
+    "type": "text",
+    "help": "The State's six-digit district number.",
+    "example": "123901"
+   },
+   {
+    "name": "year",
+    "required": true,
+    "type": "number",
+    "help": "The fiscal year.",
+    "example": "2026"
+   },
+   {
+    "name": "basis",
+    "required": true,
+    "type": "Budget | Actual",
+    "help": "",
+    "example": "Actual"
+   },
+   {
+    "name": "function",
+    "required": true,
+    "type": "text",
+    "help": "Two digits.",
+    "example": "11"
+   },
+   {
+    "name": "object",
+    "required": true,
+    "type": "text",
+    "help": "6100 to 6600.",
+    "example": "6100"
+   },
+   {
+    "name": "amount",
+    "required": true,
+    "type": "number",
+    "help": "",
+    "example": "38200000"
+   },
+   {
+    "name": "source",
+    "required": false,
+    "type": "text",
+    "help": "Which published file.",
+    "example": "State actual financial data, 2025-26"
+   }
+  ]
+ },
+ {
+  "kind": "unit_costs",
+  "title": "Unit costs for the capital plan",
+  "who": "Construction (Manager and above)",
+  "description": "What a kind of work costs for each unit, from your own bids and estimates, with the year each figure is from. The plan grows it to the year the work is done.",
+  "columns": [
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Roof replacement"
+   },
+   {
+    "name": "unit",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "square foot"
+   },
+   {
+    "name": "cost",
+    "required": true,
+    "type": "number",
+    "help": "For one unit.",
+    "example": "24.50"
+   },
+   {
+    "name": "year",
+    "required": true,
+    "type": "number",
+    "help": "The year the cost is from.",
+    "example": "2026"
+   },
+   {
+    "name": "source",
+    "required": true,
+    "type": "text",
+    "help": "Where it is from.",
+    "example": "Bid opened in June"
+   }
+  ]
+ },
+ {
+  "kind": "facility_needs",
+  "title": "What buildings need",
+  "who": "Construction (Manager and above)",
+  "description": "Needs from a facility assessment or a walk, for the capital plan. Each score is 0 to 5, where 5 is the worst. A need loaded here counts as confirmed by you.",
+  "columns": [
+   {
+    "name": "campus",
+    "required": true,
+    "type": "campus code or name",
+    "help": "",
+    "example": "CCE"
+   },
+   {
+    "name": "title",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Secure front entry"
+   },
+   {
+    "name": "kind",
+    "required": true,
+    "type": "Safety | Building condition | Equipment past its life | Rooms and space | Learning | Site | Other",
+    "help": "",
+    "example": "Safety"
+   },
+   {
+    "name": "detail",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Visitors reach the hall before the office sees them."
+   },
+   {
+    "name": "cost",
+    "required": false,
+    "type": "number",
+    "help": "In today's dollars.",
+    "example": "385000"
+   },
+   {
+    "name": "safety",
+    "required": false,
+    "type": "number",
+    "help": "0 to 5.",
+    "example": "5"
+   },
+   {
+    "name": "condition",
+    "required": false,
+    "type": "number",
+    "help": "0 to 5.",
+    "example": "1"
+   },
+   {
+    "name": "space",
+    "required": false,
+    "type": "number",
+    "help": "0 to 5.",
+    "example": "0"
+   },
+   {
+    "name": "learning",
+    "required": false,
+    "type": "number",
+    "help": "0 to 5.",
+    "example": "1"
+   }
+  ]
+ },
+ {
+  "kind": "campus_capacity",
+  "title": "How many students each campus holds",
+  "who": "Construction (Manager and above)",
+  "description": "The number of students each campus is built for, and where the figure is from. Used by the capital plan, the facility plan and attendance areas.",
+  "columns": [
+   {
+    "name": "campus",
+    "required": true,
+    "type": "campus code or name",
+    "help": "",
+    "example": "CCE"
+   },
+   {
+    "name": "students",
+    "required": true,
+    "type": "number",
+    "help": "",
+    "example": "650"
+   },
+   {
+    "name": "counted_on",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "Blank means today.",
+    "example": "2026-06-01"
+   },
+   {
+    "name": "source",
+    "required": true,
+    "type": "text",
+    "help": "Where the figure is from.",
+    "example": "Architect's count of rooms"
+   }
+  ]
+ },
+ {
+  "kind": "handover_equipment",
+  "title": "Equipment from a finished project",
+  "who": "Construction (Clerk and above)",
+  "description": "The contractor's equipment list at closeout. After you check it, one step on the Closeout screen hands it to Maintenance with its preventive work.",
+  "columns": [
+   {
+    "name": "project",
+    "required": true,
+    "type": "project number",
+    "help": "",
+    "example": "CP-101"
+   },
+   {
+    "name": "tag",
+    "required": true,
+    "type": "text",
+    "help": "The number on the equipment. No two pieces share one.",
+    "example": "RTU-12"
+   },
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Rooftop unit, 10 ton"
+   },
+   {
+    "name": "campus",
+    "required": false,
+    "type": "campus code or name",
+    "help": "Blank means the project's building.",
+    "example": "CCE"
+   },
+   {
+    "name": "category",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "HVAC"
+   },
+   {
+    "name": "make",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Sample maker"
+   },
+   {
+    "name": "model",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "RT-10"
+   },
+   {
+    "name": "serial",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "SN-100234"
+   },
+   {
+    "name": "installed_on",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "Needed before it is handed over.",
+    "example": "2026-08-01"
+   },
+   {
+    "name": "life_years",
+    "required": false,
+    "type": "number",
+    "help": "Needed before it is handed over.",
+    "example": "15"
+   },
+   {
+    "name": "cost",
+    "required": false,
+    "type": "number",
+    "help": "",
+    "example": "38000"
+   },
+   {
+    "name": "pm_every_days",
+    "required": false,
+    "type": "number",
+    "help": "Days between preventive work.",
+    "example": "90"
+   },
+   {
+    "name": "warranty_ends",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2027-08-01"
+   }
+  ]
+ },
+ {
+  "kind": "planning_blocks",
+  "title": "Where students live, by block",
+  "who": "Student Records (Specialist and above)",
+  "description": "Counts of students by small block, for attendance areas. One row for each block and level: the block's middle and how many students live around it. No names. Loading this takes the place of the homes counted from Transportation.",
+  "columns": [
+   {
+    "name": "block",
+    "required": true,
+    "type": "text",
+    "help": "Your own number for the block.",
+    "example": "B-014"
+   },
+   {
+    "name": "lat",
+    "required": true,
+    "type": "number",
+    "help": "",
+    "example": "30.9712"
+   },
+   {
+    "name": "lng",
+    "required": true,
+    "type": "number",
+    "help": "",
+    "example": "-97.0184"
+   },
+   {
+    "name": "level",
+    "required": true,
+    "type": "Elementary | Middle | High",
+    "help": "",
+    "example": "Elementary"
+   },
+   {
+    "name": "students",
+    "required": true,
+    "type": "number",
+    "help": "Living there now.",
+    "example": "34"
+   },
+   {
+    "name": "later",
+    "required": false,
+    "type": "number",
+    "help": "Expected in about five years, with the homes being built.",
+    "example": "52"
+   }
+  ]
+ },
+ {
+  "kind": "lunch_balances",
+  "title": "Lunch account balances",
+  "who": "Campus office, for its own campus; Student Services for every campus",
+  "description": "What is in each student's lunch account, from your lunch system. Load it as often as you like: the newest balance is the one shown, plus anything a family added after it. There is no column for free or reduced-price meals, on purpose: K12 Stack doesn't keep it, so leave it out of the file.",
+  "columns": [
+   {
+    "name": "student",
+    "required": true,
+    "type": "student number",
+    "help": "",
+    "example": "DEMO-S0101"
+   },
+   {
+    "name": "balance",
+    "required": true,
+    "type": "number",
+    "help": "In dollars. Below zero if the student owes.",
+    "example": "18.50"
+   },
+   {
+    "name": "as_of",
+    "required": false,
+    "type": "date and time YYYY-MM-DD HH:MM",
+    "help": "When your lunch system wrote it. Blank means now.",
+    "example": "2026-08-14 15:30"
+   }
+  ]
+ },
+ {
+  "kind": "student_charges",
+  "title": "Fees and fines",
+  "who": "Campus office, for its own campus; Student Services for every campus",
+  "description": "What families owe now. Each one has your own number, so loading the file again never charges a family twice.",
+  "columns": [
+   {
+    "name": "ref",
+    "required": true,
+    "type": "text",
+    "help": "Your own number for this charge.",
+    "example": "FEE-2041"
+   },
+   {
+    "name": "student",
+    "required": true,
+    "type": "student number",
+    "help": "",
+    "example": "DEMO-S0101"
+   },
+   {
+    "name": "kind",
+    "required": true,
+    "type": "Fee | Fine | Lost item | Damaged item",
+    "help": "",
+    "example": "Fee"
+   },
+   {
+    "name": "what",
+    "required": true,
+    "type": "text",
+    "help": "The family reads this. A few words, and nothing about the student.",
+    "example": "Yearbook"
+   },
+   {
+    "name": "amount",
+    "required": true,
+    "type": "number",
+    "help": "In dollars.",
+    "example": "22"
+   },
+   {
+    "name": "due",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-09-30"
+   }
+  ]
+ },
+ {
+  "kind": "school_events",
+  "title": "School events",
+  "who": "Campus office, for its own campus; Student Services for every campus",
+  "description": "Events that students and families see on their calendar. Holidays and days off come from the school calendar, not from here.",
+  "columns": [
+   {
+    "name": "ref",
+    "required": false,
+    "type": "text",
+    "help": "Your own number. With one, loading the file again changes the event instead of adding it twice.",
+    "example": "EV-118"
+   },
+   {
+    "name": "campus",
+    "required": false,
+    "type": "campus code or name",
+    "help": "Blank means every campus (Student Services only).",
+    "example": "RBE"
+   },
+   {
+    "name": "title",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Family reading night"
+   },
+   {
+    "name": "starts_on",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2026-10-08"
+   },
+   {
+    "name": "ends_on",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "Only if it runs longer than a day.",
+    "example": ""
+   },
+   {
+    "name": "time",
+    "required": false,
+    "type": "time HH:MM",
+    "help": "",
+    "example": "18:00"
+   },
+   {
+    "name": "place",
+    "required": false,
+    "type": "text",
+    "help": "",
+    "example": "Library"
+   },
+   {
+    "name": "note",
+    "required": false,
+    "type": "text",
+    "help": "Every family at the campus reads this.",
+    "example": "Bring a favorite book."
    }
   ]
  }

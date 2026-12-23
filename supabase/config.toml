@@ -42,6 +42,9 @@ verify_jwt = false    # /scheduled has no session (checked by KICK_SECRET); /cre
 [functions.signatures]
 verify_jwt = false    # signers have no account: the database checks each link (public_signature_file); ?do=seal is checked by KICK_SECRET
 
+[functions.pir-release]
+verify_jwt = false    # a requestor has no account: the database checks the emailed link and the pass its code gave (public_records_file)
+
 [functions.wo-help]
 verify_jwt = false    # checks the session itself and acts as the signed-in person; reads the district's AI key only after the database says yes
 
@@ -53,3 +56,6 @@ verify_jwt = false    # ?do=run has no session (checked by KICK_SECRET); the per
 
 [functions.mfa-reset]
 verify_jwt = false    # no session: started only by the database (KICK_SECRET); acts only on resets the database lists as approved
+
+[functions.api]
+verify_jwt = false    # another program has no session: the key's hash is checked in the database on every call (0545)

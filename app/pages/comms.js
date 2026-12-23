@@ -10,12 +10,15 @@ const KINDS = [
   { value: 'staff_campus', label: 'A campus\'s staff' }, { value: 'guardians_campus', label: 'A campus\'s families' },
   { value: 'guardians_class', label: 'A class\'s families' }, { value: 'guardians_student', label: 'One student\'s family' },
   { value: 'guardians_riders', label: 'Bus riders\' families' }];
+// Only the audiences this district can reach now: a class needs class lists
+const canUse = o => KINDS.filter(k => k.value !== 'guardians_class' || o.classes !== false);
+const NO_FAMILIES = 'No family is on file yet. A principal or campus office loads Students, then Parents and guardians, on <a href="#/communications/import">Import</a>. It is the one list every stack uses, so it is never loaded twice.';
 const kindLabel = k => KINDS.find(x => x.value === k)?.label || k;
 const TEXTS = { kind: 'Law not yet supplied', cite: 'C-01: the federal telephone consumer protection law, the FCC ruling on school texts, and the district\'s directory information policy', verified: null,
   text: 'Texts are off until these are supplied. UNVERIFIED — LEGAL REVIEW REQUIRED.' };
 
 async function compose(prefill = {}) {
-  const [all, c] = await Promise.all([soft(sel('comm_audiences', 'id,name,kind,ref', q => q.order('name')), []), soft(rpc('comm_audience_choices'), {})]);
+  const [all, c, o] = await Promise.all([soft(sel('comm_audiences', 'id,name,kind,ref', q => q.order('name')), []), soft(rpc('comm_audience_choices'), {}), soft(rpc('comm_overview'), {})]);
   const to = audienceOptions(c), typed = Object.values(c.typed || {});
   const auds = c.everyone ? all : all.filter(a => to.some(o => o.value === `${a.kind}|${a.ref ?? ''}`));
   formDialog('New message', [
@@ -29,7 +32,7 @@ async function compose(prefill = {}) {
     if (!a && !kind) return toast('There is no one you may message from here. Ask the Communications department.');
     const r = await act('draft_message', { p_title: f.title, p_body: f.body, p_audience: a ? a.kind : kind, p_ref: a ? a.ref : (ref || f.which || null) }, 'Draft saved');
     if (r?.allowed) location.hash = '#/communications/messages';
-  }, 'Messages go by email and in the app. Texts: Pause and confirm (the texting rules, C-01, are not supplied).' +
+  }, (o.families === false ? NO_FAMILIES + ' ' : '') + 'Messages go by email and in the app. Texts: Pause and confirm (the texting rules, C-01, are not supplied).' +
      (c.everyone ? '' : ' You can message families and staff of your own campus or department; the Communications department sends to others.'));
 }
 
@@ -43,6 +46,7 @@ const pages = {
             { label: 'Sent in 30 days', value: go('messages?s=Sent', +o.sent_30 || 0) },
             { label: 'Failed deliveries, 30 days', value: go('messages?s=Failed', +o.failed_30 || 0), tone: +o.failed_30 ? 'bad' : 'ok' },
             { label: 'Alerts ready to send', value: go('alerts', +o.alerts_ready || 0) }]) +
+      (o.families === false ? `<div class="notice">${NO_FAMILIES}</div>` : '') +
       card('How sending works', `<ul class="plain">
         <li>A message to more than <b>${esc(o.approval_over ?? 25)}</b> people waits for a second person in Communications. The drafter never approves it.</li>
         <li>Each person's own choices are honoured; an emergency alert always reaches the app.</li>
@@ -52,8 +56,10 @@ const pages = {
   },
 
   async 'Compose'() {
+    const o = await soft(rpc('comm_overview'), {});
     main().innerHTML = head('Compose', 'Write the message, pick who it goes to, then send it from Messages.', '<button class="primary" id="new">New message</button>') +
-      card('Audiences', table(KINDS, [{ h: 'Who', k: 'label' }, { h: 'Kind', html: k => `<code>${esc(k.value)}</code>` },
+      (o.families === false ? `<div class="notice">${NO_FAMILIES}</div>` : '') +
+      card('Audiences', table(canUse(o), [{ h: 'Who', k: 'label' }, { h: 'Kind', html: k => `<code>${esc(k.value)}</code>` },
         { h: 'Where the people come from', v: k => k.value.startsWith('staff') ? 'Core (staff)' : k.value === 'guardians_class' ? 'Teaching and Learning, then Student Records'
           : k.value === 'guardians_riders' ? 'Transportation, then Student Records' : 'Student Records' }]));
     bind('#new', 'click', () => compose());
@@ -106,7 +112,7 @@ const pages = {
             : `<button class="sm" data-approvet="${esc(t.id)}">Approve</button>` }], { empty: 'No alert templates yet. Load them on Import.' }));
     bind('[data-practice]', 'click', (e, b) => act('send_alert', { p_template: b.dataset.practice, p_audience: 'staff_all', p_practice: true }, r => `Practice sent to ${r.recipients}`));
     bind('[data-approvet]', 'click', (e, b) => act('approve_alert_template', { p_id: b.dataset.approvet }, 'Approved'));
-    bind('[data-alert]', 'click', (e, b) => formDialog(`Send ${b.dataset.alert}`, [{ name: 'kind', label: 'To', type: 'select', options: KINDS, value: 'staff_all' },
+    bind('[data-alert]', 'click', (e, b) => formDialog(`Send ${b.dataset.alert}`, [{ name: 'kind', label: 'To', type: 'select', options: canUse(o), value: 'staff_all' },
       { name: 'ref', label: 'Which department, campus or class', help: 'Blank for all staff.' }], 'Send the alert now',
       f => act('send_alert', { p_template: b.dataset.alert, p_audience: f.kind, p_ref: f.ref || null }, r => `Alert sent to ${r.recipients}`)));
   },

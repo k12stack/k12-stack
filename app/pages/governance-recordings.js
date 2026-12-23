@@ -254,7 +254,7 @@ const pages = {
       async v => { const r = await act('open_closed_record', { p_id: b.dataset.open, p_purpose: v.why }, 'Opened. The look is logged.'); if (!r) return;
         openDialog('The record', `<table class="govfixed"><tbody><tr><th>Kind</th><td>${esc(r.kind)}</td></tr><tr><th>Where the original is kept</th><td>${esc(r.kept_at)}</td></tr><tr><th>Fingerprint (SHA-256)</th><td style="word-break:break-all">${esc(r.sha256)}</td></tr>
           <tr><th>Kept until</th><td>${esc(day(r.kept_until))}</td></tr><tr><th>Action pending</th><td>${r.action_pending ? esc(r.action_note || 'Yes') : 'No'}</td></tr>${r.note ? `<tr><th>Note</th><td>${esc(r.note)}</td></tr>` : ''}</tbody></table>
-          <label class="full">Check a file against the fingerprint <input type="file" id="chk"></label><p id="chkr" class="small" aria-live="polite"></p><p class="small muted">The file is read in your browser and goes nowhere. This look was logged.</p>`, d => {
+          <label class="full">Check a file against the fingerprint <input type="file" data-local id="chk"></label><p id="chkr" class="small" aria-live="polite"></p><p class="small muted">The file is read in your browser and goes nowhere. This look was logged.</p>`, d => {
           d.querySelector('#chk').addEventListener('change', async e => { const file = e.target.files[0], out = d.querySelector('#chkr'); if (!file) { out.textContent = ''; return; }
             const h = await sha256(file); out.innerHTML = h === r.sha256 ? `${pill('Matches', 'ok')} This is the file that was filed.` : `${pill('Does not match', 'bad')} This is not the file that was filed.`; }); }); },
       'Opening a closed-session record is limited and logged. Who may see it is a question for counsel.'));

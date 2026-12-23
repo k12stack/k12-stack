@@ -77,7 +77,7 @@ const pages = {
           { h: 'Bank', k: 'bank' }, { h: 'Purpose', k: 'purpose' },
           { h: 'Funds in it', num: true, html: b => link('journal', String(b.cash_accounts)) },
           { h: 'Cash', num: true, html: b => link('journal', money(b.balance, true)) }],
-          { empty: 'No bank accounts recorded yet.' }) +
+          { empty: 'No bank accounts recorded yet.', download: false }) +
         table(cashFund, [
           { h: 'Fund', html: f => `<b>${esc(f.fund)}</b> <span class="muted">${esc(f.fund_name || '')}</span>` },
           { h: 'Cash account', k: 'account_key' },
@@ -345,7 +345,7 @@ const pages = {
             { label: 'FASRG edition', value: edition ? `Update ${edition.year ? edition.edition.replace('v', '') : ''}` : '—',
               sub: edition ? `read ${day(edition.read_on)}` : 'not loaded' }]) +
       card('Search', `<div style="padding:0 16px 12px;display:flex;gap:12px;align-items:center">
-          <input id="coasearch" type="search" placeholder="199, 6319, instructional, Title I…" style="flex:1;max-width:420px">
+          <input id="coasearch" aria-label="Search account codes" type="search" placeholder="199, 6319, instructional, Title I…" style="flex:1;max-width:420px">
           <span class="muted small" id="coacount"></span></div>`) +
       `<div id="coatable"></div>` +
       card('Coding rules', `<p class="muted small pad">How a requester's purchase becomes an account code, so nobody outside finance types one. The most specific rule wins; with no rule, Accounts Payable codes the request and can make that the rule.</p>` +
@@ -377,10 +377,11 @@ const pages = {
       { name: 'obj', label: 'Object', required: true, placeholder: '6319' },
       { name: 'sub', label: 'Sub-object', placeholder: '00', help: 'Local option code 1. Leave it out if the district does not use it.' },
       { name: 'org', label: 'Organization', required: true, value: '999', placeholder: '999' },
-      { name: 'pic', label: 'Program intent', required: true, value: '99', placeholder: '99' }],
+      { name: 'pic', label: 'Program intent', required: true, value: '99', placeholder: '99' },
+      { name: 'yr', label: 'Award year', placeholder: '7', help: 'Only for a grant account that belongs to one award year: the last digit of that year.' }],
       'Save account',
       d => act('save_account_code', { p_key: d.k, p_name: d.n, p_fund: d.fund, p_function: d.fn, p_object: d.obj,
-                                      p_org: d.org, p_pic: d.pic, p_sub: d.sub || null },
+                                      p_org: d.org, p_pic: d.pic, p_sub: d.sub || null, p_year: d.yr || null },
                r => `${d.k} saved as ${r.code}`),
       `Each segment is checked against the state's code lists, and a segment the state does not define is refused with the rule behind it. Whether the segments are allowed together comes from the Appendix B matrices, which have not been checked: pause and confirm that part.`));
   },

@@ -14,7 +14,10 @@
 \i supabase/seed/demo_students.sql
 \i supabase/seed/demo_learning.sql
 \i supabase/seed/demo_sis.sql
+\i supabase/seed/demo_student_record.sql
+\i supabase/seed/demo_staff_courses.sql
 \i supabase/seed/demo_learning_screens.sql
+\i supabase/seed/demo_classroom.sql
 \i supabase/seed/demo_comms.sql
 \i supabase/seed/demo_payroll.sql
 \i supabase/seed/demo_business_screens.sql
@@ -33,9 +36,9 @@
 \i supabase/seed/demo_facility_rentals_screens.sql
 
 select set_config('k12.org', 'a0000000-0000-0000-0000-000000000001', false);
--- Only the time and pay seed comes after it, which adds no one and no leave
-\set loader `grep -o "demo[a-z_]*\.sql" scripts/load-demo.sh | tail -2 | tr '\n' ' '`
-select t_ok(:'loader' = 'demo_time_off.sql demo_time_pay.sql ', 'The demo loader loads the time off seed after the rest, then time and pay');
+-- Only the seeds added after it come later: none of them adds leave
+\set loader `grep -o "demo[a-z_]*\.sql" scripts/load-demo.sh | sed -n '/^demo_time_off/,$p' | tr '\n' ' '`
+select t_ok(:'loader' like 'demo_time_off.sql demo_time_pay.sql demo_leaving.sql demo_architects.sql %', 'The demo loader loads the time off seed after the rest, then time and pay, people leaving and the second System Architect, then the later topics');
 
 create temp table to_before as select id from absences;
 \i supabase/seed/demo_time_off.sql

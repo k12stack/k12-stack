@@ -6,9 +6,15 @@
 //   #/d/<district>/jobs       the district's open jobs (applications use the K12 Stack careers pages)
 //   #/d/<district>/rentals    facility rentals for community groups
 //   #/d/<district>/bond       the public bond dashboard
+//   #/d/<district>/records    file a public information request and follow it (portal-records.js); /records/delivery/<token> opens released records
 //   #/d/<district>/board      agendas, approved minutes and recordings of the Board (or a link to the district's own page)
-//   #/d/<district>/trustee    the trustee portal: packets, questions for staff, the trustee's own training record
+//   #/d/<district>/policies   the adopted policies the district made public (0362)
+//   #/d/<district>/grievance  how to file a grievance; signed in, a person files and follows their own (0363)
+//   #/d/<district>/trustee    the trustee portal: packets and their papers, questions for staff, the trustee's own training record
+//   #/d/<district>/plans      the improvement plans a person put in public; plans/plan/<id> is one of them
 //   #/d/<district>/trustee/packet/<id>   one published packet
+//   #/d/<district>/contractor a firm's own contract: pay applications, questions, submittals and daily reports
+//   #/d/<district>/bids       what is out for bid, its package, and a firm's sealed bids
 // Welcome and invitation emails link to #/d/<district>/family/welcome/<token> and #/d/<district>/family/invite/<token>.
 // Every decision is made by a server function; this file only shows and asks.
 import { sb, $, esc, rpc, toast, day, when, pill } from './ui.js';
@@ -79,14 +85,16 @@ function wireSignIn(again) {
 // ---------------------------------------------------------------- router
 export async function portalRoute(helpers) {
   H = { ...H, ...helpers };
-  const m = location.hash.match(/^#\/d\/([a-z0-9-]+)(?:\/([a-z]+))?(?:\/(welcome|invite|packet)\/([0-9a-f.-]+))?/);
+  const m = location.hash.match(/^#\/d\/([a-z0-9-]+)(?:\/([a-z]+))?(?:\/(welcome|invite|packet|plan|delivery|work|quiz|class)\/([0-9a-f.-]+))?/);
   if (!m) return notFound();
   const [, slug, portal, action, token] = m;
-  // Visitors get an anonymous session, as everywhere else in the app; signing in later replaces it
-  if (!(await session())) { try { await sb.auth.signInAnonymously(); } catch { /* the lookup below will say so */ } }
   let d;
   const asked = /^sandbox-[0-9a-f]{12}$/.test(slug) ? 'demo' : slug;
-  try { d = await rpc('district_portals', { p_district: asked }); } catch { d = null; }
+  // A district's pages open with no sign-in at all (0352): a whole campus shares one internet address, and the sign-in
+  // service limits anonymous sign-ins by address. Only the demo needs one, to find the visitor's own copy.
+  let s0 = await session();
+  if (!s0 && asked === 'demo') { try { await sb.auth.signInAnonymously(); s0 = true; } catch { /* the lookup below still answers */ } }
+  try { d = await rpc(s0 ? 'district_portals' : 'public_portals', { p_district: asked }); } catch { d = null; }
   if (!d?.found) return notFound();
   // Once a visitor has opened the demo, "demo" finds their own copy and the answer carries the copy's name. The public
   // lookups only find a copy through "demo", so links and lookups keep that. Booking a room keeps the name it was given.
@@ -95,15 +103,22 @@ export async function portalRoute(helpers) {
   if (!portal) return directory(d);
   if (portal === 'staff') { location.hash = '#/start'; return; }
   if (portal === 'bond') { location.hash = `#/public/${slug}`; return; }
+  // Turned off, a person still reads the grievances they filed: the server says what is left to show
+  if (portal === 'grievance' || (portal === 'policies' && open(portal))) return boardScreen(d, portal);
+  if (portal === 'records' && action === 'delivery') return (await import('./portal-records.js')).recordsPortal({ d, shell, action, token });   // a link already sent works whether or not the page is open
   if (!open(portal)) return shell(d, `<section class="hero"><h1>This portal isn't open</h1><p>${esc(d.district)} doesn't offer it yet. <a href="#/d/${esc(slug)}">See every portal</a>.</p></section>`);
   if (portal === 'family') return family(d, action, token);
-  if (portal === 'student') return studentPortal(d);
+  if (portal === 'student') return studentPortal(d, ['work', 'quiz', 'class'].includes(action) ? action : null, token);
   if (portal === 'teacher') return teacherPortal(d);
   if (portal === 'jobs') return jobs(d);
   if (portal === 'rentals') return rentals(d);
   if (portal === 'finance') return spending(d);
   if (portal === 'board') return board(d);
+  if (portal === 'plans') return (await import('./paper.js')).plansPortal(d, action === 'plan' ? token : null, shell);
+  if (portal === 'records') return (await import('./portal-records.js')).recordsPortal({ d, shell });
   if (portal === 'trustee') return trustee(d, action === 'packet' ? token : null);
+  if (portal === 'contractor') return (await import('./portal-contractor.js')).contractorPortal(d, { shell, session, signInBox, wireSignIn });
+  if (portal === 'bids') return (await import('./portal-bids.js')).bidsPortal(d, { shell, session, signInBox, wireSignIn });
   return directory(d);
 }
 
@@ -151,6 +166,27 @@ async function board(d) {
       : '<section class="card"><p>No agenda has been published yet.</p></section>'));
 }
 
+// ---------------------------------------------------------------- public policy and grievances (0362, 0363)
+// The server answers in the shape the iPhone app draws too (public_board_screen); app/gov-screens.js draws it here.
+async function boardScreen(d, portal) {
+  const { draw, withParams, wireSearch } = await import('./gov-screens.js');
+  const s = await realSession(), home = `#/d/${d.slug}/${portal}`, q = new URLSearchParams(location.hash.split('?')[1] || ''), ref = q.get('r'), again = () => boardScreen(d, portal);
+  let o;
+  try { o = await rpc('public_board_screen', { p_district: d.slug, p_screen: portal === 'policies' ? 'Policies' : 'Grievance', p_ref: ref, p_q: q.get('q') }); }
+  catch (e) { return shell(d, `<section class="hero"><h1>That page isn't here</h1><p>${esc(e.message)} <a href="${esc(home)}">Go back</a>.</p></section>`, s); }
+  const v = draw(o, { href: (_, r) => withParams(home, { r }), again, back: ref ? `<a href="${esc(home)}">All policies</a>` : `<a href="#/d/${esc(d.slug)}">${esc(d.district)}</a>` });
+  shell(d, v.html + (o.signin ? signInBox(esc(o.signin)) : ''), s);
+  const app = $('#app'); v.wire(app); wireSearch(app, home, ref);
+  if (o.signin) wireSignIn(again);
+}
+// Papers open with the trustee's own sign-in: no link is made that someone else could use
+async function wirePapers(fn, slug, extra = {}) {
+  const { openPaper } = await import('./gov-screens.js');
+  document.querySelectorAll('[data-paper]').forEach(b => b.addEventListener('click', async () => { b.disabled = true;
+    try { await openPaper(await rpc(fn, { p_district: slug, ...extra, [fn === 'trustee_paper' ? 'p_document' : 'p_paper']: b.dataset.paper })); } catch (e) { toast(e.message, 'bad'); }
+    b.disabled = false; }));
+}
+
 // ---------------------------------------------------------------- the trustee portal
 // A trustee signs in with the email Board Services has on file. Staff see how many times a packet was opened, never who opened it,
 // and the portal says so. A question becomes a task for Board Services and the answer goes to every trustee.
@@ -158,15 +194,17 @@ async function trustee(d, packet) {
   await import('./gov-style.js');
   const s = await realSession();
   const top = '<div class="eyebrow">' + esc(d.district) + '</div><h1>Trustee portal</h1>';
-  if (!s) {
+  // In a visitor's own copy of the demo, they look around as its Board President
+  let h = null;
+  if (!s && d.sample) { try { h = await rpc('trustee_home', { p_district: d.slug }); } catch { h = null; } }
+  if (!s && !h?.trustee) {
     shell(d, `<section class="hero">${top}<p>Packets, questions for staff, and your own training record.</p>${signInBox('Sign in with the email address Board Services has on file for you.')}</section>`);
     return wireSignIn(() => trustee(d));
   }
   const slug = d.slug, again = () => trustee(d, packet);
   const fail = e => shell(d, `<section class="hero">${top}<div class="govnote">${esc(e.message || 'Something went wrong.')}</div></section>`, s);
-  let h;
   try {
-    h = await rpc('trustee_home', { p_district: slug });
+    h ??= await rpc('trustee_home', { p_district: slug });
     if (!h.trustee) { const l = await rpc('link_trustee_account', { p_district: slug }); if (l.linked) h = await rpc('trustee_home', { p_district: slug }); }
   } catch (e) { return fail(e); }
   if (!h.trustee) return shell(d, `<section class="hero">${top}<div class="govnote">The trustee portal did not open for ${esc(s.user?.email || 'this account')}. It opens only for the email Board Services has on file. Ask Board Services to check it.</div></section>`, s);
@@ -174,18 +212,19 @@ async function trustee(d, packet) {
   if (packet) {
     let k; try { k = await rpc('trustee_packet', { p_district: slug, p_packet: packet }); } catch (e) { return fail(e); }
     if (!k?.allowed) return shell(d, `<section class="hero">${top}<div class="govnote">${esc(k?.reason || 'That packet is not available.')} <a href="#/d/${esc(slug)}/trustee">Back to the trustee portal</a></div></section>`, s);
-    return shell(d, `<section class="hero"><div class="eyebrow">${esc(d.district)}</div><h1>Packet for the ${esc(day(k.meeting.date))} ${esc(k.meeting.kind)} meeting</h1>
+    shell(d, `<section class="hero"><div class="eyebrow">${esc(d.district)}</div><h1>Packet for the ${esc(day(k.meeting.date))} ${esc(k.meeting.kind)} meeting</h1>
       <p><a href="#/d/${esc(slug)}/trustee">Back to the trustee portal</a></p></section>
       ${k.agenda_changed ? '<div class="govnote">The agenda has changed since this packet was published. Board Services will publish a new one.</div>' : ''}${k.note ? `<p>${esc(k.note)}</p>` : ''}
       <div class="govnote">Version ${esc(k.version)}, published ${esc(day(k.published_at))}. Opening a packet is counted, not named: staff see how many trustees have opened it, never which ones.${k.closed_left_out ? ` ${k.closed_left_out} closed-session item${k.closed_left_out === 1 ? ' is' : 's are'} not in the packet.` : ''}</div>` +
       (k.items || []).map(i => `<section class="card"><h2>${esc(i.position)}. ${esc(i.title)}</h2>
         <p class="small">${[i.section, i.action_type, i.amount != null ? usd(i.amount) : null, i.funding_source].filter(Boolean).map(esc).join(' · ')}</p>
         ${i.summary ? `<p>${esc(i.summary)}</p>` : ''}${i.background ? `<p>${esc(i.background)}</p>` : ''}${i.recommendation ? `<p><b>Staff recommendation.</b> ${esc(i.recommendation)}</p>` : ''}
-        ${(i.documents || []).length ? `<p class="small">Papers: ${i.documents.map(x => esc(x.title)).join(', ')}</p>` : ''}</section>`).join('') +
+        ${(i.documents || []).length ? `<h3>Papers</h3><ul>${i.documents.map(x => `<li>${esc(x.title)} ${x.file ? `<button type="button" class="ghost sm" data-paper="${esc(x.id)}" aria-label="Open ${esc(x.title)}">Open</button>` : '<span class="small">No file is stored for this one. Ask Board Services.</span>'}</li>`).join('')}</ul>` : ''}</section>`).join('') +
       `<p class="small">Fingerprint (SHA-256) of this packet: <code>${esc(k.fingerprint || '')}</code></p>`, s);
+    return wirePapers('trustee_paper', slug, { p_packet: packet });
   }
 
-  const m = h.member, meetings = h.meetings || [], qs = h.questions || [], tr = h.training || [];
+  const m = h.member, meetings = h.meetings || [], qs = h.questions || [], tr = h.training || [], closed = h.closed_papers || [];
   shell(d, `<section class="hero">${top}<p>${esc(m.name)}${m.office ? `, ${esc(m.office)}` : ''}.</p></section>` +
     `<section class="card"><h2>Upcoming meetings</h2>${meetings.length ? meetings.map(x => `<div class="govitem"><div><b>${esc(day(x.date))}</b>, ${esc(x.kind)} meeting <span class="small">${[clock(x.time), x.place].filter(Boolean).map(esc).join(' · ')}</span></div>
         <div class="small">${x.agenda_published ? 'Agenda published.' : 'No agenda yet.'} ${x.packet ? `Packet version ${esc(x.packet.version)}, ${x.packet.items} item${x.packet.items === 1 ? '' : 's'}${x.packet.closed_left_out ? `, ${x.packet.closed_left_out} closed-session left out` : ''}. ${x.packet.opened ? pill('You opened it', 'ok') : ''}${x.packet.agenda_changed ? ' ' + pill('The agenda has changed since', 'warn') : ''}` : 'No packet yet.'}</div>
@@ -193,11 +232,13 @@ async function trustee(d, packet) {
           <details><summary>Ask staff a question</summary><form class="ask" data-m="${esc(x.id)}"><label>About<select name="item"><option value="">The meeting in general</option>${(x.items || []).map(i => `<option value="${esc(i.id)}">${esc(i.title)}</option>`).join('')}</select></label>
           <label>Your question<textarea name="q" rows="3" maxlength="2000" required></textarea></label><button class="primary" type="submit">Send to Board Services</button></form></details></div></div>`).join('')
       : '<p>No upcoming meeting is scheduled.</p>'}</section>` +
+    (closed.length ? `<section class="card"><h2>Closed-session papers</h2><p class="small">Released to you by the head of Board Services. Each closes when the meeting day is over. Do not share one or ask about it here. Looks are counted, never named.</p><ul>${closed.map(c => `<li><b>${esc(c.title)}</b> <span class="small">${esc(day(c.date))} ${esc(c.kind)} meeting</span> <button type="button" class="ghost sm" data-paper="${esc(c.id)}" aria-label="Open ${esc(c.title)}">Open</button></li>`).join('')}</ul></section>` : '') +
     `<section class="card"><h2>Questions</h2><p class="small">Board Services answers every question, and the answer goes to every trustee, so no trustee has information the others do not. Do not put anything from a closed session in a question.</p>${qs.length ? qs.map(q => `<div class="govitem"><div><b>${esc(q.asked_by)}</b> <span class="small">${esc(when(q.asked_at))}${q.item ? ` · about ${esc(q.item)}` : ''}</span></div>
         <div>${esc(q.question)}</div>${q.answer ? `<div class="govnote">${esc(q.answer)} <span class="small">Answered ${esc(when(q.answered_at))}</span></div>` : `<div class="small">${pill('Waiting for an answer', 'warn')} ${q.mine ? `<button class="linkbtn" data-wd="${esc(q.id)}">Withdraw</button>` : ''}</div>`}</div>`).join('') : '<p>No questions yet.</p>'}</section>` +
     `<section class="card"><h2>Your training</h2>${tr.length ? `<table class="tbl"><thead><tr><th>Requirement</th><th>Where it comes from</th><th class="num">Hours</th><th>Due</th><th>Status</th></tr></thead><tbody>${tr.map(t => `<tr><td>${esc(t.name)}</td><td>${esc(t.basis || '')}</td><td class="num">${esc(t.hours_done)} of ${esc(t.hours_needed)}</td><td>${t.due_on ? esc(day(t.due_on)) : ''}</td><td>${pill(t.status, t.status === 'Complete' ? 'ok' : t.status === 'Overdue' ? 'bad' : t.status === 'Due soon' ? 'warn' : '')}${t.note ? `<div class="small">${esc(t.note)}</div>` : ''}</td></tr>`).join('')}</tbody></table>`
       : '<p>No training is being tracked for you yet.</p>'}<p class="small">Board Services records each completion. Ask them if something here is wrong.</p></section>`, s);
 
+  if (closed.length) wirePapers('trustee_closed_paper', slug);
   document.querySelectorAll('form.ask').forEach(f => f.addEventListener('submit', async e => {
     e.preventDefault();
     const btn = f.querySelector('button'); btn.disabled = true;
@@ -250,8 +291,13 @@ async function rentals(d) {
 }
 
 // ---------------------------------------------------------------- the family portal
+// In the demo, a visitor who chose the made-up parent or student opens this page as them, with no email of their own. Anyone else
+// who is only visiting is asked to sign in, as before.
+const demoLens = async (d, kind) => { if (d.slug !== 'demo') return null; const s = await session(); if (!s?.user?.is_anonymous) return null;
+  try { return ((await rpc('whoami'))?.lenses || []).some(l => l.kind === kind) ? s : null; } catch { return null; } };
+
 async function family(d, action, token) {
-  const s = await realSession();
+  const visitor = await demoLens(d, 'family'), s = visitor || await realSession();
   if (!s) {
     const why = action === 'welcome' ? 'Sign in with the email address your welcome came to. Your account links to your students automatically.'
       : action === 'invite' ? 'Sign in with the email address the invitation came to.'
@@ -270,10 +316,11 @@ async function family(d, action, token) {
       const r = await rpc('accept_family_invitation', { p_token: token });
       if (r.allowed === false) toast(r.reason, 'bad'); else toast('Invitation accepted.', 'ok');
       history.replaceState(null, '', `#/d/${d.slug}/family`);
-    } else {
+    } else if (!visitor) {
       await rpc('link_family_account', { p_district: d.slug });
     }
   } catch (e) { toast(e.message, 'bad'); }
+  if (await (await import('./portal-family.js')).familyPage({ d, s, shell, visitor: !!visitor })) return;
   let h;
   try { h = await rpc('family_home'); } catch (e) { return shell(d, `<section class="hero"><div class="notice dark">${esc(e.message)}</div></section>`, s); }
   if (!h.registered) {
@@ -288,7 +335,7 @@ function render(d, h, s) {
   shell(d, `<section class="hero"><div class="eyebrow">${esc(d.district)} · Family portal</div><h1>Hello, ${esc(String(h.name || '').split(' ')[0])}</h1>
       <p>${kids.length ? 'Your students and what you can see for each.' : 'No students are linked to your account yet. The campus office links them after it verifies you.'}</p></section>
     ${kids.map(k => student(k)).join('')}
-    <div id="regcard"></div><div id="sisfamily"></div>
+    <div id="formscard"></div><div id="regcard"></div><div id="itemscard"></div><div id="transfercard"></div><div id="sisfamily"></div>
     <p class="small muted">Grades, attendance and messages appear here as the district turns on its learning system. What you can see follows federal and Texas law
       (FERPA, 34 CFR §99.4; Tex. Educ. Code §26.004) and any court order on file.</p>`, s);
   bindFamily(d, h);
@@ -345,6 +392,7 @@ function sisFamily(h) {
       out.innerHTML = (r.days || []).length ? `<table class="worktable"><tbody>${r.days.map(d => `<tr><td>${esc(day(d.day))}</td><td>${pill(d.label, d.kind === 'absent' && !d.excused ? 'bad' : d.kind === 'tardy' ? 'warn' : '')}</td></tr>`).join('')}</tbody></table>`
         : '<p class="small">No absences or tardies in the last four months.</p>';
       if ((r.notes || []).length) out.innerHTML += `<p class="small">Notes you sent: ${r.notes.map(n => `${esc(day(n.from))} (${esc(n.status.toLowerCase())})`).join(', ')}</p>`;
+      if ((r.letters || []).length) out.innerHTML += `<h3>Letters to you</h3>${r.letters.map(l => `<details><summary>${esc(l.title)}, ${esc(day(l.on))}</summary><p style="white-space:pre-wrap">${esc(l.body)}</p></details>`).join('')}`;
     } catch (e) { toast(e.message, 'bad'); } }));
   box.querySelectorAll('[data-absent]').forEach(b => b.addEventListener('click', () => {
     const dlg = $('#dlg');
@@ -408,7 +456,7 @@ function scopeForm(title, selected, extra, onSave) {
 
 // Work as a family or student sees it: a score once released, otherwise what is happening. Never a zero for ungraded work.
 const WORK = { missing: ['Missing', 'bad'], submitted: ['Turned in, not graded yet', 'warn'], submitted_late: ['Turned in late, not graded yet', 'warn'],
-  not_graded: ['Not graded yet', 'warn'], excused: ['Excused', ''], returned: ['Returned', ''], draft: ['Started', ''], not_started: ['Not started', ''] };
+  not_graded: ['Not graded yet', 'warn'], excused: ['Excused', ''], returned: ['Sent back to fix', 'warn'], draft: ['Started', ''], not_started: ['Not started', ''] };
 function workLabel(w) {
   if (w.state === 'graded' && w.score != null) return Number(w.points) > 0
     ? `<b>${Math.round(Number(w.score) / Number(w.points) * 1000) / 10}%</b> <span class="small muted">${esc(Number(w.score))} of ${esc(Number(w.points))}</span>`
@@ -417,18 +465,24 @@ function workLabel(w) {
   const [t, tone] = WORK[w.state] || [w.state, ''];
   return `${pill(t, tone)}${w.grading_overdue ? ` <span class="small bad">waiting ${w.days_waiting} days for the teacher</span>` : ''}`;
 }
-function classTables(classes, passing) {
+// d: the student's own list, with links. Without it a family reads the same list, and each piece opens in a dialog.
+function classTables(classes, passing, d) {
+  const at = d && `#/d/${esc(d.slug)}/student`;
   return (classes || []).map(c => `<div class="gradeclass"><h3>${esc(c.name)} <span class="small muted">${esc(c.teacher || '')}</span></h3>
+    <p>${d ? `<a href="${at}/class/${esc(c.id)}">Class page</a>` : `<button class="linkbtn" data-fclass="${esc(c.id)}">Class updates and page</button>`}</p>
     <p class="small">Average: <b class="${c.average != null && c.average < passing ? 'bad' : ''}">${c.average ?? 'no grades yet'}</b>
       ${c.updated ? ` · last updated by the teacher ${esc(day(c.updated))}` : ''}${c.waiting ? ` · ${c.waiting} not graded yet (not counted)` : ''}
       ${c.waiting_overdue ? ` · <span class="bad">${c.waiting_overdue} waiting more than a week</span>` : ''}</p>
-    <table class="worktable"><tbody>${(c.work || []).map(w => `<tr><td>${esc(w.title)}${w.category ? `<div class="small muted">${esc(w.category)}</div>` : ''}${(w.links || []).length ? `<div class="small">${linkList(w.links)}</div>` : ''}</td>
+    <table class="worktable"><tbody>${(c.work || []).map(w => `<tr><td>${d ? `<a href="${at}/${w.kind === 'quiz' ? 'quiz' : 'work'}/${esc(w.assignment)}">${esc(w.title)}</a>` : `<button class="linkbtn" data-fwork="${esc(w.assignment)}">${esc(w.title)}</button>`}${w.category ? `<div class="small muted">${esc(w.category)}</div>` : ''}${(w.links || []).length ? `<div class="small">${linkList(w.links)}</div>` : ''}</td>
       <td class="small">${w.due_at ? 'Due ' + esc(day(w.due_at)) : ''}</td><td>${workLabel(w)}</td></tr>`).join('') || '<tr><td>No work posted yet.</td></tr>'}</tbody></table>
     ${(c.mastery || []).length ? `<p class="small">TEKS mastery: ${c.mastery.map(m => `<span title="${esc(m.statement)}">${esc(m.code)} ${esc(m.level)}</span>`).join(' · ')}</p>` : ''}</div>`).join('');
 }
 
 function bindFamily(d, h) {
   registrationCard();
+  import('./family-forms.js').then(m => m.formsCard($('#formscard'), { rpc, esc, day, pill, toast }));
+  import('./family-transfers.js').then(m => m.transferCard($('#transfercard'), { rpc, esc, day, pill, toast }));
+  import('./family-items.js').then(m => m.itemsCard($('#itemscard'), { rpc, esc, day, pill }));
   sisFamily(h);
   document.querySelectorAll('[data-grades]').forEach(b => b.addEventListener('click', async () => {
     const box = document.getElementById('g-' + b.dataset.grades);
@@ -436,6 +490,8 @@ function bindFamily(d, h) {
     try { const r = await rpc('family_grades', { p_student: b.dataset.grades });
       if (r.allowed === false) { box.innerHTML = `<p class="small">${esc(r.reason)}</p>`; return; }
       box.innerHTML = classTables(r.classes, r.passing) + `<p class="small muted">Only grades the teacher has entered and released count. Work not graded yet is never counted as a zero.</p>`;
+      const open = (attr, fn) => box.querySelectorAll(`[data-${attr}]`).forEach(x => x.addEventListener('click', async () => { try { await (await import('./student-class.js'))[fn](b.dataset.grades, x.dataset[attr]); } catch (e) { toast(e.message, 'bad'); } }));
+      open('fwork', 'familyWork'); open('fclass', 'familyClass');
     } catch (e) { toast(e.message, 'bad'); }
   }));
   document.querySelectorAll('[data-materials]').forEach(b => b.addEventListener('click', async () => {
@@ -473,7 +529,7 @@ async function showMaterials(box, sid, q) {
   let r; try { r = await rpc('family_materials', { p_student: sid, p_q: q || null }); } catch (e) { box.innerHTML = `<p class="small">${esc(e.message)}</p>`; return; }
   const cls = r.classes || [];
   box.innerHTML = `<p class="small">${esc(r.basis)}</p>
-    ${r.open ? `<p><input type="search" class="matq" placeholder="Search materials" value="${esc(q || '')}"></p>` : `<p>Materials open ${esc(day(r.opens))} and stay open until ${esc(day(r.closes))}.</p>`}
+    ${r.open ? `<p><input type="search" class="matq" aria-label="Search materials" placeholder="Search materials" value="${esc(q || '')}"></p>` : `<p>Materials open ${esc(day(r.opens))} and stay open until ${esc(day(r.closes))}.</p>`}
     ${cls.map(c => `<div class="gradeclass"><h3>${esc(c.class)}</h3>${(c.materials || []).length ? `<ol class="matlist">${c.materials.map(m => `<li><b>${esc(m.title)}</b>
         <span class="small muted">${esc(m.kind.replace(/_/g, ' '))}${m.sboe_approved ? ' · SBOE approved' : ''}${(m.teks || []).length ? ' · TEKS ' + m.teks.map(esc).join(', ') : ''}</span>
         ${m.summary ? `<div class="small">${esc(m.summary)}</div>` : ''}${(m.links || []).map(l => ` <a class="small" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label || 'Open')}</a>`).join('')}</li>`).join('')}</ol>`
@@ -592,46 +648,28 @@ async function teacherPortal(d) {
     <p class="small muted">Grading, assignments and TEKS mastery all happen in the gradebook, so there is only ever one copy of a grade.</p>`, s);
 }
 
-async function studentPortal(d) {
-  const s = await realSession();
+async function studentPortal(d, inner, id) {
+  const visitor = await demoLens(d, 'student'), s = visitor || await realSession();
   if (!s) {
     shell(d, `<section class="hero"><div class="eyebrow">${esc(d.district)}</div><h1>Students</h1>
       <p>Your to-do list across every class, turning in work, and your grades.</p>${signInBox('Sign in with your school account.')}</section>`);
-    return wireSignIn(() => studentPortal(d));
+    return wireSignIn(() => studentPortal(d, inner, id));
   }
-  try { await rpc('link_student_account', { p_district: d.slug }); } catch { /* shown below */ }
+  if (!visitor) try { await rpc('link_student_account', { p_district: d.slug }); } catch { /* shown below */ }
+  const tabs = inner ? null : await (await import('./portal-family.js')).studentTabs({ d, s, shell, visitor: !!visitor });
+  if (tabs?.drawn) return;
   let h;
   try { h = await rpc('student_home'); } catch (e) { return shell(d, `<section class="hero"><div class="notice dark">${esc(e.message)}</div></section>`, s); }
+  if (inner && h.registered) return (await import('./student-class.js')).studentPage({ d, s, shell }, inner, id);
   if (!h.registered) return shell(d, `<section class="hero"><h1>We couldn't find your student account</h1><p>${esc(h.reason || '')}</p></section>`, s);
   const todo = h.todo || [];
   shell(d, `<section class="hero"><div class="eyebrow">${esc(d.district)} · Students</div><h1>Hi, ${esc(h.name)}</h1>
-      <p>${todo.length ? `${todo.length} thing${todo.length === 1 ? '' : 's'} to do.` : 'You\'re all caught up.'}</p></section>
+      <p>${todo.length ? `${todo.length} thing${todo.length === 1 ? '' : 's'} to do.` : 'You\'re all caught up.'}</p></section>${tabs?.bar || ''}
     <section class="card"><h2>To do</h2><table class="worktable"><tbody>${todo.map(w => `<tr><td><b>${esc(w.title)}</b><div class="small muted">${esc(w.class_name)}</div></td>
       <td class="small">${w.due_at ? 'Due ' + esc(when(w.due_at)) : ''}</td><td>${workLabel(w)}</td>
-      <td>${w.state !== 'excused' ? `<button class="ghost sm" data-turnin="${esc(w.assignment)}" data-title="${esc(w.title)}">Turn in</button>` : ''}</td></tr>`).join('') || '<tr><td>Nothing due.</td></tr>'}</tbody></table></section>
-    <section class="card"><h2>My classes</h2>${classTables(h.classes, h.passing)}</section>
+      <td><a class="btn ghost sm" href="#/d/${esc(d.slug)}/student/${w.kind === 'quiz' ? 'quiz' : 'work'}/${esc(w.assignment)}">${w.kind === 'quiz' ? (w.state === 'draft' ? 'Go on with it' : 'Take the quiz') : w.state === 'returned' ? 'Fix it' : (w.submission_type || 'online') === 'online' ? 'Turn in' : 'Open'}</a></td></tr>`).join('') || '<tr><td>Nothing due.</td></tr>'}</tbody></table></section>
+    <section class="card"><h2>My classes</h2>${classTables(h.classes, h.passing, d)}</section>
     <section class="card" id="stools" hidden><h2>Learning tools</h2><div id="stoollist"></div></section>
     <p class="small muted">Work your teacher hasn't graded yet never counts against you.</p>`, s);
   studentTools(h.classes || []);
-  document.querySelectorAll('[data-turnin]').forEach(b => b.addEventListener('click', () => {
-    const dlg = $('#dlg');
-    dlg.innerHTML = `<div class="dlghead"><h2>${esc(b.dataset.title)}</h2><button class="x" aria-label="Close">×</button></div><div class="dlgbody">
-      <form id="ti"><label>Your work<textarea name="body" rows="8" required></textarea></label>
-      <p class="small muted">Your work saves as a draft until you turn it in. You'll get a receipt.</p>
-      <div class="formactions"><button type="button" class="ghost" id="tisave">Save draft</button><button class="primary">Turn in</button></div></form></div>`;
-    dlg.querySelector('.x').addEventListener('click', () => dlg.close());
-    dlg.querySelector('#tisave').addEventListener('click', async () => {
-      const r = await rpc('save_draft', { p_assignment: b.dataset.turnin, p_body: dlg.querySelector('textarea').value });
-      toast(r.allowed === false ? r.reason : 'Draft saved.', r.allowed === false ? 'bad' : 'ok');
-    });
-    dlg.querySelector('#ti').addEventListener('submit', async e => {
-      e.preventDefault();
-      try { const r = await rpc('submit_work', { p_assignment: b.dataset.turnin, p_body: e.target.body.value });
-        if (r.allowed === false) return toast(r.reason, 'bad');
-        dlg.querySelector('.dlgbody').innerHTML = `<div class="okbox"><b>Turned in${r.late ? ' (late)' : ''}.</b><p>Receipt ${esc(r.receipt)} · ${esc(when(r.submitted_at))}</p></div>`;
-        setTimeout(() => { if (dlg.open) dlg.close(); if (location.hash.startsWith(`#/d/${d.slug}/student`)) studentPortal(d); }, 1500);
-      } catch (err) { toast(err.message, 'bad'); }
-    });
-    if (!dlg.open) dlg.showModal();
-  }));
 }

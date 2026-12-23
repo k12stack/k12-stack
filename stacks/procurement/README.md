@@ -23,6 +23,8 @@ Dashboard numbers: `contract_left(contract)`, `vendor_12mo(vendor)`.
 | `procurement.requisition.submitted` | Every requisition, with its check result |
 | `procurement.po.released` | Approval issued the PO (Finance encumbers) |
 | `procurement.goods.received` | The order was received (Finance re-runs the match) |
+| `procurement.goods.part_received` | Part of an order with lines came in (Finance matches what is billed for it) |
+| `procurement.goods.returned` | Goods went back (Finance matches again, and asks for a credit) |
 | `procurement.stock.low` | Stock fell to the reorder point after a part was issued |
 
 | Listens for | Handler |
@@ -31,6 +33,20 @@ Dashboard numbers: `contract_left(contract)`, `vendor_12mo(vendor)`.
 
 ## Client
 `stacks/procurement/index.js`. Tests: `stacks/procurement/tests/procurement.test.sql`.
+
+## Orders made of lines (0379)
+Work order: `docs/work-orders/2026-12-23-order-lines.md`.
+- `submit_requisition_lines`, `resubmit_requisition_lines`, `code_requisition_lines`: ask, send again and code by line. A line can be split
+  between accounts of one fund. The header's amount is always the lines' total.
+- `order_lines(id)`: an order or a request with its lines, deliveries, returns, bills, and what this person may do.
+- `record_delivery` (0310) counts by line; `record_return` sends back. Setting `po_over_receipt`: refuse or flag.
+- `change_po_lines`, `close_po_rest`: `procurement.po.change`, as for a change of amount.
+- `purchase_split_note(requisition)`: other recent orders to the vendor when together they pass a limit. Setting `purchase_split_days`.
+- `import_order_line`: import kind `open_order_lines`.
+- For money by account use `_po_accounts`, `_po_open` and `_po_received`, never `purchase_orders.account`: on an order with lines it is
+  only the account with the most on it.
+
+Tests: `stacks/procurement/tests/order-lines.test.sql`, `core/tests/order_lines_demo.test.sql`, `app/tests/order-lines.test.mjs`.
 
 ## Vendor paperwork (BF-11, 0117)
 - `vendor_compliance`: each vendor's W-9, insurance certificate, conflict of interest disclosure and certificate of
@@ -58,3 +74,20 @@ Design: `docs/design/document-intake.md`. Sources: `docs/knowledge-base/contract
   `contract_review_required`.
 
 Tests: `core/tests/recognize_documents_demo.test.sql`, `core/tests/contract_review_demo.test.sql`.
+
+## Sealed bids sent electronically (0481)
+Off for every district until it turns on `electronic_bids` with its own `bidder_terms`. Whether a district may take sealed bids this
+way, and how it has to, is for its attorney; nothing in the code says that it may.
+- **Sealed:** what a firm sends is in `bid_sealed` and `bid_sealed_files`. No role reads them, no function returns them to staff, and
+  `_backup_excluded` keeps them out of a district's backup. Before the opening staff are not told how many bids came in, or
+  which firms tried, and the record of who sent what is written only at the opening. A backup made after the opening has the opened bids (`bid_opened`).
+- **On time:** `_bid_gate` asks the server's clock. A late try is refused, kept in `bid_late`, and in the audit log from the opening. A deadline only moves later.
+- **Opened by two people:** `start_bid_opening`, then `open_bids` by someone else within half an hour. Amounts go to `bid_opened`
+  and, for a firm matched to a vendor, to `solicitation_responses`, which keeps its own reading rules (0223). A bid
+  typed in and a bid sent here never replace each other, and a firm once matched stays matched.
+- **A firm:** `#/d/<district>/bids`, website only. It registers with a confirmed email, accepts the terms, takes the package (each file
+  taken is on record), asks questions every firm sees answered, and has to take every addendum before it sends a bid.
+- **Not covered:** a person who runs the database itself can read any table, and the nightly full copy (encrypted) holds sealed bids too. A bond or a form a firm uploads is not checked.
+- Purchasing works on the website; the phone shows the same screen to read.
+
+Tests: `core/tests/sealed_bids_demo.test.sql`.

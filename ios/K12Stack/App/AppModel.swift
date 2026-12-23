@@ -9,9 +9,23 @@ struct Me: Equatable, Sendable {
     var roleLabel: String
     var district: String
     var signedIn: Bool
+    /// A visitor to the demo or a practice district: made-up files only, never one of their own (0548).
+    var visitor: Bool { !signedIn }
     var email: String?
     /// The person's id from whoami, so what the phone keeps for one person is never shown for another.
     var person: String? = nil
+    /// The demo login in use, by its key. Nil for a staff account.
+    var persona: String? = nil
+    /// The demo district here is the visitor's own private copy, so they may throw it away.
+    var privateCopy = false
+    /// The visitor's own practice district (0500), and the day it is deleted.
+    var practice = false
+    var practiceUntil: String? = nil
+    /// The stacks that are on, in a real or practice district. Nil in the demo, where every stack counts as on.
+    var apps: Set<String>? = nil
+
+    /// This district does that work somewhere else.
+    func isOff(_ app: String) -> Bool { apps.map { !$0.contains(app) } ?? false }
 }
 
 /// One line of the conversation on the home screen.
@@ -66,6 +80,8 @@ enum Route: Hashable {
     /// IT tickets (Technology 0253): my list, and one ticket worked from start to resolved.
     case tickets
     case ticket(String)
+    /// A ticket the person sent to IT: where it stands, the replies, and answering (0358).
+    case myTicket(String)
     /// Business and Finance (0254): coding a requisition, and resolving an invoice exception.
     case coding(String)
     case invoiceException(String)
@@ -81,7 +97,11 @@ enum Route: Hashable {
     case appraisal(String)
     case visitFeedback(String)
     case elevateConference(WorkItem)
-    /// One of the website's screens the phone has natively, from the person's Areas list (0272).
+    /// The Dashboard (Core 0380): the person's goals and measures, one measure in full, and the district's goals and targets.
+    case dashboard
+    case measure(String)
+    case goals
+    /// One of the website's screens the phone has natively, from the person's Stacks list (0272).
     case screen(AppArea.Screen)
     /// Payroll (0272): one pay run, and one person's part of Payroll. To read: Payroll's steps are on the website.
     case payRun(String)
@@ -94,6 +114,8 @@ enum Route: Hashable {
     case safetyDoors(String?)
     case safetyReports(String?)
     case safetyReport(String)
+    /// Start your district (0540): what each stack needs, who has it and what is there.
+    case setup
     /// A document waiting on the person's signature, from their work list: read it, agree, sign with Face ID (0299).
     case signing(WorkItem)
 
@@ -145,11 +167,16 @@ final class AppModel {
     enum Phase: Equatable {
         /// secondStep: signed in, but the server still wants the code from an authenticator app, or one set up
         /// (Core 0288). Not signed out: the screen asks for it.
-        case loading, setup, signIn, secondStep, ready
+        /// family: a parent or a student, who has their own screens and none of the staff ones (0553).
+        case loading, setup, signIn, secondStep, ready, family
     }
 
     private(set) var phase: Phase = .loading
     private(set) var me: Me?
+    /// The parent or student holding the phone, when it is not staff. Read from whoami, like `me`, and never set beside it.
+    private(set) var lens: FamilyApp.Lens?
+    /// A visitor in the demo, whoever they are being.
+    var inDemo: Bool { me?.signedIn == false || lens?.persona != nil }
     /// Why the sign-in screen is showing, when there is something to say.
     private(set) var note: String?
     private(set) var providers: Set<String> = []
@@ -177,12 +204,16 @@ final class AppModel {
     private(set) var workOrders: WorkOrderList?
     /// The person's IT tickets (Technology 0253), when the Technology department is theirs.
     private(set) var itTickets: ITTicketList?
+    /// The district's other systems, for this person (my_links, 0359).
+    private(set) var otherSystems: [StaffHelp.SystemLink] = []
     /// Set while the phone has no signal and the app shows what the server sent last (Offline.swift).
     private(set) var offlineWords: String?
     /// Work order changes made offline, waiting for a signal.
     private(set) var waitingChanges = 0
     /// What the server said about a change that waited, when it refused it.
     var offlineProblem: String?
+    /// One send at a time, so two never take the same change.
+    @ObservationIgnored private var sendingWaiting = false
     /// True when the last act was kept on the phone to send later, so the screen says so instead of done.
     private(set) var lastActWaited = false
     /// Campuses go into Spotlight once each time the app opens.
@@ -243,7 +274,7 @@ final class AppModel {
     private var mileageShown: Set<String> = []
     /// What the server says about the person sharing their location with their supervisors (Core 0232).
     private(set) var sharing: LocationSharing?
-    /// The website's screens the phone has natively and this person may open, by area (0272).
+    /// The website's screens the phone has natively and this person may open, by stack (0272).
     private(set) var areas: [AppArea] = []
     /// The last position sent or taken back, and when the server said it was outside work hours. Only while the app runs.
     private var lastShared: LocationSharePolicy.Last?
@@ -292,19 +323,41 @@ final class AppModel {
             // A visitor session lets the demo district list its people. A district's own server may refuse it.
             try? await backend.signInAsVisitor()
         }
-        guard await backend.session() != nil else {
+        guard let session = await backend.session() else {
             await showSignIn(nil)
             return
         }
+        // A parent or a trustee signed in with an emailed code has no staff screens. Their pages open from here.
+        if session.forPublicPages == true {
+            do {
+                let who = try await backend.call(.whoami, .object([:]))
+                if openLens(who) { return }
+            } catch {
+                await showSignIn(Assistant.message(error), keepOffline: Outbox.isOffline(error))
+                return
+            }
+            await showSignIn("You are signed in as \(session.email ?? "a member of the public") for the district's Board pages.")
+            return
+        }
         do {
+            // Working as System Architect right now (0354): the screen that started it stays as it is until they leave it.
             var who = try await backend.call(.whoami, .object([:]))
+            if let until = who["architect_until"], !until.isNull {
+                if architectUntil != nil { return }
+                // Left on by a screen that closed without going back. The app is for the person's own work, so it ends.
+                _ = try await backend.call(.stop_architect, .object([:]))
+                who = try await backend.call(.whoami, .object([:]))
+            }
+            architectUntil = nil
             let signedIn = who["signed_in"]?.bool == true
             secondStep = nil
+            var staffEnded: String?
             if signedIn {
                 // The district's own sign-in rules (allowed domains, a closed account) are checked by the server, and
                 // so is the second sign-in step (0288): a session that still owes it is nobody on the server.
                 if let reply = try? await backend.call(.check_sign_in, .object([:])) {
                     let check = SignInCheck(json: reply)
+                    staffEnded = SignInCheck.staffEnded(reply)
                     switch check {
                     case let .refused(why):
                         await backend.signOut()
@@ -325,7 +378,10 @@ final class AppModel {
                     }
                 }
             }
-            let isDistrict = signedIn && who["org"]?["kind"]?.string == "district"
+            // A practice district opens as its System Architect, like a district somebody just started. The phone is for
+            // the work, so it takes their other role there, the Director, who is still the one setting it up.
+            let practice = !signedIn && who["org"]?["practice"]?.bool == true
+            let isDistrict = practice || signedIn && who["org"]?["kind"]?.string == "district"
             if isDistrict, !Self.hasPerson(who),
                let hat = (who["hats"]?.array ?? []).first(where: { ($0["level"]?.number ?? 0) < 6 }),
                let person = hat["person"], !person.isNull {
@@ -333,8 +389,9 @@ final class AppModel {
                 who = try await backend.call(.whoami, .object([:]))
             }
             guard Self.hasPerson(who) else {
+                if !practice, openLens(who) { return }
                 await showSignIn(signedIn
-                    ? "You are signed in, but no staff record is linked to this account yet. Ask your district's System Architect, or try the demo below."
+                    ? staffEnded ?? "You are signed in, but no staff record is linked to this account yet. Ask your district's System Architect, or try the demo below."
                     : nil)
                 return
             }
@@ -345,13 +402,19 @@ final class AppModel {
                 district: who["org"]?["name"]?.string ?? who["district"]?.string ?? "",
                 signedIn: signedIn,
                 email: who["email"]?.string ?? session?.email,
-                person: who["person"]?["id"]?.string
+                person: who["person"]?["id"]?.string,
+                persona: signedIn || practice ? nil : who["persona"]?.string,
+                privateCopy: !signedIn && !practice && who["org"]?["kind"]?.string == "sandbox",
+                practice: practice,
+                practiceUntil: practice ? who["org"]?["expires_at"]?.string : nil,
+                apps: isDistrict ? who["apps"]?.array.map { Set($0.compactMap(\.string)) } : nil
             )
             // Someone else on this phone (another demo login, a switched hat): nothing of the last person's stays.
             if me?.person != found.person || me == nil {
                 forgetPersonOnScreen()
             }
             me = found
+            lens = nil
             note = nil
             phase = .ready
             await reload()
@@ -367,6 +430,48 @@ final class AppModel {
             if Outbox.isOffline(error), await showOffline() { return }
             await showSignIn(Assistant.message(error), keepOffline: Outbox.isOffline(error))
         }
+    }
+
+    /// Opens the parent's or the student's own screens. False when whoami names neither.
+    private func openLens(_ who: JSONValue) -> Bool {
+        guard let found = FamilyApp.Lens(whoami: who) else { return false }
+        if lens != found || me != nil { forgetPersonOnScreen() }
+        me = nil
+        lens = found
+        // A staff link or a to-do that was waiting is not theirs.
+        waitingLink = nil
+        waitingToDo = nil
+        note = nil
+        phase = .family
+        return true
+    }
+
+    /// Joins the address just signed in with to the parent or student the campus has on file, then opens their screens.
+    /// Returns what stopped it, in words to show, or nil.
+    func joinDistrict(_ district: String, as kind: FamilyApp.Kind) async -> String? {
+        do {
+            await backend.keepForPublicPages()
+            let reply = try await backend.call(kind.link, .object(["p_district": .string(district)]))
+            guard reply["linked"]?.bool == true else {
+                return reply["reason"]?.string ?? (kind == .family
+                    ? String(localized: "No parent or guardian at this district has that email on file. Ask your campus office which email they have for you.")
+                    : String(localized: "No student at this district has that school account on file. Ask your campus office."))
+            }
+            await refresh()
+            return nil
+        } catch {
+            return Assistant.message(error)
+        }
+    }
+
+    /// The sign-in sheet finished for a parent or a student.
+    func finishFamilySignIn(callback: URL, verifier: String, district: String, as kind: FamilyApp.Kind) async -> String? {
+        do {
+            try await backend.finishWebSignIn(callback: callback, verifier: verifier)
+        } catch {
+            return Assistant.message(error)
+        }
+        return await joinDistrict(district, as: kind)
     }
 
     /// Opens the app from the copy kept on the phone when there is no signal. False when there is no copy to show.
@@ -409,27 +514,24 @@ final class AppModel {
     /// Sends the work order changes made offline, in the order they were made. Stops at the first that still
     /// cannot reach the server, so none jumps ahead of an earlier one.
     func sendWaiting() async {
-        var waiting = OfflineStore.pending
-        guard !waiting.isEmpty else {
-            waitingChanges = 0
-            return
-        }
+        guard architectUntil == nil, !sendingWaiting else { return }
+        sendingWaiting = true
+        defer { sendingWaiting = false }
         var refused: [String] = []
-        while let change = waiting.first, let call = change.serverCall {
+        // Read again each time round: something may be saved while one is on its way, and it must not be lost
+        while let change = OfflineStore.pending.first, let call = change.serverCall {
             do {
                 let reply = try await backend.call(call, change.args)
-                if case let .refused(why) = Outbox.sent(change, reply: reply) { refused.append(why) }
-                waiting.removeFirst()
-                OfflineStore.pending = waiting
+                if case let .refused(why) = Outbox.sent(change, reply: reply) { refused.append(Outbox.withWords(change, why)) }
+                OfflineStore.pending = OfflineStore.pending.filter { $0.id != change.id }
             } catch where Outbox.isOffline(error) {
                 break
             } catch {
-                refused.append("A change made offline was not saved: " + Assistant.message(error))
-                waiting.removeFirst()
-                OfflineStore.pending = waiting
+                refused.append(Outbox.withWords(change, "A change made offline was not saved: " + Assistant.message(error)))
+                OfflineStore.pending = OfflineStore.pending.filter { $0.id != change.id }
             }
         }
-        waitingChanges = waiting.count
+        waitingChanges = OfflineStore.pending.count
         if !refused.isEmpty { offlineProblem = refused.joined(separator: "\n") }
     }
 
@@ -442,11 +544,13 @@ final class AppModel {
     /// dropped when it comes. Used whenever the person signs out or someone else signs in.
     private func forgetPersonOnScreen() {
         signInGeneration += 1
+        lens = nil
         work = []
         offers = []
         entries = []
         workOrders = nil
         itTickets = nil
+        otherSystems = []
         areas = []
         sharing = nil
         path = []
@@ -488,6 +592,8 @@ final class AppModel {
 
     /// What is waiting on the person and what they can ask, fresh from the server.
     func reload() async {
+        // Working as System Architect (0354): that record has no work of its own, and the person's list stays as it was.
+        guard architectUntil == nil else { return }
         let generation = signInGeneration
         do {
             let reply = try await backend.call(.my_work, .object([:]))
@@ -508,7 +614,7 @@ final class AppModel {
         } catch {}
         guard stillSignedIn(generation) else { return }
         offlineWords = nil
-        // The Areas list doesn't wait on the rest: it is asked for now, beside the other lists, not after them.
+        // The Stacks list doesn't wait on the rest: it is asked for now, beside the other lists, not after them.
         let areasLoaded = Task { await loadAreas() }
         await sendWaiting()
         if let found = try? await assistant.offers(), stillSignedIn(generation) {
@@ -521,17 +627,21 @@ final class AppModel {
         }
         let workOrdersLoaded = Task { await loadWorkOrders() }
         let ticketsLoaded = Task { await loadITTickets() }
+        let linksLoaded = Task { await loadOtherSystems() }
         await loadSharing()
         await workOrdersLoaded.value
         await ticketsLoaded.value
+        await linksLoaded.value
         await areasLoaded.value
         guard stillSignedIn(generation) else { return }
         showDueMileage()
     }
 
-    /// The person's Areas list. A district whose database is older than the app has none yet. The list kept from the
+    /// The person's Stacks list. A district whose database is older than the app has none yet. The list kept from the
     /// last time shows at once, for the same person only, and the fresh one replaces it when it comes.
     func loadAreas() async {
+        // While working as System Architect (0354) the list stays the person's own; it is read again when they go back.
+        guard architectUntil == nil else { return }
         let generation = signInGeneration
         if areas.isEmpty, let me, let copy = OfflineStore.copy, copy.belongs(to: me.person),
            let saved = copy.areas {
@@ -714,6 +824,19 @@ final class AppModel {
         }
     }
 
+    // MARK: Links to other systems (Technology 0359)
+
+    private func loadOtherSystems() async {
+        let generation = signInGeneration
+        do {
+            let found = StaffHelp.SystemLink.list(try await backend.call(.my_links, .object([:])))
+            guard stillSignedIn(generation) else { return }
+            otherSystems = found
+        } catch {
+            // Offline, or a server without them yet: keep what was shown.
+        }
+    }
+
     // MARK: IT tickets (Technology 0253)
 
     func loadITTickets() async {
@@ -855,6 +978,14 @@ final class AppModel {
     }
 
     // MARK: Uploads
+
+    /// Our made-up papers, for a visitor to the demo (0548).
+    func madeUpFiles() async -> [MadeUpFile] { await backend.madeUpFiles() }
+
+    /// One of them, as if the person had picked it.
+    func madeUpDocument(_ paper: MadeUpFile) async throws -> PickedDocument {
+        try await DocumentReader.madeUp(paper, backend.madeUpFile(paper))
+    }
 
     /// Stores a picked document in the district's private document bucket, as the person, and says which file it
     /// is (its SHA-256 and kind). Documents need a signal: they do not wait on the phone.
@@ -1010,6 +1141,17 @@ final class AppModel {
 
     func recordDelivery(_ document: PickedDocument, po: String?, lines: JSONValue, note: String, allHere: Bool) async -> UploadResult {
         await upload(document, .record_delivery) { DeliveryForm.recordArgs(po: po, lines: lines, note: note, allHere: allHere, document: $0) }
+    }
+
+    /// An order by its lines, counting what came, and sending something back (0379).
+    func orderLines(_ order: String) async -> OrderLines { OrderLines(json: await ask(.order_lines, OrderLines.args(order))) }
+
+    func receiveOrder(_ order: OrderLines, counts: [Int: String], note: String, allHere: Bool) async -> UploadResult {
+        UploadResult(json: await ask(.record_delivery, order.receiveArgs(counts, note: note, allHere: allHere)))
+    }
+
+    func returnOrder(_ order: OrderLines, counts: [Int: String], reason: String) async -> UploadResult {
+        UploadResult(json: await ask(.record_return, order.returnArgs(counts, reason: reason)))
     }
 
     func vendorMatches(_ text: String) async -> VendorMatches {
@@ -1300,6 +1442,21 @@ final class AppModel {
         }
     }
 
+    /// Keeps a job site screen the server just sent, when the server says it may be kept (0460).
+    func keepScreen(_ reply: JSONValue, for key: String) {
+        guard reply["offline"]?.bool == true else { return }
+        keepCopy { $0.keep(screen: reply, for: key) }
+    }
+
+    /// A job site screen as last read, and when, for a phone with no signal.
+    func keptScreen(_ key: String) -> (JSONValue, Date)? {
+        guard let copy = OfflineStore.copy, copy.isUsable(), copy.belongs(to: me?.person), let kept = copy.screens?[key] else { return nil }
+        return (kept, copy.screenTimes?[key] ?? copy.savedAt)
+    }
+
+    /// Keeps a daily report or a site item on the phone until there is a signal. Returns what stopped it, or nil when kept.
+    func keepForLater(_ call: ServerCall, _ args: JSONValue) -> String? { wait(call, args) }
+
     /// Runs one of the stack's own functions. Returns what stopped it, in the stack's words, or nil when it was done.
     func act(_ call: ServerCall, _ args: JSONValue) async -> String? {
         lastActWaited = false
@@ -1317,7 +1474,7 @@ final class AppModel {
         }
     }
 
-    /// Keeps a work order change on the phone until there is a signal. Returns what stopped it, or nil when kept.
+    /// Keeps a change on the phone until there is a signal. Returns what stopped it, or nil when kept.
     private func wait(_ call: ServerCall, _ args: JSONValue) -> String? {
         guard Outbox.mayWait(call, args) else { return Outbox.notWhileOfflineWords }
         guard let list = Outbox.adding(PendingChange(call: call, args: args), to: OfflineStore.pending) else {
@@ -1423,6 +1580,7 @@ final class AppModel {
             offer(url)
             return
         }
+        if phase == .family { return }   // the app's own links open staff screens
         guard phase == .ready else {
             waitingLink = link
             return
@@ -1432,6 +1590,7 @@ final class AppModel {
 
     /// Review on a decision notification: the decision card for that to-do, or the list when there is none.
     func review(_ itemID: String?) {
+        if phase == .family { return }
         guard let itemID else {
             open(AppLink.waiting.url)
             return
@@ -1549,13 +1708,175 @@ final class AppModel {
         }
     }
 
+    /// The demo's people for Change user. The phone reopens on the last person, so the sign-in screen that lists them
+    /// may never have shown. Never asked for a staff account.
+    func loadDemoPeople() async {
+        guard inDemo, demoPeople.isEmpty else { return }
+        demoPeople = await backend.demoPeople()
+    }
+
+    /// Change user, in Settings: another of the demo's people, in the visitor's same private copy. Everything the phone
+    /// kept for the last person goes first, as when signing out. A staff account is never offered this, and the
+    /// server's start_demo refuses one.
+    func changeUser(_ person: DemoPerson) async {
+        guard inDemo else { return }
+        settingsOpen = false
+        guard person.key != (me?.persona ?? lens?.persona) else { return }
+        forgetPersonOnScreen()
+        phase = .loading
+        await leavePerson()
+        await startDemo(person)
+    }
+
+    // MARK: A practice district (0500)
+
+    /// Start your district: a practice district with the stacks the visitor picked. Returns what stopped it, in the
+    /// server's words, or nil when it is open. A staff account never starts one here, and the server refuses it.
+    func startPractice(_ args: JSONValue) async -> String? {
+        guard me?.signedIn != true else { return nil }
+        do {
+            try await backend.signInAsVisitor()
+            let reply = try await backend.callPatiently(.start_practice, args)
+            guard reply["allowed"]?.bool == true else {
+                return reply["reason"]?.string ?? String(localized: "K12 Stack did not allow that.")
+            }
+            LocalSettings.practiceUntil = SetupWords.moment(reply["expires_at"]?.string)
+            await enterPractice()
+            return nil
+        } catch {
+            return Assistant.message(error)
+        }
+    }
+
+    /// Back to the practice district this visitor started, while it lasts.
+    func resumePractice() async -> String? {
+        guard me?.signedIn != true else { return nil }
+        do {
+            try await backend.signInAsVisitor()
+            let reply = try await backend.call(.use_practice, .object(["p_on": .bool(true)]))
+            guard reply["allowed"]?.bool == true else {
+                LocalSettings.practiceUntil = nil
+                return reply["reason"]?.string ?? String(localized: "K12 Stack did not allow that.")
+            }
+            await enterPractice()
+            return nil
+        } catch {
+            return Assistant.message(error)
+        }
+    }
+
+    private func enterPractice() async {
+        settingsOpen = false
+        forgetPersonOnScreen()
+        phase = .loading
+        await leavePerson()
+        me = nil
+        await refresh()
+        if me?.practice == true { path = [.setup] }
+    }
+
+    /// Back to the demo. The practice district stays as it is until its last day.
+    func leavePractice() async {
+        guard me?.practice == true else { return }
+        settingsOpen = false
+        forgetPersonOnScreen()
+        phase = .loading
+        await leavePerson()
+        me = nil
+        _ = try? await backend.call(.use_practice, .object(["p_on": .bool(false)]))
+        await refresh()
+    }
+
+    // MARK: Working as System Architect (0354)
+
+    /// When the turn ends, while the System Architect screen is open. The server ends it at the hour either way.
+    private(set) var architectUntil: Date?
+
+    /// Whether Settings offers it. Nil when the server can't be asked, and then nothing is shown.
+    func architectOffer() async -> ArchitectOffer? {
+        guard let reply = try? await backend.call(.my_architect, .object([:])) else { return nil }
+        return ArchitectOffer(json: reply)
+    }
+
+    /// Steps in, with a fresh code when the server asks for one. Returns what stopped it, or nil.
+    func startArchitect(_ args: JSONValue) async -> String? {
+        do {
+            let reply = try await withFreshCode(String(localized: "Enter a code to work as System Architect.")) {
+                try await self.backend.call(.start_architect, args)
+            }
+            guard reply["allowed"]?.bool == true else {
+                return reply["reason"]?.string ?? String(localized: "K12 Stack did not allow that.")
+            }
+            architectUntil = ArchitectOffer.until(reply)
+            return nil
+        } catch {
+            return Assistant.message(error)
+        }
+    }
+
+    /// Goes back to the person's own work. Nothing happens when no turn is on.
+    func stopArchitect() async {
+        guard architectUntil != nil else { return }
+        _ = try? await backend.call(.stop_architect, .object([:]))
+        architectUntil = nil
+        await refresh()
+    }
+
+    func architects() async -> Architects? {
+        guard let reply = try? await backend.call(.architects_overview, .object([:])) else { return nil }
+        return Architects(json: reply)
+    }
+
+    /// Names or ends a System Architect. Returns what stopped it, in the server's words, or nil when it was done.
+    func architectStep(_ call: ServerCall, _ args: JSONValue) async -> String? {
+        do {
+            let reply = try await withFreshCode(String(localized: "Enter a code to work as System Architect.")) {
+                try await self.backend.call(call, args)
+            }
+            return reply["allowed"]?.bool == false ? (reply["reason"]?.string ?? String(localized: "K12 Stack did not allow that.")) : nil
+        } catch {
+            return Assistant.message(error)
+        }
+    }
+
+    /// Start over, in Settings: deletes the visitor's private copy of the demo district, as on the web, and opens the
+    /// list of people. The server deletes only a copy this visitor's session owns, never a district.
+    func startOver() async {
+        guard inDemo, me?.privateCopy == true || lens?.privateCopy == true else { return }
+        settingsOpen = false
+        forgetPersonOnScreen()
+        phase = .loading
+        await leavePerson()
+        do {
+            let reply = try await backend.resetDemoCopy()
+            await showSignIn(reply["allowed"]?.bool == false ? reply["reason"]?.string
+                : String(localized: "Your private copy was cleared. Choose a person for a fresh one."))
+        } catch {
+            await showSignIn(Assistant.message(error))
+        }
+    }
+
     func signOut() async {
-        let wasSignedIn = me?.signedIn == true
+        let wasSignedIn = me?.signedIn == true || lens != nil && lens?.persona == nil
+        let inPractice = me?.practice == true
         // Nothing of this person's stays on screen while signing out, and nothing still on its way is shown later.
         forgetPersonOnScreen()
         // Signed in but still owing the second step: there is no staff record yet, but there is a session to end.
         let owedSecondStep = phase == .secondStep
         phase = .loading
+        await leavePerson()
+        me = nil
+        if wasSignedIn || owedSecondStep {
+            await backend.signOut()
+        } else {
+            if inPractice { _ = try? await backend.call(.use_practice, .object(["p_on": .bool(false)])) }
+            _ = try? await backend.call(.end_demo, .object([:]))
+        }
+        await refresh()
+    }
+
+    /// What this phone keeps, shows or runs for one person, cleared and stopped, so the next one starts with none of it.
+    private func leavePerson() async {
         waitingLink = nil
         await Glances.clear()
         await SpotlightIndex.clear()
@@ -1572,13 +1893,6 @@ final class AppModel {
         OfflineStore.forgetAll()
         photoCache.removeAll()
         SharedPhoto.forget()
-        me = nil
-        if wasSignedIn || owedSecondStep {
-            await backend.signOut()
-        } else {
-            _ = try? await backend.call(.end_demo, .object([:]))
-        }
-        await refresh()
     }
 
     // MARK: A second sign-in step (Core 0288)

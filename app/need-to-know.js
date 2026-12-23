@@ -6,6 +6,7 @@
 import { $, main, esc, rpc, toast, bind, head, card } from './ui.js';
 import { stackMenu, holdings, needsOf, noticeClass } from './menu.js';
 import RULES from './menu-rules.js';
+import { offer } from './download.js';
 
 const ALL = 'k12.allScreens';   // the reader asked for every screen, until the tab closes
 const wantsAll = () => sessionStorage.getItem(ALL) === '1';
@@ -35,7 +36,8 @@ export function wireAllScreens(m, again) {
 
 // Before a screen that opens a protected record: the district's notice, and a logged yes. True when the notice is
 // showing in place of the screen. The server holds the superintendent to it; everyone else is asked here.
-export async function noticeFirst(stack, view, again) {
+export async function noticeFirst(stack, view, again, person) {
+  offer(stack, view, person);   // each list offers its download (app/download.js)
   const cls = noticeClass(RULES[stack], view);
   if (!cls) return false;
   let n = null; try { n = await rpc('record_notice', { p_class: cls }); } catch { /* not there yet */ }
@@ -48,4 +50,11 @@ export async function noticeFirst(stack, view, again) {
     catch (e) { toast(e.message, 'bad'); }
   });
   return true;
+}
+
+// The address named a screen this person's menu doesn't have: say so, and don't leave them on another one with no word why.
+// all: the stack's whole menu. view: the screen the address names (a slug). shown: the screen they got
+export function sayWhy(all, view, shown) {
+  const slug = v => v.toLowerCase().replace(/[^a-z0-9]+/g, '-'), name = view && slug(shown) !== view && (all || []).find(v => slug(v) === view);
+  if (name) main()?.insertAdjacentHTML('afterbegin', `<div class="notice">${esc(name)} opens for people whose role here uses it, so this is ${esc(shown)}. If your work needs ${esc(name)}, ask your System Architect.</div>`);
 }

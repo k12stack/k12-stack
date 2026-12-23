@@ -5,7 +5,7 @@ import SwiftUI
 // Business and Finance, so its steps are taken on the website; the phone shows where each run stands and who is on
 // first. The server decides who sees any of it.
 
-/// One of the website's screens, opened natively from the person's Areas list.
+/// One of the website's screens, opened natively from the person's Stacks list.
 struct AreaScreenView: View {
     let screen: AppArea.Screen
 
@@ -28,6 +28,7 @@ struct AreaScreenView: View {
         case ("work_orders", "Inspections"): MaintenanceInspectionsView()
         case ("work_orders", "Campus health"): MaintenanceCampusHealthView()
         case ("work_orders", "Parts"): MaintenancePartsView()
+        case ("work_orders", "Asbestos and pests"): BuildingRegistersView()
         case ("facility_rentals", "Overview"): RentalsOverviewView()
         case ("facility_rentals", "Requests"): RentalsRequestsView()
         case ("facility_rentals", "Calendar"): RentalsCalendarView()
@@ -76,6 +77,7 @@ struct AreaScreenView: View {
         case ("hr", "Positions"): HRPositionsView()
         case ("hr", "Hiring"): HRHiringView()
         case ("hr", "Credentials"): HRCredentialsView()
+        case ("hr", "Staff courses"): HRStaffCoursesView()
         case ("hr", "Clearances"): HRClearancesView()
         case ("hr", "Calendars"): HRCalendarsView()
         case ("hr", "Pay rates"): HRPayRatesView()
@@ -90,15 +92,26 @@ struct AreaScreenView: View {
         case ("hr", "Jobs"): HRJobsView()
         case ("hr", "My hiring"): HRMyHiringView()
         case ("campus", "My day"): CampusMyDayView()
+        case ("campus", "My requests"): MyRequestsView()
         case ("campus", "My HR"): CampusMyHRView()
+        case ("campus", "My courses"): CampusMyCoursesView()
         case ("campus", "My team"): TimeTeamView()
         case ("campus", "Absences"): CampusAbsencesView()
+        case ("campus", "My tickets"): MyTicketsView()
+        case ("campus", "How-to guides"): GuidesView()
+        case ("campus", "Directory"): DirectoryView()
+        case ("campus", "Forms"): FormsView()
+        case ("technology", "Links"): SystemLinksView()
         case ("campus", "Subs"): CampusSubsView()
         case ("campus", "Staff"): CampusStaffView()
         case ("campus", "Access"): CampusAccessView()
         case ("campus", "Sub jobs"): CampusSubJobsView()
         case ("campus", "My schedule"): CampusMyScheduleView()
         case ("campus", "My profile"): CampusMyProfileView()
+        // The Board stack answers these for every employee: adopted policy, a grievance to hear, a legal hold (0362 to 0364)
+        case ("campus", "District policies"): GovernanceScreenView(stack: "governance", screen: screen.screen, title: screen.title)
+        case ("campus", "Grievances"): GovernanceScreenView(stack: "governance", screen: screen.screen, title: screen.title)
+        case ("campus", "Legal holds"): GovernanceScreenView(stack: "governance", screen: screen.screen, title: screen.title)
         case ("elevate", "Overview"): ElevateOverviewView()
         case ("elevate", "Command center"): ElevateCommandCenterView()
         case ("elevate", "Visits"): ElevateVisitsView()
@@ -114,7 +127,11 @@ struct AreaScreenView: View {
         case ("elevate", "Reports"): ElevateReportsView()
         case ("elevate", "Rules"): ElevateRulesView()
         case ("learning", "My classes"): LearningMyClassesView()
+        case ("learning", "Course pages"): LearningCoursePagesView()
         case ("learning", "Gradebook"): LearningGradebookView()
+        case ("learning", "Grade work"): LearningGradeWorkView()
+        case ("learning", "Quizzes"): LearningQuizzesView()
+        case ("learning", "Rubrics"): LearningRubricsView()
         case ("learning", "Grading alerts"): LearningGradingAlertsView()
         case ("learning", "Progress notices"): LearningProgressNoticesView()
         case ("learning", "Library"): LearningLibraryView()
@@ -131,11 +148,16 @@ struct AreaScreenView: View {
         case ("student_records", "Students"): StudentRecordsStudentsView()
         case ("student_records", "Families"): StudentRecordsFamiliesView()
         case ("student_records", "Enrollment"): StudentRecordsEnrollmentView()
+        case ("student_records", "Transfers"): StudentRecordsTransfersView()
+        case ("student_records", "Next year"): StudentRecordsNextYearView()
+        case ("student_records", "Compare"): StudentRecordsCompareView()
         case ("student_records", "Attendance"): StudentRecordsAttendanceView()
         case ("student_records", "Scheduling"): StudentRecordsSchedulingView()
         case ("student_records", "Report cards"): StudentRecordsReportCardsView()
         case ("student_records", "Discipline"): StudentRecordsDisciplineView()
         case ("student_records", "Special programs"): StudentRecordsSpecialProgramsView()
+        case ("student_records", "Athletics"): StudentRecordsAthleticsView()
+        case ("student_records", "Check-out"): CheckoutView()
         case ("student_records", "Data protection"): StudentRecordsDataProtectionView()
         case ("planning_funding", "Overview"): PPScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("planning_funding", "Plans"): PPScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
@@ -153,11 +175,13 @@ struct AreaScreenView: View {
         case ("public_information", "Requests"): PPScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("public_information", "Discovery"): PPScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("public_information", "Review"): PPScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("public_information", "Release"): PPScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("public_information", "Department work"): PPScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("public_information", "Legal"): PPScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("public_information", "Connectors"): PPScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("technology", "Overview"): TechnologyOverviewView()
         case ("technology", "Equipment"): TechnologyEquipmentView()
+        case ("technology", "Check-out"): CheckoutView()
         case ("technology", "Supplies"): TechnologySuppliesView()
         case ("technology", "Replacement plan"): TechnologyReplacementView()
         case ("technology", "Purchasing"): TechnologyPurchasingView()
@@ -193,7 +217,33 @@ struct AreaScreenView: View {
         case ("business_office", "Board report"): BusinessScreenView(screen: screen)
         case ("business_office", "Bank accounts"): BusinessScreenView(screen: screen)
         case ("business_office", "Bank reconciliation"): BusinessScreenView(screen: screen)
+        case ("business_office", "Old checks"): BusinessScreenView(screen: screen)
         case ("business_office", "Switching over"): BusinessScreenView(screen: screen)
+        // Core's lists, for the superintendent and the System Architects (0375)
+        case ("core", "Org chart"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("core", "Job titles"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("core", "Approval paths"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("core", "Stacks"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("business_office", "Forecast"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("business_office", "Cash flow"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("business_office", "Similar districts"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("business_office", "Sealed bids"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("projects", "Daily reports"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("projects", "Site items"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("projects", "Drawings"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("projects", "Site meetings"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("projects", "Materials"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("projects", "Contractors"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("projects", "Schedule"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("projects", "Closeout"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("projects", "Project cash"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("projects", "Capital plan"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("projects", "Facility plan"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("student_records", "Enrollment outlook"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("student_records", "Attendance areas"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("student_records", "School events"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("student_records", "Fees and lunch"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("learning", "Family messages"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("governance", "Command center"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("governance", "Workspace"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("governance", "Meeting briefing"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
@@ -203,6 +253,11 @@ struct AreaScreenView: View {
         case ("governance", "Policies"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("governance", "Recordings"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("governance", "Closed sessions"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("governance", "Closed papers"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("governance", "Grievances"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("governance", "Records"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("governance", "Legal holds"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("governance", "Limits to confirm"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("governance", "Packets"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("governance", "Trustee questions"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("governance", "Training"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
@@ -222,32 +277,70 @@ struct AreaScreenView: View {
     }
 }
 
-/// The places the person can open, by area.
-struct AreasSection: View {
-    let areas: [AppArea]
+/// The stacks the person can open, nested so a chief's long list takes one line (Thomas, 2026-12-22): Stacks, then each
+/// stack, then its screens. It starts closed, and opening one stack closes the last.
+struct StacksSection: View {
+    let stacks: [AppArea]
+    @State private var showing = false
+    @State private var open: String?
 
     var body: some View {
-        if !areas.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
-                SectionHeading("Areas")
-                ForEach(areas) { area in
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(area.name)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                        ForEach(area.screens) { screen in
-                            NavigationLink(value: Route.screen(screen)) {
-                                Label(screen.title, systemImage: screen.symbol)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                            }
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 10)
-                            .pane(radius: 16)
+        if !stacks.isEmpty {
+            DisclosureGroup(isExpanded: $showing) {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(stacks) { stack in
+                        Divider()
+                        DisclosureGroup(isExpanded: isOpen(stack)) {
+                            screens(of: stack)
+                        } label: {
+                            Text(verbatim: stack.name)
+                                .font(.body.weight(.medium))
+                                .foregroundStyle(.primary)
+                                .multilineTextAlignment(.leading)
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         }
                     }
                 }
+                .padding(.top, 8)
+            } label: {
+                HStack {
+                    Label("Stacks", systemImage: "square.stack.3d.up")
+                        .font(.headline)
+                    Spacer()
+                    Text(verbatim: "\(stacks.count)")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                .foregroundStyle(.primary)
+                .frame(minHeight: 44)
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 6)
+            .pane()
+        }
+    }
+
+    private func screens(of stack: AppArea) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(stack.screens) { screen in
+                NavigationLink(value: Route.screen(screen)) {
+                    Label(screen.title, systemImage: screen.symbol)
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
             }
         }
+        .padding(.leading, 12)
+        .padding(.bottom, 8)
+    }
+
+    /// Someone with a single stack sees its screens as soon as Stacks opens.
+    private func isOpen(_ stack: AppArea) -> Binding<Bool> {
+        Binding(get: { stacks.count == 1 || open == stack.id },
+                set: { open = $0 ? stack.id : nil })
     }
 }
 

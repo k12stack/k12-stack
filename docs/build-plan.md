@@ -17,7 +17,7 @@ The one plan. Work happens one work order at a time (CLAUDE.md, Conventions); an
    demo reloaded 2026-12-03): purchasing, payables, the general ledger, budget, receipts, receivables, activity funds,
    investments, grants, capital assets, leases and debt, the board report and switching over. Not built until their
    sources are supplied (see `docs/backlog.md`): the state budget and actual files (V-01), the AFR data feed (V-02),
-   the financial rating worksheet (V-13), lease amortization (V-10) and depreciation. Payroll waits for its own order.
+   the financial rating worksheet (V-13), and lease amortization (V-10). Payroll waits for its own order.
 
 6. Wave 1, close the money and people loop (`docs/work-orders/2026-12-03-money-and-people-loop.md`, migrations
    0142–0150, built 2026-12-03 on branch `w1/wave-1`, not yet applied; summary `docs/work-orders/2026-12-03-wave-1-summary.md`):

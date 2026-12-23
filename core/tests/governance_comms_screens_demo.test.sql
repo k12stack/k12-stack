@@ -15,6 +15,8 @@
 \i supabase/seed/demo_students.sql
 \i supabase/seed/demo_learning.sql
 \i supabase/seed/demo_sis.sql
+\i supabase/seed/demo_student_record.sql
+\i supabase/seed/demo_staff_courses.sql
 \i supabase/seed/demo_comms.sql
 \i supabase/seed/demo_governance.sql
 
@@ -28,6 +30,7 @@ insert into gc7_all values
   ('governance', 'Meetings', 50), ('governance', 'Directives', 60), ('governance', 'Policies', 70), ('governance', 'Recordings', 80),
   ('governance', 'Closed sessions', 90), ('governance', 'Packets', 100), ('governance', 'Trustee questions', 110), ('governance', 'Training', 120),
   ('governance', 'Public page', 130), ('governance', 'Law changes', 140), ('governance', 'Policy audit', 150), ('governance', 'Calendar', 160),
+  ('governance', 'Closed papers', 95), ('governance', 'Grievances', 115), ('governance', 'Records', 170), ('governance', 'Legal holds', 175), ('governance', 'Limits to confirm', 178),   -- 0362 to 0364, 0375
   ('communications', 'Overview', 10), ('communications', 'Compose', 20), ('communications', 'Messages', 30), ('communications', 'Alerts', 40),
   ('communications', 'Audiences', 50);
 grant select on gc7_all to authenticated;
@@ -203,11 +206,12 @@ grant execute on function gc7_fill(jsonb) to authenticated;
 -- ===================================================================== Registration
 select t_ok((select count(*) from app_screens a join gc7_all x on x.stack = a.stack and x.screen = a.screen and x.sort = a.sort
               where a.may = '_app_menu_may(text,text)'::regprocedure
-                and a.area = case a.stack when 'governance' then 'Board and Governance' else 'Communications' end) = 21,
-            'Twenty-one screens are registered, each shown as the website''s menu shows it, in the area beside the stack''s Settings');
+                and a.area = case a.stack when 'governance' then 'Board and Governance' else 'Communications' end) = 26,
+            'Twenty-six screens are registered, each shown as the website''s menu shows it, in the area beside the stack''s Settings');
 select t_ok((select array_agg(screen order by sort) from app_screens where stack = 'governance')
               = array['Command center', 'Workspace', 'Meeting briefing', 'Agendas', 'Meetings', 'Directives', 'Policies', 'Recordings', 'Closed sessions',
-                      'Packets', 'Trustee questions', 'Training', 'Public page', 'Law changes', 'Policy audit', 'Calendar', 'Settings', 'Import']
+                      'Closed papers', 'Packets', 'Trustee questions', 'Grievances', 'Training', 'Public page', 'Law changes', 'Policy audit', 'Calendar',
+                      'Records', 'Legal holds', 'Limits to confirm', 'Settings', 'Import']
               and (select array_agg(screen order by sort) from app_screens where stack = 'communications')
               = array['Overview', 'Compose', 'Messages', 'Alerts', 'Audiences', 'Settings', 'Import'],
             'in the website''s menu order, with no Signatures screen (signatures wait in the work list, 0299)');
@@ -234,16 +238,16 @@ set role authenticated;
 -- ===================================================================== Who sees which screens
 select gc7_look(p) from unnest(array['board_secretary', 'board_specialist', 'supt_governance', 'wo_chief', 'comm_director', 'comm_specialist',
                                      'supt_communications', 'learning_teacher', 'wo_director']) p;
-select t_ok(gc7_screens('board_secretary', 'governance') = (select array_agg(screen order by screen collate "C") from gc7_all where stack = 'governance'),
-            'The Board Secretary, who heads Board Services, gets all sixteen Board screens');
+select t_ok(gc7_screens('board_secretary', 'governance') = (select array_agg(screen order by screen collate "C") from gc7_all where stack = 'governance' and screen not in ('Legal holds', 'Limits to confirm')),
+            'The Board Secretary, who heads Board Services, gets every Board screen but Legal holds, which is for counsel and the records officer, and Limits to confirm, which is for counsel');
 select t_ok(gc7_screens('supt_governance', 'governance') = (select array_agg(screen order by screen collate "C") from gc7_all where stack = 'governance')
               and gc7_screens('supt_communications', 'communications') = (select array_agg(screen order by screen collate "C") from gc7_all where stack = 'communications'),
             'and the superintendent, who reads everything, gets every screen of both stacks');
-select t_ok(gc7_screens('board_specialist', 'governance') = (select array_agg(screen order by screen collate "C") from gc7_all where stack = 'governance' and screen <> 'Closed sessions'),
-            'The Board Services Specialist gets every Board screen but Closed sessions, which is for the head of the office');
-select t_ok(gc7_screens('wo_chief', 'governance') = array['Agendas', 'Command center', 'Meeting briefing', 'Workspace']
+select t_ok(gc7_screens('board_specialist', 'governance') = (select array_agg(screen order by screen collate "C") from gc7_all where stack = 'governance' and screen not in ('Closed sessions', 'Closed papers', 'Grievances', 'Legal holds', 'Limits to confirm')),
+            'The Board Services Specialist gets every Board screen but closed sessions, their papers, grievances and legal holds, which are for the head of the office');
+select t_ok(gc7_screens('wo_chief', 'governance') = array['Agendas', 'Command center', 'Meeting briefing', 'Records', 'Workspace']
               and gc7_screens('wo_chief', 'communications') = array['Alerts', 'Compose', 'Messages', 'Overview'],
-            'A chief in the cabinet gets the command center, workspace, briefing and agendas, and Communications without its saved audiences');
+            'A chief in the cabinet gets the command center, workspace, briefing, agendas and the records they are asked to sign, and Communications without its saved audiences');
 select t_ok(gc7_screens('comm_director', 'communications') = (select array_agg(screen order by screen collate "C") from gc7_all where stack = 'communications')
               and gc7_screens('comm_specialist', 'communications') = gc7_screens('comm_director', 'communications')
               and gc7_screens('comm_director', 'governance') = '{}',
@@ -256,8 +260,8 @@ select t_ok(gc7_screens('learning_teacher', 'governance') = '{}' and gc7_screens
 select gc7_as('board_secretary');
 select t_ok((select bool_and((gc7_screen(stack, screen) ->> 'allowed')::boolean and gc7_screen(stack, screen) ->> 'screen' = screen
                              and jsonb_typeof(gc7_screen(stack, screen) -> 'sections') = 'array')
-               from gc7_all where stack = 'governance'),
-            'Every Board screen opens for the Board Secretary, in the phone''s one shape');
+               from gc7_all where stack = 'governance' and screen not in ('Legal holds', 'Limits to confirm')),
+            'Every Board screen on their list opens for the Board Secretary, in the phone''s one shape');
 select t_ok((select count(*) from gc7_all a, gc7_steps(gc7_screen(a.stack, a.screen)) s where a.stack = 'governance') > 60
               and not exists (select 1 from gc7_all a, gc7_steps(gc7_screen(a.stack, a.screen)) s
                                where a.stack = 'governance' and not (s.action ->> 'call' = any (array['add_impact_obligation', 'answer_trustee_question', 'attach_item_document',
@@ -269,7 +273,8 @@ select t_ok((select count(*) from gc7_all a, gc7_steps(gc7_screen(a.stack, a.scr
                                  'save_impact', 'save_law_change', 'save_mark', 'save_non_business_day', 'save_obligation', 'save_policy', 'save_policy_revision',
                                  'save_priority', 'save_recording', 'save_training_requirement', 'send_revision_to_board', 'set_aside_law_change', 'set_impact_policy',
                                  'set_minutes_status', 'set_trustee_access', 'strike_mark', 'strike_motion', 'strike_trustee_training', 'verify_law_change',
-                                 'withdraw_agenda_item', 'withdraw_board_packet']))),
+                                 'withdraw_agenda_item', 'withdraw_board_packet',
+                                 'set_policy_public', 'enter_grievance', 'assign_legal_role', 'classify_records', 'place_hold', 'propose_legal_change', 'approve_legal_change']))),
             'and each step on them calls one of the website''s own Board functions');
 select t_ok((gc7_screen('governance', 'Closed sessions') ->> 'private')::boolean
               and (select count(*) from jsonb_array_elements(gc7_screen('governance', 'Closed sessions') -> 'sections' -> 1 -> 'rows'))
@@ -320,8 +325,9 @@ select t_ok((select bool_and(not (gc7_screen(stack, screen) ->> 'allowed')::bool
 select t_ok((select bool_and(gc7_refused(action, gc7_fill(action))) from gc7_steps_seen),
             'and every step the phone offers on them is refused when a teacher sends it');
 select gc7_as('wo_director');
-select t_ok((select bool_and(not (gc7_screen(stack, screen) ->> 'allowed')::boolean) from gc7_all),
-            'The Director of Maintenance is refused every screen of both stacks, so the phone offers them none of these steps');
+select t_ok((select bool_and(not (gc7_screen(stack, screen) ->> 'allowed')::boolean) from gc7_all where screen <> 'Records')
+              and gc7_screen('governance', 'Records') -> 'sections' -> 0 -> 'rows' = '[]' and not gc7_screen('governance', 'Records') ? 'actions',
+            'The Director of Maintenance is refused every screen of both stacks, so the phone offers them none of these steps; Records shows a director only what they asked for or must sign');
 select t_ok((select bool_and(gc7_refused(action, gc7_fill(action))) from gc7_steps_seen where stack = 'governance'),
             'and every Board step is refused when they send it');
 -- The district's authority rules let every department director count an audience (communications.message.draft,

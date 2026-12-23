@@ -72,7 +72,8 @@ test('every website screen is on the phone, kept on the website on purpose, or o
 });
 
 test('a screen is in one place only, and every name is a real website screen', () => {
-  const all = new Set(menuScreens());
+  // Core is not a stack, so it is not held to the rule above; four of its lists are on the phone (0375)
+  const all = new Set([...menuScreens(), ...manifest.core.menus.default.map((v) => `core/${v}`)]);
   const reg = registered();
   const places = [...reg, ...Object.keys(NATIVE), ...Object.keys(WEB_ONLY), ...notYet()];
   const seen = new Map();
@@ -108,7 +109,7 @@ const laterMigrations = (from) => readdirSync(new URL('../../supabase/migrations
 
 test('signatures wait in the work list: no stack\'s menu has a Signatures screen, on the website or the phone', () => {
   assert.deepEqual(menuScreens().filter((k) => k.endsWith('/Signatures')), [], 'Signatures is back on a stack\'s website menu');
-  assert.deepEqual([...registered()].filter((k) => k.endsWith('/Signatures')), [], 'Signatures is back in a stack\'s phone Areas');
+  assert.deepEqual([...registered()].filter((k) => k.endsWith('/Signatures')), [], 'Signatures is back in a stack\'s phone Stacks list');
   const me = read('app/me/me.js');
   assert.match(me, /href="\/#\/signatures">Documents you sent or signed<\/a>/, 'the to-do list links to the documents a person sent or signed');
   assert.match(read('app/app.js'), /want\.view === 'signatures' \? 'Signatures'/, 'and the signatures page still opens by its link');
