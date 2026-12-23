@@ -664,7 +664,7 @@ ok - A journal entry opens the papers behind it
 ok - Next year's budget shows the working version and a request with its reason
 ok - and rolls the lines up by fund, function and organization to the same total
 ok - A working version offers to become the proposed budget, citing the law (BF-18)
-ok - Loading shows a friendly line only after a blink: Flipping through the Rolodex…
+ok - Loading shows a friendly line only after a blink: Finding the right binder…
 ok - and the screen replaces it when it is ready
 ok - Next year's budget shows positions by account, and says when the district's benefit rate is not set
 ok - Accounts payable: the exception count equals the rows expanded
@@ -1024,6 +1024,8 @@ ok - App: a measure opens to its four-week periods, the numbers in a table, and 
 ok - App: Customize saves the person's choice through save_my_measures()
 ok - App: a leader sees every goal and can change only the ones they lead
 ok - App: a target is saved through save_measure_target(), with the reason people see
+ok - App: a thank-you shows with the name of the person who sent it
+ok - App: a leader thanks one person in their own words, through send_thanks()
 ok - App: it can be added to a phone, and with no push keys set it offers nothing it cannot do
 ok - App: the assistant answers kindly, knows it is a maintenance problem, and asks for the campus first
 ok - App: nothing is sent while it is still asking
@@ -1040,4 +1042,4 @@ ok - App: a spoken request is read back, and nothing is sent before a yes
 ok - App: a spoken yes after the read-back sends the request once, as Siri does
 ok - App: a spoken cancel sends nothing
 ok - No script errors
-1038 checks
+1040 checks
