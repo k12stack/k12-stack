@@ -1279,7 +1279,7 @@ export default {
       "id": "technology",
       "name": "Information Technology Stack",
       "tag": "Help desk and devices",
-      "blurb": "Help desk tickets tied to time and supplies, devices with age, warranty and repair cost, depot stock that reorders itself, purchasing that runs Director, Finance, then IT purchaser with a recommendation at every step, per-person access built from the org chart, opt-in location so technicians see open tickets nearby, and a network command center with a live map, alerts folded to root cause and UPS runtime, and a cybersecurity compliance dashboard checked against Texas and federal law.",
+      "blurb": "Help desk tickets tied to time and supplies, devices with age, warranty and repair cost, devices and books checked out to students, depot stock that reorders itself, purchasing that runs Director, Finance, then IT purchaser with a recommendation at every step, per-person access built from the org chart, opt-in location so technicians see open tickets nearby, and a network command center with a live map, alerts folded to root cause and UPS runtime, and a cybersecurity compliance dashboard checked against Texas and federal law.",
       "group": "technology",
       "status": "live",
       "sort": 30,

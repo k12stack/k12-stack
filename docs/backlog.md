@@ -337,7 +337,13 @@ One line each; none is built or promised. Each becomes a work order only when th
 - Substitute and absence management as its own surface: the sub pool, job offers by text, fill rates (parts exist in Human Resource and Employee).
 - Forms and online registration: a district form builder with routing and signatures (Core › Signatures is built), enrollment and annual updates into Student Records.
 - Special programs casework: referrals, ARD and 504 meeting records, service logs, progress reports, intervention (MTSS) plans. Highly restricted data; needs counsel.
-- Assets and inventory: textbooks, library, devices and fixed assets with barcode check-out (IT inventory and capital assets exist).
+- Check-out: a signed agreement by the student and a parent before a device goes home (Core › Signatures is built; the wording is counsel's) (0378).
+- Check-out: family fees for lost and damaged items. `technology.item.lost` and `.damaged` carry the proposed amount; what a district may charge, waive or hold needs counsel first (0378).
+- Check-out: a loaner tied to a repair ticket, and a repair ticket opened from a damage record (0378).
+- Check-out: a read-only feed of last sign-in and health from the district's device management service, matched by serial number; and locking a lost device stays in that service (0378).
+- Check-out: items lent to staff, and moving a tag to another campus from the count screen (today on Equipment, or by sheet) (0378).
+- Check-out: the state allotment balance and orders for instructional materials; read the State's rules first (0378).
+- Library: a catalog to search, the Board's approval of new titles, a parent's limits on titles, and challenges. Titles can be lent from Check-out, which is not a library catalog; counsel first (0378).
 - Facility condition and capital planning: condition assessments, deficiencies, life-cycle costs, bond program planning feeding Project Management.
 - Athletics and activities: game schedules, officials, gate receipts into activity funds, injuries and return to play (rosters and physicals on file are built, 0374).
 - Fine arts and clubs: member lists, the parent's consent (wording from counsel), and instruments and uniforms in and out.

@@ -315,9 +315,7 @@ private struct CheckoutOutView: View {
                             ForEach(overview.conditions, id: \.self) { c in Text(c).tag(c) }
                         }
                         ForEach(overview.accessories, id: \.self) { a in
-                            Toggle(a, isOn: Binding(get: { !without.contains(a) }, set: { on in
-                                if on { without.remove(a) } else { without.insert(a) }
-                            }))
+                            Toggle(a, isOn: Binding(get: { !without.contains(a) }, set: { on in goesOut(a, on) }))
                         }
                     } else {
                         Text(basket.people.isEmpty ? "Choose a student or a class first." : "Every student in the class has an item in the list.").foregroundStyle(.secondary)
@@ -361,6 +359,16 @@ private struct CheckoutOutView: View {
             results = []
             UINotificationFeedbackGenerator().notificationOccurred(.success)
         }
+    }
+
+    private func goesOut(_ accessory: String, _ on: Bool) {
+        var left = without
+        if on {
+            left.remove(accessory)
+        } else {
+            left.insert(accessory)
+        }
+        without = left
     }
 
     private func openClass(_ id: String) async {
@@ -443,9 +451,7 @@ private struct CheckoutInView: View {
                             }
                             .accessibilityLabel("Condition of \(line.code)")
                             ForEach(went[line.id] ?? [], id: \.self) { a in
-                                Toggle("\(a) came back", isOn: Binding(get: { line.accessories.contains(a) }, set: { on in
-                                    if on { line.accessories.append(a) } else { line.accessories.removeAll { $0 == a } }
-                                }))
+                                Toggle("\(a) came back", isOn: Binding(get: { line.accessories.contains(a) }, set: { on in cameBack(line.id, a, on) }))
                             }
                         }
                     }
@@ -473,6 +479,13 @@ private struct CheckoutInView: View {
             }
         }
         .privacySensitive()
+    }
+
+    private func cameBack(_ id: String, _ accessory: String, _ on: Bool) {
+        guard let n = lines.firstIndex(where: { $0.id == id }) else { return }
+        var back = lines[n].accessories.filter { $0 != accessory }
+        if on { back.append(accessory) }
+        lines[n].accessories = back
     }
 
     private func look(_ code: String) async {

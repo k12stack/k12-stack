@@ -1,7 +1,7 @@
 -- 0378: devices, books and materials checked out to students (docs/work-orders/2026-12-23-student-checkout.md).
 -- Module `technology`, shared by the Information Technology Stack and the campus office.
 --
--- What was wrong, each reproduced on a copy of the demo before this file:
+-- What was wrong, each reproduced on a copy of the demo without this file:
 --   - a device's "assigned to" is typed text (save_device), so nothing ties a device to a student;
 --   - there was no book, no copy and no stock by campus, so nothing could be handed out or taken back;
 --   - withdraw_student ended an enrollment and nobody was told what the student still had;
