@@ -83,11 +83,35 @@ final class SetupFilesTests: XCTestCase {
         XCTAssertLessThanOrEqual(SetupFiles.shape(String(repeating: "1", count: 500)).count, 40)
     }
 
+    private let known = KnownHeaders(names: ["employee name", "first", "last", "e mail", "start", "room number", "name"], parts: ["room number", "last name"])
+
+    func testAFileWithNoColumnNamesSendsNothingOfItsFirstRow() throws {
+        let rows = ["Maria Lopez,mlopez@example.org,(281) 555-0142,4410 Oak St,03/14/2015,José Núñez", "Dev Patel,dpatel@example.org,281-555-0143,12 Elm,04/02/2014,Zoë Q"]
+        let cells = rows.map { $0.components(separatedBy: ",") }
+        let asked = SetupAsk(SetupTable(headers: cells[0], rows: cells), known: known)
+        XCTAssertEqual(asked.names, ["column 1", "column 2", "column 3", "column 4", "column 5", "column 6"])
+        let sent = String(decoding: SetupFiles.matchArgs(asked, kind: nil, app: nil).data, as: UTF8.self).lowercased()
+        for word in rows.joined(separator: " ").lowercased().split(whereSeparator: { !$0.isLetter && !$0.isNumber }) where word.count > 1 {
+            XCTAssertFalse(sent.contains(word), "\(word) left the phone")
+        }
+    }
+
+    func testAColumnIsCalledByANameWeKnowPartOfOneOrItsNumber() {
+        let table = SetupTable(headers: ["Room_Number", "ROOM NUMBER", "Student Last Name (Legal)", "Notes from Ms. Lopez", "Emp SSN", "Routing #"], rows: [["12", "", "a", "b", "c", "d"]])
+        let asked = SetupAsk(table, known: known)
+        XCTAssertEqual(asked.names, ["room number", "room number 2", "last name 3", "column 4"])
+        XCTAssertEqual(asked.held, [SetupMatch.Refused(header: "Emp SSN", why: "identity numbers"), SetupMatch.Refused(header: "Routing #", why: "bank, card or sign-in numbers")])
+        XCTAssertEqual(asked.lines, ["room number: 99", "room number 2: empty", "last name 3: a", "column 4: a"])
+        let match = asked.read(json(#"{"allowed": true, "refused": [{"header": "column 4", "why": "x"}], "sheets": []}"#))
+        XCTAssertEqual(match.refused.map(\.header), ["Emp SSN", "Routing #", "Notes from Ms. Lopez"], "the person sees their own names")
+        XCTAssertNil(KnownHeaders(json: json("{}")), "with no list to go by, nothing is asked")
+    }
+
     func testWhatIsSentToBeMatchedIsNamesAndShapesOnly() throws {
         let table = try only("Employee Name,Work Email,Start\nAna Ruiz,ana@example.org,08/01/2024\nLee Park,lee@example.org,08/15/2023\nSam Cole,,\n")
-        let args = SetupFiles.matchArgs(table, kind: nil, app: "hr")
-        XCTAssertEqual(args["p_headers"], .array([.string("Employee Name"), .string("Work Email"), .string("Start")]))
-        XCTAssertEqual(args["p_shapes"], .object(["Employee Name": .string("a a"), "Work Email": .string("a@a.a"), "Start": .string("99/99/9999")]))
+        let args = SetupFiles.matchArgs(SetupAsk(table, known: known), kind: nil, app: "hr")
+        XCTAssertEqual(args["p_headers"], .array([.string("employee name"), .string("column 2"), .string("start")]))
+        XCTAssertEqual(args["p_shapes"], .object(["employee name": .string("a a"), "column 2": .string("a@a.a"), "start": .string("99/99/9999")]))
         XCTAssertEqual(args["p_kind"], .null)
         let sent = String(decoding: args.data, as: UTF8.self)
         for value in ["Ruiz", "lee@", "2024", "Cole"] { XCTAssertFalse(sent.contains(value), "\(value) left the phone") }
@@ -134,8 +158,10 @@ final class SetupFilesTests: XCTestCase {
         XCTAssertEqual(sheet.leftOut(table.headers), ["Hair Color", "Bank Account"])
         let sent = String(decoding: sheet.kind.loadArgs(rows: built.rows, commit: true, filename: "staff.csv").data, as: UTF8.self)
         for value in ["Brown", "000123", "Hair"] { XCTAssertFalse(sent.contains(value), "\(value) left the phone") }
-        XCTAssertEqual(sheet.saveArgs(table.headers)["p_map"]?["full_name"], json(#"{"from": ["First", "Last"], "how": "join", "sure": true}"#))
-        XCTAssertEqual(sheet.saveArgs(table.headers)["p_map"]?["department"]?["from"], .array([]))
+        let asked = SetupAsk(table, known: known)
+        XCTAssertEqual(sheet.saveArgs(asked)["p_headers"], .array(["first", "last", "e mail", "column 4"].map { .string($0) }))
+        XCTAssertEqual(sheet.saveArgs(asked)["p_map"]?["full_name"], json(#"{"from": ["first", "last"], "how": "join", "sure": true}"#))
+        XCTAssertEqual(sheet.saveArgs(asked)["p_map"]?["department"]?["from"], .array([]))
     }
 
     func testAFullNameIsSplitEitherWay() {

@@ -3,8 +3,8 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 // A file a district already has, matched to our sheets by the names of its columns (0542). The phone reads the file. The
-// server is asked with the column names and the shapes under them, and gets rows only when the person checks or loads
-// them, with our own columns and nothing else. In a practice district the file never leaves the phone at all.
+// server is asked with the column names K12 Stack knows and the shapes under them (SetupAsk), and gets rows only when the
+// person checks or loads them, with our own columns and nothing else. In a practice district no row is ever sent.
 
 struct SetupFileView: View {
     /// The sheet, when the person already said which. Nil: K12 Stack says what the file looks like.
@@ -18,6 +18,8 @@ struct SetupFileView: View {
     @State private var fileName = ""
     @State private var tables: [SetupTable] = []
     @State private var tab = 0
+    @State private var asked: SetupAsk?
+    @State private var known: KnownHeaders?
     @State private var match: SetupMatch?
     @State private var sheets: [SetupSheet] = []
     @State private var chosen = ""
@@ -54,9 +56,12 @@ struct SetupFileView: View {
                     if let table { Text("\(table.rows.count) rows read.").font(.footnote) }
                     if working { ProgressView() }
                 } footer: {
-                    Text(practice
-                         ? "Your file is read on this phone and stays here. A practice district loads our made-up rows only."
-                         : "Excel, CSV, Word or PDF. The phone reads it. Only the names of its columns are sent to find the right sheet, and only the columns you match are loaded.")
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(practice
+                             ? "What is in your file stays on this phone. A practice district loads our made-up rows only."
+                             : "Excel, CSV, Word or PDF. The phone reads it. Your rows are sent when you press Check or Load, with only the columns you matched.")
+                        Text("To suggest where each column goes, we send two things. The first is the column names we know, such as \"room number\"; one we don't know is sent as \"column 7\". The second is the pattern of what is under each column, such as 99/99/9999 for a date.")
+                    }
                 }
                 SetupNote(problem: problem, done: note)
                 if let match { matched(match) }
@@ -133,6 +138,13 @@ struct SetupFileView: View {
                 }
             }
         }
+        if let asked {
+            Section {
+                DisclosureGroup("See exactly what was sent to suggest this") {
+                    ForEach(asked.lines, id: \.self) { Text(verbatim: $0).font(.footnote.monospaced()) }
+                }
+            }
+        }
         let left = sheet.leftOut(table.headers)
         if !left.isEmpty {
             Section("Stays on your phone") { Text(verbatim: left.joined(separator: ", ")).font(.footnote) }
@@ -199,6 +211,7 @@ struct SetupFileView: View {
     private func read(_ picked: Result<URL, Error>) async {
         clearResult()
         tables = []
+        asked = nil
         match = nil
         sheets = []
         switch picked {
@@ -222,10 +235,18 @@ struct SetupFileView: View {
         guard let table else { return }
         working = true
         defer { working = false }
-        let (reply, why) = await SetupServer.ask(.match_file, SetupFiles.matchArgs(table, kind: kind, app: app))
+        if known == nil {
+            let (names, why) = await SetupServer.ask(.known_headers, .object([:]))
+            problem = why
+            known = names.flatMap(KnownHeaders.init(json:))
+        }
+        guard let known else { return }
+        let asking = SetupAsk(table, known: known)
+        let (reply, why) = await SetupServer.ask(.match_file, SetupFiles.matchArgs(asking, kind: kind, app: app))
         problem = why
         guard why == nil, let reply else { return }
-        let found = SetupMatch(json: reply)
+        asked = asking
+        let found = asking.read(reply)
         match = found
         sheets = found.sheets
         chosen = found.sheets.first?.id ?? ""
@@ -247,7 +268,7 @@ struct SetupFileView: View {
         guard said.committed else { return }
         loads += 1
         // Next month's export from the same program needs no matching
-        _ = await SetupServer.ask(.save_match, sheet.saveArgs(table.headers))
+        if let asked { _ = await SetupServer.ask(.save_match, sheet.saveArgs(asked)) }
         await changed()
     }
 
@@ -285,7 +306,7 @@ struct SetupFileView: View {
         problem = nil
         sending = tonight ? String(localized: "Sent. It loads tonight, and you are told when it is done.")
             : String(localized: "Sent. Loading starts within a minute, and you are told when it is done.")
-        _ = await SetupServer.ask(.save_match, sheet.saveArgs(table.headers))
+        if let asked { _ = await SetupServer.ask(.save_match, sheet.saveArgs(asked)) }
         await changed()
     }
 }

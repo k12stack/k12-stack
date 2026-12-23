@@ -30,7 +30,7 @@ async function offer(input) {
   let d = document.getElementById('ownfile'); if (!d) { d = document.createElement('dialog'); d.id = 'ownfile'; d.setAttribute('aria-labelledby', 'ownfilet'); document.body.append(d); }
   d.innerHTML = `<div class="dlghead"><h2 id="ownfilet">Use a made-up file here</h2></div><div class="dlgbody"><p>${esc(NOT_YOURS)}</p>
     ${files.length && input ? `<form class="row"><label>Our files<select name="f">${files.map(f => `<option value="${esc(f)}">${esc(called(f))}</option>`).join('')}</select></label><button class="primary">Use this one</button></form>` : ''}
-    <p class="small">To check a list of your own, <a href="/#/setup">set up a practice district</a>. It reads the file on your device and sends none of it.</p>
+    <p class="small">To check a list of your own, <a href="/#/setup">set up a practice district</a>. It reads the file on your device and never sends what is in its rows.</p>
     <p class="formactions"><button type="button" class="ghost" data-x>Close</button></p></div>`;
   d.querySelector('[data-x]').onclick = () => d.close();
   d.querySelector('a').onclick = () => { d.close(); document.getElementById('dlg')?.close?.(); };

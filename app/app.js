@@ -1,10 +1,11 @@
-// K12 Stack demo app. No build step: plain ES modules, supabase-js from a CDN.
-// Opens on the demo district's people: choose a role and work as that person (app/front.js). The server decides everything.
+// K12 Stack demo app. No build step: plain ES modules.
+// Opens on the demo's people: choose a role and work as that person (app/front.js). The server decides everything.
 import { sb, $, main, esc, rpc, sel, toast, bind, onRerender, closeDialog, table, pill, head, card, loading, district, visitor } from './ui.js';
 import { bellButton, wireBell } from './notifications.js';
 import { CORE, GROUPS, OPERATIONS, STACK_NAMES, MENUS, MENU_NEEDS, IMPORT_KINDS, ALIASES } from './stacks.js';
 import { logo, themeBtn, settingsBtn } from './brand.js';
 import { stacksOf } from './roles.js';
+import { demoPeople } from './demo-keep.js';
 
 export { esc, table, rangeStart } from './ui.js';
 // A stack's screens load when it is opened, not before (work order task 7). stacks/manifest.js lists each stack's
@@ -44,16 +45,12 @@ if (typeof document !== 'undefined') document.addEventListener('click', e => {
 }, true);
 
 async function ensureSession() {
-  let session = (await sb.auth.getSession()).data.session;
-  if (!session) {
-    const { data, error } = await sb.auth.signInAnonymously();
-    if (error) throw new Error(`Demo logins need anonymous sign-ins. In Supabase, open Authentication › Sign In / Providers and turn on “Allow anonymous sign-ins”. (${error.message})`);
-    session = data.session;
-  }
-  return session;
+  if ((await sb.auth.getSession()).data.session) return;
+  const { error } = await sb.auth.signInAnonymously();
+  if (error) throw new Error(`Demo logins need anonymous sign-ins. In Supabase, open Authentication › Sign In / Providers and turn on “Allow anonymous sign-ins”. (${error.message})`);
 }
 
-// Small, safe session storage (it can be unavailable)
+// Session storage, if there is any
 const later = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } },
                 set: (k, v) => { try { sessionStorage.setItem(k, v); } catch { /* ignore */ } },
                 del: k => { try { sessionStorage.removeItem(k); } catch { /* ignore */ } } };
@@ -91,11 +88,12 @@ async function boot() {
   if (/^#\/start/.test(location.hash)) return (await import('./start.js')).startPage({ state, account, bindAccount, later, open: signupOpen(), COMMUNITY }); // sign-in, your organizations, the setup wizard
   if (/^#\/setup(\/|$)/.test(location.hash)) return (await import('./setup.js')).setupRoute({ state });   // start your district, any file, lists out
   if (/^#\/api$/.test(location.hash)) return (await import('./api-settings.js')).apiRoute({ state });
-  if (!state.personas.length) { try { state.personas = await sel('demo_personas', 'key,label,description,stack,role_label,is_default,sort,person', q => q.order('sort')); } catch { /* not set up */ } }
+  const asked = rpc('whoami').catch(() => ({}));
+  if (!state.personas.length) await demoPeople(sel, state);
   const want = route();
   // Arriving from the App (app/me/) is a step in that person's work too: keep the same person.
   const viaLink = followedLink || later.get('k12.from') === 'app'; followedLink = false; later.del('k12.from');
-  try { state.me = await rpc('whoami'); } catch { state.me = {}; }
+  state.me = await asked;
   // The district's sign-in rules (ID-02): a staff sign-in outside them is refused on the server; say why and sign out.
   // A second sign-in step it still owes (0288, mfa) is a code or set-up screen instead, never a sign-out (app/mfa.js).
   if (state.me.signed_in) {
@@ -274,7 +272,7 @@ async function importPage({ stack }) {
         ${table(k.columns, [{ h: 'Column', html: c => `<code>${esc(c.name)}</code>` }, { h: 'Required', html: c => c.required ? pill('Required', 'warn') : '' }, { h: 'Type', k: 'type' }, { h: 'Help', k: 'help' }, { h: 'Example', k: 'example' }])}`) +
     (visitor ? card('Upload', `<p>${ours ? 'Load our made-up rows to see how it works.' : 'There are no made-up rows for this sheet. Try <b>Schools and buildings</b> or <b>Vendors</b>.'} The demo doesn't take a file of your own, so nobody's real records end up here.</p>
         <p class="row"><button class="ghost" id="check" ${ours ? '' : 'disabled'}>Check our ${ours?.length || ''} rows</button><button class="primary" id="load" disabled>Load</button></p>
-        <p class="small">To check a list of your own, <a href="#/setup">set up a practice district</a>. It reads the file on your device and sends none of it.</p><div id="result" role="status"></div>`) :
+        <p class="small">To check a list of your own, <a href="#/setup">set up a practice district</a>. It reads the file on your device and never sends what is in its rows.</p><div id="result" role="status"></div>`) :
     card('Upload', `<p>Your export has other column names, or is a Word file or a PDF? <a href="#/setup/${stack}/${k.kind}">Match its columns</a>.</p><form class="row"><label>Sheet (CSV or Excel)<input type="file" id="file" accept=".csv,.xlsx,.xls"></label>
           <button class="ghost" id="check" disabled>Check</button><button class="primary" id="load" disabled>Load</button></form><div id="result" role="status"></div>`)) + '<div id="loads"></div>';
   const big = await import('./loads.js'); big.loadsCard($('#loads'));

@@ -44,6 +44,40 @@ struct ExportListsView: View {
     }
 }
 
+/// On a screen whose lists can name or describe people there is no file to share (ListDownload). Someone with lists of that
+/// stack to take out finds them in the screen's menu instead, where a list that names people asks who it is for and why.
+struct ListsToSendMenu: ViewModifier {
+    let screen: AppArea.Screen
+    let person: String?
+
+    @MainActor private static var known: [String: Bool] = [:]
+    @State private var has = false
+    @State private var showing = false
+
+    func body(content: Content) -> some View {
+        content
+            .toolbar {
+                if has {
+                    ToolbarItem(placement: .secondaryAction) {
+                        Button("Lists to send", systemImage: "square.and.arrow.up") { showing = true }
+                    }
+                }
+            }
+            .navigationDestination(isPresented: $showing) { ExportListsView(app: screen.stack) }
+            .task {
+                guard let person, !["Settings", "Import"].contains(screen.screen),
+                      !ListDownload.offered(stack: screen.stack, screen: screen.screen) else { return }
+                let key = "\(person) \(screen.stack)"
+                if Self.known[key] == nil {
+                    let (reply, why) = await SetupServer.ask(.my_exports, .object(["p_app": .string(screen.stack)]))
+                    guard why == nil, let reply else { return }
+                    Self.known[key] = !ExportList.list(reply).isEmpty
+                }
+                has = Self.known[key] ?? false
+            }
+    }
+}
+
 private struct ExportListView: View {
     let list: ExportList
 

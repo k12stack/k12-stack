@@ -21,11 +21,13 @@ export const OFFERED = {
   transportation: ['Fleet', 'State reports', 'What the rules ask'],
   safety: ['What the rules ask'],
 };
+/** Any other screen, one added later included, counts as naming or describing people (stacks/private-screens.js has the known ones). */
+export const isPrivate = (stack, view) => !(Object.hasOwn(OFFERED, stack) && OFFERED[stack].includes(view));
 let here = {};
 /** Called as each screen opens: is this one whose lists may be downloaded? */
 export function offer(stack, view, staff) {
   here = { stack, view };
-  dl.on = !!staff && Object.hasOwn(OFFERED, stack) && OFFERED[stack].includes(view);
+  dl.on = !!staff && !isPrivate(stack, view);
 }
 
 // .nodl marks words a file leaves out, such as who a device is assigned to: it can be a student

@@ -5,7 +5,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { table, dl } from '../ui.js';
-import { offer, OFFERED, cellText, readTable } from '../download.js';
+import { offer, OFFERED, isPrivate, cellText, readTable } from '../download.js';
+import { PRIVATE } from '../../stacks/private-screens.js';
 import manifest from '../../stacks/manifest.js';
 
 const sql = readFileSync(new URL('../../supabase/migrations/0368_downloads_and_copies.sql', import.meta.url), 'utf8');
@@ -40,6 +41,26 @@ test('the screens match the server\'s list, and each is a real screen', () => {
   assert.deepEqual(OFFERED, server);
   const menus = { ...Object.fromEntries(manifest.stacks.map(s => [s.id, Object.values(s.menus || {}).flat()])), core: Object.values(manifest.core.menus || { default: manifest.core.menu }).flat() };
   for (const [s, v] of Object.entries(OFFERED)) for (const x of v) assert.ok(menus[s].includes(x), `${s}/${x} is not a screen`);
+});
+
+const menus = { core: Object.values(manifest.core.menus || { default: manifest.core.menu }).flat(), ...Object.fromEntries(manifest.stacks.map(s => [s.id, Object.values(s.menus || {}).flat()])) };
+test('every screen is classified: its lists may be a file, or they may not', () => {
+  const missing = [], twice = [], gone = [];
+  for (const [s, v] of Object.entries(menus)) for (const x of new Set(v)) { const yes = !!OFFERED[s]?.includes(x), no = !!PRIVATE[s]?.includes(x);
+    if (!yes && !no) missing.push(`${s}/${x}`); if (yes && no) twice.push(`${s}/${x}`); assert.equal(isPrivate(s, x), !yes); }
+  for (const [s, v] of Object.entries(PRIVATE)) for (const x of v) if (!menus[s]?.includes(x)) gone.push(`${s}/${x}`);
+  assert.deepEqual(missing, [], 'Read what the new screen shows. If it can name or describe a person, add it to stacks/private-screens.js. If not, add it to OFFERED, the server\'s list and the phone\'s');
+  assert.deepEqual([twice, gone], [[], []]);
+  for (const [s, x] of [['student_records', 'Students'], ['campus', 'Staff'], ['hr', 'People'], ['learning', 'Gradebook'], ['hr', 'A screen added later'], ['a_new_stack', 'Overview'], ['constructor', 'name']]) assert.ok(isPrivate(s, x), `${s}/${x}`);
+});
+
+test('no page makes a file of what is on the screen except the Download button, which asks the server first', () => {
+  const dir = new URL('../', import.meta.url), src = f => readFileSync(new URL(f, dir), 'utf8');
+  const files = [...readdirSync(dir), ...readdirSync(new URL('pages/', dir)).map(f => `pages/${f}`)].filter(f => f.endsWith('.js'));
+  assert.deepEqual(files.filter(f => /querySelectorAll\([^)]*table[^)]*\)[\s\S]{0,900}(csv|save|Blob)\(/.test(src(f)) && f !== 'download.js'), []);
+  assert.ok(!files.some(f => src(f).includes('note_screen_export')), 'the wizard\'s own way out is gone (0564)');
+  const d = src('download.js'), body = d.slice(d.indexOf('export async function download'));
+  assert.ok(body.indexOf("await rpc('log_list_download'") > 0 && body.indexOf("await rpc('log_list_download'") < body.indexOf('new Blob('), 'the record is written before the file is made');
 });
 
 test('the phone offers the same screens', () => {
