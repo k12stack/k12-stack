@@ -262,7 +262,7 @@ private struct MeasureTile: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
         .padding(14)
         .contentShape(Rectangle())
         .pane(radius: 18)
