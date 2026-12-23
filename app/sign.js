@@ -11,7 +11,9 @@ const stamp = d => d ? new Date(d).toLocaleString('en-US', { month: 'short', day
 
 async function fetchPdf(token, v) {
   if (v.file?.sample) { const r = await fetch(`/app/samples/${v.file.sample}`); if (!r.ok) throw new Error('The demo paper could not be loaded.'); return r.arrayBuffer(); }
-  const r = await fetch(fileUrl(token), { headers: { apikey: cfg.supabaseKey || '' } });
+  // a staff signer's link opens only for them, so the request carries their sign-in when there is one
+  const { data } = await sb.auth.getSession(), access = data?.session?.access_token;
+  const r = await fetch(fileUrl(token), { headers: { apikey: cfg.supabaseKey || '', ...(access ? { Authorization: `Bearer ${access}` } : {}) } });
   if (!r.ok) { let m = 'The document could not be opened.'; try { m = (await r.json()).error || m; } catch { /* not json */ } throw new Error(m); }
   return r.arrayBuffer();
 }

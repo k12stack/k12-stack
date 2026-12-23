@@ -16,7 +16,7 @@ const VERIFY = { Link: 'The emailed link', 'Access code': 'Link + access code yo
 
 /** Open a draft for a record in any stack, then go to it: newSignatureDraft({title, source_stack, source_kind, source_id, source_ref}). */
 export async function newSignatureDraft(fields) {
-  const r = await rpc('signature_envelope_save', fields);
+  const r = await rpc('signature_envelope_save', { p_fields: fields });
   go(r.id);
   return r.id;
 }
@@ -62,7 +62,7 @@ async function listPage() {
   bind('#new', 'click', () => formDialog('New envelope', [
     { name: 'title', label: 'What is being signed', required: true, full: true, placeholder: 'Vendor agreement: Acme HVAC' },
     { name: 'message', label: 'Message to signers (optional)', type: 'textarea', full: true }], 'Create draft',
-    async f => { try { const x = await rpc('signature_envelope_save', f); closeDialog(); go(x.id); } catch (e) { toast(e.message, 'bad'); } }));
+    async f => { try { const x = await rpc('signature_envelope_save', { p_fields: f }); closeDialog(); go(x.id); } catch (e) { toast(e.message, 'bad'); } }));
 }
 
 // ---------------------------------------------------------------- one envelope

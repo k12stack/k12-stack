@@ -1201,7 +1201,7 @@ public struct ServerRequests: Sendable, Equatable {
     /// The document a signer signs, by the signing link's token (the district's signatures service, 0204): the same
     /// file the signer's page opens. Nothing but the token says which one.
     public func signatureFile(token: String, accessToken: String) -> URLRequest? {
-        guard token.count <= 200, token.range(of: #"^[A-Za-z0-9_-]+$"#, options: .regularExpression) != nil else { return nil }
+        guard token.count <= 200, token.range(of: #"^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)?$"#, options: .regularExpression) != nil else { return nil }
         let url = endpoint("/functions/v1/\(EdgeFunction.signatures.rawValue)", query: [URLQueryItem(name: "do", value: "file"), URLQueryItem(name: "t", value: token)])
         var made = request("GET", url, accessToken: accessToken)
         made.setValue("application/pdf", forHTTPHeaderField: "Accept")

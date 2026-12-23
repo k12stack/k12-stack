@@ -108,6 +108,21 @@ final class SignaturesTests: XCTestCase {
         XCTAssertEqual(no.reason, "This envelope isn't waiting on your signature.")
     }
 
+    /// A real signing link is the district's id, a dot and 64 letters and digits (_sig_new_token, 0204). The request carries
+    /// the signer's own sign-in, which is what lets a staff signer's link open.
+    func testTheDocumentRequestTakesARealSigningLinkAndTheSignersSignIn() throws {
+        let address = try ServerAddress(url: "https://db.example-district.org", key: "sb_publishable_test")
+        let requests = ServerRequests(address: address)
+        let link = "a0000000-0000-0000-0000-000000000001." + String(repeating: "0a1f", count: 16)
+        let made = try XCTUnwrap(requests.signatureFile(token: link, accessToken: "owen"))
+        XCTAssertEqual(made.url?.absoluteString, "https://db.example-district.org/functions/v1/signatures?do=file&t=\(link)")
+        XCTAssertEqual(made.httpMethod, "GET")
+        XCTAssertEqual(made.value(forHTTPHeaderField: "Authorization"), "Bearer owen")
+        for odd in ["", ".", "a..b", "a.b.c", "a/../b", "a&do=seal", "a b"] {
+            XCTAssertNil(requests.signatureFile(token: odd, accessToken: "owen"), odd)
+        }
+    }
+
     // MARK: Signing
 
     private var signing: JSONValue {

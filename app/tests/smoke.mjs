@@ -1779,6 +1779,19 @@ await page.click('#finish');
 await page.waitForFunction(() => window.__calls.some(c => c.fn === 'public_signature_submit'), null, { timeout: 5000 }).catch(() => {});
 ok(await page.evaluate(() => window.__calls.some(c => c.fn === 'public_signature_submit' && /^data:image\/png;base64,/.test(c.params.p_values.signature_png) && c.params.p_values.method === 'typed')),
    'Signing link: a typed signature is adopted and submitted as an image');
+// An uploaded PDF (not a demo paper) comes from the signatures function, which lets a staff signer's link open only for them
+await page.evaluate(async () => {
+  const real = window.fetch, v = (await import('/app/tests/rpc-fixtures.js')).RPC.public_signature_open;
+  window.__answers = { ...window.__answers, public_signature_open: { ...v, file: { name: 'agreement.pdf', pages: v.file.pages } } };
+  window.__unfetch = () => { window.fetch = real; delete window.__answers.public_signature_open; };
+  window.fetch = (url, o) => /\/functions\/v1\/signatures\?do=file&t=/.test(String(url))
+    ? (window.__sigfile = o?.headers, real('/app/samples/vendor-agreement.pdf')) : real(url, o);
+});
+await page.goto(base + '/#/sign/a0000000-0000-0000-0000-000000000001.' + 'y'.repeat(64));
+await page.waitForFunction(() => window.__sigfile && document.querySelector('.sigfield.mine'), null, { timeout: 15000 }).catch(() => {});
+ok(await page.evaluate(() => window.__sigfile?.Authorization === 'Bearer mock-sign-in') && await page.locator('.sigfield.mine').count() === 2,
+   'Signing link: an uploaded PDF is asked for with the signer\'s own sign-in, and opens with their fields');
+await page.evaluate(() => window.__unfetch());
 await page.goto(base + '/#/verify/demo'); await page.waitForSelector('#pick');
 await page.setInputFiles('#pick', join(root, 'app/samples/permission-slip.pdf'));
 await page.waitForSelector('.okbox', { timeout: 5000 }).catch(() => {});
@@ -1843,6 +1856,11 @@ await page.click('main .tabs button:text-is("What it checks")'); await settled()
 await page.goto(base + '/#/business_office/signatures'); await settled();
 ok(await page.locator('main h1').first().innerText() === 'Signatures' && await page.locator('#nav a', { hasText: 'Signatures' }).count() === 0,
    'Signatures: no stack\'s menu has it, and its page still opens from a link');
+await page.click('#new'); await page.fill('#dlgform [name=title]', 'Bus lease (demo)');
+await page.click('#dlgform button.primary');
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'signature_envelope_save'), null, { timeout: 5000 }).catch(() => {});
+ok((await calls('signature_envelope_save')).at(-1)?.params?.p_fields?.title === 'Bus lease (demo)' && /signatures\?e=X-1$/.test(page.url()),
+   'Signatures: New envelope creates the draft and opens it');
 // ===== The App (app/me/): only an interface over my_work() and my_day() (docs/design/app.md) =====
 await page.setViewportSize({ width: 390, height: 844 });
 await page.goto(base + '/app/me/index.html');
