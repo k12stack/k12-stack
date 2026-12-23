@@ -345,3 +345,7 @@ One line each; none is built or promised. Each becomes a work order only when th
   (docs/runbooks/restore-full-backup.md, step 3); read it from one setting instead. A database role for the copy that
   can only read, in place of the `postgres` login in `BACKUP_DB_URL`. A real-project restore drill that runs by itself
   (today the nightly drill checks the sealed copy, and a person restores into a new project each quarter).
+- Goal dashboards (0380 to 0384), left for later: setting many targets from a file; payments corrected, beside days to
+  pay; meals served, once a food service stack exists; a person choosing to share a number with their supervisor; a
+  first-month set of learning goals for new hires; the same page as a one-page report for the Board; a short question
+  each month on whether the page helps or adds stress.

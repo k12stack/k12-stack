@@ -8,6 +8,7 @@ import { logo, themeBtn, settingsBtn } from '../brand.js';
 import { STACK_NAMES } from '../stacks.js';
 import { roleGroups, roleOf, stacksOf } from '../roles.js';
 import { mountAssistant } from './assistant.js';
+import { dashboard } from './dash.js';
 import { worker, badge, phoneRow } from './push.js';
 import { modelRow } from './gemma.js';
 import { dueStatus, dueClass, dueWord, dueStyles } from '../due.js';
@@ -124,8 +125,8 @@ async function roleSide() {
       <button type="button" role="tab" class="me-tab" data-tab="todo" aria-selected="${!dash}">To-dos${n ? `<span class="me-count" aria-label="${n} open">${n > 99 ? '99+' : n}</span>` : ''}</button>
       <button type="button" role="tab" class="me-tab" data-tab="dash" aria-selected="${dash}">Dashboard</button></div>${tools()}</div>
     <div id="pane"></div>`;
-  document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { state.tab = b.dataset.tab; state.edit = false; keep.set('k12.me.tab', state.tab); shell(); }));
-  if (dash) await dashboard(); else toDos(w);
+  document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { state.tab = b.dataset.tab; state.edit = false; state.goals = false; keep.set('k12.me.tab', state.tab); shell(); }));
+  if (dash) await dashboard(state, shell); else toDos(w);
 }
 // Signatures wait in this list (0299): a document, your timesheet, an agreement offered to you, and the papers signed
 // on the website. Each opens its own signing page; the envelopes a person sent are one link away.
@@ -170,28 +171,6 @@ async function card(i) {
     <p class="small muted">Nothing is decided here. ${i.link ? 'The decision is made on that screen, and this to-do leaves your list when it is done.' : 'It leaves your list when it is marked done where it was assigned.'}</p>`,
     d => { d.querySelector('#notnow').addEventListener('click', closeDialog);
       d.querySelector('.me-go')?.addEventListener('click', () => keep.set('k12.from', 'app')); });
-}
-
-// ---------- Dashboard: the measures stacks publish (my_measures, Core 0209). The App computes no number; each one
-// opens the records behind it. Which ones show is the person's own choice, saved in Core. ----------
-async function dashboard() {
-  let m; try { m = await rpc('my_measures'); } catch (e) { $('#pane').innerHTML = `<div class="notice">${esc(e.message)}</div>`; return; }
-  const all = Array.isArray(m.items) ? m.items : [], shown = all.filter(x => x.shown), max = Number(m.max) || 12;
-  const tone = x => x.tone === 'bad' ? ' bad' : x.tone === 'warn' ? ' warn' : '';
-  $('#pane').innerHTML = `<div class="me-row me-dashhead"><span class="small muted">${state.edit ? `Choose up to ${max}. Your choice is saved to your account.` : 'Your measures. Each number opens its records.'}</span>
-      ${all.length ? `<button type="button" class="ghost sm" id="customize">${state.edit ? 'Done' : 'Customize'}</button>` : ''}</div>
-    ${(m.unavailable || []).length ? `<div class="notice">Not shown right now: ${esc(m.unavailable.map(u => u.label).join('; '))}.</div>` : ''}
-    ${state.edit ? all.map(x => `<div class="me-row"><span><b>${esc(x.label)}</b><span class="small muted"> · ${esc(x.group || '')}</span></span>
-          <button type="button" class="ghost sm" data-pick="${esc(x.id)}" aria-pressed="${!!x.shown}">${x.shown ? 'Remove' : 'Add'}</button></div>`).join('')
-      : shown.length ? `<div class="me-tiles">${shown.map(x => `<a class="me-tile" href="/${esc(x.link)}"><span>${esc(x.label)}</span><b class="${tone(x).trim()}">${esc(x.value)}</b><span>${esc(x.group || '')}</span></a>`).join('')}</div>`
-      : `<p class="me-empty">${all.length ? 'No measures chosen. Use Customize to add some.' : 'No stack you work in publishes measures for your role yet.'}</p>`}`;
-  $('#customize')?.addEventListener('click', () => { state.edit = !state.edit; shell(); });
-  document.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', async () => {
-    const ids = shown.map(x => x.id), id = b.dataset.pick;
-    const next = ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id];
-    try { await rpc('save_my_measures', { p_ids: next }); } catch (e) { return toast(e.message, 'bad'); }
-    shell();
-  }));
 }
 
 // ---------- My employee file: the Employee Stack's own answer, my_day() ----------

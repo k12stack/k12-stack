@@ -4052,6 +4052,556 @@
           }
         }
       }
+    },
+    "My Dashboard": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mi tablero"
+          }
+        }
+      }
+    },
+    "Dashboard": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tablero"
+          }
+        }
+      }
+    },
+    "Your goals, how your work is going and one good next step.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus metas, cómo va tu trabajo y un buen siguiente paso."
+          }
+        }
+      }
+    },
+    "A good next step": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un buen siguiente paso"
+          }
+        }
+      }
+    },
+    "A good next step: %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un buen siguiente paso: %@"
+          }
+        }
+      }
+    },
+    "Not shown right now: %@.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se muestra por ahora: %@."
+          }
+        }
+      }
+    },
+    "Helps carry out: %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayuda a cumplir: %@"
+          }
+        }
+      }
+    },
+    "Opens how it is counted and what to do next.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre cómo se cuenta y qué hacer después."
+          }
+        }
+      }
+    },
+    "Target %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meta: %@"
+          }
+        }
+      }
+    },
+    "Target": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meta"
+          }
+        }
+      }
+    },
+    "From %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desde el %@"
+          }
+        }
+      }
+    },
+    "Choose up to %lld. Take them all off to go back to the starting set.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige hasta %lld. Quítalas todas para volver al grupo inicial."
+          }
+        }
+      }
+    },
+    "In your own words": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En tus propias palabras"
+          }
+        }
+      }
+    },
+    "The goal": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La meta"
+          }
+        }
+      }
+    },
+    "District priority": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prioridad del distrito"
+          }
+        }
+      }
+    },
+    "None chosen": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ninguna elegida"
+          }
+        }
+      }
+    },
+    "Who leads it": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quién la dirige"
+          }
+        }
+      }
+    },
+    "No one named": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nadie asignado"
+          }
+        }
+      }
+    },
+    "No target": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin meta"
+          }
+        }
+      }
+    },
+    "Why this number (people see this)": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por qué este número (la gente lo ve)"
+          }
+        }
+      }
+    },
+    "The district uses this measure": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El distrito usa esta medida"
+          }
+        }
+      }
+    },
+    "Leave the number empty for no target. A person's own number is never red, whatever the target.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deja el número vacío si no hay meta. El número propio de una persona nunca aparece en rojo, sea cual sea la meta."
+          }
+        }
+      }
+    },
+    "At least (%@)": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al menos (%@)"
+          }
+        }
+      }
+    },
+    "At most (%@)": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Como máximo (%@)"
+          }
+        }
+      }
+    },
+    "Thank you": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gracias"
+          }
+        }
+      }
+    },
+    "Earlier thank-yous": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agradecimientos anteriores"
+          }
+        }
+      }
+    },
+    "Thank someone": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agradecer a alguien"
+          }
+        }
+      }
+    },
+    "Who": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A quién"
+          }
+        }
+      }
+    },
+    "Choose a person": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige a una persona"
+          }
+        }
+      }
+    },
+    "What they did": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué hizo"
+          }
+        }
+      }
+    },
+    "One thing they did, in a sentence. Leave out students' names. It shows on their Dashboard with your name, and nobody else sees it.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una cosa que hizo, en una oración. No incluyas nombres de estudiantes. Aparece en su Panel con tu nombre, y nadie más lo ve."
+          }
+        }
+      }
+    },
+    "Choose my measures": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegir mis medidas"
+          }
+        }
+      }
+    },
+    "Goals and targets": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metas y objetivos"
+          }
+        }
+      }
+    },
+    "All the district's goals": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todas las metas del distrito"
+          }
+        }
+      }
+    },
+    "At target": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En el objetivo"
+          }
+        }
+      }
+    },
+    "Needs attention": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Necesita atención"
+          }
+        }
+      }
+    },
+    "Getting closer": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Más cerca"
+          }
+        }
+      }
+    },
+    "Not at target yet": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no llega al objetivo"
+          }
+        }
+      }
+    },
+    "Better": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mejor"
+          }
+        }
+      }
+    },
+    "Caught up": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al día"
+          }
+        }
+      }
+    },
+    "See the numbers": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver los números"
+          }
+        }
+      }
+    },
+    "Four weeks at a time": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De cuatro en cuatro semanas"
+          }
+        }
+      }
+    },
+    "The dashed line is the target.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La línea punteada es el objetivo."
+          }
+        }
+      }
+    },
+    "Open the records": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir los registros"
+          }
+        }
+      }
+    },
+    "Open my to-dos": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir mis pendientes"
+          }
+        }
+      }
+    },
+    "The goal it serves": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La meta a la que sirve"
+          }
+        }
+      }
+    },
+    "What your work adds to": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A qué contribuye tu trabajo"
+          }
+        }
+      }
+    },
+    "What to aim for": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A qué aspirar"
+          }
+        }
+      }
+    },
+    "How it is counted": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cómo se cuenta"
+          }
+        }
+      }
+    },
+    "Read the report": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leer el informe"
+          }
+        }
+      }
+    },
+    "Make it ours": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hacerla nuestra"
+          }
+        }
+      }
+    },
+    "Change this goal": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiar esta meta"
+          }
+        }
+      }
+    },
+    "Set a target": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fijar un objetivo"
+          }
+        }
+      }
+    },
+    "Change the target": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiar el objetivo"
+          }
+        }
+      }
+    },
+    "Loading your Dashboard": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cargando tu tablero"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

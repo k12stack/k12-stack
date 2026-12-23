@@ -31,6 +31,8 @@ export default {
       rpc('whoami').then(w => w.apps || []).catch(() => []), sel('import_batches', 'id,kind,filename,status,row_count,error_count,created_at', q => q.order('created_at', { ascending: false }).limit(6)).catch(() => []),
       sel('audit_log', 'id,at,action,outcome,detail', q => q.order('id', { ascending: false }).limit(8))]);
     const arch = await import('../architect.js'), two = await rpc('architects_overview').catch(() => null);   // at least two (0354)
+    // The System Architect's own measures (0382): how the system is set up, never a record of anyone's work
+    const setup = ((await rpc('my_measures').catch(() => null))?.items || []).filter(x => x.id.startsWith('core.setup:'));
     const cats = [...new Set(settings.map(s => s.category))];
     main().innerHTML = head('Core overview', 'The district’s framework. Set it up once here and every stack uses it: who works where, who may approve what, and how the district wants things done.') +
       kpis([{ label: 'People', value: people.filter(p => p.active).length, sub: `${people.filter(p => p.level === 4).length} chiefs` },
@@ -38,6 +40,7 @@ export default {
             { label: 'Approval rules', value: rules.length, sub: 'plus limits and no self-approval' },
             { label: 'Settings', value: settings.length, sub: `${cats.length} areas` },
             { label: 'Stacks on', value: stacks.length, sub: 'see Core › Stacks' }]) +
+      (setup.length ? card('How the setup is going', kpis(setup.map(x => ({ label: x.label, value: esc(x.value), tone: x.tone, sub: esc(x.next || x.change || x.waiting || '') })))) : '') +
       (two ? arch.architectCard(two) : '') +
       `<div class="cols">` + card('Set up a district in this order', `<ol class="numlist">
           <li><b>System Architects</b>: name a second one. The district keeps at least two.</li>

@@ -34,6 +34,7 @@
 \i supabase/seed/demo_time_pay.sql
 \i supabase/seed/demo_leaving.sql
 \i supabase/seed/demo_architects.sql
+\i supabase/seed/demo_goals.sql
 \set TPL 'a0000000-0000-0000-0000-000000000001'
 select t_ok((select count(*) from energy_budgets where org_id = :'TPL') > 0 and (select count(*) from legal_holds where org_id = :'TPL' and matter_type = 'public_information_request') > 0,
             'The demo district has monthly budgets and public information holds, the rows that stopped the copy');

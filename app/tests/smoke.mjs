@@ -2071,9 +2071,15 @@ if (SHOTS) await shot('app-me-todos');
 await page.locator('[data-tab="dash"]').click();
 await page.waitForSelector('.me-tile');
 ok(await page.locator('.me-tile').count() === 2 && await page.locator('.me-tile b').first().innerText() === '37', 'App: the dashboard shows the measures my_measures() marks as shown');
-ok(await page.locator('.me-tile').first().getAttribute('href') === '/#/work_orders/work-orders', 'App: every number opens the records behind it');
+ok(/Buildings are safe, clean and ready/.test(await page.locator('.me-goal h3').first().innerText()) && /Every day counts/.test(await page.locator('.me-goal').first().innerText()), 'App: the measures sit under the goal they serve and the district priority it carries out');
+ok(/better than the four weeks before/.test(await page.locator('.me-lead h2').innerText()) && /WO-1047/.test(await page.locator('.me-focus').innerText()), 'App: it opens on what went well and one good next step');
+ok(/Needs attention/.test(await page.locator('.me-tile').nth(1).innerText()), 'App: a color is always beside the word that says it');
 ok(await page.locator('.me-count').innerText() === '3', 'App: the to-do count stays on its tab while the dashboard is open');
-if (SHOTS) await shot('app-me-dashboard');
+await shot('app-me-dashboard');
+await page.locator('.me-tile').first().click(); await page.waitForSelector('#dlg .me-big');
+ok(await page.locator('#dlg a.me-go').getAttribute('href') === '/#/work_orders/work-orders', 'App: every number opens the records behind it');
+ok(await page.locator('#dlg .me-bars path').count() === 2 && await page.locator('#dlg .me-bars td').count() === 12 && /How it is counted/.test(await page.locator('#dlg').innerText()), 'App: a measure opens to its four-week periods, the numbers in a table, and how it is counted');
+await shot('app-me-measure'); await page.locator('#dlg .x').click();
 await page.evaluate(() => { window.__calls.length = 0; });
 await page.locator('#customize').click();
 await page.waitForSelector('[data-pick]');
@@ -2081,6 +2087,18 @@ await page.locator('[data-pick="facilities.work:urgent"]').click();
 await page.waitForFunction(() => window.__calls.some(c => c.fn === 'save_my_measures'));
 ok(JSON.stringify((await calls('save_my_measures'))[0].params.p_ids) === JSON.stringify(['facilities.work:open', 'facilities.work:past', 'facilities.work:urgent']),
    'App: Customize saves the person\'s choice through save_my_measures()');
+await page.waitForSelector('#customize'); await page.locator('#customize').click();
+await page.waitForSelector('#goals'); await page.locator('#goals').click(); await page.waitForSelector('[data-target]');
+ok(await page.locator('[data-goal]').count() === 1 && await page.locator('.me-gcard').count() === 2, 'App: a leader sees every goal and can change only the ones they lead');
+await shot('app-me-goals');
+await page.locator('[data-target="facilities.work:on_time"]').click(); await page.locator('#tn').fill('90'); await shot('app-me-target'); await page.locator('#tform button[type=submit]').click();
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'save_measure_target'));
+{ const p = (await calls('save_measure_target'))[0].params; ok(p.p_measure === 'facilities.work:on_time' && p.p_target === 90 && p.p_used === true, 'App: a target is saved through save_measure_target(), with the reason people see'); }
+await page.waitForSelector('#back'); await page.locator('#back').click(); await page.waitForSelector('.me-tile');
+ok(/gym leak fixed/.test(await page.locator('.me-thanks').first().innerText()) && /Dana Whitfield, Director/.test(await page.locator('.me-thanks').first().innerText()), 'App: a thank-you shows with the name of the person who sent it');
+await page.locator('#thank').click(); await page.locator('#thp').selectOption('p7'); await page.locator('#tha').fill('You had the cooler running before lunch.'); await shot('app-me-thank'); await page.locator('#thform button[type=submit]').click();
+await page.waitForFunction(() => window.__calls.some(c => c.fn === 'send_thanks'));
+{ const p = (await calls('send_thanks'))[0].params; ok(p.p_person === 'p7' && /cooler/.test(p.p_about), 'App: a leader thanks one person in their own words, through send_thanks()'); }
 await page.locator('[data-tab="todo"]').click();
 await page.waitForSelector('.me-todo');
 await page.waitForFunction(() => /Phone notifications are not connected in this demo|Notify this device|iPhone/.test(document.querySelector('#phone')?.innerText || '') || document.querySelector('#phone')?.innerHTML === '');
