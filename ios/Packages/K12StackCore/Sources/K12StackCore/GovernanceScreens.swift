@@ -101,6 +101,19 @@ public enum GovernanceScreens {
         .add_student_charge, .close_student_charge, .save_school_event, .cancel_school_event, .send_registration, .start_registration,
         .report_absence, .acknowledge_progress_notice, .send_family_form, .request_material_review, .invite_family,
         .change_family_access, .cancel_family_invitation, .ask_transfer, .answer_transfer, .withdraw_transfer,
+        // Human Resource (0570 to 0575). Making pay rates from a pay plan stays on the website, with the other money steps.
+        .answer_my_contract, .answer_offer_request, .answer_resignation, .approve_job_description,
+        .approve_loaded_postings, .approve_pay_plan, .change_applicants, .change_contract_season,
+        .close_contract_season, .close_service_year, .comment_job_description, .contract_board_paper,
+        .contract_paper, .copy_pay_plan, .decide_position, .issue_service_record, .job_description_paper,
+        .link_job_description, .move_application, .open_contract_season, .place_people, .place_person,
+        .put_away_pay_plan, .recommend_all_contracts, .recommend_contract, .record_contract_board,
+        .record_contract_notice, .record_departure_notice, .record_paper_contract, .record_registry_check,
+        .remove_service_year, .request_position, .review_contracts, .save_contract_words, .save_job_description,
+        .save_pay_plan, .save_pay_plan_line, .save_pay_stipend, .save_service_request, .save_service_year,
+        .screen_application, .send_contracts, .send_resignation, .service_record_paper, .set_retiree,
+        .sign_my_job_description, .submit_pay_plan, .take_back_position_request, .take_back_resignation,
+        .verify_service_years,
     ]
 
     /// The screens of 0362 to 0364 and 0375 a to-do can open by its website link, with the record it names.
@@ -138,11 +151,13 @@ public enum GovernanceScreens {
     /// The screens of other stacks that the server describes once for the website and the phone (0450, shared_screen),
     /// by stack and website menu name. app/tests/shared-screen.test.mjs holds this to the migrations' own list.
     public static let shared: [String: [String]] = [
-        "business_office": ["Forecast", "Cash flow", "Similar districts", "Sealed bids"],
+        "business_office": ["Forecast", "Cash flow", "Similar districts", "Sealed bids", "Positions to fund"],
         "projects": ["Daily reports", "Site items", "Drawings", "Site meetings", "Materials", "Contractors", "Schedule", "Closeout",
                      "Project cash", "Capital plan", "Facility plan"],
         "student_records": ["Enrollment outlook", "Attendance areas", "School events", "Fees and lunch"],
         "learning": ["Family messages"],
+        "hr": ["Hiring desk", "Job descriptions", "Contracts", "Pay plans", "Service records"],
+        "campus": ["My job", "Staffing"],
     ]
 
     /// The arguments for a screen: its record (ref) and a search (q), when there are any. A shared screen names its
@@ -346,6 +361,8 @@ public enum GovernanceScreens {
             case reveal
             /// A paper: the reply says where it is stored, and the phone opens it.
             case paper
+            /// A paper the server writes as a list of blocks (0570): the phone makes it a PDF to print, save or send.
+            case print
             /// A file chosen on the phone goes to a private place the server names, then the call files it.
             case upload
             /// A stored file is removed first, then the call writes down that it is gone.
@@ -454,7 +471,7 @@ public enum GovernanceScreens {
 
         /// A step with nothing to ask, nothing to confirm and nothing to pick runs as soon as it is pressed.
         public var runsAtOnce: Bool {
-            (kind == .form || kind == .paper) && fields.isEmpty && confirm == nil && check == nil && disabled == nil
+            (kind == .form || givesPaper) && fields.isEmpty && confirm == nil && check == nil && disabled == nil
         }
 
         /// The step with "{new}" made into a mark of this one attempt, so sending its form again after a lost reply does it once.
@@ -466,6 +483,8 @@ public enum GovernanceScreens {
             return made
         }
 
+        /// Whether taking the step opens a paper.
+        public var givesPaper: Bool { kind == .paper || kind == .print }
         public var destructive: Bool { style == "destructive" }
         public var primary: Bool { style == "primary" }
     }

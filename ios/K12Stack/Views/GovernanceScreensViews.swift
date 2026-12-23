@@ -90,8 +90,17 @@ private struct GCPaperPreview: ViewModifier {
     }
 }
 
-/// Fetches the paper a reply names, as the person, and keeps a protected copy to preview.
-private func gcPaper(_ reply: JSONValue) async throws -> URL {
+/// Fetches the paper a reply names, as the person, and keeps a protected copy to preview. A paper the server wrote as a
+/// list of blocks (0570, a contract or a service record) is made into a PDF here, and the preview prints or shares it.
+@MainActor private func gcPaper(_ reply: JSONValue, for action: GovernanceScreens.Action) async throws -> URL {
+    if action.kind == .print {
+        let written = Paper(json: reply)
+        let place = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
+        let made = place.appendingPathComponent(written.fileName).appendingPathExtension("pdf")
+        try PaperPDF.data(written.html()).write(to: made, options: [.atomic, .completeFileProtection])
+        return made
+    }
     guard let file = StoredFile(reply), let ext = file.ext else {
         throw GovernanceScreens.Problem("K12 Stack did not say where that paper is.")
     }
@@ -159,6 +168,7 @@ private struct GCActionButton: View {
         case .textfile: return "doc.badge.arrow.up"
         case .reveal: return "lock.open"
         case .paper: return "doc.richtext"
+        case .print: return "printer"
         case .upload: return "paperclip"
         case .erase: return "trash"
         case .form: return action.check != nil ? "paperplane" : (action.destructive ? "xmark.circle" : "square.and.pencil")
@@ -450,7 +460,7 @@ struct GovernanceScreenView: View {
         do {
             let reply = try await Backend.shared.call(action.call, try GovernanceScreens.arguments(action, [:]))
             refused = GovernanceScreens.refusal(reply)
-            if refused == nil, action.kind == .paper { paper = try await gcPaper(reply) }
+            if refused == nil, action.givesPaper { paper = try await gcPaper(reply, for: action) }
             note = refused == nil ? GovernanceScreens.doneWords(action, reply: reply) : nil
         } catch let said as GovernanceScreens.Problem {
             refused = said.words
@@ -585,8 +595,8 @@ struct GovernanceRecordView: View {
                 return
             }
             problem = nil
-            if action.kind == .paper {
-                paper = try await gcPaper(reply)
+            if action.givesPaper {
+                paper = try await gcPaper(reply, for: action)
                 return
             }
             changed(GovernanceScreens.doneWords(action, reply: reply))
@@ -852,9 +862,9 @@ struct GovernanceActionForm: View {
             if action.kind == .reveal {
                 revealedWords = words
                 revealed = reply
-            } else if action.kind == .paper {
+            } else if action.givesPaper {
                 revealedWords = words
-                paper = try await gcPaper(reply)
+                paper = try await gcPaper(reply, for: action)
             } else {
                 finished(words)
             }

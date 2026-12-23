@@ -1182,6 +1182,55 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case change_contractor_access
     case resend_contractor_invite
     case save_sub_payment
+    // Human Resource's hiring desk, job descriptions, contracts, pay plans and service records, and every employee's My job
+    // (0570 to 0575). Making pay rates from a plan, and saying there is money for a position, stay on the website.
+    case answer_my_contract
+    case answer_offer_request
+    case answer_resignation
+    case approve_loaded_postings
+    case approve_pay_plan
+    case change_applicants
+    case change_contract_season
+    case close_contract_season
+    case close_service_year
+    case comment_job_description
+    case contract_board_paper
+    case contract_paper
+    case copy_pay_plan
+    case decide_position
+    case issue_service_record
+    case job_description_paper
+    case link_job_description
+    case move_application
+    case open_contract_season
+    case place_people
+    case place_person
+    case put_away_pay_plan
+    case recommend_all_contracts
+    case recommend_contract
+    case record_contract_board
+    case record_contract_notice
+    case record_paper_contract
+    case remove_service_year
+    case request_position
+    case review_contracts
+    case save_contract_words
+    case save_job_description
+    case save_pay_plan
+    case save_pay_plan_line
+    case save_pay_stipend
+    case save_service_request
+    case save_service_year
+    case screen_application
+    case send_contracts
+    case send_resignation
+    case service_record_paper
+    case set_retiree
+    case sign_my_job_description
+    case submit_pay_plan
+    case take_back_position_request
+    case take_back_resignation
+    case verify_service_years
     case shared_screen
     case start_enrollment_outlook
     case change_enrollment_figure

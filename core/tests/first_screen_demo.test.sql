@@ -54,6 +54,7 @@
 \i supabase/seed/demo_areas.sql
 \i supabase/seed/demo_bids.sql
 \i supabase/seed/demo_family.sql
+\i supabase/seed/demo_hr_group.sql
 \set TPL 'a0000000-0000-0000-0000-000000000001'
 insert into auth.users (id, is_anonymous) values ('00000000-0000-0000-0000-0000000000e1', true), ('00000000-0000-0000-0000-0000000000e2', true);
 create function pg_temp.visit(p_n int, p_persona text) returns jsonb language plpgsql as $$
