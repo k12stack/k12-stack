@@ -1,0 +1,68 @@
+// Work orders for a whole district (0360) and the asbestos and pest registers (0361): the screens draw from recorded answers,
+// and the forms offer only what the database takes. The first test is the one that would have caught "Critical".
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { WORK_ORDERS as W } from './work-orders-fixtures.js';
+import { hoursText, minutesFrom, costText, jobHtml, updatesHtml, costHtml, requestsHtml } from '../wo-job.js';
+import { listHtml } from '../wo-list.js';
+import { stockHtml, linesFrom } from '../wo-stock.js';
+import { registersHtml } from '../wo-registers.js';
+
+const root = new URL('../../', import.meta.url), read = p => readFileSync(new URL(p, root), 'utf8');
+const words = t => [...t.matchAll(/'([^']+)'/g)].map(m => m[1]);
+const whole = html => assert.doesNotMatch(html, /undefined|NaN|\[object Object\]|>null</, 'a value fell through unformatted');
+
+test('every place that asks how urgent a work order is offers what the database takes', () => {
+  const sql = readdirSync(new URL('supabase/migrations/', root)).sort().map(f => read('supabase/migrations/' + f)).join('\n');
+  const allowed = words(sql.match(/priority text not null default 'Medium' check \(priority in \(([^)]*)\)/)[1]).sort();
+  assert.deepEqual(allowed, ['Emergency', 'High', 'Low', 'Medium']);
+  const campus = read('app/pages/campus.js'), form = campus.slice(campus.indexOf('async function quickWorkOrder'), campus.indexOf('async function quickTicket'));
+  assert.deepEqual(words(form.match(/label: 'How urgent'[^[]*\[([^\]]*)\]/)[1]).sort(), allowed, 'the campus form');
+  assert.deepEqual(words(read('app/pages/workorders.js').match(/const PRIORITIES = \[([^\]]*)\]/)[1]).sort(), allowed, 'Maintenance\'s form');
+  assert.deepEqual(words(read('app/wo-job.js').match(/const PRIORITIES = \[([^\]]*)\]/)[1]).sort(), allowed, 'the update form');
+  const swift = read('ios/Packages/K12StackCore/Sources/K12StackCore/CampusScreens.swift');
+  assert.deepEqual([...swift.match(/workOrderUrgencies = \[([^\]]*)\]/)[1].matchAll(/"([^"]+)"/g)].map(m => m[1]).sort(), allowed, 'the iPhone app');
+});
+
+test('hours are read the way people write them', () => {
+  assert.equal(minutesFrom('1.5'), 90); assert.equal(minutesFrom('1:30'), 90); assert.equal(minutesFrom('.25'), 15); assert.equal(minutesFrom('24'), 1440);
+  for (const bad of ['', '0', '25', '1:75', 'two', '-1']) assert.equal(minutesFrom(bad), null, bad);
+  assert.equal(hoursText(75), '1 h 15 min'); assert.equal(hoursText(60), '1 h'); assert.equal(hoursText(20), '20 min');
+});
+
+test('Maintenance\'s work order shows labor, parts, vendors and the messages, and what it costs adds up', () => {
+  const j = W.job_tech, html = jobHtml(W.work_order_card, W.work_order_job); whole(html); whole(costHtml(j));
+  assert.equal(+j.costs.total, +j.costs.labor + +j.costs.parts + +j.costs.vendor); assert.match(costText(j.costs), /^\$[\d,.]+: labor/);
+  assert.match(html, /id="upd"/); assert.match(html, /id="plan"/); assert.match(html, /id="tovendor"/); assert.match(html, /id="part"/);
+  assert.match(html, /Job sheet to give the vendor/); assert.match(html, /Nothing is paid from here/); assert.match(html, /pay comes from the time clock/);
+  assert.match(html, /TRUCK-7/, 'a part can come from the truck');
+});
+
+test('the person who asked sees the updates and can answer, and no cost', () => {
+  assert.equal(W.job_asker.costs, undefined); assert.equal(costHtml(W.job_asker), '');
+  const open = updatesHtml(W.job_asker); whole(open); assert.match(open, /id="reply"/); assert.doesNotMatch(open, /id="reopen"/); assert.match(open, /Waiting on a part/);
+  assert.match(updatesHtml(W.job_done), /id="reopen"/, 'a finished one can be reopened');
+  const mine = requestsHtml(W.my_requests); whole(mine); for (const w of W.my_requests.requests) assert.ok(mine.includes(w.id));
+});
+
+test('the list pages, filters and says how many there are', () => {
+  const r = W.work_orders_list, html = listHtml(r); whole(html);
+  assert.ok(html.includes(`${r.total} work orders`)); assert.doesNotMatch(html, /id="next"/, 'one page needs no buttons');
+  assert.match(listHtml({ ...r, total: 41207, pages: 825, page: 3 }), /41,207 work orders, page 3 of 825[\s\S]*id="next"/);
+  assert.match(listHtml({ ...r, views: [{ id: 'v', name: 'Mine <b>', filter: {} }] }), /Mine &lt;b&gt;/);
+});
+
+test('Parts shows every place, moves and counts', () => {
+  const html = stockHtml(W.stock_app); whole(html);
+  for (const p of W.stock_app.places) assert.ok(html.includes(p.name)); assert.match(html, /data-yes=/, 'the waiting count can be decided');
+  assert.deepEqual(linesFrom({ 'q:P-A': '3', 'q:P-B': '', 'q:P-C': '0', note: 'x' }, 'counted'), [{ item: 'P-A', counted: 3 }, { item: 'P-C', counted: 0 }], 'a zero is a count, a blank is not');
+});
+
+test('the registers draw every tab, and an unverified rule says so', () => {
+  for (const t of ['Asbestos', 'Pests', 'People', 'Notices', 'Rules']) whole(registersHtml(W.building_registers, t));
+  assert.match(registersHtml(W.building_registers, 'Rules'), /UNVERIFIED — LEGAL REVIEW REQUIRED/);
+  assert.match(registersHtml(W.building_registers, 'Asbestos'), /Overdue/); assert.match(registersHtml(W.building_registers, 'Pests'), /Sign given/);
+  const reader = registersHtml({ ...W.building_registers, may_record: false, may_manage: false }, 'Pests'); assert.doesNotMatch(reader, /data-done|addpest/);
+  for (const t of ['Asbestos', 'Pests', 'People', 'Notices', 'Rules']) assert.doesNotMatch(registersHtml(W.building_registers, t).replace(/does not say a building complies/, ''), /complian|complies/i, 'no screen says a building complies');
+});

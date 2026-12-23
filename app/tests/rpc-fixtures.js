@@ -31,6 +31,7 @@ import { GOVERNANCE } from './governance-fixtures.js';
 import { PUBLIC_INFORMATION } from './public-information-fixtures.js';
 import { ELEVATE } from './elevate-fixtures.js';
 import { FACILITIES } from './facilities-fixtures.js';
+import { WORK_ORDERS } from './work-orders-fixtures.js';
 import { DOCUMENTS } from './document-fixtures.js';
 import { TIME } from './time-fixtures.js';
 import { LEAVING } from './leaving-fixtures.js';
@@ -45,6 +46,7 @@ export const RPC = {
   ...PUBLIC_INFORMATION,
   ...ELEVATE,
   ...FACILITIES,
+  ...WORK_ORDERS, 'work_order_job@wo_tech': WORK_ORDERS.job_tech, 'work_order_job@campus_teacher': WORK_ORDERS.job_done,
   ...DOCUMENTS,
   ...TIME,
   ...LEAVING,

@@ -17,6 +17,10 @@ Publishes the substitute events (`student.sub.assigned`, `student.sub_job.filled
 A substitute's day confirmed by the campus office or HR (`confirm_sub_day`, 0322) goes to payroll as `people.extra_pay.approved`; undoing it
 sends `people.extra_pay.reversed`.
 
+## My requests
+What the person asked Maintenance for (0360): where each request stands, messages both ways, and Reopen within the district's days. The Work
+Order Stack answers it (`my_requests`, `work_order_job`); nothing about it is kept here.
+
 ## Screens for supervisors
 My team (0323) is shown to anyone who supervises people through HR's positions, or runs someone's second job: weeks to approve, second job
 hours, extra duty, grant time records and who is on the clock. Subs lists each substitute's days to confirm for pay.

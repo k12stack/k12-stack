@@ -50,6 +50,25 @@ export function facilities(sb) {
       call(sb, 'confirm_wo_draft', { p_draft: draftId, p_edits: edits, p_client_ref: clientRef }),
     discardDraft: draftId => call(sb, 'discard_wo_draft', { p_draft: draftId }),
 
+    // The person who asked, hours, vendors and places (0360)
+    workOrderJob: id => call(sb, 'work_order_job', { p_id: id }),
+    myRequests: () => call(sb, 'my_requests', {}),
+    workOrdersPage: (filter = {}, page = 1, size = 50) => call(sb, 'work_orders_list', { p_filter: filter, p_page: page, p_size: size }),
+    planWorkOrder: (id, { scheduledFor = null, waitingOn = null } = {}) =>
+      call(sb, 'plan_work_order', { p_id: id, p_scheduled_for: scheduledFor, p_waiting_on: waitingOn }),
+    replyWorkOrder: (id, body) => call(sb, 'reply_work_order', { p_id: id, p_body: body }),
+    reopenWorkOrder: (id, reason) => call(sb, 'reopen_work_order', { p_id: id, p_reason: reason }),
+    /** A cost record at the trade's rate. It pays nobody: pay comes from the time clock. */
+    logLabor: (id, minutes, { workedOn = null, person = null, note = null, clientRef = null } = {}) =>
+      call(sb, 'log_work_order_labor', { p_id: id, p_minutes: minutes, p_worked_on: workedOn, p_person: person, p_note: note, p_client_ref: clientRef }),
+    sendToVendor: (id, what, { po = null, contract = null } = {}) =>
+      call(sb, 'send_work_to_vendor', { p_id: id, p_po: po, p_contract_key: contract, p_what: what }),
+    stock: (place = null) => call(sb, 'stock_app', { p_place_key: place }),
+    moveParts: (from, to, lines, note = null) => call(sb, 'move_parts', { p_from_key: from, p_to_key: to, p_lines: lines, p_note: note }),
+    countStock: (place, lines, note = null) => call(sb, 'record_stock_count', { p_place_key: place, p_lines: lines, p_note: note }),
+    decideCount: (count, approve, note = null) => call(sb, 'decide_stock_count', { p_count: count, p_approve: approve, p_note: note }),
+    buildingRegisters: () => call(sb, 'building_registers', {}),
+
     // Reads (row-level security decides what comes back)
     workOrders: (status = null) => rows(sb.from('work_orders').select('*').order('created_at', { ascending: false }), { status }),
     responseStatus: () => rows(sb.from('work_order_sla').select('*')),

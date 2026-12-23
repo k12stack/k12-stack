@@ -46,6 +46,12 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Scan a document (0310) follow-ons, not built: older `.doc` and `.xls` files, and languages other than English when reading a photo on the website.
 
 ## Work Order
+- Work orders for a whole district (0360, 0361) follow-ons, not built: one invoice over several jobs, and an invoice voided after it was
+  attached; documents and retention for the asbestos and pest registers; sending the yearly asbestos notice; internal event requests; recurring
+  grounds and custodial routes, and custodial staffing; vehicle service by miles; bringing in old work orders; joining two requests for one problem;
+  boiler, elevator, water and backflow certificates.
+- Counsel: the four rules marked UNVERIFIED in `building_rules`, and the pest rules against the Texas Administrative Code itself.
+- Put 40 CFR 763.84, 763.85, 763.92, 763.93 and 763.95, and 4 TAC 7.146, 7.201, 7.202 and 7.204, into the legal baseline by GOVERNANCE.md.
 
 ## Facility Rental
 

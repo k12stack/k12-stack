@@ -89,6 +89,11 @@ struct MaintenanceOverviewView: View {
             NavigationLink(value: Route.workOrders) {
                 Label("Open the work orders", systemImage: "wrench.and.screwdriver")
             }
+            NavigationLink {
+                AllWorkOrdersView()
+            } label: {
+                Label("Find any work order", systemImage: "magnifyingglass")
+            }
         } header: {
             Text("Who's on first")
         }
@@ -924,12 +929,17 @@ struct MaintenancePartsView: View {
 
     @ViewBuilder private func content(_ p: MaintenanceScreens.Parts) -> some View {
         Section {
-            Text("Stock in the warehouse and parts issued to work orders. Issuing a part takes it out of stock and adds it to the job cost; Purchasing hears when stock is low.")
+            Text("Stock in every place and parts issued to work orders. Issuing a part takes it out of stock and adds it to the job cost; Purchasing hears when stock is low.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-            Text("To issue a part, open its work order and choose Issue a part.")
+            Text("To use a part, open its work order and choose where it comes from.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
+            NavigationLink {
+                StockPlacesView()
+            } label: {
+                Label("Places, moves and counts", systemImage: "shippingbox")
+            }
             LabeledContent("Parts to reorder", value: "\(p.reorderCount)")
                 .foregroundStyle(p.reorderCount > 0 ? Color.red : Color.primary)
         }

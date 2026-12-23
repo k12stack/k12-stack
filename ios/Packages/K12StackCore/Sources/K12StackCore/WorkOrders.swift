@@ -217,6 +217,8 @@ public struct WorkOrderList: Sendable, Equatable {
     public var mine: [WorkOrder]
     /// Open and nobody has them yet. Only a Facilities manager gets these.
     public var waiting: [WorkOrder]
+    /// How many there are in all: the server sends the hundred due first (0360).
+    public var waitingTotal: Int
     public var team: [TeamMember]
 
     public init(allowed: Bool, reason: String? = nil, mayAssign: Bool = false, mine: [WorkOrder] = [],
@@ -226,6 +228,7 @@ public struct WorkOrderList: Sendable, Equatable {
         self.mayAssign = mayAssign
         self.mine = mine
         self.waiting = waiting
+        waitingTotal = waiting.count
         self.team = team
     }
 
@@ -234,7 +237,9 @@ public struct WorkOrderList: Sendable, Equatable {
         reason = json["reason"]?.string
         mayAssign = json["may_assign"]?.bool ?? false
         mine = (json["mine"]?.array ?? []).compactMap(WorkOrder.init(json:))
-        waiting = (json["waiting"]?.array ?? []).compactMap(WorkOrder.init(json:))
+        let shown = (json["waiting"]?.array ?? []).compactMap(WorkOrder.init(json:))
+        waiting = shown
+        waitingTotal = max(shown.count, Int(json["waiting_total"]?.number ?? 0))
         team = TeamMember.list(json["team"])
     }
 
@@ -261,7 +266,7 @@ public struct WorkOrderList: Sendable, Equatable {
             if !next.deadline.isEmpty, next.sla == "Breached" || next.sla == "At risk" { parts.append(next.deadline + ".") }
         }
         if mayAssign, !waiting.isEmpty {
-            parts.append(waiting.count == 1 ? "One new work order needs someone." : "\(waiting.count) new work orders need someone.")
+            parts.append(waitingTotal == 1 ? "One new work order needs someone." : "\(waitingTotal) new work orders need someone.")
         }
         return parts.joined(separator: " ")
     }
