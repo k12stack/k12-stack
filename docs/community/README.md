@@ -21,10 +21,9 @@ Every form asks people to leave out names and real records, and to use the demo 
 |---|---|---|
 | Announcements | Announcement | Maintainers only |
 | Ideas | Open-ended discussion, with voting | Anyone |
-| Q&A | Question and answer | Anyone |
+| Q&A | Question and answer | Anyone. Maintainers ask districts how they do a job today here too |
 | District stories | Open-ended discussion | Anyone |
 | Show and tell | Open-ended discussion | Anyone |
-| What's broken? | Open-ended discussion | Maintainers start the weekly thread; anyone answers |
 
 ## Labels
 

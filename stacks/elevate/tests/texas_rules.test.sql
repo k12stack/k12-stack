@@ -101,6 +101,8 @@ select t_ok((select (x ->> 'due')::date = :'pcdue'::date and x ->> 'status' in (
             'The post-conference is due 10 working days after the observation, with its rule');
 select t_ok((select x ->> 'status' = 'Open' and x ->> 'who' = 'Employee' from jsonb_array_elements(elevate_evaluation(:'e2') -> 'deadlines' -> 'items') x where x ->> 'key' = 'tx.apr.response' limit 1),
             'Ted''s window to answer the visit is open');
+select t_ok((select x ->> 'what' ~ '^Answer or ask for a second appraisal: [a-z -]+, [A-Z][a-z]{2} [0-9]{1,2}$' from jsonb_array_elements(elevate_evaluation(:'e2') -> 'deadlines' -> 'items') x where x ->> 'key' = 'tx.apr.response' limit 1),
+            'The step says what Ted can do, then which visit and its day');
 select t_ok((select (x ->> 'due')::date = current_date - 20 + 6 * 7 and x ->> 'status' = 'Open' and x -> 'rule' ->> 'key' = 'tx.apr.gspd_new' from jsonb_array_elements(elevate_evaluation(:'e2') -> 'deadlines' -> 'items') x where x ->> 'key' = 'tx.apr.gspd'),
             'For a teacher new to T-TESS, the goal-setting plan is due six weeks after the orientation');
 select t_ok(not t_allowed(elevate_conference_save(null, jsonb_build_object('evaluation', :'e2', 'kind', 'Post-conference', 'held_at', now(), 'observation', :'e1')))
@@ -143,7 +145,7 @@ select t_ok(t_allowed(elevate_summative_share(:'e2')), 'Fifty minutes in two vis
 
 -- ===== the window to answer, a second appraisal, a changed rating =====
 select pg_temp.as_user(:'TC2');
-select t_ok((select x ->> 'status' = 'Open' from jsonb_array_elements(elevate_evaluation(:'e2') -> 'deadlines' -> 'items') x where x ->> 'key' = 'tx.apr.response' and x ->> 'what' like '%summative%'),
+select t_ok((select x ->> 'status' = 'Open' from jsonb_array_elements(elevate_evaluation(:'e2') -> 'deadlines' -> 'items') x where x ->> 'key' = 'tx.apr.response' and x ->> 'what' = 'Answer or ask for a second appraisal: summative appraisal'),
             'Ted''s window to answer the summative is open');
 select elevate_second_request(:'e2', null, 'I disagree with the rating on 2.1 and want another appraiser to look.') ->> 'id' as s1 \gset
 select t_ok(:'s1' is not null and not t_allowed(elevate_second_request(:'e2', null, 'Asking again.')) and (select not (x ->> 'late')::boolean from jsonb_array_elements(elevate_evaluation(:'e2') -> 'second_appraisals') x),

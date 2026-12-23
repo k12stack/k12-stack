@@ -689,7 +689,7 @@ export const ELEVATE = {
       "rule_id": "R-TX-APR-123",
       "citation": "19 TAC §150.1004(a), (b)"
      },
-     "what": "Window to answer, or ask for a second appraisal of, the formal observation of 2026-11-21",
+     "what": "Answer or ask for a second appraisal: formal observation, Nov 21",
      "status": "Open",
      "window": true,
      "observation": "e1e00000-0000-0000-0000-0000000000a1"
@@ -5101,7 +5101,7 @@ export const ELEVATE = {
      "rule_id": "R-TX-APR-123",
      "citation": "19 TAC §150.1004(a), (b)"
     },
-    "what": "Window to answer, or ask for a second appraisal of, the formal observation of 2026-11-21",
+    "what": "Answer or ask for a second appraisal: formal observation, Nov 21",
     "status": "Open",
     "window": true,
     "employee": "Demo Teacher",
@@ -6522,7 +6522,7 @@ export const ELEVATE = {
     {
      "due": "2026-12-11",
      "who": "Employee",
-     "what": "Window to answer, or ask for a second appraisal of, the formal observation of 2026-11-21",
+     "what": "Answer or ask for a second appraisal: formal observation, Nov 21",
      "status": "Open"
     },
     {
