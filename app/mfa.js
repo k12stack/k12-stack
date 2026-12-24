@@ -234,9 +234,7 @@ export function soonNotice(c) {
   if (later.get('k12.mfa.soon') || document.getElementById('mfasoon')) return;
   const el = document.createElement('div');
   el.id = 'mfasoon'; el.setAttribute('role', 'status');
-  el.style.cssText = 'position:fixed;left:16px;right:16px;bottom:16px;z-index:40;max-width:760px;margin:0 auto;display:flex;gap:12px;align-items:center;flex-wrap:wrap;'
-    + 'background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-left:4px solid var(--warning);border-radius:8px;padding:12px 16px;box-shadow:0 6px 24px rgba(0,0,0,.15)';
-  el.innerHTML = `<span style="flex:1 1 320px">Set up a second sign-in step before <b>${esc(c.enroll_by ? longDate(c.enroll_by) : 'the date your district set')}</b>. Your role needs it.</span>
+  el.innerHTML = `<span>Set up a second sign-in step before <b>${esc(c.enroll_by ? longDate(c.enroll_by) : 'the date your district set')}</b>. Your role needs it.</span>
     <button class="primary sm" type="button" data-setup>Set up now</button><button class="ghost sm" type="button" data-later>Later</button>`;
   el.querySelector('[data-setup]').addEventListener('click', () => { el.remove(); location.hash = '#/me/security'; });
   el.querySelector('[data-later]').addEventListener('click', () => { later.set('k12.mfa.soon', '1'); el.remove(); });

@@ -2,6 +2,7 @@
 // applicants from the K12 Stack job board, screening, the hiring manager's review, interviews with one guide for every
 // candidate, references, the offer and the hire. Every write is a server function (supabase/migrations/0023_hr_hiring.sql).
 // Letters and emails come from the district's templates and brand, which the Communications Stack will own once it ships.
+import '../hiring-style.js';
 import { sigStrip } from '../sigsend.js';
 import { sb, main, esc, money, day, when, sel, rpc, act, bind, pill, table, kpis, head, card, tabs, records, formDialog, openDialog, closeDialog, toast, problem, whyNot } from '../ui.js';
 import { todayIso, districtIso } from '../today.js';

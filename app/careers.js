@@ -2,6 +2,7 @@
 // reference form a reference opens from a link. Jobs are listed on k12stack.org/jobs; this page shows one job and takes
 // the application. Real districts need a verified sign-in (Google, or a code emailed to the candidate); the sample district
 // runs in your private demo sandbox, and its application is filled in with a made-up person so nobody types real details into it.
+import './careers-style.js';
 import { sb, $, esc, day, when, money, rpc, toast, pill, problem } from './ui.js';
 import { providerButtons, wireProviders } from './signin.js';
 
