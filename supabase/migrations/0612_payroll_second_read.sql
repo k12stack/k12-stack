@@ -382,6 +382,12 @@ begin
   perform pg_temp.swap('_payroll_journal(text, uuid, boolean)', '  e as (select person, acct, sum(amount) as amount from l where kind = ''earning'' group by person, acct),',
     '  e as (select person, acct, sum(amount) as amount from l where kind = ''earning'' group by person, acct
         union all select person, (array_agg(acct))[1], 0::numeric from l group by person having bool_or(kind = ''employer'') and not bool_or(kind = ''earning'')),');
+  -- days docked can take more from one account than the pay charged to it: that is a credit there, not a debit below zero, which
+  -- the books refuse, and the run went out with no entry
+  perform pg_temp.swap('_payroll_journal(text, uuid, boolean)', '''debit'', case when p_reverse then cr else dr end, ''credit'', case when p_reverse then dr else cr end,',
+    '''debit'', case when p_reverse then greatest(cr, 0) + greatest(-dr, 0) else greatest(dr, 0) + greatest(-cr, 0) end, ''credit'', case when p_reverse then greatest(dr, 0) + greatest(-cr, 0) else greatest(cr, 0) + greatest(-dr, 0) end,');
+  perform pg_temp.swap('_payroll_owed_funds(text)', '(x ->> ''credit'')::numeric as v', '(x ->> ''credit'')::numeric - (x ->> ''debit'')::numeric as v');
+  perform pg_temp.swap('_payroll_owed_funds(text)', '-(x ->> ''credit'')::numeric from', '(x ->> ''debit'')::numeric - (x ->> ''credit'')::numeric from');
   perform pg_temp.swap('release_pay_run(text)', 'select l.person, sum(amount) filter (where kind = ''earning'') gross,', 'select l.person, coalesce(sum(amount) filter (where kind = ''earning''), 0) gross,');
   perform pg_temp.swap('release_pay_run(text)', 'sum(amount) filter (where kind = ''earning'') - coalesce(', 'coalesce(sum(amount) filter (where kind = ''earning''), 0) - coalesce(');
   -- a retiree's surcharge on a voided check was never owed, so the check that takes its place carries it

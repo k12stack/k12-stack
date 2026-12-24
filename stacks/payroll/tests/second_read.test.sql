@@ -630,4 +630,20 @@ select reissue_paycheck((select id from paychecks where run = :'r1' and person =
 select t_ok((:'x'::jsonb ->> 'gross')::numeric = 900 and exists (select 1 from pay_run_exceptions where run = :'x'::jsonb ->> 'id' and kind = 'changed_after_paid'), '35. The reissue pays 40 hours and the adjustment, $900, and says the week was changed');
 rollback;
 
+-- 36. Days docked that take more than one account's share of the pay
+begin;
+select _publish('people.pay_split.saved', jsonb_build_object('person', :'ANN', 'starts', '2026-09-01', 'splits', '[{"account":"INST","percent":30},{"account":"T1","percent":70}]'::jsonb), null);
+insert into pay_docks (source, person, kind, amount, status, trace) select 'abs-36', :'ANN', 'absence', 2160, 'Open', max(id) from events;
+set local role authenticated;
+select pg_temp.pay('2026-10-31') as r1 \gset
+reset role;
+select entry as je from pay_runs where id = :'r1' \gset
+select t_ok(:'je' <> '' and (select sum(debit) = sum(credit) and min(debit) >= 0 and min(credit) >= 0 from journal_lines where entry = :'je')
+            and not exists (select 1 from (select sum(debit - credit) d from journal_lines where entry = :'je' group by fund) f where d <> 0), '36a. The run posts, and balances in each fund');
+set local role authenticated;
+select t_ok(t_allowed(pg_temp.void((select id from paychecks where run = :'r1' and person = :'ANN'))), '36b. Her check is voided');
+reset role;
+select t_ok(not exists (select 1 from event_inbox where status = 'Failed') and (select sum(l.debit) = sum(l.credit) from journal_lines l), '36c. and that posts too');
+rollback;
+
 select t_ok((select count(*) = 0 from pg_policies p where p.tablename = 'payroll_past_pay' and p.policyname = 'superintendent_reads') is false, 'The superintendent reads the pay that was replaced');
