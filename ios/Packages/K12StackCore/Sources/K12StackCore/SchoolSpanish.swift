@@ -119,7 +119,7 @@ struct Speaker: Sendable {
     private static let day = "(?:Mon|Tues?|Wed(?:nes)?|Thu(?:rs)?|Fri|Sat(?:ur)?|Sun)(?:day)?"
     private static let month = "(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t|tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)"
     private static let time = #"\d{1,2}(?::\d\d)? ?[AP]M"#
-    private static let date = "(?:(?:" + day + ",? )?" + month + #" \d{1,2}(?:, \d{4})?(?:,? (?:at )?"# + time + ")?|" + month + #" \d{4}|"# + time + ")"
+    private static let date: String = ["(?:(?:", day, ",? )?", month, #" \d{1,2}(?:, \d{4})?(?:,? (?:at )?"#, time, ")?|", month, #" \d{4}|"#, time, ")"].joined()
     private static let days = ["mon": "lunes", "tue": "martes", "wed": "miércoles", "thu": "jueves", "fri": "viernes", "sat": "sábado", "sun": "domingo"]
     private static let months = ["jan": "enero", "feb": "febrero", "mar": "marzo", "apr": "abril", "may": "mayo", "jun": "junio", "jul": "julio", "aug": "agosto",
                                  "sep": "septiembre", "oct": "octubre", "nov": "noviembre", "dec": "diciembre"]
@@ -142,13 +142,17 @@ struct Speaker: Sendable {
     static func spanishDate(_ text: String) -> String {
         var out = replace(dayOfMonth, in: text) { g in
             let week = g[1].map { name(days, $0) + " " } ?? "", year = g[4].map { " de " + $0 } ?? ""
-            return week + (g[3] ?? "") + " de " + name(months, g[2] ?? "") + year
+            let dayNumber = g[3] ?? "", monthName = name(months, g[2] ?? "")
+            return "\(week)\(dayNumber) de \(monthName)\(year)"
         }
         out = replace(monthOfYear, in: out) { g in name(months, g[1] ?? "") + " de " + (g[2] ?? "") }
         out = replace(onlyMonth, in: out) { g in name(months, g[1] ?? "") }
         out = replace(onlyDay, in: out) { g in name(days, g[1] ?? "") }
         out = replace(atTime, in: out) { _ in ", " }
-        return replace(clock, in: out) { g in (g[1] ?? "") + " " + (g[2] ?? "").lowercased() + ". m." }
+        return replace(clock, in: out) { g in
+            let number = g[1] ?? "", half = (g[2] ?? "").lowercased()
+            return "\(number) \(half). m."
+        }
     }
 
     private static func name(_ list: [String: String], _ word: String) -> String {

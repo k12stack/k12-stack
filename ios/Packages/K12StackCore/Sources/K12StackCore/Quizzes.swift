@@ -620,7 +620,8 @@ public enum Quizzes {
         /// The points this adds to the quiz, and how many questions.
         public var worth: (questions: Int, points: Double) {
             if let draw { return (Int(draw.count) ?? 0, Double(Int(draw.count) ?? 0) * (LearningScreens.amount(draw.points) ?? 0)) }
-            return kind == .passage ? (0, 0) : (1, LearningScreens.amount(points) ?? 0)
+            if kind == .passage { return (0, 0) }
+            return (1, LearningScreens.amount(points) ?? 0)
         }
 
         public mutating func addChoice() {

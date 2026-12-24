@@ -44,7 +44,7 @@ public enum TeacherDrafts {
 
         public var body: JSONValue {
             TeacherDrafts.asking("quiz", [
-                "class": .string(classID), "topic": .string(topic), "teks": .array(teks.isEmpty ? [] : [.string(teks)]), "item": SafetyScreens.opt(page),
+                "class": .string(classID), "topic": .string(topic), "teks": .array(teks.isEmpty ? [] : [.string(teks)]), "item": page.isEmpty ? .null : .string(page),
                 "text": .string(String(text.prefix(TeacherDrafts.mostText))), "count": .number(Double(count)),
                 "kinds": .array(TeacherDrafts.QuizAsk.offered.filter { kinds.contains($0) }.map { .string($0.rawValue) }),
             ])

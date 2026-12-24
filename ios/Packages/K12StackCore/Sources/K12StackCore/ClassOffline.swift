@@ -374,7 +374,8 @@ public enum ClassOffline {
     /// Two people with the same name are two people: the address signed in with, the demo login, the district and the lens together.
     public static func tag(whoami: JSONValue) -> String {
         let lens = (whoami["lenses"]?.array ?? []).first { $0["kind"]?.string == "student" }
-        return "student|" + [whoami["email"]?.string, whoami["persona"]?.string, whoami["org"]?["id"]?.string, lens?["name"]?.string, lens?["grade"]?.string].map { $0 ?? "" }.joined(separator: "|")
+        let parts: [String?] = [whoami["email"]?.string, whoami["persona"]?.string, whoami["org"]?["id"]?.string, lens?["name"]?.string, lens?["grade"]?.string]
+        return "student|" + parts.map { $0 ?? "" }.joined(separator: "|")
     }
 
     static func json(_ f: Classroom.ClassFile) -> JSONValue {

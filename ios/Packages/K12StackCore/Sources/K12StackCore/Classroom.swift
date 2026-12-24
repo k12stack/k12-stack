@@ -1047,9 +1047,10 @@ public enum Classroom {
     /// levels the rubric doesn't set, feedback, or missing or excused instead.
     public static func gradeForm(_ d: Desk, _ w: StudentWork) -> Form {
         let a = w.assignment
-        var fields: [Field] = gradeForFields(w) + a.rubric.map { c in
+        let marks: [Field] = a.rubric.map { c in
             Field("r_" + c.id, c.title, .choice(c.levels.map { Option(LearningScreens.figure($0.points), $0.words) }), help: c.about, value: w.marks[c.id].map { LearningScreens.figure($0) })
         }
+        var fields: [Field] = gradeForFields(w) + marks
         if let points = a.points {
             fields.append(Field("sc", "Score out of \(LearningScreens.figure(points))", help: a.rubric.isEmpty ? "A number, such as 17 or 17.5." : "Leave it empty to use the rubric.",
                                 value: w.typedScore.map { LearningScreens.figure($0) }))

@@ -102,7 +102,7 @@ struct StudentWorkView: View {
         } else if m.canTurnIn {
             // A new turn is a new form
             ForEach([turn], id: \.self) { _ in
-                StudentTurnInSections(assignment: id, title: a.title, start: w.work, group: w.group, seen: m.savedAt, kept: kept.unsent(id)) { words in
+                StudentTurnInSections(assignment: id, title: a.title, start: w.work, seen: m.savedAt, kept: kept.unsent(id), group: w.group) { words in
                     note = words
                     Task {
                         await load()
@@ -304,7 +304,12 @@ private struct StudentTurnInSections: View {
 
     private var base: Classroom.Try { lastWork ?? start }
 
-    private var changed: Bool { (kept != nil && !shared) || !onPhone.isEmpty || words != (base.body ?? "") || note != (base.note ?? "") || files != base.files || links != base.links }
+    private var changed: Bool {
+        if kept != nil && !shared { return true }
+        if !onPhone.isEmpty { return true }
+        let was = base
+        return words != (was.body ?? "") || note != (was.note ?? "") || files != was.files || links != was.links
+    }
 
     /// Saves what is here now, or turns it in. A group's work goes with the number it came with.
     private func send(turnIn: Bool) async throws -> JSONValue {
