@@ -462,6 +462,7 @@ private struct QZAskDraftView: View {
                 }
             }
         }
+        .glassList()
         .navigationTitle("Draft questions with AI")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }

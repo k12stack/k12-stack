@@ -1175,6 +1175,7 @@ private struct CLDraftRubricView: View {
                     Text("The model gets this assignment's directions and its TEKS, and nothing about a student.")
                 }
             }
+            .glassList()
             .navigationTitle("Draft a rubric with AI")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
