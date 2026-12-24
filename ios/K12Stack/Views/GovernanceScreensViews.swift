@@ -137,7 +137,7 @@ private struct GCOpenLink<Content: View>: View {
             NavigationLink { FamilyMarkedWorkView(student: student, assignment: work) } label: { label() }
         } else if GovernanceScreens.draws(stack, target) {
             NavigationLink {
-                GovernanceScreenView(stack: stack, screen: target, title: target, ref: open.ref, district: district, student: student)
+                GovernanceScreenView(stack: stack, screen: target, title: schoolWords(target), ref: open.ref, district: district, student: student)
             } label: {
                 label()
             }
@@ -211,25 +211,25 @@ struct GovernanceScreenView: View {
         List {
             GlassRows {
                 if let note {
-                    Section { Label(note, systemImage: "checkmark.circle.fill").foregroundStyle(Color.green) }
+                    Section { Label(schoolWords(note), systemImage: "checkmark.circle.fill").foregroundStyle(Color.green) }
                 }
                 if let problem {
-                    Section { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) }
+                    Section { Label(schoolWords(problem), systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) }
                 }
                 if let answer, answer.allowed {
                     content(answer)
                 } else if let answer {
                     Section {
-                        Text(answer.reason ?? "This screen is not open to you.").foregroundStyle(.secondary)
+                        Text(schoolWords(answer.reason ?? "This screen is not open to you.")).foregroundStyle(.secondary)
                     }
                 } else if problem == nil {
-                    Section { ProgressView("Loading \(title)") }
+                    Section { ProgressView("Loading \(schoolWords(title))") }
                 }
             }
         }
         .glassList()
         .privacySensitive()
-        .navigationTitle(answer?.title.map(GovernanceScreens.plain) ?? title)
+        .navigationTitle(answer?.title.map(GovernanceScreens.plain) ?? schoolWords(title))
         .navigationBarTitleDisplayMode(.inline)
         .task {
             if !started {
@@ -243,7 +243,7 @@ struct GovernanceScreenView: View {
         .sheet(item: $acting) { picked in
             NavigationStack {
                 GovernanceActionForm(action: picked) { words in
-                    note = words
+                    note = schoolWords(words)
                     acting = nil
                     Task { await load() }
                 }
@@ -408,6 +408,7 @@ struct GovernanceScreenView: View {
                 Text(words).textSelection(.enabled)
                 // Families and students can have it read to them, by a voice on this phone (0596).
                 if FamilyApp.Kind(rawValue: stack) != nil { AloudButton(lines: words.components(separatedBy: "\n")) }
+                if let other = row.translate { MessageTranslation(words: words, reading: other) }
             }
             CLFiles(files: row.files.compactMap(\.classFile))
             ForEach(row.actions) { action in
@@ -435,7 +436,7 @@ struct GovernanceScreenView: View {
             }
             // A slow answer for a record someone has moved on from is dropped
             guard wanted == chosen else { return }
-            let read = GovernanceScreens.Screen(json: reply)
+            let read = GovernanceScreens.Screen(json: schoolScreen(reply, stack: stack))
             answer = read
             problem = nil
             if q.isEmpty { model.keepScreen(reply, for: key) }
@@ -445,7 +446,7 @@ struct GovernanceScreenView: View {
         } catch where Outbox.isOffline(error) && model.keptScreen(key) != nil {
             guard wanted == chosen else { return }
             if let (kept, at) = model.keptScreen(key) {
-                answer = GovernanceScreens.Screen(json: kept)
+                answer = GovernanceScreens.Screen(json: schoolScreen(kept, stack: stack))
                 problem = "You're offline. This is what K12 Stack sent at \(at.formatted(date: .abbreviated, time: .shortened))."
             }
         } catch {
@@ -481,7 +482,7 @@ struct GovernanceScreenView: View {
             let reply = try await Backend.shared.call(action.call, try GovernanceScreens.arguments(action, [:]))
             refused = GovernanceScreens.refusal(reply)
             if refused == nil, action.givesPaper { paper = try await gcPaper(reply, for: action) }
-            note = refused == nil ? GovernanceScreens.doneWords(action, reply: reply) : nil
+            note = refused == nil ? schoolWords(GovernanceScreens.doneWords(action, reply: reply)) : nil
         } catch let said as GovernanceScreens.Problem {
             refused = said.words
         } catch {
@@ -534,12 +535,12 @@ struct GovernanceRecordView: View {
                     }
                     if let open = row.open {
                         GCOpenLink(stack: stack, district: district, student: student, open: open, current: screen) {
-                            Label("Open \(open.screen ?? screen)", systemImage: "arrow.right.circle")
+                            Label("Open \(schoolWords(open.screen ?? screen))", systemImage: "arrow.right.circle")
                         }
                     }
                 }
                 if let problem {
-                    Section { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) }
+                    Section { Label(schoolWords(problem), systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) }
                 }
                 if !row.actions.isEmpty {
                     Section {
@@ -768,7 +769,7 @@ struct GovernanceActionForm: View {
             }
         }
         if let problem {
-            Section { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) }
+            Section { Label(schoolWords(problem), systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) }
         }
         Section {
             Button(role: action.destructive ? ButtonRole.destructive : nil) {
@@ -1038,8 +1039,8 @@ private struct GCFieldRow: View {
         }
     }
 
-    private var prompt: String { field.required ? field.label : "\(field.label) (optional)" }
-    private var noChoice: String { field.none ?? (field.required ? "Choose" : "None") }
+    private var prompt: String { field.required ? field.label : schoolWords("\(field.label) (optional)") }
+    private var noChoice: String { field.none ?? schoolWords(field.required ? "Choose" : "None") }
 
     @ViewBuilder private var control: some View {
         switch field.kind {

@@ -508,9 +508,23 @@ public enum GovernanceScreens {
         public var actions: [Action]
         /// The photos and files on the record, each opened on the phone.
         public var files: [RecordFile] = []
+        /// A message whose reader has another language (0597): the phone offers to translate it, on the phone.
+        public var translate: OtherLanguage? = nil
 
         /// Whether opening the record shows anything more than its row.
         public var hasMore: Bool { !files.isEmpty || !facts.isEmpty || !lines.isEmpty || body != nil || !actions.isEmpty || link != nil }
+    }
+
+    /// The language some words are in, and the one their reader has.
+    public struct OtherLanguage: Sendable, Equatable {
+        public var from: AppLanguage
+        public var to: AppLanguage
+
+        init?(_ json: JSONValue?) {
+            guard let from = json?["from"]?.string.flatMap(AppLanguage.init(rawValue:)), let to = json?["to"]?.string.flatMap(AppLanguage.init(rawValue:)), from != to else { return nil }
+            self.from = from
+            self.to = to
+        }
     }
 
     public struct Section: Sendable, Equatable, Identifiable {
@@ -843,7 +857,8 @@ public enum GovernanceScreens {
         return Row(id: id, title: plain(title), detail: text(json["detail"]).map(plain), value: text(json["value"]),
                    status: text(json["status"]), tone: Tone(json["tone"]), facts: facts, lines: lines, body: text(json["body"]),
                    link: text(json["link"]).flatMap(safeLink), linkLabel: text(json["link_label"]) ?? "Open",
-                   open: Open(json["open"]), actions: (json["actions"]?.array ?? []).compactMap { Action($0, lists: lists) }, files: RecordFile.list(json["files"]))
+                   open: Open(json["open"]), actions: (json["actions"]?.array ?? []).compactMap { Action($0, lists: lists) }, files: RecordFile.list(json["files"]),
+                   translate: OtherLanguage(json["translate"]))
     }
 
     /// A name as the website shows it, without the demo marker.

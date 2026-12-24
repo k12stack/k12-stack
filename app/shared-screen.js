@@ -58,7 +58,7 @@ export function drawScreen(root, j, { redraw, go = () => {}, href, extras = {}, 
           ...(list.some(r => r.actions?.length || r.open) ? [{ h: '', html: r => (r.actions || []).slice(0, 2).map(a => button(a)).join(' ') + (r.open && more(r) ? ` <a href="${href(r.open)}">Open</a>` : '') }] : [])], { empty: s.empty || 'Nothing here.' }) + (both ? grid() : '')
         : s.text ? '' : `<div class="empty">${esc(s.empty || 'Nothing here.')}</div>`;
     // A section to read (messages, directions, notices): the words themselves are on the page, not behind a press
-    if (s.read && list.length) return card(plain(s.title), list.map(r => `<article class="ssread" data-read><h3>${esc(plain(r.title))}${r.status ? ' ' + pill(r.status, r.tone || '') : ''}</h3>${r.detail ? `<p class="small muted">${esc(plain(r.detail))}</p>` : ''}${r.body ? `<div class="ssbody">${esc(r.body)}</div>${aloud()}` : ''}${
+    if (s.read && list.length) return card(plain(s.title), list.map(r => `<article class="ssread" data-read><h3>${esc(plain(r.title))}${r.status ? ' ' + pill(r.status, r.tone || '') : ''}</h3>${r.detail ? `<p class="small muted">${esc(plain(r.detail))}</p>` : ''}${r.body ? `<div class="ssbody">${esc(r.body)}</div>${r.translate?.web ? `<div data-translate="${esc(r.translate.from)}-${esc(r.translate.to)}"></div>` : ''}${aloud()}` : ''}${
       r.facts?.length ? `<dl class="facts">${r.facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(plain(v))}</dd></div>`).join('')}</dl>` : ''}${r.link ? `<p><a href="${esc(r.link)}" target="_blank" rel="noopener">${esc(r.link_label || 'Open')}</a></p>` : ''}${
       r.files?.length || r.actions?.length ? `<div class="ssacts">${(r.files || []).map(f => { files.push(f); return fileButton(f, files.length - 1); }).join('')}${(r.actions || []).map(a => button(a)).join('')}</div>` : ''}</article>`).join('') + (s.footer ? `<p class="ssfoot">${esc(s.footer)}</p>` : ''));
     return card(plain(s.title), (s.text ? `<p class="pad">${esc(s.text)}</p>` : '') + body + (s.footer ? `<p class="ssfoot">${esc(s.footer)}</p>` : '') + (s.actions?.length ? `<div class="ssacts">${s.actions.map(a => button(a)).join('')}</div>` : ''));
@@ -79,6 +79,7 @@ export function drawScreen(root, j, { redraw, go = () => {}, href, extras = {}, 
   const sheet = root.querySelector('[data-drawing]'), areas = root.querySelector('[data-areas]');   // found now: a page opened meanwhile has its own
   if (j.drawing) import('./shared-drawing.js').then(m => sheet.isConnected && m.drawDrawing(sheet, j.drawing, { getFile, step: a => step(a, redraw, attach) }));
   if (areas) import('./shared-map.js').then(m => areas.isConnected && m.drawMap(areas, j.map, { step: a => step(a, redraw, attach) }));
+  if (root.querySelector('[data-translate]')) import('./message-translate.js').then(m => m.offerTranslation(root));   // a message in the reader's language, inside this browser (0597)
   bind('[data-pick]', 'change', (e, s) => go('ref', s.value), root); bind('[data-search]', 'change', (e, s) => go('q', s.value.trim()), root);
   if (extras.wire) extras.wire(j, { redraw, step: a => step(a, redraw, attach), record, go });
 }

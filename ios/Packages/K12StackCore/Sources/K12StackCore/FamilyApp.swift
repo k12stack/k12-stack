@@ -86,6 +86,8 @@ public enum FamilyApp {
         public var reason: String?
         public var name: String
         public var district: String
+        /// The language a parent keeps on their record (0597); nil for a student.
+        public var language: AppLanguage?
         public var children: [Child]
         /// The screens that are about no one child, or a student's own screens.
         public var screens: [Tab]
@@ -95,6 +97,7 @@ public enum FamilyApp {
             reason = GovernanceScreens.text(json["reason"])
             name = GovernanceScreens.text(json["name"]) ?? ""
             district = GovernanceScreens.text(json["district"]) ?? ""
+            language = GovernanceScreens.text(json["language"]).map { AppLanguage(code: $0) }
             children = (json["students"]?.array ?? []).compactMap { s in
                 guard let id = GovernanceScreens.text(s["id"]) else { return nil }
                 let name = GovernanceScreens.text(s["name"]) ?? "Student"
@@ -123,6 +126,9 @@ public enum FamilyApp {
         if stack == Kind.family.stack { out["p_student"] = GovernanceScreens.opt(student) }
         return .object(out)
     }
+
+    /// The language a parent picked, for their own record.
+    public static func languageArgs(_ language: AppLanguage) -> JSONValue { .object(["p_language": .string(language.rawValue)]) }
 
     /// The one notice, with no name, grade or amount in it. Nil when the server says there is nothing new.
     public static func notice(_ reply: JSONValue) -> (title: String, body: String)? {

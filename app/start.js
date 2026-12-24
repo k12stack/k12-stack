@@ -3,14 +3,14 @@
 import { $, esc, rpc, sel, toast, bind } from './ui.js';
 import { providerButtons, wireProviders } from './signin.js';
 import { OPERATIONS } from './stacks.js';
-import { logo, themeBtn } from './brand.js';
+import { logo, themeBtn, langBtn } from './brand.js';
 import { CFO_SAYS, cfoNote } from './setup.js';
 
 export async function startPage({ state, account, bindAccount, later, open, COMMUNITY }) {
   document.body.className = 'launch';
   let me = {}; try { me = await rpc('whoami'); } catch { /* signed out */ }
   state.me = me;
-  const shell = inner => `<div class="launch-wrap"><header class="lnav"><a class="logo" href="#/">${logo()}</a>${themeBtn}<span class="lnav-r">${account(me)}</span></header>${inner}
+  const shell = inner => `<div class="launch-wrap"><header class="lnav"><a class="logo" href="#/">${logo()}</a>${langBtn()}${themeBtn}<span class="lnav-r">${account(me)}</span></header>${inner}
     <footer class="lfoot"><a href="https://k12stack.org/terms" target="_blank" rel="noopener">Terms of Service</a> · <a href="https://k12stack.org/privacy" target="_blank" rel="noopener">Privacy Policy</a> · <a href="#/">Back to the demo</a></footer></div>`;
   // The website says the same thing (k12stack.org, "Want to plant it first?"). Change both together.
   const paused = `<p class="notice" id="signup-paused">New district sign-ups are paused. We're looking for a small number of districts to pilot K12 Stack once it's ready for real data. <a href="${COMMUNITY}" target="_blank" rel="noopener">Tell us how your district works</a>.</p>`;

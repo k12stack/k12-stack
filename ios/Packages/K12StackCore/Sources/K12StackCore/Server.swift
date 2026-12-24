@@ -760,6 +760,7 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case set_extra_time
     // Easy for everyone (0596): the words for a file, the check beside Save, and reading a quiz aloud
     case set_read_aloud
+    case set_family_language
     case check_class_words
     case save_file_words
     case note_file_text

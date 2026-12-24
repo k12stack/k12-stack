@@ -28,9 +28,9 @@ struct FamilyRootView: View {
                     List {
                         GlassRows {
                             if let problem {
-                                Section { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) }
+                                Section { Label(schoolWords(problem), systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) }
                             } else if let home {
-                                Section { Text(home.reason ?? closed).foregroundStyle(.secondary) }
+                                Section { Text(home.reason.map(schoolWords) ?? closed).foregroundStyle(.secondary) }
                             } else {
                                 Section { ProgressView("Loading") }
                             }
@@ -80,7 +80,7 @@ struct FamilyRootView: View {
                         if let child {
                             Section {
                                 Text(child.name).font(.headline)
-                                Text(child.placeWords).foregroundStyle(.secondary)
+                                Text(schoolWords(child.placeWords)).foregroundStyle(.secondary)
                             }
                         }
                         if !split.more.isEmpty {
@@ -100,6 +100,8 @@ struct FamilyRootView: View {
             .tabItem { Label("More", systemImage: "ellipsis") }
             .tag("More")
         }
+        // Every screen is drawn again in the other language
+        .id(model.language)
         .onAppear { if tab.isEmpty { tab = split.bar.first?.screen ?? "More" } }
     }
 
@@ -118,7 +120,7 @@ struct FamilyRootView: View {
                 Menu {
                     Picker("Child", selection: Binding(get: { child.id }, set: { childID = $0 })) {
                         ForEach(home.children) { c in
-                            Text(c.unread > 0 ? "\(c.first), \(c.unread) new" : c.first).tag(c.id)
+                            Text(verbatim: c.unread > 0 ? "\(c.first), \(schoolWords("\(c.unread) new"))" : c.first).tag(c.id)
                         }
                     }
                 } label: {
@@ -136,6 +138,8 @@ struct FamilyRootView: View {
             guard asked == model.lens else { return }   // someone else is signed in by now
             home = reply
             problem = nil
+            // A parent who picked Spanish on the website finds it here too, until they pick on this phone (0597)
+            if reply.language == .spanish, !LocalSettings.languageChosen, model.language != .spanish { model.setLanguage(.spanish) }
             LocalSettings.schoolSeenAt = Date()
         } catch {
             guard asked == model.lens else { return }
@@ -245,7 +249,7 @@ struct FamilySignInView: View {
                          : "Use your school account. Your district sets the youngest age for a student's own sign-in.")
                 }
                 if let problem {
-                    Section { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) }
+                    Section { Label(schoolWords(problem), systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) }
                 }
                 if !chosen.isEmpty {
                     if !providers.isEmpty {

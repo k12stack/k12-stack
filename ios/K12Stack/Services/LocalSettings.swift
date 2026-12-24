@@ -151,6 +151,9 @@ enum LocalSettings {
         set { store.set(newValue, forKey: helpOnPhoneKey) }
     }
 
+    /// Whether the person has chosen a language in this app.
+    static var languageChosen: Bool { store.string(forKey: languageKey) != nil }
+
     /// The language the person chose in Settings. Until they choose, the phone's own language decides.
     static var language: AppLanguage {
         get {

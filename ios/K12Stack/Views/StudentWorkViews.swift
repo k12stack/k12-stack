@@ -20,12 +20,12 @@ struct StudentWorkView: View {
         } else {
             List {
                 GlassRows {
-                    if let note { Section { Label(note, systemImage: "checkmark.circle.fill").foregroundStyle(Color.green) } }
-                    if let problem { Section { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) } }
+                    if let note { Section { Label(schoolWords(note), systemImage: "checkmark.circle.fill").foregroundStyle(Color.green) } }
+                    if let problem { Section { Label(schoolWords(problem), systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) } }
                     if let mine, mine.work.allowed {
                         content(mine)
                     } else if let mine {
-                        LEClosed(text: mine.work.reason ?? "This assignment isn't open to you.")
+                        LEClosed(text: schoolWords(mine.work.reason ?? "This assignment isn't open to you."))
                     } else if problem == nil {
                         Section { ProgressView("Loading") }
                     }
@@ -33,7 +33,7 @@ struct StudentWorkView: View {
             }
             .glassList()
             .privacySensitive()
-            .navigationTitle(mine?.work.assignment.title ?? "Work")
+            .navigationTitle(mine?.work.assignment.title ?? schoolWords("Work"))
             .navigationBarTitleDisplayMode(.inline)
             .task { if mine == nil { await load() } }
             .refreshable { await load() }
@@ -43,8 +43,8 @@ struct StudentWorkView: View {
     @ViewBuilder private func content(_ m: FamilyApp.MyWork) -> some View {
         let w = m.work, a = w.assignment
         Section {
-            LERow(title: Classroom.stateWords(w.state), detail: a.headerWords, tone: Classroom.stateTone(w.state))
-            if let back = w.returnedNote, m.canTurnIn { LERow(title: "Your teacher sent this back", detail: back, tone: "warn") }
+            LERow(title: schoolWords(Classroom.stateWords(w.state)), detail: schoolWords(a.headerWords), tone: Classroom.stateTone(w.state))
+            if let back = w.returnedNote, m.canTurnIn { LERow(title: String(localized: "Your teacher sent this back"), detail: back, tone: "warn") }
         }
         Section("What to do") {
             if a.instructions == nil { Text("No written instructions.").foregroundStyle(.secondary) } else { AloudRichText(text: a.instructions) }
@@ -67,8 +67,8 @@ struct StudentWorkView: View {
         }
         if let grade = m.gradeWords {
             Section("Grade") {
-                Text(grade).font(.headline)
-                ForEach(m.gradeNotes, id: \.self) { Text($0).font(.footnote).foregroundStyle(.secondary) }
+                Text(schoolWords(grade)).font(.headline)
+                ForEach(m.gradeNotes, id: \.self) { Text(schoolWords($0)).font(.footnote).foregroundStyle(.secondary) }
                 if let feedback = w.feedback {
                     Text(feedback)
                     AloudButton(lines: [feedback])
@@ -105,22 +105,22 @@ struct StudentWorkView: View {
             EmptyView()
         } footer: {
             VStack(alignment: .leading, spacing: 6) {
-                if let elsewhere = m.elsewhereWords { Text(elsewhere) }
+                if let elsewhere = m.elsewhereWords { Text(schoolWords(elsewhere)) }
                 Text("Work your teacher hasn't graded yet never counts against you.")
             }
         }
     }
 
     private func place(_ c: Classroom.WorkComment, _ w: Classroom.StudentWork) -> String {
-        guard let file = c.file else { return "The whole piece" }
-        let name = (w.work.files + w.earlier.flatMap(\.files)).first { $0.id == file }?.name ?? "An earlier file"
-        return c.page.map { "\(name), page \($0)" } ?? name
+        guard let file = c.file else { return schoolWords("The whole piece") }
+        let name = (w.work.files + w.earlier.flatMap(\.files)).first { $0.id == file }?.name ?? schoolWords("An earlier file")
+        return c.page.map { "\(name), \(schoolWords("page \($0)"))" } ?? name
     }
 
     @ViewBuilder private func turnedIn(_ t: Classroom.Try, _ w: Classroom.StudentWork, title: LocalizedStringKey) -> some View {
         Section(title) {
-            Text(t.turnedInWords).font(.footnote).foregroundStyle(.secondary)
-            if let said = t.note { LERow(title: "Your note", detail: said) }
+            Text(schoolWords(t.turnedInWords)).font(.footnote).foregroundStyle(.secondary)
+            if let said = t.note { LERow(title: String(localized: "Your note"), detail: said) }
             if t.body != nil { CLRichText(text: t.body) }
             if !t.links.isEmpty { CLFiles(files: [], links: t.links) }
             ForEach(t.files) { file in
@@ -200,7 +200,7 @@ private struct StudentTurnInSections: View {
         .onDisappear { flush() }
         CLGather(classID: "", assignment: assignment, files: $files, links: $links, busy: $busy)
         Section {
-            if let problem { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) }
+            if let problem { Label(schoolWords(problem), systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) }
             Button { confirming = true } label: {
                 if working { ProgressView() } else { Text("Turn it in").fontWeight(.semibold) }
             }
@@ -241,9 +241,9 @@ private struct StudentTurnInSections: View {
         guard !working else { return }
         do {
             let reply = try await leCall(.save_draft, args)
-            if let refused = LearningScreens.refusal(reply) { saved = "Not saved: \(refused)" } else { saved = "Saved. Not turned in yet." }
+            if let refused = LearningScreens.refusal(reply) { saved = "Not saved: \(schoolWords(refused))" } else { saved = "Saved. Not turned in yet." }
         } catch {
-            saved = "Not saved: \(Assistant.message(error))"
+            saved = "Not saved: \(schoolWords(Assistant.message(error)))"
         }
     }
 
@@ -289,14 +289,14 @@ struct StudentQuizView: View {
     var body: some View {
         List {
             GlassRows {
-                if let note { Section { Label(note, systemImage: "checkmark.circle.fill").foregroundStyle(Color.green) } }
-                if let problem { Section { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) } }
+                if let note { Section { Label(schoolWords(note), systemImage: "checkmark.circle.fill").foregroundStyle(Color.green) } }
+                if let problem { Section { Label(schoolWords(problem), systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) } }
                 if let paper {
                     taking(paper)
                 } else if let quiz, quiz.allowed {
                     about(quiz)
                 } else if let quiz {
-                    LEClosed(text: quiz.reason ?? "This quiz isn't open to you.")
+                    LEClosed(text: schoolWords(quiz.reason ?? "This quiz isn't open to you."))
                 } else if problem == nil {
                     Section { ProgressView("Loading") }
                 }
@@ -304,7 +304,7 @@ struct StudentQuizView: View {
         }
         .glassList()
         .privacySensitive()
-        .navigationTitle(quiz?.title ?? "Quiz")
+        .navigationTitle(quiz?.title ?? schoolWords("Quiz"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -324,9 +324,9 @@ struct StudentQuizView: View {
 
     @ViewBuilder private func about(_ q: FamilyApp.MyQuiz) -> some View {
         Section {
-            Text(q.headerWords).foregroundStyle(.secondary)
+            Text(schoolWords(q.headerWords)).foregroundStyle(.secondary)
             if q.instructions != nil { AloudRichText(text: q.instructions) }
-            ForEach(q.rules, id: \.self) { Label($0, systemImage: "info.circle").font(.footnote) }
+            ForEach(q.rules, id: \.self) { Label(schoolWords($0), systemImage: "info.circle").font(.footnote) }
         }
         Section {
             if q.mayStart {
@@ -338,13 +338,13 @@ struct StudentQuizView: View {
                 }
                 .disabled(working || q.needsCode && code.trimmingCharacters(in: .whitespaces).isEmpty)
             } else if let why = q.whyNot {
-                Text(why)
+                Text(schoolWords(why))
             }
         }
         if let score = q.score {
             Section("Grade") {
-                Text(q.points.map { "\(LearningScreens.figure(score)) of \(LearningScreens.figure($0))" } ?? LearningScreens.figure(score)).font(.headline)
-                if let late = q.lateWords { Text(late).font(.footnote).foregroundStyle(.secondary) }
+                Text(schoolWords(q.points.map { "\(LearningScreens.figure(score)) of \(LearningScreens.figure($0))" } ?? LearningScreens.figure(score))).font(.headline)
+                if let late = q.lateWords { Text(schoolWords(late)).font(.footnote).foregroundStyle(.secondary) }
                 if let feedback = q.feedback {
                     Text(feedback)
                     AloudButton(lines: [feedback])
@@ -353,7 +353,7 @@ struct StudentQuizView: View {
         }
         ForEach(q.past) { past in
             Section("Try \(past.number)") {
-                Text(past.words).font(.footnote).foregroundStyle(.secondary)
+                Text(schoolWords(past.words)).font(.footnote).foregroundStyle(.secondary)
                 if !past.questions.isEmpty {
                     DisclosureGroup("See your answers and the key") {
                         ForEach(Array(past.questions.enumerated()), id: \.element.id) { i, k in
@@ -378,7 +378,7 @@ struct StudentQuizView: View {
                     soon()
                 }))
             } header: {
-                Text("Question \(i + 1) · \(k.pointsWords)")
+                Text("Question \(i + 1) · \(schoolWords(k.pointsWords))")
             }
         }
         Section {
@@ -391,7 +391,7 @@ struct StudentQuizView: View {
                 Button("Keep working", role: .cancel) {}
             } message: {
                 let none = FamilyApp.unanswered(t.questions, answers)
-                Text(none.isEmpty ? "Every question has an answer." : "You haven't answered \(none.count == 1 ? "question" : "questions") \(none.map(String.init).joined(separator: ", ")).")
+                Text(schoolWords(none.isEmpty ? "Every question has an answer." : "You haven't answered \(none.count == 1 ? "question" : "questions") \(none.map(String.init).joined(separator: ", "))."))
             }
         } footer: {
             Text(saved)

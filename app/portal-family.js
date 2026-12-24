@@ -4,6 +4,7 @@
 import { esc, rpc, toast } from './ui.js';
 import { drawScreen } from './shared-screen.js';
 import { readButton } from './read-aloud.js';
+import { keepLanguage } from './brand.js';
 
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 const query = () => new URLSearchParams(location.hash.split('?')[1] || '');
@@ -14,11 +15,16 @@ const VISITOR = `You are looking at a made-up person in your own copy of the dem
 // The hash is this page's address, so the link moves the keyboard itself
 if (typeof document !== 'undefined') document.addEventListener('click', e => { if (!e.target.closest?.('[data-skip]')) return; e.preventDefault(); (document.querySelector('#cpage') || document.querySelector('.hero ~ *'))?.focus(); });
 
+// A signed-in parent's choice of language is kept on their own record too, so the school's emails and their phone follow it (0597)
+let parentHere = false;
+if (typeof document !== 'undefined') document.addEventListener('k12:lang', e => { if (parentHere && /^#\/d\/[^/]+\/family/.test(location.hash)) e.detail.wait.push(rpc('set_family_language', { p_language: e.detail.lang })); });
+
 /** A parent's page. Answers false when this address asks for the whole record on one page, or the person has no child here yet. */
 export async function familyPage({ d, s, shell, visitor }) {
   const q = query(); if (q.get('t') === 'all') return false;
   let a; try { a = await rpc('family_app'); } catch { return false; }
   const kids = a?.students || []; if (!a?.allowed || !kids.length) return false;
+  keepLanguage(a.language); parentHere = true;
   const here = location.hash, page = here.split('?')[0], again = () => location.hash.split('?')[0] === page ? familyPage({ d, s, shell, visitor }) : undefined;
   const kid = kids.find(k => k.id === q.get('s')) || kids[0], news = (a.general || []).map(g => g.screen);
   // Class and Work open from Grades and have no tab of their own

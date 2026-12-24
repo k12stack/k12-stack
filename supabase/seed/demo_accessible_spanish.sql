@@ -1,11 +1,11 @@
 -- Demo district: a class that is easy for everyone, and one with things left to add (0596); Spanish between a family and a
 -- teacher (0597). All in the Grade 3 reading class. Synthetic only; never run in a real district. Run after
--- demo_everyday_grading.sql, and again after demo_family.sql is loaded if you load that later. Safe to run again.
+-- demo_everyday_grading.sql. Safe to run again.
 insert into auth.users (id) values ('ee000000-0000-0000-0000-0000000000ad') on conflict do nothing;
 delete from demo_sessions where auth_user_id = 'ee000000-0000-0000-0000-0000000000ad';
 insert into demo_sessions (auth_user_id, persona) values ('ee000000-0000-0000-0000-0000000000ad', 'learning_teacher');
 do $seed$
-declare t uuid := 'a0000000-0000-0000-0000-000000000001'; t3 uuid := 'd0000000-0000-0000-0000-000000000012'; r3 uuid; u uuid; mountain uuid; poem uuid; r jsonb; kid uuid;
+declare t uuid := 'a0000000-0000-0000-0000-000000000001'; t3 uuid := 'd0000000-0000-0000-0000-000000000012'; r3 uuid; u uuid; mountain uuid; poem uuid; r jsonb; kid uuid; parent uuid; th uuid;
 begin
   perform set_config('k12.org', t::text, true);
   select k.id into r3 from classes k where k.org_id = t and k.name like 'Reading, Grade 3%' order by k.name limit 1;
@@ -38,6 +38,19 @@ begin
   if not (r ->> 'allowed')::boolean then raise exception 'demo reading quiz: %', r; end if;
   select e.student into kid from class_enrollments e join students s on s.id = e.student where e.class = r3 and (e.ends_on is null or e.ends_on >= current_date) order by s.last_name, s.first_name offset 3 limit 1;
   if kid is not null then perform set_read_aloud(r3, kid, true); end if;
+
+  -- A parent who reads and writes Spanish, and a teacher who reads English (0597). Each can ask for the other's words in their own
+  -- language. Stored the way the app stores them; the times are in the past.
+  select s.id, g.id into kid, parent from class_enrollments e join students s on s.id = e.student and s.status = 'enrolled' and s.first_name <> 'Mia' join student_guardians sg on sg.student = s.id and sg.active and sg.identity_verified join guardians g on g.id = sg.guardian
+   where e.class = r3 and (e.ends_on is null or e.ends_on >= current_date) and not exists (select 1 from family_threads f where f.student = s.id) order by s.last_name, s.first_name offset 4 limit 1;
+  if parent is not null then
+    update guardians set language = 'es' where id = parent;
+    insert into family_threads (student, guardian, person, created_at, last_at, last_from, family_read_at, staff_read_at, org_id)
+      values (kid, parent, t3, now() - interval '2 days', now() - interval '3 hours', 'family', now() - interval '3 hours', now() - interval '1 day', t) returning id into th;
+    insert into family_messages (thread, sent_from, guardian, person, body_enc, mark, sent_at, org_id) values
+      (th, 'staff', null, t3, sis_encrypt('Hello. Our reading log goes home every Friday. Please read together for 15 minutes and sign it. Any book is fine, in English or in Spanish.'), 'seed-es-1', now() - interval '2 days', t),
+      (th, 'family', parent, null, sis_encrypt('Buenas tardes, maestra. Anoche leímos un cuento juntos en español. ¿Dónde firmo el registro?'), 'seed-es-2', now() - interval '3 hours', t);
+  end if;
   perform set_config('k12.org', '', true); perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
 end $seed$;
 delete from demo_sessions where auth_user_id = 'ee000000-0000-0000-0000-0000000000ad';

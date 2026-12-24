@@ -12,7 +12,7 @@ export async function transferCard(box, { rpc, esc, day, pill, toast }) {
   const send = async (fn, params, said) => { try { const x = await rpc(fn, params); if (x.allowed === false) return toast(x.reason, 'bad'); toast(said(x), 'ok'); again(); } catch (e) { toast(e.message, 'bad'); } };
   const busy = kids.length && kids.every(k => reqs.some(q => q.student === k.name && ['Asked', 'Offered', 'Accepted'].includes(q.status)));
   box.innerHTML = `<section class="card famcard"><div class="cardhead"><h2>Asking for another campus</h2></div>
-    ${reqs.map(q => { const [t, tone] = SAID[q.status] || [q.status, '']; return `<div class="gradeclass"><h3>${esc(q.student)} <span class="small muted">to ${esc(q.to)}, ${esc(q.year)}</span> ${pill(t, tone)}</h3>
+    ${reqs.map(q => { const [t, tone] = SAID[q.status] || [q.status, '']; return `<div class="gradeclass"><h3>${esc(q.student)} <span class="small muted">to <span data-own>${esc(q.to)}, ${esc(q.year)}</span></span> ${pill(t, tone)}</h3>
       ${q.decision ? `<p class="small">${esc(q.decision)}</p>` : ''}${q.starts_on && ['Offered', 'Accepted'].includes(q.status) ? `<p class="small">First day at the new campus: ${esc(day(q.starts_on))}.${q.status === 'Offered' && q.answer_by ? ` Answer by ${esc(day(q.answer_by))}.` : ''}</p>` : ''}
       ${q.status === 'Offered' ? `<p><button class="primary" data-yes="${esc(q.id)}">Yes, move ${esc(q.student)}</button> <button class="ghost" data-no="${esc(q.id)}">No, stay where we are</button></p>` : ''}
       ${['Asked', 'Accepted'].includes(q.status) ? `<p><button class="linkbtn" data-back="${esc(q.id)}">Take this request back</button></p>` : ''}</div>`; }).join('')}

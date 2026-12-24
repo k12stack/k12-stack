@@ -184,7 +184,7 @@ struct CLListen: View {
                 }
                 .buttonStyle(.borderless)
                 .disabled(opening)
-                if let problem { Text(problem).font(.footnote).foregroundStyle(.secondary) }
+                if let problem { Text(schoolWords(problem)).font(.footnote).foregroundStyle(.secondary) }
             }
             .quickLookPreview($preview)
             .onChange(of: preview) { old, new in
@@ -501,13 +501,13 @@ struct FamilyMarkedWorkView: View {
     let assignment: String
 
     var body: some View {
-        SafetyPage("Marked work", closed: "This work isn't open to you.", load: { () async throws -> Classroom.StudentWork? in
+        SafetyPage(schoolWords("Marked work"), closed: schoolWords("This work isn't open to you."), load: { () async throws -> Classroom.StudentWork? in
             Classroom.StudentWork(json: try await leCall(.family_work_detail, .object(["p_student": .string(student), "p_assignment": .string(assignment)])))
         }) { w, _ in
             if !w.allowed {
-                LEClosed(text: w.reason ?? "This work isn't open to you.")
+                LEClosed(text: schoolWords(w.reason ?? "This work isn't open to you."))
             } else {
-                Section { LERow(title: w.assignment.title, detail: w.assignment.headerWords, more: w.gradeWords) }
+                Section { LERow(title: w.assignment.title, detail: schoolWords(w.assignment.headerWords), more: schoolWords(w.gradeWords)) }
                 if w.work.body != nil { Section("What they wrote") { CLRichText(text: w.work.body) } }
                 ForEach(w.work.files) { file in
                     Section { CLPages(file: file, pins: clPins(w.comments, on: file.id), press: nil, ink: w.ink) }

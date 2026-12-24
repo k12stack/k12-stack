@@ -215,7 +215,7 @@ const MAY_CALL = [
   'undo_course_import', 'my_grading_queue', 'grading_desk', 'student_work', 'return_work', 'add_work_comment',
   'remove_work_comment', 'forget_saved_comment', 'enter_scores', 'set_assignment_files', 'set_assignment_rubric',
   'my_rubrics', 'save_rubric', 'retire_rubric', 'learning_file_path', 'add_learning_file', 'my_quizzes',
-  'quiz_results', 'quiz_attempt', 'score_quiz_answer', 'allow_quiz_try', 'set_extra_time', 'set_read_aloud', 'check_class_words', 'save_file_words', 'note_file_text', 'fix_class_words', 'preview_quiz',
+  'quiz_results', 'quiz_attempt', 'score_quiz_answer', 'allow_quiz_try', 'set_extra_time', 'set_read_aloud', 'set_family_language', 'check_class_words', 'save_file_words', 'note_file_text', 'fix_class_words', 'preview_quiz',
   'check_quiz_preview', 'quiz_editor', 'save_quiz', 'my_question_banks', 'question_bank', 'save_question_bank',
   'retire_question_bank', 'save_questions', 'retire_question',
   // Everyday grading (0590 to 0592): chosen students, next steps, lateness, lowest scores, voice comments and drawings

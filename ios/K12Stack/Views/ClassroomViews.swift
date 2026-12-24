@@ -79,7 +79,7 @@ struct CLFiles: View {
                             Label {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(file.name).foregroundStyle(.primary)
-                                    Text(file.detailWords).font(.footnote).foregroundStyle(.secondary)
+                                    Text(schoolWords(file.detailWords)).font(.footnote).foregroundStyle(.secondary)
                                 }
                             } icon: {
                                 Image(systemName: file.isPicture ? "photo" : file.isPDF ? "doc.richtext" : "doc")
@@ -99,7 +99,7 @@ struct CLFiles: View {
                     }
                 }
                 if let problem {
-                    Label(problem, systemImage: "exclamationmark.triangle.fill").font(.footnote).foregroundStyle(Color.orange)
+                    Label(schoolWords(problem), systemImage: "exclamationmark.triangle.fill").font(.footnote).foregroundStyle(Color.orange)
                 }
             }
             .buttonStyle(.borderless)
@@ -160,7 +160,7 @@ struct CLPages: View {
             CLFiles(files: [file])
             if file.isPicture || file.isPDF {
                 if !loaded { ProgressView("Opening") }
-                if let problem { Text(problem).font(.footnote).foregroundStyle(.secondary) }
+                if let problem { Text(schoolWords(problem)).font(.footnote).foregroundStyle(.secondary) }
                 ForEach(Array(pages.enumerated()), id: \.offset) { index, image in
                     Image(uiImage: image)
                         .resizable()
@@ -271,9 +271,9 @@ struct CLGather: View {
     var body: some View {
         if !files.isEmpty || !links.isEmpty {
             Section("With it") {
-                ForEach(files) { file in LERow(title: file.name, detail: file.detailWords) }
+                ForEach(files) { file in LERow(title: file.name, detail: schoolWords(file.detailWords)) }
                     .onDelete { files.remove(atOffsets: $0) }
-                ForEach(links, id: \.self) { link in LERow(title: link.label, detail: "Link") }
+                ForEach(links, id: \.self) { link in LERow(title: link.label, detail: schoolWords("Link")) }
                     .onDelete { links.remove(atOffsets: $0) }
             }
         }
@@ -300,7 +300,7 @@ struct CLGather: View {
             }
             .disabled(address.isEmpty)
             if let problem {
-                Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange)
+                Label(schoolWords(problem), systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange)
             }
         } header: {
             Text("Add a link")

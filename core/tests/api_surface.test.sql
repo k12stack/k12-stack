@@ -1751,6 +1751,7 @@ begin
     ('set_district_jurisdiction(p_jurisdiction text, p_reference text)'),
     ('set_drop_lowest(p_category uuid, p_drop integer)'),
     ('set_extra_time(p_class uuid, p_student uuid, p_percent integer)'),
+    ('set_family_language(p_language text)'),
     ('set_forecast_assumption(p_plan text, p_key text, p_years text, p_value numeric, p_source text)'),
     ('set_forecast_opening(p_plan text, p_amount numeric, p_source text)'),
     ('set_grading_period_status(p_id uuid, p_status text)'),

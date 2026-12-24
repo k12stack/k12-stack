@@ -56,7 +56,7 @@ struct RecordFilesSection: View {
                 .accessibilityHint(file.canOpen ? "Opens the file" : "")
             }
             if let problem {
-                Label(problem, systemImage: "exclamationmark.triangle.fill")
+                Label(schoolWords(problem), systemImage: "exclamationmark.triangle.fill")
                     .foregroundStyle(.orange)
             }
         } header: {

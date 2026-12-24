@@ -15,14 +15,14 @@ const text = v => richText(v).replace(/^<div class="rich"><p>([\s\S]*)<\/p><\/di
 function inputs(q, a) {
   const n = esc(q.id);
   switch (q.kind) {
-    case 'choice': return list(q.choices).map(c => `<label class="qopt"><input type="radio" name="${n}" value="${esc(c.id)}" ${a === c.id ? 'checked' : ''}><span>${text(c.text)}</span></label>`).join('');
+    case 'choice': return list(q.choices).map(c => `<label class="qopt"><input type="radio" name="${n}" value="${esc(c.id)}" ${a === c.id ? 'checked' : ''}><span data-own>${text(c.text)}</span></label>`).join('');
     case 'true_false': return [[true, 'True'], [false, 'False']].map(([v, t]) => `<label class="qopt"><input type="radio" name="${n}" value="${v}" ${a === v ? 'checked' : ''}><span>${t}</span></label>`).join('');
-    case 'multi': return `<p class="small muted">Pick every one that is right.</p>` + list(q.choices).map(c => `<label class="qopt"><input type="checkbox" name="${n}" value="${esc(c.id)}" ${list(a).includes(c.id) ? 'checked' : ''}><span>${text(c.text)}</span></label>`).join('');
+    case 'multi': return `<p class="small muted">Pick every one that is right.</p>` + list(q.choices).map(c => `<label class="qopt"><input type="checkbox" name="${n}" value="${esc(c.id)}" ${list(a).includes(c.id) ? 'checked' : ''}><span data-own>${text(c.text)}</span></label>`).join('');
     case 'number': return `<label class="qline">Your answer<input type="text" name="${n}" inputmode="text" autocomplete="off" value="${esc(a ?? '')}"></label>`;
     case 'blank': return Array.from({ length: blanks(q) }, (_, i) => `<label class="qline">Blank ${i + 1}<input type="text" name="${n}" autocomplete="off" value="${esc(list(a)[i] ?? '')}"></label>`).join('');
-    case 'match': return list(q.choices).map(c => `<label class="qline"><span>${text(c.text)}</span><select name="${n}" data-left="${esc(c.id)}"><option value="">Choose</option>${list(q.options).map(o => `<option value="${esc(o.id)}" ${a?.[c.id] === o.id ? 'selected' : ''}>${esc(o.text)}</option>`).join('')}</select></label>`).join('');
+    case 'match': return list(q.choices).map(c => `<label class="qline"><span data-own>${text(c.text)}</span><select name="${n}" data-left="${esc(c.id)}"><option value="">Choose</option>${list(q.options).map(o => `<option value="${esc(o.id)}" ${a?.[c.id] === o.id ? 'selected' : ''} data-own>${esc(o.text)}</option>`).join('')}</select></label>`).join('');
     case 'order': { const by = Object.fromEntries(list(q.choices).map(c => [c.id, c])), order = list(a).length === list(q.choices).length ? list(a) : list(q.choices).map(c => c.id);
-      return `<p class="small muted">Move each one up or down until the order is right.</p><ol class="qorder" data-order="${n}" ${list(a).length ? 'data-touched="1"' : ''}>${order.map(id => by[id] ? `<li data-id="${esc(id)}"><span>${text(by[id].text)}</span>
+      return `<p class="small muted">Move each one up or down until the order is right.</p><ol class="qorder" data-order="${n}" ${list(a).length ? 'data-touched="1"' : ''}>${order.map(id => by[id] ? `<li data-id="${esc(id)}"><span data-own>${text(by[id].text)}</span>
         <button type="button" class="ghost sm" data-up aria-label="Move ${esc(by[id].text)} up">Up</button><button type="button" class="ghost sm" data-down aria-label="Move ${esc(by[id].text)} down">Down</button></li>` : '').join('')}</ol>`; }
     default: return `<label class="qline full">Your answer<textarea name="${n}" rows="6">${esc(a ?? '')}</textarea></label>`;
   }
@@ -71,13 +71,15 @@ export function answerWords(q, a) {
     default: return String(a);
   }
 }
+// An answer is the student's or the teacher's own words, never put in Spanish, except the words this file writes itself
+const theirs = (q, a) => a == null || a === '' || (Array.isArray(a) && !a.length) || ['true_false', 'number'].includes(q.kind) ? '' : 'data-own';
 /** A marked question. The key shows when the server sent it. */
 export function questionMarked(q, n, a, extra = '') {
   const m = q.mark, got = m?.points, key = q.answer, hasKey = q.kind !== 'essay' && q.answer != null;
   const right = got != null && +got >= +q.points;
   return `<section class="qbox marked ${got == null ? '' : right ? 'right' : +got > 0 ? 'part' : 'wrong'}"><p class="qtop"><b>${n}.</b> <span>${got == null ? 'Waiting for a mark' : `${right ? 'Right' : +got > 0 ? 'Partly right' : 'Not right'} · ${+got} of ${pts(q.points)}`}</span></p>
     <div class="qprompt">${richText(shownPrompt(q))}</div>${fileList(q.files)}
-    <p><span class="small muted">Answer</span><br>${esc(answerWords(q, a)).replace(/\n/g, '<br>')}</p>
-    ${hasKey && !right ? `<p><span class="small muted">Right answer</span><br>${esc(answerWords(q, key))}</p>` : ''}
-    ${q.feedback && q.kind !== 'essay' ? `<p class="small">${esc(q.feedback)}</p>` : ''}${m?.note ? `<p class="small"><b>Note:</b> ${esc(m.note)}</p>` : ''}${extra}</section>`;
+    <p><span class="small muted">Answer</span><br><span ${theirs(q, a)}>${esc(answerWords(q, a)).replace(/\n/g, '<br>')}</span></p>
+    ${hasKey && !right ? `<p><span class="small muted">Right answer</span><br><span ${theirs(q, key)}>${esc(answerWords(q, key))}</span></p>` : ''}
+    ${q.feedback && q.kind !== 'essay' ? `<p class="small" data-own>${esc(q.feedback)}</p>` : ''}${m?.note ? `<p class="small"><b>Note:</b> <span data-own>${esc(m.note)}</span></p>` : ''}${extra}</section>`;
 }
