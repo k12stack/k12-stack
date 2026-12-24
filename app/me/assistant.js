@@ -28,10 +28,14 @@ export function datesIn(text, today = new Date()) {
   }
   return out.sort();
 }
+// A question whose two choices are yes and no. The labels' own words don't count one by one, because "a sub is needed" shares
+// more words with "No sub needed" and means the opposite. Nothing plain said means the question is asked (as Understand.swift).
+const yesNo = cs => cs?.length === 2 && cs.some(c => low(c.value) === 'yes') && cs.some(c => low(c.value) === 'no');
 /** The choice a person means: its exact label or value, a label that holds their words, or the most words in common. */
 export function pick(choices, text) {
   const t = low(text).trim(); if (!t) return null;
   const exact = choices.find(c => low(c.label) === t || low(c.value) === t); if (exact) return exact;
+  if (yesNo(choices)) { const said = /^(yes|yep|yeah|sure|s[ií])(?![a-zà-ÿ])/.test(t) ? 'yes' : /^(no|nope|nah)(?![a-z])/.test(t) ? 'no' : ''; return choices.find(c => low(c.value) === said) || null; }
   const words = t.split(/[^a-z0-9]+/).filter(w => w.length > 2);
   const scored = choices.map(c => ({ c, n: words.filter(w => has(c.label, w)).length })).filter(x => x.n > 0).sort((a, b) => b.n - a.n);
   return scored.length && (scored.length === 1 || scored[0].n > scored[1].n) ? scored[0].c : null;
@@ -65,7 +69,7 @@ const sorry = t => /\b(cold|freezing|chilly)\b/i.test(t) ? "I'm sorry it's cold 
 export function extract(proc, text, choices, today = new Date()) {
   const f = {}, keys = new Set(proc.facts.map(x => x.key)), t = String(text);
   for (const x of proc.facts) {
-    if (x.kind === 'choice' && choices[x.key]?.length) { const hit = choices[x.key].filter(c => has(t, low(c.label)) || low(c.label).split(/\s+/).filter(w => w.length > 3).some(w => has(t, w)));
+    if (x.kind === 'choice' && choices[x.key]?.length) { const hit = choices[x.key].filter(c => has(t, low(c.label)) || !yesNo(choices[x.key]) && low(c.label).split(/\s+/).filter(w => w.length > 3).some(w => has(t, w)));
       if (hit.length === 1) f[x.key] = hit[0].value; }
     if (x.kind === 'number') { const m = t.match(/\$\s*([\d,]+(?:\.\d+)?)|([\d,]+(?:\.\d+)?)\s*(?:dollars|bucks)/i); if (m) f[x.key] = (m[1] || m[2]).replace(/,/g, ''); }
   }

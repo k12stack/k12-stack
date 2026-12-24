@@ -1,5 +1,5 @@
 // The window where somebody decides: the facts, a recommendation, what it rests on, and each choice.
-import { esc, pill, rec, openDialog, closeDialog } from './ui.js';
+import { esc, pill, rec, openDialog, closeDialog, decidesWith } from './ui.js';
 
 /** A decision with its reasons on screen: the facts, a recommendation, what it rests on, and each choice.
  *  facts [[label, html]] · rec {verdict, tone, summary, reasons} · basis [{kind, cite, text, note, verified}] ·
@@ -23,3 +23,4 @@ export function decide(title, { facts = [], rec: r, basis = [], options = [] }) 
     d.querySelectorAll('[data-opt]').forEach(b => b.addEventListener('click', () => options[+b.dataset.opt].run()));
   });
 }
+decidesWith(decide);
