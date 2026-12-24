@@ -6,7 +6,7 @@
 --
 -- A child here has no account: no e-mail, no phone, no password, no sign-in with any company, and no Supabase user. They hold a
 -- class session token instead, made when their badge is scanned or their picture is tapped on a device their teacher opened.
--- The token is a long random word whose hash is kept in picture_sessions. Only the picture_* functions in this file read it,
+-- The token is a long random word whose hash is kept in picture_sessions. Only the public_picture_* functions in this file read it,
 -- and each one looks at the switch, the hours, the class, the grade and the badge again. current_student_id() is not touched and
 -- never answers for a token, so every ordinary student function, table and file goes on refusing a child who came in this way.
 
@@ -79,7 +79,7 @@ end $$;
 -- Pictures that are the same for every district: an animal or a thing, a word for it, and never a photo of a child. The second
 -- list is what a picture password is made of.
 create function _picture_icons() returns table (key text, icon text, en text, es text, sort int) language sql immutable set search_path = public as $$
-  select v.key, v.icon, v.en, v.es, v.sort::int from (values
+  select v.key, v.icon, v.en, v.es, (row_number() over ())::int from (values
     ('dog', '🐶', 'Dog', 'Perro'), ('cat', '🐱', 'Cat', 'Gato'), ('rabbit', '🐰', 'Rabbit', 'Conejo'), ('bear', '🐻', 'Bear', 'Oso'), ('fox', '🦊', 'Fox', 'Zorro'),
     ('panda', '🐼', 'Panda', 'Panda'), ('lion', '🦁', 'Lion', 'León'), ('tiger', '🐯', 'Tiger', 'Tigre'), ('frog', '🐸', 'Frog', 'Rana'), ('chick', '🐥', 'Chick', 'Pollito'),
     ('penguin', '🐧', 'Penguin', 'Pingüino'), ('duck', '🦆', 'Duck', 'Pato'), ('owl', '🦉', 'Owl', 'Búho'), ('bee', '🐝', 'Bee', 'Abeja'), ('butterfly', '🦋', 'Butterfly', 'Mariposa'),
@@ -88,13 +88,13 @@ create function _picture_icons() returns table (key text, icon text, en text, es
     ('dinosaur', '🦕', 'Dinosaur', 'Dinosaurio'), ('giraffe', '🦒', 'Giraffe', 'Jirafa'), ('zebra', '🦓', 'Zebra', 'Cebra'), ('koala', '🐨', 'Koala', 'Koala'), ('hedgehog', '🦔', 'Hedgehog', 'Erizo'),
     ('squirrel', '🐿️', 'Squirrel', 'Ardilla'), ('parrot', '🦜', 'Parrot', 'Loro'), ('crab', '🦀', 'Crab', 'Cangrejo'), ('swan', '🦢', 'Swan', 'Cisne'), ('kangaroo', '🦘', 'Kangaroo', 'Canguro'),
     ('tree', '🌳', 'Tree', 'Árbol'), ('rainbow', '🌈', 'Rainbow', 'Arcoíris'), ('strawberry', '🍓', 'Strawberry', 'Fresa'), ('banana', '🍌', 'Banana', 'Plátano'), ('cloud', '☁️', 'Cloud', 'Nube')
-  ) with ordinality v(key, icon, en, es, sort)
+  ) v(key, icon, en, es)
 $$;
 create function _picture_words() returns table (key text, icon text, en text, es text, sort int) language sql immutable set search_path = public as $$
-  select v.key, v.icon, v.en, v.es, v.sort::int from (values
+  select v.key, v.icon, v.en, v.es, (row_number() over ())::int from (values
     ('apple', '🍎', 'Apple', 'Manzana'), ('ball', '⚽', 'Ball', 'Pelota'), ('car', '🚗', 'Car', 'Carro'), ('boat', '⛵', 'Boat', 'Barco'), ('train', '🚂', 'Train', 'Tren'), ('rocket', '🚀', 'Rocket', 'Cohete'),
     ('balloon', '🎈', 'Balloon', 'Globo'), ('star', '⭐', 'Star', 'Estrella'), ('moon', '🌙', 'Moon', 'Luna'), ('sun', '☀️', 'Sun', 'Sol'), ('flower', '🌻', 'Flower', 'Flor'), ('key', '🔑', 'Key', 'Llave')
-  ) with ordinality v(key, icon, en, es, sort)
+  ) v(key, icon, en, es)
 $$;
 
 create table picture_classes (
@@ -124,7 +124,7 @@ create table picture_students (
 );
 select _org_table('picture_students');
 create unique index picture_students_one on picture_students (org_id, class, student);
-create unique index picture_students_icon on picture_students (org_id, class, icon) deferrable initially immediate;
+alter table picture_students add constraint picture_students_icon unique (org_id, class, icon) deferrable initially immediate;   -- two children can trade pictures in one step
 create index on picture_students (student);
 
 -- A badge's secret is kept twice: as a hash, to find it, and sealed with the district's key, to print it again.
@@ -185,6 +185,7 @@ create table picture_tries (
   student  uuid references students(id),
   device   uuid references picture_devices(id),
   who      text,
+  code     text,                                     -- a hash of the code tried, so one wrong badge scanned ten times is one
   why      text not null check (length(why) between 1 and 200),
   at       timestamptz not null default now()
 );
@@ -193,6 +194,7 @@ create index on picture_tries (org_id, at);
 create index on picture_tries (class);
 create index on picture_tries (device);
 
+select _legal_hold_guard_on('picture_students'), _legal_hold_guard_on('picture_badges'), _legal_hold_guard_on('picture_devices'), _legal_hold_guard_on('picture_sessions'), _legal_hold_guard_on('picture_tries');
 revoke all on picture_classes, picture_students, picture_badges, picture_devices, picture_sessions, picture_tries from authenticated, anon;
 
 -- A child's own recording is not like other work: its teachers and its family, and nobody else, until the day it closes
@@ -235,7 +237,7 @@ begin
   return b;
 end $$;
 create function _picture_new_password() returns bytea language sql volatile security definer set search_path = public as $$
-  select sis_encrypt((select string_agg(key, ' ') from (select key from _picture_words() order by gen_random_uuid() limit 2) x))
+  select sis_encrypt((select string_agg(key, ' ' order by key) from (select key from _picture_words() order by gen_random_uuid() limit 2) x))
 $$;
 
 -- May this student use this class this way, today? Asked at every step, so a change anywhere shuts the door at once.
@@ -287,10 +289,9 @@ create function _picture_wall(p_token text) returns boolean language plpgsql sec
 declare o uuid;
 begin
   if coalesce(p_token, '') !~ '^[0-9a-f]{96}$' then return false; end if;
-  select id into o from organizations where id = left(p_token, 32)::uuid and status = 'Active';
-  if o is null then return false; end if;
+  o := left(p_token, 32)::uuid;
   perform set_config('k12.org', o::text, true);
-  return true;
+  return exists (select 1 from organizations where id = o and status = 'Active');
 end $$;
 create function _picture_device(p_token text) returns picture_devices language plpgsql security definer set search_path = public as $$
 declare d picture_devices; was text := coalesce(current_setting('k12.org', true), '');
@@ -299,8 +300,8 @@ begin
     select * into d from picture_devices where token_hash = _picture_hash('device', p_token);
     if d.id is not null and d.closed_at is null and d.ends_at > now() and exists (select 1 from picture_classes k where k.class = d.class and k.open)
        and _picture_shut((select campus from classes where id = d.class)) is null then return d; end if;
-    perform set_config('k12.org', was, true);
   end if;
+  perform set_config('k12.org', was, true);
   return null;
 end $$;
 -- The child a token stands for, checked from the ground up. Null, and the wall put back, when it is worth nothing now.
@@ -313,8 +314,8 @@ begin
        and _picture_shut((select campus from classes where id = s.class)) is null
        and (s.badge is null or exists (select 1 from picture_badges b where b.id = s.badge and b.stopped_at is null))
        and (s.device is null or exists (select 1 from picture_devices d where d.id = s.device and d.closed_at is null and d.ends_at > now())) then return s; end if;
-    perform set_config('k12.org', was, true);
   end if;
+  perform set_config('k12.org', was, true);
   return null;
 end $$;
 create function _picture_over() returns jsonb language sql immutable set search_path = public as $$ select jsonb_build_object('allowed', false, 'over', true, 'reason', 'Time to sign in again.') $$;
@@ -333,7 +334,7 @@ end $$;
 -- 4. The door. No sign-in is needed to call these: the badge, the device and the session are what they check.
 -- ===========================================================================
 -- The pictures of the class, on a device its teacher opened. Pictures and words, and a first name when the district shows names.
-create function picture_faces(p_device text) returns jsonb language plpgsql security definer set search_path = public as $$
+create function public_picture_faces(p_device text) returns jsonb language plpgsql security definer set search_path = public as $$
 declare d picture_devices := _picture_device(p_device);
 begin
   if d.id is null then return jsonb_build_object('allowed', false, 'over', true, 'reason', 'Ask your teacher to open the class on this device.'); end if;
@@ -343,7 +344,7 @@ begin
       from picture_students x join _picture_icons() i on i.key = x.icon join students s on s.id = x.student where x.class = d.class and _picture_may(d.class, x.student)) else '[]'::jsonb end);
 end $$;
 
-create function picture_tap(p_device text, p_icon text, p_password text[] default null) returns jsonb language plpgsql security definer set search_path = public as $$
+create function public_picture_tap(p_device text, p_icon text, p_password text[] default null) returns jsonb language plpgsql security definer set search_path = public as $$
 declare d picture_devices := _picture_device(p_device); x picture_students; k picture_classes; left_ int;
 begin
   if d.id is null then return jsonb_build_object('allowed', false, 'over', true, 'reason', 'Ask your teacher to open the class on this device.'); end if;
@@ -351,14 +352,15 @@ begin
   select * into x from picture_students where class = d.class and icon = p_icon for update;
   if not k.tap or x.id is null or not _picture_may(d.class, x.student) then return jsonb_build_object('allowed', false, 'reason', 'Ask your teacher for help.'); end if;
   if x.locked_at is not null then return jsonb_build_object('allowed', false, 'locked', true, 'reason', 'Ask your teacher for help. They can open your picture again.'); end if;
-  if k.password and x.password is not null then
+  if k.password then
+    if x.password is null then return jsonb_build_object('allowed', false, 'reason', 'Ask your teacher for help.'); end if;
     if p_password is null then
       return jsonb_build_object('allowed', true, 'needs', true, 'pictures', (select jsonb_agg(jsonb_build_object('key', key, 'icon', icon, 'en', en, 'es', es) order by gen_random_uuid()) from _picture_words()));
     end if;
     if x.wrong >= 3 and x.wrong_at > now() - interval '30 seconds' then
       return jsonb_build_object('allowed', false, 'wait', 30, 'reason', 'Wait a little, then try again.');
     end if;
-    if array_to_string(p_password, ' ') is distinct from _picture_open_secret(x.password) then
+    if (select string_agg(w, ' ' order by w) from (select distinct w from unnest(p_password) w) y) is distinct from _picture_open_secret(x.password) then
       update picture_students set wrong = wrong + 1, wrong_at = now(), locked_at = case when wrong + 1 >= 6 then now() end where id = x.id returning wrong into left_;
       insert into picture_tries (kind, class, student, device, why) values ('picture', d.class, x.student, d.id, 'The two pictures were not right');
       perform write_audit('learning.picture.sign_in', 'Denied', format('student %s, class %s, wrong pictures, %s in a row', x.student, d.class, left_));
@@ -373,47 +375,54 @@ begin
   return _picture_let_in(d.class, x.student, 'picture', null, d.id);
 end $$;
 
--- A badge: on a device the teacher opened, or on a child's own school device. Wrong ones are counted by device, or by where they
--- came from: after five, one try each half minute; after ten the device closes, and elsewhere that place is shut out for an hour.
-create function picture_badge(p_code text, p_device text default null) returns jsonb language plpgsql security definer set search_path = public as $$
-declare d picture_devices; code text := upper(regexp_replace(left(coalesce(p_code, ''), 200), '[^A-Za-z0-9]', '', 'g')); o uuid; b picture_badges; shut text; from_ text; wrong_ int; last_ timestamptz; why_ text;
+-- A badge: on a device the teacher opened, or on a child's own school device. What slows and stops someone is trying many
+-- codes: different ones, shaped like a badge, that no badge has. One old badge scanned ten times is one badge, and a class full
+-- of old badges is not somebody guessing. They are counted by device, or by where they came from: after five in an hour, one
+-- try each half minute; after ten the device closes and the teachers are told, and anywhere else that place is shut out until
+-- the hour has passed.
+create function public_picture_badge(p_code text, p_device text default null) returns jsonb language plpgsql security definer set search_path = public as $$
+declare d picture_devices; code text := upper(regexp_replace(left(coalesce(p_code, ''), 200), '[^A-Za-z0-9]', '', 'g')); o uuid; b picture_badges; shut text; from_ text; wrong_ int; last_ timestamptz; why_ text; hash_ text;
 begin
   if nullif(p_device, '') is not null then
     d := _picture_device(p_device);
     if d.id is null then return jsonb_build_object('allowed', false, 'over', true, 'reason', 'Ask your teacher to open the class on this device.'); end if;
   end if;
-  if code ~ '^K12P[0-9A-F]{32}[A-Z2-9]{32}$' then select id into o from organizations where id = lower(substr(code, 5, 32))::uuid and status = 'Active'; end if;
+  -- Anything else a camera or a scanner may read (a book, a snack) is not a badge, and not somebody guessing
+  if code !~ '^K12P[0-9A-F]{32}[A-Z2-9]{32}$' then return jsonb_build_object('allowed', false, 'reason', 'That is not a class badge. Ask your teacher.'); end if;
+  o := lower(substr(code, 5, 32))::uuid; hash_ := _picture_hash('badge', substr(code, 37));
   if d.id is null then
-    -- Not a badge of any district here: nothing to look up, and nobody's to log
-    if o is null then return jsonb_build_object('allowed', false, 'reason', 'That is not a class badge. Ask your teacher.'); end if;
     perform set_config('k12.org', o::text, true);
-    if not _picture_on() then return jsonb_build_object('allowed', false, 'reason', 'Picture sign-in is not turned on in this district.'); end if;
+    if not exists (select 1 from organizations where id = o and status = 'Active') or not _picture_on() then
+      perform set_config('k12.org', '', true);
+      return jsonb_build_object('allowed', false, 'reason', 'That badge isn''t for here. Ask your teacher.');
+    end if;
     from_ := _picture_from();
   end if;
   perform pg_advisory_xact_lock(hashtextextended('picture ' || coalesce(d.id::text, from_), 0));
-  delete from picture_tries where at < now() - interval '30 days';
-  select count(*), max(at) into wrong_, last_ from picture_tries where kind = 'badge' and at > now() - interval '1 hour' and (case when d.id is not null then device = d.id else device is null and who = from_ end);
+  select count(distinct t.code), max(t.at) into wrong_, last_ from picture_tries t where t.kind = 'badge' and t.code is not null and t.at > now() - interval '1 hour'
+     and (case when d.id is not null then t.device = d.id else t.device is null and t.who = from_ end);
   if d.id is null and wrong_ >= 10 then return jsonb_build_object('allowed', false, 'stopped', true, 'reason', 'Too many badges were tried here. Ask your teacher.'); end if;
   if wrong_ >= 5 and last_ > now() - interval '30 seconds' then return jsonb_build_object('allowed', false, 'wait', 30, 'reason', 'Wait a little, then try again.'); end if;
 
-  if o is not null and o = current_org() then select * into b from picture_badges where secret_hash = _picture_hash('badge', substr(code, 37)); end if;
+  if o = current_org() then select * into b from picture_badges where secret_hash = hash_; end if;
   why_ := case when b.id is null then 'No badge has that code' when b.stopped_at is not null then 'A badge that was replaced or stopped'
                when d.id is not null and d.class <> b.class then 'A badge for another class' end;
   if why_ is not null then
-    insert into picture_tries (kind, class, student, device, who, why) values ('badge', coalesce(d.class, b.class), b.student, d.id, from_, why_);
+    insert into picture_tries (kind, class, student, device, who, code, why) values ('badge', coalesce(d.class, b.class), b.student, d.id, from_, case when b.id is null then hash_ end, why_);
     perform write_audit('learning.picture.sign_in', 'Denied', concat_ws(', ', 'badge', why_, 'class ' || coalesce(d.class, b.class)));
     if b.stopped_at is not null and (b.told_at is null or b.told_at < now() - interval '1 hour') then
       update picture_badges set told_at = now() where id = b.id;
       perform _picture_tell(b.class, format('Someone tried an old badge, the %s one. It did not open anything.', coalesce((select lower(i.en) from picture_students x join _picture_icons() i on i.key = x.icon where x.class = b.class and x.student = b.student), 'replaced')));
     end if;
-    if d.id is not null and wrong_ + 1 >= 10 then
+    if b.id is null then select count(distinct t.code) into wrong_ from picture_tries t where t.kind = 'badge' and t.code is not null and t.at > now() - interval '1 hour' and (case when d.id is not null then t.device = d.id else t.device is null and t.who = from_ end); end if;
+    if d.id is not null and wrong_ >= 10 then
       update picture_devices set closed_at = now(), why = 'Too many wrong badges' where id = d.id;
       update picture_sessions set ended_at = now() where device = d.id and ended_at is null;
       perform _picture_tell(d.class, 'Ten wrong badges were tried on a class device, so it closed. Open the class on it again when you have looked.');
       return jsonb_build_object('allowed', false, 'over', true, 'reason', 'Too many badges were tried here. Ask your teacher.');
     end if;
-    return jsonb_build_object('allowed', false, 'wait', case when wrong_ + 1 >= 5 then 30 end,
-      'reason', case when b.stopped_at is not null then 'This badge was replaced. Ask your teacher for your new one.' when b.id is not null then 'This badge is for another class. Ask your teacher.' else 'That badge didn''t work. Ask your teacher.' end);
+    return jsonb_strip_nulls(jsonb_build_object('allowed', false, 'wait', case when b.id is null and wrong_ >= 5 then 30 end,
+      'reason', case when b.stopped_at is not null then 'This badge was replaced. Ask your teacher for your new one.' when b.id is not null then 'This badge is for another class. Ask your teacher.' else 'That badge didn''t work. Ask your teacher.' end));
   end if;
   shut := _picture_shut((select campus from classes where id = b.class));
   if shut is not null then return jsonb_build_object('allowed', false, 'reason', shut); end if;
@@ -439,7 +448,9 @@ create function _picture_work(p_class uuid, p_student uuid) returns setof assign
   select a.* from assignments a left join submissions s on s.assignment = a.id and s.student = p_student, (select (now() at time zone _tz())::date as day) t
    where a.class = p_class and a.status = 'published' and _open_to(a, p_student) and _picture_no(a) is null and _work_state(a.id, p_student) not in ('excused')
      and (_due_for(a.id, p_student) is null or _due_for(a.id, p_student) >= now() or a.late_allowed)
-     and ((_due_for(a.id, p_student) at time zone _tz())::date = t.day or (coalesce(a.publish_at, a.created_at) at time zone _tz())::date = t.day or (s.redo and (s.returned_at at time zone _tz())::date = t.day))
+     -- A made-up district's work was dated the day it was made, so all of it shows there
+     and (exists (select 1 from organizations where id = current_org() and kind <> 'district')
+       or (_due_for(a.id, p_student) at time zone _tz())::date = t.day or (coalesce(a.publish_at, a.created_at) at time zone _tz())::date = t.day or (s.redo and (s.returned_at at time zone _tz())::date = t.day))
    order by _due_for(a.id, p_student) nulls last, a.created_at, a.id limit 20
 $$;
 create function _picture_done(p_assignment uuid, p_student uuid) returns boolean language sql stable security definer set search_path = public as $$
@@ -452,7 +463,7 @@ create function _picture_pics(p_files jsonb) returns jsonb language sql stable s
    where f.ext in ('png', 'jpg', 'jpeg', 'webp', 'gif') and f.student is null
 $$;
 
-create function picture_today(p_session text) returns jsonb language plpgsql security definer set search_path = public as $$
+create function public_picture_today(p_session text) returns jsonb language plpgsql security definer set search_path = public as $$
 declare s picture_sessions := _picture_child(p_session); x picture_students;
 begin
   if s.id is null then return _picture_over(); end if;
@@ -469,7 +480,7 @@ begin
 end $$;
 
 -- One picture to show: a file of the class that is on a piece of today's work, or on a question of a quiz they have open
-create function picture_file(p_session text, p_file uuid) returns jsonb language plpgsql security definer set search_path = public as $$
+create function public_picture_file(p_session text, p_file uuid) returns jsonb language plpgsql security definer set search_path = public as $$
 declare s picture_sessions := _picture_child(p_session); f learning_files; ref jsonb := jsonb_build_array(jsonb_build_object('id', p_file));
 begin
   if s.id is null then return _picture_over(); end if;
@@ -483,7 +494,7 @@ end $$;
 
 -- Something a child made: a photo of the page, a drawing or their voice. Called once for its place and, when it is stored there,
 -- once more to write it down. Only the picture-files function can store it (it has the key), and only at the place given here.
-create function picture_add(p_session text, p_item uuid, p_kind text, p_ext text, p_sha256 text, p_bytes bigint, p_seconds int default null) returns jsonb language plpgsql security definer set search_path = public as $$
+create function public_picture_add(p_session text, p_item uuid, p_kind text, p_ext text, p_sha256 text, p_bytes bigint, p_seconds int default null) returns jsonb language plpgsql security definer set search_path = public as $$
 declare s picture_sessions := _picture_child(p_session); a assignments; x text := lower(coalesce(p_ext, '')); at_ text; f learning_files; days int := greatest(1, least(180, coalesce((_setting('lms_picture_voice_days') #>> '{}')::numeric, 14)))::int; n int;
 begin
   if s.id is null then return _picture_over(); end if;
@@ -494,7 +505,7 @@ begin
     return refuse('learning.picture.add', 'That isn''t turned on here.', coalesce(p_kind, '') || ', student ' || s.student);
   end if;
   if coalesce(p_sha256, '') !~ '^[0-9a-f]{64}$' or not (x = any (case p_kind when 'photo' then array['jpg'] when 'drawing' then array['png'] else array['wav', 'm4a'] end))
-     or coalesce(p_bytes, 0) not between 1 and case p_kind when 'voice' then 3 * 1048576 else 8 * 1048576 end or (p_kind = 'voice' and coalesce(p_seconds, 0) not between 1 and 60) then
+     or coalesce(p_bytes, 0) not between 1 and (case p_kind when 'voice' then 3 * 1048576 else 8 * 1048576 end) or (p_kind = 'voice' and coalesce(p_seconds, 0) not between 1 and 60) then
     return jsonb_build_object('allowed', false, 'reason', 'That didn''t work. Try again.');
   end if;
   at_ := concat_ws('/', current_org(), s.class, 'work', a.id, s.student, p_sha256 || '.' || x);
@@ -510,7 +521,7 @@ begin
   return jsonb_build_object('allowed', true, 'stored', true, 'id', f.id);
 end $$;
 
-create function picture_turn_in(p_session text, p_item uuid, p_files uuid[]) returns jsonb language plpgsql security definer set search_path = public as $$
+create function public_picture_turn_in(p_session text, p_item uuid, p_files uuid[]) returns jsonb language plpgsql security definer set search_path = public as $$
 declare s picture_sessions := _picture_child(p_session); a assignments; b submissions; due timestamptz; fixing boolean; is_late boolean; f jsonb; rc text;
 begin
   if s.id is null then return _picture_over(); end if;
@@ -537,7 +548,7 @@ begin
 end $$;
 
 -- A quiz a child taps through: the questions, with no key, and never a score back
-create function picture_quiz(p_session text, p_item uuid) returns jsonb language plpgsql security definer set search_path = public as $$
+create function public_picture_quiz(p_session text, p_item uuid) returns jsonb language plpgsql security definer set search_path = public as $$
 declare s picture_sessions := _picture_child(p_session); a assignments; z quizzes; t quiz_attempts; used int;
 begin
   if s.id is null then return _picture_over(); end if;
@@ -557,7 +568,7 @@ begin
       'choices', case when q ->> 'kind' = 'choice' then (select jsonb_agg(jsonb_build_object('id', c -> 'id', 'words', c ->> 'text') order by m) from jsonb_array_elements(_question_shown(q) -> 'choices') with ordinality y(c, m)) end)) order by n)
     from jsonb_array_elements(t.paper) with ordinality e(q, n)));
 end $$;
-create function picture_quiz_in(p_session text, p_item uuid, p_answers jsonb) returns jsonb language plpgsql security definer set search_path = public as $$
+create function public_picture_quiz_in(p_session text, p_item uuid, p_answers jsonb) returns jsonb language plpgsql security definer set search_path = public as $$
 declare s picture_sessions := _picture_child(p_session); t quiz_attempts; missing_ int;
 begin
   if s.id is null then return _picture_over(); end if;
@@ -572,7 +583,7 @@ begin
   perform write_audit('learning.picture.turn_in', 'Allowed', format('student %s, quiz %s', s.student, p_item));
   return jsonb_build_object('allowed', true);
 end $$;
-create function picture_bye(p_session text) returns jsonb language plpgsql security definer set search_path = public as $$
+create function public_picture_bye(p_session text) returns jsonb language plpgsql security definer set search_path = public as $$
 declare s picture_sessions := _picture_child(p_session);
 begin
   if s.id is not null then update picture_sessions set ended_at = now() where id = s.id; end if;
@@ -582,17 +593,12 @@ end $$;
 -- ===========================================================================
 -- 6. A child's recording goes on its last day
 -- ===========================================================================
--- For the picture-files function, started by the schedule with the shared secret: what is past its day and not under a hold
-create function _picture_recordings_due() returns jsonb language plpgsql security definer set search_path = public as $$
-declare o uuid; out_ jsonb := '[]';
+-- For the picture-files function: what is past its day in one district and not under a hold
+create function _picture_recordings_due(p_org uuid) returns jsonb language plpgsql security definer set search_path = public as $$
 begin
-  for o in select id from organizations loop
-    perform set_config('k12.org', o::text, true);
-    out_ := out_ || coalesce((select jsonb_agg(jsonb_build_object('org', o, 'id', f.id, 'path', f.path)) from (select * from learning_files where child_voice and delete_after <= now() order by delete_after limit 200) f
-      where cardinality(_holds_on('learning_files', f.id::text, to_jsonb(f))) = 0), '[]');
-  end loop;
-  perform set_config('k12.org', '', true);
-  return out_;
+  perform set_config('k12.org', p_org::text, true);
+  return (select coalesce(jsonb_agg(jsonb_build_object('id', f.id, 'path', f.path)), '[]') from (select * from learning_files where child_voice and delete_after <= now() order by delete_after limit 200) f
+    where cardinality(_holds_on('learning_files', f.id::text, to_jsonb(f))) = 0);
 end $$;
 -- The sound is gone from the store: take the row away too, and say so on the work it was turned in with
 create function _picture_recording_gone(p_org uuid, p_file uuid) returns boolean language plpgsql security definer set search_path = public as $$
@@ -603,6 +609,7 @@ begin
   if f.id is null then return false; end if;
   begin
     update work_comments set file = null, page = null, x = null, y = null where file = f.id;
+    delete from work_marks where file = f.id;
     delete from learning_files where id = f.id;
     update submissions set files = (select coalesce(jsonb_agg(e.x order by e.o), '[]') from jsonb_array_elements(files) with ordinality e(x, o) where e.x ->> 'id' <> p_file::text), note = concat_ws(' ', note, said) where assignment = f.assignment and student = f.student and files @> ref;
     update submission_versions set files = (select coalesce(jsonb_agg(e.x order by e.o), '[]') from jsonb_array_elements(files) with ordinality e(x, o) where e.x ->> 'id' <> p_file::text), note = concat_ws(' ', note, said) where assignment = f.assignment and student = f.student and files @> ref;
@@ -613,16 +620,287 @@ begin
   perform write_audit('learning.picture.recording', 'Allowed', format('file %s deleted, its last day was %s', p_file, f.delete_after::date));
   return true;
 end $$;
-create function _picture_kick() returns void language plpgsql security definer set search_path = public, extensions as $$
+-- Each hour, in each district (sweep_all_organizations): ask for the recordings past their day to be deleted, and let go of the
+-- log of tries, devices and sessions after 30 days. The audit log keeps who signed in. A legal hold keeps the rows.
+create function _picture_sweep() returns int language plpgsql security definer set search_path = public, extensions as $$
+declare n int := (select count(*) from learning_files where child_voice and delete_after <= now()); t text;
 begin
-  if not exists (select 1 from learning_files where child_voice and delete_after <= now()) then return; end if;
-  perform net.http_post(url := 'https://agdgpcvfdscmdfodtlsn.supabase.co/functions/v1/picture-files?do=sweep', body := '{}'::jsonb, headers := public._kick_headers(), timeout_milliseconds := 5000);
-exception when others then null;
-end $$;
-do $do$ begin
-  if exists (select 1 from pg_extension where extname = 'pg_cron') then
-    begin perform cron.unschedule('picture-recordings'); exception when others then null; end;
-    perform cron.schedule('picture-recordings', '17 * * * *', 'select public._picture_kick()');
+  if n > 0 then
+    begin
+      perform net.http_post(url := 'https://agdgpcvfdscmdfodtlsn.supabase.co/functions/v1/picture-files/sweep', body := jsonb_build_object('org', current_org()), headers := public._kick_headers(), timeout_milliseconds := 5000);
+    exception when others then null; end;
   end if;
-exception when others then raise notice 'picture-recordings schedule not set: %', sqlerrm;
+  foreach t in array array['delete from picture_sessions where ends_at < now() - interval ''30 days''', 'delete from picture_tries where at < now() - interval ''30 days''',
+                           'delete from picture_devices d where ends_at < now() - interval ''30 days'' and not exists (select 1 from picture_sessions s where s.device = d.id) and not exists (select 1 from picture_tries y where y.device = d.id)'] loop
+    begin execute t; exception when others then null; end;
+  end loop;
+  return n;
+end $$;
+select pg_temp.swap('sweep_all_organizations()', $x$'hiring', hiring_sweep()$x$, $x$'hiring', hiring_sweep(), 'picture_recordings', _picture_sweep()$x$);
+
+-- ===========================================================================
+-- 7. What the teacher does
+-- ===========================================================================
+-- The word for a refusal, one place: a teacher of the class, the district's switch, and the class turned on
+create function _picture_teacher(p_class uuid, p_action text, p_open boolean default true) returns jsonb language plpgsql security definer set search_path = public as $$
+begin
+  if not _teaches(p_class) then return refuse(p_action, 'Only the class''s teachers set up its picture sign-in.', p_class::text); end if;
+  if not _picture_on() then return jsonb_build_object('allowed', false, 'reason', 'Picture sign-in is not turned on in this district.'); end if;
+  if p_open and not exists (select 1 from picture_classes where class = p_class and open) then return jsonb_build_object('allowed', false, 'reason', 'Turn it on for this class first.'); end if;
+  return null;
+end $$;
+create function _picture_close(p_class uuid, p_why text, p_device uuid default null) returns int language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  update picture_sessions set ended_at = now() where class = p_class and ended_at is null and (p_device is null or device = p_device);
+  update picture_devices set closed_at = now(), why = p_why where class = p_class and closed_at is null and ends_at > now() and (p_device is null or id = p_device);
+  get diagnostics n = row_count; return n;
+end $$;
+
+create function save_picture_class(p_class uuid, p_open boolean default true, p_tap boolean default true, p_password boolean default false) returns jsonb language plpgsql security definer set search_path = public as $$
+declare no_ jsonb := _picture_teacher(p_class, 'learning.picture.class', false); g text[]; n int; was picture_classes;
+begin
+  if no_ is not null then return no_; end if;
+  select array_agg(_picture_grade(x)) into g from jsonb_array_elements_text(case when jsonb_typeof(_setting('lms_picture_grades')) = 'array' then _setting('lms_picture_grades') else '[]' end) x;
+  if coalesce(p_open, false) and not exists (select 1 from class_enrollments e join students s on s.id = e.student where e.class = p_class and _enrolled(p_class, s.id) and _picture_grade(s.grade) = any (g)) then
+    return jsonb_build_object('allowed', false, 'reason', 'Nobody in this class is in a grade the district chose for picture sign-in.');
+  end if;
+  select * into was from picture_classes where class = p_class;
+  insert into picture_classes (class, open, tap, password, set_by) values (p_class, coalesce(p_open, false), coalesce(p_tap, true), coalesce(p_password, false), current_person_id())
+    on conflict (org_id, class) do update set open = excluded.open, tap = excluded.tap, password = excluded.password, set_by = excluded.set_by, set_at = now();
+  -- Turning the two pictures on, or anything off, signs out who came in the old way
+  if not coalesce(p_open, false) then perform _picture_close(p_class, 'The class stopped using it');
+  elsif was.id is not null and (was.tap and not coalesce(p_tap, true) or coalesce(p_password, false) and not was.password) then update picture_sessions set ended_at = now() where class = p_class and way = 'picture' and ended_at is null; end if;
+  if coalesce(p_open, false) then n := _picture_fill(p_class); end if;
+  perform write_audit('learning.picture.class', 'Allowed', format('class %s, open %s, tap %s, pictures %s', p_class, coalesce(p_open, false), coalesce(p_tap, true), coalesce(p_password, false)));
+  return jsonb_build_object('allowed', true, 'added', coalesce(n, 0));
+end $$;
+
+-- A child's picture. When another child has it, the two trade.
+create function set_child_picture(p_class uuid, p_student uuid, p_icon text) returns jsonb language plpgsql security definer set search_path = public as $$
+declare no_ jsonb := _picture_teacher(p_class, 'learning.picture.icon'); x picture_students;
+begin
+  if no_ is not null then return no_; end if;
+  if not exists (select 1 from _picture_icons() where key = p_icon) then return jsonb_build_object('allowed', false, 'reason', 'Choose a picture from the list.'); end if;
+  perform 1 from picture_students where class = p_class order by id for update;
+  select * into x from picture_students where class = p_class and student = p_student;
+  if x.id is null then return jsonb_build_object('allowed', false, 'reason', 'That child has no picture in this class yet.'); end if;
+  update picture_students set icon = case when id = x.id then p_icon else x.icon end, updated_at = now() where class = p_class and (id = x.id or icon = p_icon);
+  update picture_sessions set ended_at = now() where class = p_class and ended_at is null and way = 'picture' and student in (select student from picture_students where class = p_class and icon in (p_icon, x.icon));
+  return jsonb_build_object('allowed', true);
+end $$;
+
+-- A lost badge: one press makes a new one, and the old one opens nothing from that moment
+create function new_picture_badge(p_class uuid, p_student uuid) returns jsonb language plpgsql security definer set search_path = public as $$
+declare no_ jsonb := _picture_teacher(p_class, 'learning.picture.badge');
+begin
+  if no_ is not null then return no_; end if;
+  if not _picture_may(p_class, p_student) then return jsonb_build_object('allowed', false, 'reason', 'This student can''t use a badge in this class.'); end if;
+  perform _picture_fill(p_class), _picture_new_badge(p_class, p_student);
+  perform write_audit('learning.picture.badge', 'Allowed', format('new badge, student %s, class %s', p_student, p_class));
+  return jsonb_build_object('allowed', true);
+end $$;
+create function stop_picture_badge(p_class uuid, p_student uuid) returns jsonb language plpgsql security definer set search_path = public as $$
+begin
+  -- Stopping one is allowed even when the district has just turned everything off
+  if not _teaches(p_class) then return refuse('learning.picture.badge', 'Only the class''s teachers stop a badge.', p_class::text); end if;
+  update picture_badges set stopped_at = now(), stopped_by = current_person_id() where class = p_class and student = p_student and stopped_at is null;
+  if not found then return jsonb_build_object('allowed', false, 'reason', 'No badge is working for this child.'); end if;
+  update picture_sessions set ended_at = now() where class = p_class and student = p_student and ended_at is null and way = 'badge';
+  perform write_audit('learning.picture.badge', 'Allowed', format('stopped, student %s, class %s', p_student, p_class));
+  return jsonb_build_object('allowed', true);
+end $$;
+
+-- After six wrong tries, or when a child forgot: open the picture again, with two new pictures when the teacher says so
+create function let_picture_try(p_class uuid, p_student uuid, p_new boolean default false) returns jsonb language plpgsql security definer set search_path = public as $$
+declare no_ jsonb := _picture_teacher(p_class, 'learning.picture.open');
+begin
+  if no_ is not null then return no_; end if;
+  update picture_students set wrong = 0, wrong_at = null, locked_at = null, password = case when coalesce(p_new, false) then _picture_new_password() else password end, updated_at = now() where class = p_class and student = p_student;
+  if not found then return jsonb_build_object('allowed', false, 'reason', 'That child has no picture in this class yet.'); end if;
+  perform write_audit('learning.picture.open', 'Allowed', format('student %s, class %s, new pictures %s', p_student, p_class, coalesce(p_new, false)));
+  return jsonb_build_object('allowed', true);
+end $$;
+
+-- A student old enough for their own sign-in has no badge until the teacher gives one, and it can be taken back
+create function give_picture_badge(p_class uuid, p_student uuid, p_give boolean default true) returns jsonb language plpgsql security definer set search_path = public as $$
+declare no_ jsonb := _picture_teacher(p_class, 'learning.picture.older'); pic text; g text[];
+begin
+  if no_ is not null then return no_; end if;
+  select array_agg(_picture_grade(x)) into g from jsonb_array_elements_text(case when jsonb_typeof(_setting('lms_picture_grades')) = 'array' then _setting('lms_picture_grades') else '[]' end) x;
+  if not _enrolled(p_class, p_student) or not exists (select 1 from students where id = p_student and _picture_grade(grade) = any (g)) then
+    return jsonb_build_object('allowed', false, 'reason', 'This student isn''t in this class, or not in a grade the district chose.'); end if;
+  if coalesce(p_give, false) then
+    select i.key into pic from _picture_icons() i where not exists (select 1 from picture_students x where x.class = p_class and x.icon = i.key) order by i.sort limit 1;
+    if not exists (select 1 from picture_students where class = p_class and student = p_student) then
+      if pic is null then return jsonb_build_object('allowed', false, 'reason', 'Every picture is in use in this class.'); end if;
+      insert into picture_students (class, student, icon, older_ok) values (p_class, p_student, pic, true);
+    else update picture_students set older_ok = true, updated_at = now() where class = p_class and student = p_student; end if;
+    perform _picture_fill(p_class);
+  else
+    update picture_students set older_ok = false, updated_at = now() where class = p_class and student = p_student;
+    update picture_badges set stopped_at = now(), stopped_by = current_person_id() where class = p_class and student = p_student and stopped_at is null and not _picture_may(p_class, p_student);
+    update picture_sessions set ended_at = now() where class = p_class and student = p_student and ended_at is null;
+  end if;
+  perform write_audit('learning.picture.older', 'Allowed', format('student %s, class %s, given %s', p_student, p_class, coalesce(p_give, false)));
+  return jsonb_build_object('allowed', true);
+end $$;
+
+create function set_child_voice(p_class uuid, p_student uuid, p_ok boolean) returns jsonb language plpgsql security definer set search_path = public as $$
+declare no_ jsonb := _picture_teacher(p_class, 'learning.picture.voice');
+begin
+  if no_ is not null then return no_; end if;
+  update picture_students set no_voice = not coalesce(p_ok, false), updated_at = now() where class = p_class and student = p_student;
+  if not found then return jsonb_build_object('allowed', false, 'reason', 'That child has no picture in this class yet.'); end if;
+  perform write_audit('learning.picture.voice', 'Allowed', format('student %s, class %s, may record %s', p_student, p_class, coalesce(p_ok, false)));
+  return jsonb_build_object('allowed', true);
+end $$;
+
+-- Open the class on this device until closing time today. The website and the app sign the teacher out of it first, so the only
+-- thing on it is this word, and the word opens nothing but the class's pictures.
+create function open_picture_device(p_class uuid) returns jsonb language plpgsql security definer set search_path = public as $$
+declare no_ jsonb := _picture_teacher(p_class, 'learning.picture.device'); shut text; t text;
+begin
+  if no_ is not null then return no_; end if;
+  shut := _picture_shut((select campus from classes where id = p_class));
+  if shut is not null then return jsonb_build_object('allowed', false, 'reason', shut); end if;
+  if (select count(*) from picture_devices where class = p_class and closed_at is null and ends_at > now()) >= 40 then return jsonb_build_object('allowed', false, 'reason', 'This class is open on 40 devices. Close some first.'); end if;
+  perform _picture_fill(p_class);
+  t := _picture_token();
+  insert into picture_devices (class, token_hash, opened_by, ends_at) values (p_class, _picture_hash('device', t), current_person_id(), _picture_closes());
+  perform write_audit('learning.picture.device', 'Allowed', format('class %s opened on a device', p_class));
+  return jsonb_build_object('allowed', true, 'device', t, 'ends_at', _picture_closes(), 'made_up', demo_files_closed());
+end $$;
+create function close_picture_devices(p_class uuid, p_device uuid default null) returns jsonb language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  if not _teaches(p_class) then return refuse('learning.picture.device', 'Only the class''s teachers close its devices.', p_class::text); end if;
+  n := _picture_close(p_class, 'Closed by the teacher', p_device);
+  perform write_audit('learning.picture.device', 'Allowed', format('class %s, %s closed', p_class, n));
+  return jsonb_build_object('allowed', true, 'closed', n);
+end $$;
+
+-- The badges to print or show: the picture, its word, the square code, and a first name only when the district shows names
+create function picture_badge_sheet(p_class uuid, p_student uuid default null) returns jsonb language plpgsql security definer set search_path = public as $$
+declare no_ jsonb := _picture_teacher(p_class, 'learning.picture.print'); names boolean := _class_yes('lms_picture_names', false); b jsonb;
+begin
+  if no_ is not null then return no_; end if;
+  perform _picture_fill(p_class);
+  select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('icon', i.icon, 'en', i.en, 'es', i.es, 'name', case when names then s.first_name end, 'code', _picture_code(_picture_open_secret(y.secret)))) order by i.sort) into b
+    from picture_badges y join picture_students x on x.class = y.class and x.student = y.student join _picture_icons() i on i.key = x.icon join students s on s.id = y.student
+   where y.class = p_class and y.stopped_at is null and (p_student is null or y.student = p_student) and _picture_may(y.class, y.student);
+  if b is null then return jsonb_build_object('allowed', false, 'reason', 'There is no working badge to print. Make a new one first.'); end if;
+  perform write_audit('learning.picture.print', 'Allowed', concat_ws(', ', 'class ' || p_class, 'student ' || p_student));
+  return jsonb_build_object('allowed', true, 'title', case when p_student is null then 'Class badges' else 'Class badge' end, 'made_at', now(),
+    'blocks', jsonb_build_array(jsonb_build_object('k', 'note', 'x', 'A badge opens this class''s work for today, and nothing else. Treat it like a key. If one is lost, press New badge and the old one stops working.'), jsonb_build_object('k', 'badges', 'x', b)),
+    'foot', case when names then null else 'No names are printed. The class list on the Picture sign-in page says whose picture is whose.' end);
+end $$;
+
+-- ===========================================================================
+-- 8. The teacher's page (0450), drawn by the website and the iPhone
+-- ===========================================================================
+create function learning_picture_sign_in_screen(p_args jsonb) returns jsonb language plpgsql security definer set search_path = public as $$
+declare me uuid := current_person_id(); teach boolean := has_capability(me, 'learning.class.teach'); lead boolean := has_capability(me, 'learning.campus.view'); office boolean := has_capability(me, 'learning.content.manage');
+        cls uuid; opts jsonb; k picture_classes; s jsonb := '[]'; a jsonb := '[]'; tiles jsonb := '[]'; g text[]; shut text; icons jsonb; yesno constant jsonb := '[{"value":"true","label":"Yes"},{"value":"false","label":"No"}]';
+        voice boolean := _class_yes('lms_picture_voice', false); kids jsonb; older jsonb; n int := 0; form jsonb; note_ text; work jsonb; r record; tz text := _tz();
+begin
+  if me is null or not (teach or lead or office) then return null; end if;
+  if teach then
+    select jsonb_agg(jsonb_build_object('value', c.id, 'label', c.name) order by c.name), coalesce((array_agg(c.id order by c.name) filter (where c.id::text = p_args ->> 'ref'))[1],
+        (array_agg(c.id order by (select p.open from picture_classes p where p.class = c.id) desc nulls last, c.name))[1]) into opts, cls
+      from classes c where c.id in (select _classes_of(me)) and c.status = 'active' and _teaches(c.id);
+    if p_args ->> 'ref' is not null and cls::text is distinct from p_args ->> 'ref' then return null; end if;
+  end if;
+  if not _picture_on() then
+    return jsonb_build_object('intro', 'Young children sign in to their class with a badge or a picture, with no email and no password.', 'actions', '[]'::jsonb,
+      'sections', jsonb_build_array(_gc_sec('Not turned on', '[]', null, jsonb_build_object('text', 'Your district has not turned this on. Its counsel decides first, because these children are under 13. The curriculum office turns it on in Settings, and writes down who at counsel agreed.'))));
+  end if;
+  select array_agg(_picture_grade(x)) into g from jsonb_array_elements_text(case when jsonb_typeof(_setting('lms_picture_grades')) = 'array' then _setting('lms_picture_grades') else '[]' end) x;
+  if cls is not null then
+    select * into k from picture_classes where class = cls;
+    if k.open then perform _picture_fill(cls); end if;
+    shut := _picture_shut((select campus from classes where id = cls));
+    form := jsonb_build_array(
+      _gc_f('p_tap', 'Can children tap their picture on a class device?', 'choice', true, coalesce(k.tap, true)::text, jsonb_build_object('as', 'bool', 'options', yesno, 'help', 'You open the class on the device first. Badges work either way.')),
+      _gc_f('p_password', 'Ask for two secret pictures after they tap?', 'choice', true, coalesce(k.password, false)::text, jsonb_build_object('as', 'bool', 'options', yesno, 'help', 'Each child gets two pictures to remember, and you can see them here. It keeps children from opening each other''s work.')));
+    if not coalesce(k.open, false) then
+      n := (select count(*) from class_enrollments e join students st on st.id = e.student where e.class = cls and _enrolled(cls, st.id) and _picture_grade(st.grade) = any (g));
+      s := s || jsonb_build_array(_gc_sec('This class', '[]', null, jsonb_build_object('text', case when n = 0 then 'Nobody in this class is in a grade the district chose for picture sign-in.' else 'This class doesn''t use picture sign-in yet. When you turn it on, each child gets a picture and a badge to print.' end)
+          || case when n > 0 then jsonb_build_object('actions', jsonb_build_array(_gc_a('on', 'Use it in this class', 'save_picture_class', jsonb_build_object('p_class', cls, 'p_open', true), form, '{"style":"primary","done":"It is on. Print the badges, or open the class on a device."}'))) else '{}'::jsonb end));
+    else
+      a := jsonb_build_array(
+        _gc_a('open', 'Open the class on this device', 'open_picture_device', jsonb_build_object('p_class', cls), '[]', jsonb_strip_nulls(jsonb_build_object('kind', 'picture_open', 'style', 'primary', 'disabled', shut, 'submit', 'Open it here',
+          'confirm', 'You are signed out on this device, and it shows only the children''s pictures until the school day closes. Use it on a device children share.'))),
+        _gc_a('print', 'Print the badges', 'picture_badge_sheet', jsonb_build_object('p_class', cls), '[]', '{"kind":"print"}'),
+        _gc_a('how', 'Change how it works', 'save_picture_class', jsonb_build_object('p_class', cls, 'p_open', true), form, '{"done":"Saved."}'),
+        _gc_a('off', 'Stop using it', 'save_picture_class', jsonb_build_object('p_class', cls, 'p_open', false, 'p_tap', k.tap, 'p_password', k.password), '[]', '{"style":"destructive","confirm":"Every child is signed out and every device closes. Badges stop working until you turn it on again.","done":"It is off for this class."}'));
+      select jsonb_agg(jsonb_build_object('value', i.key, 'label', i.icon || ' ' || i.en) order by i.sort) into icons from _picture_icons() i;
+      with w as materialized (select st.id, st.first_name, st.last_name, x.icon, x.password, x.no_voice, x.locked_at, x.older_ok, i.icon pic, i.en, i.sort, b.id badge, b.used_at,
+              (select count(*) from _picture_work(cls, st.id)) work, (select count(*) from _picture_work(cls, st.id) q where _picture_done(q.id, st.id)) done
+            from class_enrollments e join students st on st.id = e.student join picture_students x on x.class = cls and x.student = st.id join _picture_icons() i on i.key = x.icon
+              left join picture_badges b on b.class = cls and b.student = st.id and b.stopped_at is null
+           where e.class = cls and _picture_may(cls, st.id))
+      select jsonb_agg(_gc_row(jsonb_build_object('id', w.id, 'title', w.pic || ' ' || w.first_name || ' ' || w.last_name,
+          'detail', concat_ws(' · ', w.en, case when w.badge is null then 'No badge is working' when w.used_at is not null then 'Badge used ' || to_char(w.used_at at time zone tz, 'FMMon FMDD, FMHH12:MI am') end, case when w.no_voice then 'No voice recordings' end),
+          'value', case when w.work > 0 then format('%s of %s in', w.done, w.work) end,
+          'status', case when w.locked_at is not null then 'Needs you' when w.work > 0 and w.done = w.work then 'All in' end, 'tone', case when w.locked_at is not null then 'bad' when w.work > 0 and w.done = w.work then 'ok' end,
+          'facts', case when k.password and w.password is not null then jsonb_build_array(jsonb_build_array('Their two pictures', (select string_agg(z.icon || ' ' || z.en, ' and ' order by z.sort) from _picture_words() z where z.key = any (string_to_array(_picture_open_secret(w.password), ' '))))) end,
+          'actions', case when w.locked_at is not null then jsonb_build_array(_gc_a('try', 'Let them try again', 'let_picture_try', jsonb_build_object('p_class', cls, 'p_student', w.id), '[]', '{"style":"primary","done":"They can tap their picture again."}')) else '[]'::jsonb end
+            || case when w.badge is not null then jsonb_build_array(_gc_a('show', 'Show the badge', 'picture_badge_sheet', jsonb_build_object('p_class', cls, 'p_student', w.id), '[]', '{"kind":"print"}')) else '[]'::jsonb end
+            || jsonb_build_array(_gc_a('new', 'New badge', 'new_picture_badge', jsonb_build_object('p_class', cls, 'p_student', w.id), '[]', '{"done":"The new badge is ready. The old one stopped working."}'),
+                 _gc_a('icon', 'Change the picture', 'set_child_picture', jsonb_build_object('p_class', cls, 'p_student', w.id), jsonb_build_array(_gc_f('p_icon', 'Picture', 'choice', true, w.icon, jsonb_build_object('options', icons, 'help', 'If another child has it, the two trade. A picture that changed means a badge to print again.'))), '{"done":"Changed."}'))
+            || case when k.password then jsonb_build_array(_gc_a('two', 'Give two new pictures', 'let_picture_try', jsonb_build_object('p_class', cls, 'p_student', w.id, 'p_new', true), '[]', '{"done":"They have two new pictures. Show them which."}')) else '[]'::jsonb end
+            || case when voice then jsonb_build_array(_gc_a('voice', case when w.no_voice then 'Allow voice recordings' else 'No voice recordings' end, 'set_child_voice', jsonb_build_object('p_class', cls, 'p_student', w.id, 'p_ok', w.no_voice), '[]', '{"done":"Saved."}')) else '[]'::jsonb end
+            || case when w.badge is not null then jsonb_build_array(_gc_a('stop', 'Stop the badge', 'stop_picture_badge', jsonb_build_object('p_class', cls, 'p_student', w.id), '[]', '{"style":"destructive","confirm":"This badge stops working now. You can make a new one when you want.","done":"The badge stopped working."}')) else '[]'::jsonb end
+            || case when w.older_ok then jsonb_build_array(_gc_a('back', 'Take it back', 'give_picture_badge', jsonb_build_object('p_class', cls, 'p_student', w.id, 'p_give', false), '[]', '{"done":"Taken back. They use their own sign-in."}')) else '[]'::jsonb end)) order by w.sort), count(*) into kids, n from w;
+      s := s || jsonb_build_array(_gc_sec('Children', kids, 'Nobody here can use it. It is for the grades the district chose.', jsonb_build_object('footer', case when _class_yes('lms_picture_names', false) then 'Badges and class devices show a first name with the picture.' else 'Badges and class devices show no names, so keep this list.' end)));
+      -- Students old enough for a sign-in of their own have no badge until the teacher says so
+      select jsonb_agg(_gc_row(jsonb_build_object('id', 'older' || st.id, 'title', st.first_name || ' ' || st.last_name, 'detail', 'Has a sign-in of their own', 'actions', jsonb_build_array(_gc_a('give', 'Give a badge too', 'give_picture_badge', jsonb_build_object('p_class', cls, 'p_student', st.id), '[]', '{"done":"They have a picture and a badge now."}')))) order by st.last_name, st.first_name) into older
+        from class_enrollments e join students st on st.id = e.student where e.class = cls and _enrolled(cls, st.id) and _picture_grade(st.grade) = any (g) and _student_old_enough(st.birth_date) and not _picture_may(cls, st.id);
+      if older is not null then s := s || jsonb_build_array(_gc_sec('Old enough for their own sign-in', older)); end if;
+      -- Today's work, and why something is not there
+      select jsonb_agg(_gc_row(jsonb_build_object('id', z.id, 'title', z.title, 'detail', case when z.no_ is not null then z.no_ || ', so it isn''t in the picture view' when z.kind = 'quiz' then 'Quiz' end, 'value', case when z.no_ is null then format('%s of %s in', z.done, z.for_) end,
+          'open', jsonb_build_object('screen', case when z.kind = 'quiz' then 'Quizzes' else 'Grade work' end, 'ref', z.id))) order by z.no_ nulls first, z.created_at) into work
+        from (select q.*, _picture_no(q) no_, (select count(*) from picture_students x where x.class = cls and _picture_may(cls, x.student) and _picture_done(q.id, x.student)) done, (select count(*) from picture_students x where x.class = cls and _picture_may(cls, x.student) and _assigned(q, x.student)) for_
+                from assignments q where q.class = cls and q.status = 'published' and _visible(q) and (exists (select 1 from organizations where id = current_org() and kind <> 'district') or (q.due_at at time zone tz)::date = (now() at time zone tz)::date or (coalesce(q.publish_at, q.created_at) at time zone tz)::date = (now() at time zone tz)::date) limit 40) z;
+      s := s || jsonb_build_array(_gc_sec('Today''s work', work, 'Nothing is due or opens today. Children see work on the day it opens and the day it is due.'));
+      s := s || jsonb_build_array(_gc_sec('Devices open now', (select jsonb_agg(_gc_row(jsonb_build_object('id', d.id, 'title', 'Opened ' || to_char(d.opened_at at time zone tz, 'FMHH12:MI am'), 'detail', concat_ws(' · ', 'By ' || p.full_name, 'Closes ' || to_char(d.ends_at at time zone tz, 'FMHH12:MI am'), (select 'In use' from picture_sessions x where x.device = d.id and x.ended_at is null and x.ends_at > now() limit 1)),
+          'actions', jsonb_build_array(_gc_a('close', 'Close it', 'close_picture_devices', jsonb_build_object('p_class', cls, 'p_device', d.id), '[]', '{"done":"Closed."}')))) order by d.opened_at) from picture_devices d left join people p on p.id = d.opened_by where d.class = cls and d.closed_at is null and d.ends_at > now()), 'No device has this class open.'));
+      select jsonb_agg(_gc_row(jsonb_build_object('id', y.id, 'title', y.why, 'detail', concat_ws(' · ', to_char(y.at at time zone tz, 'FMMon FMDD, FMHH12:MI am'), (select st.first_name || '''s ' || case y.kind when 'badge' then 'badge' else 'picture' end from students st where st.id = y.student), case when y.device is null then 'Not on a class device' end))) order by y.at desc) into work
+        from (select * from picture_tries t where t.class = cls and t.at > now() - interval '7 days' order by t.at desc limit 25) y;
+      if work is not null then s := s || jsonb_build_array(_gc_sec('Tries that did not work, last 7 days', work, null, '{"footer":"None of these opened anything."}')); end if;
+      tiles := jsonb_build_array(_gc_tile('Children', coalesce(n, 0)::text), _gc_tile('Need you', (select count(*) from picture_students x where x.class = cls and x.locked_at is not null and _picture_may(cls, x.student))::text, case when exists (select 1 from picture_students x where x.class = cls and x.locked_at is not null and _picture_may(cls, x.student)) then 'bad' else 'ok' end));
+      note_ := coalesce(shut, format('Open until %s today.', to_char(_picture_closes() at time zone tz, 'FMHH12:MI am')));
+    end if;
+  end if;
+  if lead or office then
+    s := s || jsonb_build_array(_gc_sec('By campus', (select jsonb_agg(_gc_row(jsonb_build_object('id', z.id, 'title', z.name, 'value', z.classes::text, 'detail', concat_ws(' · ', _n_words(z.classes, 'class uses it', 'classes use it'), _n_words(z.kids, 'child', 'children'), _n_words(nullif(z.tries, 0), 'try that did not work this week', 'tries that did not work this week')))) order by z.name)
+        from (select r2.id, r2.name, count(*)::int classes, sum((select count(*) from picture_students x where x.class = c.id and _picture_may(c.id, x.student)))::int kids, sum((select count(*) from picture_tries t where t.class = c.id and t.at > now() - interval '7 days'))::int tries
+                from picture_classes p join classes c on c.id = p.class and c.status = 'active' join records r2 on r2.id = c.campus where p.open and (office or c.campus = any (campus_scope(me))) group by r2.id, r2.name) z), 'No class uses it yet.'));
+    perform write_audit('learning.picture.view', 'Allowed', 'counts by campus');
+  end if;
+  return jsonb_strip_nulls(jsonb_build_object('intro', 'Young children sign in to this class with a badge or a picture, with no email and no password. They see today''s class work and nothing else.', 'note', note_,
+      'pick', case when jsonb_array_length(coalesce(opts, '[]')) > 0 then jsonb_build_object('label', 'Class', 'ref', cls, 'options', opts) end)) || jsonb_build_object('tiles', tiles, 'sections', s, 'actions', a);
+end $$;
+select _register_provider('screen', 'learning.picture_sign_in', 'learning', 'learning_picture_sign_in_screen(jsonb)', 'learning/Picture sign-in');
+insert into app_menu_screens (stack, screen, needs) values
+  ('learning', 'Picture sign-in', array['cap:learning.class.teach', 'cap:learning.campus.view', 'cap:learning.content.manage']::text[]);
+select _register_app_screen('learning', 'Picture sign-in', 'Teaching and Learning', 'Picture sign-in', 'person.crop.square.badge.camera', '_app_menu_may(text,text)', 18);
+
+-- ===========================================================================
+-- 9. Who may call what
+-- ===========================================================================
+do $do$ declare f text; begin
+  for f in select p.oid::regprocedure::text from pg_proc p where p.pronamespace = 'public'::regnamespace and (p.proname like '\_picture\_%' or p.proname = 'learning_picture_sign_in_screen') loop
+    execute format('revoke all on function %s from public, anon, authenticated', f); end loop;
+  for f in select p.oid::regprocedure::text from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('save_picture_class', 'set_child_picture', 'new_picture_badge', 'stop_picture_badge', 'let_picture_try', 'give_picture_badge', 'set_child_voice',
+             'open_picture_device', 'close_picture_devices', 'picture_badge_sheet') loop
+    execute format('revoke all on function %s from public, anon', f); execute format('grant execute on function %s to authenticated', f); end loop;
+  -- A child has no sign-in, so these are open to anyone who holds a badge, a device's word or a session's word. Nothing else is.
+  for f in select p.oid::regprocedure::text from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'public\_picture\_%' loop
+    execute format('revoke all on function %s from public', f); execute format('grant execute on function %s to anon, authenticated', f); end loop;
+  if exists (select 1 from pg_roles where rolname = 'service_role') then
+    grant execute on function _picture_recordings_due(uuid), _picture_recording_gone(uuid, uuid) to service_role;
+  end if;
 end $do$;
+select _hand_functions_to_app();
