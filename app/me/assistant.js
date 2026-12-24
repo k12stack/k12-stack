@@ -7,7 +7,7 @@
 // the check card, and changes nothing below understand() and extract().
 import { rpc, esc, rec } from '../ui.js';
 import { canListen, listen, speak, hush, wordsOf } from './voice.js';
-import { placesFor, asksToGo } from './places.js';
+import { placesFor, asksToGo, index, search, closest } from './places.js';
 import { GEMMA, canRun, onPhone, allowed, load as loadModel, ready, ask, procOf } from './gemma.js';
 
 const low = s => String(s || '').toLowerCase();
@@ -101,8 +101,10 @@ export function mountAssistant(root, ctx) {
   let procs = null, flow = null, spoken = false, agreed = false, stop = null, offered = false, gave = false;
   const mic = !!ctx.voice && canListen();
   root.innerHTML = `<div class="me-reply" id="asst-reply" aria-live="polite" hidden></div>
-    <form class="me-ask" id="asst-form">${ctx.scan ? `<button type="button" class="ghost me-scan" id="scandoc" aria-label="Scan a document" title="Scan a document">${SCAN}<span>Scan a document</span></button>` : ''}<label class="sr" for="asst-in">Ask or say what you need</label>
-      <input id="asst-in" type="text" autocomplete="off" placeholder="Say what you need">${mic ? `<button type="button" class="ghost me-mic" id="asst-mic" aria-label="Speak" aria-pressed="false" title="Speak">${MIC}</button>` : ''}<button type="submit" class="primary">Ask</button></form>`;
+    <div class="me-find" id="asst-find" role="listbox" aria-label="Matches" hidden></div>
+    <form class="me-ask" id="asst-form" role="search">${ctx.scan ? `<button type="button" class="ghost me-scan" id="scandoc" aria-label="Scan a document" title="Scan a document">${SCAN}<span>Scan a document</span></button>` : ''}<label class="sr" for="asst-in">Ask or say what you need</label>
+      <input id="asst-in" type="text" autocomplete="off" placeholder="Say what you need" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="asst-find">${mic ? `<button type="button" class="ghost me-mic" id="asst-mic" aria-label="Speak" aria-pressed="false" title="Speak">${MIC}</button>` : ''}<button type="submit" class="primary">Ask</button></form>
+    <div class="me-chips" id="asst-chips" role="group" aria-label="Quick requests" hidden></div>`;
   const out = root.querySelector('#asst-reply'), input = root.querySelector('#asst-in');
   const show = (said, html) => { out.hidden = false; out.innerHTML = `${said ? `<div class="small muted">You: ${esc(said)}</div>` : ''}<div class="me-said">${html}</div>`;
     out.querySelectorAll('[data-say]').forEach(b => b.addEventListener('click', () => handle(b.dataset.say)));
@@ -113,7 +115,7 @@ export function mountAssistant(root, ctx) {
   const fact = k => flow.proc.facts.find(x => x.key === k);
   const buttons = list => `<div class="me-picks">${list.slice(0, 8).map(c => `<button type="button" class="ghost sm" data-say="${esc(c.label)}">${esc(c.label)}</button>`).join('')}</div>`;
 
-  async function load() { if (procs) return; try { const r = await rpc('my_processes'); procs = r.items || []; } catch { /* asked again next time */ } }
+  async function load() { if (procs) return; try { procs = await ctx.procs(); } catch { /* asked again next time */ } }
   // The model on this device, for one sentence. It is asked only when it is already on the phone, and only when the
   // district's own check allows it (ai_check logs every answer). It never downloads here: that takes a press (get).
   async function model(list, t, choices) {
@@ -189,7 +191,7 @@ export function mountAssistant(root, ctx) {
   }
   async function handle(text) {
     const t = String(text || '').trim(); if (!t) return;
-    input.value = ''; hush();
+    input.value = ''; shut(); hush();
     show(t, '<span role="status">One moment…</span>'); busy(true);
     try { await answer(t); } catch (e) { show(t, `${esc(e.message)} <button type="button" class="ghost sm" data-say="${esc(t)}">Try again</button>`); } finally { busy(false); }
   }
@@ -198,7 +200,8 @@ export function mountAssistant(root, ctx) {
   const goes = (t, list) => { if (list.length > 1) return show(t, `Which one?<div class="me-picks">${list.map(p => `<a class="btn ghost sm" href="/${esc(p.link)}">${esc(p.label)}</a>`).join('')}</div>`), true;
     if (!list.length) return false; show(t, `Opening ${esc(list[0].label)}.`); ctx.open(list[0].link); return true; };
   async function answer(t) {
-    if (!flow && asksToGo(t) && goes(t, placesFor(ctx.stacks?.() || [], t))) return;
+    const may = !flow && await screens();
+    if (!flow && asksToGo(t) && goes(t, placesFor(ctx.stacks?.() || [], t, may))) return;
     await load();
     if (flow) {
       if (/^(cancel|never ?mind|stop|forget it)\b/i.test(t)) { flow = null; return show(t, 'Okay, I dropped that. Nothing was sent.'); }
@@ -222,12 +225,44 @@ export function mountAssistant(root, ctx) {
     if (!flow && asksCount(t) && await count(t)) return;
     const proc = understand(procs || [], t); if (proc) return start(proc, t);
     const place = (ctx.go || []).find(g => g.words.some(w => has(t, w))); if (place) { const msg = await place.run(t); return show(t, esc(msg || `Opened ${place.label}.`)); }
-    if (goes(t, placesFor(ctx.stacks?.() || [], t))) return;
+    if (goes(t, placesFor(ctx.stacks?.() || [], t, may))) return;
     // The words did not place it. The model on this device may: its answer is a guess, said as one, and checked like any other
     const guess = procs?.length ? await model(procs, t) : null; if (guess) return start(procOf(procs, guess.name), t, guess);
-    const tries = [...(procs || []).slice(0, 4).map(p => p.title), ...(ctx.stacks?.() || []).slice(0, 2).map(id => `Open ${ctx.name(id)}`), 'My to-dos'];
-    show(t, `I can't do that one yet. I can open any of your screens by name, tell you how many of something there are, or start one of these with you:${buttons(tries.map(label => ({ label })))}${await offer()}`);
+    const all = await finds(), hits = search(all, t, 3), near = hits.length ? hits : closest(all, t);
+    show(t, `${hits.length ? 'Is it one of these?' : "I couldn't find that one. These are the closest:"}<div class="me-picks">${near.map(e => `<button type="button" class="ghost sm" data-find="${esc(e.id)}">${esc(e.name)}</button>`).join('')}</div>${await offer()}`);
+    out.querySelectorAll('[data-find]').forEach(b => b.addEventListener('click', () => take(near.find(e => e.id === b.dataset.find))));
   }
+  // ---------- found as they type (places.js): what this person may ask for and the screens the server says they have ----------
+  const list = root.querySelector('#asst-find'), chips = root.querySelector('#asst-chips');
+  let hits = [], on = -1;
+  const screens = async () => { const a = await ctx.areas?.().catch(() => null); return a ? new Set(a.flatMap(x => (x.screens || []).map(s => `${s.stack}/${s.screen}`))) : null; };
+  async function finds() { await load(); const a = await ctx.areas?.().catch(() => null); return index({ asks: ctx.asks?.(procs || []) || [], goes: ctx.places || [], areas: a || [] }); }
+  const shut = () => { list.hidden = true; hits = []; on = -1; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); };
+  const take = e => { if (!e) return; shut(); input.value = ''; out.hidden = true; if (e.link) ctx.open(e.link); else ctx.run(e.id); };
+  async function seek() {
+    const t = input.value; if (flow || t.trim().length < 2) return shut();
+    const all = await finds(); if (input.value !== t || flow) return;
+    hits = search(all, t); const none = !hits.length && t.trim().length > 3; if (none) hits = closest(all, t);
+    if (!hits.length) return shut();
+    on = -1; input.removeAttribute('aria-activedescendant'); list.hidden = false; input.setAttribute('aria-expanded', 'true');
+    list.innerHTML = `${none ? '<p class="small muted" role="presentation">Nothing by that name. The closest:</p>' : ''}${hits.map((e, i) => `<div role="option" id="asst-o${i}" aria-selected="false" data-i="${i}"><b>${esc(e.name)}</b><span>${esc(e.hint)}</span></div>`).join('')}`;
+  }
+  const mark = i => { on = i; list.querySelectorAll('[role=option]').forEach((o, n) => o.setAttribute('aria-selected', String(n === i))); if (i < 0) input.removeAttribute('aria-activedescendant'); else { input.setAttribute('aria-activedescendant', `asst-o${i}`); list.querySelector(`#asst-o${i}`)?.scrollIntoView?.({ block: 'nearest' }); } };
+  input.addEventListener('input', seek);
+  input.addEventListener('keydown', e => { if (list.hidden) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); mark((on + 1) % hits.length); } else if (e.key === 'ArrowUp') { e.preventDefault(); mark(on <= 0 ? hits.length - 1 : on - 1); }
+    else if (e.key === 'Escape') { e.preventDefault(); shut(); } else if (e.key === 'Enter' && on >= 0) { e.preventDefault(); take(hits[on]); } });
+  list.addEventListener('pointerdown', e => e.preventDefault());   // the field keeps the cursor, so the list is still there for the click
+  list.addEventListener('click', e => take(hits[e.target.closest('[data-i]')?.dataset.i]));
+  // The chips show under the field once it is in use on a phone, and always at a desk (me.css)
+  const away = () => { shut(); root.classList.remove('on'); };
+  root.addEventListener('focusin', () => root.classList.add('on'));
+  root.addEventListener('focusout', e => { if (e.relatedTarget && !root.contains(e.relatedTarget)) away(); });
+  document.addEventListener('pointerdown', e => { if (!root.contains(e.target)) away(); });
+  // The quick requests under the field. The server's list decides which there are
+  load().then(() => { const l = (ctx.asks?.(procs || []) || []).slice(0, 4); if (!l.length) return; chips.hidden = false;
+    chips.innerHTML = l.map(a => `<button type="button" class="chip" data-do="${esc(a.do)}">${esc(a.chip || a.name)}</button>`).join('');
+    chips.querySelectorAll('[data-do]').forEach(b => b.addEventListener('click', () => { shut(); ctx.run(b.dataset.do); })); });
   // The microphone: the words land in the field as they are heard, then are asked exactly as if typed
   const micBtn = root.querySelector('#asst-mic');
   const listening = on => { micBtn.setAttribute('aria-pressed', String(on)); micBtn.classList.toggle('on', on); input.placeholder = on ? 'Listening' : 'Say what you need'; };

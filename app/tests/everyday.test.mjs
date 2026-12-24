@@ -1,0 +1,83 @@
+// The everyday home (Dec 24, 2026): who gets the five choices, what search finds, and how a request's progress is said.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { everyday, EVERYDAY_MENU, FIVE, DAILY, split } from '../tiers.js';
+import { MENUS } from '../stacks.js';
+import { index, search, closest } from '../me/places.js';
+import { EVERYDAY } from './everyday-fixtures.js';
+
+const read = p => readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
+const who = (title, level, base = [], more = {}) => ({ person: { id: 'p', title, level }, roles: base.map(b => ({ role: b, base: b })), chief_of: [], ...more });
+
+test('teachers, coaches, counselors, campus offices, custodians, drivers and technicians start on the five choices', () => {
+  assert.equal(EVERYDAY_MENU, true); assert.deepEqual(FIVE.map(f => f.id), ['today', 'requests', 'pay', 'work', 'tools']);
+  for (const [title, level, base] of [['Teacher, Grade 3', 1, ['Teacher']], ['Instructional Coach', 2, []], ['Counselor, Riverbend Elementary', 2, ['Counselor']], ['Administrative Assistant, Riverbend Elementary', 2, ['Administrative Assistant']],
+    ['Attendance Clerk, Riverbend Elementary', 1, ['Attendance Clerk']], ['Lead Custodian', 1, []], ['Instructional Aide', 1, ['Instructional Aide']], ['Substitute', 1, ['Substitute']], ['Bus Driver', 1, ['Clerk']], ['HVAC Technician', 2, ['Clerk']], ['Field Technician', 2, ['Specialist']]])
+    assert.equal(everyday(who(title, level, base)), true, title);
+});
+test('specialists, managers, principals, chiefs and the System Architect keep the full menus', () => {
+  for (const [title, level, base] of [['AP Clerk', 2, ['Clerk']], ['HR Specialist', 2, ['Specialist']], ['Custodial Supervisor', 2, ['Manager']], ['Routing Specialist', 2, ['Specialist']], ['Principal, Riverbend Elementary', 3, ['Principal']],
+    ['Assistant Principal, Riverbend Elementary', 3, ['Assistant Principal']], ['Director of Transportation', 3, ['Director']], ['Superintendent', 5, []], ['System Architect', 6, []], ['Buyer', 2, ['Specialist']]])
+    assert.equal(everyday(who(title, level, base)), false, title);
+  assert.equal(everyday(who('Teacher', 1, ['Teacher'], { chief_of: ['x'] })), false); assert.equal(everyday(who('Teacher', 1, ['Teacher'], { architect_until: 'x' })), false); assert.equal(everyday({}), false); assert.equal(everyday(null), false);
+  assert.equal(everyday(who('Teacher', 1, ['Teacher', 'Manager'])), false, 'a teacher who also leads an office keeps the office\'s menu');
+});
+test('a long menu puts the daily screens first and loses none', () => {
+  for (const [stack, first] of Object.entries(DAILY)) for (const v of first) assert.ok(MENUS[stack]?.includes(v), `${stack} has no screen called ${v}`);
+  for (const [stack, menu] of Object.entries(MENUS)) { const [a, b] = split(stack, menu); assert.deepEqual([...a, ...b].sort(), [...menu].sort(), stack); assert.ok(menu.length <= 8 || !DAILY[stack] || a.length <= 6, stack); }
+  assert.deepEqual(split('energy', MENUS.energy), [MENUS.energy, []]);
+});
+test('the menu is focus only: no code asks who is everyday before it opens or refuses a screen', () => {
+  const app = read('app/app.js'); assert.equal((app.match(/everyday\(/g) || []).length, 1, 'once, to draw the menu');
+  for (const f of ['app/need-to-know.js', 'app/menu.js', 'app/menu-rules.js']) assert.doesNotMatch(read(f), /everyday\(/, f);
+});
+
+const asks = [['ask:people.absence', 'Request time off or a sub'], ['ask:facilities.request', 'Fix something in my room'], ['ask:technology.request', 'Tech help'], ['ask:transportation.trip', 'Ask for a bus or trip']].map(([d, name]) => ({ do: d, name }));
+const goes = [{ do: 'go:pay', name: 'My time and pay' }, { do: 'go:requests', name: 'My requests' }, { do: 'go:today', name: 'Today' }, { do: 'go:tools', name: 'Directory and tools' }];
+const teacher = index({ asks, goes, areas: EVERYDAY['my_app_areas@campus_teacher'] }), director = index({ asks, goes, areas: EVERYDAY['my_app_areas@transportation_director'] });
+const top = (all, t) => search(all, t).map(e => e.id);
+test('search knows the words people use', () => {
+  for (const [said, id] of [['pay stub', 'go:pay'], ['paycheck', 'go:pay'], ['sick days', 'ask:people.absence'], ['leave', 'ask:people.absence'], ['sub', 'ask:people.absence'], ['work orders', 'ask:facilities.request'], ['my room is cold', 'ask:facilities.request'],
+    ['tickets', 'ask:technology.request'], ['laptop', 'ask:technology.request'], ['bus', 'ask:transportation.trip'], ['field trip', 'ask:transportation.trip'], ['gradebook', 'learning/Gradebook'], ['directory', 'campus/Directory']])
+    assert.equal(top(teacher, said)[0], id, `${said}: ${top(teacher, said).join(', ')}`);
+  assert.ok(top(teacher, 'appraisal').some(id => id.startsWith('elevate/')), top(teacher, 'appraisal').join());
+  assert.ok(top(director, 'bus').includes('transportation/Trips'));
+});
+test('search offers only the screens the server says this person has', () => {
+  const has = new Set(EVERYDAY['my_app_areas@campus_teacher'].flatMap(a => a.screens.map(s => `${s.stack}/${s.screen}`)));
+  for (const t of ['pay stub', 'sub', 'work orders', 'payment runs', 'purchase', 'tickets', 'bus', 'settings', 'people', 'audit', 'vendors', 'journal', 'network'])
+    for (const id of [...top(teacher, t), ...closest(teacher, t).map(e => e.id)]) assert.ok(/^(ask|go):/.test(id) || has.has(id), `${t} offered ${id}`);
+  assert.ok(!top(teacher, 'trips').includes('transportation/Trips'), 'a teacher has no Trips screen, so it is not offered');
+});
+test('when nothing fits, the two or three closest are offered', () => {
+  assert.deepEqual(search(teacher, 'zzqx'), []); const near = closest(teacher, 'zzqx'); assert.ok(near.length >= 2 && near.length <= 3); assert.equal(closest(teacher, 'gradbok')[0].id, 'learning/Gradebook');
+  assert.deepEqual(search(teacher, 'a'), [], 'one letter is not a search');
+});
+
+// progress.js draws in the browser; its words are plain functions
+const P = await import('../progress.js');
+test('a request says who has it now, in a sentence', () => {
+  assert.equal(P.whoHas({ who: 'Maya Ellison', stage: 'Waiting for your supervisor to decide', state: 'open' }), 'Maya Ellison has this now. Waiting for your supervisor to decide.');
+  assert.equal(P.whoHas({ who: 'Ana Ruiz', stage: 'Given to Ana Ruiz', state: 'open' }), 'Ana Ruiz has this now. It hasn\'t been started yet.');
+  assert.equal(P.whoHas({ who: 'You', stage: 'Technology has a question for you', state: 'you' }), 'It\'s your turn. Technology has a question for you.');
+  assert.equal(P.whoHas({ who: null, stage: 'Done', state: 'done' }), 'Done.');
+});
+test('the steps never rest on color alone', () => {
+  const h = P.track({ steps: ['Sent', 'Assigned', 'Done'], at: 1, state: 'open' });
+  assert.match(h, /class="done".*Done: <\/span>Sent/s); assert.match(h, /class="now" aria-current="step".*Now: <\/span>Assigned/s); assert.match(h, /class="next".*Not yet: <\/span>Done/s);
+  assert.match(P.track({ steps: ['Sent', 'Supervisor'], at: 1, state: 'stopped' }), /class="stop".*Stopped here/s); assert.equal((P.track({ steps: ['A', 'B'], at: 2 }).match(/class="done"/g) || []).length, 2);
+});
+test('days are said the way people say them', () => {
+  const now = new Date('2026-12-24T18:00:00Z'); assert.equal(P.whenSent({ submitted: '2026-12-03T15:00:00Z', updated: '2026-12-24T15:00:00Z' }, now), 'Sent Dec 3 · Last update today');
+  assert.equal(P.whenSent({ submitted: '2026-12-23T15:00:00Z', updated: '2026-12-23T15:00:00Z' }, now), 'Sent yesterday'); assert.equal(P.whenSent({ submitted: '2025-12-23T15:00:00Z' }, now), 'Sent Dec 23, 2025');
+});
+test('requests fall in three groups, and none is listed twice', () => {
+  const items = EVERYDAY['my_request_tracker@campus_teacher'].items, g = P.grouped(items, []), n = P.grouped(items, EVERYDAY['my_work@campus_teacher'].items);
+  assert.equal(g.mine.length, 1); assert.ok(g.theirs.length >= 3 && g.done.length >= 3); assert.equal(n.mine.length, 0, 'Technology\'s question is already a to-do'); assert.equal(g.mine.length + g.theirs.length + g.done.length, items.length);
+  for (const r of items) { assert.ok(r.steps.length >= 3 && r.at <= r.steps.length, r.key); assert.ok(r.state !== 'open' || r.who, `${r.title} says who has it`); assert.ok(r.submitted, r.title); }
+});
+test('the short form sends only on Send, and only once', () => {
+  const s = read('app/me/ask-form.js'); assert.equal((s.match(/p_op: 'submit'/g) || []).length, 1); assert.match(s, /if \(send\.disabled\) return;/); assert.match(s, /form\.addEventListener\('submit'/);
+  assert.match(s, /stop \? '' : JSON\.stringify\(facts\)/, 'a request a check stopped can never be sent by pressing again');
+});

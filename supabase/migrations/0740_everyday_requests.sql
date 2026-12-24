@@ -3,7 +3,7 @@
 -- A teacher asks for a day off, a repair, a tablet, a bus and a room in five different stacks, and had to open each one to
 -- learn whether anyone had it. Each stack now answers for its own requests, in one shape, and Core puts them in one list for
 -- /me and for the phone. This file only adds: no table changes, no row changes, nothing is removed, and my_requests() (the
--- maintenance list that installed phones read) stays as it was.
+-- maintenance list that installed phones read) stays as it was. One question is added to asking for time off: a sub.
 --
 --   A provider of kind 'request' returns the signed-in person's OWN requests and nobody else's:
 --     key, kind ('Time off'), title, detail, steps (their names, in order), at (the step it is on; the number of steps when it
@@ -215,7 +215,38 @@ begin
                 from jsonb_array_elements(items) x));
 end $$;
 
-revoke all on function _request_days(date, date), _request_person(uuid), _request_office(text, text), _purchase_requests(), people_requests(jsonb), facilities_requests(jsonb),
+-- ===== Asking for time off also asks about a sub =====
+-- The full form at a campus asks "Do you need a sub?" and the short walk-through (0211) didn't, so a teacher who asked for a
+-- day off in their own words got no sub job and nothing said so. Now both ask. Nobody else is asked.
+create function _absence_asks_sub(p uuid) returns boolean language sql stable security definer set search_path = public as $$
+  select _stack_on('employee') and coalesce(campus_of(p) is not null, false)
+$$;
+create function pg_temp.swap(p_fn regprocedure, p_from text, p_to text) returns void language plpgsql as $$
+declare def text := replace(pg_get_functiondef(p_fn), E'\r', ''); n int;
+begin
+  n := (length(def) - length(replace(def, p_from, ''))) / length(p_from);
+  if n <> 1 then raise exception '0740: % changed (found % of "%"); update this migration', p_fn, n, left(p_from, 60); end if;
+  execute replace(def, p_from, p_to);
+end $$;
+do $do$ begin
+  perform pg_temp.swap('people_absence_process(jsonb)', $x$'ask', 'Which leave should it use?', 'kind', 'choice')));$x$,
+$x$'ask', 'Which leave should it use?', 'kind', 'choice'))
+        || case when _absence_asks_sub(me) then jsonb_build_array(jsonb_build_object('key', 'needs_sub', 'label', 'Sub', 'ask', 'Do you need a sub?', 'kind', 'choice')) else '[]'::jsonb end);$x$);
+  perform pg_temp.swap('people_absence_process(jsonb)', $x$      else '[]'::jsonb end;
+  end if;
+  perform _hr_ensure_leave_types();$x$, $x$      when 'needs_sub' then '[{"value": "yes", "label": "Yes, find a sub"}, {"value": "no", "label": "No sub needed"}]'::jsonb
+      else '[]'::jsonb end;
+  end if;
+  perform _hr_ensure_leave_types();$x$);
+  perform pg_temp.swap('people_absence_process(jsonb)', $x$  f := jsonb_strip_nulls(jsonb_build_object('starts', d1, 'ends', d2, 'leave_type', t.id));$x$,
+$x$  if _absence_asks_sub(me) and coalesce(f ->> 'needs_sub', '') not in ('yes', 'no') and op = 'preview' then miss := miss || 'needs_sub'::text; end if;
+  f := jsonb_strip_nulls(jsonb_build_object('starts', d1, 'ends', d2, 'leave_type', t.id, 'needs_sub', case when f ->> 'needs_sub' in ('yes', 'no') then f ->> 'needs_sub' end));$x$);
+  perform pg_temp.swap('people_absence_process(jsonb)', $x$    return request_absence(me, t.id, d1, d2);$x$,
+$x$    if f ->> 'needs_sub' = 'yes' and _absence_asks_sub(me) then return campus_request_absence(me, t.id, d1, d2, 'Full day', null, true); end if;
+    return request_absence(me, t.id, d1, d2);$x$);
+end $do$;
+
+revoke all on function _absence_asks_sub(uuid), _request_days(date, date), _request_person(uuid), _request_office(text, text), _purchase_requests(), people_requests(jsonb), facilities_requests(jsonb),
   technology_requests(jsonb), technology_purchase_requests(jsonb), rentals_requests(jsonb), transportation_requests(jsonb), procurement_requests(jsonb) from public, anon, authenticated;
 revoke execute on function my_request_tracker() from public, anon;
 grant execute on function my_request_tracker() to authenticated;

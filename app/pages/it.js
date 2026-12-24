@@ -2,6 +2,7 @@
 // purchasing in stages (Director, Finance, IT purchaser) with a recommendation at every decision, the team map and access.
 import { main, esc, money, num, day, when, ago, sel, rpc, act, bind, pill, status, bar, table, kpis, head, card, tabs, peopleNames, formDialog, openDialog, formData, toast, $, rec, stackOn, share, problem } from '../ui.js';
 import { unlessRefused } from '../parts.js';
+import { track } from '../progress.js';
 import { saveSheet } from '../sheet.js';
 import { dueStatus, dueClass, dueWord, dueStyles } from '../due.js';
 import { accessPanel } from './access.js';
@@ -151,7 +152,7 @@ function reqCard(q, D, recObj, actions) {
     <div class="reqtop"><div><div class="small muted">${esc(q.id)}${p ? ' · ' + esc(p.id) : ''} · ${ago(q.created_at)}</div><h3>${esc(q.title)}</h3>
       <div class="small muted">${[D.R.$name(q.vendor), D.R.$name(q.account)].filter(Boolean).map(esc).join(' · ')}${l && !q.lined ? ` · ${num(l.qty)} at ${money(l.unit_cost, true)}` : ''}</div></div>
       <div class="reqamt">${money(q.amount, true)}</div></div>
-    ${steps(q.outside ? STEP_OUT : STEP_LABELS, q.outside && D.stage(q) === 'order' ? 2 : STEP_AT[D.stage(q)] ?? 0)}
+    ${track({ steps: q.outside ? STEP_OUT : STEP_LABELS, at: q.outside && D.stage(q) === 'order' ? 2 : STEP_AT[D.stage(q)] ?? 0, state: D.stage(q) === 'stopped' ? 'stopped' : 'open' }, `${q.title}: where it stands`)}
     <p class="small">${esc(q.note || '')}${q.requested_by ? ` <span class="muted">Requested by ${esc(D.P[q.requested_by] || '')}.</span>` : ''}${p?.order_confirmation ? ` <span class="muted">${q.outside ? 'Order number' : 'Vendor confirmation'} ${esc(p.order_confirmation)}.</span>` : ''}</p>
     ${recObj ? rec(recObj) : ''}${actions || ''}</article>`;
 }

@@ -3,6 +3,7 @@
 // read these pages; the App's home shows the links. Every write is a server function that checks who you are.
 import { main, $, esc, day, when, rpc, act, bind, pill, status, table, head, card, tabs, formDialog, openDialog, closeDialog, toast, problem } from './ui.js';
 import { outLink } from './parts.js';
+import { track, ticketSteps } from './progress.js';
 
 const list = v => Array.isArray(v) ? v : [];
 const strip = s => String(s || '').replace(/ \((synthetic|demo)\)/g, '');
@@ -53,7 +54,7 @@ export async function openMyTicket(id) {
   let t;
   try { t = list((await rpc('my_it_tickets')).sent).find(x => x.id === id); } catch (e) { return toast(e.message, 'bad'); }
   if (!t) return toast(`${id} isn't one of the tickets you sent.`, 'bad');
-  openDialog(`${t.id} · ${t.title}`, `<div class="facts"><div><span>Status</span>${status(t.status)}</div><div><span>Sent</span>${esc(when(t.created_at))}</div>
+  openDialog(`${t.id} · ${t.title}`, `${track(ticketSteps(t))}<div class="facts"><div><span>Status</span>${status(t.status)}</div><div><span>Sent</span>${esc(when(t.created_at))}</div>
       ${t.place ? `<div><span>Where</span>${esc(t.place)}</div>` : ''}${t.category ? `<div><span>Kind</span>${esc(t.category)}</div>` : ''}</div>
     <p><b>${esc(strip(t.next))}</b></p>${t.detail ? `<p style="white-space:pre-wrap">${esc(t.detail)}</p>` : ''}${t.resolution ? `<p>What was done: ${esc(t.resolution)}</p>` : ''}
     <h3>Replies</h3>${thread(t.replies)}

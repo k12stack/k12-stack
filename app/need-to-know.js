@@ -3,6 +3,7 @@
 // the first page. Focus only: every server function still checks who may see what.
 // A protected record never opens without its notice: when the server can't be asked for it, the screen says so and stops
 // there (Dec 24). A menu that couldn't be read stays whole, because hiding a screen is only for focus.
+import * as tiers from './tiers.js';
 import { $, main, esc, rpc, bind, head, card, problem, toast } from './ui.js';
 import { partFailed } from './parts.js';
 import { stackMenu, holdings, needsOf, noticeClass } from './menu.js';
@@ -64,3 +65,6 @@ export function sayWhy(all, view, shown) {
   const slug = v => v.toLowerCase().replace(/[^a-z0-9]+/g, '-'), name = view && slug(shown) !== view && (all || []).find(v => slug(v) === view);
   if (name && main()?.querySelector('h1')?.textContent.trim().toLowerCase() !== name.toLowerCase()) main()?.insertAdjacentHTML('afterbegin', `<div class="notice">This is ${esc(shown)}. ${esc(name)} opens for people who use it in their work. If you need it, ask your district admin.</div>`);
 }
+
+// Who starts on the everyday choices, and which screens come first on a long menu (app/app.js draws them)
+export { tiers };

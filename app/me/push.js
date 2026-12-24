@@ -41,7 +41,7 @@ export async function phoneRow(el) {
   let sub = null; try { sub = await r.pushManager.getSubscription(); } catch { sub = null; }
   if (Notification.permission === 'denied') return say('<span class="small muted">Notifications are blocked for this page in your browser\'s settings.</span>');
   say(sub ? `<span>This device is notified when something is waiting on you.</span><button type="button" class="ghost sm" id="push-off">Turn off</button>`
-    : `<span>Get a notification on this device when something is waiting on you. It shows the stack and the kind of ask, never pay, leave or a record.</span><button type="button" class="ghost sm" id="push-on">Notify this device</button>`);
+    : `<span>Get a notification on this device when something is waiting on you. It says what kind of work is waiting, never pay, leave or a record.</span><button type="button" class="ghost sm" id="push-on">Notify this device</button>`);
   el.querySelector('#push-on')?.addEventListener('click', async () => {
     try {
       if (await Notification.requestPermission() !== 'granted') return phoneRow(el);
@@ -50,7 +50,7 @@ export async function phoneRow(el) {
         p_device: /iPhone/.test(navigator.userAgent) ? 'iPhone' : /iPad/.test(navigator.userAgent) ? 'iPad' : /Android/.test(navigator.userAgent) ? 'Android phone' : 'Computer' });
       if (ans && ans.allowed === false) { await s.unsubscribe().catch(() => {}); toast(ans.reason, 'bad'); }
       else toast('This device will be notified.', 'ok');
-    } catch (e) { toast(e.message || 'Notifications could not be turned on.', 'bad'); }
+    } catch (e) { toast("We couldn't turn that on just now. Try again in a moment.", 'bad'); }
     phoneRow(el);
   });
   el.querySelector('#push-off')?.addEventListener('click', async () => {

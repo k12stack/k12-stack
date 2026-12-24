@@ -151,6 +151,7 @@ await run('The App', async page => {
   const under = await page.evaluate(() => { scrollTo(0, document.body.scrollHeight); const last = [...document.querySelectorAll('.me-todo')].at(-1).getBoundingClientRect(), ask = document.querySelector('.me-ask').getBoundingClientRect(); return last.bottom <= ask.top + 1 || getComputedStyle(document.querySelector('.me-ask')).position === 'static'; });
   ok(under, 'The App: the ask bar never covers the last to-do');
 });
+await (await import('./everyday-journeys.mjs')).everydayJourneys({ run, ok, fits, base });
 await run('Parent of two', async page => {
   await page.goto(`${base}/#/`); await page.click('[data-role="family_parent"]'); await page.waitForSelector('.kidpick a');
   const at = i => page.waitForFunction(i => { const k = [...document.querySelectorAll('.kidpick a')]; return k.length === 2 && k[i].getAttribute('aria-current') === 'true' && k[1 - i].getAttribute('aria-current') !== 'true'; }, i), names = [];

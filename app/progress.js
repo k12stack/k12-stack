@@ -29,6 +29,10 @@ export function dayWord(at, now = new Date()) {
 }
 export const whenSent = ({ submitted, updated }, now = new Date()) => [submitted && `Sent ${dayWord(submitted, now)}`, updated && updated !== submitted && `Last update ${dayWord(updated, now)}`].filter(Boolean).join(' · ');
 
+// The same steps where a screen already has the request's own answer (My tickets, My requests), as 0740 reads them
+export const ticketSteps = t => ({ steps: ['Sent', 'Assigned', 'In progress', 'Fixed'], at: /Resolved|Closed/.test(t.status) ? 4 : t.status === 'New' || !t.assignee ? 1 : 2, state: t.waiting_on_me ? 'you' : 'open' });
+export const repairSteps = w => ({ steps: ['Sent', 'Assigned', 'In progress', 'Done'], at: w.status === 'Completed' ? 4 : w.assignee ? 2 : 1, state: 'open' });
+
 const WORD = { you: ['Your turn', 'warn'], stopped: ['Not approved', 'bad'], done: ['Done', 'ok'], closed: ['Closed', ''] };
 export const stateWord = s => WORD[s]?.[0] || 'In progress';
 /** One request, as a card. A finished one is short: its steps are all behind it. */

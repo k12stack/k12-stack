@@ -129,6 +129,7 @@ body.work.opening #app { display: block; }
 .actas small { color: var(--ink-muted); font-size: 12.5px; line-height: 1.4; }
 .actas .who { color: var(--brand); }
 .actas .asfull { color: var(--ink); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }   /* the whole title, which a narrow select cuts off */
+.navmore { margin: 12px 10px 4px; font-size: 13px; font-weight: 600; color: var(--ink-muted); }
 .side-close, .side-scrim { display: none; }   /* the phone menu's, below */
 .workarea { min-width: 0; }
 .topbar { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 28px; border-bottom: 1px solid var(--line); background: var(--surface); position: sticky; top: 0; z-index: 5; }
