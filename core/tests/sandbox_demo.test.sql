@@ -63,8 +63,9 @@ set role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000f3","is_anonymous":true}', false);
 select (start_demo('pm_director')) ->> 'sandbox' as cal_box \gset
 reset role;
-select t_ok((select max(created_at) from work_orders where org_id = :'cal_box') - (select max(created_at) from work_orders where org_id = :'TPL')
+select t_ok((select max(due_at) from work_orders where org_id = :'cal_box') - (select max(due_at) from work_orders where org_id = :'TPL')
             = interval '7 days', 'Sandbox dates move forward by whole weeks, so workdays and workweeks keep their weekdays');
+select t_ok((select max(created_at) from work_orders where org_id = :'cal_box') <= now(), 'and nothing that has happened is moved past today (0720)');
 
 -- ===== A renter in a sandbox =====
 set role authenticated;

@@ -11,7 +11,7 @@ const STMT = { fund: null, tab: 'Balance sheet', from: null, to: null };   // wh
 
 const pages = {
   async 'General ledger'() {
-    const last = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1), lastIso = `${last.getFullYear()}-${String(last.getMonth() + 1).padStart(2, '0')}-01`;
+    const [ty, tm] = todayIso().split('-').map(Number), last = new Date(ty, tm - 2, 1), lastIso = `${last.getFullYear()}-${String(last.getMonth() + 1).padStart(2, '0')}-01`;
     const [periods, chk, P, blockers, closeRule] = await Promise.all([
       soft(sel('fiscal_periods', '*', q => q.order('month_start', { ascending: false })), null), soft(rpc('period_checklist', { p_month: lastIso }), null), peopleNames(),
       soft(rpc('period_blockers', { p_month: lastIso }), []), soft(sel('settings', 'key,value,basis,label', q => q.eq('key', 'month_close_blockers')), [])]);
@@ -122,7 +122,7 @@ const pages = {
 
     // BF-08: entries that repeat every month. The system drafts them; someone else posts them, like any other entry.
     const tpls = await soft(sel('journal_templates', '*', q => q.order('name')), []);
-    const thisMonth = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-01`;
+    const thisMonth = `${todayIso().slice(0, 7)}-01`;
     main().insertAdjacentHTML('beforeend', card('Recurring entries',
       `<p class="muted small pad">Entries that are the same every month. Drafting writes this month's as drafts; nothing is posted until someone other than the drafter posts each one. The month-end checklist counts any that have not been posted.</p>` +
       table(tpls, [
@@ -595,7 +595,7 @@ const pages = {
        ${c.closed && rec0 ? `<p class="small pad">Closed ${when(rec0.closed_at)} by ${esc(P[rec0.closed_by] || 'someone')}${rec0.note ? `: ${esc(rec0.note)}` : ''}. ${money(rec0.to_fund_balance, true)} went to fund balance in ${(rec0.entries || []).map(e => esc(e)).join(', ')}.</p>` : ''}
        ${!c.closed && stops.length ? `<ul class="small pad">${stops.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
        <p class="muted small pad">${esc(SOURCES.fasrgClosing.text)} <span class="muted">(${esc(SOURCES.fasrgClosing.cite)}, read ${day(SOURCES.fasrgClosing.verified)})</span></p></div>` +
-      (c.closed ? '' : card('Before the close', `<table><thead><tr><th scope="col">Before the close</th><th scope="col">Where it stands</th><td></td></tr></thead><tbody>
+      (c.closed ? '' : card('Before the close', `<div class="tablewrap"><table><thead><tr><th scope="col">Before the close</th><th scope="col">Where it stands</th><th scope="col"><span class="tsr">Actions</span></th></tr></thead><tbody>
           <tr><td><b>Audit adjustments</b><br><span class="muted small">Entries dated ${day(c.ends)}, allowed into the closed last month while the adjusting period is open.</span></td>
               <td>${c.adjusting_open ? pill('Adjusting period open', 'ok') : pill('Not open')}</td>
               <td class="num">${c.adjusting_open ? `<button class="ghost sm" id="yeadj">New adjusting entry</button>` : `<button class="ghost sm" id="yeopenadj">Open the adjusting period</button>`}</td></tr>
@@ -605,7 +605,7 @@ const pages = {
           <tr><td><b>Purchase orders still open</b><br><span class="muted small">${lapse ? 'This district lets open encumbrances lapse at year end.' : 'This district carries open encumbrances into the new year.'}</span></td>
               <td>${rollN ? `${rollN} ${rollN === 1 ? 'order' : 'orders'}, ${money(roll.total, true)}` : pill('None', 'ok')}</td>
               <td class="num">${rollN ? `<button class="ghost sm" id="yeroll">Review and ${lapse ? 'release' : 'carry forward'}</button>` : ''}</td></tr>
-        </tbody></table>`) +
+        </tbody></table></div>`) +
       card(`What closing fiscal year ${YE.fy} would post`,
         entries.length ? entries.map(e => `<h3 class="pad" style="margin-top:16px;font-size:15px">Fund ${esc(e.fund)}: ${money(Math.abs(e.to_fund_balance), true)} ${Number(e.to_fund_balance) >= 0 ? 'to' : 'out of'} fund balance</h3>` +
           table(e.lines, [

@@ -54,7 +54,7 @@ process.on('uncaughtException', async e => {
 const ok = (cond, msg) => { if (!cond) { console.error('FAIL - ' + msg); process.exitCode = 1; } else { checks++; console.log('ok - ' + msg); } };
 // Every screen and dialog that is pictured is also read for accessibility
 const shot = async name => { await a11y(page, name, access); if (SHOTS) await page.screenshot({ path: join(SHOTS, name + '.png'), fullPage: true }); };
-const settled = () => page.waitForFunction(() => document.querySelector('main h1') && !/Loading/.test(document.querySelector('main').textContent));
+const settled = () => page.waitForFunction(() => document.querySelector('main h1') && !document.querySelector('main .skel') && !/Loading/.test(document.querySelector('main').textContent));
 const calls = fn => page.evaluate(f => window.__calls.filter(c => c.fn === f), fn);
 
 // The Stackverse against the catalog. The launcher in app/stacks.js is hand-written and the catalog
@@ -1253,7 +1253,7 @@ await page.evaluate(() => document.querySelector('#dlg').close());
 await shot('year-end');
 
 // BF-08: recurring entries live on the Journal screen and only ever draft.
-await page.goto(base + '/#/business_office/journal'); await settled();
+await page.goto(base + '/#/business_office/journal'); await settled(); await page.waitForSelector('#newtpl').catch(() => {});   // its own list comes after the rest
 ok(/Recurring entries/.test(await page.locator('main').innerText()), 'The Journal screen has a section for entries that repeat every month');
 ok(/nothing is posted until someone other than the drafter posts/.test(await page.locator('main').innerText()), 'and says drafting posts nothing');
 await page.click('#drafttpl');
@@ -2427,7 +2427,7 @@ await page.selectOption('#role', { label: 'AP Manager' }).catch(() => {}); await
 await page.goto(base + '/#/business_office/overview'); await settled();
 const scanned = async file => {
   await page.evaluate(() => document.querySelector('#dlg').close());
-  await page.click('#scandoc'); await page.waitForSelector('#dlg #docfile', { state: 'attached' });
+  await page.click('#scandoc'); await page.waitForSelector('#dlg[open] #docfile', { state: 'attached' });
   await page.setInputFiles('#docfile', join(root, 'app/samples', file));
   await page.waitForSelector('#dlg .doccard', { timeout: 60000 }).catch(() => {});
   return { sent: (await calls('recognize_document')).at(-1)?.params, card: await page.locator('#dlg').innerText() };

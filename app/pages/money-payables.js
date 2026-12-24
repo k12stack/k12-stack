@@ -1,5 +1,5 @@
 // Business and Finance: accounts payable and payment runs. Split from money.js so no screen file grows past the size budget (app/tests/budget.test.mjs).
-import { zone } from '../today.js';
+import { zone, todayIso } from '../today.js';
 import { $, main, esc, money, num, day, when, sel, act, bind, status, pill, table, head, card, tabs, records, peopleNames, formDialog, decide, rpc, openDialog, closeDialog, explainBtn, kpis, byException, fileDocument, toast } from '../ui.js';
 import { addPapers } from '../papers.js';
 import { SOURCES, fromSetting } from '../sources.js';
@@ -204,7 +204,7 @@ const pages = {
 
   // BF-12, 0607: what each vendor was paid in a calendar year, what the IRS's rules say about it, and the 1099 files.
   async 'Payments by year'() {
-    const yrs = [0, 1, 2].map(n => new Date().getFullYear() - n); payYear = payYear || yrs[0];
+    const yrs = [0, 1, 2].map(n => +todayIso().slice(0, 4) - n); payYear = payYear || yrs[0];
     const { paged } = await import('../paged.js'), N = await import('../numbers.js');
     let v; try { v = await rpc('vendor_tax_forms', { p_year: payYear }); } catch (e) { main().innerHTML = head('Payments by year', esc(e.message)); return; }
     const S = v.states, order = ['Needs a tax number', 'Ready', 'Not reported', 'Left out', 'No limit loaded'].filter(k => S[k]), tone = { Ready: 'ok', 'Needs a tax number': 'warn' };
