@@ -25,6 +25,11 @@ select t_ok(grade_file(:'g') ->> 'text' ~ 'DEMO-S' and grade_file(:'g') ->> 'tex
 select t_ok(not t_allowed(try_sample_class_lists()), 'A teacher doesn''t load class lists');
 select set_config('request.jwt.claim.sub', 'ee000000-0000-0000-0000-00000000f002', false);
 select t_ok(not t_allowed(ask_class_lists()) and ask_class_lists() ->> 'reason' = 'Not connected in this demo.', 'No list is read from outside');
+-- A student in the course that the made-up club copies comes first, as a random id sometimes puts them: that one would be a move and nobody would leave
+reset role;
+update class_enrollments set id = '00000000-0000-0000-0000-000000000001' where id = (select e.id from class_enrollments e join classes c on c.id = e.class and c.status = 'active' join courses co on co.id = c.course join records l on l.id = c.campus
+  where e.ends_on is null or e.ends_on >= current_date order by coalesce(c.source_id, 'class-' || co.code || '-' || l.key || '-' || c.section) limit 1);
+set role authenticated;
 select t_ok(t_allowed(try_sample_class_lists()), 'A made-up one is');
 reset role; select id as p, mark as m, counts ->> 'really_ended' as ended from roster_pulls \gset
 set role authenticated;
