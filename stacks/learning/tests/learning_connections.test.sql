@@ -139,6 +139,11 @@ select t_ok(lti_launch_claims(:'lh', :'mh', :'client', 'https://tool.example/lau
 reset role;
 select set_config('k12.org', :'ORG', false);
 set role authenticated;
+-- A draft isn't open to anyone in the class yet, in the tool either (0694)
+select set_config('request.jwt.claim.sub', :'AVA', false);
+select t_ok(not t_allowed(lti_begin_launch(:'link')), 'A student can''t open a tool through work that is still a draft');
+select set_config('request.jwt.claim.sub', :'TCH', false);
+select t_ok(t_allowed(publish_assignment(:'asg')), 'The teacher posts it');
 -- Ava launches from the student portal
 select set_config('request.jwt.claim.sub', :'AVA', false);
 select lti_begin_launch(:'link') as sl \gset

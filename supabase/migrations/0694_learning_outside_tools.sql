@@ -26,6 +26,32 @@ select o.id, 'lms_tool_warn_days', '30', 'District choice.', 'Teaching and Learn
        'Days before the last day of an outside tool''s contract to put it on the curriculum office''s to-do list. Students can''t open the tool once that day has passed.', 'number', 'department:curriculum_instruction', 1, 365
   from organizations o on conflict do nothing;
 
+-- Two more kinds of connection (0695 uses them): a video meeting on a class, and videos played inside a page. Each says which services.
+do $$ declare c record; begin
+  select conname, pg_get_constraintdef(oid) def into c from pg_constraint where conrelid = 'lms_connections'::regclass and contype = 'c' and pg_get_constraintdef(oid) like '%google_files%';
+  if position('''lti''::text' in c.def) = 0 then raise exception 'outside tools: the kinds of connection changed'; end if;
+  execute format('alter table lms_connections drop constraint %I, add constraint %I %s', c.conname, c.conname, replace(c.def, '''lti''::text', '''lti''::text, ''live_class''::text, ''class_video''::text'));
+end $$;
+select pg_temp.swap('_connection_fields(text)', $x$    when 'lti' $x$, $x$    when 'live_class'      then array['services']
+    when 'class_video'     then array['services']
+    when 'lti' $x$);
+select pg_temp.swap('my_connections()', $x$'canva', 'lti'$x$, $x$'canva', 'live_class', 'class_video', 'lti'$x$);
+select pg_temp.swap('lms_connections_state()', $x$'canva', 'lti'$x$, $x$'canva', 'live_class', 'class_video', 'lti'$x$);
+create function _outside_services(p_kind text) returns text[] language sql immutable set search_path = public as $$
+  select case p_kind when 'live_class' then array['zoom', 'google_meet', 'teams'] when 'class_video' then array['youtube', 'vimeo'] end
+$$;
+create function _outside_name(p_service text) returns text language sql immutable set search_path = public as $$
+  select case p_service when 'zoom' then 'Zoom' when 'google_meet' then 'Google Meet' when 'teams' then 'Microsoft Teams' when 'youtube' then 'YouTube' when 'vimeo' then 'Vimeo' end
+$$;
+-- The services the district switched on. None written: none open
+create function _outside_on(p_kind text) returns text[] language sql stable security definer set search_path = public as $$
+  select coalesce((select array_agg(s) from unnest(_outside_services(p_kind)) s where s = any (regexp_split_to_array(lower(trim(c.config ->> 'services')), '\s*,\s*'))), '{}') from (select 1) one left join lms_connections c on c.kind = p_kind
+$$;
+select pg_temp.swap('set_lms_connection(text,boolean,jsonb,text[])', $x$    if k in ('sharepoint_url', 'issuer')$x$, $x$    if k = 'services' and exists (select 1 from regexp_split_to_table(lower(trim(v #>> '{}')), '\s*,\s*') s where s <> '' and not s = any (_outside_services(p_kind))) then
+      return jsonb_build_object('allowed', false, 'reason', format('Write the services with commas between. This connection knows %s.', array_to_string(_outside_services(p_kind), ', ')));
+    end if;
+    if k in ('sharepoint_url', 'issuer')$x$);
+
 -- ===========================================================================
 -- 1. The tools, who approved each, and for whom
 -- ===========================================================================
@@ -687,15 +713,15 @@ create function _lti_door(l lti_links, t lti_tools, p_student uuid) returns json
       when 'locked_test' then format('This test opens in %s.', t.name) else format('Opens in %s.', t.name) end,
     'label', 'Open ' || t.name, 'call', 'lti_begin_launch', 'args', jsonb_build_object('p_link', l.id), 'why', case when p_student is null then _lti_closed(t, l.class) else _lti_waits(l, t, p_student) end))
 $$;
--- For a teacher or a student. A family sees no door: a tool opens as the student.
-create function _doors(p_class uuid, p_student uuid, p_assignment uuid default null, p_item uuid default null) returns jsonb language sql stable security definer set search_path = public as $$
+-- For a teacher or a student. A family sees no door to a tool: it opens as the student.
+create function _doors(p_viewer text, p_class uuid, p_student uuid, p_assignment uuid default null, p_item uuid default null) returns jsonb language sql stable security definer set search_path = public as $$
   select coalesce(jsonb_agg(_lti_door(l, t, p_student) order by l.created_at), '[]') from lti_links l join lti_tools t on t.id = l.tool
-   where l.class = p_class and l.status = 'active' and l.assignment is not distinct from p_assignment and l.item is not distinct from p_item and (p_student is null or t.student_launch)
+   where p_viewer in ('teacher', 'student') and l.class = p_class and l.status = 'active' and l.assignment is not distinct from p_assignment and l.item is not distinct from p_item and (p_student is null or t.student_launch)
 $$;
-select pg_temp.swap('_class_page(uuid,text,uuid)', $x$    'updates', _updates_json(p_class),$x$, $x$    'updates', _updates_json(p_class), 'doors', case when p_viewer in ('teacher', 'student') then _doors(p_class, p_student) else '[]'::jsonb end,$x$);
-select pg_temp.swap('_item_json(class_items,text,uuid)', $x$jsonb_build_object('id', i.id, 'unit', i.unit,$x$, $x$jsonb_build_object('id', i.id, 'unit', i.unit, 'doors', case when i.kind = 'page' and w.waits is null and p_viewer in ('teacher', 'student') then _doors(i.class, p_student, null, i.id) else '[]'::jsonb end,$x$);
-select pg_temp.swap('_work_detail(uuid,uuid,text)', $x$jsonb_build_object('allowed', true, 'viewer', p_viewer,$x$, $x$jsonb_build_object('allowed', true, 'viewer', p_viewer, 'doors', case p_viewer when 'student' then _doors(a.class, p_student, a.id) when 'teacher' then _doors(a.class, null, a.id) else '[]'::jsonb end,$x$);
-select pg_temp.swap('my_quiz(uuid)', $x$jsonb_build_object('allowed', true, 'id', a.id, 'class', a.class,$x$, $x$jsonb_build_object('allowed', true, 'id', a.id, 'class', a.class, 'doors', _doors(a.class, me, a.id),$x$);
+select pg_temp.swap('_class_page(uuid,text,uuid)', $x$    'updates', _updates_json(p_class),$x$, $x$    'updates', _updates_json(p_class), 'doors', _doors(p_viewer, p_class, p_student),$x$);
+select pg_temp.swap('_item_json(class_items,text,uuid)', $x$jsonb_build_object('id', i.id, 'unit', i.unit,$x$, $x$jsonb_build_object('id', i.id, 'unit', i.unit, 'doors', case when i.kind = 'page' and w.waits is null then _doors(p_viewer, i.class, p_student, null, i.id) else '[]'::jsonb end,$x$);
+select pg_temp.swap('_work_detail(uuid,uuid,text)', $x$jsonb_build_object('allowed', true, 'viewer', p_viewer,$x$, $x$jsonb_build_object('allowed', true, 'viewer', p_viewer, 'doors', _doors(p_viewer, a.class, case when p_viewer <> 'teacher' then p_student end, a.id),$x$);
+select pg_temp.swap('my_quiz(uuid)', $x$jsonb_build_object('allowed', true, 'id', a.id, 'class', a.class,$x$, $x$jsonb_build_object('allowed', true, 'id', a.id, 'class', a.class, 'doors', _doors('student', a.class, me, a.id),$x$);
 
 -- The same doors on the student's described class page (0553), for the phone
 create function _fs_doors(p jsonb) returns jsonb language sql immutable set search_path = public as $$
@@ -779,12 +805,18 @@ begin
         _gc_f('p_oidc_login_url', 'Sign-in address (OIDC login)', 'url', true), _gc_f('p_target_link_uri', 'Where it opens (target link)', 'url', true), _gc_f('p_jwks_url', 'Where its keys are (JWKS)', 'url', true), _gc_f('p_redirect_uris', 'Addresses it returns to, with commas between', 'text', true, null, '{"as":"list"}'),
         _gc_f('p_scopes', 'What it may do here', 'choice', false, null, '{"as":"list","blank":"omit","none":"Only open","options":[{"value":"ags_lineitem,ags_score","label":"Send scores"},{"value":"ags_lineitem,ags_score,ags_result","label":"Send scores and read back released grades"},{"value":"ags_lineitem,ags_score,nrps","label":"Send scores and read the class list, by code"}]}')),
       '{"intro":"Its maker gives you these. Names and email addresses are off. Students can''t open it until the curriculum office approves it with a contract on file.","submit":"Register","done":"Registered. Its client id is {client_id}. The curriculum office approves it next.","style":"primary"}'));
-    s := s || jsonb_build_array(_gc_sec('The connection', jsonb_build_array(_gc_row(jsonb_build_object('id', 'lti', 'title', 'Outside learning tools', 'detail', coalesce(off, 'Open'), 'status', case when conn.status = 'on' then 'On' else 'Off' end, 'tone', case when off is null then 'ok' end,
+    s := s || jsonb_build_array(_gc_sec('What is switched on', jsonb_build_array(_gc_row(jsonb_build_object('id', 'lti', 'title', 'Outside learning tools', 'detail', coalesce(off, 'Open'), 'status', case when conn.status = 'on' then 'On' else 'Off' end, 'tone', case when off is null then 'ok' end,
         'facts', jsonb_build_array(jsonb_build_array('Issuer', conn.config ->> 'issuer'), jsonb_build_array('Public keys', (conn.config ->> 'issuer') || '/jwks'), jsonb_build_array('Sign-in', (conn.config ->> 'issuer') || '/auth'), jsonb_build_array('Token', (conn.config ->> 'issuer') || '/token'),
           jsonb_build_array('The key that signs', (select format('%s, %s', y.kid, case when y.made_on is null then 'its age isn''t known' else format('made %s, %s ago', _fs_date(y.made_on), _n_words((_lti_today() - y.made_on)::bigint, 'day', 'days')) end) || case when y.made_on < _lti_today() - 365 then '. It is over a year old. Make a new one.' else '' end from lti_keys y order by y.last_used desc limit 1))),
         'actions', jsonb_build_array(_gc_a('switch', case when conn.status = 'on' then 'Turn it off' else 'Turn it on' end, 'set_lms_connection', jsonb_build_object('p_kind', 'lti', 'p_on', coalesce(conn.status, 'off') <> 'on', 'p_config', coalesce(conn.config, '{}')),
             case when conn.status = 'on' then '[]'::jsonb else jsonb_build_array(_gc_f('issuer', 'This platform''s address (issuer)', 'url', true, conn.config ->> 'issuer', '{"arg":"p_config.issuer","help":"The lti function''s address, the same as LTI_ISSUER on the server."}')) end,
-            case when conn.status = 'on' then '{"confirm":"Turn off every outside tool? None can be opened, and none can send a score, until you turn it on again.","done":"Off.","style":"destructive"}'::jsonb else '{"intro":"Nothing opens until district policy lists it too (ai.connectors), with the kinds of data it may get.","submit":"Turn it on","done":"On, as soon as policy lists it."}'::jsonb end))))),
+            case when conn.status = 'on' then '{"confirm":"Turn off every outside tool? None can be opened, and none can send a score, until you turn it on again.","done":"Off.","style":"destructive"}'::jsonb else '{"intro":"Nothing opens until district policy lists it too (ai.connectors), with the kinds of data it may get.","submit":"Turn it on","done":"On, as soon as policy lists it."}'::jsonb end)))))
+      || (select jsonb_agg(_gc_row(jsonb_build_object('id', z.kind, 'title', z.title, 'detail', concat_ws(' ', z.line, coalesce(_outside_off(z.kind), 'Open for ' || (select string_agg(_outside_name(y), ', ') from unnest(_outside_on(z.kind)) y) || '.')), 'status', case when c.status = 'on' then 'On' else 'Off' end, 'tone', case when _outside_off(z.kind) is null then 'ok' end,
+          'actions', jsonb_build_array(_gc_a('switch', case when c.status = 'on' then 'Turn it off' else 'Turn it on' end, 'set_lms_connection', jsonb_build_object('p_kind', z.kind, 'p_on', coalesce(c.status, 'off') <> 'on', 'p_config', coalesce(c.config, '{}')),
+            case when c.status = 'on' then '[]'::jsonb else jsonb_build_array(_gc_f('services', 'Which services', 'text', true, coalesce(c.config ->> 'services', array_to_string(_outside_services(z.kind), ', ')), jsonb_build_object('arg', 'p_config.services', 'help', 'With commas between. It knows ' || array_to_string(_outside_services(z.kind), ', ') || '.'))) end,
+            case when c.status = 'on' then '{"confirm":"Turn it off for every class?","done":"Off.","style":"destructive"}'::jsonb else '{"intro":"Nothing opens until district policy lists it too (ai.connectors).","submit":"Turn it on","done":"On, as soon as policy lists it."}'::jsonb end)))) order by z.n)
+          from (values (1, 'live_class', 'Live class by video', 'A teacher puts a meeting''s address on a class. K12 Stack has no account with these companies and sends them nothing.'),
+                       (2, 'class_video', 'Videos on a class page', 'A video from one of these plays inside the page once someone presses Play. Nothing goes to them before that.')) z(n, kind, title, line) left join lms_connections c on c.kind = z.kind),
       null, '{"footer":"The address of each part is what a tool''s maker asks for. Secrets are kept on the server and never show here."}'));
   end if;
   return jsonb_strip_nulls(jsonb_build_object('title', 'Outside tools', 'intro', 'Learning tools from other companies that open from a class. Each gets as little as it can, and nobody sends a name unless policy says so.', 'note', off, 'actions', top, 'sections', s,
@@ -821,7 +853,7 @@ select _register_provider('todo', 'learning.outside_tools', 'learning', 'learnin
 -- No read policy on the new tables: only the functions above read them
 revoke all on lti_tool_campuses, lti_tool_requests, lti_picks, lti_assertions, lti_keys from authenticated, anon;
 revoke all on function _lti_ends(lti_tools), _lti_today(), _outside_off(text, text[]), _lti_closed(lti_tools, uuid, uuid), _lti_sends(lti_tools, text), _lti_gets(lti_tools), _lti_office(), _lti_start(lti_tools, uuid, text, text), _lti_waits(lti_links, lti_tools, uuid),
-  _lti_students(lti_links, lti_tools), _lti_score_look(lti_scores, assignments), _lti_door(lti_links, lti_tools, uuid), _doors(uuid, uuid, uuid, uuid), _fs_doors(jsonb), _lti_for(lti_tools), _lti_word(text), _outside_tools_body(text), learning_outside_tools_screen(jsonb),
+  _lti_students(lti_links, lti_tools), _lti_score_look(lti_scores, assignments), _lti_door(lti_links, lti_tools, uuid), _doors(text, uuid, uuid, uuid, uuid), _outside_services(text), _outside_name(text), _outside_on(text), _fs_doors(jsonb), _lti_for(lti_tools), _lti_word(text), _outside_tools_body(text), learning_outside_tools_screen(jsonb),
   learning_outside_tools_todo(jsonb) from public, anon, authenticated;
 revoke all on function stop_lti_tool(uuid, text), set_lti_tool_more(uuid, text, text, text), approve_lti_tool(uuid, boolean, text[], text[], text, text, date), ask_for_tool(text, text, text), answer_tool_request(uuid, text, text), lti_begin_pick(uuid, uuid),
   place_lti_pick(uuid, text, text, uuid, numeric, date, boolean) from public, anon;
