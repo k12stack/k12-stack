@@ -120,11 +120,11 @@ async function Backups(ctx) {
     (o.ready_to_run ? '' : `<div class="notice">Backups can't run yet. Add a backup key below, then have a second person approve it.</div>`) +
     (back.get('signed_in') ? `<div class="notice ok">Signed in for the district. A second person approves the place before copies go there.</div>` : '') +
     (back.get('sign_in_failed') ? `<div class="notice bad">The sign-in did not finish: ${esc(back.get('sign_in_failed'))}</div>` : '') +
-    (failing.length ? `<div class="notice bad">${failing.length === 1 ? `The last copy to <b>${esc(failing[0].label)}</b> failed: ${esc(failing[0].last_error || '')}` : `${failing.length} places had a failed copy. See Where copies go.`}</div>` : '') +
+
     kpis([{ label: 'Last good backup', value: lastGood ? esc(when(lastGood.finished_at || lastGood.requested_at)) : 'None yet', tone: lastGood ? 'ok' : 'warn' },
           { label: 'Copies on the server', value: `<a href="#" id="tohist">${kept} of ${esc(num(s.keep_count))}</a>`, sub: 'older ones are deleted' },
           { label: 'Places copies go', value: `${places.filter(d => ['ok', 'waiting'].includes(d.state)).length} working`, tone: failing.length ? 'bad' : places.length ? 'ok' : 'warn',
-            sub: places.length ? `${places.length} set up` : 'none yet: download by hand' },
+            sub: failing.length ? `Last copy failed: ${failing.map(d => d.label).join(', ')}` : places.length ? `${places.length} set up` : 'none yet: download by hand' },
           { label: 'Backup keys approved', value: `${approved.length}`, sub: keys.length > approved.length ? `${keys.length - approved.length} waiting for a second person` : 'only these can open a backup' },
           { label: 'Schedule', value: esc(SCHEDULE[s.schedule] || s.schedule), sub: s.schedule === 'off' ? 'run by hand only' : esc(hourLabel(s.run_hour_utc ?? 8)) }]) +
     `<div class="cols">` +

@@ -2029,10 +2029,16 @@ await page.waitForFunction(() => window.__calls.filter(c => c.fn === 'save_mfa_r
 await page.evaluate(() => { window.__answers = undefined; });
 await page.goto(base + '/#/core/backups'); await settled();
 { const t = await page.textContent('main');
-  ok(/Only the district can open these backups/.test(t) && /A1B2-C3D4-E5F6-0718/.test(t) && await page.locator('main [data-approvekey]').count() === 1 && await page.locator('main #approvest').count() === 1,
-     'Core › Backups: a new key and a new storage place each wait for a second person');
-  ok(await page.locator('main [data-download]').count() === 1 && /did not answer/.test(t) && /Sunday/.test(t) && /Central/.test(t),
-     'Core › Backups: the history shows what failed and offers the ready copy, and the schedule is in Central time'); }
+  ok(/Only the district can open these backups/.test(t) && /A1B2-C3D4-E5F6-0718/.test(t) && await page.locator('main [data-approvekey]').count() === 1 && await page.locator('main [data-place-approve]').count() === 1,
+     'Core › Backups: a new key and a new place for copies each wait for a second person');
+  ok(await page.locator('main [data-download]').count() === 1 && /Stopped while reading the records/.test(t) && /Sunday/.test(t) && /Central/.test(t),
+     'Core › Backups: the history shows what failed and offers the ready copy, and the schedule is in Central time');
+  ok(/Last copy failed: District Google Drive/.test(t) && /sign-in has expired or was turned off/.test(t) && /Library server, USB drive/.test(t) && /Working/.test(t)
+     && /fetched by the backup computer when it is on/.test(t) && /automatic after each backup/.test(t) && await page.locator('main [data-place-signin]').count() === 1
+     && await page.locator('main [data-place-fetchkey]').count() === 1 && await page.locator('main [data-place-key]').count() === 1,
+     'Core › Backups: each place says whether it works, its last good copy, a failure in plain words, and what is automatic');
+  ok(/Not in a backup/.test(t) && /sealed bids/.test(t) && /can't save to a USB drive on a schedule/.test(t),
+     'Core › Backups: what a backup leaves out, and why a USB drive needs a backup computer'); }
 await page.waitForSelector('#copies [data-yes]');
 { const t = await page.locator('#copies').innerText();
   ok(/a third receives it/.test(t) && /Needs a backup key/.test(t) && await page.locator('#copies [data-get]').count() === 0 && await page.locator('#copies [data-view]').count() === 10 && /Off/.test(t),
