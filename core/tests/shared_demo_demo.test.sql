@@ -98,9 +98,16 @@ select pg_temp.as_(:'BEN', false);
 select t_ok(not t_allowed(start_demo_over()), 'or whatever its token says');
 select pg_temp.as_(:'OWNER', false);
 select t_ok((demo_state() ->> 'may_start_over')::boolean and demo_state() -> 'last' ->> 'outcome' = 'Done', 'The owner''s own account may, and sees how the last one went');
+select t_ok(not t_allowed(start_demo_over()) and start_demo_over() ->> 'reason' ~ '15 minutes', 'though not within 15 minutes of the last one');
+reset role; update ops.demo_resets set started_at = now() - interval '16 minutes'; select setval('ops.demo_began', 0) \g /dev/null
+set role authenticated;
 select t_ok((start_demo_over() ->> 'starting_over')::boolean and t_allowed(start_demo_over()), 'They press it, twice');
 reset role; select pg_temp.as_(null);
 select t_ok((select count(*) from ops.demo_resets where outcome = 'Asked') = 1, 'which asks once');
+insert into ops.demo_resets (why, outcome, started_at) select 'button', 'Done', now() - n * interval '1 hour' from generate_series(1, 6) n;
+select pg_temp.as_(:'OWNER', false);
+select t_ok(not t_allowed(start_demo_over()) and start_demo_over() ->> 'reason' ~ 'six times', 'Six in a day is the most');
+select pg_temp.as_(null); delete from ops.demo_resets where why = 'button' and outcome = 'Done';
 
 -- ===== Starting over while people are in it =====
 select pg_temp.as_(:'BEN'); select start_demo('fr_renter') \g /dev/null

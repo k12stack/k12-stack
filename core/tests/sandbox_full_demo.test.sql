@@ -108,6 +108,16 @@ select pg_temp.visit('00000000-0000-0000-0000-0000000000a0', 0) as box0 \gset
 select t_ok(pg_temp.same('energy_budgets', :'box0') and pg_temp.same('legal_holds', :'box0') and pg_temp.same('tasks', :'box0') and pg_temp.same('pir_requests', :'box0')
         and pg_temp.same('pir_found', :'box0') and pg_temp.same('pir_reviews', :'box0') and pg_temp.same('work_orders', :'box0'),
             'On the day it is seeded, a sandbox holds every row of the whole demo district');
+-- Making the shared demo leaves out every table's own rules but the ones that give a copy fresh values (0730). It must come out as
+-- the original does, table by table, and with a rule that was forgotten a token would be there twice.
+create function pg_temp.short(p_box uuid) returns table (says text) language plpgsql as $$
+declare t regclass; a bigint; b bigint; begin
+  for t in select k.oid::regclass from pg_class k join pg_attribute x on x.attrelid = k.oid and x.attname = 'org_id' and not x.attisdropped where k.relnamespace = 'public'::regnamespace and k.relkind = 'r'
+              and k.relname not in ('org_members', 'user_org', 'org_stacks', 'import_batches', 'renter_accounts', 'wo_drafts', 'demo_sessions') loop
+    execute format('select count(*) filter (where org_id = $1), count(*) filter (where org_id = $2) from %s', t) into a, b using 'a0000000-0000-0000-0000-000000000001'::uuid, p_box;
+    if a <> b then says := format('%s %s, not %s', t, b, a); return next; end if;
+  end loop; end $$;
+select t_ok(count(*) = 0, 'On that day every table of it has as many rows as the original: ' || coalesce(string_agg(says, '; '), 'all')) from pg_temp.short(:'box0');
 select t_ok((select count(*) = count(distinct hold_no) from legal_holds where org_id = :'box0')
         and not exists (select 1 from legal_holds h where h.org_id = :'box0' and h.source_task is not null and not exists (select 1 from tasks t where t.org_id = :'box0' and t.id = h.source_task))
         -- a hold counsel placed belongs to no task (demo_board_desk.sql)

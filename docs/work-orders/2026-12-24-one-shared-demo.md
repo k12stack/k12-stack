@@ -23,9 +23,11 @@
 - Two sample files that found an order and an invoice by a number now find them by name.
 
 **Measured** on a full copy of the schema and samples, on a server limited to 512 MB of memory
-- Starting over: about 3 seconds with a free processor, 12 with a quarter of one, 94 with a twentieth. 29,475 rows.
+- Starting over: 2 seconds with a free processor, 5 with a quarter of one, 31 with a twentieth. 29,475 rows.
 - Deleting an old copy: 0.3 seconds, 1 second, and in five-second pieces at a twentieth. The old one-statement way: 5 seconds with a free processor, about 115 on the live server.
-- Size: about 160 MB with the samples, 171 with today's demo, 181 while yesterday's waits to be deleted.
+- Disk, one night: up to 20 MB read, 10 MB of tables and about 30 MB of log written, the old one's deletion included. Supabase's free plan allows 5 MB a second all day after its bursts, so a night is seconds of it. Copying only what visitors changed would need a record of every change in 700 tables, and would save less than that record costs.
+- Memory of its own: 60 to 78 MB, where making a private copy took 150 of the server's 500 each time. A visitor's connection takes about 30.
+- Size: each copy adds about 8 MB. With 20 old copies deleted and the tables tidied, a test database went from 312 to 227 MB; the rest is free room inside it that new rows use first.
 - Stopped by force partway through a start: the demo that was open came back, and the next start worked.
 - Loading the samples from empty: about 15 seconds with a free processor.
 

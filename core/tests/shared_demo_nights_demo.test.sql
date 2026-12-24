@@ -33,7 +33,7 @@ select pg_temp.as_(:'ANA'); select start_demo('wo_director') \g /dev/null
 select create_work_order('Loose handrail', 'By the gym', 'RBE', null, 'Medium', 'Teacher', 'Web form', null, 'Plumbing') \g /dev/null
 select pg_temp.as_(null);
 create function pg_temp.fails() returns trigger language plpgsql as $$ begin if current_setting('k12.cloning', true) = 'on' then raise exception 'no copy today'; end if; return new; end $$;
-create trigger zz_fails before insert on work_orders for each row execute function pg_temp.fails();
+create trigger zz_fails before insert on work_orders for each row execute function pg_temp.fails(); alter table work_orders enable always trigger zz_fails;
 update organizations set created_at = created_at - interval '3 days' where shared;
 select ops.tend_demo() as did \gset
 select t_ok(:'did' = 'failed: no copy today' and (select id from organizations where shared) = :'standing' and (select count(*) from organizations where kind = 'sandbox' and expires_at is null) = 1, 'A night that fails leaves yesterday''s demo standing, and nothing half made');
@@ -50,7 +50,7 @@ select pg_temp.as_(null);
 drop trigger zz_fails on work_orders;
 -- out of time, as the live server's limit would stop it
 create function pg_temp.slow() returns trigger language plpgsql as $$ begin if current_setting('k12.cloning', true) = 'on' then perform pg_sleep(20); end if; return new; end $$;
-create trigger zz_slow before insert on work_orders for each row execute function pg_temp.slow();
+create trigger zz_slow before insert on work_orders for each row execute function pg_temp.slow(); alter table work_orders enable always trigger zz_slow;
 delete from ops.demo_resets; select setval('ops.demo_began', 0) \g /dev/null
 set statement_timeout = '5s';
 select ops.tend_demo() as did \gset

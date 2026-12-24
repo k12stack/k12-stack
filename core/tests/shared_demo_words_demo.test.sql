@@ -80,7 +80,7 @@ select t_ok((select status = 'Skipped' and error ~ 'sends none' from email_outbo
 
 -- ===== Nobody's keys, and nobody locked out =====
 select pg_temp.as_(:'ANA');
-select t_ok(count(*) = 12, 'Twelve tables that hold keys, addresses or locks each have a stop (' || string_agg(tgrelid::regclass::text, ', ') || ')') from pg_trigger where tgname = 'shared_demo_refuses';
+select t_ok(count(*) >= 12, 'Every table that holds keys, addresses or locks has a stop (' || string_agg(tgrelid::regclass::text, ', ') || ')') from pg_trigger where tgname = 'shared_demo_refuses';
 select t_ok(pg_temp.says(format('insert into push_subscriptions (person, endpoint) values (current_person_id(), ''https://push.example.org/x'')')) ~ 'sends nothing to your phone', 'No phone is rung');
 select t_ok(pg_temp.says('insert into org_mfa (org_id, require_groups) values (current_org(), ''{all}'')') ~ 'lock the others out', 'Nobody can ask the others for a second sign-in step');
 select t_ok(pg_temp.says('insert into settings (org_id, key, value, basis) values (current_org(), ''demo_mode'', ''false'', ''x'') on conflict (org_id, key) do update set value = excluded.value') ~ 'demo logins stay on' and demo_mode(), 'or turn the demo logins off');
@@ -99,6 +99,10 @@ select t_ok(count(*) = 0, 'Every district table with words in it has the stop: '
 create table later_notes (id uuid primary key default gen_random_uuid(), note text);
 select _org_table('later_notes') \g /dev/null
 select t_ok(exists (select 1 from pg_trigger where tgrelid = 'later_notes'::regclass and tgname = 'zz_shared_demo_words'), 'A table made later gets it with its district wall');
+
+create table later_secrets (id uuid primary key default gen_random_uuid(), secret_enc text);
+select _org_table('later_secrets') \g /dev/null
+select t_ok(pg_temp.says('insert into later_secrets (secret_enc) values (''abc'')') ~ 'keeps no keys', 'and a table of keys made later takes none');
 
 -- ===== A real district is not looked at =====
 select set_config('request.headers', '', false), set_config('request.jwt.claims', json_build_object('sub', :'STAFF', 'role', 'authenticated', 'is_anonymous', false, 'email', 'a@real.example', 'app_metadata', '{"provider": "google"}'::json)::text, false), set_config('k12.org', '', false) \g /dev/null

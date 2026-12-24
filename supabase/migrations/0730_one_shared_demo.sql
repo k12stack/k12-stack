@@ -72,7 +72,9 @@ $$;
 -- ------------------------------------------------------------------ a copy, and a fast end
 -- To delete a copy in one statement, the database looks for each of its rows in every table that could point at it, and most of
 -- those columns have no index: the live server could not do it in its two minutes. A copy goes whole, so nothing in it is left to
--- point at anything, and that search is switched off here, for the one transaction that deletes. Making a copy keeps every check.
+-- point at anything, and that search is switched off here, for the one transaction that deletes. Making a copy does the same: the
+-- original's rows lead to each other already, and loading every table's own rules for 29,000 rows took 150 MB of the live
+-- server's 500. The few rules that give a copy a fresh token, number or audit chain say so ("enable always", below) and still run.
 -- A server that doesn't let this role do so deletes the slower way.
 create or replace function ops.row_checks(p_on boolean) returns boolean language plpgsql set search_path = pg_catalog, pg_temp as $$
 begin
@@ -91,16 +93,25 @@ create or replace function ops.demo_shift(p_tpl uuid, p_on date default null) re
    where o.id = p_tpl
 $$;
 
+do $$ declare t record; begin
+  for t in select g.tgrelid::regclass as tbl, g.tgname from pg_trigger g join pg_proc f on f.oid = g.tgfoid
+            where not g.tgisinternal and f.proname in ('_clone_learning_ids', '_clone_fresh_token', '_hire_fresh_token', '_tk_clone_fresh_serial', 'audit_chain') loop
+    execute format('alter table %s enable always trigger %I', t.tbl, t.tgname);
+  end loop;
+end $$;
+
 -- A copy of the original, whole or not at all
 drop function ops.copy_demo(uuid, uuid);
 create function ops.copy_demo(p_tpl uuid) returns uuid language plpgsql security definer set search_path = public, pg_temp as $$
-declare o uuid := ('dede0000' || substr(gen_random_uuid()::text, 9))::uuid; was text := coalesce(current_setting('k12.org', true), ''); n int; lost text;
+declare o uuid := ('dede0000' || substr(gen_random_uuid()::text, 9))::uuid; was text := coalesce(current_setting('k12.org', true), ''); n int; lost text; fast boolean;
 begin
   insert into organizations (id, name, slug, kind, terms_accepted_at, public_slug_dashboard, seeded_at)
     select o, g.name, 'sandbox-de' || substr(md5(o::text), 1, 10), 'sandbox', now(), true, now() from organizations g where g.id = p_tpl;
   insert into org_stacks (org_id, stack_id) select o, stack_id from org_stacks where org_id = p_tpl;
   perform set_config('k12.org', o::text, true);
+  fast := ops.row_checks(false);
   n := _clone_org(p_tpl, o, ops.demo_shift(p_tpl));
+  if fast then perform ops.row_checks(true); end if;
   -- Nobody is let in to a copy that a made-up person is missing from
   select string_agg(d.key, ', ') into lost from demo_personas d
    where (d.person is not null and not exists (select 1 from people p where p.org_id = o and p.template_id = d.person and p.active))
@@ -152,7 +163,7 @@ create or replace function ops.server_needs_rest() returns text language plpgsql
 declare t0 timestamptz;
 begin
   if ops.just_started() then return 'the server has just started'; end if;
-  if exists (select 1 from pg_stat_activity where datname = current_database() and backend_type = 'client backend' and state = 'active' and pid <> pg_backend_pid() and clock_timestamp() - query_start > interval '4 seconds') then return 'the server is busy'; end if;
+  if exists (select 1 from pg_stat_activity where datname = current_database() and backend_type in ('client backend', 'background worker', 'pg_cron') and state = 'active' and pid <> pg_backend_pid() and clock_timestamp() - query_start > interval '4 seconds') then return 'the server is busy'; end if;
   t0 := clock_timestamp();      -- a hundredth of a second of work, or two; the live server at its slowest takes twenty times that
   perform sum(sqrt(n)) from generate_series(1, 60000) n;
   if clock_timestamp() - t0 > interval '250 milliseconds' then return 'the server is slow'; end if;
@@ -263,6 +274,11 @@ create or replace function ops.press_demo_reset() returns jsonb language plpgsql
 begin
   if not ops.may_reset_demo() then
     return jsonb_build_object('allowed', false, 'reason', 'Only the demo''s owner, signed in with their own account, can start the shared demo over. It starts over by itself every night at 3 AM Central.'); end if;
+  -- a small server: a quarter of an hour between two, and six in a day
+  if exists (select 1 from ops.demo_resets where outcome <> 'Asked' and started_at > now() - interval '15 minutes') then
+    return jsonb_build_object('allowed', false, 'reason', 'The demo started over less than 15 minutes ago. Try again a little later.'); end if;
+  if (select count(*) from ops.demo_resets where why = 'button' and outcome <> 'Asked' and started_at > now() - interval '24 hours') >= 6 then
+    return jsonb_build_object('allowed', false, 'reason', 'The demo started over six times today, which is as often as this server allows. It starts over by itself at 3 AM Central.'); end if;
   perform ops.ask_demo_reset('button', auth.uid());
   return ops.demo_state();
 end $$;
@@ -401,6 +417,9 @@ declare o uuid; chief uuid; r jsonb;
 begin
   select id into o from organizations where shared and exists (select 1 from organizations where kind = 'demo' and status = 'Active');
   if o is null then return 'no demo here'; end if;
+  -- never beside the job that starts the demo over or deletes an old one
+  if exists (select 1 from pg_locks where locktype = 'advisory' and granted and mode = 'ExclusiveLock' and pid <> pg_backend_pid() and objsubid = 1
+              and (classid::bigint << 32 | objid::bigint) = hashtext('ops.tend_demo')::bigint) then return 'the demo is being tended'; end if;
   select p.id into chief from demo_personas d join people p on p.org_id = o and p.template_id = d.person where d.key = 'bo_finance_chief';
   if chief is null then return 'no Finance chief here'; end if;
   perform set_config('transaction_read_only', 'on', true), set_config('k12.org', o::text, true);

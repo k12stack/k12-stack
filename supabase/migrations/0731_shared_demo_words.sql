@@ -288,7 +288,8 @@ begin
   if nm in ('email_outbox', 'sms_outbox', 'push_outbox') then
     execute format('create or replace trigger shared_demo_sends before insert or update on %s for each row %s) execute function ops.shared_demo_sends_nothing()', t, only_shared);
   end if;
-  if nm in ('push_subscriptions', 'connection_tokens', 'connection_oauth_states', 'ai_personal_keys', 'ai_district_keys', 'ai_internal_servers', 'backup_storage_secrets',
+  -- a table of keys made later is known by its name
+  if nm ~ '(_secrets|_oauth_states|_tokens)$' or nm in ('push_subscriptions', 'connection_tokens', 'connection_oauth_states', 'ai_personal_keys', 'ai_district_keys', 'ai_internal_servers', 'backup_storage_secrets',
             'energy_gateway_enrollments', 'net_enrollments', 'tr_worker_enrollments', 'org_mfa', 'settings') then
     execute format('create or replace trigger shared_demo_refuses before insert or update on %s for each row %s%s) execute function ops.shared_demo_refuses()', t, only_shared,
       case when nm = 'settings' then $w$ and new.key = 'demo_mode'$w$ else '' end);
