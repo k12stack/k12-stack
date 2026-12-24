@@ -1052,31 +1052,7 @@ export default {
         "Limits to confirm"
       ],
       "menus": {
-        "default": [
-          "Command center",
-          "Workspace",
-          "Meeting briefing",
-          "Agendas",
-          "Meetings",
-          "Directives",
-          "Policies",
-          "Recordings",
-          "Closed sessions",
-          "Closed papers",
-          "Packets",
-          "Trustee questions",
-          "Grievances",
-          "Training",
-          "Public page",
-          "Law changes",
-          "Policy audit",
-          "Calendar",
-          "Records",
-          "Legal holds",
-          "Limits to confirm",
-          "Settings",
-          "Import"
-        ]
+        "default": ["Command center", "Workspace", "Meeting briefing", "Agendas", "Meetings", "Directives", "Policies", "Recordings", "Closed sessions", "Closed papers", "Packets", "Trustee questions", "Grievances", "Training", "Public page", "Law changes", "Policy audit", "Calendar", "Records", "Legal holds", "Limits to confirm", "Settings", "Import"]
       },
       "menuNeeds": {},
       "importKinds": ["places", "hand_over_answers", "board_meetings", "governance_obligations", "board_members", "board_policies", "agenda_items"],
