@@ -70,7 +70,7 @@ const draw = {
     const now = new Date().getFullYear(), ys = [now, now - 1, now - 2].filter(y => y >= 2025); hyear = ys.includes(+hyear) ? hyear : ys[1] ?? ys[0];
     const v = await rpc('health_form_file', { p_year: +hyear });
     if (v.allowed === false) throw new Error(v.reason);
-    box().innerHTML = tabs(ys.map(String), String(hyear), 'data-y') + (v.finished ? '' : `<div class="notice">Human Resources hasn't finished the ${esc(String(hyear))} figures. They do it under Health coverage forms, after the hyear ends.</div>`) +
+    box().innerHTML = tabs(ys.map(String), String(hyear), 'data-y') + (v.finished ? '' : `<div class="notice">Human Resources hasn't finished the ${esc(String(hyear))} figures. They do it under Health coverage forms, after the year ends.</div>`) +
       (v.changed ? '<div class="notice">Some forms were corrected after the last file was made. Make it again, and send the corrections.</div>' : '') +
       kpis([{ label: 'Forms', value: num(v.forms) }, { label: 'Corrected', value: num(v.corrected) }, { label: 'No verified number', value: num(v.gaps.length), tone: v.gaps.length ? 'warn' : 'ok' }]) +
       `<p class="formactions"><button class="primary" id="mk" ${v.finished ? '' : 'disabled'}>Make the ${esc(String(hyear))} file</button></p>` +

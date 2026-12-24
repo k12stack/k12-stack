@@ -336,6 +336,8 @@ const MAY_CALL = [
   'save_benefit_plan', 'take_out_benefit_plan', 'open_benefit_year', 'close_benefit_sign_up', 'check_benefits', 'accept_plain_benefits',
   'save_my_family', 'take_off_my_family', 'start_my_life_event', 'drop_my_choices', 'choose_my_benefit', 'send_my_benefits',
   'save_health_form_year', 'fix_health_months', 'undo_health_fixes', 'finish_health_forms', 'health_form_paper',
+  // Shop (0620): a cart becomes a request that still needs approval; no money moves.
+  'add_to_cart', 'buy_again', 'change_cart_line', 'send_cart',
   // A second sign-in step (0288): the person's own status, recording a code that checked out, turning it off before the
   // last app goes, the district's rule to read, and resets two administrators approve. The authenticator apps
   // themselves are added and removed through the sign-in service's own MFA API, as the person.

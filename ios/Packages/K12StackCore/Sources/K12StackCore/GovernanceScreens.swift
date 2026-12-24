@@ -121,6 +121,8 @@ public enum GovernanceScreens {
         .save_my_family, .take_off_my_family, .start_my_life_event, .drop_my_choices,
         .choose_my_benefit, .send_my_benefits, .save_health_form_year, .fix_health_months,
         .undo_health_fixes, .finish_health_forms, .health_form_paper,
+        // Shop (0620): a cart and a request. Price lists and vendor sign-ins are view only here.
+        .add_to_cart, .buy_again, .change_cart_line, .send_cart,
     ]
 
     /// The screens of 0362 to 0364 and 0375 a to-do can open by its website link, with the record it names.
@@ -158,13 +160,13 @@ public enum GovernanceScreens {
     /// The screens of other stacks that the server describes once for the website and the phone (0450, shared_screen),
     /// by stack and website menu name. app/tests/shared-screen.test.mjs holds this to the migrations' own list.
     public static let shared: [String: [String]] = [
-        "business_office": ["Forecast", "Cash flow", "Similar districts", "Sealed bids", "Positions to fund", "Benefit deductions"],
+        "business_office": ["Forecast", "Cash flow", "Similar districts", "Sealed bids", "Price lists", "Vendor sign-ins", "Positions to fund", "Benefit deductions"],
         "projects": ["Daily reports", "Site items", "Drawings", "Site meetings", "Materials", "Contractors", "Schedule", "Closeout",
                      "Project cash", "Capital plan", "Facility plan"],
         "student_records": ["Enrollment outlook", "Attendance areas", "School events", "Fees and lunch"],
         "learning": ["Family messages"],
         "hr": ["Hiring desk", "Job descriptions", "Contracts", "Pay plans", "Raise options", "Service records", "Benefits", "Health coverage forms"],
-        "campus": ["My job", "My benefits", "Staffing"],
+        "campus": ["My job", "My benefits", "Shop", "Staffing"],
     ]
 
     /// The arguments for a screen: its record (ref) and a search (q), when there are any. A shared screen names its

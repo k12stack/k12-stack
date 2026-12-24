@@ -8,7 +8,7 @@ meant for district tools that aren't built yet. Functions starting with `_` here
 row-level-security policies call, which must stay executable by signed-in users (0088); `orgs.test.sql` checks that. **The owner reviews this list**; a later migration revokes the ones
 confirmed unused. Each still passes its own authority check, so being on this list is not by itself a hole.
 
-543 functions:
+558 functions:
 
 - `_campus_learning`
 - `_enrolled`
@@ -40,6 +40,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `add_project_file`
 - `add_raise_to_budget`
 - `add_student_charge`
+- `add_to_cart`
 - `add_to_deposit`
 - `add_work_order_photo`
 - `adopt_attendance_map`
@@ -80,6 +81,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `board_file_access`
 - `budget_amendment_effect`
 - `business_app_gate`
+- `buy_again`
 - `calc_federal_withholding`
 - `calc_fica`
 - `campus_app_access`
@@ -102,6 +104,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `capital_app_projects`
 - `capital_app_rfis`
 - `change_applicants`
+- `change_cart_line`
 - `change_contract_season`
 - `change_contractor_access`
 - `change_enrollment_figure`
@@ -181,6 +184,8 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `employee_id_of`
 - `end_legal_role`
 - `end_supplemental_agreement`
+- `end_vendor_access`
+- `end_vendor_prices`
 - `enroll_in_school`
 - `enroll_student`
 - `enter_grievance`
@@ -243,6 +248,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `import_pay_stub`
 - `import_time_punch`
 - `invite_contractor`
+- `invite_vendor_person`
 - `is_investment_officer`
 - `is_school_day`
 - `issue_service_record`
@@ -306,6 +312,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `open_bids`
 - `open_closed_paper`
 - `open_contract_season`
+- `open_vendor_site`
 - `parent_permissions`
 - `pause_family_thread`
 - `pay_code_names`
@@ -395,6 +402,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `request_position`
 - `requisition_coding_card`
 - `resend_contractor_invite`
+- `resend_vendor_invite`
 - `resolve_age18_review`
 - `resolve_sync_conflict`
 - `restrict_contact`
@@ -454,6 +462,9 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `save_student_family`
 - `save_sub_payment`
 - `save_unit_cost`
+- `save_vendor_price`
+- `save_vendor_site`
+- `send_cart`
 - `send_contracts`
 - `send_grievance_back`
 - `send_my_benefits`
@@ -481,6 +492,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `set_stack_enabled`
 - `set_trs_month`
 - `settle_benefit_note`
+- `settle_vendor_request`
 - `share_capital_plan`
 - `share_drawing_sheet`
 - `share_enrollment_outlook`
@@ -536,6 +548,9 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `ups_eval`
 - `use_shared_enrollment`
 - `vendor_12mo`
+- `vendor_ask`
+- `vendor_file_ok`
+- `vendor_send_invoice`
 - `verify_guardian`
 - `verify_service_years`
 - `withdraw_field_item`

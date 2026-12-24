@@ -2519,7 +2519,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "eec47a61-abfa-490c-aa19-eb09e51b3754",
+      "id": "d3b764ff-1b97-4407-8288-2598e815c28a",
       "tone": "ok",
       "facts": [
        [
@@ -2538,7 +2538,7 @@ export const SCREENS = {
        {
         "id": "add",
         "args": {
-         "p_id": "eec47a61-abfa-490c-aa19-eb09e51b3754"
+         "p_id": "d3b764ff-1b97-4407-8288-2598e815c28a"
         },
         "call": "add_raise_to_budget",
         "done": "{say}",
@@ -2673,6 +2673,281 @@ export const SCREENS = {
     "rows": [],
     "empty": "None waiting.",
     "title": "Job postings"
+   }
+  ]
+ },
+ "business_office/Price lists": {
+  "ref": null,
+  "note": "Load a whole list from a file in Import, under Vendor prices.",
+  "intro": "The prices your vendors agreed to. Staff find them in Shop.",
+  "sites": [],
+  "stack": "business_office",
+  "screen": "Price lists",
+  "actions": [
+   {
+    "id": "add",
+    "args": {},
+    "call": "save_vendor_price",
+    "done": "Saved.",
+    "label": "Add one item",
+    "style": "primary",
+    "fields": [
+     {
+      "arg": "p_vendor_key",
+      "kind": "choice",
+      "name": "p_vendor_key",
+      "label": "Vendor",
+      "options": [
+       {
+        "label": "Bayou Janitorial Products (demo)",
+        "value": "V-CLEANCO"
+       },
+       {
+        "label": "Brazos Design Group (demo)",
+        "value": "V-ARCH"
+       },
+       {
+        "label": "Brightline Electrical (demo)",
+        "value": "V-BRIGHT"
+       },
+       {
+        "label": "Coastal HVAC Supply (demo)",
+        "value": "V-COASTAL"
+       },
+       {
+        "label": "Gulf Coast Builders (demo)",
+        "value": "V-BUILDCO"
+       },
+       {
+        "label": "Gulf Coast Print Supply (demo)",
+        "value": "V-PRINT"
+       },
+       {
+        "label": "Lone Star School Supply (demo)",
+        "value": "V-LONESTAR"
+       },
+       {
+        "label": "Lone Star Technology Supply (demo)",
+        "value": "V-TECH"
+       },
+       {
+        "label": "Prairie Roofing (demo)",
+        "value": "V-ROOF"
+       },
+       {
+        "label": "Texas Gridline Energy (demo)",
+        "value": "V-POWER"
+       }
+      ],
+      "required": true
+     },
+     {
+      "arg": "p_item_no",
+      "kind": "text",
+      "name": "p_item_no",
+      "label": "The vendor's item number",
+      "required": true
+     },
+     {
+      "arg": "p_description",
+      "kind": "text",
+      "name": "p_description",
+      "label": "What it is",
+      "required": true
+     },
+     {
+      "as": "number",
+      "arg": "p_price",
+      "kind": "number",
+      "name": "p_price",
+      "label": "Price of one",
+      "required": true
+     },
+     {
+      "arg": "p_unit",
+      "kind": "text",
+      "name": "p_unit",
+      "label": "Sold by",
+      "value": "each",
+      "required": false
+     },
+     {
+      "arg": "p_category",
+      "help": "Picks the account by itself.",
+      "kind": "choice",
+      "name": "p_category",
+      "label": "Category",
+      "options": [
+       "Classroom supplies",
+       "Contracted repairs",
+       "Custodial supplies",
+       "HVAC parts",
+       "Maintenance supplies"
+      ],
+      "required": false
+     },
+     {
+      "arg": "p_contract",
+      "kind": "text",
+      "name": "p_contract",
+      "label": "Contract or bid it comes from",
+      "required": false
+     },
+     {
+      "arg": "p_good_through",
+      "kind": "date",
+      "name": "p_good_through",
+      "label": "Price good through",
+      "required": false
+     }
+    ]
+   },
+   {
+    "id": "site",
+    "args": {},
+    "call": "save_vendor_site",
+    "done": "Saved. Enter the shared word next.",
+    "intro": "For vendors that offer connected shopping, also called cXML punchout. It stays off until you open it.",
+    "label": "Set up a vendor's own site",
+    "fields": [
+     {
+      "arg": "p_vendor_key",
+      "kind": "choice",
+      "name": "p_vendor_key",
+      "label": "Vendor",
+      "options": [
+       {
+        "label": "Bayou Janitorial Products (demo)",
+        "value": "V-CLEANCO"
+       },
+       {
+        "label": "Brazos Design Group (demo)",
+        "value": "V-ARCH"
+       },
+       {
+        "label": "Brightline Electrical (demo)",
+        "value": "V-BRIGHT"
+       },
+       {
+        "label": "Coastal HVAC Supply (demo)",
+        "value": "V-COASTAL"
+       },
+       {
+        "label": "Gulf Coast Builders (demo)",
+        "value": "V-BUILDCO"
+       },
+       {
+        "label": "Gulf Coast Print Supply (demo)",
+        "value": "V-PRINT"
+       },
+       {
+        "label": "Lone Star School Supply (demo)",
+        "value": "V-LONESTAR"
+       },
+       {
+        "label": "Lone Star Technology Supply (demo)",
+        "value": "V-TECH"
+       },
+       {
+        "label": "Prairie Roofing (demo)",
+        "value": "V-ROOF"
+       },
+       {
+        "label": "Texas Gridline Energy (demo)",
+        "value": "V-POWER"
+       }
+      ],
+      "required": true
+     },
+     {
+      "arg": "p_address",
+      "kind": "url",
+      "name": "p_address",
+      "label": "Address the vendor gave you",
+      "required": true
+     },
+     {
+      "arg": "p_from_id",
+      "kind": "text",
+      "name": "p_from_id",
+      "label": "Your number with them",
+      "required": true
+     },
+     {
+      "arg": "p_to_id",
+      "kind": "text",
+      "name": "p_to_id",
+      "label": "Their number",
+      "required": true
+     },
+     {
+      "arg": "p_id_kind",
+      "kind": "choice",
+      "name": "p_id_kind",
+      "label": "What kind of numbers",
+      "value": "DUNS",
+      "options": [
+       "DUNS",
+       "NetworkID",
+       "DistrictID"
+      ],
+      "required": true
+     }
+    ]
+   }
+  ],
+  "allowed": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "V-CLEANCO",
+      "open": {
+       "ref": "V-CLEANCO",
+       "screen": "Price lists"
+      },
+      "title": "Bayou Janitorial Products (demo)",
+      "detail": "4 items · changed Dec 24, 2026",
+      "status": "First ends Jun 30, 2027"
+     },
+     {
+      "id": "V-COASTAL",
+      "open": {
+       "ref": "V-COASTAL",
+       "screen": "Price lists"
+      },
+      "title": "Coastal HVAC Supply (demo)",
+      "detail": "4 items · changed Dec 24, 2026",
+      "status": "First ends Jun 30, 2027"
+     },
+     {
+      "id": "V-LONESTAR",
+      "open": {
+       "ref": "V-LONESTAR",
+       "screen": "Price lists"
+      },
+      "tone": "warn",
+      "title": "Lone Star School Supply (demo)",
+      "detail": "8 items · changed Dec 24, 2026",
+      "status": "First ends Jan 14, 2027"
+     }
+    ],
+    "empty": "No price list yet. Load one in Import.",
+    "title": "Vendors with a price list"
+   },
+   {
+    "rows": [
+     {
+      "id": "98b00a6b-cc62-4309-aa4f-74d690e4bcb9",
+      "tone": "warn",
+      "title": "Lone Star School Supply (demo)",
+      "detail": "shop.lonestarschool.example",
+      "status": "Needs the shared word",
+      "actions": []
+     }
+    ],
+    "empty": "None set up.",
+    "title": "Vendors' own sites"
    }
   ]
  },
@@ -3431,6 +3706,240 @@ export const SCREENS = {
    }
   ]
  },
+ "business_office/Vendor sign-ins": {
+  "ref": null,
+  "note": null,
+  "intro": "Who can sign in for each vendor, and what they asked you to change.",
+  "stack": "business_office",
+  "tiles": [
+   {
+    "label": "Vendors with a sign-in",
+    "value": "2"
+   },
+   {
+    "label": "Signed in at least once",
+    "value": "1",
+    "detail": "of 2"
+   },
+   {
+    "tone": "warn",
+    "label": "Requests waiting",
+    "value": "1"
+   }
+  ],
+  "screen": "Vendor sign-ins",
+  "search": {
+   "q": null,
+   "prompt": "Find a vendor or a person"
+  },
+  "actions": [
+   {
+    "id": "invite",
+    "args": {},
+    "call": "invite_vendor_person",
+    "done": "Invited. The email is on its way.",
+    "intro": "Check the address against a paper you already have, not an email that asked for access.",
+    "label": "Invite a person",
+    "style": "primary",
+    "fields": [
+     {
+      "arg": "p_vendor_key",
+      "kind": "choice",
+      "name": "p_vendor_key",
+      "label": "Vendor",
+      "options": [
+       {
+        "label": "Bayou Janitorial Products (demo)",
+        "value": "V-CLEANCO"
+       },
+       {
+        "label": "Brazos Design Group (demo)",
+        "value": "V-ARCH"
+       },
+       {
+        "label": "Brightline Electrical (demo)",
+        "value": "V-BRIGHT"
+       },
+       {
+        "label": "Coastal HVAC Supply (demo)",
+        "value": "V-COASTAL"
+       },
+       {
+        "label": "Gulf Coast Builders (demo)",
+        "value": "V-BUILDCO"
+       },
+       {
+        "label": "Gulf Coast Print Supply (demo)",
+        "value": "V-PRINT"
+       },
+       {
+        "label": "Lone Star School Supply (demo)",
+        "value": "V-LONESTAR"
+       },
+       {
+        "label": "Lone Star Technology Supply (demo)",
+        "value": "V-TECH"
+       },
+       {
+        "label": "Prairie Roofing (demo)",
+        "value": "V-ROOF"
+       },
+       {
+        "label": "Texas Gridline Energy (demo)",
+        "value": "V-POWER"
+       }
+      ],
+      "required": true
+     },
+     {
+      "arg": "p_name",
+      "kind": "text",
+      "name": "p_name",
+      "label": "Their name",
+      "required": true
+     },
+     {
+      "arg": "p_email",
+      "kind": "text",
+      "name": "p_email",
+      "label": "Their own work email",
+      "required": true
+     }
+    ]
+   }
+  ],
+  "allowed": true,
+  "private": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "f609abf2-65d6-44c2-9137-9f2f67bd1d7b",
+      "body": "We changed banks this month. Please call our office before the next payment.",
+      "tone": "warn",
+      "facts": [
+       [
+        "Before you change it",
+        "Call the number you already have for this vendor, not one in this request."
+       ]
+      ],
+      "title": "Coastal HVAC Supply (demo): Bank account",
+      "detail": "Renata Solis (demo) · Dec 23, 2026",
+      "status": "Call first",
+      "actions": [
+       {
+        "id": "done",
+        "args": {
+         "p_id": "f609abf2-65d6-44c2-9137-9f2f67bd1d7b",
+         "p_done": true
+        },
+        "call": "settle_vendor_request",
+        "done": "Answered.",
+        "label": "It is done",
+        "style": "primary",
+        "fields": [
+         {
+          "arg": "p_answer",
+          "kind": "long",
+          "name": "p_answer",
+          "label": "Who you called, and how you knew it was them",
+          "required": true
+         }
+        ]
+       },
+       {
+        "id": "no",
+        "args": {
+         "p_id": "f609abf2-65d6-44c2-9137-9f2f67bd1d7b",
+         "p_done": false
+        },
+        "call": "settle_vendor_request",
+        "done": "Answered.",
+        "label": "Not changing it",
+        "fields": [
+         {
+          "arg": "p_answer",
+          "kind": "long",
+          "name": "p_answer",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "empty": "No request is waiting.",
+    "title": "Asked for"
+   },
+   {
+    "rows": [
+     {
+      "id": "2cc7c274-cc8e-4514-8ef7-8cd6a94a5265",
+      "title": "Bayou Janitorial Products (demo)",
+      "detail": "Theo Marsh (demo) · theo.marsh@bayoujanitorial.example",
+      "status": "Not signed in yet",
+      "actions": [
+       {
+        "id": "again",
+        "args": {
+         "p_id": "2cc7c274-cc8e-4514-8ef7-8cd6a94a5265"
+        },
+        "call": "resend_vendor_invite",
+        "done": "Sent.",
+        "label": "Send the email again",
+        "fields": []
+       },
+       {
+        "id": "end",
+        "args": {
+         "p_id": "2cc7c274-cc8e-4514-8ef7-8cd6a94a5265"
+        },
+        "call": "end_vendor_access",
+        "done": "Ended.",
+        "label": "End their access",
+        "style": "destructive",
+        "fields": [],
+        "confirm": "End this person's sign-in now?"
+       }
+      ]
+     },
+     {
+      "id": "58189077-3a77-4a75-844a-aa067fa78cfb",
+      "title": "Coastal HVAC Supply (demo)",
+      "value": "Last in Dec 23, 2026",
+      "detail": "Renata Solis (demo) · renata.solis@coastalhvac.example",
+      "actions": [
+       {
+        "id": "again",
+        "args": {
+         "p_id": "58189077-3a77-4a75-844a-aa067fa78cfb"
+        },
+        "call": "resend_vendor_invite",
+        "done": "Sent.",
+        "label": "Send the email again",
+        "fields": []
+       },
+       {
+        "id": "end",
+        "args": {
+         "p_id": "58189077-3a77-4a75-844a-aa067fa78cfb"
+        },
+        "call": "end_vendor_access",
+        "done": "Ended.",
+        "label": "End their access",
+        "style": "destructive",
+        "fields": [],
+        "confirm": "End this person's sign-in now?"
+       }
+      ]
+     }
+    ],
+    "empty": "No one yet.",
+    "title": "People who can sign in"
+   }
+  ]
+ },
  "campus/My benefits": {
   "ref": null,
   "intro": "Your health plan and other benefits: what you have, and what you can change now.",
@@ -3452,9 +3961,9 @@ export const SCREENS = {
   "screen": "My benefits",
   "actions": [
    {
-    "id": "drop-e7508914-ed5b-456e-858f-9818d3fb6509",
+    "id": "drop-1f2cabf9-725b-4c1d-ab62-c1bffa935723",
     "args": {
-     "p_id": "e5ec4481-39bc-40dd-a9d0-100f3738d0d9"
+     "p_id": "832b9ccb-1763-4cb0-a7a5-b7492f57e318"
     },
     "call": "drop_my_choices",
     "done": "Cleared.",
@@ -3545,10 +4054,10 @@ export const SCREENS = {
   "private": true,
   "sections": [
    {
-    "id": "choose-e7508914-ed5b-456e-858f-9818d3fb6509",
+    "id": "choose-1f2cabf9-725b-4c1d-ab62-c1bffa935723",
     "rows": [
      {
-      "id": "e7508914-ed5b-456e-858f-9818d3fb6509:Medical",
+      "id": "1f2cabf9-725b-4c1d-ab62-c1bffa935723:Medical",
       "tone": "warn",
       "facts": [
        [
@@ -3564,7 +4073,7 @@ export const SCREENS = {
         "id": "choose",
         "args": {
          "p_kind": "Medical",
-         "p_year": "e7508914-ed5b-456e-858f-9818d3fb6509"
+         "p_year": "1f2cabf9-725b-4c1d-ab62-c1bffa935723"
         },
         "call": "choose_my_benefit",
         "done": "Saved. Send your choices when you are finished.",
@@ -3576,39 +4085,39 @@ export const SCREENS = {
           "kind": "choice",
           "name": "pick",
           "label": "Medical",
-          "value": "180885df-b30f-4be3-b4ca-393491e32bf5|Employee and children",
+          "value": "06b1653a-6041-43f7-8e64-a520f2562df6|Employee and children",
           "options": [
            {
             "label": "Demo Health Copay, employee only: $190.00 a month",
-            "value": "0d60da6d-0d26-4a81-a346-3f35a379915f|Employee only"
+            "value": "923abd48-3fc3-4ab0-b9e6-d128edcdd42c|Employee only"
            },
            {
             "label": "Demo Health Copay, employee and spouse: $995.00 a month",
-            "value": "0d60da6d-0d26-4a81-a346-3f35a379915f|Employee and spouse"
+            "value": "923abd48-3fc3-4ab0-b9e6-d128edcdd42c|Employee and spouse"
            },
            {
             "label": "Demo Health Copay, employee and children: $535.00 a month",
-            "value": "0d60da6d-0d26-4a81-a346-3f35a379915f|Employee and children"
+            "value": "923abd48-3fc3-4ab0-b9e6-d128edcdd42c|Employee and children"
            },
            {
             "label": "Demo Health Copay, employee and family: $1,390.00 a month",
-            "value": "0d60da6d-0d26-4a81-a346-3f35a379915f|Employee and family"
+            "value": "923abd48-3fc3-4ab0-b9e6-d128edcdd42c|Employee and family"
            },
            {
             "label": "Demo Health High Deductible, employee only: $105.00 a month",
-            "value": "180885df-b30f-4be3-b4ca-393491e32bf5|Employee only"
+            "value": "06b1653a-6041-43f7-8e64-a520f2562df6|Employee only"
            },
            {
             "label": "Demo Health High Deductible, employee and spouse: $800.00 a month",
-            "value": "180885df-b30f-4be3-b4ca-393491e32bf5|Employee and spouse"
+            "value": "06b1653a-6041-43f7-8e64-a520f2562df6|Employee and spouse"
            },
            {
             "label": "Demo Health High Deductible, employee and children: $400.00 a month",
-            "value": "180885df-b30f-4be3-b4ca-393491e32bf5|Employee and children"
+            "value": "06b1653a-6041-43f7-8e64-a520f2562df6|Employee and children"
            },
            {
             "label": "Demo Health High Deductible, employee and family: $1,145.00 a month",
-            "value": "180885df-b30f-4be3-b4ca-393491e32bf5|Employee and family"
+            "value": "06b1653a-6041-43f7-8e64-a520f2562df6|Employee and family"
            },
            {
             "label": "No, thank you",
@@ -3620,9 +4129,9 @@ export const SCREENS = {
          {
           "as": "flag",
           "arg": "p_leave",
-          "item": "2f958fcf-b7cc-4f4b-a736-19d1c6f27b4f",
+          "item": "7ad2acdf-b8ae-4f6f-990d-c33b6d18a598",
           "kind": "yesno",
-          "name": "leave_2f958fcfb7cc4f4ba73619d1c6f27b4f",
+          "name": "leave_7ad2acdfb8ae4f6f990dc33b6d18a598",
           "label": "Leave Robin out",
           "value": "No",
           "required": false
@@ -3632,7 +4141,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "e7508914-ed5b-456e-858f-9818d3fb6509:Dental",
+      "id": "1f2cabf9-725b-4c1d-ab62-c1bffa935723:Dental",
       "tone": "warn",
       "facts": [],
       "title": "Dental",
@@ -3643,7 +4152,7 @@ export const SCREENS = {
         "id": "choose",
         "args": {
          "p_kind": "Dental",
-         "p_year": "e7508914-ed5b-456e-858f-9818d3fb6509"
+         "p_year": "1f2cabf9-725b-4c1d-ab62-c1bffa935723"
         },
         "call": "choose_my_benefit",
         "done": "Saved. Send your choices when you are finished.",
@@ -3659,11 +4168,11 @@ export const SCREENS = {
           "options": [
            {
             "label": "Demo Dental, employee only: $24.50 a month",
-            "value": "2a8004fd-1be6-45ca-90dd-2183f5027e41|Employee only"
+            "value": "a62d1678-7ee7-4413-8566-669d2d1e8189|Employee only"
            },
            {
             "label": "Demo Dental, employee and family: $71.00 a month",
-            "value": "2a8004fd-1be6-45ca-90dd-2183f5027e41|Employee and family"
+            "value": "a62d1678-7ee7-4413-8566-669d2d1e8189|Employee and family"
            },
            {
             "label": "No, thank you",
@@ -3675,9 +4184,9 @@ export const SCREENS = {
          {
           "as": "flag",
           "arg": "p_leave",
-          "item": "2f958fcf-b7cc-4f4b-a736-19d1c6f27b4f",
+          "item": "7ad2acdf-b8ae-4f6f-990d-c33b6d18a598",
           "kind": "yesno",
-          "name": "leave_2f958fcfb7cc4f4ba73619d1c6f27b4f",
+          "name": "leave_7ad2acdfb8ae4f6f990dc33b6d18a598",
           "label": "Leave Robin out",
           "value": "No",
           "required": false
@@ -3687,7 +4196,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "e7508914-ed5b-456e-858f-9818d3fb6509:Vision",
+      "id": "1f2cabf9-725b-4c1d-ab62-c1bffa935723:Vision",
       "tone": "warn",
       "facts": [],
       "title": "Vision",
@@ -3698,7 +4207,7 @@ export const SCREENS = {
         "id": "choose",
         "args": {
          "p_kind": "Vision",
-         "p_year": "e7508914-ed5b-456e-858f-9818d3fb6509"
+         "p_year": "1f2cabf9-725b-4c1d-ab62-c1bffa935723"
         },
         "call": "choose_my_benefit",
         "done": "Saved. Send your choices when you are finished.",
@@ -3714,11 +4223,11 @@ export const SCREENS = {
           "options": [
            {
             "label": "Demo Vision, employee only: $7.40 a month",
-            "value": "b6f1c18a-0b54-4ab8-8eaf-aeb13b2df31f|Employee only"
+            "value": "fbff2707-bd0b-4d58-9b6a-da6022c98cb4|Employee only"
            },
            {
             "label": "Demo Vision, employee and family: $19.60 a month",
-            "value": "b6f1c18a-0b54-4ab8-8eaf-aeb13b2df31f|Employee and family"
+            "value": "fbff2707-bd0b-4d58-9b6a-da6022c98cb4|Employee and family"
            },
            {
             "label": "No, thank you",
@@ -3730,9 +4239,9 @@ export const SCREENS = {
          {
           "as": "flag",
           "arg": "p_leave",
-          "item": "2f958fcf-b7cc-4f4b-a736-19d1c6f27b4f",
+          "item": "7ad2acdf-b8ae-4f6f-990d-c33b6d18a598",
           "kind": "yesno",
-          "name": "leave_2f958fcfb7cc4f4ba73619d1c6f27b4f",
+          "name": "leave_7ad2acdfb8ae4f6f990dc33b6d18a598",
           "label": "Leave Robin out",
           "value": "No",
           "required": false
@@ -3742,7 +4251,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "e7508914-ed5b-456e-858f-9818d3fb6509:Health savings",
+      "id": "1f2cabf9-725b-4c1d-ab62-c1bffa935723:Health savings",
       "tone": "warn",
       "facts": [],
       "title": "Health savings",
@@ -3753,7 +4262,7 @@ export const SCREENS = {
         "id": "choose",
         "args": {
          "p_kind": "Health savings",
-         "p_year": "e7508914-ed5b-456e-858f-9818d3fb6509"
+         "p_year": "1f2cabf9-725b-4c1d-ab62-c1bffa935723"
         },
         "call": "choose_my_benefit",
         "done": "Saved. Send your choices when you are finished.",
@@ -3769,7 +4278,7 @@ export const SCREENS = {
           "options": [
            {
             "label": "Demo Savings Account",
-            "value": "435c8eb5-2d2e-4811-8a32-02eea988d9e4|"
+            "value": "57bdc4bf-dec7-4edb-8735-e7d70ccb470d|"
            },
            {
             "label": "No, thank you",
@@ -3840,7 +4349,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "2f958fcf-b7cc-4f4b-a736-19d1c6f27b4f",
+      "id": "7ad2acdf-b8ae-4f6f-990d-c33b6d18a598",
       "tone": "warn",
       "title": "Robin Teacher (synthetic)",
       "detail": "Child · born Jan 15, 2019",
@@ -3848,7 +4357,7 @@ export const SCREENS = {
        {
         "id": "edit",
         "args": {
-         "p_id": "2f958fcf-b7cc-4f4b-a736-19d1c6f27b4f"
+         "p_id": "7ad2acdf-b8ae-4f6f-990d-c33b6d18a598"
         },
         "call": "save_my_family",
         "done": "Saved.",
@@ -3893,7 +4402,7 @@ export const SCREENS = {
        {
         "id": "off",
         "args": {
-         "p_id": "2f958fcf-b7cc-4f4b-a736-19d1c6f27b4f"
+         "p_id": "7ad2acdf-b8ae-4f6f-990d-c33b6d18a598"
         },
         "call": "take_off_my_family",
         "done": "Taken off.",
@@ -3912,7 +4421,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "0d60da6d-0d26-4a81-a346-3f35a379915f",
+      "id": "923abd48-3fc3-4ab0-b9e6-d128edcdd42c",
       "body": "$30 for a doctor visit from the first day. A higher price each month.",
       "facts": [
        [
@@ -3936,7 +4445,7 @@ export const SCREENS = {
       "detail": "Medical · Practice Health (made up)"
      },
      {
-      "id": "180885df-b30f-4be3-b4ca-393491e32bf5",
+      "id": "06b1653a-6041-43f7-8e64-a520f2562df6",
       "body": "You pay the first $3,500 yourself, then 30 percent. The lowest price, and it works with a savings account.",
       "facts": [
        [
@@ -3960,7 +4469,7 @@ export const SCREENS = {
       "detail": "Medical · Practice Health (made up)"
      },
      {
-      "id": "2a8004fd-1be6-45ca-90dd-2183f5027e41",
+      "id": "a62d1678-7ee7-4413-8566-669d2d1e8189",
       "body": "Two cleanings a year at no cost.",
       "facts": [
        [
@@ -3976,7 +4485,7 @@ export const SCREENS = {
       "detail": "Dental · Practice Dental (made up)"
      },
      {
-      "id": "b6f1c18a-0b54-4ab8-8eaf-aeb13b2df31f",
+      "id": "fbff2707-bd0b-4d58-9b6a-da6022c98cb4",
       "body": "An exam each year and $150 toward glasses.",
       "facts": [
        [
@@ -3992,7 +4501,7 @@ export const SCREENS = {
       "detail": "Vision · Practice Vision (made up)"
      },
      {
-      "id": "435c8eb5-2d2e-4811-8a32-02eea988d9e4",
+      "id": "57bdc4bf-dec7-4edb-8735-e7d70ccb470d",
       "body": "Money you set aside before tax for care. It stays yours. Only with the high deductible plan.",
       "title": "Demo Savings Account",
       "detail": "Health savings · Demo Practice Bank"
@@ -4232,6 +4741,432 @@ export const SCREENS = {
     "empty": "Nothing on it yet. Ask Human Resources if you worked in another district.",
     "title": "My service record",
     "footer": "Something missing or wrong? Tell Human Resources, and bring the record from your last district."
+   }
+  ]
+ },
+ "campus/Shop": {
+  "ref": null,
+  "intro": "Find it, add it, send it once. Each vendor gets its own request, with the prices filled in.",
+  "sites": [],
+  "stack": "campus",
+  "tiles": [
+   {
+    "label": "In your cart",
+    "value": "$298.70",
+    "detail": "2 lines"
+   },
+   {
+    "label": "Vendors with prices on file",
+    "value": "3"
+   }
+  ],
+  "screen": "Shop",
+  "search": {
+   "q": null,
+   "prompt": "What do you need"
+  },
+  "actions": [
+   {
+    "id": "send",
+    "args": {},
+    "call": "send_cart",
+    "done": "{say}",
+    "label": "Send the cart",
+    "style": "primary",
+    "fields": [
+     {
+      "arg": "p_title",
+      "help": "Your approver reads this first.",
+      "kind": "text",
+      "name": "p_title",
+      "label": "What is it for",
+      "required": true
+     },
+     {
+      "arg": "p_department",
+      "kind": "choice",
+      "name": "p_department",
+      "label": "Department",
+      "value": "maintenance",
+      "options": [
+       {
+        "label": "Maintenance",
+        "value": "maintenance"
+       },
+       {
+        "label": "Accounts Payable",
+        "value": "accounts_payable"
+       },
+       {
+        "label": "Board Services and Governance",
+        "value": "board_services"
+       },
+       {
+        "label": "Campus Services",
+        "value": "campus_services"
+       },
+       {
+        "label": "Communications",
+        "value": "communications"
+       },
+       {
+        "label": "Construction and Capital Projects",
+        "value": "construction"
+       },
+       {
+        "label": "Curriculum and Instruction",
+        "value": "curriculum_instruction"
+       },
+       {
+        "label": "Educator Effectiveness",
+        "value": "educator_effectiveness"
+       },
+       {
+        "label": "Energy Management",
+        "value": "energy"
+       },
+       {
+        "label": "Facility Rentals",
+        "value": "facility_rentals"
+       },
+       {
+        "label": "Federal Programs",
+        "value": "federal_programs"
+       },
+       {
+        "label": "Human Resources",
+        "value": "human_resources"
+       },
+       {
+        "label": "Information Technology",
+        "value": "technology"
+       },
+       {
+        "label": "Payroll",
+        "value": "payroll"
+       }
+      ],
+      "required": true
+     }
+    ]
+   }
+  ],
+  "allowed": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "dd1e7da3-a204-4c93-93e9-49d2785824a7",
+      "tone": "warn",
+      "title": "Trash can liners, 55 gallon, case of 100",
+      "value": "$63.50",
+      "detail": "Bayou Janitorial Products (demo) · item LNR-55 · 2 case at $31.75",
+      "actions": [
+       {
+        "id": "qty",
+        "args": {
+         "p_id": "dd1e7da3-a204-4c93-93e9-49d2785824a7"
+        },
+        "call": "change_cart_line",
+        "done": "Changed.",
+        "label": "Change",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_qty",
+          "kind": "number",
+          "name": "p_qty",
+          "label": "How many. Zero takes it out",
+          "value": "2",
+          "required": true
+         }
+        ]
+       },
+       {
+        "id": "out",
+        "args": {
+         "p_id": "dd1e7da3-a204-4c93-93e9-49d2785824a7",
+         "p_qty": 0
+        },
+        "call": "change_cart_line",
+        "done": "Taken out.",
+        "label": "Take out",
+        "fields": []
+       }
+      ]
+     },
+     {
+      "id": "2ebd523a-d43c-4de7-ac83-a09dd6755a5a",
+      "tone": "warn",
+      "title": "Air filter, 20 by 25 by 2, MERV 13",
+      "value": "$235.20",
+      "detail": "Coastal HVAC Supply (demo) · item FLT-2025 · 24 each at $9.80",
+      "actions": [
+       {
+        "id": "qty",
+        "args": {
+         "p_id": "2ebd523a-d43c-4de7-ac83-a09dd6755a5a"
+        },
+        "call": "change_cart_line",
+        "done": "Changed.",
+        "label": "Change",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_qty",
+          "kind": "number",
+          "name": "p_qty",
+          "label": "How many. Zero takes it out",
+          "value": "24",
+          "required": true
+         }
+        ]
+       },
+       {
+        "id": "out",
+        "args": {
+         "p_id": "2ebd523a-d43c-4de7-ac83-a09dd6755a5a",
+         "p_qty": 0
+        },
+        "call": "change_cart_line",
+        "done": "Taken out.",
+        "label": "Take out",
+        "fields": []
+       }
+      ]
+     }
+    ],
+    "title": "Your cart"
+   },
+   {
+    "rows": [
+     {
+      "id": 10,
+      "title": "Shop vacuum, 16 gallon",
+      "value": "$189.00",
+      "detail": "Lone Star School Supply (demo) · last time 2 each, Dec 23, 2026",
+      "actions": [
+       {
+        "id": "again",
+        "args": {
+         "p_line": 10
+        },
+        "call": "buy_again",
+        "done": "{say}",
+        "label": "Add",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_qty",
+          "kind": "number",
+          "name": "p_qty",
+          "label": "How many",
+          "value": "2",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": 11,
+      "title": "Vacuum filter",
+      "value": "$14.50",
+      "detail": "Lone Star School Supply (demo) · last time 10 each, Dec 23, 2026",
+      "actions": [
+       {
+        "id": "again",
+        "args": {
+         "p_line": 11
+        },
+        "call": "buy_again",
+        "done": "{say}",
+        "label": "Add",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_qty",
+          "kind": "number",
+          "name": "p_qty",
+          "label": "How many",
+          "value": "10",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": 4,
+      "title": "Circulating pump, 1/6 hp",
+      "value": "$385.00",
+      "detail": "Bayou Janitorial Products (demo) · last time 4 each, Dec 23, 2026",
+      "actions": [
+       {
+        "id": "again",
+        "args": {
+         "p_line": 4
+        },
+        "call": "buy_again",
+        "done": "{say}",
+        "label": "Add",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_qty",
+          "kind": "number",
+          "name": "p_qty",
+          "label": "How many",
+          "value": "4",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": 7,
+      "title": "Entry mat, 4 x 10 ft",
+      "value": "$145.00",
+      "detail": "Bayou Janitorial Products (demo) · last time 16 each, Dec 23, 2026",
+      "actions": [
+       {
+        "id": "again",
+        "args": {
+         "p_line": 7
+        },
+        "call": "buy_again",
+        "done": "{say}",
+        "label": "Add",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_qty",
+          "kind": "number",
+          "name": "p_qty",
+          "label": "How many",
+          "value": "16",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": 5,
+      "title": "Floor finish, 5 gallon",
+      "value": "$62.50",
+      "detail": "Bayou Janitorial Products (demo) · last time 20 pail, Dec 23, 2026",
+      "actions": [
+       {
+        "id": "again",
+        "args": {
+         "p_line": 5
+        },
+        "call": "buy_again",
+        "done": "{say}",
+        "label": "Add",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_qty",
+          "kind": "number",
+          "name": "p_qty",
+          "label": "How many",
+          "value": "20",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": 6,
+      "title": "Mop heads, 24 oz",
+      "value": "$41.25",
+      "detail": "Bayou Janitorial Products (demo) · last time 12 box, Dec 23, 2026",
+      "actions": [
+       {
+        "id": "again",
+        "args": {
+         "p_line": 6
+        },
+        "call": "buy_again",
+        "done": "{say}",
+        "label": "Add",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_qty",
+          "kind": "number",
+          "name": "p_qty",
+          "label": "How many",
+          "value": "12",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": 9,
+      "title": "Scrub brush, 20 inch",
+      "value": "$94.00",
+      "detail": "Bayou Janitorial Products (demo) · last time 6 each, Dec 23, 2026",
+      "actions": [
+       {
+        "id": "again",
+        "args": {
+         "p_line": 9
+        },
+        "call": "buy_again",
+        "done": "{say}",
+        "label": "Add",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_qty",
+          "kind": "number",
+          "name": "p_qty",
+          "label": "How many",
+          "value": "6",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": 8,
+      "title": "Walk-behind floor scrubber",
+      "value": "$7,100.00",
+      "detail": "Bayou Janitorial Products (demo) · last time 3 each, Dec 23, 2026",
+      "actions": [
+       {
+        "id": "again",
+        "args": {
+         "p_line": 8
+        },
+        "call": "buy_again",
+        "done": "{say}",
+        "label": "Add",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_qty",
+          "kind": "number",
+          "name": "p_qty",
+          "label": "How many",
+          "value": "3",
+          "required": true
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "empty": "What you buy shows here, ready to buy again.",
+    "title": "Buy again"
    }
   ]
  },
@@ -4669,7 +5604,7 @@ export const SCREENS = {
    {
     "id": "dates",
     "args": {
-     "p_id": "e7508914-ed5b-456e-858f-9818d3fb6509"
+     "p_id": "1f2cabf9-725b-4c1d-ab62-c1bffa935723"
     },
     "call": "save_benefit_year",
     "done": "Saved.",
@@ -4782,7 +5717,7 @@ export const SCREENS = {
    {
     "id": "plain",
     "args": {
-     "p_year": "e7508914-ed5b-456e-858f-9818d3fb6509"
+     "p_year": "1f2cabf9-725b-4c1d-ab62-c1bffa935723"
     },
     "call": "accept_plain_benefits",
     "done": "{say}",
@@ -4798,7 +5733,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "ce87d58c-c3fd-4f2f-b68b-de220570ada2",
+      "id": "8deac4a2-655e-47cc-bbbb-dc99beb7316f",
       "tone": "warn",
       "facts": [
        [
@@ -4830,7 +5765,7 @@ export const SCREENS = {
        {
         "id": "yes",
         "args": {
-         "p_id": "ce87d58c-c3fd-4f2f-b68b-de220570ada2",
+         "p_id": "8deac4a2-655e-47cc-bbbb-dc99beb7316f",
          "p_yes": true
         },
         "call": "check_benefits",
@@ -4859,7 +5794,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "ce87d58c-c3fd-4f2f-b68b-de220570ada2",
+         "p_id": "8deac4a2-655e-47cc-bbbb-dc99beb7316f",
          "p_yes": false
         },
         "call": "check_benefits",
@@ -4878,7 +5813,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "9553cd6b-57f6-4e36-9438-a4676976d32c",
+      "id": "38216b76-90fb-4756-bce2-e9f73008214c",
       "tone": "warn",
       "facts": [
        [
@@ -4905,7 +5840,7 @@ export const SCREENS = {
        {
         "id": "yes",
         "args": {
-         "p_id": "9553cd6b-57f6-4e36-9438-a4676976d32c",
+         "p_id": "38216b76-90fb-4756-bce2-e9f73008214c",
          "p_yes": true
         },
         "call": "check_benefits",
@@ -4917,7 +5852,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "9553cd6b-57f6-4e36-9438-a4676976d32c",
+         "p_id": "38216b76-90fb-4756-bce2-e9f73008214c",
          "p_yes": false
         },
         "call": "check_benefits",
@@ -4936,7 +5871,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "87b4f93f-95b5-4811-9548-2d6b21459557",
+      "id": "6ecf47f7-ff0a-418a-a758-6e6eb2d26093",
       "tone": "warn",
       "facts": [
        [
@@ -4963,7 +5898,7 @@ export const SCREENS = {
        {
         "id": "yes",
         "args": {
-         "p_id": "87b4f93f-95b5-4811-9548-2d6b21459557",
+         "p_id": "6ecf47f7-ff0a-418a-a758-6e6eb2d26093",
          "p_yes": true
         },
         "call": "check_benefits",
@@ -4975,7 +5910,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "87b4f93f-95b5-4811-9548-2d6b21459557",
+         "p_id": "6ecf47f7-ff0a-418a-a758-6e6eb2d26093",
          "p_yes": false
         },
         "call": "check_benefits",
@@ -4994,7 +5929,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "b45f2462-0c3c-4fe0-adaf-8fddcd9db066",
+      "id": "196ceacc-d5f5-44f4-b073-407d66de3254",
       "tone": "warn",
       "facts": [
        [
@@ -5021,7 +5956,7 @@ export const SCREENS = {
        {
         "id": "yes",
         "args": {
-         "p_id": "b45f2462-0c3c-4fe0-adaf-8fddcd9db066",
+         "p_id": "196ceacc-d5f5-44f4-b073-407d66de3254",
          "p_yes": true
         },
         "call": "check_benefits",
@@ -5033,7 +5968,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "b45f2462-0c3c-4fe0-adaf-8fddcd9db066",
+         "p_id": "196ceacc-d5f5-44f4-b073-407d66de3254",
          "p_yes": false
         },
         "call": "check_benefits",
@@ -5052,7 +5987,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "18a77f90-37c1-46ea-80ae-71f2297df601",
+      "id": "76c7cfac-0a5f-4a5e-9b8f-95557825b523",
       "tone": "warn",
       "facts": [
        [
@@ -5079,7 +6014,7 @@ export const SCREENS = {
        {
         "id": "yes",
         "args": {
-         "p_id": "18a77f90-37c1-46ea-80ae-71f2297df601",
+         "p_id": "76c7cfac-0a5f-4a5e-9b8f-95557825b523",
          "p_yes": true
         },
         "call": "check_benefits",
@@ -5091,7 +6026,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "18a77f90-37c1-46ea-80ae-71f2297df601",
+         "p_id": "76c7cfac-0a5f-4a5e-9b8f-95557825b523",
          "p_yes": false
         },
         "call": "check_benefits",
@@ -5110,7 +6045,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "923aa4c2-13da-46e9-b14f-f47e5002a985",
+      "id": "f7b7c30e-2654-4f33-9ba7-1dfbae6d1530",
       "tone": "warn",
       "facts": [
        [
@@ -5137,7 +6072,7 @@ export const SCREENS = {
        {
         "id": "yes",
         "args": {
-         "p_id": "923aa4c2-13da-46e9-b14f-f47e5002a985",
+         "p_id": "f7b7c30e-2654-4f33-9ba7-1dfbae6d1530",
          "p_yes": true
         },
         "call": "check_benefits",
@@ -5149,7 +6084,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "923aa4c2-13da-46e9-b14f-f47e5002a985",
+         "p_id": "f7b7c30e-2654-4f33-9ba7-1dfbae6d1530",
          "p_yes": false
         },
         "call": "check_benefits",
@@ -5168,7 +6103,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "18fee4f9-fd4a-458a-899d-53bbd86280ae",
+      "id": "663cd411-4a11-4519-8900-ac7489affc86",
       "tone": "warn",
       "facts": [
        [
@@ -5195,7 +6130,7 @@ export const SCREENS = {
        {
         "id": "yes",
         "args": {
-         "p_id": "18fee4f9-fd4a-458a-899d-53bbd86280ae",
+         "p_id": "663cd411-4a11-4519-8900-ac7489affc86",
          "p_yes": true
         },
         "call": "check_benefits",
@@ -5207,7 +6142,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "18fee4f9-fd4a-458a-899d-53bbd86280ae",
+         "p_id": "663cd411-4a11-4519-8900-ac7489affc86",
          "p_yes": false
         },
         "call": "check_benefits",
@@ -5226,7 +6161,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "6f622b4b-6643-4215-b4dd-e48f94480c6c",
+      "id": "f7c93678-1da5-49b7-8585-6b6021f25f00",
       "tone": "warn",
       "facts": [
        [
@@ -5253,7 +6188,7 @@ export const SCREENS = {
        {
         "id": "yes",
         "args": {
-         "p_id": "6f622b4b-6643-4215-b4dd-e48f94480c6c",
+         "p_id": "f7c93678-1da5-49b7-8585-6b6021f25f00",
          "p_yes": true
         },
         "call": "check_benefits",
@@ -5265,7 +6200,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "6f622b4b-6643-4215-b4dd-e48f94480c6c",
+         "p_id": "f7c93678-1da5-49b7-8585-6b6021f25f00",
          "p_yes": false
         },
         "call": "check_benefits",
@@ -5284,7 +6219,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "38559db0-2bf1-450e-8146-3fb42e4f6ffb",
+      "id": "5a35bf77-82af-4eb9-a199-bda07daa378b",
       "tone": "warn",
       "facts": [
        [
@@ -5311,7 +6246,7 @@ export const SCREENS = {
        {
         "id": "yes",
         "args": {
-         "p_id": "38559db0-2bf1-450e-8146-3fb42e4f6ffb",
+         "p_id": "5a35bf77-82af-4eb9-a199-bda07daa378b",
          "p_yes": true
         },
         "call": "check_benefits",
@@ -5323,7 +6258,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "38559db0-2bf1-450e-8146-3fb42e4f6ffb",
+         "p_id": "5a35bf77-82af-4eb9-a199-bda07daa378b",
          "p_yes": false
         },
         "call": "check_benefits",
@@ -5342,7 +6277,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "a83cdc98-b47c-422d-9b91-662a0213abcf",
+      "id": "aeec6fe1-eb29-4eb5-a7e5-d76e6c66c84e",
       "tone": "warn",
       "facts": [
        [
@@ -5369,7 +6304,7 @@ export const SCREENS = {
        {
         "id": "yes",
         "args": {
-         "p_id": "a83cdc98-b47c-422d-9b91-662a0213abcf",
+         "p_id": "aeec6fe1-eb29-4eb5-a7e5-d76e6c66c84e",
          "p_yes": true
         },
         "call": "check_benefits",
@@ -5381,7 +6316,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "a83cdc98-b47c-422d-9b91-662a0213abcf",
+         "p_id": "aeec6fe1-eb29-4eb5-a7e5-d76e6c66c84e",
          "p_yes": false
         },
         "call": "check_benefits",
@@ -5400,7 +6335,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "46cfe774-3125-4adf-84de-e374cb747054",
+      "id": "f079249c-45e7-41b8-8876-e0665901829d",
       "tone": "warn",
       "facts": [
        [
@@ -5427,7 +6362,7 @@ export const SCREENS = {
        {
         "id": "yes",
         "args": {
-         "p_id": "46cfe774-3125-4adf-84de-e374cb747054",
+         "p_id": "f079249c-45e7-41b8-8876-e0665901829d",
          "p_yes": true
         },
         "call": "check_benefits",
@@ -5439,7 +6374,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "46cfe774-3125-4adf-84de-e374cb747054",
+         "p_id": "f079249c-45e7-41b8-8876-e0665901829d",
          "p_yes": false
         },
         "call": "check_benefits",
@@ -5531,7 +6466,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "0d60da6d-0d26-4a81-a346-3f35a379915f",
+      "id": "923abd48-3fc3-4ab0-b9e6-d128edcdd42c",
       "body": "$30 for a doctor visit from the first day. A higher price each month.",
       "facts": [
        [
@@ -5561,7 +6496,7 @@ export const SCREENS = {
       "actions": []
      },
      {
-      "id": "180885df-b30f-4be3-b4ca-393491e32bf5",
+      "id": "06b1653a-6041-43f7-8e64-a520f2562df6",
       "body": "You pay the first $3,500 yourself, then 30 percent. The lowest price, and it works with a savings account.",
       "facts": [
        [
@@ -5591,7 +6526,7 @@ export const SCREENS = {
       "actions": []
      },
      {
-      "id": "2a8004fd-1be6-45ca-90dd-2183f5027e41",
+      "id": "a62d1678-7ee7-4413-8566-669d2d1e8189",
       "body": "Two cleanings a year at no cost.",
       "facts": [
        [
@@ -5609,7 +6544,7 @@ export const SCREENS = {
       "actions": []
      },
      {
-      "id": "b6f1c18a-0b54-4ab8-8eaf-aeb13b2df31f",
+      "id": "fbff2707-bd0b-4d58-9b6a-da6022c98cb4",
       "body": "An exam each year and $150 toward glasses.",
       "facts": [
        [
@@ -5627,7 +6562,7 @@ export const SCREENS = {
       "actions": []
      },
      {
-      "id": "435c8eb5-2d2e-4811-8a32-02eea988d9e4",
+      "id": "57bdc4bf-dec7-4edb-8735-e7d70ccb470d",
       "body": "Money you set aside before tax for care. It stays yours. Only with the high deductible plan.",
       "facts": [
        [
@@ -5647,16 +6582,16 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "e7508914-ed5b-456e-858f-9818d3fb6509",
+      "id": "1f2cabf9-725b-4c1d-ab62-c1bffa935723",
       "tone": "ok",
       "title": "February 2027 to January 2028",
       "detail": "Feb 1, 2027 to Jan 31, 2028, sign-up Dec 18, 2026 to Jan 8, 2027",
       "status": "Sign-up is open"
      },
      {
-      "id": "09c6d309-f04f-4179-92da-343a8e3c788a",
+      "id": "8acad16a-0d72-45c1-a7b3-807619c356c6",
       "open": {
-       "ref": "09c6d309-f04f-4179-92da-343a8e3c788a"
+       "ref": "8acad16a-0d72-45c1-a7b3-807619c356c6"
       },
       "tone": "ok",
       "title": "February 2026 to January 2027",
@@ -5664,9 +6599,9 @@ export const SCREENS = {
       "status": "This year"
      },
      {
-      "id": "ecb52648-e701-40cb-9cba-9e739d03e869",
+      "id": "1e74c7cf-b9cd-4e15-a84e-06801d43215f",
       "open": {
-       "ref": "ecb52648-e701-40cb-9cba-9e739d03e869"
+       "ref": "1e74c7cf-b9cd-4e15-a84e-06801d43215f"
       },
       "tone": "ok",
       "title": "February 2025 to January 2026",
@@ -7491,7 +8426,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "9f330445-4e30-4a46-88aa-e28881628917",
+      "id": "106d78a6-2aff-4aab-bc7a-d3df5656de51",
       "facts": [
        [
         "More pay",
@@ -7521,7 +8456,7 @@ export const SCREENS = {
        {
         "id": "choose",
         "args": {
-         "p_id": "9f330445-4e30-4a46-88aa-e28881628917"
+         "p_id": "106d78a6-2aff-4aab-bc7a-d3df5656de51"
         },
         "call": "choose_raise_option",
         "done": "{say}",
@@ -7532,7 +8467,7 @@ export const SCREENS = {
        {
         "id": "edit",
         "args": {
-         "p_id": "9f330445-4e30-4a46-88aa-e28881628917",
+         "p_id": "106d78a6-2aff-4aab-bc7a-d3df5656de51",
          "p_school_year": "2027-2028"
         },
         "call": "save_raise_option",
@@ -7591,7 +8526,7 @@ export const SCREENS = {
        {
         "id": "out",
         "args": {
-         "p_id": "9f330445-4e30-4a46-88aa-e28881628917"
+         "p_id": "106d78a6-2aff-4aab-bc7a-d3df5656de51"
         },
         "call": "take_out_raise_option",
         "done": "Taken out.",
@@ -7602,7 +8537,7 @@ export const SCREENS = {
        {
         "id": "share",
         "args": {
-         "p_id": "9f330445-4e30-4a46-88aa-e28881628917"
+         "p_id": "106d78a6-2aff-4aab-bc7a-d3df5656de51"
         },
         "call": "share_raise_option",
         "done": "Sent to Finance.",
@@ -7613,7 +8548,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "eec47a61-abfa-490c-aa19-eb09e51b3754",
+      "id": "eacdf047-9446-4a03-be32-0039b73f8dec",
       "facts": [
        [
         "More pay",
@@ -7644,7 +8579,7 @@ export const SCREENS = {
        {
         "id": "choose",
         "args": {
-         "p_id": "eec47a61-abfa-490c-aa19-eb09e51b3754"
+         "p_id": "eacdf047-9446-4a03-be32-0039b73f8dec"
         },
         "call": "choose_raise_option",
         "done": "{say}",
@@ -7655,7 +8590,7 @@ export const SCREENS = {
        {
         "id": "edit",
         "args": {
-         "p_id": "eec47a61-abfa-490c-aa19-eb09e51b3754",
+         "p_id": "eacdf047-9446-4a03-be32-0039b73f8dec",
          "p_school_year": "2027-2028"
         },
         "call": "save_raise_option",
@@ -7714,7 +8649,7 @@ export const SCREENS = {
        {
         "id": "out",
         "args": {
-         "p_id": "eec47a61-abfa-490c-aa19-eb09e51b3754"
+         "p_id": "eacdf047-9446-4a03-be32-0039b73f8dec"
         },
         "call": "take_out_raise_option",
         "done": "Taken out.",
@@ -7725,7 +8660,7 @@ export const SCREENS = {
        {
         "id": "share",
         "args": {
-         "p_id": "eec47a61-abfa-490c-aa19-eb09e51b3754"
+         "p_id": "eacdf047-9446-4a03-be32-0039b73f8dec"
         },
         "call": "share_raise_option",
         "done": "Sent to Finance.",
@@ -7736,7 +8671,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "0a7b9084-188a-4ed2-ba7c-19d9eea44c29",
+      "id": "ef373b13-a93e-40de-9439-690c6417525f",
       "facts": [
        [
         "More pay",
@@ -7766,7 +8701,7 @@ export const SCREENS = {
        {
         "id": "choose",
         "args": {
-         "p_id": "0a7b9084-188a-4ed2-ba7c-19d9eea44c29"
+         "p_id": "ef373b13-a93e-40de-9439-690c6417525f"
         },
         "call": "choose_raise_option",
         "done": "{say}",
@@ -7777,7 +8712,7 @@ export const SCREENS = {
        {
         "id": "edit",
         "args": {
-         "p_id": "0a7b9084-188a-4ed2-ba7c-19d9eea44c29",
+         "p_id": "ef373b13-a93e-40de-9439-690c6417525f",
          "p_school_year": "2027-2028"
         },
         "call": "save_raise_option",
@@ -7836,7 +8771,7 @@ export const SCREENS = {
        {
         "id": "out",
         "args": {
-         "p_id": "0a7b9084-188a-4ed2-ba7c-19d9eea44c29"
+         "p_id": "ef373b13-a93e-40de-9439-690c6417525f"
         },
         "call": "take_out_raise_option",
         "done": "Taken out.",
@@ -7847,7 +8782,7 @@ export const SCREENS = {
        {
         "id": "share",
         "args": {
-         "p_id": "0a7b9084-188a-4ed2-ba7c-19d9eea44c29"
+         "p_id": "ef373b13-a93e-40de-9439-690c6417525f"
         },
         "call": "share_raise_option",
         "done": "Sent to Finance.",
@@ -27984,6 +28919,401 @@ export const CONTRACTOR = {
   }
  }
 };
+export const VENDOR = {
+ "home": {
+  "name": "Renata Solis (demo)",
+  "found": true,
+  "terms": null,
+  "vendor": true,
+  "vendors": [
+   {
+    "id": "f30d3489-c8d5-4fbe-9120-3ad9a7c7b6e1",
+    "name": "Coastal HVAC Supply (demo)"
+   }
+  ],
+  "terms_due": false
+ },
+ "tabs": {
+  "Orders": {
+   "intro": "Purchase orders the district has sent you. Ship nothing without one.",
+   "title": "Orders",
+   "actions": [
+    {
+     "id": "invoice",
+     "args": {
+      "p_vendor": "f30d3489-c8d5-4fbe-9120-3ad9a7c7b6e1",
+      "p_district": "demo"
+     },
+     "call": "vendor_send_invoice",
+     "done": "{say}",
+     "kind": "attach",
+     "label": "Send an invoice",
+     "style": "primary",
+     "accept": ".pdf,image/*",
+     "fields": [
+      {
+       "arg": "p_invoice_no",
+       "kind": "text",
+       "name": "p_invoice_no",
+       "label": "Invoice number",
+       "required": true
+      },
+      {
+       "arg": "p_invoice_date",
+       "kind": "date",
+       "name": "p_invoice_date",
+       "label": "Invoice date",
+       "required": true
+      },
+      {
+       "as": "number",
+       "arg": "p_amount",
+       "kind": "number",
+       "name": "p_amount",
+       "label": "Total",
+       "required": true
+      },
+      {
+       "arg": "p_po",
+       "kind": "choice",
+       "name": "p_po",
+       "none": "No order number",
+       "label": "Order it is for",
+       "options": [
+        {
+         "label": "PO-2303, $3,800.00",
+         "value": "PO-2303"
+        },
+        {
+         "label": "PO-2304, $41,000.00",
+         "value": "PO-2304"
+        },
+        {
+         "label": "PO-2301, $5,120.00",
+         "value": "PO-2301"
+        }
+       ],
+       "required": false
+      }
+     ],
+     "file_label": "The invoice, a PDF or a photo"
+    }
+   ],
+   "allowed": true,
+   "sections": [
+    {
+     "rows": [
+      {
+       "id": "PO-2303",
+       "facts": [
+        [
+         "Billed so far",
+         "$3,800.00"
+        ],
+        [
+         "Left on it",
+         "$0.00"
+        ]
+       ],
+       "title": "PO-2303",
+       "value": "$3,800.00",
+       "detail": "Dec 23, 2026",
+       "status": "Open"
+      },
+      {
+       "id": "PO-2304",
+       "facts": [
+        [
+         "Billed so far",
+         "$0.00"
+        ],
+        [
+         "Left on it",
+         "$41,000.00"
+        ]
+       ],
+       "title": "PO-2304",
+       "value": "$41,000.00",
+       "detail": "Dec 23, 2026",
+       "status": "Open"
+      },
+      {
+       "id": "PO-2301",
+       "tone": "ok",
+       "facts": [
+        [
+         "Billed so far",
+         "$5,480.00"
+        ],
+        [
+         "Left on it",
+         "$0.00"
+        ]
+       ],
+       "title": "PO-2301",
+       "value": "$5,120.00",
+       "detail": "Dec 23, 2026",
+       "status": "Received"
+      },
+      {
+       "id": "PO-2300",
+       "facts": [
+        [
+         "Billed so far",
+         "$2,500.00"
+        ]
+       ],
+       "title": "PO-2300",
+       "value": "$2,500.00",
+       "detail": "Dec 23, 2026",
+       "status": "Closed"
+      }
+     ],
+     "empty": "No order yet.",
+     "title": "Purchase orders"
+    }
+   ]
+  },
+  "Invoices and payments": {
+   "intro": "Every invoice the district has from you, and when each one was paid.",
+   "tiles": [
+    {
+     "label": "Waiting to be paid",
+     "value": "$11,780"
+    },
+    {
+     "label": "Paid this year",
+     "value": "$3,680"
+    }
+   ],
+   "title": "Invoices and payments",
+   "actions": [
+    {
+     "id": "invoice",
+     "args": {
+      "p_vendor": "f30d3489-c8d5-4fbe-9120-3ad9a7c7b6e1",
+      "p_district": "demo"
+     },
+     "call": "vendor_send_invoice",
+     "done": "{say}",
+     "kind": "attach",
+     "label": "Send an invoice",
+     "style": "primary",
+     "accept": ".pdf,image/*",
+     "fields": [
+      {
+       "arg": "p_invoice_no",
+       "kind": "text",
+       "name": "p_invoice_no",
+       "label": "Invoice number",
+       "required": true
+      },
+      {
+       "arg": "p_invoice_date",
+       "kind": "date",
+       "name": "p_invoice_date",
+       "label": "Invoice date",
+       "required": true
+      },
+      {
+       "as": "number",
+       "arg": "p_amount",
+       "kind": "number",
+       "name": "p_amount",
+       "label": "Total",
+       "required": true
+      },
+      {
+       "arg": "p_po",
+       "kind": "choice",
+       "name": "p_po",
+       "none": "No order number",
+       "label": "Order it is for",
+       "options": [
+        {
+         "label": "PO-2303, $3,800.00",
+         "value": "PO-2303"
+        },
+        {
+         "label": "PO-2304, $41,000.00",
+         "value": "PO-2304"
+        },
+        {
+         "label": "PO-2301, $5,120.00",
+         "value": "PO-2301"
+        }
+       ],
+       "required": false
+      }
+     ],
+     "file_label": "The invoice, a PDF or a photo"
+    }
+   ],
+   "allowed": true,
+   "sections": [
+    {
+     "rows": [
+      {
+       "id": "IN-1",
+       "tone": "warn",
+       "title": "Invoice CH-20418",
+       "value": "$1,140.00",
+       "detail": "Dec 23, 2026 · PO-2303 · sent Dec 23, 2026",
+       "status": "With Accounts Payable"
+      }
+     ],
+     "empty": "Nothing is waiting to be entered.",
+     "title": "Sent, not entered yet"
+    },
+    {
+     "rows": [
+      {
+       "id": "AP-7104",
+       "tone": "warn",
+       "title": "Invoice CH88213",
+       "value": "$2,500.00",
+       "detail": "Dec 22, 2026 · PO-2300",
+       "status": "The district has a question about it"
+      },
+      {
+       "id": "AP-7103",
+       "title": "Invoice CH-88401",
+       "value": "$3,800.00",
+       "detail": "Dec 21, 2026 · PO-2303",
+       "status": "Waiting for the school to say it arrived"
+      },
+      {
+       "id": "AP-7101",
+       "tone": "warn",
+       "title": "Invoice CH-88347",
+       "value": "$5,480.00",
+       "detail": "Dec 19, 2026 · PO-2301",
+       "status": "The district has a question about it"
+      },
+      {
+       "id": "AP-7100",
+       "tone": "ok",
+       "title": "Invoice CH-88213",
+       "value": "$2,500.00",
+       "detail": "Dec 17, 2026 · PO-2300 · deposit, Dec 23, 2026",
+       "status": "Paid"
+      },
+      {
+       "id": "AP-DEMO-OLD2",
+       "tone": "ok",
+       "title": "Invoice OLD-4402",
+       "value": "$1,180.00",
+       "detail": "Apr 26, 2026 · check 910402, May 16, 2026",
+       "status": "Paid"
+      }
+     ],
+     "empty": "No invoice yet.",
+     "title": "Invoices"
+    }
+   ]
+  },
+  "Your details": {
+   "intro": "What the district has on file for you, and anything you have asked it to change.",
+   "title": "Your details",
+   "actions": [
+    {
+     "id": "ask",
+     "args": {
+      "p_vendor": "f30d3489-c8d5-4fbe-9120-3ad9a7c7b6e1",
+      "p_district": "demo"
+     },
+     "call": "vendor_ask",
+     "done": "{say}",
+     "label": "Ask for a change",
+     "style": "primary",
+     "fields": [
+      {
+       "arg": "p_kind",
+       "kind": "choice",
+       "name": "p_kind",
+       "label": "What is it about",
+       "options": [
+        "Contact or address",
+        "Bank account",
+        "W-9",
+        "A question"
+       ],
+       "required": true
+      },
+      {
+       "arg": "p_words",
+       "help": "Never put a bank account or tax number here. For those, the district calls you at the number it already has.",
+       "kind": "long",
+       "name": "p_words",
+       "label": "Say what changed",
+       "required": true
+      }
+     ]
+    }
+   ],
+   "allowed": true,
+   "sections": [
+    {
+     "rows": [
+      {
+       "id": "file",
+       "facts": [
+        [
+         "Paid by",
+         "Deposit"
+        ],
+        [
+         "Bank account",
+         "Ends in 7731"
+        ],
+        [
+         "Payment notices go to",
+         "ap@coastalhvac.example"
+        ],
+        [
+         "W-9",
+         "On file"
+        ]
+       ],
+       "title": "Coastal HVAC Supply (demo)",
+       "detail": "V-COASTAL"
+      }
+     ],
+     "title": "On file"
+    },
+    {
+     "rows": [
+      {
+       "id": "f609abf2-65d6-44c2-9137-9f2f67bd1d7b",
+       "body": "We changed banks this month. Please call our office before the next payment.",
+       "tone": "warn",
+       "facts": [],
+       "title": "Bank account",
+       "detail": "Sent Dec 23, 2026",
+       "status": "Waiting"
+      },
+      {
+       "id": "65eda47b-33e0-44da-9cff-66327a71f0ee",
+       "body": "Which address do you want on our invoices?",
+       "tone": "ok",
+       "facts": [
+        [
+         "Answer",
+         "The one at the top of each order."
+        ]
+       ],
+       "title": "A question",
+       "detail": "Sent Dec 4, 2026",
+       "status": "Done"
+      }
+     ],
+     "empty": "Nothing yet.",
+     "title": "What you asked"
+    }
+   ]
+  }
+ }
+};
 export const BIDDER = {
  "home": {
   "firm": "Brightline Electrical (demo)",
@@ -28067,7 +29397,7 @@ export const BIDDER = {
     {
      "label": "Bids due",
      "value": "Jan 3, 2027, 2:00 PM",
-     "detail": "By the district's clock. It is now Dec 24, 2026, 7:59 AM"
+     "detail": "By the district's clock. It is now Dec 24, 2026, 8:16 AM"
     },
     {
      "label": "Questions until",

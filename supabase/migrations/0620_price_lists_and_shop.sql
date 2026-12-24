@@ -249,7 +249,9 @@ begin
         from (select * from vendor_prices where org_id = current_org() and vendor = v.id and ended_at is null order by description limit 300) p), 'No price on file.')));
   end if;
   select coalesce(jsonb_agg(jsonb_build_object('value', key, 'label', name) order by name), '[]') into vens from (select key, name from records where org_id = current_org() and kind = 'vendor' order by name limit 2000) z;
-  return jsonb_build_object('intro', 'The prices your vendors agreed to. Staff find them in Shop.', 'note', 'Load a whole list from a file in Import, under Vendor prices.',
+  return jsonb_build_object('intro', 'The prices your vendors agreed to. Staff find them in Shop.',
+    -- Read by the website alone: the shared word goes to the server function, which seals it
+    'sites', (select coalesce(jsonb_agg(jsonb_build_object('id', s.id, 'name', r.name, 'needs', s.secret_enc is null) order by r.name), '[]') from vendor_sites s join records r on r.id = s.vendor where s.org_id = current_org() and sitemay and _vendor_sites_on()), 'note', 'Load a whole list from a file in Import, under Vendor prices.',
     'actions', case when may then jsonb_build_array(_gc_a('add', 'Add one item', 'save_vendor_price', '{}', jsonb_build_array(_gc_f('p_vendor_key', 'Vendor', 'choice', true, null, jsonb_build_object('options', vens)), _gc_f('p_item_no', 'The vendor''s item number', 'text', true), _gc_f('p_description', 'What it is', 'text', true), _gc_f('p_price', 'Price of one', 'number', true, null, '{"as":"number"}'), _gc_f('p_unit', 'Sold by', 'text', false, 'each'),
         _gc_f('p_category', 'Category', 'choice', false, null, jsonb_build_object('options', (select coalesce(jsonb_agg(distinct category), '[]') from coding_rules where org_id = current_org() and active), 'help', 'Picks the account by itself.')), _gc_f('p_contract', 'Contract or bid it comes from', 'text', false), _gc_f('p_good_through', 'Price good through', 'date', false)), '{"done":"Saved.","style":"primary"}')) else '[]'::jsonb end
       || case when sitemay then jsonb_build_array(_gc_a('site', 'Set up a vendor''s own site', 'save_vendor_site', '{}', jsonb_build_array(_gc_f('p_vendor_key', 'Vendor', 'choice', true, null, jsonb_build_object('options', vens)), _gc_f('p_address', 'Address the vendor gave you', 'url', true), _gc_f('p_from_id', 'Your number with them', 'text', true), _gc_f('p_to_id', 'Their number', 'text', true), _gc_f('p_id_kind', 'What kind of numbers', 'choice', true, 'DUNS', '{"options":["DUNS","NetworkID","DistrictID"]}')), '{"intro":"For vendors that offer connected shopping, also called cXML punchout. It stays off until you open it.","done":"Saved. Enter the shared word next."}')) else '[]'::jsonb end,
@@ -275,7 +277,7 @@ select _register_provider('screen', 'procurement.prices', 'procurement', 'procur
 select _register_provider('import_row', 'procurement.vendor_prices', 'procurement', 'procurement_vendor_price_row(jsonb)', 'vendor_prices');
 insert into app_menu_screens (stack, screen, needs) values
   ('campus', 'Shop', array['part:shopper']::text[]),
-  ('business_office', 'Price lists', array['part:work:purchasing', 'part:work:accounts_payable']::text[]);
+  ('business_office', 'Price lists', array['part:work:accounts_payable', 'part:work:purchasing']::text[]);
 select _register_app_screen('campus', 'Shop', 'Employee', 'Shop', 'cart', '_campus_app_may(text,text)', 24);
 select _register_app_screen('business_office', 'Price lists', 'Business and Finance', 'Price lists', 'tag', '_app_menu_may(text,text)', 58);
 insert into app_stack_imports (stack, kind) values

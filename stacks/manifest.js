@@ -505,9 +505,9 @@ export default {
       "sort": 10,
       "defaultChief": "cfo",
       "inCatalog": true,
-      "modules": ["Budget", "Forecast", "Cash flow", "Similar districts", "Requisitions", "Purchase orders", "Contracts", "Contract review", "Sealed bids", "Positions to fund", "Vendors", "Inventory", "Accounts payable", "Payment runs", "Payroll", "General ledger"],
+      "modules": ["Budget", "Forecast", "Cash flow", "Similar districts", "Requisitions", "Price lists", "Purchase orders", "Contracts", "Contract review", "Sealed bids", "Positions to fund", "Vendors", "Vendor sign-ins", "Inventory", "Accounts payable", "Payment runs", "Payroll", "General ledger"],
       "menus": {
-        "default": ["Overview", "Budget", "Next year's budget", "Forecast", "Cash flow", "Similar districts", "Chart of accounts", "Requisitions", "Purchase orders", "Contracts", "Contract review", "Procurements", "Sealed bids", "Positions to fund", "Vendors", "Inventory", "Accounts payable", "Payment runs", "Payroll", "Pay runs", "Payroll setup", "Benefit deductions", "Bank and tax files", "Cards and travel", "Payments by year", "Journal", "General ledger", "Financial statements", "Year end", "Receipts", "Receivables", "Activity funds", "Investments", "Grants", "Capital assets", "Leases", "Debt", "Working papers", "Board report", "Bank accounts", "Bank reconciliation", "Old checks", "Reports", "Switching over", "Settings", "Import"]
+        "default": ["Overview", "Budget", "Next year's budget", "Forecast", "Cash flow", "Similar districts", "Chart of accounts", "Requisitions", "Price lists", "Purchase orders", "Contracts", "Contract review", "Procurements", "Sealed bids", "Positions to fund", "Vendors", "Vendor sign-ins", "Inventory", "Accounts payable", "Payment runs", "Payroll", "Pay runs", "Payroll setup", "Benefit deductions", "Bank and tax files", "Cards and travel", "Payments by year", "Journal", "General ledger", "Financial statements", "Year end", "Receipts", "Receivables", "Activity funds", "Investments", "Grants", "Capital assets", "Leases", "Debt", "Working papers", "Board report", "Bank accounts", "Bank reconciliation", "Old checks", "Reports", "Switching over", "Settings", "Import"]
       },
       "menuNeeds": {},
       "importKinds": ["places", "hand_over_answers", "account_codes",
@@ -542,7 +542,7 @@ export default {
         "payroll_hours",
         "asset_classes",
         "capital_assets"
-      ],
+      , "vendor_prices"],
       "settingsCategories": [
         "Finance",
         "Payroll"
@@ -557,7 +557,7 @@ export default {
         "finance",
         "payroll"
       ],
-      "pages": ["app/pages/money.js", "app/pages/forecast.js", "app/pages/staffing.js", "app/pages/money-purchasing.js", "app/pages/contract-review.js", "app/pages/money-payables.js", "app/pages/money-ledger.js", "app/pages/money-more.js", "app/pages/money-assets.js", "app/pages/money-checks.js", "app/pages/money-reports.js", "app/pages/money-files.js", "app/pages/money-switch.js", "app/pages/money-payroll.js"],
+      "pages": ["app/pages/money.js", "app/pages/forecast.js", "app/pages/staffing.js", "app/pages/shopping.js", "app/pages/money-purchasing.js", "app/pages/contract-review.js", "app/pages/money-payables.js", "app/pages/money-ledger.js", "app/pages/money-more.js", "app/pages/money-assets.js", "app/pages/money-checks.js", "app/pages/money-reports.js", "app/pages/money-files.js", "app/pages/money-switch.js", "app/pages/money-payroll.js"],
       "mounts": [],
       "seeds": [
         "demo.sql",
@@ -697,9 +697,9 @@ export default {
       "sort": 25,
       "defaultChief": "chro",
       "inCatalog": true,
-      "modules": ["My day", "My requests", "My HR", "My job", "My benefits", "My courses", "Absences", "My team", "Subs", "Staffing", "Staff", "Access", "Sub jobs", "My schedule", "District policies", "Grievances", "Legal holds"],
+      "modules": ["My day", "My requests", "My HR", "My job", "My benefits", "Shop", "My courses", "Absences", "My team", "Subs", "Staffing", "Staff", "Access", "Sub jobs", "My schedule", "District policies", "Grievances", "Legal holds"],
       "menus": {
-        "default": ["My day", "My requests", "My HR", "My job", "My benefits", "My courses", "Absences", "My team", "My tickets", "How-to guides", "Directory", "Forms", "Subs", "Staffing", "Staff", "Access", "District policies", "Grievances", "Legal holds", "Settings", "Import"],
+        "default": ["My day", "My requests", "My HR", "My job", "My benefits", "Shop", "My courses", "Absences", "My team", "My tickets", "How-to guides", "Directory", "Forms", "Subs", "Staffing", "Staff", "Access", "District policies", "Grievances", "Legal holds", "Settings", "Import"],
         "sub": ["Forms", "Sub jobs", "My schedule", "My profile", "My courses"]
       },
       "menuNeeds": {
@@ -713,7 +713,7 @@ export default {
       "settingsCategories": ["Leave and substitutes"],
       "folders": ["stacks/employee"],
       "dbModules": ["employee"],
-      "pages": ["app/pages/campus.js", "app/pages/gov-staff.js", "app/pages/staffing.js"],
+      "pages": ["app/pages/campus.js", "app/pages/gov-staff.js", "app/pages/staffing.js", "app/pages/shopping.js"],
       "mounts": [
         {
           "view": "My HR",

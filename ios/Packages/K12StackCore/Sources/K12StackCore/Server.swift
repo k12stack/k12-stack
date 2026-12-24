@@ -1270,6 +1270,11 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case undo_health_fixes
     case finish_health_forms
     case health_form_paper
+    // Shop (0620)
+    case add_to_cart
+    case buy_again
+    case change_cart_line
+    case send_cart
     case shared_screen
     case start_enrollment_outlook
     case change_enrollment_figure

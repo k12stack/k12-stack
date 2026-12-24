@@ -9,7 +9,7 @@ export const WHO = {
   'student_records/Enrollment outlook': 'student_records_director', 'student_records/Attendance areas': 'student_records_director', 'projects/Daily reports': 'pm_director', 'projects/Site items': 'pm_director', 'projects/Site meetings': 'pm_director',
   'projects/Materials': 'pm_director', 'projects/Drawings': 'pm_director', 'projects/Contractors': 'pm_director', 'projects/Schedule': 'pm_director', 'projects/Closeout': 'pm_director', 'projects/Project cash': 'pm_director', 'projects/Capital plan': 'pm_director', 'projects/Facility plan': 'pm_director',
   'learning/Family messages': 'learning_teacher', 'student_records/Fees and lunch': 'student_records_office', 'student_records/School events': 'student_records_principal',
-  'hr/Hiring desk': 'hr_director', 'hr/Job descriptions': 'hr_director', 'hr/Contracts': 'hr_director', 'hr/Pay plans': 'hr_director', 'hr/Raise options': 'hr_director', 'hr/Benefits': 'hr_director', 'hr/Health coverage forms': 'hr_director', 'campus/My benefits': 'campus_teacher', 'business_office/Benefit deductions': 'pay_manager', 'hr/Service records': 'hr_director', 'campus/My job': 'campus_teacher', 'campus/Staffing': 'campus_principal', 'business_office/Positions to fund': 'bo_ap_manager',
+  'hr/Hiring desk': 'hr_director', 'hr/Job descriptions': 'hr_director', 'hr/Contracts': 'hr_director', 'hr/Pay plans': 'hr_director', 'hr/Raise options': 'hr_director', 'hr/Benefits': 'hr_director', 'hr/Health coverage forms': 'hr_director', 'campus/My benefits': 'campus_teacher', 'campus/Shop': 'pur_requester', 'business_office/Price lists': 'pur_manager', 'business_office/Vendor sign-ins': 'bo_ap_manager', 'business_office/Benefit deductions': 'pay_manager', 'hr/Service records': 'hr_director', 'campus/My job': 'campus_teacher', 'campus/Staffing': 'campus_principal', 'business_office/Positions to fund': 'bo_ap_manager',
 };
 const U = 'ef000000-0000-0000-0000-000000000002', q = s => `'${s.replace(/'/g, "''")}'`;
 const psql = input => execFileSync('psql', ['-X', '-At', '-q', '-v', 'ON_ERROR_STOP=1', '-d', db], { input, encoding: 'utf8', maxBuffer: 1 << 28 }).trim();
@@ -47,6 +47,21 @@ ${TABS.map(t => `select contractor_screen('demo', :'cc', ${q(t)});`).join('\n')}
 rollback;`).split('\n').map(l => JSON.parse(l));
 const contractor = { home, tabs: Object.fromEntries(TABS.map((t, i) => [t, cut(tabs[i])])) };
 if (TABS.some(t => !contractor.tabs[t].allowed)) throw new Error('The contractor page: a tab was refused');
+// The vendor's page (0619), as the first person the demo district invited
+const VTABS = ['Orders', 'Invoices and payments', 'Your details'];
+const [vHome, ...vTabs] = psql(`begin;
+delete from demo_sessions where auth_user_id = '${U}';
+update auth.users set email = 'renata.solis@coastalhvac.example', email_confirmed_at = now(), is_anonymous = false where id = '${U}';
+select set_config('request.jwt.claims', '{"sub":"${U}","email":"renata.solis@coastalhvac.example","role":"authenticated"}', false) \\g /dev/null
+select set_config('request.jwt.claim.sub', '${U}', false) \\g /dev/null
+set role authenticated;
+select link_vendor_account('demo') \\g /dev/null
+select vendor_home('demo') as home, vendor_home('demo') #>> '{vendors,0,id}' as v \\gset
+select :'home';
+${VTABS.map(t => `select vendor_screen('demo', :'v', ${q(t)});`).join('\n')}
+rollback;`).split('\n').map(l => JSON.parse(l));
+const vendor = { home: vHome, tabs: Object.fromEntries(VTABS.map((t, i) => [t, cut(vTabs[i])])) };
+if (vTabs.some(x => !x.allowed)) throw new Error('The vendor page: a tab was refused');
 // The bid page (0481), as the first firm in the demo
 const BIDS = [['Out for bid', null], ['My bids', null], ['Out for bid', 'SOL-DEMO-2']];
 const [bHome, bBoard, ...bScreens] = psql(`begin;
@@ -78,5 +93,5 @@ const stu = (() => { const app = ask('student_high', 'student_app()'), screens =
 for (const [k, x] of [...Object.entries(fam.screens), ...Object.entries(stu.screens)]) if (!x.allowed) throw new Error(`The family and student pages: ${k}: ${x.reason}`);
 psql(`delete from demo_sessions where auth_user_id = '${U}'; delete from auth.users where id = '${U}';`);
 writeFileSync(new URL('../app/tests/shared-screen-fixtures.js', import.meta.url),
-  '// Recorded by scripts/shared-screen-fixtures.mjs from the demo district. Do not edit by hand.\nexport const SCREENS = ' + JSON.stringify(out, null, 1) + ';\nexport const CONTRACTOR = ' + JSON.stringify(contractor, null, 1) + ';\nexport const BIDDER = ' + JSON.stringify(bidder, null, 1) + ';\nexport const FAMILY = ' + JSON.stringify(fam, null, 1) + ';\nexport const STUDENT = ' + JSON.stringify(stu, null, 1) + ';\n');
+  '// Recorded by scripts/shared-screen-fixtures.mjs from the demo district. Do not edit by hand.\nexport const SCREENS = ' + JSON.stringify(out, null, 1) + ';\nexport const CONTRACTOR = ' + JSON.stringify(contractor, null, 1) + ';\nexport const VENDOR = ' + JSON.stringify(vendor, null, 1) + ';\nexport const BIDDER = ' + JSON.stringify(bidder, null, 1) + ';\nexport const FAMILY = ' + JSON.stringify(fam, null, 1) + ';\nexport const STUDENT = ' + JSON.stringify(stu, null, 1) + ';\n');
 console.log(`Wrote app/tests/shared-screen-fixtures.js (${have.length} screens)`);

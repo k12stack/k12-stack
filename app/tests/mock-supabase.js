@@ -123,6 +123,8 @@ export function createClient() {
       if (persona === 'family_parent' && fn === 'family_screen') return { data: structuredClone(RPC.family.screens[(params.p_student ? params.p_student + '/' : '') + params.p_screen] || { allowed: false, reason: 'Not recorded' }), error: null };
       if (persona === 'student_high' && fn === 'student_app') return { data: structuredClone(RPC.student.app), error: null };
       if (persona === 'student_high' && fn === 'student_screen') return { data: structuredClone(RPC.student.screens[params.p_screen] || { allowed: false, reason: 'Not recorded' }), error: null };
+      if (fn === 'vendor_home') return { data: structuredClone(RPC.vendor.home), error: null };
+      if (fn === 'vendor_screen') return { data: structuredClone(RPC.vendor.tabs[params.p_tab]), error: null };
       if (fn === 'contractor_home') return { data: structuredClone(RPC.contractor.home), error: null };
       if (fn === 'contractor_screen') return { data: structuredClone(RPC.contractor.tabs[params.p_tab]), error: null };
       const fk = [`${fn}^${params?.p_screen}^${params?.p_ref}`, `${fn}^${params?.p_screen}@${persona}`, `${fn}^${params?.p_screen}`, `${fn}#${params?.p_id}`, `${fn}~${params?.p_req}`, `${fn}|${params?.p_name}`, `${fn}@${persona}`, `${fn}:${params?.p_app}`, `${fn}/${params?.p_op}`, fn].find(k => k in RPC);   // a recorded false or [] is an answer too

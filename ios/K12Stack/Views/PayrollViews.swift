@@ -104,6 +104,9 @@ struct AreaScreenView: View {
         case ("campus", "My HR"): CampusMyHRView()
         // My job and Staffing (0575), and Human Resource's five below: described once by the server for the website and the phone
         case ("campus", "My job"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("campus", "Shop"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("business_office", "Price lists"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("business_office", "Vendor sign-ins"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("campus", "My benefits"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("campus", "Staffing"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("campus", "My courses"): CampusMyCoursesView()

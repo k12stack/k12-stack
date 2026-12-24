@@ -292,6 +292,7 @@ final class ServerTests: XCTestCase {
             "check_benefits", "accept_plain_benefits", "save_my_family", "take_off_my_family", "start_my_life_event",
             "drop_my_choices", "choose_my_benefit", "send_my_benefits", "save_health_form_year", "fix_health_months",
             "undo_health_fixes", "finish_health_forms", "health_form_paper",
+            "add_to_cart", "buy_again", "change_cart_line", "send_cart",
             "mfa_status", "mfa_verified", "mfa_turn_off", "mfa_rules", "mfa_resets_list", "mfa_reset_request", "mfa_reset_decide",
             "backup_overview",
             "reply_it_ticket", "close_my_ticket", "find_guides", "guides_for_request", "read_guide", "mark_guide", "guide_desk", "save_guide",

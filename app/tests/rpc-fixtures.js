@@ -35,7 +35,7 @@ import { FACILITIES } from './facilities-fixtures.js';
 import { WORK_ORDERS } from './work-orders-fixtures.js';
 import { DOCUMENTS } from './document-fixtures.js';
 import { TIME } from './time-fixtures.js';
-import { SCREENS, CONTRACTOR, BIDDER, FAMILY, STUDENT } from './shared-screen-fixtures.js';
+import { SCREENS, CONTRACTOR, VENDOR, BIDDER, FAMILY, STUDENT } from './shared-screen-fixtures.js';
 import { STAFF_COURSES } from './staff-courses-fixtures.js';
 import { LEAVING } from './leaving-fixtures.js';
 import { GOV_DESK } from './gov-desk-fixtures.js';
@@ -69,7 +69,7 @@ export const RPC = {
   ...WORK_ORDERS, 'work_order_job@wo_tech': WORK_ORDERS.job_tech, 'work_order_job@campus_teacher': WORK_ORDERS.job_done,
   ...DOCUMENTS,
   ...TIME,
-  shared_screen: SCREENS, contractor: CONTRACTOR, bidder: BIDDER, family: FAMILY, student: STUDENT,
+  shared_screen: SCREENS, contractor: CONTRACTOR, vendor: VENDOR, bidder: BIDDER, family: FAMILY, student: STUDENT,
   ...STAFF_COURSES,
   ...LEAVING,
   ...GOV_DESK,
@@ -277,6 +277,7 @@ PORTAL.district_portals.portals.push(
   { key: 'records', name: 'Public information requests', open: true, blurb: 'Ask for the district\'s records and see where your request stands. No account needed.' },
   // 0462 and 0481, as the demo district answers: a contractor's own contract, and what is out for bid
   { key: 'contractor', name: 'Contractors', open: true, blurb: 'Firms working on district projects: pay applications, questions, submittals and daily reports for your own contract. Sign in with the email the district invited.' },
+  { key: 'vendor', name: 'Vendors', open: true, blurb: 'Firms the district buys from: your orders, your invoices, and when each one was paid. Sign in with the email the district invited.' },
   { key: 'bids', name: 'Bids', open: true, blurb: 'Firms: see what the district is buying, get the package, ask a question and send a sealed bid.' });
 
 // Phase 3 (0078): progress notices (TEC 28.022) and the eligibility watch (TEC 33.081), recorded from the demo district
