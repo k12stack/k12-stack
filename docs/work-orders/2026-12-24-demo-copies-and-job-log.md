@@ -8,6 +8,7 @@
 
 **What changed**
 - `ops.keep_demo_ready`: a copy that runs out of time also rests half an hour. With two or more ready, old copies go first. It never starts beside a delete.
+- `demo-clear-old` may take ten minutes. Each delete is all processor work: 7 seconds on a quiet server, 45 to 115 on the live one that afternoon. At two minutes a slow try was undone and began again, and that kept the server busy.
 - `ops.trim_job_log`: every night, rows older than three days go. The first time, the days to keep are set aside and the table is emptied, which gives the space back at once.
 
 **What stays**

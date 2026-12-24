@@ -141,6 +141,7 @@ select t_ok((select count(*) from organizations where spare and expires_at > now
 insert into organizations (name, slug, kind, expires_at) values ('An old copy', 'old-copy-0721', 'sandbox', now() - interval '3 minutes');
 select t_ok(ops.keep_demo_ready() = 'old copies go first', 'With two ready, the old ones are deleted before another is made');
 select t_ok(ops.clear_demo_copy() = 'cleared one' and ops.keep_demo_ready() = 'made one', 'and then it is');
+select t_ok((select count(*) = 1 and bool_and(command = $c$set statement_timeout = '10min'; select ops.clear_demo_copy()$c$ and schedule = '* * * * *') from cron.job where jobname = 'demo-clear-old'), 'Deleting one may take ten minutes, so a slow try is not undone');
 
 -- ===== A district's own server =====
 update organizations set kind = 'district' where id = :'TPL';

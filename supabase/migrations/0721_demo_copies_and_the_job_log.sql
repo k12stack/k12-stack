@@ -19,6 +19,15 @@ do $do$ begin
   if n > 1 and exists (select 1 from organizations where kind = 'sandbox' and expires_at < now()) then return 'old copies go first'; end if;
   if not pg_try_advisory_xact_lock(hashtext('ops.clear_demo_copy')) then return 'an old copy is being deleted'; end if;$x$);
 end $do$;
+-- Deleting one copy is all arithmetic (about 1,100 references checked for each person in it): 7 seconds on a quiet server and
+-- about 115 on the live one while its share of the processor is used up. A try that is stopped at two minutes undoes everything
+-- and starts again, which is what kept the server busy. So this job alone may take ten.
+do $$ begin
+  if to_regclass('cron.job') is not null then
+    perform cron.unschedule(jobid) from cron.job where jobname = 'demo-clear-old';
+    perform cron.schedule('demo-clear-old', '* * * * *', $c$set statement_timeout = '10min'; select ops.clear_demo_copy()$c$);
+  end if;
+end $$;
 
 -- ------------------------------------------------------------------ the log of timed jobs keeps three days
 -- pg_cron writes a row for every run and never deletes one. Thirty jobs make about 7,700 rows a day: by Dec 24 the log was
