@@ -1,6 +1,7 @@
 // Teaching and Learning: quizzes that the key marks, their results, and question banks (0402). The key stays on the
 // server: a student's paper never has it. K12 Stack records no other activity on a student's computer during a quiz.
 // The iPhone app has the same screens (QuizzesViews.swift).
+import { zone } from '../today.js';
 import '../class-style.js';
 import { main, esc, rpc, sel, act, pill, table, head, card, kpis, day, when, bind, openDialog, closeDialog, toast, opts, problem } from '../ui.js';
 import { KINDS, questionForm, questionMarked, wireQuestions, readAnswers, answerWords, shownPrompt } from '../quiz-view.js';
@@ -141,7 +142,7 @@ async function editor(id, cls) {
   main().innerHTML = head(id ? `Edit ${q.title}` : 'New quiz', `<a href="#/learning/quizzes">Quizzes</a>${gb.class ? ` · ${esc(strip(gb.class.name || gb.class.course))}` : ''}`, id ? '<button class="ghost" id="try">Try it yourself</button>' : '') +
     (+q.begun ? `<div class="notice">${n1(+q.begun, 'student')} started this quiz. You can still fix words, answers and points, and every try is marked again. Questions can't be added or taken out.</div>` : '') +
     `<form id="qf">${card('', `<div class="grid2"><label class="full">Title<input name="t" required maxlength="200" value="${esc(q.title)}"></label><label class="full">Instructions<textarea name="i" rows="2">${esc(q.instructions || '')}</textarea></label>
-      <label>Category<select name="c"><option value="">None</option>${opts(list(gb.categories), q.category, c => `${c.name} (${+c.weight}%)`, c => c.name)}</select></label><label>Due date<input type="date" name="d" value="${q.due_at ? esc(new Date(q.due_at).toLocaleDateString('en-CA')) : ''}"></label>
+      <label>Category<select name="c"><option value="">None</option>${opts(list(gb.categories), q.category, c => `${c.name} (${+c.weight}%)`, c => c.name)}</select></label><label>Due date<input type="date" name="d" value="${q.due_at ? esc(new Date(q.due_at).toLocaleDateString('en-CA', { timeZone: zone.tz })) : ''}"></label>
       <label>Points in the gradebook<input type="number" min="1" step="0.5" name="p" value="${q.points != null && +q.points !== +q.question_points ? +q.points : ''}" placeholder="Same as the questions"></label><label>Time limit, in minutes<input type="number" min="1" max="600" name="m" value="${esc(s.minutes ?? '')}" placeholder="No limit"></label>
       <label>Tries<input type="number" min="1" max="50" name="a" value="${esc(s.attempts ?? '')}" placeholder="As many as they like"></label><label>Which try counts<select name="k"><option value="highest">The best one</option><option value="latest" ${s.keep === 'latest' ? 'selected' : ''}>The last one</option></select></label>
       <label>After it is marked, students see<select name="sh">${Object.entries(SHOW).map(([k, t]) => `<option value="${k}" ${s.show === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label><label>A word to open it, if you want one<input name="w" maxlength="40" value="${esc(s.code || '')}"><small>Say it aloud in the room.</small></label>

@@ -1,4 +1,5 @@
 // Shared screen helpers. Every write is a server function that checks who is signed in; this file only shows and asks.
+import { zone } from './today.js';
 import { createClient } from './vendor/supabase-js-2.45.4.mjs';
 import { allRows, LONG_READS } from './all-rows.js';
 import { moved, moves } from './demo-keep.js';
@@ -21,8 +22,8 @@ export const big = n => { const v = Number(n || 0); const a = Math.abs(v);
   return a >= 1e9 ? `$${(v / 1e9).toFixed(1)}B` : a >= 1e6 ? `$${(v / 1e6).toFixed(1)}M` : a >= 1e4 ? `$${Math.round(v / 1e3)}K` : money(v); };
 export const num = n => n == null ? '' : Number(n).toLocaleString('en-US');
 export const pct = (a, b) => (+b ? Math.round((+a / +b) * 100) : 0);
-export const day = d => d ? new Date(String(d).length === 10 ? d + 'T12:00:00' : d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
-export const when = d => d ? new Date(d).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+export const day = d => !d ? '' : String(d).length === 10 ? new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : new Date(d).toLocaleDateString('en-US', { timeZone: zone.tz, month: 'short', day: 'numeric', year: 'numeric' });
+export const when = d => d ? new Date(d).toLocaleString('en-US', { timeZone: zone.tz, weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
 export const ago = d => { if (!d) return ''; const h = (Date.now() - new Date(d)) / 36e5;
   return h < 1 ? `${Math.max(1, Math.round(h * 60))} min ago` : h < 48 ? `${Math.round(h)} h ago` : `${Math.round(h / 24)} days ago`; };
 // Start and end of a Postgres range like ["2026-12-09 18:00:00+00","2026-12-09 21:00:00+00")
@@ -125,6 +126,9 @@ export const status = s => pill(s, tone(s));
 export const bar = (part, whole, warnAt = 90) => { const p = Math.min(100, pct(part, whole));
   return `<div class="bar" title="${p}%"><span style="width:${p}%" class="${p >= warnAt ? 'hot' : ''}"></span></div>`; };
 
+/** The same with its number beside it, for a column that has nothing else to say how much */
+export const share = (part, whole, warnAt = 90) => `<span class="barpct">${pct(part, whole)}%</span>${bar(part, whole, warnAt)}`;
+
 // A table of records. Past 8 rows it gets a search box, up to three filters (columns with a short list of values) and
 // shows the first `limit` rows with a button for the rest, so the same screen works for a district of 40 staff or 4,000.
 // Pass { search: false } where the screen already searches (or pages on the server).
@@ -146,6 +150,10 @@ export function table(rows, cols, { empty = 'Nothing here yet.', rowAttr = null,
       .slice(0, 3);
   }
   const fcols = new Set(filters.map(f => f.i));
+  // A column nobody named: one that holds a mark on every row says Status, one with buttons says so to a screen reader, so a
+  // value never reads as part of the column before it (live audit, Dec 24)
+  const naming = cols.map((c, i) => c.h || (html.some(r => /class="pill/.test(r[i])) && !html.some(r => /<(button|input|a|select)\b/.test(r[i])) ? 'Status' : ''));
+  const unnamed = i => html.some(r => /<(button|a)\b/.test(r[i])) ? '<span class="tsr">Actions</span>' : '';
   const id = 'tb' + (++tableSeq), get = download && dl.on ? '<button type="button" class="ghost sm" data-tdl>Download</button>' : '';
   const bar = tools ? `<div class="tbar" role="search">
     <label class="tq"><span class="tsr">Search this list</span><input type="search" data-tq placeholder="Search ${rows.length} rows" aria-controls="${id}"></label>
@@ -156,7 +164,7 @@ export function table(rows, cols, { empty = 'Nothing here yet.', rowAttr = null,
   const body = rows.map((r, n) => `<tr ${rowAttr ? rowAttr(r) : ''}${tools ? ` data-ts="${esc(text[n].join(' ').toLowerCase())}"` : ''}${tools && n >= limit ? ' hidden' : ''}>${
     cols.map((c, i) => `<td class="${c.num ? 'num' : ''}"${fcols.has(i) ? ` data-f="${esc(text[n][i])}"` : ''}>${html[n][i]}</td>`).join('')}</tr>`).join('');
   const grid = `<div class="tablewrap ${cls}" tabindex="0" role="region" aria-label="Table: ${esc(cols.filter(c => c.h).slice(0, 3).map(c => c.h).join(', ')) || 'list'}"><table id="${id}"><thead><tr>${
-    cols.map(c => c.h ? `<th scope="col" class="${c.num ? 'num' : ''}"${rows.length > 2 ? ' tabindex="0"' : ''}>${esc(c.h)}</th>` : `<td class="${c.num ? 'num' : ''}"></td>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
+    cols.map((c, i) => naming[i] ? `<th scope="col" class="${c.num ? 'num' : ''}"${rows.length > 2 ? ' tabindex="0"' : ''}>${esc(naming[i])}</th>` : `<td class="${c.num ? 'num' : ''}">${unnamed(i)}</td>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
   if (!tools) return get ? `${grid}<p class="formactions">${get}</p>` : grid;
   return `<div class="tbox" data-tbox data-limit="${limit}">${bar}${grid}<div class="empty" data-tnone hidden>No rows match. Clear the search or a filter.</div>${
     rows.length > limit ? `<button type="button" class="btn tmore" data-tmore>Show all ${rows.length}</button>` : ''}</div>`;
@@ -318,6 +326,14 @@ if (typeof document !== 'undefined') document.addEventListener('click', e => {
   const k = a.closest('.kpis'), t = [...document.querySelectorAll('#main table')].find(x => !k || (k.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING));
   t?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
+
+// The demo's other systems have made-up addresses (.example never leads anywhere), so a link to one says so and stays here
+export const madeUpHost = u => { try { return /\.example$/i.test(new URL(u).hostname); } catch { return false; } };
+if (typeof document !== 'undefined') document.addEventListener('click', e => {
+  const a = e.target.closest?.('a[href^="http"]'); if (!a || !madeUpHost(a.href)) return;
+  e.preventDefault(); const name = a.dataset.name || a.textContent.trim();
+  openDialog(name, `<p>In your district this opens <b>${esc(name)}</b>${a.title ? `: ${esc(a.title.split(' · ')[0].replace(/^./, c => c.toLowerCase()))}` : ''}. The demo district is made up, so there is no page behind it.</p><p class="muted small">Technology keeps this list, and chooses who sees each link.</p>`);
+}, true);
 
 export function closeDialog() { const d = $('#dlg'); if (d && d.open) d.close(); }
 /** A form in a dialog. fields: [{name,label,type,options,value,required,step,full,help}] */

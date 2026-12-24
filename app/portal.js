@@ -17,7 +17,7 @@
 //   #/d/<district>/bids       what is out for bid, its package, and a firm's sealed bids
 // Welcome and invitation emails link to #/d/<district>/family/welcome/<token> and #/d/<district>/family/invite/<token>.
 // Every decision is made by a server function; this file only shows and asks.
-import { sb, $, esc, rpc, toast, day, when, pill } from './ui.js';
+import { sb, $, esc, rpc, toast, day, when, pill, problem } from './ui.js';
 import { openTool, linkList } from './cloud.js';
 import { providerButtons, wireProviders } from './signin.js';
 import { familyBus } from './family-bus.js';
@@ -94,7 +94,7 @@ export async function portalRoute(helpers) {
   // service limits anonymous sign-ins by address. Only the demo needs one, to find the visitor's own copy.
   let s0 = await session();
   if (!s0 && asked === 'demo') { try { await sb.auth.signInAnonymously(); s0 = true; } catch { /* the lookup below still answers */ } }
-  try { d = await rpc(s0 ? 'district_portals' : 'public_portals', { p_district: asked }); } catch { d = null; }
+  try { d = await rpc(s0 ? 'district_portals' : 'public_portals', { p_district: asked }); } catch (e) { if (e.kind === 'busy') throw e; d = null; }
   if (!d?.found) return notFound();
   // Once a visitor has opened the demo, "demo" finds their own copy and the answer carries the copy's name. The public
   // lookups only find a copy through "demo", so links and lookups keep that. Booking a room keeps the name it was given.
@@ -133,7 +133,7 @@ function directory(d) {
 
 // ---------------------------------------------------------------- spending (BF-33), only when the district turns it on
 async function spending(d) {
-  let f; try { f = await rpc('public_finance', { p_district: d.slug }); } catch { f = null; }
+  let f; try { f = await rpc('public_finance', { p_district: d.slug }); } catch (e) { if (e.kind === 'busy') throw e; f = null; }
   if (!f?.open) return shell(d, `<section class="hero"><h1>This page isn't open</h1><p>${esc(d.district)} doesn't publish it here. <a href="#/d/${esc(d.slug)}">See every portal</a>.</p></section>`);
   const usd = n => (+n).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
   shell(d, `<section class="hero"><h1>Spending and budget</h1><p>Fiscal year ${esc(f.fiscal_year)}. ${esc(f.note)}</p></section>
@@ -151,7 +151,7 @@ const clock = t => String(t || '').slice(0, 5);
 const https = u => /^https:\/\/\S+$/.test(u || '') ? u : null;
 async function board(d) {
   await import('./gov-style.js');
-  let b; try { b = await rpc('public_board', { p_district: d.slug }); } catch { b = null; }
+  let b; try { b = await rpc('public_board', { p_district: d.slug }); } catch (e) { if (e.kind === 'busy') throw e; b = null; }
   if (!b?.open) return shell(d, `<section class="hero"><h1>This page isn't open</h1><p>${esc(d.district)} hasn't chosen where to publish Board agendas and minutes. <a href="#/d/${esc(d.slug)}">See every portal</a>.</p></section>`);
   if (b.mode === 'link') return shell(d, `<section class="hero"><div class="eyebrow">${esc(d.district)}</div><h1>Board meetings</h1>
     <p>${esc(d.district)} keeps its agendas, minutes and recordings on its own website.</p><p><a class="primary big" href="${esc(https(b.url) || '#')}" rel="noopener">Go to the Board page</a></p></section>`);
@@ -173,7 +173,7 @@ async function boardScreen(d, portal) {
   const s = await realSession(), home = `#/d/${d.slug}/${portal}`, q = new URLSearchParams(location.hash.split('?')[1] || ''), ref = q.get('r'), again = () => boardScreen(d, portal);
   let o;
   try { o = await rpc('public_board_screen', { p_district: d.slug, p_screen: portal === 'policies' ? 'Policies' : 'Grievance', p_ref: ref, p_q: q.get('q') }); }
-  catch (e) { return shell(d, `<section class="hero"><h1>That page isn't here</h1><p>${esc(e.message)} <a href="${esc(home)}">Go back</a>.</p></section>`, s); }
+  catch (e) { if (e.kind === 'busy') throw e; return shell(d, `<section class="hero"><h1>That page isn't here</h1><p>${esc(e.message)} <a href="${esc(home)}">Go back</a>.</p></section>`, s); }
   const v = draw(o, { href: (_, r) => withParams(home, { r }), again, back: ref ? `<a href="${esc(home)}">All policies</a>` : `<a href="#/d/${esc(d.slug)}">${esc(d.district)}</a>` });
   shell(d, v.html + (o.signin ? signInBox(esc(o.signin)) : ''), s);
   const app = $('#app'); v.wire(app); wireSearch(app, home, ref);
@@ -196,13 +196,13 @@ async function trustee(d, packet) {
   const top = '<div class="eyebrow">' + esc(d.district) + '</div><h1>Trustee portal</h1>';
   // In a visitor's own copy of the demo, they look around as its Board President
   let h = null;
-  if (!s && d.sample) { try { h = await rpc('trustee_home', { p_district: d.slug }); } catch { h = null; } }
+  if (!s && d.sample) { try { h = await rpc('trustee_home', { p_district: d.slug }); } catch (e) { if (e.kind === 'busy') throw e; h = null; } }
   if (!s && !h?.trustee) {
     shell(d, `<section class="hero">${top}<p>Packets, questions for staff, and your own training record.</p>${signInBox('Sign in with the email address Board Services has on file for you.')}</section>`);
     return wireSignIn(() => trustee(d));
   }
   const slug = d.slug, again = () => trustee(d, packet);
-  const fail = e => shell(d, `<section class="hero">${top}<div class="govnote">${esc(e.message || 'Something went wrong.')}</div></section>`, s);
+  const fail = e => shell(d, `<section class="hero">${top}${problem(e)}</section>`, s);
   try {
     h ??= await rpc('trustee_home', { p_district: slug });
     if (!h.trustee) { const l = await rpc('link_trustee_account', { p_district: slug }); if (l.linked) h = await rpc('trustee_home', { p_district: slug }); }
@@ -253,7 +253,7 @@ async function trustee(d, packet) {
 // ---------------------------------------------------------------- jobs
 async function jobs(d) {
   let r;
-  try { r = await rpc('public_jobs', { p_district: d.slug, p_limit: 100 }); } catch (e) { return shell(d, `<section class="hero"><div class="notice dark">${esc(e.message)}</div></section>`); }
+  r = await rpc('public_jobs', { p_district: d.slug, p_limit: 100 });
   const list = r.jobs || [];
   shell(d, `<section class="hero"><div class="eyebrow">${esc(d.district)}</div><h1>Jobs</h1><p>${list.length} open position${list.length === 1 ? '' : 's'}. One K12 Stack profile works for every district.</p></section>
     ${d.sample ? '<div class="notice" id="samplejobs"><b>These are sample postings.</b> The jobs aren’t real and nobody is hiring for them. They show how a district’s listings work.</div>' : ''}
@@ -271,7 +271,7 @@ async function rentals(d) {
       ${signInBox('Sign in to request a space or see your bookings.')}</section>`);
     return wireSignIn(() => rentals(d));
   }
-  let me = {}; try { me = await rpc('whoami'); } catch { /* new account */ }
+  let me = {}; try { me = await rpc('whoami'); } catch (e) { if (e.kind === 'busy') throw e; /* new account */ }
   if (me.renter_org) { location.hash = '#/facility_rentals'; return; }
   shell(d, `<section class="hero"><div class="eyebrow">${esc(d.district)}</div><h1>Register your group</h1>
     <p>Once. Then request spaces and track your bookings here.</p>
@@ -322,7 +322,7 @@ async function family(d, action, token) {
   } catch (e) { toast(e.message, 'bad'); }
   if (await (await import('./portal-family.js')).familyPage({ d, s, shell, visitor: !!visitor })) return;
   let h;
-  try { h = await rpc('family_home'); } catch (e) { return shell(d, `<section class="hero"><div class="notice dark">${esc(e.message)}</div></section>`, s); }
+  h = await rpc('family_home');
   if (!h.registered) {
     return shell(d, `<section class="hero"><h1>We couldn't find your family account</h1>
       <p>${esc(h.reason || '')}</p><p>You're signed in as <b>${esc(s.user?.email || '')}</b>. If the campus has a different address for you, sign out and use that one, or call the campus office.</p></section>`, s);
@@ -633,7 +633,7 @@ async function teacherPortal(d) {
     return wireSignIn(() => teacherPortal(d));
   }
   let h;
-  try { h = await rpc('teacher_home'); } catch (e) { return shell(d, `<section class="hero"><div class="notice dark">${esc(e.message)}</div></section>`, s); }
+  h = await rpc('teacher_home');
   if (!h.registered) return shell(d, `<section class="hero"><h1>${esc(h.name ? `Hi, ${h.name}` : 'We couldn\'t open your classes')}</h1>
     <p>${esc(h.reason || '')}</p></section>`, s);
   const cls = h.classes || [], waiting = Number(h.to_grade || 0);
@@ -660,7 +660,7 @@ async function studentPortal(d, inner, id) {
   const tabs = inner ? null : await (await import('./portal-family.js')).studentTabs({ d, s, shell, visitor: !!visitor });
   if (tabs?.drawn) return;
   let h;
-  try { h = await rpc('student_home'); } catch (e) { return shell(d, `<section class="hero"><div class="notice dark">${esc(e.message)}</div></section>`, s); }
+  h = await rpc('student_home');
   if (inner && h.registered) return (await import('./student-class.js')).studentPage({ d, s, shell }, inner, id);
   if (!h.registered) return shell(d, `<section class="hero"><h1>We couldn't find your student account</h1><p>${esc(h.reason || '')}</p></section>`, s);
   const todo = h.todo || [];

@@ -1,10 +1,11 @@
 // Bills that come every month (0605): rent, copiers, power. Set up once; each month they are ticked, the amount is checked, and all go
 // in together. Each still goes through the match, the duplicate check and approval like any other bill.
+import { zone } from './today.js';
 import { esc, money, day, rpc, table, pill, status, openDialog, closeDialog, toast } from './ui.js';
 import { splitRows } from './bill-split.js';
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const thisMonth = () => new Date().toLocaleDateString('en-CA').slice(0, 7);
+const thisMonth = () => new Date().toLocaleDateString('en-CA', { timeZone: zone.tz }).slice(0, 7);
 let month = null;
 export async function repeating(host, R, cats) {
   month ||= thisMonth();

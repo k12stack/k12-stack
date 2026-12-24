@@ -1,9 +1,9 @@
 // K12 Stack demo app. No build step: plain ES modules.
 // Opens on the demo's people: choose a role and work as that person (app/front.js). The server decides everything.
 import { sb, $, main, esc, rpc, sel, toast, onRerender, closeDialog, head, loading, district,
-  begin, latest, drawn, always, missed, problem, onAgain } from './ui.js';
+  begin, latest, drawn, always, missed, problem, onAgain, SKELETON } from './ui.js';
 import { titleFor, nameTab } from './titles.js';
-import { fiscal } from './today.js';
+import { fiscal, zone } from './today.js';
 import { bellButton, wireBell } from './notifications.js';
 import { CORE, OPERATIONS, STACK_NAMES, MENUS, MENU_NEEDS, ALIASES } from './stacks.js';
 import { logo, themeBtn, settingsBtn } from './brand.js';
@@ -99,7 +99,14 @@ async function boot() {
 // What shows while the next screen is on its way: the menu already on the new screen, and an empty page under it
 function onTheWay() {
   if (scrollY) scrollTo({ top: 0, behavior: 'instant' });
-  const want = route(), side = $('#nav');
+  const want = route(), side = $('#nav'), at = location.hash, was = state.path, page = at.split('?')[0]; state.path = page;
+  // A district's own pages keep their header. Another child or another tab is marked at once, and the last one's page goes
+  if (/^#\/(d|careers)\//.test(at) && document.body.matches('.portal, .careers')) {
+    document.querySelectorAll('.kidpick a, .cptabs a').forEach(a => { const on = a.getAttribute('href') === at; if (a.closest('.kidpick')) { a.classList.toggle('primary', on); a.classList.toggle('ghost', !on); a.setAttribute('aria-current', on); } else on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+    const wait = `${SKELETON}<p class="loadline" role="status">Getting this page…</p>`, c = $('#cpage');
+    if (c && was === page) { c.innerHTML = wait; return; }
+    const w = $('.launch-wrap'); if (w) { [...w.children].forEach(x => x.matches('header, footer') || x.remove()); w.querySelector('header')?.insertAdjacentHTML('afterend', `<div id="cwait">${wait}</div>`); return; }
+  }
   if (side && want.stack && state.at === want.stack) {
     side.querySelectorAll('a').forEach(a => { const on = a.getAttribute('href') === `#/${want.stack}/${want.view}` || !want.view && a === side.querySelector('a');
       a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
@@ -252,7 +259,7 @@ function renderShell(stack, menu) {
     <div class="workarea"><div class="topbar"><button class="ghost menu" id="menu" aria-label="Menu" aria-expanded="false">☰</button><span class="crumb">${esc(me.district || '')} · ${esc(STACK_NAMES[stack] || '')}</span>
       ${stack === 'business_office' ? `<form class="topsearch" id="fsearch" role="search"><input type="search" id="fq" placeholder="Search vendors, orders, invoices, checks, accounts or an amount" aria-label="Search Business and Finance"></form>` : ''}
       ${me.org?.practice ? `<span class="demo">Practice district, made-up data only</span>` : me.org?.kind === 'sandbox'
-        ? `<span class="demo" title="Only you can see this copy. It is deleted after 7 days${me.org.expires_at ? ` (${new Date(me.org.expires_at).toLocaleDateString()})` : ''}.">Your private sandbox</span><button class="ghost small" id="resetbox" title="Throw away your changes and start from a fresh copy">Start over</button>`
+        ? `<span class="demo" title="Only you can see this copy. It is deleted after 7 days${me.org.expires_at ? ` (${new Date(me.org.expires_at).toLocaleDateString('en-US', { timeZone: zone.tz })})` : ''}.">Your private sandbox</span><button class="ghost small" id="resetbox" title="Throw away your changes and start from a fresh copy">Start over</button>`
         : isDistrict(me) ? `<span class="demo" title="The cloud pilot is for operations data. Don't load student records.">Pilot · no student records</span>`
         : `<span class="demo">Synthetic demo data</span>`}${me.person ? `<button class="ghost small" id="scandoc" aria-label="Scan a document">Scan<span class="wide"> a document</span></button>${bellButton()}` : ''}${themeBtn}${settingsBtn}</div><main id="main" tabindex="-1"></main></div>`;
   if (me.architect_until) import('./architect.js').then(m => m.architectBand(me.architect_until));
@@ -282,7 +289,7 @@ let lastScreen = '';
 async function render() { const my = begin(); try { await draw(my); } finally { drawn(my); } }
 async function draw(my) {
   document.body.classList.remove('navopen'); $('#menu')?.setAttribute('aria-expanded', 'false');
-  district.apps = isDistrict(state.me) ? state.me.apps || [] : null; district.who = state.me.person?.id; fiscal.month = state.me.fiscal_start || 7;
+  district.apps = isDistrict(state.me) ? state.me.apps || [] : null; district.who = state.me.person?.id; fiscal.month = state.me.fiscal_start || 7; zone.tz = state.me.time_zone || 'America/Chicago';
   const ctx = { me: state.me, stack: state.at || route().stack, menu: state.menu || [] }, view = state.view, live = () => latest(my) && !!main();
   const screen = `${ctx.stack}/${view}`;
   loading(ctx.stack);   // whimsy while the screen loads; the screen replaces it

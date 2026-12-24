@@ -1,9 +1,10 @@
 // Student Records: transfers between the district's campuses, and athletic teams with their checklist (0374). Loaded with
 // the stack. A family's reason opens only for the people who decide, and each opening is logged by the server.
+import { zone } from '../today.js';
 import { main, esc, day, rpc, bind, toast, pill, status, table, kpis, head, card, formDialog, openDialog, closeDialog, whyNot } from '../ui.js';
 import { list, load, pick, send } from './sis.js';
 
-const today = () => new Date().toLocaleDateString('en-CA');
+const today = () => new Date().toLocaleDateString('en-CA', { timeZone: zone.tz });
 export const room = r => !r || r.seats == null ? 'Not entered' : `${r.left} of ${r.seats} left`;
 const settingsLink = '<a href="#/student_records/settings">Settings, Enrollment</a>';
 

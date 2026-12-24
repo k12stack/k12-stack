@@ -3,6 +3,7 @@
 // tr_set_run_aide, tr_incidents, tr_incident, tr_report_incident, tr_file_referral, tr_record_collision, tr_close_incident,
 // tr_record_drill, tr_drills); this only words it and gathers what a person types.
 // A plan's own details stay in Student Records. What the ride needs opens one rider at a time, and a student is sent as an id.
+import { districtIso, nowBox } from './today.js';
 import { esc, when, pill } from './ui.js';
 
 const YN = ['No', 'Yes'];
@@ -44,7 +45,7 @@ export const specialSays = () => 'Riders whose plan in Student Records requires 
 // The incident form: what happened, when, where on the bus, and up to three riders of the run. Students go as ids.
 export const incidentFields = (o, riders) => {
   const pick = (riders || []).map(r => ({ value: r.student, label: r.name }));
-  const now = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  const now = nowBox();
   return [
     { name: 'kind', label: 'Kind', type: 'select', options: o.kinds || [], required: true },
     { name: 'at', label: 'When', type: 'datetime-local', value: now, required: true },
@@ -56,7 +57,7 @@ export const incidentFields = (o, riders) => {
 export const incidentFrom = (f, where) => {
   const students = [...new Set([f.student_1, f.student_2, f.student_3].filter(Boolean))];
   return Object.fromEntries(Object.entries({ ...(where?.run ? { run: where.run } : { vehicle: where?.vehicle }), kind: f.kind,
-    at: f.at ? new Date(f.at).toISOString() : null, where: (f.where || '').trim() || null, what: (f.what || '').trim(), students })
+    at: f.at ? districtIso(f.at) : null, where: (f.where || '').trim() || null, what: (f.what || '').trim(), students })
     .filter(([, v]) => v !== null && v !== undefined));
 };
 

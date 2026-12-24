@@ -3,6 +3,7 @@
 // Design: docs/design/safety.md. A report says what evidence is on file, what is missing and what is due. It never says
 // the district meets the law. No report holds threat assessment content. A confidential report carries the district's
 // stamp and a watermark naming who made it and when. The public sheet holds only what TEC 37.108(c-2) lets the public verify.
+import { zone } from './today.js';
 import { esc, day, num, pill, table, card, kpis, head, tabs, notYours } from './ui.js';
 import { SAMPLE, ruleLine, stampLine, campusPicker } from './safety-screens.js';
 
@@ -90,7 +91,7 @@ export function reportViewHtml(r) {
   return `<div>${mark}${stampLine(r.stamp)}` +
     head(r.kind, `${r.campus_name ? esc(r.campus_name) + ', ' : ''}${esc(r.year || '')}. For ${esc(r.for || '')}.`,
       '<button id="ssprint">Print</button> <button class="ghost" id="ssback">Back to reports</button>') +
-    `<p class="muted small">${esc(r.about || '')} Made by ${esc(r.made_by || '')}${r.made_at ? ', ' + esc(new Date(r.made_at).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })) : ''}.</p>` +
+    `<p class="muted small">${esc(r.about || '')} Made by ${esc(r.made_by || '')}${r.made_at ? ', ' + esc(new Date(r.made_at).toLocaleString('en-US', { timeZone: zone.tz, dateStyle: 'medium', timeStyle: 'short' })) : ''}.</p>` +
     `<p class="small"><i>${esc(r.says || '')}</i></p>` + body + mark + '</div>';
 }
 

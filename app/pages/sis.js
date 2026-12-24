@@ -2,7 +2,7 @@
 // server function and never a student table: restricted fields arrive masked, and a reveal is a logged act.
 import { sigStrip } from '../sigsend.js';
 import { main, esc, day, when, rpc, act, bind, toast, pill, status, table, kpis, head, card, formDialog, openDialog, closeDialog, problem, whyNot } from '../ui.js';
-import { todayIso } from '../today.js';
+import { todayIso, zone, districtIso, nowBox } from '../today.js';
 
 export const list = v => Array.isArray(v) ? v : (typeof v === 'string' ? JSON.parse(v || '[]') : []);
 export const CLASS = { directory: ['Directory', ''], education: ['Education record', ''], restricted: ['Restricted', 'warn'], high: ['Highly restricted', 'bad'] };
@@ -187,7 +187,7 @@ async function enrollmentPage() {
 
 // ---------------------------------------------------------------- Attendance (0154)
 const ATT = k => String(k || '').startsWith('absent') ? (String(k).endsWith('excused') ? '' : 'bad') : String(k || '').startsWith('tardy') ? 'warn' : '';
-const today = () => new Date().toLocaleDateString('en-CA');
+const today = () => new Date().toLocaleDateString('en-CA', { timeZone: zone.tz });
 async function attendancePage(dayArg) {
   const d = dayArg || today();
   const r = await load('Attendance', 'attendance_overview', { p_day: d }); if (!r) return;
@@ -404,14 +404,14 @@ async function gradesPage() {
         dlg.querySelector('#tx').addEventListener('click', closeDialog);
         dlg.querySelector('#tissue')?.addEventListener('click', () => formDialog('Issue an official copy', [{ name: 'dest', label: 'Where is it going?', required: true }, { name: 'purpose', label: 'What is it for?', required: true, full: true }], 'Issue and print', async f => {
           const x = await rpc('issue_transcript', { p_student: sid, p_purpose: f.purpose, p_destination: f.dest }); if (x.allowed === false) return toast(x.reason, 'bad');
-          closeDialog(); printable('Transcript', `<h1>${esc(x.district || '')}</h1>${transcriptHtml(x)}<p><small>Issued ${new Date(x.issued_at).toLocaleDateString()} for ${esc(f.dest)}. ${esc(x.note)}</small></p>`); }, 'This is logged on the student\'s record.'));
+          closeDialog(); printable('Transcript', `<h1>${esc(x.district || '')}</h1>${transcriptHtml(x)}<p><small>Issued ${new Date(x.issued_at).toLocaleDateString('en-US', { timeZone: zone.tz })} for ${esc(f.dest)}. ${esc(x.note)}</small></p>`); }, 'This is logged on the student\'s record.'));
       }); };
   bind('#transcript', 'click', () => formDialog('Open a transcript', [student], 'Open', f => { closeDialog(); openTranscript(f.student); }));
   bind('[data-card]', 'click', (e, a) => { e.preventDefault(); openTranscript(a.dataset.card); });
 }
 
 // ---------------------------------------------------------------- Discipline (0157)
-const nowLocal = () => { const d = new Date(Date.now() - new Date().getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); };
+const nowLocal = () => nowBox();
 async function disciplinePage() {
   const r = await load('Discipline', 'discipline_overview'); if (!r) return;
   const codes = list(r.codes), beh = codes.filter(c => c.kind === 'behavior'), acts = codes.filter(c => c.kind === 'action'), again = disciplinePage, kids = list(r.students), camps = list(r.campuses);
@@ -448,7 +448,7 @@ async function disciplinePage() {
       <div class="full formactions"><button type="button" class="ghost" id="incx">Cancel</button><button class="primary">File it</button></div></form>`, dlg => {
     dlg.querySelector('#incx').addEventListener('click', closeDialog);
     dlg.querySelector('#incform').addEventListener('submit', e => { e.preventDefault(); const f = e.target;
-      send('report_incident', { p_campus: f.campus.value, p_occurred_at: new Date(f.at.value).toISOString(), p_behavior: f.behavior.value, p_narrative: f.narrative.value, p_location: f.location.value,
+      send('report_incident', { p_campus: f.campus.value, p_occurred_at: districtIso(f.at.value), p_behavior: f.behavior.value, p_narrative: f.narrative.value, p_location: f.location.value,
         p_students: [...f.students.selectedOptions].map(o => ({ student: o.value, role: 'involved' })) }, 'Filed. An administrator has been told.', again); }); }));
   bind('[data-inc]', 'click', (e, b) => openIncident(b.dataset.inc));
   const dl = document.querySelector('#dlimits'), limitsFile = r.can_manage ? import('../discipline-limits.js') : null;   // 0367
@@ -477,7 +477,7 @@ async function disciplinePage() {
   bind('#newrest', 'click', () => formDialog('Restraint or time-out', [{ name: 'student', label: 'Student', type: 'select', options: pick(kids) }, { name: 'kind', label: 'Kind', type: 'select', options: [{ value: 'restraint', label: 'Restraint' }, { value: 'time_out', label: 'Time-out' }] },
     { name: 'at', label: 'When', type: 'datetime-local', value: nowLocal(), required: true }, { name: 'minutes', label: 'Minutes', type: 'number', min: 0 }, { name: 'staff', label: 'Staff who did it or watched', required: true, full: true },
     { name: 'desc', label: 'What happened', type: 'textarea', required: true, full: true, help: 'Encrypted.' }], 'Save',
-    f => send('log_restraint', { p_student: f.student, p_occurred_at: new Date(f.at).toISOString(), p_kind: f.kind, p_minutes: f.minutes ? +f.minutes : null, p_staff: f.staff, p_description: f.desc }, y => y.note || 'Saved', again)));
+    f => send('log_restraint', { p_student: f.student, p_occurred_at: districtIso(f.at), p_kind: f.kind, p_minutes: f.minutes ? +f.minutes : null, p_staff: f.staff, p_description: f.desc }, y => y.note || 'Saved', again)));
   bind('[data-rest]', 'click', async (e, b) => { const x = await rpc('restraint_detail', { p_id: b.dataset.rest }); if (!x) return toast(whyNot('That entry isn\'t yours to open.'), 'bad');
     openDialog(`${x.student} · ${when(x.occurred_at)}`, `<p class="small muted">${x.kind === 'restraint' ? 'Restraint' : 'Time-out'}${x.minutes != null ? `, ${x.minutes} minutes` : ''} · ${esc(x.staff || '')} · this opening was logged</p><p>${esc(x.description || '')}</p>
       <p class="formactions"><button class="primary" id="rx">Close</button></p>`, d => d.querySelector('#rx').addEventListener('click', closeDialog)); });

@@ -2,6 +2,7 @@
 // Core › Backups (the district's own records, sealed so only the district can open them, 0289).
 // docs/design/backups-and-mfa.md. The server decides who sees and does what; these screens show only what it allows and
 // every action is checked again on the server. Sensitive actions need a fresh code: withCode() asks for one and retries.
+import { districtIso } from '../today.js';
 import { $, main, esc, rpc, sel, toast, pill, table, kpis, head, card, opts, formDialog, openDialog, closeDialog, bind, when, num } from '../ui.js';
 import { withCode, actWithCode } from '../mfa.js';
 
@@ -52,7 +53,7 @@ async function Security(ctx) {
   bind('#mfarules', 'submit', (e, f) => {
     const groups = [...f.querySelectorAll('input[name=group]:checked')].map(i => i.value);
     const d = f.elements.namedItem('enroll_by').value;
-    actWithCode(() => rpc('save_mfa_rules', { p_groups: groups, p_enroll_by: d ? new Date(d + 'T23:59:00').toISOString() : null,
+    actWithCode(() => rpc('save_mfa_rules', { p_groups: groups, p_enroll_by: d ? districtIso(d + 'T23:59:00') : null,
       p_fresh_minutes: +f.elements.namedItem('fresh').value }),
       'Sign-in rules saved', redraw);
   });

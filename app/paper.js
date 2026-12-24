@@ -62,7 +62,7 @@ export async function downloadPackage(grant, unit, say = () => {}) {
 
 /** The district's public page of improvement plans (#/d/<district>/plans), drawn into the portal's own frame. */
 export async function plansPortal(d, one, shell) {
-  let r; try { r = await rpc('public_plans', { p_district: d.slug, p_plan: one || null }); } catch { r = null; }
+  let r; try { r = await rpc('public_plans', { p_district: d.slug, p_plan: one || null }); } catch (e) { if (e.kind === 'busy') throw e; r = null; }
   const all = `<a href="#/d/${esc(d.slug)}/plans">All improvement plans</a>`, list = r?.plans || [];
   if (one && r?.plan) {
     shell(d, `<section class="card"><div class="pp-bar">${all} <button id="ppprint">Print or save as a PDF</button></div><article class="paper">${paper(r.plan.blocks)}

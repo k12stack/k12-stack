@@ -311,7 +311,7 @@ export function counselHtml(x) {
   if (!x) return notYours('Your role does not include the counsel questions.');
   return `<p class="muted">${esc(x.note || '')} The settings below are changed on ${go('settings', 'Settings')}.</p>` +
     table(x.questions || [], [
-      { h: '', v: q => q.id || '' },
+      { h: 'Number', v: q => q.id || '' },
       { h: 'Question for the district\'s counsel', v: q => q.question || '' },
       { h: 'What the stack does until counsel answers', html: q => `${esc(q.default || '')}${(q.settings || []).map(s => `<br><span class="muted small">${esc(s.label || s.key || '')}: ${esc(typeof s.value === 'string' ? s.value : JSON.stringify(s.value ?? null))}</span>`).join('')}` },
       { h: 'Counsel', html: q => q.confirmed ? pill('Confirmed', 'ok') : pill('Not confirmed', 'warn') }], { search: false });

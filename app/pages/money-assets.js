@@ -2,7 +2,7 @@
 import { $, main, esc, money, num, day, sel, act, rpc, bind, toast, pill, status, table, kpis, head, card, records, peopleNames, formDialog, decide, openDialog } from '../ui.js';
 import { SOURCES } from '../sources.js';
 import { soft, reason } from './money.js';
-import { todayIso } from '../today.js';
+import { todayIso, zone } from '../today.js';
 
 const pages = {
   // BF-25: grants. V-12 is not supplied: the award, budget to actual from the journal, and the reimbursement
@@ -180,7 +180,7 @@ const pages = {
 
   // BF-33: the monthly board financial report, produced at the district's choice, and its public page setting.
   async 'Board report'() {
-    const m = (location.hash.split('?m=')[1] || new Date().toISOString().slice(0, 7)).slice(0, 7);
+    const m = (location.hash.split('?m=')[1] || new Date().toLocaleDateString('en-CA', { timeZone: zone.tz }).slice(0, 7)).slice(0, 7);
     const [r, saved] = await Promise.all([soft(rpc('board_financial_report', { p_month: `${m}-01` }), null), soft(sel('board_financial_reports', 'id,month,sha256,saved_at', q => q.order('saved_at', { ascending: false })), [])]);
     if (!r?.allowed) { main().innerHTML = head('Board report', r?.reason || 'Not available.'); return; }
     main().innerHTML = head('Monthly board financial report', `${day(r.month)} through ${day(r.through)}. ${r.note}`,

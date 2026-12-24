@@ -3,6 +3,7 @@
 // The server decides everything. The session's token says aal1 or aal2 and is signed by Supabase Auth; a session that
 // owes the step is nobody on the server. These screens only follow check_sign_in() and the server's refusals.
 // Supabase Auth's own MFA API does the factor work (https://supabase.com/docs/guides/auth/auth-mfa).
+import { zone } from './today.js';
 import { sb, $, esc, rpc, toast, openDialog, closeDialog, day, when } from './ui.js';
 
 const GROUPS = { admin: 'Administrators', finance: 'Finance', hr: 'Human Resources', student_records: 'Student Records',
@@ -147,7 +148,7 @@ async function enrollInto(box, { spare = false, done, cancel }) {
       for (const f of all.filter(x => x.status !== 'verified')) await sb.auth.mfa.unenroll({ factorId: f.id });
       let r = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: name });
       if (r.error && /friendly name|already exists/i.test(r.error.message)) {
-        r = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: `${name} (${new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })})` });
+        r = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: `${name} (${new Date().toLocaleString('en-US', { timeZone: zone.tz, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })})` });
       }
       // Supabase asks for a code from an app already set up before it adds another one
       if (r.error && /aal2|assurance|level/i.test(r.error.message) && await askCode('Enter a code from the app you already have, then add the new one.')) {

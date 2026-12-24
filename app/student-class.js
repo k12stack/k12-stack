@@ -1,6 +1,7 @@
 // The student portal's class page, work and quizzes, and what a family sees of them (0400 to 0402). Loaded by portal.js
 // when one is opened. A comment from the teacher shows here once the work is graded or sent back; there is no messaging
 // between a student and one adult anywhere in this file, on purpose (docs/design/lms.md).
+import { zone } from './today.js';
 import './class-style.js';
 import { $, esc, rpc, toast, day, when, pill, openDialog } from './ui.js';
 import { richText, plainWords } from './rich-text.js';
@@ -67,7 +68,7 @@ async function workPage(x, id) {
   let timer = null, sending = false;
   const args = () => ({ p_assignment: id, p_body: f.body.value, p_files: got.files.map(y => ({ id: y.id })), p_links: got.links, p_note: f.note.value });
   const save = async (leaving = false) => { clearTimeout(timer); timer = null; if (sending || !(leaving || f.isConnected)) return; const say = f.querySelector('#saved');
-    try { await rpc('save_draft', args()); say.textContent = `Saved ${new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}. Not turned in yet.`; } catch (e) { say.textContent = `Not saved: ${e.message}`; } };
+    try { await rpc('save_draft', args()); say.textContent = `Saved ${new Date().toLocaleTimeString('en-US', { timeZone: zone.tz, hour: 'numeric', minute: '2-digit' })}. Not turned in yet.`; } catch (e) { say.textContent = `Not saved: ${e.message}`; } };
   const soon = () => { clearTimeout(timer); timer = setTimeout(save, 1500); };
   onLeave(f, () => { if (timer) save(true); });
   const got = gather(f.querySelector('#gat'), { files: s.files, links: s.links }, { assignment: id }, { onChange: soon, note: `Up to ${w.file_mb || 25} MB each. A photo of your paper is fine.` });
@@ -101,7 +102,7 @@ function takeQuiz(x, id, q, t) {
   const ended = () => { done = true; clearInterval(tick); clearTimeout(timer); };
   const clock = () => { const c = $('#left'); if (c) c.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; };
   const save = async (leaving = false) => { clearTimeout(timer); if (done || !(leaving || f.isConnected)) return; const all = readAnswers(f, qs), send = Object.fromEntries([...dirty].map(k => [k, all[k] ?? null])); dirty = new Set();
-    try { const r = await rpc('save_quiz_answers', { p_attempt: t.id, p_answers: send }); if (r.seconds_left != null) { left = r.seconds_left; clock(); } say(`Saved ${new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`); }
+    try { const r = await rpc('save_quiz_answers', { p_attempt: t.id, p_answers: send }); if (r.seconds_left != null) { left = r.seconds_left; clock(); } say(`Saved ${new Date().toLocaleTimeString('en-US', { timeZone: zone.tz, hour: 'numeric', minute: '2-digit' })}`); }
     catch (e) { if (/turned in/i.test(e.message)) { ended(); toast(e.message); return quizPage(x, id); } Object.keys(send).forEach(k => dirty.add(k)); say('Not saved. Check your connection. We will keep trying.'); timer = setTimeout(save, 5000); } };
   const hand = async () => { if (done) return; const all = readAnswers(f, qs); ended(); f.querySelector('button.primary').disabled = true;
     try { const r = await rpc('hand_in_quiz', { p_attempt: t.id, p_answers: Object.fromEntries(qs.map(k => [k.id, all[k.id] ?? null])) });

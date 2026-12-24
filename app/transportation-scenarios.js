@@ -6,6 +6,7 @@
 // Road routing (0242): a draft can ask the district's routing worker for a drive on real roads. The worker gets points
 // and counts and no name; its answer waits here until a person applies it to the draft.
 // The first half is plain functions (tested in app/tests/transportation-scenarios.test.mjs). The second half draws.
+import { zone } from './today.js';
 import { esc, day, when, num, rpc, act, card, kpis, table, pill, bind, openDialog, closeDialog, formDialog, toast, checks, notYours } from './ui.js';
 
 const blank = v => v === '' || v == null ? null : v;
@@ -204,7 +205,7 @@ export async function draw(el, again) {
       'The stop goes last on the other run, with the riders who board there. Give it a time on that run afterwards.'); }, el);
   bind('[data-sdrive]', 'click', (e, b) => { const n = runBy[b.dataset.sdrive];
     formDialog(`Dry run of ${n.name}`, [
-      { name: 'driver', label: 'Driven by', type: 'select', options: options(d.drivers), required: true }, { name: 'on', label: 'Driven on', type: 'date', value: new Date().toLocaleDateString('en-CA'), required: true },
+      { name: 'driver', label: 'Driven by', type: 'select', options: options(d.drivers), required: true }, { name: 'on', label: 'Driven on', type: 'date', value: new Date().toLocaleDateString('en-CA', { timeZone: zone.tz }), required: true },
       { name: 'result', label: 'How it went', type: 'select', options: ['Works', 'Problem'] }, { name: 'note', label: 'What the driver found', type: 'textarea', full: true, help: 'Needed when there was a problem.' }], 'Write it down',
       f => act('tr_record_dry_run', { p_run: n.id, p_driver: f.driver, p_driven_on: f.on, p_result: f.result, p_note: blank(f.note) }, 'Dry run written down')); }, el);
   bind('#scnplan', 'click', () => formDialog('Plan with the built-in estimate', [

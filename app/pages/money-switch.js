@@ -1,10 +1,11 @@
 // Business and Finance: switching over from the district's current system (Phase 9: MG-01, MG-02, MG-03).
 // The guided setup checklist (UX-09) is on the Overview, in money.js. The server decides who may do what.
+import { zone } from '../today.js';
 import { main, esc, money, day, sel, act, rpc, bind, pill, status, table, kpis, head, card, peopleNames, formDialog, decide } from '../ui.js';
 import { SOURCES } from '../sources.js';
 import { soft, reason, link } from './money.js';
 
-const month = () => (location.hash.split('?m=')[1] || new Date().toISOString().slice(0, 7)).slice(0, 7);
+const month = () => (location.hash.split('?m=')[1] || new Date().toLocaleDateString('en-CA', { timeZone: zone.tz }).slice(0, 7)).slice(0, 7);
 
 const pages = {
   async 'Switching over'() {

@@ -5,6 +5,7 @@
 // administrator's readings. The screen holds no day count and decides nothing. No model is used.
 // Phase 4 (0177): what each department is asked and certifies. Phase 5 (0178): Discovery and Connectors are in
 // public-information-discovery.js.
+import { districtIso, nowBox } from '../today.js';
 import { main, esc, day, when, num, rpc, act, head, card, kpis, table, pill, bind, formDialog, fileDocument, toast, noAccess } from '../ui.js';
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
@@ -38,7 +39,7 @@ const WHOSE = { requestor: 'The requestor\'s', 'attorney general': 'The Attorney
 const CHANNELS = ['Email', 'Mail', 'In person', 'Fax', 'Other'], DELIVERY = ['No preference stated', 'Electronic copies', 'Paper copies', 'Inspection in person'];
 const OUTCOMES = ['Released in full', 'Released in part', 'No responsive information', 'Duplicate of another request', 'Other'];
 // The browser's local date and time, for the "received" box
-const nowLocal = () => { const d = new Date(Date.now() - new Date().getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); };
+const nowLocal = () => nowBox();
 
 function intake(after) {
   formDialog('Enter a request', [
@@ -52,7 +53,7 @@ function intake(after) {
     { name: 'requestor_address', label: 'Mailing address (if given)', full: true },
     { name: 'delivery', label: 'How they want the records', type: 'select', options: DELIVERY, value: DELIVERY[0] },
     { name: 'date_from', label: 'Records from (if stated)', type: 'date' }, { name: 'date_to', label: 'Records to (if stated)', type: 'date' }], 'Save the request',
-    v => act('pir_intake', { p_fields: { ...v, received_at: v.received_at ? new Date(v.received_at).toISOString() : '' } },
+    v => act('pir_intake', { p_fields: { ...v, received_at: v.received_at ? districtIso(v.received_at) : '' } },
       r => { after?.(r); return `Saved as ${r.tracking_no}. A legal hold is placed and the task is with the coordinator.`; }),
     'Do not ask why the records are wanted. Enter only what the requestor wrote.');
 }
@@ -110,7 +111,7 @@ async function requestPage(id) {
     card('Where it stands', `<p>${state(r)}</p><p class="small muted">A status is the office's own bookkeeping. Dates are counted from the steps recorded above, never from a status.</p>`,
       (open && r.can_manage ? (r.status !== 'In progress' ? '<button data-to="In progress">Work is under way</button> ' : '') + (r.status !== 'Awaiting requestor' ? '<button data-to="Awaiting requestor">Waiting on the requestor</button> ' : '') : '') +
       (open && r.can_close ? '<button class="primary" id="close">Close</button> <button id="withdraw">Record a withdrawal</button>' : '') + (!open && r.can_close ? '<button id="reopen">Reopen</button>' : '')) +
-    card('History', table(r.history || [], [{ h: 'When', v: e => when(e.at) }, { h: 'What', html: e => `<b>${esc(e.kind)}</b>${e.corrected ? ' ' + pill('Does not count', 'warn') : ''}` }, { h: '', v: e => e.detail }, { h: 'By', v: e => e.by || '' },
+    card('History', table(r.history || [], [{ h: 'When', v: e => when(e.at) }, { h: 'What', html: e => `<b>${esc(e.kind)}</b>${e.corrected ? ' ' + pill('Does not count', 'warn') : ''}` }, { h: 'Detail', v: e => e.detail }, { h: 'By', v: e => e.by || '' },
       { h: '', html: e => e.dated && !e.corrected && r.can_close && open ? `<button class="ghost" data-fix="${e.id}">Correct</button>` : '' }], { search: false }) +
       '<p class="small muted">The history only grows. No entry is edited or removed. A mistaken step is corrected by a second entry that says it does not count.</p>');
 

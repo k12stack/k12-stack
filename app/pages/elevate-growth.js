@@ -62,7 +62,7 @@ const pages = {
       ((o.goals || []).length ? card('Goals not yet in the plan', table(o.goals, [{ h: 'Goal', html: g => `<b>${esc(g.kind)}</b><div>${esc(g.statement)}</div>` },
           { h: '', html: g => `<button class="ghost" data-goal="${esc(g.id)}">Add to the plan</button>` }], { search: false })) : '') +
       `<div id="learning"></div>` + card('Learning recorded', table(o.learning || [], [{ h: 'When', v: l => day(l.on_date) }, { h: 'What', html: l => `${esc(l.title)}${l.sample ? ' ' + SAMPLE : ''}${l.note ? `<div class="small muted">${esc(l.note)}</div>` : ''}` },
-          { h: '', v: l => l.kind }, { h: 'Hours', v: l => l.hours ? num(Number(l.hours)) : '' }], { search: false, empty: 'No learning recorded.' }) +
+          { h: 'Kind', v: l => l.kind }, { h: 'Hours', v: l => l.hours ? num(Number(l.hours)) : '' }], { search: false, empty: 'No learning recorded.' }) +
         '<p class="small muted">A record that the learning took place. It does not count as evidence and does not change any rating, goal or line in the plan.</p>') +
       ((o.closed || []).length ? card('Earlier plans', table(o.closed, [{ h: 'Opened', v: p => day(p.opened_at) }, { h: 'Closed', v: p => day(p.closed_at) }, { h: 'Lines', v: p => `${num(p.done)} done of ${num(p.items)}` }, { h: 'Why closed', v: p => p.note || '' }], { search: false })) : '') +
       ((o.people || []).length ? card('People whose growth you support', table(o.people, [{ h: 'Educator', html: p => `<a href="${here('growth-plan', { p: p.id })}"><b>${esc(p.name)}</b></a><div class="small muted">${esc(p.title || '')}</div>` },

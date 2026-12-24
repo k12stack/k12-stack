@@ -6,6 +6,7 @@
 // Everyone else's screen says that the log opens by named grant, and nothing more: not a count, not that an entry exists.
 // The log shows days and outcome categories, never a student or what was said. An incident is a line naming no student.
 // A reunification roster shows only to the person named for it. Nothing here sends a message or an alert.
+import { zone } from './today.js';
 import { esc, day, num, pill, table, card, kpis, head, tabs, notYours } from './ui.js';
 import { SAMPLE, ruleLine, stampLine, campusPicker, todayExtra } from './safety-screens.js';
 
@@ -13,7 +14,7 @@ const count = (n, one, many) => `${num(n || 0)} ${Number(n || 0) === 1 ? one : m
 const btn = (attr, id, text, cls = '') => `<button ${cls ? `class="${cls}" ` : ''}data-${attr}="${esc(id ?? '')}">${esc(text)}</button>`;
 const label = sample => sample ? ' ' + SAMPLE : '';
 const rules = list => (list || []).map(ruleLine).join('');
-const when = t => t ? new Date(t).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+const when = t => t ? new Date(t).toLocaleString('en-US', { timeZone: zone.tz, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
 const TONE = { Done: 'ok', Open: 'warn', Late: 'bad', 'Not needed': '', Ready: 'ok', 'Needs work': 'bad', 'No plan required': '', Planned: '', Held: 'ok',
   Cancelled: '', Closed: 'ok', 'Reports due': 'bad', 'After-action review due': 'warn', 'Ready to close': 'ok', 'Serious risk': 'bad', 'Not a serious risk': '' };
 const tone = s => pill(s || 'Open', TONE[s] ?? '');

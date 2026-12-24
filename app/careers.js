@@ -102,7 +102,7 @@ async function applyPage(slug, jobNo) {
   try { job = s ? await rpc('careers_job', { p_district: slug, p_job_no: jobNo }) : { ...(await rpc('public_job', { p_district: slug, p_job_no: jobNo })), signed_in: false, anonymous: true, min_references: 3 }; } catch (e) { return shell(`<section class="hero"><h1>Job not found</h1><div class="notice dark">${esc(e.message)}</div></section>`, identity(s)); }
   if (job.needs_sandbox && s?.user?.is_anonymous) {
     try { await rpc('start_demo', { p_persona: 'hr_director' }); job = await rpc('careers_job', { p_district: slug, p_job_no: jobNo }); }
-    catch (e) { return shell(`<section class="hero"><div class="notice dark">${esc(e.message)}</div></section>`, identity(s)); }
+    catch (e) { return shell(`<section class="hero">${problem(e)}</section>`, identity(s)); }
   }
   if (!job.found) return shell(`<section class="hero"><h1>This job isn’t posted</h1><p>It may have closed or been filled. <a href="${BOARD}">See every open job</a>.</p></section>`, identity(s));
   const me = identity(s);
@@ -323,7 +323,7 @@ async function myApplications() {
     wireSignIn(); return;
   }
   let r, prof;   // a demo visitor (anonymous) has no profile to keep
-  try { [r, prof] = await Promise.all([rpc('my_applications'), me.anonymous ? null : rpc('candidate_profile')]); } catch (e) { return shell(`<section class="hero"><div class="notice dark">${esc(e.message)}</div></section>`, me); }
+  try { [r, prof] = await Promise.all([rpc('my_applications'), me.anonymous ? null : rpc('candidate_profile')]); } catch (e) { return shell(`<section class="hero">${problem(e)}</section>`, me); }
   const apps = list(r.applications);
   shell(`<section class="hero"><div class="eyebrow">K12 Stack jobs</div><h1>My applications</h1><p>${apps.length ? `${apps.length} application${apps.length === 1 ? '' : 's'} across ${new Set(apps.map(a => a.district)).size} district${new Set(apps.map(a => a.district)).size === 1 ? '' : 's'}.` : 'Nothing yet.'} <a href="${BOARD}">Find jobs</a></p></section>
     ${apps.map(a => `<section class="card appcard"><div class="cardhead"><div><div class="small muted">${esc(a.district)}${a.sample ? ' (sample)' : ''} · ${esc(a.job_no)} · ${esc(a.app_no)}</div><h2>${esc(a.title)}</h2>
@@ -373,7 +373,7 @@ async function profilePage() {
     wireSignIn(); return;
   }
   let prof;
-  try { prof = await rpc('candidate_profile'); } catch (e) { return shell(`<section class="hero"><div class="notice dark">${esc(e.message)}</div></section>`, me); }
+  try { prof = await rpc('candidate_profile'); } catch (e) { return shell(`<section class="hero">${problem(e)}</section>`, me); }
   const p = prof.profile || {};
   if (!p.email) p.email = me.email;
   let files = list(prof.files);

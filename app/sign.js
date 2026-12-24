@@ -1,13 +1,14 @@
 // The signing page (#/sign/<link>) and the Verify page (#/verify/<district>). No account is needed for either.
 // Everything a signer may do is decided by the database from the link (public_signature_*, migration 0204); this page
 // only shows it. The PDF comes from the signatures function, which asks the database what the link may open.
+import { zone } from './today.js';
 import { sb, esc, rpc, toast, openDialog, closeDialog, day, problem } from './ui.js';
 import { openPdf, renderPages, place, adopt, fieldLabel, sha256 } from './sigkit.js';
 import { providerButtons, wireProviders } from './signin.js';
 
 const cfg = window.K12_CONFIG || {};
 const fileUrl = token => `${cfg.supabaseUrl}/functions/v1/signatures?do=file&t=${encodeURIComponent(token)}`;
-const stamp = d => d ? new Date(d).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+const stamp = d => d ? new Date(d).toLocaleString('en-US', { timeZone: zone.tz, month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
 
 async function fetchPdf(token, v) {
   if (v.file?.sample) { const r = await fetch(`/app/samples/${v.file.sample}`); if (!r.ok) throw new Error('The demo paper could not be loaded.'); return r.arrayBuffer(); }

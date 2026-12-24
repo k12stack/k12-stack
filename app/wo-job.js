@@ -1,6 +1,7 @@
 // One work order and everything on it (0360): the updates and messages, the plan, labor, parts from any place, vendor work,
 // and what the job cost. Opened from the list, and by the person who asked for the work from My requests. The server says
 // what each person sees and may do (work_order_job); this words and draws it.
+import { districtIso } from './today.js';
 import { main, rpc, act, bind, esc, money, num, day, when, ago, pill, status, table, head, opts, formData, formDialog, openDialog, toast, problem } from './ui.js';
 
 const PRIORITIES = ['Low', 'Medium', 'High', 'Emergency'], STATUSES = ['Open', 'Dispatched', 'In progress', 'On hold', 'Completed'];
@@ -70,7 +71,7 @@ export async function openJob(id) {
     wireTalk(d, j);
     const on = (sel, fn) => d.querySelector(sel)?.addEventListener('submit', e => { e.preventDefault(); fn(formData(e.target)); });
     on('#upd', f => act('update_work_order', { p_id: id, p_status: f.s !== c.status ? f.s : null, p_assign_to: f.a || null, p_note: f.n || null, p_priority: f.p && f.p !== c.priority ? f.p : null, p_estimated_cost: f.e ? +f.e : null }, 'Work order updated'));
-    on('#plan', f => act('plan_work_order', { p_id: id, p_scheduled_for: f.w ? new Date(f.w).toISOString() : null, p_waiting_on: f.o && f.o !== j.waiting_on ? f.o : null }, 'Planned, and the person who asked has been told'));
+    on('#plan', f => act('plan_work_order', { p_id: id, p_scheduled_for: f.w ? districtIso(f.w) : null, p_waiting_on: f.o && f.o !== j.waiting_on ? f.o : null }, 'Planned, and the person who asked has been told'));
     on('#part', f => { const [item, place] = f.i.split('|'); act('issue_part', { p_work_order: id, p_item_key: item, p_location_key: place, p_qty: +f.q }, 'Part used; stock and job cost updated'); });
     on('#labor', f => { const m = minutesFrom(f.h); if (!m) return toast('Enter hours like 1.5 or 1:30, up to 24.', 'bad');
       act('log_work_order_labor', { p_id: id, p_minutes: m, p_worked_on: f.d || null, p_person: f.p || null, p_note: f.n || null, p_client_ref: crypto.randomUUID() }, 'Hours added'); });

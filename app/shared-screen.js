@@ -1,6 +1,7 @@
 // Screens the server describes once (0450, shared_screen): the website draws them here and the phone draws the same
 // answer (GovernanceScreenView), so neither can have something the other lacks. A screen is a few tiles, a chart, sections
 // of records and the steps the signed-in person may take. The server decides who sees what and checks every step again.
+import { zone } from './today.js';
 import { sb, main, esc, rpc, toast, pill, table, kpis, head, card, openDialog, closeDialog, bind, fileDocument, plainError } from './ui.js';
 import { asked, missing, buildArgs, fill, once } from './screen-forms.js';
 import { chart } from './screen-chart.js';
@@ -103,7 +104,7 @@ export function step(asked_, after, attach = fileAsStaff) {
     going.add(asked_); return Promise.resolve(confirm({}, null)).catch(x => toast(x.message, 'bad')).finally(() => going.delete(asked_));
   }
   const id = 'ssf' + (++seq), options = f => (f.options || []).map(o => typeof o === 'string' ? { value: o, label: o } : o);
-  const today = new Date().toLocaleDateString('en-CA');
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: zone.tz });
   const input = f => { const v = f.value ?? (f.required && f.kind === 'date' ? today : ''), req = f.required && !f.when ? 'required' : '',
       said = f.label + (f.required ? '' : ' (optional)') + (f.help ? '. ' + f.help : '');
     return f.kind === 'choice' || f.kind === 'yesno' ? `<select name="${esc(f.name)}" aria-label="${esc(said)}" ${req}><option value="">${esc(f.none || (f.required ? 'Choose' : 'None'))}</option>${(f.kind === 'yesno' ? ['Yes', 'No'].map(x => ({ value: x, label: x })) : options(f)).map(o => `<option value="${esc(o.value)}" ${String(o.value) === String(v) ? 'selected' : ''}>${esc(plain(o.label))}</option>`).join('')}</select>`

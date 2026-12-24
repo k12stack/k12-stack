@@ -2,6 +2,7 @@
 // principals, notices and the report, calibration, the Teacher Incentive Allotment workspace, drafting help, and how
 // the records are kept. The pieces of one appraisal are exported to elevate.js; the rest are screens of their own.
 // Every date and number shown comes from the server, which reads it from the legal baseline. Nothing here scores anyone.
+import { zone } from '../today.js';
 import { main, esc, day, num, rpc, act, head, card, table, pill, bind, formDialog as uiFormDialog, sb, toast } from '../ui.js';
 import { callFunction } from '../cloud.js';
 
@@ -213,7 +214,7 @@ export function bindVisitFiles(o) {
       const seconds = Math.max(1, Math.round((Date.now() - started) / 1000));
       const blob = new Blob(chunks, { type: (rec.mimeType || type || 'audio/webm').split(';')[0] });
       if (state) state.textContent = 'Saving…';
-      try { await storeVisitFile(o, blob, 'Voice note', `Voice note, ${new Date(started).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`, seconds); }
+      try { await storeVisitFile(o, blob, 'Voice note', `Voice note, ${new Date(started).toLocaleTimeString([], { timeZone: zone.tz, hour: 'numeric', minute: '2-digit' })}`, seconds); }
       catch (x) { toast(String(x.message || x), 'bad'); if (state) state.textContent = ''; }
     };
     rec.start(1000); b.textContent = 'Stop and save';
@@ -315,7 +316,7 @@ const pages = {
         { h: 'Results', v: m => num(m.results) },
         { h: '', html: m => m.status === 'Draft' && o.can_approve && !m.mine ? `<button class="ghost" data-approve="${esc(m.id)}">Approve</button>` : m.status === 'Active' && o.can_approve ? `<button class="ghost" data-retire="${esc(m.id)}">Retire</button>` : '' }],
         { empty: 'No measure yet. Draft one; someone else approves it.' })) +
-      card('The terms for student performance', table(o.terms, [{ h: 'Level', v: t => t.level }, { h: 'Or', v: t => t.expectation }, { h: '', v: t => t.citation }], { search: false }) +
+      card('The terms for student performance', table(o.terms, [{ h: 'Level', v: t => t.level }, { h: 'Or', v: t => t.expectation }, { h: 'Source', v: t => t.citation }], { search: false }) +
         '<p class="small muted">Each teacher is evaluated "using one of the terms" of these five categories (19 TAC 150.1002(g)). The district\'s setting chooses which its screens show.</p>') +
       card('The rules', o.rules.map(r => `<p class="small"><b>${esc(r.title)}.</b> ${esc(r.says)} ${cite(r)}</p>`).join(''));
     bind('#new', 'click', () => formDialog('Draft a growth measure', [{ name: 'name', label: 'Name', required: true },

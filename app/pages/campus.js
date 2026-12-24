@@ -3,6 +3,7 @@
 // district requires it, required training, certificates, and quick work orders and tech tickets. Campus leaders also see who
 // is out, sub coverage, approvals and absence patterns; the office fills sub jobs; substitutes get their own calendar.
 // Every write is a server function that checks the person; this file only shows and asks.
+import { zone } from '../today.js';
 import '../campus-style.js';
 import { main, esc, rpc, sel, act, stackOn, pill, table, head, card, kpis, money, day, when, bind, formDialog, openDialog, closeDialog, toast, problem } from '../ui.js';
 import { accessPanel } from './access.js';
@@ -118,7 +119,7 @@ async function fillBoard(el, { scopeLabel = '', from = todayIso(), to = addDays(
         <div class="jobmain"><b>${esc(j.title)}</b> <span class="small muted">${esc(j.job_no)} · ${esc(j.campus)}</span>
           <div>${span(j.starts, j.ends)} · ${esc(j.start_time)} to ${esc(j.end_time)}${j.portion !== 'Full day' ? ` (${esc(j.portion.toLowerCase())})` : ''} · ${esc(j.reason === 'Absence' ? `for ${strip(j.absent)}` : j.reason)}</div>
           ${j.notes ? `<div class="small muted">Notes for the sub: ${esc(j.notes)}</div>` : ''}
-          <div class="small muted">${j.status === 'Open' ? `Sent to ${j.offers} sub${j.offers === 1 ? '' : 's'} · ${j.opened} opened · ${j.declined} passed${j.stage === 'Favorites' && j.favorites_until ? ` · favorites only until ${new Date(j.favorites_until).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}` : ''}`
+          <div class="small muted">${j.status === 'Open' ? `Sent to ${j.offers} sub${j.offers === 1 ? '' : 's'} · ${j.opened} opened · ${j.declined} passed${j.stage === 'Favorites' && j.favorites_until ? ` · favorites only until ${new Date(j.favorites_until).toLocaleTimeString('en-US', { timeZone: zone.tz, hour: 'numeric', minute: '2-digit' })}` : ''}`
             : j.status === 'Filled' ? `${strip(j.sub)} ${j.sub_phone ? '· ' + tel(j.sub_phone) : ''} · accepted by ${esc(String(j.via || '').toLowerCase() === 'office' ? 'the office' : (j.via || '').toLowerCase())} · confirmation ${esc(j.confirm_code || '')}` : ''}</div></div>
         <div class="jobside">${pill(j.status === 'Open' ? 'Open' : j.status, SUB_TONE[j.status] || '')}${j.pay ? `<div class="small muted">${money(j.pay)} a day</div>` : ''}
           <div class="jobbtns">${j.status === 'Open' ? `<button class="primary sm" data-call="${j.id}">Call a sub</button> <button class="ghost sm" data-resend="${j.id}">Resend</button>` : ''}
@@ -487,7 +488,7 @@ export async function acceptRoute(token, { logo, themeBtn }) {
   else if (v.status === 'Filled') body = `<h1>This job was taken</h1><p>Another sub accepted it first. You'll get the next one by text and email; sign in to see every open job.</p>${facts}`;
   else if (v.status !== 'Open') body = `<h1>This job is closed</h1><p>The campus ${v.status === 'Cancelled' || v.status === 'No sub needed' ? 'no longer needs a sub' : 'closed it'}.</p>${facts}`;
   else if (v.why_not) body = `<h1>You can't take this job</h1><div class="notice">${esc(v.why_not)}</div>${facts}`;
-  else body = `<h1>${esc(first(v.sub))}, want this job?</h1>${v.favorites_until ? `<p class="small">The campus's favorite subs get first look until ${new Date(v.favorites_until).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}.</p>` : ''}
+  else body = `<h1>${esc(first(v.sub))}, want this job?</h1>${v.favorites_until ? `<p class="small">The campus's favorite subs get first look until ${new Date(v.favorites_until).toLocaleTimeString('en-US', { timeZone: zone.tz, hour: 'numeric', minute: '2-digit' })}.</p>` : ''}
     ${facts}<p class="accbtns"><button class="primary big" id="yes">Accept the job</button> <button class="ghost big" id="no">Not this one</button></p>
     <p class="small muted">The first sub to accept gets it.</p>`;
   app.innerHTML = shell(`<div class="eyebrow">${esc(v.district || 'Sub job')} · ${esc(j.job_no)}</div>${body}

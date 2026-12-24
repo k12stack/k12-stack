@@ -62,7 +62,7 @@ const draw = {
     const d = new Date(), q0 = Math.floor(d.getMonth() / 3), qs = [...Array(5)].map((_, i) => { const n = d.getFullYear() * 4 + q0 - i; return `${Math.floor(n / 4)} Q${n % 4 + 1}`; }); quarter ||= qs[1];
     const [y, q] = quarter.split(' Q').map(Number), v = await rpc('form_941', { p_year: y, p_quarter: q });
     box().innerHTML = tabs(qs, quarter, 'data-q') + (+v.waiting ? `<div class="notice">${num(v.waiting)} ${+v.waiting === 1 ? 'run' : 'runs'} in this quarter ${+v.waiting === 1 ? 'is' : 'are'} not released yet.</div>` : '') +
-      card(`Form 941, ${esc(quarter)}: due ${day(v.due)}`, table(v.lines, [{ h: 'Line', v: l => l[0] }, { h: '', v: l => l[1] }, { h: 'Wages or people', num: true, v: l => l[2] == null ? '' : l[0] === '1' ? num(l[2]) : $(l[2]) }, { h: 'Tax or pay', num: true, v: l => l[3] == null ? '' : $(l[3]) }], { search: false }) + `<p class="small muted pad">${esc(v.note)} Read from the ${esc(v.source)}.</p>`) +
+      card(`Form 941, ${esc(quarter)}: due ${day(v.due)}`, table(v.lines, [{ h: 'Line', v: l => l[0] }, { h: 'What it reports', v: l => l[1] }, { h: 'Wages or people', num: true, v: l => l[2] == null ? '' : l[0] === '1' ? num(l[2]) : $(l[2]) }, { h: 'Tax or pay', num: true, v: l => l[3] == null ? '' : $(l[3]) }], { search: false }) + `<p class="small muted pad">${esc(v.note)} Read from the ${esc(v.source)}.</p>`) +
       card('Tax owed for each pay day, for Schedule B', table(v.days, [{ h: 'Pay day', v: x => day(x.day) }, { h: 'Tax', num: true, v: x => $(x.amount) }], { search: false, empty: 'No released pay in this quarter.' }));
     bind('[data-q]', 'click', (e, b) => { quarter = b.dataset.q; draw['941'](); });
   },

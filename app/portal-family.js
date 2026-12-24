@@ -1,19 +1,21 @@
 // The family and student pages of a district's portal, #/d/<district>/family and /student (0553). The server says which
 // screens this person has for this child and describes each one; the phone draws the same answer, so neither has something the
 // other lacks. Nothing is decided here: every screen and every step is checked again on the server.
-import { esc, rpc, toast } from './ui.js';
+import { esc, rpc, toast, problem } from './ui.js';
 import { drawScreen } from './shared-screen.js';
 
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 const query = () => new URLSearchParams(location.hash.split('?')[1] || '');
 const heading = j => (x, acts) => `<div class="cphead">${x.title || j ? `<h2>${esc(x.title || j)}</h2>` : ''}${x.intro ? `<p class="muted">${esc(x.intro)}</p>` : ''}${acts ? `<div>${acts}</div>` : ''}</div>`;
+/** The page, or what went wrong where it would have been */
+const put = (j, screen, ctx) => { const at = document.querySelector('#cpage'); if (j.failed) at.innerHTML = `<h2>${esc(screen)}</h2>${problem(j.failed)}`; else drawScreen(at, j, ctx); };
 const nav = (label, tabs, now, href) => `<nav class="cptabs" aria-label="${esc(label)}">${tabs.map(t => `<a href="${href(t)}" ${t.screen === now ? 'aria-current="page"' : ''}>${esc(t.screen)}${t.count ? ` <span class="pill warn">${esc(String(t.count))}</span>` : ''}</a>`).join('')}</nav>`;
 const VISITOR = `You are looking at a made-up person in your own copy of the demo. <a href="#/">Change user</a>`;
 
 /** A parent's page. Answers false when this address asks for the whole record on one page, or the person has no child here yet. */
 export async function familyPage({ d, s, shell, visitor }) {
   const q = query(); if (q.get('t') === 'all') return false;
-  let a; try { a = await rpc('family_app'); } catch { return false; }
+  let a; try { a = await rpc('family_app'); } catch (e) { if (e.kind === 'busy') throw e; return false; }
   const kids = a?.students || []; if (!a?.allowed || !kids.length) return false;
   const here = location.hash, page = here.split('?')[0], again = () => location.hash.split('?')[0] === page ? familyPage({ d, s, shell, visitor }) : undefined;
   const kid = kids.find(k => k.id === q.get('s')) || kids[0], news = (a.general || []).map(g => g.screen);
@@ -22,31 +24,31 @@ export async function familyPage({ d, s, shell, visitor }) {
   const href = o => { const p = new URLSearchParams(); if (kids.length > 1) p.set('s', o.kid || kid.id); const t = o.screen || screen; if (t !== 'Home') p.set('t', slug(t)); if (o.ref) p.set('ref', o.ref); return `#/d/${d.slug}/family${[...p].length ? '?' + p : ''}`; };
   const tabs = [...(kid.screens || []).map(x => ({ screen: x.screen, count: x.screen === 'Messages' ? kid.unread : 0 })), ...news.map(n => ({ screen: n }))];
   let j; try { j = await rpc('family_screen', { p_student: news.includes(screen) ? null : kid.id, p_screen: screen, p_ref: q.get('ref'), p_q: q.get('q') }); }
-  catch (e) { j = { title: screen, intro: e.message, sections: [] }; }
+  catch (e) { j = { title: screen, failed: e, sections: [] }; }
   if (location.hash !== here) return true;   // a slow answer never draws over the page someone has moved on to
   if (j.allowed === false) j = { title: screen, intro: j.reason, sections: [] };
   shell(d, `<section class="hero"><div class="eyebrow">${esc(a.district || d.district)}</div><h1>Hello, ${esc(String(a.name || '').split(' ')[0])}</h1>${visitor ? `<p>${VISITOR}</p>` : ''}
-      ${kids.length > 1 ? `<div class="kidpick" role="group" aria-label="Your children">${kids.map(k => `<a class="${k.id === kid.id ? 'primary' : 'ghost'} btn" href="${href({ kid: k.id, screen: all.includes(screen) && !['Class', 'Work'].includes(screen) ? screen : on })}" ${k.id === kid.id ? 'aria-current="true"' : ''}>${esc(k.first)}${k.unread ? ` <span class="pill warn">${esc(String(k.unread))} new</span>` : ''}</a>`).join('')}</div>` : ''}</section>
+      ${kids.length > 1 ? `<div class="kidpick" role="group" aria-label="Your children">${kids.map(k => `<a class="${k.id === kid.id ? 'primary' : 'ghost'} btn" href="${href({ kid: k.id, screen: all.includes(screen) && !['Class', 'Work'].includes(screen) ? screen : on })}" aria-current="${k.id === kid.id}">${esc(k.first)}${k.unread ? ` <span class="pill warn">${esc(String(k.unread))} new</span>` : ''}</a>`).join('')}</div>` : ''}</section>
     ${nav(`${kid.first}'s pages`, tabs, on, t => href({ screen: t.screen }))}<div id="cpage"></div>
     <p class="small muted"><a href="#/d/${esc(d.slug)}/family?t=all">Everything on one page</a>, with notices to print. What you can see follows federal and Texas law and any court order on file.</p>`, visitor ? null : s);
   // The pages the teacher marked open over this one, with the drawing and the comments on them (student-class.js)
   document.querySelector('#cpage').addEventListener('click', async e => { const a = e.target.closest('a[href*="t=marked-work"]'); if (!a) return; e.preventDefault();
     try { await (await import('./student-class.js')).familyWork(kid.id, new URLSearchParams(a.getAttribute('href').split('?')[1]).get('ref')); } catch (x) { toast(x.message, 'bad'); } });
-  drawScreen(document.querySelector('#cpage'), j, { redraw: again, href, heading: heading(screen), go: (k, v) => { const p = query(); v ? p.set(k, v) : p.delete(k); location.hash = `${page.replace(/^#?/, '#')}${[...p].length ? '?' + p : ''}`; } });
+  put(j, screen, { redraw: again, href, heading: heading(screen), go: (k, v) => { const p = query(); v ? p.set(k, v) : p.delete(k); location.hash = `${page.replace(/^#?/, '#')}${[...p].length ? '?' + p : ''}`; } });
   return true;
 }
 
 /** The student's calendar, books and, at 18, money. To do, classes and work keep their own pages (portal.js, student-class.js). */
 export async function studentTabs({ d, s, shell, visitor }) {
-  let a; try { a = await rpc('student_app'); } catch { return { bar: '', drawn: false }; }
+  let a; try { a = await rpc('student_app'); } catch (e) { if (e.kind === 'busy') throw e; return { bar: '', drawn: false }; }
   if (!a?.allowed || !a.screens?.length) return { bar: '', drawn: false };
   const q = query(), mine = (a.screens || []).filter(x => x.screen !== 'Classes'), screen = mine.map(x => x.screen).find(x => slug(x) === q.get('t')) || 'To do', here = location.hash, page = here.split('?')[0];
   const href = o => o.screen === 'Work' ? `#/d/${d.slug}/student/work/${o.ref}` : o.screen === 'Class' ? `#/d/${d.slug}/student/class/${o.ref}` : `#/d/${d.slug}/student${(o.screen || screen) === 'To do' ? '' : '?t=' + slug(o.screen || screen)}`;
   const bar = nav('Your pages', mine.map(x => ({ screen: x.screen })), screen, t => href({ screen: t.screen })) + (visitor ? `<p class="small muted">${VISITOR}</p>` : '');
   if (screen === 'To do') return { bar, drawn: false };
-  let j; try { j = await rpc('student_screen', { p_screen: screen, p_ref: q.get('ref'), p_q: q.get('q') }); } catch (e) { j = { title: screen, intro: e.message, sections: [] }; toast(e.message, 'bad'); }
+  let j; try { j = await rpc('student_screen', { p_screen: screen, p_ref: q.get('ref'), p_q: q.get('q') }); } catch (e) { j = { title: screen, failed: e, sections: [] }; }
   if (location.hash !== here) return { bar, drawn: true };
   shell(d, `<section class="hero"><div class="eyebrow">${esc(a.district || d.district)} · Students</div><h1>Hi, ${esc(a.name)}</h1></section>${bar}<div id="cpage"></div>`, visitor ? null : s);
-  drawScreen(document.querySelector('#cpage'), j, { redraw: () => location.hash.split('?')[0] === page ? studentTabs({ d, s, shell, visitor }) : undefined, href, heading: heading(screen), go: (k, v) => { const p = query(); v ? p.set(k, v) : p.delete(k); location.hash = `${page}?${p}`; } });
+  put(j, screen, { redraw: () => location.hash.split('?')[0] === page ? studentTabs({ d, s, shell, visitor }) : undefined, href, heading: heading(screen), go: (k, v) => { const p = query(); v ? p.set(k, v) : p.delete(k); location.hash = `${page}?${p}`; } });
   return { bar, drawn: true };
 }

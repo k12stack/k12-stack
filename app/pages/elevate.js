@@ -3,6 +3,7 @@
 // with the district's governance record; coaching visits stay apart from appraisal; evidence sits under dimensions
 // without being copied; a rating is the assigned appraiser's judgment with its reason; the employee sees and answers.
 // The screens hold no rubric, no day count and no score, and decide nothing. No model is used.
+import { districtIso, nowBox } from '../today.js';
 import { main, esc, day, when, num, rpc, act, head, card, kpis, table, pill, bind, formDialog as uiFormDialog, toast, noAccess } from '../ui.js';
 import { addNeed } from './elevate-growth.js';
 import { yearCards, bindYear, visitHelp, trackingPage, visitFilesCard, bindVisitFiles } from './elevate-year.js';
@@ -18,8 +19,8 @@ const SAMPLE = pill('Sample data', 'warn');
 const qp = () => new URLSearchParams(location.hash.split('?')[1] || '');
 const here = (view, params) => { const s = new URLSearchParams(params).toString(); return `#/elevate/${view}${s ? '?' + s : ''}`; };
 const plural = (n, one, many) => `${num(n)} ${n === 1 ? one : many}`;
-const nowLocal = () => { const d = new Date(Date.now() - new Date().getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); };
-const iso = v => v ? new Date(v).toISOString() : '';
+const nowLocal = () => nowBox();
+const iso = v => v ? districtIso(v) : '';
 const ETONE = { Assigned: 'warn', 'In progress': '', 'Summative shared': 'warn', Acknowledged: 'ok', Closed: 'ok' };
 const FTONE = { Draft: 'warn', Active: 'ok', Retired: '' };
 const FLABEL = { Draft: 'Draft', Active: 'Approved', Retired: 'Retired' };
@@ -74,7 +75,7 @@ async function evaluationPage(id, back) {
       `${pill(o.status, ETONE[o.status] || '')} ${o.sample ? SAMPLE : ''} ${esc(o.role_label || '')}${o.campus ? `, ${esc(o.campus)}` : ''}. Appraiser: <b>${esc(o.appraiser)}</b>.`, actions) +
     card('The framework', `<p><b>${esc(fw.name)}</b> (${esc(fw.short)}), version <b>${esc(fw.version)}</b>. ${fw.rubric_url ? `<a href="${esc(fw.rubric_url)}" target="_blank" rel="noopener">The published rubric</a>` : ''}</p>
       <p class="small muted">This appraisal keeps this version from start to finish. Fingerprint of the approved framework: <code>${esc((fw.fingerprint || '').slice(0, 16))}</code>. Levels, highest first: ${esc(levels.map(l => l.name).join(', '))}.</p>`) +
-    card('Where it stands', table(o.steps, [{ h: 'Step', v: s => s.step }, { h: 'Who', v: s => s.who }, { h: '', html: s => pill(s.done ? 'Done' : 'Not yet', s.done ? 'ok' : 'warn') }, { h: '', v: s => s.detail }], { search: false }) +
+    card('Where it stands', table(o.steps, [{ h: 'Step', v: s => s.step }, { h: 'Who', v: s => s.who }, { h: '', html: s => pill(s.done ? 'Done' : 'Not yet', s.done ? 'ok' : 'warn') }, { h: 'Detail', v: s => s.detail }], { search: false }) +
       `<p class="small muted">${esc(o.note)}</p>`) +
     yearCards(o) +
     goalsCard(o, open) +

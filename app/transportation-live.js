@@ -5,6 +5,7 @@
 // a bus's point is the only place drawn, and a run's stops open one run at a time.
 // Where the district simulates its buses (the default), opening or refreshing the tab moves them up to now (tr_simulate_now).
 // The Zonar user name and password go once to the zonar-pull Edge Function, which keeps them encrypted; this never keeps them.
+import { zone } from './today.js';
 import { esc, num, pill, table, card, when, rpc, act, formDialog, openDialog, closeDialog, toast, bind, notYours } from './ui.js';
 import { draw as drawMap } from './maps.js';
 
@@ -15,7 +16,7 @@ const EVERY = 30000;   // the tab reads again every 30 seconds while it is on th
 // '06:40' or '06:40:00' from the server, on a 12-hour clock.
 export const clock = t => { const m = /^(\d{1,2}):(\d{2})/.exec(String(t ?? '')); if (!m) return '';
   const h = Number(m[1]); return `${h % 12 || 12}:${m[2]} ${h < 12 ? 'AM' : 'PM'}`; };
-const heard = at => { if (!at) return ''; const d = new Date(at); return isNaN(d) ? '' : d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); };
+const heard = at => { if (!at) return ''; const d = new Date(at); return isNaN(d) ? '' : d.toLocaleTimeString('en-US', { timeZone: zone.tz, hour: 'numeric', minute: '2-digit' }); };
 const minutes = n => `${num(n)} ${Number(n) === 1 ? 'minute' : 'minutes'}`;
 
 const TONE = { Late: 'bad', 'No signal': 'warn', 'Not finished': 'warn', 'No stop times': 'warn', 'On time': 'ok' };

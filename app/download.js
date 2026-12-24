@@ -1,6 +1,7 @@
 // Downloading a list (0368). The file is made here from the rows already drawn on the screen, those the search box and
 // filters leave in, so it can hold nothing the person can't see. The server is asked first (log_list_download): it says no
 // to lists of students and restricted fields, and writes who, which list and how many rows to the audit log. No yes, no file.
+import { zone } from './today.js';
 import { dl, rpc, toast } from './ui.js';
 import { csvText } from './csv.js';
 
@@ -72,7 +73,7 @@ export async function download(btn) {
 export async function saveCsv(name, columns, rows, screen = here.view) {
   await rpc('log_list_download', { p_stack: here.stack, p_screen: screen, p_columns: columns, p_rows: rows.length });
   const url = URL.createObjectURL(new Blob([csvText(columns, rows)], { type: 'text/csv;charset=utf-8' }));
-  const a = Object.assign(document.createElement('a'), { href: url, download: `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${new Date().toLocaleDateString('en-CA')}.csv` });
+  const a = Object.assign(document.createElement('a'), { href: url, download: `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${new Date().toLocaleDateString('en-CA', { timeZone: zone.tz })}.csv` });
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
   toast(`${rows.length} ${rows.length === 1 ? 'row' : 'rows'} downloaded. The download is in the audit log.`, 'ok');
 }

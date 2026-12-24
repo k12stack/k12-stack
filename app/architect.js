@@ -2,6 +2,7 @@
 // Settings (Thomas, 2026-12-22: "an option in settings to log in as architect"). Someone on staff who is one of the two
 // uses the same way in, so they keep their own record. The server decides who may, for how long and on which device.
 // Loaded only when Settings opens, while a turn is on, or on Core's Overview.
+import { zone } from './today.js';
 import { esc, rpc, toast, closeDialog, card, pill, when, formDialog, bind, act } from './ui.js';
 
 const words = a => a.kind === 'Backup'
@@ -36,7 +37,7 @@ export function architectBand(until) {
   document.querySelector('#archband')?.remove();
   if (!until) return;
   const at = new Date(until);
-  document.querySelector('.topbar')?.insertAdjacentHTML('afterend', `<div class="notice" id="archband" role="status">You are working as System Architect until ${esc(at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }))}. <button class="ghost sm" id="archstop">Go back to your own work</button></div>`);
+  document.querySelector('.topbar')?.insertAdjacentHTML('afterend', `<div class="notice" id="archband" role="status">You are working as System Architect until ${esc(at.toLocaleTimeString('en-US', { timeZone: zone.tz, hour: 'numeric', minute: '2-digit' }))}. <button class="ghost sm" id="archstop">Go back to your own work</button></div>`);
   const back = () => { location.href = '/me'; };
   document.querySelector('#archstop')?.addEventListener('click', async () => { try { await rpc('stop_architect'); back(); } catch (e) { toast(e.message, 'bad'); } });
   timer = setTimeout(back, Math.max(0, at - Date.now()) + 1000);

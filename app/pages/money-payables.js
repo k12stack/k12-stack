@@ -1,4 +1,5 @@
 // Business and Finance: accounts payable and payment runs. Split from money.js so no screen file grows past the size budget (app/tests/budget.test.mjs).
+import { zone } from '../today.js';
 import { $, main, esc, money, num, day, when, sel, act, bind, status, pill, table, head, card, tabs, records, peopleNames, formDialog, decide, rpc, openDialog, closeDialog, explainBtn, kpis, byException, fileDocument, toast } from '../ui.js';
 import { addPapers } from '../papers.js';
 import { SOURCES, fromSetting } from '../sources.js';
@@ -21,7 +22,7 @@ const apCols = (R, acts) => [{ h: 'Id', k: 'id' }, { h: 'Vendor', html: r => `<b
 // One form for both kinds of bill. Choosing the vendor narrows the orders to that vendor's; with no order it asks for the accounts.
 async function enterBill(R, after, was = {}) {
   const [{ splitRows }, orders] = await Promise.all([import('../bill-split.js'), sel('purchase_orders', 'id,vendor,lined,amount,status', q => q.in('status', ['Issued', 'Received']).order('issued_at', { ascending: false }))]);
-  const today = new Date().toLocaleDateString('en-CA');
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: zone.tz });
   openDialog('Enter an invoice', `<p class="muted">Accounts Payable staff enter invoices. The match runs as soon as you save.</p><form id="ebf"><div class="grid2">
     <label>Vendor<select name="v">${R.$list('vendor').map(v => `<option value="${esc(v.key)}" ${v.key === was.v ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select></label><label>Purchase order<select name="po"></select></label>
     <label>Invoice number<input name="n" required></label><label>Invoice date<input name="dt" type="date" required value="${esc(was.dt || today)}"></label>

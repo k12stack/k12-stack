@@ -1,7 +1,8 @@
 // Energy Management Stack, phase 1 (0163). The command center shows what needs attention, most important first, with the
 // evidence behind each item. Every screen reads a server function; the browser never reads an energy table.
 // This stack monitors and recommends. Nothing here writes to building equipment.
-import { main, esc, stackOn, day, when, money, num, rpc, act, head, card, kpis, table, status, pill, bind, bar, openDialog, formDialog, fileDocument, toast, noAccess } from '../ui.js';
+import { zone } from '../today.js';
+import { main, esc, stackOn, day, when, money, num, rpc, act, head, card, kpis, table, status, pill, bind, bar, openDialog, formDialog, fileDocument, toast, noAccess, share } from '../ui.js';
 import { saveCsv } from '../csv.js';
 import '../energy-style.js';
 
@@ -84,7 +85,7 @@ const pages = {
           <span class="small">${s.eui != null ? `${esc(s.eui)} kBtu per sq ft a year` : 'No floor area'}${s.cost_per_sqft != null ? ` · ${esc(money(s.cost_per_sqft, true))} per sq ft` : ''}</span></a>`).join('') || '<p class="muted">No sites set up yet. Add them on Accounts and meters.</p>'}</div>
         <p class="small muted">Energy use per square foot is the last 30 days of interval data, scaled to a year. Colour follows the highest-priority open item; the words say the same.</p>`) +
       card('Cost by utility, last 12 months', table(o.cost_by_commodity || [], [{ h: 'Utility', v: c => commodity(c.commodity) }, { h: 'Cost', num: true, html: c => go('bills', esc(money(c.cost))) },
-        { h: 'Share', html: c => bar(c.cost, o.cost_12m, 101) }], { empty: 'No bills entered yet.', search: false }));
+        { h: 'Share', html: c => share(c.cost, o.cost_12m, 101) }], { empty: 'No bills entered yet.', search: false }));
     bind('#run', 'click', () => act('run_energy_detectors', {}, r => `Checked. ${r.raised_or_refreshed} item${r.raised_or_refreshed === 1 ? '' : 's'} open or refreshed.`));
     bind('[data-ev]', 'click', (e, b) => showEvidence(all.find(x => x.id === b.dataset.ev)));
     bind('[data-ack]', 'click', (e, b) => act('work_energy_exception', { p_id: b.dataset.ack, p_status: 'Acknowledged' }, 'Acknowledged'));
@@ -211,7 +212,7 @@ const pages = {
     bind('#topay', 'click', () => saveCsv('utility-bills-to-pay.csv', [['provider', b => b.provider], ['vendor_number', b => b.vendor_key], ['account_number', b => b.account_number], ['service_address', b => b.service_address], ['invoice_number', b => b.invoice_number],
       ['period_start', b => b.period_start], ['period_end', b => b.period_end], ['usage', b => b.usage], ['demand', b => b.demand], ['amount', b => b.amount], ['due_on', b => b.due_on], ['ledger_account', b => b.ledger_account]], toPay));
     bind('[data-paid]', 'click', (e, x) => { const b = bill(x.dataset.paid);
-      formDialog('Record the payment', [{ name: 'r', label: 'Check, voucher or payment number', required: true }, { name: 'd', label: 'Paid on', type: 'date', required: true, value: new Date().toLocaleDateString('en-CA') }], 'Mark it paid',
+      formDialog('Record the payment', [{ name: 'r', label: 'Check, voucher or payment number', required: true }, { name: 'd', label: 'Paid on', type: 'date', required: true, value: new Date().toLocaleDateString('en-CA', { timeZone: zone.tz }) }], 'Mark it paid',
         f => act('record_bill_paid', { p_bill: b.id, p_reference: f.r, p_paid_on: f.d, p_amount: null }, 'Marked paid'), `Your finance office paid ${esc(money(b.amount, true))} to ${esc(b.provider)}. To record many at once, load Utility bills paid on Import.`); });
     bind('[data-pay]', 'click', (e, x) => { const b = bill(x.dataset.pay);
       if (!fin) return act('request_bill_payment', { p_bill: b.id }, 'It is on the list of bills to pay. Download the list for your finance office, then record the payment here.');

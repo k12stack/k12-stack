@@ -415,7 +415,7 @@ const pages = {
           { what: 'Difference', amount: diff, note: diff === 0 ? 'nothing left to explain' : 'this is what has to be explained' }],
         [{ h: '', html: r => r.what === 'Difference' ? `<b>${esc(r.what)}</b>` : esc(r.what) },
          { h: 'Amount', num: true, html: r => r.what === 'Difference' ? `<b>${money(r.amount, true)}</b>` : money(r.amount, true) },
-         { h: '', v: r => r.note }], { search: false }) +
+         { h: 'Note', v: r => r.note }], { search: false }) +
         (diff !== 0 && unmatched.length && Math.round(unmatched.reduce((t, l) => t + Number(l.amount), 0) * 100) === Math.round(diff * 100)
           ? `<p class="pad small">${pill('Worth noticing', 'warn')}
             The difference is ${money(diff, true)} and ${unmatched.length === 1 ? 'there is exactly one line nobody has accounted for' : `the ${unmatched.length} lines nobody has accounted for add up to exactly that`}. That is usually the same thing.</p>` : '')) +
@@ -502,7 +502,7 @@ const pages = {
     const amount = (r, from) => r.account_key
       ? `<button class="linkbtn" data-lines="${esc(r.account_key)}" data-from="${from}" data-name="${esc(r.account_name || '')}">${money(r.amount, true)}</button>` : `<b>${money(r.amount, true)}</b>`;
     const lines = (rows, from) => table(rows, [
-        { h: '', v: r => NAMES[r.section] || r.section },
+        { h: 'Section', v: r => NAMES[r.section] || r.section },
         { h: 'Account', html: r => r.account_key ? `<b>${esc(r.account_key)}</b> <span class="muted">${esc(r.account_name || '')}</span>` : esc(r.account_name || '') },
         { h: 'Amount', num: true, html: r => amount(r, from) }], { search: false, limit: 500, empty: 'Nothing posted in this fund for these dates.' });
     const assets = sum(bs, 'asset'), other = sum(bs, 'liability', 'clearing', 'fund_balance');

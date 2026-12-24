@@ -1,6 +1,7 @@
 // Time and pay (0320 to 0323): Jobs and shifts for Human Resources, My team for anyone who supervises people or a job,
 // the kiosk, the clock-in card on My day and My HR, and a substitute's days to confirm. HR's Time page is in hr.js.
 // Every write is a server function that checks who you are; this file only shows and asks.
+import { zone, districtIso } from './today.js';
 import { main, esc, money, day, rpc, act, bind, pill, table, kpis, head, card, tabs, sel, formDialog, openDialog, toast, stackOn, problem } from './ui.js';
 const told = () => stackOn('business_office') ? 'Payroll was told.' : 'Tell your payroll office.';   // payroll hears of it only when it is on here
 import { code39Svg } from './code39.js';
@@ -9,8 +10,8 @@ import './time-style.js';
 
 const list = v => Array.isArray(v) ? v : [];
 export const hrs = n => (+n || 0).toFixed(2).replace(/\.?0+$/, '');
-const today = () => new Date().toLocaleDateString('en-CA');
-const clock = t => new Date(t).toLocaleString('en-US', { hour: 'numeric', minute: '2-digit' });
+const today = () => new Date().toLocaleDateString('en-CA', { timeZone: zone.tz });
+const clock = t => new Date(t).toLocaleString('en-US', { timeZone: zone.tz, hour: 'numeric', minute: '2-digit' });
 const span = (a, b) => a === b ? day(a) : `${day(a)} to ${day(b)}`;
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const JOB_TONE = { Requested: 'warn', Approved: 'ok', Confirmed: 'ok', Denied: 'bad' };
@@ -113,7 +114,7 @@ export function myTimeMore(Tm) {
       grantTable(gr, g => g.status === 'To sign' ? `<button class="primary sm" data-gsign="${g.id}">Check and sign</button>` : '', '')) : '') +
     (Tm.can_ask || jobs.length ? card('Extra duty', jobTable(jobs, { mine: true, empty: 'Nothing asked for or approved.' }) + (Tm.can_ask ? '<p><button class="ghost" id="askjob">Ask for extra duty</button></p>' : '')) : '') +
     (c ? card('My comp time', `<p><b>${hrs(c.balance)} hours</b>${c.agreed_on ? ` · agreement of ${day(c.agreed_on)}, up to ${hrs(c.limit)} hours` : ' · no agreement on file, so new overtime is paid'}</p>` +
-      table(list(c.entries), [{ h: 'Day', v: x => day(x.day) }, { h: '', k: 'kind' }, { h: 'Hours', num: true, v: x => `${+x.hours > 0 ? '+' : ''}${hrs(x.hours)}` }, { h: 'Note', v: x => x.note || '' }], { empty: 'Nothing earned yet.', search: false })) : '');
+      table(list(c.entries), [{ h: 'Day', v: x => day(x.day) }, { h: 'What', k: 'kind' }, { h: 'Hours', num: true, v: x => `${+x.hours > 0 ? '+' : ''}${hrs(x.hours)}` }, { h: 'Note', v: x => x.note || '' }], { empty: 'Nothing earned yet.', search: false })) : '');
 }
 export function bindMyTime(Tm, person) {
   bindGrants(list(Tm.grant_records)); bindJobs(list(Tm.extra_duty));
@@ -173,7 +174,7 @@ export const addPunch = (people, person, jobs = []) => formDialog('Add a missing
   { name: 'k', label: 'Clock', type: 'select', options: ['Out', 'In'] }, { name: 'd', label: 'Date', type: 'date', required: true }, { name: 't', label: 'Time', type: 'time', required: true },
   ...(jobs.length ? [{ name: 'j', label: 'Job, for a clock-in', type: 'select', blank: 'Their regular work', options: jobs.filter(j => j.status === 'Approved' && j.pay_as === 'Hourly').map(j => ({ value: j.id, label: `${j.title} (${j.name})` })) }] : []),
   { name: 'r', label: 'Reason', required: true, full: true, placeholder: 'Forgot to clock out; supervisor confirmed 3:30 PM' }],
-  'Add punch', f => act('correct_punch', { p_person: f.p, p_at: new Date(`${f.d}T${f.t}`).toISOString(), p_kind: f.k, p_reason: f.r, p_job: f.k === 'In' && f.j ? f.j : null }, 'Added. The week was recounted.'),
+  'Add punch', f => act('correct_punch', { p_person: f.p, p_at: districtIso(`${f.d}T${f.t}`), p_kind: f.k, p_reason: f.r, p_job: f.k === 'In' && f.j ? f.j : null }, 'Added. The week was recounted.'),
   'The supervisor or HR adds it, with a reason, and it is marked as a correction. No one corrects their own time.');
 
 // ------------------------------------------------------------------ Jobs and shifts (HR)
@@ -269,7 +270,7 @@ export async function kioskPage() {
   const flush = async () => { if (!(await kept())) return;
     try { const r = await sendKept(c.id, (at, punches) => rpc('kiosk_sync', { p_clock: c.id, p_key: key(), p_sent_at: at, p_punches: punches })); await kept();
       if (r.sent || r.refused.length) say(!r.refused.length, `${r.sent} kept punch${r.sent === 1 ? '' : 'es'} sent.${r.refused.length ? ` ${r.refused.length} could not be taken: ${r.refused[0].reason} Tell HR.` : ''}`); } catch { /* still no connection */ } };
-  const tick = () => { const el = $id('know'); if (el) el.textContent = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); };
+  const tick = () => { const el = $id('know'); if (el) el.textContent = new Date().toLocaleTimeString('en-US', { timeZone: zone.tz, hour: 'numeric', minute: '2-digit' }); };
   tick(); let n = 0; const timer = setInterval(() => { if (!$id('know')) return clearInterval(timer); tick(); if (++n % 4 === 0) flush(); }, 15000);
   const buttons = (title, items) => { form.hidden = true; ask.innerHTML = `<h2>${esc(title)}</h2><div class="kform">${items.map((x, i) => `<button class="${i ? 'ghost' : 'primary'} big" data-k="${i}">${esc(x[0])}</button>`).join('')}</div>`; ask.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => items[+b.dataset.k][1]())); };
   const punch = async (who, more = {}) => {

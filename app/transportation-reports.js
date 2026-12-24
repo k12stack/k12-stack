@@ -3,6 +3,7 @@
 // tr_operations, tr_reports, tr_report_route); this words it, draws it and gathers what a person types. The system does not file:
 // a person carries the figures into the State's system and says here that it was filed.
 // A route's riders open by name one route at a time (tr_report_route), and Student Records logs the opening.
+import { zone } from './today.js';
 import { main, esc, day, num, money, rpc, act, head, card, kpis, table, pill, bind, tabs, openDialog, formDialog, toast, notYours } from './ui.js';
 
 export const SERVICES = ['Regular', 'Special', 'Career and technical', 'Private'];
@@ -205,7 +206,7 @@ export async function screen(soft, notYours) {
     formDialog('Change the due date', dateFields(d?.report, d).slice(1), 'Save',
       f => act('tr_confirm_report_date', { p_report: d.report, p_due_on: f.due_on, p_basis: f.basis, p_remind_days: +f.remind_days, p_id: d.id }, 'Date changed'),
       'This moves the reminder. It does not add a second one.'); });
-  bind('[data-rfiled]', 'click', (e, el) => formDialog('Say the report was filed', filedFields(new Date().toLocaleDateString('en-CA')), 'Save',
+  bind('[data-rfiled]', 'click', (e, el) => formDialog('Say the report was filed', filedFields(new Date().toLocaleDateString('en-CA', { timeZone: zone.tz })), 'Save',
     f => act('tr_mark_report_filed', { p_id: el.dataset.rfiled, p_filed_on: f.filed_on, p_note: blank(f.note) }, 'Saved'),
     "Only once it was filed in the State's system. This ends the reminder."));
 }

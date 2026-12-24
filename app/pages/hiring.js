@@ -4,7 +4,7 @@
 // Letters and emails come from the district's templates and brand, which the Communications Stack will own once it ships.
 import { sigStrip } from '../sigsend.js';
 import { sb, main, esc, money, day, when, sel, rpc, act, bind, pill, table, kpis, head, card, tabs, records, formDialog, openDialog, closeDialog, toast, problem, whyNot } from '../ui.js';
-import { todayIso } from '../today.js';
+import { todayIso, districtIso } from '../today.js';
 
 const strip = s => String(s ?? '').replace(' (demo)', '').replace(' (synthetic)', '');
 const list = v => Array.isArray(v) ? v : [];
@@ -171,7 +171,7 @@ async function applicationDialog(id, ctxIn = {}) {
       { name: 'k', label: 'Format', type: 'select', options: ['In person', 'Video', 'Phone'] }, { name: 'l', label: 'Where (in person)', value: campus ? `${campus}, main office` : '' },
       { name: 'v', label: 'Video link (https://...)', full: true }, { name: 'p1', label: 'Interviewer', type: 'select', options: P.$opts(), value: job?.hiring_manager || me, full: true },
       { name: 'p2', label: 'Second interviewer', type: 'select', blank: 'None', options: P.$opts(), full: true }, { name: 'p3', label: 'Third interviewer', type: 'select', blank: 'None', options: P.$opts(), full: true }],
-      'Schedule', v => act('schedule_interview', { p_application: id, p_starts: new Date(v.s).toISOString(), p_minutes: +v.m || 30, p_mode: v.k, p_location: v.l || null, p_link: v.v || null,
+      'Schedule', v => act('schedule_interview', { p_application: id, p_starts: districtIso(v.s), p_minutes: +v.m || 30, p_mode: v.k, p_location: v.l || null, p_link: v.v || null,
         p_panel: [v.p1, v.p2, v.p3].filter(Boolean) }, 'Scheduled. Each interviewer has a task, and the candidate sees the time under My applications.'),
       `Every candidate for this job is asked the same ${list(job?.interview_guide).length || ''} questions from the posting's interview guide.`));
     bind('[data-ivst]', 'click', (e, b) => act('update_interview', { p_id: b.dataset.ivst, p_status: b.dataset.to }, 'Updated'), d);

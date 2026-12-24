@@ -4,6 +4,7 @@
 // The words are read on this device (doc-read.js) and go to the district's own server only to be recognized. The person
 // confirms the kind and every field. The file itself is stored only when they choose an action. Every action is a server
 // function that checks who is signed in and what they may do; a refusal shows the server's reason.
+import { zone } from './today.js';
 import { $, esc, money, rpc, sel, sb, toast, openDialog, closeDialog, formDialog, pill } from './ui.js';
 import { ACCEPT, TYPES, readDocument } from './doc-read.js';
 
@@ -12,7 +13,7 @@ if (!document.getElementById('doccss')) document.head.append(Object.assign(docum
 // Made-up papers for the demo district (scripts/build-doc-samples.py).
 const SAMPLES = [['sample-invoice.pdf', 'An invoice (PDF)'], ['sample-receipt.png', 'A receipt (photo)'], ['sample-packing-slip.xlsx', 'A packing slip (Excel)'],
   ['sample-quote.pdf', 'A quote (PDF)'], ['sample-contract.pdf', 'A contract (PDF)'], ['sample-contract-draft.docx', 'A contract that is not ready (Word)']];
-const today = () => new Date().toLocaleDateString('en-CA');
+const today = () => new Date().toLocaleDateString('en-CA', { timeZone: zone.tz });
 let demo = false;
 
 /** Keep the file in the district's own bucket, where the server says. Returns what the server functions take. */

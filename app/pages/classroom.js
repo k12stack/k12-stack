@@ -1,6 +1,7 @@
 // Teaching and Learning: a page for every class (units, pages, work, updates), grading on the work itself with a rubric,
 // and the teacher's rubrics (0400, 0401, 0403). Every write is a server function that checks the person; this file
 // only shows and asks. The iPhone app has the same three screens (ClassroomViews.swift).
+import { zone, districtIso } from '../today.js';
 import '../class-style.js';
 import { main, esc, rpc, sel, act, pill, table, head, card, day, when, bind, openDialog, closeDialog, toast, opts, problem } from '../ui.js';
 import { richText, plainWords } from '../rich-text.js';
@@ -96,8 +97,8 @@ async function coursePages() {
 
 const later = at => !!at && new Date(at) > new Date();
 const openChoice = (i, what) => `<label>Who sees it<select name="open"><option value="no" ${i && !i.published ? 'selected' : ''}>Hidden for now</option><option value="yes" ${!i || (i.published && !later(i.publish_at)) ? 'selected' : ''}>Students see ${what} now</option><option value="on" ${i?.published && later(i.publish_at) ? 'selected' : ''}>Open it on a date</option></select></label>
-  <label>Opens on<input type="date" name="on" value="${later(i?.publish_at) ? esc(new Date(i.publish_at).toLocaleDateString('en-CA')) : ''}"></label>`;
-const openArgs = f => ({ p_published: f.open.value !== 'no', p_publish_at: f.open.value === 'on' && f.on.value ? new Date(f.on.value + 'T06:00:00').toISOString() : null });
+  <label>Opens on<input type="date" name="on" value="${later(i?.publish_at) ? esc(new Date(i.publish_at).toLocaleDateString('en-CA', { timeZone: zone.tz })) : ''}"></label>`;
+const openArgs = f => ({ p_published: f.open.value !== 'no', p_publish_at: f.open.value === 'on' && f.on.value ? districtIso(f.on.value + 'T06:00:00') : null });
 const dated = f => f.open.value !== 'on' || f.on.value || (toast('Choose the day it opens.', 'bad'), false);
 
 function unitForm(c, u) {

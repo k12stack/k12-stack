@@ -1,5 +1,6 @@
 // Business and Finance › Old checks (0370): vendor and payroll checks nobody has cashed, what was done about each, and a
 // draft list for unclaimed property. Each office sees its own checks; the server decides. No step here moves money.
+import { zone } from '../today.js';
 import { main, esc, money, num, day, rpc, act, bind, pill, table, kpis, head, card, formDialog, toRows } from '../ui.js';
 
 const STEPS = ['Called', 'Letter sent', 'Owner answered', 'Could not find the owner', 'It was cashed'];
@@ -25,7 +26,7 @@ export default {
           To void a vendor check, or pay it again, use <a href="#/business_office/payment-runs">Payment runs</a>; for a paycheck, <a href="#/business_office/pay-runs">Pay runs</a>.</p>`) +
       card('Voided', table(o.done, cols, { empty: 'None voided.', download: false })) + (u ? draft(u, both) : '');
     bind('[data-note]', 'click', (e, b) => { const [kind, id] = b.dataset.note.split('|'), c = o.open.find(x => x.kind === kind && x.id === id);
-      formDialog(`Check ${c.number}, ${c.payee}`, [{ name: 's', label: 'What was done', type: 'select', options: STEPS }, { name: 'd', label: 'When', type: 'date', value: new Date().toLocaleDateString('en-CA'), required: true },
+      formDialog(`Check ${c.number}, ${c.payee}`, [{ name: 's', label: 'What was done', type: 'select', options: STEPS }, { name: 'd', label: 'When', type: 'date', value: new Date().toLocaleDateString('en-CA', { timeZone: zone.tz }), required: true },
         { name: 'n', label: 'Note', type: 'textarea', full: true, help: 'Needed when the owner answered, or when it was cashed: say which statement shows it.' }], 'Save',
       f => act('note_old_check', { p_kind: kind, p_check: id, p_step: f.s, p_on: f.d, p_note: f.n || null }, 'Recorded'), 'Saying it was cashed takes the check off the list, so someone other than the person who released it does that.'); });
   },

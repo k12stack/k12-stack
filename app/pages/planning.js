@@ -1,6 +1,7 @@
 // Planning and Funding Stack, phase 2 (0214): priorities, plans, needs, goals, objectives, strategies, action steps,
 // planned funding and progress. Every screen reads a server function; the browser never reads a pf_ table.
 // Design: docs/design/planning-funding.md.
+import { zone } from '../today.js';
 import '../planning-style.js';
 import { main, esc, day, money, num, rpc, act, head, card, kpis, table, status, pill, bind, checks, openDialog, closeDialog, formDialog, toast, stackOn, noAccess } from '../ui.js';
 import { saveSheet } from '../sheet.js';
@@ -279,7 +280,7 @@ async function oneCommittee(id) {
 }
 
 const measureForm = o => formDialog('Record a measurement', [
-  { name: 'value', label: `Value${o.unit ? ' (' + o.unit + ')' : ''}`, type: 'number', step: 'any', required: true }, { name: 'on', label: 'Measured on', type: 'date', required: true, value: new Date().toLocaleDateString('en-CA') },
+  { name: 'value', label: `Value${o.unit ? ' (' + o.unit + ')' : ''}`, type: 'number', step: 'any', required: true }, { name: 'on', label: 'Measured on', type: 'date', required: true, value: new Date().toLocaleDateString('en-CA', { timeZone: zone.tz }) },
   { name: 'note', label: 'Where the number comes from', full: true }], 'Save',
   f => act('pf_record_measurement', { p_objective: o.id, p_on_date: f.on, p_value: Number(f.value), p_note: f.note || null }, r => `Recorded. ${r.standing?.label || ''}`),
   `${esc(o.statement)} Baseline ${esc(val(o.baseline, o.unit))}, target ${esc(val(o.target, o.unit))}. Measurements are added, never changed.`);
