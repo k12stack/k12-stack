@@ -100,6 +100,12 @@ select save_lti_tool('Reading Lab', 'Vendor', 'dep-1', 'https://tool.example/log
   array['https://tool.example/launch'], '{ags_lineitem,ags_score,nrps}', false, false, true, 'DPA 2026-14') as tool \gset
 select (:'tool'::jsonb ->> 'id') as tid, (:'tool'::jsonb ->> 'client_id') as client \gset
 select t_ok(:'client' like :'ORG' || '.%', 'The client id carries the district so the server can find it');
+-- Since 0694 the curriculum office approves what the Architect registered, with the contract's last day
+select t_ok(not t_allowed(approve_lti_tool(:'tid', true, '{}', '{}', null, 'DPA 2026-14', current_date + 200)), 'The Architect approves nothing');
+select set_config('request.jwt.claim.sub', :'TCH', false);
+select t_ok(not t_allowed(add_lti_link(:'cls', :'tid', 'Fluency check', 20)), 'A tool nobody approved can''t be added to a class');
+select set_config('request.jwt.claim.sub', :'CNI', false);
+select t_ok(t_allowed(approve_lti_tool(:'tid', true, '{}', '{}', null, 'DPA 2026-14', current_date + 200)), 'Curriculum and Instruction approves it');
 select set_config('request.jwt.claim.sub', :'TCH2', false);
 select t_ok(not t_allowed(add_lti_link(:'cls', :'tid', 'Reading Lab')), 'Only the class''s teacher adds a tool');
 select set_config('request.jwt.claim.sub', :'TCH', false);
