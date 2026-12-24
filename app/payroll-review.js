@@ -2,6 +2,7 @@
 // what was withheld for others, and the figures that must agree. Opened from the Payroll screens, so it loads only then.
 import { esc, day, rpc, act, table, pill, formDialog, openDialog, money, num, toast, card } from './ui.js';
 import { paged } from './paged.js';
+import { fiscalYear, fiscalEnd } from './today.js';
 
 const $ = n => money(n, true), signed = n => +n === 0 ? '' : `${+n > 0 ? '+' : ''}${$(n)}`;
 const today = () => new Date().toLocaleDateString('en-CA');
@@ -87,7 +88,7 @@ export function bindOwed(root) {
 
 /** Pay earned by a day and not yet paid, for staff whose contract is paid over more months than it works. */
 export async function summerPay(asOf) {
-  const y = new Date(), d0 = asOf || `${y.getMonth() >= 6 ? y.getFullYear() + 1 : y.getFullYear()}-06-30`;
+  const d0 = asOf || fiscalEnd(fiscalYear());
   const v = await rpc('summer_pay_owed', { p_as_of: d0 }).catch(bad); if (!v) return;
   openDialog('Pay earned and not yet paid', `<p class="muted">Staff paid over twelve months have worked for checks they get in the summer. At the end of a fiscal year that pay belongs to the year it was earned in.</p>
     <p><label>Worked out for the end of <input type="date" value="${esc(d0)}" data-spd></label></p>
