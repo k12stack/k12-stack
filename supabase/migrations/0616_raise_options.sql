@@ -20,8 +20,8 @@ comment on table raise_notices is 'The cost of a raise Human Resources shared: t
 select _org_table('raise_notices');
 create unique index raise_notices_option on raise_notices (org_id, option);
 select _legal_hold_guard_on(t) from unnest(array['raise_options', 'raise_option_plans', 'raise_notices']::regclass[]) t;
-create policy hr_reads on raise_options for select to authenticated using ((select _hr_sees()));
-create policy hr_reads on raise_option_plans for select to authenticated using ((select _hr_sees()));
+create policy hr_reads on raise_options for select to authenticated using ((select hr_staff()));
+create policy hr_reads on raise_option_plans for select to authenticated using ((select hr_staff()));
 create policy finance_reads on raise_notices for select to authenticated using ((select finance_staff()));
 create policy superintendent_reads on raise_options for select to authenticated using ((select reads_all()));
 create policy superintendent_reads on raise_option_plans for select to authenticated using ((select reads_all()));

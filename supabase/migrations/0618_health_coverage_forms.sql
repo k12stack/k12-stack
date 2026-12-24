@@ -29,7 +29,7 @@ create unique index health_forms_one on health_forms (org_id, person, year) wher
 select _legal_hold_guard_on(t) from unnest(array['health_form_years', 'health_form_fixes', 'health_forms']::regclass[]) t;
 do $$ declare t text; begin
   foreach t in array array['health_form_years', 'health_form_fixes', 'health_forms'] loop
-    execute format('create policy hr_reads on %I for select to authenticated using ((select _hr_sees()))', t);
+    execute format('create policy hr_reads on %I for select to authenticated using ((select hr_staff()))', t);
     execute format('create policy superintendent_reads on %I for select to authenticated using ((select reads_all()))', t);
   end loop;
 end $$;
