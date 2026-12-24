@@ -208,6 +208,14 @@ export async function staff({ page, base, ok, shot, calls, settled }) {
   await page.evaluate(a => { window.__answers = { ...window.__answers, shared_screen: a }; }, SCREENS['learning/Falling behind']);
   await go('falling-behind'); await page.waitForFunction(() => /How this list is made/.test(document.querySelector('main').textContent)); await shot('falling-behind-phone'); t = await page.textContent('main');
   ok(/Rivera, Mia/.test(t) && /missing/.test(t) && /not a prediction/.test(t) && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Falling behind says why in words, says how the list is made, and fits a phone');
+
+  // Outside tools and live class (0694, 0695): what each tool gets, why nothing opens here, and a meeting without its address
+  await page.evaluate(a => { window.__answers = { ...window.__answers, shared_screen: a }; }, SCREENS['learning/Outside tools']);
+  await go('outside-tools'); await page.waitForFunction(() => /Asked for by teachers/.test(document.querySelector('main').textContent)); await shot('outside-tools-phone'); t = await page.textContent('main');
+  ok(/Not connected in this demo/.test(t) && /Contract ended/.test(t) && /Waiting for approval/.test(t) && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Outside tools says that nothing is connected and which contract has run out, and fits a phone');
+  await page.evaluate(a => { window.__answers = { ...window.__answers, shared_screen: a }; }, SCREENS['learning/Live class']);
+  await go('live-class'); await page.waitForFunction(() => /Math help by video/.test(document.querySelector('main').textContent)); t = await page.textContent('main');
+  ok(/Every week until/.test(t) && !/zoom\.us/i.test(await page.content()) && !/Open it/.test(t), 'Live class shows when the class meets, and neither its address nor a way in while nothing is connected');
   await page.setViewportSize({ width: 1360, height: 900 });
   await page.evaluate(a => { window.__answers = { ...window.__answers, ...a, shared_screen: undefined }; }, { grading_desk: C.grading_desk, student_work: C.student_work });
 
@@ -309,6 +317,16 @@ export async function portal({ page, base, ok, shot, calls }) {
   await page.evaluate(() => { window.__answers = { ...window.__answers, save_group_work: { allowed: true, saved: true, changed: false, edits: 9, submitted_at: new Date().toISOString(), late: false, receipt: 'grp123', files: [], links: [] } }; });
   await page.click('#ti button.primary'); await page.waitForSelector('.okbox'); p = await last(calls, 'save_group_work');
   ok(p.p_turn_in === true && p.p_edits === theirs.edits && /Turned in for the group/.test(await page.textContent('.okbox')), 'and turning it in sends the new number, for the whole group');
+  // Doors to outside tools and a live class (0694, 0695): a press asks the server, and only its answer holds an address
+  const DOORS = [{ id: 'm1', title: 'Math help', meeting: true, line: 'Mon, Jan 4, 9:00 AM, 45 minutes.', label: 'Join', call: 'join_class_meeting', args: { p_id: 'm1' } },
+    { id: 'l1', title: 'Fluency check', line: 'Opens in Fluency Lab.', label: 'Open it', call: 'lti_begin_launch', args: { p_link: 'l1' }, why: 'Not connected in this demo.' }];
+  await page.evaluate(a => { window.__answers = { ...window.__answers, ...a }; }, { class_page: { ...S.class_page, doors: DOORS }, join_class_meeting: { allowed: true, url: 'https://meet.example.org/abc', away: true } });
+  await open(`/class/${CLS}`, '[data-door]'); await shot('student-doors');
+  ok(await page.locator('[data-door]').count() === 1 && /Not connected in this demo/.test(await page.textContent('#app')), 'A student gets a button for what is open, and the reason for what is not');
+  await page.evaluate(() => { window.__opened = []; window.open = u => { window.__opened.push(String(u)); return {}; }; });
+  await page.click('[data-door]'); await page.waitForFunction(() => window.__opened.length > 0);
+  ok((await last(calls, 'join_class_meeting')).p_id === 'm1' && (await page.evaluate(() => window.__opened[0])) === 'https://meet.example.org/abc', 'Join asks the server first, and opens the address in its answer');
+  await page.evaluate(a => { window.__answers = { ...window.__answers, ...a }; }, { class_page: S.class_page });
   await page.evaluate(w => { window.__answers = { ...window.__answers, my_work_detail: w }; }, S.sent_back); await open(`/class/${CLS}`, '.unit');
   await page.setViewportSize({ width: 390, height: 844 }); await open(`/work/${WORK}`, '#ti');
   ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'A student\'s work fits a phone');
