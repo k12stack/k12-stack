@@ -54,7 +54,7 @@ const pages = {
     if (!o) { main().innerHTML = head('Payroll', 'Payroll staff and the chief over Payroll see this.'); return; }
     const [adj, src, P] = await Promise.all([soft(sel('pay_adjustments', 'id,person,amount,note,entered_by,approved_by,status,paid_run'), []), rateSources(), soft(peopleNames(), {})]);
     const loaded = ok => ok ? pill('Loaded', 'ok') : pill('Pause and confirm', 'warn');
-    const order = { Pending: 0, Approved: 1, Paid: 2 };
+    const order = { Pending: 0, Approved: 1, Paid: 2 }, waiting = adj.filter(a => a.status === 'Pending');
     main().innerHTML = head('Payroll', 'Pays what HR approved: check amounts, hours and unpaid days arrive as HR\'s events, each with its trace. Payroll never sets pay, and HR never pays.',
       '<button class="primary" id="draft">Draft a pay run</button> <button id="adj">Add an adjustment</button>') +
       kpis([{ label: 'People paid', value: go('payroll-setup', +o.people || 0) },
@@ -67,7 +67,7 @@ const pages = {
         <li>${o.social_security === 'unknown' ? pill('Not set', 'warn') : pill('Set', 'ok')} Whether the district takes part in Social Security (a CFO setting).</li>
         <li>${o.cutover?.signed_at ? pill('Signed', 'ok') + ' on run ' + esc(o.cutover.run) : pill('Not signed', 'warn')} The cut-over: a parallel run with no differences from the old system.${o.cutover?.signed_at ? '' : ' <button class="sm" id="cosign">Sign the cut-over</button>'}</li>
         <li>${o.demo ? pill('Demo', '') + ' Releases run here on synthetic data only.' : o.release_enabled ? pill('On', 'ok') + ' Real releases are on.' : pill('Off', 'warn') + ' Real releases are off (decision 0003). The chief over Payroll turns them on after the cut-over.'}</li>
-        <li>Direct deposit waits for the bank's file layout (V-19): every paycheck is a numbered check. Withholding orders are recorded, not deducted (P-06).</li></ul>`) +
+        <li>Pay goes by deposit once a person's bank account is verified, and by numbered check until then: ${go('bank-and-tax-files', 'Bank and tax files')}. Withholding orders are recorded, not deducted (P-06).</li></ul>`) +
       card('Where the rates come from', table(src, [{ h: 'Rate', v: s => `${KIND[s.kind] || s.kind}, ${s.covers}` },
         { h: 'Source', html: s => `${esc(s.publisher)}: ${link(s)}` },
         { h: 'In effect', v: s => s.status === 'published' ? `${day(s.effective_from)}${s.effective_to ? ` to ${day(s.effective_to)}` : ' on'}` : '' },
@@ -75,7 +75,7 @@ const pages = {
         { h: 'Checked', v: s => day(s.checked) }, { h: 'Next check', v: s => s.next_check ? `${day(s.next_check)}, ${s.checker}` : '' }],
         { search: false, empty: 'No rate sources are loaded.' }) +
         '<p class="muted small">The same official rates for every district, loaded by migration and never typed in here. Texas Education Agency sets none of them. Updating them each year: docs/knowledge-base/business-finance-sources/payroll-rates-update.md.</p>') +
-      card('One-time adjustments', table([...adj].sort((a, b) => order[a.status] - order[b.status]), [{ h: 'Person', v: a => P[a.person] || '' }, { h: 'Amount', num: true, v: a => $(a.amount) }, { h: 'Why', k: 'note' },
+      card('One-time adjustments', (waiting.length > 1 ? `<p class="pad"><button class="primary sm" id="okall">Approve all ${waiting.length} waiting, ${$(waiting.reduce((t, a) => t + +a.amount, 0))}</button></p>` : '') + table([...adj].sort((a, b) => order[a.status] - order[b.status]), [{ h: 'Person', v: a => P[a.person] || '' }, { h: 'Amount', num: true, v: a => $(a.amount) }, { h: 'Why', k: 'note' },
         { h: 'Entered by', v: a => P[a.entered_by] || '' }, { h: 'Status', html: a => status(a.status) + (a.paid_run ? ` in ${esc(a.paid_run)}` : '') },
         { h: '', html: a => a.status === 'Pending' ? `<button class="sm" data-approve="${esc(a.id)}">Approve</button>` : esc(P[a.approved_by] ? `Approved by ${P[a.approved_by]}` : '') }],
         { search: false, empty: 'None. An adjustment is a one-time amount added to or taken from a person\'s next check.' }) +
@@ -91,6 +91,9 @@ const pages = {
       formDialog('Add an adjustment', [{ name: 'p', label: 'Person', type: 'select', options: people.filter(x => x.status === 'Active').map(x => ({ value: x.person, label: P[x.person] || x.employee_id })).sort((a, b) => a.label.localeCompare(b.label)) },
         { name: 'amount', label: 'Amount', type: 'number', step: '0.01', required: true, help: 'A minus sign takes money back.' }, { name: 'note', label: 'Why', type: 'textarea', required: true, full: true }], 'Add',
         f => act('add_pay_adjustment', { p_person: f.p, p_amount: +f.amount, p_note: f.note }, 'Added. It waits for a Manager in Payroll.'), 'A second person in Payroll approves it before it is paid.'); });
+    bind('#okall', 'click', () => decide(`Approve ${waiting.length} adjustments`, { facts: [['Total', $(waiting.reduce((t, a) => t + +a.amount, 0))], ['Largest', $(waiting.reduce((t, a) => Math.abs(a.amount) > Math.abs(t) ? +a.amount : t, 0))], ['Entered by', esc([...new Set(waiting.map(a => P[a.entered_by] || ''))].join(', '))]],
+      rec: { verdict: 'Look down the list first', tone: 'warn', summary: 'Each one is checked as if you approved it alone. Any you entered, or that pays you, stays waiting for someone else.' },
+      options: [{ label: 'Approve them', primary: true, what: 'They are paid in the next run drafted for each person.', run: () => act('approve_pay_adjustments', { p_ids: waiting.map(a => a.id) }, r => `${r.approved} approved.${r.refused.length ? ` ${r.refused.length} left: ${r.refused[0].reason}` : ''}`) }] }));
     bind('[data-approve]', 'click', (e, b) => act('approve_pay_adjustment', { p_id: b.dataset.approve }, 'Approved. It is paid in the next run drafted for that person.'));
   },
 
@@ -120,12 +123,9 @@ const pages = {
   },
 
   async 'Payroll setup'() {
-    const [people, groups, codes, ded, P, pd, dep, orders, sent] = await Promise.all([
-      soft(sel('payroll_people', 'person,employee_id,pay_group,pay_type,check_amount,checks,hourly_rate,status,trs_eligible,trace'), []),
+    const [groups, codes, ded, sent] = await Promise.all([
       soft(sel('pay_groups', 'id,name,frequency,pay_type'), []), soft(sel('earning_codes', 'code,name,federal_taxable,trs_creditable'), []),
-      soft(sel('deduction_codes', 'code,name,side,annual_limit,reduces_federal,reduces_trs'), []), soft(peopleNames(), {}),
-      soft(sel('person_deductions', 'person,code,amount,percent,starts,ends'), []), soft(sel('deposit_elections', 'person,effective,bank_name,last4', q => q.order('effective', { ascending: false })), []),
-      soft(sel('withholding_orders', 'person,kind,payee,amount,percent,starts,ends'), []), soft(rpc('payroll_people_files'), null)]);
+      soft(sel('deduction_codes', 'code,name,side,annual_limit,reduces_federal,reduces_trs'), []), soft(rpc('payroll_people_files'), null)]);
     const hr = !sent?.here;   // people and pay come from HR's events, or from the People and pay sheet when Human Resource is off (0524)
     const flag = v => v == null ? pill('Pause and confirm', 'warn') : v ? 'Yes' : 'No';
     main().innerHTML = head('Payroll setup', 'Pay groups, codes and who is paid. A code\'s tax and TRS meaning is set only from P-01 and P-03.',
@@ -136,11 +136,7 @@ const pages = {
         { h: 'Salaried pay in one payday', num: true, v: f => f.a_payday ? $(f.a_payday) : '' },
         { h: '', html: f => `<button class="ghost sm" data-look="${esc(f.file)}">Look at each person</button>${f.no ? `<div class="small muted">${esc(f.no)}</div>` : ` <button class="primary sm" data-okpeople="${esc(f.file)}">Approve</button> <button class="ghost sm" data-nopeople="${esc(f.file)}">Return</button>`}` }], { search: false }) +
         '<p class="small muted">Nobody here is paid until a second person approves the file. Whoever sent it can\'t release the first check of anyone in it.</p>') : '') +
-      card(hr ? 'Who is paid (from HR\'s events)' : 'Who is paid (from the People and pay sheet)', table(people, [{ h: 'Person', v: p => P[p.person] || p.employee_id }, { h: 'Group', html: p => p.pay_group ? esc(p.pay_group) : `<button class="sm" data-assign="${esc(p.person)}">Assign</button>` },
-        { h: 'Pay', v: p => p.pay_type === 'Hourly' ? `${$(p.hourly_rate)} an hour` : p.check_amount ? `${$(p.check_amount)} × ${p.checks}` : '' }, { h: 'TRS member', html: p => flag(p.trs_eligible) },
-        { h: 'Deductions', v: p => pd.filter(d => d.person === p.person).map(d => d.code).join(', ') },
-        { h: 'Status', html: p => status(p.status) }, { h: 'Event', k: 'trace' }, { h: '', html: p => `<button class="sm" data-person="${esc(p.person)}">Manage</button>` }],
-        { empty: hr ? 'Nothing from HR yet. Payroll fills in as HR hires people and approves pay.' : 'Nobody yet. Load Pay groups, then the People and pay sheet, on Import. A second person approves it here.' })) +
+      card(hr ? 'Who is paid (from HR\'s events)' : 'Who is paid (from the People and pay sheet)', '<div class="pad" id="who"></div>') +
       card('Pay groups', table(groups, [{ h: 'Id', k: 'id' }, { h: 'Name', k: 'name' }, { h: 'How often', k: 'frequency' }, { h: 'Pay type', k: 'pay_type' }], { search: false })) +
       card('Earnings codes', table(codes, [{ h: 'Code', k: 'code' }, { h: 'Name', k: 'name' }, { h: 'Federally taxable', html: c => flag(c.federal_taxable) }, { h: 'TRS creditable', html: c => flag(c.trs_creditable) }], { search: false })) +
       card('Deduction codes', table(ded, [{ h: 'Code', k: 'code' }, { h: 'Name', k: 'name' }, { h: 'Paid by', k: 'side' }, { h: 'Yearly limit', num: true, v: d => d.annual_limit ? $(d.annual_limit) : '' },
@@ -165,10 +161,22 @@ const pages = {
       { name: 'limit', label: 'Yearly limit (optional)', type: 'number' }, { name: 'payee', label: 'Paid to (vendor number, optional)' }], 'Save',
       f => act('save_deduction_code', { p_code: f.code, p_name: f.name, p_side: f.side, p_annual_limit: f.limit ? +f.limit : null, p_payee_key: f.payee || null }, 'Saved'),
       'Whether it reduces taxable or TRS wages is left unset until P-01 and P-03 are supplied.'));
-    bind('[data-assign]', 'click', (e, b) => formDialog('Assign a pay group', [{ name: 'g', label: 'Pay group', type: 'select', options: groups.map(g => ({ value: g.id, label: g.name })) }], 'Assign',
-      f => act('assign_pay_group', { p_person: b.dataset.assign, p_group: f.g }, 'Assigned')));
-    // One person: TRS membership, deductions, the deposit election and withholding orders. Pay itself is HR's to set.
-    bind('[data-person]', 'click', (e, b) => { const id = b.dataset.person, p = people.find(x => x.person === id); if (!p) return;
+    const { paged } = await import('../paged.js');
+    const assign = id => formDialog('Assign a pay group', [{ name: 'g', label: 'Pay group', type: 'select', options: groups.map(g => ({ value: g.id, label: g.name })) }], 'Assign',
+      f => act('assign_pay_group', { p_person: id, p_group: f.g }, 'Assigned'));
+    paged(document.querySelector('#who'), { placeholder: 'Find a person, an employee ID or a pay group', show: [{ value: 'all', label: 'All' }, { value: 'no_group', label: 'No pay group' }, { value: 'trs', label: 'TRS details missing' }, { value: 'check', label: 'Paid by check' }, { value: 'ended', label: 'Ended' }],
+      load: async ({ q, offset, show }) => { const r = await rpc('payroll_people_page', { p_q: q || null, p_show: show, p_offset: offset }); if (r.allowed === false) throw new Error(r.reason); return r; },
+      empty: hr ? 'Nothing from HR yet. Payroll fills in as HR hires people and approves pay.' : 'Nobody yet. Load Pay groups, then the People and pay sheet, on Import. A second person approves it here.',
+      cols: [{ h: 'Person', html: p => `<button type="button" class="linkbtn" data-person="${esc(p.person)}">${esc(p.name)}</button> <span class="small muted">${esc(p.code || '')}</span>` },
+        { h: 'Group', html: p => p.pay_group ? esc(p.pay_group) : `<button class="sm" data-assign="${esc(p.person)}">Assign</button>` },
+        { h: 'Pay', v: p => p.pay_type === 'Hourly' ? `${$(p.hourly_rate)} an hour` : p.check_amount ? `${$(p.check_amount)} × ${p.checks}` : '' }, { h: 'TRS member', html: p => flag(p.trs_eligible) }, { h: 'Deductions', v: p => p.deductions || '' },
+        { h: 'Paid by', v: p => p.deposit ? 'Deposit' : 'Check' }, { h: 'Status', html: p => status(p.status) }, { h: 'Event', k: 'trace' }],
+      ready: (box, r) => { box.querySelectorAll('[data-assign]').forEach(b => b.addEventListener('click', () => assign(b.dataset.assign)));
+        box.querySelectorAll('[data-person]').forEach(b => b.addEventListener('click', () => manage({ ...r.rows.find(x => x.person === b.dataset.person), mode: r.mode }))); } });
+    // One person: TRS membership, deductions, bank and tax numbers, withholding orders. Pay itself is HR's to set.
+    const manage = async p => { if (!p) return; const id = p.person, P = { [id]: p.name }, own = q => q.eq('person', id);
+      const [pd, dep, orders] = await Promise.all([soft(sel('person_deductions', 'person,code,amount,percent,starts,ends', own), []), soft(sel('deposit_elections', 'person,effective,bank_name,last4', q => own(q).order('effective', { ascending: false })), []),
+        soft(sel('withholding_orders', 'person,kind,payee,amount,percent,starts,ends', own), [])]);
       const today = new Date().toLocaleDateString('en-CA'), mine = pd.filter(d => d.person === id), bank = dep.find(d => d.person === id), ord = orders.filter(o => o.person === id);
       const trs = on => () => act('set_trs_membership', { p_person: id, p_member: on }, 'Recorded');
       decide(P[id] || p.employee_id, {
@@ -188,18 +196,19 @@ const pages = {
               f => (f.amount ? 1 : 0) + (f.percent ? 1 : 0) !== 1 ? toastBad('Fill in the amount or the percent, one of them.')
                  : act('save_person_deduction', { p_person: id, p_code: f.code, p_amount: f.amount ? +f.amount : null, p_percent: f.percent ? +f.percent / 100 : null, p_starts: f.starts, p_ends: f.ends || null }, 'Added'),
               ded.length ? '' : 'There is no deduction code yet. Add one first.') },
-          { label: 'Deposit election', what: 'From a paper form: the bank\'s name and the last four digits of the account. Nothing more is kept (decision 0003).', run: () => formDialog(`Deposit election for ${P[id] || p.employee_id}`,
+          p.mode === 'off' ? { label: 'Deposit election', what: 'From a paper form: the bank\'s name and the last four digits of the account. Nothing more is kept.', run: () => formDialog(`Deposit election for ${P[id] || p.employee_id}`,
               [{ name: 'bank', label: 'Bank name', required: true }, { name: 'last4', label: 'Last four digits of the account', required: true, placeholder: '0000' },
                { name: 'effective', label: 'Effective', type: 'date', required: true, value: today }], 'Save',
               f => act('enter_election_for', { p_person: id, p_kind: 'deposit', p_effective: f.effective, p_data: { bank_name: f.bank, last4: f.last4 } }, 'Saved'),
-              'Never type the whole account number. Paychecks stay numbered checks until the bank\'s file layout is supplied (V-19).') },
+              'Never type the whole account number here.') }
+            : { label: 'Bank, Social Security and address', what: 'What direct deposit, the W-2 and TRS need. One person enters a number, another verifies it, and no one can look it up again.', run: async () => (await import('../numbers.js')).numbersDialog('person', id, p.name) },
           { label: 'Record a withholding order', what: 'Recorded, not deducted. While an order is in effect, every run that pays this person says Pause and confirm until P-06 is supplied.', run: () => formDialog(`Withholding order for ${P[id] || p.employee_id}`,
               [{ name: 'kind', label: 'Kind of order', required: true, placeholder: 'Child support' }, { name: 'payee', label: 'Paid to', required: true },
                { name: 'amount', label: 'Amount each check', type: 'number', step: '0.01', min: 0 }, { name: 'percent', label: 'Or percent', type: 'number', step: '0.01', min: 0 },
                { name: 'starts', label: 'Starts', type: 'date', required: true, value: today }, { name: 'ends', label: 'Ends (optional)', type: 'date' }], 'Record',
               f => act('record_withholding_order', { p_person: id, p_kind: f.kind, p_amount: f.amount ? +f.amount : null, p_percent: f.percent ? +f.percent / 100 : null, p_payee: f.payee, p_starts: f.starts, p_ends: f.ends || null },
                        'Recorded. Not deducted: its limits and priority come only from P-06.'),
-              'UNVERIFIED — LEGAL REVIEW REQUIRED. Its limits and priority come only from P-06, which is not supplied. Only Managers in Payroll read orders.') }] }); });
+              'UNVERIFIED — LEGAL REVIEW REQUIRED. Its limits and priority come only from P-06, which is not supplied. Only Managers in Payroll read orders.') }] }); };
   },
 };
 

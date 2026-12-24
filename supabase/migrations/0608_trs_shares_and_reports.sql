@@ -122,6 +122,8 @@ declare a jsonb := authorize('payroll.setup', 'payroll'); x jsonb; who uuid; n i
 begin
   if not (a ->> 'allowed')::boolean then return a; end if;
   if jsonb_typeof(p_rows) is distinct from 'array' or jsonb_array_length(p_rows) not between 1 and 5000 then return refuse('payroll.setup', 'Send between 1 and 5,000 people at a time. Split a longer list.'); end if;
+  -- the demo takes no one's own file (0548): a few people typed or pasted are fine, a district's list is not
+  if demo_files_closed() and jsonb_array_length(p_rows) > 20 then return _demo_files_say(); end if;
   for x in select * from jsonb_array_elements(p_rows) loop
     who := null; why := null;
     select person into who from payroll_people where person::text = x ->> 'person' or employee_id = trim(x ->> 'employee_id') limit 1;

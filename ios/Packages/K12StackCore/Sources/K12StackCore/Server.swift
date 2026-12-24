@@ -1009,6 +1009,9 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case cyber_audit_run
     // Business and Finance screens, to read (0297)
     case business_app_screen
+    // Where my pay goes (0606, 0610): the person's own bank account, Social Security number, and name and address
+    case my_numbers
+    case save_my_number
     // Scan or send any document (0310, 0311): what it looks like and what the person can do with it, then the step they
     // confirm: a receipt for reimbursement or for their own district card, a delivery received into stock, a paper for
     // a vendor's file, a document kept, or a contract sent for review and read back. Each checks again who may.

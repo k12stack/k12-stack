@@ -204,7 +204,7 @@ const pages = {
         { name: 'x', label: 'Expires', type: 'date' }, { name: 'l4', label: 'Tax id, last four digits (W-9)', placeholder: '4417', maxlength: 4 },
         { name: 'tc', label: 'Tax classification (W-9)' }, { name: 'n', label: 'Note', full: true }], 'Save',
         d => act('save_vendor_compliance', { p_vendor_key: key, p_kind: d.k, p_status: d.s, p_expires: d.x || null, p_tax_id_last4: d.l4 || null, p_tax_classification: d.tc || null, p_note: d.n || null }, 'Saved. Someone else in Purchasing verifies it.'),
-        'Never enter a whole tax id here.'));
+        'Never enter a whole tax id here. It goes in the sealed form under the vendor\'s bank details.'));
     };
     // BF-10a: bank details. One person enters them, which holds payment; a second person confirms with the vendor.
     const bank = async key => {
@@ -215,12 +215,13 @@ const pages = {
           { h: 'Status', html: x => status(x.status) }, { h: 'Entered', v: x => `${P[x.entered_by] || ''} ${day(x.entered_at)}` },
           { h: 'Verified', v: x => x.verified_by ? `${P[x.verified_by] || ''} ${day(x.verified_at)}: ${x.how_confirmed || ''}` : '' }, { h: 'Note', k: 'note' }],
           { search: false, download: false, empty: 'No bank details. A vendor paid by check needs none.' }) +
-        `<p class="pad"><button class="ghost sm" id="vbnew">Enter new details</button> ${cur?.status === 'Entered' ? '<button class="ghost sm" id="vbok">Verify</button>' : ''}</p>`);
+        `<p class="pad"><button class="primary sm" id="vbfull">Full account and tax ID</button> <button class="ghost sm" id="vbnew">Last four only</button> ${cur?.status === 'Entered' ? '<button class="ghost sm" id="vbok">Verify</button>' : ''}</p>`);
+      bind('#vbfull', 'click', async () => (await import('../numbers.js')).numbersDialog('vendor', key, R?.$name?.(key) || key));
       bind('#vbnew', 'click', () => formDialog(`${key}: new bank details`, [
         { name: 'bk', label: 'Bank', required: true }, { name: 't', label: 'Account type', type: 'select', options: [{ value: 'checking', label: 'Checking' }, { value: 'savings', label: 'Savings' }] },
         { name: 'l4', label: 'Account, last four digits', required: true, placeholder: '7731', maxlength: 4 }, { name: 'n', label: 'Where the change came from', full: true }], 'Save and hold payments',
         d => act('enter_vendor_bank_details', { p_vendor_key: key, p_bank_name: d.bk, p_account_type: d.t, p_last4: d.l4, p_note: d.n || null }, 'Saved. Payments to this vendor are held until someone else verifies the details.'),
-        'Never enter a whole account or routing number. They are deliberately not stored anywhere in this system.'));
+        'Never enter a whole account or routing number here. A whole one goes only in the sealed form, Full account and tax ID.'));
       bind('#vbok', 'click', () => formDialog(`${key}: verify bank details`, [
         { name: 'h', label: 'How the vendor confirmed them', required: true, full: true, placeholder: 'Called the number in the vendor file and spoke to their controller' }], 'Verify',
         d => act('verify_vendor_bank_details', { p_vendor_key: key, p_how_confirmed: d.h }, 'Verified. The hold is off.'),

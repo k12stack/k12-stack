@@ -129,7 +129,7 @@ const pages = {
   },
 
   async 'Payment runs'() {
-    const [runs, inv, R, P, pays, BA] = await Promise.all([sel('payment_runs', '*', q => q.order('run_date', { ascending: false }).limit(200)), sel('invoices', 'id,vendor,invoice_no,pay_amount,amount,status', q => q.eq('status', 'Ready to pay')), records(['vendor']), peopleNames(),
+    const [files, runs, inv, R, P, pays, BA] = await Promise.all([soft(rpc('number_files_home', { p_side: 'finance' }), null), sel('payment_runs', '*', q => q.order('run_date', { ascending: false }).limit(200)), sel('invoices', 'id,vendor,invoice_no,pay_amount,amount,status', q => q.eq('status', 'Ready to pay')), records(['vendor']), peopleNames(),
       soft(sel('payments', '*', q => q.eq('status', 'Voided').is('reissued_in', null).order('created_at', { ascending: false }).limit(300)), []), soft(records(['bank_account']), { $name: () => '' })]);
     const METHOD = { check: 'Check', ach: 'ACH', card: 'Card' }, invNo = Object.fromEntries(inv.map(i => [i.id, i.invoice_no]));
     const ready = inv, waiting = pays.filter(p => invNo[p.invoice]);
@@ -143,7 +143,12 @@ const pages = {
       // BF-09: each payment, numbered from its bank account when its run was released.
       (waiting.length ? card('Voided, waiting to be paid again', table(waiting, [{ h: 'Number', html: p => `<b>${esc(String(p.number))}</b>`, num: true }, { h: 'Vendor', v: p => R.$name(p.vendor) }, { h: 'Invoice', v: p => invNo[p.invoice] || p.invoice }, { h: 'Amount', num: true, v: p => money(p.amount, true) }, { h: 'Why', k: 'void_reason' },
         { h: '', html: p => `<button class="ghost sm" data-reissue="${p.id}">Reissue</button>` }], { search: false })) : '') +
+      (files?.runs?.some(r => +r.deposits) ? card('Bank file for ACH payments', table(files.runs.filter(r => +r.deposits), [{ h: 'Run', k: 'id' }, { h: 'Date', v: r => day(r.date) }, { h: 'Vendors by ACH', num: true, v: r => num(r.deposits) }, { h: 'Amount', num: true, v: r => money(r.amount, true) },
+        { h: 'Made', v: r => r.made ? when(r.made) : 'Not yet' }, { h: '', html: r => `<button class="${r.made ? 'ghost' : 'primary'} sm" data-ach="${esc(r.id)}">${r.made ? 'Make again' : 'Make the bank file'}</button>` }], { search: false, download: false }) +
+        `<p class="small muted pad">${files.stop ? `${esc(files.stop)} ` : ''}You upload it to the bank yourself. ${files.chief ? '<button class="linkbtn" id="bankid">The district\'s bank details</button>' : ''}</p>`) : '') +
       card('Payments', '<div class="pad" id="paylist"></div>', '<span class="muted small">Numbers run in order within each bank account. Bills paid together share one number. A voided number is never used again.</span>');
+    bind('[data-ach]', 'click', async (e, b) => (await import('../numbers.js')).makeFile('make_bank_file', { p_source: b.dataset.ach }, 'The bank file'));
+    bind('#bankid', 'click', async () => (await import('../numbers.js')).filingDialog(files.filing, files.mode));
     const payment = async id => (await sel('payments', '*', q => q.eq('id', id)))[0];
     (await import('../report-list.js')).reportList($('#paylist'), { source: 'payments', screen: 'Payment runs', sort: { k: 'number', desc: true }, columns: ['number', 'vendor', 'invoice_no', 'method', 'paid_on', 'amount', 'status'], empty: 'Nothing has been paid yet.',
       actions: p => p.status === 'Issued' ? `${p.method === 'Check' ? `<button class="ghost sm" data-check="${esc(p.id)}">Print</button> ` : ''}<button class="ghost sm" data-void="${esc(p.id)}">Void</button>` : '',
@@ -194,28 +199,41 @@ const pages = {
     });
   },
 
-  // BF-12: payments to vendors by calendar year. A worksheet only: no form, box, threshold or export until the IRS instructions are supplied.
+  // BF-12, 0607: what each vendor was paid in a calendar year, what the IRS's rules say about it, and the 1099 files.
   async 'Payments by year'() {
     const yrs = [0, 1, 2].map(n => new Date().getFullYear() - n); payYear = payYear || yrs[0];
-    const rows = await soft(rpc('vendor_payments_by_year', { p_year: payYear }), []);
-    main().innerHTML = head('Payments to vendors by calendar year', 'What the district paid each vendor in the calendar year: released payments that were not voided, by the date paid, with the tax classification from the vendor\'s W-9.') +
+    const { paged } = await import('../paged.js'), N = await import('../numbers.js');
+    let v; try { v = await rpc('vendor_tax_forms', { p_year: payYear }); } catch (e) { main().innerHTML = head('Payments by year', esc(e.message)); return; }
+    const S = v.states, order = ['Needs a tax number', 'Ready', 'Not reported', 'Left out', 'No limit loaded'].filter(k => S[k]), tone = { Ready: 'ok', 'Needs a tax number': 'warn' };
+    main().innerHTML = head('Payments to vendors by calendar year', 'Released payments that were not voided, by the date paid. Services, rents, legal and medical payments are counted toward a 1099; goods and card payments are not.',
+        v.limit ? '<button class="primary" id="nec">Make the 1099-NEC file</button> <button id="misc">1099-MISC file</button> <button class="ghost" id="objs">What counts</button>' : '') +
       tabs(yrs.map(String), String(payYear)) +
-      `<p class="pad">${pill('Pause and confirm', 'warn')} Which vendors and payments are reportable, and the form, box and threshold, are unverified. This screen does not decide them and exports nothing. Basis: ${esc(SOURCES.irs1099.cite)}.</p>` +
-      table(rows, [{ h: 'Vendor', html: r => `<b>${esc(r.vendor_name)}</b> <span class="muted">${esc(r.vendor_key)}</span>` },
-        { h: 'Tax classification', v: r => r.tax_classification || '' }, { h: 'Tax id', v: r => r.tax_id_last4 ? `ending ${r.tax_id_last4}` : '' },
-        { h: 'Payments', num: true, html: r => `<button class="linkbtn" data-pays="${esc(r.vendor)}">${num(r.payments)}</button>` },
-        { h: 'Paid', num: true, html: r => `<button class="linkbtn" data-pays="${esc(r.vendor)}">${money(r.total, true)}</button>` },
-        { h: 'By card', num: true, v: r => +r.card_total ? money(r.card_total, true) : '' },
-        { h: 'Look at', html: r => r.flags ? `<span class="small">${esc(r.flags)}</span>` : '' }],
-        { empty: `No payments were released in ${payYear}.` });
+      (v.limit ? `<p class="small muted">Reported from ${money(v.limit)} a year. Source: ${esc(v.source)}. Which object codes count is a starting list for your accountant to confirm.</p>` : `<div class="notice">The IRS amount for ${payYear} is not loaded here, so nothing is marked and no file is made. The totals are still right.</div>`) +
+      kpis([{ label: 'Paid to vendors', value: money(v.sums.paid) }, { label: '1099-NEC', value: money(v.sums.nec) }, { label: 'Rents and medical', value: money(+v.sums.rent + +v.sums.medical) }, { label: 'Need a tax number', value: num(S['Needs a tax number'] || 0), tone: S['Needs a tax number'] ? 'warn' : 'ok' }]) +
+      card('', '<div class="pad" id="vy"></div>') +
+      (v.files.length ? card('Files made', table(v.files, [{ h: 'File', k: 'name' }, { h: 'Forms', num: true, v: f => num(f.lines) }, { h: 'Total', num: true, v: f => money(f.total, true) }, { h: 'Made', v: f => `${f.by || ''}, ${when(f.at)}` }], { search: false, download: false })) : '');
     bind('.tabs button', 'click', (e, b) => { payYear = +b.dataset.tab; pages['Payments by year'](); });
-    bind('[data-pays]', 'click', async (e, b) => {
-      const ps = await sel('payments', 'id,number,paid_on,amount,method,invoice,run', q => q.eq('vendor', b.dataset.pays).eq('status', 'Issued').gte('paid_on', `${payYear}-01-01`).lte('paid_on', `${payYear}-12-31`).order('paid_on'));
-      openDialog(`${rows.find(r => r.vendor === b.dataset.pays)?.vendor_name || ''}: payments in ${payYear}`,
-        table(ps, [{ h: 'Number', k: 'number' }, { h: 'Paid', v: p => day(p.paid_on) }, { h: 'How', k: 'method' }, { h: 'Invoice', k: 'invoice' }, { h: 'Run', k: 'run' }, { h: 'Amount', num: true, v: p => money(p.amount, true) }], { search: false }));
-    });
+    paged($('#vy'), { placeholder: 'Find a vendor', show: [{ value: '', label: 'All' }, ...order.map(k => ({ value: k, label: `${k} (${num(S[k])})` }))], empty: `No payments were released in ${payYear}.`,
+      load: ({ q, offset, show }) => rpc('vendor_tax_forms', { p_year: payYear, p_state: show || null, p_q: q || null, p_offset: offset }),
+      cols: [{ h: 'Vendor', html: r => `<b>${esc(r.name)}</b> <span class="muted">${esc(r.vendor_key)}</span>${r.why ? `<div class="small muted">${esc(r.why)}</div>` : ''}` }, { h: 'W-9', html: r => `${esc(r.classification || 'Not recorded')}${r.tin ? `<div class="small muted">ending ${esc(r.tin)}</div>` : ''}` },
+        { h: 'Paid', num: true, html: r => `<button class="linkbtn" data-pays="${esc(r.vendor_key)}">${money(r.paid, true)}</button>` }, { h: '1099-NEC', num: true, v: r => +r.nec ? money(r.nec, true) : '' }, { h: '1099-MISC', num: true, v: r => +r.rent + +r.medical ? money(+r.rent + +r.medical, true) : '' },
+        { h: '', html: r => pill(r.state, tone[r.state] || '') }, { h: '', html: r => v.limit ? `${r.state === 'Needs a tax number' ? `<button class="primary sm" data-num="${esc(r.vendor_key)}">Tax ID and address</button> ` : ''}<button class="ghost sm" data-ch="${esc(r.vendor_key)}">${r.choice ? 'Change' : r.state === 'Not reported' ? 'Report it' : 'Leave out'}</button>` : '' }],
+      ready: (box, x) => { const each = (q, f) => box.querySelectorAll(q).forEach(b => b.addEventListener('click', () => f(x.rows.find(r => r.vendor_key === Object.values(b.dataset)[0]))));
+        each('[data-num]', r => N.numbersDialog('vendor', r.vendor_key, r.name));
+        each('[data-ch]', r => formDialog(`${r.name}: 1099 for ${payYear}`, [{ name: 'c', label: 'What to do', type: 'select', value: r.choice || (r.state === 'Not reported' ? 'Report' : 'Leave out'), options: [{ value: 'Report', label: 'Report it' }, { value: 'Leave out', label: 'Leave it out' }, { value: '', label: 'Follow the rules' }] }, { name: 'why', label: 'Why', full: true, value: r.choice ? r.why : '' }], 'Save',
+          f => act('choose_vendor_tax_form', { p_vendor_key: r.vendor_key, p_year: payYear, p_choice: f.c, p_reason: f.why }, 'Saved')));
+        each('[data-pays]', async r => { const R = await records(['vendor']), id = R.$list('vendor').find(k => k.key === r.vendor_key)?.id;
+          const ps = await sel('payments', 'id,number,paid_on,amount,method,invoice,run', q => q.eq('vendor', id).eq('status', 'Issued').gte('paid_on', `${payYear}-01-01`).lte('paid_on', `${payYear}-12-31`).order('paid_on'));
+          openDialog(`${r.name}: payments in ${payYear}`, table(ps, [{ h: 'Number', k: 'number' }, { h: 'Paid', v: p => day(p.paid_on) }, { h: 'How', k: 'method' }, { h: 'Invoice', k: 'invoice' }, { h: 'Run', k: 'run' }, { h: 'Amount', num: true, v: p => money(p.amount, true) }], { search: false })); }); } });
+    const file = (form, part = 1) => async () => { const r = await N.makeFile('make_1099_file', { p_year: payYear, p_form: form, p_part: part }, `The 1099-${form} file`);
+      if (r?.parts > part) { $('#dlg .dlgbody')?.insertAdjacentHTML('beforeend', `<p><button class="primary" id="nextpart">Make part ${part + 1} of ${r.parts}</button></p>`); $('#nextpart')?.addEventListener('click', file(form, part + 1)); } };
+    bind('#nec', 'click', file('NEC')); bind('#misc', 'click', file('MISC'));
+    bind('#objs', 'click', async () => { const BOX = { NEC: 'Services, 1099-NEC', LEGAL: 'Legal fees, 1099-NEC, corporations too', RENT: 'Rents, 1099-MISC', MEDICAL: 'Medical, 1099-MISC, corporations too' }, l = await rpc('tax_form_object_list');
+      openDialog('What counts toward a 1099', table(l.rows, [{ h: 'Object code', k: 'object' }, { h: 'Goes in', v: r => BOX[r.box] }, { h: '', html: r => r.ours ? pill('Your district\'s choice', '') : '<span class="small muted">Starting list</span>' }, { h: '', html: r => `<button class="ghost sm" data-off="${esc(r.object)}">Take off</button>` }], { search: false, download: false }) +
+        '<p class="pad"><button class="primary sm" id="addobj">Add an object code</button></p>');
+      bind('[data-off]', 'click', (e, b) => act('set_tax_form_object', { p_object: b.dataset.off, p_box: '' }, 'Taken off the list'));
+      bind('#addobj', 'click', () => formDialog('Add an object code', [{ name: 'o', label: 'Object code', required: true, placeholder: '6219' }, { name: 'b', label: 'Goes in', type: 'select', options: Object.entries(BOX).map(([value, label]) => ({ value, label })) }], 'Add', f => act('set_tax_form_object', { p_object: f.o.trim(), p_box: f.b }, 'Added'))); });
   },
-
 
   // BF-15: purchasing cards and travel. Rates are the district's settings; no policy is cited because DEE(LOCAL)
   // has not been supplied. The holder or traveler never approves their own; the server checks it.

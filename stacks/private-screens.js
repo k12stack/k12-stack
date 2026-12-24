@@ -11,7 +11,7 @@ export const PRIVATE = {
   energy: ['Equipment', 'Settings', 'Import'],
   transportation: ['Overview', 'Riders', 'Stops and routes', 'Map', 'Drivers', 'Trips', 'Special transportation', 'Incidents', 'My bus', 'Import', 'Settings'],
   safety: ['Today', 'Calendar', 'Doors', 'Drills', 'Plans', 'Committee', 'Audits and findings', 'People', 'Equipment', 'Threat teams', 'Events', 'Incidents', 'Evidence', 'Report a problem', 'Setup', 'Import', 'Settings'],
-  business_office: ["Next year's budget", 'Forecast', 'Cash flow', 'Similar districts', 'Sealed bids', 'Payroll', 'Pay runs', 'Payroll setup', 'Cards and travel', 'Payments by year', 'Receipts', 'Receivables', 'Activity funds', 'Bank accounts', 'Bank reconciliation', 'Switching over', 'Settings', 'Import'],
+  business_office: ["Next year's budget", 'Forecast', 'Cash flow', 'Similar districts', 'Sealed bids', 'Payroll', 'Pay runs', 'Payroll setup', 'Bank and tax files', 'Cards and travel', 'Payments by year', 'Receipts', 'Receivables', 'Activity funds', 'Bank accounts', 'Bank reconciliation', 'Switching over', 'Settings', 'Import'],
   planning_funding: ['Committees', 'Evidence', 'Settings', 'Import'],
   hr: ['Overview', 'People', 'Positions', 'Hiring', 'Credentials', 'Staff courses', 'Clearances', 'Pay rates', 'Leave', 'Substitutes', 'Time', 'Jobs and shifts', 'Kiosk', 'Relations', 'Onboarding', 'My HR', 'Settings', 'Import', 'My hiring'],
   campus: ['My day', 'My requests', 'My HR', 'My courses', 'Absences', 'My team', 'My tickets', 'How-to guides', 'Directory', 'Forms', 'Subs', 'Staff', 'Access', 'District policies', 'Grievances', 'Legal holds', 'Settings', 'Import', 'Sub jobs', 'My schedule', 'My profile'],

@@ -240,7 +240,8 @@ create index if not exists payments_paid on payments (org_id, paid_on desc, numb
 create index if not exists payments_vendor on payments (vendor);
 
 -- ------------------------------------------------------------------ the Reports screen
-insert into app_menu_screens (stack, screen, needs) values ('business_office', 'Reports', array['part:work:accounts_payable', 'part:work:purchasing', 'part:work:payroll']::text[]);
+insert into app_menu_screens (stack, screen, needs) values
+  ('business_office', 'Reports', array['part:work:accounts_payable', 'part:work:purchasing', 'part:work:payroll']::text[]);
 do $do$ declare def text := pg_get_functiondef('_list_download_offered(text, text)'::regprocedure); was text := $s$'Old checks', $s$; begin
   if (length(def) - length(replace(def, was, ''))) / length(was) <> 1 then raise exception '0604: _list_download_offered has changed'; end if;
   execute replace(def, was, was || $s$'Reports', $s$);

@@ -146,6 +146,12 @@ select t_ok(pg_temp.line(:'f'::jsonb ->> 'text', 2) = '1099-NEC,2026,EIN,00-7654
 select t_ok(array_length(string_to_array(pg_temp.line(:'f'::jsonb ->> 'text', 1), ','), 1) = array_length(string_to_array(pg_temp.line(:'f'::jsonb ->> 'text', 2), ','), 1), 'with a heading for every column');
 select t_ok(not t_allowed(choose_vendor_tax_form('V-COASTAL', 2026, 'Leave out', '')) and t_allowed(choose_vendor_tax_form('V-COASTAL', 2026, 'Leave out', 'Paid through its parent company.')), 'Leaving a vendor out needs a reason');
 select t_ok(vendor_tax_forms(2026) -> 'rows' @> '[{"vendor_key":"V-COASTAL","state":"Left out"}]', 'and shows on the list');
+do $$ declare v text; begin   -- a vendor paid only for goods, reported on purpose
+  select r ->> 'vendor_key' into v from jsonb_array_elements(vendor_tax_forms(2026) -> 'rows') r where (r ->> 'nec')::numeric + (r ->> 'rent')::numeric + (r ->> 'medical')::numeric = 0 and r ->> 'choice' is null and (r ->> 'paid')::numeric > 0 limit 1;
+  if v is null then raise notice 'no such vendor here'; return; end if;
+  perform choose_vendor_tax_form(v, 2026, 'Report', 'The invoices were for services.');
+  perform t_ok((select (r ->> 'nec')::numeric = (r ->> 'paid')::numeric from jsonb_array_elements(vendor_tax_forms(2026) -> 'rows') r where r ->> 'vendor_key' = v), 'Report on a vendor with nothing on the list reports all of it');
+end $$;
 select t_ok(vendor_tax_forms(2027) ->> 'limit' is null and pg_temp.why(make_1099_file(2027, 'NEC')) like '%not loaded yet%', 'A year whose amount has not been read makes no file');
 select t_ok((number_files_home('finance') -> 'files')::text !~ '00-?1234567|12345678901' and jsonb_array_length(number_files_home('finance') -> 'files') = 2 and not t_allowed(number_files_home('payroll')), 'Finance sees its own files, not Payroll''s');
 -- ===== a real district =====

@@ -329,6 +329,7 @@ begin
   return a;
 end $$;
 
+-- Someone who chose Report for a vendor with nothing on the list of object codes means all of it, so all of it is a 1099-NEC.
 -- Each vendor paid by check or ACH in the year, what each box comes to, and what the rules say. Cards are left to the
 -- card company, as the IRS instructions say. A corporation is reported only for legal and medical payments.
 create function _vendor_tax_rows(p_year int) returns table (vendor uuid, vendor_key text, name text, classification text, nec numeric, rent numeric, medical numeric, paid numeric, state text, why text, choice text, tin text, tin_type text)
@@ -344,7 +345,7 @@ language sql stable security definer set search_path = public set jit = off as $
                coalesce(w.tax_classification, '') ~* 'corporation|\mcorp\M|s.?corp|c.?corp' as corp, coalesce(w.tax_classification, '') ~* 'exempt|government|non.?profit' as exempt
           from b join t using (vendor) join records v on v.id = b.vendor left join vendor_compliance w on w.vendor = b.vendor and w.kind = 'w9' left join vendor_tax_choices c on c.vendor = b.vendor and c.tax_year = p_year
           left join lateral (select l.last4, l.tin_type, l.status from locked_numbers l where l.vendor = b.vendor and l.kind = 'tax' and l.status in ('Entered', 'Verified') order by l.status = 'Verified' desc limit 1) n on true),
-  m as (select k.*, case when choice = 'Leave out' then 0 when choice = 'Report' then svc + legal when exempt then 0 when corp then legal else svc + legal end as n_, case when choice = 'Leave out' or choice is null and (exempt or corp) then 0 else k.rent end as r_, case when choice = 'Leave out' or choice is null and exempt then 0 else k.med end as m_,
+  m as (select k.*, case when choice = 'Leave out' then 0 when choice = 'Report' then case when svc + legal + k.rent + k.med = 0 then paid else svc + legal end when exempt then 0 when corp then legal else svc + legal end as n_, case when choice = 'Leave out' or choice is null and (exempt or corp) then 0 else k.rent end as r_, case when choice = 'Leave out' or choice is null and exempt then 0 else k.med end as m_,
                (select amount from information_return_limits x where x.tax_year = p_year and x.box = 'NEC') as lim from k),
   z as (select m.*, case when n_ >= lim or choice = 'Report' then round(n_, 2) else 0 end as nec_, case when r_ >= lim or choice = 'Report' then round(r_, 2) else 0 end as rent_, case when m_ >= lim or choice = 'Report' then round(m_, 2) else 0 end as med_ from m)
   select z.vendor, z.key, z.name, z.cls, z.nec_, z.rent_, z.med_, z.paid,

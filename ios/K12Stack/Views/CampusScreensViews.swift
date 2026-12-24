@@ -877,6 +877,7 @@ struct CampusMyHRView: View {
         } header: {
             Text("How my pay is figured")
         }
+        MyNumbersSection()
         if h.time != nil, let mine = h.mine {
             TimeClockSection(clock: mine) { words in done(words) }
         }

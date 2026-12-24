@@ -76,14 +76,14 @@ select t_ok((select bool_and(exists (select 1 from app_menu_screens m where m.st
 select t_ok(not exists (select 1 from app_screens where stack = 'business_office' and screen in ('Accounts payable', 'Payment runs', 'Journal')),
             'Accounts payable, Payment runs and Journal stay on the website');
 select t_ok((select p.prosecdef and pg_get_userbyid(p.proowner) = 'k12_app' from pg_proc p where p.oid = 'business_app_gate(text)'::regprocedure)
-              and not (select prosecdef from pg_proc where oid = 'business_app_screen(text)'::regprocedure),
+              and not (select prosecdef from pg_proc where oid = 'business_app_screen(text, text)'::regprocedure),
             'The gate runs as the app; the reader runs as the person, so every row comes through the website''s own row security');
 select t_ok((select bool_and(coalesce(array_to_string(p.proconfig, ',') like '%search_path=public%', false)) from pg_proc p
               where p.pronamespace = 'public'::regnamespace and p.proname like 'business\_app\_%')
-              and (select count(*) from pg_proc where pronamespace = 'public'::regnamespace and proname like 'business\_app\_%') = 4,
-            'The four new functions each set their search path');
-select t_ok(has_function_privilege('authenticated', 'business_app_screen(text)', 'execute') and has_function_privilege('authenticated', 'business_app_gate(text)', 'execute')
-              and not has_function_privilege('anon', 'business_app_screen(text)', 'execute') and not has_function_privilege('anon', 'business_app_gate(text)', 'execute'),
+              and (select count(*) from pg_proc where pronamespace = 'public'::regnamespace and proname like 'business\_app\_%') >= 4,
+            'The functions behind the Business and Finance screens on the phone each set their search path');
+select t_ok(has_function_privilege('authenticated', 'business_app_screen(text, text)', 'execute') and has_function_privilege('authenticated', 'business_app_gate(text)', 'execute')
+              and not has_function_privilege('anon', 'business_app_screen(text, text)', 'execute') and not has_function_privilege('anon', 'business_app_gate(text)', 'execute'),
             'and only signed-in people may call them');
 select t_ok(not exists (select 1 from core_providers where fn::text like 'business\_app\_%'), 'Nothing new is offered to Siri');
 set role authenticated;
