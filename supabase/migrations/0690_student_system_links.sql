@@ -618,7 +618,7 @@ language sql stable security definer set search_path = public as $$
   latest as (select distinct on (student) * from past order by student, at_ desc)
   select st.id, st.last_name || ', ' || st.first_name, st.local_id, ids.source_id, av.average, _letter(av.average), coalesce(n.pieces, 0), coalesce(n.held, 0), coalesce(n.waiting, 0), took.score, took.at_,
          case when av.average is null then case when took.score is null then 'No grade yet' else 'No grade now' end
-              when latest.status = 'Refused' and latest.score = av.average then 'Not taken' when took.score is null then 'Not sent' when took.score <> av.average then 'Changed' else 'Sent' end,
+              when latest.status = 'Refused' and latest.score = av.average then 'Not taken' when took.score is null then 'Not sent' when took.score <> av.average then 'Changed' when took.status = 'In the file' then 'In the file' else 'Sent' end,
          case when latest.status = 'Refused' then latest.reason end
     from class_enrollments e join students st on st.id = e.student left join av on av.student = st.id left join n on n.student = st.id left join took on took.student = st.id left join latest on latest.student = st.id
     left join lateral (select x.source_id from student_system_ids x where x.kind = 'student' and x.student = st.id order by x.last_seen desc, x.source_id limit 1) ids on true
@@ -959,16 +959,16 @@ end $$;
 
 -- One class and period: what would go, and what went
 create function _send_page(p_class uuid, p_period uuid) returns jsonb language plpgsql security definer set search_path = public as $$
-declare k classes; pe record; mine boolean := _teaches(p_class); office boolean := _sends_office(p_class); way text := _grades_way(); shut text := _link_shut(_grades_way()); g grade_sends; rows_ jsonb; new_ int; changed int; held_ int; wait_ int; got int; acts jsonb := '[]'; secs jsonb; to_ text := _link_name(); mk text; oneroster boolean;
+declare k classes; pe record; mine boolean := _teaches(p_class); office boolean := _sends_office(p_class) or coalesce(current_level() = 5, false); way text := _grades_way(); shut text := _link_shut(_grades_way()); g grade_sends; rows_ jsonb; new_ int; changed int; held_ int; wait_ int; got int; acts jsonb := '[]'; secs jsonb; to_ text := _link_name(); mk text; oneroster boolean;
 begin
   select * into k from classes where id = p_class and status = 'active'; if k.id is null or not (mine or office) then return null; end if;
   select * into pe from _class_periods(p_class) x where x.id = p_period; if pe.id is null then return null; end if;
   if not mine then perform write_audit('learning.grades.view', 'Allowed', format('class %s, period %s, before sending', p_class, p_period)); end if;
   select * into g from grade_sends where class = p_class and period = p_period order by asked_at desc limit 1;
-  select jsonb_agg(_gc_row(jsonb_build_object('id', l.student, 'title', l.name, 'value', coalesce(concat_ws(' ', trim_scale(l.average), l.letter), 'None'), 'status', l.state, 'tone', case l.state when 'Sent' then 'ok' when 'Changed' then 'warn' when 'Not taken' then 'bad' when 'No grade now' then 'warn' end,
+  select jsonb_agg(_gc_row(jsonb_build_object('id', l.student, 'title', l.name, 'value', coalesce(concat_ws(' ', trim_scale(l.average), l.letter), 'None'), 'status', l.state, 'tone', case l.state when 'Sent' then 'ok' when 'In the file' then 'ok' when 'Changed' then 'warn' when 'Not taken' then 'bad' when 'No grade now' then 'warn' end,
       'detail', concat_ws(' ', case when l.pieces > 0 then 'From ' || _n_words(l.pieces, 'piece', 'pieces') || ' of work.' else 'No graded work that counts in this period.' end, case when l.held > 0 then l.held || ' not released yet, so left out.' end, case when l.waiting > 0 then l.waiting || ' waiting to be graded, so left out.' end,
         case when l.state = 'Changed' then 'It was ' || trim_scale(l.was) || ' when sent.' when l.state = 'No grade now' then 'It was ' || trim_scale(l.was) || ' when sent. Fix it in ' || to_ || '.' end, l.why, case when way = 'link' and l.source_id is null then 'Not matched to anyone in ' || to_ || ', so this one can''t go.' end))) order by l.name),
-      count(*) filter (where l.state in ('Not sent', 'Not taken') and (way = 'file' or l.source_id is not null)), count(*) filter (where l.state = 'Changed' and (way = 'file' or l.source_id is not null)), coalesce(sum(l.held), 0), coalesce(sum(l.waiting), 0), count(*) filter (where l.state = 'Sent')
+      count(*) filter (where l.state in ('Not sent', 'Not taken') and (way = 'file' or l.source_id is not null)), count(*) filter (where l.state = 'Changed' and (way = 'file' or l.source_id is not null)), coalesce(sum(l.held), 0), coalesce(sum(l.waiting), 0), count(*) filter (where l.state in ('Sent', 'In the file'))
     into rows_, new_, changed, held_, wait_, got from _send_lines(p_class, p_period) l;
   if mine then
     mk := _send_mark(p_class, p_period);
@@ -984,9 +984,9 @@ begin
     oneroster := k.source_id is not null and pe.source_id is not null;
     secs := jsonb_build_array(_file_section(jsonb_build_object('p_send', g.id), format('Made %s', to_char(g.asked_at at time zone _tz(), 'FMMon FMDD, FMHH12:MI AM')), oneroster)) || secs; end if;
   return jsonb_build_object('title', k.name || ', ' || pe.name, 'private', true, 'back', jsonb_build_object('label', 'Class lists and grades', 'screen', 'Class lists and grades'),
-    'intro', format('%s to %s.', to_char(pe.starts_on, 'FMMonth FMDD'), to_char(pe.ends_on, 'FMMonth FMDD')), 'note', concat_ws(' ', case when not mine then 'You are reading this for the campus office. It is logged.' end, case when _link_sample() and way = 'file' then 'Not connected in this demo. The file still works, on made-up grades.' end, shut),
+    'intro', format('%s to %s.', to_char(pe.starts_on, 'FMMonth FMDD'), to_char(pe.ends_on, 'FMMonth FMDD')), 'note', concat_ws(' ', case when not mine then 'You are reading this for the office. It is logged.' end, case when _link_sample() and way = 'file' then 'Not connected in this demo. The file still works, on made-up grades.' end, shut),
     'pick', jsonb_build_object('label', 'Grading period', 'ref', p_class || ':' || p_period, 'options', (select jsonb_agg(jsonb_build_object('value', p_class || ':' || x.id, 'label', x.name) order by x.starts_on) from _class_periods(p_class) x where x.starts_on <= _access_today() or x.id = p_period)),
-    'actions', acts, 'tiles', jsonb_build_array(_gc_tile('Not sent', new_::text), _gc_tile('Changed since', changed::text, case when changed > 0 then 'warn' end), _gc_tile('Sent', got::text, case when got > 0 then 'ok' end)),
+    'actions', acts, 'tiles', jsonb_build_array(_gc_tile('Not sent', new_::text), _gc_tile('Changed since', changed::text, case when changed > 0 then 'warn' end), _gc_tile(case when way = 'link' then 'Sent' else 'In the file' end, got::text, case when got > 0 then 'ok' end)),
     'sections', secs || jsonb_build_array(_gc_sec('Earlier', (select jsonb_agg(_send_row(s) order by s.asked_at desc) from (select * from grade_sends where class = p_class and period = p_period order by asked_at desc limit 10) s), 'Nothing has been sent for this period.')));
 end $$;
 create function _decide_acts(p_send uuid) returns jsonb language sql immutable set search_path = public as $$
@@ -1010,7 +1010,8 @@ declare me uuid := current_person_id(); r text := p_args ->> 'ref'; mine uuid[];
 begin
   if me is null then return null; end if;
   mine := array(select c.id from classes c where c.status = 'active' and c.id in (select _classes_of(me)));
-  office := _rosters_office(); sched := has_capability(me, 'learning.schedule.manage'); scope := case when sched then campus_scope(me) else '{}' end;
+  -- The superintendent reads what the office and the campuses see (0224); the steps themselves refuse them
+  office := _rosters_office() or coalesce(current_level() = 5, false); sched := has_capability(me, 'learning.schedule.manage') or coalesce(current_level() = 5, false); scope := case when sched then campus_scope(me) else '{}' end;
   if cardinality(mine) = 0 and not sched and not office then return null; end if;
   if not record_notice_pass('student') then return jsonb_build_object('intro', 'Class lists from the student system, and grades back to it.', 'note', 'Open the student records notice first. It shows when you open Students or Gradebook.', 'sections', '[]'::jsonb, 'empty', 'Nothing is shown until then.'); end if;
   if r ~ '^pull:[0-9a-f-]{36}$' then return case when office then _pull_page(substr(r, 6)::uuid) end; end if;
@@ -1025,9 +1026,9 @@ begin
   end if;
   if per is not null and not own then
     if cardinality(mine) > 0 then
-      select jsonb_agg(_gc_row(jsonb_build_object('id', c.id, 'title', c.name, 'open', jsonb_build_object('screen', 'Class lists and grades', 'ref', c.id || ':' || per), 'detail', format('%s of %s have an average.', t.has, t.n), 'status', case when t.has = 0 then 'No averages yet' when t.changed > 0 then t.changed || ' changed since sent' when t.new_ > 0 and t.sent > 0 then t.new_ || ' not sent' when t.new_ > 0 then 'Not sent' else 'Sent' end,
+      select jsonb_agg(_gc_row(jsonb_build_object('id', c.id, 'title', c.name, 'open', jsonb_build_object('screen', 'Class lists and grades', 'ref', c.id || ':' || per), 'detail', format('%s of %s have an average.', t.has, t.n), 'status', case when t.has = 0 then 'No averages yet' when t.changed > 0 then t.changed || ' changed since sent' when t.new_ > 0 and t.sent > 0 then t.new_ || ' not sent' when t.new_ > 0 then 'Not sent' when way = 'file' then 'In the file' else 'Sent' end,
           'tone', case when t.has = 0 then null when t.changed > 0 then 'warn' when t.new_ = 0 then 'ok' end)) order by c.name) as rows_, coalesce(sum(t.new_ + t.changed), 0) as todo into x
-        from classes c cross join lateral (select count(*) n, count(average) has, count(*) filter (where state = 'Changed') changed, count(*) filter (where state in ('Not sent', 'Not taken')) new_, count(*) filter (where state = 'Sent') sent from _send_lines(c.id, per)) t
+        from classes c cross join lateral (select count(*) n, count(average) has, count(*) filter (where state = 'Changed') changed, count(*) filter (where state in ('Not sent', 'Not taken')) new_, count(*) filter (where state in ('Sent', 'In the file')) sent from _send_lines(c.id, per)) t
        where c.id = any (mine) and exists (select 1 from _class_periods(c.id) z where z.id = per);
       secs := secs || jsonb_build_array(_gc_sec('Your classes', x.rows_, 'None of your classes has this period.', jsonb_build_object('footer', 'Open a class to see every average before it goes.', 'actions', case when x.rows_ is not null and cardinality(mine) > 1 then jsonb_build_array(_gc_a('all', case when way = 'link' then 'Send all my classes' else 'Make the file for all my classes' end, 'send_grades', jsonb_build_object('p_period', per), '[]',
           jsonb_strip_nulls(jsonb_build_object('done', '{said}', 'disabled', gshut, 'confirm', case when way = 'link' then format('Send the new and changed averages of all your classes to %s?', _link_name()) else 'Make the files with every average of all your classes?' end)))) else '[]'::jsonb end)));
@@ -1060,7 +1061,15 @@ begin
   return jsonb_build_object('intro', 'Class lists from the student system, and grades back to it.', 'private', true, 'note', note, 'pick', case when jsonb_array_length(coalesce(pers, '[]')) > 0 and not own then jsonb_build_object('label', 'Grading period', 'ref', 'period:' || per, 'options', pers) end,
     'actions', acts, 'tiles', tiles, 'sections', secs, 'empty', case when own then 'There is nothing to do here.' else 'No grading period has started yet.' end);
 end $$;
-create function learning_student_links_screen(p_args jsonb) returns jsonb language sql security definer set search_path = public as $$ select _student_links_screen(p_args) $$;
+-- Reading only, so the superintendent's wider reach holds (0224), and theirs has nothing to press
+create function learning_student_links_screen(p_args jsonb) returns jsonb language plpgsql security definer set search_path = public as $$
+declare was text := coalesce(current_setting('k12.reading', true), ''); r jsonb;
+begin
+  perform set_config('k12.reading', 'on', true);
+  r := _student_links_screen(p_args);
+  perform set_config('k12.reading', was, true);
+  return case when current_level() = 5 and r is not null then _shared_view_only(r) else r end;
+end $$;
 
 -- Grades waiting for the campus office, on their list of things to do
 create function learning_grades_todo(p_args jsonb) returns table(key text, title text, detail text, due date, link text) language plpgsql stable security definer set search_path = public as $$
