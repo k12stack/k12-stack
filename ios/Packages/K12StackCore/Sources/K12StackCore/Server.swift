@@ -1451,7 +1451,7 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case public_districts
     case public_portals
     // The ways a district's students sign in, asked before anyone has (0690)
-    case public_student_sign_in
+    case public_sign_in_ways
     case acknowledge_hold
     case add_grievance_file
     case add_hold_custodians
@@ -1499,7 +1499,7 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case link_trustee_account
 
     /// The few functions a person may read with no sign-in: a district's public pages.
-    public var isPublic: Bool { [.public_board_screen, .public_districts, .public_portals, .public_student_sign_in].contains(self) }
+    public var isPublic: Bool { [.public_board_screen, .public_districts, .public_portals, .public_sign_in_ways].contains(self) }
     /// The doors of the picture view for young children (0692). The app never sends anybody's sign-in with one of these.
     public var isForChildren: Bool { rawValue.hasPrefix("public_picture_") }
 }

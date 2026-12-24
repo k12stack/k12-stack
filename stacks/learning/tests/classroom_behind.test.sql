@@ -140,3 +140,8 @@ reset role; update academic_sessions set ends_on = _access_today() - 1 where nam
 select t_ok(pg_temp.sweep() = 1, 'and is deleted'); select t_ok(pg_temp.kept() = 0, 'once the term is over');
 reset role; update academic_sessions set ends_on = _access_today() + 100 where name = '2026-27'; insert into class_last_opened (class, student, last_day) values (:'cls', :'AVA', _access_today()); select pg_temp.set_to('lms_last_opened', 'false');
 select learning_sweep(); select t_ok(pg_temp.kept() = 0, 'The school-morning sweep does the same after it is turned off');
+
+-- The job itself, which nobody signed in runs and which picks no district first
+reset role; insert into class_last_opened (class, student, last_day) values (:'cls', :'AVA', _access_today());
+select set_config('k12.org', '', false), who(null); select learning_sweep_all() is not null as x \gset
+select set_config('k12.org', :'ORG', false); select t_ok((select count(*) from class_last_opened) = 0, 'and the job that goes through every district reaches this one');

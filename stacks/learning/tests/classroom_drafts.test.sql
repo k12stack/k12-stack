@@ -62,3 +62,6 @@ select save_quiz(:'cls', 'From a draft', '[{"kind": "true_false", "prompt": "Riv
 reset role; select t_ok((select ai_drafted from assignments where id = :'z') and (select items::text !~ '"ai"' from quizzes where assignment = :'z'), 'A quiz the teacher saved from a draft says how it began');
 update organizations set kind = 'demo' where id = current_org();
 set role authenticated; select t_ok(teacher_draft_ready() ->> 'why' = 'Not connected in this demo.' and pg_temp.ask('quiz', :'quiz') ->> 'reason' = 'Not connected in this demo.', 'The demo says it is not connected, and doesn''t pretend');
+
+reset role; select set_config('k12.org', :'ORG', false);
+select t_ok(_draft_no_names('bo helped her. She will improve.', :'cls', :'AVA') = 'the student helped her. She will improve.', 'In feedback a classmate''s first name is taken out however it is typed');

@@ -99,9 +99,10 @@ begin
     w := regexp_match(p_body, '^Bus (.+?) is running about (\S+) minutes late\. It last reported at (\S+) ([AP])M\.'); if w is null then return null; end if;
     s := format('El autobús %s va tarde', w[1]);
     b := format(E'El autobús %s va unos %s minutos tarde. Su último reporte fue a las %s %s. m.\n\nLa tarjeta de su hijo en el portal para familias muestra el autobús cuando se acerca.', w[1], w[2], w[3], lower(w[4]));
+  elsif p_kind = 'class_notice' and p_subject = 'News from school' then s := 'Noticias de la escuela'; b := 'Hay algo nuevo de la escuela. Abra K12 Stack.';
   else return null; end if;
   return array[s, b, case p_label when 'Read it' then 'Leerlo' when 'Open the family portal' then 'Abrir el portal para familias' when 'Review and sign' then 'Revisar y firmar'
-    when 'Register for the family portal' then 'Registrarse en el portal para familias' when 'Open K12 Stack' then 'Abrir K12 Stack' else p_label end];
+    when 'Register for the family portal' then 'Registrarse en el portal para familias' when 'Open K12 Stack' then 'Abrir K12 Stack' when 'Open it' then 'Abrirlo' else p_label end];
 end $$;
 select pg_temp.swap('_queue_email(text,uuid,text,text,text,text,text,text,text)', $x$lim int; id_ uuid;$x$, $x$lim int; id_ uuid; es text[];$x$);
 select pg_temp.swap('_queue_email(text,uuid,text,text,text,text,text,text,text)', $x$  insert into email_outbox ($x$, $x$  if exists (select 1 from guardians g where lower(g.email) = lower(trim(p_to)) and g.language = 'es' and g.org_id = o.id) then

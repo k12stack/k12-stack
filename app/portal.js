@@ -664,7 +664,7 @@ async function studentPortal(d, inner, id) {
   if (!s) {
     shell(d, `<section class="hero"><div class="eyebrow">${esc(d.district)}</div><h1>Students</h1>
       <p>Your to-do list across every class, turning in work, and your grades.</p>${signInBox('Sign in with your school account.')}</section>`);
-    const w = await rpc('public_student_sign_in', { p_district: d.slug }).catch(() => null);
+    const w = await rpc('public_sign_in_ways', { p_district: d.slug }).catch(() => null);
     return wireSignIn(() => studentPortal(d, inner, id), w?.on ? w.ways : null);
   }
   if (!visitor) try { await rpc('link_student_account', { p_district: d.slug }); } catch { /* shown below */ }

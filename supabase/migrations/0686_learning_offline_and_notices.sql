@@ -97,7 +97,10 @@ begin
   select * into s from submissions where assignment = a.id and student = me for update;
   st := _work_state(a.id, me);
   -- The first try got here and its answer was lost on the way back: that is this work, not somebody else's
-  if s.state = 'submitted' and coalesce(s.body, '') = coalesce(p_body, '') and s.submitted_at >= p_said_at - interval '10 minutes' and (p_files is null or jsonb_array_length(p_files) = jsonb_array_length(s.files)) then
+  if s.state = 'submitted' and coalesce(s.body, '') = coalesce(p_body, '') and s.submitted_at >= p_said_at - interval '10 minutes'
+     and (p_note is null or coalesce(trim(p_note), '') = coalesce(s.note, '')) and (p_links is null or _web_links(p_links) = s.links)
+     and (p_files is null or (select array_agg(x ->> 'sha256' order by x ->> 'sha256') from jsonb_array_elements(_work_files(p_files, a.id, me)) x) is not distinct from (select array_agg(x ->> 'sha256' order by x ->> 'sha256') from jsonb_array_elements(s.files) x)
+          and jsonb_array_length(coalesce(_work_files(p_files, a.id, me), '[1]')) = jsonb_array_length(s.files)) then
     r := jsonb_build_object('allowed', true, 'submitted_at', s.submitted_at, 'late', s.late, 'receipt', left(s.receipt, 12), 'attempt', s.attempt, 'already', true);
     insert into work_sent_later (mark, kind, assignment, student, said_at, answer) values (p_mark, 'work', a.id, me, p_said_at, r);
     return r;
@@ -388,8 +391,9 @@ begin
   end loop;
   return n;
 end $$;
+-- As the database's own timer, which sees every district (0680); each one's notices are made inside it
 create function class_notices_run_all() returns int
-language plpgsql security definer set search_path = public as $$
+language plpgsql security invoker set search_path = public as $$
 declare o uuid; n int := 0;
 begin
   -- A visitor's own copy of the demo is not swept: nothing happens in it that its visitor did not do

@@ -235,6 +235,11 @@ create function _access_where(p_kind text, p_title text) returns text language s
   select case p_kind when 'page' then 'On the page "' || p_title || '"' when 'work' then 'In the directions for "' || p_title || '"' when 'quiz' then 'In the quiz "' || p_title || '"' when 'question' then 'In ' || p_title when 'intro' then 'In the welcome words' else p_title end
 $$;
 
+-- A file from Drive, OneDrive or Canva isn't added to one class's copy of a district test either
+select pg_temp.swap('attach_cloud_file(text,uuid,text,jsonb)', $x$  update assignments set links = links || jsonb_build_array(link) where id = p_id;$x$,
+  $x$  if _district_lock(a.id) is not null then return jsonb_build_object('allowed', false, 'reason', _district_lock(a.id)); end if;
+    update assignments set links = links || jsonb_build_array(link) where id = p_id;$x$);
+
 -- One press: put the headings in order and the capitals as sentences, in what is saved now
 create function fix_class_words(p_kind text, p_id uuid) returns jsonb language plpgsql security definer set search_path = public as $$
 declare c uuid; was text; now_ text;
@@ -245,6 +250,7 @@ begin
     when 'update' then select class, body into c, was from class_updates where id = p_id and removed_at is null for update;
     else null; end case;
   if c is null or not _teaches(c) then return refuse('learning.words.fix', 'Only the class''s teachers change what is on its page.', p_id::text); end if;
+  if p_kind in ('work', 'quiz') and _district_lock(p_id) is not null then return jsonb_build_object('allowed', false, 'reason', _district_lock(p_id)); end if;
   now_ := _access_fixed(was);
   if now_ is not distinct from was then return jsonb_build_object('allowed', false, 'reason', 'Nothing here can be put right by itself any more. Open it to change the words.'); end if;
   case p_kind when 'intro' then update classes set intro = now_ where id = p_id; when 'page' then update class_items set body = now_, updated_at = now() where id = p_id; when 'update' then update class_updates set body = now_ where id = p_id;
@@ -348,6 +354,11 @@ select pg_temp.swap('quiz_editor(uuid)', $x$'show', z.show,$x$, $x$'show', z.sho
 select pg_temp.swap('preview_quiz(uuid)', $x$'minutes', z.minutes,$x$, $x$'minutes', z.minutes, 'read_aloud', not z.read_aloud_off,$x$);
 select pg_temp.swap('copy_class(uuid,uuid,integer)', $x$      n_quiz := n_quiz + 1;$x$, $x$      update quizzes set read_aloud_off = z.read_aloud_off where assignment = na;
       n_quiz := n_quiz + 1;$x$);
+-- A district test and a master course carry it to every class, and a class that only differs here differs
+select pg_temp.swap('_district_give(uuid,numeric)', 'z.show, z.code);', 'z.show, z.code); update quizzes set read_aloud_off = z.read_aloud_off where assignment = nid;');
+select pg_temp.swap('_district_sync(uuid,boolean)', 'show = z.show, code = z.code,', 'show = z.show, read_aloud_off = z.read_aloud_off, code = z.code,');
+select pg_temp.swap('_master_put(uuid,uuid,uuid,uuid,text)', 'code = excluded.code, updated_at = now();', 'code = excluded.code, updated_at = now(); update quizzes set read_aloud_off = z.read_aloud_off where assignment = na;');
+select pg_temp.swap('_item_said(class_items)', 'z.shuffle_choices, z.show, z.code,', 'z.shuffle_choices, z.show, z.code, z.read_aloud_off,');
 select pg_temp.swap('_quiz_results_body(uuid)', $x$        'extra_time', ($x$, $x$        'read_aloud', exists (select 1 from class_read_aloud x where x.class = a.class and x.student = s.id),
         'extra_time', ($x$);
 

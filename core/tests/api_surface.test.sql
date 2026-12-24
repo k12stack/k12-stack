@@ -45,7 +45,7 @@ begin
     ('public_signature_send_code(p_token text)'),
     ('public_signature_submit(p_token text, p_values jsonb)'),
     ('public_signature_verify(p_district text, p_sha256 text)'),
-    ('public_student_sign_in(p_district text)'),
+    ('public_sign_in_ways(p_district text)'),
     ('public_submit_reference(p_token uuid, p_responses jsonb, p_decline boolean)');
   select string_agg(sig, ', ') into added from (
     select p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')' as sig
@@ -1372,7 +1372,7 @@ begin
     ('public_signature_send_code(p_token text)'),
     ('public_signature_submit(p_token text, p_values jsonb)'),
     ('public_signature_verify(p_district text, p_sha256 text)'),
-    ('public_student_sign_in(p_district text)'),
+    ('public_sign_in_ways(p_district text)'),
     ('public_submit_reference(p_token uuid, p_responses jsonb, p_decline boolean)'),
     ('publish(p_name text, p_payload jsonb, p_caused_by bigint)'),
     ('publish_agenda(p_meeting uuid, p_note text)'),

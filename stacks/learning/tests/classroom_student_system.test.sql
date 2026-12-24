@@ -193,8 +193,8 @@ create function pg_temp.token(p_providers text, p_method text) returns void lang
 select who(:'TCH'); select t_ok(not t_allowed(save_student_sign_in(true, true)), 'A teacher can''t change how students sign in');
 select who(:'ARCH'); select t_ok(not t_allowed(save_student_sign_in(true, false, false, false, false, false)) and not t_allowed(save_student_sign_in(true, true, false, false, false, false, 'Our schools')), 'At least one way, and a whole one');
 select t_ok(t_allowed(save_student_sign_in(true, false, false, true, false, false, 'Our schools', 'our-schools')), 'Clever, and the district''s own service');
-select t_ok(public_student_sign_in('district') -> 'ways' = '[{"id":"own","label":"Our schools","provider":"custom:our-schools"},{"id":"clever","label":"Clever","provider":"custom:clever"}]', 'The buttons a student sees');
-select t_ok(has_function_privilege('anon', 'public_student_sign_in(text)', 'execute') and (select bool_and(not has_function_privilege('anon', p.oid, 'execute')) from pg_proc p where p.proname in ('send_grades', 'grade_file', 'grades_start', 'class_lists_start', 'save_student_system', 'decide_class_lists')), 'which anyone may ask before signing in, and nothing else here');
+select t_ok(public_sign_in_ways('district') -> 'ways' = '[{"id":"own","label":"Our schools","provider":"custom:our-schools"},{"id":"clever","label":"Clever","provider":"custom:clever"}]', 'The buttons a student sees');
+select t_ok(has_function_privilege('anon', 'public_sign_in_ways(text)', 'execute') and (select bool_and(not has_function_privilege('anon', p.oid, 'execute')) from pg_proc p where p.proname in ('send_grades', 'grade_file', 'grades_start', 'class_lists_start', 'save_student_system', 'decide_class_lists')), 'which anyone may ask before signing in, and nothing else here');
 select who(:'SA'); select pg_temp.token('google', 'oauth');
 select t_ok(link_student_account('district') ->> 'linked' = 'false' and link_student_account('district') ->> 'reason' ~ 'Our schools or Clever', 'Google isn''t one of them, and it says what is');
 select pg_temp.token('custom:our-schools,email', 'otp');

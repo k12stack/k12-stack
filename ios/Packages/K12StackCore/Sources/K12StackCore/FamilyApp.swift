@@ -355,7 +355,7 @@ public enum FamilyApp {
         }
     }
 
-    /// The ways the district lists for its students (public_student_sign_in), or nil when it lists none and every way that is on works.
+    /// The ways the district lists for its students (public_sign_in_ways), or nil when it lists none and every way that is on works.
     public static func signInWays(_ json: JSONValue) -> [SignInWay]? {
         guard json["on"]?.bool == true else { return nil }
         return (json["ways"]?.array ?? []).compactMap { way in

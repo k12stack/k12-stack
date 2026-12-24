@@ -363,6 +363,7 @@ begin
   select * into c from class_copies where id = i.copy;
   return coalesce(mine, '[]') || jsonb_build_array(jsonb_build_object('label', c.source_name, 'url', i.url, 'provider', c.provider, 'copy', i.id));
 end $$;
+select pg_temp.swap('submit_work_later(uuid,text,timestamptz,text,text,jsonb,jsonb,text,timestamptz,boolean)', '_web_links(p_links) = s.links', '_with_copy(_web_links(p_links), a.id, me) = s.links');
 select pg_temp.swap('submit_work(uuid,text,jsonb,jsonb,text)', $x$  if is_late and not fixing and not a.late_allowed then$x$, $x$  l := _with_copy(coalesce(l, s.links), a.id, me);
   if is_late and not fixing and not a.late_allowed then$x$);
 select pg_temp.swap('_work_detail(uuid,uuid,text)', $x$'viewer', p_viewer,$x$, $x$'viewer', p_viewer, 'copy', _copy_json(a, p_student, p_viewer),$x$);

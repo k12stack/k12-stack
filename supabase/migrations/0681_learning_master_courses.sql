@@ -76,6 +76,14 @@ revoke all on master_courses, class_follows, followed_parts from authenticated, 
 -- ===========================================================================
 -- 1. What a thing says, as a fingerprint
 -- ===========================================================================
+-- When a unit was named, so a new name waits for Send like everything else
+alter table class_units add column named_at timestamptz not null default now();
+create function _unit_named() returns trigger language plpgsql set search_path = public as $$
+begin
+  if (new.title, new.summary) is distinct from (old.title, old.summary) then new.named_at := now(); end if;
+  return new;
+end $$;
+create trigger unit_named before update on class_units for each row execute function _unit_named();
 -- Ids are written as the TEKS code, the bank or the material they stand for, so a private copy of the demo reads the same (0403)
 create or replace function _said(j jsonb) returns text language plpgsql stable security definer set search_path = public as $$
 declare t text := coalesce(j, 'null')::text; x text; w text;
@@ -124,7 +132,7 @@ create or replace function _master_plan(p_master uuid, p_class uuid default null
 language sql stable security definer set search_path = public set jit = off as $$
   with f as materialized (select w.class from class_follows w join classes c on c.id = w.class and c.status = 'active' where w.master = p_master and w.stopped_at is null and (p_class is null or w.class = p_class)),
   m as materialized (
-    select 'unit'::text kind, u.title, (row_number() over (order by u.position, u.created_at))::int ord, u.id from_id, _unit_said(u) print, null::timestamptz changed_at, null::text why from class_units u where u.class = p_master
+    select 'unit'::text kind, u.title, (row_number() over (order by u.position, u.created_at))::int ord, u.id from_id, _unit_said(u) print, u.named_at changed_at, null::text why from class_units u where u.class = p_master
     union all
     select coalesce(nullif(a.kind, 'work'), i.kind), coalesce(a.title, i.title), 1000 * coalesce(u.position, 0) + 100000 + i.position, i.id, _item_said(i), _item_changed(i), _item_blocked(i)
       from class_items i left join assignments a on a.id = i.assignment left join class_units u on u.id = i.unit where i.class = p_master),
@@ -210,6 +218,9 @@ begin
     if r.what in ('change', 'remove') then
       select * into p from followed_parts where id = r.part;
       continue when p.id is null or p.item is not null and (select _item_begun(i) or _item_said(i) <> p.sent from class_items i where i.id = p.item) or p.unit is not null and (select _unit_said(u) <> p.sent from class_units u where u.id = p.unit);
+      -- Posted since the plan was made: students have it, so it stays
+      continue when r.what = 'remove' and (exists (select 1 from class_items i left join assignments a on a.id = i.assignment where i.id = p.item and case when i.kind = 'work' then a.status <> 'draft' else i.published end)
+        or exists (select 1 from class_units u where u.id = p.unit and u.published));
     end if;
     if r.what = 'remove' then
       begin

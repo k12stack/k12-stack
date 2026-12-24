@@ -866,7 +866,7 @@ select pg_temp.swap('student_app()', $x$'reason', 'This sign-in isn''t linked to
   $x$'reason', coalesce(_student_way_refusal(), 'This sign-in isn''t linked to a student account. Use your school email, or ask your campus office.'))$x$);
 
 -- The buttons a student is shown, before anyone signs in: a district's name for its own service and nothing else about it
-create function public_student_sign_in(p_district text) returns jsonb language plpgsql security definer set search_path = public as $$
+create function public_sign_in_ways(p_district text) returns jsonb language plpgsql security definer set search_path = public as $$
 declare o record; w student_sign_in;
 begin
   select * into o from _hire_orgs(p_district) limit 1;
@@ -1131,12 +1131,12 @@ select _register_app_screen('core', 'Connections', 'Core', 'Connections', 'arrow
 do $$ declare f regprocedure; svc text[] := array['student_system_keys_put', 'student_links_due', 'class_lists_start', 'class_lists_rows', 'class_lists_done', 'grades_start', 'grades_done'];
   open_ text[] := array['save_student_system', 'student_system_state', 'student_system_may_key', 'ask_class_lists', 'decide_class_lists', 'match_in_student_system', 'send_grades', 'decide_grade_send', 'grade_file', 'try_sample_class_lists', 'save_student_sign_in'];
 begin
-  for f in select oid::regprocedure from pg_proc where pronamespace = 'public'::regnamespace and proname = any (svc || open_ || array['public_student_sign_in', '_link', '_link_name', '_link_sample', '_own_student_system', '_link_shut', '_rosters_office', '_links_waiting', '_links_kick', 'student_links_run_all', '_roster_keep', '_roster_take', '_roster_date',
+  for f in select oid::regprocedure from pg_proc where pronamespace = 'public'::regnamespace and proname = any (svc || open_ || array['public_sign_in_ways', '_link', '_link_name', '_link_sample', '_own_student_system', '_link_shut', '_rosters_office', '_links_waiting', '_links_kick', 'student_links_run_all', '_roster_keep', '_roster_take', '_roster_date',
       '_roster_match', '_roster_kind', '_roster_compare', '_roster_apply', '_roster_decide', '_links_tell', '_class_periods', '_period_items', '_send_lines', '_each_score', '_send_mark', '_sends_office', '_grades_way', '_share_grades_out', '_send_one', '_or_id', '_log_grades_out', '_cell_text', '_csv_file', '_student_way_name', '_student_way_refusal',
       '_change_words', '_pull_section', '_pull_page', '_send_page', '_decide_acts', '_send_row', '_file_section', '_student_links_screen', 'learning_student_links_screen', 'learning_grades_todo', '_student_system_core']) loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     if split_part(f::text, '(', 1) = any (open_) then execute format('grant execute on function %s to authenticated', f); end if;
-    if split_part(f::text, '(', 1) = 'public_student_sign_in' then execute format('grant execute on function %s to anon, authenticated', f); end if;
+    if split_part(f::text, '(', 1) = 'public_sign_in_ways' then execute format('grant execute on function %s to anon, authenticated', f); end if;
     if split_part(f::text, '(', 1) = any (svc) and exists (select 1 from pg_roles where rolname = 'service_role') then execute format('grant execute on function %s to service_role', f); end if;
   end loop;
 end $$;

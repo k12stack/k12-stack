@@ -37,11 +37,12 @@ end $$;
 
 -- The names of everyone in a class taken out of a teacher's words, before the shared filter looks for the rest. A first name alone is
 -- matched as it is spelled, since "will" and "grace" are words too; a full name, and the name of the student the feedback is for, any way.
+-- Feedback is about children, so there every first name goes any way but those that are everyday words.
 create function _draft_no_names(p_text text, p_class uuid, p_student uuid default null) returns text
 language plpgsql stable security definer set search_path = public as $$
 declare r record; out_ text := p_text;
 begin
-  for r in select w.n, w.loose from (select trim(x.n) n, bool_or(s.id = p_student or x.n ~ ' ') loose from class_enrollments e join students s on s.id = e.student, lateral (select unnest(array[s.first_name || ' ' || s.last_name, s.last_name || ', ' || s.first_name, s.first_name, s.last_name]) n) x where e.class = p_class group by trim(x.n)) w
+  for r in select w.n, w.loose from (select trim(x.n) n, bool_or(s.id = p_student or x.n ~ ' ' or p_student is not null and not lower(trim(x.n)) = any ('{will,may,grace,hope,faith,joy,mark,art,rose,drew,sky,april,june,august,summer,autumn,dawn,eve,pat,sue,bill,frank,jack,chase,hunter,miles,page,paige,king,young,brown,green,white,black,long,short,cook,baker,price,day,bell,wood,stone,hill,fields,rice,love,best,good,wise,rich,little,small}'::text[])) loose from class_enrollments e join students s on s.id = e.student, lateral (select unnest(array[s.first_name || ' ' || s.last_name, s.last_name || ', ' || s.first_name, s.first_name, s.last_name]) n) x where e.class = p_class group by trim(x.n)) w
             where length(w.n) > 1 order by length(w.n) desc loop
     out_ := regexp_replace(out_, '\m' || regexp_replace(r.n, '([^[:alnum:][:space:]])', '\\\1', 'g') || '\M', 'the student', case when r.loose then 'gi' else 'g' end);
   end loop;

@@ -314,6 +314,9 @@ begin
   return n;
 end $$;
 select pg_temp.swap('quiz_time_sweep_all()', 'n := n + _quiz_time_sweep();', 'n := n + _quiz_time_sweep() + _district_sweep();');
+-- It goes through every district, and k12_app sees none before one is chosen. So the list is read as whoever runs the job (the
+-- database's own timer, which nobody signed in can be), and each district's work still runs as k12_app inside that district.
+alter function quiz_time_sweep_all() security invoker;
 
 -- From one class: gone when nobody has started it; otherwise it stays as that teacher's own quiz and leaves the district's results
 create or replace function take_back_district_test(p_test uuid, p_class uuid) returns jsonb
@@ -332,13 +335,17 @@ end $$;
 
 create or replace function release_district_results(p_test uuid) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare t district_tests; n int; wait_ int;
+declare t district_tests; n int; wait_ int; last_ timestamptz;
 begin
   select * into t from district_tests where id = p_test for update;
   if t.id is null or not _writes_curriculum() then return _district_refuse('learning.district_test.release', p_test::text); end if;
   if t.given_at is null then return jsonb_build_object('allowed', false, 'reason', 'No class has this test yet.'); end if;
   if t.released_at is not null then return jsonb_build_object('allowed', false, 'reason', 'Results are already released.'); end if;
   if t.closes_at > now() then return jsonb_build_object('allowed', false, 'reason', format('The test is open until %s. Release results after that, so no class sees them early.', _gc_when(t.closes_at))); end if;
+  -- Releasing shows the right answers, so students a teacher gave more days finish first
+  select count(distinct o.student), max(o.due_at) into n, last_ from district_test_copies c join assignment_overrides o on o.assignment = c.assignment join classes k on k.id = c.class
+   where c.test = t.id and k.status = 'active' and o.due_at > now() and _enrolled(c.class, o.student) and not exists (select 1 from quiz_attempts x where x.assignment = c.assignment and x.student = o.student and x.submitted_at is not null);
+  if n > 0 then return jsonb_build_object('allowed', false, 'reason', format('%s more days, until %s. Release results after that, so nobody sees the answers early.', _n_words(n, 'student has', 'students have'), _gc_when(last_))); end if;
   select count(*) into wait_ from quiz_attempts x join district_test_copies c on c.assignment = x.assignment where c.test = t.id and x.submitted_at is not null and x.waiting > 0;
   update district_tests set released_at = now(), released_by = current_person_id() where id = t.id;
   update assignments x set grades_released_at = coalesce(x.grades_released_at, now()) from district_test_copies c where c.test = t.id and x.id = c.assignment;
@@ -353,6 +360,8 @@ create or replace function put_away_district_test(p_test uuid) returns jsonb
 language plpgsql security definer set search_path = public as $$
 begin
   if not _writes_curriculum() then return _district_refuse('learning.district_test.save', p_test::text); end if;
+  if exists (select 1 from district_tests t join district_test_copies c on c.test = t.id where t.id = p_test and t.given_at is not null and t.released_at is null and t.closes_at <= now()) then
+    return jsonb_build_object('allowed', false, 'reason', 'Release the results first. Students can''t see them once the test is put away.'); end if;
   update district_tests set put_away_at = now(), giving = false where id = p_test and put_away_at is null and (given_at is null or closes_at <= now());
   if not found then return jsonb_build_object('allowed', false, 'reason', 'A test that classes still have open stays on the list.'); end if;
   perform write_audit('learning.district_test.save', 'Allowed', format('test %s put away', p_test));
@@ -434,7 +443,8 @@ select pg_temp.swap('_quiz_results_body(uuid)', $x$select n from jsonb_array_ele
 -- 7. Results
 -- ===========================================================================
 -- Counts and averages over the classes asked for. p_hide: hide a group with fewer than 5 marked papers, and the next smallest
--- when what is left out would otherwise be plain from the total. Excused students are in none of it. Not p_deep: the groups alone.
+-- when what is left out would otherwise be plain from the total. A paper still waiting for a mark is then in no question's
+-- figures either, since it isn't in that count of 5. Excused students are in none of it. Not p_deep: the groups alone.
 create or replace function _district_results(p_test uuid, p_classes uuid[], p_by text, p_hide boolean, p_deep boolean default true) returns jsonb
 language sql stable security definer set search_path = public set jit = off as $$
   with cp as materialized (select d.assignment, d.class, k.campus, k.name, r.name campus_name, z.keep, z.items, a.status
@@ -453,7 +463,7 @@ language sql stable security definer set search_path = public set jit = off as $
             left join (select case p_by when 'campus' then campus else class end id, sum(n) n from due group by 1) d on d.id = k.id),
   shown as (select g.*, coalesce(sum(marked) over (order by marked, id rows between unbounded preceding and 1 preceding), 0) before from grp g),
   q as materialized (select t.assignment, t.student, x.q, coalesce(x.q ->> 'from', x.q ->> 'id') k, t.answers -> (x.q ->> 'id') ans, (t.marks -> (x.q ->> 'id') ->> 'points')::numeric got, (x.q ->> 'points')::numeric pts
-             from tries t, jsonb_array_elements(t.paper) x(q) where x.q ->> 'kind' <> 'passage' and p_deep and (not p_hide or (select marked from tot) >= 5)),
+             from tries t, jsonb_array_elements(t.paper) x(q) where x.q ->> 'kind' <> 'passage' and p_deep and (not p_hide or t.waiting = 0 and (select marked from tot) >= 5)),
   said as materialized (select k, ans, count(*) n from q group by k, ans),
   ord as (select it ->> 'id' id, row_number() over (order by n) n from (select items from cp limit 1) z, jsonb_array_elements(z.items) with ordinality e(it, n) where it ->> 'kind' is distinct from 'passage'),
   qs as (select k, count(*) n, count(got) marked, avg(got / nullif(pts, 0)) p, (array_agg(q.q order by q.assignment, q.student))[1] q from q group by k)
@@ -604,7 +614,7 @@ begin
       || case when t.given_at is not null and t.released_at is null and t.closes_at <= now() then jsonb_build_array(_gc_a('release', 'Release results to students', 'release_district_results', jsonb_build_object('p_test', t.id), '[]',
           jsonb_build_object('confirm', 'Students and their families see their own results now. This can''t be taken back.' || case when (r ->> 'waiting')::int > 0 then format(' %s still waiting for a mark.', _n_words((r ->> 'waiting')::int, 'paper is', 'papers are')) else '' end, 'done', '{say}', 'style', 'primary'))) else '[]'::jsonb end
       || jsonb_build_array(_gc_a('days', case when t.opens_at is null then 'Choose the days' else 'Change the days' end, 'save_district_test_days', jsonb_build_object('p_test', t.id), _dt_day_fields(t), '{"title":"Days and scores","submit":"Save","done":"Saved."}'))
-      || case when t.given_at is null or t.closes_at <= now() then jsonb_build_array(_gc_a('away', 'Put it away', 'put_away_district_test', jsonb_build_object('p_test', t.id), '[]', '{"confirm":"Take this test off the list? Classes keep their copies and students keep their grades.","style":"destructive","done":"Put away."}')) else '[]'::jsonb end;
+      || case when t.given_at is null or t.closes_at <= now() and (t.released_at is not null or copies = 0) then jsonb_build_array(_gc_a('away', 'Put it away', 'put_away_district_test', jsonb_build_object('p_test', t.id), '[]', '{"confirm":"Take this test off the list? Classes keep their copies and students keep their grades.","style":"destructive","done":"Put away."}')) else '[]'::jsonb end;
     secs := jsonb_build_array(_gc_sec('The test', jsonb_build_array(
         _gc_row(jsonb_build_object('id', 'questions', 'title', 'Questions and rules', 'detail', concat_ws(' · ', _n_words(items, 'question', 'questions'), _fs_num(_quiz_points(z.items)) || ' points', case when z.minutes is not null then z.minutes || ' minutes' else 'No time limit' end,
             case when z.attempts is null then 'As many tries as they like' else _n_words(z.attempts, 'try', 'tries') end, case when z.code is not null then 'Start word: ' || z.code end), 'status', case when items = 0 then 'Write them' end, 'tone', case when items = 0 then 'warn' end,

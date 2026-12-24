@@ -127,11 +127,13 @@ begin
     select s.* into k from assignment_group_members m join submissions s on s.assignment = p_assignment and s.student = m.student
      where m.grp = p_to and not m.student = any (p_new) order by s.edits desc, s.updated_at desc limit 1;
   end if;
-  if r.id is not null and r.state <> 'submitted' and p_alone and _has_work(r) then
+  if r.id is not null and (r.state <> 'submitted' and p_alone or p_to is not null and k.id is null) and _has_work(r) then
     update submissions set put_aside = jsonb_build_object('body', r.body, 'files', r.files, 'links', r.links, 'note', r.note, 'at', now()) where id = r.id;
   end if;
   update work_comments set removed_at = now() where assignment = p_assignment and student = p_student and batch is not null and removed_at is null;
   if k.id is null then
+    -- Alone again after the group turned it in: what they turned in stays theirs
+    if p_to is null and r.attempt > 0 then return; end if;
     if r.id is not null then update submissions set body = null, files = '[]', links = '[]', note = null, state = 'draft', redo = false, returned_note = null, edits = 0, changed_by = null, turned_in_by = null,
       submitted_at = null, receipt = null, late = false, late_at = null, updated_at = now() where id = r.id; end if;
     return;
@@ -317,9 +319,9 @@ select pg_temp.swap('learning_file_access(text,boolean)', $x$    if f.voice and 
     if f.student is not null then return coalesce(f.student = current_student_id(), false) or _portal_may(f.student, 'grades'); end if;$x$,
 $x$    -- A recording: whoever has the comment it is on, once they can read it
     if f.voice then return exists (select 1 from work_comments w where w.audio = f.id and w.removed_at is null and _comments_shown(f.assignment, w.student) and (w.student = current_student_id() or _portal_may(w.student, 'grades'))); end if;
-    -- Work: the student who added it, whoever holds the group's work it is on, and the family of either
+    -- Work: the student who added it, whoever holds the group's work it is on (still, when the groups are gone), and the family of either
     if f.student is not null then return coalesce(f.student = current_student_id(), false) or _portal_may(f.student, 'grades')
-      or exists (select 1 from assignments ga join submissions s on s.assignment = ga.id where ga.id = f.assignment and ga.group_work and (s.student = current_student_id() or _portal_may(s.student, 'grades')) and _work_has(ga.id, s.student, f.id)); end if;$x$);
+      or exists (select 1 from assignments ga join submissions s on s.assignment = ga.id where ga.id = f.assignment and (s.student = current_student_id() or _portal_may(s.student, 'grades')) and _work_has(ga.id, s.student, f.id)); end if;$x$);
 select pg_temp.swap('add_work_comment(uuid,uuid,text,uuid,integer,numeric,numeric,boolean)', $x$not exists (select 1 from learning_files where id = p_file and assignment = a.id and student = p_student)$x$, $x$not _work_has(a.id, p_student, p_file)$x$);
 select pg_temp.swap('add_work_comment(uuid,uuid,text,uuid,integer,numeric,numeric,boolean)', $x$  if p_keep and$x$, $x$  -- On group work one comment is on every member's copy
   if _group_of(a.id, p_student) is not null then

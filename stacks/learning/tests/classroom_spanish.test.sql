@@ -58,3 +58,5 @@ select t_ok((select subject from email_outbox where to_email = 'someone.else@exa
 -- Every email to a family that has a Spanish wording is still written the way this expects
 select t_ok((select prosrc from pg_proc where proname = 'send_progress_notices') ~ 'Please review it and sign in the family portal%s\. ' and (select prosrc from pg_proc where proname = '_send_family_welcome') ~ 'has set up your family portal account%s\. Register with this email address \(%s\)'
   and (select prosrc from pg_proc where proname = '_tr_check_late') ~ 'minutes late. It last reported at ', 'The English these are read from has not changed');
+
+select t_ok((_family_email_spanish('class_notice', 'News from school', _cn_outside('family'), 'Open it'))[2] ~ 'Hay algo nuevo' and (_family_email_spanish('class_notice', 'News from school', 'x', 'Open it'))[3] = 'Abrirlo', 'A notice about classes is in Spanish for a family that reads Spanish');

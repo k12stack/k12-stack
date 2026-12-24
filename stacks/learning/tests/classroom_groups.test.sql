@@ -203,3 +203,24 @@ select save_assignment(:'cls', 'Alone first', 'x', 'Daily work', 10, null, curre
 select who(:'SA'); select submit_work(:'w4', 'mine'); select who(:'TCH');
 select t_ok(set_assignment_groups(:'w4', jsonb_build_array(jsonb_build_object('students', jsonb_build_array(:'AVA', :'BO')))) ->> 'reason' ~ 'Ava Sample already turned this in alone', 'Work already turned in alone isn''t made the group''s');
 select t_ok(set_assignment_students(:'w3', array[:'AVA', :'BO', :'CY']::uuid[]) ->> 'allowed' = 'true' and not exists (select 1 from information_schema.role_table_grants where table_name in ('assignment_groups', 'assignment_group_members') and grantee in ('anon', 'authenticated')), 'Who gets it still works, and nobody reads the tables themselves');
+
+-- ===== Out of a group that turned it in, and no groups at all =====
+select save_assignment(:'cls', 'Two of us', 'x', 'Daily work', 10, null, current_date + 3, '{}', true) ->> 'id' as w5 \gset
+select set_assignment_groups(:'w5', jsonb_build_array(jsonb_build_object('students', jsonb_build_array(:'AVA', :'BO')), jsonb_build_object('students', jsonb_build_array(:'CY'))));
+select who(:'SA'); select put_file('plan.pdf', 'plan five', 100, :'w5', null) as p5 \gset
+select submit_work(:'w5', 'Our words', ids(:'p5'));
+select who(:'TCH');
+select g ->> 'id' as g5 from jsonb_array_elements(pg_temp.grps(:'w5')) g where jsonb_array_length(g -> 'students') = 2 \gset
+select g ->> 'id' as g6 from jsonb_array_elements(pg_temp.grps(:'w5')) g where jsonb_array_length(g -> 'students') = 1 \gset
+select t_ok(t_allowed(set_assignment_groups(:'w5', jsonb_build_array(jsonb_build_object('id', :'g5', 'students', jsonb_build_array(:'AVA')), jsonb_build_object('id', :'g6', 'students', jsonb_build_array(:'CY'))))), 'Bo leaves a group that turned it in');
+select t_ok(student_work(:'w5', :'BO')::text ~ 'Our words', 'and keeps what he turned in');
+select who(:'SB'); select t_ok(pg_temp.reads(:'p5'), 'with the file in it');
+select who(:'TCH');
+select save_assignment(:'cls', 'Not started', 'x', 'Daily work', 10, null, current_date + 3, '{}', true) ->> 'id' as w6 \gset
+select set_assignment_groups(:'w6', jsonb_build_array(jsonb_build_object('students', jsonb_build_array(:'AVA', :'BO'))));
+select who(:'SA'); select put_file('plan.pdf', 'plan six', 100, :'w6', null) as p6 \gset
+select save_draft(:'w6', 'Ours', ids(:'p6'));
+select who(:'TCH'); select t_ok(t_allowed(set_assignment_groups(:'w6', null)), 'No groups after all');
+select who(:'SB'); select t_ok(pg_temp.reads(:'p6'), 'Bo still opens the file in the copy he keeps');
+select who(:'GB'); select t_ok(pg_temp.reads(:'p6'), 'and so does his family');
+select who(:'SC'); select t_ok(not pg_temp.reads(:'p6'), 'Nobody else does');

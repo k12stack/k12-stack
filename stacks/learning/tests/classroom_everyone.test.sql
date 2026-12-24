@@ -94,3 +94,21 @@ reset role;
 select t_ok((select count(*) from learning_files where class = :'c2' and words ~ 'four regions') = 1 and (select has_text = false from learning_files where class = :'c2' and ext = 'pdf'), 'with its files'' words');
 select t_ok((select bool_and(read_aloud_off) from quizzes z join assignments a on a.id = z.assignment where a.class = :'c2'), 'and its reading quiz still isn''t read aloud');
 select t_ok(not has_table_privilege('authenticated', 'class_read_aloud', 'select') and not has_table_privilege('anon', 'class_read_aloud', 'select'), 'Nobody reads the list of who has it from the table');
+
+-- ===== A district test: not read aloud in every class, and its directions are the office's =====
+select set_config('k12.org', :'ORG', false);
+select id as math from courses where code = 'MATH3' \gset
+set role authenticated; select who(:'CNI');
+select create_district_test('Reading test', :'math') as made \gset
+select :'made'::jsonb ->> 'id' as dt, :'made'::jsonb ->> 'quiz' as dq \gset
+reset role; select class as dcls from assignments where id = :'dq' \gset
+set role authenticated; select who(:'CNI');
+select save_quiz(:'dcls', 'Reading test', '[{"kind": "true_false", "prompt": "Yes?", "answer": true, "points": 1}]', '{"read_aloud_off": true}', E'### first\n\nREAD THIS CAREFULLY NOW', null, null, null, true, :'dq') ->> 'allowed' as x \gset
+select save_district_test_days(:'dt', current_date - 1, '08:00', current_date + 5, '16:00');
+select t_ok(t_allowed(give_district_test(:'dt')), 'A district reading test is given');
+reset role; select c.assignment as copy_ from district_test_copies c where c.test = :'dt' and c.class = :'cls' \gset
+select t_ok((select bool_and(z.read_aloud_off) from quizzes z join district_test_copies c on c.assignment = z.assignment where c.test = :'dt'), 'and is read aloud in no class');
+update quizzes set read_aloud_off = false where assignment = :'dq'; select _district_sync(:'dq', false);
+select t_ok((select not bool_or(z.read_aloud_off) from quizzes z join district_test_copies c on c.assignment = z.assignment where c.test = :'dt'), 'until the office changes its mind');
+set role authenticated; select who(:'TCH');
+select t_ok(fix_class_words('quiz', :'copy_') ->> 'reason' ~ 'district test', 'A teacher''s "Fix it" doesn''t change one class''s copy');

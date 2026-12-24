@@ -97,3 +97,15 @@ select t_ok(add_work_comment_later(:'w1', :'AVA', 'note-00001', now(), 'Nice sta
 select who(:'TCH2'); select t_ok(not t_allowed(grade_work_later(:'w1', :'AVA', 'grade-0001', now(), now(), 1)) and not t_allowed(add_work_comment_later(:'w1', :'AVA', 'note-00001', now(), 'x')), 'Another teacher can''t send, or read what a mark answered');
 reset role;
 select t_ok(not has_table_privilege('authenticated', 'work_sent_later', 'select') and not has_function_privilege('authenticated', '_sent_before(text,text,uuid,uuid,uuid)', 'execute') and not has_function_privilege('anon', 'submit_work_later(uuid,text,timestamptz,text,text,jsonb,jsonb,text,timestamptz,boolean)', 'execute'), 'Nobody reads the list of marks');
+
+-- ===== Work is "already here" only when it is the same work =====
+set role authenticated; select who(:'TCH');
+select save_assignment(:'cls', 'Two files', 'x', 'Daily work', 10, null, current_date + 3, '{}', true) ->> 'id' as w9 \gset
+select who(:'SA');
+select put_file('rough.pdf', 'rough', 100, :'w9', null) as f1 \gset
+select put_file('final.pdf', 'final', 100, :'w9', null) as f2 \gset
+select submit_work(:'w9', null, ids(:'f1'), null, 'from me');
+select t_ok(submit_work_later(:'w9', 'work-same-1', now(), 'phone', null, ids(:'f2'), null, null, now()) ->> 'why' = 'already_in', 'Another file isn''t taken for the one that is there, so the phone keeps it');
+select t_ok(submit_work_later(:'w9', 'work-same-2', now(), 'phone', null, ids(:'f1'), '[{"label": "Mine", "url": "https://example.org/a"}]', null, now()) ->> 'why' = 'already_in', 'nor another link');
+select t_ok(submit_work_later(:'w9', 'work-same-3', now(), 'phone', null, ids(:'f1'), null, 'something else', now()) ->> 'why' = 'already_in', 'nor another note');
+select t_ok((submit_work_later(:'w9', 'work-same-4', now(), 'phone', null, ids(:'f1'), '[]', 'from me', now()) ->> 'already')::boolean, 'The same work is, and the phone can let its copy go');

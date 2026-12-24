@@ -31,7 +31,7 @@ export async function enabledProviders() {
   return enabled;
 }
 
-// The buttons. The first enabled provider is the primary one. ways: the ones a district's students use (0690, public_student_sign_in),
+// The buttons. The first enabled provider is the primary one. ways: the ones a district's students use (0690, public_sign_in_ways),
 // which can hold the district's own service; without it, every one this server knows.
 export async function providerButtons(ways = null) {
   const known = await enabledProviders(), list = ways ? ways.filter(w => w.id !== 'email').map(w => ({ ...PROVIDERS.find(p => p.id === w.id), id: w.id, label: w.label, provider: w.provider, custom: /^custom:/.test(w.provider) })) : PROVIDERS;

@@ -307,7 +307,7 @@ final class ServerTests: XCTestCase {
             "backup_overview",
             "reply_it_ticket", "close_my_ticket", "find_guides", "guides_for_request", "read_guide", "mark_guide", "guide_desk", "save_guide",
             "decide_guides", "retire_guide", "staff_directory", "save_staff_contact", "leave_out_of_directory", "my_links", "links_kept", "save_link",
-            "public_board_screen", "public_districts", "public_portals", "public_student_sign_in", "acknowledge_hold", "add_grievance_file", "add_hold_custodians",
+            "public_board_screen", "public_districts", "public_portals", "public_sign_in_ways", "acknowledge_hold", "add_grievance_file", "add_hold_custodians",
             "add_my_grievance_file", "approve_destruction", "approve_legal_change", "ask_trustee_question", "assign_grievance", "assign_legal_role",
             "board_paper", "cancel_destruction", "classify_records", "confirm_copy_destroyed", "decide_district_grievance", "end_legal_role",
             "enter_grievance", "enter_grievance_appeal", "execute_destruction", "extend_hold_scope", "file_closed_paper", "file_public_grievance",
@@ -340,7 +340,7 @@ final class ServerTests: XCTestCase {
         XCTAssertEqual(made.url?.path, "/rest/v1/rpc/public_board_screen")
         XCTAssertNil(made.value(forHTTPHeaderField: "Authorization"))
         XCTAssertNil(requests.publicRPC(.governance_app_screen, args: .null))
-        XCTAssertEqual(ServerCall.allCases.filter(\.isPublic), [.public_board_screen, .public_districts, .public_portals, .public_student_sign_in])
+        XCTAssertEqual(ServerCall.allCases.filter(\.isPublic), [.public_board_screen, .public_districts, .public_portals, .public_sign_in_ways])
         // A young child's view holds nobody's sign-in either (0692), and only its own two file services take it
         let child = try XCTUnwrap(requests.publicRPC(.public_picture_today, args: json(#"{"p_session": "s"}"#)))
         XCTAssertNil(child.value(forHTTPHeaderField: "Authorization"))

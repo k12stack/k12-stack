@@ -192,3 +192,32 @@ select who(:'SUPT');
 select t_ok(scr(:'test')::text ~ 'notice first', 'The superintendent sees the student records notice first');
 select acknowledge_record_notice('student') is not null as x \gset
 select t_ok(t_allowed(scr(:'test')) and scr(:'test') -> 'actions' = '[]' and not t_allowed(release_district_results(:'t2')), 'The superintendent reads it and changes nothing');
+
+-- ===== The job that goes through every district (nobody signed in, no district chosen) =====
+reset role;
+select set_config('k12.org', '', false), who(null);
+update district_tests set giving = true, closes_at = now() + interval '1 day' where id = :'t2';
+select t_ok((select count(*) from pg_proc where proname in ('quiz_time_sweep_all', 'learning_sweep_all', 'class_notices_run_all') and prosecdef) = 0, 'The jobs that go through every district read the list as the database''s own timer');
+select quiz_time_sweep_all() is not null as x \gset
+select set_config('k12.org', :'ORG', false);
+select t_ok(not (select giving from district_tests where id = :'t2'), 'and reach a district nobody chose for them');
+
+-- ===== One waiting paper isn't told by what is left out =====
+delete from quiz_attempts x using district_test_copies c where c.assignment = x.assignment and c.test = :'test' and c.class = :'cls' and x.student = :'AVA';
+insert into quiz_attempts (assignment, student, number, paper, answers, marks, score, possible, waiting, submitted_at, started_at)
+  select c.assignment, :'AVA', 99, '[{"id": "w1", "kind": "choice", "prompt": "Q", "points": 1}]', '{"w1": "a"}', '{"w1": {"points": 0}}', null, 1, 1, now(), now() from district_test_copies c where c.test = :'test' and c.class = :'cls';
+select t_ok((select count(*) from jsonb_array_elements(_district_results(:'test', null, 'campus', true) -> 'questions') q where q ->> 'id' = 'w1') = 0
+        and (select count(*) from jsonb_array_elements(_district_results(:'test', array[:'cls']::uuid[], 'class', false) -> 'questions') q where q ->> 'id' = 'w1') = 1, 'A paper still waiting for a mark is in no question the district sees, and in its own class''s');
+delete from quiz_attempts where number = 99;
+
+-- ===== Released before it is put away, and after the last student with more days =====
+update district_tests set given_at = now() - interval '9 days', released_at = null, closes_at = now() - interval '1 hour' where id = :'t2';
+select assignment as left_ from district_test_copies where test = :'t2' and class = :'cls2' \gset
+insert into assignment_overrides (assignment, student, due_at) values (:'left_', md5('kid2006')::uuid, now() + interval '3 days') on conflict do nothing;
+update assignment_overrides set due_at = now() + interval '3 days' where assignment = :'left_' and student = md5('kid2006')::uuid;
+delete from quiz_attempts where assignment = :'left_' and student = md5('kid2006')::uuid;
+set role authenticated; select who(:'CNI');
+select t_ok(put_away_district_test(:'t2') ->> 'reason' ~ 'Release the results first' and scr(:'t2')::text !~ 'Put it away', 'A closed test isn''t put away with its results still held');
+select t_ok(release_district_results(:'t2') ->> 'reason' ~ '^1 student has more days', 'and the answers wait for a student who has more days');
+reset role; update assignment_overrides set due_at = now() - interval '1 minute' where assignment = :'left_'; set role authenticated; select who(:'CNI');
+select t_ok(t_allowed(release_district_results(:'t2')) and t_allowed(put_away_district_test(:'t2')), 'Then both are allowed');

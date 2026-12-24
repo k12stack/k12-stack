@@ -101,6 +101,7 @@ begin$x$, $x$declare t record; n int := 0; eid uuid;
 begin
   perform _last_opened_sweep();$x$);
 select pg_temp.swap('learning_sweep_all()', $x$select distinct org_id from classes where status = 'active'$x$, $x$select org_id from classes where status = 'active' union select org_id from class_last_opened$x$);
+alter function learning_sweep_all() security invoker;     -- it goes through every district, so it runs as the database's own timer (0680)
 
 -- ===========================================================================
 -- 2. What the gradebook and the roll say, for every student in some classes at once

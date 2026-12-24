@@ -142,3 +142,20 @@ select t_ok(t_allowed(mc(:'m')) and mc(:'m') -> 'actions' = '[]' and not t_allow
 select who(:'CNI');
 select t_ok(t_allowed(put_away_master_course(:'m')) and mc(:'m') ->> 'title' is null and db('select count(*) from class_follows where stopped_at is null') = '0' and db(format('select count(*) from class_items where class = %L', :'cls3')) = '2', 'Put away, its classes keep everything and stop following');
 select t_ok((add_master_followers(:'m2') ->> 'added')::int = 3, 'and can follow another');
+
+-- ===== A new name waits for Send, and what was just posted stays =====
+select create_master_course('Math 3, second look', :'math') ->> 'id' as m3 \gset
+select save_unit(:'m3', 'Sent unit', 'x', true) ->> 'id' as v1 \gset
+select save_class_item(:'m3', 'page', 'Going page', :'v1', 'Words', p_published => true) ->> 'id' as v2 \gset
+reset role; delete from class_follows where class in (:'cls', :'cls2'); set role authenticated; select who(:'CNI');
+select add_master_followers(:'m3', 'c0000000-0000-0000-0000-000000000001') ->> 'added' as n \gset
+select t_ok(:n = 2 and t_allowed(send_master_changes(:'m3')), 'Two classes have it');
+select save_unit(:'m3', 'NOT READY YET', 'x', true) is not null as x \gset
+reset role; delete from class_follows where class = :'cls2'; set role authenticated; select who(:'TCH2');
+select t_ok(t_allowed(follow_master_course(:'cls2', :'m3')) and db(format('select count(*) from class_units where class = %L and title = ''NOT READY YET''', :'cls2')) = '0', 'A class that joins now doesn''t get the unit nobody sent');
+select who(:'CNI'); select remove_class_item(:'v2') is not null as x \gset
+reset role; select set_config('k12.org', :'ORG', false);
+select jsonb_agg(to_jsonb(x)) as plan from _master_plan(:'m3', :'cls') x where what = 'remove' \gset
+update class_items set published = true where class = :'cls' and title = 'Going page';
+select _master_send(:'cls', now(), :'plan') as n \gset
+select t_ok(:'plan' ~ 'remove' and exists (select 1 from class_items where class = :'cls' and title = 'Going page'), 'A page the teacher posted a moment ago isn''t removed');
