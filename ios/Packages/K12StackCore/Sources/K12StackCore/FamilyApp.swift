@@ -86,6 +86,8 @@ public enum FamilyApp {
         public var reason: String?
         public var name: String
         public var district: String
+        /// The language a parent keeps on their record (0597); nil for a student.
+        public var language: AppLanguage?
         public var children: [Child]
         /// The screens that are about no one child, or a student's own screens.
         public var screens: [Tab]
@@ -95,6 +97,7 @@ public enum FamilyApp {
             reason = GovernanceScreens.text(json["reason"])
             name = GovernanceScreens.text(json["name"]) ?? ""
             district = GovernanceScreens.text(json["district"]) ?? ""
+            language = GovernanceScreens.text(json["language"]).map { AppLanguage(code: $0) }
             children = (json["students"]?.array ?? []).compactMap { s in
                 guard let id = GovernanceScreens.text(s["id"]) else { return nil }
                 let name = GovernanceScreens.text(s["name"]) ?? "Student"
@@ -123,6 +126,9 @@ public enum FamilyApp {
         if stack == Kind.family.stack { out["p_student"] = GovernanceScreens.opt(student) }
         return .object(out)
     }
+
+    /// The language a parent picked, for their own record.
+    public static func languageArgs(_ language: AppLanguage) -> JSONValue { .object(["p_language": .string(language.rawValue)]) }
 
     /// The one notice, with no name, grade or amount in it. Nil when the server says there is nothing new.
     public static func notice(_ reply: JSONValue) -> (title: String, body: String)? {
@@ -246,6 +252,8 @@ public enum FamilyApp {
         public var keepsLast: Bool
         public var needsCode: Bool
         public var mayStart: Bool
+        /// False when the teacher turned reading aloud off because the quiz tests reading (0596).
+        public var readAloud: Bool
         public var whyNot: String?
         public var open: QuizTry?
         /// After lateness, which is what counts.
@@ -270,6 +278,7 @@ public enum FamilyApp {
             keepsLast = json["keep"]?.string == "latest"
             needsCode = json["needs_code"]?.bool ?? false
             mayStart = json["may_start"]?.bool ?? false
+            readAloud = json["read_aloud"]?.bool ?? true
             whyNot = LearningScreens.text(json["why_not"])
             open = QuizTry(json["open"])
             earned = json["grade"]?["score"]?.number
@@ -301,6 +310,7 @@ public enum FamilyApp {
             }
             out.append(minutes.map { "You have \($0) minutes from when you start. The clock keeps going if you leave, and your answers are turned in when it runs out." } ?? "There is no time limit.")
             out.append("Your answers save as you go.")
+            if !readAloud { out.append("Your teacher turned reading aloud off for this quiz, because it tests reading.") }
             return out
         }
     }

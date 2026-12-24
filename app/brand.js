@@ -5,3 +5,20 @@ export const logo = () => `<svg viewBox="0 26.7 171.9 119.9" role="img" aria-lab
 export const themeBtn = `<button class="themebtn" type="button" data-theme-toggle aria-label="Switch between light and dark mode"><svg class="moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>`;
 // Settings. What it opens is app/settings.js, loaded on the first press.
 export const settingsBtn = `<button class="themebtn" type="button" id="settings" aria-label="Settings" title="Settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>`;
+// English or Español (0597), on the portal and in Settings. The choice stays in this browser. Spanish is a file of its own
+// (app/spanish.js and its word lists), loaded only for someone who picked it, so it costs nobody else anything.
+const spoken = () => { try { return localStorage.getItem('k12.lang'); } catch { return null; } };
+export const spanishOn = () => spoken() === 'es';
+export const langBtn = () => `<button class="themebtn" type="button" style="width:auto;padding:0 10px" data-lang="${spanishOn() ? 'en' : 'es'}" lang="${spanishOn() ? 'en' : 'es'}" translate="no">${spanishOn() ? 'English' : 'Español'}</button>`;
+/** Uses a language kept on the family's record, when this browser hasn't been told one. */
+export function keepLanguage(lang) { if (spoken() || lang !== 'es') return; try { localStorage.setItem('k12.lang', 'es'); } catch { /* this visit only */ } import('./spanish.js'); }
+if (typeof document !== 'undefined' && !document.k12Lang) {
+  document.k12Lang = true;
+  if (spanishOn()) import('./spanish.js');
+  document.addEventListener('click', async e => {
+    const b = e.target.closest?.('[data-lang]'); if (!b) return;
+    const lang = b.dataset.lang, chosen = new CustomEvent('k12:lang', { detail: { lang, wait: [] } });
+    document.dispatchEvent(chosen); await Promise.allSettled(chosen.detail.wait);   // a parent's record is told first (portal-family.js)
+    try { localStorage.setItem('k12.lang', lang); } catch { /* nothing to keep it in */ } location.reload();
+  });
+}

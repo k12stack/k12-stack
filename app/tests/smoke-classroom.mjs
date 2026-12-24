@@ -40,6 +40,17 @@ export async function staff({ page, base, ok, shot, calls, settled }) {
   ok(p.p_classes.length === 1 && p.p_body === 'Quiz on Friday' && p.p_pinned === true, 'An update goes to the class that is open, pinned when asked');
   await settled(); await page.click('[data-move] >> nth=0'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'arrange_class_page'));
   ok(new Set((await last(calls, 'arrange_class_page')).p_items.map(i => i.id)).size === C.class_page.units[0].items.length, 'Moving an item sends the whole unit in its new order, nothing lost');
+  // Advice beside Save (0596): what would help some students, and never in the way of saving
+  await page.evaluate(() => { window.__answers = { ...window.__answers, save_file_words: { allowed: true }, check_class_words: { allowed: true, fixed: '# One\n## Two', findings: [
+    { rule: 'heading', at: 'Two', say: 'The heading "Two" skips a level.', how: 'In order.' }, { rule: 'picture', file: 'f1', name: 'Map.jpg', say: '"Map.jpg" has no words saying what it shows.', how: 'A sentence is enough.' }] } }; });
+  await settled(); await page.click('#additem'); await page.fill('#cform input[name=t]', 'A map'); await page.fill('#cform textarea[name=b]', '# One\n# Zero\n### Two');
+  await page.waitForSelector('.ckbox details'); await page.click('.ckbox summary');
+  ok(/2 things here would help/.test(await page.textContent('.ckbox')) && await page.isEnabled('#cform button.primary'), 'Advice shows beside Save, and Save still works');
+  let checks_ = (await calls('check_class_words')).length; await page.click('.ckbox [data-fix]'); await page.waitForFunction(n => window.__calls.filter(c => c.fn === 'check_class_words').length > n, checks_); await settled();
+  ok(await page.inputValue('#cform textarea[name=b]') === '# One\n## Two', 'One press puts the headings right, in the box, before anything is saved');
+  await page.fill('.ckbox [data-words]', 'A map of Texas'); await page.click('.ckbox [data-keep]'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'save_file_words'));
+  ok((await last(calls, 'save_file_words')).p_words === 'A map of Texas', 'and a picture gets its words without leaving the form');
+  await page.keyboard.press('Escape');
   await settled(); await page.click('#addunit'); await page.fill('#cform input[name=t]', 'Unit 6'); await page.selectOption('#cform select[name=open]', 'on'); await page.fill('#cform input[name=on]', '2031-01-06'); await page.click('#cform button.primary');
   await page.waitForFunction(() => window.__calls.some(c => c.fn === 'save_unit'));
   p = await last(calls, 'save_unit');
@@ -194,6 +205,8 @@ export async function portal({ page, base, ok, shot, calls }) {
   await page.waitForFunction(() => window.__calls.some(c => c.fn === 'save_draft' && c.params.p_body === 'Typed and left'));
   ok(true, 'Leaving the page right after typing still saves the work');
   await open(`/quiz/${QUIZ}`, '#go'); await page.click('#go button.primary'); await page.waitForSelector('#quiz .qbox'); await shot('student-quiz');
+  // Every question can be read aloud (0596). This browser has no voice of its own, or a made-up one, so nothing is played here
+  ok(!(await page.evaluate(() => !!window.speechSynthesis)) || await page.locator('#quiz .qbox [data-aloud]').count() === await page.locator('#quiz .qbox').count(), 'Each question has its own Read aloud');
   ok(!/Right answer|feedback/.test(await page.textContent('#quiz')) && /^\d+:\d\d$/.test(await page.textContent('#left')), 'A quiz opens with its clock and no key');
   await page.check('#quiz input[type=radio] >> nth=2'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'save_quiz_answers' && c.params.p_answers.q1));
   const third = S.start_quiz.attempt.questions[0].choices[2].id;

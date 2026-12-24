@@ -45,7 +45,7 @@ struct LEIntro: View {
     let text: String
 
     var body: some View {
-        Section { Text(text).font(.footnote).foregroundStyle(.secondary) }
+        Section { Text(staffWords(text)).font(.footnote).foregroundStyle(.secondary) }
     }
 }
 
@@ -54,7 +54,7 @@ struct LEClosed: View {
     let text: String
 
     var body: some View {
-        Section { Text(text).foregroundStyle(.secondary) }
+        Section { Text(staffWords(text)).foregroundStyle(.secondary) }
     }
 }
 

@@ -21,6 +21,7 @@ import { sb, $, esc, rpc, toast, day, when, pill } from './ui.js';
 import { openTool, linkList } from './cloud.js';
 import { providerButtons, wireProviders } from './signin.js';
 import { familyBus } from './family-bus.js';
+import { langBtn } from './brand.js';
 
 let H = { logo: () => 'K12 Stack', themeBtn: '' };
 const later = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } },
@@ -35,7 +36,7 @@ const realSession = async () => { const s = await session(); return s && !s.user
 function shell(d, inner, s) {
   document.body.className = 'launch portal';
   const color = d?.color || '#1F4E79';
-  $('#app').innerHTML = `<div class="launch-wrap" style="--dc:${esc(color)}"><header class="lnav"><a class="logo" href="${d?.slug ? `#/d/${esc(d.slug)}` : '#/'}">${d?.logo ? `<img src="${esc(d.logo)}" alt="" class="dlogo">` : ''}${esc(d?.district || 'K12 Stack')}</a>${H.themeBtn}
+  $('#app').innerHTML = `<div class="launch-wrap" style="--dc:${esc(color)}"><header class="lnav"><a class="logo" href="${d?.slug ? `#/d/${esc(d.slug)}` : '#/'}">${d?.logo ? `<img src="${esc(d.logo)}" alt="" class="dlogo">` : ''}${esc(d?.district || 'K12 Stack')}</a>${langBtn()}${H.themeBtn}
     <span class="lnav-r">${d?.website ? `<a href="${esc(d.website)}" rel="noopener">District website</a>` : ''}${s ? `${s.user?.email ? ` · ${esc(s.user.email)}` : ''} · <button class="linkbtn" id="pout">Sign out</button>` : ''}</span></header>
     ${d?.sample ? '<div class="notice">Sample district. Everything here is synthetic.</div>' : ''}${inner}
     <footer class="lfoot">Runs on K12 Stack, free and open-source software the district owns. <a href="https://github.com/k12stack/k12-stack" target="_blank" rel="noopener">Source</a> · <a href="https://k12stack.org/privacy" target="_blank" rel="noopener">Privacy</a> · <a href="https://k12stack.org/terms" target="_blank" rel="noopener">Terms</a></footer></div>`;
@@ -233,8 +234,8 @@ async function trustee(d, packet) {
           <label>Your question<textarea name="q" rows="3" maxlength="2000" required></textarea></label><button class="primary" type="submit">Send to Board Services</button></form></details></div></div>`).join('')
       : '<p>No upcoming meeting is scheduled.</p>'}</section>` +
     (closed.length ? `<section class="card"><h2>Closed-session papers</h2><p class="small">Released to you by the head of Board Services. Each closes when the meeting day is over. Do not share one or ask about it here. Looks are counted, never named.</p><ul>${closed.map(c => `<li><b>${esc(c.title)}</b> <span class="small">${esc(day(c.date))} ${esc(c.kind)} meeting</span> <button type="button" class="ghost sm" data-paper="${esc(c.id)}" aria-label="Open ${esc(c.title)}">Open</button></li>`).join('')}</ul></section>` : '') +
-    `<section class="card"><h2>Questions</h2><p class="small">Board Services answers every question, and the answer goes to every trustee, so no trustee has information the others do not. Do not put anything from a closed session in a question.</p>${qs.length ? qs.map(q => `<div class="govitem"><div><b>${esc(q.asked_by)}</b> <span class="small">${esc(when(q.asked_at))}${q.item ? ` · about ${esc(q.item)}` : ''}</span></div>
-        <div>${esc(q.question)}</div>${q.answer ? `<div class="govnote">${esc(q.answer)} <span class="small">Answered ${esc(when(q.answered_at))}</span></div>` : `<div class="small">${pill('Waiting for an answer', 'warn')} ${q.mine ? `<button class="linkbtn" data-wd="${esc(q.id)}">Withdraw</button>` : ''}</div>`}</div>`).join('') : '<p>No questions yet.</p>'}</section>` +
+    `<section class="card"><h2>Questions</h2><p class="small">Board Services answers every question, and the answer goes to every trustee, so no trustee has information the others do not. Do not put anything from a closed session in a question.</p>${qs.length ? qs.map(q => `<div class="govitem"><div><b>${esc(q.asked_by)}</b> <span class="small">${esc(when(q.asked_at))}${q.item ? ` · about <span data-own>${esc(q.item)}</span>` : ''}</span></div>
+        <div data-own>${esc(q.question)}</div>${q.answer ? `<div class="govnote"><span data-own>${esc(q.answer)}</span> <span class="small">Answered ${esc(when(q.answered_at))}</span></div>` : `<div class="small">${pill('Waiting for an answer', 'warn')} ${q.mine ? `<button class="linkbtn" data-wd="${esc(q.id)}">Withdraw</button>` : ''}</div>`}</div>`).join('') : '<p>No questions yet.</p>'}</section>` +
     `<section class="card"><h2>Your training</h2>${tr.length ? `<table class="tbl"><thead><tr><th>Requirement</th><th>Where it comes from</th><th class="num">Hours</th><th>Due</th><th>Status</th></tr></thead><tbody>${tr.map(t => `<tr><td>${esc(t.name)}</td><td>${esc(t.basis || '')}</td><td class="num">${esc(t.hours_done)} of ${esc(t.hours_needed)}</td><td>${t.due_on ? esc(day(t.due_on)) : ''}</td><td>${pill(t.status, t.status === 'Complete' ? 'ok' : t.status === 'Overdue' ? 'bad' : t.status === 'Due soon' ? 'warn' : '')}${t.note ? `<div class="small">${esc(t.note)}</div>` : ''}</td></tr>`).join('')}</tbody></table>`
       : '<p>No training is being tracked for you yet.</p>'}<p class="small">Board Services records each completion. Ask them if something here is wrong.</p></section>`, s);
 
@@ -392,7 +393,7 @@ function sisFamily(h) {
       out.innerHTML = (r.days || []).length ? `<table class="worktable"><tbody>${r.days.map(d => `<tr><td>${esc(day(d.day))}</td><td>${pill(d.label, d.kind === 'absent' && !d.excused ? 'bad' : d.kind === 'tardy' ? 'warn' : '')}</td></tr>`).join('')}</tbody></table>`
         : '<p class="small">No absences or tardies in the last four months.</p>';
       if ((r.notes || []).length) out.innerHTML += `<p class="small">Notes you sent: ${r.notes.map(n => `${esc(day(n.from))} (${esc(n.status.toLowerCase())})`).join(', ')}</p>`;
-      if ((r.letters || []).length) out.innerHTML += `<h3>Letters to you</h3>${r.letters.map(l => `<details><summary>${esc(l.title)}, ${esc(day(l.on))}</summary><p style="white-space:pre-wrap">${esc(l.body)}</p></details>`).join('')}`;
+      if ((r.letters || []).length) out.innerHTML += `<h3>Letters to you</h3>${r.letters.map(l => `<details><summary>${esc(l.title)}, ${esc(day(l.on))}</summary><p data-own style="white-space:pre-wrap">${esc(l.body)}</p></details>`).join('')}`;
     } catch (e) { toast(e.message, 'bad'); } }));
   box.querySelectorAll('[data-absent]').forEach(b => b.addEventListener('click', () => {
     const dlg = $('#dlg');

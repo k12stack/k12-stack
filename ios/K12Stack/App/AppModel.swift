@@ -899,8 +899,13 @@ final class AppModel {
     }
 
     func setLanguage(_ new: AppLanguage) {
+        let changed = new != language
         LocalSettings.language = new
         language = new
+        // A parent's choice is kept on their own record too, so the school's emails and the website follow it (0597)
+        if changed, lens?.kind == .family {
+            Task { _ = try? await backend.call(.set_family_language, FamilyApp.languageArgs(new)) }
+        }
     }
 
     /// Asks the work order's help chat, through the district's wo-help service.

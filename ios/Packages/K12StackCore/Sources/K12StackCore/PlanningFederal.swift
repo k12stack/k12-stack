@@ -7,20 +7,23 @@ public struct RecordFile: Sendable, Equatable, Identifiable, Hashable {
     public var path: String?
     public var datedOn: String?
     public var note: String?
+    /// What a teacher wrote about a class's file (0596).
+    public var words: String?
     public var id: String { (path ?? "") + "|" + title }
 
-    public init(title: String, path: String?, datedOn: String? = nil, note: String? = nil) {
+    public init(title: String, path: String?, datedOn: String? = nil, note: String? = nil, words: String? = nil) {
         self.title = title
         self.path = path
         self.datedOn = datedOn
         self.note = note
+        self.words = words
     }
 
     init?(json: JSONValue) {
         guard let title = json["title"]?.string else { return nil }
         let path = json["path"]?.string
         self.init(title: title, path: path.flatMap { ServerRequests.isDocumentPath($0) || ServerRequests.isBidPath($0) || ServerRequests.classFilePath($0) != nil || ServerRequests.sampleURL($0) != nil ? $0 : nil },
-                  datedOn: json["dated_on"]?.string, note: json["note"]?.string)
+                  datedOn: json["dated_on"]?.string, note: json["note"]?.string, words: json["words"]?.string)
     }
 
     /// The phone can open it: the district keeps a stored copy at a path the phone trusts.
@@ -32,9 +35,9 @@ public struct RecordFile: Sendable, Equatable, Identifiable, Hashable {
     /// The same file as one of a class, when that is where it is kept (0553), or a made-up one that ships with the website.
     public var classFile: Classroom.ClassFile? {
         guard let path, let ext else { return nil }
-        if let kept = ServerRequests.classFilePath(path) { return Classroom.ClassFile(id: path, name: title, ext: ext, path: kept) }
+        if let kept = ServerRequests.classFilePath(path) { return Classroom.ClassFile(id: path, name: title, ext: ext, path: kept, words: words) }
         guard ServerRequests.sampleURL(path) != nil else { return nil }
-        return Classroom.ClassFile(id: path, name: title, ext: ext, sample: "/app/samples/" + path.dropFirst("sample/".count))
+        return Classroom.ClassFile(id: path, name: title, ext: ext, sample: "/app/samples/" + path.dropFirst("sample/".count), words: words)
     }
 
     static func list(_ json: JSONValue?) -> [RecordFile] { (json?.array ?? []).compactMap(RecordFile.init(json:)) }

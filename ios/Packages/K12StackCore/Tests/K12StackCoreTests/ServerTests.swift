@@ -200,7 +200,7 @@ final class ServerTests: XCTestCase {
             "save_work_marks", "family_work_detail", "mark_item_done",
             "set_assignment_rubric", "my_rubrics", "save_rubric", "retire_rubric", "learning_file_path",
             "add_learning_file", "my_quizzes", "quiz_results", "quiz_attempt", "score_quiz_answer", "allow_quiz_try",
-            "set_extra_time", "preview_quiz", "check_quiz_preview", "quiz_editor", "save_quiz", "my_question_banks",
+            "set_extra_time", "set_read_aloud", "set_family_language", "check_class_words", "save_file_words", "note_file_text", "fix_class_words", "preview_quiz", "check_quiz_preview", "quiz_editor", "save_quiz", "my_question_banks",
             "question_bank", "save_question_bank", "retire_question_bank", "save_questions", "retire_question",
             "release_grades", "draft_progress_notices", "update_progress_notice", "record_handwritten_notice", "exempt_progress_notice", "draft_twelve_week_notices",
             "decide_eligibility", "fork_curriculum_item", "use_curriculum_item", "submit_curriculum_item", "decide_curriculum_item", "finish_development_request",

@@ -101,6 +101,8 @@ public enum GovernanceScreens {
         .add_student_charge, .close_student_charge, .save_school_event, .cancel_school_event, .send_registration, .start_registration,
         .report_absence, .acknowledge_progress_notice, .send_family_form, .request_material_review, .invite_family,
         .change_family_access, .cancel_family_invitation, .ask_transfer, .answer_transfer, .withdraw_transfer,
+        // What a teacher adds so a class works for everyone (0596)
+        .save_file_words, .fix_class_words,
         // Human Resource (0570 to 0575). Making pay rates from a pay plan stays on the website, with the other money steps.
         .answer_my_contract, .answer_offer_request, .answer_resignation, .approve_job_description,
         .approve_loaded_postings, .approve_pay_plan, .change_applicants, .change_contract_season,
@@ -161,7 +163,7 @@ public enum GovernanceScreens {
         "projects": ["Daily reports", "Site items", "Drawings", "Site meetings", "Materials", "Contractors", "Schedule", "Closeout",
                      "Project cash", "Capital plan", "Facility plan"],
         "student_records": ["Enrollment outlook", "Attendance areas", "School events", "Fees and lunch"],
-        "learning": ["Family messages", "District tests", "Master courses"],
+        "learning": ["Family messages", "District tests", "Master courses", "Easy for everyone"],
         "hr": ["Hiring desk", "Job descriptions", "Contracts", "Pay plans", "Service records"],
         "campus": ["My job", "Staffing"],
     ]
@@ -512,9 +514,23 @@ public enum GovernanceScreens {
         public var actions: [Action]
         /// The photos and files on the record, each opened on the phone.
         public var files: [RecordFile] = []
+        /// A message whose reader has another language (0597): the phone offers to translate it, on the phone.
+        public var translate: OtherLanguage? = nil
 
         /// Whether opening the record shows anything more than its row.
         public var hasMore: Bool { !files.isEmpty || !facts.isEmpty || !lines.isEmpty || body != nil || !actions.isEmpty || link != nil }
+    }
+
+    /// The language some words are in, and the one their reader has.
+    public struct OtherLanguage: Sendable, Equatable {
+        public var from: AppLanguage
+        public var to: AppLanguage
+
+        init?(_ json: JSONValue?) {
+            guard let from = json?["from"]?.string.flatMap(AppLanguage.init(rawValue:)), let to = json?["to"]?.string.flatMap(AppLanguage.init(rawValue:)), from != to else { return nil }
+            self.from = from
+            self.to = to
+        }
     }
 
     public struct Section: Sendable, Equatable, Identifiable {
@@ -847,7 +863,8 @@ public enum GovernanceScreens {
         return Row(id: id, title: plain(title), detail: text(json["detail"]).map(plain), value: text(json["value"]),
                    status: text(json["status"]), tone: Tone(json["tone"]), facts: facts, lines: lines, body: text(json["body"]),
                    link: text(json["link"]).flatMap(safeLink), linkLabel: text(json["link_label"]) ?? "Open",
-                   open: Open(json["open"]), actions: (json["actions"]?.array ?? []).compactMap { Action($0, lists: lists) }, files: RecordFile.list(json["files"]))
+                   open: Open(json["open"]), actions: (json["actions"]?.array ?? []).compactMap { Action($0, lists: lists) }, files: RecordFile.list(json["files"]),
+                   translate: OtherLanguage(json["translate"]))
     }
 
     /// A name as the website shows it, without the demo marker.

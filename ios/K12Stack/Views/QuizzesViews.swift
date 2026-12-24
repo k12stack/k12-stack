@@ -134,7 +134,7 @@ struct QZResultsView: View {
         Section("Students") {
             ForEach(r.students) { s in
                 VStack(alignment: .leading, spacing: 6) {
-                    LERow(title: s.name, detail: r.words(s), more: s.extraTime.map { "\($0)% more time" } ?? "")
+                    LERow(title: s.name, detail: r.words(s), more: [s.extraTime.map { "\($0)% more time" }, s.readAloud ? "Always read aloud" : nil].compactMap { $0 }.joined(separator: " · "))
                     ForEach(s.attempts) { a in
                         if a.submittedAt != nil {
                             NavigationLink { QZPaperView(id: a.id) } label: { Text(a.words).font(.footnote) }
@@ -193,15 +193,18 @@ struct QZMarked: View {
 
     private var marked: some View {
         VStack(alignment: .leading, spacing: 6) {
-            LERow(title: "Question \(number)", detail: question.markWords, tone: question.tone)
+            LERow(title: String(localized: "Question \(number)"), detail: schoolWords(question.markWords), tone: question.tone)
             CLRichText(text: question.shownPrompt)
             CLFiles(files: question.files)
-            Text("Answer: \(question.words(answer))")
-            if let key = question.keyWords { Text("Right answer: \(key)").foregroundStyle(Color.green) }
+            Text("Answer: \(shown(question.words(answer)))")
+            if let key = question.keyWords { Text("Right answer: \(shown(key))").foregroundStyle(Color.green) }
             if question.kind != .essay, let why = question.feedback { Text(why).font(.footnote).foregroundStyle(.secondary) }
             if let note = question.note { Text("Note: \(note)").font(.footnote) }
         }
     }
+
+    /// An answer is the student's or the teacher's own words, except the few this app says itself.
+    private func shown(_ words: String) -> String { ["No answer", "True", "False"].contains(words) ? schoolWords(words) : words }
 }
 
 /// Something to read before the questions after it.
@@ -341,8 +344,8 @@ struct QZAnswer: View {
                 pick(c.text, on: answer?.string == c.id, circle: true) { answer = .string(c.id) }
             }
         case .true_false:
-            pick("True", on: answer?.bool == true, circle: true) { answer = .bool(true) }
-            pick("False", on: answer?.bool == false, circle: true) { answer = .bool(false) }
+            pick(schoolWords("True"), on: answer?.bool == true, circle: true) { answer = .bool(true) }
+            pick(schoolWords("False"), on: answer?.bool == false, circle: true) { answer = .bool(false) }
         case .multi:
             Text("Pick every one that is right.").font(.footnote).foregroundStyle(.secondary)
             ForEach(question.choices) { c in
@@ -464,6 +467,7 @@ struct QZEditorView: View {
                 TextField("A word to open it (optional)", text: $quiz.code)
                 Toggle("Mix the questions", isOn: $quiz.mixQuestions)
                 Toggle("Mix the choices", isOn: $quiz.mixChoices)
+                Toggle("Turn reading aloud off, because this quiz tests reading", isOn: $quiz.readAloudOff)
             }
             Section {
                 if quiz.items.isEmpty { Text("No questions yet.").foregroundStyle(.secondary) }

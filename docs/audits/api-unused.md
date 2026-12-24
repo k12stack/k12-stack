@@ -8,7 +8,7 @@ meant for district tools that aren't built yet. Functions starting with `_` here
 row-level-security policies call, which must stay executable by signed-in users (0088); `orgs.test.sql` checks that. **The owner reviews this list**; a later migration revokes the ones
 confirmed unused. Each still passes its own authority check, so being on this list is not by itself a hole.
 
-527 functions:
+513 functions:
 
 - `_campus_learning`
 - `_enrolled`
@@ -33,7 +33,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `add_grievance_file`
 - `add_hold_custodians`
 - `add_journal_template_line`
-- `add_master_followers`
 - `add_meter_site`
 - `add_my_grievance_file`
 - `add_opening_balance_line`
@@ -103,7 +102,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `change_applicants`
 - `change_contract_season`
 - `change_contractor_access`
-- `change_district_test_places`
 - `change_enrollment_figure`
 - `check_investment`
 - `chief_head_over`
@@ -143,8 +141,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `core_app_screen`
 - `count_homes_into_blocks`
 - `court_orders_due_for_review`
-- `create_district_test`
-- `create_master_course`
 - `create_task`
 - `current_guardian_id`
 - `current_level`
@@ -198,13 +194,12 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `finish_practice_payment`
 - `finish_site_action`
 - `fiscal_year_start`
+- `fix_class_words`
 - `fix_field_item`
 - `fmla_eligibility`
-- `follow_master_course`
 - `fp_attach_upload`
 - `fp_close_grant`
 - `fund_position`
-- `give_district_test`
 - `governance_transcription_gate`
 - `grant_cost_lines`
 - `grant_time_challenge`
@@ -331,8 +326,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `public_policy`
 - `purchase_thresholds_for`
 - `put_away_attendance_map`
-- `put_away_district_test`
-- `put_away_master_course`
 - `put_away_pay_plan`
 - `reads_all`
 - `receipt_account_check`
@@ -359,7 +352,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `reject_legal_change`
 - `release_challenge`
 - `release_closed_paper`
-- `release_district_results`
 - `release_hold`
 - `release_key_status`
 - `remittance_for`
@@ -411,7 +403,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `save_comm_audience`
 - `save_contract_words`
 - `save_cost_code`
-- `save_district_test_days`
 - `save_enrollment_births`
 - `save_enrollment_count`
 - `save_facility_need`
@@ -447,7 +438,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `save_unit_cost`
 - `send_contracts`
 - `send_grievance_back`
-- `send_master_changes`
 - `send_registration`
 - `send_resignation`
 - `send_sealed_bid`
@@ -458,7 +448,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `set_cash_year`
 - `set_course_weight`
 - `set_district_jurisdiction`
-- `set_district_test_category`
 - `set_forecast_assumption`
 - `set_forecast_opening`
 - `set_grievance_hearing`
@@ -497,13 +486,10 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `start_forecast`
 - `start_onboarding`
 - `step_aside_from_grievance`
-- `stop_following`
 - `student_campus_scope`
 - `submit_pay_plan`
-- `take_back_district_test`
 - `take_back_position_request`
 - `take_back_resignation`
-- `take_district_version`
 - `technology_app_automations`
 - `technology_app_overview`
 - `technology_app_plan_lines`

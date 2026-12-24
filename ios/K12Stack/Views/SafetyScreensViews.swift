@@ -118,7 +118,7 @@ struct SafetyFormView: View {
     var body: some View {
         Form {
             if !action.intro.isEmpty {
-                Section { Text(said(action.intro)).font(.footnote).foregroundStyle(.secondary) }
+                Section { Text(staffWords(said(action.intro))).font(.footnote).foregroundStyle(.secondary) }
             }
             Section {
                 ForEach(action.fields) { field in
@@ -126,7 +126,7 @@ struct SafetyFormView: View {
                 }
             }
             if let problem {
-                Section { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) }
+                Section { Label(staffWords(problem), systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) }
             }
             Section {
                 Button {
@@ -136,7 +136,7 @@ struct SafetyFormView: View {
                         Task { await send() }
                     }
                 } label: {
-                    if working { ProgressView() } else { Text(action.submit) }
+                    if working { ProgressView() } else { Text(staffWords(action.submit)) }
                 }
                 .disabled(working || action.steps(values) == nil)
             } footer: {
@@ -146,7 +146,7 @@ struct SafetyFormView: View {
                 }
             }
         }
-        .navigationTitle(action.title)
+        .navigationTitle(staffWords(action.title))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
@@ -159,11 +159,11 @@ struct SafetyFormView: View {
                 started = true
             }
         }
-        .confirmationDialog(action.title, isPresented: $confirming, titleVisibility: .visible) {
-            Button(action.submit) { Task { await send() } }
+        .confirmationDialog(staffWords(action.title), isPresented: $confirming, titleVisibility: .visible) {
+            Button(staffWords(action.submit)) { Task { await send() } }
             Button("Not now", role: .cancel) {}
         } message: {
-            Text(said(action.confirm ?? ""))
+            Text(staffWords(said(action.confirm ?? "")))
         }
     }
 
@@ -191,7 +191,7 @@ struct SafetyFormView: View {
                 last = reply
             }
             problem = nil
-            finished(said(action.done(last)))
+            finished(staffWords(said(action.done(last))))
         } catch {
             problem = Assistant.message(error)
         }
@@ -202,15 +202,18 @@ struct SafetyFieldRow: View {
     let field: SafetyScreens.Field
     @Binding var value: String
 
+    private var label: String { staffWords(field.label) }
+    private var helpWords: String { staffWords(field.help) }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             // A field's own prompt goes away once something is in it, so its name stays above
             if typed, !value.isEmpty {
-                Text(field.label).font(.caption).foregroundStyle(.secondary).accessibilityHidden(true)
+                Text(label).font(.caption).foregroundStyle(.secondary).accessibilityHidden(true)
             }
             control
             if !field.help.isEmpty {
-                Text(field.help).font(.caption).foregroundStyle(.secondary)
+                Text(helpWords).font(.caption).foregroundStyle(.secondary)
             }
         }
     }
@@ -223,11 +226,11 @@ struct SafetyFieldRow: View {
     }
 
     private var prompt: String {
-        field.required ? field.label : "\(field.label) (optional)"
+        field.required ? label : staffWords("\(label) (optional)")
     }
 
-    private var noAnswer: String { field.required ? "Choose" : "Not answered" }
-    private var noChoice: String { field.required ? "Choose" : "None" }
+    private var noAnswer: String { field.required ? staffWords("Choose") : staffWords("Not answered") }
+    private var noChoice: String { field.required ? staffWords("Choose") : staffWords("None") }
 
     @ViewBuilder private var control: some View {
         switch field.kind {
@@ -238,13 +241,13 @@ struct SafetyFieldRow: View {
         case .number:
             TextField(prompt, text: $value).keyboardType(.decimalPad)
         case .yesNo:
-            Picker(field.label, selection: $value) {
+            Picker(label, selection: $value) {
                 Text(noAnswer).tag("")
                 Text("Yes").tag("Yes")
                 Text("No").tag("No")
             }
         case let .choice(options):
-            Picker(field.label, selection: $value) {
+            Picker(label, selection: $value) {
                 Text(noChoice).tag("")
                 ForEach(options) { option in
                     Text(option.label).tag(option.value)
@@ -261,10 +264,10 @@ struct SafetyFieldRow: View {
 
     @ViewBuilder private func optionalPicker(_ parts: DatePickerComponents) -> some View {
         if value.isEmpty && !field.required {
-            Button("Add: \(field.label)") { value = written(Date(), parts) }
+            Button("Add: \(label)") { value = written(Date(), parts) }
         } else {
             HStack {
-                DatePicker(field.label, selection: dateBinding(parts), displayedComponents: parts)
+                DatePicker(label, selection: dateBinding(parts), displayedComponents: parts)
                 if !field.required {
                     Button {
                         value = ""
@@ -272,7 +275,7 @@ struct SafetyFieldRow: View {
                         Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
                     }
                     .buttonStyle(.borderless)
-                    .accessibilityLabel("Clear \(field.label)")
+                    .accessibilityLabel("Clear \(label)")
                 }
             }
         }

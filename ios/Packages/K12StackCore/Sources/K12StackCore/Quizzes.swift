@@ -262,6 +262,8 @@ public enum Quizzes {
         /// The score after lateness, and what lateness took off.
         public var counts: Double? = nil
         public var latePercent: Double = 0
+        /// Questions are always read aloud for this student, whatever a quiz says.
+        public var readAloud = false
 
         public var turnedIn: Bool { attempts.contains { $0.submittedAt != nil } }
     }
@@ -343,7 +345,7 @@ public enum Quizzes {
                 }
                 return ResultStudent(id: id, name: LearningScreens.text(s["name"]) ?? "Student", score: LearningScreens.number(s["score"]),
                                      byTeacher: s["source"]?.string == "teacher", extraTime: LearningScreens.number(s["extra_time"]).map { Int($0) }, attempts: tries,
-                                     counts: LearningScreens.number(s["counts"]), latePercent: LearningScreens.number(s["late_percent"]) ?? 0)
+                                     counts: LearningScreens.number(s["counts"]), latePercent: LearningScreens.number(s["late_percent"]) ?? 0, readAloud: LearningScreens.flag(s["read_aloud"]))
             }
             toMark = (json["to_mark"]?.array ?? []).compactMap { m in
                 guard let attempt = LearningScreens.id(m["attempt"]), let question = LearningScreens.id(m["question"]) else { return nil }
@@ -412,13 +414,17 @@ public enum Quizzes {
     }
 
     public static func moreForm(_ r: Results) -> Form {
-        Form("Extra time or another try", intro: "The student sees their own time limit. Nobody else in the class sees it.",
+        Form("Extra time or another try", intro: "The student sees their own time limit. Nobody else in the class sees it. Reading aloud works even on a quiz where you turned it off.",
              fields: [Field("s", "Student", .choice(r.students.map { Option($0.id, $0.name) }), required: true),
-                      Field("w", "What", .choice([Option("time", "More time on every timed quiz in this class"), Option("try", "One more try on this quiz")]), required: true, value: "time"),
+                      Field("w", "What", .choice([Option("time", "More time on every timed quiz in this class"), Option("try", "One more try on this quiz"),
+                                               Option("read", "Questions read aloud, on every quiz in this class"), Option("noread", "Take reading aloud away again")]), required: true, value: "time"),
                       Field("p", "How much more time", .choice([Option("50", "Half again (50%)"), Option("100", "Double (100%)"), Option("25", "A quarter (25%)"), Option("0", "None: take it away")]), value: "50")],
              steps: { v in
                  guard let student = LearningScreens.answer(v, "s") else { return nil }
                  if v["w"] == "try" { return [Step(.allow_quiz_try, .object(["p_assignment": .string(r.id), "p_student": .string(student)]))] }
+                 if v["w"] == "read" || v["w"] == "noread" {
+                     return [Step(.set_read_aloud, .object(["p_class": .string(r.classID), "p_student": .string(student), "p_on": .bool(v["w"] == "read")]))]
+                 }
                  guard let percent = LearningScreens.amount(LearningScreens.answer(v, "p")) else { return nil }
                  return [Step(.set_extra_time, .object(["p_class": .string(r.classID), "p_student": .string(student), "p_percent": .number(percent)]))]
              })
@@ -719,6 +725,9 @@ public enum Quizzes {
         public var code: String
         public var mixQuestions: Bool
         public var mixChoices: Bool
+        /// This quiz tests reading, so its questions aren't read aloud (0596). A student the teacher gave it to still has it.
+        public var readAloudOff = false
+        private var knewReadAloud = false
         public var items: [Draft]
         /// Set when the quiz is the district's: it has no category, due day or posting of its own here.
         public var district: DistrictTie? = nil
@@ -773,6 +782,8 @@ public enum Quizzes {
             code = LearningScreens.text(s?["code"]) ?? ""
             mixQuestions = LearningScreens.flag(s?["shuffle_questions"])
             mixChoices = LearningScreens.flag(s?["shuffle_choices"])
+            readAloudOff = LearningScreens.flag(s?["read_aloud_off"])
+            knewReadAloud = s?["read_aloud_off"] != nil
             items = (json["items"]?.array ?? []).compactMap { Draft(json: $0) }
             district = DistrictTie(json: json["district"])
         }
@@ -798,10 +809,11 @@ public enum Quizzes {
                 let t = s.trimmingCharacters(in: .whitespacesAndNewlines)
                 return t.isEmpty ? .null : .string(t)
             }
+            var settings: [String: JSONValue] = ["minutes": words(minutes), "attempts": words(attempts), "keep": .string(keep), "show": .string(show), "code": words(code),
+                                       "shuffle_questions": .bool(mixQuestions), "shuffle_choices": .bool(mixChoices)]
+            if readAloudOff || knewReadAloud { settings["read_aloud_off"] = .bool(readAloudOff) }
             return .object([
-                "p_class": .string(classID), "p_title": .string(title), "p_items": .array(items.map(\.asked)),
-                "p_settings": .object(["minutes": words(minutes), "attempts": words(attempts), "keep": .string(keep), "show": .string(show), "code": words(code),
-                                       "shuffle_questions": .bool(mixQuestions), "shuffle_choices": .bool(mixChoices)]),
+                "p_class": .string(classID), "p_title": .string(title), "p_items": .array(items.map(\.asked)), "p_settings": .object(settings),
                 "p_instructions": words(instructions), "p_category": words(category), "p_points": Classroom.num(LearningScreens.amount(points)),
                 "p_due_date": words(due), "p_publish": .bool(post), "p_id": words(id),
             ])

@@ -758,6 +758,13 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case score_quiz_answer
     case allow_quiz_try
     case set_extra_time
+    // Easy for everyone (0596): the words for a file, the check beside Save, and reading a quiz aloud
+    case set_read_aloud
+    case set_family_language
+    case check_class_words
+    case save_file_words
+    case note_file_text
+    case fix_class_words
     case preview_quiz
     case check_quiz_preview
     case quiz_editor
