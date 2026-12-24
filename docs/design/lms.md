@@ -78,6 +78,7 @@ Teachers work at campuses, so campus roles count for this stack's permissions as
 | Grade reports | SD3325-03 | VERIFIED; AV, so the district sets the length |
 | Accommodation records (due-date and time overrides) | SD3200-12 Student testing and assessment accommodation records, 1 year | VERIFIED. Applies to testing; whether it covers classroom overrides is UNVERIFIED — LEGAL REVIEW REQUIRED |
 | Student work (submissions) | No series found | UNVERIFIED — LEGAL REVIEW REQUIRED |
+| The last day a student opened a class (`class_last_opened`) | No series found. Deleted when the term ends | UNVERIFIED — LEGAL REVIEW REQUIRED |
 
 Every table is under the legal-hold guard.
 
@@ -91,6 +92,7 @@ Every table is under the legal-hold guard.
 6. **The classroom (built, 0400 to 0403):** turning in files, photos and links; rubrics and comments on the work; course pages with units, dates and updates; quizzes and question banks; copying a class and bringing in a Common Cartridge file. Staff screens on the website and the iPhone; student and family pages on the website. Work order: `docs/work-orders/2026-12-23-classroom.md`.
 7. **Everyday grading (built, 0590 to 0593):** work for chosen students, pages that open after a step or a score, lowest scores left out, a district late rule, letters beside the number, voice comments and drawing on a page. See `docs/work-orders/2026-12-23-everyday-grading.md`.
 8. **District tests and master courses (built, 0594 and 0595):** one test written once and given to every class of a course at the campuses chosen, with results by campus, class, TEKS and question; a course whose pages, units, assignments, quizzes and rubrics classes follow, sent as drafts and never over a teacher's own change or a student's work; something to read in front of several questions, on any quiz. See `docs/work-orders/2026-12-24-district-tests-and-master-courses.md`.
+8. **Group work and Falling behind (built, 0598 and 0599):** groups that share one piece of work, one grade for the group or a different one for a student; and one screen of students who may need a hand, with reasons in words and no score. See `docs/work-orders/2026-12-24-groups-and-falling-behind.md`.
 
 ## Connections: the rules
 

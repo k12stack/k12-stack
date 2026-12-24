@@ -246,10 +246,15 @@ public enum LearningScreens {
         /// Only for the students in `chosen`.
         public var onlySome: Bool
         public var chosen: [String]
+        /// Done in groups that share one piece of work (0599).
+        public var groupWork: Bool
+        public var isQuiz: Bool
 
         init?(json: JSONValue) {
             guard let id = LearningScreens.id(json["id"]) else { return nil }
             self.id = id
+            groupWork = LearningScreens.flag(json["group_work"])
+            isQuiz = json["kind"]?.string == "quiz"
             onlySome = LearningScreens.flag(json["only_some"])
             chosen = LearningScreens.list(json["for"])
             title = LearningScreens.text(json["title"]) ?? "Assignment"
@@ -276,6 +281,7 @@ public enum LearningScreens {
             let turnedIn = LearningScreens.turnedIn(submissionType)
             if !turnedIn.isEmpty { parts.append(turnedIn) }
             if isDraft { parts.append("Draft") }
+            if groupWork { parts.append("In groups") }
             if onlySome { parts.append("For \(LearningScreens.count(chosen.count, "student", "students"))") }
             return parts.joined(separator: " · ")
         }
@@ -535,7 +541,7 @@ public enum LearningScreens {
             let (label, _) = stateWords(w.state)
             if !label.isEmpty { intro = "Now: \(label)\(w.overdue ? ", past the grading window" : "")." }
         }
-        return Form("\(s.name): \(a.title)", intro: intro, fields: fields, submit: "Save grade",
+        return Form("\(s.name): \(a.title)\(a.groupWork ? ", for this student alone" : "")", intro: intro, fields: fields, submit: "Save grade",
                     steps: { v in
                         let state = answer(v, "st")
                         let typed = answer(v, "sc")

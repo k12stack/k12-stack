@@ -46,7 +46,7 @@ grant execute on function le5_as(text), le5_screens(), le5_count(text), le5_clas
                           le5_enrolled(uuid) to authenticated;
 
 create temp table le5_all (screen text, sort int);
-insert into le5_all values ('My classes', 10), ('Course pages', 15), ('Master courses', 16), ('Family messages', 18), ('Gradebook', 20), ('Grade work', 22), ('Quizzes', 24), ('District tests', 25), ('Rubrics', 26), ('Grading alerts', 30), ('Progress notices', 40), ('Library', 50),
+insert into le5_all values ('My classes', 10), ('Course pages', 15), ('Master courses', 16), ('Family messages', 18), ('Gradebook', 20), ('Grade work', 22), ('Quizzes', 24), ('District tests', 25), ('Rubrics', 26), ('Grading alerts', 30), ('Falling behind', 35), ('Progress notices', 40), ('Library', 50),
   ('Campus', 60), ('Notice tracker', 70), ('Eligibility', 80), ('TEKS coverage', 90), ('Material reviews', 100), ('Class tools', 110),
   ('Rosters', 120), ('Connections', 130), ('TEKS', 140), ('Courses', 150);
 grant select on le5_all to authenticated;
@@ -55,10 +55,10 @@ grant select, insert on le5_seen to authenticated;
 
 -- ===================================================================== Registration
 select t_ok((select count(*) from app_screens a join le5_all x on x.screen = a.screen and x.sort = a.sort
-              where a.stack = 'learning' and a.area = 'Teaching and Learning' and a.may = '_app_menu_may(text,text)'::regprocedure) = 22,
-            'Twenty-two Teaching and Learning screens are registered, each shown as the website''s menu shows it');
+              where a.stack = 'learning' and a.area = 'Teaching and Learning' and a.may = '_app_menu_may(text,text)'::regprocedure) = 23,
+            'Twenty-three Teaching and Learning screens are registered, each shown as the website''s menu shows it');
 select t_ok((select array_agg(screen order by sort) from app_screens where stack = 'learning')
-              = array['My classes', 'Course pages', 'Master courses', 'Family messages', 'Gradebook', 'Grade work', 'Quizzes', 'District tests', 'Rubrics', 'Grading alerts', 'Progress notices', 'Library', 'Campus', 'Notice tracker', 'Eligibility',
+              = array['My classes', 'Course pages', 'Master courses', 'Family messages', 'Gradebook', 'Grade work', 'Quizzes', 'District tests', 'Rubrics', 'Grading alerts', 'Falling behind', 'Progress notices', 'Library', 'Campus', 'Notice tracker', 'Eligibility',
                       'TEKS coverage', 'Material reviews', 'Class tools', 'Rosters', 'Connections', 'TEKS', 'Courses',
                       'Settings', 'Import'],
             'in the website''s menu order, in the same area as Settings and Import (Signatures is in the work list, 0299)');
@@ -89,7 +89,7 @@ set role authenticated;
 select le5_as('learning_teacher');
 insert into le5_seen values ('teacher', le5_screens());
 select t_ok((select screens from le5_seen where persona = 'teacher')
-              = array['My classes', 'Course pages', 'Master courses', 'Family messages', 'Gradebook', 'Grade work', 'Quizzes', 'District tests', 'Rubrics', 'Grading alerts', 'Progress notices', 'Library', 'Class tools', 'Connections', 'TEKS'],
+              = array['My classes', 'Course pages', 'Master courses', 'Family messages', 'Gradebook', 'Grade work', 'Quizzes', 'District tests', 'Rubrics', 'Grading alerts', 'Falling behind', 'Progress notices', 'Library', 'Class tools', 'Connections', 'TEKS'],
             'The teacher gets the teacher''s screens, as the website''s menu shows them');
 select t_ok(not ((select screens from le5_seen where persona = 'teacher') && array['Campus', 'Notice tracker', 'Eligibility', 'TEKS coverage',
                                                                                    'Material reviews', 'Rosters', 'Courses']),
@@ -149,7 +149,7 @@ select t_ok(not t_allowed(oneroster_import('{}'::jsonb, true)), 'and so does the
 select le5_as('learning_principal');
 insert into le5_seen values ('principal', le5_screens());
 select t_ok((select screens from le5_seen where persona = 'principal')
-              = array['My classes', 'Course pages', 'Family messages', 'Gradebook', 'District tests', 'Grading alerts', 'Progress notices', 'Library', 'Campus', 'Notice tracker', 'Eligibility',
+              = array['My classes', 'Course pages', 'Family messages', 'Gradebook', 'District tests', 'Grading alerts', 'Falling behind', 'Progress notices', 'Library', 'Campus', 'Notice tracker', 'Eligibility',
                       'TEKS coverage', 'Material reviews', 'Connections', 'TEKS'],
             'The principal gets the campus leader''s screens');
 select t_ok(not ((select screens from le5_seen where persona = 'principal') && array['Class tools', 'Grade work', 'Quizzes', 'Rubrics', 'Rosters', 'Courses']),

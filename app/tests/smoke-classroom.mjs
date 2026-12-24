@@ -1,6 +1,7 @@
 // The classroom in a browser (0400 to 0403): the class page, grading on the work, rubrics, quizzes and banks, a course
 // file brought in, and what a student and a family open. smoke.mjs runs both parts, each at its own place in the walk.
 import { CLASSROOM as C, CLASSROOM_STUDENT as S } from './classroom-fixtures.js';
+import { SCREENS } from './shared-screen-fixtures.js';
 
 const CLS = C.class_page.class.id, WORK = C.grading_desk.assignment.id, QUIZ = C.quiz_editor.id, BANK = C.question_bank.bank.id;
 // The unit that waits for its day is always two weeks off, whenever this runs
@@ -181,6 +182,35 @@ export async function staff({ page, base, ok, shot, calls, settled }) {
   ok((await calls('set_drop_lowest')).length === 1 && (await last(calls, 'set_drop_lowest')).p_drop === 2, 'Only the category that changed is saved');
   await page.keyboard.press('Escape'); await page.evaluate(w => { window.__answers = { ...window.__answers, student_work: w }; }, C.student_work);
 
+  // Group work (0599): one grade for the group or for one student, and making the groups
+  const POSTER = C.assignment_groups_of.id, GK = C.group_student.student.id, crew = C.group_student.group;
+  await page.evaluate(a => { window.__answers = { ...window.__answers, ...a }; }, { grading_desk: C.group_desk, student_work: C.group_student, assignment_groups_of: C.assignment_groups_of, suggest_groups: C.suggest_groups,
+    set_assignment_groups: { allowed: true, groups: 4, alone: 0 }, grade_group: { allowed: true, score: 18, counts: 18, late_percent: 0, students: crew.members.length, kept: [] }, grade_work: { allowed: true, score: 15, counts: 15, late_percent: 0 } });
+  const poster = async () => { await go('grade-work'); await go(`grade-work/${POSTER}/${GK}`); await page.waitForSelector('.groupbox'); };
+  await poster(); await shot('classroom-group-desk');
+  ok(await page.locator('.groupbox [data-mate]').count() === crew.members.length && /Everyone in the group gets each comment/.test(await page.textContent('main')) && /Added by/.test(await page.textContent('main')), 'Group work shows who is in the group, who added each file, and who gets a comment');
+  await page.fill('#gf input[name=sc]', '18'); await page.click('#gf button.primary'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'grade_group'));
+  p = await last(calls, 'grade_group'); ok(p.p_student === GK && p.p_score === 18 && p.p_everyone === false, 'One grade goes to the whole group');
+  const alone = (await calls('grade_work')).length; await settled(); await poster(); await page.check('#gf input[name=forwho][value=one]'); await page.fill('#gf input[name=sc]', '15'); await page.click('#gf button.primary');
+  await page.waitForFunction(n => window.__calls.filter(c => c.fn === 'grade_work').length > n, alone); p = await last(calls, 'grade_work');
+  ok(p.p_student === GK && p.p_score === 15 && !('p_everyone' in p) && (await calls('grade_group')).length === 1, 'and one student can have a different score');
+  await settled(); await poster(); await page.click('#groups4'); await page.waitForSelector('#groupf'); await shot('classroom-groups');
+  ok(await page.locator('.gkid select').count() === C.assignment_groups_of.students.length && /is in no group/.test(await page.textContent('#gsay')), 'Making groups lists every student, and says who is in none');
+  await page.click('#gmix'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'suggest_groups') && /Everyone is in a group/.test(document.querySelector('#gsay').textContent));
+  await page.click('#groupf button.primary'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'set_assignment_groups')); p = await last(calls, 'set_assignment_groups');
+  ok(p.p_assignment === POSTER && new Set(p.p_groups.flatMap(x => x.students)).size === C.assignment_groups_of.students.length, 'A shuffle puts everyone in a group, once, and is saved as the teacher left it');
+  await page.keyboard.press('Escape'); await page.setViewportSize({ width: 390, height: 844 }); await poster();
+  ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'The group on the desk fits 390 px');
+  await page.click('#groups4'); await page.waitForSelector('#groupf'); await shot('classroom-groups-phone');
+  ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'and so does making the groups'); await page.keyboard.press('Escape');
+
+  // Falling behind (0598): reasons in words, and the rule on the page
+  await page.evaluate(a => { window.__answers = { ...window.__answers, shared_screen: a }; }, SCREENS['learning/Falling behind']);
+  await go('falling-behind'); await page.waitForFunction(() => /How this list is made/.test(document.querySelector('main').textContent)); await shot('falling-behind-phone'); t = await page.textContent('main');
+  ok(/Rivera, Mia/.test(t) && /missing/.test(t) && /not a prediction/.test(t) && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Falling behind says why in words, says how the list is made, and fits a phone');
+  await page.setViewportSize({ width: 1360, height: 900 });
+  await page.evaluate(a => { window.__answers = { ...window.__answers, ...a, shared_screen: undefined }; }, { grading_desk: C.grading_desk, student_work: C.student_work });
+
   // The same screens at the width of a phone
   await page.setViewportSize({ width: 390, height: 844 });
   for (const h of [`course-pages/${CLS}`, `grade-work/${WORK}/${C.student_work.student.id}`, `quizzes/${QUIZ}/edit`]) {
@@ -225,6 +255,16 @@ export async function portal({ page, base, ok, shot, calls }) {
   await open(`/class/${CLS}`, '.unit'); await open(`/work/${WORK}`, '.pageframe svg.ink'); await shot('student-marked');
   let mt = await page.textContent('#app');
   ok(/It came in late/.test(mt) && /left out of the average/.test(mt) && /Listen, 0:10/.test(mt), 'A student sees the drawing, hears the comment, and reads what lateness took and what is left out');
+  // Group work: it goes with the number it came with, and a groupmate's change is never written over
+  const G = S.group_draft, GW = G.assignment.id, theirs = { ...G.work, body: 'Bo wrote this first', edits: G.group.edits + 1 };
+  await page.evaluate(a => { window.__answers = { ...window.__answers, ...a }; }, { my_work_detail: G, save_group_work: { allowed: true, saved: false, changed: true, turned_in: false, by: G.group.members[0], work: theirs } });
+  await open(`/class/${CLS}`, '.unit'); await open(`/work/${GW}`, '#ti'); await shot('student-group');
+  mt = await page.textContent('#app'); ok(G.group.members.every(m => mt.includes(m)) && /Turn it in for the group/.test(mt), 'A student sees who shares the work, by first name and last initial');
+  await page.fill('#ti textarea[name=body]', 'What I typed'); await page.waitForSelector('#clash'); await shot('student-group-changed'); p = await last(calls, 'save_group_work');
+  ok(p.p_edits === G.group.edits && await page.inputValue('#ti textarea[name=body]') === 'Bo wrote this first' && await page.inputValue('#clash textarea') === 'What I typed', 'When a groupmate saved first, their work comes in and the words typed here stay to copy');
+  await page.evaluate(() => { window.__answers = { ...window.__answers, save_group_work: { allowed: true, saved: true, changed: false, edits: 9, submitted_at: new Date().toISOString(), late: false, receipt: 'grp123', files: [], links: [] } }; });
+  await page.click('#ti button.primary'); await page.waitForSelector('.okbox'); p = await last(calls, 'save_group_work');
+  ok(p.p_turn_in === true && p.p_edits === theirs.edits && /Turned in for the group/.test(await page.textContent('.okbox')), 'and turning it in sends the new number, for the whole group');
   await page.evaluate(w => { window.__answers = { ...window.__answers, my_work_detail: w }; }, S.sent_back); await open(`/class/${CLS}`, '.unit');
   await page.setViewportSize({ width: 390, height: 844 }); await open(`/work/${WORK}`, '#ti');
   ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'A student\'s work fits a phone');

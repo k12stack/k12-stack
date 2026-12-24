@@ -657,10 +657,13 @@ public enum Classroom {
         public var students: Int
         public var oldestDays: Int?
         public var overdue: Bool
+        /// Done in groups that share one piece of work.
+        public var groupWork: Bool
 
         init?(json: JSONValue) {
             guard let id = LearningScreens.id(json["id"]) else { return nil }
             self.id = id
+            groupWork = LearningScreens.flag(json["group_work"])
             title = LearningScreens.text(json["title"]) ?? "Work"
             isQuiz = json["kind"]?.string == "quiz"
             className = LearningScreens.plain(LearningScreens.text(json["class_name"]))
@@ -679,7 +682,7 @@ public enum Classroom {
             return "\(first) · \(graded) of \(students) graded"
         }
 
-        public var placeWords: String { [isQuiz ? "Quiz" : "", className, LearningScreens.day(dueAt)].filter { !$0.isEmpty }.joined(separator: " · ") }
+        public var placeWords: String { [isQuiz ? "Quiz" : groupWork ? "Group work" : "", className, LearningScreens.day(dueAt)].filter { !$0.isEmpty }.joined(separator: " · ") }
         public var tone: String { waiting == 0 ? "" : overdue ? "bad" : "warn" }
     }
 
@@ -768,6 +771,8 @@ public enum Classroom {
         public var title: String
         public var instructions: String?
         public var isQuiz: Bool
+        /// Done in groups that share one piece of work (0599).
+        public var groupWork: Bool
         public var dueAt: String?
         public var points: Double?
         public var rubric: [Criterion]
@@ -782,6 +787,7 @@ public enum Classroom {
             title = LearningScreens.text(json?["title"]) ?? "Work"
             instructions = LearningScreens.text(json?["instructions"])
             isQuiz = json?["kind"]?.string == "quiz"
+            groupWork = LearningScreens.flag(json?["group_work"])
             dueAt = LearningScreens.text(json?["due_at"])
             points = LearningScreens.number(json?["points"])
             rubric = Classroom.many(json?["rubric"]).map { Criterion(json: $0) }
@@ -805,6 +811,8 @@ public enum Classroom {
         public var score: Double?
         /// The score after lateness, which is what the average uses.
         public var counts: Double? = nil
+        /// The group they share the work with, when it is group work.
+        public var group: String? = nil
 
         public var detailWords: String { Classroom.stateWords(state) + ((counts ?? score).map { " · \(LearningScreens.figure($0))" } ?? "") }
     }
@@ -833,7 +841,7 @@ public enum Classroom {
             students = Classroom.many(json["students"]).compactMap { s in
                 guard let id = LearningScreens.id(s["id"]) else { return nil }
                 return DeskStudent(id: id, name: LearningScreens.text(s["name"]) ?? "Student", state: LearningScreens.text(s["state"]) ?? "not_started", score: LearningScreens.number(s["score"]),
-                                   counts: LearningScreens.number(s["counts"]))
+                                   counts: LearningScreens.number(s["counts"]), group: LearningScreens.text(s["group"]))
             }
             saved = Classroom.many(json["saved_comments"]).compactMap { c in
                 guard let id = LearningScreens.id(c["id"]), let body = LearningScreens.text(c["body"]) else { return nil }
@@ -846,6 +854,9 @@ public enum Classroom {
 
         public var waiting: [DeskStudent] { students.filter { Classroom.waits($0.state) } }
         public var waitingWords: String { "\(LearningScreens.count(waiting.count, "student", "students")) waiting" }
+
+        /// The student's group, or that they have none yet. Empty when the work isn't done in groups.
+        public func groupWords(_ s: DeskStudent) -> String { assignment.groupWork ? s.group ?? "No group yet" : "" }
 
         /// The next student whose work waits, after this one and then from the top.
         public func next(after id: String) -> DeskStudent? {
@@ -931,8 +942,14 @@ public enum Classroom {
         public var lateOff: Double
         /// What the teacher drew on the pages.
         public var ink: [InkPage]
+        /// Who shares this work, or nil when it isn't done in groups.
+        public var group: WorkGroup?
+        /// The student's own draft from before they joined the group.
+        public var putAside: PutAside?
 
         public init(json: JSONValue) {
+            group = WorkGroup(json: json["group"])
+            putAside = PutAside(json: json["put_aside"])
             allowed = json["allowed"]?.bool ?? true
             reason = LearningScreens.text(json["reason"])
             isTeacher = json["viewer"]?.string == "teacher"
@@ -975,6 +992,9 @@ public enum Classroom {
             ink = Classroom.many(json["marks"]).compactMap { InkPage(json: $0) }
         }
 
+        /// The name of the group this student shares the work with, or nil when they work alone.
+        public var groupName: String? { group.flatMap { $0.isShared ? $0.name : nil } }
+
         public func strokes(on file: String, page: Int) -> [Stroke] { ink.first { $0.file == file && $0.page == page }?.strokes ?? [] }
 
         /// The comments on one file, or on the whole piece when file is nil.
@@ -1016,7 +1036,7 @@ public enum Classroom {
     /// levels the rubric doesn't set, feedback, or missing or excused instead.
     public static func gradeForm(_ d: Desk, _ w: StudentWork) -> Form {
         let a = w.assignment
-        var fields: [Field] = a.rubric.map { c in
+        var fields: [Field] = gradeForFields(w) + a.rubric.map { c in
             Field("r_" + c.id, c.title, .choice(c.levels.map { Option(LearningScreens.figure($0.points), $0.words) }), help: c.about, value: w.marks[c.id].map { LearningScreens.figure($0) })
         }
         if let points = a.points {
@@ -1030,7 +1050,7 @@ public enum Classroom {
         }
         let asksLate = a.points != nil && (w.lateOff > 0 || w.lateWaived)
         if asksLate {
-            fields.append(Field("lw", "Take nothing off for lateness", .yesNo, required: true,
+            fields.append(Field("lw", w.groupName != nil ? "Take nothing off for lateness, for \(w.name) alone" : "Take nothing off for lateness", .yesNo, required: true,
                                 help: w.lateOff > 0 ? "It came in late. The district's rule takes \(LearningScreens.figure(w.lateOff))% of the points off. Give the score the work earned." : "",
                                 value: w.lateWaived ? "Yes" : "No"))
         }
@@ -1057,20 +1077,24 @@ public enum Classroom {
             }
             let waive = v["lw"] == "Yes"
             let late = asksLate && waive != w.lateWaived ? [waiveStep(a.id, w.studentID, waive)] : []
-            return [Step(.grade_work, .object([
+            var args: [String: JSONValue] = [
                 "p_assignment": .string(a.id), "p_student": .string(w.studentID), "p_score": score, "p_feedback": LearningScreens.opt(v, "fb"),
                 "p_levels": .object(levels), "p_excused": .bool(how == "excused"), "p_missing": .bool(how == "missing"),
                 "p_rubric": how == nil && !rows.isEmpty ? .object(rows) : .null,
-            ]))] + late
+            ]
+            // The same grade for everyone in the group, or this one student's own
+            let everyone = w.groupName != nil && v["for"] == "all"
+            if everyone { args["p_everyone"] = .bool(v["also"] == "Yes") }
+            return [Step(everyone ? .grade_group : .grade_work, .object(args))] + late
         }, done: { r in
-            guard let got = LearningScreens.number(r["counts"]) ?? LearningScreens.number(r["score"]) else { return "Saved \(w.name)." }
+            guard let got = LearningScreens.number(r["counts"]) ?? LearningScreens.number(r["score"]) else { return "\(gradedWords(w, r))." }
             let of = a.points.map { " of \(LearningScreens.figure($0))" } ?? ""
-            return "Saved \(w.name): \(LearningScreens.figure(got))\(of)\(offWords(LearningScreens.number(r["late_percent"])))."
+            return "\(gradedWords(w, r)): \(LearningScreens.figure(got))\(of)\(offWords(LearningScreens.number(r["late_percent"])))."
         })
     }
 
     public static func sendBackForm(_ w: StudentWork) -> Form {
-        Form("Send it back to \(w.name)", fields: [Field("n", "What to fix", .longText, required: true, help: "The student and family see this."),
+        Form("Send it back to \(w.groupName ?? w.name)", fields: [Field("n", "What to fix", .longText, required: true, help: w.groupName == nil ? "The student and family see this." : "Everyone in the group and their families see this."),
                                                    Field("d", "New due date, if you want one", .date)],
              submit: "Send it back",
              steps: { v in
@@ -1091,7 +1115,9 @@ public enum Classroom {
         }
         fields.append(Field("b", "Comment", .longText, help: d.saved.isEmpty ? "" : "Add to the one you chose, or write your own."))
         fields.append(Field("k", "Keep it to use again", .yesNo, required: true, value: "No"))
-        return Form("Comment for \(w.name)", intro: x == nil ? "" : "It points to where you pressed on the page.", fields: fields, submit: "Add it",
+        let spot = x == nil ? "" : "It points to where you pressed on the page."
+        let shared = w.groupName != nil ? groupComments : ""
+        return Form("Comment for \(w.groupName ?? w.name)", intro: [spot, shared].filter { !$0.isEmpty }.joined(separator: " "), fields: fields, submit: "Add it",
                     steps: { v in
                         let body = [LearningScreens.answer(v, "s"), LearningScreens.answer(v, "b")].compactMap { $0 }.joined(separator: " ")
                         guard !body.isEmpty else { return nil }

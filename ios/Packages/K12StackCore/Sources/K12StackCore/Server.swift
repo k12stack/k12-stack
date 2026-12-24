@@ -745,6 +745,12 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case voice_comment_path
     case add_voice_comment
     case save_work_marks
+    // Group work (0599)
+    case set_assignment_groups
+    case assignment_groups_of
+    case suggest_groups
+    case save_group_work
+    case grade_group
     case family_work_detail
     case mark_item_done
     case my_rubrics

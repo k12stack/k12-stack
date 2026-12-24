@@ -467,13 +467,14 @@ function workLabel(w) {
   const [t, tone] = WORK[w.state] || [w.state, ''];
   return `${pill(t, tone)}${w.grading_overdue ? ` <span class="small bad">waiting ${w.days_waiting} days for the teacher</span>` : ''}`;
 }
+const missingWords = c => { const n = (c.work || []).filter(w => w.state === 'missing').length; return n ? ` · ${n} ${n === 1 ? 'piece of work is' : 'pieces of work are'} missing` : ''; };
 // d: the student's own list, with links. Without it a family reads the same list, and each piece opens in a dialog.
 function classTables(classes, passing, d) {
   const at = d && `#/d/${esc(d.slug)}/student`;
   return (classes || []).map(c => `<div class="gradeclass"><h3>${esc(c.name)} <span class="small muted">${esc(c.teacher || '')}</span></h3>
     <p>${d ? `<a href="${at}/class/${esc(c.id)}">Class page</a>` : `<button class="linkbtn" data-fclass="${esc(c.id)}">Class updates and page</button>`}</p>
     <p class="small">Average: <b class="${c.average != null && c.average < passing ? 'bad' : ''}">${c.average ?? 'no grades yet'}${c.letter ? ` ${esc(c.letter)}` : ''}</b>${(c.leaves_out || []).length ? ` · leaves out the lowest ${c.leaves_out.map(x => `${+x.count} in ${esc(x.category)}`).join(', ')}` : ''}
-      ${c.updated ? ` · last updated by the teacher ${esc(day(c.updated))}` : ''}${c.waiting ? ` · ${c.waiting} not graded yet (not counted)` : ''}
+      ${c.updated ? ` · last updated by the teacher ${esc(day(c.updated))}` : ''}${missingWords(c)}${c.waiting ? ` · ${c.waiting} not graded yet (not counted)` : ''}
       ${c.waiting_overdue ? ` · <span class="bad">${c.waiting_overdue} waiting more than a week</span>` : ''}</p>
     <table class="worktable"><tbody>${(c.work || []).map(w => `<tr><td>${d ? `<a href="${at}/${w.kind === 'quiz' ? 'quiz' : 'work'}/${esc(w.assignment)}">${esc(w.title)}</a>` : `<button class="linkbtn" data-fwork="${esc(w.assignment)}">${esc(w.title)}</button>`}${w.category ? `<div class="small muted">${esc(w.category)}</div>` : ''}${(w.links || []).length ? `<div class="small">${linkList(w.links)}</div>` : ''}</td>
       <td class="small">${w.due_at ? 'Due ' + esc(day(w.due_at)) : ''}</td><td>${workLabel(w)}</td></tr>`).join('') || '<tr><td>No work posted yet.</td></tr>'}</tbody></table>
@@ -491,7 +492,7 @@ function bindFamily(d, h) {
     if (box.innerHTML) { box.innerHTML = ''; return; }
     try { const r = await rpc('family_grades', { p_student: b.dataset.grades });
       if (r.allowed === false) { box.innerHTML = `<p class="small">${esc(r.reason)}</p>`; return; }
-      box.innerHTML = classTables(r.classes, r.passing) + `<p class="small muted">Only grades the teacher has entered and released count. Work not graded yet is never counted as a zero.</p>`;
+      box.innerHTML = classTables(r.classes, r.passing) + `<p class="small muted">Only grades the teacher has entered and released count. Work not graded yet is never counted as a zero.${r.opened_said ? ` ${esc(r.opened_said)}` : ''}</p>`;
       const open = (attr, fn) => box.querySelectorAll(`[data-${attr}]`).forEach(x => x.addEventListener('click', async () => { try { await (await import('./student-class.js'))[fn](b.dataset.grades, x.dataset[attr]); } catch (e) { toast(e.message, 'bad'); } }));
       open('fwork', 'familyWork'); open('fclass', 'familyClass');
     } catch (e) { toast(e.message, 'bad'); }
@@ -672,6 +673,6 @@ async function studentPortal(d, inner, id) {
       <td><a class="btn ghost sm" href="#/d/${esc(d.slug)}/student/${w.kind === 'quiz' ? 'quiz' : 'work'}/${esc(w.assignment)}">${w.kind === 'quiz' ? (w.state === 'draft' ? 'Go on with it' : 'Take the quiz') : w.state === 'returned' ? 'Fix it' : (w.submission_type || 'online') === 'online' ? 'Turn in' : 'Open'}</a></td></tr>`).join('') || '<tr><td>Nothing due.</td></tr>'}</tbody></table></section>
     <section class="card"><h2>My classes</h2>${classTables(h.classes, h.passing, d)}</section>
     <section class="card" id="stools" hidden><h2>Learning tools</h2><div id="stoollist"></div></section>
-    <p class="small muted">Work your teacher hasn't graded yet never counts against you.</p>`, s);
+    <p class="small muted">Work your teacher hasn't graded yet never counts against you.${h.opened_said ? ` ${esc(h.opened_said)}` : ''}</p>`, s);
   studentTools(h.classes || []);
 }

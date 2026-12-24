@@ -54,7 +54,7 @@ export default {
   campus: { needs: { 'My team': 'part:supervisor', Staffing: 'part:supervisor', Grievances: 'part:hearer', 'Legal holds': 'part:custodian' }, brief: ['My day', 'Absences', 'Staff'] },   // people or a job under them (0323)
   learning: {
     brief: ['Campus', 'Notice tracker', 'Eligibility', 'TEKS coverage'],
-    notice: student(['My classes', 'Course pages', 'Master courses', 'Gradebook', 'Grade work', 'Quizzes', 'District tests', 'Grading alerts', 'Progress notices', 'Campus', 'Notice tracker', 'Eligibility',
+    notice: student(['My classes', 'Course pages', 'Master courses', 'Gradebook', 'Grade work', 'Quizzes', 'District tests', 'Grading alerts', 'Falling behind', 'Progress notices', 'Campus', 'Notice tracker', 'Eligibility',
       'Class tools', 'Rosters']),
   },
   student_records: {

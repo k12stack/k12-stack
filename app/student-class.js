@@ -7,6 +7,7 @@ import { richText, plainWords } from './rich-text.js';
 import { fileList, linkList, bindFiles, gather, showPages } from './class-files.js';
 import { drawInk, inkOf } from './work-ink.js';
 import { listenButton, bindListen } from './voice-note.js';
+import { studentGroup, addedBy, clash, putAside, together } from './class-groups.js';
 import { questionForm, questionMarked, wireQuestions, readAnswers, numbers } from './quiz-view.js';
 import { readButton } from './read-aloud.js';
 
@@ -26,7 +27,7 @@ function result(w) { const g = w.grade, a = w.assignment, com = list(w.comments)
     (com.length ? `<section class="card" data-read><h2>Comments on the work</h2>${readButton()}<ul class="comments">${com.map((c, i) => `<li data-c="${esc(c.id)}"><span class="cno">${i + 1}</span><div><span data-own>${esc(c.body)}</span>${c.audio ? `<div class="voice">${listenButton(c)}</div>` : ''}<div class="small muted">${c.file ? esc(list(w.work?.files).find(f => f.id === c.file)?.name || 'An earlier file') + (c.page ? `, page ${c.page}` : '') : 'The whole piece'}</div></div></li>`).join('')}</ul></section>` : ''); }
 function handedIn(w, title = 'What was turned in') { const s = w.work; if (!s?.submitted_at) return '';
   return `<section class="card"><h2>${title}</h2><p class="small muted">${esc(when(s.submitted_at))}${s.late ? ' · late' : ''}${s.receipt ? ` · receipt ${esc(s.receipt)}` : ''}</p>${s.note ? `<p><b>Note:</b> <span data-own>${esc(s.note)}</span></p>` : ''}${s.body ? richText(s.body) : ''}${linkList(s.links)}
-    ${list(s.files).map(f => `<h3>${esc(f.name)} <button type="button" class="linkbtn small" data-file="${esc(f.id)}">Open</button></h3><div data-pages="${esc(f.id)}"></div>`).join('')}</section>`; }
+    ${list(s.files).map(f => `<h3>${esc(f.name)} <button type="button" class="linkbtn small" data-file="${esc(f.id)}">Open</button>${addedBy(w, f.id)}</h3><div data-pages="${esc(f.id)}"></div>`).join('')}</section>`; }
 /** Shows the pages of what was turned in, with the teacher's comments on the spots they are about. */
 function drawPages(root, w) {
   for (const f of list(w.work?.files)) { const box = root.querySelector(`[data-pages="${CSS.escape(f.id)}"]`); if (box) showPages(box, f, (frame, n) => { drawInk(frame, inkOf(w.marks, f.id, n)); list(w.comments).forEach((c, i) => {
@@ -52,31 +53,44 @@ export async function studentPage(ctx, kind, id) {
 async function workPage(x, id) {
   const w = await rpc('my_work_detail', { p_assignment: id }), a = w.assignment, s = w.work || {};
   if (a.kind === 'quiz') return quizPage(x, id);
-  const again = () => workPage(x, id), online = a.submission_type === 'online';
+  const again = () => workPage(x, id), online = a.submission_type === 'online', shared = !!w.group?.id, aside = putAside(w.put_aside);
   x.page(`<p><a href="${esc(x.home)}/class/${esc(a.class)}">${esc(a.class_name)}</a> · <a href="${esc(x.home)}">My classes</a></p><section class="hero"><h1>${esc(a.title)}</h1><p>${a.due_at ? `Due ${esc(when(a.due_at))}` : 'No due date'}${a.points != null ? ` · ${+a.points} points` : ''} ${stateWord(w.state)}</p></section>
-    ${s.returned_note && w.can_turn_in ? `<div class="notice"><b>Your teacher sent this back:</b> <span data-own>${esc(s.returned_note)}</span></div>` : ''}
+    ${studentGroup(w)}${s.returned_note && w.can_turn_in ? `<div class="notice"><b>Your teacher sent this back:</b> <span data-own>${esc(s.returned_note)}</span></div>` : ''}
     <section class="card" data-read><h2>What to do</h2>${readButton()}${asked(w)}</section>${result(w)}
     ${w.can_turn_in ? `<section class="card"><h2>Your work</h2><form id="ti"><label>Write here, if you want to<textarea name="body" rows="8">${esc(s.body || '')}</textarea></label><div id="gat"></div>
       <label>A note to go with it<input name="note" maxlength="1000" value="${esc(s.note || '')}" placeholder="Anything your teacher should know about this work"></label><p class="small muted" id="saved" role="status">Your work saves by itself until you turn it in.</p>
-      <div class="formactions"><button class="primary">Turn it in</button></div></form></section>${handedIn({ ...w, work: { ...s, ...(list(w.history)[0] || {}) } }, 'What you turned in before')}` : handedIn(w)}
+      <div class="formactions"><button class="primary">Turn it in${shared ? ' for the group' : ''}</button></div></form><div id="met"></div></section>${aside ? `<section class="card"><details><summary>${esc(aside.said)}</summary><p class="small muted">Only you and your teacher see this. Add what you want to the group's work yourself.</p>${aside.body ? richText(aside.body) : ''}${fileList(aside.files)}${linkList(aside.links)}</details></section>` : ''}${handedIn({ ...w, work: { ...s, ...(list(w.history)[0] || {}) } }, 'What you turned in before')}` : handedIn(w)}
     ${w.can_take_back ? '<p><button class="ghost" id="takeback">Take it back to change it</button> <span class="small muted">You can do this until your teacher grades it.</span></p>' : ''}
     ${!online ? `<p class="muted">${a.submission_type === 'in_class' ? 'You turn this one in at school, on paper.' : 'There is nothing to turn in for this one.'}</p>` : ''}
     <p class="small muted">Work your teacher hasn't graded yet never counts against you.</p>`);
-  const root = $('#app'); drawPages(root, w.can_turn_in ? { ...w, work: { ...s, ...(list(w.history)[0] || {}) } } : w);
+  const root = $('#app'); if (aside) bindFiles(root, list(aside.files)); drawPages(root, w.can_turn_in ? { ...w, work: { ...s, ...(list(w.history)[0] || {}) } } : w);
   root.querySelector('#takeback')?.addEventListener('click', async () => { try { await rpc('unsubmit_work', { p_assignment: id }); toast('You have it back. Turn it in again when it is ready.', 'ok'); again(); } catch (e) { toast(e.message, 'bad'); } });
   const f = root.querySelector('#ti'); if (!f) return;
-  let timer = null, sending = false;
+  let timer = null, sending = false, going = Promise.resolve(), stopped = false, meets = 0, edits = w.group?.edits ?? 0;
   const args = () => ({ p_assignment: id, p_body: f.body.value, p_files: got.files.map(y => ({ id: y.id })), p_links: got.links, p_note: f.note.value });
-  const save = async (leaving = false) => { clearTimeout(timer); timer = null; if (sending || !(leaving || f.isConnected)) return; const say = f.querySelector('#saved');
-    try { await rpc('save_draft', args()); say.textContent = `Saved ${new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}. Not turned in yet.`; } catch (e) { say.textContent = `Not saved: ${e.message}`; } };
+  const said = () => new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  let start = s;                                                     // the work as it came, to tell what this person added
+  const gathered = (files, links) => gather(f.querySelector('#gat'), { files, links }, { assignment: id }, { onChange: soon, note: `Up to ${w.file_mb || 25} MB each. A photo of your paper is fine.` });
+  // Someone in the group saved first: their work comes in, files added here are kept with it, and the words typed here stay on the screen
+  const met = r => { const box = root.querySelector('#met'), words = f.body.value.trim() !== (r.work.body || '').trim() ? f.body.value : ''; clearTimeout(timer); timer = null; meets++; edits = r.work.edits; root.querySelector('#gfresh')?.parentElement.remove(); box.innerHTML = clash(r, words);
+    if (r.turned_in) { stopped = true; f.hidden = true; box.querySelector('#seeit').addEventListener('click', again); }
+    else { const files = together(r.work.files, got.files, start.files, 'id'), links = together(r.work.links, got.links, start.links, 'url'), more = files.length + links.length > list(r.work.files).length + list(r.work.links).length;
+      f.body.value = r.work.body || ''; f.note.value = r.work.note || ''; start = r.work; got = gathered(files, links); if (more) soon(); }
+    box.querySelector('#clash').focus(); };
+  const once = async leaving => { if (stopped || sending || !(leaving || f.isConnected)) return; const say = f.querySelector('#saved');
+    try { const r = await rpc(shared ? 'save_group_work' : 'save_draft', { ...args(), ...(shared ? { p_edits: edits } : {}) }); if (r.changed) return met(r); edits = r.edits ?? edits; say.textContent = `Saved ${said()}. Not turned in yet.`; } catch (e) { say.textContent = `Not saved: ${e.message}`; } };
+  // One save at a time, so this screen never meets its own last change
+  const save = (leaving = false) => { clearTimeout(timer); timer = null; return going = going.then(() => once(leaving)); };
   const soon = () => { clearTimeout(timer); timer = setTimeout(save, 1500); };
   onLeave(f, () => { if (timer) save(true); });
-  const got = gather(f.querySelector('#gat'), { files: s.files, links: s.links }, { assignment: id }, { onChange: soon, note: `Up to ${w.file_mb || 25} MB each. A photo of your paper is fine.` });
+  let got = gathered(s.files, s.links);
+  root.querySelector('#gfresh')?.addEventListener('click', async () => { const n = meets; if (timer) await save(); if (!stopped && meets === n) again(); });
   f.addEventListener('input', e => { if (e.target.name) soon(); });
   f.addEventListener('submit', async e => { e.preventDefault(); if (got.busy) return toast('A file is still uploading. Wait a moment.', 'bad');
-    const b = f.querySelector('button.primary'); clearTimeout(timer); sending = true; b.disabled = true;
-    try { const r = await rpc('submit_work', args());
-      f.innerHTML = `<div class="okbox"><b>Turned in${r.late ? ', late' : ''}.</b><p>${esc(when(r.submitted_at))} · receipt ${esc(r.receipt)}</p>${list(r.files).length || list(r.links).length ? `<p class="small">With it: ${esc([...list(r.files), ...list(r.links)].join(', '))}</p>` : ''}<p><button type="button" class="ghost" id="ok">See it</button></p></div>`; f.querySelector('#ok').addEventListener('click', again); f.querySelector('#ok').focus(); }
+    const b = f.querySelector('button.primary'); clearTimeout(timer); timer = null; const n = meets; b.disabled = true; await going; if (stopped) return; if (meets !== n) { b.disabled = false; return; } sending = true;
+    try { const r = await rpc(shared ? 'save_group_work' : 'submit_work', { ...args(), ...(shared ? { p_edits: edits, p_turn_in: true } : {}) });
+      if (r.changed) { sending = false; b.disabled = false; return met(r); }
+      f.innerHTML = `<div class="okbox"><b>Turned in${shared ? ' for the group' : ''}${r.late ? ', late' : ''}.</b><p>${esc(when(r.submitted_at))} · receipt ${esc(r.receipt)}</p>${list(r.files).length || list(r.links).length ? `<p class="small">With it: ${esc([...list(r.files), ...list(r.links)].join(', '))}</p>` : ''}<p><button type="button" class="ghost" id="ok">See it</button></p></div>`; f.querySelector('#ok').addEventListener('click', again); f.querySelector('#ok').focus(); }
     catch (err) { sending = false; b.disabled = false; toast(err.message, 'bad'); } });
 }
 
@@ -131,7 +145,7 @@ function pageBody(p, link) {
   return `<section class="card"><h2>Updates</h2>${list(p.updates).length ? `<div class="updates">${p.updates.map(u => `<div class="update ${u.pinned ? 'pinned' : ''}" data-read><p class="small muted">${u.pinned ? '<b>Pinned</b> · ' : ''}${esc(u.by)} · ${esc(day(u.at))}</p>${richText(u.body)}${readButton()}${fileList(u.files)}${linkList(u.links)}</div>`).join('')}</div>` : '<p class="muted">No updates yet.</p>'}</section>
     ${p.class.intro ? `<section class="card" data-read>${richText(p.class.intro)}${readButton()}</section>` : ''}${list(p.top).length ? `<section class="card">${items(p.top)}</section>` : ''}
     ${list(p.units).map(u => `<section class="unit"><h2>${esc(u.title)}</h2>${u.summary ? `<p class="muted">${esc(u.summary)}</p>` : ''}${u.waits ? `<p class="notice">${esc(u.waits.reason)}</p>` : ''}${list(u.items).length ? items(u.items) : '<p class="small muted">Nothing here yet.</p>'}</section>`).join('')}
-    ${list(p.other_work).length ? `<section class="card"><h2>Other work</h2><ul class="uitems">${p.other_work.map(w => `<li><div class="what"><h3>${link(w, w.title)}</h3><p class="small muted">${esc(dueWord(w))}</p></div>${w.state ? stateWord(w.state) : ''}</li>`).join('')}</ul></section>` : ''}`;
+    ${list(p.other_work).length ? `<section class="card"><h2>Other work</h2><ul class="uitems">${p.other_work.map(w => `<li><div class="what"><h3>${link(w, w.title)}</h3><p class="small muted">${esc(dueWord(w))}</p></div>${w.state ? stateWord(w.state) : ''}</li>`).join('')}</ul></section>` : ''}${p.opened_said ? `<p class="small muted">${esc(p.opened_said)}</p>` : ''}`;
 }
 const pageFiles = p => [...list(p.updates), ...list(p.top), ...list(p.units).flatMap(u => list(u.items))].flatMap(i => list(i.files));
 async function classPage(x, id) {
@@ -145,7 +159,7 @@ async function classPage(x, id) {
 // ---------------------------------------------------------------- what a family opens, in a dialog
 export async function familyWork(student, id) {
   const w = await rpc('family_work_detail', { p_student: student, p_assignment: id }), a = w.assignment, s = w.work || {};
-  openDialog(a.title, `<p class="small muted">${esc(a.class_name)} · ${a.due_at ? `Due ${esc(when(a.due_at))}` : 'No due date'} ${stateWord(w.state)}</p>${s.returned_note ? `<div class="notice"><b>The teacher sent this back:</b> <span data-own>${esc(s.returned_note)}</span></div>` : ''}<section class="card" data-read><h2>What to do</h2>${readButton()}${asked(w)}</section>${result(w)}${handedIn(w)}`, d => drawPages(d, w));
+  openDialog(a.title, `<p class="small muted">${esc(a.class_name)} · ${a.due_at ? `Due ${esc(when(a.due_at))}` : 'No due date'} ${stateWord(w.state)}</p>${w.group?.id ? `<p class="small">Done in a group with ${n1(+w.group.others, 'other student')}.${s.submitted_at && w.group.turned_in_by ? ` Turned in by ${esc(w.group.turned_in_by)}.` : ''}</p>` : ''}${s.returned_note ? `<div class="notice"><b>The teacher sent this back:</b> <span data-own>${esc(s.returned_note)}</span></div>` : ''}<section class="card" data-read><h2>What to do</h2>${readButton()}${asked(w)}</section>${result(w)}${handedIn(w)}`, d => drawPages(d, w));
 }
 export async function familyClass(student, id) {
   const p = await rpc('family_class_page', { p_student: student, p_class: id });

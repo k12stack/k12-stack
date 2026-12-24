@@ -11901,6 +11901,276 @@
           }
         }
       }
+    },
+    "Group work": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trabajo en grupo"
+          }
+        }
+      }
+    },
+    "This is group work, and you aren't in a group yet. You can start on your own, or ask your teacher.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este es un trabajo en grupo y todavía no estás en un grupo. Puedes empezar por tu cuenta o preguntarle a tu maestro."
+          }
+        }
+      }
+    },
+    "Nobody else is in your group yet.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todavía no hay nadie más en tu grupo."
+          }
+        }
+      }
+    },
+    "You and %@ share this work. Any of you can add to it and turn it in.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tú y %@ comparten este trabajo. Cualquiera de ustedes puede agregar algo y entregarlo."
+          }
+        }
+      }
+    },
+    "Turned in by you.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo entregaste tú."
+          }
+        }
+      }
+    },
+    "Turned in by %@.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo entregó %@."
+          }
+        }
+      }
+    },
+    "Last changed by you.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El último cambio lo hiciste tú."
+          }
+        }
+      }
+    },
+    "Last changed by %@.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El último cambio lo hizo %@."
+          }
+        }
+      }
+    },
+    "Who added what": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quién agregó qué"
+          }
+        }
+      }
+    },
+    "Added by you": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo agregaste tú"
+          }
+        }
+      }
+    },
+    "Added by %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo agregó %@"
+          }
+        }
+      }
+    },
+    "You turned this in somewhere else.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entregaste esto desde otro lugar."
+          }
+        }
+      }
+    },
+    "You changed this somewhere else.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiaste esto desde otro lugar."
+          }
+        }
+      }
+    },
+    "%@ turned this in while you were writing.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ entregó esto mientras escribías."
+          }
+        }
+      }
+    },
+    "%@ changed this while you were writing.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ cambió esto mientras escribías."
+          }
+        }
+      }
+    },
+    "It is turned in for the group. You can take it back until it is graded.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya está entregado para el grupo. Lo puedes retirar hasta que lo califiquen."
+          }
+        }
+      }
+    },
+    "The group's work is here now. Your words weren't saved. Copy in what you still want.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aquí está ahora el trabajo del grupo. Lo que escribiste no se guardó. Copia lo que todavía quieras incluir."
+          }
+        }
+      }
+    },
+    "What you had written": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que habías escrito"
+          }
+        }
+      }
+    },
+    "See what was turned in": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver lo que se entregó"
+          }
+        }
+      }
+    },
+    "Your own draft from before you joined this group": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu propio borrador de antes de entrar a este grupo"
+          }
+        }
+      }
+    },
+    "Only you and your teacher see this. Add what you want to the group's work yourself.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo tú y tu maestro ven esto. Agrega tú lo que quieras al trabajo del grupo."
+          }
+        }
+      }
+    },
+    "See if anyone changed it": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver si alguien lo cambió"
+          }
+        }
+      }
+    },
+    "Turn it in for the group": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entregarlo para el grupo"
+          }
+        }
+      }
+    },
+    "Turn this in for the group?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Entregar esto para el grupo?"
+          }
+        }
+      }
+    },
+    "Done in a group with 1 other student.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hecho en un grupo con 1 estudiante más."
+          }
+        }
+      }
+    },
+    "Done in a group with %lld other students.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hecho en un grupo con %lld estudiantes más."
+          }
+        }
+      }
+    },
+    "Turned in by someone in the group.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo entregó alguien del grupo."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -13,6 +13,8 @@ struct StudentWorkView: View {
     @State private var problem: String?
     @State private var note: String?
     @State private var working = false
+    /// Goes up when the work is read again on purpose, so the boxes start from what is there now.
+    @State private var turn = 0
 
     var body: some View {
         if mine?.work.assignment.isQuiz == true {
@@ -46,6 +48,7 @@ struct StudentWorkView: View {
             LERow(title: schoolWords(Classroom.stateWords(w.state)), detail: schoolWords(a.headerWords), tone: Classroom.stateTone(w.state))
             if let back = w.returnedNote, m.canTurnIn { LERow(title: String(localized: "Your teacher sent this back"), detail: back, tone: "warn") }
         }
+        if let group = w.group { StudentGroupSection(group: group, submitted: w.work.submittedAt != nil && w.state != "draft") }
         Section("What to do") {
             if a.instructions == nil { Text("No written instructions.").foregroundStyle(.secondary) } else { AloudRichText(text: a.instructions) }
             CLFiles(files: a.files, links: a.links)
@@ -86,13 +89,21 @@ struct StudentWorkView: View {
             }
         }
         if m.canTurnIn {
-            StudentTurnInSections(assignment: id, start: w.work) { words in
-                note = words
-                Task { await load() }
+            // A new turn is a new form
+            ForEach([turn], id: \.self) { _ in
+                StudentTurnInSections(assignment: id, start: w.work, group: w.group) { words in
+                    note = words
+                    Task {
+                        await load()
+                        turn += 1
+                    }
+                }
             }
+            if let aside = w.putAside { StudentPutAsideSection(draft: aside) }
             if let before = w.earlier.first { turnedIn(before, w, title: "What you turned in before") }
         } else if w.work.submittedAt != nil {
             turnedIn(w.work, w, title: "What you turned in")
+            if let group = w.group { StudentAddedBySection(group: group, files: w.work.files) }
         }
         if m.canTakeBack {
             Section {
@@ -160,7 +171,10 @@ struct StudentWorkView: View {
 private struct StudentTurnInSections: View {
     let assignment: String
     let start: Classroom.Try
-    let done: (String) -> Void
+    /// Set for group work, whoever the student shares it with.
+    let group: Classroom.WorkGroup?
+    /// Reads the work again, with something to say above it or nil.
+    let done: (String?) -> Void
 
     @Environment(\.scenePhase) private var scenePhase
     @State private var words = ""
@@ -174,8 +188,22 @@ private struct StudentTurnInSections: View {
     @State private var saved = LocalizedStringKey("Your work saves by itself until you turn it in.")
     @State private var problem: String?
     @State private var waiting: Task<Void, Never>?
+    /// The save on its way. One goes at a time, so this phone never meets its own last change.
+    @State private var going: Task<Void, Never>?
+    /// The work as it was last read or saved, to tell what this student changed since.
+    @State private var kept: Classroom.Try?
+    @State private var edits = 0
+    @State private var met: FamilyApp.Met?
+    @State private var unsaved: String?
 
-    var body: some View {
+    private var shared: Bool { group?.isShared == true }
+
+    @ViewBuilder var body: some View {
+        if let met { StudentMetSection(met: met, words: unsaved) { done(nil) } }
+        if met?.turnedIn != true { form }
+    }
+
+    @ViewBuilder private var form: some View {
         Section {
             TextField("Write here, if you want to", text: $words, axis: .vertical).lineLimit(4...20)
             TextField("A note to go with it", text: $note)
@@ -190,6 +218,8 @@ private struct StudentTurnInSections: View {
             note = start.note ?? ""
             files = start.files
             links = start.links
+            kept = start
+            edits = group?.edits ?? 0
             started = true
         }
         .onChange(of: words) { old, new in if old != new { soon() } }
@@ -199,13 +229,19 @@ private struct StudentTurnInSections: View {
         .onChange(of: scenePhase) { _, phase in if phase == .background { flush() } }
         .onDisappear { flush() }
         CLGather(classID: "", assignment: assignment, files: $files, links: $links, busy: $busy)
+        if let group, shared {
+            StudentAddedBySection(group: group, files: files)
+            if met == nil {
+                Section { Button("See if anyone changed it") { Task { await look() } }.disabled(working || busy) }
+            }
+        }
         Section {
             if let problem { Label(schoolWords(problem), systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) }
             Button { confirming = true } label: {
-                if working { ProgressView() } else { Text("Turn it in").fontWeight(.semibold) }
+                if working { ProgressView() } else { Text(shared ? "Turn it in for the group" : "Turn it in").fontWeight(.semibold) }
             }
             .disabled(working || busy)
-            .confirmationDialog("Turn this in?", isPresented: $confirming, titleVisibility: .visible) {
+            .confirmationDialog(shared ? "Turn this in for the group?" : "Turn this in?", isPresented: $confirming, titleVisibility: .visible) {
                 Button("Turn it in") { Task { await turnIn() } }
                 Button("Not now", role: .cancel) {}
             } message: {
@@ -214,9 +250,17 @@ private struct StudentTurnInSections: View {
         }
     }
 
-    private var args: JSONValue { FamilyApp.workArgs(assignment, body: words, files: files, links: links, note: note) }
+    private var base: Classroom.Try { kept ?? start }
 
-    private var changed: Bool { words != (start.body ?? "") || note != (start.note ?? "") || files != start.files || links != start.links }
+    private var changed: Bool { words != (base.body ?? "") || note != (base.note ?? "") || files != base.files || links != base.links }
+
+    /// Saves what is here now, or turns it in. A group's work goes with the number it came with.
+    private func send(turnIn: Bool) async throws -> JSONValue {
+        if shared {
+            return try await leCall(.save_group_work, FamilyApp.groupArgs(assignment, edits: edits, body: words, files: files, links: links, note: note, turnIn: turnIn))
+        }
+        return try await leCall(turnIn ? .submit_work : .save_draft, FamilyApp.workArgs(assignment, body: words, files: files, links: links, note: note))
+    }
 
     private func soon() {
         guard started, changed || waiting != nil, !working else { return }
@@ -238,13 +282,69 @@ private struct StudentTurnInSections: View {
     }
 
     private func save() async {
-        guard !working else { return }
+        let before = going
+        let mine = Task {
+            _ = await before?.value
+            await saveOnce()
+        }
+        going = mine
+        await mine.value
+    }
+
+    private func saveOnce() async {
+        guard !working, met?.turnedIn != true else { return }
+        var now = base
+        now.body = words
+        now.note = note
+        now.files = files
+        now.links = links
         do {
-            let reply = try await leCall(.save_draft, args)
-            if let refused = LearningScreens.refusal(reply) { saved = "Not saved: \(schoolWords(refused))" } else { saved = "Saved. Not turned in yet." }
+            let reply = try await send(turnIn: false)
+            if let refused = LearningScreens.refusal(reply) {
+                saved = "Not saved: \(schoolWords(refused))"
+            } else if let first = FamilyApp.Met(reply) {
+                meet(first)
+            } else {
+                edits = FamilyApp.edits(reply) ?? edits
+                kept = now
+                saved = "Saved. Not turned in yet."
+            }
         } catch {
             saved = "Not saved: \(schoolWords(Assistant.message(error)))"
         }
+    }
+
+    /// A groupmate saved first. Their work comes in, the files added here go with it, and the words typed here stay to copy.
+    private func meet(_ first: FamilyApp.Met) {
+        waiting?.cancel()
+        waiting = nil
+        unsaved = first.unsaved(words) ?? unsaved
+        edits = first.edits
+        met = first
+        guard !first.turnedIn else { return }
+        let old = base
+        var now = old
+        now.body = first.body
+        now.note = first.note
+        now.files = first.files
+        now.links = first.links
+        kept = now
+        words = first.body
+        note = first.note
+        files = first.together(files, since: old.files)
+        links = first.together(links, since: old.links)
+    }
+
+    /// Saves what is waiting, then reads the group's work again.
+    private func look() async {
+        if waiting != nil {
+            waiting?.cancel()
+            waiting = nil
+            await save()
+        } else {
+            _ = await going?.value
+        }
+        if met == nil { done(nil) }
     }
 
     private func turnIn() async {
@@ -252,10 +352,18 @@ private struct StudentTurnInSections: View {
         waiting = nil
         working = true
         defer { working = false }
+        let last = met
+        _ = await going?.value
+        // A groupmate's change came in while the last save was on its way: the student looks at it first
+        if met != last { return }
         do {
-            let reply = try await leCall(.submit_work, args)
+            let reply = try await send(turnIn: true)
             if let refused = LearningScreens.refusal(reply) {
                 problem = refused
+                return
+            }
+            if let first = FamilyApp.Met(reply) {
+                meet(first)
                 return
             }
             problem = nil

@@ -8,7 +8,7 @@ meant for district tools that aren't built yet. Functions starting with `_` here
 row-level-security policies call, which must stay executable by signed-in users (0088); `orgs.test.sql` checks that. **The owner reviews this list**; a later migration revokes the ones
 confirmed unused. Each still passes its own authority check, so being on this list is not by itself a hole.
 
-513 functions:
+517 functions:
 
 - `_campus_learning`
 - `_enrolled`
@@ -66,6 +66,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `assign_legal_review`
 - `assign_legal_role`
 - `assign_role`
+- `assignment_groups_of`
 - `authorize`
 - `bank_accounts_unreconciled`
 - `bid_file_ok`
@@ -194,13 +195,13 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `finish_practice_payment`
 - `finish_site_action`
 - `fiscal_year_start`
-- `fix_class_words`
 - `fix_field_item`
 - `fmla_eligibility`
 - `fp_attach_upload`
 - `fp_close_grant`
 - `fund_position`
 - `governance_transcription_gate`
+- `grade_group`
 - `grant_cost_lines`
 - `grant_time_challenge`
 - `grievance_file`
@@ -411,6 +412,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `save_field_item`
 - `save_field_report`
 - `save_forecast_raise`
+- `save_group_work`
 - `save_handover_equipment`
 - `save_history_summary`
 - `save_local_report_rule`
@@ -443,6 +445,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `send_sealed_bid`
 - `service_record_paper`
 - `set_arrival_notices`
+- `set_assignment_groups`
 - `set_board_threshold`
 - `set_campus_address`
 - `set_cash_year`
@@ -488,6 +491,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `step_aside_from_grievance`
 - `student_campus_scope`
 - `submit_pay_plan`
+- `suggest_groups`
 - `take_back_position_request`
 - `take_back_resignation`
 - `technology_app_automations`

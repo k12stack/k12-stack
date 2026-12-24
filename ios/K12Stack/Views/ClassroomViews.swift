@@ -737,6 +737,7 @@ struct CLDeskView: View {
     @State private var turn = 0
     @State private var compose: CLCompose?
     @State private var who: CLWho?
+    @State private var groups: CLGroups?
 
     var body: some View {
         SafetyPage(title, key: "\(turn)", closed: "This assignment isn't open to you.", load: { () async throws -> Classroom.Desk? in
@@ -761,13 +762,14 @@ struct CLDeskView: View {
                         }
                         Button("Files and links to hand out") { compose = handout(d.assignment) }
                         Button("Who gets it") { who = CLWho(id: d.assignment.id, title: d.assignment.title, classID: d.assignment.classID) }
+                        Button("Groups") { groups = CLGroups(id: d.assignment.id, title: d.assignment.title) }
                     }
                 }
                 Section("Students") {
                     if d.students.isEmpty { Text("No students in this class yet.").foregroundStyle(.secondary) }
                     ForEach(d.students) { s in
                         NavigationLink { CLStudentWorkView(assignment: id, start: s.id) } label: {
-                            LERow(title: s.name, detail: s.detailWords, tone: Classroom.stateTone(s.state))
+                            LERow(title: s.name, detail: s.detailWords, more: d.groupWords(s), tone: Classroom.stateTone(s.state))
                         }
                     }
                 }
@@ -799,6 +801,14 @@ struct CLDeskView: View {
             NavigationStack {
                 CLWhoView(assignment: w.id, title: w.title, classID: w.classID) { _ in
                     who = nil
+                    turn += 1
+                }
+            }
+        }
+        .sheet(item: $groups) { g in
+            NavigationStack {
+                CLGroupsView(assignment: g.id, title: g.title) { _ in
+                    groups = nil
                     turn += 1
                 }
             }
@@ -858,16 +868,18 @@ struct CLStudentWorkView: View {
             }
             LERow(title: Classroom.stateWords(w.state), detail: w.work.turnedInWords, more: w.assignment.title, tone: Classroom.stateTone(w.state))
             if let back = w.returnedNote, w.state == "returned" { LERow(title: "Sent back", detail: back) }
-            if let note = w.work.note { LERow(title: "A note from the student", detail: note) }
+            if let note = w.work.note { LERow(title: w.groupName == nil ? "A note from the student" : "A note from the group", detail: note) }
             if w.work.body != nil { CLRichText(text: w.work.body) }
             if !w.work.links.isEmpty { CLFiles(files: [], links: w.work.links) }
             if let next = d.next(after: w.studentID), next.id != w.studentID {
                 Button("Next one waiting: \(next.name)") { student = next.id }
             }
         }
+        if let group = w.group { CLGroupSection(group: group, student: w.studentID) { student = $0 } }
         ForEach(w.work.files) { file in
             let on = w.comments(on: file.id)
             Section {
+                if let by = w.group?.added[file.id] { Text("Added by \(by)").font(.footnote).foregroundStyle(.secondary) }
                 CLPages(file: file, pins: pins(on), press: d.isTeacher ? { page, x, y in
                     ask(SafetyAction(Classroom.commentForm(d, w, file: file.id, page: page, x: x, y: y)))
                 } : nil, ink: w.ink, draw: d.isTeacher ? { page, strokes in await save(strokes, page, file.id, w) } : nil)
@@ -877,7 +889,7 @@ struct CLStudentWorkView: View {
                 if d.isTeacher, file.isPicture || file.isPDF { Text("Press a spot on a page to comment there.") }
             }
         }
-        Section("Comments on the whole piece") {
+        Section {
             let whole = w.comments(on: nil)
             if whole.isEmpty { Text("None yet.").foregroundStyle(.secondary) }
             ForEach(whole) { c in comment(c, number: nil, d.isTeacher, ask) }
@@ -885,6 +897,10 @@ struct CLStudentWorkView: View {
                 Button("Add a comment") { ask(SafetyAction(Classroom.commentForm(d, w))) }
                 Button("Say a comment") { voice = CLVoice(work: w) }
             }
+        } header: {
+            Text("Comments on the whole piece")
+        } footer: {
+            if w.groupName != nil { Text(Classroom.groupComments) }
         }
         Section {
             LabeledContent("Grade", value: w.gradeWords)
@@ -900,6 +916,12 @@ struct CLStudentWorkView: View {
             Text("Grade")
         } footer: {
             Text(d.isTeacher ? d.releaseWords : "Read-only and logged.")
+        }
+        if let aside = w.putAside {
+            Section("Their own draft from before they joined the group") {
+                if aside.body != nil { CLRichText(text: aside.body) }
+                CLFiles(files: aside.files, links: aside.links)
+            }
         }
         if !w.earlier.isEmpty {
             Section("Earlier tries") {
