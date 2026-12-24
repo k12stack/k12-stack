@@ -35,7 +35,7 @@ import { FACILITIES } from './facilities-fixtures.js';
 import { WORK_ORDERS } from './work-orders-fixtures.js';
 import { DOCUMENTS } from './document-fixtures.js';
 import { TIME } from './time-fixtures.js';
-import { SCREENS, CONTRACTOR, BIDDER, FAMILY, STUDENT } from './shared-screen-fixtures.js';
+import { SCREENS, CONTRACTOR, VENDOR, BIDDER, FAMILY, STUDENT } from './shared-screen-fixtures.js';
 import { STAFF_COURSES } from './staff-courses-fixtures.js';
 import { LEAVING } from './leaving-fixtures.js';
 import { GOV_DESK } from './gov-desk-fixtures.js';
@@ -69,7 +69,7 @@ export const RPC = {
   ...WORK_ORDERS, 'work_order_job@wo_tech': WORK_ORDERS.job_tech, 'work_order_job@campus_teacher': WORK_ORDERS.job_done,
   ...DOCUMENTS,
   ...TIME,
-  shared_screen: SCREENS, contractor: CONTRACTOR, bidder: BIDDER, family: FAMILY, student: STUDENT,
+  shared_screen: SCREENS, contractor: CONTRACTOR, vendor: VENDOR, bidder: BIDDER, family: FAMILY, student: STUDENT,
   ...STAFF_COURSES,
   ...LEAVING,
   ...GOV_DESK,
@@ -81,7 +81,11 @@ export const RPC = {
   ...CHECKOUT,
   // Need to know (Core 0224): the walked persona holds every part a menu asks about except the
   // superintendent's reading part, so every screen stays on the menu; no record notice is waiting.
-  stack_parts: ['staff', 'manager', 'head', 'chief', 'cabinet', 'counsel', 'lawyer', 'supervisor', 'hearer', 'custodian', 'work:accounts_payable', 'work:purchasing', 'work:payroll'],
+  // Buying in stacks (0621)
+  inbox_invoices: [{ id: 'IN-1', vendor: 'Coastal HVAC Supply (demo)', invoice_no: 'CH-20418', invoice_date: '2026-12-23', amount: 1140, po: 'PO-2304', from: 'Renata Solis (demo) at the vendor', sent: '2026-12-23', look: null, path: 'sample/sample-invoice.pdf' },
+    { id: 'IN-2', vendor: 'Bayou Janitorial Products (demo)', invoice_no: 'BJ-7', invoice_date: '2026-12-22', amount: 80, po: null, from: 'Demo HVAC Technician', sent: '2026-12-22', look: 'It names no order.', path: null }],
+  enter_inbox_invoices: { allowed: true, done: 1, fit: 1, left: [] }, approve_requisitions: { allowed: true, done: 2, left: [] }, receive_orders: { allowed: true, done: 2, left: [] },
+  stack_parts: ['staff', 'manager', 'head', 'chief', 'cabinet', 'counsel', 'lawyer', 'supervisor', 'hearer', 'custodian', 'shopper', 'work:accounts_payable', 'work:purchasing', 'work:payroll'],
   record_notice: { needs_ack: false },
   comm_overview: { awaiting: 1, scheduled: 0, sent_30: 1, failed_30: 1, alerts_ready: 1, can_alert: true, approval_over: 25, texts: 'Pause and confirm: the texting rules (C-01) are not supplied, so messages go by email and in the app.' },
   // The App (app/me/): my_work() as the Director of Maintenance, shaped as 0208 answers
@@ -277,6 +281,7 @@ PORTAL.district_portals.portals.push(
   { key: 'records', name: 'Public information requests', open: true, blurb: 'Ask for the district\'s records and see where your request stands. No account needed.' },
   // 0462 and 0481, as the demo district answers: a contractor's own contract, and what is out for bid
   { key: 'contractor', name: 'Contractors', open: true, blurb: 'Firms working on district projects: pay applications, questions, submittals and daily reports for your own contract. Sign in with the email the district invited.' },
+  { key: 'vendor', name: 'Vendors', open: true, blurb: 'Firms the district buys from: your orders, your invoices, and when each one was paid. Sign in with the email the district invited.' },
   { key: 'bids', name: 'Bids', open: true, blurb: 'Firms: see what the district is buying, get the package, ask a question and send a sealed bid.' });
 
 // Phase 3 (0078): progress notices (TEC 28.022) and the eligibility watch (TEC 33.081), recorded from the demo district

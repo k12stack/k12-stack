@@ -66,6 +66,8 @@
 \i supabase/seed/demo_young_children.sql
 \i supabase/seed/demo_outside_tools.sql
 \i supabase/seed/demo_district_tests.sql
+\i supabase/seed/demo_benefits.sql
+\i supabase/seed/demo_vendors.sql
 \set TPL 'a0000000-0000-0000-0000-000000000001'
 select t_ok((select count(*) from energy_budgets where org_id = :'TPL') > 0 and (select count(*) from legal_holds where org_id = :'TPL' and matter_type = 'public_information_request') > 0,
             'The demo district has monthly budgets and public information holds, the rows that stopped the copy');
@@ -248,6 +250,8 @@ create temp table effects_box as select id from court_order_effects where org_id
 \i supabase/seed/demo_young_children.sql
 \i supabase/seed/demo_outside_tools.sql
 \i supabase/seed/demo_district_tests.sql
+\i supabase/seed/demo_benefits.sql
+\i supabase/seed/demo_vendors.sql
 create function pg_temp.cross_org() returns table(child text, col text, parent text, n bigint) language plpgsql as $$
 declare f record; k bigint;
 begin

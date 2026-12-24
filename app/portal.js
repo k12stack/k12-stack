@@ -14,6 +14,7 @@
 //   #/d/<district>/plans      the improvement plans a person put in public; plans/plan/<id> is one of them
 //   #/d/<district>/trustee/packet/<id>   one published packet
 //   #/d/<district>/contractor a firm's own contract: pay applications, questions, submittals and daily reports
+//   #/d/<district>/vendor     a vendor's own orders, invoices and payments
 //   #/d/<district>/bids       what is out for bid, its package, and a firm's sealed bids
 // Welcome and invitation emails link to #/d/<district>/family/welcome/<token> and #/d/<district>/family/invite/<token>.
 // Every decision is made by a server function; this file only shows and asks.
@@ -127,6 +128,7 @@ export async function portalRoute(helpers) {
   if (portal === 'records') return (await import('./portal-records.js')).recordsPortal({ d, shell });
   if (portal === 'trustee') return trustee(d, action === 'packet' ? token : null);
   if (portal === 'contractor') return (await import('./portal-contractor.js')).contractorPortal(d, { shell, session, signInBox, wireSignIn });
+  if (portal === 'vendor') return (await import('./portal-vendor.js')).vendorPortal(d, { shell, session, signInBox, wireSignIn });
   if (portal === 'bids') return (await import('./portal-bids.js')).bidsPortal(d, { shell, session, signInBox, wireSignIn });
   return directory(d);
 }

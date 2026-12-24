@@ -247,7 +247,10 @@ select t_ok(not exists (
                            -- same for every district and written only by migrations.
                            'information_return_limits',
                            -- Law: the State's published minimum salaries (0571), the same for every district, written only by migrations.
-                           'state_minimum_salaries')
+                           'state_minimum_salaries',
+                           -- The law's own figures, by year, written only by migrations: how much of a person's wages the State taxes
+                           -- (0615), and the most a health plan may cost an employee (0618).
+                           'state_wage_bases', 'affordable_shares')
      and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname
                        and p.policyname = 'org_wall' and p.permissive = 'RESTRICTIVE')),
   'Every district table has the organization wall');

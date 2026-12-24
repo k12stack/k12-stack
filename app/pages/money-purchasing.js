@@ -61,9 +61,9 @@ const pages = {
     // Open requests are read whole; every request ever made is on its own tab, a page at a time (0604).
     const [rows, R, P, S, later] = await Promise.all([sel('requisitions', '*', q => q.not('status', 'in', '("PO issued","Denied")').order('created_at', { ascending: false })), records(LOOK), peopleNames(), rules(), soft(sel('next_year_requests', '*', q => q.eq('status', 'Waiting').order('created_at')), [])]);
     const T = ['Open', 'Needs coding', 'Pending approval', 'Returned', 'Stopped or held', 'For next year', 'All requests'];
-    const shown = rows.filter(r => reqTab === 'Open' || (reqTab === 'Stopped or held' ? /Stopped|Held/.test(r.status) : r.status === reqTab)), opens = later.filter(x => x.fiscal_year <= fy());
+    const shown = rows.filter(r => reqTab === 'Open' || (reqTab === 'Stopped or held' ? /Stopped|Held/.test(r.status) : r.status === reqTab)), opens = later.filter(x => x.fiscal_year <= fy()), wait = rows.filter(r => r.status === 'Pending approval');
     main().innerHTML = head('Requisitions', 'Requests to buy. Each runs three checks in order: is there a contract with room left; would 12 months of spending with the vendor reach the district threshold in CH(LOCAL) or the state competitive threshold (Tex. Educ. Code § 44.031(a)); and is there budget.',
-        '<button class="ghost" id="nexty">Request for next year</button> <button class="ghost" id="newlines">New request with lines</button> <button class="primary" id="new">New requisition</button>') + tabs(T, reqTab) +
+        (wait.length > 1 ? `<button class="ghost" id="stack">Approve a stack (${wait.length})</button> ` : '') + '<a class="btn ghost" href="#/campus/shop">Shop agreed prices</a> <button class="ghost" id="nexty">Request for next year</button> <button class="ghost" id="newlines">New request with lines</button> <button class="primary" id="new">New requisition</button>') + tabs(T, reqTab) +
       (reqTab === 'All requests' ? '<div id="reqlist"></div>' : reqTab === 'For next year' ? table(later, [{ h: 'Id', k: 'id' }, { h: 'Year', k: 'fiscal_year', num: true }, { h: 'What', html: x => `<b>${esc(x.title)}</b><div class="muted small">${esc(R.$name(x.vendor))} · ${esc(x.category || '')}</div>` }, { h: 'Written by', v: x => P[x.requested_by] || '' }, { h: 'Amount', num: true, v: x => money(x.amount, true) },
           { h: '', html: x => `<button class="ghost sm" data-nyed="${esc(x.id)}">Change</button> <button class="ghost sm" data-nyrm="${esc(x.id)}">Remove</button>` }], { empty: 'Nothing is waiting for next year. Write August\'s orders now, and send them all on the first day of the fiscal year.' }) + (opens.length ? '<p class="formactions"><button class="primary" id="nysend">Send the ones whose year has started</button></p>' : '')
       : table(shown, [{ h: 'Id', k: 'id' }, { h: 'What', html: r => `<b>${esc(r.title)}</b><div class="muted small">${esc(R.$name(r.vendor))} · ${esc(R.$name(r.account))}</div>${r.lined ? `<button class="linkbtn" data-lines="${r.id}" aria-label="Lines of ${r.id}">See its lines</button>` : ''}` },
@@ -98,6 +98,9 @@ const pages = {
       formDialog(`${r.id}: fix and send again`, [{ name: 't', label: 'What is it for', value: r.title, required: true, full: true }, { name: 'm', label: 'Amount', type: 'number', step: '0.01', min: 0.01, value: r.amount, required: true }],
         'Send again', d => act('resubmit_requisition', { p_req: r.id, p_amount: +d.m, p_title: d.t }, x => `${r.id}: ${x.status}`), `Returned because: ${esc(r.note || '')}. The three checks run again when you send it.`); });
     bind('.tabs button', 'click', (e, b) => { reqTab = b.dataset.tab; pages.Requisitions(); });
+    bind('#stack', 'click', async () => (await import('../stack.js')).stack({ title: 'Approve a stack of requests', note: 'Each passed the contract, procurement and budget checks, and is checked again by itself. One you asked for, one over your limit, and one with other recent orders to the same vendor are left for you to open.', rows: wait, amount: r => r.amount, button: 'Approve the ticked requests',
+      cols: [{ h: 'What', html: r => `<b>${esc(r.title)}</b><div class="muted small">${esc(r.id)} · ${esc(R.$name(r.vendor))}</div>` }, { h: 'Asked by', v: r => P[r.requested_by] || '' }, { h: 'Account', v: r => R.$name(r.account) }, { h: 'Amount', num: true, v: r => money(r.amount, true) }, { h: 'Check result', html: r => `<span class="small">${esc(r.note || '')}</span>` }],
+      run: ids => rpc('approve_requisitions', { p_reqs: ids }), said: x => `${x.done} approved, and the orders are out.` }));
     bind('[data-ok]', 'click', async (e, b) => {
       const r = rows.find(x => x.id === b.dataset.ok);
       const gaps = (await soft(rpc('vendor_compliance_gaps', { p_vendor: r.vendor }), [])).filter(g => g.required);   // BF-11
@@ -136,7 +139,8 @@ const pages = {
       soft(sel('contract_terms', 'contract,board_action,method,nte'), []), soft(rpc('run_report', { p_spec: { source: 'orders', group: ['status'], columns: ['amount'] } }), { rows: [] })]);
     const [changes, rels] = await Promise.all([soft(sel('po_change_orders', '*', q => q.order('approved_at', { ascending: false }).limit(100)), []), soft(sel('po_releases', '*', q => q.order('released_at', { ascending: false }).limit(100)), [])]);   // BF-14
     const board = c => terms.find(t => t.contract === c), of = st => tot.rows.find(x => x.status === st) || { rows_: 0, amount: 0 };   // UX-08: an order under a board-approved contract shows the board item
-    main().innerHTML = head('Purchase orders', 'Approving a requisition issues the PO and encumbers the budget. Receiving is done by the requesting department, never by the approver.') +
+    const whole = rows.filter(r => !r.blanket);
+    main().innerHTML = head('Purchase orders', 'Approving a requisition issues the PO and encumbers the budget. Receiving is done by the requesting department, never by the approver.', whole.length > 1 ? `<button class="ghost" id="rcvstack">Receive a stack (${whole.length})</button>` : '') +
       kpis([{ label: 'Issued, not received', value: num(of('Issued').rows_) }, { label: 'Received', value: num(of('Received').rows_) }, { label: 'Open value', value: big(+of('Issued').amount) }]) + tabs(['Open', 'All orders'], poTab) +
       (poTab === 'All orders' ? '<div id="polist"></div>' : table(rows, [{ h: 'PO', html: r => r.lined ? `<button class="linkbtn" data-lines="${r.id}" aria-label="Lines of ${r.id}">${r.id}</button>` : esc(r.id) }, { h: 'Vendor', v: r => R.$name(r.vendor) }, { h: 'Account', v: r => R.$name(r.account) },
         { h: 'Contract', html: r => r.contract ? `${esc(R.$key(r.contract))}${board(r.contract)?.board_action ? `<div class="muted small">Board item ${esc(board(r.contract).board_action)}</div>` : ''}` : '' },
@@ -163,6 +167,9 @@ const pages = {
         d => act('change_po_amount', { p_po: r.id, p_new_amount: +d.a, p_reason: d.w, p_on: d.d }, x => `${x.id}: the encumbrance moved by ${money(x.difference, true)}`),
         `${esc(SOURCES.tec440411.cite)}: ${esc(SOURCES.tec440411.text)} A month that is closed cannot take the change.`); });
     // UX-07: receive on a phone. A photo of the packing slip is filed with the order, then the order is received.
+    bind('#rcvstack', 'click', async () => (await import('../stack.js')).stack({ title: 'Receive orders that came in whole', note: 'Tick only the orders where everything arrived and nothing was wrong. Open one by itself to say what is short, or to add the packing slip.', rows: whole, amount: r => r.amount, button: 'Everything arrived',
+      cols: [{ h: 'Order', html: r => `<b>${esc(r.id)}</b><div class="muted small">${esc(R.$name(r.vendor))}</div>` }, { h: 'Account', v: r => R.$name(r.account) }, { h: 'Issued', v: r => day(r.issued_at) }, { h: 'Amount', num: true, v: r => money(r.amount, true) }],
+      run: ids => rpc('receive_orders', { p_pos: ids }), said: x => `${x.done} received. Accounts Payable can match the invoices.` }));
     bind('[data-rcv]', 'click', async (e, b) => { const po = b.dataset.rcv;
       if (rows.find(x => x.id === po)?.lined) return (await lines()).receiveLines(po, again);
       formDialog(`Receive ${po}`, [

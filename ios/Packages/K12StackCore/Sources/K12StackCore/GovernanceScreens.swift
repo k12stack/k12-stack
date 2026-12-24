@@ -119,6 +119,15 @@ public enum GovernanceScreens {
         .screen_application, .send_contracts, .send_resignation, .service_record_paper, .set_retiree,
         .sign_my_job_description, .submit_pay_plan, .take_back_position_request, .take_back_resignation,
         .verify_service_years,
+        // Raises, benefits and the 1095-C (0616 to 0618). Adding a raise to the budget and settling a deduction stay on the website.
+        .save_raise_option, .set_raise_for_plan, .take_out_raise_option, .choose_raise_option,
+        .share_raise_option, .save_benefit_year, .save_benefit_plan, .take_out_benefit_plan,
+        .open_benefit_year, .close_benefit_sign_up, .check_benefits, .accept_plain_benefits,
+        .save_my_family, .take_off_my_family, .start_my_life_event, .drop_my_choices,
+        .choose_my_benefit, .send_my_benefits, .save_health_form_year, .fix_health_months,
+        .undo_health_fixes, .finish_health_forms, .health_form_paper,
+        // Shop (0620): a cart and a request. Price lists and vendor sign-ins are view only here.
+        .add_to_cart, .buy_again, .change_cart_line, .send_cart,
         // District tests (0680)
         .create_district_test, .save_district_test_days, .change_district_test_places, .give_district_test, .take_back_district_test,
         .release_district_results, .put_away_district_test, .set_district_test_category, .publish_assignment,
@@ -169,14 +178,14 @@ public enum GovernanceScreens {
     /// The screens of other stacks that the server describes once for the website and the phone (0450, shared_screen),
     /// by stack and website menu name. app/tests/shared-screen.test.mjs holds this to the migrations' own list.
     public static let shared: [String: [String]] = [
-        "business_office": ["Forecast", "Cash flow", "Similar districts", "Sealed bids", "Positions to fund"],
+        "business_office": ["Forecast", "Cash flow", "Similar districts", "Sealed bids", "Price lists", "Vendor sign-ins", "Positions to fund", "Benefit deductions"],
         "projects": ["Daily reports", "Site items", "Drawings", "Site meetings", "Materials", "Contractors", "Schedule", "Closeout",
                      "Project cash", "Capital plan", "Facility plan"],
         "student_records": ["Enrollment outlook", "Attendance areas", "School events", "Fees and lunch"],
         "learning": ["Family messages", "District tests", "Master courses", "Easy for everyone", "Falling behind", "Class notices", "Class lists and grades", "Picture sign-in",
                      "Outside tools", "Live class"],
-        "hr": ["Hiring desk", "Job descriptions", "Contracts", "Pay plans", "Service records"],
-        "campus": ["My job", "Staffing"],
+        "hr": ["Hiring desk", "Job descriptions", "Contracts", "Pay plans", "Raise options", "Service records", "Benefits", "Health coverage forms"],
+        "campus": ["My job", "My benefits", "Shop", "Staffing"],
     ]
 
     /// The arguments for a screen: its record (ref) and a search (q), when there are any. A shared screen names its

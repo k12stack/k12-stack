@@ -36,6 +36,9 @@ verify_jwt = false    # so the 401 can carry the sign-in hint; the database chec
 [functions.canva]
 verify_jwt = false    # Canva's callback has no session; /start and /design check the person themselves
 
+[functions.vendor-shop]
+verify_jwt = false    # a vendor's page posts a cart back with no session (checked by the visit's one-time id); /start and /secret check the person themselves
+
 [functions.class-copies]
 verify_jwt = false    # Google's and Microsoft's way back has no session (its state is checked); the scheduled run is checked by KICK_SECRET; the rest check the person
 

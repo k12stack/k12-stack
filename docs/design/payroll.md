@@ -93,3 +93,12 @@ How to update them each year: `docs/knowledge-base/business-finance-sources/payr
 ## Not built (waits for a source file)
 P-01 federal tables and worked examples; P-03 TRS rates and layout; P-04, P-05 period report layouts; P-06 order
 limits; P-07 another system's register layout; V-19 the bank's direct deposit file. See `docs/backlog.md`, Payroll.
+
+## Wages, benefits and the 1095-C (0615 to 0618)
+- `wage_report` reads released paychecks for a quarter; `make_wage_file` writes the State's file through `_file_stop` (0613).
+- Accepted benefits arrive as the event `people.benefits.accepted`, with each person's whole timeline: what they have, from when, until when.
+  Payroll keeps the newest one (`benefit_pay_plans`) and `_benefit_deductions` writes all of a person's benefit deductions again from it. So the
+  order events arrive in, or running one twice, changes nothing. A new pay group writes them again from the day after the last released check.
+- Someone who leaves is the same event with an earlier end, from a trigger on `hr_employees`. A run with no pay for someone takes no benefits.
+- Checks already paid at another amount wait as one benefit deduction note for each person and code, less what Payroll settled before.
+- `health_form_file` reads the forms HR finished; `make_1095c_file` makes one file for the district's filing service.

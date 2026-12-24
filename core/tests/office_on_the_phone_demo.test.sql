@@ -40,7 +40,7 @@ select t_ok((payroll_people_page(null, 'trs') ->> 'total')::int >= 1, 'and TRS d
 
 -- ===== on the phone =====
 select business_app_screen('Bank and tax files') as s \gset
-select t_ok((:'s'::jsonb ->> 'allowed')::boolean and jsonb_array_length(:'s'::jsonb -> 'tiles') = 4 and jsonb_array_length(:'s'::jsonb -> 'sections' -> 2 -> 'rows') = 3, 'Bank and tax files reads on the phone, with the three files just made');
+select t_ok((:'s'::jsonb ->> 'allowed')::boolean and jsonb_array_length(:'s'::jsonb -> 'tiles') = 5 and jsonb_array_length(:'s'::jsonb -> 'sections' -> 2 -> 'rows') = 3, 'Bank and tax files reads on the phone, with the three files just made');
 select t_ok((:'s'::jsonb)::text !~ '9900000|666[0-9]{6}|5500[0-9]{6}', 'and holds no full number');
 select t_ok((select bool_and(s ->> 'share' = 'false') from jsonb_array_elements(:'s'::jsonb -> 'sections') s), 'and nothing on it is shared from the phone');
 select payroll_run_app(id) as c from pay_runs where status = 'Submitted' limit 1 \gset

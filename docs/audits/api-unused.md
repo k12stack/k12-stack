@@ -8,7 +8,7 @@ meant for district tools that aren't built yet. Functions starting with `_` here
 row-level-security policies call, which must stay executable by signed-in users (0088); `orgs.test.sql` checks that. **The owner reviews this list**; a later migration revokes the ones
 confirmed unused. Each still passes its own authority check, so being on this list is not by itself a hole.
 
-573 functions:
+615 functions:
 
 - `_campus_learning`
 - `_enrolled`
@@ -21,6 +21,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `_open_to`
 - `_student_staff`
 - `_teaches`
+- `accept_plain_benefits`
 - `account_class`
 - `ack_event`
 - `acknowledge_hold`
@@ -38,7 +39,9 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `add_my_grievance_file`
 - `add_opening_balance_line`
 - `add_project_file`
+- `add_raise_to_budget`
 - `add_student_charge`
+- `add_to_cart`
 - `add_to_deposit`
 - `add_work_comment_later`
 - `add_work_order_photo`
@@ -84,6 +87,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `board_file_access`
 - `budget_amendment_effect`
 - `business_app_gate`
+- `buy_again`
 - `calc_federal_withholding`
 - `calc_fica`
 - `campus_app_access`
@@ -106,16 +110,22 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `capital_app_projects`
 - `capital_app_rfis`
 - `change_applicants`
+- `change_cart_line`
 - `change_contract_season`
 - `change_contractor_access`
 - `change_district_test_places`
 - `change_enrollment_figure`
+- `check_benefits`
+- `check_family_change`
 - `check_investment`
 - `chief_head_over`
+- `choose_my_benefit`
+- `choose_raise_option`
 - `classify_ai_interaction`
 - `classify_record`
 - `classify_records`
 - `clear_my_location`
+- `close_benefit_sign_up`
 - `close_contract_season`
 - `close_facility_need`
 - `close_field_item`
@@ -172,6 +182,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `disposition_gates`
 - `district_policies`
 - `district_policy`
+- `drop_my_choices`
 - `drop_student`
 - `elevate_curriculum`
 - `elevate_file_access`
@@ -184,6 +195,8 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `employee_id_of`
 - `end_legal_role`
 - `end_supplemental_agreement`
+- `end_vendor_access`
+- `end_vendor_prices`
 - `enroll_in_school`
 - `enroll_student`
 - `enter_grievance`
@@ -202,11 +215,13 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `file_public_grievance`
 - `finance_staff`
 - `find_facility_needs`
+- `finish_health_forms`
 - `finish_practice_payment`
 - `finish_site_action`
 - `fiscal_year_start`
 - `fix_class_words`
 - `fix_field_item`
+- `fix_health_months`
 - `fmla_eligibility`
 - `follow_master_course`
 - `fp_attach_upload`
@@ -223,6 +238,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `grievance_file`
 - `grievance_state_draft`
 - `hand_over_equipment`
+- `health_form_paper`
 - `hiring_access`
 - `hold_pia_records`
 - `hr_app_calendars`
@@ -250,6 +266,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `import_pay_stub`
 - `import_time_punch`
 - `invite_contractor`
+- `invite_vendor_person`
 - `is_investment_officer`
 - `is_school_day`
 - `issue_service_record`
@@ -314,10 +331,12 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `office_staff`
 - `on_task`
 - `open_age18_reviews`
+- `open_benefit_year`
 - `open_bids`
 - `open_closed_paper`
 - `open_contract_season`
 - `open_picture_device`
+- `open_vendor_site`
 - `parent_permissions`
 - `pause_family_thread`
 - `pay_code_names`
@@ -419,6 +438,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `request_position`
 - `requisition_coding_card`
 - `resend_contractor_invite`
+- `resend_vendor_invite`
 - `resolve_age18_review`
 - `resolve_sync_conflict`
 - `restrict_contact`
@@ -431,6 +451,8 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `rollback_legal_change`
 - `save_alert_template`
 - `save_attendance_area`
+- `save_benefit_plan`
+- `save_benefit_year`
 - `save_campus_capacity`
 - `save_capital_plan`
 - `save_cash_date`
@@ -452,9 +474,11 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `save_field_report`
 - `save_forecast_raise`
 - `save_handover_equipment`
+- `save_health_form_year`
 - `save_history_summary`
 - `save_local_report_rule`
 - `save_model_link`
+- `save_my_family`
 - `save_pay_plan`
 - `save_pay_plan_line`
 - `save_pay_stipend`
@@ -464,6 +488,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `save_picture_class`
 - `save_place`
 - `save_project_cash`
+- `save_raise_option`
 - `save_record`
 - `save_school_event`
 - `save_service_request`
@@ -479,10 +504,14 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `save_student_system`
 - `save_sub_payment`
 - `save_unit_cost`
+- `save_vendor_price`
+- `save_vendor_site`
+- `send_cart`
 - `send_contracts`
 - `send_grades`
 - `send_grievance_back`
 - `send_master_changes`
+- `send_my_benefits`
 - `send_registration`
 - `send_resignation`
 - `send_sealed_bid`
@@ -506,15 +535,19 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `set_payroll_release`
 - `set_plan_money`
 - `set_primary_caregiver`
+- `set_raise_for_plan`
 - `set_retiree`
 - `set_role_limit`
 - `set_stack_enabled`
 - `set_trs_month`
+- `settle_benefit_note`
+- `settle_vendor_request`
 - `share_capital_plan`
 - `share_drawing_sheet`
 - `share_enrollment_outlook`
 - `share_location_with_supervisors`
 - `share_my_location`
+- `share_raise_option`
 - `sign_field_report`
 - `sign_my_job_description`
 - `signature_challenge`
@@ -536,6 +569,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `start_enrollment_outlook`
 - `start_family_payment`
 - `start_forecast`
+- `start_my_life_event`
 - `start_onboarding`
 - `step_aside_from_grievance`
 - `stop_class_meeting`
@@ -549,6 +583,10 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `take_back_position_request`
 - `take_back_resignation`
 - `take_district_version`
+- `take_off_my_family`
+- `take_out_benefit_plan`
+- `take_out_raise_option`
+- `take_raise_from_budget`
 - `technology_app_automations`
 - `technology_app_overview`
 - `technology_app_plan_lines`
@@ -561,11 +599,15 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `tr_scenario_place_rider`
 - `trustee_file_access`
 - `try_sample_class_lists`
+- `undo_health_fixes`
 - `unlink_asset_record`
 - `upload_court_order`
 - `ups_eval`
 - `use_shared_enrollment`
 - `vendor_12mo`
+- `vendor_ask`
+- `vendor_file_ok`
+- `vendor_send_invoice`
 - `verify_guardian`
 - `verify_service_years`
 - `withdraw_field_item`
