@@ -120,6 +120,28 @@ drop trigger zz_fails on work_orders;
 select ops.demo_loading(false);
 select t_ok(ops.keep_demo_ready() = 'made one', 'then makes one');
 
+-- ===== When a copy runs out of time (0721) =====
+update organizations set expires_at = now() where spare;
+create function pg_temp.slow() returns trigger language plpgsql as $$ begin if current_setting('k12.cloning', true) = 'on' then perform pg_sleep(20); end if; return new; end $$;
+create trigger zz_slow before insert on work_orders for each row execute function pg_temp.slow();
+set statement_timeout = '4s';
+select ops.keep_demo_ready() as did \gset
+reset statement_timeout;
+select t_ok(:'did' = 'could not make one' and not exists (select 1 from organizations where spare and expires_at > now()), 'A copy that runs out of time leaves nothing behind');
+select t_ok(ops.keep_demo_ready() = 'the demo data is loading', 'and the job rests half an hour instead of trying again the next minute');
+drop trigger zz_slow on work_orders;
+select ops.demo_loading(false);
+
+-- ===== Never beside a delete (0721) =====
+update organizations set expires_at = now() - interval '1 hour' where spare;
+update organizations set claimed_at = now() - interval '1 hour' where claimed_at is not null;
+select ops.clear_demo_copy() from generate_series(1, 12) \g /dev/null
+select ops.keep_demo_ready(), ops.keep_demo_ready();
+select t_ok((select count(*) from organizations where spare and expires_at > now()) = 2, 'Two copies are ready');
+insert into organizations (name, slug, kind, expires_at) values ('An old copy', 'old-copy-0721', 'sandbox', now() - interval '3 minutes');
+select t_ok(ops.keep_demo_ready() = 'old copies go first', 'With two ready, the old ones are deleted before another is made');
+select t_ok(ops.clear_demo_copy() = 'cleared one' and ops.keep_demo_ready() = 'made one', 'and then it is');
+
 -- ===== A district's own server =====
 update organizations set kind = 'district' where id = :'TPL';
 select t_ok(ops.keep_demo_ready() = 'no demo here', 'A server with no demo district makes no copies');
