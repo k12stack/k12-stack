@@ -50,7 +50,7 @@ export const notesHtml = j => list(j.building_notes).map(n => `<div class="notic
 /** The whole dialog for Maintenance: c is work_order_card (the request), j is work_order_job (what is on it). */
 export const jobHtml = (c, j) => `<div class="facts"><div><span>Status</span>${status(c.status)}${j.waiting_on ? `<small>Waiting on ${esc(j.waiting_on.toLowerCase())}</small>` : ''}</div><div><span>Priority</span>${prioPill(c.priority)}</div>
     <div><span>Deadline</span>${c.sla ? status(c.sla) : ''} <small>${c.due_at ? when(c.due_at) : ''}</small></div><div><span>Where</span>${esc(j.place)}${c.room ? ' · ' + esc(c.room) : ''}</div>
-    <div><span>Asset</span>${esc(c.asset?.name || '—')}</div><div><span>Kind</span>${esc(c.kind)} · ${esc(c.category || '')}</div><div><span>Assigned</span>${esc(c.assignee || 'Not dispatched')}</div>
+    <div><span>Asset</span>${esc(c.asset?.name || '—')}</div><div><span>Kind</span>${esc([c.kind, c.category].filter(Boolean).join(' · '))}</div><div><span>Assigned</span>${esc(c.assignee || 'Not dispatched')}</div>
     <div><span>Asked for by</span>${esc(j.requester || c.requested_by || '—')} · ${ago(c.created_at)}</div>${j.reopened ? `<div><span>Reopened</span>${num(j.reopened)}</div>` : ''}</div>
   ${notesHtml(j)}${c.detail ? `<p>${esc(c.detail)}</p>` : ''}${c.note ? `<p class="muted">Latest note: ${esc(c.note)}</p>` : ''}
   ${c.may_update ? `<h3>Update</h3><form class="grid2" id="upd"><label>Status<select name="s">${opts(STATUSES, c.status)}</select></label>${c.may_assign ? `<label>Priority<select name="p">${opts(PRIORITIES, c.priority)}</select></label>

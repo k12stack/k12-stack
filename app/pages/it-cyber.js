@@ -157,7 +157,7 @@ async function cyberPage() {
     `<nav class="cy-tabs" role="tablist">${TABS.map(t => `<button role="tab" aria-selected="${t === tab}" class="${t === tab ? 'on' : ''}" data-tab="${esc(t)}">${esc(t)}${t === 'Overview' && notMet ? `<span>${notMet}</span>` : ''}</button>`).join('')}</nav>
     <div id="cybody"></div><div id="cyprint" aria-hidden="true"></div>`;
   bind('[data-tab]', 'click', (e, b) => { tab = b.dataset.tab; cyberPage(); });
-  bind('#runaudit', 'click', async (e, b) => { b.disabled = true; b.textContent = 'Running…'; await act('cyber_run_audit', {}, r => `Audit saved: ${r.required_met} of ${r.required_total} legal requirements met.`); });
+  bind('#runaudit', 'click', () => act('cyber_run_audit', {}, r => `Audit saved: ${r.required_met} of ${r.required_total} legal requirements met.`));
   bind('#board', 'click', () => boardSummary(C));
   const body = $('#cybody');
   ({ Overview: overview, Requirements: requirements, Incidents: incidents, Training: training, 'Apps and privacy': apps, Safeguards: safeguards, 'Audit history': history })[tab](body, C);

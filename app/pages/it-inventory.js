@@ -230,8 +230,9 @@ async function replacementPage() {
         <p class="small muted">The plan schedules every item that is past its life or comes due within the plan, in priority order, into the first year with budget left. Whatever doesn't fit is shown as unfunded.</p>` : '') +
       (plans.length ? `<div class="planlist">${plans.map(p => planCard(p, C)).join('')}</div>` : '<div class="empty">No plans yet. Build one from a yearly budget.</div>'));
   $('#newplan')?.addEventListener('submit', async e => { e.preventDefault(); const v = Object.fromEntries(new FormData(e.target));
-    const b = e.target.querySelector('button'); b.disabled = true; b.textContent = 'Building…';
-    await act('create_replacement_plan', { p_name: v.n, p_annual_budget: +v.b, p_years: +v.y, p_strategy: v.s }, r => `${r.plan} built. Check the recommendation before adopting it.`); });
+    const b = e.target.querySelector('button'), was = b.textContent; b.disabled = true; b.textContent = 'Building…';
+    await act('create_replacement_plan', { p_name: v.n, p_annual_budget: +v.b, p_years: +v.y, p_strategy: v.s }, r => `${r.plan} built. Check the recommendation before adopting it.`);
+    if (b.isConnected) { b.disabled = false; b.textContent = was; } });
   bind('[data-lines]', 'click', (e, b) => planLines(b.dataset.lines));
   bind('[data-archive]', 'click', (e, b) => act('archive_replacement_plan', { p_plan: b.dataset.archive }, 'Plan archived'));
   bind('[data-adopt]', 'click', (e, b) => b.dataset.v === 'Underfunded'

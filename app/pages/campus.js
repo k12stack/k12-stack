@@ -501,7 +501,7 @@ export async function acceptRoute(token, { logo, themeBtn }) {
       if (action === 'stop_texts') app.querySelector('#stop')?.remove();
     } catch (e) { toast(e.message, 'bad'); if (/first|taken/i.test(e.message)) acceptRoute(token, { logo, themeBtn }); }
   };
-  app.querySelector('#yes')?.addEventListener('click', e => { e.target.disabled = true; respond('accept'); });
+  app.querySelector('#yes')?.addEventListener('click', e => { const b = e.target; b.disabled = true; respond('accept').finally(() => { b.disabled = false; }); });
   app.querySelector('#no')?.addEventListener('click', () => respond('decline'));
   app.querySelector('#stop')?.addEventListener('click', () => respond('stop_texts'));
 }

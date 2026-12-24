@@ -5,7 +5,7 @@
 // confirms the kind and every field. The file itself is stored only when they choose an action. Every action is a server
 // function that checks who is signed in and what they may do; a refusal shows the server's reason.
 import { zone } from './today.js';
-import { $, esc, money, rpc, sel, sb, toast, openDialog, closeDialog, formDialog, pill } from './ui.js';
+import { $, esc, money, rpc, sel, sb, toast, openDialog, closeDialog, formDialog, pill, plainError, within } from './ui.js';
 import { ACCEPT, TYPES, readDocument } from './doc-read.js';
 
 if (!document.getElementById('doccss')) document.head.append(Object.assign(document.createElement('link'), { id: 'doccss', rel: 'stylesheet', href: new URL('./doc.css', import.meta.url).href }));
@@ -26,8 +26,8 @@ async function store(doc) {
 }
 /** Run a step once: the button waits, a refusal shows its reason and the form stays as it was. */
 async function step(fn) {
-  const b = $('#dlg .primary'); if (b) b.disabled = true;
-  try { return await fn(); } catch (e) { toast(e.message, 'bad'); return null; } finally { if (b) b.disabled = false; }
+  const b = $('#dlg .primary'); if (b) { b.disabled = true; b.setAttribute('aria-busy', 'true'); }
+  try { return await fn(); } catch (e) { toast(plainError(e), 'bad'); return null; } finally { if (b) { b.disabled = false; b.removeAttribute('aria-busy'); } }
 }
 const done = (r, link = null) => r && openDialog('Done', `<div class="docdone"><p class="docsay">${esc(r.say || 'Sent.')}</p>${r.next ? `<p>${esc(r.next)}</p>` : ''}
     <div class="formactions">${link ? `<a class="btn ghost" href="${location.pathname.startsWith('/me') ? '/' : ''}${esc(link[0])}" data-close>${esc(link[1])}</a>` : ''}<button type="button" class="primary" id="another">Scan another</button></div></div>`, d => {
@@ -44,7 +44,7 @@ export function scanDocument({ file = null, demo: d = false } = {}) {
       <label class="docdrop" tabindex="0"><input type="file" id="docfile" accept="${esc(ACCEPT)}"><b>Choose a file or take a photo</b><span class="muted">PDF, photo, Word, Excel or PowerPoint. 10 MB at most.</span></label>
       ${demo ? `<h3 class="dh">Or try a made-up one</h3><div class="docsamples">${SAMPLES.map(([f, n]) => `<button type="button" class="ghost sm" data-sample="${f}">${esc(n)}</button>`).join('')}</div>` : ''}
       <p class="muted small">The words are read on this device. Tax ids and account numbers are covered before anything is checked.</p></div>
-    <p class="docwait" role="status" aria-live="polite" hidden></p>`, dlg => {
+    <p class="docwait" role="status" aria-live="polite" hidden></p><div class="docfail" role="alert" hidden></div>`, dlg => {
     const drop = dlg.querySelector('.docdrop'), input = dlg.querySelector('#docfile');
     input.addEventListener('change', () => input.files?.[0] && read(input.files[0]));
     drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } });
@@ -52,21 +52,38 @@ export function scanDocument({ file = null, demo: d = false } = {}) {
     drop.addEventListener('dragleave', () => drop.classList.remove('over'));
     drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files?.[0]) read(e.dataTransfer.files[0]); });
     dlg.querySelectorAll('[data-sample]').forEach(b => b.addEventListener('click', async () => {
-      try { const r = await fetch('/app/samples/' + b.dataset.sample); if (!r.ok) throw new Error('That sample is not here.'); read(new File([await r.blob()], b.dataset.sample)); } catch (e) { toast(e.message, 'bad'); } }));
+      read(async () => { const r = await fetch('/app/samples/' + b.dataset.sample); if (!r.ok) throw new Error('That sample is not here.'); return new File([await r.blob()], b.dataset.sample); }); }));
   });
   if (file) read(file);
 }
 
-async function read(file) {
-  const box = $('#dlg .docpick'), wait = $('#dlg .docwait');
-  if (box) box.hidden = true;
+/** Read a file and say what it is. Every part has a limit (LIMIT, in seconds), so this always ends: with the answer, or with
+    what went wrong, "Try again" and "Choose another file" in the same window. source: the file, or a function that gets it. */
+const LIMIT = { file: 30, words: 150, answer: 45 };
+async function read(source) {
+  const dlg = $('#dlg'), box = dlg?.querySelector('.docpick'), wait = dlg?.querySelector('.docwait'), fail = dlg?.querySelector('.docfail');
+  const here = () => !wait || (dlg.open && wait.isConnected);   // closed, or something else is open there now: this read is over
   const say = t => { if (wait) { wait.hidden = false; wait.textContent = t + '…'; } };
+  if (box) box.hidden = true;
+  if (fail) fail.hidden = true;
   say('Opening the file');
   try {
-    const doc = await readDocument(file, say);
+    const file = typeof source === 'function' ? await within(source(), LIMIT.file, 'The file did not open in time.') : source;
+    const doc = await within(readDocument(file, say), LIMIT.words, 'Reading the words took too long on this device.');
+    if (!here()) return;
     say('Working out what it is');
-    show(doc, await rpc('recognize_document', { p_text: doc.text, p_name: doc.name, p_sha256: doc.sha256, p_kind: null }));
-  } catch (e) { toast(e.message, 'bad'); if (box) box.hidden = false; if (wait) wait.hidden = true; }
+    const r = await within(rpc('recognize_document', { p_text: doc.text, p_name: doc.name, p_sha256: doc.sha256, p_kind: null }), LIMIT.answer, 'K12 Stack did not answer in time.');
+    if (here()) show(doc, r);
+  } catch (e) {
+    if (!here()) return;
+    if (wait) wait.hidden = true;
+    if (!fail) { toast(plainError(e), 'bad'); return; }
+    fail.innerHTML = `<p class="notice">${esc(plainError(e))} Nothing was sent or saved.</p><div class="formactions"><button type="button" class="ghost" data-other>Choose another file</button><button type="button" class="primary" data-again-read>Try again</button></div>`;
+    fail.hidden = false;
+    fail.querySelector('[data-other]').addEventListener('click', () => { fail.hidden = true; box.hidden = false; box.querySelector('.docdrop').focus(); });
+    fail.querySelector('[data-again-read]').addEventListener('click', () => read(source));
+    fail.querySelector('[data-again-read]').focus();
+  }
 }
 
 const FIELD = { invoice_no: 'Invoice number', quote_no: 'Quote number', merchant: 'Paid to', title: 'Title', date: 'Date', amount: 'Total', tax: 'Sales tax', po: 'Order', expires: 'Ends', good_until: 'Good until', card_last4: 'Card ending' };
@@ -120,7 +137,7 @@ const ACTIONS = {
       { name: 's', label: 'When you are done', type: 'select', full: true, options: [{ value: 'yes', label: 'Send it for approval' }, { value: 'no', label: 'Keep it as a draft, I have more receipts' }] }],
       'Go on', d => step(async () => {
         const facts = { merchant: d.m, date: d.d, amount: +d.a, tax: f.tax || 0, kind: d.k, purpose: d.p, report: d.r || null, account_key: d.g, send: d.s === 'yes' }, p_doc = await store(doc);
-        const send = more => sb.rpc('submit_receipt', { p_facts: { ...facts, ...more }, p_doc }).then(({ data, error }) => { if (error) throw new Error(error.message); return data; });
+        const send = more => sb.rpc('submit_receipt', { p_facts: { ...facts, ...more }, p_doc }).then(({ data, error }) => { if (error) throw error; return data; });
         let r = await send({});
         if (r.allowed === false && r.needs === 'duplicate_ok') { if (!confirm(`${r.reason}\n\nIs this a different receipt?`)) return; r = await send({ duplicate_ok: true }); }
         if (r.allowed === false && r.needs === 'replace_ok') { if (!confirm(r.reason)) return; r = await send({ replace_ok: true }); }

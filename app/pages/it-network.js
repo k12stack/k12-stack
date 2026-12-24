@@ -572,8 +572,8 @@ f?.addEventListener('submit', async e => { e.preventDefault(); const v = new For
 body.querySelector('#addcoll')?.addEventListener('click', addCollector);
 body.querySelectorAll('[data-revoke]').forEach(b => b.addEventListener('click', async () => { if (!confirm('Remove this collector? It stops reporting at once. You can enroll it again with a new setup code.')) return;
   try { const r = await rpc('net_revoke_collector', { p_id: b.dataset.revoke }); if (r.allowed === false) return toast(r.reason, 'bad'); toast('Removed.', 'ok'); discoverTab(body); } catch (e) { toast(e.message, 'bad'); } }));
-body.querySelector('#sample')?.addEventListener('click', async e => { e.target.disabled = true; e.target.textContent = 'Scanning…';
-  try { const r = await rpc('net_demo_discover'); if (r.allowed === false) return toast(r.reason, 'bad'); toast(`Found ${r.new} new, ${r.changed} changed, ${r.missing} not answering.`, 'ok'); discoverTab(body); } catch (err) { toast(err.message, 'bad'); e.target.disabled = false; } });
+body.querySelector('#sample')?.addEventListener('click', async e => { const was = e.target.textContent, back = () => { e.target.disabled = false; e.target.textContent = was; }; e.target.disabled = true; e.target.textContent = 'Scanning…';
+  try { const r = await rpc('net_demo_discover'); if (r.allowed === false) { back(); return toast(r.reason, 'bad'); } toast(`Found ${r.new} new, ${r.changed} changed, ${r.missing} not answering.`, 'ok'); discoverTab(body); } catch (err) { toast(err.message, 'bad'); back(); } });
 if (lr) reviewList(body.querySelector('#review'), lr.id, can);
 else body.querySelector('#review').remove();
 }

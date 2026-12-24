@@ -5,7 +5,7 @@ import { CORE, GROUPS, OPERATIONS, STACK_NAMES } from './stacks.js';
 import { logo, themeBtn } from './brand.js';
 import { roleGroups, roleOf, LENS } from './roles.js';
 
-const foot = ({ signupOpen, WIKI }) => `<footer class="lfoot">Free and district-owned. K12 Stack is open source under the AGPL-3.0 license. <a href="https://github.com/k12stack/k12-stack" target="_blank" rel="noopener">Source on GitHub</a> · <a href="${WIKI}" target="_blank" rel="noopener">Guide</a> · <a href="https://www.k12stack.org" target="_blank" rel="noopener">k12stack.org</a> · <a href="#/public">Public bond dashboard</a> · <a href="/prototype/">Original prototype</a> · <a href="#/start">${signupOpen ? 'Account sign-in · Start your district' : 'Account sign-in'}</a></footer>`;
+const foot = ({ signupOpen, WIKI }) => `<footer class="lfoot">Free and district-owned. K12 Stack is open source under the AGPL-3.0 license. <a href="https://github.com/k12stack/k12-stack" target="_blank" rel="noopener">Source on GitHub</a> · <a href="${WIKI}" target="_blank" rel="noopener">Guide</a> · <a href="https://www.k12stack.org" target="_blank" rel="noopener">k12stack.org</a> · <a href="#/public">Public bond dashboard</a> · <a href="#/start">${signupOpen ? 'Account sign-in · Start your district' : 'Account sign-in'}</a></footer>`;
 const none = (state, problem) => { if (state.personas.length === 0 && !problem) $('.hero').insertAdjacentHTML('beforeend', '<div class="notice dark">No demo logins are set up. Run <code>supabase/seed/demo.sql</code> in the demo project.</div>'); };
 
 export function front(ctx, problem) { return ctx.stacks ? stacks(ctx, problem) : roles(ctx, problem); }
@@ -71,7 +71,7 @@ function stacks(ctx, problem) {
       ${s.modules ? `<ul class="mods">${s.modules.map(m => `<li>${esc(m)}</li>`).join('')}</ul>` : ''}
       ${s.live && has(s.id) ? '<span class="open">Open the stack</span>' : ''}</button>`;
   $('#app').innerHTML = `<div class="launch-wrap">
-    <header class="lnav"><a class="logo" href="#/">${logo()}</a>${themeBtn}<span class="lnav-r">Live demo · ${esc(state.me?.district || 'Demo ISD (synthetic)')} · ${state.me?.signed_in ? account(state.me) : ''}</span></header>
+    <header class="lnav"><a class="logo" href="#/">${logo()}</a>${themeBtn}<span class="lnav-r">${['Live demo', esc(state.me?.district || 'Demo ISD (synthetic)'), state.me?.signed_in && account(state.me)].filter(Boolean).join(' · ')}</span></header>
     <section class="hero"><div class="eyebrow">Live demo</div>
       <h1>Browse by stack.</h1>
       <p>Each stack opens as its usual role. To see a whole job instead, across every stack it touches, <a href="#/">choose a role</a>.</p>

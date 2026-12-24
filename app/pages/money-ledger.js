@@ -642,7 +642,7 @@ const pages = {
                r => `${r.id} saved as a draft, dated ${day(c.ends)}. Someone else posts it on the Journal screen.`),
       'Whoever writes an adjusting entry cannot post it, and whoever prepared one cannot close the year.'));
     bind('#yeaccrue', 'click', () => decide(`Accrue goods received and not invoiced, fiscal year ${YE.fy}`, {
-      facts: [['Orders', String(accN)], ['Total', money(acc.total, true)], ...acc.orders.slice(0, 6).map(o => [o.po, `${money(o.amount, true)} · ${o.vendor || ''} · received ${day(o.received)}`])],
+      facts: [['Orders', String(accN)], ['Total', money(acc.total, true)], ...acc.orders.slice(0, 6).map(o => [o.po, `${money(o.amount, true)} · ${o.vendor ? o.vendor + ' · ' : ''}received ${day(o.received)}`])],
       rec: c.adjusting_open ? { verdict: 'Accrue them', tone: 'ok', summary: `Each is posted as fiscal year ${YE.fy} spending and as accrued expenditures, and taken back out on the first open day of the new year.`,
               reasons: [{ ok: true, text: 'Each order was received on or before the last day of the year.' }, { ok: true, text: 'No invoice for it reached the journal by then.' }] }
         : { verdict: 'Not yet', tone: 'bad', summary: 'Open the adjusting period first. The accrual is dated the last day of the year, in a month that is closed.', reasons: [{ ok: false, text: 'The adjusting period is not open.' }] },
@@ -651,7 +651,7 @@ const pages = {
         run: () => act('accrue_received_not_invoiced', { p_fiscal_year: YE.fy, p_dry_run: false }, r => `${r.accrued} accrued, ${money(r.total, true)}. Reverses ${day(r.reverses_on)}.`) }] : [] }));
     bind('#yeroll', 'click', () => decide(`Purchase orders still open at the end of fiscal year ${YE.fy}`, {
       facts: [['Orders', String(rollN)], ['Open encumbrance', money(roll.total, true)], ['District rule', lapse ? 'Let them lapse' : 'Carry them into the new year'],
-              ...roll.orders.slice(0, 6).map(o => [o.po, `${money(o.amount, true)} · ${o.vendor || ''} · ${o.status}`])],
+              ...roll.orders.slice(0, 6).map(o => [o.po, `${money(o.amount, true)} · ${o.vendor ? o.vendor + ' · ' : ''}${o.status}`])],
       rec: c.ended ? { verdict: lapse ? 'Release them' : 'Carry them forward', tone: 'ok',
               summary: lapse ? `The encumbrances are released from fiscal year ${YE.fy}. Each order stays open and unfunded until purchasing cancels it or it is funded again.`
                              : `Each encumbrance is closed in fiscal year ${YE.fy} and recorded again in ${YE.fy + 1}, against that year's budget.`,

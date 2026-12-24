@@ -58,7 +58,7 @@ async function requestReview(id) {
       `<p class="small muted">A flag is raised by a listed word or by a model's guess. It names no exception and withholds nothing; taking something out, with its reason and a second person's approval, is on the Release screen.
         ${o.flagged_setting === 'policy' ? 'The district lets its AI policy decide whether a flagged item may be shown to a model.' : 'An item that raises a flag is not shown to a model.'}</p>`);
 
-  bind('#look', 'click', (e, b) => { b.disabled = true; askFor(id, 'item'); });
+  bind('#look', 'click', () => askFor(id, 'item'));
   bind('[data-decide]', 'click', (e, b) => { const i = all.find(x => x.id === b.dataset.decide), base = i.review || (i.suggestion ? { responsive: asDecision(i.suggestion.responsive), categories: i.suggestion.categories } : { responsive: '', categories: [] });
     formDialog(i.title, [{ name: 'responsive', label: 'Is it responsive to the request?', type: 'select', required: true, value: i.review ? base.responsive : '', blank: 'Choose',
           options: [{ value: 'Responsive', label: 'Responsive' }, { value: 'Not responsive', label: 'Not responsive' }, { value: 'Unsure', label: 'Not yet sure' }] },

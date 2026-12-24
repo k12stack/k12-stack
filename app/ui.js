@@ -182,8 +182,16 @@ export const card = (title, body, extra = '') => `<section class="card">${title 
 export const opts = (list, val, label = x => x, value = x => x) => list.map(x => `<option value="${esc(value(x))}" ${value(x) === val ? 'selected' : ''}>${esc(label(x))}</option>`).join('');
 export const formData = f => Object.fromEntries(new FormData(f).entries());
 export function bind(selector, ev, fn, root = document) {
-  root.querySelectorAll(selector).forEach(el => el.addEventListener(ev, e => { if (ev !== 'change' && ev !== 'input') e.preventDefault(); fn(e, el); }));
+  root.querySelectorAll(selector).forEach(el => el.addEventListener(ev, e => { if (ev !== 'change' && ev !== 'input') e.preventDefault(); if (ev !== 'click') fn(e, el); else if (!pressed.has(el)) working(el, fn(e, el)); }));
 }
+/** What was pressed says so while its answer is on the way (a form that needs its lists first), and a second press waits for
+    the first. It ends with the answer, with the reason there is none (every request has a limit), or when a window opens. */
+export function working(el, going) {
+  if (typeof going?.then !== 'function') return going;
+  pressed.add(el); el.setAttribute?.('aria-busy', 'true');
+  return going.finally(() => rested(el));
+}
+const pressed = new Set(), rested = el => { pressed.delete(el); el.removeAttribute?.('aria-busy'); };
 export function tabs(list, current, attr = 'data-tab') {
   return `<div class="tabs">${list.map(t => `<button class="${t === current ? 'on' : ''}" aria-pressed="${t === current}" ${attr}="${esc(t)}">${esc(t)}</button>`).join('')}</div>`;
 }
@@ -191,6 +199,7 @@ export function tabs(list, current, attr = 'data-tab') {
 // ---------- dialog (forms and detail views) ----------
 export function openDialog(title, body, onReady) {
   const d = $('#dlg');
+  pressed.forEach(rested);
   d.innerHTML = `<div class="dlghead"><h2 id="dlgtitle">${esc(title)}</h2><button class="x" aria-label="Close">×</button></div><div class="dlgbody">${body}</div>`;
   d.querySelector('.x').addEventListener('click', closeDialog);
   d.setAttribute('aria-labelledby', 'dlgtitle');

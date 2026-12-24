@@ -79,7 +79,7 @@ async function requestDiscovery(id) {
 
   const words = { name: 'terms', label: 'Words to search for', required: true, full: true, help: 'Every word must appear. Run a second search for other words.' };
   const range = [{ name: 'from', label: 'From (optional)', type: 'date', value: r.date_from || '' }, { name: 'to', label: 'To (optional)', type: 'date', value: r.date_to || '' }];
-  bind('#rdask', 'click', (e, b) => { b.disabled = true; askFor(id, 'reading'); });
+  bind('#rdask', 'click', () => askFor(id, 'reading'));
   bind('#rdused', 'click', () => formDialog('How was the reading used?', [{ name: 'd', label: 'It was', type: 'select', required: true, options: [{ value: 'Accepted', label: 'Used as it stood' }, { value: 'Changed', label: 'Used with changes' }, { value: 'Dismissed', label: 'Set aside' }] },
       { name: 'note', label: 'What was changed, or why it was set aside (optional)', type: 'textarea', full: true }], 'Record',
     v => act('pir_decide_suggestion', { p_id: rd.id, p_decision: v.d, p_note: v.note || null }, 'Recorded.'), 'This records how useful the draft was. It searches nothing.'));
