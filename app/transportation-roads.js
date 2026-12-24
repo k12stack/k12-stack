@@ -59,7 +59,7 @@ export const mapsHtml = o => card('Roads and addresses', `<p class="muted">The d
   o.can_load ? '<button id="roadloader">Get a setup code for the map loader</button>' : '');
 
 /** A turn-by-turn description, as the screen and the paper show it. */
-export const legsHtml = legs => (legs || []).map((l, i) => `<h4>${i + 1}. ${esc(l.from)} to ${esc(l.to)}${l.at ? `, ${esc(l.at)}` : ''}</h4>${l.run ? small(`${esc(l.run)}, ${esc((l.direction || '').toLowerCase())}`) : small('No riders on board')}${
+export const legsHtml = (legs, h = 'h3') => (legs || []).map((l, i) => `<${h}>${i + 1}. ${esc(l.from)} to ${esc(l.to)}${l.at ? `, ${esc(l.at)}` : ''}</${h}>${l.run ? small(`${esc(l.run)}, ${esc((l.direction || '').toLowerCase())}`) : small('No riders on board')}${
   l.note ? `<p class="notice">${esc(l.note)}</p>` : ''}${(l.steps || []).length ? `<div class="tablewrap"><table><thead><tr><th>Turn</th><th class="num">Miles</th><th class="num">Miles so far</th></tr></thead><tbody>${
   l.steps.map(s => `<tr><td>${esc(s.say)}</td><td class="num">${esc(s.tenths)}</td><td class="num">${esc(s.so_far)}</td></tr>`).join('')}</tbody></table></div>` : ''}`).join('');
 export const descriptionHead = d => `<p><b>${esc(d.miles)} miles</b> in a day, about ${count(d.minutes, 'minute', 'minutes')} of driving without the time at stops. Written ${esc(day(d.built_at))}${d.built_by ? ` by ${esc(d.built_by)}` : ''}.${d.replaced_on ? ` Replaced ${esc(day(d.replaced_on))}.` : ''}</p>
@@ -73,9 +73,9 @@ export const listHtml = o => (o.has_map ? '' : '<p class="notice">No road map is
       { h: '', html: r => `${r.state === 'None yet' ? '' : `<button data-dopen="${esc(r.route)}">Open</button> `}${o.can_write && o.has_map && ['None yet', 'Out of date'].includes(r.state) ? `<button data-dwrite="${esc(r.route)}">${r.state === 'None yet' ? 'Write it' : 'Write it again'}</button>` : ''}` }],
       { empty: 'No route is in use yet.' }));
 /** The page that prints. Its own styles, so it reads the same from any browser. */
-export const paperPage = (d, route) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(d.name)}</title><style>body{font:12pt/1.45 system-ui,sans-serif;margin:2em;color:black}h1{font-size:18pt;margin:0 0 .3em}h4{margin:1.1em 0 .2em;break-after:avoid}
+export const paperPage = (d, route) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(d.name)}</title><style>body{font:12pt/1.45 system-ui,sans-serif;margin:2em;color:black}h1{font-size:18pt;margin:0 0 .3em}h2{font-size:12pt;margin:1.1em 0 .2em;break-after:avoid}
   table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid silver;padding:3px 6px;text-align:left}.num{text-align:right;white-space:nowrap}.small{font-size:10pt;color:dimgray}tr{break-inside:avoid}</style></head><body>
-  <h1>${esc(d.name)}</h1><p>${esc(d.miles)} miles in a day. Written ${esc(day(d.built_at))}.${d.checked_at ? ` Checked: ${esc(d.checked_how)}, ${esc(d.checked_by || '')}, ${esc(day(d.checked_at))}.` : ' Not checked by a person yet.'}</p>${legsHtml(d.legs)}
+  <h1>${esc(d.name)}</h1><p>${esc(d.miles)} miles in a day. Written ${esc(day(d.built_at))}.${d.checked_at ? ` Checked: ${esc(d.checked_how)}, ${esc(d.checked_by || '')}, ${esc(day(d.checked_at))}.` : ' Not checked by a person yet.'}</p>${legsHtml(d.legs, 'h2')}
   <p class="small">Miles are to the nearest tenth. A part under a tenth is not rounded up. Roads: ${esc(d.source || '')}${d.credit ? `. ${esc(d.credit)}` : ''}. ${esc(route.note || '')}</p></body></html>`;
 /** The road a description follows, for the map: one line for each part, and the places it stops. */
 export const wayData = legs => ({ runs: (legs || []).filter(l => (l.line || []).length >= 4).map((l, i) => ({ id: String(i), name: `${l.from} to ${l.to}`, route: l.run || '',
@@ -145,7 +145,7 @@ export async function turns(el, again, drawMap) {
       +x.untimed ? `<p class="notice">${count(x.untimed, 'run has', 'runs have')} a stop with no time, so the order of the runs may be wrong.</p>` : ''}
       <div id="trway" aria-label="Map of the way this route drives" style="height:300px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface-subtle)"></div><p id="trwaynote" class="muted small" role="status"></p>${legsHtml(d.legs)}
       <p class="muted small">${esc(x.note || '')}</p>${x.rule ? `<p class="muted small"><b>${esc(citeText(x.rule))}.</b> ${esc(x.rule.asks || '')}</p>` : ''}
-      ${old.length ? `<h4>Other descriptions of this route</h4>${old.map(v => `<div><button data-dver="${esc(v.id)}">${esc(v.name)}</button> ${esc(v.miles)} miles${v.replaced_on ? `, replaced ${esc(day(v.replaced_on))}` : ''}</div>`).join('')}` : ''}
+      ${old.length ? `<h3>Other descriptions of this route</h3>${old.map(v => `<div><button data-dver="${esc(v.id)}">${esc(v.name)}</button> ${esc(v.miles)} miles${v.replaced_on ? `, replaced ${esc(day(v.replaced_on))}` : ''}</div>`).join('')}` : ''}
       <div class="formactions"><button id="dprint">Print</button>${x.can_check && d.state === 'Current' && d.fresh && d.whole && !d.checked_at ? '<button id="dcheck">Say it was checked</button>' : ''}<button class="primary" id="dclose">Close</button></div>`, dl => {
       dl.querySelector('#dclose').addEventListener('click', closeDialog);
       bind('[data-dver]', 'click', (e, b) => open(route, b.dataset.dver), dl);

@@ -625,7 +625,7 @@ await page.goto(base + '/#/transportation/stops-and-routes'); await settled();
   { const m = await page.textContent('main');
     ok(/Sample Depot Street crossing/.test(m) && /Confirmed, in use/.test(m) && /Hazardous traffic areas \(sample data\)/.test(m) && /confirmed by Lena Okafor/.test(m),
        'Transportation: the map screen lists the board\'s policy, who confirmed it, and its area as counting today');
-    ok(await page.locator('main [data-camp]').count() === 3 && /Set by Transportation/.test(m) && /made up for the demo/.test(m), 'Transportation: each campus shows the point distance is measured to and where it came from');
+    ok(await page.locator('main [data-camp]').count() === 4 && /Set by Transportation/.test(m) && /made up for the demo/.test(m), 'Transportation: each campus shows the point distance is measured to and where it came from');
     await page.locator('main #trarea').click(); await page.waitForSelector('#dlg[open] #dlgform');
     await page.locator('#dlgform [name=name]').fill('Sample Mill Lane curve'); await page.locator('#dlgform [name=conditions]').fill('No shoulder on a blind curve');
     await page.locator('#dlgform [name=corners]').fill('30.99, -97.01\n30.99, -97.00'); await page.locator('#dlgform button.primary').click();
