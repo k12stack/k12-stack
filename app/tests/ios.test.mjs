@@ -1059,6 +1059,68 @@ test('Home has quick actions, to-dos in three groups, and a list that fails with
   assert.deepEqual(said.filter((w) => !have.has(w)), []);
 });
 
+// Dec 24: who starts on the everyday order, and the words people type, are one list on the website and the phone
+test('everyday staff and the words search knows are the same on the website and the phone', () => {
+  const swift = read('ios/Packages/K12StackCore/Sources/K12StackCore/EverydayFinder.swift'), tiers = read('app/tiers.js'), places = read('app/me/places.js');
+  const quoted = (text, q) => [...text.matchAll(q === "'" ? /'([^']*)'/g : /"([^"]*)"/g)].map((m) => m[1]);
+  assert.equal(/static let menu: Bool = (\w+)/.exec(swift)?.[1], /export const EVERYDAY_MENU = (\w+)/.exec(tiers)?.[1], 'one switch, the same on both');
+  for (const [phone, web] of [['campus', 'CAMPUS'], ['leads', 'LEADS']])
+    assert.deepEqual(quoted(new RegExp(`static let ${phone}: Set<String> = \\[(.*)\\]`).exec(swift)[1]), quoted(new RegExp(`const ${web} = new Set\\(\\[(.*)\\]\\)`).exec(tiers)[1], "'"), web);
+  const slashes = (s) => s.replaceAll('\\\\', '\\');
+  assert.equal(slashes(/static let field: String = "(.*)"/.exec(swift)[1]), /const FIELD = \/(.*)\/i;/.exec(tiers)[1]);
+  assert.ok(tiers.includes(`!/${slashes(/static let leadTitle: String = "(.*)"/.exec(swift)[1])}/i.test(p.title`));
+  const say = quoted(swift.slice(swift.indexOf('// start of everyday words'), swift.indexOf('// end of everyday words')));
+  const web = places.slice(places.indexOf('const SAY = ['), places.indexOf('/** Everything this person can find'));
+  assert.ok(say.length > 60); assert.deepEqual(say, quoted(web.slice(web.indexOf('\n')), "'"));
+  assert.equal(slashes(/static let go: String = "(.*)"/.exec(swift)[1]), /const GO = \/(.*)\/i;/.exec(places)[1]);
+  assert.deepEqual(quoted(/static let small: Set<String> = \[(.*)\]/.exec(swift)[1]), quoted(/const SMALL = new Set\(\[(.*)\]\)/.exec(places)[1], "'"));
+  // The buttons, the chips and the names in the list are the website's
+  const asks = read('app/me/everyday.js'), tracker = read('ios/Packages/K12StackCore/Sources/K12StackCore/RequestTracker.swift');
+  for (const m of asks.matchAll(/\{ key: '([a-z.]+)', name: '([^']+)', chip: '([^']+)'(.*)\}/g)) {
+    assert.ok(swift.includes(`("${m[1]}", `), m[1]);
+    for (const words of [m[2], m[3]]) assert.ok((/later: true/.test(m[4]) ? swift : tracker).includes(`"${words}"`), words);
+  }
+});
+
+test('Home finds things as the person types, and everyday staff start with what they ask for', () => {
+  const home = code(read('ios/K12Stack/Views/HomeView.swift')), views = code(read('ios/K12Stack/Views/EverydayHomeViews.swift'));
+  const core = code(read('ios/Packages/K12StackCore/Sources/K12StackCore/EverydayFinder.swift')), model = code(read('ios/K12Stack/App/AppModel.swift'));
+  // The same order as the website's Today, and nothing either order had is missing from the other
+  const order = (name) => { const at = home.indexOf(`private var ${name}: some View {`); assert.ok(at > 0, name); return [...home.slice(at, home.indexOf('\n    }\n', at)).matchAll(/^        (\w+)(?=\(|$)/gm)].map((m) => m[1]); };
+  const everyday = order('everydayOrder'), full = order('fullOrder');
+  const first = ['QuickActionsSection', 'waiting', 'RequestsSection', 'HelpAndPeopleSection', 'OtherSystemsSection', 'StacksSection'];
+  assert.deepEqual(everyday.filter((x) => first.includes(x)), first);
+  assert.deepEqual(everyday.filter((x) => x !== 'HelpAndPeopleSection').sort(), [...full].sort(), 'nobody loses a part of Home');
+  assert.deepEqual(full, ['QuickActionsSection', 'PracticePane', 'dashboard', 'secondStepSoon', 'sharingNote', 'workOrders', 'tickets', 'waiting', 'RequestsSection', 'OtherSystemsSection', 'StacksSection']);
+  assert.match(home, /StacksSection\(stacks: model\.areas, title: "All tools"\)/);
+  assert.match(home, /if isEveryday \{ return showsAllWork \? model\.work : Array\(model\.work\.prefix\(5\)\) \}/);
+  // It orders the screen and nothing else: only Home reads it
+  assert.match(model, /everyday: Everyday\.isEveryday\(who\)/);
+  for (const f of appSwift) if (!/HomeView|AppModel/.test(f)) assert.doesNotMatch(code(readFileSync(f, 'utf8')), /isEveryday|\.everyday\b/, f);
+  // Only the server's own lists are searched, and a tap goes through the ways the app already has
+  assert.match(home, /EverydayFinder\.index\(offers: model\.offers, areas: model\.areas, places: places\)/);
+  assert.match(home, /case let \.ask\(offer\): Task \{ await model\.open\(offer\) \}/);
+  assert.match(home, /case let \.screen\(screen\): model\.path\.append\(\.screen\(screen\)\)/);
+  assert.match(home, /typing && !model\.busy && model\.pending == nil && model\.question == nil/, 'an answer to an open question is never taken for a search');
+  assert.ok(!/Backend|ServerCall|URLSession|openURL/.test(views + core), 'nothing is asked of the server for it');
+  assert.match(views, /minHeight: 44/); assert.match(views, /\.accessibilityLabel\("Matches"\)/);
+  const strings = JSON.parse(read('ios/K12Stack/Resources/Localizable.xcstrings')).strings;
+  const said = [...swiftShown(views), ...[...core.matchAll(/case \.\w+: return "([^"]+)"|(?:name|hint): "([A-Z][^"]*)"/g)].map((m) => m[1] ?? m[2]), 'All tools', 'Buy something'];
+  assert.ok(said.length >= 18, said.join(' | '));
+  assert.deepEqual(said.filter((w) => !strings[w]?.localizations?.es?.stringUnit?.value), []);
+});
+
+// 0740: at a campus, time off asks one more thing. The phone asks whatever the server lists, so nothing names the questions
+test('a request asks every question the server lists, and a yes or no is never guessed from one word', () => {
+  const core = 'ios/Packages/K12StackCore/Sources/K12StackCore/';
+  for (const f of [core + 'Assistant.swift', core + 'Offers.swift', 'ios/K12Stack/App/AppModel.swift', 'ios/K12Stack/Intents/Intents.swift', 'ios/K12Stack/Intents/Conversation.swift', 'ios/K12Stack/Views/HomeView.swift', 'ios/K12Stack/Views/Cards.swift'])
+    assert.doesNotMatch(code(read(f)), /needs_sub|leave_type/, f);
+  const words = code(read(core + 'Understand.swift'));
+  assert.match(words, /if let pair = yesOrNo\(choices\) \{ return pickYesOrNo\(pair, said\)\?\.value \}/);
+  const talk = code(read('ios/K12Stack/Intents/Conversation.swift'));
+  assert.ok(Number(/static let questionLimit = (\d+)/.exec(talk)?.[1]) >= 5, 'Siri may ask all of them');
+});
+
 test('everyday staff are sent to their district admin, not to a title they have never heard', () => {
   for (const f of ['SignInView', 'SignInSecurityViews', 'OutsideViews', 'LearningScreensViews', 'TechnologyScreensViews', 'APISettingsViews']) {
     const text = code(read(`ios/K12Stack/Views/${f}.swift`));

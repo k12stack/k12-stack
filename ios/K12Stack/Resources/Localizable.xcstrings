@@ -13321,6 +13321,206 @@
           }
         }
       }
+    },
+    "All tools": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todas las herramientas"
+          }
+        }
+      }
+    },
+    "Help and people": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayuda y personas"
+          }
+        }
+      }
+    },
+    "Time off or a sub": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiempo libre o suplente"
+          }
+        }
+      }
+    },
+    "Fix something": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arreglar algo"
+          }
+        }
+      }
+    },
+    "Bus or trip": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autobús o viaje"
+          }
+        }
+      }
+    },
+    "Buy something": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprar algo"
+          }
+        }
+      }
+    },
+    "Ask for it": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pídelo"
+          }
+        }
+      }
+    },
+    "My time and pay": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mi tiempo y mi pago"
+          }
+        }
+      }
+    },
+    "Your leave, hours and pay stubs": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus permisos, tus horas y tus recibos de pago"
+          }
+        }
+      }
+    },
+    "My to-dos": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mis pendientes"
+          }
+        }
+      }
+    },
+    "Everything that needs you": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todo lo que necesita algo de ti"
+          }
+        }
+      }
+    },
+    "Your goals and how your work is going": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus metas y cómo va tu trabajo"
+          }
+        }
+      }
+    },
+    "My requests": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mis solicitudes"
+          }
+        }
+      }
+    },
+    "Where each request you sent stands": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En qué va cada solicitud que enviaste"
+          }
+        }
+      }
+    },
+    "Every screen you have": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todas las pantallas que tienes"
+          }
+        }
+      }
+    },
+    "Nothing by that name. The closest:": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay nada con ese nombre. Lo más parecido:"
+          }
+        }
+      }
+    },
+    "Matches": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resultados"
+          }
+        }
+      }
+    },
+    "Quick requests": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solicitudes rápidas"
+          }
+        }
+      }
+    },
+    "Starts it. Nothing is sent until you say so.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empieza la solicitud. No se envía nada hasta que tú lo digas."
+          }
+        }
+      }
+    },
+    "Opens it.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo abre."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

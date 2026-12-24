@@ -8,6 +8,10 @@ struct HomeView: View {
     @Environment(\.openURL) private var openURL
     @State private var draft = ""
     @State private var askInfo = false
+    /// All of the to-dos, for everyday staff, whose Home starts with five.
+    @State private var showsAllWork = false
+    /// A part of Home the ask bar was asked for.
+    @State private var jump: EverydayFinder.Place?
     @FocusState private var typing: Bool
 
     private let end = "end"
@@ -20,17 +24,11 @@ struct HomeView: View {
                     VStack(alignment: .leading, spacing: 14) {
                         greeting
                         offline
-                        QuickActionsSection()
-                        PracticePane()
-                        dashboard
-                        secondStepSoon
-                        sharingNote
-                        workOrders
-                        tickets
-                        waiting
-                        RequestsSection()
-                        OtherSystemsSection(links: model.otherSystems)
-                        StacksSection(stacks: model.areas)
+                        if isEveryday {
+                            everydayOrder
+                        } else {
+                            fullOrder
+                        }
                         ForEach(model.entries) { entry in
                             row(entry)
                         }
@@ -51,6 +49,11 @@ struct HomeView: View {
                 }
                 .onChange(of: model.card) { _, _ in
                     withAnimation { proxy.scrollTo(end, anchor: .bottom) }
+                }
+                .onChange(of: jump) { _, place in
+                    guard let place else { return }
+                    withAnimation { proxy.scrollTo(place, anchor: .top) }
+                    jump = nil
                 }
                 .refreshable { await model.reload() }
             }
@@ -161,6 +164,45 @@ struct HomeView: View {
                 }
             }
         }
+    }
+
+    // MARK: The order
+
+    /// Teachers, campus offices, custodians, drivers and technicians (Everyday in K12StackCore, app/tiers.js on the website).
+    private var isEveryday: Bool { model.me?.everyday == true }
+
+    /// The same order as the website's Today: what to ask for, what needs you, what someone else has and what finished
+    /// lately, then everything else. Nothing a person has is left out.
+    @ViewBuilder private var everydayOrder: some View {
+        QuickActionsSection()
+        secondStepSoon
+        sharingNote
+        waiting
+        RequestsSection()
+            .id(EverydayFinder.Place.requests)
+        workOrders
+        tickets
+        PracticePane()
+        dashboard
+        HelpAndPeopleSection(screens: Everyday.help(in: model.areas))
+        OtherSystemsSection(links: model.otherSystems)
+        StacksSection(stacks: model.areas, title: "All tools")
+            .id(EverydayFinder.Place.tools)
+    }
+
+    @ViewBuilder private var fullOrder: some View {
+        QuickActionsSection()
+        PracticePane()
+        dashboard
+        secondStepSoon
+        sharingNote
+        workOrders
+        tickets
+        waiting
+        RequestsSection()
+            .id(EverydayFinder.Place.requests)
+        OtherSystemsSection(links: model.otherSystems)
+        StacksSection(stacks: model.areas)
     }
 
     // MARK: Parts
@@ -369,6 +411,12 @@ struct HomeView: View {
         }
     }
 
+    /// The first of the to-dos, and all of them once an everyday person asks for the rest.
+    private var shownWork: [WorkItem] {
+        if isEveryday { return showsAllWork ? model.work : Array(model.work.prefix(5)) }
+        return Array(model.work.prefix(6))
+    }
+
     /// What needs the person, each thing on its own pane: their to-dos, and any request of theirs that came back to
     /// them. What someone else has, and what finished lately, follow in RequestsSection.
     @ViewBuilder private var waiting: some View {
@@ -424,7 +472,7 @@ struct HomeView: View {
                 }
                 .buttonStyle(.plain)
             }
-            ForEach(model.work.prefix(6)) { item in
+            ForEach(shownWork) { item in
                 NavigationLink(value: Route.toDo(item.id)) {
                     HStack {
                         WorkItemRow(item: item)
@@ -441,7 +489,16 @@ struct HomeView: View {
                 }
                 .buttonStyle(.plain)
             }
-            if model.work.count > 6 {
+            if isEveryday, model.work.count > 5 {
+                Button {
+                    showsAllWork.toggle()
+                } label: {
+                    Text(showsAllWork ? "Show fewer" : "Show all \(model.work.count)")
+                        .font(.footnote)
+                        .frame(minHeight: 44)
+                }
+                .padding(.horizontal, 4)
+            } else if !isEveryday, model.work.count > 6 {
                 NavigationLink(value: Route.waiting) {
                     Text("See all \(model.work.count)")
                         .font(.footnote)
@@ -544,36 +601,75 @@ struct HomeView: View {
     }
 
     private var askBar: some View {
-        HStack(alignment: .bottom, spacing: 8) {
-            // What the person can ask, and the Siri phrase, behind one button rather than a list on the screen.
-            if !model.offers.isEmpty {
-                Button {
-                    askInfo = true
-                } label: {
-                    Image(systemName: "info.circle")
-                        .font(.title2)
-                        .frame(minWidth: 44, minHeight: 44)
+        VStack(alignment: .leading, spacing: 8) {
+            // Over the field, so the bar itself never moves: the matches as the person types, or a few quick requests.
+            if isAskingFresh {
+                if draft.isEmpty {
+                    QuickRequestChips { offer in
+                        typing = false
+                        Task { await model.open(offer) }
+                    }
+                } else if let found = EverydayFinder.found(findable, draft) {
+                    FinderPanel(found: found, choose: take)
                 }
-                .accessibilityLabel("Things you can ask")
             }
-            TextField(model.question == nil ? "Ask, or say what you need" : "Your answer", text: $draft, axis: .vertical)
-                .lineLimit(1...4)
-                .textFieldStyle(.plain)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
-                .pane(radius: 22)
-                .focused($typing)
-                .submitLabel(.send)
-                .onSubmit(sendDraft)
-            Button(action: sendDraft) {
-                Image(systemName: "arrow.up.circle.fill")
-                    .font(.title)
+            HStack(alignment: .bottom, spacing: 8) {
+                // What the person can ask, and the Siri phrase, behind one button rather than a list on the screen.
+                if !model.offers.isEmpty {
+                    Button {
+                        askInfo = true
+                    } label: {
+                        Image(systemName: "info.circle")
+                            .font(.title2)
+                            .frame(minWidth: 44, minHeight: 44)
+                    }
+                    .accessibilityLabel("Things you can ask")
+                }
+                TextField(model.question == nil ? "Ask, or say what you need" : "Your answer", text: $draft, axis: .vertical)
+                    .lineLimit(1...4)
+                    .textFieldStyle(.plain)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                    .pane(radius: 22)
+                    .focused($typing)
+                    .submitLabel(.send)
+                    .onSubmit(sendDraft)
+                Button(action: sendDraft) {
+                    Image(systemName: "arrow.up.circle.fill")
+                        .font(.title)
+                }
+                .accessibilityLabel("Send")
+                .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || model.busy)
             }
-            .accessibilityLabel("Send")
-            .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || model.busy)
         }
         .padding(.horizontal)
         .padding(.vertical, 8)
+    }
+
+    /// The field is in use and no question or request is open, so what is typed is a new ask.
+    private var isAskingFresh: Bool {
+        typing && !model.busy && model.pending == nil && model.question == nil
+    }
+
+    /// What the person can find by typing: what the server lets them ask for, and the screens it says they have.
+    private var findable: [EverydayFinder.Entry] {
+        var places: [EverydayFinder.Place] = [.today, .numbers]
+        if model.requestTracker?.items.isEmpty == false { places.append(.requests) }
+        if isEveryday, !model.areas.isEmpty { places.append(.tools) }
+        return EverydayFinder.index(offers: model.offers, areas: model.areas, places: places)
+    }
+
+    /// Opens what was tapped, the same way its button or its row on Home does.
+    private func take(_ entry: EverydayFinder.Entry) {
+        draft = ""
+        typing = false
+        switch entry.target {
+        case let .ask(offer): Task { await model.open(offer) }
+        case let .screen(screen): model.path.append(.screen(screen))
+        case .place(.today): model.path.append(.waiting)
+        case .place(.numbers): model.path.append(.dashboard)
+        case let .place(place): jump = place
+        }
     }
 
     private func sendDraft() {

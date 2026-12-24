@@ -23,6 +23,8 @@ struct Me: Equatable, Sendable {
     var practiceUntil: String? = nil
     /// The stacks that are on, in a real or practice district. Nil in the demo, where every stack counts as on.
     var apps: Set<String>? = nil
+    /// Home starts with what everyday staff ask for (Everyday in K12StackCore). It orders the screen and opens nothing.
+    var everyday = false
 
     /// This district does that work somewhere else.
     func isOff(_ app: String) -> Bool { apps.map { !$0.contains(app) } ?? false }
@@ -454,7 +456,8 @@ final class AppModel {
                 privateCopy: !signedIn && !practice && who["org"]?["kind"]?.string == "sandbox",
                 practice: practice,
                 practiceUntil: practice ? who["org"]?["expires_at"]?.string : nil,
-                apps: isDistrict ? who["apps"]?.array.map { Set($0.compactMap(\.string)) } : nil
+                apps: isDistrict ? who["apps"]?.array.map { Set($0.compactMap(\.string)) } : nil,
+                everyday: Everyday.isEveryday(who)
             )
             // Someone else on this phone (another demo login, a switched hat): nothing of the last person's stays.
             if me?.person != found.person || me == nil {
@@ -560,7 +563,7 @@ final class AppModel {
               me == nil || me?.person == copy.person else { return false }
         if me == nil {
             me = Me(name: copy.name, roleLabel: copy.roleLabel, district: copy.district, signedIn: true, email: copy.email,
-                    person: copy.person)
+                    person: copy.person, everyday: copy.everyday ?? false)
         }
         if let person = copy.person { SchoolStore.shared.begin("staff:" + person) }
         useCopy(copy)
@@ -585,6 +588,7 @@ final class AppModel {
             ?? OfflineCopy(name: me.name, roleLabel: me.roleLabel, district: me.district, email: me.email, person: person)
         copy.name = me.name
         copy.roleLabel = me.roleLabel
+        copy.everyday = me.everyday
         copy.district = me.district
         copy.email = me.email
         copy.savedAt = Date()

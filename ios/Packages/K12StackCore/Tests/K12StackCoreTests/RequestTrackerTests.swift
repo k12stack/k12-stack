@@ -142,6 +142,10 @@ final class RequestTrackerTests: XCTestCase {
         XCTAssertTrue(QuickAction.ready(offers: [], areas: []).isEmpty)
     }
 
+    func testEveryRequestHasAChipAndAScreenHasNone() {
+        for action in QuickAction.allCases { XCTAssertEqual(action.chip == nil, action.process == nil, action.rawValue) }
+    }
+
     func testAnAnswerWithTheSameKeyIsNotARequest() {
         let answer = Offer(kind: .answer, key: "technology.request", title: "Something to read")
         XCTAssertTrue(QuickAction.ready(offers: [answer], areas: []).isEmpty)
