@@ -8,7 +8,7 @@ export const SCREENS = {
    {
     "tone": "warn",
     "label": "To settle",
-    "value": "5"
+    "value": "2"
    },
    {
     "label": "People with benefits",
@@ -16,7 +16,7 @@ export const SCREENS = {
    },
    {
     "label": "From employees' pay, a month",
-    "value": "$5,445"
+    "value": "$5,545"
    },
    {
     "label": "The district's part, a month",
@@ -30,72 +30,15 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": 1,
-      "title": "Omar Haddad (synthetic)",
-      "value": "$12.25",
-      "detail": "DENTAL: 1 check paid since Dec 14, 2026 took too little. Enter an adjustment for the rest.",
-      "actions": [
-       {
-        "id": "done",
-        "args": {
-         "p_id": 1
-        },
-        "call": "settle_benefit_note",
-        "done": "Settled.",
-        "label": "Settle it",
-        "fields": [],
-        "confirm": "Is the adjustment entered, or is there nothing to correct?"
-       }
-      ]
-     },
-     {
-      "id": 2,
-      "title": "Omar Haddad (synthetic)",
-      "value": "$47.50",
-      "detail": "HEALTH: 1 check paid since Dec 14, 2026 took too little. Enter an adjustment for the rest.",
-      "actions": [
-       {
-        "id": "done",
-        "args": {
-         "p_id": 2
-        },
-        "call": "settle_benefit_note",
-        "done": "Settled.",
-        "label": "Settle it",
-        "fields": [],
-        "confirm": "Is the adjustment entered, or is there nothing to correct?"
-       }
-      ]
-     },
-     {
-      "id": 3,
-      "title": "Omar Haddad (synthetic)",
-      "value": "$3.70",
-      "detail": "VISION: 1 check paid since Dec 14, 2026 took too little. Enter an adjustment for the rest.",
-      "actions": [
-       {
-        "id": "done",
-        "args": {
-         "p_id": 3
-        },
-        "call": "settle_benefit_note",
-        "done": "Settled.",
-        "label": "Settle it",
-        "fields": [],
-        "confirm": "Is the adjustment entered, or is there nothing to correct?"
-       }
-      ]
-     },
-     {
-      "id": 4,
+      "id": 58,
       "title": "Dana Whitfield (synthetic)",
       "value": "$95.00",
-      "detail": "HEALTH starts Dec 1, 2026. They have no pay group yet.",
+      "detail": "HEALTH starts Feb 1, 2025. They have no pay group yet.",
       "actions": [
        {
         "id": "done",
         "args": {
-         "p_id": 4
+         "p_id": 58
         },
         "call": "settle_benefit_note",
         "done": "Settled. The deductions are in place.",
@@ -105,15 +48,15 @@ export const SCREENS = {
       ]
      },
      {
-      "id": 5,
+      "id": 59,
       "title": "Dana Whitfield (synthetic)",
       "value": "$375.00",
-      "detail": "HEALTH_D starts Dec 1, 2026. They have no pay group yet.",
+      "detail": "HEALTH_D starts Feb 1, 2025. They have no pay group yet.",
       "actions": [
        {
         "id": "done",
         "args": {
-         "p_id": 5
+         "p_id": 59
         },
         "call": "settle_benefit_note",
         "done": "Settled. The deductions are in place.",
@@ -143,7 +86,7 @@ export const SCREENS = {
      {
       "id": "HSA",
       "title": "Health savings account",
-      "value": "$500 a month",
+      "value": "$600 a month",
       "detail": "HSA · 5 people"
      },
      {
@@ -2519,7 +2462,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "d3b764ff-1b97-4407-8288-2598e815c28a",
+      "id": "92a13c36-88a3-4b94-b60b-9639a5178dd8",
       "tone": "ok",
       "facts": [
        [
@@ -2538,7 +2481,7 @@ export const SCREENS = {
        {
         "id": "add",
         "args": {
-         "p_id": "d3b764ff-1b97-4407-8288-2598e815c28a"
+         "p_id": "92a13c36-88a3-4b94-b60b-9639a5178dd8"
         },
         "call": "add_raise_to_budget",
         "done": "{say}",
@@ -2938,7 +2881,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "98b00a6b-cc62-4309-aa4f-74d690e4bcb9",
+      "id": "5a1d550a-0ee1-4fb5-a6fb-f2daaf73e0ea",
       "tone": "warn",
       "title": "Lone Star School Supply (demo)",
       "detail": "shop.lonestarschool.example",
@@ -3814,7 +3757,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "f609abf2-65d6-44c2-9137-9f2f67bd1d7b",
+      "id": "6a871acf-4d88-4835-887a-ac007c378020",
       "body": "We changed banks this month. Please call our office before the next payment.",
       "tone": "warn",
       "facts": [
@@ -3830,7 +3773,7 @@ export const SCREENS = {
        {
         "id": "done",
         "args": {
-         "p_id": "f609abf2-65d6-44c2-9137-9f2f67bd1d7b",
+         "p_id": "6a871acf-4d88-4835-887a-ac007c378020",
          "p_done": true
         },
         "call": "settle_vendor_request",
@@ -3850,7 +3793,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "f609abf2-65d6-44c2-9137-9f2f67bd1d7b",
+         "p_id": "6a871acf-4d88-4835-887a-ac007c378020",
          "p_done": false
         },
         "call": "settle_vendor_request",
@@ -3875,7 +3818,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "2cc7c274-cc8e-4514-8ef7-8cd6a94a5265",
+      "id": "c4828da0-30f9-4f2b-a529-59ceb309af2e",
       "title": "Bayou Janitorial Products (demo)",
       "detail": "Theo Marsh (demo) · theo.marsh@bayoujanitorial.example",
       "status": "Not signed in yet",
@@ -3883,7 +3826,7 @@ export const SCREENS = {
        {
         "id": "again",
         "args": {
-         "p_id": "2cc7c274-cc8e-4514-8ef7-8cd6a94a5265"
+         "p_id": "c4828da0-30f9-4f2b-a529-59ceb309af2e"
         },
         "call": "resend_vendor_invite",
         "done": "Sent.",
@@ -3893,7 +3836,7 @@ export const SCREENS = {
        {
         "id": "end",
         "args": {
-         "p_id": "2cc7c274-cc8e-4514-8ef7-8cd6a94a5265"
+         "p_id": "c4828da0-30f9-4f2b-a529-59ceb309af2e"
         },
         "call": "end_vendor_access",
         "done": "Ended.",
@@ -3905,7 +3848,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "58189077-3a77-4a75-844a-aa067fa78cfb",
+      "id": "97bbc41e-cc22-421e-a917-763d8e6e8fcd",
       "title": "Coastal HVAC Supply (demo)",
       "value": "Last in Dec 23, 2026",
       "detail": "Renata Solis (demo) · renata.solis@coastalhvac.example",
@@ -3913,7 +3856,7 @@ export const SCREENS = {
        {
         "id": "again",
         "args": {
-         "p_id": "58189077-3a77-4a75-844a-aa067fa78cfb"
+         "p_id": "97bbc41e-cc22-421e-a917-763d8e6e8fcd"
         },
         "call": "resend_vendor_invite",
         "done": "Sent.",
@@ -3923,7 +3866,7 @@ export const SCREENS = {
        {
         "id": "end",
         "args": {
-         "p_id": "58189077-3a77-4a75-844a-aa067fa78cfb"
+         "p_id": "97bbc41e-cc22-421e-a917-763d8e6e8fcd"
         },
         "call": "end_vendor_access",
         "done": "Ended.",
@@ -3961,9 +3904,9 @@ export const SCREENS = {
   "screen": "My benefits",
   "actions": [
    {
-    "id": "drop-1f2cabf9-725b-4c1d-ab62-c1bffa935723",
+    "id": "drop-6294758a-1d02-42cd-ad80-71920bb8c240",
     "args": {
-     "p_id": "832b9ccb-1763-4cb0-a7a5-b7492f57e318"
+     "p_id": "d44414a9-a4dd-4465-a023-babec072d98c"
     },
     "call": "drop_my_choices",
     "done": "Cleared.",
@@ -4054,10 +3997,10 @@ export const SCREENS = {
   "private": true,
   "sections": [
    {
-    "id": "choose-1f2cabf9-725b-4c1d-ab62-c1bffa935723",
+    "id": "choose-6294758a-1d02-42cd-ad80-71920bb8c240",
     "rows": [
      {
-      "id": "1f2cabf9-725b-4c1d-ab62-c1bffa935723:Medical",
+      "id": "6294758a-1d02-42cd-ad80-71920bb8c240:Medical",
       "tone": "warn",
       "facts": [
        [
@@ -4073,7 +4016,7 @@ export const SCREENS = {
         "id": "choose",
         "args": {
          "p_kind": "Medical",
-         "p_year": "1f2cabf9-725b-4c1d-ab62-c1bffa935723"
+         "p_year": "6294758a-1d02-42cd-ad80-71920bb8c240"
         },
         "call": "choose_my_benefit",
         "done": "Saved. Send your choices when you are finished.",
@@ -4085,39 +4028,39 @@ export const SCREENS = {
           "kind": "choice",
           "name": "pick",
           "label": "Medical",
-          "value": "06b1653a-6041-43f7-8e64-a520f2562df6|Employee and children",
+          "value": "a3a103c7-682c-43ba-be77-9416ad60b089|Employee and children",
           "options": [
            {
             "label": "Demo Health Copay, employee only: $190.00 a month",
-            "value": "923abd48-3fc3-4ab0-b9e6-d128edcdd42c|Employee only"
+            "value": "19150024-58b8-49e3-bb5c-705ad29ca802|Employee only"
            },
            {
             "label": "Demo Health Copay, employee and spouse: $995.00 a month",
-            "value": "923abd48-3fc3-4ab0-b9e6-d128edcdd42c|Employee and spouse"
+            "value": "19150024-58b8-49e3-bb5c-705ad29ca802|Employee and spouse"
            },
            {
             "label": "Demo Health Copay, employee and children: $535.00 a month",
-            "value": "923abd48-3fc3-4ab0-b9e6-d128edcdd42c|Employee and children"
+            "value": "19150024-58b8-49e3-bb5c-705ad29ca802|Employee and children"
            },
            {
             "label": "Demo Health Copay, employee and family: $1,390.00 a month",
-            "value": "923abd48-3fc3-4ab0-b9e6-d128edcdd42c|Employee and family"
+            "value": "19150024-58b8-49e3-bb5c-705ad29ca802|Employee and family"
            },
            {
             "label": "Demo Health High Deductible, employee only: $105.00 a month",
-            "value": "06b1653a-6041-43f7-8e64-a520f2562df6|Employee only"
+            "value": "a3a103c7-682c-43ba-be77-9416ad60b089|Employee only"
            },
            {
             "label": "Demo Health High Deductible, employee and spouse: $800.00 a month",
-            "value": "06b1653a-6041-43f7-8e64-a520f2562df6|Employee and spouse"
+            "value": "a3a103c7-682c-43ba-be77-9416ad60b089|Employee and spouse"
            },
            {
             "label": "Demo Health High Deductible, employee and children: $400.00 a month",
-            "value": "06b1653a-6041-43f7-8e64-a520f2562df6|Employee and children"
+            "value": "a3a103c7-682c-43ba-be77-9416ad60b089|Employee and children"
            },
            {
             "label": "Demo Health High Deductible, employee and family: $1,145.00 a month",
-            "value": "06b1653a-6041-43f7-8e64-a520f2562df6|Employee and family"
+            "value": "a3a103c7-682c-43ba-be77-9416ad60b089|Employee and family"
            },
            {
             "label": "No, thank you",
@@ -4129,9 +4072,9 @@ export const SCREENS = {
          {
           "as": "flag",
           "arg": "p_leave",
-          "item": "7ad2acdf-b8ae-4f6f-990d-c33b6d18a598",
+          "item": "1e5c3e0d-d24a-49f5-8052-280cc057c2af",
           "kind": "yesno",
-          "name": "leave_7ad2acdfb8ae4f6f990dc33b6d18a598",
+          "name": "leave_1e5c3e0dd24a49f58052280cc057c2af",
           "label": "Leave Robin out",
           "value": "No",
           "required": false
@@ -4141,7 +4084,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "1f2cabf9-725b-4c1d-ab62-c1bffa935723:Dental",
+      "id": "6294758a-1d02-42cd-ad80-71920bb8c240:Dental",
       "tone": "warn",
       "facts": [],
       "title": "Dental",
@@ -4152,7 +4095,7 @@ export const SCREENS = {
         "id": "choose",
         "args": {
          "p_kind": "Dental",
-         "p_year": "1f2cabf9-725b-4c1d-ab62-c1bffa935723"
+         "p_year": "6294758a-1d02-42cd-ad80-71920bb8c240"
         },
         "call": "choose_my_benefit",
         "done": "Saved. Send your choices when you are finished.",
@@ -4168,11 +4111,11 @@ export const SCREENS = {
           "options": [
            {
             "label": "Demo Dental, employee only: $24.50 a month",
-            "value": "a62d1678-7ee7-4413-8566-669d2d1e8189|Employee only"
+            "value": "00c187b8-efc3-4a5d-855f-c74cbbb1cc81|Employee only"
            },
            {
             "label": "Demo Dental, employee and family: $71.00 a month",
-            "value": "a62d1678-7ee7-4413-8566-669d2d1e8189|Employee and family"
+            "value": "00c187b8-efc3-4a5d-855f-c74cbbb1cc81|Employee and family"
            },
            {
             "label": "No, thank you",
@@ -4184,9 +4127,9 @@ export const SCREENS = {
          {
           "as": "flag",
           "arg": "p_leave",
-          "item": "7ad2acdf-b8ae-4f6f-990d-c33b6d18a598",
+          "item": "1e5c3e0d-d24a-49f5-8052-280cc057c2af",
           "kind": "yesno",
-          "name": "leave_7ad2acdfb8ae4f6f990dc33b6d18a598",
+          "name": "leave_1e5c3e0dd24a49f58052280cc057c2af",
           "label": "Leave Robin out",
           "value": "No",
           "required": false
@@ -4196,7 +4139,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "1f2cabf9-725b-4c1d-ab62-c1bffa935723:Vision",
+      "id": "6294758a-1d02-42cd-ad80-71920bb8c240:Vision",
       "tone": "warn",
       "facts": [],
       "title": "Vision",
@@ -4207,7 +4150,7 @@ export const SCREENS = {
         "id": "choose",
         "args": {
          "p_kind": "Vision",
-         "p_year": "1f2cabf9-725b-4c1d-ab62-c1bffa935723"
+         "p_year": "6294758a-1d02-42cd-ad80-71920bb8c240"
         },
         "call": "choose_my_benefit",
         "done": "Saved. Send your choices when you are finished.",
@@ -4223,11 +4166,11 @@ export const SCREENS = {
           "options": [
            {
             "label": "Demo Vision, employee only: $7.40 a month",
-            "value": "fbff2707-bd0b-4d58-9b6a-da6022c98cb4|Employee only"
+            "value": "8d286a6a-f7ce-4bc0-b8af-ef1c4442596b|Employee only"
            },
            {
             "label": "Demo Vision, employee and family: $19.60 a month",
-            "value": "fbff2707-bd0b-4d58-9b6a-da6022c98cb4|Employee and family"
+            "value": "8d286a6a-f7ce-4bc0-b8af-ef1c4442596b|Employee and family"
            },
            {
             "label": "No, thank you",
@@ -4239,9 +4182,9 @@ export const SCREENS = {
          {
           "as": "flag",
           "arg": "p_leave",
-          "item": "7ad2acdf-b8ae-4f6f-990d-c33b6d18a598",
+          "item": "1e5c3e0d-d24a-49f5-8052-280cc057c2af",
           "kind": "yesno",
-          "name": "leave_7ad2acdfb8ae4f6f990dc33b6d18a598",
+          "name": "leave_1e5c3e0dd24a49f58052280cc057c2af",
           "label": "Leave Robin out",
           "value": "No",
           "required": false
@@ -4251,7 +4194,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "1f2cabf9-725b-4c1d-ab62-c1bffa935723:Health savings",
+      "id": "6294758a-1d02-42cd-ad80-71920bb8c240:Health savings",
       "tone": "warn",
       "facts": [],
       "title": "Health savings",
@@ -4262,7 +4205,7 @@ export const SCREENS = {
         "id": "choose",
         "args": {
          "p_kind": "Health savings",
-         "p_year": "1f2cabf9-725b-4c1d-ab62-c1bffa935723"
+         "p_year": "6294758a-1d02-42cd-ad80-71920bb8c240"
         },
         "call": "choose_my_benefit",
         "done": "Saved. Send your choices when you are finished.",
@@ -4278,7 +4221,7 @@ export const SCREENS = {
           "options": [
            {
             "label": "Demo Savings Account",
-            "value": "57bdc4bf-dec7-4edb-8735-e7d70ccb470d|"
+            "value": "ede3dc12-db89-4c2f-8167-146f8af97208|"
            },
            {
             "label": "No, thank you",
@@ -4349,7 +4292,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "7ad2acdf-b8ae-4f6f-990d-c33b6d18a598",
+      "id": "1e5c3e0d-d24a-49f5-8052-280cc057c2af",
       "tone": "warn",
       "title": "Robin Teacher (synthetic)",
       "detail": "Child · born Jan 15, 2019",
@@ -4357,10 +4300,11 @@ export const SCREENS = {
        {
         "id": "edit",
         "args": {
-         "p_id": "7ad2acdf-b8ae-4f6f-990d-c33b6d18a598"
+         "p_id": "1e5c3e0d-d24a-49f5-8052-280cc057c2af"
         },
         "call": "save_my_family",
-        "done": "Saved.",
+        "done": "{say}",
+        "intro": "They are covered, so Human Resources looks at a paper before this changes.",
         "label": "Correct it",
         "fields": [
          {
@@ -4402,7 +4346,7 @@ export const SCREENS = {
        {
         "id": "off",
         "args": {
-         "p_id": "7ad2acdf-b8ae-4f6f-990d-c33b6d18a598"
+         "p_id": "1e5c3e0d-d24a-49f5-8052-280cc057c2af"
         },
         "call": "take_off_my_family",
         "done": "Taken off.",
@@ -4421,7 +4365,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "923abd48-3fc3-4ab0-b9e6-d128edcdd42c",
+      "id": "19150024-58b8-49e3-bb5c-705ad29ca802",
       "body": "$30 for a doctor visit from the first day. A higher price each month.",
       "facts": [
        [
@@ -4445,7 +4389,7 @@ export const SCREENS = {
       "detail": "Medical · Practice Health (made up)"
      },
      {
-      "id": "06b1653a-6041-43f7-8e64-a520f2562df6",
+      "id": "a3a103c7-682c-43ba-be77-9416ad60b089",
       "body": "You pay the first $3,500 yourself, then 30 percent. The lowest price, and it works with a savings account.",
       "facts": [
        [
@@ -4469,7 +4413,7 @@ export const SCREENS = {
       "detail": "Medical · Practice Health (made up)"
      },
      {
-      "id": "a62d1678-7ee7-4413-8566-669d2d1e8189",
+      "id": "00c187b8-efc3-4a5d-855f-c74cbbb1cc81",
       "body": "Two cleanings a year at no cost.",
       "facts": [
        [
@@ -4485,7 +4429,7 @@ export const SCREENS = {
       "detail": "Dental · Practice Dental (made up)"
      },
      {
-      "id": "fbff2707-bd0b-4d58-9b6a-da6022c98cb4",
+      "id": "8d286a6a-f7ce-4bc0-b8af-ef1c4442596b",
       "body": "An exam each year and $150 toward glasses.",
       "facts": [
        [
@@ -4501,7 +4445,7 @@ export const SCREENS = {
       "detail": "Vision · Practice Vision (made up)"
      },
      {
-      "id": "57bdc4bf-dec7-4edb-8735-e7d70ccb470d",
+      "id": "ede3dc12-db89-4c2f-8167-146f8af97208",
       "body": "Money you set aside before tax for care. It stays yours. Only with the high deductible plan.",
       "title": "Demo Savings Account",
       "detail": "Health savings · Demo Practice Bank"
@@ -4856,7 +4800,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "dd1e7da3-a204-4c93-93e9-49d2785824a7",
+      "id": "09e3010a-7c05-4132-89bb-9696e6cbc569",
       "tone": "warn",
       "title": "Trash can liners, 55 gallon, case of 100",
       "value": "$63.50",
@@ -4865,7 +4809,7 @@ export const SCREENS = {
        {
         "id": "qty",
         "args": {
-         "p_id": "dd1e7da3-a204-4c93-93e9-49d2785824a7"
+         "p_id": "09e3010a-7c05-4132-89bb-9696e6cbc569"
         },
         "call": "change_cart_line",
         "done": "Changed.",
@@ -4885,7 +4829,7 @@ export const SCREENS = {
        {
         "id": "out",
         "args": {
-         "p_id": "dd1e7da3-a204-4c93-93e9-49d2785824a7",
+         "p_id": "09e3010a-7c05-4132-89bb-9696e6cbc569",
          "p_qty": 0
         },
         "call": "change_cart_line",
@@ -4896,7 +4840,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "2ebd523a-d43c-4de7-ac83-a09dd6755a5a",
+      "id": "d076818f-fc17-4661-877a-240edc13aef0",
       "tone": "warn",
       "title": "Air filter, 20 by 25 by 2, MERV 13",
       "value": "$235.20",
@@ -4905,7 +4849,7 @@ export const SCREENS = {
        {
         "id": "qty",
         "args": {
-         "p_id": "2ebd523a-d43c-4de7-ac83-a09dd6755a5a"
+         "p_id": "d076818f-fc17-4661-877a-240edc13aef0"
         },
         "call": "change_cart_line",
         "done": "Changed.",
@@ -4925,7 +4869,7 @@ export const SCREENS = {
        {
         "id": "out",
         "args": {
-         "p_id": "2ebd523a-d43c-4de7-ac83-a09dd6755a5a",
+         "p_id": "d076818f-fc17-4661-877a-240edc13aef0",
          "p_qty": 0
         },
         "call": "change_cart_line",
@@ -5604,7 +5548,7 @@ export const SCREENS = {
    {
     "id": "dates",
     "args": {
-     "p_id": "1f2cabf9-725b-4c1d-ab62-c1bffa935723"
+     "p_id": "6294758a-1d02-42cd-ad80-71920bb8c240"
     },
     "call": "save_benefit_year",
     "done": "Saved.",
@@ -5717,7 +5661,7 @@ export const SCREENS = {
    {
     "id": "plain",
     "args": {
-     "p_year": "1f2cabf9-725b-4c1d-ab62-c1bffa935723"
+     "p_year": "6294758a-1d02-42cd-ad80-71920bb8c240"
     },
     "call": "accept_plain_benefits",
     "done": "{say}",
@@ -5733,16 +5677,16 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "8deac4a2-655e-47cc-bbbb-dc99beb7316f",
+      "id": "3df353ef-aef2-4a92-85e1-9a750678340f",
       "tone": "warn",
       "facts": [
        [
-        "Dental",
-        "Demo Dental, employee only"
-       ],
-       [
         "Medical",
         "Demo Health High Deductible, employee and children: Min Kim (synthetic), Jae Kim (synthetic)"
+       ],
+       [
+        "Dental",
+        "Demo Dental, employee only"
        ],
        [
         "Vision",
@@ -5765,7 +5709,7 @@ export const SCREENS = {
        {
         "id": "yes",
         "args": {
-         "p_id": "8deac4a2-655e-47cc-bbbb-dc99beb7316f",
+         "p_id": "3df353ef-aef2-4a92-85e1-9a750678340f",
          "p_yes": true
         },
         "call": "check_benefits",
@@ -5794,7 +5738,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "8deac4a2-655e-47cc-bbbb-dc99beb7316f",
+         "p_id": "3df353ef-aef2-4a92-85e1-9a750678340f",
          "p_yes": false
         },
         "call": "check_benefits",
@@ -5813,16 +5757,16 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "38216b76-90fb-4756-bce2-e9f73008214c",
+      "id": "2a6c113e-4ae8-4eb1-98f2-a02173bc1cda",
       "tone": "warn",
       "facts": [
        [
-        "Dental",
-        "Demo Dental, employee only"
-       ],
-       [
         "Medical",
         "Demo Health Copay, employee only"
+       ],
+       [
+        "Dental",
+        "Demo Dental, employee only"
        ],
        [
         "Vision",
@@ -5840,7 +5784,7 @@ export const SCREENS = {
        {
         "id": "yes",
         "args": {
-         "p_id": "38216b76-90fb-4756-bce2-e9f73008214c",
+         "p_id": "2a6c113e-4ae8-4eb1-98f2-a02173bc1cda",
          "p_yes": true
         },
         "call": "check_benefits",
@@ -5852,7 +5796,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "38216b76-90fb-4756-bce2-e9f73008214c",
+         "p_id": "2a6c113e-4ae8-4eb1-98f2-a02173bc1cda",
          "p_yes": false
         },
         "call": "check_benefits",
@@ -5871,7 +5815,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "6ecf47f7-ff0a-418a-a758-6e6eb2d26093",
+      "id": "c9bde744-cf49-44dc-9cad-92610ed8c048",
       "tone": "warn",
       "facts": [
        [
@@ -5898,7 +5842,7 @@ export const SCREENS = {
        {
         "id": "yes",
         "args": {
-         "p_id": "6ecf47f7-ff0a-418a-a758-6e6eb2d26093",
+         "p_id": "c9bde744-cf49-44dc-9cad-92610ed8c048",
          "p_yes": true
         },
         "call": "check_benefits",
@@ -5910,7 +5854,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "6ecf47f7-ff0a-418a-a758-6e6eb2d26093",
+         "p_id": "c9bde744-cf49-44dc-9cad-92610ed8c048",
          "p_yes": false
         },
         "call": "check_benefits",
@@ -5929,16 +5873,16 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "196ceacc-d5f5-44f4-b073-407d66de3254",
+      "id": "ae9a447a-a84e-4762-8763-c58d35947c97",
       "tone": "warn",
       "facts": [
        [
-        "Dental",
-        "Demo Dental, employee only"
-       ],
-       [
         "Medical",
         "Demo Health Copay, employee only"
+       ],
+       [
+        "Dental",
+        "Demo Dental, employee only"
        ],
        [
         "Vision",
@@ -5956,7 +5900,7 @@ export const SCREENS = {
        {
         "id": "yes",
         "args": {
-         "p_id": "196ceacc-d5f5-44f4-b073-407d66de3254",
+         "p_id": "ae9a447a-a84e-4762-8763-c58d35947c97",
          "p_yes": true
         },
         "call": "check_benefits",
@@ -5968,7 +5912,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "196ceacc-d5f5-44f4-b073-407d66de3254",
+         "p_id": "ae9a447a-a84e-4762-8763-c58d35947c97",
          "p_yes": false
         },
         "call": "check_benefits",
@@ -5987,7 +5931,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "76c7cfac-0a5f-4a5e-9b8f-95557825b523",
+      "id": "bb450695-316e-4814-84b1-d86aa4e75db6",
       "tone": "warn",
       "facts": [
        [
@@ -6014,7 +5958,7 @@ export const SCREENS = {
        {
         "id": "yes",
         "args": {
-         "p_id": "76c7cfac-0a5f-4a5e-9b8f-95557825b523",
+         "p_id": "bb450695-316e-4814-84b1-d86aa4e75db6",
          "p_yes": true
         },
         "call": "check_benefits",
@@ -6026,7 +5970,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "76c7cfac-0a5f-4a5e-9b8f-95557825b523",
+         "p_id": "bb450695-316e-4814-84b1-d86aa4e75db6",
          "p_yes": false
         },
         "call": "check_benefits",
@@ -6045,16 +5989,16 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "f7b7c30e-2654-4f33-9ba7-1dfbae6d1530",
+      "id": "46a2fa1b-e7eb-45b4-ad14-52f4024a2dda",
       "tone": "warn",
       "facts": [
        [
-        "Dental",
-        "Demo Dental, employee only"
-       ],
-       [
         "Medical",
         "Demo Health Copay, employee only"
+       ],
+       [
+        "Dental",
+        "Demo Dental, employee only"
        ],
        [
         "Vision",
@@ -6072,7 +6016,7 @@ export const SCREENS = {
        {
         "id": "yes",
         "args": {
-         "p_id": "f7b7c30e-2654-4f33-9ba7-1dfbae6d1530",
+         "p_id": "46a2fa1b-e7eb-45b4-ad14-52f4024a2dda",
          "p_yes": true
         },
         "call": "check_benefits",
@@ -6084,7 +6028,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "f7b7c30e-2654-4f33-9ba7-1dfbae6d1530",
+         "p_id": "46a2fa1b-e7eb-45b4-ad14-52f4024a2dda",
          "p_yes": false
         },
         "call": "check_benefits",
@@ -6103,7 +6047,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "663cd411-4a11-4519-8900-ac7489affc86",
+      "id": "202c66d8-020d-42d6-a686-80661faaeb10",
       "tone": "warn",
       "facts": [
        [
@@ -6130,7 +6074,7 @@ export const SCREENS = {
        {
         "id": "yes",
         "args": {
-         "p_id": "663cd411-4a11-4519-8900-ac7489affc86",
+         "p_id": "202c66d8-020d-42d6-a686-80661faaeb10",
          "p_yes": true
         },
         "call": "check_benefits",
@@ -6142,7 +6086,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "663cd411-4a11-4519-8900-ac7489affc86",
+         "p_id": "202c66d8-020d-42d6-a686-80661faaeb10",
          "p_yes": false
         },
         "call": "check_benefits",
@@ -6161,16 +6105,16 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "f7c93678-1da5-49b7-8585-6b6021f25f00",
+      "id": "90e30c13-2e74-4711-9813-2e3eb6ba8882",
       "tone": "warn",
       "facts": [
        [
-        "Dental",
-        "Demo Dental, employee only"
-       ],
-       [
         "Medical",
         "Demo Health Copay, employee and children: Min Kim (synthetic)"
+       ],
+       [
+        "Dental",
+        "Demo Dental, employee only"
        ],
        [
         "Vision",
@@ -6188,7 +6132,7 @@ export const SCREENS = {
        {
         "id": "yes",
         "args": {
-         "p_id": "f7c93678-1da5-49b7-8585-6b6021f25f00",
+         "p_id": "90e30c13-2e74-4711-9813-2e3eb6ba8882",
          "p_yes": true
         },
         "call": "check_benefits",
@@ -6200,7 +6144,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "f7c93678-1da5-49b7-8585-6b6021f25f00",
+         "p_id": "90e30c13-2e74-4711-9813-2e3eb6ba8882",
          "p_yes": false
         },
         "call": "check_benefits",
@@ -6219,7 +6163,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "5a35bf77-82af-4eb9-a199-bda07daa378b",
+      "id": "a76fe457-93e5-4332-9bd2-be0987c4c100",
       "tone": "warn",
       "facts": [
        [
@@ -6246,7 +6190,7 @@ export const SCREENS = {
        {
         "id": "yes",
         "args": {
-         "p_id": "5a35bf77-82af-4eb9-a199-bda07daa378b",
+         "p_id": "a76fe457-93e5-4332-9bd2-be0987c4c100",
          "p_yes": true
         },
         "call": "check_benefits",
@@ -6258,7 +6202,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "5a35bf77-82af-4eb9-a199-bda07daa378b",
+         "p_id": "a76fe457-93e5-4332-9bd2-be0987c4c100",
          "p_yes": false
         },
         "call": "check_benefits",
@@ -6277,24 +6221,24 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "aeec6fe1-eb29-4eb5-a7e5-d76e6c66c84e",
+      "id": "6598456c-1c51-4e5d-a23a-8f9f53880adc",
       "tone": "warn",
       "facts": [
-       [
-        "Dental",
-        "Demo Dental, employee only"
-       ],
        [
         "Medical",
         "Demo Health High Deductible, employee only"
        ],
        [
-        "Health savings",
-        "Demo Savings Account, $1,200 a year"
+        "Dental",
+        "Demo Dental, employee only"
        ],
        [
         "Vision",
         "Demo Vision, employee only"
+       ],
+       [
+        "Health savings",
+        "Demo Savings Account, $1,200 a year"
        ]
       ],
       "title": "Demo HR Specialist",
@@ -6304,7 +6248,7 @@ export const SCREENS = {
        {
         "id": "yes",
         "args": {
-         "p_id": "aeec6fe1-eb29-4eb5-a7e5-d76e6c66c84e",
+         "p_id": "6598456c-1c51-4e5d-a23a-8f9f53880adc",
          "p_yes": true
         },
         "call": "check_benefits",
@@ -6316,7 +6260,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "aeec6fe1-eb29-4eb5-a7e5-d76e6c66c84e",
+         "p_id": "6598456c-1c51-4e5d-a23a-8f9f53880adc",
          "p_yes": false
         },
         "call": "check_benefits",
@@ -6335,16 +6279,16 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "f079249c-45e7-41b8-8876-e0665901829d",
+      "id": "65cc09b5-28ef-4ddf-be45-e06f76060ae1",
       "tone": "warn",
       "facts": [
        [
-        "Dental",
-        "Demo Dental, employee only"
-       ],
-       [
         "Medical",
         "Demo Health High Deductible, employee only"
+       ],
+       [
+        "Dental",
+        "Demo Dental, employee only"
        ],
        [
         "Vision",
@@ -6362,7 +6306,7 @@ export const SCREENS = {
        {
         "id": "yes",
         "args": {
-         "p_id": "f079249c-45e7-41b8-8876-e0665901829d",
+         "p_id": "65cc09b5-28ef-4ddf-be45-e06f76060ae1",
          "p_yes": true
         },
         "call": "check_benefits",
@@ -6374,7 +6318,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "f079249c-45e7-41b8-8876-e0665901829d",
+         "p_id": "65cc09b5-28ef-4ddf-be45-e06f76060ae1",
          "p_yes": false
         },
         "call": "check_benefits",
@@ -6466,7 +6410,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "923abd48-3fc3-4ab0-b9e6-d128edcdd42c",
+      "id": "19150024-58b8-49e3-bb5c-705ad29ca802",
       "body": "$30 for a doctor visit from the first day. A higher price each month.",
       "facts": [
        [
@@ -6496,7 +6440,7 @@ export const SCREENS = {
       "actions": []
      },
      {
-      "id": "06b1653a-6041-43f7-8e64-a520f2562df6",
+      "id": "a3a103c7-682c-43ba-be77-9416ad60b089",
       "body": "You pay the first $3,500 yourself, then 30 percent. The lowest price, and it works with a savings account.",
       "facts": [
        [
@@ -6526,7 +6470,7 @@ export const SCREENS = {
       "actions": []
      },
      {
-      "id": "a62d1678-7ee7-4413-8566-669d2d1e8189",
+      "id": "00c187b8-efc3-4a5d-855f-c74cbbb1cc81",
       "body": "Two cleanings a year at no cost.",
       "facts": [
        [
@@ -6544,7 +6488,7 @@ export const SCREENS = {
       "actions": []
      },
      {
-      "id": "fbff2707-bd0b-4d58-9b6a-da6022c98cb4",
+      "id": "8d286a6a-f7ce-4bc0-b8af-ef1c4442596b",
       "body": "An exam each year and $150 toward glasses.",
       "facts": [
        [
@@ -6562,7 +6506,7 @@ export const SCREENS = {
       "actions": []
      },
      {
-      "id": "57bdc4bf-dec7-4edb-8735-e7d70ccb470d",
+      "id": "ede3dc12-db89-4c2f-8167-146f8af97208",
       "body": "Money you set aside before tax for care. It stays yours. Only with the high deductible plan.",
       "facts": [
        [
@@ -6582,16 +6526,16 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "1f2cabf9-725b-4c1d-ab62-c1bffa935723",
+      "id": "6294758a-1d02-42cd-ad80-71920bb8c240",
       "tone": "ok",
       "title": "February 2027 to January 2028",
       "detail": "Feb 1, 2027 to Jan 31, 2028, sign-up Dec 18, 2026 to Jan 8, 2027",
       "status": "Sign-up is open"
      },
      {
-      "id": "8acad16a-0d72-45c1-a7b3-807619c356c6",
+      "id": "95be4e50-4767-4fa4-a717-a22fef0152f5",
       "open": {
-       "ref": "8acad16a-0d72-45c1-a7b3-807619c356c6"
+       "ref": "95be4e50-4767-4fa4-a717-a22fef0152f5"
       },
       "tone": "ok",
       "title": "February 2026 to January 2027",
@@ -6599,9 +6543,9 @@ export const SCREENS = {
       "status": "This year"
      },
      {
-      "id": "1e74c7cf-b9cd-4e15-a84e-06801d43215f",
+      "id": "b7f4af8f-925e-4744-b534-d52bf98af408",
       "open": {
-       "ref": "1e74c7cf-b9cd-4e15-a84e-06801d43215f"
+       "ref": "b7f4af8f-925e-4744-b534-d52bf98af408"
       },
       "tone": "ok",
       "title": "February 2025 to January 2026",
@@ -6903,7 +6847,7 @@ export const SCREENS = {
    {
     "tone": "warn",
     "label": "To look at",
-    "value": "3"
+    "value": "6"
    },
    {
     "label": "Lowest month, full time and offered",
@@ -6927,7 +6871,7 @@ export const SCREENS = {
     },
     "call": "save_health_form_year",
     "done": "Saved.",
-    "intro": "For 2026, the lowest price for one person may be up to 9.96 percent of the income you choose here.",
+    "intro": "For 2026, a plan year that starts in it may charge one person up to 9.96 percent of the income you choose here, for its lowest price.",
     "label": "How the price was affordable",
     "fields": [
      {
@@ -6980,6 +6924,15 @@ export const SCREENS = {
       "detail": "Turned it down, and no safe harbor covers the price (Jan, Feb, Mar, Apr, May, Jun, Jul, Aug, Sep, Oct, Nov)"
      },
      {
+      "id": "d0000000-0000-0000-0000-000000000013",
+      "open": {
+       "ref": "2026:d0000000-0000-0000-0000-000000000013"
+      },
+      "tone": "warn",
+      "title": "Demo Instructional Aide",
+      "detail": "Turned it down, and no safe harbor covers the price (Jan, Feb, Mar, Apr, May, Jun, Jul)"
+     },
+     {
       "id": "e5000000-0000-0000-0000-000000000003",
       "open": {
        "ref": "2026:e5000000-0000-0000-0000-000000000003"
@@ -6989,6 +6942,15 @@ export const SCREENS = {
       "detail": "Turned it down, and no safe harbor covers the price (Jan, Feb, Mar, Apr, May, Jun, Jul)"
      },
      {
+      "id": "d1000000-0000-0000-0000-000000000002",
+      "open": {
+       "ref": "2026:d1000000-0000-0000-0000-000000000002"
+      },
+      "tone": "warn",
+      "title": "Marcus Webb (synthetic)",
+      "detail": "Turned it down, and no safe harbor covers the price (Jan, Feb, Mar, Apr, May, Jun)"
+     },
+     {
       "id": "e5000000-0000-0000-0000-000000000001",
       "open": {
        "ref": "2026:e5000000-0000-0000-0000-000000000001"
@@ -6996,6 +6958,15 @@ export const SCREENS = {
       "tone": "warn",
       "title": "Nina Calder (synthetic)",
       "detail": "Turned it down, and no safe harbor covers the price (Jan, Feb, Mar, Apr, May, Jun, Jul, Aug, Sep, Oct, Nov, Dec)"
+     },
+     {
+      "id": "d1000000-0000-0000-0000-000000000003",
+      "open": {
+       "ref": "2026:d1000000-0000-0000-0000-000000000003"
+      },
+      "tone": "warn",
+      "title": "Renee Castillo (synthetic)",
+      "detail": "Turned it down, and no safe harbor covers the price (Jan, Feb, Mar, Apr, May, Jun)"
      }
     ],
     "empty": "Nothing. Every month adds up.",
@@ -8426,7 +8397,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "106d78a6-2aff-4aab-bc7a-d3df5656de51",
+      "id": "be6d3a4f-2145-4684-b549-7dae71f7e609",
       "facts": [
        [
         "More pay",
@@ -8456,7 +8427,7 @@ export const SCREENS = {
        {
         "id": "choose",
         "args": {
-         "p_id": "106d78a6-2aff-4aab-bc7a-d3df5656de51"
+         "p_id": "be6d3a4f-2145-4684-b549-7dae71f7e609"
         },
         "call": "choose_raise_option",
         "done": "{say}",
@@ -8467,7 +8438,7 @@ export const SCREENS = {
        {
         "id": "edit",
         "args": {
-         "p_id": "106d78a6-2aff-4aab-bc7a-d3df5656de51",
+         "p_id": "be6d3a4f-2145-4684-b549-7dae71f7e609",
          "p_school_year": "2027-2028"
         },
         "call": "save_raise_option",
@@ -8526,7 +8497,7 @@ export const SCREENS = {
        {
         "id": "out",
         "args": {
-         "p_id": "106d78a6-2aff-4aab-bc7a-d3df5656de51"
+         "p_id": "be6d3a4f-2145-4684-b549-7dae71f7e609"
         },
         "call": "take_out_raise_option",
         "done": "Taken out.",
@@ -8537,7 +8508,7 @@ export const SCREENS = {
        {
         "id": "share",
         "args": {
-         "p_id": "106d78a6-2aff-4aab-bc7a-d3df5656de51"
+         "p_id": "be6d3a4f-2145-4684-b549-7dae71f7e609"
         },
         "call": "share_raise_option",
         "done": "Sent to Finance.",
@@ -8548,7 +8519,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "eacdf047-9446-4a03-be32-0039b73f8dec",
+      "id": "a7c68d4d-2900-47b2-9078-f6f7cafa04e0",
       "facts": [
        [
         "More pay",
@@ -8579,7 +8550,7 @@ export const SCREENS = {
        {
         "id": "choose",
         "args": {
-         "p_id": "eacdf047-9446-4a03-be32-0039b73f8dec"
+         "p_id": "a7c68d4d-2900-47b2-9078-f6f7cafa04e0"
         },
         "call": "choose_raise_option",
         "done": "{say}",
@@ -8590,7 +8561,7 @@ export const SCREENS = {
        {
         "id": "edit",
         "args": {
-         "p_id": "eacdf047-9446-4a03-be32-0039b73f8dec",
+         "p_id": "a7c68d4d-2900-47b2-9078-f6f7cafa04e0",
          "p_school_year": "2027-2028"
         },
         "call": "save_raise_option",
@@ -8649,7 +8620,7 @@ export const SCREENS = {
        {
         "id": "out",
         "args": {
-         "p_id": "eacdf047-9446-4a03-be32-0039b73f8dec"
+         "p_id": "a7c68d4d-2900-47b2-9078-f6f7cafa04e0"
         },
         "call": "take_out_raise_option",
         "done": "Taken out.",
@@ -8660,7 +8631,7 @@ export const SCREENS = {
        {
         "id": "share",
         "args": {
-         "p_id": "eacdf047-9446-4a03-be32-0039b73f8dec"
+         "p_id": "a7c68d4d-2900-47b2-9078-f6f7cafa04e0"
         },
         "call": "share_raise_option",
         "done": "Sent to Finance.",
@@ -8671,7 +8642,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "ef373b13-a93e-40de-9439-690c6417525f",
+      "id": "ab3fc019-f775-4d85-9052-6979c5db0da9",
       "facts": [
        [
         "More pay",
@@ -8701,7 +8672,7 @@ export const SCREENS = {
        {
         "id": "choose",
         "args": {
-         "p_id": "ef373b13-a93e-40de-9439-690c6417525f"
+         "p_id": "ab3fc019-f775-4d85-9052-6979c5db0da9"
         },
         "call": "choose_raise_option",
         "done": "{say}",
@@ -8712,7 +8683,7 @@ export const SCREENS = {
        {
         "id": "edit",
         "args": {
-         "p_id": "ef373b13-a93e-40de-9439-690c6417525f",
+         "p_id": "ab3fc019-f775-4d85-9052-6979c5db0da9",
          "p_school_year": "2027-2028"
         },
         "call": "save_raise_option",
@@ -8771,7 +8742,7 @@ export const SCREENS = {
        {
         "id": "out",
         "args": {
-         "p_id": "ef373b13-a93e-40de-9439-690c6417525f"
+         "p_id": "ab3fc019-f775-4d85-9052-6979c5db0da9"
         },
         "call": "take_out_raise_option",
         "done": "Taken out.",
@@ -8782,7 +8753,7 @@ export const SCREENS = {
        {
         "id": "share",
         "args": {
-         "p_id": "ef373b13-a93e-40de-9439-690c6417525f"
+         "p_id": "ab3fc019-f775-4d85-9052-6979c5db0da9"
         },
         "call": "share_raise_option",
         "done": "Sent to Finance.",
@@ -29284,7 +29255,7 @@ export const VENDOR = {
     {
      "rows": [
       {
-       "id": "f609abf2-65d6-44c2-9137-9f2f67bd1d7b",
+       "id": "6a871acf-4d88-4835-887a-ac007c378020",
        "body": "We changed banks this month. Please call our office before the next payment.",
        "tone": "warn",
        "facts": [],
@@ -29293,7 +29264,7 @@ export const VENDOR = {
        "status": "Waiting"
       },
       {
-       "id": "65eda47b-33e0-44da-9cff-66327a71f0ee",
+       "id": "ce70e2ef-91d5-46ec-97c6-05e1a4d251fd",
        "body": "Which address do you want on our invoices?",
        "tone": "ok",
        "facts": [
@@ -29397,7 +29368,7 @@ export const BIDDER = {
     {
      "label": "Bids due",
      "value": "Jan 3, 2027, 2:00 PM",
-     "detail": "By the district's clock. It is now Dec 24, 2026, 8:16 AM"
+     "detail": "By the district's clock. It is now Dec 24, 2026, 8:56 AM"
     },
     {
      "label": "Questions until",
