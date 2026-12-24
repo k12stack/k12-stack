@@ -731,6 +731,8 @@ create function _fs_doors(p jsonb) returns jsonb language sql immutable set sear
 $$;
 select pg_temp.swap('_fs_class_page(jsonb,jsonb)', $x$  s := s || jsonb_build_array(_gc_sec('Work',$x$, $x$  if jsonb_array_length(coalesce(d -> 'doors', '[]')) > 0 then s := s || jsonb_build_array(_gc_sec('Outside K12 Stack', _fs_doors(d -> 'doors'))); end if;
   s := s || jsonb_build_array(_gc_sec('Work',$x$);
+-- What a teacher put on the page outside any unit was on the website and missing on the phone
+select pg_temp.swap('_fs_class_page(jsonb,jsonb)', $x$jsonb_array_elements(coalesce(d -> 'units', '[]'))$x$, $x$jsonb_array_elements(case when jsonb_array_length(coalesce(d -> 'top', '[]')) > 0 then jsonb_build_array(jsonb_build_object('title', 'On the class page', 'items', d -> 'top')) else '[]' end || coalesce(d -> 'units', '[]'))$x$);
 select pg_temp.swap('_fs_class_page(jsonb,jsonb)', $x$'Changed.' else 'Marked as done.' end))) end,$x$, $x$'Changed.' else 'Marked as done.' end)))
             || coalesce((select jsonb_agg(_gc_a('door' || n, y ->> 'label', y ->> 'call', y -> 'args', '[]', '{"kind":"launch","style":"primary","done":""}') order by n) from jsonb_array_elements(coalesce(i -> 'doors', '[]')) with ordinality q(y, n) where y ->> 'why' is null), '[]') end,$x$);
 
@@ -746,7 +748,7 @@ create function _lti_word(p text) returns text language sql immutable set search
 $$;
 create function _outside_tools_body(p_ref text) returns jsonb language plpgsql stable security definer set search_path = public as $$
 declare me uuid := current_person_id(); arch boolean := coalesce(current_level(), 0) = 6; office boolean := _lti_office(); teach boolean := coalesce(has_capability(me, 'learning.class.teach'), false); reads boolean := coalesce(current_level(), 0) = 5;
-  off text := _outside_off('lti'); s jsonb := '[]'; top jsonb := '[]'; warn int := coalesce((_setting('lms_tool_warn_days') #>> '{}')::int, 30); rows_ jsonb; k record; conn lms_connections;
+  off text := _outside_off('lti'); s jsonb := '[]'; top jsonb := '[]'; warn int := coalesce((_setting('lms_tool_warn_days') #>> '{}')::int, 30); rows_ jsonb; conn lms_connections;
   camps jsonb; cons jsonb; purposes constant jsonb := '[{"value":"learning","label":"Learning"},{"value":"video","label":"Questions in a video"},{"value":"locked_test","label":"Locked-down tests"},{"value":"copying_check","label":"Checks for copying"}]';
 begin
   if not (arch or office or teach or reads) then return null; end if;
