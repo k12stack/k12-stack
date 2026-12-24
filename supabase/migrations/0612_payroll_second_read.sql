@@ -32,18 +32,26 @@ create function _check_payday(p_paycheck text) returns date language sql stable 
   with recursive u as (select c.pay_date, r.reissue_of from paychecks c join pay_runs r on r.id = c.run where c.id = p_paycheck
                        union all select c.pay_date, r.reissue_of from u join paychecks c on c.id = u.reissue_of join pay_runs r on r.id = c.run)
   select pay_date from u where reissue_of is null limit 1 $$;
--- Two regular checks closer than this belong to one payday that was moved, not to two.
-create function _payday_window(p_group text) returns int language sql stable security definer set search_path = public as $$
-  select case when (select frequency from pay_groups where id = p_group) = 'monthly' then 8 else 3 end $$;
--- The regular checks people hold for a payday near a day, reissues among them. A check drafted for one person counts for its own day only.
-create function _payday_checks(p_day date, p_window int, p_person uuid default null) returns table (person uuid, paycheck text, run text, payday date) language sql stable security definer set search_path = public as $$
+-- Two regular checks closer than this belong to one payday that was moved, so the second is left out. A little further apart it
+-- can be either (an early payday before a holiday, or a mistake), so both are paid and the run says so.
+create function _payday_window(p_group text, p_note boolean default false) returns int language sql stable security definer set search_path = public as $$
+  select case (select frequency from pay_groups where id = p_group) when 'monthly' then case when p_note then 20 else 8 end when 'semimonthly' then case when p_note then 10 else 3 end
+              when 'biweekly' then case when p_note then 10 else 7 end else case when p_note then 5 else 3 end end $$;
+-- The regular checks people hold for a payday near a day, reissues among them. A check drafted for one person counts for its own
+-- day only, unless the caller asks for those too.
+create function _payday_checks(p_day date, p_window int, p_person uuid default null, p_alone boolean default false) returns table (person uuid, paycheck text, run text, payday date) language sql stable security definer set search_path = public as $$
   select c.person, c.id, c.run, c.pay_date from paychecks c join pay_runs x on x.id = c.run
-   where c.status = 'Issued' and x.reissue_of is null and x.kind = 'regular' and c.pay_date > p_day - p_window and c.pay_date < p_day + p_window and (x.only_person is null or c.pay_date = p_day) and (p_person is null or c.person = p_person)
+   where c.status = 'Issued' and x.reissue_of is null and x.kind = 'regular' and c.pay_date > p_day - p_window and c.pay_date < p_day + p_window and (p_alone or x.only_person is null or c.pay_date = p_day) and (p_person is null or c.person = p_person)
      and exists (select 1 from pay_run_lines l where l.run = c.run and l.person = c.person and l.code = 'REG' and l.inputs ? 'check_no')
   union all
   select c.person, c.id, c.run, d.payday from pay_runs x join paychecks c on c.run = x.id cross join lateral (select _check_payday(c.id) as payday) d
    where x.reissue_of is not null and c.status = 'Issued' and (p_person is null or c.person = p_person) and x.pay_date > p_day - p_window - 31 and d.payday > p_day - p_window and d.payday < p_day + p_window
      and exists (select 1 from pay_run_lines l where l.run = c.run and l.person = c.person and l.code = 'REG' and (l.inputs ? 'check_no' or l.inputs ? 'old_check_no')) $$;
+-- What stands for the payday of a voided check: for one person's own check only that day, for a payday's check anything near it.
+create function _payday_stands(p_paycheck text) returns table (person uuid, paycheck text, run text, payday date) language sql stable security definer set search_path = public as $$
+  with recursive u as (select c.person, r.pay_group, r.only_person, r.reissue_of from paychecks c join pay_runs r on r.id = c.run where c.id = p_paycheck
+                       union all select u.person, r.pay_group, r.only_person, r.reissue_of from u join paychecks c on c.id = u.reissue_of join pay_runs r on r.id = c.run)
+  select d.* from u cross join lateral _payday_checks(_check_payday(p_paycheck), case when u.only_person is null then _payday_window(u.pay_group) else 1 end, u.person, true) d where u.reissue_of is null $$;
 
 -- Whether a person was paid by the hour on a day, from the pay that was replaced and the pay in effect now.
 create function _payroll_was_hourly(p_person uuid, p_day date) returns boolean language plpgsql stable security definer set search_path = public as $$
@@ -148,10 +156,11 @@ begin
     elsif pp.pay_type = ''Salaried'' and regular_
           and (was.id is null or (exists (select 1 from pay_run_lines where run = was.run and person = pp.person and code = ''REG'' and inputs ? ''check_no'')
                                   -- the payday was run again after this check was voided, so its regular pay went out then
-                                  and not exists (select 1 from _payday_checks(_check_payday(was.id), _payday_window(r.pay_group), pp.person))))
+                                  and not exists (select 1 from _payday_stands(was.id))))
           and coalesce(pp.check_amount, 0) > 0 and n_paid');
   -- an early check reissued after the contract's last one is an ordinary check: the last amount went out already
   perform pg_temp.swap(f, 'case when n_paid + 1 = pp.checks then', 'case when n_paid + 1 = pp.checks and not (was.id is not null and exists (select 1 from pay_run_lines l join paychecks c on c.run = l.run and c.person = l.person where l.person = pp.person and l.code = ''REG'' and c.status = ''Issued'' and c.pay_date >= pp.first_check and (l.inputs ->> ''check_no'')::int = pp.checks)) then');
+  perform pg_temp.swap(f, 'format(''the week of %s, paid in %s'', to_char(week_start, ''FMMon FMDD''), paid_run) as what', 'format(''the week of %s, paid in %s'', to_char(week_start, ''FMMon FMDD''), coalesce(paid_run, ''a check since voided'')) as what');
   -- hours worked while they were still paid by the hour are paid after they go on a salary
   perform pg_temp.swap(f, '(pp.pay_type = ''Hourly'' or beyond_salary)', '(pp.pay_type = ''Hourly'' or beyond_salary or (week_start < pp.pay_from and _payroll_was_hourly(pp.person, week_start)))', 2);
   -- days docked come out of a regular check or a last one, not out of a stipend paid between paydays
@@ -170,6 +179,26 @@ begin
   perform pg_temp.swap(f, 'where d.person = pp.person and d.starts <= r.pay_date', 'where d.person = pp.person and ((regular_ and not coalesce(pp.person = any (soon_), false)) or d.amount is null) and d.starts <= r.pay_date');
   perform pg_temp.swap(f, '   where id = p_run;
 end $function$', '   where id = p_run;
+  -- a reissue without the regular pay its voided check had says why
+  if was.id is not null and exists (select 1 from pay_run_lines where run = was.run and person = was.person and code = ''REG'' and inputs ? ''check_no'')
+     and not exists (select 1 from pay_run_lines where run = p_run and person = was.person and code = ''REG'' and (inputs ? ''check_no'' or inputs ? ''old_check_no'')) then
+    insert into pay_run_exceptions (run, person, kind, blocking, message)
+      select p_run, was.person, ''paid_already'', false, format(''The regular pay on the voided check is not in this one, because they hold %s for the %s payday.'', d.paycheck, to_char(d.payday, ''FMMon FMDD'')) from _payday_stands(was.id) d limit 1;
+  end if;
+  if r.kind = ''regular'' or was.id is not null then
+    insert into pay_run_exceptions (run, person, kind, blocking, message)
+      select p_run, z.person, ''close_payday'', false, format(''Another regular check of theirs is for %s, %s days away (%s). If that is the same payday, take this one out: send the run back to Draft.'', to_char(z.payday, ''FMMon FMDD''), abs(z.payday - z.day), z.paycheck)
+        from (select distinct on (d.person) d.person, d.payday, d.paycheck, d.run, y.day from (select case when was.id is null then r.pay_date else _check_payday(was.id) end as day) y,
+                lateral _payday_checks(y.day, _payday_window(r.pay_group, true), coalesce(p_person, r.only_person), true) d
+               where d.run <> p_run and exists (select 1 from pay_run_lines l where l.run = p_run and l.person = d.person and l.code = ''REG'' and (l.inputs ? ''check_no'' or l.inputs ? ''old_check_no'')) order by d.person, abs(d.payday - y.day)) z
+        join pay_runs x on x.id = z.run where r.only_person is not null or x.only_person is not null or x.pay_group <> r.pay_group;
+    if p_person is null and r.only_person is null then
+      insert into pay_run_exceptions (run, kind, blocking, message)
+        select p_run, ''close_payday'', false, format(''%s paid this group on %s, %s days away. If that is the same payday, leave this run in Draft.'', x.id, to_char(x.pay_date, ''FMMon FMDD''), abs(x.pay_date - r.pay_date)) from pay_runs x
+         where x.pay_group = r.pay_group and x.kind = ''regular'' and x.only_person is null and x.status = ''Released'' and x.id <> p_run and abs(x.pay_date - r.pay_date) < _payday_window(r.pay_group, true)
+           and exists (select 1 from paychecks c where c.run = x.id and c.status = ''Issued'') order by abs(x.pay_date - r.pay_date) limit 1;
+    end if;
+  end if;
   if p_person is null then
     update pay_runs set built_at = at_, rebuilt = ''{}'' where id = p_run;
     if r.only_person is null then
@@ -281,7 +310,7 @@ create function _back_pay(p_person uuid default null) returns table (person uuid
        -- a voided check of that contract that can still be reissued pays the money itself, so it is not back pay as well
        wait_ as (select distinct c.person, c.pay_date from paychecks c where c.status = 'Voided' and not exists (select 1 from pay_runs r where r.id = c.reissued_as and r.status = 'Released')
                     and exists (select 1 from pay_run_lines l where l.run = c.run and l.person = c.person and l.code = 'REG' and (l.inputs ? 'check_no' or l.inputs ? 'old_check_no'))
-                    and not exists (select 1 from _payday_checks(_check_payday(c.id), _payday_window((select r.pay_group from pay_runs r where r.id = c.run)), c.person))),
+                    and not exists (select 1 from _payday_stands(c.id))),
        -- an earlier contract the present one took over from, when payroll paid all of its checks until then
        old as (select c.person, 'c' as k, 'contract:' || c.trace as key, c.until_day, c.earned as should,
                       c.paid + coalesce((select sum(o.amount) from payroll_ytd_opening o where c.first_one and o.employee_id = p.employee_id and o.code = 'CONTRACT_PAID' and o.tax_year >= extract(year from c.first_check)), 0)
@@ -450,8 +479,12 @@ begin
   -- a week HR reopened, or changed with the difference still unsettled, goes back as HR last sent it, not as it was paid
   perform pg_temp.swap('void_paycheck(text, text)', 'declare a jsonb; c paychecks; r pay_runs;', 'declare a jsonb; c paychecks; r pay_runs; again bigint[];');
   perform pg_temp.swap('void_paycheck(text, text)', '  update pay_hours set paid_run = null where person = c.person and paid_run = c.run;', '  select array_agg(e.id) into again from (select distinct on (h.timesheet) h.timesheet, h.changed_after_paid, v.id, v.name from pay_hours h join events v on v.name in (''people.timesheet.approved'', ''people.timesheet.reopened'') and v.payload ->> ''timesheet'' = h.timesheet::text
-     where h.person = c.person and h.paid_run = c.run order by h.timesheet, v.id desc) e where e.changed_after_paid or e.name = ''people.timesheet.reopened'';
+     where h.person = c.person and h.paid_run = c.run order by h.timesheet, v.id desc) e where e.name = ''people.timesheet.reopened'' or e.changed_after_paid
+     -- an adjustment on its way may be for that very difference, so the week goes back as it was paid and the change is still shown
+     and not exists (select 1 from pay_adjustments j where j.person = c.person and j.status in (''Pending'', ''Approved'') and j.paid_run is null and j.back_pay_for is null);
   update pay_hours set paid_run = null where person = c.person and paid_run = c.run;');
+  perform pg_temp.swap('void_paycheck(text, text)', 'update pay_hours set changed_after_paid = false where person = c.person and paid_run is null and changed_after_paid;', 'update pay_hours set changed_after_paid = false where person = c.person and paid_run is null and changed_after_paid
+     and not exists (select 1 from pay_adjustments j where j.person = c.person and j.status in (''Pending'', ''Approved'') and j.paid_run is null and j.back_pay_for is null);');
   perform pg_temp.swap('void_paycheck(text, text)', '  update pay_adjustments set paid_run = null, status = ''Approved''', '  perform payroll_on_timesheet(x) from unnest(again) x;
   update pay_adjustments set paid_run = null, status = ''Approved''');
   perform pg_temp.swap('void_paycheck(text, text)', '  update payroll_liabilities set status = ''Voided'' where paycheck = p_paycheck and status = ''Open'';',

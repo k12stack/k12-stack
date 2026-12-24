@@ -532,6 +532,6 @@ begin
   execute def;
 end $do$;
 
-select pg_temp.swap('payroll_person_app(uuid)', 'from deposit_elections where person = p_person order by effective desc limit 1;', 'from deposit_elections e where e.person = p_person and not _election_gone(e.person, e.last4, e.entered_at) order by e.effective desc limit 1;');
+select pg_temp.swap('payroll_person_app(uuid)', 'from deposit_elections where person = p_person order by effective desc limit 1;', 'from deposit_elections e where e.person = p_person and not _election_gone(e.person, e.last4, e.entered_at) order by e.effective desc, e.entered_at desc limit 1;');
 
 select _hand_functions_to_app();
