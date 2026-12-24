@@ -1,0 +1,41 @@
+/* The picture view for young children (0692). Big things to press, few words, and never color alone. */
+:root { --ink: #111827; --paper: #fffdf7; --edge: #475569; --go: #14532d; --go-ink: white; --soft: #f1f5f9; --warn: #7c2d12; }
+:root[data-theme="dark"] { --ink: #f8fafc; --paper: #0f172a; --edge: #94a3b8; --go: #bbf7d0; --go-ink: #052e16; --soft: #1e293b; --warn: #fed7aa; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; font: 600 1.5rem/1.35 'Public Sans', system-ui, sans-serif; color: var(--ink); background: var(--paper); min-height: 100dvh; }
+#app { max-width: 62rem; margin: 0 auto; padding: 1rem; display: flex; flex-direction: column; gap: 1.25rem; min-height: 100dvh; }
+h1 { font-size: clamp(2rem, 6vw, 3rem); line-height: 1.15; margin: 0; text-wrap: balance; overflow-wrap: anywhere; }
+h1:focus { outline: none; }
+p { margin: 0; overflow-wrap: anywhere; }
+.bar { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; justify-content: space-between; }
+.bar .me { font-size: 2.5rem; display: inline-flex; gap: .75rem; align-items: center; }
+button, .link { font: inherit; color: var(--ink); background: var(--paper); border: 4px solid var(--edge); border-radius: 1.25rem; min-height: 5rem; min-width: 5rem; padding: .75rem 1.25rem; cursor: pointer; touch-action: manipulation; display: inline-flex; align-items: center; justify-content: center; gap: .75rem; text-decoration: none; }
+button .big { font-size: 2.5rem; line-height: 1; }
+button.go { background: var(--go); color: var(--go-ink); border-color: var(--go); }
+button:disabled { opacity: .55; cursor: default; }
+button.small, .link.small { min-height: 3rem; min-width: 3rem; font-size: 1.1rem; border-width: 2px; padding: .4rem .9rem; border-radius: .9rem; }
+:is(button, a, canvas, input):focus-visible { outline: 6px solid #1d4ed8; outline-offset: 4px; box-shadow: 0 0 0 4px white; }
+.faces { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 1rem; padding: 0; margin: 0; list-style: none; }
+.faces button { width: 100%; min-height: 9.5rem; flex-direction: column; font-size: 1.25rem; }
+.faces button .big { font-size: 4rem; }
+[aria-pressed="true"], [aria-checked="true"] { border-width: 8px; border-color: var(--ink); background: var(--soft); }
+[aria-pressed="true"]::after, [aria-checked="true"]::after { content: '✓'; font-size: 2.25rem; line-height: 1; }
+.pics { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; }
+.pics img { max-width: 100%; max-height: 45dvh; border-radius: 1rem; background: white; }
+.ways, .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1rem; }
+.ways button { min-height: 9rem; flex-direction: column; }
+.ways button .big { font-size: 3.5rem; }
+.choices button { min-height: 6.5rem; font-size: 1.75rem; overflow-wrap: anywhere; }
+.note { border-left: 10px solid var(--warn); padding: .5rem 1rem; background: var(--soft); border-radius: .5rem; }
+.small { font-size: 1.1rem; font-weight: 500; }
+canvas { width: 100%; background: white; border: 4px solid var(--edge); border-radius: 1rem; touch-action: none; display: block; }
+video { width: 100%; max-height: 60dvh; background: black; border-radius: 1rem; object-fit: contain; }
+.pens { display: flex; flex-wrap: wrap; gap: .75rem; }
+.pens button { min-height: 4rem; min-width: 4rem; font-size: 1.1rem; }
+.pens .dot { width: 2rem; height: 2rem; border-radius: 50%; background: var(--c); border: 2px solid var(--edge); }
+.foot { margin-top: auto; display: flex; gap: .75rem; flex-wrap: wrap; justify-content: space-between; }
+.steps { display: flex; gap: .5rem; flex-wrap: wrap; font-size: 1.1rem; }
+audio { width: 100%; }
+@media (prefers-reduced-motion: no-preference) { button:active { transform: scale(.97); } }
+@media (max-width: 480px) { body { font-size: 1.25rem; } .faces { grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: .6rem; } .faces button { min-height: 7.5rem; } .faces button .big { font-size: 3rem; } }

@@ -591,10 +591,16 @@ begin
   perform write_audit('learning.picture.turn_in', 'Allowed', format('student %s, quiz %s', s.student, p_item));
   return jsonb_build_object('allowed', true);
 end $$;
+-- Bye: with a session's word, that child is out. With a device's word, the class closes on that device (the Teachers button).
 create function public_picture_bye(p_session text) returns jsonb language plpgsql security definer set search_path = public as $$
-declare s picture_sessions := _picture_child(p_session);
+declare s picture_sessions := _picture_child(p_session); d picture_devices;
 begin
-  if s.id is not null then update picture_sessions set ended_at = now() where id = s.id; end if;
+  if s.id is not null then update picture_sessions set ended_at = now() where id = s.id; return jsonb_build_object('allowed', true); end if;
+  d := _picture_device(p_session);
+  if d.id is not null then
+    perform _picture_close(d.class, 'Closed on the device', d.id);
+    perform write_audit('learning.picture.device', 'Allowed', format('class %s closed on the device', d.class));
+  end if;
   return jsonb_build_object('allowed', true);
 end $$;
 
@@ -911,4 +917,10 @@ do $do$ declare f text; begin
     grant execute on function _picture_file_in(text, uuid, text, text, text, bigint, int), _picture_recordings_due(uuid), _picture_recording_gone(uuid, uuid) to service_role;
   end if;
 end $do$;
+-- Three made-up papers for the demo: a child's drawing, a tune in place of a voice, and a teacher's picture (0548)
+insert into made_up_files (sha256, file) values
+  ('5b8a4ead9c62eabb7c63a2a0b5ff9accd9ef2741ebce4714bcfd3bd676c8c1d5', 'class-child-drawing.png'),
+  ('94f84ef423bc241aa6a43510cacefd97e1844f049ff48c812106a53f5a7ba622', 'class-child-tune.wav'),
+  ('fdad107626c97877acf7dd6c116628fe82d960e295a293e589072e4375c24fff', 'class-five-apples.png')
+on conflict do nothing;
 select _hand_functions_to_app();
