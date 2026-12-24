@@ -308,6 +308,7 @@
   "change_schedule(p_student uuid, p_from uuid, p_to uuid, p_reason text, p_on date)",
   "check_benefits(p_id uuid, p_yes boolean, p_starts date, p_seen text, p_why text)",
   "check_document(p_document uuid, p_sha256 text)",
+  "check_family_change(p_id uuid, p_yes boolean, p_seen text, p_why text)",
   "check_for(p_payment text)",
   "check_in(p_campus uuid, p_lines jsonb)",
   "check_investment(p_instrument text, p_counterparty text, p_principal numeric, p_purchase_date date, p_maturity_date date, p_officer uuid)",

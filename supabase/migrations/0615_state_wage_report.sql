@@ -33,8 +33,9 @@ create policy superintendent_reads on wage_filing for select to authenticated us
 
 create table wage_report_left_out (
   id bigserial primary key, org_id uuid not null default current_org() references organizations(id) on delete cascade,
-  person uuid not null references people(id), from_year int not null, from_quarter int not null check (from_quarter between 1 and 4), reason text not null, set_by uuid references people(id), set_at timestamptz not null default now(), ended_by uuid references people(id), ended_at timestamptz);
-comment on table wage_report_left_out is 'People whose pay the state wage report does not list, and why (0615). Which work the state exempts is for the district''s counsel.';
+  person uuid not null references people(id), from_year int not null, from_quarter int not null check (from_quarter between 1 and 4), reason text not null, set_by uuid references people(id), set_at timestamptz not null default now(), ended_by uuid references people(id), ended_at timestamptz,
+  back_year int, back_quarter int);
+comment on table wage_report_left_out is 'People whose pay the state wage report does not list, from which quarter, until which one they are back on it, and why (0615). Which work the state exempts is for the district''s counsel.';
 create unique index wage_report_left_out_one on wage_report_left_out (person) where ended_at is null;
 select _org_table('wage_report_left_out');
 create policy office_reads on wage_report_left_out for select to authenticated using ((select payroll_staff()));
@@ -70,15 +71,16 @@ begin
   select _payroll_name(person) into who from payroll_people where person = p_person;
   if who is null or p_year is null or p_quarter is null or p_quarter not between 1 and 4 then return refuse('payroll.file.make', 'That person is not on payroll, or the quarter is missing. Open them from the wage report.'); end if;
   if why is null then
-    update wage_report_left_out set ended_by = current_person_id(), ended_at = now() where person = p_person and ended_at is null;
+    -- Back on from this quarter. The quarters before it stay the way they were reported.
+    update wage_report_left_out set ended_by = current_person_id(), ended_at = now(), back_year = p_year, back_quarter = p_quarter where person = p_person and (back_year is null or (back_year, back_quarter) > (p_year, p_quarter));
     if not found then return refuse('payroll.file.make', format('%s is on the report already. Nothing was changed.', who)); end if;
   else
     if length(why) < 10 then return refuse('payroll.file.make', 'Say which rule leaves them off, in a sentence. An auditor will read it.'); end if;
     if _long_number(why) then return refuse('payroll.file.make', 'That reason holds a long number, and it would show on this screen. Say why without the number.'); end if;
-    update wage_report_left_out set ended_by = current_person_id(), ended_at = now() where person = p_person and ended_at is null;
+    update wage_report_left_out set ended_by = current_person_id(), ended_at = now(), back_year = p_year, back_quarter = p_quarter where person = p_person and (back_year is null or (back_year, back_quarter) > (p_year, p_quarter));
     insert into wage_report_left_out (person, from_year, from_quarter, reason, set_by) values (p_person, p_year, p_quarter, why, current_person_id());
   end if;
-  perform write_audit('payroll.file.make', 'Allowed', format('%s %s the state wage report%s', who, case when why is null then 'is back on' else 'is left off' end, case when why is null then '' else ' from ' || p_year || ' Q' || p_quarter || ': ' || why end));
+  perform write_audit('payroll.file.make', 'Allowed', format('%s %s the state wage report%s', who, case when why is null then 'is back on' else 'is left off' end, case when why is null then ' from ' || p_year || ' Q' || p_quarter else ' from ' || p_year || ' Q' || p_quarter || ': ' || why end));
   return jsonb_build_object('allowed', true);
 end $$;
 
@@ -102,7 +104,7 @@ language sql stable security definer set search_path = public set jit = off as $
          on_.a and case when w.pay_type = 'Hourly' and any_h then coalesce(h.m1, false) else mo.p1 or w.pay_type is distinct from 'Hourly' end,
          on_.b and case when w.pay_type = 'Hourly' and any_h then coalesce(h.m2, false) else mo.p2 or w.pay_type is distinct from 'Hourly' end,
          on_.c and case when w.pay_type = 'Hourly' and any_h then coalesce(h.m3, false) else mo.p3 or w.pay_type is distinct from 'Hourly' end,
-         (select x.reason from wage_report_left_out x where x.person = t.person and x.ended_at is null and (x.from_year, x.from_quarter) <= (p_year, p_quarter))
+         (select x.reason from wage_report_left_out x where x.person = t.person and (x.from_year, x.from_quarter) <= (p_year, p_quarter) and (x.back_year is null or (x.back_year, x.back_quarter) > (p_year, p_quarter)) order by x.id desc limit 1)
     from t cross join b left join payroll_people w on w.person = t.person left join h on h.person = t.person left join mo on mo.person = t.person
       cross join lateral (select exists (select 1 from pay_hours z where z.person = t.person and z.week_end >= b.d1 and z.week_start < b.d2) as any_h) q
       cross join lateral (select coalesce(w.starts <= b.d1 + 11, true) and coalesce(w.ends >= b.d1 + 11, true) as a, coalesce(w.starts <= (b.d1 + interval '1 month')::date + 11, true) and coalesce(w.ends >= (b.d1 + interval '1 month')::date + 11, true) as b,

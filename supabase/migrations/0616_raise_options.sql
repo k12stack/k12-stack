@@ -15,8 +15,8 @@ comment on table raise_option_plans is 'What an option does to one pay plan: a p
 select _org_table('raise_option_plans');
 create table raise_notices (
   id uuid primary key default gen_random_uuid(), option uuid references raise_options(id) on delete set null deferrable, fiscal_year int not null, name text not null, people int not null, pay numeric(14,2) not null, share numeric(14,2) not null default 0, lines jsonb not null, no_account numeric(14,2) not null default 0,
-  version text, added jsonb, added_by uuid references people(id) deferrable, added_at timestamptz, received_at timestamptz not null default now());
-comment on table raise_notices is 'The cost of a raise Human Resources shared: totals by account, and no names (0616). added is what went into the working budget, so it can come out again.';
+  version text, added jsonb, added_total numeric(14,2), added_by uuid references people(id) deferrable, added_at timestamptz, received_at timestamptz not null default now(), withdrawn_at timestamptz, withdrawn text);
+comment on table raise_notices is 'The cost of a raise Human Resources shared: totals by account, and no names (0616). added is what went into the working budget, so it can come out again. withdrawn says what Human Resources did to the option since they sent it.';
 select _org_table('raise_notices');
 create unique index raise_notices_option on raise_notices (org_id, option);
 select _legal_hold_guard_on(t) from unnest(array['raise_options', 'raise_option_plans', 'raise_notices']::regclass[]) t;
@@ -52,6 +52,14 @@ begin
   elsif r.status = 'Chosen' then a := refuse('people.pay_plan.edit', 'That option was chosen, so it stays as it is. Change next year''s plans under Pay plans.', r.name); end if;
 end $$;
 
+-- Figures Finance was given stop being true when the option changes, so Finance is told, and can't add them until they are sent again
+create function _raise_unshare(p_id uuid, p_what text) returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from raise_options where id = p_id and shared_at is not null) then return; end if;
+  update raise_options set shared_at = null, shared_by = null where id = p_id;
+  perform _publish('people.raise_option.withdrawn', jsonb_build_object('option', p_id, 'what', p_what), null);
+end $$;
+
 -- One raise for every plan. set_raise_for_plan changes it for one of them.
 create function save_raise_option(p_id uuid, p_name text, p_school_year text, p_percent numeric default 0, p_flat_year numeric default 0, p_flat_day numeric default 0, p_flat_hour numeric default 0, p_step boolean default true, p_share numeric default null) returns jsonb language plpgsql security definer set search_path = public as $$
 declare a jsonb; e record; id_ uuid;
@@ -65,7 +73,7 @@ begin
   if p_id is null and (select count(*) from raise_options where org_id = current_org() and school_year = p_school_year and status <> 'Taken out') >= 6 then return refuse('people.pay_plan.edit', 'Six options are here already, which is what fits side by side. Take one out first.'); end if;
   begin
     if p_id is null then insert into raise_options (school_year, name, share_percent, created_by) values (p_school_year, trim(p_name), p_share, current_person_id()) returning id into id_;
-    else update raise_options set name = trim(p_name), share_percent = p_share, shared_at = null, shared_by = null where id = p_id returning id into id_; end if;
+    else update raise_options set name = trim(p_name), share_percent = p_share where id = p_id returning id into id_; perform _raise_unshare(id_, 'changed it'); end if;
   exception when unique_violation then return refuse('people.pay_plan.edit', 'An option by that name is here already. Give this one another name.', p_name);
     when check_violation then return refuse('people.pay_plan.edit', 'That name is too long. Keep it to 60 letters.', left(p_name, 80)); end;
   insert into raise_option_plans (option, plan, percent, flat, step_up)
@@ -81,7 +89,7 @@ begin
   if coalesce(p_percent, 0) not between 0 and 50 or coalesce(p_flat, 0) < 0 then return refuse('people.pay_plan.edit', 'A raise is 0 to 50 percent, and no amount is below zero. Fix it and save again.', (e.r).name); end if;
   update raise_option_plans set percent = coalesce(p_percent, 0), flat = coalesce(p_flat, 0), step_up = coalesce(p_step, true) where option = p_id and plan = p_plan;
   if not found then return refuse('people.pay_plan.edit', 'That pay plan is not in this comparison. Choose one that is adopted for this year.', (e.r).name); end if;
-  update raise_options set shared_at = null, shared_by = null where id = p_id;
+  perform _raise_unshare(p_id, 'changed it');
   return e.a;
 end $$;
 create function take_out_raise_option(p_id uuid) returns jsonb language plpgsql security definer set search_path = public as $$
@@ -90,6 +98,7 @@ begin
   select * into e from _raise_check(p_id);
   if not (e.a ->> 'allowed')::boolean then return e.a; end if;
   update raise_options set status = 'Taken out' where id = p_id;
+  perform _raise_unshare(p_id, 'took it off the list');
   return e.a;
 end $$;
 
@@ -203,9 +212,12 @@ begin
   -- One already in the budget stays as it was added, so taking it out takes out the same amounts
   insert into raise_notices (option, org_id, fiscal_year, name, people, pay, share, lines, no_account, received_at)
     select (e.payload ->> 'option')::uuid, e.org_id, (e.payload ->> 'fiscal_year')::int, e.payload ->> 'name', (e.payload ->> 'people')::int, (e.payload ->> 'pay')::numeric, (e.payload ->> 'share')::numeric, e.payload -> 'lines', (e.payload ->> 'no_account')::numeric, now()
-  on conflict (org_id, option) do update set fiscal_year = excluded.fiscal_year, name = excluded.name, people = excluded.people, pay = excluded.pay, share = excluded.share, lines = excluded.lines, no_account = excluded.no_account, received_at = excluded.received_at;
+  on conflict (org_id, option) do update set fiscal_year = excluded.fiscal_year, name = excluded.name, people = excluded.people, pay = excluded.pay, share = excluded.share, lines = excluded.lines, no_account = excluded.no_account, received_at = excluded.received_at, withdrawn_at = null, withdrawn = null;
 end $$;
-insert into subscriptions (stack, pattern, purpose, handler) values ('finance', 'people.raise_option.shared', 'What a raise would cost, by account and with no names, for next year''s budget', 'finance_on_raise_option') on conflict do nothing;
+create function finance_on_raise_withdrawn(p_event bigint) returns void language sql security definer set search_path = public as $$
+  update raise_notices n set withdrawn_at = now(), withdrawn = e.payload ->> 'what' from events e where e.id = p_event and n.org_id = e.org_id and n.option = (e.payload ->> 'option')::uuid $$;
+insert into subscriptions (stack, pattern, purpose, handler) values ('finance', 'people.raise_option.shared', 'What a raise would cost, by account and with no names, for next year''s budget', 'finance_on_raise_option'),
+  ('finance', 'people.raise_option.withdrawn', 'Human Resources changed a raise it had sent, or took it back', 'finance_on_raise_withdrawn') on conflict do nothing;
 
 -- The raise goes on the accounts that pay people now. The district's share goes on the benefit account with the same fund, function and
 -- campus where there is one (6141 to 6149), and otherwise on the account Finance names.
@@ -215,10 +227,12 @@ begin
   if not (a ->> 'allowed')::boolean then return a; end if;
   select * into n from raise_notices where id = p_id and org_id = current_org() for update;
   if n.id is null then return refuse('finance.budget.prepare', 'Human Resources has not sent that raise. Open the forecast again to see what they sent.'); end if;
-  if n.version is not null then return refuse('finance.budget.prepare', format('%s is in %s already. Take it out first if the figures changed.', n.name, n.version), n.name); end if;
-  if exists (select 1 from raise_notices where org_id = current_org() and fiscal_year = n.fiscal_year and version is not null) then return refuse('finance.budget.prepare', 'Another raise is in next year''s budget already, and two would count twice. Take that one out first.', n.name); end if;
+  if n.withdrawn_at is not null then return refuse('finance.budget.prepare', format('Human Resources %s after sending it, so these figures are old. Ask them to send it again.', n.withdrawn), n.name); end if;
   select * into v from budget_versions where org_id = current_org() and fiscal_year = n.fiscal_year and kind = 'Working' and status = 'Open' order by created_at desc limit 1;
   if v.id is null then return refuse('finance.budget.prepare', format('There is no working budget for fiscal year %s. Start one under Next year''s budget, then add the raise.', n.fiscal_year), n.name); end if;
+  -- One that went into an earlier version, now proposed or locked, can go into this one too
+  if n.version = v.id then return refuse('finance.budget.prepare', format('%s is in %s already. Take it out first if the figures changed.', n.name, n.version), n.name); end if;
+  if exists (select 1 from raise_notices where org_id = current_org() and version = v.id) then return refuse('finance.budget.prepare', 'Another raise is in next year''s budget already, and two would count twice. Take that one out first.', n.name); end if;
   if nullif(trim(p_share_account), '') is not null then
     rest := record_id('account_code', trim(p_share_account));
     if rest is null then return refuse('finance.budget.prepare', format('There is no account %s. Choose one from the chart of accounts.', trim(p_share_account)), n.name); end if;
@@ -234,7 +248,7 @@ begin
   insert into budget_version_lines (version, account, organization, amount, justification, requested_by, requested_at)
     select v.id, r.id, r.data -> 'fasrg' ->> 'org', (x ->> 'amount')::numeric, 'Raise: ' || n.name, current_person_id(), now() from jsonb_array_elements(put) x join records r on r.id = (x ->> 'account')::uuid
   on conflict (org_id, version, account) do update set amount = budget_version_lines.amount + excluded.amount, justification = concat_ws('. ', nullif(budget_version_lines.justification, ''), excluded.justification), requested_by = excluded.requested_by, requested_at = excluded.requested_at;
-  update raise_notices set version = v.id, added = put, added_by = current_person_id(), added_at = now() where id = p_id;
+  update raise_notices set version = v.id, added = put, added_total = n.pay + n.share, added_by = current_person_id(), added_at = now() where id = p_id;
   perform write_audit('finance.budget.prepare', 'Allowed', format('%s: %s added to %s, %s not placed', n.name, n.pay + n.share - left_, v.id, left_));
   return a || jsonb_build_object('version', v.id, 'left', left_, 'say', format('Added to %s.', v.id) || case when left_ >= 0.01 then format(' %s has no account, so add it by hand.', _sc_money(left_)) else '' end);
 end $$;
@@ -248,7 +262,7 @@ begin
   if exists (select 1 from jsonb_array_elements(n.added) x left join budget_version_lines b on b.version = n.version and b.account = (x ->> 'account')::uuid where coalesce(b.amount, 0) < (x ->> 'amount')::numeric) then return refuse('finance.budget.prepare', 'A line was cut below what the raise put there, so it can''t come out by itself. Change those lines by hand.', n.name); end if;
   update budget_version_lines b set amount = b.amount - (x ->> 'amount')::numeric, justification = nullif(regexp_replace(replace(b.justification, 'Raise: ' || n.name, ''), '\. $', ''), ''), requested_by = current_person_id(), requested_at = now()
     from jsonb_array_elements(n.added) x where b.version = n.version and b.account = (x ->> 'account')::uuid;
-  update raise_notices set version = null, added = null, added_by = null, added_at = null where id = p_id;
+  update raise_notices set version = null, added = null, added_total = null, added_by = null, added_at = null where id = p_id;
   perform write_audit('finance.budget.prepare', 'Allowed', format('%s taken out of %s', n.name, n.version));
   return a;
 end $$;
@@ -259,14 +273,15 @@ create function finance_forecast_screen(p_args jsonb) returns jsonb language plp
 declare j jsonb := _finance_forecast_base(p_args); web boolean := coalesce((p_args ->> 'web')::boolean, false); may boolean := check_authority(current_person_id(), 'finance.budget.prepare', dept_for('accounts_payable')) is null; rows_ jsonb;
 begin
   if j is null then return null; end if;
-  select jsonb_agg(_gc_row(jsonb_build_object('id', n.id, 'title', n.name, 'value', _sc_money(n.pay + n.share), 'detail', format('%s, sent %s for %s', _n_words(n.people, 'person', 'people'), _gc_day((n.received_at at time zone _tz())::date), _fy(n.fiscal_year)), 'status', case when n.version is not null then 'In ' || n.version end, 'tone', 'ok',
-      'facts', jsonb_build_array(jsonb_build_array('More pay', _sc_money(n.pay)), jsonb_build_array('District''s share on it', _sc_money(n.share)), jsonb_build_array('Positions with no account', case when n.no_account > 0 then _sc_money(n.no_account) end), jsonb_build_array('Next', case when may and not web then 'Finance adds it to the working budget on the K12 Stack website.' end)),
-      'actions', case when not (may and web) then '[]'::jsonb when n.version is null then jsonb_build_array(_gc_a('add', 'Add it to next year''s budget', 'add_raise_to_budget', jsonb_build_object('p_id', n.id), jsonb_build_array(_gc_f('p_share_account', 'Account for any of the district''s share that has none', 'text', false, null, '{"help":"The share goes on the benefit account beside each salary account. Name one here for the rest, or leave it empty."}')), '{"done":"{say}","style":"primary"}'))
+  select jsonb_agg(_gc_row(jsonb_build_object('id', n.id, 'title', n.name, 'value', _sc_money(n.pay + n.share), 'detail', format('%s, sent %s for %s', _n_words(n.people, 'person', 'people'), _gc_day((n.received_at at time zone _tz())::date), _fy(n.fiscal_year)), 'status', case when n.version is not null then 'In ' || n.version when n.withdrawn_at is not null then 'Out of date' end, 'tone', case when n.withdrawn_at is not null or n.version is not null and n.added_total <> n.pay + n.share then 'warn' else 'ok' end,
+      'body', case when n.withdrawn_at is not null then format('Human Resources %s after sending it. Ask them to send it again.', n.withdrawn) when n.version is not null and n.added_total <> n.pay + n.share then 'Human Resources sent new figures since. Take it out of the budget and add it again.' end,
+      'facts', jsonb_build_array(jsonb_build_array('In the budget', case when n.version is not null then _sc_money((select sum((x ->> 'amount')::numeric) from jsonb_array_elements(n.added) x)) end), jsonb_build_array('More pay', _sc_money(n.pay)), jsonb_build_array('District''s share on it', _sc_money(n.share)), jsonb_build_array('Positions with no account', case when n.no_account > 0 then _sc_money(n.no_account) end), jsonb_build_array('Next', case when may and not web then 'Finance adds it to the working budget on the K12 Stack website.' end)),
+      'actions', case when not (may and web) or (n.version is null and n.withdrawn_at is not null) then '[]'::jsonb when n.version is null or not exists (select 1 from budget_versions v where v.id = n.version and v.status = 'Open') then jsonb_build_array(_gc_a('add', 'Add it to next year''s budget', 'add_raise_to_budget', jsonb_build_object('p_id', n.id), jsonb_build_array(_gc_f('p_share_account', 'Account for any of the district''s share that has none', 'text', false, null, '{"help":"The share goes on the benefit account beside each salary account. Name one here for the rest, or leave it empty."}')), '{"done":"{say}","style":"primary"}'))
         else jsonb_build_array(_gc_a('take', 'Take it out of the budget', 'take_raise_from_budget', jsonb_build_object('p_id', n.id), '[]', '{"confirm":"Take the same amounts back out of the working budget?","done":"Taken out."}')) end)) order by n.fiscal_year desc, n.received_at desc) into rows_
     from raise_notices n where n.org_id = current_org();
   if rows_ is null then return j; end if;
   return j || jsonb_build_object('sections', coalesce(j -> 'sections', '[]') || jsonb_build_array(_gc_sec('Raises Human Resources sent', rows_, null, '{"footer":"Totals by account. No one''s name or pay comes with them."}')));
 end $$;
 select _register_provider('screen', 'finance.forecast', 'finance', 'finance_forecast_screen(jsonb)', 'business_office/Forecast');
-revoke all on function _year_before(text), _raise_people(text, uuid), _raise_check(uuid), people_raise_options_screen(jsonb), finance_on_raise_option(bigint), _finance_forecast_base(jsonb), finance_forecast_screen(jsonb) from public, anon, authenticated;
+revoke all on function _year_before(text), _raise_people(text, uuid), _raise_check(uuid), people_raise_options_screen(jsonb), finance_on_raise_option(bigint), finance_on_raise_withdrawn(bigint), _raise_unshare(uuid, text), _finance_forecast_base(jsonb), finance_forecast_screen(jsonb) from public, anon, authenticated;
 select _hand_functions_to_app();

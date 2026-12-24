@@ -116,6 +116,7 @@ insert into payroll_ytd_opening (employee_id, tax_year, code, amount) values ('E
 set role authenticated;
 select t_ok(wage_report(2026, 3) -> 'changed' ->> 'was' = '12000.00' and (wage_report(2026, 3) -> 'sums' ->> 'wages')::numeric = 10000, 'A check voided later: the screen says the quarter no longer matches what was filed');
 select t_ok((wage_report(2026, 3) -> 'sums' ->> 'taxable')::numeric = 500, 'Pay the old system made that year counts toward the 9,000');
+select t_ok(t_allowed(leave_off_wage_report(:'E3', 2026, 4, null)) and (wage_report(2026, 3) ->> 'off')::int = 1 and not t_allowed(leave_off_wage_report(:'E3', 2026, 4, null)), 'Back on from the next quarter, the one already reported stays as it was');
 select t_ok(t_allowed(leave_off_wage_report(:'E3', 2026, 3, null)), 'Someone left off goes back on');
 select t_ok((wage_report(2026, 3) ->> 'off')::int = 0, 'and the report shows it');
 reset role;

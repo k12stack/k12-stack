@@ -73,6 +73,20 @@ set role authenticated;
 select pg_temp.as_(:'CFO');
 select add_raise_to_budget(pg_temp.notice(), 'OTHER') as r \gset
 select t_ok((:'r'::jsonb ->> 'left')::numeric = 0 and not t_allowed(add_raise_to_budget(pg_temp.notice(), 'NOPE')), 'Finance can name an account for the rest');
+-- Human Resources changes it after sending it
+select pg_temp.as_(:'SPEC');
+select t_allowed(set_raise_for_plan(current_setting('my.a')::uuid, current_setting('my.o')::uuid, 9)) as changed;
+select pg_temp.as_(:'CFO');
+select t_ok(shared_screen('business_office', 'Forecast')::text ~ 'Human Resources changed it after sending it' and t_allowed(take_raise_from_budget(pg_temp.notice())) and add_raise_to_budget(pg_temp.notice()) ->> 'reason' ~ 'these figures are old', 'Finance sees it is out of date: it comes out, and does not go back in');
+select pg_temp.as_(:'SPEC'); select t_allowed(set_raise_for_plan(current_setting('my.a')::uuid, current_setting('my.o')::uuid, 3)) as back;
+select pg_temp.as_(:'DIR'); select t_allowed(share_raise_option(current_setting('my.a')::uuid)) as again;
+select pg_temp.as_(:'CFO');
+select t_ok(t_allowed(add_raise_to_budget(pg_temp.notice(), 'OTHER')), 'Sent again, it goes in');
+-- That budget is proposed, and Finance starts another one
+reset role; update budget_versions set status = 'Locked' where id = :'bv'; set role authenticated;
+select pg_temp.as_(:'CFO');
+select start_budget(2028, 'zero') ->> 'id' as bv2 \gset
+select t_ok(shared_screen('business_office', 'Forecast', null, null, true)::text ~ 'add_raise_to_budget' and t_allowed(add_raise_to_budget(pg_temp.notice(), 'OTHER')) and not t_allowed(add_raise_to_budget(pg_temp.notice(), 'OTHER')), 'The raise goes into the new working budget too, once');
 
 -- ===== next year's plans =====
 select pg_temp.as_(:'SPEC');
