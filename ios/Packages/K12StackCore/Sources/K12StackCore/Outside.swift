@@ -4,7 +4,7 @@ import Foundation
 /// class. The server lists these doors and says why one is shut (_doors); a press asks it again, and only that answer holds
 /// an address. The website's rules for the same are in app/outside.js and app/cloud.js.
 public enum Outside {
-    public struct Door: Sendable, Equatable, Identifiable {
+    public struct Door: Sendable, Equatable, Hashable, Identifiable {
         public var id: String
         public var title: String
         public var line: String
