@@ -518,4 +518,116 @@ select reissue_paycheck((select id from paychecks where pay_date = '2026-09-30' 
 select t_ok((:'x'::jsonb ->> 'gross')::numeric = 5000, '28. It pays its own $5,000, not the last check''s $4,000 again');
 rollback;
 
+-- 29. A last check in an off-cycle run takes what was docked
+begin;
+insert into pay_docks (source, person, kind, amount, status, trace) select 'abs-29', :'ANN', 'absence', 270, 'Open', max(id) from events;
+update payroll_people set ends = '2026-10-09', final_pay = '{"days": 29, "earned": 7830, "first_check": "2026-09-30", "pay_dates": ["2026-09-30"]}' where person = :'ANN';
+set local role authenticated;
+select pg_temp.run('2026-10-15', 'off_cycle') as r1 \gset
+select t_ok(pg_temp.gross(:'r1', :'ANN') = 2560, '29. $7,830 earned, $5,000 paid and $270 docked leave $2,560');
+rollback;
+
+-- 30. A reissued check is that payday's check
+begin;
+set local role authenticated;
+select pg_temp.pay('2026-10-31') as r2 \gset
+select pg_temp.void(id) from paychecks where run = :'r2';
+select pg_temp.who(:'PAT');
+select reissue_paycheck((select id from paychecks where run = :'r2' and person = :'ANN'), '2026-11-02') ->> 'id' as r3 \gset
+select submit_pay_run(:'r3'); select pg_temp.who(:'PAM'); select approve_pay_run(:'r3'), release_pay_run(:'r3');
+select pg_temp.who(:'PAT');
+select t_ok(not t_allowed(draft_pay_run('MONTHLY', '2026-10-31', 'regular', :'ANN')), '30a. She holds October''s check, reissued on November 2, so it is not drafted for her again');
+select pg_temp.run('2026-10-31') as r4 \gset
+select t_ok(pg_temp.gross(:'r4', :'ANN') is null and pg_temp.gross(:'r4', :'BOB') = 5000, '30b. The payday run again pays Bob, whose check was voided, and leaves her out');
+select t_ok(pg_temp.gross(pg_temp.run('2026-11-30'), :'ANN') = 5000, '30c. November is paid as always');
+rollback;
+begin;
+set local role authenticated;
+select pg_temp.pay('2026-10-30') as r2 \gset
+select pg_temp.void(id) from paychecks where run = :'r2';
+select pg_temp.pay('2026-10-31') as r3 \gset
+select pg_temp.who(:'PAT');
+select t_ok(not t_allowed(reissue_paycheck((select id from paychecks where run = :'r2' and person = :'ANN'), '2026-11-02')), '30d. Nor is the voided check reissued when the payday was run again a day later');
+reset role;
+select pg_temp.rate(:'ANN', 5500, '2026-11-30', '2026-11-16', 10);
+select t_ok((select sum(should - paid - already) > 0 from _back_pay(:'ANN')), '30e. And what the replaced contract still owes is shown');
+rollback;
+
+-- 31. A week whose change was already settled by an adjustment
+begin;
+select pg_temp.week(:'W1', :'HAL', '2026-10-05', 40, 20);
+set local role authenticated; select pg_temp.pay('2026-10-31') as r1 \gset
+reset role; select _publish('people.timesheet.reopened', jsonb_build_object('timesheet', :'W1', 'person', :'HAL'), null); select pg_temp.week(:'W1', :'HAL', '2026-10-05', 45, 20);
+set local role authenticated;
+select pg_temp.who(:'PAT'); select add_pay_adjustment(:'HAL', 100, 'Five hours more') ->> 'id' as j \gset
+select pg_temp.who(:'PAM'); select approve_pay_adjustments(array[:'j']::uuid[]);
+select pg_temp.pay('2026-11-05', 'off_cycle') as r2 \gset
+select pg_temp.void((select id from paychecks where run = :'r1' and person = :'HAL'));
+select pg_temp.who(:'PAT');
+select t_ok((reissue_paycheck((select id from paychecks where run = :'r1' and person = :'HAL'), '2026-11-06') ->> 'gross')::numeric = 800, '31. The reissue pays the 40 hours; the other five were paid by the adjustment');
+rollback;
+
+-- 32. Going from a salary to hourly, approved early, with hours waiting
+begin;
+select pg_temp.week(:'W1', :'ANN', '2026-10-05', 10, 25);
+update pay_hours set beyond_salary = true where timesheet = :'W1';
+insert into payroll_next_pay (person, first_check, event, pay) select :'ANN', '2026-10-31', max(id), jsonb_build_object('employee_id', 'E-1', 'pay_type', 'Hourly', 'hourly_rate', 25, 'first_check', '2026-10-31', 'pay_from', '2026-10-12', 'account', :'inst') from events;
+select pg_temp.week('00000000-0000-0000-0000-0000000000f2', :'ANN', '2026-10-12', 40, 25);
+set local role authenticated;
+select pg_temp.run('2026-10-31') as r1 \gset
+select t_ok(pg_temp.gross(:'r1', :'ANN') = 1250 and t_allowed(pg_temp.rel(:'r1')), '32. The run is built and released, and does not say that something changed');
+rollback;
+
+-- 33. Approved hours a salary covers are never left out quietly
+begin;
+select pg_temp.week(:'W1', :'ANN', '2026-10-05', 40, 20);
+set local role authenticated;
+select pg_temp.run('2026-10-31') as r1 \gset
+select t_ok(pg_temp.gross(:'r1', :'ANN') = 5000 and exists (select 1 from pay_run_exceptions where run = :'r1' and person = :'ANN' and kind = 'hours_left_out' and not blocking), '33. The run says that week''s hours are not in it');
+rollback;
+
+-- 34. Two paydays close together, and checks drafted for one person beside them
+begin;
+set local role authenticated;
+select pg_temp.pay('2026-12-10') as r1 \gset
+select pg_temp.run('2026-12-18') as r2 \gset
+select t_ok(pg_temp.gross(:'r2', :'ANN') = 5000 and exists (select 1 from pay_run_exceptions where run = :'r2' and person is null and kind = 'close_payday' and message like :'r1' || ' paid this group on Dec 10, 8 days away%'), '34a. An early payday before a holiday is paid, and the run says how near the last one was');
+rollback;
+begin;
+insert into pay_groups (id, name, frequency) values ('BIW', 'Every two weeks', 'biweekly');
+update payroll_people set pay_group = 'BIW', checks = 26, pay_schedule = null where person = :'ANN';
+set local role authenticated; select pg_temp.who(:'PAT');
+select draft_pay_run('BIW', '2026-10-30') ->> 'id' as r1 \gset
+select submit_pay_run(:'r1'); select pg_temp.who(:'PAM'); select approve_pay_run(:'r1'), release_pay_run(:'r1');
+select pg_temp.who(:'PAT');
+select draft_pay_run('BIW', '2026-11-02') ->> 'id' as r2 \gset
+select t_ok((select status = 'Released' from pay_runs where id = :'r1') and pg_temp.gross(:'r2', :'ANN') is null, '34b. For a group paid every two weeks, Friday and the Monday after are one payday');
+rollback;
+begin;
+set local role authenticated;
+select pg_temp.pay('2026-10-31') as r1 \gset
+select pg_temp.void((select id from paychecks where run = :'r1' and person = :'ANN'));
+select pg_temp.who(:'PAT');
+select draft_pay_run('MONTHLY', '2026-11-02', 'regular', :'ANN') ->> 'id' as r2 \gset
+select submit_pay_run(:'r2'); select pg_temp.who(:'PAM'); select approve_pay_run(:'r2'), release_pay_run(:'r2');
+select pg_temp.who(:'PAT');
+select t_ok(not t_allowed(reissue_paycheck((select id from paychecks where run = :'r1' and person = :'ANN'), '2026-11-04')), '34c. A voided check is not reissued beside the one drafted for her two days later');
+select pg_temp.run('2026-11-15') as r3 \gset
+select t_ok(exists (select 1 from pay_run_exceptions where run = :'r3' and person = :'ANN' and kind = 'close_payday'), '34d. And a payday near a check of her own says so');
+rollback;
+
+-- 35. A paid week changed, its adjustment on its way, and the check voided
+begin;
+select pg_temp.week(:'W1', :'HAL', '2026-10-05', 40, 20);
+set local role authenticated; select pg_temp.pay('2026-10-31') as r1 \gset
+reset role; select _publish('people.timesheet.reopened', jsonb_build_object('timesheet', :'W1', 'person', :'HAL'), null); select pg_temp.week(:'W1', :'HAL', '2026-10-05', 45, 20);
+set local role authenticated;
+select pg_temp.who(:'PAT'); select add_pay_adjustment(:'HAL', 100, 'Five hours more') ->> 'id' as j \gset
+select pg_temp.who(:'PAM'); select approve_pay_adjustments(array[:'j']::uuid[]);
+select pg_temp.void((select id from paychecks where run = :'r1' and person = :'HAL'));
+select pg_temp.who(:'PAT');
+select reissue_paycheck((select id from paychecks where run = :'r1' and person = :'HAL'), '2026-11-06') as x \gset
+select t_ok((:'x'::jsonb ->> 'gross')::numeric = 900 and exists (select 1 from pay_run_exceptions where run = :'x'::jsonb ->> 'id' and kind = 'changed_after_paid'), '35. The reissue pays 40 hours and the adjustment, $900, and says the week was changed');
+rollback;
+
 select t_ok((select count(*) = 0 from pg_policies p where p.tablename = 'payroll_past_pay' and p.policyname = 'superintendent_reads') is false, 'The superintendent reads the pay that was replaced');

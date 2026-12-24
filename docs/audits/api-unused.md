@@ -80,7 +80,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `bidder_ask`
 - `bidder_get_files`
 - `bidder_remove_file`
-- `bill_parts_hidden`
 - `blanket_left`
 - `board_file_access`
 - `budget_amendment_effect`
@@ -527,6 +526,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `sis_reader`
 - `solicitation_purchasing`
 - `solicitation_read`
+- `split_bills`
 - `ss_app_people`
 - `ss_grant_people`
 - `staff_map`
