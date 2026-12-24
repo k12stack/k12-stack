@@ -1,5 +1,5 @@
 -- 0614: what a second reader found in the lists, the reports, the phone's finance screens and the move to Central time
--- (0604, 0610, 0611). docs/work-orders/2026-12-23-erp-second-read.md. Each fault has a check in
+-- (0604, 0610, 0611). docs/work-orders/2026-12-24-second-read-lists.md. Each fault has a check in
 -- stacks/finance/tests/lists_second_read.test.sql, core/tests/lists_second_read_demo.test.sql or core/tests/district_day.test.sql.
 create or replace function pg_temp.swap(p_fn regprocedure, p_from text, p_to text, p_times int default 1) returns void language plpgsql as $$
 declare def text := replace(pg_get_functiondef(p_fn), E'\r', ''); n int;
