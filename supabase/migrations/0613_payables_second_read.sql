@@ -15,7 +15,7 @@ end $$;
 create function _long_number(p text) returns boolean language sql immutable set search_path = public as $$
   select t ~ '\d{6,}' or regexp_replace(t, '(?<=\d)[ .-]+(?=\d)', '', 'g') ~ '\d{7,}'
     from (select regexp_replace(regexp_replace(coalesce(p, ''), '(?<!\d)(?:(?:19|20)\d\d-[01]\d-[0-3]\d|[01]?\d[/.-][0-3]?\d[/.-](?:19|20)\d\d)(?!\d)', ' x ', 'g'),
-                                '(?<!\d)(?<!\d[ .-])(?:(?:\+?1[ .-]?)?\(\d{3}\)[ ./-]?|(?:(?:\+?1[ .-])?\d{3}[ ./-])?)\d{3}[ .-]\d{4}(?![ .-]?\d)', ' x ', 'g') as t) z
+                                '(?<!\d[ ,.-]*)(?:(?:\+?1[ .-]?)?\(\d{3}\)[ ./-]?|(?:(?:\+?1[ .-])?\d{3}[ ./-])?)\d{3}[ .-]\d{4}(?![ .-]?\d)', ' x ', 'g') as t) z
 $$;
 -- A bill's number as a person reads it: letters and digits, whatever the spaces, dashes and case.
 create function _bill_no(p text) returns text language sql immutable set search_path = public as $$ select upper(regexp_replace(coalesce(p, ''), '[^A-Za-z0-9]', '', 'g')) $$;
@@ -47,11 +47,16 @@ end $$;
 
 -- ------------------------------------------------------------------ which number may be used
 -- A person's account on a day: verified, started, and still the one their newest deposit election names.
+-- Whether a deposit choice belonged to a full number that was replaced or erased after the choice was made. Such a
+-- choice no longer counts: pay goes where it went before that day, not to a check.
+create function _election_gone(p_person uuid, p_last4 text, p_made timestamptz) returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from locked_numbers l where l.person = p_person and l.kind = 'bank' and l.last4 = p_last4 and l.status in ('Replaced', 'Erased') and l.ended_at >= p_made)
+     and not exists (select 1 from locked_numbers l where l.person = p_person and l.kind = 'bank' and l.last4 = p_last4 and l.status in ('Verified', 'Scheduled')) $$;
 create function _banks_in_force(p_day date, p_people uuid[] default null) returns table (person uuid, id bigint, last4 text, account_type text, why text) language sql stable security definer set search_path = public as $$
   select distinct on (n.person) n.person, n.id, n.last4, n.account_type,
          case when e.last4 is not null and e.last4 <> n.last4 then format('Their deposit was changed to an account ending %s, and only its last four digits are on file. Enter and verify the full account.', e.last4) end
     from locked_numbers n
-    left join lateral (select d.last4 from deposit_elections d where d.org_id = n.org_id and d.person = n.person and d.effective <= greatest(p_day, current_date) order by d.effective desc, d.entered_at desc limit 1) e on true
+    left join lateral (select d.last4 from deposit_elections d where d.org_id = n.org_id and d.person = n.person and d.effective <= greatest(p_day, current_date) and not _election_gone(d.person, d.last4, d.entered_at) order by d.effective desc, d.entered_at desc limit 1) e on true
    where n.kind = 'bank' and n.person is not null and n.status in ('Verified', 'Scheduled') and n.effective <= greatest(p_day, current_date) and (p_people is null or n.person = any (p_people))
    order by n.person, n.effective desc, (n.status = 'Scheduled') desc
 $$;
@@ -86,7 +91,7 @@ begin
   if current_setting('k12.cloning', true) = 'on' then return new; end if;
   if new.method = 'check' and new.net > 0 and exists (select 1 from locked_numbers n
        where n.org_id = new.org_id and n.person = new.person and n.kind = 'bank' and n.status in ('Verified', 'Scheduled') and n.effective <= new.pay_date
-         and n.last4 = coalesce((select d.last4 from deposit_elections d where d.org_id = n.org_id and d.person = n.person and d.effective <= new.pay_date order by d.effective desc, d.entered_at desc limit 1), n.last4)) then
+         and n.last4 = coalesce((select d.last4 from deposit_elections d where d.org_id = n.org_id and d.person = n.person and d.effective <= new.pay_date and not _election_gone(d.person, d.last4, d.entered_at) order by d.effective desc, d.entered_at desc limit 1), n.last4)) then
     new.method := 'direct_deposit';
   end if;
   return new;
@@ -179,17 +184,11 @@ begin
   -- the one before it goes now, unless this one starts later; one that was waiting to start is replaced either way
   for r in select * from locked_numbers where org_id = n.org_id and kind = n.kind and id <> n.id and coalesce(person, vendor) = coalesce(n.person, n.vendor)
               and (status = 'Scheduled' or status = 'Verified' and not later) loop
-    -- a deposit that was to start later no longer does: from that day their pay keeps going where it goes now, not to a check
-    if r.status = 'Scheduled' and n.person is not null and r.effective > current_date then
-      insert into deposit_elections (person, effective, bank_name, last4, entered_by)
-        select n.person, r.effective, x.bank_name, x.last4, n.entered_by from locked_numbers x
-         where x.id = case when later and n.effective > r.effective then (select v.id from locked_numbers v where v.org_id = n.org_id and v.person = n.person and v.kind = 'bank' and v.status = 'Verified') else n.id end;
-    end if;
     perform _wipe_number(r.id, 'Replaced');
   end loop;
   update locked_numbers set status = case when later then 'Scheduled' else 'Verified' end, verified_by = current_person_id(), verified_at = now(), how_confirmed = p_how where id = p_id;
   if n.person is not null and n.kind = 'bank' then
-    insert into deposit_elections (person, effective, bank_name, last4, entered_by) values (n.person, n.effective, n.bank_name, n.last4, n.entered_by);
+    insert into deposit_elections (person, effective, bank_name, last4, entered_by, entered_at) values (n.person, n.effective, n.bank_name, n.last4, n.entered_by, clock_timestamp());
   end if;
 end $$;
 -- Is this one of the numbers on file? Any that is waiting, in use or about to start.
@@ -252,9 +251,11 @@ create function _in_bank_file(p_item text) returns text language sql stable secu
   select i.file from number_file_items i join number_files f on f.id = i.file where i.item = p_item and i.returned is null and f.kind in ('Vendor payments', 'Direct deposit') order by i.id desc limit 1
 $$;
 create function _money_returned(p_item text, p_what text) returns void language sql security definer set search_path = public as $$
-  -- a file that was never uploaded sent no one's money, so everything in it can go in the next one
+  -- money that came back settles every file the item was in. A file that was never uploaded sent no one's money, so everything
+  -- in that file, and only that one, can go in the next; a file the bank returned something from was uploaded.
   update number_file_items set returned = p_what, returned_by = current_person_id(), returned_at = now()
-   where returned is null and (item = p_item or p_what = 'Never uploaded' and file = _in_bank_file(p_item))
+   where returned is null and case when p_what = 'Never uploaded' then file = _in_bank_file(p_item) and (item = p_item or not exists (select 1 from number_file_items b where b.file = _in_bank_file(p_item) and b.returned = 'Came back'))
+                                   else item = p_item end
 $$;
 
 -- p_again: empty puts in only what is not in a file yet; a reason makes the whole file over again.
@@ -353,6 +354,10 @@ begin
     '  -- Cleared on a reconciliation someone signed:', '  if p.method = ''ach'' and _in_bank_file(coalesce(p.paid_with, p.id)) is not null then
     if coalesce(p_returned, '''') not in (''Came back'', ''Never uploaded'') then
       return refuse(''finance.payment.void'', format(''%s is in bank file %s, so the vendor may already have the money. Say that the bank sent it back, or that the file was never uploaded.'', p_payment, _in_bank_file(coalesce(p.paid_with, p.id))), p_payment) || ''{"ask": "returned"}'';
+    end if;
+    if p_returned = ''Never uploaded'' and (select count(distinct x.file) from number_file_items x where x.item = coalesce(p.paid_with, p.id) and x.returned is null) > 1 then
+      perform _money_returned(coalesce(p.paid_with, p.id), p_returned);
+      return refuse(''finance.payment.void'', format(''Noted. %s is also in bank file %s, made before that one. Say what happened to that file too.'', p_payment, _in_bank_file(coalesce(p.paid_with, p.id))), p_payment) || ''{"ask": "returned"}'';
     end if;
   end if;
 
@@ -512,6 +517,9 @@ begin
       return refuse(''payroll.check.void'', format(''%s is in bank file %s, so the person may already have the money. Say that the bank sent it back, or that the file was never uploaded.'', p_paycheck, _in_bank_file(p_paycheck)), p_paycheck) || ''{"ask": "returned"}'';
     end if;
     perform _money_returned(p_paycheck, p_returned);
+    if _in_bank_file(p_paycheck) is not null then
+      return refuse(''payroll.check.void'', format(''Noted. %s is also in bank file %s, made before that one. Say what happened to that file too.'', p_paycheck, _in_bank_file(p_paycheck)), p_paycheck) || ''{"ask": "returned"}'';
+    end if;
   end if;
   update paychecks set status = ''Voided''',
     'voided: %s'', p_paycheck, trim(p_reason))', 'voided: %s'', p_paycheck, concat_ws(''; bank file: '', trim(p_reason), p_returned))'];
@@ -523,5 +531,7 @@ begin
   drop function void_paycheck(text, text);
   execute def;
 end $do$;
+
+select pg_temp.swap('payroll_person_app(uuid)', 'from deposit_elections where person = p_person order by effective desc limit 1;', 'from deposit_elections e where e.person = p_person and not _election_gone(e.person, e.last4, e.entered_at) order by e.effective desc limit 1;');
 
 select _hand_functions_to_app();

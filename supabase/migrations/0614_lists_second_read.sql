@@ -23,9 +23,9 @@ create or replace view rep_invoices with (security_invoker = true) as
          i.status, i.run, e.full_name as entered_by, p.full_name as approved_by, i.note
     from invoices i left join records v on v.id = i.vendor left join records a on a.id = i.account left join people e on e.id = i.entered_by left join people p on p.id = i.approved_by;
 
-create function bill_parts_hidden(p_invoice text) returns boolean language sql stable security definer set search_path = public as $$
-  select not (select finance_staff()) and not (select reads_all()) and exists (select 1 from invoice_accounts where invoice = p_invoice) $$;
-grant execute on function bill_parts_hidden(text) to authenticated;
+create function split_bills() returns setof text language sql stable security definer set search_path = public as $$
+  select distinct x.invoice from invoice_accounts x where current_level() between 1 and 5 and app_staff('business_office', 'projects') $$;
+grant execute on function split_bills() to authenticated;
 create view rep_invoice_accounts with (security_invoker = true) as
   with s as (select x.invoice, x.account, x.amount, i.amount as whole, i.tax, i.pay_amount, sum(x.amount) over w as total, row_number() over (w order by x.amount desc, x.account) as rn
                from invoice_accounts x join invoices i on i.id = x.invoice window w as (partition by x.invoice)),
@@ -34,7 +34,7 @@ create view rep_invoice_accounts with (security_invoker = true) as
        z as (select invoice, account, amount, tax_ + case when rn = 1 then tax - sum(tax_) over (partition by invoice) else 0 end as tax, pay_ + case when rn = 1 then pay_amount - sum(pay_) over (partition by invoice) else 0 end as pay_amount from r
              union all select invoice, null, whole - total, null, null from s where rn = 1 and whole <> total
              -- someone who can't read the parts of a bill sees it with no account, never whole on its first one
-             union all select i.id, case when bill_parts_hidden(i.id) then null else coalesce(i.account, (select o.account from purchase_orders o where o.id = i.po and not o.lined)) end, i.amount, i.tax, i.pay_amount from invoices i where not exists (select 1 from invoice_accounts x where x.invoice = i.id))
+             union all select i.id, case when not (select finance_staff() or reads_all()) and i.id in (select split_bills()) then null else coalesce(i.account, (select o.account from purchase_orders o where o.id = i.po and not o.lined)) end, i.amount, i.tax, i.pay_amount from invoices i where not exists (select 1 from invoice_accounts x where x.invoice = i.id))
   select q.id, q.invoice_no, q.invoice_date, q.received, q.vendor, q.vendor_key, z.amount, z.tax, z.pay_amount, q.po, q.category, a.key as account, a.name as account_name,
          a.data -> 'fasrg' ->> 'fund' as fund, a.data -> 'fasrg' ->> 'function' as function, a.data -> 'fasrg' ->> 'object' as object, q.status, q.run, q.entered_by, q.approved_by, q.note
     from z join rep_invoices q on q.id = z.invoice left join records a on a.id = z.account;

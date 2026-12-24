@@ -321,6 +321,8 @@ select _money_returned(:'n1', 'Never uploaded') \g /dev/null
 select t_ok(_in_bank_file(:'n1') is null and _in_bank_file(:'n2') is null, 'A file that was never uploaded sent neither of them, so both can go in the next one');
 
 -- a deposit that was to start later, replaced by one that starts now
+create function pg_temp.goes(d int) returns text language sql as $$   -- the choice that counts for pay dated in d days
+  select e.last4 from deposit_elections e where e.person = '00000000-0000-0000-0000-0000000000e6' and e.effective <= current_date + d and not _election_gone(e.person, e.last4, e.entered_at) order by e.effective desc, e.entered_at desc limit 1 $$;
 select _keep_number('person', :'E3', 'bank', null, jsonb_build_object('routing', '990000013', 'account', a), jsonb_build_object('bank_name', 'Demo Bank', 'account_type', 'checking', 'effective', e)) as id from (values ('5550007701', current_date - 30)) v(a, e) \gset e0_
 update locked_numbers set effective = current_date - 30 where id = :e0_id; select _number_verified(:e0_id, 'test') \g /dev/null
 select _keep_number('person', :'E3', 'bank', null, '{"routing":"990000013","account":"5550003333"}', '{"bank_name":"Later Bank","account_type":"checking"}') as id \gset e1_
@@ -328,7 +330,7 @@ update locked_numbers set effective = current_date + 20 where id = :e1_id; selec
 select t_ok((select status from locked_numbers where id = :e1_id) = 'Scheduled', 'An account to start in 20 days waits');
 select _keep_number('person', :'E3', 'bank', null, '{"routing":"990000013","account":"5550004444"}', '{"bank_name":"Now Bank","account_type":"checking"}') as id \gset e2_
 update locked_numbers set effective = current_date where id = :e2_id; select _number_verified(:e2_id, 'test') \g /dev/null
-select t_ok((select array_agg(last4 order by d) from (select d, (select last4 from deposit_elections where person = :'E3' and effective <= current_date + d order by effective desc, entered_at desc, ctid desc limit 1) from unnest(array[5, 25]) d) x) = array['4444', '4444'],
+select t_ok((select array_agg(last4 order by d) from (select d, pg_temp.goes(d) as last4 from unnest(array[5, 25]) d) x) = array['4444', '4444'],
             'Replaced by one that starts today, pay keeps going there after the 20 days too, and never turns into a check');
 
 -- a new tax number ending in the same four digits
@@ -349,3 +351,29 @@ select pg_temp.me(:'TESS');
 select t_ok(t_allowed(confirm_carried_invoice(:'sa')) and t_allowed(confirm_carried_invoice(:'sb')), 'Two statements that differ by a letter and an amount are two bills');
 reset role;
 select t_ok(not exists (select 1 from unnest(array['Called (713)555-0100', '713/555-0100', '1(800)555-0100', '555-0100', 'Spoke on 12.20.2026 at 10']) x where _long_number(x)), 'Phone numbers and dates as people write them are not account numbers');
+
+-- the whole file made again: which one was never uploaded
+select _in_bank_file(:'n1') is null as clear \gset
+insert into number_files (id, kind, source, name, lines, total, sha256) values ('NF-T1', 'Vendor payments', 'RUN-N', 'one', 2, 100, 'x'), ('NF-T2', 'Vendor payments', 'RUN-N', 'two', 2, 100, 'y');
+insert into number_file_items (file, item, amount) values ('NF-T1', :'n1', 40), ('NF-T1', :'n2', 60), ('NF-T2', :'n1', 40), ('NF-T2', :'n2', 60);
+update people set level = 4 where id = :'CFO';
+set role authenticated;
+select pg_temp.me(:'CFO');
+select void_payment(:'n1', 'The bank lost it', 'Never uploaded') as v \gset
+select t_ok(not t_allowed(:'v') and :'v'::jsonb ->> 'reason' like 'Noted.%also in bank file NF-T1%', 'The later file was never uploaded, but an earlier one has it too, so that one is asked about');
+reset role;
+select t_ok((select count(*) = 2 from number_file_items where file = 'NF-T1' and returned is null) and (select count(*) = 0 from number_file_items where file = 'NF-T2' and returned is null), 'and only the later file is cleared');
+
+-- a full number erased while another waits to start
+select _wipe_number(id, 'Erased') from locked_numbers where person = :'E3' and kind = 'bank' and status in ('Verified', 'Scheduled') \g /dev/null
+select _keep_number('person', :'E3', 'bank', null, '{"routing":"990000013","account":"5550005555"}', '{"bank_name":"After Bank","account_type":"checking"}') as id \gset e3_
+update locked_numbers set effective = current_date where id = :e3_id; select _number_verified(:e3_id, 'test') \g /dev/null
+select t_ok((select array_agg(pg_temp.goes(d) order by d) from unnest(array[5, 25]) d) = array['5555', '5555'], 'After an erased account is replaced, pay goes to the new one on both sides of the old start date');
+-- a four-digit choice made since stays the one that counts
+select _keep_number('person', :'E3', 'bank', null, '{"routing":"990000013","account":"5550006666"}', '{"bank_name":"Later Bank","account_type":"checking"}') as id \gset e4_
+update locked_numbers set effective = current_date + 40 where id = :e4_id; select _number_verified(:e4_id, 'test') \g /dev/null
+insert into deposit_elections (person, effective, bank_name, last4, entered_by, entered_at) values (:'E3', current_date + 1, 'Other Bank', '8888', :'PAT', clock_timestamp());
+select _keep_number('person', :'E3', 'bank', null, '{"routing":"990000013","account":"5550007777"}', '{"bank_name":"Later Still","account_type":"checking"}') as id \gset e5_
+update locked_numbers set effective = current_date + 60 where id = :e5_id; select _number_verified(:e5_id, 'test') \g /dev/null
+select t_ok((select array_agg(pg_temp.goes(d) order by d) from unnest(array[5, 45, 65]) d) = array['8888', '8888', '7777'], 'A waiting account replaced by a later one gives way to the choice made since, not to an older account');
+select t_ok(_long_number('90 - 123-4567') and _long_number('12345, 555-0100'), 'Digits before a phone-shaped number make it a long number again');
