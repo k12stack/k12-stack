@@ -76,8 +76,7 @@ The owner, 2026-12-24: remember the Supabase restrictions and work around them. 
 - While every visitor has a private copy of the demo, each copy carries the 1.6 MB. The one shared demo (0730) keeps two
   copies, so it is best merged first.
 
-## Going live, each on the owner's yes
-1. Merge, and apply 0760 to 0763.
-2. Deploy the `routing-worker` function: the loader calls it. It was not deployed before this.
-3. Load the demo seeds once more, so the demo has its made-up roads and addresses.
-4. Run `prove.py` on a Texas county, and drive a few routes, before a district relies on a distance.
+## Going live
+Each step waits for the owner's own yes: `2026-12-24-transportation-real-roads-release.md` lists them in order, with what each changes and
+deletes. The wiki's text is written and held in `2026-12-24-transportation-real-roads-wiki.md`. Before a district relies on a distance, run
+`prove.py` on Texas roads and drive a few routes.
