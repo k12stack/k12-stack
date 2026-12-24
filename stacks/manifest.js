@@ -80,36 +80,9 @@ export default {
     "name": "Core Stack",
     "tag": "The foundation",
     "blurb": "One district-owned framework under every stack: people and accounts, the org chart, job titles, approval paths, settings, bulk import, the event bus and a hash-chained audit log.",
-    "modules": [
-      "People",
-      "Org chart",
-      "Approval paths",
-      "Settings",
-      "Import",
-      "Signatures",
-      "Audit"
-    ],
+    "modules": ["People", "Org chart", "Approval paths", "Settings", "Import", "Signatures", "Audit"],
     "menus": {
-      "default": [
-        "Overview",
-        "People",
-        "Org chart",
-        "Job titles",
-        "Approval paths",
-        "Settings",
-        "Sign-in",
-        "Security",
-        "Backups",
-        "Reporting",
-        "Stacks",
-        "Access",
-        "Integrations",
-        "Connections",
-        "Portals",
-        "Signatures",
-        "Import",
-        "Audit"
-      ]
+      "default": ["Overview", "People", "Org chart", "Job titles", "Approval paths", "Settings", "Sign-in", "Security", "Backups", "Reporting", "Stacks", "Access", "Integrations", "Connections", "Outside tools", "Portals", "Signatures", "Import", "Audit"]
     },
     "demoRoles": [
       "System Architect"
@@ -134,11 +107,8 @@ export default {
         "from": "app/pages/campus.js",
         "export": "integrationsPage"
       },
-      {
-        "view": "Connections",
-        "from": "app/pages/connections.js",
-        "export": "connectionsCore"
-      }
+      { "view": "Connections", "from": "app/pages/connections.js", "export": "connectionsCore" },
+      { "view": "Outside tools", "from": "app/pages/connections.js", "export": "outsideCore" }
     ],
     "settingsCategories": [
       "AI",
@@ -745,9 +715,9 @@ export default {
       "sort": 26,
       "defaultChief": "cao",
       "inCatalog": true,
-      "modules": ["My classes", "Course pages", "Master courses", "Easy for everyone", "Family messages", "Class notices", "Gradebook", "Grade work", "Quizzes", "District tests", "Rubrics", "Grading alerts", "Falling behind", "Progress notices", "Eligibility", "Library", "TEKS coverage", "Class tools", "Rosters", "Connections", "Campus"],
+      "modules": ["My classes", "Course pages", "Master courses", "Easy for everyone", "Family messages", "Class notices", "Gradebook", "Grade work", "Quizzes", "District tests", "Rubrics", "Grading alerts", "Falling behind", "Progress notices", "Eligibility", "Library", "TEKS coverage", "Class tools", "Outside tools", "Live class", "Rosters", "Connections", "Campus"],
       "menus": {
-        "default": ["My classes", "Course pages", "Master courses", "Easy for everyone", "Family messages", "Class notices", "Gradebook", "Grade work", "Quizzes", "District tests", "Rubrics", "Grading alerts", "Falling behind", "Progress notices", "Library", "Campus", "Notice tracker", "Eligibility", "TEKS coverage", "Material reviews", "Class tools", "Rosters", "Connections", "TEKS", "Courses", "Settings", "Import"]
+        "default": ["My classes", "Course pages", "Master courses", "Easy for everyone", "Family messages", "Class notices", "Gradebook", "Grade work", "Quizzes", "District tests", "Rubrics", "Grading alerts", "Falling behind", "Progress notices", "Library", "Campus", "Notice tracker", "Eligibility", "TEKS coverage", "Material reviews", "Class tools", "Outside tools", "Live class", "Rosters", "Connections", "TEKS", "Courses", "Settings", "Import"]
       },
       "menuNeeds": {
         "Campus": "learning.campus.view",
@@ -764,7 +734,7 @@ export default {
           "learning.content.manage",
           "learning.library.approve"
         ],
-        "Class tools": "learning.class.teach",
+        "Class tools": "learning.class.teach", "Live class": "learning.class.teach", "Outside tools": ["learning.class.teach", "learning.content.manage"],
         "Family messages": ["learning.class.teach", "learning.campus.view"],
         "Easy for everyone": ["learning.class.teach", "learning.campus.view", "learning.content.manage"],
         "Falling behind": ["learning.class.teach", "learning.campus.view"],
@@ -783,7 +753,7 @@ export default {
       "dbModules": ["learning"],
       "pages": ["app/pages/learning.js", "app/pages/connections.js", "app/pages/classroom.js", "app/pages/quizzes.js", "app/pages/family-messages.js", "app/pages/district-curriculum.js", "app/pages/easy-for-everyone.js", "app/pages/falling-behind.js", "app/pages/class-notices.js"],
       "mounts": [],
-      "seeds": ["demo_learning.sql", "demo_classroom.sql", "demo_everyday_grading.sql", "demo_district_tests.sql", "demo_accessible_spanish.sql", "demo_groups_and_behind.sql", "demo_class_notices.sql"],
+      "seeds": ["demo_learning.sql", "demo_classroom.sql", "demo_everyday_grading.sql", "demo_district_tests.sql", "demo_accessible_spanish.sql", "demo_groups_and_behind.sql", "demo_class_notices.sql", "demo_outside_tools.sql"],
       "demoRoles": ["Teacher", "Principal", "Academic chief"],
       "tryThis": "As the Teacher, open Grading alerts: work waiting more than a week shows up before a parent asks."
     },

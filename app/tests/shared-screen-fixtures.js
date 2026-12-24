@@ -6001,6 +6001,58 @@ export const SCREENS = {
    }
   ]
  },
+ "learning/Live class": {
+  "ref": "0938c07b-bcfa-4398-ba9b-ad86f88cf2f3",
+  "note": "Not connected in this demo.",
+  "pick": {
+   "ref": "0938c07b-bcfa-4398-ba9b-ad86f88cf2f3",
+   "label": "Class",
+   "options": [
+    {
+     "label": "Math, Grade 3 (period 1)",
+     "value": "0938c07b-bcfa-4398-ba9b-ad86f88cf2f3"
+    },
+    {
+     "label": "Reading, Grade 3 (period 2)",
+     "value": "19b9eaa3-70cb-4422-b69e-d3f8ec23652b"
+    }
+   ]
+  },
+  "intro": "Put a video meeting on your class. Students see Join from ten minutes before it starts until it ends.",
+  "stack": "learning",
+  "title": "Live class",
+  "screen": "Live class",
+  "actions": [],
+  "allowed": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "0e695000-0000-0000-0000-000000000001",
+      "title": "Math help by video",
+      "detail": "Wed, Jan 6, 10:00 AM, 30 minutes. Every week until Fri, Apr 23. On Zoom.",
+      "actions": [
+       {
+        "id": "stop",
+        "args": {
+         "p_id": "0e695000-0000-0000-0000-000000000001"
+        },
+        "call": "stop_class_meeting",
+        "done": "Taken off.",
+        "label": "Take it off",
+        "style": "destructive",
+        "fields": [],
+        "confirm": "Take this meeting off the class? The room itself stays open in the service until you close it there."
+       }
+      ]
+     }
+    ],
+    "empty": "No meeting is planned for this class.",
+    "title": "Meetings",
+    "footer": "The address never goes in a notice or an email, and families don't get it. K12 Stack doesn't note who joined, and there is no recording here."
+   }
+  ]
+ },
  "learning/Master courses": {
   "ref": null,
   "intro": "A course built once, that classes follow. When you change it, press Send the changes and every class gets them.",
@@ -6111,6 +6163,770 @@ export const SCREENS = {
     ],
     "empty": "No master course yet.",
     "title": "Master courses"
+   }
+  ]
+ },
+ "learning/Outside tools": {
+  "ref": null,
+  "note": "Not connected in this demo.",
+  "intro": "Learning tools from other companies that open from a class. Each gets as little as it can, and nobody sends a name unless policy says so.",
+  "stack": "learning",
+  "tiles": [
+   {
+    "label": "Open to classes",
+    "value": "2"
+   },
+   {
+    "tone": "warn",
+    "label": "Waiting for approval",
+    "value": "1"
+   },
+   {
+    "tone": "warn",
+    "label": "Contracts ending soon",
+    "value": "2"
+   },
+   {
+    "tone": "warn",
+    "label": "Asked for",
+    "value": "1"
+   }
+  ],
+  "title": "Outside tools",
+  "screen": "Outside tools",
+  "actions": [],
+  "allowed": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "0e694000-0000-0000-0000-000000000002",
+      "tone": "warn",
+      "facts": [
+       [
+        "What it gets",
+        "A made-up code for each person, whether they are a teacher or a student, and the name of the class. No student's name. No email address. It sends back scores, which wait for the teacher."
+       ],
+       [
+        "What its maker says it collects",
+        "Which pages a device tried to open during a test (made up for the demo)."
+       ],
+       [
+        "For",
+        "Every grade, every campus"
+       ],
+       [
+        "Students",
+        "Can't open it"
+       ],
+       [
+        "Contract",
+        "None on file"
+       ],
+       [
+        "Its last day",
+        "Not on file"
+       ],
+       [
+        "Approved",
+        "Not yet"
+       ],
+       [
+        "Last opened",
+        "Never"
+       ],
+       [
+        "Classes that have it",
+        "0"
+       ]
+      ],
+      "title": "Quiet Test (synthetic)",
+      "detail": "Demo vendor · Locked-down tests · Every grade, every campus",
+      "status": "Waiting for approval",
+      "actions": [
+       {
+        "id": "approve",
+        "args": {
+         "p_id": "0e694000-0000-0000-0000-000000000002",
+         "p_campuses": []
+        },
+        "call": "approve_lti_tool",
+        "done": "Approved.",
+        "intro": "A made-up code for each person, whether they are a teacher or a student, and the name of the class. No student's name. No email address. It sends back scores, which wait for the teacher. With every campus on No, it is for every campus.",
+        "label": "Approve it",
+        "style": "primary",
+        "title": "Approve Quiet Test (synthetic)",
+        "fields": [
+         {
+          "as": "bool",
+          "arg": "p_students",
+          "help": "Only with the district's contract on file (TEC §32.153(d)).",
+          "kind": "yesno",
+          "name": "p_students",
+          "label": "Students can open it",
+          "value": "No",
+          "required": true
+         },
+         {
+          "arg": "p_contract",
+          "kind": "choice",
+          "name": "p_contract",
+          "none": "Not in Purchasing's list",
+          "label": "Contract",
+          "options": [
+           {
+            "label": "Architect, Lakeview Middle addition, to Nov 23, 2028",
+            "value": "3e780d22-239a-4ea3-bcaf-1b1a94277144"
+           },
+           {
+            "label": "CMAR GMP, Riverbend renovation, to Aug 15, 2028",
+            "value": "7aedefd1-2229-4c61-a3e7-556ef2ae1495"
+           },
+           {
+            "label": "Classroom and office supplies, to Jan 28, 2028",
+            "value": "b7ea5e2d-0e59-4819-917b-f470670e9cec"
+           },
+           {
+            "label": "Custodial chemicals and paper, to Jun 6, 2028",
+            "value": "1a4ae947-40ab-4ea4-8e81-b99313da8d31"
+           },
+           {
+            "label": "Electrical services, on call, to Jan 28, 2027",
+            "value": "9bb02d82-fa21-41a0-9699-1725a8fd2e8a"
+           },
+           {
+            "label": "HVAC parts and filters, to Feb 27, 2028",
+            "value": "5e5da74f-8c10-4808-af64-4605db093afc"
+           },
+           {
+            "label": "Technology accessories and peripherals (DIR) (demo), to Jul 9, 2027",
+            "value": "42330a0c-7d89-4a9e-9c88-566a0b3f9708"
+           }
+          ],
+          "required": false
+         },
+         {
+          "arg": "p_paper",
+          "kind": "text",
+          "name": "p_paper",
+          "label": "What the contract is called, if it isn't in the list",
+          "required": false
+         },
+         {
+          "arg": "p_ends",
+          "kind": "date",
+          "name": "p_ends",
+          "label": "Its last day, if it isn't in the list",
+          "required": false
+         },
+         {
+          "as": "list",
+          "arg": "p_grades",
+          "help": "Like 6, 7, 8. Leave it empty for every grade.",
+          "kind": "text",
+          "name": "p_grades",
+          "blank": "omit",
+          "label": "Grades",
+          "value": "",
+          "required": false
+         },
+         {
+          "as": "flag",
+          "arg": "p_campuses",
+          "item": "42c617e5-fcd5-404d-9e12-9cf4e765ff51",
+          "kind": "yesno",
+          "name": "campus_42c617e5-fcd5-404d-9e12-9cf4e765ff51",
+          "label": "Cypress Creek Elementary (demo)",
+          "value": "No",
+          "required": false
+         },
+         {
+          "as": "flag",
+          "arg": "p_campuses",
+          "item": "f1b8a90e-a0ff-4eaf-b00d-ec203579aa76",
+          "kind": "yesno",
+          "name": "campus_f1b8a90e-a0ff-4eaf-b00d-ec203579aa76",
+          "label": "Founders High (demo)",
+          "value": "No",
+          "required": false
+         },
+         {
+          "as": "flag",
+          "arg": "p_campuses",
+          "item": "2c40e8f1-6d43-4ccc-b926-df5e352b4d30",
+          "kind": "yesno",
+          "name": "campus_2c40e8f1-6d43-4ccc-b926-df5e352b4d30",
+          "label": "Lakeview Middle (demo)",
+          "value": "No",
+          "required": false
+         },
+         {
+          "as": "flag",
+          "arg": "p_campuses",
+          "item": "560a45a9-0ee0-4768-a4fc-9ffff193ad5a",
+          "kind": "yesno",
+          "name": "campus_560a45a9-0ee0-4768-a4fc-9ffff193ad5a",
+          "label": "Riverbend Elementary (demo)",
+          "value": "No",
+          "required": false
+         }
+        ],
+        "submit": "Approve it"
+       },
+       {
+        "id": "stop",
+        "args": {
+         "p_id": "0e694000-0000-0000-0000-000000000002"
+        },
+        "call": "stop_lti_tool",
+        "done": "Stopped.",
+        "label": "Stop it now",
+        "style": "destructive",
+        "fields": [],
+        "confirm": "Stop Quiet Test (synthetic) for everyone? It can't be opened again until the System Architect starts it and the curriculum office approves it. Scores already in the gradebook stay."
+       },
+       {
+        "id": "delete",
+        "args": {
+         "p_tool": "0e694000-0000-0000-0000-000000000002"
+        },
+        "call": "request_lti_deletion",
+        "done": "Written down. Due {due_on}.",
+        "intro": "This writes down the request and its due day. Send it to the maker yourself, then record their answer. 60 days unless the contract says otherwise (TEC §32.156).",
+        "label": "Ask its maker to delete student data",
+        "fields": [
+         {
+          "as": "int",
+          "arg": "p_days",
+          "kind": "number",
+          "name": "p_days",
+          "label": "Days the contract allows",
+          "value": "60",
+          "required": true
+         },
+         {
+          "arg": "p_note",
+          "kind": "long",
+          "name": "p_note",
+          "label": "Note",
+          "required": false
+         }
+        ],
+        "submit": "Write it down"
+       }
+      ]
+     },
+     {
+      "id": "4f841302-44be-48c8-b1e1-34c9fb130692",
+      "tone": "warn",
+      "facts": [
+       [
+        "What it gets",
+        "A made-up code for each person, whether they are a teacher or a student, and the name of the class. No student's name. No email address. It can ask for the class list, by those codes. It sends back scores, which wait for the teacher."
+       ],
+       [
+        "What its maker says it collects",
+        "How fast and how well a student reads aloud, and when they practiced (made up for the demo)."
+       ],
+       [
+        "For",
+        "Grades 2, 3, 4, every campus"
+       ],
+       [
+        "Students",
+        "Can open it"
+       ],
+       [
+        "Contract",
+        "Demo agreement (synthetic), TEC §32.153(d)"
+       ],
+       [
+        "Its last day",
+        "Thu, Jan 14"
+       ],
+       [
+        "Approved",
+        "Dr. Alicia Grant (synthetic), Sun, Oct 25"
+       ],
+       [
+        "Last opened",
+        "Never"
+       ],
+       [
+        "Classes that have it",
+        "1"
+       ]
+      ],
+      "title": "Fluency Lab (synthetic)",
+      "detail": "Demo vendor · Learning · Grades 2, 3, 4, every campus",
+      "status": "Contract ends soon",
+      "actions": [
+       {
+        "id": "approve",
+        "args": {
+         "p_id": "4f841302-44be-48c8-b1e1-34c9fb130692",
+         "p_campuses": []
+        },
+        "call": "approve_lti_tool",
+        "done": "Approved.",
+        "intro": "A made-up code for each person, whether they are a teacher or a student, and the name of the class. No student's name. No email address. It can ask for the class list, by those codes. It sends back scores, which wait for the teacher. With every campus on No, it is for every campus.",
+        "label": "Change who it is for",
+        "style": "primary",
+        "title": "Approve Fluency Lab (synthetic)",
+        "fields": [
+         {
+          "as": "bool",
+          "arg": "p_students",
+          "help": "Only with the district's contract on file (TEC §32.153(d)).",
+          "kind": "yesno",
+          "name": "p_students",
+          "label": "Students can open it",
+          "value": "Yes",
+          "required": true
+         },
+         {
+          "arg": "p_contract",
+          "kind": "choice",
+          "name": "p_contract",
+          "none": "Not in Purchasing's list",
+          "label": "Contract",
+          "options": [
+           {
+            "label": "Architect, Lakeview Middle addition, to Nov 23, 2028",
+            "value": "3e780d22-239a-4ea3-bcaf-1b1a94277144"
+           },
+           {
+            "label": "CMAR GMP, Riverbend renovation, to Aug 15, 2028",
+            "value": "7aedefd1-2229-4c61-a3e7-556ef2ae1495"
+           },
+           {
+            "label": "Classroom and office supplies, to Jan 28, 2028",
+            "value": "b7ea5e2d-0e59-4819-917b-f470670e9cec"
+           },
+           {
+            "label": "Custodial chemicals and paper, to Jun 6, 2028",
+            "value": "1a4ae947-40ab-4ea4-8e81-b99313da8d31"
+           },
+           {
+            "label": "Electrical services, on call, to Jan 28, 2027",
+            "value": "9bb02d82-fa21-41a0-9699-1725a8fd2e8a"
+           },
+           {
+            "label": "HVAC parts and filters, to Feb 27, 2028",
+            "value": "5e5da74f-8c10-4808-af64-4605db093afc"
+           },
+           {
+            "label": "Technology accessories and peripherals (DIR) (demo), to Jul 9, 2027",
+            "value": "42330a0c-7d89-4a9e-9c88-566a0b3f9708"
+           }
+          ],
+          "required": false
+         },
+         {
+          "arg": "p_paper",
+          "kind": "text",
+          "name": "p_paper",
+          "label": "What the contract is called, if it isn't in the list",
+          "value": "Demo agreement (synthetic), TEC §32.153(d)",
+          "required": false
+         },
+         {
+          "arg": "p_ends",
+          "kind": "date",
+          "name": "p_ends",
+          "label": "Its last day, if it isn't in the list",
+          "value": "2027-01-14",
+          "required": false
+         },
+         {
+          "as": "list",
+          "arg": "p_grades",
+          "help": "Like 6, 7, 8. Leave it empty for every grade.",
+          "kind": "text",
+          "name": "p_grades",
+          "blank": "omit",
+          "label": "Grades",
+          "value": "2, 3, 4",
+          "required": false
+         },
+         {
+          "as": "flag",
+          "arg": "p_campuses",
+          "item": "42c617e5-fcd5-404d-9e12-9cf4e765ff51",
+          "kind": "yesno",
+          "name": "campus_42c617e5-fcd5-404d-9e12-9cf4e765ff51",
+          "label": "Cypress Creek Elementary (demo)",
+          "value": "No",
+          "required": false
+         },
+         {
+          "as": "flag",
+          "arg": "p_campuses",
+          "item": "f1b8a90e-a0ff-4eaf-b00d-ec203579aa76",
+          "kind": "yesno",
+          "name": "campus_f1b8a90e-a0ff-4eaf-b00d-ec203579aa76",
+          "label": "Founders High (demo)",
+          "value": "No",
+          "required": false
+         },
+         {
+          "as": "flag",
+          "arg": "p_campuses",
+          "item": "2c40e8f1-6d43-4ccc-b926-df5e352b4d30",
+          "kind": "yesno",
+          "name": "campus_2c40e8f1-6d43-4ccc-b926-df5e352b4d30",
+          "label": "Lakeview Middle (demo)",
+          "value": "No",
+          "required": false
+         },
+         {
+          "as": "flag",
+          "arg": "p_campuses",
+          "item": "560a45a9-0ee0-4768-a4fc-9ffff193ad5a",
+          "kind": "yesno",
+          "name": "campus_560a45a9-0ee0-4768-a4fc-9ffff193ad5a",
+          "label": "Riverbend Elementary (demo)",
+          "value": "No",
+          "required": false
+         }
+        ],
+        "submit": "Approve it"
+       },
+       {
+        "id": "stop",
+        "args": {
+         "p_id": "4f841302-44be-48c8-b1e1-34c9fb130692"
+        },
+        "call": "stop_lti_tool",
+        "done": "Stopped.",
+        "label": "Stop it now",
+        "style": "destructive",
+        "fields": [],
+        "confirm": "Stop Fluency Lab (synthetic) for everyone? It can't be opened again until the System Architect starts it and the curriculum office approves it. Scores already in the gradebook stay."
+       },
+       {
+        "id": "delete",
+        "args": {
+         "p_tool": "4f841302-44be-48c8-b1e1-34c9fb130692"
+        },
+        "call": "request_lti_deletion",
+        "done": "Written down. Due {due_on}.",
+        "intro": "This writes down the request and its due day. Send it to the maker yourself, then record their answer. 60 days unless the contract says otherwise (TEC §32.156).",
+        "label": "Ask its maker to delete student data",
+        "fields": [
+         {
+          "as": "int",
+          "arg": "p_days",
+          "kind": "number",
+          "name": "p_days",
+          "label": "Days the contract allows",
+          "value": "60",
+          "required": true
+         },
+         {
+          "arg": "p_note",
+          "kind": "long",
+          "name": "p_note",
+          "label": "Note",
+          "required": false
+         }
+        ],
+        "submit": "Write it down"
+       }
+      ]
+     },
+     {
+      "id": "0e694000-0000-0000-0000-000000000003",
+      "tone": "bad",
+      "facts": [
+       [
+        "What it gets",
+        "A made-up code for each person, whether they are a teacher or a student, and the name of the class. No student's name. No email address. It sends back no scores."
+       ],
+       [
+        "What its maker says it collects",
+        "Nobody has written it down."
+       ],
+       [
+        "For",
+        "Every grade, every campus"
+       ],
+       [
+        "Students",
+        "Can open it"
+       ],
+       [
+        "Contract",
+        "Demo agreement (synthetic)"
+       ],
+       [
+        "Its last day",
+        "Tue, Dec 15"
+       ],
+       [
+        "Approved",
+        "Dr. Alicia Grant (synthetic), Fri, Feb 27"
+       ],
+       [
+        "Last opened",
+        "Never"
+       ],
+       [
+        "Classes that have it",
+        "0"
+       ]
+      ],
+      "title": "Number Garden (synthetic)",
+      "detail": "Demo vendor · Learning · Every grade, every campus",
+      "status": "Contract ended",
+      "actions": [
+       {
+        "id": "approve",
+        "args": {
+         "p_id": "0e694000-0000-0000-0000-000000000003",
+         "p_campuses": []
+        },
+        "call": "approve_lti_tool",
+        "done": "Approved.",
+        "intro": "A made-up code for each person, whether they are a teacher or a student, and the name of the class. No student's name. No email address. It sends back no scores. With every campus on No, it is for every campus.",
+        "label": "Change who it is for",
+        "style": "primary",
+        "title": "Approve Number Garden (synthetic)",
+        "fields": [
+         {
+          "as": "bool",
+          "arg": "p_students",
+          "help": "Only with the district's contract on file (TEC §32.153(d)).",
+          "kind": "yesno",
+          "name": "p_students",
+          "label": "Students can open it",
+          "value": "Yes",
+          "required": true
+         },
+         {
+          "arg": "p_contract",
+          "kind": "choice",
+          "name": "p_contract",
+          "none": "Not in Purchasing's list",
+          "label": "Contract",
+          "options": [
+           {
+            "label": "Architect, Lakeview Middle addition, to Nov 23, 2028",
+            "value": "3e780d22-239a-4ea3-bcaf-1b1a94277144"
+           },
+           {
+            "label": "CMAR GMP, Riverbend renovation, to Aug 15, 2028",
+            "value": "7aedefd1-2229-4c61-a3e7-556ef2ae1495"
+           },
+           {
+            "label": "Classroom and office supplies, to Jan 28, 2028",
+            "value": "b7ea5e2d-0e59-4819-917b-f470670e9cec"
+           },
+           {
+            "label": "Custodial chemicals and paper, to Jun 6, 2028",
+            "value": "1a4ae947-40ab-4ea4-8e81-b99313da8d31"
+           },
+           {
+            "label": "Electrical services, on call, to Jan 28, 2027",
+            "value": "9bb02d82-fa21-41a0-9699-1725a8fd2e8a"
+           },
+           {
+            "label": "HVAC parts and filters, to Feb 27, 2028",
+            "value": "5e5da74f-8c10-4808-af64-4605db093afc"
+           },
+           {
+            "label": "Technology accessories and peripherals (DIR) (demo), to Jul 9, 2027",
+            "value": "42330a0c-7d89-4a9e-9c88-566a0b3f9708"
+           }
+          ],
+          "required": false
+         },
+         {
+          "arg": "p_paper",
+          "kind": "text",
+          "name": "p_paper",
+          "label": "What the contract is called, if it isn't in the list",
+          "value": "Demo agreement (synthetic)",
+          "required": false
+         },
+         {
+          "arg": "p_ends",
+          "kind": "date",
+          "name": "p_ends",
+          "label": "Its last day, if it isn't in the list",
+          "value": "2026-12-15",
+          "required": false
+         },
+         {
+          "as": "list",
+          "arg": "p_grades",
+          "help": "Like 6, 7, 8. Leave it empty for every grade.",
+          "kind": "text",
+          "name": "p_grades",
+          "blank": "omit",
+          "label": "Grades",
+          "value": "",
+          "required": false
+         },
+         {
+          "as": "flag",
+          "arg": "p_campuses",
+          "item": "42c617e5-fcd5-404d-9e12-9cf4e765ff51",
+          "kind": "yesno",
+          "name": "campus_42c617e5-fcd5-404d-9e12-9cf4e765ff51",
+          "label": "Cypress Creek Elementary (demo)",
+          "value": "No",
+          "required": false
+         },
+         {
+          "as": "flag",
+          "arg": "p_campuses",
+          "item": "f1b8a90e-a0ff-4eaf-b00d-ec203579aa76",
+          "kind": "yesno",
+          "name": "campus_f1b8a90e-a0ff-4eaf-b00d-ec203579aa76",
+          "label": "Founders High (demo)",
+          "value": "No",
+          "required": false
+         },
+         {
+          "as": "flag",
+          "arg": "p_campuses",
+          "item": "2c40e8f1-6d43-4ccc-b926-df5e352b4d30",
+          "kind": "yesno",
+          "name": "campus_2c40e8f1-6d43-4ccc-b926-df5e352b4d30",
+          "label": "Lakeview Middle (demo)",
+          "value": "No",
+          "required": false
+         },
+         {
+          "as": "flag",
+          "arg": "p_campuses",
+          "item": "560a45a9-0ee0-4768-a4fc-9ffff193ad5a",
+          "kind": "yesno",
+          "name": "campus_560a45a9-0ee0-4768-a4fc-9ffff193ad5a",
+          "label": "Riverbend Elementary (demo)",
+          "value": "No",
+          "required": false
+         }
+        ],
+        "submit": "Approve it"
+       },
+       {
+        "id": "stop",
+        "args": {
+         "p_id": "0e694000-0000-0000-0000-000000000003"
+        },
+        "call": "stop_lti_tool",
+        "done": "Stopped.",
+        "label": "Stop it now",
+        "style": "destructive",
+        "fields": [],
+        "confirm": "Stop Number Garden (synthetic) for everyone? It can't be opened again until the System Architect starts it and the curriculum office approves it. Scores already in the gradebook stay."
+       },
+       {
+        "id": "delete",
+        "args": {
+         "p_tool": "0e694000-0000-0000-0000-000000000003"
+        },
+        "call": "request_lti_deletion",
+        "done": "Written down. Due {due_on}.",
+        "intro": "This writes down the request and its due day. Send it to the maker yourself, then record their answer. 60 days unless the contract says otherwise (TEC §32.156).",
+        "label": "Ask its maker to delete student data",
+        "fields": [
+         {
+          "as": "int",
+          "arg": "p_days",
+          "kind": "number",
+          "name": "p_days",
+          "label": "Days the contract allows",
+          "value": "60",
+          "required": true
+         },
+         {
+          "arg": "p_note",
+          "kind": "long",
+          "name": "p_note",
+          "label": "Note",
+          "required": false
+         }
+        ],
+        "submit": "Write it down"
+       }
+      ]
+     }
+    ],
+    "empty": "No tool is registered.",
+    "title": "Tools",
+    "footer": "The System Architect registers a tool. The curriculum office approves it. A tool stops for students once the last day of its contract has passed."
+   },
+   {
+    "rows": [
+     {
+      "id": "0e694100-0000-0000-0000-000000000001",
+      "body": "My third graders would record themselves reading the stories they write.",
+      "link": "https://story.demo.example",
+      "tone": "warn",
+      "facts": [],
+      "title": "Story Maker (synthetic)",
+      "detail": "Demo Teacher · Tue, Dec 22",
+      "status": "Needs an answer",
+      "actions": [
+       {
+        "id": "answer",
+        "args": {
+         "p_id": "0e694100-0000-0000-0000-000000000001"
+        },
+        "call": "answer_tool_request",
+        "done": "Answered.",
+        "label": "Answer",
+        "fields": [
+         {
+          "arg": "p_status",
+          "kind": "choice",
+          "name": "p_status",
+          "label": "Your answer",
+          "options": [
+           {
+            "label": "We are looking at it",
+            "value": "looking"
+           },
+           {
+            "label": "No",
+            "value": "declined"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_answer",
+          "kind": "long",
+          "name": "p_answer",
+          "label": "A line back to the teacher",
+          "required": true
+         }
+        ],
+        "submit": "Send the answer"
+       }
+      ],
+      "link_label": "Its website"
+     },
+     {
+      "id": "0e694100-0000-0000-0000-000000000002",
+      "body": "A fast check at the end of a lesson.",
+      "facts": [
+       [
+        "Answer",
+        "It asks students for their own email address. Quizzes here do the same job without that."
+       ]
+      ],
+      "title": "Quick Polls (synthetic)",
+      "detail": "Demo Teacher · Sat, Nov 14",
+      "status": "No",
+      "link_label": "Its website"
+     }
+    ],
+    "empty": "Nobody has asked for one.",
+    "title": "Asked for by teachers"
    }
   ]
  },

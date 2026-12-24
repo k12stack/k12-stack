@@ -31,7 +31,12 @@ const says = f => !f.words ? '' : f.words.length > 200 ? `<details class="fwords
 export const fileList = (files, { remove = false } = {}) => (files || []).length ? `<ul class="cfiles">${files.map(f => `<li><button type="button" class="linkbtn" data-file="${esc(f.id)}">${esc(f.name)}</button>
   <span class="small muted">${ICON[f.ext] || esc(f.ext || '')} · ${size(f.bytes)}</span>${remove ? ` <button type="button" class="linkbtn small" data-nofile="${esc(f.id)}" aria-label="Remove ${esc(f.name)}">Remove</button>` : ''}${says(f)}</li>`).join('')}</ul>` : '';
 export const linkList = (links, { remove = false } = {}) => (links || []).length ? `<ul class="cfiles">${links.map((l, i) => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label || l.url)}</a>
-  <span class="small muted">Link</span>${remove ? ` <button type="button" class="linkbtn small" data-nolink="${i}" aria-label="Remove ${esc(l.label || l.url)}">Remove</button>` : ''}</li>`).join('')}</ul>` : '';
+  <span class="small muted">${l.captions ? 'Video, with captions' : 'Link'}</span>${l.play && !remove ? ` <button type="button" class="ghost sm" data-play="${esc(l.play)}" aria-label="Play here: ${esc(l.label || l.url)}">Play here</button><span class="small muted">It plays from ${esc(l.from || 'another site')}.</span>` : ''}${remove ? ` <button type="button" class="linkbtn small" data-nolink="${i}" aria-label="Remove ${esc(l.label || l.url)}">Remove</button>` : ''}</li>`).join('')}</ul>` : '';
+
+// A video from a service the district switched on (0695). Nothing is asked of that service until someone presses Play.
+const PLAYERS = /^https:\/\/(www\.youtube-nocookie\.com\/embed\/|player\.vimeo\.com\/video\/)[\w-]+(\?dnt=1)?$/;
+if (typeof document !== 'undefined') document.addEventListener('click', e => { const b = e.target.closest?.('[data-play]'); if (!b || !PLAYERS.test(b.dataset.play)) return;
+  const f = document.createElement('iframe'); f.className = 'cvideo'; f.src = b.dataset.play; f.title = b.getAttribute('aria-label').replace(/^[^:]*: /, ''); f.allow = 'fullscreen; encrypted-media; picture-in-picture'; f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin'; b.closest('li').append(f); b.remove(); f.focus(); });
 
 /** Open a file in a new tab. The tab opens first, because a browser only allows one on the click itself. */
 export async function openFile(f) {

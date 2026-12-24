@@ -829,7 +829,8 @@ begin
 end $$;
 create function learning_outside_tools_screen(p_args jsonb) returns jsonb language sql stable security definer set search_path = public as $$ select _outside_tools_body(p_args ->> 'ref') $$;
 select _register_provider('screen', 'learning.outside_tools', 'learning', 'learning_outside_tools_screen(jsonb)', 'learning/Outside tools');
-insert into app_menu_screens (stack, screen, needs) values ('learning', 'Outside tools', array['cap:learning.class.teach', 'cap:learning.content.manage']::text[]);
+insert into app_menu_screens (stack, screen, needs) values
+  ('learning', 'Outside tools', array['cap:learning.class.teach', 'cap:learning.content.manage']::text[]);
 select _register_app_screen('learning', 'Outside tools', 'Teaching and Learning', 'Outside tools', 'app.connected.to.app.below.fill', '_app_menu_may(text,text)', 111);
 -- The System Architect works in Core, on the website and the phone
 select _register_app_screen('core', 'Outside tools', 'Core', 'Outside tools', 'app.connected.to.app.below.fill', '_core_lists_may()', 70);

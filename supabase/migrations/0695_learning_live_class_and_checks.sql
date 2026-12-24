@@ -172,8 +172,9 @@ begin
     'sections', jsonb_build_array(_gc_sec('Meetings', rows_, 'No meeting is planned for this class.', '{"footer":"The address never goes in a notice or an email, and families don''t get it. K12 Stack doesn''t note who joined, and there is no recording here."}'))));
 end $$;
 select _register_provider('screen', 'learning.live_class', 'learning', 'learning_live_class_screen(jsonb)', 'learning/Live class');
-insert into app_menu_screens (stack, screen, needs) values ('learning', 'Live class', array['cap:learning.class.teach']::text[]);
-select _register_app_screen('learning', 'Live class', 'Teaching and Learning', 'Live class', 'video', '_app_menu_may(text,text)', 20);
+insert into app_menu_screens (stack, screen, needs) values
+  ('learning', 'Live class', array['cap:learning.class.teach']::text[]);
+select _register_app_screen('learning', 'Live class', 'Teaching and Learning', 'Live class', 'video', '_app_menu_may(text,text)', 112);
 
 -- ===========================================================================
 -- 2. A video that plays on the page
