@@ -134,18 +134,19 @@ extension Classroom {
             notHere = LearningScreens.text(json["not_here"])
             posted = LearningScreens.flag(json["posted"])
             done = LearningScreens.int(json["done"])
-            services = Classroom.many(json["services"]).compactMap { s in
+            services = Classroom.many(json["services"]).compactMap { s -> CopyService? in
                 guard let id = LearningScreens.text(s["provider"]) else { return nil }
                 return CopyService(id: id, name: LearningScreens.text(s["name"]) ?? "Google", open: LearningScreens.flag(s["open"]), why: LearningScreens.text(s["why"]),
                                    sends: LearningScreens.text(s["sends"]) ?? "", signedIn: LearningScreens.flag(s["signed_in"]))
             }
             guard let c = json["copies"], c.object != nil else { return }
-            let items = Classroom.many(c["items"]).map { i in
-                CopyItem(number: LearningScreens.int(i["number"]), group: LearningScreens.text(i["group"]), made: i["state"]?.string == "made", address: Classroom.driveAddress(i["url"]),
-                         why: LearningScreens.text(i["why"]), stuck: LearningScreens.flag(i["stuck"]), students: Classroom.many(i["students"]).compactMap { s in
+            let items = Classroom.many(c["items"]).map { i -> CopyItem in
+                let students = Classroom.many(i["students"]).compactMap { s -> CopyStudent? in
                     guard let id = LearningScreens.id(s["id"]) else { return nil }
                     return CopyStudent(id: id, name: LearningScreens.text(s["name"]) ?? "Student", access: LearningScreens.text(s["access"]) ?? "none", want: LearningScreens.text(s["want"]) ?? "none", why: LearningScreens.text(s["why"]))
-                })
+                }
+                return CopyItem(number: LearningScreens.int(i["number"]), group: LearningScreens.text(i["group"]), made: i["state"]?.string == "made", address: Classroom.driveAddress(i["url"]),
+                         why: LearningScreens.text(i["why"]), stuck: LearningScreens.flag(i["stuck"]), students: students)
             }
             copies = CopySet(service: LearningScreens.text(c["provider"]) ?? "google_files", source: LearningScreens.text(c["source"]) ?? "File", mine: LearningScreens.flag(c["mine"]),
                           owner: LearningScreens.text(c["owner"]) ?? "another teacher", folder: Classroom.driveAddress(c["folder_url"]), paused: LearningScreens.flag(c["paused"]), why: LearningScreens.text(c["why"]),
@@ -206,7 +207,7 @@ extension Classroom {
     }
 
     public static func driveFiles(_ reply: JSONValue) -> [DriveFile] {
-        many(reply["files"]).compactMap { f in
+        many(reply["files"]).compactMap { f -> DriveFile? in
             guard let id = LearningScreens.text(f["id"]) else { return nil }
             return DriveFile(id: id, name: LearningScreens.text(f["name"]) ?? "File", at: LearningScreens.text(f["at"]))
         }

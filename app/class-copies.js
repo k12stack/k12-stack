@@ -1,7 +1,7 @@
 // A copy of a Google or Microsoft file for each student (0688): the teacher's window, the line on the grading desk, and the student's own
 // copy. The server function class-copies talks to Google and Microsoft; this file only asks it, and only after the database says the district
 // has it on. The iPhone app has the same (ClassCopies.swift, ClassCopiesViews.swift).
-import { esc, rpc, act, toast, openDialog, closeDialog, when } from './ui.js';
+import { esc, rpc, toast, openDialog, when } from './ui.js';
 import { callFunction } from './cloud.js';
 
 const list = v => Array.isArray(v) ? v : [];
@@ -40,7 +40,7 @@ export async function copiesDialog(work, start = null) {
       box.querySelectorAll('[data-in]').forEach(b => b.addEventListener('click', () => { const s = open.find(x => x.provider === b.dataset.in); if (s.provider === 'microsoft_files' && s.signed_in) files(b); else signIn(s.provider, b); }));
       wireOut();
     }
-    const wireOut = () => box.querySelectorAll('[data-out]').forEach(b => b.addEventListener('click', async () => { if (await act('disconnect_provider', { p_provider: b.dataset.out }, 'Disconnected')) again(); }));
+    const wireOut = () => box.querySelectorAll('[data-out]').forEach(b => b.addEventListener('click', async () => { b.disabled = true; try { await rpc('disconnect_provider', { p_provider: b.dataset.out }); toast('Disconnected', 'ok'); await again(); } catch (e) { b.disabled = false; toast(e.message, 'bad'); } }));
 
     // Microsoft has no picker that works the same on a phone, so K12 Stack lists the teacher's own files by name and keeps none of it
     async function files(b, q = '') { if (b) b.disabled = true;

@@ -414,9 +414,9 @@ begin
   return jsonb_build_object('allowed', true, 'domain', nullif(lower(split_part((select email from people where id = p_person), '@', 2)), ''), 'provider', k.provider, 'assignment', k.assignment, 'picked', k.picked, 'access_enc', k.access_enc, 'refresh_enc', k.refresh_enc, 'expires_at', k.expires_at);
 end $$;
 
--- The next few things to do for one set, each held for two minutes so nobody does it twice. One caller at a time chooses.
+-- The next few things to do for one set, each held for four minutes, longer than any call may take, so nobody does it twice. One caller at a time chooses.
 create function class_copies_claim(p_org uuid, p_copy uuid, p_most int default 4) returns jsonb language plpgsql security definer set search_path = public as $$
-declare c class_copies; a assignments; r text; jobs jsonb := '[]'; i class_copy_items; x record; names boolean; hold timestamptz := clock_timestamp() + interval '2 minutes'; most int := least(greatest(coalesce(p_most, 4), 1), 10); st students;
+declare c class_copies; a assignments; r text; jobs jsonb := '[]'; i class_copy_items; x record; names boolean; hold timestamptz := clock_timestamp() + interval '4 minutes'; most int := least(greatest(coalesce(p_most, 4), 1), 10); st students;
 begin
   perform set_config('k12.org', p_org::text, true);
   perform pg_advisory_xact_lock(hashtextextended('copies/' || p_copy, 0));
