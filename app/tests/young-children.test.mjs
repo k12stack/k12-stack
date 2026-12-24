@@ -5,6 +5,10 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { squares, qrSvg } from '../qr.js';
 import { readBack } from './qr-read.mjs';
+import { speaker } from '../spanish.js';
+import WORDS from '../spanish-words.js';
+import STAFF from '../spanish-staff.js';
+import { place as wordsPlace, text as wordsText } from '../../scripts/class-words.mjs';
 import { SAY, REASONS, reasonIn, first, nextUp, ways, badgeIn, typed, pickTwo, answered, word } from '../class/words.js';
 import { add, see, sweep, what, cleanJpeg, cleanPng, sha256Hex } from '../../supabase/functions/picture-files/picture.js';
 
@@ -102,4 +106,21 @@ test('a recording past its last day is taken from the store, then from the list'
 test('counsel is named wherever the law is not known, and no citation is made up', () => {
   assert.ok((SQL.match(/UNVERIFIED — LEGAL REVIEW REQUIRED/g) || []).length >= 6); assert.ok(!/U\.S\.C|C\.F\.R|CFR|COPPA|Educ(?:ation)?\. Code|TEC /.test(SQL));
   assert.match(SQL, /\('lms_picture_sign_in', 'false'\)/); for (const k of [...SQL.matchAll(/^ {2}\('(lms_picture_\w+)'/gm)].map(m => m[1])) if (k !== 'lms_picture_grades') assert.ok(SQL.split(`('${k}', '`).length >= 3, k + ' starts fresh in a new district');
+});
+
+test('the iPhone says the same words as the website, from one list', () => {
+  assert.equal(readFileSync(wordsPlace, 'utf8'), wordsText, 'run: node scripts/class-words.mjs');
+});
+
+test('the teacher\'s page has Spanish for every line the server writes', () => {
+  const staff = speaker(WORDS, STAFF), sql = readFileSync(new URL('../../supabase/migrations/0692_learning_picture_sign_in.sql', import.meta.url), 'utf8'), miss = [];
+  const say = s => { const o = staff.say(s); return o !== s || s === staff.known(s); };
+  // Pieces of a longer line, which are tried whole below
+  const pieces = new Set(['Open until %s today.', 'Badge used', '%s of %s in', ', so it isn\'t in the picture view', 'Opened', 'Closes', 'at midnight', '7 days', 'class uses it', 'classes use it', 'try that did not work this week', 'tries that did not work this week', 'counts by campus', 'Allowed', 'No']);
+  const from = sql.indexOf('create function learning_picture_sign_in_screen'), body = sql.slice(from, sql.indexOf('\nend $$;', from)).replace(/--[^\n]*/g, '');
+  const lines = s => { if (!/^[\[{]/.test(s)) return [s]; const out = []; try { JSON.parse(s, (k, v) => { if (typeof v === 'string' && !/^(kind|style|value)$/.test(k)) out.push(v); return v; }); } catch { /* not a list */ } return out; };
+  for (const m of body.matchAll(/'((?:[^']|'')*)'/g)) for (const w of lines(m[1].replaceAll("''", "'"))) { const t = w.trim(); if (/ /.test(t) && /[A-Za-z]{2}/.test(t) && !/^FM/.test(t) && !pieces.has(t) && !say(t)) miss.push(t); }
+  for (const t of ['Badge used Dec 24, 9:05 AM', '3 of 6 in', 'Opened 8:05 AM', 'Closes 4:00 PM', 'Closes at midnight', '1 class uses it', '2 classes use it', '6 children', '1 try that did not work this week', 'Open until 4:00 PM today.', '🐶 Dog', 'Dog', '🍎 Apple',
+    'Group work, so it isn\'t in the picture view', 'Ava\'s badge', 'A voice recording turned in here was deleted on January 7, 2027, as the district set.']) if (!say(t) || /\b(?:the|in|to|this)\b/.test(staff.say(t))) miss.push(t);
+  assert.deepEqual(miss, []);
 });

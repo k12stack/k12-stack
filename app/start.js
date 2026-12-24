@@ -20,7 +20,8 @@ export async function startPage({ state, account, bindAccount, later, open, COMM
       : `<div class="eyebrow">Sign in</div><h1>Sign in to your district.</h1>
       <p>For people whose district is already set up here.</p>`}
       <div class="signin-box">${await providerButtons()}
-        <p class="small">By continuing you agree to the <a href="https://k12stack.org/terms" target="_blank" rel="noopener">Terms of Service</a> and <a href="https://k12stack.org/privacy" target="_blank" rel="noopener">Privacy Policy</a>. The pilot is for operations data; don't load student records.</p></div>${open ? '' : paused}</section>`);
+        <p class="small">By continuing you agree to the <a href="https://k12stack.org/terms" target="_blank" rel="noopener">Terms of Service</a> and <a href="https://k12stack.org/privacy" target="_blank" rel="noopener">Privacy Policy</a>. The pilot is for operations data; don't load student records.</p>
+        <p><a href="/class"><b>Class badge or picture</b></a><br><span class="small">For young children whose teacher gave them a badge. No email and no password.</span></p></div>${open ? '' : paused}</section>`);
     bindAccount();
     wireProviders($('#app'), () => later.set('k12.after', '#/start'));
     return;

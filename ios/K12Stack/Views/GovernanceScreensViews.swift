@@ -98,7 +98,9 @@ private struct GCPaperPreview: ViewModifier {
         let place = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
         let made = place.appendingPathComponent(written.fileName).appendingPathExtension("pdf")
-        try PaperPDF.data(written.html()).write(to: made, options: [.atomic, .completeFileProtection])
+        // Class badges have a square code each, so the phone draws them itself (0692)
+        let drawn = written.badges.isEmpty ? PaperPDF.data(written.html()) : BadgePDF.data(written)
+        try drawn.write(to: made, options: [.atomic, .completeFileProtection])
         return made
     }
     guard let file = StoredFile(reply), let ext = file.ext else {
@@ -143,7 +145,7 @@ private struct GCOpenLink<Content: View>: View {
         } else if stack == "learning", target == "Course pages", let page = open.ref {
             // A master course's page, or the page of a class that follows one (0681).
             NavigationLink { LearningCoursePagesView(start: page) } label: { label() }
-        } else if stack == "learning", target == "Grade work", let ref = open.ref, let work = ref.split(separator: "/").first, let who = ref.split(separator: "/").last {
+        } else if stack == "learning", target == "Grade work", let ref = open.ref, ref.contains("/"), let work = ref.split(separator: "/").first, let who = ref.split(separator: "/").last {
             // A student's work opens on the grading desk (0684): "work/student".
             NavigationLink { CLStudentWorkView(assignment: String(work), start: String(who)) } label: { label() }
         } else if GovernanceScreens.draws(stack, target) {
@@ -185,6 +187,7 @@ private struct GCActionButton: View {
         case .print: return "printer"
         case .upload: return "paperclip"
         case .erase: return "trash"
+        case .classHere: return "ipad"
         case .form: return action.check != nil ? "paperplane" : (action.destructive ? "xmark.circle" : "square.and.pencil")
         }
     }
@@ -891,6 +894,14 @@ struct GovernanceActionForm: View {
                 return
             }
             problem = nil
+            if action.kind == .classHere {
+                guard let word = PictureClass.word(reply["device"]?.string) else {
+                    problem = "The class didn't open. Try again."
+                    return
+                }
+                await model.openClassHere(word, madeUp: reply["made_up"]?.bool ?? false)
+                return
+            }
             let words = GovernanceScreens.doneWords(action, reply: reply)
             if action.kind == .reveal {
                 revealedWords = words

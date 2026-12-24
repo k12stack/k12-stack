@@ -1536,6 +1536,11 @@ It could not be turned on.	No se pudo activar.
 This browser's notification service is not one K12 Stack sends to.	K12 Stack no envía avisos por el servicio de este navegador.
 The browser did not give a complete subscription. Try again.	El navegador no dio todos los datos para los avisos. Se puede intentar de nuevo.
 Ten devices are already turned on. Turn one off first.	Ya hay diez aparatos activados. Primero hay que apagar uno.
+# A young child's way in, on the sign-in page
+Class badge	Gafete de clase
+Class badge or picture	Gafete de clase o dibujo
+For young children whose teacher gave them a badge. No email and no password.	Para niños pequeños a quienes su maestra o maestro les dio un gafete. Sin correo y sin contraseña.
+A voice recording turned in here was deleted on {d}, as the district set.	Una grabación de voz entregada aquí se borró el {d}, como lo fijó el distrito.
 """#
 
     static let staff = #"""
@@ -2922,5 +2927,201 @@ Take nothing off for lateness, for {x} alone	No quitar nada por entrega tardía,
 Comment for {x}	Comentario para {x}
 {x}. It counts when the grade is for everyone.	{x}. Cuenta cuando la calificación es para todos.
 Kept on this phone. Not sent yet. It goes when there is a signal.	Guardado en este teléfono. Todavía no se ha enviado. Se envía cuando haya señal.
+# Picture sign-in: a class of young children who come in with a badge or a picture
+Picture sign-in	Entrada con dibujo
+Young children sign in to their class with a badge or a picture, with no email and no password.	Los niños pequeños entran a su clase con un gafete o un dibujo, sin correo y sin contraseña.
+Young children sign in to this class with a badge or a picture, with no email and no password. They see today's class work and nothing else.	Los niños pequeños entran a esta clase con un gafete o un dibujo, sin correo y sin contraseña. Ven el trabajo de hoy y nada más.
+Not turned on	No está activada
+Your district has not turned this on. Its counsel decides first, because these children are under 13. The curriculum office turns it on in Settings, and writes down who at counsel agreed.	Tu distrito no ha activado esto. Primero decide su asesoría legal, porque estos niños tienen menos de 13 años. La oficina de currículo lo activa en Configuración y anota quién de la asesoría estuvo de acuerdo.
+Picture sign-in is not turned on in this district.	La entrada con dibujo no está activada en este distrito.
+Class work here is closed right now. Come back during the school day.	El trabajo de clase está cerrado ahora. Vuelve durante el día escolar.
+There is no school today. Come back on a school day.	Hoy no hay clases. Vuelve en un día de clases.
+Open all day today.	Abierto todo el día de hoy.
+Open until {c} AM today.	Abierto hoy hasta las {c} a. m.
+Open until {c} PM today.	Abierto hoy hasta las {c} p. m.
+This class	Esta clase
+Nobody in this class is in a grade the district chose for picture sign-in.	Nadie en esta clase está en un grado que el distrito eligió para la entrada con dibujo.
+This class doesn't use picture sign-in yet. When you turn it on, each child gets a picture and a badge to print.	Esta clase todavía no usa la entrada con dibujo. Cuando la actives, cada niño recibe un dibujo y un gafete para imprimir.
+Use it in this class	Usarla en esta clase
+It is on. Print the badges, or open the class on a device.	Está activada. Imprime los gafetes o abre la clase en un dispositivo.
+Can children tap their picture on a class device?	¿Pueden los niños tocar su dibujo en un dispositivo de la clase?
+You open the class on the device first. Badges work either way.	Primero tú abres la clase en el dispositivo. Los gafetes funcionan de las dos formas.
+Ask for two secret pictures after they tap?	¿Pedir dos dibujos secretos después de tocar?
+Each child gets two pictures to remember, and you can see them here. It keeps children from opening each other's work.	Cada niño recibe dos dibujos que recordar, y tú los puedes ver aquí. Así un niño no abre el trabajo de otro.
+Open the class on this device	Abrir la clase en este dispositivo
+Open it here	Abrirla aquí
+You are signed out on this device, and it shows only the children's pictures until the school day closes. Use it on a device children share.	Tu sesión se cierra en este dispositivo, y solo muestra los dibujos de los niños hasta que termine el día escolar. Úsalo en un dispositivo que comparten los niños.
+The class didn't open. Try again.	La clase no se abrió. Intenta de nuevo.
+You are still signed in here, so the class wasn't opened. Sign out, or try again.	Tu sesión sigue abierta aquí, así que la clase no se abrió. Cierra la sesión o intenta de nuevo.
+Print the badges	Imprimir los gafetes
+Change how it works	Cambiar cómo funciona
+Stop using it	Dejar de usarla
+Every child is signed out and every device closes. Badges stop working until you turn it on again.	Todos los niños salen y todos los dispositivos se cierran. Los gafetes dejan de funcionar hasta que la actives otra vez.
+It is off for this class.	Está desactivada para esta clase.
+Children	Niños
+No badge is working	Ningún gafete funciona
+Badge used {d}	Gafete usado el {d}
+No voice recordings	Sin grabaciones de voz
+Allow voice recordings	Permitir grabaciones de voz
+{n} of {n2} in	{n} de {n2} entregados
+All in	Todo entregado
+Needs you	Te necesita
+Need you	Te necesitan
+Their two pictures	Sus dos dibujos
+Let them try again	Dejar que intente otra vez
+They can tap their picture again.	Ya puede tocar su dibujo otra vez.
+Show the badge	Mostrar el gafete
+New badge	Gafete nuevo
+The new badge is ready. The old one stopped working.	El gafete nuevo está listo. El anterior dejó de funcionar.
+Change the picture	Cambiar el dibujo
+Picture	Dibujo
+If another child has it, the two trade. A picture that changed means a badge to print again.	Si otro niño lo tiene, los dos lo intercambian. Si el dibujo cambia, hay que imprimir el gafete otra vez.
+Give two new pictures	Dar dos dibujos nuevos
+They have two new pictures. Show them which.	Tiene dos dibujos nuevos. Enséñale cuáles.
+Stop the badge	Desactivar el gafete
+This badge stops working now. You can make a new one when you want.	Este gafete deja de funcionar ahora. Puedes hacer uno nuevo cuando quieras.
+The badge stopped working.	El gafete dejó de funcionar.
+Taken back. They use their own sign-in.	Quitado. Usa su propia cuenta para entrar.
+Nobody here can use it. It is for the grades the district chose.	Nadie aquí la puede usar. Es para los grados que eligió el distrito.
+Badges and class devices show a first name with the picture.	Los gafetes y los dispositivos de la clase muestran el nombre junto al dibujo.
+Badges and class devices show no names, so keep this list.	Los gafetes y los dispositivos de la clase no muestran nombres, así que guarda esta lista.
+Old enough for their own sign-in	Con edad para entrar con su propia cuenta
+Has a sign-in of their own	Tiene su propia cuenta
+Give a badge too	Dar también un gafete
+They have a picture and a badge now.	Ya tiene un dibujo y un gafete.
+Today's work	Trabajo de hoy
+Nothing is due or opens today. Children see work on the day it opens and the day it is due.	Hoy no hay nada que entregar ni nada que se abra. Los niños ven un trabajo el día que se abre y el día que se entrega.
+Done in class, so it isn't in the picture view	Se hace en clase, así que no aparece en la vista con dibujos
+Group work, so it isn't in the picture view	Es trabajo en grupo, así que no aparece en la vista con dibujos
+A quiz here has 20 questions or fewer, all of them choices or true and false, with no time limit and no code, so it isn't in the picture view	Aquí un examen tiene 20 preguntas o menos, todas de opciones o de verdadero y falso, sin límite de tiempo y sin código, así que este no aparece en la vista con dibujos
+Devices open now	Dispositivos abiertos ahora
+Opened {c} AM	Abierto a las {c} a. m.
+Opened {c} PM	Abierto a las {c} p. m.
+Closes {c} AM	Se cierra a las {c} a. m.
+Closes {c} PM	Se cierra a las {c} p. m.
+Closes at midnight	Se cierra a la medianoche
+In use	En uso
+Close it	Cerrarlo
+No device has this class open.	Ningún dispositivo tiene abierta esta clase.
+Tries that did not work, last 7 days	Intentos que no funcionaron, últimos 7 días
+None of these opened anything.	Ninguno de estos abrió nada.
+Not on a class device	Fuera de un dispositivo de la clase
+{x}'s badge	Gafete de {x}
+{x}'s picture	Dibujo de {x}
+The two pictures were not right	Los dos dibujos no eran los correctos
+No badge has that code	Ningún gafete tiene ese código
+A badge that was replaced or stopped	Un gafete que fue cambiado o desactivado
+A badge for another class	Un gafete de otra clase
+{n} class uses it	{n} clase la usa
+{n} classes use it	{n} clases la usan
+{n} child	{n} niño
+{n} children	{n} niños
+{n} try that did not work this week	{n} intento que no funcionó esta semana
+{n} tries that did not work this week	{n} intentos que no funcionaron esta semana
+No class uses it yet.	Ninguna clase la usa todavía.
+Turn it on for this class first.	Primero actívala para esta clase.
+Choose a picture from the list.	Elige un dibujo de la lista.
+That child has no picture in this class yet.	Ese niño todavía no tiene un dibujo en esta clase.
+This student can't use a badge in this class.	Este estudiante no puede usar un gafete en esta clase.
+No badge is working for this child.	Ningún gafete funciona para este niño.
+This student isn't in this class, or not in a grade the district chose.	Este estudiante no está en esta clase, o no está en un grado que eligió el distrito.
+Every picture is in use in this class.	Todos los dibujos están en uso en esta clase.
+This class is open on 40 devices. Close some first.	Esta clase está abierta en 40 dispositivos. Cierra algunos primero.
+There is no working badge to print. Make a new one first.	No hay ningún gafete que funcione para imprimir. Haz uno nuevo primero.
+Class badges	Gafetes de la clase
+A badge opens this class's work for today, and nothing else. Treat it like a key. If one is lost, press New badge and the old one stops working.	Un gafete abre el trabajo de hoy de esta clase y nada más. Trátalo como una llave. Si se pierde uno, oprime Gafete nuevo y el anterior deja de funcionar.
+No names are printed. The class list on the Picture sign-in page says whose picture is whose.	No se imprimen nombres. La lista de la clase en la página Entrada con dibujo dice de quién es cada dibujo.
+🐶 Dog	🐶 Perro
+Dog	Perro
+🐱 Cat	🐱 Gato
+Cat	Gato
+🐰 Rabbit	🐰 Conejo
+Rabbit	Conejo
+🐻 Bear	🐻 Oso
+Bear	Oso
+🦊 Fox	🦊 Zorro
+Fox	Zorro
+🐼 Panda	🐼 Panda
+Panda	Panda
+🦁 Lion	🦁 León
+Lion	León
+🐯 Tiger	🐯 Tigre
+Tiger	Tigre
+🐸 Frog	🐸 Rana
+Frog	Rana
+🐥 Chick	🐥 Pollito
+Chick	Pollito
+🐧 Penguin	🐧 Pingüino
+Penguin	Pingüino
+🦆 Duck	🦆 Pato
+Duck	Pato
+🦉 Owl	🦉 Búho
+Owl	Búho
+🐝 Bee	🐝 Abeja
+Bee	Abeja
+🦋 Butterfly	🦋 Mariposa
+Butterfly	Mariposa
+🐌 Snail	🐌 Caracol
+Snail	Caracol
+🐞 Ladybug	🐞 Mariquita
+Ladybug	Mariquita
+🐢 Turtle	🐢 Tortuga
+Turtle	Tortuga
+🐙 Octopus	🐙 Pulpo
+Octopus	Pulpo
+🐟 Fish	🐟 Pez
+Fish	Pez
+🐬 Dolphin	🐬 Delfín
+Dolphin	Delfín
+🐘 Elephant	🐘 Elefante
+Elephant	Elefante
+🐴 Horse	🐴 Caballo
+Horse	Caballo
+🐑 Sheep	🐑 Oveja
+Sheep	Oveja
+🦄 Unicorn	🦄 Unicornio
+Unicorn	Unicornio
+🦕 Dinosaur	🦕 Dinosaurio
+Dinosaur	Dinosaurio
+🦒 Giraffe	🦒 Jirafa
+Giraffe	Jirafa
+🦓 Zebra	🦓 Cebra
+Zebra	Cebra
+🐨 Koala	🐨 Koala
+Koala	Koala
+🦔 Hedgehog	🦔 Erizo
+Hedgehog	Erizo
+🐿️ Squirrel	🐿️ Ardilla
+Squirrel	Ardilla
+🦜 Parrot	🦜 Loro
+Parrot	Loro
+🦀 Crab	🦀 Cangrejo
+Crab	Cangrejo
+🦢 Swan	🦢 Cisne
+Swan	Cisne
+🦘 Kangaroo	🦘 Canguro
+Kangaroo	Canguro
+🌳 Tree	🌳 Árbol
+Tree	Árbol
+🌈 Rainbow	🌈 Arcoíris
+Rainbow	Arcoíris
+🍓 Strawberry	🍓 Fresa
+Strawberry	Fresa
+🍌 Banana	🍌 Plátano
+Banana	Plátano
+☁️ Cloud	☁️ Nube
+Cloud	Nube
+🍎 Apple	🍎 Manzana
+⚽ Ball	⚽ Pelota
+🚗 Car	🚗 Carro
+⛵ Boat	⛵ Barco
+🚂 Train	🚂 Tren
+🚀 Rocket	🚀 Cohete
+🎈 Balloon	🎈 Globo
+⭐ Star	⭐ Estrella
+🌙 Moon	🌙 Luna
+☀️ Sun	☀️ Sol
+🌻 Flower	🌻 Flor
+🔑 Key	🔑 Llave
 """#
 }

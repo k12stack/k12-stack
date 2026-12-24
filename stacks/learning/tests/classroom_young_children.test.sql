@@ -113,6 +113,7 @@ select public_picture_badge((select v from kept where k = 'Bo')) ->> 'session' a
 select t_ok(not t_allowed(public_picture_turn_in(:'bo', :'w1', array[:'f1']::uuid[])), 'Bo can''t turn in Ava''s drawing');
 reset role; set role authenticated; select who(:'TCH');
 select t_ok((select s ->> 'state' = 'submitted' and (s ->> 'files')::int = 1 from jsonb_array_elements(grading_desk(:'w1') -> 'students') s where s ->> 'id' = :'AVA') and shared_screen('learning', 'Picture sign-in')::text ~ '1 of 3 in', 'The teacher finds it on the grading desk, and on the Picture sign-in page');
+select t_ok(shared_screen('learning', 'Picture sign-in')::text ~ ('"ref": "' || :'w1' || '/' || :'AVA' || '"'), 'which opens it on the child who turned it in');
 select t_ok(t_allowed(return_work(:'w1', :'AVA', 'Add its tail')), 'and sends it back');
 reset role; set role anon; select who(null);
 select t_ok((select i ->> 'note' from jsonb_array_elements(public_picture_today(:'ava') -> 'items') i where i ->> 'id' = :'w1') = 'Add its tail', 'She sees it again, with what to do');

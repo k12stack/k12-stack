@@ -771,6 +771,26 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case save_file_words
     case note_file_text
     case fix_class_words
+    // Picture sign-in for young children (0692): the teacher's steps, and the doors a child's word opens with no sign-in
+    case save_picture_class
+    case set_child_picture
+    case new_picture_badge
+    case stop_picture_badge
+    case let_picture_try
+    case give_picture_badge
+    case set_child_voice
+    case open_picture_device
+    case close_picture_devices
+    case picture_badge_sheet
+    case public_picture_faces
+    case public_picture_tap
+    case public_picture_badge
+    case public_picture_today
+    case public_picture_add
+    case public_picture_turn_in
+    case public_picture_quiz
+    case public_picture_quiz_in
+    case public_picture_bye
     case preview_quiz
     case check_quiz_preview
     case quiz_editor
@@ -1447,6 +1467,8 @@ public enum ServerCall: String, CaseIterable, Sendable {
 
     /// The few functions a person may read with no sign-in: a district's public pages.
     public var isPublic: Bool { [.public_board_screen, .public_districts, .public_portals].contains(self) }
+    /// The doors of the picture view for young children (0692). The app never sends anybody's sign-in with one of these.
+    public var isForChildren: Bool { rawValue.hasPrefix("public_picture_") }
 }
 
 /// The one way the assistant reaches the server. The app's own client implements it; tests use a pretend one.
@@ -1677,7 +1699,7 @@ public struct ServerRequests: Sendable, Equatable {
 
     /// A district's public pages, read with no sign-in. Nil for any other function: those need a person.
     public func publicRPC(_ function: ServerCall, args: JSONValue) -> URLRequest? {
-        guard function.isPublic else { return nil }
+        guard function.isPublic || function.isForChildren else { return nil }
         return request("POST", endpoint("/rest/v1/rpc/\(function.rawValue)"), accessToken: nil, body: args.object == nil ? .object([:]) : args)
     }
 
@@ -1688,6 +1710,14 @@ public struct ServerRequests: Sendable, Equatable {
         var query: [URLQueryItem] = []
         if let route, Self.isRoute(route) { query.append(URLQueryItem(name: "do", value: route)) }
         var made = request("POST", endpoint("/functions/v1/\(function.rawValue)", query: query), accessToken: accessToken, body: body)
+        made.timeoutInterval = Self.functionTimeout
+        return made
+    }
+
+    /// A service a young child's word opens, with no sign-in. Nil for any other.
+    public func publicFunction(_ function: EdgeFunction, body: JSONValue) -> URLRequest? {
+        guard function.isPublic else { return nil }
+        var made = request("POST", endpoint("/functions/v1/\(function.rawValue)"), accessToken: nil, body: body)
         made.timeoutInterval = Self.functionTimeout
         return made
     }

@@ -213,7 +213,7 @@ async function voice(w) {
   again = () => voice(w);
   show(`${top()}<h1>${esc(t('voice'))}</h1><div class="ways"><button type="button" class="go" data-rec><span class="big" aria-hidden="true">🎤</span><span>${esc(t('record'))}</span></button><button type="button" data-home>${esc(t('back'))}</button></div><p role="status" data-clock></p>${foot()}`, () => { on('[data-home]', () => piece()); on('[data-rec]', record); });
   async function record() {
-    let mic; try { mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch { return piece(t('no_camera')); }
+    let mic; try { mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch { return piece(t('no_mic')); }
     const ctx = new AudioContext(), parts = []; let n = 0, done = false; const off = () => { mic.getTracks().forEach(x => x.stop()); if (ctx.state !== 'closed') ctx.close(); }; leaving = off;
     try { await ctx.audioWorklet.addModule('/app/voice-worklet.js'); } catch { off(); return piece(t('no_signal')); }
     const node = new AudioWorkletNode(ctx, 'k12-voice'), b = root.querySelector('[data-rec]'), stop = () => { if (done) return; done = true; const all = new Float32Array(n); let o = 0; for (const p of parts) { all.set(p, o); o += p.length; } const rate = ctx.sampleRate; off();

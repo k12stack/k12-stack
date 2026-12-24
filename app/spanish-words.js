@@ -1539,4 +1539,9 @@ It could not be turned on.	No se pudo activar.
 This browser's notification service is not one K12 Stack sends to.	K12 Stack no envía avisos por el servicio de este navegador.
 The browser did not give a complete subscription. Try again.	El navegador no dio todos los datos para los avisos. Se puede intentar de nuevo.
 Ten devices are already turned on. Turn one off first.	Ya hay diez aparatos activados. Primero hay que apagar uno.
+# A young child's way in, on the sign-in page
+Class badge	Gafete de clase
+Class badge or picture	Gafete de clase o dibujo
+For young children whose teacher gave them a badge. No email and no password.	Para niños pequeños a quienes su maestra o maestro les dio un gafete. Sin correo y sin contraseña.
+A voice recording turned in here was deleted on {d}, as the district set.	Una grabación de voz entregada aquí se borró el {d}, como lo fijó el distrito.
 `;

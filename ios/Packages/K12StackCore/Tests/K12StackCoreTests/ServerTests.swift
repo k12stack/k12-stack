@@ -201,7 +201,13 @@ final class ServerTests: XCTestCase {
             "set_assignment_groups", "assignment_groups_of", "suggest_groups", "save_group_work", "grade_group",
             "set_assignment_rubric", "my_rubrics", "save_rubric", "retire_rubric", "learning_file_path",
             "add_learning_file", "my_quizzes", "quiz_results", "quiz_attempt", "score_quiz_answer", "allow_quiz_try",
-            "set_extra_time", "set_read_aloud", "set_family_language", "check_class_words", "save_file_words", "note_file_text", "fix_class_words", "preview_quiz", "check_quiz_preview", "quiz_editor", "save_quiz", "my_question_banks",
+            "set_extra_time",
+            // Picture sign-in for young children (0692)
+            "save_picture_class", "set_child_picture", "new_picture_badge", "stop_picture_badge", "let_picture_try",
+            "give_picture_badge", "set_child_voice", "open_picture_device", "close_picture_devices", "picture_badge_sheet",
+            "public_picture_faces", "public_picture_tap", "public_picture_badge", "public_picture_today", "public_picture_add",
+            "public_picture_turn_in", "public_picture_quiz", "public_picture_quiz_in", "public_picture_bye",
+            "set_read_aloud", "set_family_language", "check_class_words", "save_file_words", "note_file_text", "fix_class_words", "preview_quiz", "check_quiz_preview", "quiz_editor", "save_quiz", "my_question_banks",
             "question_bank", "save_question_bank", "retire_question_bank", "save_questions", "retire_question",
             "release_grades", "draft_progress_notices", "update_progress_notice", "record_handwritten_notice", "exempt_progress_notice", "draft_twelve_week_notices",
             "decide_eligibility", "fork_curriculum_item", "use_curriculum_item", "submit_curriculum_item", "decide_curriculum_item", "finish_development_request",
@@ -329,6 +335,11 @@ final class ServerTests: XCTestCase {
         XCTAssertNil(made.value(forHTTPHeaderField: "Authorization"))
         XCTAssertNil(requests.publicRPC(.governance_app_screen, args: .null))
         XCTAssertEqual(ServerCall.allCases.filter(\.isPublic), [.public_board_screen, .public_districts, .public_portals])
+        // A young child's view holds nobody's sign-in either (0692), and only its own two file services take it
+        let child = try XCTUnwrap(requests.publicRPC(.public_picture_today, args: json(#"{"p_session": "s"}"#)))
+        XCTAssertNil(child.value(forHTTPHeaderField: "Authorization"))
+        XCTAssertNil(try XCTUnwrap(requests.publicFunction(.pictureFilesAdd, body: .object([:]))).value(forHTTPHeaderField: "Authorization"))
+        XCTAssertEqual(EdgeFunction.allCases.filter(\.isPublic), [.pictureFilesAdd, .pictureFilesSee])
     }
 
     func testSomeoneWithNoStaffAccountSignsInWithACodeEmailedToThem() throws {

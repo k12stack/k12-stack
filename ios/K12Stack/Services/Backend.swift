@@ -323,6 +323,31 @@ actor Backend: ServerTransport {
         return try JSONValue.parse(try await Self.send(made, on: network))
     }
 
+    // MARK: A class of young children (0692)
+
+    /// One of the doors of the picture view. Nobody's sign-in goes with it, whoever is signed in on this device: the word of a
+    /// badge, a device or a session is in what is sent, and the server decides by that alone.
+    func childCall(_ function: ServerCall, _ args: JSONValue) async throws -> JSONValue {
+        guard function.isForChildren, let made = try endpoints().publicRPC(function, args: args) else { throw ServerError.signedOut }
+        return try JSONValue.parse(try await Self.send(made, on: network))
+    }
+
+    /// What a child made, or a picture on their work, through the district's own service, with no sign-in either.
+    func childFile(_ function: EdgeFunction, _ body: JSONValue) async throws -> Data {
+        guard let made = try endpoints().publicFunction(function, body: body) else { throw ServerError.signedOut }
+        return try await Self.send(made, on: slowNetwork)
+    }
+
+    /// The word that shows a class's pictures on this device until closing time. It is in the Keychain, so a restart keeps the
+    /// class open and an unlocked phone shows nobody's sign-in.
+    func classDevice() -> String? {
+        keychain.read(KeychainStore.classAccount).flatMap { String(data: $0, encoding: .utf8) }.flatMap { PictureClass.word($0) }
+    }
+
+    func keepClassDevice(_ word: String?) {
+        if let word { keychain.save(Data(word.utf8), account: KeychainStore.classAccount) } else { keychain.delete(KeychainStore.classAccount) }
+    }
+
     /// Read a stored file (a Board paper, a grievance's paper), as the signed-in person, and check it against its
     /// fingerprint. The demo's own papers come from the website, which serves them to anyone.
     func readStored(_ file: StoredFile) async throws -> Data {
