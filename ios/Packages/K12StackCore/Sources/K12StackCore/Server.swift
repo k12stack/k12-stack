@@ -1104,6 +1104,15 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case save_draft
     case submit_work
     case unsubmit_work
+    // Class work without a signal, and each person's notices about classes (0680)
+    case submit_work_later
+    case my_work_to_take
+    case grading_to_take
+    case grade_work_later
+    case add_work_comment_later
+    case save_class_notices
+    // Whether a teacher's drafting help is on, and why it isn't (0681)
+    case teacher_draft_ready
     case my_quiz
     case start_quiz
     case save_quiz_answers

@@ -39,6 +39,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `add_project_file`
 - `add_student_charge`
 - `add_to_deposit`
+- `add_work_comment_later`
 - `add_work_order_photo`
 - `adopt_attendance_map`
 - `ai_internal_server_remove`
@@ -66,7 +67,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `assign_legal_review`
 - `assign_legal_role`
 - `assign_role`
-- `assignment_groups_of`
 - `authorize`
 - `bank_accounts_unreconciled`
 - `bid_file_ok`
@@ -201,7 +201,8 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `fp_close_grant`
 - `fund_position`
 - `governance_transcription_gate`
-- `grade_group`
+- `grade_work_later`
+- `grading_to_take`
 - `grant_cost_lines`
 - `grant_time_challenge`
 - `grievance_file`
@@ -286,6 +287,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `my_todo`
 - `my_training`
 - `my_work_orders`
+- `my_work_to_take`
 - `nearby_it_tickets`
 - `note_export`
 - `note_grievance`
@@ -400,6 +402,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `save_cash_date`
 - `save_cash_month`
 - `save_class`
+- `save_class_notices`
 - `save_closeout_item`
 - `save_comm_audience`
 - `save_contract_words`
@@ -412,7 +415,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `save_field_item`
 - `save_field_report`
 - `save_forecast_raise`
-- `save_group_work`
 - `save_handover_equipment`
 - `save_history_summary`
 - `save_local_report_rule`
@@ -445,7 +447,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `send_sealed_bid`
 - `service_record_paper`
 - `set_arrival_notices`
-- `set_assignment_groups`
 - `set_board_threshold`
 - `set_campus_address`
 - `set_cash_year`
@@ -491,7 +492,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `step_aside_from_grievance`
 - `student_campus_scope`
 - `submit_pay_plan`
-- `suggest_groups`
 - `take_back_position_request`
 - `take_back_resignation`
 - `technology_app_automations`

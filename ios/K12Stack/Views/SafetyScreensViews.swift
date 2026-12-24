@@ -19,6 +19,16 @@ struct SafetyAction: Identifiable {
     var confirm: String?
     let steps: ([String: String]) -> [SafetyScreens.Step]?
     var done: (JSONValue) -> String = { _ in "Saved." }
+    /// A button that writes a first draft into one of the fields, for the person to read and change.
+    var helper: SafetyHelper?
+}
+
+/// Fills one field with a draft. It saves nothing. Gives the words, or why there are none.
+struct SafetyHelper {
+    let button: String
+    let note: String
+    let field: String
+    let draft: @MainActor ([String: String]) async -> (words: String?, problem: String?)
 }
 
 /// One screen: what it is for, then the server's reply, or why it isn't open, with the form that changes it.
@@ -114,6 +124,10 @@ struct SafetyFormView: View {
     @State private var problem: String?
     @State private var working = false
     @State private var confirming = false
+    @State private var drafting = false
+    /// What the person had typed before a draft took its place.
+    @State private var before: String?
+    @State private var helperProblem: String?
 
     var body: some View {
         Form {
@@ -125,6 +139,7 @@ struct SafetyFormView: View {
                     SafetyFieldRow(field: field, value: binding(field.name))
                 }
             }
+            if let helper = action.helper { helping(helper) }
             if let problem {
                 Section { Label(staffWords(problem), systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) }
             }
@@ -138,7 +153,7 @@ struct SafetyFormView: View {
                 } label: {
                     if working { ProgressView() } else { Text(staffWords(action.submit)) }
                 }
-                .disabled(working || action.steps(values) == nil)
+                .disabled(working || drafting || action.steps(values) == nil)
             } footer: {
                 let missing = SafetyScreens.missing(action.fields, values)
                 if !missing.isEmpty {
@@ -167,6 +182,44 @@ struct SafetyFormView: View {
         }
     }
 
+    @ViewBuilder private func helping(_ helper: SafetyHelper) -> some View {
+        Section {
+            Button {
+                Task { await fill(helper) }
+            } label: {
+                if drafting { HStack { ProgressView(); Text("Writing. This can take a minute.") } } else { Text(helper.button) }
+            }
+            .disabled(drafting || working)
+            if let before {
+                Label(TeacherDrafts.note, systemImage: "exclamationmark.bubble").font(.footnote)
+                if !before.isEmpty {
+                    Button("Put my words back") {
+                        values[helper.field] = before
+                        self.before = nil
+                    }
+                }
+            }
+            if let helperProblem { Text(helperProblem).font(.footnote).foregroundStyle(Color.orange) }
+        } footer: {
+            Text(helper.note)
+        }
+    }
+
+    private func fill(_ helper: SafetyHelper) async {
+        drafting = true
+        helperProblem = nil
+        let typed = values[helper.field] ?? ""
+        let got = await helper.draft(values)
+        drafting = false
+        if let words = got.words {
+            // Drafting twice keeps the person's own words, not the first draft
+            if before == nil { before = typed }
+            values[helper.field] = words
+        } else {
+            helperProblem = got.problem ?? TeacherDrafts.none
+        }
+    }
+
     /// Where payroll is done somewhere else, the person is asked to tell that office instead of being told it knows.
     private func said(_ words: String) -> String {
         app.me?.isOff("business_office") == true ? HRScreens.payrollElsewhere(words) : words
@@ -183,7 +236,8 @@ struct SafetyFormView: View {
         var last: JSONValue = .null
         do {
             for step in steps {
-                let reply = try await Backend.shared.call(step.call, step.args)
+                // A grade or a comment on work kept on this phone waits for a signal (0680). Everything else needs one
+                let reply = try await SchoolStore.shared.callOrKeep(step.call, step.args)
                 if let refused = SafetyScreens.refusal(reply) {
                     problem = refused
                     return

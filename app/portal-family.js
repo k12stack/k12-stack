@@ -5,6 +5,7 @@ import { esc, rpc, toast } from './ui.js';
 import { drawScreen } from './shared-screen.js';
 import { readButton } from './read-aloud.js';
 import { keepLanguage } from './brand.js';
+import { deviceRow } from './class-push.js';
 
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 const query = () => new URLSearchParams(location.hash.split('?')[1] || '');
@@ -43,6 +44,7 @@ export async function familyPage({ d, s, shell, visitor }) {
   document.querySelector('#cpage').addEventListener('click', async e => { const a = e.target.closest('a[href*="t=marked-work"]'); if (!a) return; e.preventDefault();
     try { await (await import('./student-class.js')).familyWork(kid.id, new URLSearchParams(a.getAttribute('href').split('?')[1]).get('ref')); } catch (x) { toast(x.message, 'bad'); } });
   drawScreen(document.querySelector('#cpage'), j, { redraw: again, href, heading: heading(screen), aloud: readButton, go: (k, v) => { const p = query(); v ? p.set(k, v) : p.delete(k); location.hash = `${page.replace(/^#?/, '#')}${[...p].length ? '?' + p : ''}`; } });
+  if (screen === 'Class notices') deviceRow(document.querySelector('#cpage'), 'family', !!visitor);
   return true;
 }
 
@@ -58,5 +60,6 @@ export async function studentTabs({ d, s, shell, visitor }) {
   if (location.hash !== here) return { bar, drawn: true };
   shell(d, `<section class="hero"><div class="eyebrow">${esc(a.district || d.district)} · Students</div><h1>Hi, ${esc(a.name)}</h1></section>${bar}<div id="cpage" tabindex="-1"></div>`, visitor ? null : s);
   drawScreen(document.querySelector('#cpage'), j, { redraw: () => location.hash.split('?')[0] === page ? studentTabs({ d, s, shell, visitor }) : undefined, href, heading: heading(screen), aloud: readButton, go: (k, v) => { const p = query(); v ? p.set(k, v) : p.delete(k); location.hash = `${page}?${p}`; } });
+  if (screen === 'Class notices') deviceRow(document.querySelector('#cpage'), 'student', !!visitor);
   return { bar, drawn: true };
 }

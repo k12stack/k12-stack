@@ -17,6 +17,7 @@
 \i supabase/seed/demo_classroom.sql
 \i supabase/seed/demo_everyday_grading.sql
 \i supabase/seed/demo_groups_and_behind.sql
+\i supabase/seed/demo_class_notices.sql
 \i supabase/seed/demo_comms.sql
 \i supabase/seed/demo_payroll.sql
 \i supabase/seed/demo_business_screens.sql
@@ -194,6 +195,7 @@ create temp table effects_box as select id from court_order_effects where org_id
 \i supabase/seed/demo_classroom.sql
 \i supabase/seed/demo_everyday_grading.sql
 \i supabase/seed/demo_groups_and_behind.sql
+\i supabase/seed/demo_class_notices.sql
 \i supabase/seed/demo_comms.sql
 \i supabase/seed/demo_payroll.sql
 \i supabase/seed/demo_business_screens.sql

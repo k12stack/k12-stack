@@ -93,6 +93,7 @@ Every table is under the legal-hold guard.
 7. **Everyday grading (built, 0590 to 0593):** work for chosen students, pages that open after a step or a score, lowest scores left out, a district late rule, letters beside the number, voice comments and drawing on a page. See `docs/work-orders/2026-12-23-everyday-grading.md`.
 8. **District tests and master courses (built, 0594 and 0595):** one test written once and given to every class of a course at the campuses chosen, with results by campus, class, TEKS and question; a course whose pages, units, assignments, quizzes and rubrics classes follow, sent as drafts and never over a teacher's own change or a student's work; something to read in front of several questions, on any quiz. See `docs/work-orders/2026-12-24-district-tests-and-master-courses.md`.
 8. **Group work and Falling behind (built, 0598 and 0599):** groups that share one piece of work, one grade for the group or a different one for a student; and one screen of students who may need a hand, with reasons in words and no score. See `docs/work-orders/2026-12-24-groups-and-falling-behind.md`.
+8. **Class work without a signal, class notices and AI drafts (built, 0680 and 0681):** work kept on the phone and turned in when the signal is back, grading that waits the same way, one quiet notice for students, families and teachers, and first drafts with AI for teachers only. See `docs/work-orders/2026-12-24-class-work-without-a-signal.md`.
 
 ## Connections: the rules
 

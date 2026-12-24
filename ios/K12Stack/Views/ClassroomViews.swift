@@ -115,7 +115,7 @@ struct CLFiles: View {
         opening = file.id
         defer { opening = nil }
         do {
-            let data = try await Backend.shared.downloadClassFile(file)
+            let data = try await SchoolStore.file(file)
             let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).appendingPathExtension(file.ext)
             try data.write(to: url, options: [.atomic, .completeFileProtection])
             problem = nil
@@ -220,7 +220,7 @@ struct CLPages: View {
     private func load() async {
         guard !loaded, file.isPicture || file.isPDF else { return }
         do {
-            let data = try await Backend.shared.downloadClassFile(file)
+            let data = try await SchoolStore.file(file)
             if file.isPicture {
                 pages = [UIImage(data: data)].compactMap { $0 }
             } else if let pdf = PDFDocument(data: data) {
@@ -263,6 +263,8 @@ struct CLGather: View {
     @Binding var files: [Classroom.ClassFile]
     @Binding var links: [Classroom.ClassLink]
     @Binding var busy: Bool
+    /// Set for a student's own work: files on this phone only, waiting for a signal (0680).
+    var waiting: Binding<[ClassOffline.LocalFile]>? = nil
     @State private var document: PickedDocument?
     @State private var address = ""
     @State private var words = ""
@@ -275,6 +277,19 @@ struct CLGather: View {
                     .onDelete { files.remove(atOffsets: $0) }
                 ForEach(links, id: \.self) { link in LERow(title: link.label, detail: schoolWords("Link")) }
                     .onDelete { links.remove(atOffsets: $0) }
+            }
+        }
+        if let waiting, !waiting.wrappedValue.isEmpty {
+            Section {
+                ForEach(waiting.wrappedValue) { file in LERow(title: file.name, detail: file.asFile.detailWords) }
+                    .onDelete { spots in
+                        for i in spots { SchoolStore.shared.dropFile(waiting.wrappedValue[i].id) }
+                        waiting.wrappedValue.remove(atOffsets: spots)
+                    }
+            } header: {
+                Text("Only on this phone")
+            } footer: {
+                Text("These wait for a signal. They go in with your work.")
             }
         }
         DocumentPickerSection(title: "Add a file or a photo", document: $document, office: true,
@@ -314,6 +329,13 @@ struct CLGather: View {
             let file = try await clStore(picked, classID: classID, assignment: assignment)
             if !files.contains(where: { $0.id == file.id }) { files.append(file) }
             problem = nil
+        } catch where waiting != nil && Outbox.isOffline(error) {
+            if let kept = SchoolStore.shared.keepFile(picked) {
+                waiting?.wrappedValue.append(kept)
+                problem = nil
+            } else {
+                problem = String(localized: "There is no signal, and the phone could not keep that file. Add it again later.")
+            }
         } catch {
             problem = "\(picked.name): \(Assistant.message(error))"
         }
@@ -703,7 +725,7 @@ struct LearningGradeWorkView: View {
         LENoticeGate(title: "Grade work") {
             SafetyPage("Grade work", closed: "Grading is for teachers.", load: { () async throws -> Classroom.Queue? in
                 Classroom.Queue(json: try await leCall(.my_grading_queue))
-            }) { q, _ in
+            }, top: { CLKeptSections() }) { q, _ in
                 if !q.allowed {
                     LEClosed(text: q.reason ?? "Grading is for teachers.")
                 } else {
@@ -730,6 +752,82 @@ struct LearningGradeWorkView: View {
     }
 }
 
+/// Work kept on this phone, and what waits to be sent, at the top of Grade work whether or not there is a signal (0680).
+private struct CLKeptSections: View {
+    @State private var kept = SchoolStore.shared
+
+    var body: some View {
+        CLWaitingSection(waiting: kept.waiting, noSignal: false, named: true) {}
+        let desks = kept.copies?.desks ?? []
+        if !desks.isEmpty {
+            Section("Kept on this phone") {
+                ForEach(desks) { d in
+                    NavigationLink { CLDeskView(id: d.id, title: d.title) } label: {
+                        LERow(title: d.title, detail: "\(d.countWords), \(d.keptAt.formatted(date: .abbreviated, time: .shortened))")
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Scores and comments not sent yet. One the school did not take shows why, and what is there now, and the teacher chooses.
+private struct CLWaitingSection: View {
+    let waiting: [ClassOffline.Waiting]
+    let noSignal: Bool
+    var named = false
+    let changed: () -> Void
+    @State private var kept = SchoolStore.shared
+    @State private var working = false
+
+    var body: some View {
+        if !waiting.isEmpty {
+            Section {
+                ForEach(waiting) { w in
+                    VStack(alignment: .leading, spacing: 8) {
+                        LERow(title: "\(w.kind == .grade ? "Grade" : "Comment")\(named ? " for \(w.name)" : ""): \(w.mineWords)", detail: named ? w.title : "",
+                              more: w.refused ?? "Kept on this phone. Not sent yet.", tone: w.refused == nil ? "warn" : "bad")
+                        if let theirs = w.theirsWords { Text("There now: \(theirs)").font(.footnote) }
+                        if w.refused != nil {
+                            HStack {
+                                Button(w.theirs == nil && w.why != "newer_work" ? "Try again" : "Send mine anyway") { Task { await go(w) } }
+                                Spacer()
+                                Button("Throw mine away", role: .destructive) {
+                                    kept.dropWaiting(w.id)
+                                    changed()
+                                }
+                            }
+                            .buttonStyle(.borderless)
+                            .disabled(working)
+                        }
+                    }
+                }
+                if waiting.contains(where: { $0.refused == nil }) {
+                    Button { Task { await all() } } label: { if working { ProgressView() } else { Text("Send now") } }.disabled(working)
+                }
+            } header: {
+                Text("Waiting on this phone")
+            }
+        } else if noSignal {
+            Section { Text("No signal. This is what your phone kept. What you give here waits, and goes when the signal is back.").font(.footnote).foregroundStyle(.secondary) }
+        }
+    }
+
+    private func go(_ w: ClassOffline.Waiting) async {
+        working = true
+        await kept.send(w, anyway: w.theirs != nil || w.why == "newer_work")
+        working = false
+        changed()
+    }
+
+    private func all() async {
+        working = true
+        await kept.sendAll()
+        working = false
+        changed()
+    }
+}
+
 /// One assignment: who turned in what, a column of scores, and what goes with the assignment.
 struct CLDeskView: View {
     let id: String
@@ -738,11 +836,25 @@ struct CLDeskView: View {
     @State private var compose: CLCompose?
     @State private var who: CLWho?
     @State private var groups: CLGroups?
+    @State private var drafting: CLDraftAsk?
+    @State private var keeping = false
+    @State private var keepProblem: String?
+    @State private var noSignal = false
+    @State private var kept = SchoolStore.shared
 
     var body: some View {
         SafetyPage(title, key: "\(turn)", closed: "This assignment isn't open to you.", load: { () async throws -> Classroom.Desk? in
-            Classroom.Desk(json: try await leCall(.grading_desk, .object(["p_assignment": .string(id)])))
+            do {
+                let reply = try await leCall(.grading_desk, .object(["p_assignment": .string(id)]))
+                noSignal = false
+                return Classroom.Desk(json: reply)
+            } catch where Outbox.isOffline(error) {
+                guard let copy = kept.desk(id) else { throw error }
+                noSignal = true
+                return Classroom.Desk(json: copy.deskJSON(waiting: kept.waiting))
+            }
         }) { d, ask in
+            if d.allowed, d.isTeacher { keepSection(d) }
             if !d.allowed {
                 LEClosed(text: d.reason ?? "This assignment isn't open to you.")
             } else {
@@ -760,6 +872,7 @@ struct CLDeskView: View {
                                 ask(SafetyAction(Classroom.rubricChoiceForm(d, r.rubrics)))
                             }
                         }
+                        Button("Draft a rubric with AI") { drafting = CLDraftAsk(id: d.assignment.id, title: d.assignment.title) }
                         Button("Files and links to hand out") { compose = handout(d.assignment) }
                         Button("Who gets it") { who = CLWho(id: d.assignment.id, title: d.assignment.title, classID: d.assignment.classID) }
                         Button("Groups") { groups = CLGroups(id: d.assignment.id, title: d.assignment.title) }
@@ -813,6 +926,37 @@ struct CLDeskView: View {
                 }
             }
         }
+        .sheet(item: $drafting) { a in
+            NavigationStack {
+                CLDraftRubricView(ask: a) {
+                    drafting = nil
+                    turn += 1
+                }
+            }
+        }
+    }
+
+    /// Keep this work on the phone to grade where there is no signal, or take it off again.
+    @ViewBuilder private func keepSection(_ d: Classroom.Desk) -> some View {
+        Section {
+            if let copy = kept.desk(id) {
+                LERow(title: noSignal ? "No signal. This is what your phone kept" : "Kept on this phone", detail: "\(copy.countWords), \(copy.keptAt.formatted(date: .abbreviated, time: .shortened))",
+                      tone: noSignal ? "warn" : "ok")
+                if !noSignal { Button("Bring it up to date") { Task { await keep() } }.disabled(keeping) }
+                Button("Take it off the phone", role: .destructive) { kept.dropDesk(id) }
+            } else {
+                Button { Task { await keep() } } label: { if keeping { ProgressView() } else { Text("Keep this work on the phone") } }.disabled(keeping)
+            }
+            if let keepProblem { Label(keepProblem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) }
+        } footer: {
+            Text("Grade it where there is no signal. Scores and comments wait on the phone and go when the signal is back. Files over 5 MB are not kept. It is deleted when you sign out.")
+        }
+    }
+
+    private func keep() async {
+        keeping = true
+        keepProblem = await kept.takeDesk(id)
+        keeping = false
     }
 
     private func handout(_ a: Classroom.Assignment) -> CLCompose {
@@ -832,6 +976,8 @@ struct CLStudentWorkView: View {
     @State private var student: String
     @State private var turn = 0
     @State private var voice: CLVoice?
+    @State private var kept = SchoolStore.shared
+    @State private var noSignal = false
 
     init(assignment: String, start: String) {
         self.assignment = assignment
@@ -840,10 +986,18 @@ struct CLStudentWorkView: View {
 
     var body: some View {
         SafetyPage("Student work", key: "\(student)/\(turn)", closed: "This work isn't open to you.", load: { () async throws -> CLDeskAndWork? in
-            let desk = Classroom.Desk(json: try await leCall(.grading_desk, .object(["p_assignment": .string(assignment)])))
-            let work = Classroom.StudentWork(json: try await leCall(.student_work, .object(["p_assignment": .string(assignment), "p_student": .string(student)])))
-            return CLDeskAndWork(desk: desk, work: work)
+            do {
+                let desk = Classroom.Desk(json: try await leCall(.grading_desk, .object(["p_assignment": .string(assignment)])))
+                let work = Classroom.StudentWork(json: try await leCall(.student_work, .object(["p_assignment": .string(assignment), "p_student": .string(student)])))
+                noSignal = false
+                return CLDeskAndWork(desk: desk, work: work)
+            } catch where Outbox.isOffline(error) {
+                guard let copy = kept.desk(assignment), let one = copy.workJSON(student, waiting: kept.waiting) else { throw error }
+                noSignal = true
+                return CLDeskAndWork(desk: Classroom.Desk(json: copy.deskJSON(waiting: kept.waiting)), work: Classroom.StudentWork(json: one))
+            }
         }) { both, ask in
+            CLWaitingSection(waiting: kept.waiting.filter { $0.assignment == assignment && $0.student == student }, noSignal: noSignal) { turn += 1 }
             if !both.work.allowed {
                 LEClosed(text: both.work.reason ?? "This work isn't open to you.")
             } else {
@@ -867,6 +1021,7 @@ struct CLStudentWorkView: View {
                 ForEach(d.students) { s in Text("\(s.name) · \(s.detailWords)").tag(s.id) }
             }
             LERow(title: Classroom.stateWords(w.state), detail: w.work.turnedInWords, more: w.assignment.title, tone: Classroom.stateTone(w.state))
+            if let both = w.work.saidWords { Text(both).font(.footnote).foregroundStyle(.secondary) }
             if let back = w.returnedNote, w.state == "returned" { LERow(title: "Sent back", detail: back) }
             if let note = w.work.note { LERow(title: w.groupName == nil ? "A note from the student" : "A note from the group", detail: note) }
             if w.work.body != nil { CLRichText(text: w.work.body) }
@@ -909,7 +1064,7 @@ struct CLStudentWorkView: View {
             }
             if let feedback = w.feedback { Text(feedback) }
             if d.isTeacher {
-                Button("Grade it") { ask(SafetyAction(Classroom.gradeForm(d, w))) }.fontWeight(.semibold)
+                Button("Grade it") { ask(gradeAction(d, w)) }.fontWeight(.semibold)
                 if w.work.attempt > 0 { Button("Send it back") { ask(SafetyAction(Classroom.sendBackForm(w))) } }
             }
         } header: {
@@ -1017,6 +1172,54 @@ private struct CLRubricDraft: Identifiable {
     let rubric: Classroom.Rubric
 }
 
+private struct CLDraftAsk: Identifiable {
+    let id: String
+    let title: String
+}
+
+/// The grade form, with a button that drafts the feedback from the rubric's marks and the teacher's words (0681).
+@MainActor private func gradeAction(_ d: Classroom.Desk, _ w: Classroom.StudentWork) -> SafetyAction {
+    var action = SafetyAction(Classroom.gradeForm(d, w))
+    let assignment = d.assignment.id, student = w.studentID, rows = w.assignment.rubric.map(\.id)
+    action.helper = SafetyHelper(button: "Draft feedback with AI", note: "From your rubric marks and your words. The student's work is not sent. It never gives a score.", field: "fb") { values in
+        let got = await leDraft(TeacherDrafts.feedbackBody(assignment: assignment, student: student, rows: rows, values: values))
+        return (got.feedback, got.problem)
+    }
+    return action
+}
+
+/// A rubric AI drafts from one assignment's directions (0681). It opens in the rubric editor, and nothing is saved until the
+/// teacher reads it and saves it there.
+private struct CLDraftRubricView: View {
+    let ask: CLDraftAsk
+    let finished: () -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var got: Classroom.Rubric?
+    @State private var problem: String?
+
+    var body: some View {
+        if let got {
+            CLRubricEditor(rubric: got, byAI: true, finished: finished)
+        } else {
+            Form {
+                Section {
+                    if let problem { Text(problem) } else { HStack { ProgressView(); Text("Writing. This can take a minute.") } }
+                } footer: {
+                    Text("The model gets this assignment's directions and its TEKS, and nothing about a student.")
+                }
+            }
+            .glassList()
+            .navigationTitle("Draft a rubric with AI")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .task {
+                let reply = await leDraft(TeacherDrafts.rubricBody(assignment: ask.id))
+                if let rubric = reply.rubric { got = rubric } else { problem = reply.problem ?? TeacherDrafts.none }
+            }
+        }
+    }
+}
+
 /// The TEKS a row or a question shows, picked from the district's list.
 struct CLTeksPicker: View {
     let standards: [LearningScreens.Standard]
@@ -1034,14 +1237,25 @@ struct CLTeksPicker: View {
 
 private struct CLRubricEditor: View {
     @State var rubric: Classroom.Rubric
+    /// AI drafted it, so it has to be read before it can be saved.
+    var byAI = false
     let finished: () -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var standards: [LearningScreens.Standard] = []
+    @State private var read = false
     @State private var working = false
     @State private var problem: String?
 
     var body: some View {
         Form {
+            if byAI {
+                Section {
+                    Label(TeacherDrafts.note, systemImage: "exclamationmark.bubble").font(.footnote)
+                    Toggle("I read every row", isOn: $read)
+                } footer: {
+                    Text("Nothing is saved yet. Once you save it, choose it under Choose its rubric.")
+                }
+            }
             Section {
                 TextField("Name", text: $rubric.title)
                 Toggle("Every teacher in the district may use and copy it", isOn: $rubric.shared)
@@ -1060,7 +1274,7 @@ private struct CLRubricEditor: View {
             }
             Section {
                 Button { Task { await save() } } label: { if working { ProgressView() } else { Text("Save").fontWeight(.semibold) } }
-                    .disabled(working || rubric.problem != nil)
+                    .disabled(working || rubric.problem != nil || (byAI && !read))
             } footer: {
                 if let needed = rubric.problem { Text(needed) }
             }

@@ -25,6 +25,8 @@ public enum EdgeFunction: String, CaseIterable, Sendable {
     case pirReleaseStaff = "pir-release/staff"
     /// District backups (0289): Run now (`?do=request`) queues one as the person and starts it.
     case districtBackup = "district-backup"
+    /// A teacher's first draft with AI (0681): quiz questions, a rubric or feedback. It saves nothing.
+    case teacherDraft = "teacher-draft"
 }
 
 /// The language the app speaks. Notes are always kept in English on the work order, with the words the person

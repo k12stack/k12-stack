@@ -335,6 +335,7 @@ final class AppModel {
                 let who = try await backend.call(.whoami, .object([:]))
                 if openLens(who) { return }
             } catch {
+                if Outbox.isOffline(error), showKeptSchool() { return }
                 await showSignIn(Assistant.message(error), keepOffline: Outbox.isOffline(error))
                 return
             }
@@ -421,6 +422,7 @@ final class AppModel {
             me = found
             lens = nil
             note = nil
+            if let id = found.person { SchoolStore.shared.begin("staff:" + id) }
             phase = .ready
             showKeptWork()
             await reload(early: early.flatMap { $0.person == found.person ? $0.reply : nil })
@@ -434,6 +436,7 @@ final class AppModel {
             }
         } catch {
             if Outbox.isOffline(error), await showOffline() { return }
+            if Outbox.isOffline(error), showKeptSchool() { return }
             await showSignIn(Assistant.message(error), keepOffline: Outbox.isOffline(error))
         }
     }
@@ -454,11 +457,29 @@ final class AppModel {
     private func openLens(_ who: JSONValue) -> Bool {
         guard let found = FamilyApp.Lens(whoami: who) else { return false }
         if lens != found || me != nil { forgetPersonOnScreen() }
+        // Class work kept for another student, or for anyone when a parent opens it, is not this person's to see
+        if found.kind != .student || LocalSettings.schoolTag != SchoolStore.tag(who) { SchoolStore.shared.wipe() }
+        LocalSettings.schoolTag = found.kind == .student ? SchoolStore.tag(who) : nil
+        schoolWho = who
         me = nil
         lens = found
         // A staff link or a to-do that was waiting is not theirs.
         waitingLink = nil
         waitingToDo = nil
+        note = nil
+        phase = .family
+        return true
+    }
+
+    /// Who the student is, as the server last said, kept with their work so it opens without a signal (0680).
+    private(set) var schoolWho: JSONValue = .null
+
+    /// A student with no signal: the work kept on this phone opens. False when there is none.
+    private func showKeptSchool() -> Bool {
+        guard me == nil, let school = SchoolStore.shared.openKept(), LocalSettings.schoolTag == SchoolStore.tag(school.whoami),
+              let found = FamilyApp.Lens(whoami: school.whoami), found.kind == .student else { return false }
+        lens = found
+        schoolWho = school.whoami
         note = nil
         phase = .family
         return true
@@ -500,6 +521,7 @@ final class AppModel {
             me = Me(name: copy.name, roleLabel: copy.roleLabel, district: copy.district, signedIn: true, email: copy.email,
                     person: copy.person)
         }
+        if let person = copy.person { SchoolStore.shared.begin("staff:" + person) }
         useCopy(copy)
         phase = .ready
         return true
@@ -563,6 +585,7 @@ final class AppModel {
     private func forgetPersonOnScreen() {
         signInGeneration += 1
         lens = nil
+        SchoolStore.shared.close()
         work = []
         offers = []
         entries = []
@@ -599,7 +622,11 @@ final class AppModel {
         await SpotlightIndex.clear()
         ApprovalNotifier.forgetAll()
         // Without a signal the person may still be the one signed in, with changes waiting to send.
-        if !keepOffline { OfflineStore.forgetAll() }
+        if !keepOffline {
+            OfflineStore.forgetAll()
+            // Nobody chose to sign out: work not turned in yet waits for the same student, and goes when somebody else signs in
+            SchoolStore.shared.wipe(keepOutgoing: true)
+        }
         note = why
         let found = await backend.providers()
         serverUnreachable = found == nil
@@ -1473,12 +1500,14 @@ final class AppModel {
 
     /// Keeps a job site screen the server just sent, when the server says it may be kept (0460).
     func keepScreen(_ reply: JSONValue, for key: String) {
+        if lens?.kind == .student { return SchoolStore.shared.keep(screen: reply, for: key) }
         guard reply["offline"]?.bool == true else { return }
         keepCopy { $0.keep(screen: reply, for: key) }
     }
 
     /// A job site screen as last read, and when, for a phone with no signal.
     func keptScreen(_ key: String) -> (JSONValue, Date)? {
+        if lens?.kind == .student { return SchoolStore.shared.screen(key) }
         guard let copy = OfflineStore.copy, copy.isUsable(), copy.belongs(to: me?.person), let kept = copy.screens?[key] else { return nil }
         return (kept, copy.screenTimes?[key] ?? copy.savedAt)
     }
@@ -1688,6 +1717,8 @@ final class AppModel {
         myRoom = nil
         mileage.deleteEverything()
         OfflineStore.forgetAll()
+        SchoolStore.shared.wipe()
+        LocalSettings.schoolTag = nil
         photoCache.removeAll()
         SharedPhoto.forget()
         forgetPersonOnScreen()
@@ -1920,6 +1951,8 @@ final class AppModel {
         await stopSharingBeforeLeaving()
         mileage.deleteEverything()
         OfflineStore.forgetAll()
+        SchoolStore.shared.wipe()
+        LocalSettings.schoolTag = nil
         photoCache.removeAll()
         SharedPhoto.forget()
     }

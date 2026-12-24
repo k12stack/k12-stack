@@ -210,11 +210,14 @@ struct QZMarked: View {
 /// Something to read before the questions after it.
 struct QZPassage: View {
     let question: Quizzes.Question
+    /// Offers to read it aloud: for the student taking the quiz, unless the teacher turned it off (0596).
+    var aloud = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(LocalizedStringKey(Quizzes.passageWords)).font(.footnote).foregroundStyle(.secondary)
             CLRichText(text: question.shownPrompt)
+            if aloud { AloudButton(lines: SchoolReading.lines(question.shownPrompt)) }
             CLFiles(files: question.files)
         }
     }
@@ -427,6 +430,92 @@ struct QZAnswer: View {
     }
 }
 
+// MARK: - A first draft with AI
+
+/// Asks the district's own service for a draft, after the server says the help is on (0681). Gives the draft or why there is none.
+@MainActor func leDraft(_ body: JSONValue) async -> TeacherDrafts.Reply {
+    func nothing(_ why: String) -> TeacherDrafts.Reply { TeacherDrafts.Reply(json: .object(["reason": .string(why)])) }
+    do {
+        let ready = TeacherDrafts.Ready(json: try await leCall(.teacher_draft_ready))
+        guard ready.on else { return nothing(ready.why) }
+        return TeacherDrafts.Reply(json: try await Backend.shared.call(.teacherDraft, body))
+    } catch {
+        return nothing("\(TeacherDrafts.none) \(Assistant.message(error))")
+    }
+}
+
+/// What the questions are about. They open in the quiz for the teacher to read and change.
+private struct QZAskDraftView: View {
+    @State var ask: TeacherDrafts.QuizAsk
+    let standards: [LearningScreens.Standard]
+    let finished: ([Quizzes.Draft]) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var pages: [Classroom.Item] = []
+    @State private var closed: String?
+    @State private var working = false
+    @State private var problem: String?
+
+    var body: some View {
+        Form {
+            if let closed {
+                Section { Text(closed) } footer: { Text("Everything else in the quiz works without it.") }
+            } else {
+                Section {
+                    TextField("What it is about", text: $ask.topic, axis: .vertical).lineLimit(1...4)
+                    CLTeksPicker(standards: standards, pick: $ask.teks)
+                } footer: {
+                    Text("The model gets what you choose here and nothing about a student.")
+                }
+                Section("Ask only about") {
+                    if !pages.isEmpty {
+                        Picker("A page of yours", selection: $ask.page) {
+                            Text("No page").tag("")
+                            ForEach(pages) { p in Text(p.title).tag(p.id) }
+                        }
+                    }
+                    TextField("Or paste your own words", text: $ask.text, axis: .vertical).lineLimit(2...8)
+                }
+                Section("Questions") {
+                    Stepper("How many: \(ask.count)", value: $ask.count, in: 1...15)
+                    ForEach(TeacherDrafts.QuizAsk.offered) { k in
+                        Toggle(k.words, isOn: Binding(get: { ask.kinds.contains(k) }, set: { if $0 { ask.kinds.insert(k) } else { ask.kinds.remove(k) } }))
+                    }
+                }
+                if let problem { Section { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) } }
+                Section {
+                    Button { Task { await write() } } label: {
+                        if working { HStack { ProgressView(); Text("Writing. This can take a minute.") } } else { Text("Write a draft").fontWeight(.semibold) }
+                    }
+                    .disabled(working || ask.problem != nil)
+                } footer: {
+                    if let needed = ask.problem { Text(needed) }
+                }
+            }
+        }
+        .glassList()
+        .navigationTitle("Draft questions with AI")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+        .interactiveDismissDisabled(working)
+        .task { await load() }
+    }
+
+    private func load() async {
+        let ready: TeacherDrafts.Ready
+        do { ready = TeacherDrafts.Ready(json: try await leCall(.teacher_draft_ready)) } catch { closed = Assistant.message(error); return }
+        guard ready.on else { closed = ready.why; return }
+        let page = Classroom.Page(json: (try? await leCall(.class_page, .object(["p_class": .string(ask.classID)]))) ?? .null)
+        pages = (page.top + page.units.flatMap(\.items)).filter { $0.kind == "page" }
+    }
+
+    private func write() async {
+        working = true
+        defer { working = false }
+        let got = await leDraft(ask.body)
+        if got.questions.isEmpty { problem = got.problem ?? TeacherDrafts.none } else { finished(got.questions) }
+    }
+}
+
 // MARK: - Writing a quiz
 
 /// A quiz being written or changed: its settings, its questions, and a bank to take from.
@@ -439,6 +528,7 @@ struct QZEditorView: View {
     @State private var banks: [Quizzes.Bank] = []
     @State private var picking: Quizzes.Bank?
     @State private var saving: SafetyAction?
+    @State private var asking = false
     @State private var working = false
     @State private var problem: String?
     @State private var note: String?
@@ -483,11 +573,22 @@ struct QZEditorView: View {
                             ForEach(banks) { b in Button("\(b.title) (\(b.questions))") { picking = b } }
                         }
                     }
+                    Button("Draft questions with AI") { asking = true }
                 }
             } header: {
                 Text("Questions")
             } footer: {
                 Text(quiz.begun > 0 ? quiz.sumWords : "\(quiz.sumWords). Hold a question to move it, or swipe it to take it out.")
+            }
+            if quiz.hasDrafts {
+                Section {
+                    Label(TeacherDrafts.note, systemImage: "exclamationmark.bubble").font(.footnote)
+                    Toggle("I read every question and its right answer", isOn: $quiz.readDrafts)
+                } header: {
+                    Text("Draft by AI")
+                } footer: {
+                    Text("Nothing is saved or posted until you turn this on and save.")
+                }
             }
             if let note { Section { Label(note, systemImage: "checkmark.circle.fill").foregroundStyle(Color.green) } }
             if let problem { Section { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) } }
@@ -497,7 +598,7 @@ struct QZEditorView: View {
                 Button("Save the questions to a bank") { saving = bankAction }
                     .disabled(!quiz.items.contains { $0.draw == nil })
             }
-            .disabled(working || quiz.title.trimmingCharacters(in: .whitespaces).isEmpty || quiz.items.isEmpty)
+            .disabled(working || quiz.mustRead || quiz.title.trimmingCharacters(in: .whitespaces).isEmpty || quiz.items.isEmpty)
         }
         .navigationTitle(quiz.id.isEmpty ? "New quiz" : "Edit the quiz")
         .navigationBarTitleDisplayMode(.inline)
@@ -508,6 +609,12 @@ struct QZEditorView: View {
                 let more = choose(quiz.items)
                 quiz.items.append(contentsOf: more)
                 picking = nil
+            } }
+        }
+        .sheet(isPresented: $asking) {
+            NavigationStack { QZAskDraftView(ask: TeacherDrafts.QuizAsk(classID: quiz.classID), standards: standards) { drafts in
+                quiz.add(drafts: drafts)
+                asking = false
             } }
         }
         .sheet(item: $saving) { action in

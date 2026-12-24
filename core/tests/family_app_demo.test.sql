@@ -109,7 +109,7 @@ select t_ok(fa_has(:'MIA') = '{}' and fa_open(:'MIA') = '{}', 'Taken away, it is
 
 -- ===================================================================== a student: their own record and nothing else
 select fa('ben');
-select t_ok(whoami() -> 'lenses' = '[{"kind": "student", "name": "Ben", "grade": "10"}]' and (select array_agg(x ->> 'screen') from jsonb_array_elements(student_app() -> 'screens') x) = '{"To do",Classes,Calendar,"Books and devices"}', 'A tenth grader has four screens');
+select t_ok(whoami() -> 'lenses' = '[{"kind": "student", "name": "Ben", "grade": "10"}]' and (select array_agg(x ->> 'screen') from jsonb_array_elements(student_app() -> 'screens') x) = '{"To do",Classes,Calendar,"Class notices","Books and devices"}', 'A tenth grader has five screens');
 select t_ok(not t_allowed(student_screen('Class', :'mia_class')) and not t_allowed(student_screen('Work', :'mia_work')) and not t_allowed(student_screen('Fees and lunch')) and not t_allowed(student_screen('Home')), 'He can''t open another student''s class or work, or money');
 select t_ok(student_screen('To do')::text !~* 'Rivera|\mMia\M|\mowed\M|lunch account' and student_screen('Books and devices')::text ~ 'Biology, student book', 'His own books, and nobody else''s name');
 select t_ok(fa_open(:'BEN') = '{}' and fa_open(:'MIA') = '{}' and not t_allowed(family_app()) and not t_allowed(write_to_teacher(:'BEN', :'HANNAH', 'Hello', 's1')) and not t_allowed(start_family_payment(:'BEN', '{}', 5, 's1')), 'A student has no family view, can''t write to staff and can''t pay');
