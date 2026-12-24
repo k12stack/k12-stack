@@ -11,7 +11,7 @@ begin
   perform set_config('k12.org', t::text, true);
   -- The district keeps the last day class work was opened, for the demo. A real district starts with this off
   update settings set value = 'true', set_at = least(set_at, now() - interval '45 days') where org_id = t and key = 'lms_last_opened';
-  select c.id into m3 from classes c join courses co on co.id = c.course where c.org_id = t and co.code = 'DEMO-MATH3' order by c.name limit 1;
+  select c.id into m3 from classes c join courses co on co.id = c.course where c.org_id = t and co.code = 'DEMO-MATH3' and c.status = 'active' order by c.name limit 1;
   select array_agg(e.student order by st.last_name, st.first_name) into kids from class_enrollments e join students st on st.id = e.student where e.class = m3;
   if m3 is null or cardinality(kids) < 12 or exists (select 1 from assignments where class = m3 and title = 'Fraction poster') then perform set_config('k12.org', '', true); return; end if;
   perform set_config('request.jwt.claims', '{"sub":"ee000000-0000-0000-0000-0000000000ad"}', true);
