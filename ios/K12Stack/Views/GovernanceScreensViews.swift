@@ -98,7 +98,17 @@ private struct GCPaperPreview: ViewModifier {
         let place = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
         let made = place.appendingPathComponent(written.fileName).appendingPathExtension("pdf")
-        try PaperPDF.data(written.html()).write(to: made, options: [.atomic, .completeFileProtection])
+        // Class badges have a square code each, so the phone draws them itself (0692)
+        let drawn = written.badges.isEmpty ? PaperPDF.data(written.html()) : BadgePDF.data(written)
+        try drawn.write(to: made, options: [.atomic, .completeFileProtection])
+        return made
+    }
+    if action.kind == .savefile {
+        guard let written = GovernanceScreens.Action.written(reply) else { throw GovernanceScreens.Problem("K12 Stack did not send the file.") }
+        let place = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
+        let made = place.appendingPathComponent(written.name)
+        try Data(written.words.utf8).write(to: made, options: [.atomic, .completeFileProtection])
         return made
     }
     guard let file = StoredFile(reply), let ext = file.ext else {
@@ -135,9 +145,20 @@ private struct GCOpenLink<Content: View>: View {
         } else if stack == "family", target == "Marked work", let work = open.ref, let student {
             // The pages with the teacher's drawing on them, which a described screen can't show (0593).
             NavigationLink { FamilyMarkedWorkView(student: student, assignment: work) } label: { label() }
+        } else if stack == "learning", target == "Quizzes", let quiz = open.ref {
+            // One quiz, from District tests (0680) or Falling behind (0684): a class's results, or the questions the office writes.
+            NavigationLink {
+                if quiz.hasSuffix("|edit") { QZOpenEditorView(id: String(quiz.dropLast(5))) } else { QZResultsView(id: quiz, title: "Quiz") }
+            } label: { label() }
+        } else if stack == "learning", target == "Course pages", let page = open.ref {
+            // A master course's page, or the page of a class that follows one (0681).
+            NavigationLink { LearningCoursePagesView(start: page) } label: { label() }
+        } else if stack == "learning", target == "Grade work", let ref = open.ref, ref.contains("/"), let work = ref.split(separator: "/").first, let who = ref.split(separator: "/").last {
+            // A student's work opens on the grading desk (0684): "work/student".
+            NavigationLink { CLStudentWorkView(assignment: String(work), start: String(who)) } label: { label() }
         } else if GovernanceScreens.draws(stack, target) {
             NavigationLink {
-                GovernanceScreenView(stack: stack, screen: target, title: target, ref: open.ref, district: district, student: student)
+                GovernanceScreenView(stack: stack, screen: target, title: schoolWords(target), ref: open.ref, district: district, student: student)
             } label: {
                 label()
             }
@@ -172,8 +193,11 @@ private struct GCActionButton: View {
         case .reveal: return "lock.open"
         case .paper: return "doc.richtext"
         case .print: return "printer"
+        case .savefile: return "square.and.arrow.down"
         case .upload: return "paperclip"
         case .erase: return "trash"
+        case .classHere: return "ipad"
+        case .launch: return "arrow.up.forward.app"
         case .form: return action.check != nil ? "paperplane" : (action.destructive ? "xmark.circle" : "square.and.pencil")
         }
     }
@@ -193,6 +217,8 @@ struct GovernanceScreenView: View {
     var student: String?
 
     @State private var paper: URL?
+    /// An outside tool or a live class that a step's answer named (0694, 0695).
+    @State private var place: Outside.Place?
     @Environment(AppModel.self) private var model
     @State private var answer: GovernanceScreens.Screen?
     @State private var problem: String?
@@ -202,6 +228,8 @@ struct GovernanceScreenView: View {
     @State private var chosen: String?
     @State private var started = false
     @State private var query = ""
+    /// The PDFs this screen has already opened to look at.
+    @State private var looked: Set<String> = []
     /// What was showing before another record was chosen, to go back to when that one can't be read.
     @State private var before: (ref: String?, answer: GovernanceScreens.Screen)?
 
@@ -209,25 +237,25 @@ struct GovernanceScreenView: View {
         List {
             GlassRows {
                 if let note {
-                    Section { Label(note, systemImage: "checkmark.circle.fill").foregroundStyle(Color.green) }
+                    Section { Label(schoolWords(note), systemImage: "checkmark.circle.fill").foregroundStyle(Color.green) }
                 }
                 if let problem {
-                    Section { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) }
+                    Section { Label(schoolWords(problem), systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) }
                 }
                 if let answer, answer.allowed {
                     content(answer)
                 } else if let answer {
                     Section {
-                        Text(answer.reason ?? "This screen is not open to you.").foregroundStyle(.secondary)
+                        Text(schoolWords(answer.reason ?? "This screen is not open to you.")).foregroundStyle(.secondary)
                     }
                 } else if problem == nil {
-                    Section { ProgressView("Loading \(title)") }
+                    Section { ProgressView("Loading \(schoolWords(title))") }
                 }
             }
         }
         .glassList()
         .privacySensitive()
-        .navigationTitle(answer?.title.map(GovernanceScreens.plain) ?? title)
+        .navigationTitle(answer?.title.map(GovernanceScreens.plain) ?? schoolWords(title))
         .navigationBarTitleDisplayMode(.inline)
         .task {
             if !started {
@@ -238,10 +266,11 @@ struct GovernanceScreenView: View {
         }
         .refreshable { await load() }
         .modifier(GCPaperPreview(paper: $paper))
+        .modifier(OutsideOpening(place: $place))
         .sheet(item: $acting) { picked in
             NavigationStack {
                 GovernanceActionForm(action: picked) { words in
-                    note = words
+                    note = schoolWords(words)
                     acting = nil
                     Task { await load() }
                 }
@@ -404,6 +433,9 @@ struct GovernanceScreenView: View {
             GCRowView(row: row)
             if let words = row.body {
                 Text(words).textSelection(.enabled)
+                // Families and students can have it read to them, by a voice on this phone (0682).
+                if FamilyApp.Kind(rawValue: stack) != nil { AloudButton(lines: words.components(separatedBy: "\n")) }
+                if let other = row.translate { MessageTranslation(words: words, reading: other) }
             }
             CLFiles(files: row.files.compactMap(\.classFile))
             ForEach(row.actions) { action in
@@ -431,16 +463,17 @@ struct GovernanceScreenView: View {
             }
             // A slow answer for a record someone has moved on from is dropped
             guard wanted == chosen else { return }
-            let read = GovernanceScreens.Screen(json: reply)
+            let read = GovernanceScreens.Screen(json: schoolScreen(reply, stack: stack))
             answer = read
             problem = nil
             if q.isEmpty { model.keepScreen(reply, for: key) }
+            if await lookOver(reply) { return await load() }
             // The one asked for was put away: the server showed the first one, so its steps and the list agree
             if wanted != nil, GovernanceScreens.shared[stack] != nil, let ref = read.ref, ref != wanted { chosen = ref }
         } catch where Outbox.isOffline(error) && model.keptScreen(key) != nil {
             guard wanted == chosen else { return }
             if let (kept, at) = model.keptScreen(key) {
-                answer = GovernanceScreens.Screen(json: kept)
+                answer = GovernanceScreens.Screen(json: schoolScreen(kept, stack: stack))
                 problem = "You're offline. This is what K12 Stack sent at \(at.formatted(date: .abbreviated, time: .shortened))."
             }
         } catch {
@@ -454,6 +487,18 @@ struct GovernanceScreenView: View {
         }
     }
 
+    /// PDFs nobody has opened yet are opened here, a few at a time, to see whether they have words (0682). True when the
+    /// list should be read again.
+    private func lookOver(_ reply: JSONValue) async -> Bool {
+        guard stack == "learning", screen == "Easy for everyone" else { return false }
+        var any = false
+        for file in EasyForEveryone.looks(reply).filter({ !looked.contains($0.id) }).prefix(8) {
+            looked.insert(file.id)
+            if await PdfLook.look(file) { any = true }
+        }
+        return any
+    }
+
     /// A step with nothing to ask, such as Mark ready: run it, read the screen again, and say what happened after that,
     /// so the reason the server gave stays on the screen.
     private func run(_ action: GovernanceScreens.Action) async {
@@ -463,8 +508,15 @@ struct GovernanceScreenView: View {
         do {
             let reply = try await Backend.shared.call(action.call, try GovernanceScreens.arguments(action, [:]))
             refused = GovernanceScreens.refusal(reply)
+            if refused == nil, action.kind == .launch {
+                // Nothing changes here: the address opens, or the reason it doesn't is said
+                place = Outside.place(reply)
+                note = nil
+                problem = place == nil ? Outside.unsafeWords : nil
+                return
+            }
             if refused == nil, action.givesPaper { paper = try await gcPaper(reply, for: action) }
-            note = refused == nil ? GovernanceScreens.doneWords(action, reply: reply) : nil
+            note = refused == nil ? schoolWords(GovernanceScreens.doneWords(action, reply: reply)) : nil
         } catch let said as GovernanceScreens.Problem {
             refused = said.words
         } catch {
@@ -492,6 +544,7 @@ struct GovernanceRecordView: View {
     @State private var running = false
     @State private var problem: String?
     @State private var paper: URL?
+    @State private var place: Outside.Place?
 
     var body: some View {
         List {
@@ -517,12 +570,12 @@ struct GovernanceRecordView: View {
                     }
                     if let open = row.open {
                         GCOpenLink(stack: stack, district: district, student: student, open: open, current: screen) {
-                            Label("Open \(open.screen ?? screen)", systemImage: "arrow.right.circle")
+                            Label("Open \(schoolWords(open.screen ?? screen))", systemImage: "arrow.right.circle")
                         }
                     }
                 }
                 if let problem {
-                    Section { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) }
+                    Section { Label(schoolWords(problem), systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) }
                 }
                 if !row.actions.isEmpty {
                     Section {
@@ -565,6 +618,7 @@ struct GovernanceRecordView: View {
                 if let text = row.body {
                     Section {
                         Text(text).font(.callout).textSelection(.enabled)
+                        if FamilyApp.Kind(rawValue: stack) != nil { AloudButton(lines: text.components(separatedBy: "\n")) }
                     }
                 }
                 if !row.files.isEmpty {
@@ -577,6 +631,7 @@ struct GovernanceRecordView: View {
         .navigationTitle(row.title)
         .navigationBarTitleDisplayMode(.inline)
         .modifier(GCPaperPreview(paper: $paper))
+        .modifier(OutsideOpening(place: $place))
         .sheet(item: $acting) { picked in
             NavigationStack {
                 GovernanceActionForm(action: picked) { words in
@@ -598,6 +653,11 @@ struct GovernanceRecordView: View {
                 return
             }
             problem = nil
+            if action.kind == .launch {
+                place = Outside.place(reply)
+                if place == nil { problem = Outside.unsafeWords }
+                return
+            }
             if action.givesPaper {
                 paper = try await gcPaper(reply, for: action)
                 return
@@ -750,7 +810,7 @@ struct GovernanceActionForm: View {
             }
         }
         if let problem {
-            Section { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) }
+            Section { Label(schoolWords(problem), systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) }
         }
         Section {
             Button(role: action.destructive ? ButtonRole.destructive : nil) {
@@ -861,6 +921,14 @@ struct GovernanceActionForm: View {
                 return
             }
             problem = nil
+            if action.kind == .classHere {
+                guard let word = PictureClass.word(reply["device"]?.string) else {
+                    problem = "The class didn't open. Try again."
+                    return
+                }
+                await model.openClassHere(word)
+                return
+            }
             let words = GovernanceScreens.doneWords(action, reply: reply)
             if action.kind == .reveal {
                 revealedWords = words
@@ -1020,8 +1088,8 @@ private struct GCFieldRow: View {
         }
     }
 
-    private var prompt: String { field.required ? field.label : "\(field.label) (optional)" }
-    private var noChoice: String { field.none ?? (field.required ? "Choose" : "None") }
+    private var prompt: String { field.required ? field.label : schoolWords("\(field.label) (optional)") }
+    private var noChoice: String { field.none ?? schoolWords(field.required ? "Choose" : "None") }
 
     @ViewBuilder private var control: some View {
         switch field.kind {

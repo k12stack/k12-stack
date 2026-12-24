@@ -79,7 +79,7 @@ async function gradebook() {
           { label: 'Missing work', value: `<a href="#" id="miss">${st.reduce((n, s) => n + (+s.missing || 0), 0)}</a>` }]) +
     `<div class="tablewrap gbwrap" tabindex="0" role="region" aria-label="Gradebook"><table class="gb"><thead><tr><th class="sticky">Student</th><th class="num">Average</th>
       ${as.map(a => `<th class="${a.overdue ? 'overdue' : ''}" title="${esc(a.category || '')} · ${a.points ?? ''} pts · ${esc(TURNED_IN[a.submission_type] || '')}">
-        ${teacher ? `<a href="#" data-asg="${esc(a.id)}">${esc(a.title)}</a>` : esc(a.title)}<div class="small">${a.due_at ? 'Due ' + short(a.due_at) : 'No due date'}${a.points != null ? ` · ${Number(a.points)} pts` : ''}${a.status === 'draft' ? ' · draft' : ''}${a.only_some ? ` · for ${list(a.for).length} student${list(a.for).length === 1 ? '' : 's'}` : ''}</div>
+        ${teacher ? `<a href="#" data-asg="${esc(a.id)}">${esc(a.title)}</a>` : esc(a.title)}<div class="small">${a.due_at ? 'Due ' + short(a.due_at) : 'No due date'}${a.points != null ? ` · ${Number(a.points)} pts` : ''}${a.status === 'draft' ? ' · draft' : ''}${a.only_some ? ` · for ${list(a.for).length} student${list(a.for).length === 1 ? '' : 's'}` : ''}${a.group_work ? ' · in groups' : ''}</div>
         ${list(a.teks).length ? `<div class="small teks">${list(a.teks).map(esc).join(', ')}</div>` : ''}${a.overdue ? '<div class="small bad">Grading overdue</div>' : ''}</th>`).join('')}</tr></thead>
     <tbody>${st.map(s => `<tr><th scope="row" class="sticky">${esc(s.name)}${s.missing ? ` <span class="small bad">${s.missing} missing</span>` : ''}</th>
       <td class="num ${s.average != null && s.average < g.passing ? 'bad' : ''}">${s.average != null ? `<b>${s.average}%</b>${s.letter ? ` ${esc(s.letter)}` : ''}` : '<span class="small muted">no grades yet</span>'}</td>
@@ -144,11 +144,13 @@ function assignmentMenu(g, a) {
     ${list(a.teks).length ? `<p class="small">TEKS: ${list(a.teks).map(esc).join(', ')}</p>` : ''}
     <p class="formactions">${a.status === 'draft' ? '<button class="primary" id="pub">Post to students</button>' : ''}
       <a class="btn ghost" href="#/learning/${a.kind === 'quiz' ? 'quizzes' : 'grade-work'}/${esc(a.id)}">${a.kind === 'quiz' ? 'Open the quiz' : 'Grade the work'}</a>${a.kind === 'quiz' ? '' : '<button class="ghost" id="files">Files and rubric</button>'}
-      <button class="ghost" id="who4">Who gets it</button>
+      <button class="ghost" id="who4">Who gets it</button>${a.kind === 'quiz' ? '' : '<button class="ghost" id="groups4">Groups</button>'}${a.kind !== 'quiz' && a.submission_type === 'online' ? '<button class="ghost" id="copies4">A copy for each student</button>' : ''}
       ${!a.released ? '<button class="ghost" id="rel">Release grades to students and families</button>' : ''}</p>`, d => {
     d.querySelector('a.btn').addEventListener('click', closeDialog);
     d.querySelector('#files')?.addEventListener('click', async () => (await import('./classroom.js')).setUpWork(a.id));
     d.querySelector('#who4').addEventListener('click', async () => (await import('../class-steps.js')).whoGets({ id: a.id, title: a.title, class: g.class.id }));
+    d.querySelector('#groups4')?.addEventListener('click', async () => (await import('../class-groups.js')).groupsDialog({ id: a.id, title: a.title }));
+    d.querySelector('#copies4')?.addEventListener('click', async () => (await import('../class-copies.js')).copiesDialog({ id: a.id, title: a.title }));
     d.querySelector('#pub')?.addEventListener('click', () => act('publish_assignment', { p_id: a.id }, 'Posted'));
     d.querySelector('#rel')?.addEventListener('click', () => act('release_grades', { p_assignment: a.id }, 'Released'));
   });
@@ -158,7 +160,7 @@ function gradeDialog(g, a, s) {
   const w = s.work?.[a.id] || {};
   if (a.only_some && !list(a.for).includes(s.id)) return toast(`${a.title} isn't for ${s.name}. Add them under Who gets it.`);
   const teks = list(a.teks), ids = list(a.standards);
-  formDialog(`${s.name}: ${a.title}`, [
+  formDialog(`${s.name}: ${a.title}${a.group_work ? ', for this student alone' : ''}`, [
     ...(a.points != null ? [{ name: 'sc', label: `Score (out of ${Number(a.points)})`, type: 'number', step: '0.5', min: 0, value: w.score ?? '' }] : []),
     { name: 'st', label: 'Or', type: 'select', value: w.state === 'missing' ? 'missing' : w.excused ? 'excused' : '',
       options: [{ value: '', label: 'Use the score' }, { value: 'missing', label: 'Mark missing' }, { value: 'excused', label: 'Excuse it (not counted)' }] },

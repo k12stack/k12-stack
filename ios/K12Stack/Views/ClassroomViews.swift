@@ -15,11 +15,14 @@ import SwiftUI
 /// The words of a page, with their headings, lists and links.
 struct CLRichText: View {
     let text: String?
+    /// The line being read aloud (0682).
+    var reading: Int? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            ForEach(Array(RichText.blocks(text).enumerated()), id: \.offset) { _, block in
+            ForEach(Array(RichText.blocks(text).enumerated()), id: \.offset) { i, block in
                 row(block)
+                    .background(i == reading ? Color.accentColor.opacity(0.18) : Color.clear, in: RoundedRectangle(cornerRadius: 4))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -65,6 +68,8 @@ struct CLFiles: View {
     var links: [Classroom.ClassLink] = []
     @State private var opening: String?
     @State private var preview: URL?
+    /// A video from another site, playing in a window over the app (0695).
+    @State private var place: Outside.Place?
     @State private var problem: String?
 
     var body: some View {
@@ -76,7 +81,7 @@ struct CLFiles: View {
                             Label {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(file.name).foregroundStyle(.primary)
-                                    Text(file.detailWords).font(.footnote).foregroundStyle(.secondary)
+                                    Text(schoolWords(file.detailWords)).font(.footnote).foregroundStyle(.secondary)
                                 }
                             } icon: {
                                 Image(systemName: file.isPicture ? "photo" : file.isPDF ? "doc.richtext" : "doc")
@@ -87,17 +92,28 @@ struct CLFiles: View {
                     }
                     .disabled(opening != nil)
                     .accessibilityHint("Opens the file")
+                    // What the teacher wrote about a picture, a recording or a page, for everyone (0682).
+                    if let words = file.words { Text(words).font(.footnote).textSelection(.enabled) }
                 }
                 ForEach(links, id: \.self) { link in
                     if let address = link.address {
-                        Link(destination: address) { Label(link.label, systemImage: "link") }
+                        VStack(alignment: .leading, spacing: 4) {
+                            Link(destination: address) { Label(link.label, systemImage: "link") }
+                            if link.hasCaptions { Text(schoolWords("Video, with captions")).font(.footnote).foregroundStyle(.secondary) }
+                            if let from = link.playsFrom {
+                                Button { place = Outside.Place(url: address, away: false) } label: { Label(schoolWords("Play here"), systemImage: "play.rectangle") }
+                                    .accessibilityLabel(schoolWords("Play here: \(link.label)"))
+                                Text(schoolWords("It plays from \(from).")).font(.footnote).foregroundStyle(.secondary)
+                            }
+                        }
                     }
                 }
                 if let problem {
-                    Label(problem, systemImage: "exclamationmark.triangle.fill").font(.footnote).foregroundStyle(Color.orange)
+                    Label(schoolWords(problem), systemImage: "exclamationmark.triangle.fill").font(.footnote).foregroundStyle(Color.orange)
                 }
             }
             .buttonStyle(.borderless)
+            .modifier(OutsideOpening(place: $place))
             .quickLookPreview($preview)
             .onChange(of: preview) { old, new in
                 // The copy on the phone lasts only while it is open.
@@ -110,7 +126,7 @@ struct CLFiles: View {
         opening = file.id
         defer { opening = nil }
         do {
-            let data = try await Backend.shared.downloadClassFile(file)
+            let data = try await SchoolStore.file(file)
             let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).appendingPathExtension(file.ext)
             try data.write(to: url, options: [.atomic, .completeFileProtection])
             problem = nil
@@ -155,7 +171,7 @@ struct CLPages: View {
             CLFiles(files: [file])
             if file.isPicture || file.isPDF {
                 if !loaded { ProgressView("Opening") }
-                if let problem { Text(problem).font(.footnote).foregroundStyle(.secondary) }
+                if let problem { Text(schoolWords(problem)).font(.footnote).foregroundStyle(.secondary) }
                 ForEach(Array(pages.enumerated()), id: \.offset) { index, image in
                     Image(uiImage: image)
                         .resizable()
@@ -215,7 +231,7 @@ struct CLPages: View {
     private func load() async {
         guard !loaded, file.isPicture || file.isPDF else { return }
         do {
-            let data = try await Backend.shared.downloadClassFile(file)
+            let data = try await SchoolStore.file(file)
             if file.isPicture {
                 pages = [UIImage(data: data)].compactMap { $0 }
             } else if let pdf = PDFDocument(data: data) {
@@ -258,6 +274,8 @@ struct CLGather: View {
     @Binding var files: [Classroom.ClassFile]
     @Binding var links: [Classroom.ClassLink]
     @Binding var busy: Bool
+    /// Set for a student's own work: files on this phone only, waiting for a signal (0686).
+    var waiting: Binding<[ClassOffline.LocalFile]>? = nil
     @State private var document: PickedDocument?
     @State private var address = ""
     @State private var words = ""
@@ -266,10 +284,23 @@ struct CLGather: View {
     var body: some View {
         if !files.isEmpty || !links.isEmpty {
             Section("With it") {
-                ForEach(files) { file in LERow(title: file.name, detail: file.detailWords) }
+                ForEach(files) { file in LERow(title: file.name, detail: schoolWords(file.detailWords)) }
                     .onDelete { files.remove(atOffsets: $0) }
-                ForEach(links, id: \.self) { link in LERow(title: link.label, detail: "Link") }
+                ForEach(links, id: \.self) { link in LERow(title: link.label, detail: schoolWords("Link")) }
                     .onDelete { links.remove(atOffsets: $0) }
+            }
+        }
+        if let waiting, !waiting.wrappedValue.isEmpty {
+            Section {
+                ForEach(waiting.wrappedValue) { file in LERow(title: file.name, detail: file.asFile.detailWords) }
+                    .onDelete { spots in
+                        for i in spots { SchoolStore.shared.dropFile(waiting.wrappedValue[i].id) }
+                        waiting.wrappedValue.remove(atOffsets: spots)
+                    }
+            } header: {
+                Text("Only on this phone")
+            } footer: {
+                Text("These wait for a signal. They go in with your work.")
             }
         }
         DocumentPickerSection(title: "Add a file or a photo", document: $document, office: true,
@@ -295,7 +326,7 @@ struct CLGather: View {
             }
             .disabled(address.isEmpty)
             if let problem {
-                Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange)
+                Label(schoolWords(problem), systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange)
             }
         } header: {
             Text("Add a link")
@@ -309,6 +340,13 @@ struct CLGather: View {
             let file = try await clStore(picked, classID: classID, assignment: assignment)
             if !files.contains(where: { $0.id == file.id }) { files.append(file) }
             problem = nil
+        } catch where waiting != nil && Outbox.isOffline(error) {
+            if let kept = SchoolStore.shared.keepFile(picked) {
+                waiting?.wrappedValue.append(kept)
+                problem = nil
+            } else {
+                problem = String(localized: "There is no signal, and the phone could not keep that file. Add it again later.")
+            }
         } catch {
             problem = "\(picked.name): \(Assistant.message(error))"
         }
@@ -326,6 +364,8 @@ struct CLCompose: Identifiable {
     var files: [Classroom.ClassFile] = []
     var links: [Classroom.ClassLink] = []
     var submit: String = "Save"
+    /// The field that holds the words students read, so they can be looked over (0682).
+    var words: String? = nil
     let steps: ([String: String], [Classroom.ClassFile], [Classroom.ClassLink]) -> [SafetyScreens.Step]?
     var done: (JSONValue) -> String = { _ in "Saved." }
 }
@@ -355,6 +395,8 @@ struct CLComposeView: View {
                 }
             }
             CLGather(classID: compose.classID, files: $files, links: $links, busy: $busy)
+            EasyAdvice(classID: compose.classID, text: compose.words.flatMap { values[$0] }, files: files, links: links,
+                       put: compose.words.map { name -> ((String) -> Void) in { fixed in values[name] = fixed } })
             if let problem {
                 Section { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) }
             }
@@ -460,22 +502,25 @@ struct LearningCoursePagesView: View {
             LERow(title: p.name, detail: p.headerWords, more: p.familyWords)
             if p.isTeacher { Toggle("See it as a student", isOn: $asStudent) }
             if edit {
-                Button("Post an update") { compose = update(p) }
+                if !p.isMaster { Button("Post an update") { compose = update(p) } }
                 Button("Page settings") { ask(SafetyAction(Classroom.settingsForm(p))) }
                 NavigationLink("Bring in a course") { CLBringView(classID: p.classID) }
             }
         }
-        Section("Updates") {
-            if p.updates.isEmpty { Text("No updates yet. Students and families see what you post here.").foregroundStyle(.secondary) }
-            ForEach(p.updates) { u in
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(u.byWords).font(.footnote).foregroundStyle(.secondary)
-                    CLRichText(text: u.body)
-                    CLFiles(files: u.files, links: u.links)
-                    if edit { Button("Take it down") { ask(SafetyAction(Classroom.takeDownForm(u))) }.font(.footnote).buttonStyle(.borderless) }
+        if !p.isMaster {
+            Section("Updates") {
+                if p.updates.isEmpty { Text("No updates yet. Students and families see what you post here.").foregroundStyle(.secondary) }
+                ForEach(p.updates) { u in
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(u.byWords).font(.footnote).foregroundStyle(.secondary)
+                        CLRichText(text: u.body)
+                        CLFiles(files: u.files, links: u.links)
+                        if edit { Button("Take it down") { ask(SafetyAction(Classroom.takeDownForm(u))) }.font(.footnote).buttonStyle(.borderless) }
+                    }
                 }
             }
         }
+        if p.isTeacher, !p.doors.isEmpty { Section(staffWords("Live class and tools")) { OutsideDoors(doors: p.doors) } }
         if let intro = p.intro { Section { CLRichText(text: intro) } }
         if !p.top.isEmpty { Section { ForEach(shown(p.top)) { item($0, p, edit, ask) } } }
         if edit {
@@ -490,7 +535,7 @@ struct LearningCoursePagesView: View {
                 if u.items.isEmpty { Text("Nothing in it yet.").foregroundStyle(.secondary) }
                 ForEach(shown(u.items)) { item($0, p, edit, ask) }
                 if edit {
-                    if u.canPost { Button("Post it to students") { ask(SafetyAction(Classroom.postUnitForm(u))) } }
+                    if u.canPost, !p.isMaster { Button("Post it to students") { ask(SafetyAction(Classroom.postUnitForm(u))) } }
                     addMenu(p, unit: u.id, ask)
                     Menu("Change this unit") {
                         Button("Edit") { ask(SafetyAction(Classroom.unitForm(p.classID, u))) }
@@ -556,7 +601,7 @@ struct LearningCoursePagesView: View {
             if i.kind == "page" { Button("Edit") { compose = editor(p, i) } }
             if i.kind == "heading" { Button("Edit") { ask(SafetyAction(Classroom.headingForm(p, i))) } }
             if i.kind == "material" { Button("Edit") { ask(SafetyAction(Classroom.materialForm(p, library: [], i))) } }
-            if let w = i.work { Button("Who gets it") { who = CLWho(id: w.id, title: w.title, classID: p.classID) } }
+            if let w = i.work, !p.isMaster { Button("Who gets it") { who = CLWho(id: w.id, title: w.title, classID: p.classID) } }
             if i.kind != "heading" {
                 Button("When it opens") { ask(SafetyAction(Classroom.stepForm(p, item: i))) }
                 if let after = i.after { Button("Who is still waiting") { waiting = CLStep(item: i, after: after) } }
@@ -587,12 +632,12 @@ struct LearningCoursePagesView: View {
 
     private func editor(_ p: Classroom.Page, _ i: Classroom.Item?, unit: String? = nil) -> CLCompose {
         CLCompose(title: i == nil ? "Add a page" : "Edit the page", classID: p.classID, fields: Classroom.pageFields(p, i, unit: unit),
-                  files: i?.files ?? [], links: i?.links ?? [], steps: { v, files, links in Classroom.pageSteps(p, i, v, files: files, links: links) })
+                  files: i?.files ?? [], links: i?.links ?? [], words: "b", steps: { v, files, links in Classroom.pageSteps(p, i, v, files: files, links: links) })
     }
 
     private func update(_ p: Classroom.Page) -> CLCompose {
-        let teaching = classes.teaching.map(\.id)
-        return CLCompose(title: "Post an update", classID: p.classID, fields: Classroom.updateFields(teaching: teaching.count), submit: "Post",
+        let teaching = classes.teaching.filter { !$0.isMaster }.map(\.id)
+        return CLCompose(title: "Post an update", classID: p.classID, fields: Classroom.updateFields(teaching: teaching.count), submit: "Post", words: "b",
                          steps: { v, files, links in Classroom.updateSteps(p.classID, teaching: teaching, v, files: files, links: links) }, done: Classroom.updateDone)
     }
 
@@ -638,6 +683,7 @@ private struct CLItemView: View {
                     if item.body != nil { CLRichText(text: item.body) }
                     CLFiles(files: item.files, links: item.links)
                 }
+                if !item.doors.isEmpty { Section(staffWords("Live class and tools")) { OutsideDoors(doors: item.doors) } }
             }
         }
         .glassList()
@@ -692,7 +738,7 @@ struct LearningGradeWorkView: View {
         LENoticeGate(title: "Grade work") {
             SafetyPage("Grade work", closed: "Grading is for teachers.", load: { () async throws -> Classroom.Queue? in
                 Classroom.Queue(json: try await leCall(.my_grading_queue))
-            }) { q, _ in
+            }, top: { CLKeptSections() }) { q, _ in
                 if !q.allowed {
                     LEClosed(text: q.reason ?? "Grading is for teachers.")
                 } else {
@@ -719,6 +765,82 @@ struct LearningGradeWorkView: View {
     }
 }
 
+/// Work kept on this phone, and what waits to be sent, at the top of Grade work whether or not there is a signal (0686).
+private struct CLKeptSections: View {
+    @State private var kept = SchoolStore.shared
+
+    var body: some View {
+        CLWaitingSection(waiting: kept.waiting, noSignal: false, named: true) {}
+        let desks = kept.copies?.desks ?? []
+        if !desks.isEmpty {
+            Section("Kept on this phone") {
+                ForEach(desks) { d in
+                    NavigationLink { CLDeskView(id: d.id, title: d.title) } label: {
+                        LERow(title: d.title, detail: "\(d.countWords), \(d.keptAt.formatted(date: .abbreviated, time: .shortened))")
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Scores and comments not sent yet. One the school did not take shows why, and what is there now, and the teacher chooses.
+private struct CLWaitingSection: View {
+    let waiting: [ClassOffline.Waiting]
+    let noSignal: Bool
+    var named = false
+    let changed: () -> Void
+    @State private var kept = SchoolStore.shared
+    @State private var working = false
+
+    var body: some View {
+        if !waiting.isEmpty {
+            Section {
+                ForEach(waiting) { w in
+                    VStack(alignment: .leading, spacing: 8) {
+                        LERow(title: "\(w.kind == .grade ? "Grade" : "Comment")\(named ? " for \(w.name)" : ""): \(w.mineWords)", detail: named ? w.title : "",
+                              more: w.refused ?? "Kept on this phone. Not sent yet.", tone: w.refused == nil ? "warn" : "bad")
+                        if let theirs = w.theirsWords { Text("There now: \(theirs)").font(.footnote) }
+                        if w.refused != nil {
+                            HStack {
+                                Button(w.theirs == nil && w.why != "newer_work" ? "Try again" : "Send mine anyway") { Task { await go(w) } }
+                                Spacer()
+                                Button("Throw mine away", role: .destructive) {
+                                    kept.dropWaiting(w.id)
+                                    changed()
+                                }
+                            }
+                            .buttonStyle(.borderless)
+                            .disabled(working)
+                        }
+                    }
+                }
+                if waiting.contains(where: { $0.refused == nil }) {
+                    Button { Task { await all() } } label: { if working { ProgressView() } else { Text("Send now") } }.disabled(working)
+                }
+            } header: {
+                Text("Waiting on this phone")
+            }
+        } else if noSignal {
+            Section { Text("No signal. This is what your phone kept. What you give here waits, and goes when the signal is back.").font(.footnote).foregroundStyle(.secondary) }
+        }
+    }
+
+    private func go(_ w: ClassOffline.Waiting) async {
+        working = true
+        await kept.send(w, anyway: w.theirs != nil || w.why == "newer_work")
+        working = false
+        changed()
+    }
+
+    private func all() async {
+        working = true
+        await kept.sendAll()
+        working = false
+        changed()
+    }
+}
+
 /// One assignment: who turned in what, a column of scores, and what goes with the assignment.
 struct CLDeskView: View {
     let id: String
@@ -726,11 +848,27 @@ struct CLDeskView: View {
     @State private var turn = 0
     @State private var compose: CLCompose?
     @State private var who: CLWho?
+    @State private var groups: CLGroups?
+    @State private var copies: CLCopies?
+    @State private var drafting: CLDraftAsk?
+    @State private var keeping = false
+    @State private var keepProblem: String?
+    @State private var noSignal = false
+    @State private var kept = SchoolStore.shared
 
     var body: some View {
         SafetyPage(title, key: "\(turn)", closed: "This assignment isn't open to you.", load: { () async throws -> Classroom.Desk? in
-            Classroom.Desk(json: try await leCall(.grading_desk, .object(["p_assignment": .string(id)])))
+            do {
+                let reply = try await leCall(.grading_desk, .object(["p_assignment": .string(id)]))
+                noSignal = false
+                return Classroom.Desk(json: reply)
+            } catch where Outbox.isOffline(error) {
+                guard let copy = kept.desk(id) else { throw error }
+                noSignal = true
+                return Classroom.Desk(json: copy.deskJSON(waiting: kept.waiting))
+            }
         }) { d, ask in
+            if d.allowed, d.isTeacher { keepSection(d) }
             if !d.allowed {
                 LEClosed(text: d.reason ?? "This assignment isn't open to you.")
             } else {
@@ -748,15 +886,21 @@ struct CLDeskView: View {
                                 ask(SafetyAction(Classroom.rubricChoiceForm(d, r.rubrics)))
                             }
                         }
+                        Button("Draft a rubric with AI") { drafting = CLDraftAsk(id: d.assignment.id, title: d.assignment.title) }
                         Button("Files and links to hand out") { compose = handout(d.assignment) }
                         Button("Who gets it") { who = CLWho(id: d.assignment.id, title: d.assignment.title, classID: d.assignment.classID) }
+                        Button("Groups") { groups = CLGroups(id: d.assignment.id, title: d.assignment.title) }
+                        if d.assignment.turnedInOnline { Button("A copy for each student") { copies = CLCopies(id: d.assignment.id, title: d.assignment.title) } }
+                        if d.assignment.turnedInOnline, !d.assignment.isQuiz {
+                            NavigationLink(staffWords("Check for copying")) { OutsideCheckView(assignment: d.assignment.id) }
+                        }
                     }
                 }
                 Section("Students") {
                     if d.students.isEmpty { Text("No students in this class yet.").foregroundStyle(.secondary) }
                     ForEach(d.students) { s in
                         NavigationLink { CLStudentWorkView(assignment: id, start: s.id) } label: {
-                            LERow(title: s.name, detail: s.detailWords, tone: Classroom.stateTone(s.state))
+                            LERow(title: s.name, detail: s.detailWords, more: d.groupWords(s), tone: Classroom.stateTone(s.state))
                         }
                     }
                 }
@@ -792,6 +936,48 @@ struct CLDeskView: View {
                 }
             }
         }
+        .sheet(item: $copies) { c in
+            NavigationStack { CLCopiesView(assignment: c.id, title: c.title) }
+        }
+        .sheet(item: $groups) { g in
+            NavigationStack {
+                CLGroupsView(assignment: g.id, title: g.title) { _ in
+                    groups = nil
+                    turn += 1
+                }
+            }
+        }
+        .sheet(item: $drafting) { a in
+            NavigationStack {
+                CLDraftRubricView(ask: a) {
+                    drafting = nil
+                    turn += 1
+                }
+            }
+        }
+    }
+
+    /// Keep this work on the phone to grade where there is no signal, or take it off again.
+    @ViewBuilder private func keepSection(_ d: Classroom.Desk) -> some View {
+        Section {
+            if let copy = kept.desk(id) {
+                LERow(title: noSignal ? "No signal. This is what your phone kept" : "Kept on this phone", detail: "\(copy.countWords), \(copy.keptAt.formatted(date: .abbreviated, time: .shortened))",
+                      tone: noSignal ? "warn" : "ok")
+                if !noSignal { Button("Bring it up to date") { Task { await keep() } }.disabled(keeping) }
+                Button("Take it off the phone", role: .destructive) { kept.dropDesk(id) }
+            } else {
+                Button { Task { await keep() } } label: { if keeping { ProgressView() } else { Text("Keep this work on the phone") } }.disabled(keeping)
+            }
+            if let keepProblem { Label(keepProblem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) }
+        } footer: {
+            Text("Grade it where there is no signal. Scores and comments wait on the phone and go when the signal is back. Files over 5 MB are not kept. It is deleted when you sign out.")
+        }
+    }
+
+    private func keep() async {
+        keeping = true
+        keepProblem = await kept.takeDesk(id)
+        keeping = false
     }
 
     private func handout(_ a: Classroom.Assignment) -> CLCompose {
@@ -811,6 +997,8 @@ struct CLStudentWorkView: View {
     @State private var student: String
     @State private var turn = 0
     @State private var voice: CLVoice?
+    @State private var kept = SchoolStore.shared
+    @State private var noSignal = false
 
     init(assignment: String, start: String) {
         self.assignment = assignment
@@ -819,10 +1007,18 @@ struct CLStudentWorkView: View {
 
     var body: some View {
         SafetyPage("Student work", key: "\(student)/\(turn)", closed: "This work isn't open to you.", load: { () async throws -> CLDeskAndWork? in
-            let desk = Classroom.Desk(json: try await leCall(.grading_desk, .object(["p_assignment": .string(assignment)])))
-            let work = Classroom.StudentWork(json: try await leCall(.student_work, .object(["p_assignment": .string(assignment), "p_student": .string(student)])))
-            return CLDeskAndWork(desk: desk, work: work)
+            do {
+                let desk = Classroom.Desk(json: try await leCall(.grading_desk, .object(["p_assignment": .string(assignment)])))
+                let work = Classroom.StudentWork(json: try await leCall(.student_work, .object(["p_assignment": .string(assignment), "p_student": .string(student)])))
+                noSignal = false
+                return CLDeskAndWork(desk: desk, work: work)
+            } catch where Outbox.isOffline(error) {
+                guard let copy = kept.desk(assignment), let one = copy.workJSON(student, waiting: kept.waiting) else { throw error }
+                noSignal = true
+                return CLDeskAndWork(desk: Classroom.Desk(json: copy.deskJSON(waiting: kept.waiting)), work: Classroom.StudentWork(json: one))
+            }
         }) { both, ask in
+            CLWaitingSection(waiting: kept.waiting.filter { $0.assignment == assignment && $0.student == student }, noSignal: noSignal) { turn += 1 }
             if !both.work.allowed {
                 LEClosed(text: both.work.reason ?? "This work isn't open to you.")
             } else {
@@ -846,17 +1042,21 @@ struct CLStudentWorkView: View {
                 ForEach(d.students) { s in Text("\(s.name) · \(s.detailWords)").tag(s.id) }
             }
             LERow(title: Classroom.stateWords(w.state), detail: w.work.turnedInWords, more: w.assignment.title, tone: Classroom.stateTone(w.state))
+            if let both = w.work.saidWords { Text(both).font(.footnote).foregroundStyle(.secondary) }
             if let back = w.returnedNote, w.state == "returned" { LERow(title: "Sent back", detail: back) }
-            if let note = w.work.note { LERow(title: "A note from the student", detail: note) }
+            if let note = w.work.note { LERow(title: w.groupName == nil ? "A note from the student" : "A note from the group", detail: note) }
             if w.work.body != nil { CLRichText(text: w.work.body) }
             if !w.work.links.isEmpty { CLFiles(files: [], links: w.work.links) }
             if let next = d.next(after: w.studentID), next.id != w.studentID {
                 Button("Next one waiting: \(next.name)") { student = next.id }
             }
         }
+        if let group = w.group { CLGroupSection(group: group, student: w.studentID) { student = $0 } }
+        if let copy = w.copy { CLCopySection(copy: copy) }
         ForEach(w.work.files) { file in
             let on = w.comments(on: file.id)
             Section {
+                if let by = w.group?.added[file.id] { Text("Added by \(by)").font(.footnote).foregroundStyle(.secondary) }
                 CLPages(file: file, pins: pins(on), press: d.isTeacher ? { page, x, y in
                     ask(SafetyAction(Classroom.commentForm(d, w, file: file.id, page: page, x: x, y: y)))
                 } : nil, ink: w.ink, draw: d.isTeacher ? { page, strokes in await save(strokes, page, file.id, w) } : nil)
@@ -866,7 +1066,7 @@ struct CLStudentWorkView: View {
                 if d.isTeacher, file.isPicture || file.isPDF { Text("Press a spot on a page to comment there.") }
             }
         }
-        Section("Comments on the whole piece") {
+        Section {
             let whole = w.comments(on: nil)
             if whole.isEmpty { Text("None yet.").foregroundStyle(.secondary) }
             ForEach(whole) { c in comment(c, number: nil, d.isTeacher, ask) }
@@ -874,6 +1074,10 @@ struct CLStudentWorkView: View {
                 Button("Add a comment") { ask(SafetyAction(Classroom.commentForm(d, w))) }
                 Button("Say a comment") { voice = CLVoice(work: w) }
             }
+        } header: {
+            Text("Comments on the whole piece")
+        } footer: {
+            if w.groupName != nil { Text(Classroom.groupComments) }
         }
         Section {
             LabeledContent("Grade", value: w.gradeWords)
@@ -882,13 +1086,19 @@ struct CLStudentWorkView: View {
             }
             if let feedback = w.feedback { Text(feedback) }
             if d.isTeacher {
-                Button("Grade it") { ask(SafetyAction(Classroom.gradeForm(d, w))) }.fontWeight(.semibold)
+                Button("Grade it") { ask(gradeAction(d, w)) }.fontWeight(.semibold)
                 if w.work.attempt > 0 { Button("Send it back") { ask(SafetyAction(Classroom.sendBackForm(w))) } }
             }
         } header: {
             Text("Grade")
         } footer: {
             Text(d.isTeacher ? d.releaseWords : "Read-only and logged.")
+        }
+        if let aside = w.putAside {
+            Section("Their own draft from before they joined the group") {
+                if aside.body != nil { CLRichText(text: aside.body) }
+                CLFiles(files: aside.files, links: aside.links)
+            }
         }
         if !w.earlier.isEmpty {
             Section("Earlier tries") {
@@ -984,6 +1194,54 @@ private struct CLRubricDraft: Identifiable {
     let rubric: Classroom.Rubric
 }
 
+private struct CLDraftAsk: Identifiable {
+    let id: String
+    let title: String
+}
+
+/// The grade form, with a button that drafts the feedback from the rubric's marks and the teacher's words (0687).
+@MainActor private func gradeAction(_ d: Classroom.Desk, _ w: Classroom.StudentWork) -> SafetyAction {
+    var action = SafetyAction(Classroom.gradeForm(d, w))
+    let assignment = d.assignment.id, student = w.studentID, rows = w.assignment.rubric.map(\.id)
+    action.helper = SafetyHelper(button: "Draft feedback with AI", note: "From your rubric marks and your words. The student's work is not sent. It never gives a score.", field: "fb") { values in
+        let got = await leDraft(TeacherDrafts.feedbackBody(assignment: assignment, student: student, rows: rows, values: values))
+        return (got.feedback, got.problem)
+    }
+    return action
+}
+
+/// A rubric AI drafts from one assignment's directions (0687). It opens in the rubric editor, and nothing is saved until the
+/// teacher reads it and saves it there.
+private struct CLDraftRubricView: View {
+    let ask: CLDraftAsk
+    let finished: () -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var got: Classroom.Rubric?
+    @State private var problem: String?
+
+    var body: some View {
+        if let got {
+            CLRubricEditor(rubric: got, byAI: true, finished: finished)
+        } else {
+            Form {
+                Section {
+                    if let problem { Text(problem) } else { HStack { ProgressView(); Text("Writing. This can take a minute.") } }
+                } footer: {
+                    Text("The model gets this assignment's directions and its TEKS, and nothing about a student.")
+                }
+            }
+            .glassList()
+            .navigationTitle("Draft a rubric with AI")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .task {
+                let reply = await leDraft(TeacherDrafts.rubricBody(assignment: ask.id))
+                if let rubric = reply.rubric { got = rubric } else { problem = reply.problem ?? TeacherDrafts.none }
+            }
+        }
+    }
+}
+
 /// The TEKS a row or a question shows, picked from the district's list.
 struct CLTeksPicker: View {
     let standards: [LearningScreens.Standard]
@@ -1001,14 +1259,25 @@ struct CLTeksPicker: View {
 
 private struct CLRubricEditor: View {
     @State var rubric: Classroom.Rubric
+    /// AI drafted it, so it has to be read before it can be saved.
+    var byAI = false
     let finished: () -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var standards: [LearningScreens.Standard] = []
+    @State private var read = false
     @State private var working = false
     @State private var problem: String?
 
     var body: some View {
         Form {
+            if byAI {
+                Section {
+                    Label(TeacherDrafts.note, systemImage: "exclamationmark.bubble").font(.footnote)
+                    Toggle("I read every row", isOn: $read)
+                } footer: {
+                    Text("Nothing is saved yet. Once you save it, choose it under Choose its rubric.")
+                }
+            }
             Section {
                 TextField("Name", text: $rubric.title)
                 Toggle("Every teacher in the district may use and copy it", isOn: $rubric.shared)
@@ -1027,7 +1296,7 @@ private struct CLRubricEditor: View {
             }
             Section {
                 Button { Task { await save() } } label: { if working { ProgressView() } else { Text("Save").fontWeight(.semibold) } }
-                    .disabled(working || rubric.problem != nil)
+                    .disabled(working || rubric.problem != nil || (byAI && !read))
             } footer: {
                 if let needed = rubric.problem { Text(needed) }
             }

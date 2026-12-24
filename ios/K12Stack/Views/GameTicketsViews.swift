@@ -660,8 +660,8 @@ private struct TicketSheet: View {
     }
 }
 
-/// The ticket's serial as a QR code, drawn on the phone, for staff to scan on screen.
-private enum TicketCode {
+/// A ticket's serial, or a class badge (0692), as a QR code, drawn on the phone.
+enum TicketCode {
     static func image(_ text: String) -> UIImage? {
         guard !text.isEmpty else { return nil }
         let filter = CIFilter.qrCodeGenerator()
@@ -887,8 +887,9 @@ private struct TicketScanResultPanel: View {
     }
 }
 
-/// The live camera scanner (VisionKit), for QR codes only. Each new code comes through `onCode`.
-private struct TicketScanner: UIViewControllerRepresentable {
+/// The live camera scanner (VisionKit), for QR codes only: tickets at the gate, and class badges (0692). Each new code comes
+/// through `onCode`.
+struct TicketScanner: UIViewControllerRepresentable {
     var onCode: @MainActor (String) -> Void
 
     func makeUIViewController(context: Context) -> DataScannerViewController {

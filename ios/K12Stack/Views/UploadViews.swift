@@ -331,7 +331,7 @@ struct DocumentPickerSection: View {
                 .frame(minHeight: prominent ? 44 : 0)
             }
             if let problem {
-                Label(problem, systemImage: "exclamationmark.triangle.fill")
+                Label(schoolWords(problem), systemImage: "exclamationmark.triangle.fill")
                     .foregroundStyle(.orange)
             }
         } header: {

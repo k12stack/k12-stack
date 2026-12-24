@@ -54,6 +54,13 @@ final class ClassroomTests: XCTestCase {
         XCTAssertEqual(p.group(of: p.top[0]).map(\.id), ["i0"])
     }
 
+    func testAMasterCoursePageSaysWhereItGoes() {
+        XCTAssertFalse(page.isMaster)
+        let master = Classroom.Page(json: json(#"{"allowed": true, "class": {"id": "m1", "name": "Math, Grade 3", "master": true}}"#))
+        XCTAssertTrue(master.isMaster)
+        XCTAssertTrue(master.familyWords.contains("Send the changes"), "It has no families: it says how classes get it")
+    }
+
     func testAPageTheServerRefusesSaysWhyAndShowsNothing() {
         let p = Classroom.Page(json: json(#"{"allowed": false, "reason": "This class is at another campus."}"#))
         XCTAssertFalse(p.allowed)

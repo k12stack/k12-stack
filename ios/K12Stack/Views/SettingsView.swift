@@ -13,6 +13,8 @@ struct SettingsView: View {
     /// Setting up an authenticator app, pushed from Sign-in security (or from Set up now on the home screen).
     @State private var settingUp = false
     @State private var startingOver = false
+    /// Signing out with grades or comments that wait for a signal (0686).
+    @State private var leavingWork = false
     @State private var securityReload = 0
     @State private var doors = SetupDoors()
 
@@ -59,8 +61,21 @@ struct SettingsView: View {
                                 }
                             }
                             Button(me.signedIn ? "Sign out" : "Leave the demo", role: .destructive) {
-                                dismiss()
-                                Task { await model.signOut() }
+                                if SchoolStore.shared.outgoing?.isEmpty ?? true {
+                                    dismiss()
+                                    Task { await model.signOut() }
+                                } else {
+                                    leavingWork = true
+                                }
+                            }
+                            .confirmationDialog("Some grades here are not sent", isPresented: $leavingWork, titleVisibility: .visible) {
+                                Button("Sign out and delete them", role: .destructive) {
+                                    dismiss()
+                                    Task { await model.signOut() }
+                                }
+                                Button("Stay signed in", role: .cancel) {}
+                            } message: {
+                                Text(schoolWords(SchoolStore.shared.outgoing?.leavingWords ?? ""))
                             }
                         }
                     }

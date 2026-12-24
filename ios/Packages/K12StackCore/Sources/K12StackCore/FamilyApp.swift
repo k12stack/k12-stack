@@ -86,6 +86,8 @@ public enum FamilyApp {
         public var reason: String?
         public var name: String
         public var district: String
+        /// The language a parent keeps on their record (0683); nil for a student.
+        public var language: AppLanguage?
         public var children: [Child]
         /// The screens that are about no one child, or a student's own screens.
         public var screens: [Tab]
@@ -95,6 +97,7 @@ public enum FamilyApp {
             reason = GovernanceScreens.text(json["reason"])
             name = GovernanceScreens.text(json["name"]) ?? ""
             district = GovernanceScreens.text(json["district"]) ?? ""
+            language = GovernanceScreens.text(json["language"]).map { AppLanguage(code: $0) }
             children = (json["students"]?.array ?? []).compactMap { s in
                 guard let id = GovernanceScreens.text(s["id"]) else { return nil }
                 let name = GovernanceScreens.text(s["name"]) ?? "Student"
@@ -124,6 +127,9 @@ public enum FamilyApp {
         return .object(out)
     }
 
+    /// The language a parent picked, for their own record.
+    public static func languageArgs(_ language: AppLanguage) -> JSONValue { .object(["p_language": .string(language.rawValue)]) }
+
     /// The one notice, with no name, grade or amount in it. Nil when the server says there is nothing new.
     public static func notice(_ reply: JSONValue) -> (title: String, body: String)? {
         guard reply["allowed"]?.bool == true, reply["news"]?.bool == true else { return nil }
@@ -140,9 +146,15 @@ public enum FamilyApp {
         /// "online", "in_class" or "none".
         public var how: String
         public var mostMegabytes: Int
+        /// When the school last had a change to this work, in the server's own words. Sent back with work that waited for a signal.
+        public var savedAt: String?
+        /// The outside tools this work opens (0694).
+        public var doors: [Outside.Door]
 
         public init(json: JSONValue) {
             work = Classroom.StudentWork(json: json)
+            doors = Outside.doors(json["doors"])
+            savedAt = json["work"]?["saved_at"]?.string
             canTurnIn = json["can_turn_in"]?.bool ?? false
             canTakeBack = json["can_take_back"]?.bool ?? false
             how = json["assignment"]?["submission_type"]?.string ?? "online"
@@ -246,6 +258,8 @@ public enum FamilyApp {
         public var keepsLast: Bool
         public var needsCode: Bool
         public var mayStart: Bool
+        /// False when the teacher turned reading aloud off because the quiz tests reading (0682).
+        public var readAloud: Bool
         public var whyNot: String?
         public var open: QuizTry?
         /// After lateness, which is what counts.
@@ -254,8 +268,11 @@ public enum FamilyApp {
         public var latePercent: Double
         public var feedback: String?
         public var past: [QuizTry]
+        /// The outside tools this quiz opens, such as a locked-down test (0694, 0695).
+        public var doors: [Outside.Door]
 
         public init(json: JSONValue) {
+            doors = Outside.doors(json["doors"])
             allowed = json["allowed"]?.bool ?? false
             reason = LearningScreens.text(json["reason"])
             id = LearningScreens.id(json["id"]) ?? ""
@@ -270,6 +287,7 @@ public enum FamilyApp {
             keepsLast = json["keep"]?.string == "latest"
             needsCode = json["needs_code"]?.bool ?? false
             mayStart = json["may_start"]?.bool ?? false
+            readAloud = json["read_aloud"]?.bool ?? true
             whyNot = LearningScreens.text(json["why_not"])
             open = QuizTry(json["open"])
             earned = json["grade"]?["score"]?.number
@@ -301,6 +319,7 @@ public enum FamilyApp {
             }
             out.append(minutes.map { "You have \($0) minutes from when you start. The clock keeps going if you leave, and your answers are turned in when it runs out." } ?? "There is no time limit.")
             out.append("Your answers save as you go.")
+            if !readAloud { out.append("Your teacher turned reading aloud off for this quiz, because it tests reading.") }
             return out
         }
     }
@@ -308,8 +327,10 @@ public enum FamilyApp {
     /// The numbers of the questions with no answer, for one last look before turning it in.
     public static func unanswered(_ questions: [Quizzes.Question], _ answers: [String: JSONValue]) -> [Int] {
         questions.enumerated().compactMap { i, q in
-            guard let a = answers[q.id], !a.isNull else { return i + 1 }
-            if let words = a.string, words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return i + 1 }
+            if q.kind == .passage { return nil }
+            let number = Quizzes.number(questions, at: i)
+            guard let a = answers[q.id], !a.isNull else { return number }
+            if let words = a.string, words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return number }
             return nil
         }
     }
@@ -320,6 +341,37 @@ public enum FamilyApp {
         for q in questions where only?.contains(q.id) ?? true { out[q.id] = answers[q.id] ?? .null }
         return .object(["p_attempt": .string(attempt), "p_answers": .object(out)])
     }
+
+    /// One way a district's students sign in (0690): Google, Clever, or the district's own service by the district's name for it.
+    public struct SignInWay: Sendable, Equatable, Identifiable {
+        public var id: String
+        public var label: String
+        public var provider: String
+
+        public init(id: String, label: String, provider: String) {
+            self.id = id
+            self.label = label
+            self.provider = provider
+        }
+    }
+
+    /// The ways the district lists for its students (public_sign_in_ways), or nil when it lists none and every way that is on works.
+    public static func signInWays(_ json: JSONValue) -> [SignInWay]? {
+        guard json["on"]?.bool == true else { return nil }
+        return (json["ways"]?.array ?? []).compactMap { way in
+            guard let id = way["id"]?.string, let label = way["label"]?.string, let provider = way["provider"]?.string else { return nil }
+            return SignInWay(id: id, label: label, provider: provider)
+        }
+    }
+
+    /// The buttons to show. Google and Microsoft also have to be on where the district's server signs people in; a code by email is a form
+    /// of its own, not a button.
+    public static func signInButtons(_ ways: [SignInWay]?, serverHas: Set<String>) -> [SignInWay] {
+        let all = ways ?? [SignInWay(id: "google", label: "Google", provider: "google"), SignInWay(id: "azure", label: "Microsoft", provider: "azure")]
+        return all.filter { $0.id != "email" && ($0.provider.hasPrefix("custom:") || serverHas.contains($0.provider)) }
+    }
+
+    public static func signInByEmail(_ ways: [SignInWay]?) -> Bool { ways?.contains { $0.id == "email" } ?? true }
 
     /// "4:05".
     public static func clock(_ seconds: Int) -> String { "\(max(0, seconds) / 60):" + String(format: "%02d", max(0, seconds) % 60) }

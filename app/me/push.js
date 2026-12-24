@@ -5,10 +5,10 @@
 import { rpc, esc, toast } from '../ui.js';
 
 const cfg = () => (typeof window !== 'undefined' && window.K12_CONFIG) || {};
-const supported = () => typeof navigator !== 'undefined' && 'serviceWorker' in navigator && typeof window !== 'undefined' && 'PushManager' in window && 'Notification' in window;
-const iPhoneTab = () => /iPhone|iPad/.test(navigator.userAgent || '') && !(window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone);
-const bytes = s => { const raw = atob(String(s).replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(String(s).length / 4) * 4, '=')), out = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i); return out; };
-const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+export const supported = () => typeof navigator !== 'undefined' && 'serviceWorker' in navigator && typeof window !== 'undefined' && 'PushManager' in window && 'Notification' in window;
+export const iPhoneTab = () => /iPhone|iPad/.test(navigator.userAgent || '') && !(window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone);
+export const bytes = s => { const raw = atob(String(s).replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(String(s).length / 4) * 4, '=')), out = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i); return out; };
+export const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
 let reg = null, key;
 /** Register the service worker. Served at /me the worker comes from the site's root so it can cover /me. */
@@ -19,7 +19,7 @@ export async function worker() {
   return reg;
 }
 /** The deployment's public push key, or null when the owner has not set the keys (the App then says so). */
-async function publicKey() {
+export async function publicKey() {
   if (key !== undefined) return key;
   key = null;
   if (!/^https:\/\//.test(cfg().supabaseUrl || '')) return key;   // only a real project address; the screen test's stand-in is not one

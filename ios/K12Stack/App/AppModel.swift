@@ -168,10 +168,13 @@ final class AppModel {
         /// secondStep: signed in, but the server still wants the code from an authenticator app, or one set up
         /// (Core 0288). Not signed out: the screen asks for it.
         /// family: a parent or a student, who has their own screens and none of the staff ones (0553).
-        case loading, setup, signIn, secondStep, ready, family
+        /// children: a teacher opened a class of young children here, and nobody is signed in (0692).
+        case loading, setup, signIn, secondStep, ready, family, children
     }
 
     private(set) var phase: Phase = .loading
+    /// The word that shows the class's pictures, while the phase is children.
+    private(set) var classDevice: String?
     private(set) var me: Me?
     /// The parent or student holding the phone, when it is not staff. Read from whoami, like `me`, and never set beside it.
     private(set) var lens: FamilyApp.Lens?
@@ -316,6 +319,37 @@ final class AppModel {
             phase = .setup
             return
         }
+        // A device young children share opens on their class, and on nothing of anybody's
+        if let word = await backend.classDevice() {
+            classDevice = word
+            phase = .children
+            return
+        }
+        await refresh()
+    }
+
+    // MARK: A class of young children (0692)
+
+    /// Opens the class here. The teacher is signed out first, and nothing of theirs stays on the device. A visitor to the demo
+    /// keeps their private copy, which holds nothing real; the children's screens never use it.
+    func openClassHere(_ word: String) async {
+        forgetPersonOnScreen()
+        phase = .loading
+        await leavePerson()
+        me = nil
+        // Only a visitor stays. A teacher in a practice district is signed out like anyone
+        if await !backend.isVisitor() { await backend.signOut() }
+        await backend.keepClassDevice(word)
+        classDevice = word
+        phase = .children
+    }
+
+    /// The Teachers button: the class closes here, on the server too, and the sign-in screen comes back.
+    func closeClassHere() async {
+        phase = .loading
+        if let classDevice { _ = try? await backend.childCall(.public_picture_bye, PictureClass.session(classDevice)) }
+        await backend.keepClassDevice(nil)
+        classDevice = nil
         await refresh()
     }
 
@@ -335,6 +369,7 @@ final class AppModel {
                 let who = try await backend.call(.whoami, .object([:]))
                 if openLens(who) { return }
             } catch {
+                if Outbox.isOffline(error), showKeptSchool() { return }
                 await showSignIn(Assistant.message(error), keepOffline: Outbox.isOffline(error))
                 return
             }
@@ -421,6 +456,7 @@ final class AppModel {
             me = found
             lens = nil
             note = nil
+            if let id = found.person { SchoolStore.shared.begin("staff:" + id) }
             phase = .ready
             showKeptWork()
             await reload(early: early.flatMap { $0.person == found.person ? $0.reply : nil })
@@ -434,6 +470,7 @@ final class AppModel {
             }
         } catch {
             if Outbox.isOffline(error), await showOffline() { return }
+            if Outbox.isOffline(error), showKeptSchool() { return }
             await showSignIn(Assistant.message(error), keepOffline: Outbox.isOffline(error))
         }
     }
@@ -454,11 +491,29 @@ final class AppModel {
     private func openLens(_ who: JSONValue) -> Bool {
         guard let found = FamilyApp.Lens(whoami: who) else { return false }
         if lens != found || me != nil { forgetPersonOnScreen() }
+        // Class work kept for another student, or for anyone when a parent opens it, is not this person's to see
+        if found.kind != .student || LocalSettings.schoolTag != SchoolStore.tag(who) { SchoolStore.shared.wipe() }
+        LocalSettings.schoolTag = found.kind == .student ? SchoolStore.tag(who) : nil
+        schoolWho = who
         me = nil
         lens = found
         // A staff link or a to-do that was waiting is not theirs.
         waitingLink = nil
         waitingToDo = nil
+        note = nil
+        phase = .family
+        return true
+    }
+
+    /// Who the student is, as the server last said, kept with their work so it opens without a signal (0686).
+    private(set) var schoolWho: JSONValue = .null
+
+    /// A student with no signal: the work kept on this phone opens. False when there is none.
+    private func showKeptSchool() -> Bool {
+        guard me == nil, let school = SchoolStore.shared.openKept(), LocalSettings.schoolTag == SchoolStore.tag(school.whoami),
+              let found = FamilyApp.Lens(whoami: school.whoami), found.kind == .student else { return false }
+        lens = found
+        schoolWho = school.whoami
         note = nil
         phase = .family
         return true
@@ -500,6 +555,7 @@ final class AppModel {
             me = Me(name: copy.name, roleLabel: copy.roleLabel, district: copy.district, signedIn: true, email: copy.email,
                     person: copy.person)
         }
+        if let person = copy.person { SchoolStore.shared.begin("staff:" + person) }
         useCopy(copy)
         phase = .ready
         return true
@@ -563,6 +619,7 @@ final class AppModel {
     private func forgetPersonOnScreen() {
         signInGeneration += 1
         lens = nil
+        SchoolStore.shared.close()
         work = []
         offers = []
         entries = []
@@ -599,7 +656,11 @@ final class AppModel {
         await SpotlightIndex.clear()
         ApprovalNotifier.forgetAll()
         // Without a signal the person may still be the one signed in, with changes waiting to send.
-        if !keepOffline { OfflineStore.forgetAll() }
+        if !keepOffline {
+            OfflineStore.forgetAll()
+            // Nobody chose to sign out: work not turned in yet waits for the same student, and goes when somebody else signs in
+            SchoolStore.shared.wipe(keepOutgoing: true)
+        }
         note = why
         let found = await backend.providers()
         serverUnreachable = found == nil
@@ -899,8 +960,13 @@ final class AppModel {
     }
 
     func setLanguage(_ new: AppLanguage) {
+        let changed = new != language
         LocalSettings.language = new
         language = new
+        // A parent's choice is kept on their own record too, so the school's emails and the website follow it (0683)
+        if changed, lens?.kind == .family {
+            Task { _ = try? await backend.call(.set_family_language, FamilyApp.languageArgs(new)) }
+        }
     }
 
     /// Asks the work order's help chat, through the district's wo-help service.
@@ -1468,12 +1534,14 @@ final class AppModel {
 
     /// Keeps a job site screen the server just sent, when the server says it may be kept (0460).
     func keepScreen(_ reply: JSONValue, for key: String) {
+        if lens?.kind == .student { return SchoolStore.shared.keep(screen: reply, for: key) }
         guard reply["offline"]?.bool == true else { return }
         keepCopy { $0.keep(screen: reply, for: key) }
     }
 
     /// A job site screen as last read, and when, for a phone with no signal.
     func keptScreen(_ key: String) -> (JSONValue, Date)? {
+        if lens?.kind == .student { return SchoolStore.shared.screen(key) }
         guard let copy = OfflineStore.copy, copy.isUsable(), copy.belongs(to: me?.person), let kept = copy.screens?[key] else { return nil }
         return (kept, copy.screenTimes?[key] ?? copy.savedAt)
     }
@@ -1605,6 +1673,7 @@ final class AppModel {
             return
         }
         if phase == .family { return }   // the app's own links open staff screens
+        if phase == .children { return }
         guard phase == .ready else {
             waitingLink = link
             return
@@ -1615,6 +1684,7 @@ final class AppModel {
     /// Review on a decision notification: the decision card for that to-do, or the list when there is none.
     func review(_ itemID: String?) {
         if phase == .family { return }
+        if phase == .children { return }
         guard let itemID else {
             open(AppLink.waiting.url)
             return
@@ -1683,6 +1753,8 @@ final class AppModel {
         myRoom = nil
         mileage.deleteEverything()
         OfflineStore.forgetAll()
+        SchoolStore.shared.wipe()
+        LocalSettings.schoolTag = nil
         photoCache.removeAll()
         SharedPhoto.forget()
         forgetPersonOnScreen()
@@ -1915,6 +1987,8 @@ final class AppModel {
         await stopSharingBeforeLeaving()
         mileage.deleteEverything()
         OfflineStore.forgetAll()
+        SchoolStore.shared.wipe()
+        LocalSettings.schoolTag = nil
         photoCache.removeAll()
         SharedPhoto.forget()
     }

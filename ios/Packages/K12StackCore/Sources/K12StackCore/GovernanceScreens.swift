@@ -31,7 +31,7 @@ public enum GovernanceScreens {
     public static let portal: [String] = ["Policies", "Grievance", "Trustee", "Packet"]
 
     /// Core's lists, to read and to share (0375), read by core_app_screen. Changing them stays on the website.
-    public static let core: [String] = ["Org chart", "Job titles", "Approval paths", "Stacks"]
+    public static let core: [String] = ["Org chart", "Job titles", "Approval paths", "Stacks", "Connections", "Outside tools"]
 
     /// A parent's screens for one child, and a student's own (0553), read by family_screen and student_screen. The server
     /// decides which of them this person has; Class and Work open from a grade or a class.
@@ -66,7 +66,7 @@ public enum GovernanceScreens {
         .preview_audience, .publish_agenda, .publish_board_packet, .raise_policy_finding, .record_item_review,
         .record_minutes_approval, .record_motion, .record_policy_action, .record_policy_review, .record_trustee_training,
         .reopen_agenda, .run_policy_audit, .save_agenda_item, .save_agenda_section, .save_board_meeting, .save_board_member,
-        .save_directive, .save_impact, .save_law_change, .save_mark, .save_message_version, .save_non_business_day,
+        .save_class_notices, .save_directive, .save_impact, .save_law_change, .save_mark, .save_message_version, .save_non_business_day,
         .save_obligation, .save_policy, .save_policy_revision, .save_priority, .save_recording, .save_training_requirement,
         .send_alert, .send_revision_to_board, .set_aside_law_change, .set_impact_policy, .set_minutes_status,
         .set_trustee_access, .strike_mark, .strike_motion, .strike_trustee_training, .submit_message, .verify_law_change,
@@ -101,6 +101,11 @@ public enum GovernanceScreens {
         .add_student_charge, .close_student_charge, .save_school_event, .cancel_school_event, .send_registration, .start_registration,
         .report_absence, .acknowledge_progress_notice, .send_family_form, .request_material_review, .invite_family,
         .change_family_access, .cancel_family_invitation, .ask_transfer, .answer_transfer, .withdraw_transfer,
+        // What a teacher adds so a class works for everyone (0682)
+        .save_file_words, .fix_class_words,
+        // Picture sign-in for a class of young children (0692)
+        .save_picture_class, .set_child_picture, .new_picture_badge, .stop_picture_badge, .let_picture_try, .give_picture_badge,
+        .set_child_voice, .open_picture_device, .close_picture_devices, .picture_badge_sheet,
         // Human Resource (0570 to 0575). Making pay rates from a pay plan stays on the website, with the other money steps.
         .answer_my_contract, .answer_offer_request, .answer_resignation, .approve_job_description,
         .approve_loaded_postings, .approve_pay_plan, .change_applicants, .change_contract_season,
@@ -114,6 +119,19 @@ public enum GovernanceScreens {
         .screen_application, .send_contracts, .send_resignation, .service_record_paper, .set_retiree,
         .sign_my_job_description, .submit_pay_plan, .take_back_position_request, .take_back_resignation,
         .verify_service_years,
+        // District tests (0680)
+        .create_district_test, .save_district_test_days, .change_district_test_places, .give_district_test, .take_back_district_test,
+        .release_district_results, .put_away_district_test, .set_district_test_category, .publish_assignment,
+        // Master courses (0681)
+        .create_master_course, .add_master_followers, .follow_master_course, .stop_following, .send_master_changes,
+        .take_district_version, .put_away_master_course,
+        // Class lists from the student system, grades back to it, and how students sign in (0690)
+        .ask_class_lists, .decide_class_lists, .match_in_student_system, .try_sample_class_lists, .send_grades, .decide_grade_send,
+        .grade_file, .save_student_system, .save_student_sign_in,
+        // Outside tools, live class and checks (0694, 0695)
+        .lti_begin_launch, .join_class_meeting, .save_class_meeting, .stop_class_meeting, .ask_for_tool, .answer_tool_request, .approve_lti_tool,
+        .stop_lti_tool, .set_lti_tool_status, .set_lti_tool_more, .save_lti_tool, .set_lms_connection, .request_lti_deletion, .mark_video_captions,
+        .set_outside_check,
     ]
 
     /// The screens of 0362 to 0364 and 0375 a to-do can open by its website link, with the record it names.
@@ -155,7 +173,8 @@ public enum GovernanceScreens {
         "projects": ["Daily reports", "Site items", "Drawings", "Site meetings", "Materials", "Contractors", "Schedule", "Closeout",
                      "Project cash", "Capital plan", "Facility plan"],
         "student_records": ["Enrollment outlook", "Attendance areas", "School events", "Fees and lunch"],
-        "learning": ["Family messages"],
+        "learning": ["Family messages", "District tests", "Master courses", "Easy for everyone", "Falling behind", "Class notices", "Class lists and grades", "Picture sign-in",
+                     "Outside tools", "Live class"],
         "hr": ["Hiring desk", "Job descriptions", "Contracts", "Pay plans", "Service records"],
         "campus": ["My job", "Staffing"],
     ]
@@ -369,6 +388,12 @@ public enum GovernanceScreens {
             case erase
             /// A text file read on the phone, such as a project schedule, and sent whole to the call that reads it (0471).
             case textfile
+            /// A file the server writes as words (0690), kept on the phone only while it is open, to save or send.
+            case savefile
+            /// Opens a class of young children on this device (0692). The person is signed out here first.
+            case classHere = "picture_open"
+            /// The reply holds an address to open: an outside tool (0694) or a live class (0695).
+            case launch
         }
 
         /// What a file is for, so the server can say where it goes.
@@ -471,7 +496,7 @@ public enum GovernanceScreens {
 
         /// A step with nothing to ask, nothing to confirm and nothing to pick runs as soon as it is pressed.
         public var runsAtOnce: Bool {
-            (kind == .form || givesPaper) && fields.isEmpty && confirm == nil && check == nil && disabled == nil
+            (kind == .form || kind == .launch || givesPaper) && fields.isEmpty && confirm == nil && check == nil && disabled == nil
         }
 
         /// The step with "{new}" made into a mark of this one attempt, so sending its form again after a lost reply does it once.
@@ -484,7 +509,13 @@ public enum GovernanceScreens {
         }
 
         /// Whether taking the step opens a paper.
-        public var givesPaper: Bool { kind == .paper || kind == .print }
+        public var givesPaper: Bool { kind == .paper || kind == .print || kind == .savefile }
+        /// A written file's name and words. The name keeps letters, numbers, dots and dashes, so it can't lead anywhere else.
+        public static func written(_ reply: JSONValue) -> (name: String, words: String)? {
+            guard let words = reply["text"]?.string, let given = reply["name"]?.string else { return nil }
+            let name = String(given.map { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == ".") ? $0 : "-" }.prefix(120))
+            return (name.hasSuffix(".csv") && !name.hasPrefix(".") ? name : "file.csv", words)
+        }
         public var destructive: Bool { style == "destructive" }
         public var primary: Bool { style == "primary" }
     }
@@ -506,9 +537,23 @@ public enum GovernanceScreens {
         public var actions: [Action]
         /// The photos and files on the record, each opened on the phone.
         public var files: [RecordFile] = []
+        /// A message whose reader has another language (0683): the phone offers to translate it, on the phone.
+        public var translate: OtherLanguage? = nil
 
         /// Whether opening the record shows anything more than its row.
         public var hasMore: Bool { !files.isEmpty || !facts.isEmpty || !lines.isEmpty || body != nil || !actions.isEmpty || link != nil }
+    }
+
+    /// The language some words are in, and the one their reader has.
+    public struct OtherLanguage: Sendable, Equatable {
+        public var from: AppLanguage
+        public var to: AppLanguage
+
+        init?(_ json: JSONValue?) {
+            guard let from = json?["from"]?.string.flatMap(AppLanguage.init(rawValue:)), let to = json?["to"]?.string.flatMap(AppLanguage.init(rawValue:)), from != to else { return nil }
+            self.from = from
+            self.to = to
+        }
     }
 
     public struct Section: Sendable, Equatable, Identifiable {
@@ -841,7 +886,8 @@ public enum GovernanceScreens {
         return Row(id: id, title: plain(title), detail: text(json["detail"]).map(plain), value: text(json["value"]),
                    status: text(json["status"]), tone: Tone(json["tone"]), facts: facts, lines: lines, body: text(json["body"]),
                    link: text(json["link"]).flatMap(safeLink), linkLabel: text(json["link_label"]) ?? "Open",
-                   open: Open(json["open"]), actions: (json["actions"]?.array ?? []).compactMap { Action($0, lists: lists) }, files: RecordFile.list(json["files"]))
+                   open: Open(json["open"]), actions: (json["actions"]?.array ?? []).compactMap { Action($0, lists: lists) }, files: RecordFile.list(json["files"]),
+                   translate: OtherLanguage(json["translate"]))
     }
 
     /// A name as the website shows it, without the demo marker.

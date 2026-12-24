@@ -2,9 +2,12 @@
 // print, a plan on the district's public page, and the requirement list in an audit package, here and on the phone.
 import './planning-style.js';
 import { main, esc, rpc, sb, day, toast } from './ui.js';
+import { qrSvg } from './qr.js';
 
 const FACTS = x => `<table class="pp-facts"><tbody>${x.map(([k, v]) => `<tr><th scope="row">${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</tbody></table>`;
-export const paper = blocks => (blocks || []).map(b => b.k === 'facts' ? FACTS(b.x) : b.k === 'list' ? `<ul>${b.x.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`
+// Class badges to cut out (0692): a picture, its word, the square code, and a first name only when the server sent one
+const BADGES = x => `<ul class="pp-badges">${x.map(b => `<li><span class="pp-icon" aria-hidden="true">${esc(b.icon)}</span><b>${esc(b.name || b.en)}</b><small>${esc(b.name ? b.en : '')}</small>${qrSvg(b.code, `Badge, ${b.en}`)}</li>`).join('')}</ul>`;
+export const paper = blocks => (blocks || []).map(b => b.k === 'badges' ? BADGES(b.x) : b.k === 'facts' ? FACTS(b.x) : b.k === 'list' ? `<ul>${b.x.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`
   : b.k === 'note' ? `<p class="pp-note">${esc(b.x)}</p>` : /^h[1-4]$/.test(b.k) ? `<${b.k}>${esc(b.x)}</${b.k}>` : `<p>${esc(b.x)}</p>`).join('');
 
 const save = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };

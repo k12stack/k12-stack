@@ -13,7 +13,7 @@ begin
   perform set_config('k12.org', t::text, true);
   -- Google Drive, Canva, outside tools and Claude have no live service behind them in the demo, so their switches are off
   update lms_connections set status = 'off' where org_id = t and status = 'on' and kind in ('google_files', 'canva', 'lti', 'claude_mcp');
-  select k.id into m3 from classes k join courses co on co.id = k.course where k.org_id = t and co.code = 'DEMO-MATH3' order by k.name limit 1;
+  select k.id into m3 from classes k join courses co on co.id = k.course where k.org_id = t and co.code = 'DEMO-MATH3' and k.status = 'active' order by k.name limit 1;
   select id into asg from assignments where class = m3 and title = 'Comparing fractions: show your thinking';
   if asg is null or exists (select 1 from work_marks where org_id = t) then perform set_config('k12.org', '', true); return; end if;
   perform set_config('request.jwt.claims', '{"sub":"ee000000-0000-0000-0000-0000000000ac"}', true);
@@ -53,7 +53,10 @@ begin
     r := add_work_comment(asg, mia, 'Equal parts on all three. Number 4 is missing: do you agree with Pat, and why?', f, 1, 0.47, 0.72, false); c := (r ->> 'id')::uuid;
     if c is null then raise exception 'demo voice: %', r; end if;
     update work_comments set audio = v, seconds = 10 where id = c;
-    update submissions set late = true, late_at = submitted_at where assignment = asg and student = mia;
+    -- Always late, and always by less than a day, whatever hour the demo is loaded
+    update submissions s set late = true, late_at = x.at, submitted_at = x.at
+      from (select least(greatest(b.submitted_at, a.due_at + interval '1 hour'), a.due_at + interval '1 day', now()) at from submissions b join assignments a on a.id = b.assignment where a.id = asg and b.student = mia) x
+     where s.assignment = asg and s.student = mia;
     r := grade_work(asg, mia, 16, 'Careful number lines. Finish number 4 and show me tomorrow.', '{}', false, false, null);
     if not (r ->> 'allowed')::boolean then raise exception 'demo late grade: %', r; end if;
   end if;

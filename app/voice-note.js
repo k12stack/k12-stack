@@ -4,23 +4,9 @@
 import { sb, rpc, plainError, esc, visitor } from './ui.js';
 import { fileAddress } from './class-files.js';
 
-export const MOST = 180, RATE = 16000;
-export const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-/** Sound at one rate, at another: each new sample is the middle of the old ones it covers. */
-export function resample(from, rate, to = RATE) {
-  if (rate === to) return from;
-  const step = rate / to, out = new Float32Array(Math.floor(from.length / step));
-  for (let i = 0; i < out.length; i++) { const a = Math.floor(i * step), b = Math.max(a + 1, Math.min(from.length, Math.floor((i + 1) * step))); let sum = 0; for (let k = a; k < b; k++) sum += from[k]; out[i] = sum / (b - a); }
-  return out;
-}
-/** Samples from -1 to 1 as a WAV file: one voice, 16 bits. */
-export function wav(samples, rate = RATE) {
-  const buf = new ArrayBuffer(44 + samples.length * 2), v = new DataView(buf), word = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
-  word(0, 'RIFF'); v.setUint32(4, 36 + samples.length * 2, true); word(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); word(36, 'data'); v.setUint32(40, samples.length * 2, true);
-  for (let i = 0; i < samples.length; i++) { const x = Math.max(-1, Math.min(1, samples[i])); v.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7fff, true); }
-  return buf;
-}
+import { RATE, clock, resample, wav } from './plain-media.js';
+export { RATE, clock, resample, wav };
+export const MOST = 180;
 
 /** The recorder. The demo never records its visitors (0548): it offers our own sample instead. got() answers { bytes, seconds } or null; clear() starts over. */
 export function recorder(box, change = () => {}) {

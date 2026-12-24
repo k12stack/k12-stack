@@ -115,7 +115,7 @@ struct EmailCodeSection: View {
 
     var body: some View {
         Section {
-            Text(why)
+            Text(schoolWords(why))
             if let me = model.me {
                 // Staff and the demo keep the sign-in they have: another one here would end it.
                 Text(me.signedIn ? "This opens for the address you are signed in with. To use another, sign out in Settings, then open this page from the sign-in screen."
@@ -148,7 +148,7 @@ struct EmailCodeSection: View {
                     .disabled(working)
                 }
                 if let problem {
-                    Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange)
+                    Label(schoolWords(problem), systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange)
                 }
             }
         } header: {
