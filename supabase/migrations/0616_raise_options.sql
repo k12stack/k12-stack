@@ -14,10 +14,11 @@ create table raise_option_plans (
 comment on table raise_option_plans is 'What an option does to one pay plan: a percent, a flat amount in the plan''s own unit, and whether people move up a step (0616).';
 select _org_table('raise_option_plans');
 create table raise_notices (
-  id uuid primary key, fiscal_year int not null, name text not null, people int not null, pay numeric(14,2) not null, share numeric(14,2) not null default 0, lines jsonb not null, no_account numeric(14,2) not null default 0,
+  id uuid primary key default gen_random_uuid(), option uuid references raise_options(id) on delete set null deferrable, fiscal_year int not null, name text not null, people int not null, pay numeric(14,2) not null, share numeric(14,2) not null default 0, lines jsonb not null, no_account numeric(14,2) not null default 0,
   version text, added jsonb, added_by uuid references people(id) deferrable, added_at timestamptz, received_at timestamptz not null default now());
 comment on table raise_notices is 'The cost of a raise Human Resources shared: totals by account, and no names (0616). added is what went into the working budget, so it can come out again.';
 select _org_table('raise_notices');
+create unique index raise_notices_option on raise_notices (org_id, option);
 select _legal_hold_guard_on(t) from unnest(array['raise_options', 'raise_option_plans', 'raise_notices']::regclass[]) t;
 create policy hr_reads on raise_options for select to authenticated using ((select _hr_sees()));
 create policy hr_reads on raise_option_plans for select to authenticated using ((select _hr_sees()));
@@ -189,7 +190,8 @@ begin
     'actions', acts, 'sections', secs);
 end $$;
 select _register_provider('screen', 'people.raise_options', 'people', 'people_raise_options_screen(jsonb)', 'hr/Raise options');
-insert into app_menu_screens (stack, screen, needs) values ('hr', 'Raise options', array[]::text[]);
+insert into app_menu_screens (stack, screen, needs) values
+  ('hr', 'Raise options', array[]::text[]);
 select _register_app_screen('hr', 'Raise options', 'Human Resources', 'Raise options', 'arrow.up.right.circle', '_app_menu_may(text,text)', 44);
 
 -- ---------------------------------------------------------------- what Finance does with it
@@ -198,9 +200,9 @@ declare e events;
 begin
   select * into e from events where id = p_event;
   -- One already in the budget stays as it was added, so taking it out takes out the same amounts
-  insert into raise_notices (id, org_id, fiscal_year, name, people, pay, share, lines, no_account, received_at)
+  insert into raise_notices (option, org_id, fiscal_year, name, people, pay, share, lines, no_account, received_at)
     select (e.payload ->> 'option')::uuid, e.org_id, (e.payload ->> 'fiscal_year')::int, e.payload ->> 'name', (e.payload ->> 'people')::int, (e.payload ->> 'pay')::numeric, (e.payload ->> 'share')::numeric, e.payload -> 'lines', (e.payload ->> 'no_account')::numeric, now()
-  on conflict (id) do update set fiscal_year = excluded.fiscal_year, name = excluded.name, people = excluded.people, pay = excluded.pay, share = excluded.share, lines = excluded.lines, no_account = excluded.no_account, received_at = excluded.received_at;
+  on conflict (org_id, option) do update set fiscal_year = excluded.fiscal_year, name = excluded.name, people = excluded.people, pay = excluded.pay, share = excluded.share, lines = excluded.lines, no_account = excluded.no_account, received_at = excluded.received_at;
 end $$;
 insert into subscriptions (stack, pattern, purpose, handler) values ('finance', 'people.raise_option.shared', 'What a raise would cost, by account and with no names, for next year''s budget', 'finance_on_raise_option') on conflict do nothing;
 

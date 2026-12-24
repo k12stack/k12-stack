@@ -4,8 +4,8 @@ import { main, esc, rpc, sel, bind, table, head, card, kpis, pill, day, when, to
 import { paged } from '../paged.js';
 import { makeFile, makeAgain, bankButtons, numbersDialog, filingDialog, filingFacts, step } from '../numbers.js';
 
-const TABS = ['Direct deposit', 'TRS', 'W-2', '941', 'State wages', 'Numbers', 'District details'];
-let tab = TABS[0], month = null, quarter = null, wages = null, year = null, kind = 'bank';
+const TABS = ['Direct deposit', 'TRS', 'W-2', '941', 'State wages', '1095-C', 'Numbers', 'District details'];
+let tab = TABS[0], month = null, quarter = null, wages = null, year = null, hyear = null, kind = 'bank';
 const $ = n => money(n, true), soft = async (p, d) => { try { return await p ?? d; } catch { return d; } };
 const pad = n => String(n).padStart(2, '0'), box = () => document.querySelector('#files');
 const again = () => pages['Bank and tax files']();
@@ -66,9 +66,23 @@ const draw = {
       card('Tax owed for each pay day, for Schedule B', table(v.days, [{ h: 'Pay day', v: x => day(x.day) }, { h: 'Tax', num: true, v: x => $(x.amount) }], { search: false, empty: 'No released pay in this quarter.' }));
     bind('[data-q]', 'click', (e, b) => { quarter = b.dataset.q; draw['941'](); });
   },
+  async '1095-C'() {
+    const now = new Date().getFullYear(), ys = [now, now - 1, now - 2].filter(y => y >= 2025); hyear = ys.includes(+hyear) ? hyear : ys[1] ?? ys[0];
+    const v = await rpc('health_form_file', { p_year: +hyear });
+    if (v.allowed === false) throw new Error(v.reason);
+    box().innerHTML = tabs(ys.map(String), String(hyear), 'data-y') + (v.finished ? '' : `<div class="notice">Human Resources hasn't finished the ${esc(String(hyear))} figures. They do it under Health coverage forms, after the hyear ends.</div>`) +
+      (v.changed ? '<div class="notice">Some forms were corrected after the last file was made. Make it again, and send the corrections.</div>' : '') +
+      kpis([{ label: 'Forms', value: num(v.forms) }, { label: 'Corrected', value: num(v.corrected) }, { label: 'No verified number', value: num(v.gaps.length), tone: v.gaps.length ? 'warn' : 'ok' }]) +
+      `<p class="formactions"><button class="primary" id="mk" ${v.finished ? '' : 'disabled'}>Make the ${esc(String(hyear))} file</button></p>` +
+      card('Still needs a number', table(v.gaps, [{ h: 'Person', k: 'name' }, { h: 'What is missing', k: 'why' }], { search: false, download: false, empty: 'Everyone with a form has a verified number.' })) +
+      made(last.files.filter(f => f.kind === '1095-C'), 'None yet.') +
+      '<p class="small muted">One row for each form: the three lines for every month, and who was covered if the district insures the plan itself. Your filing service turns it into the forms and files them with the IRS.</p>';
+    bind('[data-y]', 'click', (e, b) => { hyear = b.dataset.y; draw['1095-C'](); });
+    bind('#mk', 'click', () => makeFile('make_1095c_file', { p_year: +hyear }, 'The 1095-C file'));
+  },
   async 'State wages'() {
     const d = new Date(), q0 = Math.floor(d.getMonth() / 3), qs = [...Array(5)].map((_, i) => { const n = d.getFullYear() * 4 + q0 - i; return `${Math.floor(n / 4)} Q${n % 4 + 1}`; }); wages ||= qs[1];
-    const [y, q] = wages.split(' Q').map(Number), at = { p_year: y, p_quarter: q }, v = await rpc('wage_report', at), s = v.sums, w = v.filing;
+    const [y, q] = wages.split(' Q').map(Number), at = { p_year: y, p_quarter: q }, v = await rpc('wage_report', { p_year: y, p_quarter: q }), s = v.sums, w = v.filing;
     if (v.allowed === false) throw new Error(v.reason);
     const say = [v.open && 'This quarter is not over, so these are the figures so far.', +v.waiting && `${num(v.waiting)} pay ${+v.waiting === 1 ? 'run' : 'runs'} in it ${+v.waiting === 1 ? 'is' : 'are'} not released yet.`, v.before && 'The old system paid people earlier in this year. If it paid them in this quarter too, that pay is not here.',
       v.changed && `Pay in this quarter changed after file ${v.changed.id} was made: it held ${num(v.changed.people)} people and ${$(v.changed.was)}. Correct the report on the state's own site.`].filter(Boolean);
@@ -85,10 +99,10 @@ const draw = {
     bind('#mk', 'click', () => makeFile('make_wage_file', at, 'The state wage report'));
     bind('#wf', 'click', () => wageFiling(w || {}));
     paged(document.querySelector('#wp'), { placeholder: 'Find a person', show: [{ value: 'gaps', label: 'Missing something' }, { value: 'all', label: 'Everyone' }, { value: 'off', label: 'Left off' }], first: +v.gaps ? 'gaps' : 'all', empty: 'No one here.',
-      load: ({ q: find, offset, show }) => rpc('wage_report', { ...at, p_q: find || null, p_show: show, p_offset: offset }),
+      load: ({ q: find, offset, show }) => rpc('wage_report', { p_year: y, p_quarter: q, p_q: find || null, p_show: show, p_offset: offset }),
       cols: [{ h: 'Person', html: r => `${esc(r.name)} <span class="muted small">${esc(r.employee_id || '')}</span>${r.gap ? `<div class="small">${pill('Missing', 'warn')} ${esc(r.gap)}</div>` : r.off_why ? `<div class="small">${pill('Left off')} ${esc(r.off_why)}</div>` : ''}` }, { h: 'Wages', num: true, v: r => $(r.wages) }, { h: 'Taxable', num: true, v: r => $(r.taxable) }, { h: 'On the 12th', v: r => [r.m1, r.m2, r.m3].map(x => x ? 'Yes' : 'No').join(', ') },
         { h: '', html: r => `<button class="ghost sm" data-off="${esc(r.person)}">${r.off_why ? 'Put back' : 'Leave off'}</button>` }],
-      ready: (el, r) => el.querySelectorAll('[data-off]').forEach(b => b.addEventListener('click', () => { const x = r.rows.find(z => z.person === b.dataset.off), save = why => step(() => rpc('leave_off_wage_report', { p_person: x.person, ...at, p_reason: why }), why ? 'Left off, with the reason.' : 'Back on the report.').then(ok => ok && (document.querySelector('#dlg')?.close(), draw['State wages']()));
+      ready: (el, r) => el.querySelectorAll('[data-off]').forEach(b => b.addEventListener('click', () => { const x = r.rows.find(z => z.person === b.dataset.off), save = why => step(() => rpc('leave_off_wage_report', { p_person: x.person, p_year: y, p_quarter: q, p_reason: why }), why ? 'Left off, with the reason.' : 'Back on the report.').then(ok => ok && (document.querySelector('#dlg')?.close(), draw['State wages']()));
         if (x.off_why) return save(null);
         formDialog(`Leave ${x.name} off the state's report`, [{ name: 'why', label: 'The rule that leaves them off', required: true, full: true }], 'Leave them off', f => save(f.why), 'Most pay belongs on it. Ask counsel which work the state does not cover, like a trustee\'s. They stay off from this quarter on, until someone puts them back.'); })) });
   },

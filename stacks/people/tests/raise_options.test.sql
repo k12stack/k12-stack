@@ -6,6 +6,7 @@ reset role;
 insert into records (kind, key, name, data) values ('account_code', 'PAY-11', 'Teachers', '{"fasrg":{"fund":"199","function":"11","object":"6119","org":"001","sub":"00","pic":"11"}}'), ('account_code', 'MED-11', 'Teachers, Medicare', '{"fasrg":{"fund":"199","function":"11","object":"6141","org":"001","sub":"00","pic":"11"}}'),
   ('account_code', 'PAY-51', 'Custodians', '{"fasrg":{"fund":"199","function":"51","object":"6129","org":"001","sub":"00","pic":"99"}}'), ('account_code', 'OTHER', 'Benefits', '{"fasrg":{"fund":"199","function":"41","object":"6149","org":"750","sub":"00","pic":"99"}}');
 update positions set account = t_rec('account_code', case when code = 'X-1' then 'PAY-51' else 'PAY-11' end) where code in ('T-1', 'T-3', 'X-1');
+create function pg_temp.notice() returns uuid language sql as $$ select look('select id from raise_notices order by received_at desc limit 1')::uuid $$;
 set role authenticated;
 select pg_temp.as_(:'SPEC');
 select t_ok(not t_allowed(save_raise_option(null, '3 percent', '2027-2028', 3)) and shared_screen('hr', 'Raise options', '2027-2028')::text ~ 'No pay plan is adopted', 'With no adopted plan there is nothing to raise, and the screen says so');
@@ -51,27 +52,27 @@ select t_ok((select count(*) = 1 and bool_and(pay = 5420 and share = 542 and peo
 select t_ok(not exists (select 1 from events where name = 'people.raise_option.shared' and payload::text ~ 'Tina|Ned|Otto|person'), 'No one''s name goes with it');
 set role authenticated;
 select pg_temp.as_(:'CFO');
-select t_ok(not t_allowed(add_raise_to_budget(current_setting('my.a')::uuid)), 'With no working budget there is nowhere to add it');
+select t_ok(not t_allowed(add_raise_to_budget(pg_temp.notice())), 'With no working budget there is nowhere to add it');
 select start_budget(2028, 'zero') ->> 'id' as bv \gset
 select save_budget_request(:'bv', 'PAY-11', 100000, 'Teachers');
 select pg_temp.as_(:'DIR');
-select t_ok(not t_allowed(add_raise_to_budget(current_setting('my.a')::uuid)), 'Human Resources does not touch the budget');
+select t_ok(not t_allowed(add_raise_to_budget(pg_temp.notice())), 'Human Resources does not touch the budget');
 select pg_temp.as_(:'CFO');
 select t_ok(shared_screen('business_office', 'Forecast', null, null, true)::text ~ 'add_raise_to_budget' and not shared_screen('business_office', 'Forecast')::text ~ 'add_raise_to_budget' and shared_screen('business_office', 'Forecast')::text ~ 'Raises Human Resources sent', 'Finance sees it with no forecast started; adding it is on the website');
-select add_raise_to_budget(current_setting('my.a')::uuid) as r \gset
+select add_raise_to_budget(pg_temp.notice()) as r \gset
 select t_ok(t_allowed(:'r'::jsonb) and (:'r'::jsonb ->> 'left')::numeric = 108, 'It is added, and 108 of the share has no account beside the custodians''');
 reset role;
 select t_ok((select jsonb_object_agg(r.key, l.amount) from budget_version_lines l join records r on r.id = l.account where l.version = :'bv' and r.key in ('PAY-11', 'PAY-51', 'MED-11')) = '{"PAY-11": 104340.00, "PAY-51": 1080.00, "MED-11": 434.00}', 'Pay goes on the accounts that pay them, and the share on the benefit account beside it');
 set role authenticated;
 select pg_temp.as_(:'CFO');
-select t_ok(not t_allowed(add_raise_to_budget(current_setting('my.a')::uuid)), 'It is added once');
-select t_ok(t_allowed(take_raise_from_budget(current_setting('my.a')::uuid)) and not t_allowed(take_raise_from_budget(current_setting('my.a')::uuid)), 'and comes out once');
+select t_ok(not t_allowed(add_raise_to_budget(pg_temp.notice())), 'It is added once');
+select t_ok(t_allowed(take_raise_from_budget(pg_temp.notice())) and not t_allowed(take_raise_from_budget(pg_temp.notice())), 'and comes out once');
 reset role;
 select t_ok((select amount = 100000 and justification = 'Teachers' from budget_version_lines l join records r on r.id = l.account where l.version = :'bv' and r.key = 'PAY-11') and (select sum(amount) = 0 from budget_version_lines l join records r on r.id = l.account where l.version = :'bv' and r.key in ('PAY-51', 'MED-11')), 'The budget is as it was');
 set role authenticated;
 select pg_temp.as_(:'CFO');
-select add_raise_to_budget(current_setting('my.a')::uuid, 'OTHER') as r \gset
-select t_ok((:'r'::jsonb ->> 'left')::numeric = 0 and not t_allowed(add_raise_to_budget(current_setting('my.a')::uuid, 'NOPE')), 'Finance can name an account for the rest');
+select add_raise_to_budget(pg_temp.notice(), 'OTHER') as r \gset
+select t_ok((:'r'::jsonb ->> 'left')::numeric = 0 and not t_allowed(add_raise_to_budget(pg_temp.notice(), 'NOPE')), 'Finance can name an account for the rest');
 
 -- ===== next year's plans =====
 select pg_temp.as_(:'SPEC');

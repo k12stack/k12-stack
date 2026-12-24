@@ -29,10 +29,10 @@ grant execute on function cp4_as(text), cp4_screens(), cp4_count(text) to authen
 
 -- ===================================================================== registration
 select t_ok((select count(*) from app_screens where stack = 'campus' and area = 'Employee'
-              and may = '_campus_app_may(text,text)'::regprocedure) = 21,
-            'Twenty-one Employee Stack screens are registered, in the Employee area, following the website''s menu');
+              and may = '_campus_app_may(text,text)'::regprocedure) = 22,
+            'Twenty-two Employee Stack screens are registered, in the Employee area, following the website''s menu');
 select t_ok((select array_agg(screen order by sort) from app_screens where stack = 'campus' and sort < 900)
-              = array['My day', 'My requests', 'My HR', 'My job', 'My courses', 'Absences', 'My team', 'My tickets', 'How-to guides', 'Directory', 'Forms', 'Subs', 'Staffing', 'Staff', 'Access', 'District policies', 'Grievances', 'Legal holds', 'Sub jobs', 'My schedule', 'My profile'],
+              = array['My day', 'My requests', 'My HR', 'My job', 'My benefits', 'My courses', 'Absences', 'My team', 'My tickets', 'How-to guides', 'Directory', 'Forms', 'Subs', 'Staffing', 'Staff', 'Access', 'District policies', 'Grievances', 'Legal holds', 'Sub jobs', 'My schedule', 'My profile'],
             'in the website''s menu order, the substitute''s screens last');
 select t_ok((select bool_and(p.prosecdef and 'search_path=public' = any (p.proconfig)) from pg_proc p
               where p.proname in ('_campus_app_is_sub', '_campus_app_may', 'campus_app_leave_types', 'campus_app_request_options',
@@ -50,22 +50,22 @@ set role authenticated;
 
 -- ===================================================================== who gets which screen
 select cp4_as('campus_teacher');
-select t_ok(cp4_screens() = array['My day', 'My requests', 'My HR', 'My job', 'My courses', 'Absences', 'My tickets', 'How-to guides', 'Directory', 'Forms', 'Staff', 'District policies'],
+select t_ok(cp4_screens() = array['My day', 'My requests', 'My HR', 'My job', 'My benefits', 'My courses', 'Absences', 'My tickets', 'How-to guides', 'Directory', 'Forms', 'Staff', 'District policies'],
             'A teacher gets My day, My requests, My HR, Absences and Staff, as on the website');
 select cp4_as('campus_custodian');
-select t_ok(cp4_screens() = array['My day', 'My requests', 'My HR', 'My job', 'My courses', 'Absences', 'My tickets', 'How-to guides', 'Directory', 'Forms', 'District policies'], 'An hourly custodian gets My day, My requests, My HR, Absences, and the help every employee has');
+select t_ok(cp4_screens() = array['My day', 'My requests', 'My HR', 'My job', 'My benefits', 'My courses', 'Absences', 'My tickets', 'How-to guides', 'Directory', 'Forms', 'District policies'], 'An hourly custodian gets My day, My requests, My HR, Absences, and the help every employee has');
 select cp4_as('campus_secretary');
-select t_ok(cp4_screens() = array['My day', 'My requests', 'My HR', 'My job', 'My courses', 'Absences', 'My tickets', 'How-to guides', 'Directory', 'Forms', 'Subs', 'Staff', 'District policies'],
+select t_ok(cp4_screens() = array['My day', 'My requests', 'My HR', 'My job', 'My benefits', 'My courses', 'Absences', 'My tickets', 'How-to guides', 'Directory', 'Forms', 'Subs', 'Staff', 'District policies'],
             'The campus office fills sub jobs but does not manage access');
 select cp4_as('campus_principal');
-select t_ok(cp4_screens() = array['My day', 'My requests', 'My HR', 'My job', 'My courses', 'Absences', 'My team', 'My tickets', 'How-to guides', 'Directory', 'Forms', 'Subs', 'Staffing', 'Staff', 'Access', 'District policies'],
+select t_ok(cp4_screens() = array['My day', 'My requests', 'My HR', 'My job', 'My benefits', 'My courses', 'Absences', 'My team', 'My tickets', 'How-to guides', 'Directory', 'Forms', 'Subs', 'Staffing', 'Staff', 'Access', 'District policies'],
             'The principal gets every campus screen and none of the substitute''s');
 select cp4_as('campus_sub');
 select t_ok(cp4_screens() = array['My courses', 'Forms', 'Sub jobs', 'My schedule', 'My profile'], 'A substitute gets the substitute''s screens, My courses and the forms sent to them');
 select cp4_as('wo_tech');
-select t_ok(cp4_screens() = array['My day', 'My requests', 'My HR', 'My job', 'My courses', 'Absences', 'My tickets', 'How-to guides', 'Directory', 'Forms', 'District policies'], 'Any other employee gets their own My day, My requests, My HR and Absences, and the help every employee has');
+select t_ok(cp4_screens() = array['My day', 'My requests', 'My HR', 'My job', 'My benefits', 'My courses', 'Absences', 'My tickets', 'How-to guides', 'Directory', 'Forms', 'District policies'], 'Any other employee gets their own My day, My requests, My HR and Absences, and the help every employee has');
 select cp4_as('supt_campus');
-select t_ok(cp4_screens() = array['My day', 'My requests', 'My HR', 'My job', 'My courses', 'Absences', 'My team', 'My tickets', 'How-to guides', 'Directory', 'Forms', 'Subs', 'Staffing', 'Staff', 'Access', 'District policies', 'Grievances', 'Legal holds'],
+select t_ok(cp4_screens() = array['My day', 'My requests', 'My HR', 'My job', 'My benefits', 'My courses', 'Absences', 'My team', 'My tickets', 'How-to guides', 'Directory', 'Forms', 'Subs', 'Staffing', 'Staff', 'Access', 'District policies', 'Grievances', 'Legal holds'],
             'The superintendent, who reads everything, gets the campus screens');
 
 -- ===================================================================== an employee

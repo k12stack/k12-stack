@@ -331,6 +331,11 @@ const MAY_CALL = [
   'save_contract_words', 'save_job_description', 'save_pay_plan', 'save_pay_plan_line', 'save_pay_stipend', 'save_service_request',
   'save_service_year', 'screen_application', 'send_contracts', 'send_resignation', 'service_record_paper', 'set_retiree', 'sign_my_job_description',
   'submit_pay_plan', 'take_back_position_request', 'take_back_resignation', 'verify_service_years',
+  // Raise options, benefits sign-up and the 1095-C (0616 to 0618). The file with full numbers is made on the website only.
+  'save_raise_option', 'set_raise_for_plan', 'take_out_raise_option', 'choose_raise_option', 'share_raise_option', 'save_benefit_year',
+  'save_benefit_plan', 'take_out_benefit_plan', 'open_benefit_year', 'close_benefit_sign_up', 'check_benefits', 'accept_plain_benefits',
+  'save_my_family', 'take_off_my_family', 'start_my_life_event', 'drop_my_choices', 'choose_my_benefit', 'send_my_benefits',
+  'save_health_form_year', 'fix_health_months', 'undo_health_fixes', 'finish_health_forms', 'health_form_paper',
   // A second sign-in step (0288): the person's own status, recording a code that checked out, turning it off before the
   // last app goes, the district's rule to read, and resets two administrators approve. The authenticator apps
   // themselves are added and removed through the sign-in service's own MFA API, as the person.

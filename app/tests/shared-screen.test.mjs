@@ -10,7 +10,7 @@ import { SCREENS } from './shared-screen-fixtures.js';
 
 const root = new URL('../../', import.meta.url), read = p => readFileSync(new URL(p, root), 'utf8');
 const sql = readdirSync(new URL('supabase/migrations/', root)).filter(f => f.endsWith('.sql')).sort().map(f => read('supabase/migrations/' + f)).join('\n');
-const described = [...sql.matchAll(/_register_provider\('screen', '[^']+', '[^']+', '[^']+', '((?:[^']|'')+)'\)/g)].map(m => m[1].replace(/''/g, "'")).sort();
+const described = [...new Set([...sql.matchAll(/_register_provider\('screen', '[^']+', '[^']+', '[^']+', '((?:[^']|'')+)'\)/g)].map(m => m[1].replace(/''/g, "'")))].sort();
 
 test('an answer goes where its field says, as the kind it says', () => {
   const a = { args: { p_plan: 'FP-1', p_fields: { keep: 1 } }, fields: [

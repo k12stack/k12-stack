@@ -9928,5 +9928,91 @@
     "example": ""
    }
   ]
+ },
+ {
+  "kind": "benefit_family",
+  "title": "Family members on benefits",
+  "who": "Human Resources (Specialist and above)",
+  "description": "The spouse and children your employees cover today, one row each. Load Employees first. A name and a birth date only: leave Social Security numbers out.",
+  "columns": [
+   {
+    "name": "employee_id",
+    "required": true,
+    "type": "text",
+    "help": "HR id.",
+    "example": "E10442"
+   },
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Pat Sample"
+   },
+   {
+    "name": "relation",
+    "required": true,
+    "type": "Spouse | Child",
+    "help": "",
+    "example": "Child"
+   },
+   {
+    "name": "born",
+    "required": true,
+    "type": "date YYYY-MM-DD",
+    "help": "",
+    "example": "2015-04-02"
+   }
+  ]
+ },
+ {
+  "kind": "benefit_choices",
+  "title": "Benefits people have now",
+  "who": "Human Resources (Specialist and above)",
+  "description": "What each employee has in the system you are leaving, one row for each plan. Set up the plan year under Benefits and load Family members first. A second person accepts them, and then the deductions start.",
+  "columns": [
+   {
+    "name": "employee_id",
+    "required": true,
+    "type": "text",
+    "help": "HR id.",
+    "example": "E10442"
+   },
+   {
+    "name": "plan_year",
+    "required": true,
+    "type": "text",
+    "help": "The name you gave it under Benefits.",
+    "example": "2026-2027"
+   },
+   {
+    "name": "plan",
+    "required": true,
+    "type": "text",
+    "help": "Written the way it is under Benefits.",
+    "example": "Sample Health HD"
+   },
+   {
+    "name": "covers",
+    "required": false,
+    "type": "Employee only | Employee and spouse | Employee and children | Employee and family",
+    "help": "Blank means Employee only.",
+    "example": "Employee and children"
+   },
+   {
+    "name": "yearly",
+    "required": false,
+    "type": "number",
+    "help": "For a savings or spending account: the amount for the year.",
+    "example": ""
+   },
+   {
+    "name": "starts",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "Blank means the first day of the plan year.",
+    "example": "2026-09-01"
+   }
+  ]
  }
 ]
