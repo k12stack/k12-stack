@@ -281,7 +281,7 @@ private struct StudentTurnInSections: View {
     private func save() async {
         let before = going
         let mine = Task {
-            await before?.value
+            _ = await before?.value
             await saveOnce()
         }
         going = mine
@@ -339,7 +339,7 @@ private struct StudentTurnInSections: View {
             waiting = nil
             await save()
         } else {
-            await going?.value
+            _ = await going?.value
         }
         if met == nil { done(nil) }
     }
@@ -350,7 +350,7 @@ private struct StudentTurnInSections: View {
         working = true
         defer { working = false }
         let last = met
-        await going?.value
+        _ = await going?.value
         // A groupmate's change came in while the last save was on its way: the student looks at it first
         if met != last { return }
         do {
