@@ -20,7 +20,7 @@ const pages = {
     const onHold = carried.filter(c => c.kind === 'invoice' && !c.confirmed_by && invs[c.ref]?.status === 'On hold');
     const plan = plans.find(p => p.status === 'Open') || plans[0];
     const mine = plan ? steps.filter(s => s.plan === plan.id) : [];
-    main().innerHTML = head('Switching over', 'Bring the district\'s open orders, open invoices and opening balances over from its current system, run both side by side, and sign off the cut-over. Load files on Import with this stack\'s own templates; a template for another system\'s export is added only from a real sample file.') +
+    main().innerHTML = head('Switching over', 'Bring the district\'s open orders, open invoices and opening balances over from its current system, run both side by side, and sign off the switch. Load files on Import with K12 Stack\'s own templates; a template for another system\'s export is added only from a real sample file.') +
       kpis([{ label: 'Funds with an opening balance', value: link('switching-over', rows.length), sub: `${rows.filter(r => r.status === 'Posted').length} posted` },
             { label: 'Orders brought over', value: link('purchase-orders', carried.filter(c => c.kind === 'purchase_order').length) },
             { label: 'Invoices waiting for a second person', value: link('accounts-payable', onHold.length), tone: onHold.length ? 'warn' : '' },
@@ -43,20 +43,20 @@ const pages = {
           { h: 'Difference', num: true, v: x => money(x.difference, true) }, { h: 'Budget difference', num: true, v: x => x.budget_difference == null ? '' : money(x.budget_difference, true) },
           { h: 'Entries this month', html: x => (x.entries || []).slice(0, 6).map(e => link('journal', esc(e))).join(', ') || '<span class="muted small">none</span>' }],
           { search: false, empty: 'No differences. Load the old system\'s trial balance for the month with the Old system trial balance template; until then every account with a balance shows here.' })) +
-      card('Cut-over checklist', plan ? `<p class="pad">${status(plan.status)} Cut-over on <b>${day(plan.cutover_on)}</b> (${esc(plan.id)})${plan.sha256 ? ` · <span class="small muted" style="word-break:break-all">SHA-256 ${esc(plan.sha256)}</span>` : ''}</p>` +
+      card('Switch-over checklist', plan ? `<p class="pad">${status(plan.status)} Switching on <b>${day(plan.cutover_on)}</b> (${esc(plan.id)})${plan.sha256 ? ` · <span class="small muted" style="word-break:break-all">Fingerprint ${esc(plan.sha256)}</span>` : ''}</p>` +
           table(mine, [{ h: 'Step', html: s => `<b>${esc(s.step)}</b>${s.note ? `<div class="muted small">${esc(s.note)}</div>` : ''}` }, { h: 'Due', v: s => day(s.due_on) },
             { h: 'Done', html: s => s.done_at ? `${day(s.done_at)} · ${esc(P[s.done_by] || '')}` : (plan.status === 'Open' ? `<button class="ghost sm" data-step="${s.n}">${s.n === 4 ? 'Sign off' : 'Mark done'}</button>` : '') }], { search: false })
-        : '<p class="pad muted">No cut-over planned yet.</p>') +
-      (plan?.status === 'Open' ? '' : '<p class="pad"><button class="primary" id="startco">Start a cut-over checklist</button></p>');
+        : '<p class="pad muted">No switch planned yet.</p>') +
+      (plan?.status === 'Open' ? '' : '<p class="pad"><button class="primary" id="startco">Start a switch-over checklist</button></p>');
 
     bind('#mon', 'change', (e, el) => { location.hash = `#/business_office/switching-over?m=${el.value}`; });
-    bind('#startco', 'click', () => formDialog('Start a cut-over checklist', [{ name: 'on', label: 'Cut-over date', type: 'date', required: true }], 'Start',
+    bind('#startco', 'click', () => formDialog('Start a switch-over checklist', [{ name: 'on', label: 'Switch-over date', type: 'date', required: true }], 'Start',
       x => act('start_cutover', { p_on: x.on }, 'Checklist started')));
     bind('[data-post]', 'click', (e, b) => { const r = rows.find(x => x.fund === b.dataset.post);
       decide(`Fund ${r.fund}: post the opening balance`, { facts: [['Debits', money(r.debits, true)], ['Credits', money(r.credits, true)], ['As of', day(r.as_of)], ['Loaded by', esc(P[r.saved_by] || '')]],
         rec: +r.difference ? { verdict: 'Do not post', tone: 'bad', summary: `The fund is out by ${money(Math.abs(r.difference), true)}. Posting is refused until every fund balances on its own.` }
           : { verdict: 'Post', tone: 'ok', summary: 'The fund balances. Check the totals against the old system\'s trial balance before posting.' },
-        basis: [{ kind: 'Built-in control', cite: 'Checked on the server', verified: 'built-in', text: 'Each fund balances on its own, and the person who loaded it cannot post it.' }, SOURCES.ownwork],
+        basis: [{ kind: 'Built-in control', cite: 'Checked by K12 Stack every time', verified: 'built-in', text: 'Each fund balances on its own, and the person who loaded it cannot post it.' }, SOURCES.ownwork],
         options: [{ label: 'Post', primary: true, what: 'Posts the fund\'s opening balance. Its cash becomes the starting book balance in the bank reconciliation.', when: 'the totals match the old system.',
           run: () => act('post_opening_balance', { p_fund: r.fund }, 'Posted') }] }); });
     bind('[data-confirm]', 'click', (e, b) => { const c = onHold.find(x => x.ref === b.dataset.confirm), i = invs[c.ref];
@@ -68,11 +68,11 @@ const pages = {
     bind('[data-step]', 'click', (e, b) => { const n = +b.dataset.step;
       if (n === 1) return reason('Freeze entry in the old system', 'How entry was frozen, and from when', why => act('complete_cutover_step', { p_plan: plan.id, p_n: 1, p_note: why }, 'Done'));
       if (n < 4) return act('complete_cutover_step', { p_plan: plan.id, p_n: n }, 'Done');
-      decide(`${plan.id}: sign off the cut-over`, { facts: mine.filter(s => s.n < 4).map(s => [s.step, s.done_at ? `Done ${day(s.done_at)}` : 'Not done']),
+      decide(`${plan.id}: sign off the switch-over`, { facts: mine.filter(s => s.n < 4).map(s => [s.step, s.done_at ? `Done ${day(s.done_at)}` : 'Not done']),
         rec: mine.some(s => s.n < 4 && !s.done_at) ? { verdict: 'Not ready', tone: 'bad', summary: 'Freeze, final import and tie-out all have to be done first.' }
           : { verdict: 'Sign off', tone: 'ok', summary: 'Every step is done. Signing archives the checklist as a sealed document.' },
-        basis: [{ kind: 'Built-in control', cite: 'Checked on the server', verified: 'built-in', text: 'Only the chief over finance signs off a cut-over.' }],
-        options: [{ label: 'Sign off', primary: true, what: 'Files the checklist with its hash. The district now works in this system.', when: 'the parallel run shows no differences.',
+        basis: [{ kind: 'Built-in control', cite: 'Checked by K12 Stack every time', verified: 'built-in', text: 'Only the chief over finance signs off the switch.' }],
+        options: [{ label: 'Sign off', primary: true, what: 'Files the checklist and seals it, so nobody can change it. The district now works in this system.', when: 'the parallel run shows no differences.',
           run: () => act('sign_cutover', { p_plan: plan.id }, 'Signed off') }] }); });
   },
 };

@@ -2,12 +2,12 @@
 // not the folder: who is responsible, for which campus, by when, with what filed against it and who reviewed it. Screens
 // read server functions only. "Accepted" is a reviewer's decision about documentation. Nothing here says compliant.
 import '../planning-style.js';
-import { main, esc, day, money, rpc, sb, act, head, card, kpis, table, status, pill, bind, openDialog, closeDialog, formDialog, fileDocument, toast, stackOn, noAccess } from '../ui.js';
+import { main, esc, day, money, rpc, sb, act, head, card, kpis, table, status, pill, bind, openDialog, closeDialog, formDialog, fileDocument, toast, stackOn, noAccess, belongsTo, whyNot, trouble } from '../ui.js';
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
 const go = (v, n) => `<a href="#/planning_funding/${v}">${n}</a>`;
 const SAMPLE = pill('Sample data', 'warn');
-const NOT_YOURS = 'Nothing here is assigned to you, and your role does not include Federal Programs.';
+const NOT_YOURS = belongsTo('Federal Programs');
 const LIMIT = 'A requirement is <b>accepted</b> when a reviewer in this district accepts its documentation. That is administrative completion. Whether the district met the law is for the agency or an auditor to decide.';
 const q = k => decodeURIComponent((location.hash.split('?' + k + '=')[1] || '').split('&')[0]);
 const tone = s => s === 'Accepted' ? 'ok' : s === 'Returned' ? 'bad' : s === 'Assigned' || s === 'In progress' ? '' : 'warn';
@@ -20,13 +20,13 @@ const awardOptions = list => (list || []).map(a => ({ value: a.id, label: `${a.i
 const who = list => (list || []).map(p => ({ value: p.id, label: p.name + (p.title ? ', ' + p.title : '') }));
 
 async function openFile(path) {
-  try { const { data, error } = await sb.storage.from('district-documents').createSignedUrl(path, 120); if (error) throw new Error(error.message); window.open(data.signedUrl, '_blank', 'noopener'); }
-  catch (e) { toast(e.message || 'This file could not be opened.', 'bad'); }
+  try { const { data, error } = await sb.storage.from('district-documents').createSignedUrl(path, 120); if (error) throw trouble(error); window.open(data.signedUrl, '_blank', 'noopener'); }
+  catch (e) { toast("We couldn't open that file. Try again in a moment.", 'bad'); }
 }
 
 async function oneRequirement(id) {
   const r = await soft(rpc('fp_requirement', { p_id: id }), null);
-  if (!r) { main().innerHTML = head('Requirement', 'This requirement is not one you can open, or it does not exist. ' + go('evidence', 'Back to your list')); return; }
+  if (!r) { noAccess('Requirement', NOT_YOURS, `<p>${go('evidence', 'Back to your list')}</p>`); return; }
   const L = r.library_item, ev = r.evidence || [], hist = r.history || [], last = [...hist].reverse().find(h => h.became === 'Returned');
   main().innerHTML = head(r.name, `${esc(r.grant_name)} · ${where(r)} · ${st(r)} ${go('grants?grant=' + r.grant, 'The grant')}`,
       [r.can_work ? '<button id="file" class="primary">File a document</button>' : '', r.can_work && ev.length ? '<button id="submit">Submit for review</button>' : '',
@@ -74,7 +74,7 @@ async function oneRequirement(id) {
 
 async function auditPackage(grant, unit) {
   const p = await soft(rpc('fp_audit_package', { p_grant: grant, p_unit: unit || null }), null);
-  if (!p) return toast('The audit package is for Federal Programs staff.', 'bad');
+  if (!p) return toast(whyNot('The Federal Programs office makes the audit package. Ask them for a copy.'), 'bad');
   const rq = p.requirements || [], out = rq.filter(r => !['Accepted', 'Archived', 'Not applicable'].includes(r.status));
   openDialog('Audit package', `<div id="fppack"><h3>${esc(p.grant.name)}, ${esc(p.grant.school_year)}${p.unit_name ? ' · ' + esc(p.unit_name) : ''} ${p.grant.sample ? SAMPLE : ''}</h3>
     <p class="small">${esc(p.grant.program)}${p.grant.agency ? ' · ' + esc(p.grant.agency) : ''}${p.grant.identifier ? ' · ' + esc(p.grant.identifier) : ''}. Award as entered here: ${esc(money(p.grant.current))}. Made ${day(p.made_at)} by ${esc(p.made_by || '')}.</p>
@@ -92,7 +92,7 @@ async function auditPackage(grant, unit) {
 
 async function oneGrant(id) {
   const g = await soft(rpc('fp_grant', { p_id: id }), null);
-  if (!g) { main().innerHTML = head('Grant', 'This grant is not one you can open, or it does not exist. ' + go('grants', 'All grants')); return; }
+  if (!g) { noAccess('Grant', NOT_YOURS, `<p>${go('grants', 'All grants')}</p>`); return; }
   const rq = g.requirements || [], live = rq.filter(r => !['Not applicable', 'Archived'].includes(r.status)), acc = live.filter(r => r.status === 'Accepted').length;
   const A = g.award_record, topics = [...new Set(rq.map(r => r.topic))], units = [...new Set(rq.map(r => r.unit_name || 'District'))], view = q('by') || 'topic';
   const groups = view === 'campus' ? units.map(u => [u, rq.filter(r => (r.unit_name || 'District') === u)]) : topics.map(t => [t, rq.filter(r => r.topic === t)]);

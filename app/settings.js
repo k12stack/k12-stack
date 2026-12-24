@@ -27,7 +27,7 @@ export function openSettings({ me, label, signOut }) {
     ${demo && me.org?.kind === 'sandbox' ? `<p><button type="button" class="ghost" id="startover">Start over</button></p>
       <p class="small muted">Deletes what you changed and gives you a fresh copy of the demo district.</p>` : ''}
     <p>Language ${langBtn()}</p>
-    <p class="small muted">Spanish covers what students and families see, and Teaching and Learning. The other stacks are in English for now.</p>
+    <p class="small muted">Spanish covers what students and families see, and Teaching and Learning. Other screens are in English for now.</p>
     <div id="archrow"></div>
     <p><button type="button" class="ghost" id="signout">${demo ? 'Leave the demo' : 'Sign out'}</button></p>`,
     d => {

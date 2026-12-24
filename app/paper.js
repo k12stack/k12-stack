@@ -1,7 +1,7 @@
 // A paper made by the server as a list of blocks (0365): headings, words, facts and lists. The same blocks draw a plan to
 // print, a plan on the district's public page, and the requirement list in an audit package, here and on the phone.
 import './planning-style.js';
-import { main, esc, rpc, sb, day, toast } from './ui.js';
+import { main, esc, rpc, sb, day, toast, problem } from './ui.js';
 import { qrSvg } from './qr.js';
 
 const FACTS = x => `<table class="pp-facts"><tbody>${x.map(([k, v]) => `<tr><th scope="row">${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</tbody></table>`;
@@ -14,8 +14,8 @@ const save = (blob, name) => { const a = document.createElement('a'); a.href = U
 
 /** One paper on the whole screen, with nothing on the printed page but the paper. Print to PDF is the browser's own. */
 export async function paperScreen(fn, params, back) {
-  let r; try { r = await rpc(fn, params); } catch (e) { r = { allowed: false, reason: e.message }; }
-  if (!r?.allowed) { main().innerHTML = `<div class="pp-bar">${back}</div><p>${esc(r?.reason || 'This could not be opened.')}</p>`; return; }
+  let r; try { r = await rpc(fn, params); } catch (e) { r = { allowed: false, failed: e }; }
+  if (!r?.allowed) { main().innerHTML = `<div class="pp-bar">${back}</div>${r?.failed ? problem(r.failed) : `<p>${esc(r?.reason || 'This could not be opened.')}</p>`}`; return; }
   main().innerHTML = `<div class="pp-bar">${back} <button class="primary" id="ppprint">Print or save as a PDF</button></div><article class="paper">${paper(r.blocks)}<p class="pp-foot">${esc(r.foot || '')}</p></article>`;
   document.querySelector('#ppprint').addEventListener('click', () => { const was = document.title; document.title = r.title; window.print(); document.title = was; });
 }
@@ -65,7 +65,7 @@ export async function downloadPackage(grant, unit, say = () => {}) {
 
 /** The district's public page of improvement plans (#/d/<district>/plans), drawn into the portal's own frame. */
 export async function plansPortal(d, one, shell) {
-  let r; try { r = await rpc('public_plans', { p_district: d.slug, p_plan: one || null }); } catch (e) { if (e.kind === 'busy') throw e; r = null; }
+  let r; try { r = await rpc('public_plans', { p_district: d.slug, p_plan: one || null }); } catch (e) { if (['busy', 'broken'].includes(e.kind)) throw e; r = null; }
   const all = `<a href="#/d/${esc(d.slug)}/plans">All improvement plans</a>`, list = r?.plans || [];
   if (one && r?.plan) {
     shell(d, `<section class="card"><div class="pp-bar">${all} <button id="ppprint">Print or save as a PDF</button></div><article class="paper">${paper(r.plan.blocks)}

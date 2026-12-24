@@ -3,11 +3,11 @@
 // docs/design/backups-and-mfa.md. The server decides who sees and does what; these screens show only what it allows and
 // every action is checked again on the server. Sensitive actions need a fresh code: withCode() asks for one and retries.
 import { districtIso } from '../today.js';
-import { $, main, esc, rpc, sel, toast, pill, table, kpis, head, card, opts, formDialog, openDialog, closeDialog, bind, when, num } from '../ui.js';
+import { $, main, esc, rpc, sel, toast, pill, table, kpis, head, card, opts, formDialog, openDialog, closeDialog, bind, when, num, problem } from '../ui.js';
 import { withCode, actWithCode } from '../mfa.js';
 
 const soft = async (p, d) => { try { return await p; } catch { return d; } };
-const refused = (title, lead, e) => { main().innerHTML = head(title, lead) + `<div class="notice">${esc(e.message || e)}</div>`; };
+const refused = (title, lead, e) => { main().innerHTML = head(title, lead) + (e?.kind ? problem(e) : `<div class="notice">${esc(e?.message || e)}</div>`); };
 const HOW = { in_person: 'In person', video_call: 'On a video call', call_back: 'Called back the number on file' };
 const RESET = { requested: 'Waiting for a second approval', approved: 'Approved', declined: 'Declined', done: 'Done', expired: 'Expired' };
 

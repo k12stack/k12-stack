@@ -127,7 +127,7 @@ export async function newContract(project, lineOpts, save = act) {
 export async function sovDialog(c, lines, after) {
   const codes = await sel('cost_codes', 'code,name', q => q.order('code'));
   const row = (l = {}) => `<tr><td><input name="d" aria-label="Line" style="width:100%;min-width:120px" value="${esc(l.description || '')}" placeholder="Mobilization"></td>
-    <td><select name="k" aria-label="Cost code" style="width:130px;min-width:0">${codes.map(x => `<option value="${esc(x.code)}" ${x.code === (l.cost_code || c.cost_code) ? 'selected' : ''}>${esc(x.code)} ${esc(x.name)}</option>`).join('')}</select></td>
+    <td><select name="k" aria-label="Cost code" style="width:220px;min-width:0;max-width:100%">${codes.map(x => `<option value="${esc(x.code)}" ${x.code === (l.cost_code || c.cost_code) ? 'selected' : ''}>${esc(x.code)} ${esc(x.name)}</option>`).join('')}</select></td>
     <td><input name="v" aria-label="Value" type="number" step="0.01" min="0" value="${esc(l.scheduled_value ?? '')}" style="width:110px;min-width:0"></td></tr>`;
   openDialog(`Schedule of values: ${c.id}`, `<p class="muted">List the lines of the contract. They add up to ${money(c.original_amount, true)} before the first pay application. To load a long one, use Schedule of values on Import.</p>
     <form id="sovf"><div class="tablewrap"><table><thead><tr><th scope="col">Line</th><th scope="col">Cost code</th><th scope="col">Value</th></tr></thead><tbody>${(lines.length ? lines : [{}, {}, {}, {}]).map(row).join('')}</tbody></table></div>

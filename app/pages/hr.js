@@ -2,7 +2,8 @@
 // explainer, credentials, clearances, onboarding, leave and absences, and timekeeping with a kiosk. HR sets the rate, the calendar and the leave;
 // payroll in the Business and Finance Stack pays it and docks unpaid days. Every write is a server function that
 // checks who you are (supabase/migrations/0016_hr.sql, 0019_hr_leave.sql).
-import { main, esc, money, num, day, when as at, sel, rpc, act, bind, pill, status, table, kpis, head, card, tabs, records, formDialog, openDialog, closeDialog, toast, stackOn, problem } from '../ui.js';
+import { main, esc, money, num, day, when as at, sel, rpc, act, bind, pill, status, table, kpis, head, card, tabs, records, formDialog, openDialog, closeDialog, toast, stackOn, problem, redraw } from '../ui.js';
+import { part, partFailed } from '../parts.js';
 import { loadLeaving, lastDays, leavingCards, bindLeaving, leavingForm } from '../hr-leaving.js';
 import { explainWeek, flagsCell, weekApproved, clockCard, bindClock, myTimeMore, bindMyTime, addPunch, kioskPage } from '../time-screens.js';
 import { todayIso, zone, districtIso } from '../today.js';
@@ -113,7 +114,7 @@ const pages = {
     const missing = pos.filter(p => p.missing_credential), barred = missing.filter(p => p.cert_status === 'Not allowed');
     const n = s => creds.filter(c => c.status === s).length;
     const active = roster.filter(r => r.status !== 'Terminated');
-    main().innerHTML = head('Human resources overview', 'People, positions, pay and credential compliance. HR sets calendars and pay rates; payroll in the Business and Finance Stack pays them.') +
+    main().innerHTML = head('Human resources overview', 'People, positions, pay and credential compliance. HR sets calendars and pay rates; payroll in Business and Finance pays them.') +
       kpis([{ label: 'Employees', value: active.length }, { label: 'Vacant positions', value: pos.filter(p => p.status === 'Vacant').length, sub: `of ${pos.length} positions` },
         { label: 'Credentials expiring', value: n('Expiring') + n('Critical'), sub: `${n('Critical')} within 30 days`, tone: n('Critical') ? 'warn' : '' },
         { label: 'Expired', value: n('Expired'), tone: n('Expired') ? 'bad' : 'ok' },
@@ -273,7 +274,7 @@ const pages = {
     const C = Object.fromEntries(cals.map(c => [c.id, c]));
     const T = ['Waiting for approval', 'Approved', 'All'];
     const shown = payTab === 'Waiting for approval' ? rates.filter(r => r.status === 'Pending') : payTab === 'Approved' ? rates.filter(r => r.status === 'Approved') : rates;
-    main().innerHTML = head('Pay rates', 'HR sets the rate; payroll in the Business and Finance Stack pays it. Someone who starts after the first day is paid the daily rate for the days left, spread over the checks left.',
+    main().innerHTML = head('Pay rates', 'HR sets the rate; payroll in Business and Finance pays it. Someone who starts after the first day is paid the daily rate for the days left, spread over the checks left.',
       '<button class="primary" id="add">Enter a pay rate</button>') +
       tabs(T, payTab) + (payTab === 'Waiting for approval' && files?.length ? card('Files waiting for a second person', table(files, [
         { h: 'File', html: f => `<b>${esc(f.filename || 'Pay rates')}</b><div class="small muted">Sent by ${esc(f.by || '')}, ${esc(at(f.when))}</div>` },
@@ -572,13 +573,9 @@ const pages = {
     const cal = d.calendar || null, pay = d.pay || {};
     const pays = list(cal?.pay_dates), next = pays.filter(p => p >= todayIso()).slice(0, 6);
     const mine = list(d.onboarding).filter(i => !i.done);
-    let L = {};
-    try { L = await rpc('my_leave') || {}; } catch { /* leave isn't set up */ }
+    // Each part says so when it didn't load, and the rest of the page still shows
+    const [leave, time, cases] = await Promise.all([part(rpc('my_leave'), {}), part(rpc('my_time'), {}), part(rpc('my_relations'), {})]), L = leave.v, Tm = time.v, ER = cases.v;
     const lv = list(L.balances), other = list(L.other_leave), myAbs = list(L.absences);
-    let Tm = {};
-    try { Tm = await rpc('my_time') || {}; } catch { /* timekeeping isn't set up */ }
-    let ER = {};
-    try { ER = await rpc('my_relations') || {}; } catch { /* employee relations isn't set up */ }
     const erc = list(ER.cases);
     main().innerHTML = head('My HR', `${esc(strip(d.person?.name || ''))}${d.position ? ` · ${esc(d.position.title)}` : ''}${d.supervisor ? ` · reports to ${esc(strip(d.supervisor))}` : ''}`) +
       (d.employee?.last_day && d.employee.status !== 'Terminated' ? `<div class="notice">Your last day is ${esc(day(d.employee.last_day))}. Save your pay stubs before then: your staff access ends that day.</div>` : '') +
@@ -590,20 +587,20 @@ const pages = {
         { h: '', html: i => i.owner === 'employee' ? `<button class="primary sm" data-mine="${i.id}">Done</button>` : '<span class="small muted">HR</span>' }])) : '') +
       `<div class="cols">` + card('How my pay is figured', list(pay.lines).length ? `<ol class="explain">${list(pay.lines).map(l => `<li>${esc(l)}</li>`).join('')}</ol>` : '<p class="muted">No approved pay rate yet.</p>') +
       card('My paydays', next.length ? `<ul class="plain">${next.map(p => `<li>${day(p)}</li>`).join('')}</ul><p class="small muted">${pays.length} paydays on your calendar this year.</p>` : '<p class="muted">No calendar yet.</p>') + `</div>` + '<div id="mynumbers"></div>' +
-      (Tm.tracked ? card('My time', clockCard(Tm) + `<p><button class="ghost" id="pin">${Tm.has_pin ? 'Change my PIN' : 'Set my kiosk PIN'}</button></p>` +
+      (time.e ? card('My time', problem(time.e)) : Tm.tracked ? card('My time', clockCard(Tm) + `<p><button class="ghost" id="pin">${Tm.has_pin ? 'Change my PIN' : 'Set my kiosk PIN'}</button></p>` +
         table(list(Tm.timesheets), [{ h: 'Week of', v: t => day(t.week_start) }, { h: 'Hours', num: true, v: t => hrs(t.hours) },
           { h: 'Overtime', num: true, v: t => +t.overtime_hours ? hrs(t.overtime_hours) : '' }, { h: '', html: t => pill(t.status, TIME_TONE[t.status] || '') },
           { h: '', html: t => `<button class="ghost sm" data-wk="${t.id}">Explain</button>${['Open', 'Returned'].includes(t.status) && new Date(t.week_start + 'T00:00') < new Date(Date.now() - 7 * 864e5) ? ` <button class="primary sm" data-sign="${t.week_start}">Sign</button>` : ''}` }],
           { empty: 'No timesheets yet.' })) : '') +
       myTimeMore(Tm) +
-      card('My leave', (lv.length ? kpis(lv.map(b => ({ label: b.name, value: +b.balance || 0, sub: `${+b.used_this_year || 0} used of ${+b.granted_this_year || 0} this year` }))) : '<p class="muted">No leave granted yet this year.</p>') +
+      card('My leave', leave.e ? problem(leave.e) : (lv.length ? kpis(lv.map(b => ({ label: b.name, value: +b.balance || 0, sub: `${+b.used_this_year || 0} used of ${+b.granted_this_year || 0} this year` }))) : '<p class="muted">No leave granted yet this year.</p>') +
         (other.length ? `<p class="small">${other.filter(o => o.remaining != null).map(o => `${esc(o.name)}: ${+o.remaining} ${esc(COUNTS[o.counts]?.toLowerCase() || '')} left`).join(' · ')}</p>` : '') +
         table(myAbs, [{ h: 'Leave', v: a => (other.find(o => o.id === a.leave_type) || lv.find(b => b.id === a.leave_type))?.name || a.leave_type }, { h: 'Dates', v: when },
           { h: 'Counts as', num: true, v: a => days(a.workdays) }, { h: 'Docked', num: true, html: a => +a.dock_amount > 0 ? pill(money(a.dock_amount, true), 'bad') : '' },
           { h: '', html: a => pill(a.status, LEAVE_TONE[a.status] || '') },
           { h: '', html: a => `<button class="ghost sm" data-why="${a.id}">Explain</button>${a.status === 'Requested' ? ` <button class="ghost sm" data-wd="${a.id}">Withdraw</button>` : ''}` }],
           { empty: 'No absences this year.' }) + `<p><button class="primary" id="ask">Request leave</button></p>`) +
-      card('My records', (erc.length ? table(erc, [{ h: 'Case', html: c => `<b>${esc(c.case_no)}</b><div class="small muted">${day(c.opened_on)}</div>` },
+      card('My records', cases.e ? problem(cases.e) : (erc.length ? table(erc, [{ h: 'Case', html: c => `<b>${esc(c.case_no)}</b><div class="small muted">${day(c.opened_on)}</div>` },
           { h: 'What', html: c => `${esc(c.kind === 'Discipline' ? `${c.step_name} (${c.category})` : c.kind)}<div class="small">${esc(c.title)}</div>${c.expectations ? `<div class="small muted">Expected: ${esc(c.expectations)}</div>` : ''}${c.granted ? `<div class="small muted">Provided: ${esc(c.granted)}</div>` : ''}` },
           { h: '', html: c => pill(c.status, ER_TONE(c.status)) },
           { h: '', html: c => `<button class="ghost sm" data-erv="${c.id}">Read</button>${c.kind === 'Discipline' && !c.acknowledged_at && c.status !== 'Rescinded' ? ` <button class="primary sm" data-ack="${c.id}">Acknowledge</button>` : ''}${c.kind === 'Grievance' && c.status === 'Decided' && c.due && c.due >= todayIso() ? ` <button class="primary sm" data-appeal="${c.id}">Appeal</button>` : ''}` }])
@@ -612,7 +609,7 @@ const pages = {
       card('My credentials', table(list(d.credentials), [{ h: 'Credential', k: 'credential' }, { h: 'Number', v: c => c.number || '' }, { h: 'Expires', v: c => day(c.expires) },
         { h: '', html: c => credPill(c.status) }, { h: '', html: c => c.verified ? pill('Verified', 'ok') : pill('Not verified yet', 'warn') }], { empty: 'None on file.' })) +
       `<p class="small muted">Questions about your rate or calendar go to Human Resources; questions about deductions go to payroll in the Business Office. Cleared fingerprint check on file: ${d.clearance ? day(d.clearance) : 'not yet'}.</p>`;
-    import('../numbers.js').then(m => m.myNumbers(document.querySelector('#mynumbers'))).catch(() => {});
+    import('../numbers.js').then(m => m.myNumbers(document.querySelector('#mynumbers'))).catch(() => partFailed(document.querySelector('#mynumbers'), null, () => redraw(), 'Where my pay goes'));
     bind('[data-mine]', 'click', (e, b) => act('complete_onboarding_item', { p_id: b.dataset.mine }, 'Checked off'));
     bind('[data-why]', 'click', (e, b) => explainAbsence(b.dataset.why));
     bind('[data-wd]', 'click', (e, b) => act('withdraw_absence', { p_id: b.dataset.wd }, 'Withdrawn'));

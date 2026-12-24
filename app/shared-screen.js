@@ -3,6 +3,7 @@
 // of records and the steps the signed-in person may take. The server decides who sees what and checks every step again.
 import { zone } from './today.js';
 import { sb, main, esc, rpc, toast, pill, table, kpis, head, card, openDialog, closeDialog, bind, fileDocument, plainError } from './ui.js';
+import { outLink } from './parts.js';
 import { asked, missing, buildArgs, fill, once } from './screen-forms.js';
 import { chart } from './screen-chart.js';
 
@@ -65,7 +66,7 @@ export function drawScreen(root, j, { redraw, go = () => {}, href, extras = {}, 
         : s.text ? '' : `<div class="empty">${esc(s.empty || 'Nothing here.')}</div>`;
     // A section to read (messages, directions, notices): the words themselves are on the page, not behind a press
     if (s.read && list.length) return card(plain(s.title), list.map(r => `<article class="ssread" data-read><h3>${esc(plain(r.title))}${r.status ? ' ' + pill(r.status, r.tone || '') : ''}</h3>${r.detail ? `<p class="small muted">${esc(plain(r.detail))}</p>` : ''}${r.body ? `<div class="ssbody">${esc(r.body)}</div>${r.translate?.web ? `<div data-translate="${esc(r.translate.from)}-${esc(r.translate.to)}"></div>` : ''}${aloud()}` : ''}${
-      r.facts?.length ? `<dl class="facts">${r.facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(plain(v))}</dd></div>`).join('')}</dl>` : ''}${r.link ? `<p><a href="${esc(r.link)}" target="_blank" rel="noopener">${esc(r.link_label || 'Open')}</a></p>` : ''}${
+      r.facts?.length ? `<dl class="facts">${r.facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(plain(v))}</dd></div>`).join('')}</dl>` : ''}${r.link ? `<p>${outLink(r.link, r.link_label || 'Open')}</p>` : ''}${
       r.files?.length || r.actions?.length ? `<div class="ssacts">${(r.files || []).map(f => { files.push(f); return fileButton(f, files.length - 1); }).join('')}${(r.actions || []).map(a => button(a)).join('')}</div>` : ''}</article>`).join('') + (s.footer ? `<p class="ssfoot">${esc(s.footer)}</p>` : ''));
     return card(plain(s.title), (s.text ? `<p class="pad">${esc(s.text)}</p>` : '') + body + (s.footer ? `<p class="ssfoot">${esc(s.footer)}</p>` : '') + (s.actions?.length ? `<div class="ssacts">${s.actions.map(a => button(a)).join('')}</div>` : ''));
   };
@@ -80,7 +81,7 @@ export function drawScreen(root, j, { redraw, go = () => {}, href, extras = {}, 
     r.facts?.length || r.value ? `<dl class="facts">${[...(r.value ? [['Figure', r.value]] : []), ...(r.facts || [])].map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(plain(v))}</dd></div>`).join('')}</dl>` : ''}${
     r.lines?.length ? table(r.lines, [{ h: ' ', html: l => `${esc(plain(l.title))}${l.detail ? `<div class="small muted">${esc(plain(l.detail))}</div>` : ''}` }, { h: ' ', num: true, v: l => l.value || '' }], { search: false }) : ''}${r.body ? `<div data-read><div class="ssbody pad">${esc(r.body)}</div>${aloud()}</div>` : ''}${
     r.files?.length ? `<div class="ssacts">${r.files.map(f => { files.push(f); return fileButton(f, files.length - 1); }).join('')}</div>` : ''}${
-    r.link ? `<p><a href="${esc(r.link)}" target="_blank" rel="noopener">${esc(r.link_label || 'Open')}</a></p>` : ''}<div class="ssacts">${(r.actions || []).map(a => button(a)).join('')}</div>`, wire);
+    r.link ? `<p>${outLink(r.link, r.link_label || 'Open')}</p>` : ''}<div class="ssacts">${(r.actions || []).map(a => button(a)).join('')}</div>`, wire);
   wire(root); hovers(root);
   const sheet = root.querySelector('[data-drawing]'), areas = root.querySelector('[data-areas]');   // found now: a page opened meanwhile has its own
   if (j.drawing) import('./shared-drawing.js').then(m => sheet.isConnected && m.drawDrawing(sheet, j.drawing, { getFile, step: a => step(a, redraw, attach) }));

@@ -1,10 +1,11 @@
 // IT inventory: equipment (devices and network gear in one list), supplies with a recommended action for each,
 // and replacement plans that turn age, warranty, repairs and criticality into a year-by-year spend.
 import { main, esc, money, big, num, day, sel, rpc, act, bind, pill, table, tableFixed, kpis, head, card, formDialog, openDialog, toast, $, rec, stackOn, problem } from '../ui.js';
+import { unlessRefused } from '../parts.js';
 import '../it-style.js';
 
 const campus = n => String(n || '').replace(' (demo)', '');
-async function caps() { try { return new Set(await rpc('my_capabilities', { p_app: 'technology' })); } catch { return new Set(); } }
+async function caps() { return new Set(await unlessRefused(rpc('my_capabilities', { p_app: 'technology' }), [])); }
 const debounce = (fn, ms = 250) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 const FLAG_TONE = { 'Past expected life': 'bad', 'Due this year': 'warn', 'Warranty expired': 'warn', 'Warranty ends in 90 days': 'warn', OK: 'ok' };
 
@@ -147,7 +148,7 @@ async function suppliesPage() {
       { name: 'rp', label: 'Reorder at', type: 'number', value: Math.max(i.suggested_reorder_point, i.action === 'adjust' && i.rec.verdict === 'Overstocked' ? i.reorder_point : 0) || i.reorder_point },
       { name: 'rq', label: 'Order quantity', type: 'number', value: i.rec.verdict === 'Overstocked' ? Math.max(1, Math.round(i.reorder_qty / 2)) : i.reorder_qty }], 'Save',
       f => act('adjust_it_stock', { p_item_key: i.key, p_on_hand: +f.oh, p_reorder_point: +f.rp, p_reorder_qty: +f.rq }, 'Stock updated'),
-      `Suggested from 90 days of use and ${i.lead_days} days for delivery. Changes are written to the audit log.`); });
+      `Suggested from 90 days of use and ${i.lead_days} days for delivery. Every change is recorded.`); });
 }
 
 // ---------------------------------------------------------------- Replacement plan
@@ -238,7 +239,7 @@ async function replacementPage() {
   bind('[data-adopt]', 'click', (e, b) => b.dataset.v === 'Underfunded'
     ? formDialog(`Adopt ${b.dataset.adopt}`, [{ name: 'n', label: 'Why adopt it as funded?', type: 'textarea', full: true, required: true }], 'Adopt plan',
         x => act('adopt_replacement_plan', { p_plan: b.dataset.adopt, p_note: x.n }, 'Plan adopted. The previous plan was archived.'),
-        'The recommendation is not to adopt this plan at this budget. Your reason is kept in the audit log.')
+        'The recommendation is not to adopt this plan at this budget. Your reason is kept on record.')
     : act('adopt_replacement_plan', { p_plan: b.dataset.adopt, p_note: null }, 'Plan adopted. The previous plan was archived.'));
 }
 

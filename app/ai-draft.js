@@ -1,7 +1,7 @@
 // A teacher's first draft with AI (0687): quiz questions, a rubric's rows, or feedback from the rubric's marks. The server says whether
 // the help is there and why it isn't, and decides what the model may see (supabase/functions/teacher-draft). What comes back opens in
 // the ordinary editor, marked as a draft by AI. Nothing is saved until the teacher reads it and saves it. No student ever sees a button.
-import { esc, rpc, openDialog, closeDialog, toast } from './ui.js';
+import { esc, rpc, openDialog, closeDialog, toast, loadWords, plainError } from './ui.js';
 import { callFunction } from './cloud.js';
 
 const list = v => Array.isArray(v) ? v : [];
@@ -10,7 +10,7 @@ export const aiPill = () => '<span class="pill warn">Draft by AI</span>';
 
 /** True when the help is on. When it isn't, says why in the server's own plain words, on the page when there is a place for it. */
 export async function draftReady(say) {
-  let r; try { r = await rpc('teacher_draft_ready'); } catch (e) { r = { on: false, why: e.message }; }
+  let r; try { r = await rpc('teacher_draft_ready'); } catch (e) { r = { on: false, why: loadWords(e) }; }
   if (r?.on) return true;
   if (say) { say.textContent = r?.why || 'This help is not here right now.'; return false; }
   openDialog('Draft with AI', `<p>${esc(r?.why || 'This help is not here right now.')}</p><p class="small muted">Everything else on this page works without it.</p>`);
@@ -19,7 +19,7 @@ export async function draftReady(say) {
 /** One draft, or null after saying what went wrong. */
 export async function askDraft(kind, ask) {
   try { const r = await callFunction('teacher-draft', '', { kind, ask }); if (r?.allowed && r.draft) return r.draft; toast(r?.reason || r?.error || 'There is no draft. Nothing was saved.', 'bad'); }
-  catch (e) { toast(`There is no draft. Nothing was saved. ${e.message}`, 'bad'); }
+  catch (e) { toast(`There is no draft. Nothing was saved. ${plainError(e)}`, 'bad'); }
   return null;
 }
 

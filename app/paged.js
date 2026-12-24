@@ -1,6 +1,7 @@
 // A long list read a page at a time (0600). The server searches, sorts and counts; the screen holds one page, so a district
 // with 8,000 people or 40,000 journal entries waits for 50 rows, not all of them.
 import { esc, num, table, toast } from './ui.js';
+import { partFailed } from './parts.js';
 
 /** load({ q, offset, show }) answers { rows, total }. `show` is a list of { value, label } drawn as buttons above the list. */
 export function paged(host, { load, cols, placeholder = 'Search', show = [], first = show[0]?.value, size = 50, empty = 'Nothing here.', rowAttr = null, ready = null, bar = '' }) {
@@ -16,7 +17,7 @@ export function paged(host, { load, cols, placeholder = 'Search', show = [], fir
     const mine = ++turn, box = el('[data-pgrows]');
     box.setAttribute('aria-busy', 'true');
     let r;
-    try { r = await load({ ...at }); } catch (e) { if (mine === turn) { box.innerHTML = `<div class="empty">${esc(e.message)}</div>`; box.removeAttribute('aria-busy'); } return; }
+    try { r = await load({ ...at }); } catch (e) { if (mine === turn) { partFailed(box, e, draw); if (e.kind === 'denied') box.innerHTML = `<div class="empty">${esc(e.message)}</div>`; box.removeAttribute('aria-busy'); } return; }
     if (mine !== turn || !host.isConnected) return;   // a later search answered first, or the person moved on
     const rows = r.rows || [], total = +r.total || 0;
     box.innerHTML = table(rows, cols, { search: false, download: false, empty: at.q ? 'No match. Try fewer letters.' : empty, rowAttr });

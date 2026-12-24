@@ -3,7 +3,7 @@
 // chooses, so this works with no transcription provider. Captions that fall inside a closed session are left out on the server,
 // and the text of a closed session is never stored, searched or sent anywhere. For a closed meeting only a fingerprint of the
 // record and the place the original is kept are filed here, and every look at it is logged.
-import { main, esc, day, when, num, rpc, act, head, card, kpis, table, pill, bind, openDialog, formDialog, toast, noAccess } from '../ui.js';
+import { main, esc, day, when, num, rpc, act, head, card, kpis, table, pill, bind, openDialog, formDialog, toast, noAccess, belongsTo } from '../ui.js';
 import { parseCaptions, clock, seconds, linkAt } from '../captions.js';
 import '../gov-style.js';
 
@@ -44,7 +44,7 @@ function archiveCell(m, applies) {
 // ------------------------------------------------------------------ one recording
 async function recordingPage(id, at) {
   const o = await soft(rpc('governance_recording', { p_id: id }), null);
-  if (!o) { main().innerHTML = head('Recording', `That recording is not available. <a href="${here('recordings')}">All recordings</a>`); return; }
+  if (!o) { noAccess('Recording', belongsTo('Board Services'), `<p><a href="${here('recordings')}">All recordings</a></p>`); return; }
   const r = o.recording, tr = o.transcript, segs = o.segments || [], marks = o.marks || [], canClosedRange = o.can_closed;
   const needsMark = r.has_closed && !r.closed_marked;
   const nearest = at != null ? segs.filter(s => +s.start <= at).pop() : null;
@@ -140,7 +140,7 @@ const pages = {
     if (p.get('r')) return recordingPage(p.get('r'), p.get('t') != null ? +p.get('t') : null);
     const q = (p.get('q') || '').trim(), f = p.get('f') || '';
     const o = await soft(rpc('governance_recordings'), null);
-    if (!o) { noAccess('Recordings', 'Your role does not include Board Services.'); return; }
+    if (!o) { noAccess('Recordings', belongsTo('Board Services')); return; }
     const s = q ? await soft(rpc('search_transcripts', { p_q: q }), null) : null;
     const applies = o.broadcast.applies;
     const mt = o.meetings || [], rc = o.recordings || [];
@@ -193,7 +193,7 @@ const pages = {
   // ---------------------------------------------------------------- closed sessions
   async 'Closed sessions'() {
     const o = await soft(rpc('governance_closed_records'), null);
-    if (!o) { noAccess('Closed sessions', 'Your role does not include closed-session records.'); return; }
+    if (!o) { noAccess('Closed sessions', belongsTo('Board Services')); return; }
     const f = qp().get('f') || '';
     const all = o.sections || [], need = x => !x.attorney_only, filed = x => x.records.length > 0;
     const missing = all.filter(x => need(x) && !filed(x)), attorney = all.filter(x => x.attorney_only), withRec = all.filter(filed), pending = all.filter(x => x.records.some(r => r.action_pending));
@@ -228,7 +228,7 @@ const pages = {
       formDialog('File the record', [
         { name: 'kind', label: 'Kind of record', type: 'select', options: ['Certified agenda', 'Recording'], full: true },
         { name: 'file', label: 'The file', type: 'file', full: true, help: 'Its fingerprint is worked out in your browser. The file is not uploaded.' },
-        { name: 'sha', label: 'Or paste its fingerprint (SHA-256, 64 characters)', full: true, help: 'For a file too large to choose here.' },
+        { name: 'sha', label: 'Or paste its fingerprint (64 letters and numbers)', full: true, help: 'For a file too large to choose here.' },
         { name: 'kept_at', label: 'Where the original is kept', required: true, full: true, help: 'The place only, such as a locked cabinet or a vault shelf. Not the contents.' },
         { name: 'kept_until', label: 'Keep until (optional)', type: 'date', help: `Blank means ${day(x.least_until)}, two years after the meeting. That is the least the law allows.` },
         { name: 'note', label: 'Note (optional)', type: 'textarea', full: true, help: 'Do not write anything that was said in the session.' }], 'File',

@@ -3,7 +3,8 @@
 // the records are kept. The pieces of one appraisal are exported to elevate.js; the rest are screens of their own.
 // Every date and number shown comes from the server, which reads it from the legal baseline. Nothing here scores anyone.
 import { zone } from '../today.js';
-import { main, esc, day, num, rpc, act, head, card, table, pill, bind, formDialog as uiFormDialog, sb, toast } from '../ui.js';
+import { main, esc, day, num, rpc, act, head, card, table, pill, bind, formDialog as uiFormDialog, sb, toast, noAccess, belongsTo, problem, trouble, plainError } from '../ui.js';
+import { part, partFailed, outLink } from '../parts.js';
 import { callFunction } from '../cloud.js';
 
 // Students are never named in an evaluation (owner decision, 0207): every box someone writes about a teacher says so.
@@ -25,7 +26,7 @@ const codesOf = text => String(text || '').split(/[\s,]+/).map(s => s.trim()).fi
 function datesCard(o) {
   const d = o.deadlines || {};
   return card('Dates the rules set', (d.calendar ? `<p class="small muted">Counted on the ${esc(d.school_year || '')} instructional calendar.</p>`
-      : '<p>The district\'s instructional calendar does not cover this cycle yet, so no date is counted. Load School years and School calendar days on Import. It is the one calendar every stack uses, and Student Records keeps it where that stack is on.</p>') +
+      : '<p>The district\'s instructional calendar does not cover this cycle yet, so no date is counted. Load School years and School calendar days on Import. It is the one calendar everyone uses. Where the district has Student Records, that office keeps it.</p>') +
     table(d.items || [], [{ h: 'Step', html: x => `<b>${esc(x.what)}</b>${x.note ? `<div class="small muted">${esc(x.note)}</div>` : ''}` }, { h: 'Who', v: x => x.who },
       { h: 'Date', html: x => x.due ? `${x.window ? 'Open until' : 'By'} ${esc(day(x.due))}` : '<span class="muted">Not counted</span>' },
       { h: 'Done', html: x => x.done ? esc(day(x.done)) : '' }, { h: '', html: x => pill(x.status, DTONE[x.status] || '') }, { h: 'Rule', html: x => cite(x.rule) }], { search: false, empty: 'Nothing is counted yet.' }) +
@@ -175,13 +176,13 @@ export function visitFilesCard(o) {
 }
 
 async function storeVisitFile(o, blob, kind, name, seconds) {
-  if (!sb) throw new Error('Not connected to a database.');
+  if (!sb) throw new Error('This isn\'t connected here yet. Tell your technology office.');
   const hash = await sha256(blob);
   const ext = kind === 'Voice note' ? (blob.type.split('/')[1] || 'webm').split(';')[0].slice(0, 5) : (name.split('.').pop() || '').slice(0, 5);
   const path = await rpc('elevate_visit_file_path', { p_observation: o.id, p_sha256: hash, p_ext: ext });
   if (!path) throw new Error('Files are added by the visit\'s observer.');
   const { error } = await sb.storage.from('elevate-visit-files').upload(path, blob, { contentType: blob.type || 'application/octet-stream', upsert: false });
-  if (error && !/exists|Duplicate/i.test(error.message)) throw new Error(error.message);
+  if (error && !/exists|Duplicate/i.test(error.message)) throw trouble(error);
   return act('elevate_visit_file_add', { p_fields: { observation: o.id, kind, name, path, sha256: hash, mime: blob.type, bytes: blob.size, seconds: seconds || null } },
     kind === 'Voice note' ? 'Voice note saved with the visit.' : 'Attached.');
 }
@@ -189,15 +190,15 @@ async function storeVisitFile(o, blob, kind, name, seconds) {
 export function bindVisitFiles(o) {
   const files = o.files || [];
   bind('[data-open]', 'click', async (e, b) => {
-    if (!sb) return toast('Not connected to a database.', 'bad');
+    if (!sb) return toast('This isn\'t connected here yet. Tell your technology office.', 'bad');
     const { data, error } = await sb.storage.from('elevate-visit-files').createSignedUrl(b.dataset.open, 120);
-    if (error || !data?.signedUrl) return toast(error?.message || 'The file could not be opened.', 'bad');
+    if (error || !data?.signedUrl) return toast("We couldn't open that file. Try again in a moment.", 'bad');
     window.open(data.signedUrl, '_blank', 'noopener');
   });
   bind('#elv-attach', 'change', async e => {
     const f = e.target.files?.[0]; if (!f) return;
     if (f.size > 25 * 1048576) return toast('Files up to 25 MB.', 'bad');
-    try { await storeVisitFile(o, f, 'Attachment', f.name); } catch (x) { toast(String(x.message || x), 'bad'); }
+    try { await storeVisitFile(o, f, 'Attachment', f.name); } catch (x) { toast(plainError(x), 'bad'); }
   });
   let rec = null, chunks = [], started = 0;
   bind('#elv-rec', 'click', async (e, b) => {
@@ -215,7 +216,7 @@ export function bindVisitFiles(o) {
       const blob = new Blob(chunks, { type: (rec.mimeType || type || 'audio/webm').split(';')[0] });
       if (state) state.textContent = 'Saving…';
       try { await storeVisitFile(o, blob, 'Voice note', `Voice note, ${new Date(started).toLocaleTimeString([], { timeZone: zone.tz, hour: 'numeric', minute: '2-digit' })}`, seconds); }
-      catch (x) { toast(String(x.message || x), 'bad'); if (state) state.textContent = ''; }
+      catch (x) { toast(plainError(x), 'bad'); if (state) state.textContent = ''; }
     };
     rec.start(1000); b.textContent = 'Stop and save';
     if (state) state.textContent = 'Recording…';
@@ -224,7 +225,7 @@ export function bindVisitFiles(o) {
     formDialog('Transcript', [{ name: 'text', label: 'What the voice note says', type: 'textarea', full: true, value: f?.transcript || '' }], 'Save',
       v => act('elevate_visit_file_transcript', { p_id: b.dataset.tx, p_text: v.text, p_by: 'observer', p_model: null }, 'Saved.'), 'Your working text. It is shared with the visit, as the recording is.'); });
   bind('[data-rm]', 'click', (e, b) => formDialog('Remove this file', [], 'Remove', async () => {
-    if (sb) { const { error } = await sb.storage.from('elevate-visit-files').remove([b.dataset.path]); if (error) return toast(error.message, 'bad'); }
+    if (sb) { const { error } = await sb.storage.from('elevate-visit-files').remove([b.dataset.path]); if (error) return toast("We couldn't remove that file. Nothing changed. Try again in a moment.", 'bad'); }
     await act('elevate_visit_file_remove', { p_id: b.dataset.rm }, 'Removed.');
   }, 'It is removed from the draft and from storage. Once a visit is shared, its files are kept.'));
 }
@@ -250,7 +251,8 @@ export function bindMyKey() {
 // Drafting help on a visit: the observer's own draft only.
 export async function visitHelp(id) {
   const box = document.getElementById('elv-help'); if (!box) return;
-  const s = await soft(rpc('elevate_suggestions', { p_observation: id }), null);
+  const { v: s, e: gone } = await part(rpc('elevate_suggestions', { p_observation: id }));
+  if (gone) return partFailed(box, gone, () => visitHelp(id), 'Drafting help');
   if (!s || s.allowed === false) { box.innerHTML = ''; return; }
   const show = g => g.kind === 'Dimensions' ? `<div class="small">"${esc(g.content.body)}"</div>${(g.content.codes || []).map(c => `<div class="small">${pill(c.code, '')} ${esc(c.name)}</div>`).join('')}`
     : g.kind === 'Organize notes' ? (g.content.pieces || []).map(p => `<div class="small">- ${esc(p.body)} ${(p.codes || []).map(c => pill(c.code, '')).join(' ')}</div>`).join('')
@@ -275,7 +277,7 @@ export async function visitHelp(id) {
 const pages = {
   async 'Calendar'() {
     const o = await soft(rpc('elevate_calendar'), null);
-    if (!o) { main().innerHTML = head('Calendar', 'Not available.'); return; }
+    if (!o) { noAccess('Calendar', belongsTo('Educator Effectiveness')); return; }
     const office = await (o.office ? soft(rpc('elevate_office'), null) : null);
     const evLink = x => here(x.mine ? 'my-appraisal' : 'command-center', { e: x.evaluation });
     main().innerHTML = head('Calendar', esc(o.says)) +
@@ -286,7 +288,7 @@ const pages = {
           { h: 'Instructional calendar', html: c => c.school_year ? `${esc(c.school_year.name)}: ${esc(day(c.school_year.first_instruction))} to ${esc(day(c.school_year.last_instruction))}<div class="small muted">${num(c.school_year.instruction_days)} instruction days, ${num(c.school_year.staff_days)} staff days</div>` : pill('Not set up', 'warn') },
           { h: 'Appraisal calendar given to teachers', html: c => c.calendar_given_on ? `${esc(day(c.calendar_given_on))} ${c.calendar_late ? pill('Late', 'bad') : ''}` : c.calendar_due ? `Due by ${esc(day(c.calendar_due))}` : '' },
           { h: '', html: c => `<button class="ghost" data-cal="${esc(c.id)}">Record the day given</button>` }], { search: false }) +
-          '<p class="small muted">Dates are counted on the district\'s instructional calendar, the one calendar every stack uses. Load School years and School calendar days on Import, or in Student Records where that stack is on. A working day is an instruction or staff day on it. The appraisal calendar is given to teachers within three weeks of the first day of instruction (19 TAC 150.1003(d)).</p>') +
+          '<p class="small muted">Dates are counted on the district\'s instructional calendar, the one calendar everyone uses. Load School years and School calendar days on Import, or in Student Records where the district has it. A working day is an instruction or staff day on it. The appraisal calendar is given to teachers within three weeks of the first day of instruction (19 TAC 150.1003(d)).</p>') +
         card('Orientation needed', table(o.orientation || [], [{ h: 'Teacher', v: x => x.employee }, { h: 'Framework', v: x => x.framework }, { h: 'Held', html: x => x.held_on ? esc(day(x.held_on)) : pill('Not recorded', 'warn') },
           { h: '', html: x => x.held_on ? '' : `<button class="ghost" data-orient="${esc(x.evaluation)}">Record</button>` }], { search: false, empty: 'No teacher new to T-TESS this year.' })) +
         card('Second appraisals asked for', table(o.second_appraisals || [], [{ h: 'Employee', html: s => `<a href="${here('command-center', { e: s.evaluation })}">${esc(s.employee)}</a> <span class="small muted">first appraiser ${esc(s.first_appraiser)}</span>` },
@@ -308,7 +310,7 @@ const pages = {
 
   async 'Student growth'() {
     const o = await soft(rpc('elevate_growth'), null);
-    if (!o) { main().innerHTML = head('Student growth', 'The catalog is kept by the Educator Effectiveness office.'); return; }
+    if (!o) { noAccess('Student growth', belongsTo('Educator Effectiveness')); return; }
     main().innerHTML = head('Student growth', esc(o.says), o.can_manage ? '<button class="primary" id="new">Draft a measure</button>' : '') +
       card('Measures', table(o.measures, [{ h: 'Measure', html: m => `<b>${esc(m.name)}</b> ${m.sample ? SAMPLE : ''}<div class="small muted">${esc(m.kind)}, for ${esc(m.for_kind.toLowerCase())}s${m.applies_to ? `. ${esc(m.applies_to)}` : ''}</div>` },
         { h: 'How growth is determined', html: m => `<div class="small">${esc(m.method)}</div><div class="small muted">Expected growth: ${esc(m.expected)}. Source: ${esc(m.source)}.</div>` },
@@ -330,9 +332,9 @@ const pages = {
 
   async 'Calibration'() {
     const o = await soft(rpc('elevate_calibration'), null);
-    if (!o) { main().innerHTML = head('Calibration', 'Calibration is for appraisers.'); return; }
+    if (!o) { noAccess('Calibration', 'Calibration is for people who appraise others. If you do, ask the Educator Effectiveness office to add you.'); return; }
     main().innerHTML = head('Calibration', esc(o.says), o.can_manage ? '<button class="primary" id="new">Build a set</button>' : '') +
-      (o.sets.length ? o.sets.map(s => card(s.name, `<p>${esc(s.description)} ${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">Open it</a>` : ''} ${s.sample ? SAMPLE : ''}</p>
+      (o.sets.length ? o.sets.map(s => card(s.name, `<p>${esc(s.description)} ${s.url ? outLink(s.url, 'Open it') : ''} ${s.sample ? SAMPLE : ''}</p>
           <p class="small muted">${esc(s.framework)}. ${pill(s.status, s.status === 'Open' ? 'ok' : 'warn')} Expert: ${esc(s.expert || 'not named')}${s.rated ? '' : ', not rated yet'}.${s.people_tried != null ? ` ${num(s.people_tried)} people tried it.` : ''}</p>` +
           (s.my_last ? table(s.my_last, [{ h: 'Dimension', v: x => `${x.code} ${x.name}` }, { h: 'You', v: x => x.mine }, { h: 'Expert', v: x => x.expert }, { h: '', html: x => pill(x.apart, x.apart === 'Same level' ? 'ok' : x.apart === 'One level apart' ? '' : 'warn') }, { h: 'The expert\'s reason', v: x => x.why }], { search: false }) : '') +
           (s.group ? table(s.group, [{ h: 'Dimension', v: x => x.code }, { h: 'Same level', v: x => num(x.same) }, { h: 'One apart', v: x => num(x.one_apart) }, { h: 'Further', v: x => num(x.further) }], { search: false })
@@ -356,9 +358,8 @@ const pages = {
   },
 
   async 'Incentive allotment'() {
-    let o = null, why = 'The designation records are kept by the Educator Effectiveness office.';
-    try { o = await rpc('elevate_tia'); } catch (e) { why = e.message || why; }
-    if (!o) { main().innerHTML = head('Incentive allotment', esc(why)) + '<p class="small muted">A designation is not an appraisal. Districts with a local designation system approved by TEA keep their records here (Educ. Code 21.3521).</p>'; return; }
+    const { v: o, e: gone } = await part(rpc('elevate_tia'));
+    if (!o) { main().innerHTML = head('Incentive allotment', gone ? '' : belongsTo('Educator Effectiveness')) + (gone ? problem(gone) : '') + '<p class="small muted">A designation is not an appraisal. Districts with a local designation system approved by TEA keep their records here (Educ. Code 21.3521).</p>'; return; }
     main().innerHTML = head('Incentive allotment', esc(o.says), '<button class="primary" id="new">Start a record</button>') +
       card('The standards', table(o.standards, [{ h: 'Designation', v: s => s.designation }, { h: 'Domains II and III, at least', v: s => s.domain_mean_min }, { h: 'Students meeting growth, at least', v: s => `${s.growth_share_min}%` }], { search: false }) +
         o.rules.map(r => `<p class="small"><b>${esc(r.title)}.</b> ${esc(r.says)} ${cite(r)}</p>`).join('')) +

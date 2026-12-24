@@ -2,7 +2,7 @@
 // across the next 180 days. Every screen reads a server function. Readiness, posting dates and what belongs in the
 // pipeline are rules on the server, each with its reason. A person publishes an agenda; nothing else can.
 import '../gov-style.js';
-import { main, esc, day, when, money, num, rpc, act, head, card, kpis, table, status, pill, bind, openDialog, formDialog, fileDocument, toast, noAccess } from '../ui.js';
+import { main, esc, day, when, money, num, rpc, act, head, card, kpis, table, status, pill, bind, openDialog, formDialog, fileDocument, toast, noAccess, belongsTo } from '../ui.js';
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
 const go = (v, n) => `<a href="#/governance/${v}">${n}</a>`;
@@ -69,7 +69,7 @@ const itemCard = (i, o, opts = {}) => `<div class="govitem" draggable="${o.can_b
 const pages = {
   async 'Command center'() {
     const o = await soft(rpc('governance_command_center'), null);
-    if (!o) { noAccess('Governance command center', 'Your role does not include Board Services.'); return; }
+    if (!o) { noAccess('Governance command center', belongsTo('Board Services')); return; }
     const n = o.next_meeting, w = o.windows || {}, att = o.attention || [], R = o.requirements || {};
     main().innerHTML = head('Governance command center', `What needs attention before the next Board meeting and over the next 180 days. ${o.sample ? SAMPLE : ''}`,
       o.can_prepare ? '<button id="no">Add an obligation</button> <button class="primary" id="ni">Draft an agenda item</button>' : '') +
@@ -94,7 +94,7 @@ const pages = {
           <span><b>${esc(a.title)}</b><span class="small">${esc(a.why)}</span></span></a>`).join('') + '<p class="small muted">Each line is a rule that fired on a record. Open it to see the record.</p>'
         : '<p class="muted">Nothing needs attention.</p>') +
       card('Purchasing and operations to the Board', (o.pipeline || []).length ? (o.pipeline || []).map(i => itemCard(i, { ...o, can_legal: false, can_exec: false })).join('')
-          + '<p class="small muted">Another stack announced each of these, and a rule decided the Board may be needed. None is on an agenda until a person places it.</p>'
+          + '<p class="small muted">Each of these came from another office, and a rule says the Board may be needed. None is on an agenda until a person places it.</p>'
         : '<p class="muted">Nothing is waiting. Items appear here when a purchase, award, change order or budget amendment may need the Board.</p>') +
       card('Requirements', `<p>${go('calendar', R.verified ?? 0)} legal requirements are read from their source and enforced. ${go('calendar', R.for_review ?? 0)} more are listed for legal review; the district dates those itself.
         <span class="small muted">This is not legal advice. The system flags; counsel decides.</span></p>`);
@@ -106,7 +106,7 @@ const pages = {
   async 'Agendas'() {
     const want = decodeURIComponent(location.hash.split('?m=')[1] || '') || null;
     const o = await soft(rpc('governance_agendas', { p_meeting: want }), null);
-    if (!o) { noAccess('Agendas', 'Your role does not include Board Services.'); return; }
+    if (!o) { noAccess('Agendas', belongsTo('Board Services')); return; }
     const m = o.meeting, locked = m && m.status !== 'Planned', all = [...(m?.sections || []).flatMap(s => s.items), ...(o.unplaced || [])];
     main().innerHTML = head('Agendas', 'Build the agenda for a meeting, see what each item still needs, and publish it when it is ready. Publishing is always done by a person.',
       o.can_build ? '<button id="nm">Plan a meeting</button>' : '') +
@@ -166,7 +166,7 @@ const pages = {
 
   async 'Calendar'() {
     const o = await soft(rpc('governance_calendar'), null);
-    if (!o) { noAccess('Governance calendar', 'Your role does not include Board Services.'); return; }
+    if (!o) { noAccess('Governance calendar', belongsTo('Board Services')); return; }
     const obs = o.obligations || [], open = obs.filter(x => x.status !== 'Done'), reqs = o.requirements || [];
     const byMonth = {}; open.forEach(x => { const k = x.due_on ? x.due_on.slice(0, 7) : 'No date'; (byMonth[k] ||= []).push(x); });
     (o.meetings || []).forEach(m => { (byMonth[m.date.slice(0, 7)] ||= []); });
@@ -196,7 +196,7 @@ const pages = {
   async 'Meetings'() {
     const want = decodeURIComponent(location.hash.split('?m=')[1] || '') || null;
     const o = await soft(rpc('governance_meeting_record', { p_meeting: want }), null);
-    if (!o) { noAccess('Meetings', 'Your role does not include Board Services.'); return; }
+    if (!o) { noAccess('Meetings', belongsTo('Board Services')); return; }
     const m = o.meeting, mem = o.members || [], mn = m?.minutes, closedRec = mn?.status === 'Approved', present = new Set(m?.present || []);
     const items = (m?.sections || []).flatMap(s => s.items.map(i => ({ ...i, sectionKind: s.kind })));
     main().innerHTML = head('Meetings', 'What the Board did. A person records who was present, each motion and how each trustee voted. Minutes are assembled from that record and stay a draft until the Board approves them.',
@@ -259,7 +259,7 @@ const pages = {
 
   async 'Directives'() {
     const o = await soft(rpc('governance_directives'), null);
-    if (!o) { noAccess('Directives and decisions', 'Your role does not include Board Services.'); return; }
+    if (!o) { noAccess('Directives and decisions', belongsTo('Board Services')); return; }
     const ds = o.directives || [], open = ds.filter(d => ['Open', 'In progress', 'Reported back'].includes(d.status));
     main().innerHTML = head('Directives and decisions', `What the Board asked for and what it decided. A directive stays here until it is done. ${ds.some(d => d.sample) ? SAMPLE : ''}`) +
       kpis([{ label: 'Open', value: go('directives', open.length) }, { label: 'Overdue', value: go('directives', open.filter(d => d.days < 0).length), tone: open.some(d => d.days < 0) ? 'bad' : 'ok' },
@@ -285,7 +285,7 @@ const pages = {
     const h = location.hash, pid = decodeURIComponent(h.split('?p=')[1] || '') || null, q = decodeURIComponent(h.split('?q=')[1] || '') || null;
     if (pid) return policyPage(pid);
     const o = await soft(rpc('governance_policies', { p_q: q }), null);
-    if (!o) { noAccess('Policies', 'Your role does not include Board Services.'); return; }
+    if (!o) { noAccess('Policies', belongsTo('Board Services')); return; }
     const ps = o.policies || [], c = o.counts || {}, secs = [...new Set(ps.map(p => p.section))].sort();
     const due = p => p.status !== 'In force' ? status('Retired') : p.review_days == null ? '' : p.review_days < 0 ? pill(`Review ${-p.review_days} days late`, 'bad') : p.review_days <= 90 ? pill(`Review in ${p.review_days} days`, 'warn') : esc(day(p.next_review_on));
     main().innerHTML = head('Policies', `What the Board has adopted, when each policy is next reviewed, and what is proposed. An adopted text is never edited: a change is a revision the Board adopts. ${ps.some(p => p.sample) ? SAMPLE : ''}`,
@@ -342,7 +342,7 @@ function publicChoice(ps) {
 
 async function policyPage(id) {
   const o = await soft(rpc('governance_policy', { p_id: id }), null);
-  if (!o) { noAccess('Policy', 'Your role does not include Board Services.', `<p>${go('policies', 'All policies')}</p>`); return; }
+  if (!o) { noAccess('Policy', belongsTo('Board Services'), `<p>${go('policies', 'All policies')}</p>`); return; }
   if (!o.policy) { main().innerHTML = head('Policy', 'No such policy.') + `<p>${go('policies', 'All policies')}</p>`; return; }
   const p = o.policy, vs = o.versions || [], rs = o.revisions || [], cur = vs.find(v => v.status === 'In force'), open = rs.find(r => ['Draft', 'Legal review', 'Ready for the Board', 'With the Board'].includes(r.status));
   const adoptedBy = v => v.motion ? `Adopted by Board motion: "${esc(v.motion)}" (${go('meetings?m=' + v.meeting, 'the meeting record')})` : 'Filed as already adopted' + (v.source_note ? `. Source: ${esc(v.source_note)}` : '');
