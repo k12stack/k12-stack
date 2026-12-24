@@ -418,7 +418,7 @@ begin
   select id into o from organizations where shared and exists (select 1 from organizations where kind = 'demo' and status = 'Active');
   if o is null then return 'no demo here'; end if;
   -- never beside the job that starts the demo over or deletes an old one
-  if exists (select 1 from pg_locks where locktype = 'advisory' and granted and mode = 'ExclusiveLock' and pid <> pg_backend_pid() and objsubid = 1
+  if exists (select 1 from pg_locks where locktype = 'advisory' and database = (select oid from pg_database where datname = current_database()) and granted and mode = 'ExclusiveLock' and pid <> pg_backend_pid() and objsubid = 1
               and (classid::bigint << 32 | objid::bigint) = hashtext('ops.tend_demo')::bigint) then return 'the demo is being tended'; end if;
   select p.id into chief from demo_personas d join people p on p.org_id = o and p.template_id = d.person where d.key = 'bo_finance_chief';
   if chief is null then return 'no Finance chief here'; end if;
