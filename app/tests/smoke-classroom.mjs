@@ -297,7 +297,7 @@ export async function portal({ page, base, ok, shot, calls }) {
   await page.click('[data-done] >> nth=0'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'mark_item_done')); ok((await last(calls, 'mark_item_done')).p_done === true, 'and a student marks a page as done');
   await page.evaluate(w => { window.__answers = { ...window.__answers, my_work_detail: w }; }, S.marked);
   await open(`/class/${CLS}`, '.unit'); await open(`/work/${WORK}`, '.pageframe svg.ink'); await shot('student-marked');
-  let mt = await page.textContent('#app');
+  let mt = await page.textContent('#app'), p;
   ok(/It came in late/.test(mt) && /left out of the average/.test(mt) && /Listen, 0:10/.test(mt), 'A student sees the drawing, hears the comment, and reads what lateness took and what is left out');
   // Group work: it goes with the number it came with, and a groupmate's change is never written over
   const G = S.group_draft, GW = G.assignment.id, theirs = { ...G.work, body: 'Bo wrote this first', edits: G.group.edits + 1 };
