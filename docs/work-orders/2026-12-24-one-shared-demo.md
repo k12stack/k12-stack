@@ -31,10 +31,19 @@
 - Stopped by force partway through a start: the demo that was open came back, and the next start worked.
 - Loading the samples from empty: about 15 seconds with a free processor.
 
-**At the merge**
-1. See that no old delete is running, then apply 0721, 0730 and 0731 together. The first shared demo opens within a minute. Every private copy ends at once and is deleted, for good, one at a time over the next half hour or more, at the pace the server allows.
-2. When the old copies are gone and screens are quick, run Load demo district. It replaces the original's sample rows for good and keeps its settings.
-3. Add the owner's sign-in to `ops.demo_keepers` on the server.
-4. Signed iPhone build. An older app keeps working: its Start over takes the visitor back to the list of people.
+**At the merge**, in this order. Nothing else heavy runs beside any of these.
+1. See that no old delete is running, that screens are quick and that the server has not restarted in the last 15 minutes.
+2. Apply migrations: 0721, 0730 and 0731 together, database first. 0721 empties the log of timed jobs down to its last three days. The same workflow then moves the website's code to this commit.
+3. The first shared demo opens by itself within a minute or two. Private copies stay as they are until it has, and end in the same step. If it can't open, nothing ends and nothing is deleted.
+4. Open the shared demo and look. Then the old copies are deleted for good, one at a time: five seconds of a minute at most, never while a request has run four seconds, while the processor is short or in the first 15 minutes after a restart. About half an hour.
+5. When they are gone and screens are quick, run Load demo district. It replaces the original's sample rows for good, keeps its settings, and ends practice districts.
+6. Add the owner's sign-in to `ops.demo_keepers` on the server.
+7. The website (k12stack/web 65 with 64) and the wiki, the same day. Then the signed iPhone build. An older app keeps working: its Start over takes the visitor back to the list of people.
+
+**If something goes wrong after the old copies are gone**
+- No copy is needed to go back. Every demo, old way or new, is made from the original demo district, which stays.
+- A night that fails leaves the day before's demo open. Stop the job `demo-tend` and it stays open, not starting over.
+- If a load of samples fails, nothing has changed.
+- All the way back to private copies: one database file that undoes 0730 and 0731, with the website's code from before. It was tested by opening the shared demo, going back and running the old demo's own tests.
 
 **Checks:** core/tests/shared_demo_demo, shared_demo_nights_demo, shared_demo_words_demo, sandbox_full_demo (every seed file; nothing the samples say is refused), demo-words.test.mjs (the same rules as outbound.js), load-from-empty in the database checks, app/tests/smoke.mjs, SharedDemoTests.
