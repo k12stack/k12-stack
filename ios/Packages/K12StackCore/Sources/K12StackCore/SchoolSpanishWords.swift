@@ -1536,10 +1536,11 @@ It could not be turned on.	No se pudo activar.
 This browser's notification service is not one K12 Stack sends to.	K12 Stack no envía avisos por el servicio de este navegador.
 The browser did not give a complete subscription. Try again.	El navegador no dio todos los datos para los avisos. Se puede intentar de nuevo.
 Ten devices are already turned on. Turn one off first.	Ya hay diez aparatos activados. Primero hay que apagar uno.
-Your district's students sign in with {x} or {x2}. Sign out, then use that.	Los estudiantes de tu distrito inician sesión con {t} o {t2}. Cierra la sesión y usa eso.
-Your district's students sign in with {x}. Sign out, then use that.	Los estudiantes de tu distrito inician sesión con {t}. Cierra la sesión y usa eso.
-a code sent to your school email	un código enviado a tu correo de la escuela
-Continue with {x}	Continuar con {x}
+# A young child's way in, on the sign-in page
+Class badge	Gafete de clase
+Class badge or picture	Gafete de clase o dibujo
+For young children whose teacher gave them a badge. No email and no password.	Para niños pequeños a quienes su maestra o maestro les dio un gafete. Sin correo y sin contraseña.
+A voice recording turned in here was deleted on {d}, as the district set.	Una grabación de voz entregada aquí se borró el {d}, como lo fijó el distrito.
 """#
 
     static let staff = #"""
@@ -2926,98 +2927,201 @@ Take nothing off for lateness, for {x} alone	No quitar nada por entrega tardía,
 Comment for {x}	Comentario para {x}
 {x}. It counts when the grade is for everyone.	{x}. Cuenta cuando la calificación es para todos.
 Kept on this phone. Not sent yet. It goes when there is a signal.	Guardado en este teléfono. Todavía no se ha enviado. Se envía cuando haya señal.
-# Class lists and grades (0690)
-Class lists and grades	Listas de clases y calificaciones
-Class lists from the student system, and grades back to it.	Listas de clases del sistema de estudiantes, y calificaciones de regreso.
-Not connected in this demo. The preview and the file work on made-up data.	No está conectado en esta demostración. La vista previa y el archivo funcionan con datos inventados.
-Not connected in this demo. The file still works, on made-up grades.	No está conectado en esta demostración. El archivo sí funciona, con calificaciones inventadas.
-None of your classes has this period.	Ninguna de tus clases tiene este periodo.
-No grading period has started yet.	Todavía no empieza ningún periodo de calificaciones.
-There is nothing to do here.	Aquí no hay nada que hacer.
-Open a class to see every average before it goes.	Abre una clase para ver cada promedio antes de que salga.
-{n} of {n2} have an average.	{n} de {n2} tienen promedio.
-No averages yet	Todavía sin promedios
-No averages yet.	Todavía sin promedios.
-Not sent	Sin enviar
-{n} not sent	{n} sin enviar
-{n} changed since sent	{n} cambiaron desde que se enviaron
-Changed since	Cambiaron desde entonces
-In the file	En el archivo
-Not taken	No aceptada
-No grade yet	Todavía sin calificación
-No grade now	Ahora sin calificación
-Send grades	Enviar calificaciones
-Send all again	Enviar todo otra vez
-Send all my classes	Enviar todas mis clases
-Make the file	Hacer el archivo
-Make the file for all my classes	Hacer el archivo de todas mis clases
-Make the files with every average of all your classes?	¿Hacer los archivos con todos los promedios de todas tus clases?
-Send the new and changed averages of all your classes to {x}?	¿Enviar a {x} los promedios nuevos y los que cambiaron de todas tus clases?
-Send {n} average[s] to {x}? Each goes with the student's number and no name.	¿Enviar {n} promedio[s] a {x}? Cada uno va con el número del estudiante y sin nombre.
-Send {n} average[s] to {x}? Each goes with the student's number and no name. Work not graded or not released is left out.	¿Enviar {n} promedio[s] a {x}? Cada uno va con el número del estudiante y sin nombre. No se incluye el trabajo sin calificar ni el que no se ha publicado.
-Work not graded or not released is left out.	No se incluye el trabajo sin calificar ni el que no se ha publicado.
-Send every average again, also the ones {x} already took?	¿Enviar otra vez todos los promedios, también los que {x} ya aceptó?
-On its way now.	En camino.
-On its way: {n} average[s].	En camino: {n} promedio[s].
-Nothing new to send.	No hay nada nuevo que enviar.
-There is nothing new to send.	No hay nada nuevo que enviar.
-There is nothing new to send for {x}.	No hay nada nuevo que enviar de {x}.
-The file is ready below.	El archivo está listo abajo.
-The file is ready.	El archivo está listo.
-Sent to the campus office to look over first.	Se envió a la oficina del plantel para que lo revise primero.
-What would be sent	Lo que se enviaría
-What goes in the file	Lo que va en el archivo
-No one is in this class today.	Hoy no hay nadie en esta clase.
-From {n} piece[s] of work.	De {n} trabajo[s].
-No graded work that counts in this period.	No hay trabajo calificado que cuente en este periodo.
-{n} not released yet, so left out.	{n} sin publicar todavía, así que no se [incluye|incluyen].
-{n} waiting to be graded, so left out.	{n} sin calificar todavía, así que no se [incluye|incluyen].
-It was {n} when sent.	Era {n} cuando se envió.
-Fix it in {x}.	Corrígelo en {x}.
-Not matched to anyone in {x}, so this one can't go.	No corresponde a nadie en {x}, así que no se puede enviar.
-The average families see for the work due in this period, by the same rules: late points, lowest scores left out and letters.	El promedio que ven las familias por el trabajo de este periodo, con las mismas reglas: puntos por entrega tardía, calificaciones más bajas que no cuentan y letras.
-Work with no score never counts as a zero.	El trabajo sin calificación nunca cuenta como cero.
-Your district counts missing work as 0. Work turned in and not graded never counts.	Tu distrito cuenta como 0 el trabajo que falta. Lo entregado y sin calificar nunca cuenta.
-Your district also sends each score that counts, with the title and points.	Tu distrito también envía cada calificación que cuenta, con el título y los puntos.
-The file has student numbers and no names.	El archivo tiene números de estudiante y ningún nombre.
-Sent with the student system's own id for each student, never a name or an email.	Se envía con la clave que el sistema de estudiantes da a cada uno, nunca con un nombre ni un correo.
-The file for the student system	El archivo para el sistema de estudiantes
-The averages	Los promedios
-Student number, class, grading period and average. Most student systems can load this.	Número de estudiante, clase, periodo y promedio. La mayoría de los sistemas de estudiantes pueden cargarlo.
-Each score	Cada calificación
-Every score that counts, with its title and points.	Cada calificación que cuenta, con su título y sus puntos.
-The averages, in OneRoster's own form. It goes with the three files below.	Los promedios, en el formato de OneRoster. Va con los tres archivos de abajo.
-What each average is for.	De qué es cada promedio.
-One category for them.	Una categoría para ellos.
-Says which files are in the set.	Dice qué archivos hay en el conjunto.
-Get the file	Obtener el archivo
-Made {d}.	Hecho el {d}.
-It holds student numbers and grades. Load it, then delete it. Each time someone gets it is logged.	Contiene números de estudiante y calificaciones. Cárgalo y después bórralo. Queda registrado cada vez que alguien lo obtiene.
-Earlier	Antes
-No file yet.	Todavía no hay archivo.
-Nothing has been sent for this period.	No se ha enviado nada de este periodo.
-{n} average[s] for a file.	{n} promedio[s] para un archivo.
-{n} average[s] for {x}.	{n} promedio[s] para {x}.
-{n} of {n2} taken by {x}.	{x} aceptó {n} de {n2}.
-From {x}.	De {x}.
-Approved by {x}.	Aprobado por {x}.
-Sent back by {x}.	Devuelto por {x}.
-Waiting for the office	Esperando a la oficina
-Turned down	Devuelto
-Sent in part	Enviado en parte
-File ready	Archivo listo
-File made	Archivo hecho
-A newer one took its place.	Uno más nuevo tomó su lugar.
-A grade changed since you opened this. Look again, then send.	Una calificación cambió desde que abriste esto. Míralo otra vez y luego envía.
-Only the class's teachers send its grades.	Solo los maestros de la clase envían sus calificaciones.
-The student system took {n} of {n2}.	El sistema de estudiantes aceptó {n} de {n2}.
-The student system did not take it.	El sistema de estudiantes no la aceptó.
-The student system refused it. The period may be closed, or the grade locked.	El sistema de estudiantes la rechazó. Puede que el periodo esté cerrado o la calificación bloqueada.
-The student system does not know this student, class or period.	El sistema de estudiantes no reconoce a este estudiante, la clase o el periodo.
-It never got there. Send it again.	Nunca llegó. Envíala otra vez.
-No longer in this class, so not sent.	Ya no está en esta clase, así que no se envió.
-Sending grades to the student system is turned off.	El envío de calificaciones al sistema de estudiantes está apagado.
-The System Architect hasn't turned this connection on.	El arquitecto del sistema no ha activado esta conexión.
-District policy doesn't list this connection (ai.connectors). Unlisted connectors are blocked.	La política del distrito no incluye esta conexión (ai.connectors). Las que no están en la lista se bloquean.
+# Picture sign-in: a class of young children who come in with a badge or a picture
+Picture sign-in	Entrada con dibujo
+Young children sign in to their class with a badge or a picture, with no email and no password.	Los niños pequeños entran a su clase con un gafete o un dibujo, sin correo y sin contraseña.
+Young children sign in to this class with a badge or a picture, with no email and no password. They see today's class work and nothing else.	Los niños pequeños entran a esta clase con un gafete o un dibujo, sin correo y sin contraseña. Ven el trabajo de hoy y nada más.
+Not turned on	No está activada
+Your district has not turned this on. Its counsel decides first, because these children are under 13. The curriculum office turns it on in Settings, and writes down who at counsel agreed.	Tu distrito no ha activado esto. Primero decide su asesoría legal, porque estos niños tienen menos de 13 años. La oficina de currículo lo activa en Configuración y anota quién de la asesoría estuvo de acuerdo.
+Picture sign-in is not turned on in this district.	La entrada con dibujo no está activada en este distrito.
+Class work here is closed right now. Come back during the school day.	El trabajo de clase está cerrado ahora. Vuelve durante el día escolar.
+There is no school today. Come back on a school day.	Hoy no hay clases. Vuelve en un día de clases.
+Open all day today.	Abierto todo el día de hoy.
+Open until {c} AM today.	Abierto hoy hasta las {c} a. m.
+Open until {c} PM today.	Abierto hoy hasta las {c} p. m.
+This class	Esta clase
+Nobody in this class is in a grade the district chose for picture sign-in.	Nadie en esta clase está en un grado que el distrito eligió para la entrada con dibujo.
+This class doesn't use picture sign-in yet. When you turn it on, each child gets a picture and a badge to print.	Esta clase todavía no usa la entrada con dibujo. Cuando la actives, cada niño recibe un dibujo y un gafete para imprimir.
+Use it in this class	Usarla en esta clase
+It is on. Print the badges, or open the class on a device.	Está activada. Imprime los gafetes o abre la clase en un dispositivo.
+Can children tap their picture on a class device?	¿Pueden los niños tocar su dibujo en un dispositivo de la clase?
+You open the class on the device first. Badges work either way.	Primero tú abres la clase en el dispositivo. Los gafetes funcionan de las dos formas.
+Ask for two secret pictures after they tap?	¿Pedir dos dibujos secretos después de tocar?
+Each child gets two pictures to remember, and you can see them here. It keeps children from opening each other's work.	Cada niño recibe dos dibujos que recordar, y tú los puedes ver aquí. Así un niño no abre el trabajo de otro.
+Open the class on this device	Abrir la clase en este dispositivo
+Open it here	Abrirla aquí
+You are signed out on this device, and it shows only the children's pictures until the school day closes. Use it on a device children share.	Tu sesión se cierra en este dispositivo, y solo muestra los dibujos de los niños hasta que termine el día escolar. Úsalo en un dispositivo que comparten los niños.
+The class didn't open. Try again.	La clase no se abrió. Intenta de nuevo.
+You are still signed in here, so the class wasn't opened. Sign out, or try again.	Tu sesión sigue abierta aquí, así que la clase no se abrió. Cierra la sesión o intenta de nuevo.
+Print the badges	Imprimir los gafetes
+Change how it works	Cambiar cómo funciona
+Stop using it	Dejar de usarla
+Every child is signed out and every device closes. Badges stop working until you turn it on again.	Todos los niños salen y todos los dispositivos se cierran. Los gafetes dejan de funcionar hasta que la actives otra vez.
+It is off for this class.	Está desactivada para esta clase.
+Children	Niños
+No badge is working	Ningún gafete funciona
+Badge used {d}	Gafete usado el {d}
+No voice recordings	Sin grabaciones de voz
+Allow voice recordings	Permitir grabaciones de voz
+{n} of {n2} in	{n} de {n2} entregados
+All in	Todo entregado
+Needs you	Te necesita
+Need you	Te necesitan
+Their two pictures	Sus dos dibujos
+Let them try again	Dejar que intente otra vez
+They can tap their picture again.	Ya puede tocar su dibujo otra vez.
+Show the badge	Mostrar el gafete
+New badge	Gafete nuevo
+The new badge is ready. The old one stopped working.	El gafete nuevo está listo. El anterior dejó de funcionar.
+Change the picture	Cambiar el dibujo
+Picture	Dibujo
+If another child has it, the two trade. A picture that changed means a badge to print again.	Si otro niño lo tiene, los dos lo intercambian. Si el dibujo cambia, hay que imprimir el gafete otra vez.
+Give two new pictures	Dar dos dibujos nuevos
+They have two new pictures. Show them which.	Tiene dos dibujos nuevos. Enséñale cuáles.
+Stop the badge	Desactivar el gafete
+This badge stops working now. You can make a new one when you want.	Este gafete deja de funcionar ahora. Puedes hacer uno nuevo cuando quieras.
+The badge stopped working.	El gafete dejó de funcionar.
+Taken back. They use their own sign-in.	Quitado. Usa su propia cuenta para entrar.
+Nobody here can use it. It is for the grades the district chose.	Nadie aquí la puede usar. Es para los grados que eligió el distrito.
+Badges and class devices show a first name with the picture.	Los gafetes y los dispositivos de la clase muestran el nombre junto al dibujo.
+Badges and class devices show no names, so keep this list.	Los gafetes y los dispositivos de la clase no muestran nombres, así que guarda esta lista.
+Old enough for their own sign-in	Con edad para entrar con su propia cuenta
+Has a sign-in of their own	Tiene su propia cuenta
+Give a badge too	Dar también un gafete
+They have a picture and a badge now.	Ya tiene un dibujo y un gafete.
+Today's work	Trabajo de hoy
+Nothing is due or opens today. Children see work on the day it opens and the day it is due.	Hoy no hay nada que entregar ni nada que se abra. Los niños ven un trabajo el día que se abre y el día que se entrega.
+Done in class, so it isn't in the picture view	Se hace en clase, así que no aparece en la vista con dibujos
+Group work, so it isn't in the picture view	Es trabajo en grupo, así que no aparece en la vista con dibujos
+A quiz here has 20 questions or fewer, all of them choices or true and false, with no time limit and no code, so it isn't in the picture view	Aquí un examen tiene 20 preguntas o menos, todas de opciones o de verdadero y falso, sin límite de tiempo y sin código, así que este no aparece en la vista con dibujos
+Devices open now	Dispositivos abiertos ahora
+Opened {c} AM	Abierto a las {c} a. m.
+Opened {c} PM	Abierto a las {c} p. m.
+Closes {c} AM	Se cierra a las {c} a. m.
+Closes {c} PM	Se cierra a las {c} p. m.
+Closes at midnight	Se cierra a la medianoche
+In use	En uso
+Close it	Cerrarlo
+No device has this class open.	Ningún dispositivo tiene abierta esta clase.
+Tries that did not work, last 7 days	Intentos que no funcionaron, últimos 7 días
+None of these opened anything.	Ninguno de estos abrió nada.
+Not on a class device	Fuera de un dispositivo de la clase
+{x}'s badge	Gafete de {x}
+{x}'s picture	Dibujo de {x}
+The two pictures were not right	Los dos dibujos no eran los correctos
+No badge has that code	Ningún gafete tiene ese código
+A badge that was replaced or stopped	Un gafete que fue cambiado o desactivado
+A badge for another class	Un gafete de otra clase
+{n} class uses it	{n} clase la usa
+{n} classes use it	{n} clases la usan
+{n} child	{n} niño
+{n} children	{n} niños
+{n} try that did not work this week	{n} intento que no funcionó esta semana
+{n} tries that did not work this week	{n} intentos que no funcionaron esta semana
+No class uses it yet.	Ninguna clase la usa todavía.
+Turn it on for this class first.	Primero actívala para esta clase.
+Choose a picture from the list.	Elige un dibujo de la lista.
+That child has no picture in this class yet.	Ese niño todavía no tiene un dibujo en esta clase.
+This student can't use a badge in this class.	Este estudiante no puede usar un gafete en esta clase.
+No badge is working for this child.	Ningún gafete funciona para este niño.
+This student isn't in this class, or not in a grade the district chose.	Este estudiante no está en esta clase, o no está en un grado que eligió el distrito.
+Every picture is in use in this class.	Todos los dibujos están en uso en esta clase.
+This class is open on 40 devices. Close some first.	Esta clase está abierta en 40 dispositivos. Cierra algunos primero.
+There is no working badge to print. Make a new one first.	No hay ningún gafete que funcione para imprimir. Haz uno nuevo primero.
+Class badges	Gafetes de la clase
+A badge opens this class's work for today, and nothing else. Treat it like a key. If one is lost, press New badge and the old one stops working.	Un gafete abre el trabajo de hoy de esta clase y nada más. Trátalo como una llave. Si se pierde uno, oprime Gafete nuevo y el anterior deja de funcionar.
+No names are printed. The class list on the Picture sign-in page says whose picture is whose.	No se imprimen nombres. La lista de la clase en la página Entrada con dibujo dice de quién es cada dibujo.
+🐶 Dog	🐶 Perro
+Dog	Perro
+🐱 Cat	🐱 Gato
+Cat	Gato
+🐰 Rabbit	🐰 Conejo
+Rabbit	Conejo
+🐻 Bear	🐻 Oso
+Bear	Oso
+🦊 Fox	🦊 Zorro
+Fox	Zorro
+🐼 Panda	🐼 Panda
+Panda	Panda
+🦁 Lion	🦁 León
+Lion	León
+🐯 Tiger	🐯 Tigre
+Tiger	Tigre
+🐸 Frog	🐸 Rana
+Frog	Rana
+🐥 Chick	🐥 Pollito
+Chick	Pollito
+🐧 Penguin	🐧 Pingüino
+Penguin	Pingüino
+🦆 Duck	🦆 Pato
+Duck	Pato
+🦉 Owl	🦉 Búho
+Owl	Búho
+🐝 Bee	🐝 Abeja
+Bee	Abeja
+🦋 Butterfly	🦋 Mariposa
+Butterfly	Mariposa
+🐌 Snail	🐌 Caracol
+Snail	Caracol
+🐞 Ladybug	🐞 Mariquita
+Ladybug	Mariquita
+🐢 Turtle	🐢 Tortuga
+Turtle	Tortuga
+🐙 Octopus	🐙 Pulpo
+Octopus	Pulpo
+🐟 Fish	🐟 Pez
+Fish	Pez
+🐬 Dolphin	🐬 Delfín
+Dolphin	Delfín
+🐘 Elephant	🐘 Elefante
+Elephant	Elefante
+🐴 Horse	🐴 Caballo
+Horse	Caballo
+🐑 Sheep	🐑 Oveja
+Sheep	Oveja
+🦄 Unicorn	🦄 Unicornio
+Unicorn	Unicornio
+🦕 Dinosaur	🦕 Dinosaurio
+Dinosaur	Dinosaurio
+🦒 Giraffe	🦒 Jirafa
+Giraffe	Jirafa
+🦓 Zebra	🦓 Cebra
+Zebra	Cebra
+🐨 Koala	🐨 Koala
+Koala	Koala
+🦔 Hedgehog	🦔 Erizo
+Hedgehog	Erizo
+🐿️ Squirrel	🐿️ Ardilla
+Squirrel	Ardilla
+🦜 Parrot	🦜 Loro
+Parrot	Loro
+🦀 Crab	🦀 Cangrejo
+Crab	Cangrejo
+🦢 Swan	🦢 Cisne
+Swan	Cisne
+🦘 Kangaroo	🦘 Canguro
+Kangaroo	Canguro
+🌳 Tree	🌳 Árbol
+Tree	Árbol
+🌈 Rainbow	🌈 Arcoíris
+Rainbow	Arcoíris
+🍓 Strawberry	🍓 Fresa
+Strawberry	Fresa
+🍌 Banana	🍌 Plátano
+Banana	Plátano
+☁️ Cloud	☁️ Nube
+Cloud	Nube
+🍎 Apple	🍎 Manzana
+⚽ Ball	⚽ Pelota
+🚗 Car	🚗 Carro
+⛵ Boat	⛵ Barco
+🚂 Train	🚂 Tren
+🚀 Rocket	🚀 Cohete
+🎈 Balloon	🎈 Globo
+⭐ Star	⭐ Estrella
+🌙 Moon	🌙 Luna
+☀️ Sun	☀️ Sol
+🌻 Flower	🌻 Flor
+🔑 Key	🔑 Llave
 """#
 }

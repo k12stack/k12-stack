@@ -219,7 +219,7 @@ const MAY_CALL = [
   'undo_course_import', 'my_grading_queue', 'grading_desk', 'student_work', 'return_work', 'add_work_comment',
   'remove_work_comment', 'forget_saved_comment', 'enter_scores', 'set_assignment_files', 'set_assignment_rubric',
   'my_rubrics', 'save_rubric', 'retire_rubric', 'learning_file_path', 'add_learning_file', 'my_quizzes',
-  'quiz_results', 'quiz_attempt', 'score_quiz_answer', 'allow_quiz_try', 'set_extra_time', 'set_read_aloud', 'set_family_language', 'check_class_words', 'save_file_words', 'note_file_text', 'fix_class_words', 'preview_quiz',
+  'quiz_results', 'quiz_attempt', 'score_quiz_answer', 'allow_quiz_try', 'set_extra_time', 'save_picture_class', 'set_child_picture', 'new_picture_badge', 'stop_picture_badge', 'let_picture_try', 'give_picture_badge', 'set_child_voice', 'open_picture_device', 'close_picture_devices', 'picture_badge_sheet', 'public_picture_faces', 'public_picture_tap', 'public_picture_badge', 'public_picture_today', 'public_picture_add', 'public_picture_turn_in', 'public_picture_quiz', 'public_picture_quiz_in', 'public_picture_bye', 'set_read_aloud', 'set_family_language', 'check_class_words', 'save_file_words', 'note_file_text', 'fix_class_words', 'preview_quiz',
   'check_quiz_preview', 'quiz_editor', 'save_quiz', 'my_question_banks', 'question_bank', 'save_question_bank',
   'retire_question_bank', 'save_questions', 'retire_question',
   // Everyday grading (0590 to 0592): chosen students, next steps, lateness, lowest scores, voice comments and drawings
@@ -351,7 +351,7 @@ const MAY_CALL = [
 
 // The district's own services the phone may reach, as the signed-in person. Each asks the database first.
 // Public Information's screens (0300) reach two routes of pir-discovery and one of pir-assist, and Release (0371) the staff route of pir-release, as the website does.
-const MAY_REACH = ['wo-help', 'payment-release', 'signatures', 'wallet-pass', 'pir-discovery/run', 'pir-discovery/check', 'pir-assist/suggest', 'pir-release/staff', 'district-backup', 'teacher-draft', 'class-copies'];
+const MAY_REACH = ['wo-help', 'payment-release', 'signatures', 'wallet-pass', 'pir-discovery/run', 'pir-discovery/check', 'pir-assist/suggest', 'pir-release/staff', 'district-backup', 'teacher-draft', 'class-copies', 'picture-files/add', 'picture-files/see'];
 // Addresses the phone shows for a person to copy and never calls itself: Learning's Connections screen shows the
 // Claude connector's address, as the website does, for a teacher to paste into Claude.
 const SHOWN_NOT_CALLED = ['mcp'];
@@ -884,7 +884,12 @@ test('a visitor to the demo sends no file of their own from the phone', () => {
     assert.ok(/me\?\.visitor/.test(code(read(`ios/K12Stack/Views/${f}.swift`))), f);
   // A place that opens a file or a photo is one of those, or reads it on the phone only
   const pickers = sourceSwift.filter(f => /fileImporter\(|PhotosPicker\(|CameraPicker|DocumentCamera \{/.test(code(readFileSync(f, 'utf8')))).map(f => f.split('/').pop().replace('.swift', '')).sort();
-  assert.deepEqual(pickers, ['GovernanceScreensViews', 'HelpChatView', 'LearningScreensViews', 'ScanView', 'SetupFileViews', 'SharedScreensViews', 'StudentRecordsScreensViews', 'UploadViews', 'WorkOrderPhotosSection']);
+  assert.deepEqual(pickers, ['GovernanceScreensViews', 'HelpChatView', 'LearningScreensViews', 'PictureClassViews', 'ScanView', 'SetupFileViews', 'SharedScreensViews', 'StudentRecordsScreensViews', 'UploadViews', 'WorkOrderPhotosSection']);
+  // The children's screens have nobody signed in, so the demo's class says so itself: only a drawing page opens there, and our own file goes in its place
+  const child = code(read('ios/K12Stack/Views/PictureClassViews.swift'));
+  assert.match(child, /func start\(_ way[\s\S]*?guard today\?\.madeUp == true, way != \.draw else \{\s*step = \.making\(way\)/);
+  assert.match(child, /func turnIn\([\s\S]*?if today\?\.madeUp == true \{[\s\S]*?readStored\(StoredFile\(bucket: "", path: way\.sample\.path\)\)[\s\S]*?\} else \{[\s\S]*?childFile\(\.pictureFilesAdd/);
+  assert.equal(child.match(/childFile\(\.pictureFilesAdd/g).length, 1, 'one way out for what a child made');
 });
 
 test('a payment run is released only with a Face ID signature from a key kept in the Secure Enclave', () => {

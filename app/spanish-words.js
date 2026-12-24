@@ -1566,4 +1566,9 @@ Your district's students sign in with {x} or {x2}. Sign out, then use that.	Los 
 Your district's students sign in with {x}. Sign out, then use that.	Los estudiantes de tu distrito inician sesión con {t}. Cierra la sesión y usa eso.
 a code sent to your school email	un código enviado a tu correo de la escuela
 Continue with {x}	Continuar con {x}
+# A young child's way in, on the sign-in page
+Class badge	Gafete de clase
+Class badge or picture	Gafete de clase o dibujo
+For young children whose teacher gave them a badge. No email and no password.	Para niños pequeños a quienes su maestra o maestro les dio un gafete. Sin correo y sin contraseña.
+A voice recording turned in here was deleted on {d}, as the district set.	Una grabación de voz entregada aquí se borró el {d}, como lo fijó el distrito.
 `;

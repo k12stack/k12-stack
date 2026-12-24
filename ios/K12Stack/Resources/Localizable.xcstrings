@@ -13021,6 +13021,26 @@
           }
         }
       }
+    },
+    "Class badge": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gafete de clase"
+          }
+        }
+      }
+    },
+    "For young children whose teacher gave them a badge. No email and no password.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para niños pequeños a quienes su maestra o maestro les dio un gafete. Sin correo y sin contraseña."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

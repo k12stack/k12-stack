@@ -29,6 +29,13 @@ public enum EdgeFunction: String, CaseIterable, Sendable {
     case teacherDraft = "teacher-draft"
     /// A copy of a Google or Microsoft file for each student (0688), made in the teacher's own drive. Off unless the district has it on.
     case classCopies = "class-copies"
+    /// What a young child made in the picture view, and a picture on their work (0692). No one is signed in: the child's word is in
+    /// the body, and the database decides.
+    case pictureFilesAdd = "picture-files/add"
+    case pictureFilesSee = "picture-files/see"
+
+    /// The services a child with no sign-in may reach.
+    public var isPublic: Bool { self == .pictureFilesAdd || self == .pictureFilesSee }
 }
 
 /// The language the app speaks. Notes are always kept in English on the work order, with the words the person

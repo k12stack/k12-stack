@@ -4,26 +4,8 @@
 // Nothing is kept but the person's own choice of language and speed, on this device.
 import './class-style.js';
 import { esc, toast } from './ui.js';
-
-const ES = /(?:^|[^\p{L}])(el|la|los|las|de|del|que|qué|y|en|un|una|por|para|con|se|tu|su|es|son|está|al|como|cómo|más|lee|escribe|cada|tus|sus|muy|pero|este|esta)(?=$|[^\p{L}])/giu;
-const EN = /(?:^|[^\p{L}])(the|of|and|to|is|in|you|that|it|for|on|are|with|as|your|be|this|have|from|what|how|write|read|each|or|not|we|was|will)(?=$|[^\p{L}])/giu;
-/** 'es', 'en', or null when the words don't say. */
-export function wordsLanguage(text) {
-  const t = String(text || ''), es = (t.match(ES) || []).length + 2 * (t.match(/[ñ¿¡]/gi) || []).length + (t.match(/[áéíóú]/gi) || []).length, en = (t.match(EN) || []).length;
-  return es > en ? 'es' : en > es ? 'en' : null;
-}
-/** The voice to use: on the device, of this language, in the kind of English or Spanish heard in Texas first. Null: none. */
-export function pickVoice(lang, voices) {
-  const near = { es: ['es-us', 'es-mx', 'es-419'], en: ['en-us'] }[lang] || [], code = v => String(v.lang || '').toLowerCase().replace('_', '-');
-  const mine = (voices || []).filter(v => v.localService === true && code(v).split('-')[0] === lang), at = v => { const i = near.indexOf(code(v)); return i < 0 ? 9 : i; };
-  return mine.sort((a, b) => at(a) - at(b) || (b.default ? 1 : 0) - (a.default ? 1 : 0))[0] || null;
-}
-/** Long words in pieces a voice can take, cut where a sentence ends. */
-export function pieces(text, most = 220) {
-  const out = []; let now = '';
-  for (const s of String(text || '').replace(/\s+/g, ' ').trim().match(/[^.!?;:]+[.!?;:]*\s*/g) || []) { if (now && (now + s).length > most) { out.push(now.trim()); now = ''; } now += s; }
-  if (now.trim()) out.push(now.trim()); return out;
-}
+import { wordsLanguage, pickVoice, pieces } from './plain-media.js';
+export { wordsLanguage, pickVoice, pieces };
 const keep = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* not kept */ } } };
 const synth = typeof window !== 'undefined' ? window.speechSynthesis : null;
 export const canRead = () => !!synth && typeof SpeechSynthesisUtterance !== 'undefined';

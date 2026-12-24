@@ -168,10 +168,13 @@ final class AppModel {
         /// secondStep: signed in, but the server still wants the code from an authenticator app, or one set up
         /// (Core 0288). Not signed out: the screen asks for it.
         /// family: a parent or a student, who has their own screens and none of the staff ones (0553).
-        case loading, setup, signIn, secondStep, ready, family
+        /// children: a teacher opened a class of young children here, and nobody is signed in (0692).
+        case loading, setup, signIn, secondStep, ready, family, children
     }
 
     private(set) var phase: Phase = .loading
+    /// The word that shows the class's pictures, while the phase is children.
+    private(set) var classDevice: String?
     private(set) var me: Me?
     /// The parent or student holding the phone, when it is not staff. Read from whoami, like `me`, and never set beside it.
     private(set) var lens: FamilyApp.Lens?
@@ -316,6 +319,37 @@ final class AppModel {
             phase = .setup
             return
         }
+        // A device young children share opens on their class, and on nothing of anybody's
+        if let word = await backend.classDevice() {
+            classDevice = word
+            phase = .children
+            return
+        }
+        await refresh()
+    }
+
+    // MARK: A class of young children (0692)
+
+    /// Opens the class here. The teacher is signed out first, and nothing of theirs stays on the device. A visitor to the demo
+    /// keeps their private copy, which holds nothing real; the children's screens never use it.
+    func openClassHere(_ word: String) async {
+        forgetPersonOnScreen()
+        phase = .loading
+        await leavePerson()
+        me = nil
+        // Only a visitor stays. A teacher in a practice district is signed out like anyone
+        if await !backend.isVisitor() { await backend.signOut() }
+        await backend.keepClassDevice(word)
+        classDevice = word
+        phase = .children
+    }
+
+    /// The Teachers button: the class closes here, on the server too, and the sign-in screen comes back.
+    func closeClassHere() async {
+        phase = .loading
+        if let classDevice { _ = try? await backend.childCall(.public_picture_bye, PictureClass.session(classDevice)) }
+        await backend.keepClassDevice(nil)
+        classDevice = nil
         await refresh()
     }
 
@@ -1639,6 +1673,7 @@ final class AppModel {
             return
         }
         if phase == .family { return }   // the app's own links open staff screens
+        if phase == .children { return }
         guard phase == .ready else {
             waitingLink = link
             return
@@ -1649,6 +1684,7 @@ final class AppModel {
     /// Review on a decision notification: the decision card for that to-do, or the list when there is none.
     func review(_ itemID: String?) {
         if phase == .family { return }
+        if phase == .children { return }
         guard let itemID else {
             open(AppLink.waiting.url)
             return

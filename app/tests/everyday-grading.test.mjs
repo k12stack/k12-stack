@@ -5,7 +5,8 @@ import { readFileSync } from 'node:fs';
 
 // Both files draw with the app's own helpers, which need a browser; the sums in them don't
 const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
-const load = async f => import('data:text/javascript,' + encodeURIComponent(read(f).replace(/^import .*$/gm, '')));
+// Their parts with no screen are in plain-media.js, which the young children's page shares (0692)
+const load = async f => import('data:text/javascript,' + encodeURIComponent(read('plain-media.js').replace(/^export /gm, '') + read(f).replace(/^import .*$/gm, '')));
 const ink = await load('work-ink.js'), voice = await load('voice-note.js');
 
 test('a line keeps its shape with fewer points', () => {

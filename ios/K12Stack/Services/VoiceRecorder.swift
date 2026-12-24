@@ -14,6 +14,8 @@ final class VoiceRecorder {
         var ext: String
     }
 
+    /// The longest recording, in seconds. A young child's is shorter (0692).
+    var most = Classroom.voiceMost
     private(set) var recording = false
     private(set) var elapsed = 0
     private(set) var take: Take?
@@ -39,7 +41,7 @@ final class VoiceRecorder {
                 AVFormatIDKey: Int(kAudioFormatMPEG4AAC), AVSampleRateKey: 22_050, AVNumberOfChannelsKey: 1,
                 AVEncoderAudioQualityKey: AVAudioQuality.medium.rawValue,
             ])
-            guard made.record(forDuration: TimeInterval(Classroom.voiceMost)) else { throw CocoaError(.fileWriteUnknown) }
+            guard made.record(forDuration: TimeInterval(most)) else { throw CocoaError(.fileWriteUnknown) }
             recorder = made
         } catch {
             problem = String(localized: "The microphone could not start. Try again.")
@@ -82,7 +84,7 @@ final class VoiceRecorder {
             return
         }
         problem = nil
-        take = Take(data: data, seconds: min(Classroom.voiceMost, max(1, Int(length.rounded()))), ext: "m4a")
+        take = Take(data: data, seconds: min(most, max(1, Int(length.rounded()))), ext: "m4a")
     }
 
     /// The demo's own recording, in place of a visitor's voice.

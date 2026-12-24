@@ -6,6 +6,8 @@ import Security
 struct KeychainStore: Sendable {
     static let service = "org.k12stack.app"
     static let sessionAccount = "session"
+    /// The word of a class a teacher opened on this device (0692). It is nobody's sign-in.
+    static let classAccount = "class-device"
 
     private func base(_ account: String) -> [String: Any] {
         [

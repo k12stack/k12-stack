@@ -94,7 +94,8 @@ async function run(a, values, file, after, attach) {
   let args = buildArgs(a, values);
   if (a.kind === 'attach' && file) args = await attach(file, a, args);
   if (a.kind === 'textfile' && file) args = { ...args, [a.text_arg || 'p_text']: await file.text(), [a.name_arg || 'p_file']: file.name };
-  const r = await rpc(a.call, args); if (a.kind === 'savefile') keepFile(r.name, r.text); closeDialog(); toast(fill(a.done, r, values, a.fields) || 'Done.', 'ok'); await after(); return r;
+  const r = await rpc(a.call, args); if (a.kind === 'savefile') keepFile(r.name, r.text); if (a.kind === 'picture_open') return (await import('./class/open.js')).openHere(r);   // a device young children share (0692)
+  closeDialog(); toast(fill(a.done, r, values, a.fields) || 'Done.', 'ok'); await after(); return r;
 }
 /** A file the server wrote as words (0690), saved to this computer. */
 function keepFile(name, text) {

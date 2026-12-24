@@ -103,6 +103,9 @@ public enum GovernanceScreens {
         .change_family_access, .cancel_family_invitation, .ask_transfer, .answer_transfer, .withdraw_transfer,
         // What a teacher adds so a class works for everyone (0682)
         .save_file_words, .fix_class_words,
+        // Picture sign-in for a class of young children (0692)
+        .save_picture_class, .set_child_picture, .new_picture_badge, .stop_picture_badge, .let_picture_try, .give_picture_badge,
+        .set_child_voice, .open_picture_device, .close_picture_devices, .picture_badge_sheet,
         // Human Resource (0570 to 0575). Making pay rates from a pay plan stays on the website, with the other money steps.
         .answer_my_contract, .answer_offer_request, .answer_resignation, .approve_job_description,
         .approve_loaded_postings, .approve_pay_plan, .change_applicants, .change_contract_season,
@@ -166,7 +169,7 @@ public enum GovernanceScreens {
         "projects": ["Daily reports", "Site items", "Drawings", "Site meetings", "Materials", "Contractors", "Schedule", "Closeout",
                      "Project cash", "Capital plan", "Facility plan"],
         "student_records": ["Enrollment outlook", "Attendance areas", "School events", "Fees and lunch"],
-        "learning": ["Family messages", "District tests", "Master courses", "Easy for everyone", "Falling behind", "Class notices", "Class lists and grades"],
+        "learning": ["Family messages", "District tests", "Master courses", "Easy for everyone", "Falling behind", "Class notices", "Class lists and grades", "Picture sign-in"],
         "hr": ["Hiring desk", "Job descriptions", "Contracts", "Pay plans", "Service records"],
         "campus": ["My job", "Staffing"],
     ]
@@ -382,6 +385,8 @@ public enum GovernanceScreens {
             case textfile
             /// A file the server writes as words (0690), kept on the phone only while it is open, to save or send.
             case savefile
+            /// Opens a class of young children on this device (0692). The person is signed out here first.
+            case classHere = "picture_open"
         }
 
         /// What a file is for, so the server can say where it goes.

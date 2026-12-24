@@ -41,3 +41,4 @@
 .pp-bar { display: flex; gap: 1rem; align-items: center; justify-content: space-between; margin-bottom: 1.2rem; flex-wrap: wrap; }
 @media (max-width: 560px) { .pp-facts th, .pp-facts td { display: block; width: auto; } }
 @media print { .pp-bar, .lnav, .lfoot, body.portal .notice { display: none !important; } .paper { max-width: none; font-size: 11pt; color: black; } .paper h2, .paper h3, .paper h4 { break-after: avoid; } .pp-facts tr { break-inside: avoid; } }
+.pp-badges { list-style: none; margin: 1rem 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: .8rem; } .pp-badges li { border: 1px dashed gray; border-radius: .6rem; padding: .8rem; text-align: center; break-inside: avoid; display: grid; gap: .2rem; justify-items: center; background: white; color: black; } .pp-badges .pp-icon { font-size: 3.4rem; line-height: 1.1; } .pp-badges svg { width: 9rem; height: 9rem; }

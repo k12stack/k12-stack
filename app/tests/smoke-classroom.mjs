@@ -336,6 +336,63 @@ export async function portal({ page, base, ok, shot, calls }) {
   await page.setViewportSize({ width: 1360, height: 900 }); await page.evaluate(() => { window.__answers = null; });
 }
 
+/** Young children (0692): the teacher's page, a class opened on the device, and the picture view with no one signed in. */
+export async function children({ page, base, ok, shot, settled }) {
+  await page.goto(base + '/#/learning/picture-sign-in'); await settled(); await shot('picture-sign-in');
+  let t = await page.textContent('main');
+  ok(/Print the badges/.test(t) && /show no names, so keep this list/.test(t) && /of 3 in/.test(t), 'Picture sign-in: the teacher sees each child\'s picture and who turned in what');
+
+  // The children's own calls go straight to the server, so they are answered here and kept to look at
+  const asked = [], DEV = 'd'.repeat(96), SES = 'e'.repeat(96), icon = (key, i, en, es) => ({ key, icon: i, en, es });
+  const today = { allowed: true, made_up: true, me: icon('dog', '🐶', 'Dog', 'Perro'), photo: true, voice: true, items: [
+    { id: 'w1', title: 'Draw an animal', words: 'Any animal you like.', quiz: false, pictures: [], done: false },
+    { id: 'w2', title: 'Count the apples', quiz: true, pictures: [], done: false }] };
+  const answers = { faces: { allowed: true, tap: true, faces: [icon('dog', '🐶', 'Dog', 'Perro'), icon('cat', '🐱', 'Cat', 'Gato')] }, today, add: { allowed: true, id: 'f1' }, turn_in: { allowed: true }, quiz_in: { allowed: true }, bye: { allowed: true },
+    badge: { allowed: false, reason: 'This badge is for another class. Ask your teacher.' },
+    quiz: { allowed: true, questions: [{ id: 'q1', kind: 'choice', words: 'How many apples?', pictures: [{ id: 'p1', words: 'Five red apples', url: '/app/samples/class-five-apples.png' }], choices: [{ id: 'x', words: '4' }, { id: 'y', words: '5' }] }, { id: 'q2', kind: 'true_false', words: 'Apples grow on trees.', pictures: [] }] } };
+  const cfg = '**/app/config.js', api = 'https://mock.supabase.co/**', cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+  await page.route(cfg, r => r.fulfill({ contentType: 'text/javascript', body: 'window.K12_CONFIG={supabaseUrl:"https://mock.supabase.co",supabaseKey:"public-key"};' }));
+  await page.route(api, r => { const q = r.request(); if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+    const fn = new URL(q.url()).pathname.split('public_picture_')[1] || q.url(), args = q.postDataJSON() || {}; asked.push({ fn, args, auth: q.headers().authorization });
+    const a = fn === 'tap' ? args.p_password ? { allowed: true, session: SES } : { allowed: true, needs: true, pictures: [icon('sun', '☀️', 'Sun', 'Sol'), icon('car', '🚗', 'Car', 'Carro'), icon('key', '🔑', 'Key', 'Llave')] } : answers[fn] || { allowed: false, reason: 'no such door' };
+    return r.fulfill({ json: a, headers: cors }); });
+  await page.evaluate(d => { window.__visitor = true; window.__answers = { ...window.__answers, open_picture_device: { allowed: true, device: d, made_up: true } }; }, DEV);
+  await page.locator('main button', { hasText: 'Open the class on this device' }).first().click(); await page.waitForSelector('#dlg [data-yes]');
+  ok(/You are signed out on this device/.test(await page.locator('#dlg').innerText()), 'Opening the class says first what it does to this device');
+  await page.click('#dlg [data-yes]'); await page.waitForURL('**/class'); await page.waitForSelector('[data-face]');
+  ok(await page.locator('[data-face]').count() === 2 && await page.locator('a[href*="#/learning"], nav').count() === 0, 'The device shows the class\'s pictures and nothing of the teacher\'s'); await shot('class-faces');
+  await page.click('[data-lang]'); await page.waitForFunction(() => /Toca tu dibujo/.test(document.querySelector('h1')?.textContent)); ok(await page.evaluate(() => document.documentElement.lang) === 'es', 'One press puts it in Spanish');
+  await page.click('[data-lang]'); await page.waitForFunction(() => /Tap your picture/.test(document.querySelector('h1')?.textContent));
+  await page.click('[data-face=dog]'); await page.waitForSelector('[data-pic]');
+  ok(await page.isDisabled('[data-go]'), 'Two secret pictures come next'); await page.click('[data-pic=sun]'); await page.click('[data-pic=key]'); await shot('class-two'); await page.click('[data-go]');
+  await page.waitForSelector('[data-way=draw]'); await shot('class-work');
+  t = await page.textContent('main'); ok(/Draw an animal/.test(t) && !/Count the apples/.test(t), 'One thing at a time');
+  ok(await page.evaluate(s => !JSON.stringify({ ...localStorage, ...sessionStorage }).includes(s), SES), 'The child\'s word is kept in memory alone');
+  // Drawn with the keyboard: Space puts the pen down, the arrows move it
+  await page.click('[data-way=draw]'); await page.waitForSelector('canvas'); await page.focus('canvas'); for (const k of ['Space', 'ArrowRight', 'ArrowRight', 'ArrowDown', 'Space']) await page.keyboard.press(k);
+  await shot('class-draw'); await page.click('[data-go]'); await page.waitForSelector('.pics img[src^="blob:"]'); await page.click('[data-go]'); await page.waitForSelector('[data-next]');
+  const add = asked.find(a => a.fn === 'add').args;
+  ok(add.p_kind === 'drawing' && /^[0-9a-f]{64}$/.test(add.p_sha256) && !('data' in add) && !asked.some(a => /picture-files/.test(a.fn)), 'The demo keeps our own drawing, and nothing a visitor drew is sent');
+  ok(asked.find(a => a.fn === 'turn_in').args.p_files[0] === 'f1', 'and it goes to the teacher');
+  // The next piece is a quiz of taps
+  await page.click('[data-next]'); await page.waitForSelector('[data-quiz]'); await page.click('[data-quiz]'); await page.waitForSelector('[data-pick]'); await shot('class-quiz');
+  ok(await page.getAttribute('.pics img', 'alt') === 'Five red apples', 'A question\'s picture has its words'); await page.click('[data-pick="1"]'); await page.click('[data-on]');
+  await page.waitForFunction(() => /grow on trees/.test(document.querySelector('h1')?.textContent)); await page.click('[data-pick="0"]'); await page.click('[data-on]');
+  await page.waitForFunction(() => /All done for today/.test(document.querySelector('main').textContent));
+  ok(JSON.stringify(asked.find(a => a.fn === 'quiz_in').args.p_answers) === '{"q1":"y","q2":true}' && !/\d ?%|points|score/i.test(await page.textContent('main')), 'The taps go in, and no score comes back');
+  ok(asked.every(a => !a.auth), 'No call carries a sign-in');
+  await page.setViewportSize({ width: 390, height: 844 }); await page.click('[data-bye]'); await page.waitForSelector('[data-face]');
+  ok(asked.at(-2).fn === 'bye' && asked.at(-2).args.p_session === SES && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Bye ends it on the server, the next child starts at the pictures, and it fits a phone');
+  // A scanner types a badge from another class: the server says no, and its words are shown
+  await page.evaluate(() => { for (const key of [...'K12P' + '0A'.repeat(16) + 'Z9'.repeat(16), 'Enter']) dispatchEvent(new KeyboardEvent('keydown', { key })); });
+  await page.waitForSelector('.note'); const scan = asked.find(a => a.fn === 'badge')?.args;
+  ok(scan.p_device === DEV && scan.p_code.length === 68 && /another class/.test(await page.textContent('.note')), 'A badge read by a scanner is tried, and a no is said in plain words');
+  await page.click('[data-teachers]'); await page.click('[data-close]'); await page.waitForURL(u => u.pathname === '/');
+  ok(asked.at(-1).fn === 'bye' && asked.at(-1).args.p_session === DEV && await page.evaluate(() => localStorage.getItem('k12.class.device')) === null, 'Closing the class forgets it here and on the server');
+  await page.unroute(cfg); await page.unroute(api); await page.evaluate(() => localStorage.removeItem('k12.class.lang')); await page.setViewportSize({ width: 1360, height: 900 });
+  await page.goto(base + '/#/learning/gradebook'); await settled(); await page.evaluate(() => { window.__answers = null; });
+}
+
 /** What a family opens from their student's grades. The family page is already open, with its grades showing. */
 export async function family({ page, ok, shot }) {
   await page.evaluate(a => { window.__answers = a; }, { family_work_detail: S.graded, family_class_page: S.class_page });

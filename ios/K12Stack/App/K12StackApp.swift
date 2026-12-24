@@ -91,6 +91,8 @@ struct RootView: View {
                 HomeView()
             case .family:
                 FamilyRootView()
+            case .children:
+                PictureClassView(device: model.classDevice, language: model.language) { Task { await model.closeClassHere() } }
             }
         }
         // A sensitive step asked for a fresh code (0288). Settings shows its own while it is open.
