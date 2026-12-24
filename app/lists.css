@@ -1,8 +1,8 @@
 /* Pickers, long lists, reports and many-line forms (0604). Loaded with them, by app/lists-style.js. */
 .pickwrap { position: relative; display: block; }
-.pick { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 2px); max-height: 260px; overflow-y: auto; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 8px; box-shadow: 0 8px 24px rgb(0 0 0 / .18); }
-.pick > div { padding: 8px 10px; cursor: pointer; font-size: 14px; }
-.pick > [aria-selected="true"], .pick > [data-i]:hover { background: var(--brand-subtle); color: var(--ink); }
+.picklist { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 2px); max-height: 260px; overflow-y: auto; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 8px; box-shadow: 0 8px 24px rgb(0 0 0 / .18); }
+.picklist > div { padding: 8px 10px; cursor: pointer; font-size: 14px; }
+.picklist > [aria-selected="true"], .picklist > [data-i]:hover { background: var(--brand-subtle); color: var(--ink); }
 .thsort { all: unset; cursor: pointer; font: inherit; white-space: nowrap; }
 .thsort:hover { text-decoration: underline; }
 .thsort:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 3px; }

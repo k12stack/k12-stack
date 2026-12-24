@@ -11,7 +11,7 @@ export function combo(input, items, { value = '', took = () => {}, blank = false
   let now = value, found = [], at = -1;
   const label = () => all.find(o => o.value === now)?.label || '';
   for (const [k, v] of Object.entries({ type: 'text', role: 'combobox', autocomplete: 'off', 'aria-expanded': 'false', 'aria-controls': id, 'aria-autocomplete': 'list', placeholder: 'Type a number or a name' })) input.setAttribute(k, v);
-  box.id = id; box.className = 'pick'; box.setAttribute('role', 'listbox'); box.hidden = true; wrap.className = 'pickwrap';
+  box.id = id; box.className = 'picklist'; box.setAttribute('role', 'listbox'); box.hidden = true; wrap.className = 'pickwrap';
   if (input.parentNode) input.before(wrap); wrap.append(input, box);
   const show = () => { input.value = label(); input.title = input.value; };
   const shut = () => { box.hidden = true; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); at = -1; };
