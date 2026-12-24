@@ -115,7 +115,7 @@ const pages = {
     if (!o || o.allowed === false) { main().innerHTML = head('Bank and tax files', esc(o?.reason || 'Payroll staff and the chief over Payroll see this.')); return; }
     last = o;
     main().innerHTML = head('Bank and tax files', 'Made from released pay, ready to upload. K12 Stack never sends them: you take each one to the bank, Social Security or TRS yourself.') +
-      (o.stop ? `<div class="notice">${esc(o.stop)} The TRS and 941 figures still work.</div>` : !o.filing ? `<div class="notice">Start with the district's own details. ${o.chief ? '' : 'The chief over Finance or Payroll enters them.'}</div>` : o.mode === 'made-up' ? '<div class="notice">Practice district: every number here is made up, and no bank or agency would take these files.</div>' : '') +
+      (o.stop ? `<div class="notice">${esc(o.stop)} The TRS and 941 figures still work.</div>` : !o.filing ? `<div class="notice">Start with the district's own details. ${o.chief ? '' : 'The chief over Finance or Payroll enters them.'}</div>` : o.mode === 'made-up' ? `<p class="small">${pill('Practice district')} Every number here is made up, and no bank or agency would take these files.</p>` : '') +
       tabs(TABS, tab) + '<div id="files"></div>';
     bind('[data-tab]', 'click', (e, b) => { tab = b.dataset.tab; again(); });
     try { await draw[tab](o); } catch (e) { box().innerHTML = `<div class="empty">${esc(e.message)}</div>`; }

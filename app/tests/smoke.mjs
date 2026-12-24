@@ -1052,7 +1052,7 @@ await page.evaluate(() => document.querySelector('#dlg').close());
 await page.goto(base + '/#/business_office/purchase-orders'); await settled();
 ok(/Board item/.test(await page.locator('main').innerText()), 'A purchase order under a board-approved contract shows the board item');
 await page.goto(base + '/#/business_office/journal'); await settled();
-await page.click('main [data-open="id"]'); await page.waitForSelector('#dlg [data-a="papers"]'); await page.click('#dlg [data-a="papers"]'); await page.waitForSelector('#dlg table');
+await page.click('main [data-open="id"]'); await page.waitForSelector('#dlg [data-a="papers"]'); await page.click('#dlg [data-a="papers"]'); await page.waitForFunction(() => /the papers behind it/.test(document.querySelector('#dlg h2')?.innerText || '') && document.querySelector('#dlg table'));
 ok(/the papers behind it/.test(await page.locator('#dlg h2').innerText()) && /Invoice CH-88310 as received/.test(await page.locator('#dlg').innerText()),
    'A journal entry opens the papers behind it');
 await page.evaluate(() => document.querySelector('#dlg').close());
@@ -1086,7 +1086,8 @@ for (const [pg, label] of [['accounts-payable', 'Accounts payable'], ['payment-r
   await page.goto(base + '/#/business_office/' + pg); await settled();
   const exc = await page.locator('main .byexc').evaluateAll(ws => ws.map(w => [+w.dataset.excCount, w.querySelectorAll('tbody tr').length]));
   ok(exc.length >= 1 && exc.every(([n, rows]) => n === rows), `${label}: the exception count equals the rows expanded`);
-  ok(await page.locator('main details.settled').count() >= 1 && await page.locator('main details.settled[open]').count() === 0, `${label}: settled items are collapsed to a count`);
+  if (pg === 'accounts-payable') ok(await page.locator('main .tabs button:text-is("All bills")').count() === 1 && !await page.locator('main .byexc td:text-is("Paid")').count(), `${label}: paid bills are on their own tab, not in the way`);   // 0604
+  else ok(await page.locator('main details.settled').count() >= 1 && await page.locator('main details.settled[open]').count() === 0, `${label}: settled items are collapsed to a count`);
 }
 
 // UX-05: one search box; a check number opens the payment.
@@ -1188,7 +1189,7 @@ await page.click('#dlgform button.primary'); await settled();
 ok((await calls('note_old_check')).length === 1, 'Old checks: a call or a letter is recorded'); 
 // A list is downloaded from what is on the screen, after the server says yes (0368)
 await page.goto(base + '/#/business_office/vendors'); await settled();
-{ const [file] = await Promise.all([page.waitForEvent('download'), page.locator('main [data-tdl]').first().click()]);
+{ const [file] = await Promise.all([page.waitForEvent('download'), page.locator('main [data-rdl]').first().click()]);
   const text = (await import('node:fs')).readFileSync(await file.path(), 'utf8'), asked = (await calls('log_list_download')).at(-1)?.params;
   ok(/^vendors-\d{4}-\d\d-\d\d\.csv$/.test(file.suggestedFilename()) && asked?.p_screen === 'Vendors' && text.trim().split('\r\n').length === asked.p_rows + 1 && !/Edit|<\w/.test(text.split('\r\n')[0]),
      'A list downloads as a spreadsheet file with the rows on the screen, and the server is told how many'); }
