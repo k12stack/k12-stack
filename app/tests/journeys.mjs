@@ -44,12 +44,13 @@ async function open(name) {
 }
 const drawn = page => page.waitForFunction(() => document.querySelector('main h1') && !document.querySelector('main .skel') && !/Loading/.test(document.querySelector('main').textContent));
 const words = page => page.evaluate(() => document.querySelector('main').innerText);
-// What follows a table (its Download, Show all, a form's buttons) can be seen whole and pressed at its very top
-const covered = page => page.evaluate(() => [...document.querySelectorAll('main .tablewrap ~ * button, main .tablewrap ~ button, main .tbox ~ * button, #cpage .tablewrap ~ * button, #cpage .tablewrap ~ button')].filter(b => {
-  if (!b.getClientRects().length) return false;
-  b.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = b.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + 2);
-  return top && !b.contains(top) && !!top.closest('.tablewrap');
-}).map(b => b.textContent.trim().slice(0, 30)));
+// What follows a table (its Download, Show all, a folded list, a form's buttons) can be seen whole and pressed at its very top
+const covered = page => page.evaluate(() => { document.querySelectorAll('main details').forEach(d => { if (d.querySelector('.tablewrap')) d.open = true; });
+  return [...document.querySelectorAll('main :is(button, summary, a[href], input, select)')].filter(b => {
+    if (!document.querySelector('main .tablewrap') || !b.checkVisibility({ visibilityProperty: true })) return false;
+    b.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = b.getClientRects()[0], over = r && document.elementFromPoint(r.left + r.width / 2, r.top + 2)?.closest('.tablewrap');
+    return over && !over.contains(b);
+  }).map(b => (b.textContent.trim() || b.getAttribute('aria-label') || b.tagName).slice(0, 30)); });
 const WRONG = /You don't have access|took too long to answer|can't be reached|Something went wrong|isn't ready yet|undefined|\[object Object\]|\bNaN\b/;
 const fits = page => page.evaluate(() => { const over = document.documentElement.scrollWidth - innerWidth; if (over <= 1) return ''; const el = [...document.querySelectorAll('main *')].filter(e => e.getBoundingClientRect().right > innerWidth + 1 && !e.closest('.tablewrap')).at(0) || [...document.querySelectorAll('main .tablewrap *')].find(e => getComputedStyle(e).position === 'absolute'); return `${over}px too wide${el ? ` at ${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]}` : ''}`; });
 async function run(name, fn) {
