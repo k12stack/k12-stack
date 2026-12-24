@@ -96,7 +96,7 @@ select _legal_hold_guard_on('lti_tool_requests');
 alter table lti_links
   add column purpose     text not null default 'learning' check (purpose in ('learning', 'video', 'locked_test', 'copying_check')),
   add column url         text check (url ~* '^https://' and length(url) <= 2000),   -- the item's own address inside the tool, when it gave one
-  add column item        uuid references class_items(id) on delete set null,        -- the page of the class it opens from
+  add column item        uuid references class_items(id) on delete set null deferrable initially immediate,        -- the page of the class it opens from
   add column resource_id text check (length(resource_id) <= 255),                   -- the tool's own words for its gradebook column
   add column tag         text check (length(tag) <= 255);
 create index on lti_links (class) where status = 'active';
@@ -112,7 +112,6 @@ alter table lti_launches alter column link drop not null,
 
 create table lti_picks (                                                        -- what a teacher picked, until they place it or drop it
   id           uuid primary key default gen_random_uuid(),
-  launch       uuid not null references lti_launches(id),
   tool         uuid not null references lti_tools(id),
   class        uuid not null references classes(id),
   person       uuid not null references people(id),
@@ -455,8 +454,8 @@ begin
     if pts is not null and not (pts > 0 and pts <= 10000) then pts := null; end if;
     select coalesce(jsonb_object_agg(key, left(value #>> '{}', 500)), '{}') into cust from (select key, value from jsonb_each(case when jsonb_typeof(i -> 'custom') = 'object' then i -> 'custom' else '{}' end)
       where jsonb_typeof(value) in ('string', 'number', 'boolean') and length(key) <= 100 order by key limit 30) z;
-    insert into lti_picks (launch, tool, class, person, title, about, url, custom, points, resource_id, tag, due_at)
-    values (x.id, t.id, x.class, x.person, ttl, left(nullif(trim(i ->> 'text'), ''), 4000), link_, cust, pts, left(i -> 'lineItem' ->> 'resourceId', 255), left(i -> 'lineItem' ->> 'tag', 255),
+    insert into lti_picks (tool, class, person, title, about, url, custom, points, resource_id, tag, due_at)
+    values (t.id, x.class, x.person, ttl, left(nullif(trim(i ->> 'text'), ''), 4000), link_, cust, pts, left(i -> 'lineItem' ->> 'resourceId', 255), left(i -> 'lineItem' ->> 'tag', 255),
             case when i -> 'submission' ->> 'endDateTime' ~ '^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:?\d\d)$' then (i -> 'submission' ->> 'endDateTime')::timestamptz end);
     n := n + 1;
   end loop;
@@ -854,6 +853,8 @@ select _register_provider('todo', 'learning.outside_tools', 'learning', 'learnin
 -- 8. Reading, grants
 -- ===========================================================================
 -- No read policy on the new tables: only the functions above read them
+-- A copy of a district (0289) leaves out signed requests already used, as it leaves out launches and keys
+select pg_temp.swap('_backup_excluded()', $x$'lti_access_tokens', 'lti_launches',$x$, $x$'lti_access_tokens', 'lti_launches', 'lti_assertions',$x$);
 revoke all on lti_tool_campuses, lti_tool_requests, lti_picks, lti_assertions, lti_keys from authenticated, anon;
 revoke all on function _lti_ends(lti_tools), _lti_today(), _outside_off(text, text[]), _lti_closed(lti_tools, uuid, uuid), _lti_sends(lti_tools, text), _lti_gets(lti_tools), _lti_office(), _lti_start(lti_tools, uuid, text, text), _lti_waits(lti_links, lti_tools, uuid),
   _lti_students(lti_links, lti_tools), _lti_score_look(lti_scores, assignments), _lti_door(lti_links, lti_tools, uuid), _doors(text, uuid, uuid, uuid, uuid), _outside_services(text), _outside_name(text), _outside_on(text), _fs_doors(jsonb), _lti_for(lti_tools), _lti_word(text), _outside_tools_body(text), learning_outside_tools_screen(jsonb),

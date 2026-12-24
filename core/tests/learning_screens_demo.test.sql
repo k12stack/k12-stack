@@ -55,8 +55,8 @@ grant select, insert on le5_seen to authenticated;
 
 -- ===================================================================== Registration
 select t_ok((select count(*) from app_screens a join le5_all x on x.screen = a.screen and x.sort = a.sort
-              where a.stack = 'learning' and a.area = 'Teaching and Learning' and a.may = '_app_menu_may(text,text)'::regprocedure) = 25,
-            'Twenty-five Teaching and Learning screens are registered, each shown as the website''s menu shows it');
+              where a.stack = 'learning' and a.area = 'Teaching and Learning' and a.may = '_app_menu_may(text,text)'::regprocedure) = 27,
+            'Twenty-seven Teaching and Learning screens are registered, each shown as the website''s menu shows it');
 select t_ok((select array_agg(screen order by sort) from app_screens where stack = 'learning')
               = array['My classes', 'Course pages', 'Master courses', 'Easy for everyone', 'Family messages', 'Class notices', 'Gradebook', 'Grade work', 'Quizzes', 'District tests', 'Rubrics', 'Grading alerts', 'Falling behind', 'Progress notices', 'Library', 'Campus', 'Notice tracker', 'Eligibility',
                       'TEKS coverage', 'Material reviews', 'Class tools', 'Outside tools', 'Live class', 'Rosters', 'Connections', 'TEKS', 'Courses',
