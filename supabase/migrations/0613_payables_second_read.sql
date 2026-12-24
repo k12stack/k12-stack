@@ -483,4 +483,28 @@ select pg_temp.swap('release_retainage(text, numeric, text)', 'select * into c f
 select pg_temp.swap('reissue_payment(text)', 'select * into p from payments where id = p_payment;', 'select * into p from payments where id = p_payment for update;');
 select pg_temp.swap('reissue_payment(text)', 'order by run_date desc, id desc limit 1;', 'order by run_date desc, id desc limit 1 for update;');
 
+-- ------------------------------------------------------------------ a paycheck that went out in a bank file
+-- Voiding it frees the pay for another run, so it asks first where the money is, as voiding a vendor's payment does. Without
+-- that, a deposit that arrived and a printed check in its place would pay the person twice.
+do $do$
+declare def text := replace(pg_get_functiondef('void_paycheck(text, text)'::regprocedure), E'\r', ''); n int; i int; s text[];
+begin
+  s := array['p_reason text)', 'p_reason text, p_returned text default null)',
+    '  update paychecks set status = ''Voided''', '  if c.method = ''direct_deposit'' and _in_bank_file(p_paycheck) is not null then
+    if coalesce(p_returned, '''') not in (''Came back'', ''Never uploaded'') then
+      return refuse(''payroll.check.void'', format(''%s is in bank file %s, so the person may already have the money. Say that the bank sent it back, or that the file was never uploaded.'', p_paycheck, _in_bank_file(p_paycheck)), p_paycheck) || ''{"ask": "returned"}'';
+    end if;
+    perform _money_returned(p_paycheck, p_returned);
+  end if;
+  update paychecks set status = ''Voided''',
+    'voided: %s'', p_paycheck, trim(p_reason))', 'voided: %s'', p_paycheck, concat_ws(''; bank file: '', trim(p_reason), p_returned))'];
+  for i in 1 .. cardinality(s) / 2 loop
+    n := (length(def) - length(replace(def, s[2 * i - 1], ''))) / length(s[2 * i - 1]);
+    if n <> 1 then raise exception '0613: void_paycheck changed (found % of "%")', n, left(s[2 * i - 1], 60); end if;
+    def := replace(def, s[2 * i - 1], s[2 * i]);
+  end loop;
+  drop function void_paycheck(text, text);
+  execute def;
+end $do$;
+
 select _hand_functions_to_app();

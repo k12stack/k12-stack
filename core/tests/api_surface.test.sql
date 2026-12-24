@@ -2272,7 +2272,7 @@ begin
     ('verify_vendor_bank_details(p_vendor_key text, p_how_confirmed text)'),
     ('verify_vendor_compliance(p_vendor_key text, p_kind text)'),
     ('voice_comment_path(p_assignment uuid, p_student uuid, p_ext text, p_sha256 text, p_bytes bigint)'),
-    ('void_paycheck(p_paycheck text, p_reason text)'),
+    ('void_paycheck(p_paycheck text, p_reason text, p_returned text)'),
     ('void_payment(p_payment text, p_reason text, p_returned text)'),
     ('void_punch(p_id uuid, p_reason text)'),
     ('void_receipt(p_receipt text, p_reason text)'),

@@ -216,8 +216,9 @@ const pages = {
 function bindChecks(box) {
   const each = (q, f) => box.querySelectorAll(q).forEach(b => b.addEventListener('click', e => { e.preventDefault(); f(b); }));
   each('[data-run]', a => openRun(a.dataset.run));
-  each('[data-void]', b => formDialog(`Void paycheck ${b.dataset.void}`, [{ name: 'reason', label: 'Why it is being voided', type: 'textarea', required: true, full: true }], 'Void it',
-      f => act('void_paycheck', { p_paycheck: b.dataset.void, p_reason: f.reason }, 'Voided'),
+  each('[data-void]', b => formDialog(`Void paycheck ${b.dataset.void}`, [{ name: 'reason', label: 'Why it is being voided', type: 'textarea', required: true, full: true },
+      { name: 'back', label: 'If it was in a bank file, where is the money?', type: 'select', full: true, options: [{ value: '', label: 'It was not in a bank file' }, { value: 'Came back', label: 'The bank sent it back' }, { value: 'Never uploaded', label: 'The file was never uploaded' }], help: 'If the person has the money, don\'t void it. They would be paid again.' }], 'Void it',
+      f => act('void_paycheck', { p_paycheck: b.dataset.void, p_reason: f.reason, p_returned: f.back || null }, 'Voided'),
       'MONEY. Reverses its entry, and what it paid waits for a run again. The reason stays on the record. Not whoever released it.'));
   each('[data-reissue]', b => formDialog(`Reissue paycheck ${b.dataset.reissue}`, [{ name: 'd', label: 'Pay date', type: 'date', required: true, value: new Date().toLocaleDateString('en-CA') }], 'Draft the run',
       async f => { const r = await act('reissue_paycheck', { p_paycheck: b.dataset.reissue, p_pay_date: f.d }, x => `${x.id} drafted`); if (r?.allowed) openRun(r.id); },

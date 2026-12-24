@@ -135,6 +135,16 @@ select t_ok((make_bank_file('PR-A') ->> 'again')::boolean, 'With everyone in a f
 select make_bank_file('PR-A', 'The bank lost both') as f \gset
 select t_ok((:'f'::jsonb ->> 'lines')::int = 2 and :'f'::jsonb ->> 'note' like '%paid twice%', 'and the whole one says what happens if both are uploaded');
 
+-- voiding a paycheck that is in a bank file asks where the money is first
+begin;
+select void_paycheck('PC-1', 'Wrong amount') as v \gset
+select t_ok(not t_allowed(:'v') and :'v'::jsonb ->> 'ask' = 'returned' and :'v'::jsonb ->> 'reason' like '%may already have the money%', 'A paycheck in a bank file is not voided until someone says where the money is');
+select t_ok(not t_allowed(void_paycheck('PC-1', 'Wrong amount', 'Not sure')), 'and "not sure" is no answer');
+select t_ok(t_allowed(void_paycheck('PC-1', 'Wrong amount', 'Came back')), 'Once the bank sent it back it can be voided');
+reset role;
+select t_ok((select bool_and(returned = 'Came back') from number_file_items where item = 'PC-1'), 'and the file''s record says the money came back');
+rollback;
+
 -- pay that was in a file, voided and drafted again
 reset role;
 update paychecks set status = 'Voided', reissued_as = 'PR-B' where id = 'PC-1';
