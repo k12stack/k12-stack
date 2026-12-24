@@ -413,3 +413,7 @@ One line each; none is built or promised. Each becomes a work order only when th
   district; the Texas workforce wage report and new-hire report; copies of W-2s and 1099s for the people themselves; a bank's reply file (returns and changes).
 - Office at size (0600 to 0610), left for later: Grants takes 5 seconds and Year end 4 at 6,000 accounts; the phone's order and budget lists are built whole
   on the server before they are cut to 200; the phone's adjustment form still lists everyone paid.
+- Tests in the evening: eight database tests compare a Texas date with a UTC date and fail from 6 PM to midnight Central (transfers_athletics_demo,
+  employee_alone_demo, assets_and_old_checks_demo, public_information_alone, attendance_follow_up, discipline_limits, sis_walk_in, student_records_alone),
+  so nothing can be released in those hours. The fix is in the tests, not the product.
+- Accounts Payable: the demo's payables differ from its approved invoices by $33,793.81 at month end; cause not looked into (main has it too).
