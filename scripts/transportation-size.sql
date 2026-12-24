@@ -46,10 +46,34 @@ insert into tr_assignments (rider, run, stop, direction, starts_on)
   select rd, p.am, s.id, 'To school', current_date - 60 from r join p using (pn) join s using (pn, k)
   union all select rd, p.pm, s.id, 'From school', current_date - 60 from r join p using (pn) join s using (pn, k);
 insert into tr_rider_needs (rider, plan, wheelchair, aide, door_to_door, plan_date, starts_on, recorded_by) select rd, 'Special education', n % 50 = 0, n % 75 = 0, true, current_date - 70, current_date - 60, :'ROU' from r where n % 25 = 0;
+-- made-up roads: a grid of 200 by 200 corners, about a fifth of a mile apart (79,600 stretches, a large county's), every tenth avenue one-way,
+-- and an address book with about 318,000 houses on them. Each rider's family lives at one of those.
+select current_org() as org \gset
+insert into tr_workers (name, secret_hash) values ('Size test', 'none') returning id as w \gset
+select tr_worker_roads(:'org', :'w', 'start', '{"source": "Made-up grid", "made_on": "2026-12-01"}') ->> 'map' as map \gset
+select sum(_tr_road_rows(:'map', q.rows)) as kept from (select jsonb_agg(z.r) as rows from (
+  select row_number() over () rn, jsonb_build_array(row_number() over (), a, b, mi, nm, ow, 1, mph, line) r from (
+    select i * 200 + j + 1 a, i * 200 + j + 2 b, 0.0031 * 69.093 * cos(radians(29.6)) mi, 'Avenue ' || i nm, case when i % 10 = 9 then 1 else 0 end ow, case when i % 5 = 0 then 45 else 30 end mph,
+           jsonb_build_array(((29.32 + i * 0.0028) * 1e6)::int, ((-95.98 + j * 0.0031) * 1e6)::int, ((29.32 + i * 0.0028) * 1e6)::int, ((-95.98 + (j + 1) * 0.0031) * 1e6)::int) line from generate_series(0, 199) i, generate_series(0, 198) j
+    union all
+    select i * 200 + j + 1, (i + 1) * 200 + j + 1, 0.0028 * 69.093, j || ' Street', 0, case when j % 5 = 0 then 45 else 30 end,
+           jsonb_build_array(((29.32 + i * 0.0028) * 1e6)::int, ((-95.98 + j * 0.0031) * 1e6)::int, ((29.32 + (i + 1) * 0.0028) * 1e6)::int, ((-95.98 + j * 0.0031) * 1e6)::int) from generate_series(0, 198) i, generate_series(0, 199) j) g) z group by rn / 5000) q \gset
+select tr_worker_roads(:'org', :'w', 'finish', jsonb_build_object('map', :'map', 'segments', 79600)) \g /dev/null
+select tr_worker_addresses(:'org', :'w', 'start', '{"source": "Made-up address book"}') ->> 'file' as file \gset
+select tr_worker_addresses(:'org', :'w', 'rows', jsonb_build_object('file', :'file', 'rows', (select jsonb_agg(jsonb_build_array('Avenue ' || i, 'Rosewood', '77001', n, la, lo)) from (
+    select i, jsonb_agg(100 + 2 * h) n, jsonb_agg(((29.32 + i * 0.0028) * 1e6)::int + 200) la, jsonb_agg(((-95.98 + (h + 0.5) * 0.0031 / 4) * 1e6)::int) lo from generate_series(0, 199) i, generate_series(0, 795) h group by i) q))) \g /dev/null
+select tr_worker_addresses(:'org', :'w', 'rows', jsonb_build_object('file', :'file', 'rows', (select jsonb_agg(jsonb_build_array(i || ' Street', 'Rosewood', '77001', n, la, lo)) from (
+    select i, jsonb_agg(100 + 2 * h) n, jsonb_agg(((29.32 + (h + 0.5) * 0.0028 / 4) * 1e6)::int) la, jsonb_agg(((-95.98 + i * 0.0031) * 1e6)::int + 200) lo from generate_series(0, 199) i, generate_series(0, 795) h group by i) q))) \g /dev/null
+select tr_worker_addresses(:'org', :'w', 'finish', jsonb_build_object('file', :'file', 'points', 318400)) \g /dev/null
+create temp table fam as select st, gen_random_uuid() g, (100 + 2 * greatest(0, least(795, round(((s.lng + 95.98) / 0.0031 * 4) + (r.n % 5) - 2)::int))) || ' Avenue ' || greatest(0, least(199, round((s.lat - 29.32) / 0.0028)::int)) || ', Rosewood, TX 77001' address from r join s using (pn, k);
+insert into guardians (id, full_name, email, address) select g, 'Guardian ' || left(st::text, 8), left(g::text, 8) || '@example.org', address from fam;
+insert into student_guardians (student, guardian, is_primary, active, relationship) select st, g, true, true, 'parent' from fam;
 set role authenticated;
 \set WHO :ROU
 :as
 select tr_create_scenario('Next fall') ->> 'id' as sc \gset
+select tr_use_road_map(:'map') \g /dev/null
+select tr_use_address_file(:'file') \g /dev/null
 reset role;
 -- the scenario changes one run in ten: its first two stops trade places
 update tr_scenario_stops ss set seq = 3 - ss.seq from tr_scenario_runs sr where sr.id = ss.scenario_run and ss.seq in (1, 2) and abs(hashtext(sr.name)) % 10 = 0;
