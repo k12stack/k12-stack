@@ -44,7 +44,7 @@ async function open(name) {
 }
 const drawn = page => page.waitForFunction(() => document.querySelector('main h1') && !document.querySelector('main .skel') && !/Loading/.test(document.querySelector('main').textContent));
 const words = page => page.evaluate(() => document.querySelector('main').innerText);
-const WRONG = /You don't have access|took too long to answer|can't be reached|Something went wrong|isn't ready yet|undefined|\[object Object\]|\bNaN\b/;
+const WRONG = /You don't have access|having trouble loading|took too long to answer|can't be reached|Something went wrong|isn't ready yet|undefined|\[object Object\]|\bNaN\b/;
 const fits = page => page.evaluate(() => { const over = document.documentElement.scrollWidth - innerWidth; if (over <= 1) return ''; const el = [...document.querySelectorAll('main *')].filter(e => e.getBoundingClientRect().right > innerWidth + 1 && !e.closest('.tablewrap')).at(0) || [...document.querySelectorAll('main .tablewrap *')].find(e => getComputedStyle(e).position === 'absolute'); return `${over}px too wide${el ? ` at ${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]}` : ''}`; });
 async function run(name, fn) {
   if (only && !name.includes(only)) return;
@@ -94,7 +94,7 @@ await run('Server busy', async page => {
   await page.evaluate(b => { window.__answers = { wo_app_overview: b }; }, busy);
   await page.click('#nav a >> nth=1'); await drawn(page); await page.click('#nav a >> nth=0'); await page.waitForSelector('main [data-retry]');
   const t = await words(page);
-  ok(/took too long to answer/.test(t) && !/access|role/i.test(t), 'Server busy: a screen says the server was slow, never that the role is wrong');
+  ok(/We're having trouble loading this right now\. Your access hasn't changed\./.test(t) && !/belongs to the|don't have access|your role/i.test(t), 'Server busy: a screen says it is having trouble, never that the role is wrong');
   ok(await page.locator('#nav a').count() > 3 && await page.locator('#role').count() === 1, 'Server busy: the person and their menu stay');
   await page.evaluate(() => { window.__answers = {}; }); await page.click('main [data-retry]'); await page.waitForSelector('#new');
   ok(true, 'Server busy: Try again draws the screen');
@@ -102,7 +102,7 @@ await run('Server busy', async page => {
   ok(/#\/work_orders\//.test(page.url()) && /still/.test(await words(page)) && await page.locator('.role').count() === 0, 'Server busy: nobody is sent back to choose a role');
   await page.evaluate(() => { window.__answers = {}; }); await page.click('main [data-retry]'); await drawn(page);
   await page.evaluate(() => { window.__answers = { wo_app_overview: { failed: { code: '42501', message: 'permission denied for function wo_app_overview' }, status: 403 } }; });
-  await page.click('#nav a >> nth=0'); await page.waitForFunction(() => /You don't have access/.test(document.querySelector('main').textContent));
+  await page.click('#nav a >> nth=0'); await page.waitForFunction(() => /This screen belongs to the Maintenance office\. Contact Maintenance if you need access\./.test(document.querySelector('main').textContent));
   ok(await page.locator('main [data-retry]').count() === 0, 'A refusal says so, and offers no second try');
   page.wrong.length = 0;
 });
@@ -113,7 +113,9 @@ await run('Scan a document', async page => {
   ok(papers.length === 6 && !bad.length, 'Scan a document: each of the six made-up papers is read and recognized', bad.join(', '));
   await page.evaluate(() => { document.querySelector('#dlg').close(); window.__answers = { recognize_document: { failed: { code: 'XX000', message: 'boom' }, status: 500 } }; });
   await page.click('#scandoc'); await page.click('#dlg [data-sample="sample-invoice.pdf"]'); await page.waitForSelector('#dlg [data-again-read]', { timeout: 60000 });
-  ok(/Something went wrong/.test(await page.locator('#dlg').innerText()) && !await page.locator('#dlg .docwait').isVisible(), 'Scan a document: a failure is said in the window, and nothing goes on turning');
+  ok(/Couldn't read that file automatically\. Try again or attach it manually\./.test(await page.locator('#dlg').innerText()) && !await page.locator('#dlg .docwait').isVisible(), 'Scan a document: a failure is said in the window, and nothing goes on turning');
+  await page.evaluate(() => { window.__answers = {}; }); await page.click('#dlg [data-byhand]'); await page.waitForSelector('#dlg .doccard'); ok(/Choose what this is/.test(await page.locator('#dlg').innerText()) && await page.locator('#dlg #dockind').count() === 1, 'Scan a document: attaching it by hand asks what it is');
+  await page.evaluate(() => { document.querySelector('#dlg').close(); window.__answers = { recognize_document: { failed: { code: 'XX000', message: 'boom' }, status: 500 } }; }); await page.click('#scandoc'); await page.click('#dlg [data-sample="sample-invoice.pdf"]'); await page.waitForSelector('#dlg [data-again-read]', { timeout: 60000 });
   await page.click('#dlg [data-other]'); ok(await page.locator('#dlg .docpick').isVisible(), 'Scan a document: another file can be chosen');
   await page.click('#dlg [data-sample="sample-invoice.pdf"]'); await page.waitForSelector('#dlg [data-again-read]', { timeout: 60000 }); await page.evaluate(() => { window.__answers = {}; });
   await page.click('#dlg [data-again-read]'); await page.waitForSelector('#dlg .doccard', { timeout: 60000 }); ok(true, 'Scan a document: Try again reads the same file');
@@ -121,7 +123,7 @@ await run('Scan a document', async page => {
   await page.clock.install(); await page.click('#scandoc'); await page.click('#dlg [data-sample="sample-invoice.pdf"]');
   await page.waitForFunction(() => /Working out what it is/.test(document.querySelector('#dlg .docwait')?.textContent || ''), null, { timeout: 60000 });
   await page.clock.fastForward(50000); await page.waitForSelector('#dlg [data-again-read]');
-  ok(/did not answer in time/.test(await page.locator('#dlg').innerText()), 'Scan a document: with no answer at all, it stops waiting and says so');
+  ok(/Couldn't read that file automatically/.test(await page.locator('#dlg').innerText()), 'Scan a document: with no answer at all, it stops waiting and says so');
 });
 await run('Start your district', async page => {
   await page.goto(`${base}/#/setup/new`); await page.waitForFunction(() => /district/i.test(document.querySelector('#app')?.innerText || ''));

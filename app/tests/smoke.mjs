@@ -310,7 +310,7 @@ await page.goto(base + '/#/public_information/connectors'); await settled();
   ok(await page.textContent('main h1') === 'Connectors' && /Simulator: sample data/.test(t) && /Not built/.test(t) && /Mail\.Read/.test(t) && /Files\.Read\.All/.test(t) && /Nothing is written to the tenant/.test(t)
      && /microsoft_365_discovery/.test(t) && await page.locator('main [data-check]').count() === 1,
      'Public Information: Connectors shows Microsoft 365 on the simulator with what it may read and the policy that lists it, and Google Workspace as not built');
-  ok(/Filed documents \(titles, not contents\)/.test(t) && /Personnel files, HR vault/.test(t) && /Bus camera system/.test(t) && await page.locator('main [data-set]').count() === 0 && !/client secret/i.test(t.replace(/Credentials are never kept[^.]*\./, '')),
+  ok(/Filed documents \(titles, not contents\)/.test(t) && /Personnel files, HR vault/.test(t) && /Bus camera system/.test(t) && await page.locator('main [data-set]').count() === 0 && !/client secret/i.test(t),
      'Public Information: it lists what is searched inside K12 Stack and the places a person searches; only the Architect is offered the switch');
   await shot('public-information-connectors'); }
 await page.goto(base + '/#/public_information/legal'); await settled();
