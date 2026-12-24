@@ -8,7 +8,7 @@ meant for district tools that aren't built yet. Functions starting with `_` here
 row-level-security policies call, which must stay executable by signed-in users (0088); `orgs.test.sql` checks that. **The owner reviews this list**; a later migration revokes the ones
 confirmed unused. Each still passes its own authority check, so being on this list is not by itself a hole.
 
-512 functions:
+517 functions:
 
 - `_campus_learning`
 - `_enrolled`
@@ -39,6 +39,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `add_project_file`
 - `add_student_charge`
 - `add_to_deposit`
+- `add_work_comment_later`
 - `add_work_order_photo`
 - `adopt_attendance_map`
 - `ai_internal_server_remove`
@@ -200,6 +201,8 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `fp_close_grant`
 - `fund_position`
 - `governance_transcription_gate`
+- `grade_work_later`
+- `grading_to_take`
 - `grant_cost_lines`
 - `grant_time_challenge`
 - `grievance_file`
@@ -284,6 +287,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `my_todo`
 - `my_training`
 - `my_work_orders`
+- `my_work_to_take`
 - `nearby_it_tickets`
 - `note_export`
 - `note_grievance`
@@ -398,6 +402,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `save_cash_date`
 - `save_cash_month`
 - `save_class`
+- `save_class_notices`
 - `save_closeout_item`
 - `save_comm_audience`
 - `save_contract_words`

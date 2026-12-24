@@ -2,11 +2,12 @@
 // when one is opened. A comment from the teacher shows here once the work is graded or sent back; there is no messaging
 // between a student and one adult anywhere in this file, on purpose (docs/design/lms.md).
 import './class-style.js';
-import { $, esc, rpc, toast, day, when, pill, openDialog } from './ui.js';
+import { $, esc, rpc, toast, day, when, pill, openDialog, closeDialog } from './ui.js';
 import { richText, plainWords } from './rich-text.js';
 import { fileList, linkList, bindFiles, gather, showPages } from './class-files.js';
 import { drawInk, inkOf } from './work-ink.js';
 import { listenButton, bindListen } from './voice-note.js';
+import { keep, kept, drop, noSignal, newMark, sendKept, saidLine } from './work-keep.js';
 import { questionForm, questionMarked, wireQuestions, readAnswers } from './quiz-view.js';
 
 const list = v => Array.isArray(v) ? v : [];
@@ -24,7 +25,7 @@ function result(w) { const g = w.grade, a = w.assignment, com = list(w.comments)
   return (g ? `<section class="card"><h2>${g.excused ? 'Excused' : g.missing ? 'Marked missing' : g.score != null ? `${+a.points ? `${Math.round((g.counts ?? g.score) / a.points * 1000) / 10}%, ` : ''}${+(g.counts ?? g.score)}${+a.points ? ` of ${+a.points}` : ''}` : 'Graded'}</h2>${+g.late_percent ? `<p>The work earned ${+g.score}. It came in late, and the district's rule takes ${+g.late_percent}% of the points off.</p>` : ''}${g.dropped ? '<p>This is one of the lowest scores, so it is left out of the average.</p>' : ''}${g.feedback ? `<p>${esc(g.feedback).replace(/\n/g, '<br>')}</p>` : ''}</section>` : '') +
     (com.length ? `<section class="card"><h2>Comments on the work</h2><ul class="comments">${com.map((c, i) => `<li data-c="${esc(c.id)}"><span class="cno">${i + 1}</span><div>${esc(c.body)}${c.audio ? `<div class="voice">${listenButton(c)}</div>` : ''}<div class="small muted">${c.file ? esc(list(w.work?.files).find(f => f.id === c.file)?.name || 'An earlier file') + (c.page ? `, page ${c.page}` : '') : 'The whole piece'}</div></div></li>`).join('')}</ul></section>` : ''); }
 function handedIn(w, title = 'What was turned in') { const s = w.work; if (!s?.submitted_at) return '';
-  return `<section class="card"><h2>${title}</h2><p class="small muted">${esc(when(s.submitted_at))}${s.late ? ' · late' : ''}${s.receipt ? ` · receipt ${esc(s.receipt)}` : ''}</p>${s.note ? `<p><b>Note:</b> ${esc(s.note)}</p>` : ''}${s.body ? richText(s.body) : ''}${linkList(s.links)}
+  return `<section class="card"><h2>${title}</h2><p class="small muted">${esc(when(s.submitted_at))}${s.late ? ' · late' : ''}${s.receipt ? ` · receipt ${esc(s.receipt)}` : ''}</p>${saidLine(s)}${s.note ? `<p><b>Note:</b> ${esc(s.note)}</p>` : ''}${s.body ? richText(s.body) : ''}${linkList(s.links)}
     ${list(s.files).map(f => `<h3>${esc(f.name)} <button type="button" class="linkbtn small" data-file="${esc(f.id)}">Open</button></h3><div data-pages="${esc(f.id)}"></div>`).join('')}</section>`; }
 /** Shows the pages of what was turned in, with the teacher's comments on the spots they are about. */
 function drawPages(root, w) {
@@ -63,20 +64,51 @@ async function workPage(x, id) {
     <p class="small muted">Work your teacher hasn't graded yet never counts against you.</p>`);
   const root = $('#app'); drawPages(root, w.can_turn_in ? { ...w, work: { ...s, ...(list(w.history)[0] || {}) } } : w);
   root.querySelector('#takeback')?.addEventListener('click', async () => { try { await rpc('unsubmit_work', { p_assignment: id }); toast('You have it back. Turn it in again when it is ready.', 'ok'); again(); } catch (e) { toast(e.message, 'bad'); } });
-  const f = root.querySelector('#ti'); if (!f) return;
-  let timer = null, sending = false;
+  const f = root.querySelector('#ti'), uid = x.s?.user?.id || 'here', me = w.student.id; let was = kept(uid, me, id);
+  if (was && !was.pressed && (was.body || '') === (s.body || '') && (was.note || '') === (s.note || '')) { drop(was); was = null; }   // the school has these words already
+  const used = () => { was = null; };
+  if (was) keptHere(root, w, was, again, used);
+  if (!f) return;
+  let timer = null, sending = false, seen = s.saved_at || new Date(0).toISOString();
   const args = () => ({ p_assignment: id, p_body: f.body.value, p_files: got.files.map(y => ({ id: y.id })), p_links: got.links, p_note: f.note.value });
+  const here = (more = {}) => keep({ uid, student: me, assignment: id, title: a.title, body: f.body.value, note: f.note.value, files: got.files.map(y => y.id), links: got.links, seen, at: new Date().toISOString(), ...more });
   const save = async (leaving = false) => { clearTimeout(timer); timer = null; if (sending || !(leaving || f.isConnected)) return; const say = f.querySelector('#saved');
-    try { await rpc('save_draft', args()); say.textContent = `Saved ${new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}. Not turned in yet.`; } catch (e) { say.textContent = `Not saved: ${e.message}`; } };
+    try { const r = await rpc('save_draft', args()); seen = r?.saved_at || seen; if (!was) drop({ uid, student: me, assignment: id }); say.textContent = `Saved ${new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}. Not turned in yet.`; }
+    catch (e) { if (!noSignal(e)) { say.textContent = `Not saved: ${e.message}`; return; }
+      say.textContent = !was && here() ? 'No signal. Your words are kept on this computer. Not turned in yet.' : 'No signal, and this browser can\'t keep your words. Copy them before you close the page.'; } };
   const soon = () => { clearTimeout(timer); timer = setTimeout(save, 1500); };
   onLeave(f, () => { if (timer) save(true); });
   const got = gather(f.querySelector('#gat'), { files: s.files, links: s.links }, { assignment: id }, { onChange: soon, note: `Up to ${w.file_mb || 25} MB each. A photo of your paper is fine.` });
   f.addEventListener('input', e => { if (e.target.name) soon(); });
+  // Back in signal with the page still open: what was only kept here is saved with the school
+  const back = () => { if (!f.isConnected) return window.removeEventListener('online', back); if (!sending) save(); }; window.addEventListener('online', back);
+  const inNow = r => { f.innerHTML = `<div class="okbox"><b>Turned in${r.late ? ', late' : ''}.</b><p>${esc(when(r.submitted_at))} · receipt ${esc(r.receipt)}</p>${list(r.files).length || list(r.links).length ? `<p class="small">With it: ${esc([...list(r.files), ...list(r.links)].join(', '))}</p>` : ''}<p><button type="button" class="ghost" id="ok">See it</button></p></div>`; f.querySelector('#ok').addEventListener('click', again); f.querySelector('#ok').focus(); };
   f.addEventListener('submit', async e => { e.preventDefault(); if (got.busy) return toast('A file is still uploading. Wait a moment.', 'bad');
     const b = f.querySelector('button.primary'); clearTimeout(timer); sending = true; b.disabled = true;
-    try { const r = await rpc('submit_work', args());
-      f.innerHTML = `<div class="okbox"><b>Turned in${r.late ? ', late' : ''}.</b><p>${esc(when(r.submitted_at))} · receipt ${esc(r.receipt)}</p>${list(r.files).length || list(r.links).length ? `<p class="small">With it: ${esc([...list(r.files), ...list(r.links)].join(', '))}</p>` : ''}<p><button type="button" class="ghost" id="ok">See it</button></p></div>`; f.querySelector('#ok').addEventListener('click', again); f.querySelector('#ok').focus(); }
-    catch (err) { sending = false; b.disabled = false; toast(err.message, 'bad'); } });
+    try { const r = await rpc('submit_work', args()); drop({ uid, student: me, assignment: id }); inNow(r); }
+    catch (err) { sending = false; b.disabled = false; if (!noSignal(err)) return toast(err.message, 'bad');
+      if (here({ pressed: new Date().toISOString(), mark: newMark() })) { was = kept(uid, me, id); keptHere(root, w, was, again, used); } else toast('No signal, and this browser can\'t keep your work. Copy it, then try again later.', 'bad'); } });
+}
+
+/** Work this browser kept: say plainly that it is not turned in, send it when there is a signal, and never throw it away unasked. */
+function keptHere(root, w, r, again, used) {
+  let el = root.querySelector('#kept'); if (!el) { el = document.createElement('section'); el.id = 'kept'; el.className = 'card'; el.setAttribute('role', 'status'); root.querySelector('.hero').after(el); }
+  const f = root.querySelector('#ti'); if (f) f.closest('section').hidden = true;                    // one copy to work on at a time
+  const words = `<details><summary>What you wrote</summary>${richText(r.body)}${r.note ? `<p><b>Note:</b> ${esc(r.note)}</p>` : ''}</details>`, gone = '<button type="button" class="ghost" data-gone>Throw this copy away</button>';
+  const on = (sel, go) => el.querySelector(sel)?.addEventListener('click', go);
+  const wire = () => { on('[data-gone]', () => openDialog('Throw this copy away?', '<p>What you wrote here is deleted. What your school already has stays.</p><div class="formactions"><button type="button" class="primary" data-yes>Throw it away</button></div>', d => d.querySelector('[data-yes]').addEventListener('click', () => { drop(r); closeDialog(); again(); })));
+    on('[data-edit]', () => { drop(r); used(); if (f) { f.closest('section').hidden = false; f.body.value = r.body || ''; f.note.value = r.note || ''; el.remove(); f.body.focus(); f.body.dispatchEvent(new Event('input', { bubbles: true })); } else again(); });
+    on('[data-send]', () => send(false)); on('[data-mine]', () => send(true)); };
+  const send = async anyway => { el.querySelectorAll('button').forEach(b => { b.disabled = true; });
+    const out = await sendKept(r, anyway); if (!el.isConnected) return;
+    if (out.state === 'in') { toast(`Turned in${out.reply.late ? ', late' : ''}. Receipt ${out.reply.receipt}`, 'ok'); return again(); }
+    if (out.state === 'waiting') return draw();
+    r = { ...r, refused: out.reason, why: out.reply?.why || null }; keep(r); draw(out.reply); };
+  const draw = (reply = null) => { el.innerHTML = r.refused ? `<h2>Kept on this computer. Not turned in.</h2><p>${esc(r.refused)}</p>${reply?.theirs ? `<details open><summary>What your school has</summary>${richText(reply.theirs)}</details>` : ''}${words}<div class="formactions">${r.why === 'changed' ? '<button type="button" class="primary" data-mine>Turn in this one</button>' : w.can_turn_in ? '<button type="button" class="primary" data-send>Try again</button>' : ''}${w.can_turn_in ? '<button type="button" class="ghost" data-edit>Go on writing with it</button>' : ''}${gone}</div>`
+      : r.pressed ? `<h2>Kept on this computer. Not turned in yet.</h2><p>You pressed Turn it in ${esc(when(r.pressed))}, and there was no signal. It goes in by itself when there is one, while this page is open or the next time you open it here. The time you pressed goes with it.</p>${words}<div class="formactions"><button type="button" class="primary" data-send>Send it now</button>${gone}</div>`
+      : `<h2>You wrote something here without a signal</h2><p>It was kept on this computer ${esc(when(r.at))}. It is not turned in, and your teacher can't see it.</p>${words}<div class="formactions">${w.can_turn_in ? '<button type="button" class="primary" data-edit>Use these words</button>' : ''}${gone}</div>`; wire(); };
+  draw();
+  if (r.pressed && !r.refused) { const go = () => { if (!el.isConnected) return window.removeEventListener('online', go); send(false); }; window.addEventListener('online', go); if (navigator.onLine !== false) send(false); }
 }
 
 // ---------------------------------------------------------------- a quiz

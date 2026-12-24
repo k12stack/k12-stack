@@ -7,7 +7,9 @@ const cfg = (typeof window !== 'undefined' && window.K12_CONFIG) || {};
 export const sb = cfg.supabaseUrl && cfg.supabaseKey ? createClient(cfg.supabaseUrl, cfg.supabaseKey) : null;
 // A visitor to the demo uses our made-up files, never their own (0548, demo-files.js)
 export let visitor = false; let guarded;
-sb?.auth.onAuthStateChange((_, s) => { visitor = !!s?.user?.is_anonymous; if (visitor) guarded ||= import('./demo-files.js').then(m => m.guard(sb, () => visitor)); });
+// Words a student typed without a signal stay in this browser for that sign-in alone (work-keep.js). They go at sign out, and when somebody else signs in.
+const leave = uid => { try { for (const k of Object.keys(localStorage)) if (k.startsWith('k12.later.') && !(uid && k.startsWith(`k12.later.${uid}.`))) localStorage.removeItem(k); } catch { /* nothing is kept here */ } };
+sb?.auth.onAuthStateChange((e, s) => { if (e === 'SIGNED_OUT' || s?.user?.id) leave(s?.user?.id); visitor = !!s?.user?.is_anonymous; if (visitor) guarded ||= import('./demo-files.js').then(m => m.guard(sb, () => visitor)); });
 export const $ = s => document.querySelector(s);
 export const $$ = s => [...document.querySelectorAll(s)];
 export const main = () => $('#main');

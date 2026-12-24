@@ -7,6 +7,7 @@ import { richText, plainWords } from '../rich-text.js';
 import { fileList, linkList, bindFiles, gather, showPages } from '../class-files.js';
 import { inkTools, drawInk, inkOf } from '../work-ink.js';
 import { recorder, sendVoice, listenButton, bindListen } from '../voice-note.js';
+import { saidLine } from '../work-keep.js';
 import { whoGets, stepDialog, stepNote } from '../class-steps.js';
 
 const list = v => Array.isArray(v) ? v : [];
@@ -204,7 +205,7 @@ async function desk(id, sid) {
       teacher ? '<button class="ghost" id="scores">Enter a column of scores</button><button class="ghost" id="who4">Who gets it</button><button class="ghost" id="setup">Files and rubric</button>' : '') +
     `<div class="gatherbar desklist"><button class="ghost" id="prev" ${k ? '' : 'disabled'}>Previous</button><select id="who" aria-label="Student">${st.map(s => `<option value="${esc(s.id)}" ${s === cur ? 'selected' : ''}>${esc(s.name)} · ${esc(words[s.state] || s.state)}${s.score != null ? ` · ${+(s.counts ?? s.score)}` : ''}</option>`).join('')}</select>
       <button class="ghost" id="next" ${k < st.length - 1 ? '' : 'disabled'}>Next</button>${pill(words[w.state] || w.state, tone[w.state] || '')}<span class="small muted">${n1(st.filter(waits).length, 'student')} waiting</span></div>
-    <div class="desk"><div>${card(cur.name, `${sub.submitted_at ? `<p class="small muted">Turned in ${esc(when(sub.submitted_at))}${sub.late ? ' · <b class="bad">late</b>' : ''}${sub.attempt > 1 ? ` · try ${sub.attempt}` : ''}</p>` : '<p class="muted">Nothing turned in yet.</p>'}
+    <div class="desk"><div>${card(cur.name, `${sub.submitted_at ? `<p class="small muted">Turned in ${esc(when(sub.submitted_at))}${sub.late ? ' · <b class="bad">late</b>' : ''}${sub.attempt > 1 ? ` · try ${sub.attempt}` : ''}</p>${saidLine(sub)}` : '<p class="muted">Nothing turned in yet.</p>'}
         ${sub.state === 'returned' && sub.returned_note && w.state === 'returned' ? `<div class="notice"><b>Sent back:</b> ${esc(sub.returned_note)}</div>` : ''}
         ${sub.note ? `<div class="notice ok"><b>${esc(cur.name.split(', ')[1] || cur.name)} says:</b> ${esc(sub.note)}</div>` : ''}${sub.body ? richText(sub.body) : ''}${linkList(sub.links)}
         <div id="inkbar"></div>${list(sub.files).map(f => `<h3>${esc(f.name)} <button class="linkbtn small" data-file="${esc(f.id)}">Open</button></h3><div class="fpages" data-pages="${esc(f.id)}"></div>`).join('')}

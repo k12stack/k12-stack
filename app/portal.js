@@ -17,7 +17,7 @@
 //   #/d/<district>/bids       what is out for bid, its package, and a firm's sealed bids
 // Welcome and invitation emails link to #/d/<district>/family/welcome/<token> and #/d/<district>/family/invite/<token>.
 // Every decision is made by a server function; this file only shows and asks.
-import { sb, $, esc, rpc, toast, day, when, pill } from './ui.js';
+import { sb, $, esc, rpc, toast, day, when, pill, openDialog, closeDialog } from './ui.js';
 import { openTool, linkList } from './cloud.js';
 import { providerButtons, wireProviders } from './signin.js';
 import { familyBus } from './family-bus.js';
@@ -39,8 +39,15 @@ function shell(d, inner, s) {
     <span class="lnav-r">${d?.website ? `<a href="${esc(d.website)}" rel="noopener">District website</a>` : ''}${s ? `${s.user?.email ? ` · ${esc(s.user.email)}` : ''} · <button class="linkbtn" id="pout">Sign out</button>` : ''}</span></header>
     ${d?.sample ? '<div class="notice">Sample district. Everything here is synthetic.</div>' : ''}${inner}
     <footer class="lfoot">Runs on K12 Stack, free and open-source software the district owns. <a href="https://github.com/k12stack/k12-stack" target="_blank" rel="noopener">Source</a> · <a href="https://k12stack.org/privacy" target="_blank" rel="noopener">Privacy</a> · <a href="https://k12stack.org/terms" target="_blank" rel="noopener">Terms</a></footer></div>`;
-  $('#pout')?.addEventListener('click', async () => { await sb.auth.signOut(); portalRoute(H); });
+  $('#pout')?.addEventListener('click', async () => {
+    // What a student wrote without a signal goes at sign out, so they are told first
+    let left = []; try { left = Object.keys(localStorage).filter(k => k.startsWith(`k12.later.${s?.user?.id}.`)); } catch { /* nothing is kept here */ }
+    if (left.length && !await sureToLeave(left.length)) return;
+    await (await import('./class-push.js')).forgetDevice().catch(() => {});
+    await sb.auth.signOut(); portalRoute(H); });
 }
+const sureToLeave = n => new Promise(done => openDialog('Work here is not turned in', `<p>${n === 1 ? 'One piece of work is' : `${n} pieces of work are`} kept only on this computer. Signing out deletes ${n === 1 ? 'it' : 'them'}.</p><div class="formactions"><button type="button" class="ghost" data-stay>Stay signed in</button><button type="button" class="primary" data-go>Sign out and delete</button></div>`, d => {
+  const end = yes => { closeDialog(); done(yes); }; d.querySelector('[data-stay]').addEventListener('click', () => end(false)); d.querySelector('[data-go]').addEventListener('click', () => end(true)); d.addEventListener('close', () => done(false), { once: true }); }));
 const notFound = () => shell(null, `<section class="hero"><h1>We couldn't find that district</h1><p>Check the link on the district's website.</p></section>`);
 
 // Google, or a code emailed to any address. Either way the email is verified before anything links.
@@ -673,4 +680,14 @@ async function studentPortal(d, inner, id) {
     <section class="card" id="stools" hidden><h2>Learning tools</h2><div id="stoollist"></div></section>
     <p class="small muted">Work your teacher hasn't graded yet never counts against you.</p>`, s);
   studentTools(h.classes || []);
+  keptWork(d, s, () => studentPortal(d));
+}
+/** Work this browser kept while there was no signal: sent now if it was pressed, and shown until the school has it. */
+async function keptWork(d, s, again) {
+  const uid = s?.user?.id, k = await import('./work-keep.js'), mine = () => k.allKept(uid); if (!uid || !mine().length) return;
+  const here = location.hash, hero = document.querySelector('.hero'); if (!hero) return;
+  const el = document.createElement('section'); el.className = 'card'; el.id = 'kept'; el.setAttribute('role', 'status'); hero.after(el);
+  const draw = () => { el.hidden = !mine().length; el.innerHTML = `<h2>Kept on this computer. Not turned in yet.</h2><ul class="cfiles">${mine().map(r => `<li><a href="#/d/${esc(d.slug)}/student/work/${esc(r.assignment)}">${esc(r.title || 'Your work')}</a> <span class="small muted">${r.refused ? esc(r.refused) : r.pressed ? `Pressed ${esc(when(r.pressed))}. It goes in when there is a signal.` : `Written ${esc(when(r.at))}. You have not pressed Turn it in.`}</span></li>`).join('')}</ul>`; };
+  draw(); let sent = 0; await k.sendWaiting(uid, (r, out) => { if (out.state === 'in') { sent++; toast(`${r.title || 'Your work'}: turned in${out.reply.late ? ', late' : ''}. Receipt ${out.reply.receipt}`, 'ok'); } });
+  if (!el.isConnected || location.hash !== here) return; if (sent) again(); else draw();
 }
