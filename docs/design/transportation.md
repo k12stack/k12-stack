@@ -35,9 +35,10 @@ District choices live in settings, never in code.
 |---|---|---|---|
 | Draw the map | MapLibre GL JS from `app/vendor/`, loaded only when a map screen opens | same | — |
 | Tiles | a public no-key OpenStreetMap tile service (owner decision T1) | one PMTiles file for the district's area in its own storage | Google, the district's key |
-| Road distance, drive time | `builtin`: straight line times a factor, labelled an estimate | `osrm` or `valhalla` in the routing worker | `google` |
+| Home to campus by road, turn by turn | the demo's made-up roads, in the database (0761, 0763) | the district's own road map in its database: no home leaves it | — |
+| Road distance, drive time for route planning | `builtin`: straight line times a factor, labelled an estimate | `osrm` or `valhalla` in the routing worker | `google` |
 | Optimisation | `builtin`: a small savings heuristic in the server function, for the demo and very small districts | `vroom` in the routing worker | `google` |
-| Addresses to points | the demo's points are made up | owner decision T2 | `google` |
+| Addresses to points | the demo's made-up address book (0762) | the district's own address book in its database, the default until the owner decides T2 | `google`, not built |
 | Bus positions | a simulator that drives the demo's runs | `zonar` (read-only account, server side, credentials in Vault) | other providers later |
 
 The **routing worker** is a container the district runs beside its database (the net-collector and energy-gateway
@@ -58,8 +59,8 @@ names: it receives points and counts.
 7. **A parent sees their own child's stop and time, and the bus only near that stop**, and only guardians Student
    Records allows.
 8. **Real GPS feeds are a district's own.** The demo uses the simulator.
-9. **A driver's phone is not a navigation device while moving.** The driver's view is for before and after a run;
-   turn-by-turn is not built.
+9. **A driver's phone is not a navigation device while moving.** The driver's view is for before and after a run.
+   A route's turn-by-turn description (0763) is a page to read and print; navigation while driving is not built.
 
 ## Screens (menus)
 Overview · Riders · Stops and routes (map) · Scenarios · Dispatch (live map, coverage, late buses) · Drivers ·

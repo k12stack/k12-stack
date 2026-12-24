@@ -121,8 +121,8 @@ export async function maps(el) {
   const use = (sel, key, fn, arg, title, says) => bind(`[data-${sel}]`, 'click', (e, b) => formDialog(title, [], title.startsWith('Remove') ? 'Remove' : 'Put in use', () => act(fn, { [arg]: b.dataset[key] }, r => +r.campuses_outside ? `In use. ${count(r.campuses_outside, 'campus is', 'campuses are')} outside the area it covers.` : title.startsWith('Remove') ? 'Removed' : 'In use'), says), el);
   use('roaduse', 'roaduse', 'tr_use_road_map', 'p_map', 'Put this road map in use', 'It takes the place of the one in use. Distances measured on the earlier map are measured again before they are recorded or confirmed. Records already confirmed do not change.');
   use('roadrm', 'roadrm', 'tr_remove_road_map', 'p_map', 'Remove this road map', 'Its roads and the distances measured on it are deleted. Categories already recorded and descriptions already written stay.');
-  use('bookuse', 'bookuse', 'tr_use_address_file', 'p_file', 'Put this address book in use', 'It takes the place of the one in use. Home points already placed stay.');
-  use('bookrm', 'bookrm', 'tr_remove_address_file', 'p_file', 'Remove this address book', 'Its addresses are deleted. Home points already placed stay.');
+  use('bookuse', 'bookuse', 'tr_use_address_file', 'p_book', 'Put this address book in use', 'It takes the place of the one in use. Home points already placed stay.');
+  use('bookrm', 'bookrm', 'tr_remove_address_file', 'p_book', 'Remove this address book', 'Its addresses are deleted. Home points already placed stay.');
   const door = ((typeof window !== 'undefined' && window.K12_CONFIG?.supabaseUrl) || '') + '/functions/v1/routing-worker';
   bind('#roadloader', 'click', () => formDialog('Set up the map loader', [{ name: 'name', label: 'Where it runs', required: true, full: true, placeholder: 'A technology office computer' }], 'Get a setup code', async f => {
     const x = await rpc('tr_create_worker_enrollment', { p_name: f.name }).catch(e => (toast(e.message, 'bad'), null)); if (!x) return;

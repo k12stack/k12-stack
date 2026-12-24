@@ -23,7 +23,7 @@ create table tr_address_files (
 );
 -- One street in one ZIP code with its house numbers in order, and each one's point in millionths of a degree. One row holds a whole street, so 300,000 addresses take a few megabytes.
 create table tr_address_streets (
-  id bigint generated always as identity primary key, file uuid not null references tr_address_files(id) on delete cascade,
+  id uuid primary key default gen_random_uuid(), file uuid not null references tr_address_files(id) on delete cascade,
   key text not null, core text not null, name text not null, city text, zip text, numbers int[] not null, lats int[] not null, lngs int[] not null,
   check (cardinality(numbers) = cardinality(lats) and cardinality(lats) = cardinality(lngs))
 );
@@ -86,31 +86,31 @@ begin
   end if;
   return jsonb_build_object('error', 'Unknown step.');
 end $$;
-create or replace function tr_use_address_file(p_file uuid) returns jsonb language plpgsql security definer set search_path = public as $$
+create or replace function tr_use_address_file(p_book uuid) returns jsonb language plpgsql security definer set search_path = public as $$
 declare a jsonb := authorize('transportation.route.manage', 'transportation'); f tr_address_files;
 begin
   if not (a ->> 'allowed')::boolean then return a; end if;
-  select * into f from tr_address_files where id = p_file for update;
+  select * into f from tr_address_files where id = p_book for update;
   if not found or f.state not in ('Ready', 'Replaced') then return refuse('transportation.route.manage', 'That address book is not ready to use.'); end if;
   update tr_address_files set state = 'Replaced' where state = 'In use';
-  update tr_address_files set state = 'In use', used_by = current_person_id(), used_at = now() where id = p_file;
-  perform write_audit('transportation.address_book.use', 'Allowed', format('file=%s; source=%s; addresses=%s', p_file, f.source, f.points));
-  return a || jsonb_build_object('file', p_file);
+  update tr_address_files set state = 'In use', used_by = current_person_id(), used_at = now() where id = p_book;
+  perform write_audit('transportation.address_book.use', 'Allowed', format('file=%s; source=%s; addresses=%s', p_book, f.source, f.points));
+  return a || jsonb_build_object('file', p_book);
 end $$;
-create or replace function tr_remove_address_file(p_file uuid) returns jsonb language plpgsql security definer set search_path = public as $$
+create or replace function tr_remove_address_file(p_book uuid) returns jsonb language plpgsql security definer set search_path = public as $$
 declare a jsonb := authorize('transportation.route.manage', 'transportation'); h text;
 begin
   if not (a ->> 'allowed')::boolean then return a; end if;
   begin
-    delete from tr_address_files where id = p_file;
+    delete from tr_address_files where id = p_book;
     if not found then return refuse('transportation.route.manage', 'No such address book.'); end if;
   exception when raise_exception then
     get stacked diagnostics h = pg_exception_hint;
     if h = 'legal_hold' then return refuse('transportation.route.manage', 'A legal hold covers this address book.'); end if;
     raise;
   end;
-  perform write_audit('transportation.address_book.remove', 'Allowed', format('file=%s', p_file));
-  return a || jsonb_build_object('file', p_file);
+  perform write_audit('transportation.address_book.remove', 'Allowed', format('file=%s', p_book));
+  return a || jsonb_build_object('file', p_book);
 end $$;
 
 -- ------------------------------------------------------------------ the lookup

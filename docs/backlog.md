@@ -173,16 +173,17 @@ Work that is worth doing and is not in the current work order. One line each. No
   (their first run is the screens check on GitHub); a run from school ends at its depot, untested; from the review:
   two first-late readings at once can race on the late-run insert, readings out of order are taken as they come,
   the tab's refresh timer could stack, and sandbox copies carry the live tables' rows.
-- Road routing (0242), left for later: run the worker against a real VROOM and OSRM and check its reading of the
-  engine's answer against VROOM's documentation; deploy the `routing-worker` door (the owner's decision); time and
-  distance tables for the built-in planner; road distance for eligibility (it would send a home's point out of the
-  database, which design rule 6 does not allow without a new decision); time windows, ride-time limits, tier
+- Roads, addresses and turn by turn (0760 to 0763), left for later: run `routing-worker/prove.py` on a Texas county (only
+  made-up roads so far); turn restrictions, low bridges and closures; the map's runs drawn along roads; an outside address
+  service, if the owner chooses one (it would receive student addresses); a scenario described turn by turn before it is
+  published; the map loader's setup code from the phone (it is used on a computer, so it stays on the website).
+- Road routing (0242), left for later: deploy the `routing-worker` door (the owner's decision); time and
+  distance tables for the built-in planner; time windows, ride-time limits, tier
   turn-around and traffic; compare on road miles when both sides have them.
 - Distance and eligibility (0240), left for later: store the adopted hazardous-area policy as a file (today the
   record says where it is kept); draw an area by clicking on the map (corners are typed, latitude then longitude);
   keep a history of an area's shape and of a campus landmark (a change replaces the last one); work out
-  hazardous-area miles and the ten percent limit (`hazard.mileage`, `hazard.limit`; left out of phase 10, whose handbook excerpt says hazardous-area service is reported with two-or-more-mile service); distance along roads
-  from a routing worker (phase 5), after which the provider setting gains choices; when a policy ends or an area is
+  hazardous-area miles and the ten percent limit (`hazard.mileage`, `hazard.limit`; left out of phase 10, whose handbook excerpt says hazardous-area service is reported with two-or-more-mile service); when a policy ends or an area is
   taken out of use, the riders confirmed on it are counted for a person to review, but their answers are not reopened by the system.
 - Smaller things from the review of phase 4, not fixed: the card's fix text is the same whether a policy is
   unconfirmed, ended or its area out of use; a shape of three identical points, a bow-tie, or one crossing the 180th

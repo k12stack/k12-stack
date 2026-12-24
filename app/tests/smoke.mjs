@@ -540,10 +540,38 @@ await page.goto(base + '/#/transportation/riders'); await settled();
   await page.waitForFunction(() => window.__calls.some(c => c.fn === 'tr_record_eligibility')); await settled();
   ok((await calls('tr_record_eligibility')).some(c => c.params.p_measured_how === 'Built-in estimate' && c.params.p_distance === null),
      'Transportation: with the built-in estimate no typed distance goes to the server, which works it out itself'); }
+// Homes and distance (0762): where each campus stands, the two-mile rule on the district's own road map, and no home shown.
+{ await page.locator('main .tabs button[data-tab="Homes and distance"]').click(); await page.waitForSelector('#trhomes table');
+  const t = await page.textContent('#trhomes');
+  ok(/Lakeview Middle \(demo\)/.test(t) && /Two miles or more/.test(t) && /own database/.test(t) && !/\b3[01]\.\d{3,}/.test(t) && !/-9[67]\.\d{2}/.test(t),
+     'Transportation: homes and distance lists each campus and shows no home and no point');
+  await page.locator('#trhomes [data-look]').first().click(); await page.waitForSelector('#dlg[open]');
+  ok(/one rider at a time, with a reason/.test(await page.textContent('#dlg')) && await page.locator('#dlg tbody tr').count() >= 1, 'Transportation: who to look at names the rider and the reason, never where the home is');
+  await page.locator('#dlg .x').first().click();
+  await page.locator('#trhomes [data-record]').first().click(); await page.waitForSelector('#dlg[open] #dlgform');
+  ok(/Nothing is confirmed by this/.test(await page.textContent('#dlg')) && (await calls('tr_record_measured')).length === 0, 'Transportation: recording a campus\'s road distances says first that it confirms nothing');
+  await shot('transportation-homes');
+  await page.locator('#dlg .x').first().click(); await page.locator('main .tabs button[data-tab="Riders"]').click(); await settled(); }
 await page.goto(base + '/#/transportation/stops-and-routes'); await settled();
 { const t = await page.textContent('main');
   ok(/Route 1, Riverbend north/.test(t) && /drawn on the Map/.test(t) && await page.locator('main [data-board]').count() >= 4, 'Transportation: routes list their runs, each run opens who boards, and the screen points to the map');
   await shot('transportation-routes'); }
+// Turn by turn (0763), and a stop's point found from an address or a corner (0762).
+{ await page.locator('main [data-stop]').first().click(); await page.waitForSelector('#dlg[open] #trfind');
+  await page.locator('#dlg #trfind').fill('Sample Oak St and Sample 26th St'); await page.locator('#dlg #trfindgo').click();
+  await page.waitForFunction(() => document.querySelector('#dlgform [name=lat]')?.value === '31.02');
+  ok((await calls('tr_find_place')).some(c => /Sample Oak/.test(c.params.p_text)) && await page.locator('#dlgform [name=lng]').inputValue() === '-97.03' && (await calls('tr_save_stop')).length === 0,
+     'Transportation: Find it fills a stop\'s point from a corner on the district\'s own road map, and saves nothing by itself');
+  await page.locator('#dlg .x').first().click();
+  await page.click('main .tabs button[data-tab="Turn by turn"]'); await page.waitForSelector('#trturns [data-dopen]');
+  ok(/None yet/.test(await page.textContent('#trturns')) && await page.locator('#trturns [data-dwrite]').count() >= 1, 'Transportation: turn by turn lists every route and which has no description yet');
+  await page.locator('#trturns [data-dopen]').first().click(); await page.waitForSelector('#dlg #dprint');
+  const d = await page.textContent('#dlg');
+  ok(/miles in a day/.test(d) && /Go north on Sample 29th Street/.test(d) && /Not checked by a person yet/.test(d) && /A person checks it before a bus drives it/.test(d),
+     'Transportation: a description gives each turn with its miles, and says a person has not checked it');
+  await page.waitForFunction(() => document.querySelector('#dlg #trway canvas') || !document.querySelector('#dlg #trway'), null, { timeout: 20000 }).catch(() => {});
+  await shot('transportation-turns');
+  await page.locator('#dlg #dclose').click(); await page.click('main .tabs button[data-tab="In force"]'); await settled(); }
 // Scenarios (phase 5): a tab of this screen. The sample scenario is in its dry run; one changed run has not been driven,
 // so the check card stops the publish and offers no Publish button. Nothing is published by looking.
 { await page.click('main .tabs button[data-tab="Scenarios"]'); await page.waitForSelector('main [data-sopen]');
@@ -607,6 +635,9 @@ await page.goto(base + '/#/transportation/stops-and-routes'); await settled();
     await page.waitForFunction(() => window.__calls.some(c => c.fn === 'tr_save_hazard_area')); await settled();
     ok((await calls('tr_save_hazard_area')).some(c => Array.isArray(c.params.p_shape) && c.params.p_shape.length === 3 && c.params.p_shape[0][0] === 30.99 && c.params.p_shape[0][1] === -97.01 && c.params.p_policy),
        'Transportation: an area goes to the server as its corners, latitude first, under the policy that names it'); }
+  await page.waitForSelector('#trmaps table');
+  ok(/1,637 stretches of road/.test(await page.textContent('#trmaps')) && /3,822 addresses/.test(await page.textContent('#trmaps')) && /no home and no address is sent to a map company/.test(await page.textContent('#trmaps')),
+     'Transportation: the map screen lists the district\'s own road map and address book, and says nothing is sent out');
   await page.waitForTimeout(500); page.off('request', watch);
   ok(outside.length === 0, `Transportation: with no district map file the map screen asks nothing of any other site (${outside.slice(0, 3).join(', ') || 'none'})`); }
 // The live buses (phase 6): every run of the morning with its state, a run's stops one run at a time, and no rider.
