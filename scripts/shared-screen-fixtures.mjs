@@ -8,7 +8,7 @@ export const WHO = {
   'business_office/Forecast': 'bo_ap_manager', 'business_office/Cash flow': 'bo_ap_manager', 'business_office/Similar districts': 'bo_ap_manager', 'business_office/Sealed bids': 'pur_manager',
   'student_records/Enrollment outlook': 'student_records_director', 'student_records/Attendance areas': 'student_records_director', 'projects/Daily reports': 'pm_director', 'projects/Site items': 'pm_director', 'projects/Site meetings': 'pm_director',
   'projects/Materials': 'pm_director', 'projects/Drawings': 'pm_director', 'projects/Contractors': 'pm_director', 'projects/Schedule': 'pm_director', 'projects/Closeout': 'pm_director', 'projects/Project cash': 'pm_director', 'projects/Capital plan': 'pm_director', 'projects/Facility plan': 'pm_director',
-  'learning/Family messages': 'learning_teacher', 'learning/Class notices': 'learning_teacher', 'learning/Falling behind': 'learning_teacher', 'learning/Easy for everyone': 'learning_teacher', 'learning/District tests': 'learning_cao', 'learning/Master courses': 'learning_cao', 'student_records/Fees and lunch': 'student_records_office', 'student_records/School events': 'student_records_principal',
+  'learning/Family messages': 'learning_teacher', 'learning/Class notices': 'learning_teacher', 'learning/Falling behind': 'learning_teacher', 'learning/Class lists and grades': 'learning_teacher', 'learning/Easy for everyone': 'learning_teacher', 'learning/District tests': 'learning_cao', 'learning/Master courses': 'learning_cao', 'student_records/Fees and lunch': 'student_records_office', 'student_records/School events': 'student_records_principal',
   'hr/Hiring desk': 'hr_director', 'hr/Job descriptions': 'hr_director', 'hr/Contracts': 'hr_director', 'hr/Pay plans': 'hr_director', 'hr/Service records': 'hr_director', 'campus/My job': 'campus_teacher', 'campus/Staffing': 'campus_principal', 'business_office/Positions to fund': 'bo_ap_manager',
 };
 const U = 'ef000000-0000-0000-0000-000000000002', q = s => `'${s.replace(/'/g, "''")}'`;
@@ -35,6 +35,7 @@ one('business_office/Sealed bids', "'SOL-DEMO-4'");
 one('learning/Master courses', "class from master_courses where put_away_at is null order by created_at limit 1");
 one('learning/District tests', "id from district_tests where given_at is not null order by created_at limit 1");
 one('student_records/Attendance areas', "id from attendance_maps where status = 'What if' limit 1");
+one('learning/Class lists and grades', "class || ':' || period from grade_sends order by asked_at limit 1");
 one('learning/Easy for everyone', "id from classes where name like 'Reading, Grade 3%' limit 1");
 // The contractor's page, as the first person the demo district invited; nothing of the visit is kept
 const TABS = ['Contract', 'Pay applications', 'Questions', 'Submittals', 'Daily reports', 'Site items', 'Drawings', 'Subcontractors', 'Closeout'];

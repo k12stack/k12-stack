@@ -220,6 +220,13 @@ export async function staff({ page, base, ok, shot, calls, settled }) {
   await page.evaluate(a => { window.__answers = { ...window.__answers, shared_screen: a }; }, SCREENS['learning/Falling behind']);
   await go('falling-behind'); await page.waitForFunction(() => /How this list is made/.test(document.querySelector('main').textContent)); await shot('falling-behind-phone'); t = await page.textContent('main');
   ok(/Rivera, Mia/.test(t) && /missing/.test(t) && /not a prediction/.test(t) && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Falling behind says why in words, says how the list is made, and fits a phone');
+
+  // Class lists and grades (0690): what would go, what is left out, and the file kept on this computer
+  await page.evaluate(a => { window.__answers = { ...window.__answers, ...a }; }, { shared_screen: SCREENS['learning/Class lists and grades#'], grade_file: { allowed: true, name: 'grades-math-2026-12-24.csv', text: 'Student number,Average\r\nDEMO-1,88.5\r\n' } });
+  await go('class-lists-and-grades'); await page.waitForFunction(() => /What goes in the file/.test(document.querySelector('main').textContent)); await shot('class-lists-and-grades-phone'); t = await page.textContent('main');
+  ok(/Not connected in this demo/.test(t) && /no names/.test(t) && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Class lists and grades says what goes, that nothing is connected, and fits a phone');
+  const [kept] = await Promise.all([page.waitForEvent('download'), page.locator('main button', { hasText: 'Get the file' }).first().click()]);
+  ok(kept.suggestedFilename() === 'grades-math-2026-12-24.csv' && (await last(calls, 'grade_file')).p_part === 'grades', 'The file is saved on this computer under its own name');
   await page.setViewportSize({ width: 1360, height: 900 });
   await page.evaluate(a => { window.__answers = { ...window.__answers, ...a, shared_screen: undefined }; }, { grading_desk: C.grading_desk, student_work: C.student_work });
 

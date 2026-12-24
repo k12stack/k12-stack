@@ -1,5 +1,7 @@
 # Rostering, sign-in and the sync engine (Wave 1, Phase E)
 
+Class lists that load themselves each night, grades going back, and the ways students sign in came later: 0690, `docs/work-orders/2026-12-24-student-system-links.md`.
+
 Migration 0150; Edge Function `supabase/functions/oneroster-pull`. Work order ID-03 to ID-06.
 
 ## ID-03 Sign in with ClassLink and Clever

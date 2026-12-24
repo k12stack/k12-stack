@@ -1536,29 +1536,10 @@ It could not be turned on.	No se pudo activar.
 This browser's notification service is not one K12 Stack sends to.	K12 Stack no envía avisos por el servicio de este navegador.
 The browser did not give a complete subscription. Try again.	El navegador no dio todos los datos para los avisos. Se puede intentar de nuevo.
 Ten devices are already turned on. Turn one off first.	Ya hay diez aparatos activados. Primero hay que apagar uno.
-# A copy of a Google or Microsoft file for each student (0688)
-The file they work in	El archivo en el que trabaja
-Your group's copy	La copia de tu grupo
-Your copy	Tu copia
-Open your copy	Abrir tu copia
-Work in this file.	Trabaja en este archivo.
-It goes in with your work when you turn it in.	Se entrega con tu trabajo cuando lo entregues.
-Your group works in this file together.	Tu grupo trabaja junto en este archivo.
-It goes in with your work when one of you turns it in.	Se entrega con su trabajo cuando uno de ustedes lo entregue.
-It went in with your work.	Se entregó con tu trabajo.
-You can read it, and change it again if you take your work back or your teacher sends it back.	Puedes leerlo, y volver a cambiarlo si recuperas tu trabajo o si tu maestro te lo devuelve.
-You can read this file.	Puedes leer este archivo.
-It is closed for changes.	Ya no se puede cambiar.
-Your copy opens for changes again in a few minutes.	Podrás volver a cambiar tu copia en unos minutos.
-Your copy opens when the work opens.	Tu copia se abre cuando se abra el trabajo.
-Your copy isn't ready yet.	Tu copia todavía no está lista.
-Look again in a few minutes.	Vuelve a mirar en unos minutos.
-Your copy can't be shared with you yet.	Todavía no se puede compartir tu copia contigo.
-Tell your teacher.	Díselo a tu maestro.
-{x} works in a Google file of their own.	{x} trabaja en su propio archivo de Google.
-{x} works in a Microsoft file of their own.	{x} trabaja en su propio archivo de Microsoft.
-It opens in {x}'s school account.	Se abre en la cuenta escolar de {x}.
-Ask {x} to show it to you.	Pídale a {x} que se lo muestre.
+Your district's students sign in with {x} or {x2}. Sign out, then use that.	Los estudiantes de tu distrito inician sesión con {t} o {t2}. Cierra la sesión y usa eso.
+Your district's students sign in with {x}. Sign out, then use that.	Los estudiantes de tu distrito inician sesión con {t}. Cierra la sesión y usa eso.
+a code sent to your school email	un código enviado a tu correo de la escuela
+Continue with {x}	Continuar con {x}
 """#
 
     static let staff = #"""
@@ -2945,130 +2926,98 @@ Take nothing off for lateness, for {x} alone	No quitar nada por entrega tardía,
 Comment for {x}	Comentario para {x}
 {x}. It counts when the grade is for everyone.	{x}. Cuenta cuando la calificación es para todos.
 Kept on this phone. Not sent yet. It goes when there is a signal.	Guardado en este teléfono. Todavía no se ha enviado. Se envía cuando haya señal.
-# A copy of a Google or Microsoft file for each student (0688)
-A copy for each student	Una copia para cada estudiante
-A copy for each student: {x}	Una copia para cada estudiante: {x}
-Choose a Doc, a Sheet, Slides, or a Word, Excel or PowerPoint file.	Elige un documento, una hoja de cálculo, una presentación de Google, o un archivo de Word, Excel o PowerPoint.
-Each student this work is for gets a copy of their own, and a group shares one.	Cada estudiante de este trabajo recibe su propia copia, y un grupo comparte una.
-Only the students it is for and you can open it.	Solo pueden abrirla tú y los estudiantes a quienes les toca.
-The copies are kept in your own {x} drive, in one folder.	Las copias se guardan en tu propio espacio de {x}, en una carpeta.
-K12 Stack keeps only where each one is.	K12 Stack guarda solo dónde está cada una.
-They stay in your district's {x} when the class ends.	Se quedan en el {x} de tu distrito cuando termina la clase.
-Choose a file from {x}	Elegir un archivo de {x}
-Disconnect {x}	Desconectar {x}
-Disconnected	Desconectado
-Sign in to {x}	Iniciar sesión en {x}
-Looking in your files…	Buscando en tus archivos…
-Find a file by name	Buscar un archivo por nombre
-Find	Buscar
-Changed {d}	Cambiado {d}
-Use this one	Usar este
-Use {x}	Usar {x}
-No Word, Excel or PowerPoint file here by that name.	Aquí no hay un archivo de Word, Excel o PowerPoint con ese nombre.
-{n} of {n2} made	{n} de {n2} hechas
-All {n} made and shared	Las {n} están hechas y compartidas
-All {n} made.	Las {n} están hechas.
-{n} change[s] to who can open them still to do.	[Falta|Faltan] {n} [cambio|cambios] en quién puede abrirlas.
-Working…	Trabajando…
-Making copies is paused.	La creación de copias está en pausa.
-Copies that are there still open and close with the work.	Las copias que ya existen se siguen abriendo y cerrando con el trabajo.
-Students can open their copies once you post this work.	Los estudiantes pueden abrir sus copias cuando publiques este trabajo.
-Go on	Seguir
-Pause	Pausar
-Open the folder	Abrir la carpeta
-Open the copy	Abrir la copia
-You can close this.	Puedes cerrar esto.
-It goes on by itself, a few every five minutes.	Sigue solo, unas cuantas cada cinco minutos.
-Copy {n}	Copia {n}
-Not made yet	Todavía no está hecha
-Can work in it	Puede trabajar en ella
-Can still change it	Todavía puede cambiarla
-Can read it	Puede leerla
-Not shared yet	Todavía no está compartida
-Waiting to be shared	En espera de compartirse
-@Open copy {n}	Abrir la copia {n}
-The copies are in your own drive.	Las copias están en tu propio espacio.
-The copies are in {x}'s own drive.	Las copias están en el espacio de {x}.
-They stay there if you stop using them here.	Se quedan ahí si dejas de usarlas aquí.
-Stop using these copies	Dejar de usar estas copias
-Keep them	Conservarlas
-Students can no longer open their copies.	Los estudiantes ya no podrán abrir sus copias.
-The files stay in the drive they are in.	Los archivos se quedan donde están.
-You can choose another file afterwards.	Después puedes elegir otro archivo.
-Going on	Seguimos
-Stopped	Detenido
-You closed the sign-in, so nothing was changed.	Cerraste el inicio de sesión, así que no cambió nada.
-No file was chosen, so nothing was changed.	No se eligió ningún archivo, así que no cambió nada.
-The sign-in didn't finish.	El inicio de sesión no terminó.
-K12 Stack gives {x} each student's school email address, so the copy opens for that student alone, and a name for each file.	K12 Stack le da a {x} el correo escolar de cada estudiante, para que la copia se abra solo para ese estudiante, y un nombre para cada archivo.
-The name is your file's name and a number, never the student's name.	El nombre es el de tu archivo y un número, nunca el nombre del estudiante.
-The name holds the student's name, because district policy allows it.	El nombre incluye el del estudiante, porque la política del distrito lo permite.
-Not connected in this demo.	No está conectado en esta demostración.
-Your district has not connected {x}.	Tu distrito no ha conectado {x}.
-The System Architect turns it on.	El arquitecto del sistema lo activa.
-{x} is turned on, but its settings are not finished.	{x} está activado, pero su configuración no está terminada.
-The System Architect fills them in.	El arquitecto del sistema la completa.
-Ask the System Architect.	Pregúntale al arquitecto del sistema.
-Ask the System Architect to check them.	Pídele al arquitecto del sistema que la revise.
-District policy does not list {x} for class materials.	La política del distrito no incluye {x} para materiales de clase.
-District policy does not let K12 Stack give {x} a student's school email address.	La política del distrito no permite que K12 Stack le dé a {x} el correo escolar de un estudiante.
-A file can't be shared with one student without it.	Sin él no se puede compartir un archivo con un solo estudiante.
-A quiz is answered in K12 Stack, so there is nothing to copy.	Un cuestionario se responde en K12 Stack, así que no hay nada que copiar.
-This work isn't turned in online.	Este trabajo no se entrega en línea.
-Change how it is turned in first.	Cambia primero cómo se entrega.
-A course the office keeps has no students.	Un curso que lleva la oficina no tiene estudiantes.
-Each class's teacher makes the copies.	El maestro de cada clase hace las copias.
-Sign in to {x} again to go on.	Vuelve a iniciar sesión en {x} para seguir.
-Sign in to {x} again.	Vuelve a iniciar sesión en {x}.
-{x} has to sign in to {x2} again before anything there can change.	{x} tiene que volver a iniciar sesión en {x2} antes de que pueda cambiar algo ahí.
-{x} is turned off for the district now, so nothing there can be changed from here.	{x} está desactivado para el distrito, así que no se puede cambiar nada desde aquí.
-{x} is turned off for the district.	{x} está desactivado para el distrito.
-This student has no school email address in K12 Stack, so the file can't be shared with them.	Este estudiante no tiene correo escolar en K12 Stack, así que no se le puede compartir el archivo.
-{x} doesn't know this student's school email address.	{x} no reconoce el correo escolar de este estudiante.
-{x} didn't allow it.	{x} no lo permitió.
-Your district's own {x} settings may block sharing.	Puede que la configuración de {x} de tu distrito no permita compartir.
-Ask Technology.	Pregunta a Tecnología.
-{x} can't find the file.	{x} no encuentra el archivo.
-{x} can't find that file.	{x} no encuentra ese archivo.
-It may have been moved or deleted.	Puede que lo hayan movido o borrado.
-Your drive is full.	Tu espacio está lleno.
-Make room, then try again.	Haz espacio y vuelve a intentarlo.
-{x} asked us to slow down.	{x} nos pidió ir más despacio.
-{x} didn't answer.	{x} no respondió.
-{x} didn't finish.	{x} no terminó.
-{x} didn't accept the district's settings.	{x} no aceptó la configuración del distrito.
-{x} doesn't let you copy that file.	{x} no te deja copiar ese archivo.
-It is tried again by itself.	Se vuelve a intentar solo.
-That sign-in has run out.	Ese inicio de sesión ya venció.
-Start again.	Empieza de nuevo.
-Use your school Google account, the one that ends in {x}.	Usa tu cuenta escolar de Google, la que termina en {x}.
-Your K12 Stack record has no school email address, so your Google account can't be checked.	Tu registro en K12 Stack no tiene correo escolar, así que no se puede comprobar tu cuenta de Google.
-This work has no copies.	Este trabajo no tiene copias.
-This work already has copies, of {x}.	Este trabajo ya tiene copias, de {x}.
-Stop using those first.	Primero deja de usar esas.
-Nobody has this work yet, so there is nobody to make a copy for.	Todavía nadie tiene este trabajo, así que no hay para quién hacer copias.
-A student has turned in their copy, so the copies stay.	Un estudiante ya entregó su copia, así que las copias se quedan.
-Only the class's teachers make copies for it.	Solo los maestros de la clase hacen copias para ella.
-Only the class's teachers change its copies.	Solo los maestros de la clase cambian sus copias.
-The copy isn't made yet.	La copia todavía no está hecha.
-{x} can work in this file now.	{x} ya puede trabajar en este archivo.
-{x} can read this file and can't change it.	{x} puede leer este archivo y no puede cambiarlo.
-{x} could change it until {d}, after turning it in.	{x} pudo cambiarlo hasta {d}, después de entregarlo.
-{x} can't open it yet.	{x} todavía no puede abrirlo.
-It is shared when the work opens.	Se comparte cuando se abra el trabajo.
-{x} can still change this file.	{x} todavía puede cambiar este archivo.
-Turning that off has not worked yet.	Quitarle ese permiso todavía no ha funcionado.
-{x} can read this file and can't change it yet.	{x} puede leer este archivo y todavía no puede cambiarlo.
-It is being opened again.	Se está abriendo de nuevo.
-It isn't shared with {x} yet.	Todavía no está compartido con {x}.
-That is being done.	Se está haciendo.
-The file is in {x}'s own drive.	El archivo está en el espacio de {x}.
-Ask them to share it with you.	Pídele que lo comparta contigo.
-It is in {x}'s drive, so it opens for you once they share the folder with you.	Está en el espacio de {x}, así que se abre para ti cuando comparta la carpeta contigo.
-You are signed in.	Tienes la sesión iniciada.
-Choose Google or Microsoft.	Elige Google o Microsoft.
-Try again in a minute.	Vuelve a intentarlo en un minuto.
-Choose the work first.	Primero elige el trabajo.
-Choose a file.	Elige un archivo.
+# Class lists and grades (0690)
+Class lists and grades	Listas de clases y calificaciones
+Class lists from the student system, and grades back to it.	Listas de clases del sistema de estudiantes, y calificaciones de regreso.
+Not connected in this demo. The preview and the file work on made-up data.	No está conectado en esta demostración. La vista previa y el archivo funcionan con datos inventados.
+Not connected in this demo. The file still works, on made-up grades.	No está conectado en esta demostración. El archivo sí funciona, con calificaciones inventadas.
+None of your classes has this period.	Ninguna de tus clases tiene este periodo.
+No grading period has started yet.	Todavía no empieza ningún periodo de calificaciones.
+There is nothing to do here.	Aquí no hay nada que hacer.
+Open a class to see every average before it goes.	Abre una clase para ver cada promedio antes de que salga.
+{n} of {n2} have an average.	{n} de {n2} tienen promedio.
+No averages yet	Todavía sin promedios
+No averages yet.	Todavía sin promedios.
+Not sent	Sin enviar
+{n} not sent	{n} sin enviar
+{n} changed since sent	{n} cambiaron desde que se enviaron
+Changed since	Cambiaron desde entonces
+In the file	En el archivo
+Not taken	No aceptada
+No grade yet	Todavía sin calificación
+No grade now	Ahora sin calificación
+Send grades	Enviar calificaciones
+Send all again	Enviar todo otra vez
+Send all my classes	Enviar todas mis clases
+Make the file	Hacer el archivo
+Make the file for all my classes	Hacer el archivo de todas mis clases
+Make the files with every average of all your classes?	¿Hacer los archivos con todos los promedios de todas tus clases?
+Send the new and changed averages of all your classes to {x}?	¿Enviar a {x} los promedios nuevos y los que cambiaron de todas tus clases?
+Send {n} average[s] to {x}? Each goes with the student's number and no name.	¿Enviar {n} promedio[s] a {x}? Cada uno va con el número del estudiante y sin nombre.
+Send {n} average[s] to {x}? Each goes with the student's number and no name. Work not graded or not released is left out.	¿Enviar {n} promedio[s] a {x}? Cada uno va con el número del estudiante y sin nombre. No se incluye el trabajo sin calificar ni el que no se ha publicado.
+Work not graded or not released is left out.	No se incluye el trabajo sin calificar ni el que no se ha publicado.
+Send every average again, also the ones {x} already took?	¿Enviar otra vez todos los promedios, también los que {x} ya aceptó?
+On its way now.	En camino.
+On its way: {n} average[s].	En camino: {n} promedio[s].
+Nothing new to send.	No hay nada nuevo que enviar.
+There is nothing new to send.	No hay nada nuevo que enviar.
+There is nothing new to send for {x}.	No hay nada nuevo que enviar de {x}.
+The file is ready below.	El archivo está listo abajo.
+The file is ready.	El archivo está listo.
+Sent to the campus office to look over first.	Se envió a la oficina del plantel para que lo revise primero.
+What would be sent	Lo que se enviaría
+What goes in the file	Lo que va en el archivo
+No one is in this class today.	Hoy no hay nadie en esta clase.
+From {n} piece[s] of work.	De {n} trabajo[s].
+No graded work that counts in this period.	No hay trabajo calificado que cuente en este periodo.
+{n} not released yet, so left out.	{n} sin publicar todavía, así que no se [incluye|incluyen].
+{n} waiting to be graded, so left out.	{n} sin calificar todavía, así que no se [incluye|incluyen].
+It was {n} when sent.	Era {n} cuando se envió.
+Fix it in {x}.	Corrígelo en {x}.
+Not matched to anyone in {x}, so this one can't go.	No corresponde a nadie en {x}, así que no se puede enviar.
+The average families see for the work due in this period, by the same rules: late points, lowest scores left out and letters.	El promedio que ven las familias por el trabajo de este periodo, con las mismas reglas: puntos por entrega tardía, calificaciones más bajas que no cuentan y letras.
+Work with no score never counts as a zero.	El trabajo sin calificación nunca cuenta como cero.
+Your district counts missing work as 0. Work turned in and not graded never counts.	Tu distrito cuenta como 0 el trabajo que falta. Lo entregado y sin calificar nunca cuenta.
+Your district also sends each score that counts, with the title and points.	Tu distrito también envía cada calificación que cuenta, con el título y los puntos.
+The file has student numbers and no names.	El archivo tiene números de estudiante y ningún nombre.
+Sent with the student system's own id for each student, never a name or an email.	Se envía con la clave que el sistema de estudiantes da a cada uno, nunca con un nombre ni un correo.
+The file for the student system	El archivo para el sistema de estudiantes
+The averages	Los promedios
+Student number, class, grading period and average. Most student systems can load this.	Número de estudiante, clase, periodo y promedio. La mayoría de los sistemas de estudiantes pueden cargarlo.
+Each score	Cada calificación
+Every score that counts, with its title and points.	Cada calificación que cuenta, con su título y sus puntos.
+The averages, in OneRoster's own form. It goes with the three files below.	Los promedios, en el formato de OneRoster. Va con los tres archivos de abajo.
+What each average is for.	De qué es cada promedio.
+One category for them.	Una categoría para ellos.
+Says which files are in the set.	Dice qué archivos hay en el conjunto.
+Get the file	Obtener el archivo
+Made {d}.	Hecho el {d}.
+It holds student numbers and grades. Load it, then delete it. Each time someone gets it is logged.	Contiene números de estudiante y calificaciones. Cárgalo y después bórralo. Queda registrado cada vez que alguien lo obtiene.
+Earlier	Antes
+No file yet.	Todavía no hay archivo.
+Nothing has been sent for this period.	No se ha enviado nada de este periodo.
+{n} average[s] for a file.	{n} promedio[s] para un archivo.
+{n} average[s] for {x}.	{n} promedio[s] para {x}.
+{n} of {n2} taken by {x}.	{x} aceptó {n} de {n2}.
+From {x}.	De {x}.
+Approved by {x}.	Aprobado por {x}.
+Sent back by {x}.	Devuelto por {x}.
+Waiting for the office	Esperando a la oficina
+Turned down	Devuelto
+Sent in part	Enviado en parte
+File ready	Archivo listo
+File made	Archivo hecho
+A newer one took its place.	Uno más nuevo tomó su lugar.
+A grade changed since you opened this. Look again, then send.	Una calificación cambió desde que abriste esto. Míralo otra vez y luego envía.
+Only the class's teachers send its grades.	Solo los maestros de la clase envían sus calificaciones.
+The student system took {n} of {n2}.	El sistema de estudiantes aceptó {n} de {n2}.
+The student system did not take it.	El sistema de estudiantes no la aceptó.
+The student system refused it. The period may be closed, or the grade locked.	El sistema de estudiantes la rechazó. Puede que el periodo esté cerrado o la calificación bloqueada.
+The student system does not know this student, class or period.	El sistema de estudiantes no reconoce a este estudiante, la clase o el periodo.
+It never got there. Send it again.	Nunca llegó. Envíala otra vez.
+No longer in this class, so not sent.	Ya no está en esta clase, así que no se envió.
+Sending grades to the student system is turned off.	El envío de calificaciones al sistema de estudiantes está apagado.
+The System Architect hasn't turned this connection on.	El arquitecto del sistema no ha activado esta conexión.
+District policy doesn't list this connection (ai.connectors). Unlisted connectors are blocked.	La política del distrito no incluye esta conexión (ai.connectors). Las que no están en la lista se bloquean.
 """#
 }

@@ -8622,6 +8622,16 @@
         }
       }
     },
+    "Sign in with %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciar sesión con %@"
+          }
+        }
+      }
+    },
     "Sign-in did not finish. Try again.": {
       "localizations": {
         "es": {

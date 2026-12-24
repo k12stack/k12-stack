@@ -1115,6 +1115,16 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case grade_work_later
     case add_work_comment_later
     case save_class_notices
+    // Class lists from the district's student system, and grades back to it (0690)
+    case ask_class_lists
+    case decide_class_lists
+    case match_in_student_system
+    case try_sample_class_lists
+    case send_grades
+    case decide_grade_send
+    case grade_file
+    case save_student_system
+    case save_student_sign_in
     // Whether a teacher's drafting help is on, and why it isn't (0687)
     case teacher_draft_ready
     case my_quiz
@@ -1403,6 +1413,8 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case public_board_screen
     case public_districts
     case public_portals
+    // The ways a district's students sign in, asked before anyone has (0690)
+    case public_student_sign_in
     case acknowledge_hold
     case add_grievance_file
     case add_hold_custodians
@@ -1450,7 +1462,7 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case link_trustee_account
 
     /// The few functions a person may read with no sign-in: a district's public pages.
-    public var isPublic: Bool { [.public_board_screen, .public_districts, .public_portals].contains(self) }
+    public var isPublic: Bool { [.public_board_screen, .public_districts, .public_portals, .public_student_sign_in].contains(self) }
 }
 
 /// The one way the assistant reaches the server. The app's own client implements it; tests use a pretend one.

@@ -101,6 +101,14 @@ private struct GCPaperPreview: ViewModifier {
         try PaperPDF.data(written.html()).write(to: made, options: [.atomic, .completeFileProtection])
         return made
     }
+    if action.kind == .savefile {
+        guard let written = GovernanceScreens.Action.written(reply) else { throw GovernanceScreens.Problem("K12 Stack did not send the file.") }
+        let place = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
+        let made = place.appendingPathComponent(written.name)
+        try Data(written.words.utf8).write(to: made, options: [.atomic, .completeFileProtection])
+        return made
+    }
     guard let file = StoredFile(reply), let ext = file.ext else {
         throw GovernanceScreens.Problem("K12 Stack did not say where that paper is.")
     }

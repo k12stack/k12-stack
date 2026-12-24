@@ -1562,4 +1562,8 @@ Tell your teacher.	Díselo a tu maestro.
 {x} works in a Microsoft file of their own.	{x} trabaja en su propio archivo de Microsoft.
 It opens in {x}'s school account.	Se abre en la cuenta escolar de {x}.
 Ask {x} to show it to you.	Pídale a {x} que se lo muestre.
+Your district's students sign in with {x} or {x2}. Sign out, then use that.	Los estudiantes de tu distrito inician sesión con {t} o {t2}. Cierra la sesión y usa eso.
+Your district's students sign in with {x}. Sign out, then use that.	Los estudiantes de tu distrito inician sesión con {t}. Cierra la sesión y usa eso.
+a code sent to your school email	un código enviado a tu correo de la escuela
+Continue with {x}	Continuar con {x}
 `;

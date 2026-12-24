@@ -246,6 +246,8 @@ export const PUSH_HOST_SUFFIXES = ['.push.services.mozilla.com', '.push.apple.co
 //   district_system the district's own system of record that it connected (its SIS or Ed-Fi, its Microsoft 365
 //                   tenant): reads and searches of data the district already keeps there. Not filtered: a search for
 //                   a record has to name it. Founder's call to confirm (see docs/security.md, "Outbound gate").
+//                   One thing is written there: averages going back to it (oneroster-pull/links.js, 0690), as ids and
+//                   numbers with no name, once the Architect, district policy and Student Records allow it.
 //   credentials     a sign-in token or a public key set from a service the district connected (no district data sent)
 //   own_app         K12 Stack's own web address (APP_URL), read only
 // None of them may reach a private network address unless it is the district's declared internal server or

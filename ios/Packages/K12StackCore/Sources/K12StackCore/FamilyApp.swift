@@ -336,6 +336,37 @@ public enum FamilyApp {
         return .object(["p_attempt": .string(attempt), "p_answers": .object(out)])
     }
 
+    /// One way a district's students sign in (0690): Google, Clever, or the district's own service by the district's name for it.
+    public struct SignInWay: Sendable, Equatable, Identifiable {
+        public var id: String
+        public var label: String
+        public var provider: String
+
+        public init(id: String, label: String, provider: String) {
+            self.id = id
+            self.label = label
+            self.provider = provider
+        }
+    }
+
+    /// The ways the district lists for its students (public_student_sign_in), or nil when it lists none and every way that is on works.
+    public static func signInWays(_ json: JSONValue) -> [SignInWay]? {
+        guard json["on"]?.bool == true else { return nil }
+        return (json["ways"]?.array ?? []).compactMap { way in
+            guard let id = way["id"]?.string, let label = way["label"]?.string, let provider = way["provider"]?.string else { return nil }
+            return SignInWay(id: id, label: label, provider: provider)
+        }
+    }
+
+    /// The buttons to show. Google and Microsoft also have to be on where the district's server signs people in; a code by email is a form
+    /// of its own, not a button.
+    public static func signInButtons(_ ways: [SignInWay]?, serverHas: Set<String>) -> [SignInWay] {
+        let all = ways ?? [SignInWay(id: "google", label: "Google", provider: "google"), SignInWay(id: "azure", label: "Microsoft", provider: "azure")]
+        return all.filter { $0.id != "email" && ($0.provider.hasPrefix("custom:") || serverHas.contains($0.provider)) }
+    }
+
+    public static func signInByEmail(_ ways: [SignInWay]?) -> Bool { ways?.contains { $0.id == "email" } ?? true }
+
     /// "4:05".
     public static func clock(_ seconds: Int) -> String { "\(max(0, seconds) / 60):" + String(format: "%02d", max(0, seconds) % 60) }
 }

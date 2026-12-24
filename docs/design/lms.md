@@ -95,6 +95,7 @@ Every table is under the legal-hold guard.
 8. **Group work and Falling behind (built, 0684 and 0685):** groups that share one piece of work, one grade for the group or a different one for a student; and one screen of students who may need a hand, with reasons in words and no score. See `docs/work-orders/2026-12-24-groups-and-falling-behind.md`.
 8. **Class work without a signal, class notices and AI drafts (built, 0686 and 0687):** work kept on the phone and turned in when the signal is back, grading that waits the same way, one quiet notice for students, families and teachers, and first drafts with AI for teachers only. See `docs/work-orders/2026-12-24-class-work-without-a-signal.md`.
 8. **A copy of a Google or Microsoft file for each student (built and switched off, 0688):** a copy in the teacher's own drive for each student or group, shared with them alone, closed when the work is turned in and opened when it comes back. Each district uses its own registration, and policy must list `student_email`. See `docs/work-orders/2026-12-24-google-and-microsoft-copies.md`.
+8. **Links to the district's student system (built, switched off, 0690):** class lists read each night with a first look and a stop, averages sent back by class and period over OneRoster or in a file, and the district's own ways for students to sign in. See `docs/work-orders/2026-12-24-student-system-links.md`.
 
 ## Connections: the rules
 

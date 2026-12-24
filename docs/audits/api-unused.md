@@ -8,7 +8,7 @@ meant for district tools that aren't built yet. Functions starting with `_` here
 row-level-security policies call, which must stay executable by signed-in users (0088); `orgs.test.sql` checks that. **The owner reviews this list**; a later migration revokes the ones
 confirmed unused. Each still passes its own authority check, so being on this list is not by itself a hole.
 
-536 functions:
+546 functions:
 
 - `_campus_learning`
 - `_enrolled`
@@ -63,6 +63,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `approve_message_version`
 - `approve_pay_plan`
 - `arrival_notices`
+- `ask_class_lists`
 - `asset_by_code`
 - `assign_grievance`
 - `assign_legal_review`
@@ -141,7 +142,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `control_account`
 - `copy_pay_plan`
 - `core_admin`
-- `core_app_screen`
 - `count_homes_into_blocks`
 - `court_orders_due_for_review`
 - `create_district_test`
@@ -153,14 +153,17 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `current_renter_org`
 - `current_school_year`
 - `current_student_id`
+- `decide_class_lists`
 - `decide_closeout_item`
 - `decide_district_grievance`
 - `decide_forecast_version`
+- `decide_grade_send`
 - `decide_position`
 - `delegate_authority`
 - `demo_mode`
 - `dept_head`
 - `dept_staff`
+- `disconnect_provider`
 - `disposed_file_access`
 - `disposition_certificate`
 - `disposition_gates`
@@ -208,6 +211,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `fund_position`
 - `give_district_test`
 - `governance_transcription_gate`
+- `grade_file`
 - `grade_work_later`
 - `grading_to_take`
 - `grant_cost_lines`
@@ -274,6 +278,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `mark_key_date`
 - `match_bank_lines`
 - `match_bid_firm`
+- `match_in_student_system`
 - `module_staff`
 - `move_bid_deadline`
 - `my_answers`
@@ -451,9 +456,12 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `save_standard`
 - `save_student`
 - `save_student_family`
+- `save_student_sign_in`
+- `save_student_system`
 - `save_sub_payment`
 - `save_unit_cost`
 - `send_contracts`
+- `send_grades`
 - `send_grievance_back`
 - `send_master_changes`
 - `send_registration`
@@ -508,6 +516,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `step_aside_from_grievance`
 - `stop_following`
 - `student_campus_scope`
+- `student_system_state`
 - `submit_pay_plan`
 - `take_back_district_test`
 - `take_back_position_request`
@@ -524,6 +533,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `tr_my_run_stops`
 - `tr_scenario_place_rider`
 - `trustee_file_access`
+- `try_sample_class_lists`
 - `unlink_asset_record`
 - `upload_court_order`
 - `ups_eval`

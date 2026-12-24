@@ -6,6 +6,10 @@
 //           applies it from the screen (apply_roster_pull). Nothing is written to rosters here.
 //   POST /oneroster-pull/scheduled  (the database or a scheduler, x-k12-kick header) -> for every connection whose
 //        schedule is due, pulls it and stages a scheduled run; sync_auto_apply() decides whether it applies itself.
+//   POST /oneroster-pull/links      (the database or a scheduler, x-k12-kick header) -> the link to a student system the
+//        district keeps elsewhere (0690): reads the class lists that are due and puts back the averages that wait. The
+//        database decides what is due, what a list may change and what may leave; this only carries it.
+//   POST /oneroster-pull/student-system-keys (signed in, System Architect) {client_id, client_secret} -> kept encrypted
 // Deploy with verify_jwt = false; each route checks its caller itself.
 //
 // Secrets: TOKEN_ENCRYPTION_KEY (32 random bytes, base64; the same one Canva uses), KICK_SECRET (required for
@@ -15,11 +19,13 @@ import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { encrypt, decrypt } from '../canva/canva.js';
 import { kickAllowed } from '../_shared/kick.js';
 import { tokenRequest, pullOneRoster, pullEdFi, mapRows } from './roster.js';
+import { runLinks } from './links.js';
 import { outboundFetch, gated } from '../_shared/outbound.js';
 
 const env = (k: string) => Deno.env.get(k) ?? '';
 
-// The district's own SIS or Ed-Fi server: only reads leave here, and nothing from K12 Stack's records is sent.
+// The district's own SIS or Ed-Fi server. The pulls only read. /links also puts back averages, as ids and numbers with no
+// name (links.js), when the Architect, district policy and Student Records all allow it (0690, grades_start).
 const district = gated({ purpose: 'district_system', allowPrivate: env('K12_DISTRICT_SERVER') === 'true' });
 const origin = env('ALLOWED_ORIGIN');
 const cors = { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': 'authorization, content-type, apikey, x-client-info',
@@ -51,11 +57,23 @@ async function pullFor(org: string, domain: string) {
   return { conn, rows: mapRows(rows, maps ?? []) };
 }
 
+const call = async (name: string, args: Record<string, unknown>) => {
+  const { data, error } = await service.rpc(name, args);
+  if (error) throw new Error(`The database refused ${name}.`);
+  return data;
+};
+const linked = (url: string, init: RequestInit, purpose: string) => outboundFetch(url, init, { purpose, allowPrivate: env('K12_DISTRICT_SERVER') === 'true' });
+
 Deno.serve(async (req) => {
   const path = new URL(req.url).pathname.replace(/^.*?\/oneroster-pull/, '');
   if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
   if (req.method !== 'POST') return reply(405, { error: 'POST only' });
   try {
+    if (path === '/links') {
+      if (!env('KICK_SECRET') || !kickAllowed(req.headers, env('KICK_SECRET'))) return reply(403, { error: 'Not allowed' });
+      const done = await runLinks({ rpc: call, fetchFn: linked, open: async (sealed: string) => JSON.parse(await decrypt(sealed, env('TOKEN_ENCRYPTION_KEY'))) });
+      return reply(200, { done });
+    }
     if (path === '/scheduled') {
       if (!env('KICK_SECRET') || !kickAllowed(req.headers, env('KICK_SECRET'))) return reply(403, { error: 'Not allowed' });
       // The service role reads past the district wall here only to find what is due; each run is staged inside its own district.
@@ -93,6 +111,16 @@ Deno.serve(async (req) => {
       await service.rpc('oauth_tokens_put', { p_org: me.org, p_person: c.owner, p_provider: c.credential,
         p_access_enc: await encrypt(JSON.stringify([client_id, client_secret]), env('TOKEN_ENCRYPTION_KEY')), p_refresh_enc: null, p_expires_at: null });
       return reply(200, { allowed: true });
+    }
+
+    if (path === '/student-system-keys') {
+      const id = String(body.client_id ?? '').trim(), secret = String(body.client_secret ?? '').trim();
+      if (!id || !secret || id.length > 500 || secret.length > 2000) return reply(400, { error: 'The id and the secret are both needed.' });
+      if (!env('TOKEN_ENCRYPTION_KEY')) return reply(503, { error: 'This server has no encryption key yet, so nothing was saved.' });
+      const { data: may } = await sb.rpc('student_system_may_key');
+      if (!may?.allowed) return reply(403, { error: may?.reason ?? 'Not allowed' });
+      const kept = await call('student_system_keys_put', { p_org: may.org, p_person: may.person, p_enc: await encrypt(JSON.stringify([id, secret]), env('TOKEN_ENCRYPTION_KEY')) });
+      return kept?.allowed ? reply(200, { allowed: true }) : reply(403, { error: 'Not saved.' });
     }
 
     if (path === '/rosters') {

@@ -58,9 +58,10 @@ function signInBox(why) {
     <form id="otp" class="otp" novalidate><label>Email<input type="email" name="email" autocomplete="email" required placeholder="you@example.com"></label>
       <button class="big" type="submit">Email me a sign-in code</button></form></div>`;
 }
-function wireSignIn(again) {
+function wireSignIn(again, ways = null) {
   const box = document.querySelector('.signin-box .providers');
-  if (box) providerButtons().then(h => { box.innerHTML = h; wireProviders(box, () => later.set('k12.after', location.hash)); });
+  if (ways && !ways.some(w => w.id === 'email')) document.querySelectorAll('.signin-box .or, #otp').forEach(x => x.remove());   // the district's students don't use codes
+  if (box) providerButtons(ways).then(h => { box.innerHTML = h; wireProviders(box, () => later.set('k12.after', location.hash)); });
   const f = $('#otp');
   if (!f) return;
   let email = '';
@@ -663,7 +664,8 @@ async function studentPortal(d, inner, id) {
   if (!s) {
     shell(d, `<section class="hero"><div class="eyebrow">${esc(d.district)}</div><h1>Students</h1>
       <p>Your to-do list across every class, turning in work, and your grades.</p>${signInBox('Sign in with your school account.')}</section>`);
-    return wireSignIn(() => studentPortal(d, inner, id));
+    const w = await rpc('public_student_sign_in', { p_district: d.slug }).catch(() => null);
+    return wireSignIn(() => studentPortal(d, inner, id), w?.on ? w.ways : null);
   }
   if (!visitor) try { await rpc('link_student_account', { p_district: d.slug }); } catch { /* shown below */ }
   const tabs = inner ? null : await (await import('./portal-family.js')).studentTabs({ d, s, shell, visitor: !!visitor });

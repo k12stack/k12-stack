@@ -1510,4 +1510,97 @@ Choose Google or Microsoft.	Elige Google o Microsoft.
 Try again in a minute.	Vuelve a intentarlo en un minuto.
 Choose the work first.	Primero elige el trabajo.
 Choose a file.	Elige un archivo.
+# Class lists and grades (0690)
+Class lists and grades	Listas de clases y calificaciones
+Class lists from the student system, and grades back to it.	Listas de clases del sistema de estudiantes, y calificaciones de regreso.
+Not connected in this demo. The preview and the file work on made-up data.	No está conectado en esta demostración. La vista previa y el archivo funcionan con datos inventados.
+Not connected in this demo. The file still works, on made-up grades.	No está conectado en esta demostración. El archivo sí funciona, con calificaciones inventadas.
+None of your classes has this period.	Ninguna de tus clases tiene este periodo.
+No grading period has started yet.	Todavía no empieza ningún periodo de calificaciones.
+There is nothing to do here.	Aquí no hay nada que hacer.
+Open a class to see every average before it goes.	Abre una clase para ver cada promedio antes de que salga.
+{n} of {n2} have an average.	{n} de {n2} tienen promedio.
+No averages yet	Todavía sin promedios
+No averages yet.	Todavía sin promedios.
+Not sent	Sin enviar
+{n} not sent	{n} sin enviar
+{n} changed since sent	{n} cambiaron desde que se enviaron
+Changed since	Cambiaron desde entonces
+In the file	En el archivo
+Not taken	No aceptada
+No grade yet	Todavía sin calificación
+No grade now	Ahora sin calificación
+Send grades	Enviar calificaciones
+Send all again	Enviar todo otra vez
+Send all my classes	Enviar todas mis clases
+Make the file	Hacer el archivo
+Make the file for all my classes	Hacer el archivo de todas mis clases
+Make the files with every average of all your classes?	¿Hacer los archivos con todos los promedios de todas tus clases?
+Send the new and changed averages of all your classes to {x}?	¿Enviar a {x} los promedios nuevos y los que cambiaron de todas tus clases?
+Send {n} average[s] to {x}? Each goes with the student's number and no name.	¿Enviar {n} promedio[s] a {x}? Cada uno va con el número del estudiante y sin nombre.
+Send {n} average[s] to {x}? Each goes with the student's number and no name. Work not graded or not released is left out.	¿Enviar {n} promedio[s] a {x}? Cada uno va con el número del estudiante y sin nombre. No se incluye el trabajo sin calificar ni el que no se ha publicado.
+Work not graded or not released is left out.	No se incluye el trabajo sin calificar ni el que no se ha publicado.
+Send every average again, also the ones {x} already took?	¿Enviar otra vez todos los promedios, también los que {x} ya aceptó?
+On its way now.	En camino.
+On its way: {n} average[s].	En camino: {n} promedio[s].
+Nothing new to send.	No hay nada nuevo que enviar.
+There is nothing new to send.	No hay nada nuevo que enviar.
+There is nothing new to send for {x}.	No hay nada nuevo que enviar de {x}.
+The file is ready below.	El archivo está listo abajo.
+The file is ready.	El archivo está listo.
+Sent to the campus office to look over first.	Se envió a la oficina del plantel para que lo revise primero.
+What would be sent	Lo que se enviaría
+What goes in the file	Lo que va en el archivo
+No one is in this class today.	Hoy no hay nadie en esta clase.
+From {n} piece[s] of work.	De {n} trabajo[s].
+No graded work that counts in this period.	No hay trabajo calificado que cuente en este periodo.
+{n} not released yet, so left out.	{n} sin publicar todavía, así que no se [incluye|incluyen].
+{n} waiting to be graded, so left out.	{n} sin calificar todavía, así que no se [incluye|incluyen].
+It was {n} when sent.	Era {n} cuando se envió.
+Fix it in {x}.	Corrígelo en {x}.
+Not matched to anyone in {x}, so this one can't go.	No corresponde a nadie en {x}, así que no se puede enviar.
+The average families see for the work due in this period, by the same rules: late points, lowest scores left out and letters.	El promedio que ven las familias por el trabajo de este periodo, con las mismas reglas: puntos por entrega tardía, calificaciones más bajas que no cuentan y letras.
+Work with no score never counts as a zero.	El trabajo sin calificación nunca cuenta como cero.
+Your district counts missing work as 0. Work turned in and not graded never counts.	Tu distrito cuenta como 0 el trabajo que falta. Lo entregado y sin calificar nunca cuenta.
+Your district also sends each score that counts, with the title and points.	Tu distrito también envía cada calificación que cuenta, con el título y los puntos.
+The file has student numbers and no names.	El archivo tiene números de estudiante y ningún nombre.
+Sent with the student system's own id for each student, never a name or an email.	Se envía con la clave que el sistema de estudiantes da a cada uno, nunca con un nombre ni un correo.
+The file for the student system	El archivo para el sistema de estudiantes
+The averages	Los promedios
+Student number, class, grading period and average. Most student systems can load this.	Número de estudiante, clase, periodo y promedio. La mayoría de los sistemas de estudiantes pueden cargarlo.
+Each score	Cada calificación
+Every score that counts, with its title and points.	Cada calificación que cuenta, con su título y sus puntos.
+The averages, in OneRoster's own form. It goes with the three files below.	Los promedios, en el formato de OneRoster. Va con los tres archivos de abajo.
+What each average is for.	De qué es cada promedio.
+One category for them.	Una categoría para ellos.
+Says which files are in the set.	Dice qué archivos hay en el conjunto.
+Get the file	Obtener el archivo
+Made {d}.	Hecho el {d}.
+It holds student numbers and grades. Load it, then delete it. Each time someone gets it is logged.	Contiene números de estudiante y calificaciones. Cárgalo y después bórralo. Queda registrado cada vez que alguien lo obtiene.
+Earlier	Antes
+No file yet.	Todavía no hay archivo.
+Nothing has been sent for this period.	No se ha enviado nada de este periodo.
+{n} average[s] for a file.	{n} promedio[s] para un archivo.
+{n} average[s] for {x}.	{n} promedio[s] para {x}.
+{n} of {n2} taken by {x}.	{x} aceptó {n} de {n2}.
+From {x}.	De {x}.
+Approved by {x}.	Aprobado por {x}.
+Sent back by {x}.	Devuelto por {x}.
+Waiting for the office	Esperando a la oficina
+Turned down	Devuelto
+Sent in part	Enviado en parte
+File ready	Archivo listo
+File made	Archivo hecho
+A newer one took its place.	Uno más nuevo tomó su lugar.
+A grade changed since you opened this. Look again, then send.	Una calificación cambió desde que abriste esto. Míralo otra vez y luego envía.
+Only the class's teachers send its grades.	Solo los maestros de la clase envían sus calificaciones.
+The student system took {n} of {n2}.	El sistema de estudiantes aceptó {n} de {n2}.
+The student system did not take it.	El sistema de estudiantes no la aceptó.
+The student system refused it. The period may be closed, or the grade locked.	El sistema de estudiantes la rechazó. Puede que el periodo esté cerrado o la calificación bloqueada.
+The student system does not know this student, class or period.	El sistema de estudiantes no reconoce a este estudiante, la clase o el periodo.
+It never got there. Send it again.	Nunca llegó. Envíala otra vez.
+No longer in this class, so not sent.	Ya no está en esta clase, así que no se envió.
+Sending grades to the student system is turned off.	El envío de calificaciones al sistema de estudiantes está apagado.
+The System Architect hasn't turned this connection on.	El arquitecto del sistema no ha activado esta conexión.
+District policy doesn't list this connection (ai.connectors). Unlisted connectors are blocked.	La política del distrito no incluye esta conexión (ai.connectors). Las que no están en la lista se bloquean.
 `;

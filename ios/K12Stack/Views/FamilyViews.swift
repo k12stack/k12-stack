@@ -251,8 +251,18 @@ struct FamilySignInView: View {
     @State private var working = false
     @State private var problem: String?
 
-    private var providers: [(id: String, label: LocalizedStringKey)] {
-        [(id: "google", label: "Sign in with Google"), (id: "azure", label: "Sign in with Microsoft")].filter { model.providers.contains($0.id) }
+    /// What the chosen district lists for its students; nil when it lists nothing. Parents aren't held to it.
+    @State private var ways: [FamilyApp.SignInWay]?
+
+    private var listed: [FamilyApp.SignInWay]? { kind == .student ? ways : nil }
+    private var buttons: [FamilyApp.SignInWay] { FamilyApp.signInButtons(listed, serverHas: model.providers) }
+
+    private func label(_ way: FamilyApp.SignInWay) -> LocalizedStringKey {
+        switch way.id {
+        case "google": "Sign in with Google"
+        case "azure": "Sign in with Microsoft"
+        default: "Sign in with \(way.label)"
+        }
     }
 
     var body: some View {
@@ -281,17 +291,19 @@ struct FamilySignInView: View {
                     Section { Label(schoolWords(problem), systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) }
                 }
                 if !chosen.isEmpty {
-                    if !providers.isEmpty {
+                    if !buttons.isEmpty {
                         Section {
-                            ForEach(providers, id: \.id) { provider in
-                                Button(provider.label) { Task { await signIn(provider.id) } }.disabled(working)
+                            ForEach(buttons) { way in
+                                Button(label(way)) { Task { await signIn(way.provider) } }.disabled(working)
                             }
                             if working { ProgressView() }
                         }
                     }
-                    EmailCodeSection(why: kind == .family ? String(localized: "We'll email you a code. There is no password.")
-                                     : String(localized: "Or we'll send a code to your school email. There is no password.")) {
-                        problem = await model.joinDistrict(chosen, as: kind)
+                    if FamilyApp.signInByEmail(listed) {
+                        EmailCodeSection(why: kind == .family ? String(localized: "We'll email you a code. There is no password.")
+                                         : String(localized: "Or we'll send a code to your school email. There is no password.")) {
+                            problem = await model.joinDistrict(chosen, as: kind)
+                        }
                     }
                 }
             }
@@ -300,6 +312,16 @@ struct FamilySignInView: View {
         .navigationTitle("Students and families")
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
+        .task(id: chosen) { await loadWays() }
+    }
+
+    /// If the district's answer doesn't come, the usual ways are offered and the server still decides.
+    private func loadWays() async {
+        ways = nil
+        guard !chosen.isEmpty else { return }
+        let reply = try? await Backend.shared.publicPage(.public_student_sign_in, .object(["p_district": .string(chosen)]))
+        guard !Task.isCancelled, let reply else { return }
+        ways = FamilyApp.signInWays(reply)
     }
 
     private func load() async {
