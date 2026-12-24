@@ -16,9 +16,9 @@ export async function formsCard(box, { rpc, esc, day, pill, toast }) {
       <div class="full grid2" data-rest>${questions(f.sections, esc, `f${i}`)}</div>
       ${f.private ? '<p class="full small muted">Some of these questions are private. Your answers are stored locked, and each time someone opens them it is recorded.</p>' : ''}
       <div class="full formactions"><button class="primary">Send</button></div></form>`;
-  box.innerHTML = `<section class="card famcard"><div class="cardhead"><h2>Forms to read and answer</h2></div>${forms.map((f, i) => `<div class="gradeclass"><h3>${esc(f.title)} <span class="small muted">for ${esc(f.student_name)}</span> ${said(f)}</h3>
-      <p class="small muted">From ${esc(f.unit)}${f.closes_on ? `. Answer by ${esc(day(f.closes_on))}` : ''}${f.last ? `. You answered ${esc(day(f.last.at))}` : ''}</p>${f.last?.status === 'Sent back' && f.last.note ? `<p class="small">${esc(f.last.note)}</p>` : ''}
-      ${f.open ? `<details><summary>${word(f)}<span class="tsr"> ${esc(f.title)} for ${esc(f.student_name)}</span></summary>${f.intro ? `<p>${esc(f.intro).replace(/\n/g, '<br>')}</p>` : ''}${form(f, i)}</details>`
+  box.innerHTML = `<section class="card famcard"><div class="cardhead"><h2>Forms to read and answer</h2></div>${forms.map((f, i) => `<div class="gradeclass"><h3><span data-own>${esc(f.title)}</span> <span class="small muted" data-line>for ${esc(f.student_name)}</span> ${said(f)}</h3>
+      <p class="small muted">From <span data-own>${esc(f.unit)}</span>${f.closes_on ? `. Answer by ${esc(day(f.closes_on))}` : ''}${f.last ? `. You answered ${esc(day(f.last.at))}` : ''}</p>${f.last?.status === 'Sent back' && f.last.note ? `<p class="small" data-own>${esc(f.last.note)}</p>` : ''}
+      ${f.open ? `<details><summary>${word(f)}<span class="tsr" data-own> ${esc(f.title)}, ${esc(f.student_name)}</span></summary>${f.intro ? `<p data-own>${esc(f.intro).replace(/\n/g, '<br>')}</p>` : ''}${form(f, i)}</details>`
         : f.consent && f.last?.says ? `<p><button class="ghost" data-back="${i}">Take back your yes</button></p>` : '<p class="small muted">This form is closed.</p>'}</div>`).join('')}
     <p class="small muted">Your answer is a record, not a signature. If you change your mind, answer again. The school keeps both, with the dates.</p></section>`;
   const send = async (f, answers, says, b) => {

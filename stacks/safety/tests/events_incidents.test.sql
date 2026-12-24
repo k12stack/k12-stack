@@ -11,7 +11,7 @@ select t_ok((select bool_and(not has_table_privilege('authenticated', c.oid, 'se
             'A screen never reads an event, incident, notice or reunification table');
 select t_ok(not exists (select 1 from information_schema.columns where table_name = 'ss_incidents' and column_name ~ 'student'),
             'An incident names no student');
-select t_ok(not exists (select 1 from pg_proc where prokind = 'f' and pg_get_functiondef(oid) ~ 'ss_notices|ss_incidents|ss_reunification' and pg_get_functiondef(oid) ~* '\mnotify\('),
+select t_ok(not exists (select 1 from pg_proc where prokind = 'f' and pg_get_functiondef(oid) ~ '(^|[^a-z])(ss_notices|ss_incidents|ss_reunification)' and pg_get_functiondef(oid) ~* '\mnotify\('),
             'Nothing about an incident, a notice or a reunification sends anyone a message itself');
 select t_ok((select not default_on and consumer = 'safety' and not ('address' = any (fields)) from sis_shares where key = 'safety.reunification'),
             'The reunification share is off until the district turns it on, and carries no address');

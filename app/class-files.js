@@ -26,10 +26,17 @@ export async function fileAddress(f, save = false) {
   return data.signedUrl;
 }
 
+// What the teacher wrote about a picture, a recording or a page (0682): read by everyone, and by a screen reader right after the file's name
+const says = f => !f.words ? '' : f.words.length > 200 ? `<details class="fwords"><summary>What it says</summary><p data-own>${esc(f.words)}</p></details>` : `<p class="fwords small" data-own>${esc(f.words)}</p>`;
 export const fileList = (files, { remove = false } = {}) => (files || []).length ? `<ul class="cfiles">${files.map(f => `<li><button type="button" class="linkbtn" data-file="${esc(f.id)}">${esc(f.name)}</button>
-  <span class="small muted">${ICON[f.ext] || esc(f.ext || '')} · ${size(f.bytes)}</span>${remove ? ` <button type="button" class="linkbtn small" data-nofile="${esc(f.id)}" aria-label="Remove ${esc(f.name)}">Remove</button>` : ''}</li>`).join('')}</ul>` : '';
+  <span class="small muted">${ICON[f.ext] || esc(f.ext || '')} · ${size(f.bytes)}</span>${remove ? ` <button type="button" class="linkbtn small" data-nofile="${esc(f.id)}" aria-label="Remove ${esc(f.name)}">Remove</button>` : ''}${says(f)}</li>`).join('')}</ul>` : '';
 export const linkList = (links, { remove = false } = {}) => (links || []).length ? `<ul class="cfiles">${links.map((l, i) => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label || l.url)}</a>
-  <span class="small muted">Link</span>${remove ? ` <button type="button" class="linkbtn small" data-nolink="${i}" aria-label="Remove ${esc(l.label || l.url)}">Remove</button>` : ''}</li>`).join('')}</ul>` : '';
+  <span class="small muted">${l.captions ? 'Video, with captions' : 'Link'}</span>${l.play && !remove ? ` <button type="button" class="ghost sm" data-play="${esc(l.play)}" aria-label="Play here: ${esc(l.label || l.url)}">Play here</button><span class="small muted">It plays from ${esc(l.from || 'another site')}.</span>` : ''}${remove ? ` <button type="button" class="linkbtn small" data-nolink="${i}" aria-label="Remove ${esc(l.label || l.url)}">Remove</button>` : ''}</li>`).join('')}</ul>` : '';
+
+// A video from a service the district switched on (0695). Nothing is asked of that service until someone presses Play.
+const PLAYERS = /^https:\/\/(www\.youtube-nocookie\.com\/embed\/|player\.vimeo\.com\/video\/)[\w-]+(\?dnt=1)?$/;
+if (typeof document !== 'undefined') document.addEventListener('click', e => { const b = e.target.closest?.('[data-play]'); if (!b || !PLAYERS.test(b.dataset.play)) return;
+  const f = document.createElement('iframe'); f.className = 'cvideo'; f.src = b.dataset.play; f.title = b.getAttribute('aria-label').replace(/^[^:]*: /, ''); f.allow = 'fullscreen; encrypted-media; picture-in-picture'; f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin'; b.closest('li').append(f); b.remove(); f.focus(); });
 
 /** Open a file in a new tab. The tab opens first, because a browser only allows one on the click itself. */
 export async function openFile(f) {
@@ -43,6 +50,7 @@ export const bindFiles = (root, files) => root.querySelectorAll('[data-file]').f
  *  keeps { files, links }. onChange runs after each change. */
 export function gather(box, start, where, { links = true, onChange = () => {}, note = '' } = {}) {
   const got = { files: [...(start.files || [])], links: [...(start.links || [])], busy: 0 };
+  const changed = () => { onChange(got); box.dispatchEvent(new CustomEvent('gathered', { bubbles: true })); };   // easy-check.js listens
   const draw = () => {
     box.innerHTML = `${fileList(got.files, { remove: true })}${linkList(got.links, { remove: true })}
       <div class="gatherbar"><label class="btn ghost filebtn">Add files or photos<input type="file" multiple accept="${TAKES}"></label>
@@ -52,15 +60,15 @@ export function gather(box, start, where, { links = true, onChange = () => {}, n
     box.querySelector('input[type=file]').addEventListener('change', async e => {
       const picked = [...e.target.files]; got.busy++; draw();
       for (const f of picked) { try { const x = await storeFile(f, where); if (!got.files.some(y => y.id === x.id)) got.files.push(x); } catch (err) { toast(`${f.name}: ${err.message}`, 'bad'); } }
-      got.busy--; draw(); onChange(got);
+      got.busy--; draw(); changed();
     });
-    box.querySelectorAll('[data-nofile]').forEach(b => b.addEventListener('click', () => { got.files = got.files.filter(f => f.id !== b.dataset.nofile); draw(); onChange(got); }));
-    box.querySelectorAll('[data-nolink]').forEach(b => b.addEventListener('click', () => { got.links.splice(+b.dataset.nolink, 1); draw(); onChange(got); }));
+    box.querySelectorAll('[data-nofile]').forEach(b => b.addEventListener('click', () => { got.files = got.files.filter(f => f.id !== b.dataset.nofile); draw(); changed(); }));
+    box.querySelectorAll('[data-nolink]').forEach(b => b.addEventListener('click', () => { got.links.splice(+b.dataset.nolink, 1); draw(); changed(); }));
     const add = box.querySelector('.linkadd');
     box.querySelector('[data-addlink]')?.addEventListener('click', () => { add.hidden = !add.hidden; if (!add.hidden) add.querySelector('input').focus(); });
     const go = () => { const [u, t] = add.querySelectorAll('input'), url = u.value.trim();
       if (!/^https:\/\/[a-z0-9.-]+\.[a-z0-9-]+(:\d+)?([/?#]\S*)?$/i.test(url)) return toast('A link starts with https:// and has no spaces.', 'bad');
-      got.links.push({ url, label: t.value.trim() || url.replace(/^https:\/\//, '').slice(0, 60) }); draw(); onChange(got); };
+      got.links.push({ url, label: t.value.trim() || url.replace(/^https:\/\//, '').slice(0, 60) }); draw(); changed(); };
     box.querySelector('[data-linkgo]')?.addEventListener('click', go);
     add?.querySelectorAll('input').forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } }));
   };
@@ -75,7 +83,7 @@ export async function showPages(box, f, each = () => {}) {
   try {
     const u = await fileAddress(f);
     if (isPicture(f)) {
-      box.innerHTML = `<div class="pageframe" data-page="1"><img alt="${esc(f.name)}" src="${esc(u)}"></div>`;
+      box.innerHTML = `<div class="pageframe" data-page="1"><img alt="${f.decorative ? '' : esc(f.words || f.name)}" src="${esc(u)}"></div>`;
       const img = box.querySelector('img'); await new Promise(done => { img.onload = img.onerror = done; if (img.complete) done(); });
       return each(box.firstElementChild, 1);
     }

@@ -45,7 +45,7 @@ struct LEIntro: View {
     let text: String
 
     var body: some View {
-        Section { Text(text).font(.footnote).foregroundStyle(.secondary) }
+        Section { Text(staffWords(text)).font(.footnote).foregroundStyle(.secondary) }
     }
 }
 
@@ -54,7 +54,7 @@ struct LEClosed: View {
     let text: String
 
     var body: some View {
-        Section { Text(text).foregroundStyle(.secondary) }
+        Section { Text(staffWords(text)).foregroundStyle(.secondary) }
     }
 }
 
@@ -370,6 +370,8 @@ private struct LEAssignmentView: View {
     let assignmentID: String
     let title: String
     @State private var who: CLWho?
+    @State private var groups: CLGroups?
+    @State private var copies: CLCopies?
     @State private var turn = 0
 
     var body: some View {
@@ -386,6 +388,8 @@ private struct LEAssignmentView: View {
                 if g.isTeacher {
                     Section {
                         Button("Who gets it") { who = CLWho(id: a.id, title: a.title, classID: classID) }
+                        if !a.isQuiz { Button("Groups") { groups = CLGroups(id: a.id, title: a.title) } }
+                        if !a.isQuiz, a.submissionType == "online" { Button("A copy for each student") { copies = CLCopies(id: a.id, title: a.title) } }
                         if a.isDraft { Button("Post to students") { ask(SafetyAction(LearningScreens.publishForm(a))) } }
                         if !a.released { Button("Release grades to students and families") { ask(SafetyAction(LearningScreens.releaseForm(a))) } }
                     }
@@ -405,7 +409,7 @@ private struct LEAssignmentView: View {
                 } header: {
                     Text("Students")
                 } footer: {
-                    Text(g.isTeacher ? "Tap a student to grade. \(LearningScreens.neverZero)" : "Read-only and logged.")
+                    Text(g.isTeacher ? "Tap a student to grade. \(a.groupWork ? "A score given here is for that student alone. Grade the whole group in Grade work. " : "")\(LearningScreens.neverZero)" : "Read-only and logged.")
                 }
             }
         }
@@ -414,6 +418,17 @@ private struct LEAssignmentView: View {
             NavigationStack {
                 CLWhoView(assignment: w.id, title: w.title, classID: w.classID) { _ in
                     who = nil
+                    turn += 1
+                }
+            }
+        }
+        .sheet(item: $copies) { c in
+            NavigationStack { CLCopiesView(assignment: c.id, title: c.title) }
+        }
+        .sheet(item: $groups) { g in
+            NavigationStack {
+                CLGroupsView(assignment: g.id, title: g.title) { _ in
+                    groups = nil
                     turn += 1
                 }
             }
@@ -1043,11 +1058,13 @@ struct LearningToolsBoth: Sendable {
 
 struct LearningClassToolsView: View {
     @State private var pick = ""
+    /// Goes up when a tool's window closes, to read what was picked in it.
+    @State private var turn = 0
     @State private var classes: [LearningScreens.ClassCard] = []
 
     var body: some View {
         LENoticeGate(title: "Class tools") {
-            SafetyPage("Class tools", key: pick, closed: "You don't teach a class yet.", load: { try await load() }, top: {
+            SafetyPage("Class tools", key: "\(pick)/\(turn)", closed: "You don't teach a class yet.", load: { try await load() }, top: {
                 LEClassPicker(classes: classes, pick: $pick)
             }) { both, ask in
                 let t = both.tools
@@ -1055,14 +1072,36 @@ struct LearningClassToolsView: View {
                     LEClosed(text: t.reason ?? "Class tools are for the class's teachers.")
                 } else {
                     LEIntro(text: t.purpose)
-                    if !t.available.isEmpty {
-                        Section { Button("Add a tool") { ask(SafetyAction(LearningScreens.addToolForm(t, classID: both.classID))) } }
+                    if let off = t.off { Section { Label(staffWords(off), systemImage: "info.circle").foregroundStyle(.secondary) } }
+                    Section {
+                        if !t.available.isEmpty { Button(staffWords("Add a tool")) { ask(SafetyAction(LearningScreens.addToolForm(t, classID: both.classID))) } }
+                        ForEach(t.pickers) { tool in
+                            OutsideButton(label: "Pick something in \(tool.name)", call: .lti_begin_pick, args: .object(["p_class": .string(both.classID), "p_tool": .string(tool.id)])) { turn += 1 }
+                        }
+                        NavigationLink(staffWords("Approved tools, and ask for one")) {
+                            GovernanceScreenView(stack: "learning", screen: "Outside tools", title: staffWords("Outside tools"))
+                        }
+                    }
+                    if !t.picks.isEmpty {
+                        Section(staffWords("Picked, and waiting for you")) {
+                            ForEach(t.picks) { p in
+                                VStack(alignment: .leading, spacing: 4) {
+                                    LERow(title: p.title, detail: p.detailWords)
+                                    HStack {
+                                        Button(staffWords("Put it in the class")) { ask(SafetyAction(LearningScreens.placePickForm(p, units: t.units))) }
+                                        Button(staffWords("Leave it out")) { ask(SafetyAction(LearningScreens.dropPickForm(p))) }
+                                    }
+                                    .buttonStyle(.borderless)
+                                }
+                            }
+                        }
                     }
                     if !t.pending.isEmpty {
                         Section {
                             ForEach(t.pending) { p in
                                 LERow(title: p.student, detail: [p.link, p.scoreWords].filter { !$0.isEmpty }.joined(separator: " · "),
-                                      more: [p.gradebookWords, p.comment ?? ""].filter { !$0.isEmpty }.joined(separator: "\n"))
+                                      more: [p.gradebookWords, p.comment ?? "", p.look.map { staffWords($0) } ?? ""].filter { !$0.isEmpty }.joined(separator: "\n"))
+                                if p.look != nil { Button(staffWords("Accept this one")) { ask(SafetyAction(LearningScreens.scoreForm(p))) }.buttonStyle(.borderless) }
                             }
                             HStack {
                                 Button("Accept all") { ask(SafetyAction(LearningScreens.scoresForm(t, accept: true))) }
@@ -1072,16 +1111,16 @@ struct LearningClassToolsView: View {
                         } header: {
                             Text("Scores waiting for you (\(t.pending.count))")
                         } footer: {
-                            Text("Scores never enter the gradebook until you accept them.")
+                            Text("Scores never enter the gradebook until you accept them. One that goes above the points, isn't final or replaces a grade is taken on its own.")
                         }
                     }
                     Section("Tools in this class") {
                         if t.links.isEmpty { Text("No tools in this class yet.").foregroundStyle(.secondary) }
                         ForEach(t.links) { l in
                             VStack(alignment: .leading, spacing: 4) {
-                                LERow(title: l.title, detail: l.detailWords)
+                                LERow(title: l.title, detail: l.detailWords, more: l.why.map { staffWords($0) } ?? "")
                                 HStack {
-                                    LEToolOpenButton(link: l)
+                                    if l.why == nil { OutsideButton(label: "Open", call: .lti_begin_launch, args: .object(["p_link": .string(l.id)])) }
                                     Button("Remove") { ask(SafetyAction(LearningScreens.removeToolForm(l))) }
                                 }
                                 .buttonStyle(.borderless)
@@ -1100,46 +1139,6 @@ struct LearningClassToolsView: View {
         if !classes.contains(where: { $0.id == pick }) { pick = first.id }
         let tools = LearningScreens.ClassTools(json: try await leCall(.class_tools, .object(["p_class": .string(pick)])))
         return LearningToolsBoth(classID: pick, tools: tools)
-    }
-}
-
-/// Opens a tool as its teacher: K12 Stack starts the launch (lti_begin_launch) and the tool's own page opens in the
-/// browser, because the tool is outside K12 Stack.
-private struct LEToolOpenButton: View {
-    let link: LearningScreens.ToolLink
-    @Environment(\.openURL) private var openURL
-    @State private var working = false
-    @State private var problem: String?
-
-    var body: some View {
-        Button {
-            Task { await open() }
-        } label: {
-            if working { ProgressView() } else { Text("Open") }
-        }
-        .disabled(working)
-        .alert("The tool didn't open", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(problem ?? "")
-        }
-    }
-
-    private func open() async {
-        working = true
-        defer { working = false }
-        do {
-            let reply = try await leCall(.lti_begin_launch, .object(["p_link": .string(link.id)]))
-            if let refused = LearningScreens.refusal(reply) {
-                problem = refused
-            } else if let address = LearningScreens.launchAddress(reply) {
-                openURL(address)
-            } else {
-                problem = "The tool's address isn't a secure web address, so the phone won't open it. Ask the System Architect to check the tool."
-            }
-        } catch {
-            problem = Assistant.message(error)
-        }
     }
 }
 
@@ -1264,7 +1263,7 @@ struct LearningConnectionsView: View {
     var body: some View {
         SafetyPage("Connections", closed: "Sign in to see what your district has connected.", load: { () async throws -> LearningScreens.Connections? in
             LearningScreens.Connections(json: try await leCall(.my_connections))
-        }) { r, _ in
+        }) { r, ask in
             if !r.allowed {
                 LEClosed(text: r.reason ?? "Sign in to see what your district has connected.")
             } else {
@@ -1272,6 +1271,7 @@ struct LearningConnectionsView: View {
                 Section {
                     ForEach(r.connections) { c in
                         LERow(title: c.name, detail: c.statusWords, more: c.what, tone: c.open ? "ok" : "")
+                        if c.signedIn { Button("Disconnect") { ask(SafetyAction(LearningScreens.disconnectForm(c))) } }
                     }
                 }
                 if r.claudeOpen {

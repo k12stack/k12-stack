@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>K12 Stack · Outside tool</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="/app/styles.css">
+<script src="/app/config.js"></script>
+</head>
+<body class="launch">
+<!-- Where a launch of an outside tool passes through the browser (supabase/functions/lti). It knows nobody and keeps nothing. -->
+<main class="consent card" id="c"><p class="loading" role="status">Opening the tool…</p></main>
+<script type="module" src="/app/lti-launch.js"></script>
+</body>
+</html>

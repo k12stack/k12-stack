@@ -105,11 +105,16 @@ export async function pickFile(provider, conn, paste = false) {
   try { return provider === 'google_files' ? await pickGoogle(conn.config) : await pickMicrosoft(conn.config); }
   catch (e) { toast(`${e.message} You can paste a share link instead.`, 'bad'); return null; }
 }
-/** Starts an LTI launch: the tool's login opens in a new tab with the platform's parameters (OIDC third-party login, by GET). */
+/** The address a press opened: a tool's own sign-in with the platform's parameters (OIDC third-party login, by GET), or a live class. */
+export function launchAddress(r) {
+  const u = new URL(r.url || r.login_url);
+  if (u.protocol !== 'https:') throw new Error('That isn\'t a secure address, so it was not opened.');
+  if (!r.url) for (const [k, v] of Object.entries(r.params || {})) if (v) u.searchParams.set(k, v);
+  return u.toString();
+}
+/** Opens it in a new tab that can't reach back into this one. (Asking window.open for "noopener" answers nothing even when it worked.) */
 export function openTool(r) {
-  const u = new URL(r.login_url);
-  for (const [k, v] of Object.entries(r.params || {})) if (v) u.searchParams.set(k, v);
-  const w = window.open(u.toString(), '_blank', 'noopener');
-  if (!w) toast('Allow pop-ups to open the tool.', 'bad');
+  const w = window.open(launchAddress(r), '_blank');
+  if (w) w.opener = null; else toast('Allow pop-ups to open the tool.', 'bad');
 }
 export const linkList = links => (links || []).map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label || l.name || 'Open')}</a>${l.provider ? ` <span class="small muted">${esc(PROVIDERS[l.provider] || '')}</span>` : ''}`).join(' · ');

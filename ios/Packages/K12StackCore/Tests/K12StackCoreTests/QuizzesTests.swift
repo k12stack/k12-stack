@@ -25,6 +25,7 @@ final class QuizzesTests: XCTestCase {
      {"id": "q7", "kind": "blank", "files": [{"id": "f1", "ext": "png", "name": "Pie.png", "path": "x/p.png", "bytes": 100}], "answer": [["denominator", "bottom number"], ["3"]], "points": 1,
       "prompt": "The [[1]] of 1/3 is [[2]].", "feedback": "", "standards": [], "partial": true, "exact_case": true},
      {"id": "q8", "kind": "essay", "files": [], "answer": null, "points": 2, "prompt": "Tell how you know.", "feedback": "Look for equal parts.", "standards": []},
+     {"id": "q10", "kind": "passage", "files": [], "answer": null, "points": 0, "prompt": "Rain fell all night.", "feedback": "", "standards": []},
      {"id": "q9", "draw": {"bank": "b1", "title": "Fractions", "count": 2, "points": 1}}]
     """#
 
@@ -117,6 +118,33 @@ final class QuizzesTests: XCTestCase {
         XCTAssertEqual(Quizzes.wrongWords("631"), "631")
     }
 
+    func testSomethingToReadHasNoNumber() throws {
+        let read = try question(#"{"id": "p", "kind": "passage", "points": 0, "prompt": "Rain fell all night."}"#)
+        let one = try question(#"{"id": "a", "kind": "true_false", "points": 1, "prompt": "It rained."}"#)
+        let two = try question(#"{"id": "b", "kind": "essay", "points": 2, "prompt": "Say why."}"#)
+        XCTAssertEqual([1, 2, 4].map { Quizzes.number([read, one, two, read, one], at: $0) }, [1, 2, 3])
+        XCTAssertEqual(FamilyApp.unanswered([read, one, two], ["a": .bool(true)]), [2], "Nothing to answer in what is read")
+        XCTAssertFalse(Quizzes.Kind.forBanks.contains(.passage))
+        let draft = Quizzes.Draft(kind: .passage, id: "q1")
+        XCTAssertEqual(draft.worth.questions, 0)
+        XCTAssertEqual(LearningScreens.number(draft.asked["points"]), 0)
+    }
+
+    // MARK: The district's tests
+
+    func testAClassCopyOfADistrictTestSaysWhyItIsLocked() throws {
+        let copy = try XCTUnwrap(Quizzes.DistrictTie(json: json(#"{"role": "copy", "reason": "Written by Curriculum and Instruction.", "released": false}"#)))
+        XCTAssertEqual(copy.copyWords, "Written by Curriculum and Instruction. You see results now. Students see them when Curriculum and Instruction releases them.")
+        XCTAssertNil(copy.testWords, "The office's words are not the teacher's")
+        let test = try XCTUnwrap(Quizzes.DistrictTie(json: json(#"{"role": "test", "classes": 3}"#)))
+        XCTAssertNil(test.copyWords)
+        XCTAssertEqual(test.classes, 3)
+        XCTAssertNil(Quizzes.DistrictTie(json: json("null")), "An ordinary quiz has no tie")
+        XCTAssertNil(Quizzes.DistrictTie(json: json(#"{"role": "something new"}"#)))
+        XCTAssertNil(Quizzes.Editor(json: editorAnswer).district)
+        XCTAssertEqual(Quizzes.Editor(classID: "m3", master: true).district?.role, .master)
+    }
+
     // MARK: Writing a quiz
 
     private var editorAnswer: JSONValue {
@@ -131,7 +159,7 @@ final class QuizzesTests: XCTestCase {
         let e = Quizzes.Editor(json: editorAnswer)
         XCTAssertEqual(e.sumWords, "10 questions, 18 points")
         XCTAssertNotNil(e.begunWords)
-        XCTAssertEqual(e.newQuestionID, "q10")
+        XCTAssertEqual(e.newQuestionID, "q11")
         XCTAssertEqual(e.saveArgs(post: true), json(#"""
         {"p_class": "m3", "p_title": "Fractions check", "p_items": \#(items), "p_instructions": "Take your time.", "p_category": "Assessments", "p_points": null, "p_due_date": null,
          "p_publish": true, "p_id": "z1",
@@ -220,10 +248,10 @@ final class QuizzesTests: XCTestCase {
     }
 
     func testQuestionsSentFromAQuizToABankLeaveTheQuizBehind() throws {
-        let args = Quizzes.saveQuestionsArgs(bank: "b1", [try draft("q7"), try draft("q9")], fromQuiz: true)
+        let args = Quizzes.saveQuestionsArgs(bank: "b1", [try draft("q7"), try draft("q9"), try draft("q10")], fromQuiz: true)
         XCTAssertEqual(args["p_bank"]?.string, "b1")
         let sent = args["p_questions"]?.array ?? []
-        XCTAssertEqual(sent.count, 1, "A draw from a bank is not a question")
+        XCTAssertEqual(sent.count, 1, "A draw from a bank is not a question, and something to read stays with its quiz")
         XCTAssertNil(sent.first?["id"])
         XCTAssertNil(sent.first?["files"])
         XCTAssertEqual(sent.first?["prompt"]?.string, "The [[1]] of 1/3 is [[2]].")

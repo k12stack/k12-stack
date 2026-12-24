@@ -59,6 +59,16 @@ struct SignInView: View {
                     }
                     Section {
                         NavigationLink {
+                            PictureClassView(device: nil, language: model.language)
+                                .navigationBarTitleDisplayMode(.inline)
+                        } label: {
+                            Label("Class badge", systemImage: "person.crop.square.badge.camera")
+                        }
+                    } footer: {
+                        Text("For young children whose teacher gave them a badge. No email and no password.")
+                    }
+                    Section {
+                        NavigationLink {
                             PortalHomeView()
                         } label: {
                             Label("Board policies, grievances and trustees", systemImage: "building.columns")

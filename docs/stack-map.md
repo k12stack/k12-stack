@@ -150,6 +150,7 @@ For each department a chief owns, the workspace shows:
 | `learning.materials.certified` | Teaching and Learning (C&I) | The annual TEKS certification is on record (TEC §31.1011) |
 | `core.connection.changed` | Core (System Architect) | A connection was turned on or off; screens show what is open |
 | `learning.roster.imported` | Teaching and Learning (OneRoster import) | Classes and rosters loaded from the SIS, with problems listed |
+| `learning.grades.sent` | Teaching and Learning (the link to a student system) | Averages for one class and period reached the district's own student system: how many it took and refused, no names |
 | `core.lti.deletion_requested` | Core (Architect or C&I) | The tool's maker has 60 days unless the contract says otherwise (TEC §32.156) |
 | `student.family.welcomed` | Student Records (campus office) | Welcome emails go out to verified families who haven't registered |
 | `student.family.registered` | Student Records (family portal) | The parent's portal account is linked; messaging can reach them there |

@@ -3,14 +3,14 @@
 import { $, esc, rpc, sel, toast, bind } from './ui.js';
 import { providerButtons, wireProviders } from './signin.js';
 import { OPERATIONS } from './stacks.js';
-import { logo, themeBtn } from './brand.js';
+import { logo, themeBtn, langBtn } from './brand.js';
 import { CFO_SAYS, cfoNote } from './setup.js';
 
 export async function startPage({ state, account, bindAccount, later, open, COMMUNITY }) {
   document.body.className = 'launch';
   let me = {}; try { me = await rpc('whoami'); } catch (e) { if (e.kind === 'busy') throw e; /* signed out */ }
   state.me = me;
-  const shell = inner => `<div class="launch-wrap"><header class="lnav"><a class="logo" href="#/">${logo()}</a>${themeBtn}<span class="lnav-r">${account(me)}</span></header>${inner}
+  const shell = inner => `<div class="launch-wrap"><header class="lnav"><a class="logo" href="#/">${logo()}</a>${langBtn()}${themeBtn}<span class="lnav-r">${account(me)}</span></header>${inner}
     <footer class="lfoot"><a href="https://k12stack.org/terms" target="_blank" rel="noopener">Terms of Service</a> · <a href="https://k12stack.org/privacy" target="_blank" rel="noopener">Privacy Policy</a> · <a href="#/">Back to the demo</a></footer></div>`;
   // The website says the same thing (k12stack.org, "Want to plant it first?"). Change both together.
   const paused = `<p class="notice" id="signup-paused">New district sign-ups are paused. We're looking for a small number of districts to pilot K12 Stack once it's ready for real data. <a href="${COMMUNITY}" target="_blank" rel="noopener">Tell us how your district works</a>.</p>`;
@@ -20,7 +20,8 @@ export async function startPage({ state, account, bindAccount, later, open, COMM
       : `<div class="eyebrow">Sign in</div><h1>Sign in to your district.</h1>
       <p>For people whose district is already set up here.</p>`}
       <div class="signin-box">${await providerButtons()}
-        <p class="small">By continuing you agree to the <a href="https://k12stack.org/terms" target="_blank" rel="noopener">Terms of Service</a> and <a href="https://k12stack.org/privacy" target="_blank" rel="noopener">Privacy Policy</a>. The pilot is for operations data; don't load student records.</p></div>${open ? '' : paused}</section>`);
+        <p class="small">By continuing you agree to the <a href="https://k12stack.org/terms" target="_blank" rel="noopener">Terms of Service</a> and <a href="https://k12stack.org/privacy" target="_blank" rel="noopener">Privacy Policy</a>. The pilot is for operations data; don't load student records.</p>
+        <p><a href="/class"><b>Class badge or picture</b></a><br><span class="small">For young children whose teacher gave them a badge. No email and no password.</span></p></div>${open ? '' : paused}</section>`);
     bindAccount();
     wireProviders($('#app'), () => later.set('k12.after', '#/start'));
     return;

@@ -13,6 +13,11 @@ struct StudentWorkView: View {
     @State private var problem: String?
     @State private var note: String?
     @State private var working = false
+    /// Goes up when the work is read again on purpose, so the boxes start from what is there now.
+    @State private var turn = 0
+    /// When what is shown is the copy kept on this phone, because there is no signal (0686).
+    @State private var keptAt: Date?
+    @State private var kept = SchoolStore.shared
 
     var body: some View {
         if mine?.work.assignment.isQuiz == true {
@@ -20,12 +25,15 @@ struct StudentWorkView: View {
         } else {
             List {
                 GlassRows {
-                    if let note { Section { Label(note, systemImage: "checkmark.circle.fill").foregroundStyle(Color.green) } }
-                    if let problem { Section { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) } }
+                    if let note { Section { Label(schoolWords(note), systemImage: "checkmark.circle.fill").foregroundStyle(Color.green) } }
+                    if let problem { Section { Label(schoolWords(problem), systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) } }
+                    if let keptAt {
+                        Section { Label("No signal. This is what your phone kept \(keptAt.formatted(date: .abbreviated, time: .shortened)).", systemImage: "wifi.slash").foregroundStyle(Color.orange) }
+                    }
                     if let mine, mine.work.allowed {
                         content(mine)
                     } else if let mine {
-                        LEClosed(text: mine.work.reason ?? "This assignment isn't open to you.")
+                        LEClosed(text: schoolWords(mine.work.reason ?? "This assignment isn't open to you."))
                     } else if problem == nil {
                         Section { ProgressView("Loading") }
                     }
@@ -33,7 +41,7 @@ struct StudentWorkView: View {
             }
             .glassList()
             .privacySensitive()
-            .navigationTitle(mine?.work.assignment.title ?? "Work")
+            .navigationTitle(mine?.work.assignment.title ?? schoolWords("Work"))
             .navigationBarTitleDisplayMode(.inline)
             .task { if mine == nil { await load() } }
             .refreshable { await load() }
@@ -43,13 +51,16 @@ struct StudentWorkView: View {
     @ViewBuilder private func content(_ m: FamilyApp.MyWork) -> some View {
         let w = m.work, a = w.assignment
         Section {
-            LERow(title: Classroom.stateWords(w.state), detail: a.headerWords, tone: Classroom.stateTone(w.state))
-            if let back = w.returnedNote, m.canTurnIn { LERow(title: "Your teacher sent this back", detail: back, tone: "warn") }
+            LERow(title: schoolWords(Classroom.stateWords(w.state)), detail: schoolWords(a.headerWords), tone: Classroom.stateTone(w.state))
+            if let back = w.returnedNote, m.canTurnIn { LERow(title: String(localized: "Your teacher sent this back"), detail: back, tone: "warn") }
         }
+        if let group = w.group { StudentGroupSection(group: group, submitted: w.work.submittedAt != nil && w.state != "draft") }
         Section("What to do") {
-            if a.instructions == nil { Text("No written instructions.").foregroundStyle(.secondary) } else { CLRichText(text: a.instructions) }
+            if a.instructions == nil { Text("No written instructions.").foregroundStyle(.secondary) } else { AloudRichText(text: a.instructions) }
             CLFiles(files: a.files, links: a.links)
         }
+        if let copy = w.copy { StudentCopySection(copy: copy) }
+        if !m.doors.isEmpty { Section("Outside K12 Stack") { OutsideDoors(doors: m.doors) } }
         if !a.rubric.isEmpty {
             Section("How it is scored") {
                 ForEach(a.rubric) { row in
@@ -67,9 +78,12 @@ struct StudentWorkView: View {
         }
         if let grade = m.gradeWords {
             Section("Grade") {
-                Text(grade).font(.headline)
-                ForEach(m.gradeNotes, id: \.self) { Text($0).font(.footnote).foregroundStyle(.secondary) }
-                if let feedback = w.feedback { Text(feedback) }
+                Text(schoolWords(grade)).font(.headline)
+                ForEach(m.gradeNotes, id: \.self) { Text(schoolWords($0)).font(.footnote).foregroundStyle(.secondary) }
+                if let feedback = w.feedback {
+                    Text(feedback)
+                    AloudButton(lines: [feedback])
+                }
             }
         }
         if !w.comments.isEmpty {
@@ -82,14 +96,27 @@ struct StudentWorkView: View {
                 }
             }
         }
-        if m.canTurnIn {
-            StudentTurnInSections(assignment: id, start: w.work) { words in
+        if let waiting = kept.unsent(id), !(w.group?.isShared == true && m.canTurnIn), waiting.pressedAt != nil || waiting.refused != nil || waiting.needsChoice(serverSavedAt: m.savedAt, serverBody: w.work.body) {
+            StudentKeptSection(waiting: waiting, theirs: w.work.body, canTurnIn: m.canTurnIn) { words in
                 note = words
                 Task { await load() }
             }
+        } else if m.canTurnIn {
+            // A new turn is a new form
+            ForEach([turn], id: \.self) { _ in
+                StudentTurnInSections(assignment: id, title: a.title, start: w.work, seen: m.savedAt, kept: kept.unsent(id), group: w.group) { words in
+                    note = words
+                    Task {
+                        await load()
+                        turn += 1
+                    }
+                }
+            }
+            if let aside = w.putAside { StudentPutAsideSection(draft: aside) }
             if let before = w.earlier.first { turnedIn(before, w, title: "What you turned in before") }
         } else if w.work.submittedAt != nil {
             turnedIn(w.work, w, title: "What you turned in")
+            if let group = w.group { StudentAddedBySection(group: group, files: w.work.files) }
         }
         if m.canTakeBack {
             Section {
@@ -102,22 +129,23 @@ struct StudentWorkView: View {
             EmptyView()
         } footer: {
             VStack(alignment: .leading, spacing: 6) {
-                if let elsewhere = m.elsewhereWords { Text(elsewhere) }
+                if let elsewhere = m.elsewhereWords { Text(schoolWords(elsewhere)) }
                 Text("Work your teacher hasn't graded yet never counts against you.")
             }
         }
     }
 
     private func place(_ c: Classroom.WorkComment, _ w: Classroom.StudentWork) -> String {
-        guard let file = c.file else { return "The whole piece" }
-        let name = (w.work.files + w.earlier.flatMap(\.files)).first { $0.id == file }?.name ?? "An earlier file"
-        return c.page.map { "\(name), page \($0)" } ?? name
+        guard let file = c.file else { return schoolWords("The whole piece") }
+        let name = (w.work.files + w.earlier.flatMap(\.files)).first { $0.id == file }?.name ?? schoolWords("An earlier file")
+        return c.page.map { "\(name), \(schoolWords("page \($0)"))" } ?? name
     }
 
     @ViewBuilder private func turnedIn(_ t: Classroom.Try, _ w: Classroom.StudentWork, title: LocalizedStringKey) -> some View {
         Section(title) {
-            Text(t.turnedInWords).font(.footnote).foregroundStyle(.secondary)
-            if let said = t.note { LERow(title: "Your note", detail: said) }
+            Text(schoolWords(t.turnedInWords)).font(.footnote).foregroundStyle(.secondary)
+            if let both = t.saidWords { Text(both).font(.footnote).foregroundStyle(.secondary) }
+            if let said = t.note { LERow(title: String(localized: "Your note"), detail: said) }
             if t.body != nil { CLRichText(text: t.body) }
             if !t.links.isEmpty { CLFiles(files: [], links: t.links) }
             ForEach(t.files) { file in
@@ -130,6 +158,13 @@ struct StudentWorkView: View {
         do {
             mine = FamilyApp.MyWork(json: try await leCall(.my_work_detail, .object(["p_assignment": .string(id)])))
             problem = nil
+            keptAt = nil
+        } catch where Outbox.isOffline(error) && kept.copies?.school?.detail(id) != nil {
+            if let school = kept.copies?.school, let copy = school.detail(id) {
+                mine = FamilyApp.MyWork(json: copy)
+                keptAt = school.keptAt
+                problem = nil
+            }
         } catch {
             problem = Assistant.message(error)
         }
@@ -156,8 +191,15 @@ struct StudentWorkView: View {
 /// leaves, until it is turned in.
 private struct StudentTurnInSections: View {
     let assignment: String
+    let title: String
     let start: Classroom.Try
-    let done: (String) -> Void
+    /// What the school had when this was read, and what this phone kept since.
+    let seen: String?
+    let kept: ClassOffline.Unsent?
+    /// Set for group work, whoever the student shares it with.
+    let group: Classroom.WorkGroup?
+    /// Reads the work again, with something to say above it or nil.
+    let done: (String?) -> Void
 
     @Environment(\.scenePhase) private var scenePhase
     @State private var words = ""
@@ -171,8 +213,44 @@ private struct StudentTurnInSections: View {
     @State private var saved = LocalizedStringKey("Your work saves by itself until you turn it in.")
     @State private var problem: String?
     @State private var waiting: Task<Void, Never>?
+    /// The save on its way. One goes at a time, so this phone never meets its own last change.
+    @State private var going: Task<Void, Never>?
+    /// The work as it was last read or saved, to tell what this student changed since.
+    @State private var lastWork: Classroom.Try?
+    /// Group work that this phone kept without a signal, from before this was opened: the student copies what is still needed.
+    @State private var fromBefore: ClassOffline.Unsent?
+    @State private var edits = 0
+    @State private var met: FamilyApp.Met?
+    @State private var unsaved: String?
+    /// Photos and files with no signal to go by yet, and when the school last saved this work.
+    @State private var onPhone: [ClassOffline.LocalFile] = []
+    @State private var lastSeen: String?
 
-    var body: some View {
+    private var shared: Bool { group?.isShared == true }
+
+    @ViewBuilder var body: some View {
+        if let met { StudentMetSection(met: met, words: unsaved) { done(nil) } }
+        if let old = fromBefore { copyFrom(old) }
+        if met?.turnedIn != true { form }
+    }
+
+    /// Group work is never sent from what a phone kept, because someone in the group may have changed it since.
+    @ViewBuilder private func copyFrom(_ old: ClassOffline.Unsent) -> some View {
+        Section {
+            CLRichText(text: old.body)
+            if !old.note.isEmpty { LERow(title: String(localized: "Your note"), detail: old.note) }
+            Button("Throw this copy away", role: .destructive) {
+                SchoolStore.shared.drop(assignment)
+                fromBefore = nil
+            }
+        } header: {
+            Text("What you wrote without a signal")
+        } footer: {
+            Text("Your group may have changed the work since. Copy what you still need into it.")
+        }
+    }
+
+    @ViewBuilder private var form: some View {
         Section {
             TextField("Write here, if you want to", text: $words, axis: .vertical).lineLimit(4...20)
             TextField("A note to go with it", text: $note)
@@ -183,26 +261,41 @@ private struct StudentTurnInSections: View {
         }
         .onAppear {
             guard !started else { return }
-            words = start.body ?? ""
-            note = start.note ?? ""
-            files = start.files
-            links = start.links
+            // What this phone kept is the newer of the two: the school's was not changed since
+            let mine = shared ? nil : kept
+            words = mine?.body ?? start.body ?? ""
+            note = mine?.note ?? start.note ?? ""
+            files = mine?.files ?? start.files
+            links = mine?.classLinks ?? start.links
+            onPhone = mine?.localFiles ?? []
+            lastSeen = mine?.seen ?? seen
+            lastWork = start
+            edits = group?.edits ?? 0
+            if shared { fromBefore = kept }
             started = true
+            if mine != nil { saved = LocalizedStringKey(ClassOffline.keptWords) }
         }
         .onChange(of: words) { old, new in if old != new { soon() } }
         .onChange(of: note) { _, _ in soon() }
         .onChange(of: files) { _, _ in soon() }
         .onChange(of: links) { _, _ in soon() }
+        .onChange(of: onPhone) { _, _ in soon() }
         .onChange(of: scenePhase) { _, phase in if phase == .background { flush() } }
         .onDisappear { flush() }
-        CLGather(classID: "", assignment: assignment, files: $files, links: $links, busy: $busy)
+        CLGather(classID: "", assignment: assignment, files: $files, links: $links, busy: $busy, waiting: shared ? nil : $onPhone)
+        if let group, shared {
+            StudentAddedBySection(group: group, files: files)
+            if met == nil {
+                Section { Button("See if anyone changed it") { Task { await look() } }.disabled(working || busy) }
+            }
+        }
         Section {
-            if let problem { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) }
+            if let problem { Label(schoolWords(problem), systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) }
             Button { confirming = true } label: {
-                if working { ProgressView() } else { Text("Turn it in").fontWeight(.semibold) }
+                if working { ProgressView() } else { Text(shared ? "Turn it in for the group" : "Turn it in").fontWeight(.semibold) }
             }
             .disabled(working || busy)
-            .confirmationDialog("Turn this in?", isPresented: $confirming, titleVisibility: .visible) {
+            .confirmationDialog(shared ? "Turn this in for the group?" : "Turn this in?", isPresented: $confirming, titleVisibility: .visible) {
                 Button("Turn it in") { Task { await turnIn() } }
                 Button("Not now", role: .cancel) {}
             } message: {
@@ -211,9 +304,22 @@ private struct StudentTurnInSections: View {
         }
     }
 
-    private var args: JSONValue { FamilyApp.workArgs(assignment, body: words, files: files, links: links, note: note) }
+    private var base: Classroom.Try { lastWork ?? start }
 
-    private var changed: Bool { words != (start.body ?? "") || note != (start.note ?? "") || files != start.files || links != start.links }
+    private var changed: Bool {
+        if kept != nil && !shared { return true }
+        if !onPhone.isEmpty { return true }
+        let was = base
+        return words != (was.body ?? "") || note != (was.note ?? "") || files != was.files || links != was.links
+    }
+
+    /// Saves what is here now, or turns it in. A group's work goes with the number it came with.
+    private func send(turnIn: Bool) async throws -> JSONValue {
+        if shared {
+            return try await leCall(.save_group_work, FamilyApp.groupArgs(assignment, edits: edits, body: words, files: files, links: links, note: note, turnIn: turnIn))
+        }
+        return try await leCall(turnIn ? .submit_work : .save_draft, FamilyApp.workArgs(assignment, body: words, files: files, links: links, note: note))
+    }
 
     private func soon() {
         guard started, changed || waiting != nil, !working else { return }
@@ -235,13 +341,92 @@ private struct StudentTurnInSections: View {
     }
 
     private func save() async {
-        guard !working else { return }
-        do {
-            let reply = try await leCall(.save_draft, args)
-            if let refused = LearningScreens.refusal(reply) { saved = "Not saved: \(refused)" } else { saved = "Saved. Not turned in yet." }
-        } catch {
-            saved = "Not saved: \(Assistant.message(error))"
+        let before = going
+        let mine = Task {
+            _ = await before?.value
+            await saveOnce()
         }
+        going = mine
+        await mine.value
+    }
+
+    private func saveOnce() async {
+        guard !working, met?.turnedIn != true else { return }
+        var now = base
+        now.body = words
+        now.note = note
+        now.files = files
+        now.links = links
+        do {
+            let reply = try await send(turnIn: false)
+            if let refused = LearningScreens.refusal(reply) {
+                saved = "Not saved: \(schoolWords(refused))"
+            } else if let first = FamilyApp.Met(reply) {
+                meet(first)
+            } else {
+                edits = FamilyApp.edits(reply) ?? edits
+                lastWork = now
+                lastSeen = reply["saved_at"]?.string ?? lastSeen
+                if onPhone.isEmpty {
+                    if fromBefore == nil { SchoolStore.shared.drop(assignment) }
+                    saved = "Saved. Not turned in yet."
+                } else {
+                    // The words are with the school; a photo is not, so the copy here stays
+                    keepHere()
+                }
+            }
+        } catch where Outbox.isOffline(error) {
+            keepHere()
+        } catch {
+            saved = "Not saved: \(schoolWords(Assistant.message(error)))"
+        }
+    }
+
+    /// A groupmate saved first. Their work comes in, the files added here go with it, and the words typed here stay to copy.
+    private func meet(_ first: FamilyApp.Met) {
+        waiting?.cancel()
+        waiting = nil
+        unsaved = first.unsaved(words) ?? unsaved
+        edits = first.edits
+        met = first
+        guard !first.turnedIn else { return }
+        let old = base
+        var now = old
+        now.body = first.body
+        now.note = first.note
+        now.files = first.files
+        now.links = first.links
+        lastWork = now
+        words = first.body
+        note = first.note
+        files = first.together(files, since: old.files)
+        links = first.together(links, since: old.links)
+    }
+
+    /// Saves what is waiting, then reads the group's work again.
+    private func look() async {
+        if waiting != nil {
+            waiting?.cancel()
+            waiting = nil
+            await save()
+        } else {
+            _ = await going?.value
+        }
+        if met == nil { done(nil) }
+    }
+
+    /// Keeps it on this phone, and says exactly that.
+    @discardableResult private func keepHere(pressed: Bool = false) -> Bool {
+        // The copy from before is still waiting to be read, and is not written over
+        if fromBefore != nil {
+            saved = "There is no signal. Leave this page open until there is, or copy your words."
+            return false
+        }
+        let work = ClassOffline.Unsent(assignment: assignment, title: title, body: words, note: note, files: files, links: links, localFiles: onPhone,
+                                       seen: lastSeen, pressedAt: pressed ? Date() : nil)
+        let ok = SchoolStore.shared.put(work)
+        saved = ok ? LocalizedStringKey(ClassOffline.keptWords) : "There is no signal, and this phone could not keep your work. Leave this page open."
+        return ok
     }
 
     private func turnIn() async {
@@ -249,17 +434,110 @@ private struct StudentTurnInSections: View {
         waiting = nil
         working = true
         defer { working = false }
+        let last = met
+        _ = await going?.value
+        // A groupmate's change came in while the last save was on its way: the student looks at it first
+        if met != last { return }
+        // A photo that is only on this phone goes with the work, by the way that waits for a signal
+        if !onPhone.isEmpty {
+            guard keepHere(pressed: true) else { return }
+            await SchoolStore.shared.sendAll()
+            if let words = SchoolStore.shared.said, SchoolStore.shared.unsent(assignment) == nil {
+                SchoolStore.shared.said = nil
+                done(words)
+            }
+            return
+        }
         do {
-            let reply = try await leCall(.submit_work, args)
+            let reply = try await send(turnIn: true)
             if let refused = LearningScreens.refusal(reply) {
                 problem = refused
                 return
             }
+            if let first = FamilyApp.Met(reply) {
+                meet(first)
+                return
+            }
             problem = nil
+            SchoolStore.shared.drop(assignment)
             done(FamilyApp.turnedInWords(reply))
+        } catch where Outbox.isOffline(error) {
+            keepHere(pressed: !shared)
+            if shared { problem = "Group work is turned in with a signal, so nobody writes over anybody. Try again when you have one." }
         } catch {
             problem = "\(Assistant.message(error)) Your work is still here."
         }
+    }
+}
+
+/// Work this phone kept: not turned in yet, or not taken, with why. Nothing is thrown away unless the student says so.
+private struct StudentKeptSection: View {
+    let waiting: ClassOffline.Unsent
+    let theirs: String?
+    let canTurnIn: Bool
+    let done: (String) -> Void
+    @State private var working = false
+    @State private var throwing = false
+    @State private var kept = SchoolStore.shared
+
+    private var choice: Bool { waiting.why == "changed" || (waiting.refused == nil && waiting.pressedAt == nil) }
+
+    var body: some View {
+        Section {
+            Label(LocalizedStringKey(ClassOffline.keptWords), systemImage: "iphone").fontWeight(.semibold).foregroundStyle(Color.orange)
+            if let why = waiting.refused {
+                Text(why)
+            } else if let pressed = waiting.pressedAt {
+                Text("You pressed Turn it in \(pressed.formatted(date: .abbreviated, time: .shortened)). It goes in by itself when there is a signal and this app is open. The time you pressed goes with it.")
+            } else {
+                Text("You changed this work somewhere else after you wrote it here. Look at both, then choose.")
+            }
+            if !waiting.body.isEmpty {
+                DisclosureGroup("What you wrote here") { CLRichText(text: waiting.body) }
+            }
+            ForEach(waiting.localFiles) { file in LERow(title: file.name, detail: file.asFile.detailWords) }
+            CLFiles(files: waiting.files, links: waiting.classLinks)
+            if choice, let other = waiting.theirs ?? theirs, !other.isEmpty {
+                DisclosureGroup("What your school has") { CLRichText(text: other) }
+            }
+            if waiting.pressedAt != nil {
+                Button { Task { await send() } } label: {
+                    if working { ProgressView() } else { Text(waiting.why == "changed" ? "Turn in this one" : waiting.refused == nil ? "Send it now" : "Try again").fontWeight(.semibold) }
+                }
+                .disabled(working)
+            }
+            if canTurnIn {
+                Button("Go on writing with this one") { goOn() }.disabled(working)
+            }
+            Button("Throw this copy away", role: .destructive) { throwing = true }
+                .disabled(working)
+                .confirmationDialog("Throw this copy away?", isPresented: $throwing, titleVisibility: .visible) {
+                    Button("Throw it away", role: .destructive) { kept.drop(waiting.assignment) }
+                    Button("Keep it", role: .cancel) {}
+                } message: {
+                    Text("What you wrote here is deleted. What your school already has stays.")
+                }
+        } header: {
+            Text("On this phone")
+        }
+    }
+
+    private func send() async {
+        working = true
+        defer { working = false }
+        let words = await kept.send(waiting, anyway: waiting.why == "changed")
+        if let words, !words.isEmpty { done(words) }
+    }
+
+    /// Back to writing, with these words. Choosing them counts as having seen the other copy.
+    private func goOn() {
+        var open = waiting
+        open.pressedAt = nil
+        open.refused = nil
+        open.why = nil
+        open.theirs = nil
+        open.seen = "9999-12-31T00:00:00"
+        _ = kept.put(open)
     }
 }
 
@@ -286,14 +564,14 @@ struct StudentQuizView: View {
     var body: some View {
         List {
             GlassRows {
-                if let note { Section { Label(note, systemImage: "checkmark.circle.fill").foregroundStyle(Color.green) } }
-                if let problem { Section { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) } }
+                if let note { Section { Label(schoolWords(note), systemImage: "checkmark.circle.fill").foregroundStyle(Color.green) } }
+                if let problem { Section { Label(schoolWords(problem), systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) } }
                 if let paper {
                     taking(paper)
                 } else if let quiz, quiz.allowed {
                     about(quiz)
                 } else if let quiz {
-                    LEClosed(text: quiz.reason ?? "This quiz isn't open to you.")
+                    LEClosed(text: schoolWords(quiz.reason ?? "This quiz isn't open to you."))
                 } else if problem == nil {
                     Section { ProgressView("Loading") }
                 }
@@ -301,7 +579,7 @@ struct StudentQuizView: View {
         }
         .glassList()
         .privacySensitive()
-        .navigationTitle(quiz?.title ?? "Quiz")
+        .navigationTitle(quiz?.title ?? schoolWords("Quiz"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -321,10 +599,11 @@ struct StudentQuizView: View {
 
     @ViewBuilder private func about(_ q: FamilyApp.MyQuiz) -> some View {
         Section {
-            Text(q.headerWords).foregroundStyle(.secondary)
-            if q.instructions != nil { CLRichText(text: q.instructions) }
-            ForEach(q.rules, id: \.self) { Label($0, systemImage: "info.circle").font(.footnote) }
+            Text(schoolWords(q.headerWords)).foregroundStyle(.secondary)
+            if q.instructions != nil { AloudRichText(text: q.instructions) }
+            ForEach(q.rules, id: \.self) { Label(schoolWords($0), systemImage: "info.circle").font(.footnote) }
         }
+        if !q.doors.isEmpty { Section("Outside K12 Stack") { OutsideDoors(doors: q.doors) } }
         Section {
             if q.mayStart {
                 if q.needsCode {
@@ -335,23 +614,26 @@ struct StudentQuizView: View {
                 }
                 .disabled(working || q.needsCode && code.trimmingCharacters(in: .whitespaces).isEmpty)
             } else if let why = q.whyNot {
-                Text(why)
+                Text(schoolWords(why))
             }
         }
         if let score = q.score {
             Section("Grade") {
-                Text(q.points.map { "\(LearningScreens.figure(score)) of \(LearningScreens.figure($0))" } ?? LearningScreens.figure(score)).font(.headline)
-                if let late = q.lateWords { Text(late).font(.footnote).foregroundStyle(.secondary) }
-                if let feedback = q.feedback { Text(feedback) }
+                Text(schoolWords(q.points.map { "\(LearningScreens.figure(score)) of \(LearningScreens.figure($0))" } ?? LearningScreens.figure(score))).font(.headline)
+                if let late = q.lateWords { Text(schoolWords(late)).font(.footnote).foregroundStyle(.secondary) }
+                if let feedback = q.feedback {
+                    Text(feedback)
+                    AloudButton(lines: [feedback])
+                }
             }
         }
         ForEach(q.past) { past in
             Section("Try \(past.number)") {
-                Text(past.words).font(.footnote).foregroundStyle(.secondary)
+                Text(schoolWords(past.words)).font(.footnote).foregroundStyle(.secondary)
                 if !past.questions.isEmpty {
                     DisclosureGroup("See your answers and the key") {
                         ForEach(Array(past.questions.enumerated()), id: \.element.id) { i, k in
-                            QZMarked(number: i + 1, question: k, answer: past.answers[k.id])
+                            QZMarked(number: Quizzes.number(past.questions, at: i), question: k, answer: past.answers[k.id])
                         }
                     }
                 }
@@ -361,16 +643,22 @@ struct StudentQuizView: View {
 
     @ViewBuilder private func taking(_ t: FamilyApp.QuizTry) -> some View {
         ForEach(Array(t.questions.enumerated()), id: \.element.id) { i, k in
-            Section {
-                CLRichText(text: k.shownPrompt)
-                CLFiles(files: k.files)
-                QZAnswer(question: k, answer: Binding(get: { answers[k.id] }, set: { given in
-                    answers[k.id] = given
-                    unsaved.insert(k.id)
-                    soon()
-                }))
-            } header: {
-                Text("Question \(i + 1) · \(k.pointsWords)")
+            if k.kind == .passage {
+                Section { QZPassage(question: k, aloud: quiz?.readAloud ?? true) }
+            } else {
+                Section {
+                    CLRichText(text: k.shownPrompt)
+                    // Unless the teacher turned it off because the quiz tests reading (0682).
+                    if quiz?.readAloud ?? true { AloudButton(lines: SchoolReading.lines(k.shownPrompt) + k.choices.map(\.text)) }
+                    CLFiles(files: k.files)
+                    QZAnswer(question: k, answer: Binding(get: { answers[k.id] }, set: { given in
+                        answers[k.id] = given
+                        unsaved.insert(k.id)
+                        soon()
+                    }))
+                } header: {
+                    Text("Question \(Quizzes.number(t.questions, at: i)) · \(schoolWords(k.pointsWords))")
+                }
             }
         }
         Section {
@@ -383,7 +671,7 @@ struct StudentQuizView: View {
                 Button("Keep working", role: .cancel) {}
             } message: {
                 let none = FamilyApp.unanswered(t.questions, answers)
-                Text(none.isEmpty ? "Every question has an answer." : "You haven't answered \(none.count == 1 ? "question" : "questions") \(none.map(String.init).joined(separator: ", ")).")
+                Text(schoolWords(none.isEmpty ? "Every question has an answer." : "You haven't answered \(none.count == 1 ? "question" : "questions") \(none.map(String.init).joined(separator: ", "))."))
             }
         } footer: {
             Text(saved)
@@ -396,6 +684,8 @@ struct StudentQuizView: View {
             quiz = q
             problem = nil
             if let open = q.open { begin(open) }
+        } catch where Outbox.isOffline(error) && quiz == nil {
+            problem = String(localized: "A quiz can't be taken without a signal. Its clock and its questions stay with your school.")
         } catch {
             problem = Assistant.message(error)
         }

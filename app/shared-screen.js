@@ -13,6 +13,8 @@ if (typeof document !== 'undefined' && document.head && !document.querySelector(
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 const plain = s => String(s ?? '').replace(/ \((demo|synthetic)\)/g, '');
 const query = () => new URLSearchParams(location.hash.split('?')[1] || '');
+// A file's button, with the words its teacher wrote beside it (0682)
+const fileButton = (f, n) => `<button type="button" class="ghost sm" data-file="${n}">${esc(plain(f.title))}</button>${f.words ? `<p class="small ssbody">${esc(f.words)}</p>` : ''}`;
 const more = r => (r.files?.length || r.facts?.length || r.lines?.length || r.body || r.actions?.length || r.link || r.markup);
 let seq = 0;
 
@@ -31,6 +33,11 @@ async function openFile(f) {
 }
 const fileAsStaff = async (file, a, args) => { const d = await fileDocument(file, { title: file.name, kind: a.document_kind || 'project_file' }); return { ...args, [a.document_arg || 'p_document']: d.id }; };
 
+// Where a row or a tile leads. A page of its own keeps its record in the address, not after a question mark: a student's work on
+// the grading desk ("work/student") and a quiz's results
+const OWN = ['learning/Grade work', 'learning/Quizzes'];
+export const openAt = (stack, screen, o) => `#/${stack}/${slug(o.screen || screen)}${!o.ref ? '' : OWN.includes(`${stack}/${o.screen}`) ? '/' + String(o.ref).split('/').map(encodeURIComponent).join('/') : `?ref=${encodeURIComponent(o.ref)}`}`;
+
 /** A page for a stack's menu: export default { Forecast: sharedPage('business_office', 'Forecast') } */
 export const sharedPage = (stack, screen, extras = {}) => async () => {
   // A slow answer never draws over the page someone has moved on to
@@ -38,11 +45,11 @@ export const sharedPage = (stack, screen, extras = {}) => async () => {
   const j = await rpc('shared_screen', { p_stack: stack, p_screen: screen, p_ref: q.get('ref'), p_q: q.get('q'), p_web: true });
   if (location.hash !== here) return;
   const go = (k, v) => { const p = query(); v ? p.set(k, v) : p.delete(k); if (k === 'ref') p.delete('q'); location.hash = `#/${stack}/${slug(screen)}${[...p].length ? '?' + p : ''}`; };
-  drawScreen(main(), j, { redraw, go, extras, title: screen, href: o => `#/${stack}/${slug(o.screen || screen)}${o.ref ? `?ref=${encodeURIComponent(o.ref)}` : ''}` });
+  drawScreen(main(), j, { redraw, go, extras, title: screen, href: o => openAt(stack, screen, o) });
 };
 
 /** Draws a described screen into `root`: a stack's page, or the contractor's page of a district's portal (portal-contractor.js). */
-export function drawScreen(root, j, { redraw, go = () => {}, href, extras = {}, title = '', heading, attach = fileAsStaff }) {
+export function drawScreen(root, j, { redraw, go = () => {}, href, extras = {}, title = '', heading, attach = fileAsStaff, aloud = () => '' }) {
   const acts = [], why = a => a.disabled ? ` <span class="small muted sswhy">${esc(a.disabled)}</span>` : '', button = (a, small = true) => { acts.push(a); return `<button type="button" class="${a.style === 'primary' ? 'primary' : 'ghost'}${small ? ' sm' : ''}${a.style === 'destructive' ? ' danger' : ''}" data-act="${acts.length - 1}" ${a.disabled ? 'disabled' : ''}>${esc(a.label)}</button>${why(a)}`; };
   const rows = [], files = [];
   const section = s => {
@@ -57,13 +64,13 @@ export function drawScreen(root, j, { redraw, go = () => {}, href, extras = {}, 
           ...(list.some(r => r.actions?.length || r.open) ? [{ h: '', html: r => (r.actions || []).slice(0, 2).map(a => button(a)).join(' ') + (r.open && more(r) ? ` <a href="${href(r.open)}">Open</a>` : '') }] : [])], { empty: s.empty || 'Nothing here.' }) + (both ? grid() : '')
         : s.text ? '' : `<div class="empty">${esc(s.empty || 'Nothing here.')}</div>`;
     // A section to read (messages, directions, notices): the words themselves are on the page, not behind a press
-    if (s.read && list.length) return card(plain(s.title), list.map(r => `<article class="ssread"><h3>${esc(plain(r.title))}${r.status ? ' ' + pill(r.status, r.tone || '') : ''}</h3>${r.detail ? `<p class="small muted">${esc(plain(r.detail))}</p>` : ''}${r.body ? `<div class="ssbody">${esc(r.body)}</div>` : ''}${
+    if (s.read && list.length) return card(plain(s.title), list.map(r => `<article class="ssread" data-read><h3>${esc(plain(r.title))}${r.status ? ' ' + pill(r.status, r.tone || '') : ''}</h3>${r.detail ? `<p class="small muted">${esc(plain(r.detail))}</p>` : ''}${r.body ? `<div class="ssbody">${esc(r.body)}</div>${r.translate?.web ? `<div data-translate="${esc(r.translate.from)}-${esc(r.translate.to)}"></div>` : ''}${aloud()}` : ''}${
       r.facts?.length ? `<dl class="facts">${r.facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(plain(v))}</dd></div>`).join('')}</dl>` : ''}${r.link ? `<p><a href="${esc(r.link)}" target="_blank" rel="noopener">${esc(r.link_label || 'Open')}</a></p>` : ''}${
-      r.files?.length || r.actions?.length ? `<div class="ssacts">${(r.files || []).map(f => { files.push(f); return `<button type="button" class="ghost sm" data-file="${files.length - 1}">${esc(plain(f.title))}</button>`; }).join('')}${(r.actions || []).map(a => button(a)).join('')}</div>` : ''}</article>`).join('') + (s.footer ? `<p class="ssfoot">${esc(s.footer)}</p>` : ''));
+      r.files?.length || r.actions?.length ? `<div class="ssacts">${(r.files || []).map(f => { files.push(f); return fileButton(f, files.length - 1); }).join('')}${(r.actions || []).map(a => button(a)).join('')}</div>` : ''}</article>`).join('') + (s.footer ? `<p class="ssfoot">${esc(s.footer)}</p>` : ''));
     return card(plain(s.title), (s.text ? `<p class="pad">${esc(s.text)}</p>` : '') + body + (s.footer ? `<p class="ssfoot">${esc(s.footer)}</p>` : '') + (s.actions?.length ? `<div class="ssacts">${s.actions.map(a => button(a)).join('')}</div>` : ''));
   };
   const top = (j.actions || []).map(a => button(a, false)).join(' ');
-  root.innerHTML = (j.back ? `<p class="ssback"><a href="${href({ screen: j.back.screen })}">\u2190 ${esc(j.back.label)}</a></p>` : '') + (heading ? heading(j, top) : head(plain(j.title || title), esc(plain(j.intro || '')), top)) + (j.note ? `<p class="ssnote">${esc(j.note)}</p>` : '') +
+  root.innerHTML = (j.back ? `<p class="ssback"><a href="${href({ screen: j.back.screen, ref: j.back.ref })}">\u2190 ${esc(j.back.label)}</a></p>` : '') + (heading ? heading(j, top) : head(plain(j.title || title), esc(plain(j.intro || '')), top)) + (j.note ? `<p class="ssnote">${esc(j.note)}</p>` : '') +
     (j.pick?.options?.length || j.search ? `<div class="ssbar">${j.pick?.options?.length ? `<label>${esc(j.pick.label)}<select data-pick>${j.pick.none ? `<option value="">${esc(j.pick.none)}</option>` : ''}${j.pick.options.map(o => `<option value="${esc(o.value)}" ${o.value === (j.ref || j.pick.ref) ? 'selected' : ''}>${esc(plain(o.label))}</option>`).join('')}</select></label>` : ''}${
       j.search ? `<label>${esc(j.search.prompt)}<input type="search" data-search value="${esc(j.search.q || '')}"></label>` : ''}</div>` : '') +
     (j.tiles?.length ? kpis(j.tiles.map(t => ({ label: t.label, value: t.open ? `<a href="${href(t.open)}">${esc(t.value)}</a>` : esc(t.value), sub: t.detail ? esc(plain(t.detail)) : '', tone: t.tone }))) : '') +
@@ -71,13 +78,14 @@ export function drawScreen(root, j, { redraw, go = () => {}, href, extras = {}, 
   const wire = root => { bind('[data-act]', 'click', (e, b) => step(acts[+b.dataset.act], redraw, attach), root); bind('[data-file]', 'click', (e, b) => openFile(files[+b.dataset.file]), root); bind('[data-row]', 'click', (e, b) => record(rows[+b.dataset.row]), root); };
   const record = r => openDialog(plain(r.title), `${r.detail ? `<p>${esc(plain(r.detail))}</p>` : ''}${r.status ? `<p>${pill(r.status, r.tone || '')}</p>` : ''}${
     r.facts?.length || r.value ? `<dl class="facts">${[...(r.value ? [['Figure', r.value]] : []), ...(r.facts || [])].map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(plain(v))}</dd></div>`).join('')}</dl>` : ''}${
-    r.lines?.length ? table(r.lines, [{ h: ' ', html: l => `${esc(plain(l.title))}${l.detail ? `<div class="small muted">${esc(plain(l.detail))}</div>` : ''}` }, { h: ' ', num: true, v: l => l.value || '' }], { search: false }) : ''}${r.body ? `<div class="ssbody pad">${esc(r.body)}</div>` : ''}${
-    r.files?.length ? `<div class="ssacts">${r.files.map(f => { files.push(f); return `<button type="button" class="ghost sm" data-file="${files.length - 1}">${esc(plain(f.title))}</button>`; }).join('')}</div>` : ''}${
+    r.lines?.length ? table(r.lines, [{ h: ' ', html: l => `${esc(plain(l.title))}${l.detail ? `<div class="small muted">${esc(plain(l.detail))}</div>` : ''}` }, { h: ' ', num: true, v: l => l.value || '' }], { search: false }) : ''}${r.body ? `<div data-read><div class="ssbody pad">${esc(r.body)}</div>${aloud()}</div>` : ''}${
+    r.files?.length ? `<div class="ssacts">${r.files.map(f => { files.push(f); return fileButton(f, files.length - 1); }).join('')}</div>` : ''}${
     r.link ? `<p><a href="${esc(r.link)}" target="_blank" rel="noopener">${esc(r.link_label || 'Open')}</a></p>` : ''}<div class="ssacts">${(r.actions || []).map(a => button(a)).join('')}</div>`, wire);
   wire(root); hovers(root);
   const sheet = root.querySelector('[data-drawing]'), areas = root.querySelector('[data-areas]');   // found now: a page opened meanwhile has its own
   if (j.drawing) import('./shared-drawing.js').then(m => sheet.isConnected && m.drawDrawing(sheet, j.drawing, { getFile, step: a => step(a, redraw, attach) }));
   if (areas) import('./shared-map.js').then(m => areas.isConnected && m.drawMap(areas, j.map, { step: a => step(a, redraw, attach) }));
+  if (root.querySelector('[data-translate]')) import('./message-translate.js').then(m => m.offerTranslation(root));   // a message in the reader's language, inside this browser (0683)
   bind('[data-pick]', 'change', (e, s) => go('ref', s.value), root); bind('[data-search]', 'change', (e, s) => go('q', s.value.trim()), root);
   if (extras.wire) extras.wire(j, { redraw, step: a => step(a, redraw, attach), record, go });
 }
@@ -87,7 +95,12 @@ async function run(a, values, file, after, attach) {
   let args = buildArgs(a, values);
   if (a.kind === 'attach' && file) args = await attach(file, a, args);
   if (a.kind === 'textfile' && file) args = { ...args, [a.text_arg || 'p_text']: await file.text(), [a.name_arg || 'p_file']: file.name };
-  const r = await rpc(a.call, args); closeDialog(); toast(fill(a.done, r, values, a.fields) || 'Done.', 'ok'); await after(); return r;
+  const r = await rpc(a.call, args); if (a.kind === 'savefile') keepFile(r.name, r.text); if (a.kind === 'picture_open') return (await import('./class/open.js')).openHere(r);   // a device young children share (0692)
+  closeDialog(); toast(fill(a.done, r, values, a.fields) || 'Done.', 'ok'); await after(); return r;
+}
+/** A file the server wrote as words (0690), saved to this computer. */
+function keepFile(name, text) {
+  const l = document.createElement('a'); l.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); l.download = String(name || 'file.csv').replace(/[^\w.-]+/g, '-'); l.click(); setTimeout(() => URL.revokeObjectURL(l.href), 1000);
 }
 const going = new Set();
 export function step(asked_, after, attach = fileAsStaff) {
@@ -98,6 +111,8 @@ export function step(asked_, after, attach = fileAsStaff) {
         d.querySelector('[data-yes]').addEventListener('click', e => { e.target.disabled = true; run(a, values, file, after, attach).catch(x => { toast(x.message, 'bad'); e.target.disabled = false; }); }); })
     : run(a, values, file, after, attach);
   // A paper to print or save (0570): it takes the whole screen, and going back draws the screen again
+  // Something outside K12 Stack: the reply holds its address, and nothing else changes here (0694, 0695)
+  if (a.kind === 'launch') return import('./outside.js').then(m => m.openDoor(a.call, a.args || {}));
   if (a.kind === 'print') return import('./paper.js').then(async m => { await m.paperScreen(a.call, a.args || {}, '<button type="button" class="ghost" id="ppback">Back</button>'); document.querySelector('#ppback')?.addEventListener('click', () => after()); }).catch(x => toast(x.message, 'bad'));
   if (!fields.length && a.kind !== 'attach' && a.kind !== 'textfile') {
     if (going.has(asked_)) return Promise.resolve();

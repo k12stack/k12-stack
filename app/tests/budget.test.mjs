@@ -26,10 +26,12 @@ const KB = 1024;
 // 177 KB (2026-12-24, owner to confirm): app/steady.js and app/titles.js (7.1 KB) load with the first page and are counted
 // here: a limit on every request, which kind of failure it was, and the tab's name for every address. Bulk import
 // (app/import-page.js) and the substitute calendar's styles (app/campus.css) left the first load, so the rest stays under 170.
-test('what loads before a stack is opened stays under 177 KB', () => {
+// 180 KB (2026-12-24, owner to confirm): what was pressed shows that it is working (app/ui.js, working; app/styles.css), 1.5 KB,
+// on every button in every stack.
+test('what loads before a stack is opened stays under 180 KB', () => {
   const first = ['app/index.html', 'app/theme.js', 'app/styles.css', 'app/app.js', 'app/front.js', 'app/roles.js', 'app/ui.js', 'app/stacks.js', 'stacks/manifest.js', 'app/steady.js', 'app/titles.js'];
   const total = first.reduce((n, p) => n + size(p), 0);
-  assert.ok(total <= 177 * KB, `${Math.round(total / KB)} KB`);
+  assert.ok(total <= 180 * KB, `${Math.round(total / KB)} KB`);
 });
 
 test('no screen file is over 90 KB', () => {

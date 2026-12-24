@@ -60,7 +60,7 @@ export function createClient() {
       remove: async paths => { window.__calls.push({ fn: 'storage.remove', params: { bucket, paths } }); return { data: paths.map(name => ({ name })), error: null }; },
       createSignedUrl: async path => ({ data: { signedUrl: '#' + path }, error: null }) }) },
     auth: {
-      getSession: async () => ({ data: { session: { access_token: 'mock-sign-in', user: { id: 'anon', is_anonymous: ['family_parent', 'student_high'].includes(persona) } } } }),
+      getSession: async () => ({ data: { session: { access_token: 'mock-sign-in', user: { id: 'anon', is_anonymous: !!window.__visitor || ['family_parent', 'student_high'].includes(persona) } } } }),
       signInAnonymously: async () => ({ data: { session: { user: { id: 'anon' } } }, error: null }),
       signOut: async () => { window.__calls.push({ fn: 'auth.signOut' }); return { error: null }; },
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),   // these tests are never a demo visitor (0548): files go through as a district's do
@@ -90,6 +90,9 @@ export function createClient() {
       // A test can answer a function for a while: window.__answers[fn] is the answer, or { seq: [...] } for answers in
       // turn (the last one repeats)
       const say = window.__answers?.[fn];
+      if (say?.noSignal) return { data: null, error: { message: 'TypeError: Failed to fetch' } };   // the school was never reached
+      if (say?.never) return new Promise(() => {});   // asked, and never answered
+      if (say?.failed) return { data: null, error: say.failed, status: say.status || 500 };   // the server said no: { failed: { code, message }, status }
       if (say !== undefined) return { data: structuredClone(say?.seq ? (say.seq.length > 1 ? say.seq.shift() : say.seq[0]) : say), error: null };
       if (fn === 'start_demo') { const fresh = !window.__sandbox; window.__sandbox = true; persona = params.p_persona; return { data: { allowed: true, new_sandbox: fresh }, error: null }; }
       if (fn === 'reset_sandbox') { window.__sandbox = false; persona = null; return { data: { allowed: true }, error: null }; }

@@ -17,10 +17,11 @@
 //   #/d/<district>/bids       what is out for bid, its package, and a firm's sealed bids
 // Welcome and invitation emails link to #/d/<district>/family/welcome/<token> and #/d/<district>/family/invite/<token>.
 // Every decision is made by a server function; this file only shows and asks.
-import { sb, $, esc, rpc, toast, day, when, pill, problem } from './ui.js';
+import { sb, $, esc, rpc, toast, day, when, pill, problem, openDialog, closeDialog } from './ui.js';
 import { openTool, linkList } from './cloud.js';
 import { providerButtons, wireProviders } from './signin.js';
 import { familyBus } from './family-bus.js';
+import { langBtn } from './brand.js';
 
 let H = { logo: () => 'K12 Stack', themeBtn: '' };
 const later = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } },
@@ -35,12 +36,19 @@ const realSession = async () => { const s = await session(); return s && !s.user
 function shell(d, inner, s) {
   document.body.className = 'launch portal';
   const color = d?.color || '#1F4E79';
-  $('#app').innerHTML = `<div class="launch-wrap" style="--dc:${esc(color)}"><header class="lnav"><a class="logo" href="${d?.slug ? `#/d/${esc(d.slug)}` : '#/'}">${d?.logo ? `<img src="${esc(d.logo)}" alt="" class="dlogo">` : ''}${esc(d?.district || 'K12 Stack')}</a>${H.themeBtn}
+  $('#app').innerHTML = `<div class="launch-wrap" style="--dc:${esc(color)}"><header class="lnav"><a class="logo" href="${d?.slug ? `#/d/${esc(d.slug)}` : '#/'}">${d?.logo ? `<img src="${esc(d.logo)}" alt="" class="dlogo">` : ''}${esc(d?.district || 'K12 Stack')}</a>${langBtn()}${H.themeBtn}
     <span class="lnav-r">${d?.website ? `<a href="${esc(d.website)}" rel="noopener">District website</a>` : ''}${s ? `${s.user?.email ? ` · ${esc(s.user.email)}` : ''} · <button class="linkbtn" id="pout">Sign out</button>` : ''}</span></header>
     ${d?.sample ? '<div class="notice">Sample district. Everything here is synthetic.</div>' : ''}${inner}
     <footer class="lfoot">Runs on K12 Stack, free and open-source software the district owns. <a href="https://github.com/k12stack/k12-stack" target="_blank" rel="noopener">Source</a> · <a href="https://k12stack.org/privacy" target="_blank" rel="noopener">Privacy</a> · <a href="https://k12stack.org/terms" target="_blank" rel="noopener">Terms</a></footer></div>`;
-  $('#pout')?.addEventListener('click', async () => { await sb.auth.signOut(); portalRoute(H); });
+  $('#pout')?.addEventListener('click', async () => {
+    // What a student wrote without a signal goes at sign out, so they are told first
+    let left = []; try { left = Object.keys(localStorage).filter(k => k.startsWith(`k12.later.${s?.user?.id}.`)); } catch { /* nothing is kept here */ }
+    if (left.length && !await sureToLeave(left.length)) return;
+    await (await import('./class-push.js')).forgetDevice().catch(() => {});
+    await sb.auth.signOut(); portalRoute(H); });
 }
+const sureToLeave = n => new Promise(done => openDialog('Work here is not turned in', `<p>${n === 1 ? 'One piece of work is' : `${n} pieces of work are`} kept only on this computer. Signing out deletes ${n === 1 ? 'it' : 'them'}.</p><div class="formactions"><button type="button" class="ghost" data-stay>Stay signed in</button><button type="button" class="primary" data-go>Sign out and delete</button></div>`, d => {
+  const end = yes => { closeDialog(); done(yes); }; d.querySelector('[data-stay]').addEventListener('click', () => end(false)); d.querySelector('[data-go]').addEventListener('click', () => end(true)); d.addEventListener('close', () => done(false), { once: true }); }));
 const notFound = () => shell(null, `<section class="hero"><h1>We couldn't find that district</h1><p>Check the link on the district's website.</p></section>`);
 
 // Google, or a code emailed to any address. Either way the email is verified before anything links.
@@ -50,9 +58,10 @@ function signInBox(why) {
     <form id="otp" class="otp" novalidate><label>Email<input type="email" name="email" autocomplete="email" required placeholder="you@example.com"></label>
       <button class="big" type="submit">Email me a sign-in code</button></form></div>`;
 }
-function wireSignIn(again) {
+function wireSignIn(again, ways = null) {
   const box = document.querySelector('.signin-box .providers');
-  if (box) providerButtons().then(h => { box.innerHTML = h; wireProviders(box, () => later.set('k12.after', location.hash)); });
+  if (ways && !ways.some(w => w.id === 'email')) document.querySelectorAll('.signin-box .or, #otp').forEach(x => x.remove());   // the district's students don't use codes
+  if (box) providerButtons(ways).then(h => { box.innerHTML = h; wireProviders(box, () => later.set('k12.after', location.hash)); });
   const f = $('#otp');
   if (!f) return;
   let email = '';
@@ -233,8 +242,8 @@ async function trustee(d, packet) {
           <label>Your question<textarea name="q" rows="3" maxlength="2000" required></textarea></label><button class="primary" type="submit">Send to Board Services</button></form></details></div></div>`).join('')
       : '<p>No upcoming meeting is scheduled.</p>'}</section>` +
     (closed.length ? `<section class="card"><h2>Closed-session papers</h2><p class="small">Released to you by the head of Board Services. Each closes when the meeting day is over. Do not share one or ask about it here. Looks are counted, never named.</p><ul>${closed.map(c => `<li><b>${esc(c.title)}</b> <span class="small">${esc(day(c.date))} ${esc(c.kind)} meeting</span> <button type="button" class="ghost sm" data-paper="${esc(c.id)}" aria-label="Open ${esc(c.title)}">Open</button></li>`).join('')}</ul></section>` : '') +
-    `<section class="card"><h2>Questions</h2><p class="small">Board Services answers every question, and the answer goes to every trustee, so no trustee has information the others do not. Do not put anything from a closed session in a question.</p>${qs.length ? qs.map(q => `<div class="govitem"><div><b>${esc(q.asked_by)}</b> <span class="small">${esc(when(q.asked_at))}${q.item ? ` · about ${esc(q.item)}` : ''}</span></div>
-        <div>${esc(q.question)}</div>${q.answer ? `<div class="govnote">${esc(q.answer)} <span class="small">Answered ${esc(when(q.answered_at))}</span></div>` : `<div class="small">${pill('Waiting for an answer', 'warn')} ${q.mine ? `<button class="linkbtn" data-wd="${esc(q.id)}">Withdraw</button>` : ''}</div>`}</div>`).join('') : '<p>No questions yet.</p>'}</section>` +
+    `<section class="card"><h2>Questions</h2><p class="small">Board Services answers every question, and the answer goes to every trustee, so no trustee has information the others do not. Do not put anything from a closed session in a question.</p>${qs.length ? qs.map(q => `<div class="govitem"><div><b>${esc(q.asked_by)}</b> <span class="small">${esc(when(q.asked_at))}${q.item ? ` · about <span data-own>${esc(q.item)}</span>` : ''}</span></div>
+        <div data-own>${esc(q.question)}</div>${q.answer ? `<div class="govnote"><span data-own>${esc(q.answer)}</span> <span class="small">Answered ${esc(when(q.answered_at))}</span></div>` : `<div class="small">${pill('Waiting for an answer', 'warn')} ${q.mine ? `<button class="linkbtn" data-wd="${esc(q.id)}">Withdraw</button>` : ''}</div>`}</div>`).join('') : '<p>No questions yet.</p>'}</section>` +
     `<section class="card"><h2>Your training</h2>${tr.length ? `<table class="tbl"><thead><tr><th>Requirement</th><th>Where it comes from</th><th class="num">Hours</th><th>Due</th><th>Status</th></tr></thead><tbody>${tr.map(t => `<tr><td>${esc(t.name)}</td><td>${esc(t.basis || '')}</td><td class="num">${esc(t.hours_done)} of ${esc(t.hours_needed)}</td><td>${t.due_on ? esc(day(t.due_on)) : ''}</td><td>${pill(t.status, t.status === 'Complete' ? 'ok' : t.status === 'Overdue' ? 'bad' : t.status === 'Due soon' ? 'warn' : '')}${t.note ? `<div class="small">${esc(t.note)}</div>` : ''}</td></tr>`).join('')}</tbody></table>`
       : '<p>No training is being tracked for you yet.</p>'}<p class="small">Board Services records each completion. Ask them if something here is wrong.</p></section>`, s);
 
@@ -392,7 +401,7 @@ function sisFamily(h) {
       out.innerHTML = (r.days || []).length ? `<table class="worktable"><tbody>${r.days.map(d => `<tr><td>${esc(day(d.day))}</td><td>${pill(d.label, d.kind === 'absent' && !d.excused ? 'bad' : d.kind === 'tardy' ? 'warn' : '')}</td></tr>`).join('')}</tbody></table>`
         : '<p class="small">No absences or tardies in the last four months.</p>';
       if ((r.notes || []).length) out.innerHTML += `<p class="small">Notes you sent: ${r.notes.map(n => `${esc(day(n.from))} (${esc(n.status.toLowerCase())})`).join(', ')}</p>`;
-      if ((r.letters || []).length) out.innerHTML += `<h3>Letters to you</h3>${r.letters.map(l => `<details><summary>${esc(l.title)}, ${esc(day(l.on))}</summary><p style="white-space:pre-wrap">${esc(l.body)}</p></details>`).join('')}`;
+      if ((r.letters || []).length) out.innerHTML += `<h3>Letters to you</h3>${r.letters.map(l => `<details><summary>${esc(l.title)}, ${esc(day(l.on))}</summary><p data-own style="white-space:pre-wrap">${esc(l.body)}</p></details>`).join('')}`;
     } catch (e) { toast(e.message, 'bad'); } }));
   box.querySelectorAll('[data-absent]').forEach(b => b.addEventListener('click', () => {
     const dlg = $('#dlg');
@@ -466,13 +475,14 @@ function workLabel(w) {
   const [t, tone] = WORK[w.state] || [w.state, ''];
   return `${pill(t, tone)}${w.grading_overdue ? ` <span class="small bad">waiting ${w.days_waiting} days for the teacher</span>` : ''}`;
 }
+const missingWords = c => { const n = (c.work || []).filter(w => w.state === 'missing').length; return n ? ` · ${n} ${n === 1 ? 'piece of work is' : 'pieces of work are'} missing` : ''; };
 // d: the student's own list, with links. Without it a family reads the same list, and each piece opens in a dialog.
 function classTables(classes, passing, d) {
   const at = d && `#/d/${esc(d.slug)}/student`;
   return (classes || []).map(c => `<div class="gradeclass"><h3>${esc(c.name)} <span class="small muted">${esc(c.teacher || '')}</span></h3>
     <p>${d ? `<a href="${at}/class/${esc(c.id)}">Class page</a>` : `<button class="linkbtn" data-fclass="${esc(c.id)}">Class updates and page</button>`}</p>
     <p class="small">Average: <b class="${c.average != null && c.average < passing ? 'bad' : ''}">${c.average ?? 'no grades yet'}${c.letter ? ` ${esc(c.letter)}` : ''}</b>${(c.leaves_out || []).length ? ` · leaves out the lowest ${c.leaves_out.map(x => `${+x.count} in ${esc(x.category)}`).join(', ')}` : ''}
-      ${c.updated ? ` · last updated by the teacher ${esc(day(c.updated))}` : ''}${c.waiting ? ` · ${c.waiting} not graded yet (not counted)` : ''}
+      ${c.updated ? ` · last updated by the teacher ${esc(day(c.updated))}` : ''}${missingWords(c)}${c.waiting ? ` · ${c.waiting} not graded yet (not counted)` : ''}
       ${c.waiting_overdue ? ` · <span class="bad">${c.waiting_overdue} waiting more than a week</span>` : ''}</p>
     <table class="worktable"><tbody>${(c.work || []).map(w => `<tr><td>${d ? `<a href="${at}/${w.kind === 'quiz' ? 'quiz' : 'work'}/${esc(w.assignment)}">${esc(w.title)}</a>` : `<button class="linkbtn" data-fwork="${esc(w.assignment)}">${esc(w.title)}</button>`}${w.category ? `<div class="small muted">${esc(w.category)}</div>` : ''}${(w.links || []).length ? `<div class="small">${linkList(w.links)}</div>` : ''}</td>
       <td class="small">${w.due_at ? 'Due ' + esc(day(w.due_at)) : ''}</td><td>${workLabel(w)}</td></tr>`).join('') || '<tr><td>No work posted yet.</td></tr>'}</tbody></table>
@@ -490,7 +500,7 @@ function bindFamily(d, h) {
     if (box.innerHTML) { box.innerHTML = ''; return; }
     try { const r = await rpc('family_grades', { p_student: b.dataset.grades });
       if (r.allowed === false) { box.innerHTML = `<p class="small">${esc(r.reason)}</p>`; return; }
-      box.innerHTML = classTables(r.classes, r.passing) + `<p class="small muted">Only grades the teacher has entered and released count. Work not graded yet is never counted as a zero.</p>`;
+      box.innerHTML = classTables(r.classes, r.passing) + `<p class="small muted">Only grades the teacher has entered and released count. Work not graded yet is never counted as a zero.${r.opened_said ? ` ${esc(r.opened_said)}` : ''}</p>`;
       const open = (attr, fn) => box.querySelectorAll(`[data-${attr}]`).forEach(x => x.addEventListener('click', async () => { try { await (await import('./student-class.js'))[fn](b.dataset.grades, x.dataset[attr]); } catch (e) { toast(e.message, 'bad'); } }));
       open('fwork', 'familyWork'); open('fclass', 'familyClass');
     } catch (e) { toast(e.message, 'bad'); }
@@ -654,7 +664,8 @@ async function studentPortal(d, inner, id) {
   if (!s) {
     shell(d, `<section class="hero"><div class="eyebrow">${esc(d.district)}</div><h1>Students</h1>
       <p>Your to-do list across every class, turning in work, and your grades.</p>${signInBox('Sign in with your school account.')}</section>`);
-    return wireSignIn(() => studentPortal(d, inner, id));
+    const w = await rpc('public_sign_in_ways', { p_district: d.slug }).catch(() => null);
+    return wireSignIn(() => studentPortal(d, inner, id), w?.on ? w.ways : null);
   }
   if (!visitor) try { await rpc('link_student_account', { p_district: d.slug }); } catch { /* shown below */ }
   const tabs = inner ? null : await (await import('./portal-family.js')).studentTabs({ d, s, shell, visitor: !!visitor });
@@ -671,6 +682,16 @@ async function studentPortal(d, inner, id) {
       <td><a class="btn ghost sm" href="#/d/${esc(d.slug)}/student/${w.kind === 'quiz' ? 'quiz' : 'work'}/${esc(w.assignment)}">${w.kind === 'quiz' ? (w.state === 'draft' ? 'Go on with it' : 'Take the quiz') : w.state === 'returned' ? 'Fix it' : (w.submission_type || 'online') === 'online' ? 'Turn in' : 'Open'}</a></td></tr>`).join('') || '<tr><td>Nothing due.</td></tr>'}</tbody></table></section>
     <section class="card"><h2>My classes</h2>${classTables(h.classes, h.passing, d)}</section>
     <section class="card" id="stools" hidden><h2>Learning tools</h2><div id="stoollist"></div></section>
-    <p class="small muted">Work your teacher hasn't graded yet never counts against you.</p>`, s);
+    <p class="small muted">Work your teacher hasn't graded yet never counts against you.${h.opened_said ? ` ${esc(h.opened_said)}` : ''}</p>`, s);
   studentTools(h.classes || []);
+  keptWork(d, s, () => studentPortal(d));
+}
+/** Work this browser kept while there was no signal: sent now if it was pressed, and shown until the school has it. */
+async function keptWork(d, s, again) {
+  const uid = s?.user?.id, k = await import('./work-keep.js'), mine = () => k.allKept(uid); if (!uid || !mine().length) return;
+  const here = location.hash, hero = document.querySelector('.hero'); if (!hero) return;
+  const el = document.createElement('section'); el.className = 'card'; el.id = 'kept'; el.setAttribute('role', 'status'); hero.after(el);
+  const draw = () => { el.hidden = !mine().length; el.innerHTML = `<h2>Kept on this computer. Not turned in yet.</h2><ul class="cfiles">${mine().map(r => `<li><a href="#/d/${esc(d.slug)}/student/work/${esc(r.assignment)}">${esc(r.title || 'Your work')}</a> <span class="small muted">${r.refused ? esc(r.refused) : r.pressed ? `Pressed ${esc(when(r.pressed))}. It goes in when there is a signal.` : `Written ${esc(when(r.at))}. You have not pressed Turn it in.`}</span></li>`).join('')}</ul>`; };
+  draw(); let sent = 0; await k.sendWaiting(uid, (r, out) => { if (out.state === 'in') { sent++; toast(`${r.title || 'Your work'}: turned in${out.reply.late ? ', late' : ''}. Receipt ${out.reply.receipt}`, 'ok'); } });
+  if (!el.isConnected || location.hash !== here) return; if (sent) again(); else draw();
 }
