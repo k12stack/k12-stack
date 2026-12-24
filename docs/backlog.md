@@ -408,3 +408,8 @@ One line each; none is built or promised. Each becomes a work order only when th
   pay; meals served, once a food service stack exists; a person choosing to share a number with their supervisor; a
   first-month set of learning goals for new hires; the same page as a one-page report for the Board; a short question
   each month on whether the page helps or adds stress.
+- Office files (0606 to 0610), left for later: a Roth 457(b) on the W-2 (box 12 EE needs a record the file does not make); one paycheck split between
+  accounts; TRS's adjustment records (25, 45, 27), a break in a new member's first 90 days, school nutrition's method and a surcharge shared with another
+  district; the Texas workforce wage report and new-hire report; copies of W-2s and 1099s for the people themselves; a bank's reply file (returns and changes).
+- Office at size (0600 to 0610), left for later: Grants takes 5 seconds and Year end 4 at 6,000 accounts; the phone's order and budget lists are built whole
+  on the server before they are cut to 200; the phone's adjustment form still lists everyone paid.

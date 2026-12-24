@@ -1,7 +1,7 @@
 # Payroll (Wave 1, Phase D)
 
 Migration 0149. Work order `docs/work-orders/2026-12-03-money-and-people-loop.md`, PY-01 to PY-11. Owner decisions
-`docs/decisions/0003-wave-1.md` (G1 synthetic only, G4 last four only).
+`docs/decisions/0003-wave-1.md` (G1 synthetic only, G4 last four only, until 0606: full numbers are kept sealed, docs/design/full-numbers.md).
 
 ## The one rule
 **HR sets pay and never pays; Payroll pays and never sets.** Payroll's only inputs about a person are HR's events
