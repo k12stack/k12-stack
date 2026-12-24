@@ -36,3 +36,9 @@ label.qopt input { margin: 4px 0 0; min-height: 0; width: auto; flex: none; } la
 @media (max-width: 900px) { .desk { grid-template-columns: 1fr; } .deskside { position: static; } }
 @media (max-width: 640px) { .linkadd, label.qline { grid-template-columns: 1fr; } .uitems > li { flex-direction: column; } .rubedit .lv { grid-template-columns: 60px 1fr; } }
 #qf .grid2 > *, .qedit .grid2 > * { min-width: 0; } #qf select, .qedit select { max-width: 100%; width: 100%; }
+.inkbar { position: sticky; top: 0; z-index: 4; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding: 8px 0; margin: 0 0 8px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.inkbar [aria-pressed=true] { background: var(--ink); color: var(--canvas); } .inkcolors { display: inline-flex; gap: 4px; } .inkcolors[hidden] { display: none; }
+.swatch { width: 32px; min-width: 32px; height: 32px; min-height: 32px; padding: 0; border-radius: 999px; border: 2px solid var(--line-strong); background: var(--c); } .inkbar .swatch[aria-pressed=true] { background: var(--c); box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); }
+.pageframe svg.ink { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; } .inklight { stroke-opacity: .45; mix-blend-mode: multiply; }
+.pageframe.inking { cursor: crosshair; touch-action: none; user-select: none; } .voice { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0; } .voice audio, .comments audio { max-width: 100%; height: 40px; } .voiceclock { font-variant-numeric: tabular-nums; }
+.stepnote { display: block; margin-top: 2px; } .uitems .waits h3 { color: var(--ink-muted); } .gbc .gbout { text-decoration: line-through; }

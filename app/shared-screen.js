@@ -17,7 +17,7 @@ let seq = 0;
 
 /** A stored file's bytes: a sample drawing ships with the website; every other file is read as the signed-in person. */
 export async function getFile(path) {
-  if (/^sample\/[a-z0-9-]+\.(pdf|jpg)$/.test(path)) { const r = await fetch('/app/samples/' + path.slice(7)); if (!r.ok) throw new Error('It is not here.'); return r.blob(); }
+  if (/^sample\/[a-z0-9-]+\.(pdf|jpg|wav)$/.test(path)) { const r = await fetch('/app/samples/' + path.slice(7)); if (!r.ok) throw new Error('It is not here.'); return r.blob(); }
   // A file on a bid (0481) and a class's file (0400) each have a bucket of their own
   const own = { 'sealed-bids/': 'sealed-bids', 'class-files/': 'learning-files' }, at = Object.keys(own).find(k => path.startsWith(k));
   const { data, error } = await sb.storage.from(at ? own[at] : 'district-documents').download(at ? path.slice(at.length) : path);
@@ -96,6 +96,8 @@ export function step(asked_, after, attach = fileAsStaff) {
         d.querySelector('[data-no]').addEventListener('click', closeDialog);
         d.querySelector('[data-yes]').addEventListener('click', e => { e.target.disabled = true; run(a, values, file, after, attach).catch(x => { toast(x.message, 'bad'); e.target.disabled = false; }); }); })
     : run(a, values, file, after, attach);
+  // A paper to print or save (0570): it takes the whole screen, and going back draws the screen again
+  if (a.kind === 'print') return import('./paper.js').then(async m => { await m.paperScreen(a.call, a.args || {}, '<button type="button" class="ghost" id="ppback">Back</button>'); document.querySelector('#ppback')?.addEventListener('click', () => after()); }).catch(x => toast(x.message, 'bad'));
   if (!fields.length && a.kind !== 'attach' && a.kind !== 'textfile') {
     if (going.has(asked_)) return Promise.resolve();
     going.add(asked_); return Promise.resolve(confirm({}, null)).catch(x => toast(x.message, 'bad')).finally(() => going.delete(asked_));

@@ -4,6 +4,7 @@
 // Letters and emails come from the district's templates and brand, which the Communications Stack will own once it ships.
 import { sigStrip } from '../sigsend.js';
 import { sb, main, esc, money, day, when, sel, rpc, act, bind, pill, table, kpis, head, card, tabs, records, formDialog, openDialog, closeDialog, toast } from '../ui.js';
+import { todayIso } from '../today.js';
 
 const strip = s => String(s ?? '').replace(' (demo)', '').replace(' (synthetic)', '');
 const list = v => Array.isArray(v) ? v : [];
@@ -201,8 +202,8 @@ async function applicationDialog(id, ctxIn = {}) {
     q('#send')?.addEventListener('click', () => composeDialog(kit.templates, kit.brand, ctx, (key, subj, body) => act('log_communication', { p_id: id, p_template: key, p_subject: subj, p_body: body, p_to_candidate: true }, r => r.email_status === 'Skipped' ? `Recorded. The candidate sees it under My applications. ${r.email_error || ''}` : 'Sent. The candidate gets it by email and under My applications.'),
       a.status === 'Interview' ? 'interview_invite' : a.status === 'Not selected' ? 'not_selected' : a.status === 'Offer' ? 'offer_letter' : 'application_received'));
     q('#offer')?.addEventListener('click', () => formDialog('Make an offer', [{ name: 's', label: 'Annual salary', type: 'number', required: true, value: job?.salary_min || '' },
-      { name: 'b', label: 'Start date', type: 'date', required: true, value: job?.start_date || '' }, { name: 'r', label: 'Answer by', type: 'date', required: true }, { name: 'n', label: 'Note to the candidate', type: 'textarea', full: true }],
-      'Make offer', v => act('make_offer', { p_id: id, p_salary: +v.s, p_start: v.b, p_respond_by: v.r, p_note: v.n || null }, 'Offer made. Send the offer letter from a template; the candidate accepts under My applications.'),
+      { name: 'b', label: 'Start date', type: 'date', required: true, value: job?.start_date || '' }, { name: 'r', label: 'Answer by', type: 'date', required: true }, { name: 'n', label: 'Note to the candidate. Outside the posted pay: why, for the person who approves it', type: 'textarea', full: true }],
+      'Make offer', v => act('make_offer', { p_id: id, p_salary: +v.s, p_start: v.b, p_respond_by: v.r, p_note: v.n || null }, r => r.waiting ? r.note : 'Offer made. Send the offer letter from a template; the candidate accepts under My applications.'),
       'Offers need a recommended finalist with references checked and the affidavit reviewed by HR.'));
     q('#hire')?.addEventListener('click', () => formDialog('Hire', [{ name: 's', label: 'Start date', type: 'date', required: true, value: a.offer?.start || '' },
       ...(job?.position ? [] : [{ name: 'p', label: 'Position code (this was a pool posting)', required: true }]),
@@ -230,7 +231,7 @@ function postingForm(job, ctx) {
     { name: 'vis', label: 'Who can apply', type: 'select', options: [{ value: 'Both', label: 'Employees and the public' }, { value: 'External', label: 'The public' }, { value: 'Internal', label: 'Current employees only' }], value: job?.visibility || 'Both' },
     { name: 'list', label: 'Where it is listed', type: 'select', options: [{ value: 'Global', label: 'K12 Stack job board and our district page' }, { value: 'Local', label: 'Our district page only' }], value: job?.listing || 'Global' },
     { name: 'mgr', label: 'Hiring manager', type: 'select', blank: 'The position’s supervisor', options: P.$opts(), value: job?.hiring_manager || '', full: true },
-    { name: 'open', label: 'Opens', type: 'date', value: job?.opens_on || new Date().toISOString().slice(0, 10) }, { name: 'close', label: 'Closes (blank: until filled)', type: 'date', value: job?.closes_on || '' },
+    { name: 'open', label: 'Opens', type: 'date', value: job?.opens_on || todayIso() }, { name: 'close', label: 'Closes (blank: until filled)', type: 'date', value: job?.closes_on || '' },
     { name: 'year', label: 'School year', value: job?.school_year || '' }, { name: 'start', label: 'Start date', type: 'date', value: job?.start_date || '' },
     { name: 'smin', label: 'Salary from', type: 'number', value: job?.salary_min ?? '' }, { name: 'smax', label: 'Salary to', type: 'number', value: job?.salary_max ?? '' },
     { name: 'snote', label: 'Pay note (stipends, hourly, daily rate)', value: job?.salary_note || '', full: true },

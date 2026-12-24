@@ -1,5 +1,6 @@
 // Core Stack: the framework every district configures. The System Architect sets structure and approves nothing.
 import { main, esc, money, when, rpc, sel, act, bind, toast, pill, status, table, kpis, head, card, opts, records, formDialog, $$, stackOn } from '../ui.js';
+import { todayIso } from '../today.js';
 
 const levelName = l => ['Trustee', 'Staff', 'Staff', 'Staff', 'Chief', 'Superintendent', 'System Architect'][l] ?? l;
 const BASES = ['Clerk', 'Specialist', 'Manager', 'Assistant Director', 'Director'];
@@ -66,7 +67,7 @@ export default {
       sel('role_assignments', 'person_id,department_id,role,ends'), sel('org_units', 'id,name,kind', q => q.order('name')),
       sel('roles', 'name,base', q => q.order('name'))]);
     // Campuses are staffed like departments (0351): the job titles offered follow the place
-    const places = [...units.filter(u => u.kind === 'campus'), ...units.filter(u => u.kind === 'department')], today = new Date().toISOString().slice(0, 10);
+    const places = [...units.filter(u => u.kind === 'campus'), ...units.filter(u => u.kind === 'department')], today = todayIso();
     const place = id => units.find(u => u.id === id)?.name || id;
     const rolesOf = id => roles.filter(r => r.person_id === id && (!r.ends || r.ends >= today));
     const fits = kind => titles.filter(t => kind !== 'campus' || CAMPUS_BASES.includes(t.base) || t.base === 'Clerk' || t.base === 'Specialist');

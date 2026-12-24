@@ -2,7 +2,7 @@ import K12StackCore
 import SwiftUI
 
 // The Business and Finance screens on the phone (0297), to read. Thomas, Dec 21: "View only on phone". One native
-// screen draws each of the thirty from the server's answer (business_app_screen), which reads as the signed-in
+// screen draws each of them from the server's answer (business_app_screen), which reads as the signed-in
 // person through the website's own row security. Nothing here changes anything: every finance step is taken on the
 // K12 Stack website, and each screen and record says where its next step happens and who has it. A record that waits
 // on the person's own Face ID approval (a requisition, or a mileage or expense report as supervisor) opens that to-do
@@ -63,8 +63,12 @@ private struct BORowView: View {
 /// One of the website's Business and Finance screens, natively, to read.
 struct BusinessScreenView: View {
     let screen: AppArea.Screen
+    /// A saved report opened from Reports, and its name.
+    var report: String?
+    var title: String?
     @State private var answer: BusinessScreens.Screen?
     @State private var problem: String?
+    @State private var search = ""
 
     var body: some View {
         List {
@@ -84,9 +88,16 @@ struct BusinessScreenView: View {
         }
         .glassList()
         .privacySensitive()
-        .navigationTitle(screen.title)
+        .searchable(text: $search, prompt: "Find in this list")
+        .navigationTitle(title ?? screen.title)
         .navigationBarTitleDisplayMode(.inline)
-        .task { await load() }
+        .task(id: search) {
+            // Wait for a pause in the typing; the first load goes at once.
+            if answer != nil {
+                do { try await Task.sleep(for: .milliseconds(400)) } catch { return }
+            }
+            await load()
+        }
         .refreshable { await load() }
     }
 
@@ -146,7 +157,13 @@ struct BusinessScreenView: View {
                     Text(section.empty).foregroundStyle(.secondary)
                 }
                 ForEach(section.rows) { row in
-                    if row.hasMore {
+                    if let report = row.report {
+                        NavigationLink {
+                            BusinessScreenView(screen: screen, report: report, title: row.title)
+                        } label: {
+                            BORowView(row: row)
+                        }
+                    } else if row.hasMore {
                         NavigationLink {
                             BusinessRecordView(row: row, screenTitle: screen.title)
                         } label: {
@@ -156,9 +173,11 @@ struct BusinessScreenView: View {
                         BORowView(row: row)
                     }
                 }
-                ShareListButton(stack: screen.stack, screen: screen.screen, records: section.rows.map { row in
-                    ListDownload.Record(title: row.title, detail: row.detail, value: row.value, status: row.status, facts: row.facts.map { [$0.label, $0.value] })
-                })
+                if section.shares {
+                    ShareListButton(stack: screen.stack, screen: screen.screen, records: section.rows.map { row in
+                        ListDownload.Record(title: row.title, detail: row.detail, value: row.value, status: row.status, facts: row.facts.map { [$0.label, $0.value] })
+                    })
+                }
             } header: {
                 Text(section.title)
             } footer: {
@@ -174,8 +193,10 @@ struct BusinessScreenView: View {
 
     private func load() async {
         do {
-            answer = BusinessScreens.Screen(json: try await Backend.shared.call(.business_app_screen, BusinessScreens.args(screen.screen)))
+            answer = BusinessScreens.Screen(json: try await Backend.shared.call(.business_app_screen, BusinessScreens.args(screen.screen, report: report, search: search)))
             problem = nil
+        } catch is CancellationError {
+            return
         } catch {
             problem = Assistant.message(error)
         }
@@ -207,7 +228,7 @@ struct BusinessRecordView: View {
                         LabeledContent("Amount", value: value)
                     }
                 }
-                Section {
+                if row.next != nil || row.todo != nil || row.open != nil || row.receive != nil { Section {
                     if let next = row.next {
                         BONextStep(text: next, mine: row.waitsOnMe)
                     }
@@ -232,7 +253,7 @@ struct BusinessRecordView: View {
                     }
                 } header: {
                     Text("Next step")
-                }
+                } }
                 if !row.facts.isEmpty {
                     Section {
                         ForEach(row.facts) { fact in

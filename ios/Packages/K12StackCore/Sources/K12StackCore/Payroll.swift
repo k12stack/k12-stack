@@ -252,6 +252,22 @@ public struct PayRunCard: Sendable, Equatable {
     public var people: [Person]
     public var sources: [String]
     public var paychecks: [Paycheck]
+    /// How the run compares with the last one: who changed, who is new, who is missing (0610).
+    public var glance: [Glance]
+    /// Said when the run pays more people than the phone shows.
+    public var shown: String?
+
+    public struct Glance: Sendable, Equatable, Identifiable {
+        public var label: String
+        public var value: String
+        public var id: String { label }
+    }
+
+    /// The run, and a name to look for among everyone it pays.
+    public static func args(_ run: String, search: String = "") -> JSONValue {
+        let q = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        return .object(q.isEmpty ? ["p_run": .string(run)] : ["p_run": .string(run), "p_q": .string(q)])
+    }
 
     public init(json: JSONValue, run: String) {
         allowed = json["allowed"]?.bool ?? false
@@ -275,6 +291,9 @@ public struct PayRunCard: Sendable, Equatable {
             [row["publisher"]?.string, row["document"]?.string].compactMap { $0 }.joined(separator: ", ")
         }
         paychecks = (json["paychecks"]?.array ?? []).compactMap(Paycheck.init(json:))
+        shown = json["shown"]?.string
+        glance = [("People", "people"), ("Pay changed", "changed"), ("New this run", "new"), ("Paid last time, not this time", "missing"), ("Same as last time", "same")]
+            .compactMap { label, key in json["glance"]?[key]?.number.map { Glance(label: label, value: String(Int($0))) } }
     }
 
     public var blockingCount: Int { exceptions.filter(\.blocking).count }
@@ -310,6 +329,19 @@ public struct PayrollSetup: Sendable, Equatable {
     public var groups: [Code]
     public var earnings: [Code]
     public var deductions: [Code]
+    /// How many people Payroll pays in all: the phone is sent 200 at a time.
+    public var total: Int
+
+    /// A name or an employee ID to look for among everyone paid.
+    public static func args(search: String) -> JSONValue {
+        let q = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        return .object(q.isEmpty ? [:] : ["p_q": .string(q)])
+    }
+
+    /// Said under the list when it is not everyone.
+    public func shown(searching: Bool) -> String? {
+        !searching && total > people.count ? "Showing \(people.count) of \(total). Search to find anyone else." : nil
+    }
 
     public init(json: JSONValue) {
         allowed = json["allowed"]?.bool ?? false
@@ -320,6 +352,7 @@ public struct PayrollSetup: Sendable, Equatable {
                           trs: row["trs"]?.bool, status: row["status"]?.string ?? "",
                           deductions: (row["deductions"]?.array ?? []).compactMap(\.string))
         }
+        total = json["total"]?.number.map { Int($0) } ?? people.count
         groups = (json["groups"]?.array ?? []).compactMap { row in
             guard let id = row["id"]?.string else { return nil }
             return Code(code: id, name: row["name"]?.string ?? id,

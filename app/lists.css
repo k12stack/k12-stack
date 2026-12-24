@@ -1,0 +1,22 @@
+/* Pickers, long lists, reports and many-line forms (0604). Loaded with them, by app/lists-style.js. */
+.pickwrap { position: relative; display: block; }
+.picklist { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 2px); max-height: 260px; overflow-y: auto; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 8px; box-shadow: 0 8px 24px rgb(0 0 0 / .18); }
+.picklist > div { padding: 8px 10px; cursor: pointer; font-size: 14px; }
+.picklist > [aria-selected="true"], .picklist > [data-i]:hover { background: var(--brand-subtle); color: var(--ink); }
+.thsort { all: unset; cursor: pointer; font: inherit; white-space: nowrap; }
+.thsort:hover { text-decoration: underline; }
+.thsort:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 3px; }
+.tablewrap tfoot td { border-top: 2px solid var(--line-strong); background: var(--surface); }
+.shape { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin: 0 0 12px; display: grid; gap: 12px; }
+.shape[hidden] { display: none; }
+.frow { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; align-items: center; }
+.frow select, .frow input { width: auto; flex: 0 1 200px; }
+.pickcols { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; }
+.pickcols label { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 400; }
+.pickcols input { width: auto; }
+.jelines { width: 100%; border-collapse: collapse; }
+.jelines td, .jelines th { padding: 4px 4px; vertical-align: top; text-align: left; }
+.jelines td.num input { text-align: right; }
+.jelines td:first-child { min-width: 260px; }
+.jesum { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: center; margin: 8px 0; }
+@media (max-width: 640px) { .jelines thead { display: none; } .jelines tr { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--line); padding: 8px 0; } .jelines td:first-child, .jelines td.memo { grid-column: 1 / -1; min-width: 0; } }

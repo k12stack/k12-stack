@@ -1,6 +1,7 @@
 // Granular access: what each person can do in a stack. Starts from their job title's defaults (built from the org chart),
 // then allow or block single permissions for one person. Used by Core › Access and by each stack's Team screen.
 import { main, esc, sel, rpc, act, pill, table, head, card, formDialog, toast, peopleNames } from '../ui.js';
+import { todayIso } from '../today.js';
 
 const STACK_NAMES = { technology: 'Information Technology Stack', campus: 'Employee Stack', hr: 'Human Resource Stack' };
 // The base roles each stack's defaults are set for: the department ladder, or the campus ladder
@@ -34,7 +35,7 @@ export async function accessPanel(el, { app, department = null, self = false, me
   const P = await peopleNames();
   let ids;
   if (all) ids = (await sel('people', 'id,level,active', q => q.eq('active', true))).filter(p => p.level >= 1 && p.level <= 5).map(p => p.id);
-  else ids = [...new Set((await sel('role_assignments', 'person_id,ends', q => q.eq('department_id', department))).filter(r => !r.ends || r.ends >= new Date().toISOString().slice(0, 10)).map(r => r.person_id))];
+  else ids = [...new Set((await sel('role_assignments', 'person_id,ends', q => q.eq('department_id', department))).filter(r => !r.ends || r.ends >= todayIso()).map(r => r.person_id))];
   ids = ids.filter(id => id !== me.person?.id).sort((a, b) => (P[a] || '').localeCompare(P[b] || ''));
   const key = app + ':' + (department || 'all');
   const who = ids.includes(picked[key]) ? picked[key] : ids[0];

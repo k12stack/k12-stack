@@ -40,6 +40,7 @@ create function op_refused(p_key text) returns boolean language sql as $$
   select not op_offered(p_key) and not coalesce((answer_step(p_key, 'answer', '{"facts":{}}') ->> 'allowed')::boolean, false)
      and answer_step(p_key, 'answer', '{"facts":{}}') -> 'answer' is null $$;
 grant execute on function op_as(text), op_offered(text), op_ask(text, jsonb), op_refused(text) to authenticated;
+select count(*) as due, _n_words(count(*), 'duty', 'duties') as due_words from ss_calendar_items where org_id = current_org() and status = 'Open' and due_on between _ss_today() and _ss_today() + 7 \gset
 set role authenticated;
 
 -- ===================================================================== Safety and Security
@@ -47,8 +48,10 @@ select op_as('safety_director');
 select t_ok(op_offered('safety.this_week') and op_offered('safety.drills'), 'The Safety Director is offered both safety answers');
 select t_ok((select x ->> 'app' = 'safety' and x ->> 'title' = 'What my campus owes this week' and x -> 'private' = 'false'
                from jsonb_array_elements(my_answers() -> 'items') x where x ->> 'key' = 'safety.this_week'), 'described as a safety answer with no money in it');
-select t_ok(op_ask('safety.this_week') ->> 'say' like 'Nothing is overdue or due in the next 7 days at your 3 campuses or for the district.%',
-            'This week: nothing is overdue or due at the three campuses or for the district');
+-- In the last week of a half the fall drills come due, so the answer follows the calendar of duties, not one fixed sentence.
+select t_ok(op_ask('safety.this_week') ->> 'say' like case :'due' when '0' then 'Nothing is overdue or due in the next 7 days at your 3 campuses or for the district.%'
+              else 'You have ' || :'due_words' || ' due in the next 7 days at your 3 campuses or for the district.%' end,
+            'This week: what is due in the next 7 days at the three campuses or for the district, or that nothing is');
 select t_ok(op_ask('safety.this_week') ->> 'say' like '%door inspection is not recorded yet at Lakeview Middle and Riverbend Elementary%'
             and op_ask('safety.this_week') ->> 'say' like '%5 door or lock reports are open, 1 fixed and waiting for a re-check.',
             'and names the campuses still owing this week''s door inspection, and the open door and lock reports');

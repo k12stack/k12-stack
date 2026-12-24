@@ -3,6 +3,7 @@
 // Server functions are recorded in window.__calls and answer "allowed".
 const T = await (await fetch('/app/tests/snapshot.json')).json();
 const { RPC } = await import(location.origin + '/app/tests/rpc-fixtures.js');
+const { officeAnswer } = await import(location.origin + '/app/tests/office-fixtures.js');
 // Rows a migration added after the snapshot was taken. Rebuilding it (scripts/app-snapshot.sh) brings them in, and then these do nothing
 if (!T.capabilities.some(c => c.key === 'campus.desk.manage')) T.capabilities.push({ key: 'campus.desk.manage', app_id: 'campus', area: 'Set up', label: 'Set up leave, substitutes and calendars', description: 'Works only while the Human Resource Stack is off.', sensitive: true, sort: 50 });
 for (const s of T.settings || []) if (/^subs_/.test(s.key) || ['hr_leave_default_order', 'hr_leave_round_to'].includes(s.key)) s.category = 'Leave and substitutes';
@@ -126,6 +127,8 @@ export function createClient() {
       if (fn === 'contractor_screen') return { data: structuredClone(RPC.contractor.tabs[params.p_tab]), error: null };
       const fk = [`${fn}^${params?.p_screen}^${params?.p_ref}`, `${fn}^${params?.p_screen}@${persona}`, `${fn}^${params?.p_screen}`, `${fn}#${params?.p_id}`, `${fn}~${params?.p_req}`, `${fn}|${params?.p_name}`, `${fn}@${persona}`, `${fn}:${params?.p_app}`, `${fn}/${params?.p_op}`, fn].find(k => k in RPC);   // a recorded false or [] is an answer too
       if (fk) return { data: structuredClone(RPC[fk]), error: null };
+      const office = officeAnswer(fn, params, T);
+      if (office !== undefined) return { data: structuredClone(office), error: null };
       if (fn === 'employee_ids') return { data: (T.people || []).filter(p => p.employee_id).map(p => ({ person: p.id, employee_id: p.employee_id })), error: null };
       if (fn === 'my_capabilities') return { data: (T.capabilities || []).filter(c => c.app_id === params.p_app).map(c => c.key), error: null };
       if (fn === 'public_bond_dashboard') return { data: T.__public, error: null };

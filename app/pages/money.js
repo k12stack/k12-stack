@@ -2,9 +2,11 @@
 // (money-purchasing.js, money-payables.js, money-ledger.js). The server decides who may do what.
 import { $, main, esc, money, big, num, day, when, pct, sel, act, rpc, bind, pill, status, bar, table, kpis, head, card, records, peopleNames, formDialog, decide, explainBtn, toRows } from '../ui.js';
 import { SOURCES } from '../sources.js';
+import { fiscalYear, fiscalStart, fiscalEnd } from '../today.js';
 
 export const LOOK = ['vendor', 'account_code', 'contract', 'location', 'item'];
-export const fy = () => { const d = new Date(); return d.getMonth() >= 6 ? d.getFullYear() + 1 : d.getFullYear(); };   // FY ends June 30
+export const fy = () => fiscalYear();   // the district's own fiscal year, by the year it ends in
+const fyMonths = () => [fiscalStart(fy()), fiscalEnd(fy())].map(d => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'long' })).join(' to ');
 export const AP_OPEN = ['Needs coding', 'Waiting on receiving', 'Match exception', 'Possible duplicate', 'Ready for approval', 'Needs second approval', 'On hold'];
 export const CAPITAL = 'Construction pay application';   // paid through AP from bond funds, not the operating budget
 const RULES = ['board_threshold', 'competitive_threshold', 'ap_second_approval', 'ap_match_tolerance', 'prompt_pay_days'];
@@ -64,7 +66,7 @@ const pages = {
     const apOpen = inv.filter(i => AP_OPEN.includes(i.status));
     const ready = inv.filter(i => i.status === 'Ready to pay');
     const pending = reqs.filter(r => r.status === 'Pending approval'), stopped = reqs.filter(r => /Stopped|Held/.test(r.status));
-    main().innerHTML = head('Business and Finance overview', `Fiscal year ${fy() - 1}–${String(fy()).slice(2)} (July to June). Purchasing (Purchasing department) and the operating budget, payables and cash going out (Accounts Payable).`) +
+    main().innerHTML = head('Business and Finance overview', `Fiscal year ${fy() - 1}–${String(fy()).slice(2)} (${fyMonths()}). Purchasing (Purchasing department) and the operating budget, payables and cash going out (Accounts Payable).`) +
       setupCard(sc) + needsMe(mine || [], chief) +
       kpis([{ label: 'Requisitions waiting for approval', value: link('requisitions', pending.length), sub: money(sum(pending)), tone: pending.length ? 'warn' : '' },
             { label: 'Stopped or held by a check', value: link('requisitions', stopped.length), sub: 'contract, threshold or budget', tone: stopped.length ? 'bad' : '' },
@@ -215,10 +217,8 @@ const pages = {
   },
 
   async Budget() {
-    const [rows, ledger, accts, transfers, P] = await Promise.all([sel('budget_status', '*', q => q.order('key')), sel('ledger', 'account,kind,amount'),
-      soft(sel('records', 'id,key,name,data', q => q.eq('kind', 'account_code')), []), soft(sel('budget_transfers', '*', q => q.order('created_at', { ascending: false })), null), peopleNames()]);
-    const byKey = Object.fromEntries(accts.map(a => [a.key, a])), byId = Object.fromEntries(accts.map(a => [a.id, a]));
-    const fn = a => a?.data?.fasrg?.function || (a?.name || '').split('-')[1] || '';
+    const [R, transfers, P] = await Promise.all([records(['account_code']), soft(sel('budget_transfers', '*', q => q.order('created_at', { ascending: false })), null), peopleNames()]);
+    const byId = R;
     // BF-19: amendments. Revenue or expenditure comes from the object code (5xxx and 7xxx revenue and other sources).
     const [amends, amLines, needSet] = await Promise.all([soft(sel('budget_amendments', '*', q => q.order('prepared_at', { ascending: false })), null),
       soft(sel('budget_amendment_lines', '*'), []), soft(sel('settings', 'value', q => q.eq('key', 'amendment_needs_board')), [])]);
@@ -226,7 +226,6 @@ const pages = {
     const effect = id => { const ls = amLines.filter(l => l.amendment === id), e = ls.filter(l => !isRev(byId[l.account])).reduce((t, l) => t + +l.change, 0),
       r = ls.filter(l => isRev(byId[l.account])).reduce((t, l) => t + +l.change, 0); return { e, r, fb: Math.max(e - r, 0), supported: e > 0 && r >= e, lines: ls }; };
     const needDefault = needSet[0]?.value;
-    const years = [...new Set(rows.map(r => r.fiscal_year))].sort();
     main().innerHTML = head('Budget', 'Budget, encumbrances from open purchase orders, and spending, by account code. A requisition that would overspend an account stops at submission.',
         `${amends ? '<button class="ghost" id="amend">Prepare an amendment</button> ' : ''}${transfers ? '<button class="ghost" id="xfer">Ask for a transfer</button> ' : ''}<button class="primary" id="set">Set a budget</button>`) +
       (amends ? card('Budget amendments', `<p class="muted small pad">${esc(SOURCES.tec44006.cite)}: ${esc(SOURCES.tec44006.text)} Which changes need a board vote is set by the district's own policy, CE(LOCAL), which has not been uploaded. Whoever prepares an amendment says whether it needs one; one that does moves no budget until the board action is recorded.</p>` +
@@ -241,16 +240,13 @@ const pages = {
         { h: 'Amount', num: true, v: t => money(t.amount, true) }, { h: 'Why', k: 'reason' }, { h: 'Asked by', v: t => P[t.requested_by] || '' }, { h: 'Status', html: t => status(t.status) },
         { h: '', html: t => t.status === 'Requested' ? `<button class="ghost sm" data-bt="${t.id}">Review</button>` : `<span class="small muted">${esc(t.decision_note || '')}</span>` }],
         { empty: 'No transfers have been asked for. When an account runs short, ask for a transfer here.' })) : '') +
-      years.map(y => card(`Fiscal year ${y}`, table(rows.filter(r => r.fiscal_year === y), [
-        { h: 'Account', html: b => `<b>${esc(b.name)}</b> <span class="muted">${esc(b.key)}</span>${b.is_grant ? ' ' + pill('Grant') : ''}` },
-        { h: 'State account code', html: b => `<span style="font-variant-numeric:tabular-nums;white-space:nowrap">${esc(stateCode(byKey[b.key], b.fiscal_year))}</span>` },
-        { h: 'Budget', num: true, v: b => money(b.budget) }, { h: 'Encumbered', num: true, html: b => money(b.encumbered) + (b.fiscal_year === fy() ? explainBtn('encumbrance', b.key) : '') }, { h: 'Spent', num: true, v: b => money(b.spent) },
-        { h: 'Available', num: true, html: b => `<b>${money(b.available)}</b>` + (b.fiscal_year === fy() ? explainBtn('budget_available', b.key) : '') }, { h: '', html: b => bar(+b.encumbered + +b.spent, b.budget) }]))).join('') +
+      card('The budget, account by account', '<div class="pad" id="budlist"></div>', '<span class="muted small">Open an account to see its months, entries, orders and bills.</span>') +
       card('How to read a state account code', `<p style="padding:0 16px">Fund (3 digits) · function (2) · object (4) . sub-object · organization (3) · fiscal year (1) and program intent (2).
         For example <b>199-51-6319.01-999-799</b> is the general fund, facilities maintenance and operations, supplies for maintenance and operations, the district's own sub-object 01, organization 999, fiscal year 2027, program intent 99.
         The sub-object is local option code 1, which the state leaves optional. ${link('chart-of-accounts', 'See the whole chart of accounts')}.</p>
-        <p class="muted small" style="padding:0 16px 12px">${esc(SOURCES.fasrgCode.cite)}. Checked ${SOURCES.fasrgCode.verified}. Organization 999 and program intent 99 are the undistributed codes. ${esc(SOURCES.fasrgObjects.text)}</p>`) +
-      `<p class="muted small">${ledger.length} ledger entries behind these numbers. See General ledger.</p>`;
+        <p class="muted small" style="padding:0 16px 12px">${esc(SOURCES.fasrgCode.cite)}. Checked ${SOURCES.fasrgCode.verified}. Organization 999 and program intent 99 are the undistributed codes. ${esc(SOURCES.fasrgObjects.text)}</p>`) ;
+    (await import('../report-list.js')).reportList($('#budlist'), { source: 'budget', screen: 'Budget', sort: { k: 'account', desc: false }, columns: ['account', 'account_name', 'code', 'budget', 'encumbered', 'spent', 'available', 'percent_used'], empty: 'No budget is set yet.',
+      show: [['this_year', fy()], ['next_year', fy() + 1], ['last_year', fy() - 1]].map(([v, y]) => ({ value: v, label: `Fiscal year ${y}`, filters: [{ k: 'fiscal_year', op: 'is', v }] })) });
     bind('#amend', 'click', () => formDialog('Prepare a budget amendment', [
       { name: 'y', label: 'Fiscal year (the year it ends)', type: 'number', required: true, value: fy() },
       { name: 'k', label: 'Kind', type: 'select', options: ['Amendment', 'Supplementary emergency budget'] },
@@ -269,14 +265,15 @@ const pages = {
         d => act('record_budget_amendment', { p_id: m.id, p_board_action: d.a || null, p_board_action_on: d.d || null }, 'Recorded. The budget has moved.'),
         'Recording it changes the budget now. You cannot record an amendment you prepared.'); });
     bind('[data-amwd]', 'click', (e, b) => reason(`${b.dataset.amwd}: withdraw`, 'Why it is no longer needed', why => act('withdraw_budget_amendment', { p_id: b.dataset.amwd, p_note: why }, 'Withdrawn')));
-    bind('#xfer', 'click', () => formDialog('Ask for a budget transfer', [
-      { name: 'f', label: 'Move money from', type: 'select', options: rows.filter(r => r.fiscal_year === fy()).map(r => ({ value: r.key, label: `${r.name} · ${money(r.available)} available` })) },
-      { name: 't', label: 'To', type: 'select', options: rows.filter(r => r.fiscal_year === fy()).map(r => ({ value: r.key, label: r.name })) },
+    bind('#xfer', 'click', async () => { const rows = await sel('budget_status', 'key,name,available,fiscal_year', q => q.eq('fiscal_year', fy()).order('key')); formDialog('Ask for a budget transfer', [
+      { name: 'f', label: 'Move money from', type: 'select', options: rows.map(r => ({ value: r.key, label: `${r.key} · ${r.name} · ${money(r.available)} available` })) },
+      { name: 't', label: 'To', type: 'select', options: rows.map(r => ({ value: r.key, label: `${r.key} · ${r.name}` })) },
       { name: 'm', label: 'Amount', type: 'number', step: '0.01', min: 0.01, required: true }, { name: 'r', label: 'Why it is needed', type: 'textarea', required: true, full: true }],
-      'Ask for the transfer', d => act('request_budget_transfer', { p_from_key: d.f, p_to_key: d.t, p_amount: +d.m, p_reason: d.r }, x => `${x.id} sent to the budget office`), 'The budget office decides. You cannot approve your own request.'));
-    bind('[data-bt]', 'click', (e, b) => {
+      'Ask for the transfer', d => act('request_budget_transfer', { p_from_key: d.f, p_to_key: d.t, p_amount: +d.m, p_reason: d.r }, x => `${x.id} sent to the budget office`), 'The budget office decides. You cannot approve your own request.'); });
+    bind('[data-bt]', 'click', async (e, b) => {
       const t = transfers.find(x => x.id === b.dataset.bt), from = byId[t.from_account], to = byId[t.to_account];
-      const line = rows.find(r => r.key === from?.key && r.fiscal_year === t.fiscal_year), left = line ? +line.available - +t.amount : null, cross = fn(from) !== fn(to);
+      const [f1, f2] = await Promise.all([from, to].map(x => soft(rpc('account_page', { p_account: x?.key, p_year: t.fiscal_year }), null))), fn = x => x?.segments?.function || '';
+      const left = f1?.budget ? +f1.budget.available - +t.amount : null, cross = fn(f1) !== fn(f2);
       decide(`${t.id}: budget transfer`, {
         facts: [['Amount', money(t.amount, true)], ['From', esc(from?.name || '')], ['To', esc(to?.name || '')], ['Left in the first account after', left == null ? 'Unknown' : money(left)],
           ['Asked by', esc(P[t.requested_by] || '')], ['Why', esc(t.reason)]],
@@ -295,59 +292,19 @@ const pages = {
   },
 
   async ['Chart of accounts']() {
-    const [accts, budgets, funds, fns, classes, pics, ed] = await Promise.all([
-      sel('records', 'id,key,name,data,created_at', q => q.eq('kind', 'account_code').order('key')),
-      soft(sel('budget_lines', 'account,fiscal_year,amount'), []),
-      soft(sel('fasrg_funds', 'low,high,group_code,name,basis', q => q.order('low')), []),
-      soft(sel('fasrg_functions', 'code,name,area_code,area_name,available', q => q.order('code')), []),
-      soft(sel('fasrg_object_classes', 'first_digit,class,name', q => q.order('first_digit')), []),
-      soft(sel('fasrg_program_intents', 'low,high,name,status', q => q.order('low')), []),
-      soft(sel('fasrg_editions', 'edition,title,year,adopted_by,read_on'), [])]);
-    const codingRules = await soft(sel('coding_rules', '*', q => q.eq('active', true).order('category')), []);   // UX-01
-    const seg = a => a?.data?.fasrg || {};
-    const fundOf = a => funds.filter(f => +seg(a).fund >= f.low && +seg(a).fund <= f.high).sort((x, y) => (x.high - x.low) - (y.high - y.low))[0];
-    const fnOf = a => fns.find(f => f.code === seg(a).function);
-    const classOf = a => classes.find(c => c.first_digit === String(seg(a).object || '').slice(0, 1));
-    const picOf = a => pics.filter(pi => +seg(a).pic >= pi.low && +seg(a).pic <= pi.high).sort((x, y) => (x.high - x.low) - (y.high - y.low))[0];
-    const budgeted = new Set(budgets.map(b => b.account));
-    const edition = ed[0];
-    const CLASS_TONE = { revenue: 'ok', expenditure: '', asset: '', liability: '', fund_balance: '', clearing: 'warn', other_source: 'ok', other_use: '' };
-
-    const rows = () => {
-      const q = ($('#coasearch')?.value || '').trim().toLowerCase();
-      return !q ? accts : accts.filter(a => {
-        const s = seg(a);
-        return [a.key, a.name, s.fund, s.function, s.object, s.sub, s.org, s.pic, stateCode(a, fy()),
-                fundOf(a)?.name, fnOf(a)?.name, classOf(a)?.name, picOf(a)?.name].filter(Boolean).join(' ').toLowerCase().includes(q);
-      });
-    };
-    const draw = () => {
-      const list = rows();
-      $('#coatable').innerHTML = table(list, [
-        { h: 'Account', html: a => `<b>${esc(a.key)}</b> <span class="muted">${esc(a.name)}</span>` },
-        { h: 'State account code', html: a => `<span style="font-variant-numeric:tabular-nums;white-space:nowrap">${esc(stateCode(a, fy()))}</span>` },
-        { h: 'Fund', html: a => `${esc(seg(a).fund || '')} <span class="muted small">${esc(fundOf(a)?.name || 'not in a defined group')}</span>` },
-        { h: 'Function', html: a => seg(a).function === '00' ? '<span class="muted">00 · not a cost</span>'
-            : `${esc(seg(a).function || '')} <span class="muted small">${esc(fnOf(a)?.name || 'not in the state list')}</span>` },
-        { h: 'Class', html: a => pill(classOf(a)?.name || 'unknown', CLASS_TONE[classOf(a)?.class] ?? 'bad') },
-        { h: 'Program intent', html: a => `${esc(seg(a).pic || '')} <span class="muted small">${esc(picOf(a)?.name || 'not in the state list')}</span>` },
-        { h: '', html: a => budgeted.has(a.id) ? link('Budget', pill('Budgeted', 'ok')) : '<span class="muted small">No budget line</span>' }],
-        { empty: 'No accounts match. Clear the search, or load a chart of accounts from Import.' });
-      $('#coacount').textContent = `${list.length} of ${accts.length}`;
-    };
+    const [R, ed, by, codingRules] = await Promise.all([records(['account_code']), soft(sel('fasrg_editions', 'edition,title,year,adopted_by,read_on'), []),
+      soft(rpc('run_report', { p_spec: { source: 'accounts', group: ['fund', 'budgeted'], columns: [] }, p_limit: 1000 }), { rows: [] }), soft(sel('coding_rules', '*', q => q.eq('active', true).order('category')), [])]);   // UX-01
+    const accts = R.$list('account_code'), edition = ed[0], many = f => by.rows.filter(f).reduce((t, x) => t + +x.rows_, 0);
 
     main().innerHTML = head('Chart of accounts',
         `Every account the district codes money to. Each one carries its full state account code, and the object code's first digit decides which class it falls in. Search matches any segment.`,
         '<button class="primary" id="newacct">New account</button>') +
-      kpis([{ label: 'Accounts', value: toRows(accts.length) },
-            { label: 'With a budget line', value: link('budget', accts.filter(a => budgeted.has(a.id)).length), sub: `fiscal year ${fy()}` },
-            { label: 'Funds in use', value: toRows(new Set(accts.map(a => seg(a).fund).filter(Boolean)).size) },
+      kpis([{ label: 'Accounts', value: num(accts.length) },
+            { label: 'With a budget line', value: link('budget', num(many(x => x.budgeted))), sub: `fiscal year ${fy()}` },
+            { label: 'Funds in use', value: num(new Set(by.rows.map(x => x.fund).filter(Boolean)).size) },
             { label: 'FASRG edition', value: edition ? `Update ${edition.year ? edition.edition.replace('v', '') : ''}` : '—',
               sub: edition ? `read ${day(edition.read_on)}` : 'not loaded' }]) +
-      card('Search', `<div style="padding:0 16px 12px;display:flex;gap:12px;align-items:center">
-          <input id="coasearch" aria-label="Search account codes" type="search" placeholder="199, 6319, instructional, Title I…" style="flex:1;max-width:420px">
-          <span class="muted small" id="coacount"></span></div>`) +
-      `<div id="coatable"></div>` +
+      '<div id="coalist"></div>' +
       card('Coding rules', `<p class="muted small pad">How a requester's purchase becomes an account code, so nobody outside finance types one. The most specific rule wins; with no rule, Accounts Payable codes the request and can make that the rule.</p>` +
         table(codingRules, [{ h: 'What is bought', html: c => `<b>${esc(c.category)}</b>` }, { h: 'Where', v: c => c.organization || 'Anywhere' }, { h: 'Paid from', v: c => c.funding || 'Anything' },
           { h: 'Account', v: c => accts.find(a => a.id === c.account)?.key || '' }, { h: 'Why', html: c => `<span class="small">${esc(c.note)}</span>` }],
@@ -359,8 +316,8 @@ const pages = {
             ${b.verified === null ? pill('Pause and confirm', 'warn') : `<span class="muted small">Checked ${esc(b.verified)}</span>`}</div>
             <div class="small">${esc(b.text)}${b.note ? ` <span class="muted">${esc(b.note)}</span>` : ''}</div></li>`).join('')}</ul>
         ${edition ? `<p class="muted small" style="padding:0 16px 12px">${esc(edition.title)}. Adopted by ${esc(edition.adopted_by)}.</p>` : ''}`);
-    draw();
-    bind('#coasearch', 'input', draw);
+    (await import('../report-list.js')).reportList($('#coalist'), { source: 'accounts', screen: 'Chart of accounts', sort: { k: 'account', desc: false }, empty: 'No accounts yet. Load a chart of accounts from Import.',
+      show: [{ value: 'all', label: 'All' }, { value: 'no', label: 'No budget this year', filters: [{ k: 'budgeted', op: 'is', v: 'false' }] }] });
     bind('#newrule', 'click', () => formDialog('New coding rule', [
       { name: 'c', label: 'What is bought', required: true, placeholder: 'Classroom supplies' },
       { name: 'a', label: 'Account', type: 'select', options: accts.map(a => ({ value: a.key, label: `${a.key} ${a.name}` })) },

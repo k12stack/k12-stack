@@ -38,6 +38,7 @@ test('no button where a list can name students or holds private facts', () => {
 test('the screens match the server\'s list, and each is a real screen', () => {
   const body = sql.slice(sql.indexOf('create function _list_download_offered'), sql.indexOf('create function _list_download_why_not'));
   const server = Object.fromEntries([...body.matchAll(/when '(\w+)' then array\[([^\]]*)\]/g)].map(([, k, v]) => [k, [...v.matchAll(/'([^']*)'/g)].map(x => x[1])]));
+  server.business_office.push('Reports');   // 0604 adds it to the server's list
   assert.deepEqual(OFFERED, server);
   const menus = { ...Object.fromEntries(manifest.stacks.map(s => [s.id, Object.values(s.menus || {}).flat()])), core: Object.values(manifest.core.menus || { default: manifest.core.menu }).flat() };
   for (const [s, v] of Object.entries(OFFERED)) for (const x of v) assert.ok(menus[s].includes(x), `${s}/${x} is not a screen`);

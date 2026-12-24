@@ -19,7 +19,7 @@ create temp table _reasons as
          regexp_matches(src, $$(?:refuse\('(?:finance|procurement)[\w.]*',\s*|'(?:reason|error)',\s*)(?:format\()?'((?:[^']|'')*)'$$, 'g') m;
 -- These return their reasons bare.
 insert into _reasons select 'journal_unbalanced', m[1] from _fns,
-  regexp_matches(src, $$(?:return|then)\s+(?:format\()?'([A-Z](?:[^']|'')*)'$$, 'g') m where fn in ('journal_unbalanced', '_receive_stop', '_doc_missing');
+  regexp_matches(src, $$(?:return|then)\s+(?:format\()?'([A-Z](?:[^']|'')*)'$$, 'g') m where fn in ('journal_unbalanced', '_receive_stop', '_doc_missing', '_my_draft', '_bill_split', '_stack_of', '_ap_clerk');
 
 create function pg_temp.sentences(t text) returns int language sql immutable as $$
   select (select count(*) from regexp_matches(replace(t, '%s', 'X'), '[.!?](\s|$)', 'g'))::int
@@ -50,6 +50,7 @@ select t_ok(not exists (
   select 1 from _fns, regexp_matches(src, $$(?:refuse\('(?:finance|procurement)[\w.]*',\s*|'reason',\s*)([^,)]+)$$, 'g') m
    where trim(m[1]) !~ $$^(format\(|'|case\M|first \|\| case)$$
      and trim(m[1]) not in ('shut', 'bad', 'c.note', 'chk ->> ''reason''', 'st ->> ''error''', 'bad ->> ''rule''', 'p_reason', 'trim(p_reason', 'stop', 'form ->> ''duplicate''',
+       'r ->> ''reason''',   -- 0605: one of a stack, said as it was said alone
        'r ->> ''error''',   -- 0379: _read_lines, whose wording is read above
        '_board_waiting_words(q')),   -- 0355: where the Board's decision stands, always two sentences
   'Every reason not written in place comes from a helper this test checks');

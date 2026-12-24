@@ -113,7 +113,7 @@ Review the Vercel preview link, merge when it looks right, and Vercel deploys.
 The same code runs on the district's server using self-hosted Supabase (Docker Compose) and the web app served locally. The schema migrations stay the same. Only the environment variables change to point at the local database.
 
 ## Loading the demo district into a demo project
-Run **Actions > Load demo district** on GitHub and type `load the demo` to confirm. It runs `scripts/load-demo.sh` against the same `PRODUCTION_DB_URL` secret the migrations workflow uses.
+Run **Actions > Load demo district** on GitHub and type `load the demo` to confirm. Name files to load only what a release added; blank loads all. It runs `scripts/load-demo.sh` against the same `PRODUCTION_DB_URL` secret the migrations workflow uses.
 
 This exists because the schema and the demo data move separately. Migrations have their own workflow; the seed files were only ever loaded by hand, so a stack could be fully built, migrated and switched on and still look dead because its seed had never been loaded. That is what happened to the LMS (0076–0081 applied, `learning` enabled, and zero classes, students or demo logins) and to the finance ledger (0091–0094 applied, and no journal entries, bank accounts or bank statement).
 

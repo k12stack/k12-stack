@@ -1,7 +1,7 @@
 # Payroll (Wave 1, Phase D)
 
 Migration 0149. Work order `docs/work-orders/2026-12-03-money-and-people-loop.md`, PY-01 to PY-11. Owner decisions
-`docs/decisions/0003-wave-1.md` (G1 synthetic only, G4 last four only).
+`docs/decisions/0003-wave-1.md` (G1 synthetic only, G4 last four only, until 0606: full numbers are kept sealed, docs/design/full-numbers.md).
 
 ## The one rule
 **HR sets pay and never pays; Payroll pays and never sets.** Payroll's only inputs about a person are HR's events
@@ -66,7 +66,16 @@ How to update them each year: `docs/knowledge-base/business-finance-sources/payr
   withheld or owed. It follows the closed-month rule of every automatic entry.
 - `payroll.stub.issued` → the Employee Stack writes `pay_stubs` and sends the required `payroll.pay_stub` notice.
 - A void reverses the paycheck's lines, marks the stub void, closes its liabilities, and puts its hours, docks and
-  adjustments back to waiting. `reissue_paycheck` drafts an off-cycle run for that person alone.
+  adjustments back to waiting. `reissue_paycheck` drafts an off-cycle run for that person alone. It pays the regular check
+  the voided one held, at the amount of the contract it belonged to, and uses up none of a newer contract's checks.
+- Nobody is paid twice (0612). A payday has one regular run. A run remembers when it was built (`built_at`), and isn't
+  released if anyone on it was paid by another run, or had a check voided, since then. An off-cycle run for a group pays
+  only what was approved and is waiting; it gives nobody a regular check and takes no set-amount deduction.
+- What was already sent for a check that is then voided is a credit with that payee (`payroll_liabilities.credit_of`), and
+  comes off the next payment recorded for them.
+- Back pay keeps what it covers, check by check (`pay_adjustments.back_pay_covers`), so a second change to a rate adds only
+  the rest. When a rate changes during the year, HR's checks pay the days from then on; what the earlier pay had earned and
+  not paid is listed on Back pay, and a second person approves it. `payroll_past_pay` keeps the pay that was replaced.
 - No full Social Security, bank or routing number is stored anywhere. A W-4 arriving by event is stripped of any
   identifier; a paper W-4 is still refused ("Pause and confirm"): entering one by hand is a later change.
 - Pay runs, lines, paychecks, liabilities, elections and orders carry the legal hold guard. Their retention period is

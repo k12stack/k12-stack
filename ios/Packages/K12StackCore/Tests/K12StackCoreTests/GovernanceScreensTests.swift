@@ -376,6 +376,20 @@ final class GovernanceScreensTests: XCTestCase {
         XCTAssertNotNil(opened.args["p_client"]?.string.flatMap { UUID(uuidString: $0) })
     }
 
+    func testAPaperToPrintIsAStepAndMoneyStepsStayOnTheWebsite() throws {
+        let made = GovernanceScreens.Screen(json: json(#"""
+        {"allowed": true, "actions": [
+          {"id": "print-contract_paper", "kind": "print", "label": "Print my contract", "call": "contract_paper", "args": {"p_id": "c1"}, "fields": []},
+          {"id": "sign", "label": "Sign my contract", "call": "answer_my_contract", "args": {"p_id": "c1"}, "fields": [{"name": "p_name", "label": "Your full name", "kind": "text", "required": true}]},
+          {"id": "apply", "label": "Make the pay rates", "call": "apply_pay_plan", "args": {"p_plan": "p1"}, "fields": []}]}
+        """#))
+        XCTAssertEqual(made.actions.map(\.label), ["Print my contract", "Sign my contract"])
+        let paper = try XCTUnwrap(made.actions.first)
+        XCTAssertTrue(paper.kind == .print && paper.givesPaper && paper.runsAtOnce)
+        XCTAssertFalse(made.actions[1].givesPaper)
+        XCTAssertEqual(try GovernanceScreens.arguments(made.actions[1], ["p_name": "Demo Teacher"])["p_name"], .string("Demo Teacher"))
+    }
+
     func testACaptionFileIsReadIntoCaptions() {
         let vtt = Captions.parse("WEBVTT\n\n00:00:05.000 --> 00:00:09.500\n<v Elena Whitfield>The meeting is called to order.\n\nNOTE a note\n\n00:01:02.000 --> 00:01:04.000\nA quorum is present &amp; ready.")
         XCTAssertEqual(vtt.format, "WebVTT")

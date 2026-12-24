@@ -27,6 +27,10 @@ on:
         description: Type "load the demo" to confirm (synthetic data; turns demo logins on)
         type: string
         required: true
+      files:
+        description: Only these files, like "demo_forms.sql demo_goals.sql". Blank loads all of them
+        type: string
+        required: false
 permissions:
   contents: read
 concurrency:
@@ -71,7 +75,9 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.PRODUCTION_DB_URL }}
           PGTZ: America/Chicago        # the seeds date work relative to today; the screens expect district time
-        run: bash scripts/load-demo.sh "$DATABASE_URL"
+          FILES: ${{ inputs.files }}
+        run: |
+          set -f; bash scripts/load-demo.sh "$DATABASE_URL" $FILES
       - name: What is there now
         env:
           DATABASE_URL: ${{ secrets.PRODUCTION_DB_URL }}

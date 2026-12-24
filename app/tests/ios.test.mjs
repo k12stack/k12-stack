@@ -218,6 +218,9 @@ const MAY_CALL = [
   'quiz_results', 'quiz_attempt', 'score_quiz_answer', 'allow_quiz_try', 'set_extra_time', 'preview_quiz',
   'check_quiz_preview', 'quiz_editor', 'save_quiz', 'my_question_banks', 'question_bank', 'save_question_bank',
   'retire_question_bank', 'save_questions', 'retire_question',
+  // Everyday grading (0590 to 0592): chosen students, next steps, lateness, lowest scores, voice comments and drawings
+  'set_assignment_students', 'set_next_step', 'who_waits', 'let_student_on', 'waive_late', 'set_drop_lowest', 'voice_comment_path',
+  'add_voice_comment', 'save_work_marks', 'family_work_detail', 'mark_item_done',
   'release_grades', 'draft_progress_notices', 'update_progress_notice', 'record_handwritten_notice', 'exempt_progress_notice', 'draft_twelve_week_notices',
   'decide_eligibility', 'fork_curriculum_item', 'use_curriculum_item', 'submit_curriculum_item', 'decide_curriculum_item', 'finish_development_request',
   'respond_supplemental_agreement', 'save_curriculum_item', 'request_material_development', 'offer_supplemental_agreement', 'record_materials_certification', 'decide_material_review',
@@ -269,6 +272,8 @@ const MAY_CALL = [
   'cyber_save_metric', 'cyber_clear_prohibited', 'cyber_audit_run',
   // Batch 6 screens: Business and Finance, to read (0297)
   'business_app_screen',
+  // Where my pay goes (0606, 0610): the person's own bank account and numbers. The answer holds last four digits only.
+  'my_numbers', 'save_my_number',
   // Board papers, policy, grievances, records and legal holds (0362 to 0364). The first three are a district's public
   // pages; the last three name the place a file goes to, and join a trustee's sign-in to the address on file.
   'public_board_screen', 'public_districts', 'public_portals', 'acknowledge_hold', 'add_grievance_file', 'add_hold_custodians',
@@ -317,6 +322,15 @@ const MAY_CALL = [
   'save_handover_equipment', 'hand_over_equipment',
   'start_attendance_map', 'save_attendance_area', 'remove_attendance_area', 'load_attendance_areas', 'put_away_attendance_map', 'adopt_attendance_map',
   'count_homes_into_blocks',
+  // Human Resource (0570 to 0575): hiring at volume, job descriptions, contracts, pay plans and service records. Making pay rates stays on the website
+  'answer_my_contract', 'answer_offer_request', 'answer_resignation', 'approve_loaded_postings', 'approve_pay_plan', 'change_applicants',
+  'change_contract_season', 'close_contract_season', 'close_service_year', 'comment_job_description', 'contract_board_paper', 'contract_paper',
+  'copy_pay_plan', 'decide_position', 'issue_service_record', 'job_description_paper', 'link_job_description', 'move_application',
+  'open_contract_season', 'place_people', 'place_person', 'put_away_pay_plan', 'recommend_all_contracts', 'recommend_contract',
+  'record_contract_board', 'record_contract_notice', 'record_paper_contract', 'remove_service_year', 'request_position', 'review_contracts',
+  'save_contract_words', 'save_job_description', 'save_pay_plan', 'save_pay_plan_line', 'save_pay_stipend', 'save_service_request',
+  'save_service_year', 'screen_application', 'send_contracts', 'send_resignation', 'service_record_paper', 'set_retiree', 'sign_my_job_description',
+  'submit_pay_plan', 'take_back_position_request', 'take_back_resignation', 'verify_service_years',
   // A second sign-in step (0288): the person's own status, recording a code that checked out, turning it off before the
   // last app goes, the district's rule to read, and resets two administrators approve. The authenticator apps
   // themselves are added and removed through the sign-in service's own MFA API, as the person.

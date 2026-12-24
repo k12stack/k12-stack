@@ -735,6 +735,18 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case enter_scores
     case set_assignment_files
     case set_assignment_rubric
+    // Everyday grading (0590 to 0592)
+    case set_assignment_students
+    case set_next_step
+    case who_waits
+    case let_student_on
+    case waive_late
+    case set_drop_lowest
+    case voice_comment_path
+    case add_voice_comment
+    case save_work_marks
+    case family_work_detail
+    case mark_item_done
     case my_rubrics
     case save_rubric
     case retire_rubric
@@ -1009,6 +1021,9 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case cyber_audit_run
     // Business and Finance screens, to read (0297)
     case business_app_screen
+    // Where my pay goes (0606, 0610): the person's own bank account, Social Security number, and name and address
+    case my_numbers
+    case save_my_number
     // Scan or send any document (0310, 0311): what it looks like and what the person can do with it, then the step they
     // confirm: a receipt for reimbursement or for their own district card, a delivery received into stock, a paper for
     // a vendor's file, a document kept, or a contract sent for review and read back. Each checks again who may.
@@ -1182,6 +1197,55 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case change_contractor_access
     case resend_contractor_invite
     case save_sub_payment
+    // Human Resource's hiring desk, job descriptions, contracts, pay plans and service records, and every employee's My job
+    // (0570 to 0575). Making pay rates from a plan, and saying there is money for a position, stay on the website.
+    case answer_my_contract
+    case answer_offer_request
+    case answer_resignation
+    case approve_loaded_postings
+    case approve_pay_plan
+    case change_applicants
+    case change_contract_season
+    case close_contract_season
+    case close_service_year
+    case comment_job_description
+    case contract_board_paper
+    case contract_paper
+    case copy_pay_plan
+    case decide_position
+    case issue_service_record
+    case job_description_paper
+    case link_job_description
+    case move_application
+    case open_contract_season
+    case place_people
+    case place_person
+    case put_away_pay_plan
+    case recommend_all_contracts
+    case recommend_contract
+    case record_contract_board
+    case record_contract_notice
+    case record_paper_contract
+    case remove_service_year
+    case request_position
+    case review_contracts
+    case save_contract_words
+    case save_job_description
+    case save_pay_plan
+    case save_pay_plan_line
+    case save_pay_stipend
+    case save_service_request
+    case save_service_year
+    case screen_application
+    case send_contracts
+    case send_resignation
+    case service_record_paper
+    case set_retiree
+    case sign_my_job_description
+    case submit_pay_plan
+    case take_back_position_request
+    case take_back_resignation
+    case verify_service_years
     case shared_screen
     case start_enrollment_outlook
     case change_enrollment_figure
@@ -1649,7 +1713,8 @@ public struct ServerRequests: Sendable, Equatable {
         if parts.count == 4 {
             guard parts[2] == "shared" else { return false }
         } else {
-            guard parts[2] == "work", UUID(uuidString: parts[3]) != nil, UUID(uuidString: parts[4]) != nil else { return false }
+            // A student's own files, or a teacher's voice comment on them (0592)
+            guard parts[2] == "work" || parts[2] == "voice", UUID(uuidString: parts[3]) != nil, UUID(uuidString: parts[4]) != nil else { return false }
         }
         return parts[parts.count - 1].range(of: #"^[0-9a-f]{64}\.[a-z0-9]{2,5}$"#, options: .regularExpression) != nil
     }
@@ -1692,7 +1757,7 @@ public struct ServerRequests: Sendable, Equatable {
     /// A made-up drawing of the demo district ships with the website, so it opens in every copy of the demo. Nil for any
     /// other path.
     public static func sampleURL(_ path: String) -> URL? {
-        guard path.range(of: #"^sample/[a-z0-9-]+\.(pdf|jpg)$"#, options: .regularExpression) != nil else { return nil }
+        guard path.range(of: #"^sample/[a-z0-9-]+\.(pdf|jpg|wav)$"#, options: .regularExpression) != nil else { return nil }
         return URL(string: "https://app.k12stack.org/app/samples/" + path.dropFirst(7))
     }
 

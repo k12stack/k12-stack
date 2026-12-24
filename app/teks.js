@@ -2,6 +2,7 @@
 // the standards import (import kind "standards", save_standard in 0077). The official text comes from TEA's file as is;
 // nothing is typed in or rewritten here. Used by Teaching and Learning › TEKS and by scripts/teks_to_csv.mjs.
 // Source: https://teks.texasgateway.org (TEA, CASE-certified; a district account is required to download).
+import { todayIso } from './today.js';
 
 // 19 TAC chapters, used only when a file doesn't name its subject (tea.texas.gov/teks)
 const CHAPTERS = { 110: 'English Language Arts and Reading', 111: 'Mathematics', 112: 'Science', 113: 'Social Studies',
@@ -46,7 +47,7 @@ const paren = t => (t ? `(${t})` : '');
  * items: [{identifier, fullStatement, abbreviatedStatement, humanCodingScheme, listEnumeration, CFItemType, educationLevel, uri, statusEndDate}]
  * parentOf: Map(childId -> parentId). doc: {title, subject, adoptionStatus, statusStartDate, statusEndDate, uri}
  */
-export function toStandards(items, parentOf, doc = {}, { today = new Date().toISOString().slice(0, 10) } = {}) {
+export function toStandards(items, parentOf, doc = {}, { today = todayIso() } = {}) {
   const byId = new Map(items.map(i => [s(i.identifier), i]));
   const up = id => { const out = []; let p = parentOf.get(id); const seen = new Set(); while (p && byId.has(p) && !seen.has(p)) { seen.add(p); out.push(byId.get(p)); p = parentOf.get(p); } return out; };
   const kind = i => kindOf(i.CFItemType, i.humanCodingScheme);

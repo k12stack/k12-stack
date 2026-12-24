@@ -91,9 +91,17 @@ struct AreaScreenView: View {
         case ("hr", "My HR"): HRMyHRView()
         case ("hr", "Jobs"): HRJobsView()
         case ("hr", "My hiring"): HRMyHiringView()
+        case ("hr", "Hiring desk"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("hr", "Job descriptions"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("hr", "Contracts"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("hr", "Pay plans"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("hr", "Service records"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("campus", "My day"): CampusMyDayView()
         case ("campus", "My requests"): MyRequestsView()
         case ("campus", "My HR"): CampusMyHRView()
+        // My job and Staffing (0575), and Human Resource's five below: described once by the server for the website and the phone
+        case ("campus", "My job"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("campus", "Staffing"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("campus", "My courses"): CampusMyCoursesView()
         case ("campus", "My team"): TimeTeamView()
         case ("campus", "Absences"): CampusAbsencesView()
@@ -219,6 +227,8 @@ struct AreaScreenView: View {
         case ("business_office", "Bank reconciliation"): BusinessScreenView(screen: screen)
         case ("business_office", "Old checks"): BusinessScreenView(screen: screen)
         case ("business_office", "Switching over"): BusinessScreenView(screen: screen)
+        case ("business_office", "Reports"): BusinessScreenView(screen: screen)
+        case ("business_office", "Bank and tax files"): BusinessScreenView(screen: screen)
         // Core's lists, for the superintendent and the System Architects (0375)
         case ("core", "Org chart"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("core", "Job titles"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
@@ -228,6 +238,7 @@ struct AreaScreenView: View {
         case ("business_office", "Cash flow"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("business_office", "Similar districts"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("business_office", "Sealed bids"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("business_office", "Positions to fund"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("projects", "Daily reports"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("projects", "Site items"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("projects", "Drawings"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
@@ -603,6 +614,7 @@ struct PaycheckRow: View {
 struct PayRunView: View {
     let id: String
 
+    @State private var search = ""
     @State private var card: PayRunCard?
     @State private var problem: String?
 
@@ -621,9 +633,15 @@ struct PayRunView: View {
             }
         }
         .glassList()
+        .searchable(text: $search, prompt: "Find a person")
         .navigationTitle(id)
         .navigationBarTitleDisplayMode(.inline)
-        .task { await load() }
+        .task(id: search) {
+            if card != nil {
+                do { try await Task.sleep(for: .milliseconds(400)) } catch { return }
+            }
+            await load()
+        }
         .refreshable { await load() }
     }
 
@@ -637,6 +655,13 @@ struct PayRunView: View {
         }
         if let next = card.next {
             WhoIsNextSection(next: next)
+        }
+        if !card.glance.isEmpty {
+            Section {
+                ForEach(card.glance) { LabeledContent($0.label, value: $0.value) }
+            } header: {
+                Text("Against the last run")
+            }
         }
         if !card.exceptions.isEmpty {
             Section {
@@ -690,7 +715,10 @@ struct PayRunView: View {
         } header: {
             Text("Who it pays")
         } footer: {
-            Text("Each line says where its number came from.")
+            VStack(alignment: .leading, spacing: 4) {
+                if let shown = card.shown { Text(shown) }
+                Text("Each line says where its number came from.")
+            }
         }
         if !card.sources.isEmpty {
             Section {
@@ -711,8 +739,10 @@ struct PayRunView: View {
 
     private func load() async {
         do {
-            card = PayRunCard(json: try await Backend.shared.call(.payroll_run_app, .object(["p_run": .string(id)])), run: id)
+            card = PayRunCard(json: try await Backend.shared.call(.payroll_run_app, PayRunCard.args(id, search: search)), run: id)
             problem = nil
+        } catch is CancellationError {
+            return
         } catch {
             problem = Assistant.message(error)
         }
@@ -731,7 +761,8 @@ struct PayrollSetupView: View {
             GlassRows {
                 if let setup, setup.allowed {
                     Section {
-                        ForEach(people(setup)) { person in
+                        if setup.people.isEmpty { Text("No one by that name.").foregroundStyle(.secondary) }
+                        ForEach(setup.people) { person in
                             NavigationLink(value: Route.payrollPerson(person.id)) {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(person.name).fontWeight(.semibold)
@@ -745,7 +776,10 @@ struct PayrollSetupView: View {
                     } header: {
                         Text("Who is paid")
                     } footer: {
-                        Text("Pay rates, hours and unpaid days come from HR. Payroll never sets pay, and HR never pays.")
+                        VStack(alignment: .leading, spacing: 4) {
+                            if let shown = setup.shown(searching: !search.isEmpty) { Text(shown) }
+                            Text("Pay rates, hours and unpaid days come from HR. Payroll never sets pay, and HR never pays.")
+                        }
                     }
                     codes("Pay groups", setup.groups)
                     codes("Earnings codes", setup.earnings)
@@ -764,13 +798,13 @@ struct PayrollSetupView: View {
         .searchable(text: $search, prompt: "Find a person")
         .navigationTitle("Payroll setup")
         .navigationBarTitleDisplayMode(.inline)
-        .task { await load() }
+        .task(id: search) {
+            if setup != nil {
+                do { try await Task.sleep(for: .milliseconds(400)) } catch { return }
+            }
+            await load()
+        }
         .refreshable { await load() }
-    }
-
-    private func people(_ setup: PayrollSetup) -> [PayrollSetup.Person] {
-        let q = search.trimmingCharacters(in: .whitespaces)
-        return q.isEmpty ? setup.people : setup.people.filter { $0.name.localizedCaseInsensitiveContains(q) }
     }
 
     @ViewBuilder private func codes(_ title: String, _ list: [PayrollSetup.Code]) -> some View {
@@ -792,8 +826,10 @@ struct PayrollSetupView: View {
 
     private func load() async {
         do {
-            setup = PayrollSetup(json: try await Backend.shared.call(.payroll_setup_app, .object([:])))
+            setup = PayrollSetup(json: try await Backend.shared.call(.payroll_setup_app, PayrollSetup.args(search: search)))
             problem = nil
+        } catch is CancellationError {
+            return
         } catch {
             problem = Assistant.message(error)
         }

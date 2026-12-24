@@ -2,8 +2,9 @@
 // and the head of each office answers for a key that reads their stack. Opened at #/api.
 import { $, esc, rpc, num, when, day, toast, bind, card, table, pill, head, openDialog, closeDialog } from './ui.js';
 import { shell, asEither } from './setup.js';
+import { todayIso } from './today.js';
 
-const say = e => toast(e.message, 'bad'), soon = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10), nice = x => x.replace(/_/g, ' ');
+const say = e => toast(e.message, 'bad'), soon = n => todayIso(n), nice = x => x.replace(/_/g, ' ');
 const MODE = { read: 'Read only', write: 'Read and write' };
 
 export async function apiRoute({ state }) {

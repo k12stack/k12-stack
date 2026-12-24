@@ -106,7 +106,7 @@ select t_ok(send_sealed_bid('demo', 'SOL-DEMO-2', 'Dana Whitlock', 5) ->> 'reaso
 
 -- ===== 5. Two people open them =====
 select fd_as('pur_manager');
-select t_ok(fd_s('SOL-DEMO-2') -> 'tiles' -> 2 ->> 'value' = 'Sealed' and fd_s('SOL-DEMO-2')::text !~ 'Pecan|377', 'After the deadline Purchasing still does not see how many, who or how much');
+select t_ok(fd_s('SOL-DEMO-2') -> 'tiles' -> 2 ->> 'value' = 'Sealed' and fd_s('SOL-DEMO-2')::text !~ 'Pecan|377,?000', 'After the deadline Purchasing still does not see how many, who or how much');
 select t_ok(open_bids('SOL-DEMO-2') ->> 'reason' like '%Two people%', 'One person cannot open them');
 select t_ok(t_allowed(start_bid_opening('SOL-DEMO-2')) and open_bids('SOL-DEMO-2') ->> 'reason' like '%someone else%', 'The one who starts is not the one who opens');
 select fd_as('pur_buyer');

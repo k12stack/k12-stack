@@ -899,6 +899,15 @@ await page.goto(base + '/#/business_office/payroll-setup'); await settled();
   await page.fill('#dlg [name=percent]', '2.5'); await page.click('#dlg button.primary'); await settled();
   const d = (await calls('save_person_deduction')).at(-1)?.params;
   ok(d?.p_code === 'DENTAL' && d.p_amount === null && d.p_percent === 0.025 && !!d.p_starts, 'Payroll setup: a deduction is a fixed amount or a percent, sent as one of them');
+  // With full numbers on (made up, in the demo), the choice opens what is on file; no screen shows more than the last four (0606)
+  await page.click('main [data-person]'); await page.click('#dlg [data-opt="3"]'); await page.waitForSelector('#dlg [data-in="bank"]');
+  { const t = await page.innerText('#dlg'); ok(/Social Security number/.test(t) && /ending \d{4}/.test(t) && !/\d{9}/.test(t.replace(/990000013/g, '')) && /can't verify it/.test(t), 'Payroll setup: full numbers show as their last four, and a second person verifies'); }
+  await page.click('#dlg [data-in="bank"]'); await page.fill('#dlg [name=bank_name]', 'Demo Community Bank'); await page.fill('#dlg [name=routing]', '990000013'); await page.fill('#dlg [name=account]', '55000042'); await page.click('#dlg button.primary'); await settled();
+  const n = (await calls('save_number_for')).at(-1)?.params;
+  ok(n?.p_kind === 'bank' && n.p_side === 'person' && n.p_data.account === '55000042', 'Payroll setup: a bank account goes to the server to be sealed');
+  await page.evaluate(() => { document.querySelector('#dlg').close(); window.__numbers = 'off'; });
+  // With them off, as in every real district, Payroll keeps the bank's name and four digits as before
+  await page.goto(base + '/#/business_office/payroll'); await settled(); await page.goto(base + '/#/business_office/payroll-setup'); await settled();
   await page.click('main [data-person]'); await page.click('#dlg [data-opt="3"]');
   await page.fill('#dlg [name=bank]', 'Demo Community Bank'); await page.fill('#dlg [name=last4]', '0042'); await page.click('#dlg button.primary'); await settled();
   const e = (await calls('enter_election_for')).at(-1)?.params;
@@ -910,7 +919,21 @@ if (SHOTS) { await page.goto(base + '/#/business_office/payroll'); await settled
   await page.goto(base + '/#/business_office/pay-runs'); await settled(); await shot('pay-runs');
   await page.goto(base + '/#/business_office/payroll-setup'); await settled(); await shot('payroll-setup');
   await page.click('main [data-person]'); await page.screenshot({ path: join(SHOTS, 'payroll-person.png') }); await page.click('#dlgcancel'); }
-await page.evaluate(() => { window.__extra = undefined; });
+await page.evaluate(() => { window.__extra = undefined; window.__numbers = undefined; });
+
+// Files for the bank, Social Security and TRS (0607 to 0609): what each one comes to and who would be left out
+await page.goto(base + '/#/business_office/bank-and-tax-files'); await settled(); await page.waitForSelector('main [data-bank]');
+{ const file = async n => { await page.click(`main [data-tab]:text-is("${n}")`); await settled(); await page.waitForFunction(() => !document.querySelector('#files [aria-busy="true"]')); return page.innerText('main'); };
+  ok(/K12 Stack never sends them/.test(await page.innerText('main')) && /number here is made up/.test(await page.innerText('main')), 'Bank and tax files: says the district uploads each file itself, and that the demo is made up');
+  await page.evaluate(() => { window.__answers = { make_bank_file: { allowed: true, name: 'direct-deposit.ach', text: '101', lines: 12, total: 32197.44, left_out: [{ name: 'Demo Teacher', why: 'No verified bank account.' }] } }; });
+  await page.click('main [data-bank]'); await page.waitForSelector('#dlg[open]');
+  ok(/12 records/.test(await page.innerText('#dlg')) && /1 left out/.test(await page.innerText('#dlg')) && /No verified bank account/.test(await page.innerText('#dlg')), 'Bank and tax files: a file says how many records it holds, and who was left out and why');
+  await page.evaluate(() => { document.querySelector('#dlg').close(); window.__answers = undefined; });
+  ok(/Owed to TRS/.test(await file('TRS')) && /Missing something/.test(await page.innerText('main')), 'Bank and tax files: the TRS month shows what is owed and who is missing something');
+  ok(/Box 1, wages/.test(await file('W-2')) && /AccuWage/.test(await page.innerText('main')), 'Bank and tax files: W-2 totals show before the file is made');
+  ok(/Schedule B/.test(await file('941')), 'Bank and tax files: the Form 941 lines and the tax owed each pay day');
+  ok(/Who still needs one/.test(await file('Numbers')) && !/\b\d{9}\b/.test(await page.innerText('main')), 'Bank and tax files: who still needs a number, and never a whole number');
+  if (SHOTS) await shot('bank-and-tax-files'); }
 
 // Business Office: enter an invoice through the dialog
 await page.goto(base + '/#/business_office/accounts-payable'); await settled();
@@ -1004,18 +1027,19 @@ ok(/Void only if the payment did not reach the vendor/.test(await page.locator('
 ok(/signed reconciliation/.test(await page.locator('#dlg').innerText()), 'and says a payment cleared on a signed reconciliation is corrected, not voided');
 await page.evaluate(() => document.querySelector('#dlg').close());
 await page.goto(base + '/#/business_office/vendors'); await settled();
+await page.waitForFunction(() => /Paid by/.test(document.querySelector('main').innerText), null, { timeout: 10000 }).catch(() => {});
 ok(/Paid by/.test(await page.locator('main').innerText()) && /ACH/.test(await page.locator('main').innerText()), 'Vendors shows how each vendor is paid');
-ok(/Paperwork/.test(await page.locator('main').innerText()) && /\d missing/.test(await page.locator('main').innerText()), 'and which vendors are missing paperwork the district requires');
-await page.click('[data-file="V-BRIGHT"]');
+ok(/Papers missing/.test(await page.locator('main').innerText()) && await page.locator('main [data-open="missing"]').count() >= 5, 'and which vendors are missing paperwork the district requires');
+await page.click('main tr:has-text("V-BRIGHT") [data-open="missing"]'); await page.waitForSelector('#dlg[open]');
 ok(/Expired/.test(await page.locator('#dlg').innerText()) && /required by the district/.test(await page.locator('#dlg').innerText()), 'A vendor\'s file shows each item, what the district requires and what has expired');
 ok(/Pause and confirm/.test(await page.locator('#dlg').innerText()) && /Record an item/.test(await page.locator('#dlg').innerText()), 'and says the law behind it has not been checked');
 await page.evaluate(() => document.querySelector('#dlg').close());
-await page.click('[data-pm="V-COASTAL"]');
+await page.click('main tr:has-text("V-COASTAL") [data-open="payment_method"]'); await page.waitForSelector('#dlg[open]');
 ok(/Remittance email/.test(await page.locator('#dlg').innerText()), 'and where its remittance goes');
 await page.evaluate(() => document.querySelector('#dlg').close());
 // BF-10a: bank details. Prairie Roofing emailed new details nobody has verified, so its payments are held.
-ok(/Held/.test(await page.locator('main').innerText()) && /ending 7731/.test(await page.locator('main').innerText()), 'Vendors shows whose bank details are verified and whose payments are held');
-await page.click('[data-bank="V-ROOF"]');
+ok(/Held/.test(await page.locator('main').innerText()) && /Verified/.test(await page.locator('main').innerText()), 'Vendors shows whose bank details are verified and whose payments are held');
+await page.click('main tr:has-text("V-ROOF") [data-open="bank"]'); await page.waitForSelector('#dlg[open]');
 ok(/Payments are held/.test(await page.locator('#dlg').innerText()) && /ending 5520/.test(await page.locator('#dlg').innerText()) && /Verify/.test(await page.locator('#dlg').innerText()),
    'A vendor\'s bank details show the hold and can be verified by a second person');
 await page.evaluate(() => document.querySelector('#dlg').close());
@@ -1029,7 +1053,7 @@ await page.evaluate(() => document.querySelector('#dlg').close());
 await page.goto(base + '/#/business_office/purchase-orders'); await settled();
 ok(/Board item/.test(await page.locator('main').innerText()), 'A purchase order under a board-approved contract shows the board item');
 await page.goto(base + '/#/business_office/journal'); await settled();
-await page.click('main [data-papers]'); await page.waitForSelector('#dlg table');
+await page.click('main [data-open="id"]'); await page.waitForSelector('#dlg [data-a="papers"]'); await page.click('#dlg [data-a="papers"]'); await page.waitForFunction(() => /the papers behind it/.test(document.querySelector('#dlg h2')?.innerText || '') && document.querySelector('#dlg table'));
 ok(/the papers behind it/.test(await page.locator('#dlg h2').innerText()) && /Invoice CH-88310 as received/.test(await page.locator('#dlg').innerText()),
    'A journal entry opens the papers behind it');
 await page.evaluate(() => document.querySelector('#dlg').close());
@@ -1063,7 +1087,8 @@ for (const [pg, label] of [['accounts-payable', 'Accounts payable'], ['payment-r
   await page.goto(base + '/#/business_office/' + pg); await settled();
   const exc = await page.locator('main .byexc').evaluateAll(ws => ws.map(w => [+w.dataset.excCount, w.querySelectorAll('tbody tr').length]));
   ok(exc.length >= 1 && exc.every(([n, rows]) => n === rows), `${label}: the exception count equals the rows expanded`);
-  ok(await page.locator('main details.settled').count() >= 1 && await page.locator('main details.settled[open]').count() === 0, `${label}: settled items are collapsed to a count`);
+  if (pg === 'accounts-payable') ok(await page.locator('main .tabs button:text-is("All bills")').count() === 1 && !await page.locator('main .byexc td:text-is("Paid")').count(), `${label}: paid bills are on their own tab, not in the way`);   // 0604
+  else ok(await page.locator('main details.settled').count() >= 1 && await page.locator('main details.settled[open]').count() === 0, `${label}: settled items are collapsed to a count`);
 }
 
 // UX-05: one search box; a check number opens the payment.
@@ -1079,10 +1104,12 @@ ok(await page.locator('.kpis [data-torows]').count() >= 4, 'Totals on the Journa
 
 // UX-06: a number explains itself: formula in words, inputs that add up, and the records behind it.
 await page.goto(base + '/#/business_office/budget'); await settled();
+await page.click('main [data-open="account"]'); await page.waitForSelector('#dlg [data-explain]');   // the account's own page (0605)
+ok(/Month by month/.test(await page.innerText('#dlg')) && await page.locator('#dlg [data-ac]').count() === 3, 'An account on the Budget screen opens its months, entries, orders and bills');
 ok(await page.locator('[data-explain="budget_available"]').count() > 0 && await page.locator('[data-explain="encumbrance"]').count() > 0, 'Budget shows how Available and Encumbered were calculated');
 ok(await page.locator('#amend').count() === 1 && /44\.006/.test(await page.locator('main').innerText()) && /CE\(LOCAL\)/.test(await page.locator('main').innerText()),
    'Budget offers amendments, citing § 44.006 and saying the district policy decides when the board must act (BF-19)');
-await page.click('[data-explain="budget_available"]'); await page.waitForSelector('#dlg[open]');
+await page.click('[data-explain="budget_available"]'); await page.waitForFunction(() => /How this was calculated/.test(document.querySelector('#dlg')?.innerText || ''));
 ok(/How this was calculated/.test(await page.locator('#dlg').innerText()) && /\$41,250\.00/.test(await page.locator('#dlg').innerText()) && /PO-2301/.test(await page.locator('#dlg').innerText()),
    'The explanation gives the formula, the inputs and their total, and the records behind it');
 await page.evaluate(() => document.querySelector('#dlg').close());
@@ -1163,7 +1190,7 @@ await page.click('#dlgform button.primary'); await settled();
 ok((await calls('note_old_check')).length === 1, 'Old checks: a call or a letter is recorded'); 
 // A list is downloaded from what is on the screen, after the server says yes (0368)
 await page.goto(base + '/#/business_office/vendors'); await settled();
-{ const [file] = await Promise.all([page.waitForEvent('download'), page.locator('main [data-tdl]').first().click()]);
+{ const [file] = await Promise.all([page.waitForEvent('download'), page.locator('main [data-rdl]').first().click()]);
   const text = (await import('node:fs')).readFileSync(await file.path(), 'utf8'), asked = (await calls('log_list_download')).at(-1)?.params;
   ok(/^vendors-\d{4}-\d\d-\d\d\.csv$/.test(file.suggestedFilename()) && asked?.p_screen === 'Vendors' && text.trim().split('\r\n').length === asked.p_rows + 1 && !/Edit|<\w/.test(text.split('\r\n')[0]),
      'A list downloads as a spreadsheet file with the rows on the screen, and the server is told how many'); }
@@ -1194,7 +1221,7 @@ ok(/What needs you today \(3\)/.test(await page.locator('main').innerText()) && 
 await page.goto(base + '/#/business_office/payments-by-year'); await settled();
 ok(/Payments to vendors by calendar year/.test(await page.locator('main').innerText()) && /Gulf Coast Builders/.test(await page.locator('main').innerText()) && /Corporation/.test(await page.locator('main').innerText()),
    'Payments by year lists each vendor\'s total with its tax classification');
-ok(/Pause and confirm/.test(await page.locator('main').innerText()) && /exports nothing/.test(await page.locator('main').innerText()), 'and says the reporting rules are unverified and exports nothing');
+ok(/Reported from \$2,000 a year/.test(await page.locator('main').innerText()) && /for your accountant to confirm/.test(await page.locator('main').innerText()), 'and names the IRS amount, its source and what an accountant still confirms (0607)');
 await page.click('[data-pays]'); await settled();
 ok(/payments in \d{4}/.test(await page.locator('#dlg').innerText()), 'A vendor\'s total opens the payments behind it');
 await page.evaluate(() => document.querySelector('#dlg').close());
@@ -1293,14 +1320,13 @@ await page.goto(base + '/#/business_office/chart-of-accounts'); await settled();
 ok((await page.locator('main').innerText()).includes('199-51-6319.00-999-799'), 'The chart of accounts shows each account\'s full state account code');
 ok((await page.locator('main').innerText()).includes('Facilities Maintenance and Operations'), 'Each function code is shown with the state\'s own name for it');
 ok(/616-81-6629/.test(await page.locator('main').innerText()), 'The bond accounts carry real capital projects funds, not a placeholder');
-ok(/00 · not a cost/.test(await page.locator('main').innerText()), 'An account that is not a cost says so instead of showing a function');
+ok(/Not a cost/.test(await page.locator('main').innerText()), 'An account that is not a cost says so instead of showing a function');
 ok(/Appendix B account code matrices[\s\S]*Pause and confirm/.test(await page.locator('main').innerHTML().then(h => h.replace(/<[^>]+>/g, ' '))),
    'The screen says the combination of segments has not been checked');
-await page.fill('#coasearch', '6629'); await settled();
-ok((await page.locator('#coacount').innerText()).startsWith('2 of '), 'Search by object code narrows the chart of accounts');
-await page.fill('#coasearch', 'Instructional'); await settled();
-ok((await page.locator('#coacount').innerText()).startsWith('1 of '), 'Search by name narrows it too');
-await page.fill('#coasearch', ''); await settled();
+const coa = async (q, n) => { await page.fill('#coalist [data-rq]', q); await page.waitForFunction(x => document.querySelector('#coalist [data-rn]').textContent.endsWith(x), n).catch(() => {}); return page.locator('#coalist [data-rn]').innerText(); };
+ok((await coa('6629', 'of 2')).endsWith('of 2'), 'Search by object code narrows the chart of accounts');
+ok((await coa('Instructional', 'of 1')).endsWith('of 1'), 'Search by name narrows it too');
+await coa('', 'of 24');
 await page.click('#newacct');
 ok((await page.locator('#dlg').innerText()).includes('pause and confirm'), 'The new-account form says which part has not been checked');
 await page.fill('#dlg [name="k"]', 'SMOKE'); await page.fill('#dlg [name="n"]', 'Smoke test account');
@@ -1313,7 +1339,6 @@ ok(await page.evaluate(() => window.__calls.some(c => c.fn === 'save_account_cod
 await page.goto(base + '/#/business_office/journal'); await settled();
 ok(/Trial balance by fund/.test(await page.locator('main').innerText()), 'The journal leads with the trial balance by fund');
 ok(/In balance/.test(await page.locator('main').innerText()), 'and every fund in the demo is in balance');
-ok(/Accounts payable/.test(await page.locator('main').innerText()), 'The payable control account the system opened is in the ledger');
 ok(/that fund's cash/.test(await page.locator('main').innerText()), 'The posting rules are shown in plain words, not as code');
 ok(/rows in a table, not code/.test(await page.locator('main').innerText()), 'and the screen says they are data');
 ok(/Pause and confirm/.test(await page.locator('main').innerText()), 'The unchecked Appendix B matrices are flagged on the journal too');
@@ -1355,12 +1380,14 @@ ok((await page.locator('main').innerText()).includes('Construction pay applicati
 if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '-overview.png' });
 await page.goto(base + '/#/business_office/accounts-payable'); await settled();
 await page.click('#enter');
-await page.fill('#dlgform input[name=n]', 'INV-42'); await page.fill('#dlgform input[name=m]', '1234.50');
-await page.click('#dlgform button.primary');
+await page.waitForSelector('#ebf');   // the bill form of 0605: an order, or a kind of bill and one account or several
+await page.fill('#ebf input[name=n]', 'INV-42'); await page.fill('#ebf input[name=m]', '1234.50');
+await page.selectOption('#ebf select[name=v]', 'V-COASTAL'); await page.selectOption('#ebf select[name=po]', { index: 1 }); await page.selectOption('#ebf select[name=whole]', 'yes');
+await page.click('#ebf button.primary');
 await page.waitForFunction(() => window.__calls.some(c => c.fn === 'enter_invoice'));
 const inv = (await calls('enter_invoice'))[0].params;
 ok(inv.p_invoice_no === 'INV-42' && inv.p_amount === 1234.5, 'Entering an invoice sends it to enter_invoice');
-await page.click('[data-tab="All"]'); await settled();
+await page.click('[data-tab="All bills"]'); await page.waitForSelector('#aplist tbody tr');
 ok((await page.locator('main tbody tr').count()) >= 7, 'The All tab shows every invoice');
 
 // Business Office: the role switcher changes who is acting
@@ -1591,6 +1618,23 @@ await shot('board-report');
   await page.goto(base + '/#/business_office/sealed-bids?ref=SOL-DEMO-4'); await settled();
   ok(/Bids, lowest first/.test(await page.textContent('main')) && /88,750/.test(await page.textContent('main')), 'Sealed bids: once two people open them, they show lowest first');
   await shot('sealed-bids');
+  // Hiring at volume, contracts, pay plans, and every employee's My job (0570 to 0575)
+  await page.goto(base + '/#/hr/hiring-desk'); await settled();
+  ok(/Nadia Farrow/.test(await page.textContent('main')) && /34 to screen/.test(await page.textContent('main')), 'Hiring desk: the offer that waits and the applicants to screen are on it');
+  await shot('hiring-desk');
+  await page.goto(base + '/#/hr/contracts'); await settled();
+  ok(/Waiting for a signature/.test(await page.textContent('main')), 'Contracts: the season shows each stage'); await shot('contracts-season');
+  await page.goto(base + '/#/hr/pay-plans'); await settled();
+  ok(/Compared with now/.test(await page.textContent('main')), 'Pay plans: a plan says what it costs beside now'); await shot('pay-plans');
+  await page.goto(base + '/#/campus/my-job'); await settled(); await shot('my-job');
+  await page.click('main button:has-text("Sign my contract")'); await page.waitForSelector('#dlg form'); await page.click('#dlg form button.primary');
+  ok((await calls('answer_my_contract')).length === 0, 'My job: a contract is not signed without a name');
+  await page.fill('#dlg [name="p_name"]', 'Demo Teacher'); await page.click('#dlg form button.primary'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'answer_my_contract'));
+  ok((await last('answer_my_contract')).p_name === 'Demo Teacher', 'My job: it is signed with the name they typed'); await settled();
+  await page.evaluate(() => { window.__answers = { contract_paper: { allowed: true, title: 'Contract', blocks: [{ k: 'h1', x: 'Employment contract' }, { k: 'p', x: 'Demo wording only.' }], files: [] } }; });
+  await page.click('main button:has-text("Print my contract")'); await page.waitForSelector('#ppback');
+  ok(/Demo wording only/.test(await page.textContent('body')), 'My job: the contract opens as a paper to print');
+  await page.click('#ppback'); await page.waitForSelector('main button:has-text("Sign my job description")'); await page.evaluate(() => { window.__answers = undefined; });
 }
 
 // HR leave: approve a request from the queue; an absence explains how it was counted

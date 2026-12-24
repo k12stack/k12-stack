@@ -61,8 +61,10 @@ end $$;
 select t_ok(not exists (select 1 from records where kind = 'bank_account' and key like 'RAW%'), 'and none of them left a row');
 select t_ok(not exists (
   select 1 from information_schema.columns
-   where table_schema = 'public' and (column_name like '%routing%' or column_name = 'account_number')),
-  'There is no column anywhere in the database for a routing or full account number');
+   where table_schema = 'public' and (column_name like '%routing%' or column_name = 'account_number')
+     -- the district's own bank, for the heading of a file it makes (0607). Staff and vendor numbers are sealed (0606).
+     and (table_name, column_name) <> ('district_filing', 'bank_routing')),
+  'No column holds a person''s or vendor''s routing or account number in the open');
 
 -- ===== A real bank account, with its depository contract =====
 set role authenticated;

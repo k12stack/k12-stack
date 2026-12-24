@@ -9,8 +9,8 @@ Module `payroll` in the Business and Finance Stack, department **Payroll** (0142
   and never reads an HR table.
 - **Synthetic data only.** Releasing a pay run refuses outside a demo organization until the CFO office turns on
   `payroll_release_enabled` (G1).
-- **Last four only.** No full Social Security, bank account or routing number in any table, seed, test, log, file or
-  screen (G4).
+- **Full numbers are sealed.** A Social Security, bank account or routing number is kept only in `locked_numbers`, sealed, and leaves only in a file
+  made for the bank or an agency (docs/design/full-numbers.md). Off for real districts. Screens, logs, seeds and tests show the last four or a made-up number.
 - **A salary is paid as often as HR divided it.** HR's pay rate says how often its calendar pays (0324). A person is not
   put in a pay group on another schedule, and a run stops for anyone already in one.
 - **The last check is what was earned less what was paid** (0324). HR counts the days worked through the last day; Payroll

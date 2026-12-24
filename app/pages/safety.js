@@ -7,6 +7,7 @@ import * as S from '../safety-screens.js';
 import * as R from '../safety-records.js';
 import * as X from '../safety-response.js';
 import * as V from '../safety-evidence.js';
+import { todayIso } from '../today.js';
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
 const blank = v => v === '' || v == null ? null : v;
@@ -100,7 +101,7 @@ const exerciseDialog = (e = {}) => formDialog(e.id ? `Exercise at ${e.campus_nam
 // ------------------------------------------------------------------------------------------------ Plans, committee, audits, people, equipment (0264 to 0266)
 const TRI = opt([['Yes', 'Yes'], ['No', 'No']]);
 const triField = (name, label, v) => ({ name, label, type: 'select', options: TRI, blank: 'Not answered', value: yn(v) });
-const today = x => x?.today || new Date().toISOString().slice(0, 10);
+const today = x => x?.today || todayIso();
 function planDialogFor(x, campuses, p = {}, parent = null) {
   const kind = p.kind || (parent ? 'Annex' : x.can?.district ? 'District plan' : 'Campus plan');
   const kinds = parent || p.kind === 'Annex' ? ['Annex'] : x.can?.district ? ['District plan', 'Campus plan'] : ['Campus plan'];
