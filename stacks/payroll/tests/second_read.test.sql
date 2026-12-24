@@ -391,4 +391,131 @@ select t_ok(pg_temp.gross(:'f', :'ANN') = 43452 - 10000, '18a. The last check co
 select t_ok(t_allowed(pg_temp.rel(:'f')), '18b. And it is released');
 rollback;
 
+-- ===== What the check of the fixed version found =====
+-- 19. A payday voided whole and run again
+begin;
+set local role authenticated;
+select pg_temp.pay('2026-10-31') as r1 \gset
+select pg_temp.void(id) from paychecks where run = :'r1';
+select pg_temp.pay('2026-10-31') as r2 \gset
+select pg_temp.who(:'PAT');
+select reissue_paycheck((select id from paychecks where run = :'r1' and person = :'ANN'), '2026-11-01') as x \gset
+select t_ok(not t_allowed(:'x') and (select count(*) = 2 from paychecks where person = :'ANN' and status = 'Issued'), '19. A check whose payday was run again is not reissued as well');
+rollback;
+
+-- 20. One person a released payday left out
+begin;
+update payroll_people set pay_group = null where person = :'BOB';
+set local role authenticated;
+select pg_temp.pay('2026-10-31') as r1 \gset
+reset role; update payroll_people set pay_group = 'MONTHLY' where person = :'BOB'; set local role authenticated;
+select pg_temp.who(:'PAT');
+select t_ok(draft_pay_run('MONTHLY', '2026-10-31') ->> 'reason' like '%draft the regular check for that one person%', '20a. The payday is not run twice, and the reason says what to do');
+select draft_pay_run('MONTHLY', '2026-10-31', 'regular', :'BOB') ->> 'id' as r2 \gset
+select t_ok(pg_temp.gross(:'r2', :'BOB') = 5000 and (select count(distinct person) = 1 from pay_run_lines where run = :'r2'), '20b. The one person left out gets their regular check');
+select t_ok(not t_allowed(draft_pay_run('MONTHLY', '2026-10-31', 'regular', :'ANN')), '20c. Someone who was paid does not get another');
+rollback;
+
+-- 21. This year's raise waits while next year's rate is approved; a later correction keeps the months before it
+begin;
+select pg_temp.rate(:'ANN', 5500, current_date + 20, current_date + 10, 8);
+select pg_temp.rate(:'ANN', 6000, current_date + 300, current_date + 290, 12, null, '2027-2028');
+select t_ok((select count(*) = 2 from payroll_next_pay where person = :'ANN'), '21a. Next year''s rate leaves this year''s raise in its place');
+select pg_temp.rate(:'ANN', 5600, current_date + 80, current_date + 70, 6);
+select t_ok((select array_agg((pay ->> 'check_amount')::numeric order by first_check) from payroll_next_pay where person = :'ANN') = array[5500, 5600, 6000]::numeric[], '21b. A second raise later in the year does not take away the first');
+select pg_temp.rate(:'ANN', 5450, current_date + 20, current_date + 10, 8);
+select t_ok((select array_agg((pay ->> 'check_amount')::numeric order by first_check) from payroll_next_pay where person = :'ANN') = array[5450, 6000]::numeric[], '21c. A corrected one takes the place of what it replaces');
+rollback;
+
+-- 22. The last check of a contract that was replaced, voided
+begin;
+set local role authenticated;
+select pg_temp.pay('2026-10-31') as r2 \gset
+reset role;
+select pg_temp.rate(:'ANN', 5500, '2026-11-30', '2026-11-16', 10);
+set local role authenticated;
+select pg_temp.who(:'PAT');
+select (back_pay_owed() ->> 'owed')::numeric as before \gset
+select pg_temp.void((select id from paychecks where run = :'r2' and person = :'ANN'));
+select pg_temp.who(:'PAT');
+select t_ok((back_pay_owed() ->> 'owed')::numeric = 0, '22a. A voided check waits to be reissued; it is not offered as back pay too');
+select reissue_paycheck((select id from paychecks where run = :'r2' and person = :'ANN'), '2026-11-05') ->> 'id' as r3 \gset
+select submit_pay_run(:'r3'); select pg_temp.who(:'PAM'); select approve_pay_run(:'r3'), release_pay_run(:'r3');
+select pg_temp.who(:'PAT');
+select t_ok((select sum(gross) = 10000 from paychecks where person = :'ANN' and status = 'Issued') and (back_pay_owed() ->> 'owed')::numeric = :before, '22b. Reissued, it is paid once, and what was owed before is owed again');
+rollback;
+
+-- 23. Hours worked before going on a salary
+begin;
+select pg_temp.week(:'W1', :'HAL', '2026-10-05', 40, 20);
+select _publish('people.pay_rate.approved', jsonb_build_object('person', :'HAL', 'employee_id', 'E-3', 'pay_type', 'Salaried', 'check_amount', 3000, 'checks', 8, 'last_check', 3000, 'first_check', '2026-10-31', 'effective', '2026-10-12', 'contract_amount', 24000, 'calendar', '10MO', 'school_year', '2026-2027', 'account', :'inst'), null);
+set local role authenticated;
+select pg_temp.pay('2026-10-31') as r1 \gset
+select t_ok(pg_temp.gross(:'r1', :'HAL') = 3800, '23. The first salaried check also pays the hours worked before it: $3,000 and $800');
+rollback;
+
+-- 24. What the old system paid, after a corrected rate and a raise
+begin;
+delete from payroll_past_pay;
+insert into payroll_ytd_opening (employee_id, tax_year, code, amount) values ('E-1', 2026, 'CONTRACT_PAID', 10000), ('E-2', 2026, 'CONTRACT_PAID', 10000);
+select pg_temp.rate(p, 5000, '2026-11-30', '2026-09-01', 10, 60000) from unnest(array[:'ANN', :'BOB']::uuid[]) p;
+delete from payroll_past_pay;
+set local role authenticated; select pg_temp.pay('2026-11-30') as r1 \gset
+reset role;
+select pg_temp.rate(:'ANN', 5000, '2026-11-30', '2026-09-01', 10, 60001);
+select pg_temp.rate(p, 5500, '2026-12-15', '2026-12-01', 5) from unnest(array[:'ANN', :'BOB']::uuid[]) p;
+select t_ok((select paid from _back_pay(:'ANN')) = 15000 and (select paid from _back_pay(:'BOB')) = 15000, '24. The old system''s $10,000 counts once for each, with a correction or without');
+rollback;
+
+-- 25. A week changed after it was paid, then the check voided
+begin;
+select pg_temp.week(:'W1', :'HAL', '2026-10-05', 40, 20);
+set local role authenticated; select pg_temp.pay('2026-10-31') as r1 \gset
+reset role; select _publish('people.timesheet.reopened', jsonb_build_object('timesheet', :'W1', 'person', :'HAL'), null); select pg_temp.week(:'W1', :'HAL', '2026-10-05', 30, 20);
+set local role authenticated;
+select pg_temp.void((select id from paychecks where run = :'r1' and person = :'HAL'));
+select pg_temp.who(:'PAT');
+select reissue_paycheck((select id from paychecks where run = :'r1' and person = :'HAL'), '2026-11-02') as x \gset
+select t_ok((:'x'::jsonb ->> 'gross')::numeric = 600, '25. The reissue pays the 30 hours HR last approved, not the 40 it paid first');
+rollback;
+
+-- 26. A payday moved by a day, and someone moved between two groups
+begin;
+insert into pay_groups (id, name, frequency) values ('OTHER', 'Other', 'monthly');
+set local role authenticated;
+select pg_temp.pay('2026-10-30') as r1 \gset
+select pg_temp.run('2026-10-31') as r2 \gset
+select t_ok(pg_temp.gross(:'r2', :'ANN') is null and exists (select 1 from pay_run_exceptions where run = :'r2' and person = :'ANN' and kind = 'paid_already'), '26a. A day later is not a second payday: the run leaves them out and says why');
+select t_ok(pg_temp.rel(:'r2') ->> 'reason' like 'This run pays no one%', '26b. A run with no one in it is not released');
+select pg_temp.who(:'PAT'); select assign_pay_group(:'ANN', 'OTHER');
+select draft_pay_run('OTHER', '2026-10-31') ->> 'id' as r3 \gset
+select t_ok(pg_temp.gross(:'r3', :'ANN') is null, '26c. Nor is a move to another group');
+select draft_pay_run('OTHER', '2026-10-31', 'regular', :'ANN') ->> 'id' as r4 \gset
+select t_ok(pg_temp.gross(:'r4', :'ANN') = 5000, '26d. When both really are owed, it is drafted for that one person');
+rollback;
+
+-- 27. An off-cycle stipend and a day docked
+begin;
+insert into pay_docks (source, person, kind, amount, status, trace) select 'abs-27', :'ANN', 'absence', 270, 'Open', max(id) from events;
+set local role authenticated;
+select pg_temp.who(:'PAT'); select add_pay_adjustment(:'ANN', 100, 'Stipend') ->> 'id' as j \gset
+select pg_temp.who(:'PAM'); select approve_pay_adjustments(array[:'j']::uuid[]);
+select pg_temp.run('2026-10-10', 'off_cycle') as r1 \gset
+select t_ok(pg_temp.gross(:'r1', :'ANN') = 100, '27a. The stipend is paid whole');
+select pg_temp.rel(:'r1');
+select pg_temp.run('2026-10-31') as r2 \gset
+select t_ok(pg_temp.gross(:'r2', :'ANN') = 4730, '27b. The dock comes out of the next regular check');
+rollback;
+
+-- 28. An early check reissued after the contract's last one
+begin;
+select _publish('people.pay_rate.approved', jsonb_build_object('person', :'ANN', 'employee_id', 'E-1', 'pay_type', 'Salaried', 'check_amount', 5000, 'checks', 2, 'last_check', 4000, 'first_check', '2026-09-30', 'effective', '2026-09-01', 'contract_amount', 9000, 'calendar', '10MO', 'school_year', '2026-2027', 'account', :'inst'), null);
+set local role authenticated;
+select pg_temp.pay('2026-10-31') as r2 \gset
+select pg_temp.void((select id from paychecks where pay_date = '2026-09-30' and person = :'ANN'));
+select pg_temp.who(:'PAT');
+select reissue_paycheck((select id from paychecks where pay_date = '2026-09-30' and person = :'ANN'), '2026-11-05') as x \gset
+select t_ok((:'x'::jsonb ->> 'gross')::numeric = 5000, '28. It pays its own $5,000, not the last check''s $4,000 again');
+rollback;
+
 select t_ok((select count(*) = 0 from pg_policies p where p.tablename = 'payroll_past_pay' and p.policyname = 'superintendent_reads') is false, 'The superintendent reads the pay that was replaced');
