@@ -216,7 +216,8 @@ begin
   if k.id is null then return _vendor_no(); end if;
   if coalesce(p_kind, '') not in ('Contact or address', 'Bank account', 'W-9', 'A question') then return jsonb_build_object('allowed', false, 'reason', 'Choose what this is about.'); end if;
   if length(trim(coalesce(p_words, ''))) not between 3 and 1000 then return jsonb_build_object('allowed', false, 'reason', 'Say what changed, in under 1,000 letters.'); end if;
-  if _long_number(regexp_replace(p_words, '\m[A-Z]{2},? +\d{5}-\d{4}\M', 'zip', 'g')) then   -- a ZIP code with its four extra digits, after a state, is an address return jsonb_build_object('allowed', false, 'reason', 'Leave account and tax numbers out. The district calls you at the number it already has.'); end if;
+  -- A ZIP code with its four extra digits, after a state, is an address
+  if _long_number(regexp_replace(p_words, '\m[A-Z]{2},? +\d{5}-\d{4}\M', 'zip', 'g')) then return jsonb_build_object('allowed', false, 'reason', 'Leave account and tax numbers out. The district calls you at the number it already has.'); end if;
   if (select count(*) from vendor_requests where org_id = current_org() and vendor = p_vendor and settled_at is null) >= 10 then return jsonb_build_object('allowed', false, 'reason', 'Ten requests are waiting already. The district answers those first.'); end if;
   insert into vendor_requests (vendor, person, kind, words) values (p_vendor, k.id, p_kind, trim(p_words));
   return jsonb_build_object('allowed', true, 'say', case when p_kind in ('Bank account', 'W-9') then 'Sent. Someone will call you at the number the district already has.' else 'Sent.' end);

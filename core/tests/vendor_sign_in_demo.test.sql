@@ -92,6 +92,7 @@ select vs_ven('v1');
 select t_ok(vendor_screen(:'d', :'v1', 'Invoices and payments')::text !~ 'Private words', 'What staff wrote to each other stays with them');
 
 -- ===== it ends =====
+select vs_as('bo_ap_manager');
 select t_ok(t_allowed(end_vendor_access(vs_look(format('select id from vendor_people where vendor = %L', :'v1'))::uuid)) and t_allowed(end_vendor_access(vs_look(format('select id from vendor_people where vendor = %L', :'v2'))::uuid)), 'Access ends');
 select vs_ven('v1');
 select t_ok((vendor_home(:'d') ->> 'vendor')::boolean is false and not t_allowed(vendor_screen(:'d', :'v1')) and not vendor_file_ok(:'path', false), 'at once, files and all');

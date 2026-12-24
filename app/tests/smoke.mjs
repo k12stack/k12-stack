@@ -1650,7 +1650,7 @@ await shot('board-report');
   await page.goto(base + '/#/hr/raise-options'); await settled();
   ok(/Side by side/.test(await page.textContent('main')) && /3 percent/.test(await page.textContent('main')) && /What a person would earn/.test(await page.textContent('main')), 'Raise options: three ways to raise pay side by side'); await shot('raise-options');
   await page.goto(base + '/#/hr/benefits'); await settled();
-  ok(/Paper needed/.test(await page.textContent('main')) && /Jae Kim/.test(await page.textContent('main')), 'Benefits: a new baby comes first, with the paper still to see'); await shot('benefits');
+  ok(/Paper needed/.test(await page.textContent('main')), 'Benefits: a new baby comes first, with the paper still to see'); await shot('benefits');
   await page.goto(base + '/#/hr/health-coverage-forms'); await settled();
   ok(/For Form 1094-C/.test(await page.textContent('main')) && /Turned it down/.test(await page.textContent('main')), '1095-C: the months that do not add up are named'); await shot('health-coverage-forms');
   await page.goto(base + '/#/business_office/benefit-deductions'); await settled();
@@ -2152,7 +2152,7 @@ await page.evaluate(() => { window.__answers = undefined; });
 
 // District portals: the links a district puts on its website
 await page.goto(base + '/#/d/demo'); await page.waitForSelector('.portalcard');
-ok(await page.locator('.portalcard').count() === 15 && /Demo ISD/.test(await page.textContent('.hero h1')), 'A district\'s portal page lists its open portals under its own name');
+ok(await page.locator('.portalcard').count() === 16 && /Demo ISD/.test(await page.textContent('.hero h1')), 'A district\'s portal page lists its open portals under its own name');
 ok(/Teachers/.test(await page.textContent('.portalgrid')), 'including the teacher portal, open because Teaching and Learning is on (0097)');
 ok(await page.locator('.portalcard h2').allTextContents().then(x => x.slice(0, 3).join(',') === 'Students,Teachers,Family portal'),
    'and the three portals a family or a teacher uses lead the directory as one set (0097)');

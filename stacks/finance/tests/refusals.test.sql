@@ -51,6 +51,8 @@ select t_ok(not exists (
    where trim(m[1]) !~ $$^(format\(|'|case\M|first \|\| case)$$
      and trim(m[1]) not in ('shut', 'bad', 'c.note', 'chk ->> ''reason''', 'st ->> ''error''', 'bad ->> ''rule''', 'p_reason', 'trim(p_reason', 'stop', 'form ->> ''duplicate''',
        'r ->> ''reason''',   -- 0605: one of a stack, said as it was said alone
+       'why',   -- 0621: what an inbox bill needs a look for (_inbox_look), then "Open it by itself."
+       'array_to_string(stopped',   -- 0620: each vendor's request, said as it was said alone
        'r ->> ''error''',   -- 0379: _read_lines, whose wording is read above
        '_board_waiting_words(q')),   -- 0355: where the Board's decision stands, always two sentences
   'Every reason not written in place comes from a helper this test checks');
