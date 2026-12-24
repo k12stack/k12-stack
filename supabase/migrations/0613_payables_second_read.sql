@@ -389,7 +389,7 @@ begin
   if p_part is null then p_part := case when more = 0 and made = 1 then 1 else made + 1 end; end if;
   if more = 0 and p_part > made and made > 0 then return refuse(''finance.file.make'', format(''Every vendor who is ready is in one of the %s parts already. To make one again, choose the part.'', made)) || jsonb_build_object(''parts'', made); end if;
   src := p_year || '' '' || p_form || '' '' || p_part;
-  if p_part <= made and not again then return refuse(''finance.file.make'', _made_before(''1099'', src)) || jsonb_build_object(''again'', true, ''part'', p_part); end if;',
+  if p_part <= made and not again then bad := _made_before(''1099'', src); return refuse(''finance.file.make'', bad) || jsonb_build_object(''again'', true, ''part'', p_part); end if;',
     '  select ceil(count(*) / 100.0)::int into parts from nr_ where stop is null;', '  delete from nr_ where case when p_part <= made then part is distinct from p_part else part is not null or k > 100 end;
   more := case when p_part <= made then more else greatest(more - 100, 0) end; parts := greatest(made, p_part) + ceil(more / 100.0)::int;',
     'if parts = 0 or coalesce(p_part, 1) not between 1 and parts then', 'if not exists (select 1 from nr_ where stop is null) then',

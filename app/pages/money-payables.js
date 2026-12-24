@@ -131,7 +131,7 @@ const pages = {
   async 'Payment runs'() {
     const [files, runs, inv, R, P, pays, BA] = await Promise.all([soft(rpc('number_files_home', { p_side: 'finance' }), null), sel('payment_runs', '*', q => q.order('run_date', { ascending: false }).limit(200)), sel('invoices', 'id,vendor,invoice_no,pay_amount,amount,status', q => q.eq('status', 'Ready to pay')), records(['vendor']), peopleNames(),
       soft(sel('payments', '*', q => q.eq('status', 'Voided').is('reissued_in', null).order('created_at', { ascending: false }).limit(300)), []), soft(records(['bank_account']), { $name: () => '' })]);
-    const METHOD = { check: 'Check', ach: 'ACH', card: 'Card' }, invNo = Object.fromEntries(inv.map(i => [i.id, i.invoice_no]));
+    const N = files?.runs?.some(r => +r.deposits) ? await import('../numbers.js') : null, METHOD = { check: 'Check', ach: 'ACH', card: 'Card' }, invNo = Object.fromEntries(inv.map(i => [i.id, i.invoice_no]));
     const ready = inv, waiting = pays.filter(p => invNo[p.invoice]);
     main().innerHTML = head('Payment runs', 'A run collects everything ready to pay. Release needs a second person: not whoever built the run, approved the invoices or created the vendor.',
         `<button class="primary" id="mk" ${ready.length ? '' : 'disabled'}>Build a run (${ready.length} ready)</button>`) +
@@ -144,17 +144,18 @@ const pages = {
       (waiting.length ? card('Voided, waiting to be paid again', table(waiting, [{ h: 'Number', html: p => `<b>${esc(String(p.number))}</b>`, num: true }, { h: 'Vendor', v: p => R.$name(p.vendor) }, { h: 'Invoice', v: p => invNo[p.invoice] || p.invoice }, { h: 'Amount', num: true, v: p => money(p.amount, true) }, { h: 'Why', k: 'void_reason' },
         { h: '', html: p => `<button class="ghost sm" data-reissue="${p.id}">Reissue</button>` }], { search: false })) : '') +
       (files?.runs?.some(r => +r.deposits) ? card('Bank file for ACH payments', table(files.runs.filter(r => +r.deposits), [{ h: 'Run', k: 'id' }, { h: 'Date', v: r => day(r.date) }, { h: 'Vendors by ACH', num: true, v: r => num(r.deposits) }, { h: 'Amount', num: true, v: r => money(r.amount, true) },
-        { h: 'Made', v: r => r.made ? when(r.made) : 'Not yet' }, { h: '', html: r => `<button class="${r.made ? 'ghost' : 'primary'} sm" data-ach="${esc(r.id)}">${r.made ? 'Make again' : 'Make the bank file'}</button>` }], { search: false, download: false }) +
+        { h: 'Made', html: r => r.made ? `${when(r.made)}${+r.unsent ? ` ${pill(`${num(r.unsent)} not in it`, 'warn')}` : ''}` : 'Not yet' }, { h: '', html: r => N.bankButtons(r, 'ach') }], { search: false, download: false }) +
         `<p class="small muted pad">${files.stop ? `${esc(files.stop)} ` : ''}You upload it to the bank yourself. ${files.chief ? '<button class="linkbtn" id="bankid">The district\'s bank details</button>' : ''}</p>`) : '') +
       card('Payments', '<div class="pad" id="paylist"></div>', '<span class="muted small">Numbers run in order within each bank account. Bills paid together share one number. A voided number is never used again.</span>');
     bind('[data-ach]', 'click', async (e, b) => (await import('../numbers.js')).makeFile('make_bank_file', { p_source: b.dataset.ach }, 'The bank file'));
+    bind('[data-achall]', 'click', async (e, b) => (await import('../numbers.js')).makeAgain('make_bank_file', { p_source: b.dataset.achall }, 'the bank file'));
     bind('#bankid', 'click', async () => (await import('../numbers.js')).filingDialog(files.filing, files.mode));
     const payment = async id => (await sel('payments', '*', q => q.eq('id', id)))[0];
     (await import('../report-list.js')).reportList($('#paylist'), { source: 'payments', screen: 'Payment runs', sort: { k: 'number', desc: true }, columns: ['number', 'vendor', 'invoice_no', 'method', 'bank', 'paid_on', 'amount', 'status'], empty: 'Nothing has been paid yet.',
       actions: p => p.status === 'Issued' ? `${p.method === 'Check' ? `<button class="ghost sm" data-check="${esc(p.key_)}">Print</button> ` : ''}<button class="ghost sm" data-void="${esc(p.key_)}">Void</button>` : '',
       ready: box => { box.querySelectorAll('[data-void]').forEach(b => b.addEventListener('click', () => askVoid(b.dataset.void))); box.querySelectorAll('[data-check]').forEach(b => b.addEventListener('click', () => printCheck(b.dataset.check))); } });
     const askVoid = async id => {
-      const p = await payment(id), run = runs.find(r => r.id === p.run), all = await sel('payments', 'id,invoice,amount', q => q.eq('run', p.run).eq('number', p.number)), total = all.reduce((t, x) => t + +x.amount, 0);
+      const p = await payment(id), run = runs.find(r => r.id === p.run), all = await sel('payments', 'id,invoice,amount', q => (p.bank_account ? q.eq('bank_account', p.bank_account) : q.is('bank_account', null)).eq('run', p.run).eq('number', p.number)), total = all.reduce((t, x) => t + +x.amount, 0);
       decide(`Void payment ${p.number}`, {
         facts: [['Vendor', esc(R.$name(p.vendor))], [all.length > 1 ? 'Bills it pays' : 'Invoice', esc(all.map(x => x.invoice).join(', '))], ['Amount', money(total, true)], ['How', METHOD[p.method] || p.method],
                 ['Paid', day(p.paid_on)], ['Released by', esc(P[run?.released_by] || '')]],
@@ -165,8 +166,9 @@ const pages = {
                     { ok: null, text: 'If this month is closed, the reversal goes into the first open month.' }] },
         basis: [SOURCES.ownwork],
         options: [{ label: 'Void the payment', primary: true, what: 'Reverses the payment and keeps its number on the record. The invoice can be paid again.', when: 'the check was lost, stopped or returned, or the ACH came back.',
-          run: () => formDialog(`Void payment ${p.number}`, [{ name: 'why', label: 'Why it is being voided', required: true, full: true, placeholder: 'Check lost in the mail' }], 'Void',
-            d => act('void_payment', { p_payment: p.id, p_reason: d.why }, r => `Payment ${p.number} voided. ${(r.invoices || [r.invoice]).length > 1 ? `${r.invoices.length} bills are` : `Invoice ${r.invoice} is`} ready to pay again.`),
+          run: () => formDialog(`Void payment ${p.number}`, [{ name: 'why', label: 'Why it is being voided', required: true, full: true, placeholder: p.method === 'ach' ? 'The bank returned it' : 'Check lost in the mail' },
+              ...(p.method === 'ach' ? [{ name: 'back', label: 'If it was in a bank file, where is the money?', type: 'select', full: true, options: [{ value: '', label: 'It was not in a bank file' }, { value: 'Came back', label: 'The bank sent it back' }, { value: 'Never uploaded', label: 'The file was never uploaded' }], help: 'If the vendor has the money, don\'t void it. The bill would be paid again.' }] : [])], 'Void',
+            d => act('void_payment', { p_payment: p.id, p_reason: d.why, p_returned: d.back || null }, r => `Payment ${p.number} voided. ${(r.invoices || [r.invoice]).length > 1 ? `${r.invoices.length} bills are` : `Invoice ${r.invoice} is`} ready to pay again.`),
             'The reason stays on the payment and on the reversing entry.') }],
       });
     };
@@ -225,8 +227,11 @@ const pages = {
         each('[data-pays]', async r => { const R = await records(['vendor']), id = R.$list('vendor').find(k => k.key === r.vendor_key)?.id;
           const ps = await sel('payments', 'id,number,paid_on,amount,method,invoice,run', q => q.eq('vendor', id).eq('status', 'Issued').gte('paid_on', `${payYear}-01-01`).lte('paid_on', `${payYear}-12-31`).order('paid_on'));
           openDialog(`${r.name}: payments in ${payYear}`, table(ps, [{ h: 'Number', k: 'number' }, { h: 'Paid', v: p => day(p.paid_on) }, { h: 'How', k: 'method' }, { h: 'Invoice', k: 'invoice' }, { h: 'Run', k: 'run' }, { h: 'Amount', num: true, v: p => money(p.amount, true) }], { search: false })); }); } });
-    const file = (form, part = 1) => async () => { const r = await N.makeFile('make_1099_file', { p_year: payYear, p_form: form, p_part: part }, `The 1099-${form} file`);
-      if (r?.parts > part) { $('#dlg .dlgbody')?.insertAdjacentHTML('beforeend', `<p><button class="primary" id="nextpart">Make part ${part + 1} of ${r.parts}</button></p>`); $('#nextpart')?.addEventListener('click', file(form, part + 1)); } };
+    // The server makes the next 100 vendors not in a part yet, and remembers who is in which.
+    const file = (form, part = null) => async () => { const r = await N.makeFile('make_1099_file', { p_year: payYear, p_form: form, p_part: part }, `The 1099-${form} file`);
+      if (r?.pick) { openDialog(`The 1099-${form} files`, `<p>${esc(r.reason)}</p><p>${[...Array(+r.parts)].map((_, i) => `<button class="ghost" data-part="${i + 1}">Part ${i + 1}</button>`).join(' ')}</p>`); each1(form); }
+      else if (+r?.more) { $('#dlg .dlgbody')?.insertAdjacentHTML('beforeend', `<p><button class="primary" id="nextpart">Make the next part, ${num(r.more)} more to go</button></p>`); $('#nextpart')?.addEventListener('click', file(form)); } };
+    const each1 = form => document.querySelectorAll('#dlg [data-part]').forEach(b => b.addEventListener('click', file(form, +b.dataset.part)));
     bind('#nec', 'click', file('NEC')); bind('#misc', 'click', file('MISC'));
     bind('#objs', 'click', async () => { const BOX = { NEC: 'Services, 1099-NEC', LEGAL: 'Legal fees, 1099-NEC, corporations too', RENT: 'Rents, 1099-MISC', MEDICAL: 'Medical, 1099-MISC, corporations too' }, l = await rpc('tax_form_object_list');
       openDialog('What counts toward a 1099', table(l.rows, [{ h: 'Object code', k: 'object' }, { h: 'Goes in', v: r => BOX[r.box] }, { h: '', html: r => r.ours ? pill('Your district\'s choice', '') : '<span class="small muted">Starting list</span>' }, { h: '', html: r => `<button class="ghost sm" data-off="${esc(r.object)}">Take off</button>` }], { search: false, download: false }) +

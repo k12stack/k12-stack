@@ -36,11 +36,11 @@ export async function numbersDialog(side, owner, name) {
   const again = () => numbersDialog(side, owner, name), kinds = ['tax', 'bank', 'facts'], of = k => v.numbers.filter(n => n.kind === k), args = { p_side: side, p_owner: owner };
   openDialog(`${name}: numbers for files`, v.stop ? `<div class="notice">${esc(v.stop)}</div>` : `${v.mode === 'made-up' ? `<p class="small muted">${esc(MADE_UP)}</p>` : ''}
     ${table(kinds.flatMap(k => of(k).length ? of(k).map(n => ({ k, n })) : [{ k }]), [{ h: '', html: x => `<b>${esc(NAME[x.k][side])}</b>${x.n?.note ? `<div class="small">${pill('Look', 'warn')} ${esc(x.n.note)}</div>` : ''}` },
-      { h: 'On file', html: x => !x.n ? '<span class="muted">Not entered</span>' : x.k === 'facts' ? 'Yes' : `${x.n.bank ? `${esc(x.n.bank)}, ${esc(x.n.account_type)}, ` : ''}ending ${esc(x.n.last4)}` },
+      { h: 'On file', html: x => !x.n ? '<span class="muted">Not entered</span>' : x.k === 'facts' ? 'Yes' : `${x.n.bank ? `${esc(x.n.bank)}, ${esc(x.n.account_type)}, ` : ''}ending ${esc(x.n.last4)}${x.n.starts ? `<div class="small muted">Used from ${day(x.n.starts)}</div>` : ''}` },
       { h: 'Status', html: x => !x.n ? '' : x.k === 'facts' ? pill('Saved', 'ok') : pill(x.n.status === 'Entered' ? 'Needs a second person' : x.n.status, x.n.status === 'Verified' ? 'ok' : 'warn') },
       { h: 'Who', html: x => x.n ? `<span class="small">Entered by ${esc(x.n.entered_by || '')}, ${day(x.n.entered_at)}${x.n.verified_at ? `<br>Verified by ${esc(x.n.verified_by || '')}, ${day(x.n.verified_at)}` : ''}</span>` : '' },
       { h: '', html: x => `<button class="ghost sm" data-in="${x.k}">${x.n ? 'Change' : 'Enter'}</button>${x.k !== 'facts' && x.n?.status === 'Entered' && !x.n.mine ? ` <button class="primary sm" data-ok="${x.k}">Verify</button>` : ''}${x.k !== 'facts' && x.n ? ` <button class="ghost sm" data-ck="${x.k}">Check</button>` : ''}` }], { search: false, download: false })}
-    <p class="small muted">Whoever entered a number can't verify it. A new one takes over only when it is verified, and the old one is erased then.</p>`);
+    <p class="small muted">Whoever entered a number can't verify it. A new one takes over when it is verified, or on its start date if that is later, and the old one is erased then.</p>`);
   const d = $('#dlg'), each = (q, f) => d.querySelectorAll(q).forEach(b => b.addEventListener('click', () => f(b)));
   each('[data-in]', b => enter(`${name}: ${NAME[b.dataset.in][side].toLowerCase()}`, side, b.dataset.in, v.mode, f => rpc('save_number_for', { ...args, p_kind: b.dataset.in, p_data: f }), again));
   const typed = k => fieldsFor(side, k).filter(f => ['number', 'routing', 'account'].includes(f.name)).map(f => ({ ...f, required: false }));
@@ -68,17 +68,25 @@ function hand(name, text) {
   const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' })), a = Object.assign(document.createElement('a'), { href: url, download: name });
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
+/** Make it; then, if some were left out of it, a file for only them. The whole one again is a separate button and asks why. */
+export const bankButtons = (r, k) => !+r.deposits ? '' : !r.made ? `<button class="primary sm" data-${k}="${esc(r.id)}">Make the bank file</button>`
+  : `${+r.unsent ? `<button class="primary sm" data-${k}="${esc(r.id)}">Make a file for ${+r.unsent === 1 ? 'the one' : `the ${num(r.unsent)}`} left</button> ` : ''}<button class="ghost sm" data-${k}all="${esc(r.id)}">Make it all again</button>`;
+/** The whole file over again: only with a reason, because the bank or agency may have the first one. */
+export const makeAgain = (fn, params, what, note = 'It holds everyone, those already sent included. If the bank has the earlier file, uploading this one pays them twice.') =>
+  formDialog(`Make ${what} again?`, [{ name: 'why', label: 'Why another is needed', required: true, full: true }], 'Make the whole file again', f => makeFile(fn, { ...params, p_again: f.why }, what), esc(note));
 /** Make a file, hand it over, and say what is in it and what is not. If it was made before, ask why another is needed. */
 export async function makeFile(fn, params, what) {
   let r;
   // asked straight, because a "no" from here can still say who is missing what
-  try { r = await withCode(async () => { const { data: x, error } = await sb.rpc(fn, params); if (error) throw new Error(plainError(error)); return x?.again ? { ...x, allowed: true, stop: x.reason } : x?.left_out && x.allowed === false ? { ...x, allowed: true, none: x.reason } : x; }); } catch (e) { return bad(e); }
-  if (r.stop) return formDialog(`Make ${what} again?`, [{ name: 'why', label: 'Why another is needed', required: true, full: true }], 'Make it again', f => makeFile(fn, { ...params, p_again: f.why }, what), esc(r.stop));
+  try { r = await withCode(async () => { const { data: x, error } = await sb.rpc(fn, params); if (error) throw new Error(plainError(error)); return x?.again ? { ...x, allowed: true, stop: x.reason } : x?.allowed === false && x.parts ? { ...x, allowed: true, pick: true } : x?.left_out && x.allowed === false ? { ...x, allowed: true, none: x.reason } : x; }); } catch (e) { return bad(e); }
+  if (r.pick) return r;
+  if (r.stop) return makeAgain(fn, r.part ? { ...params, p_part: r.part } : params, what, r.stop);
   const left = r.left_out || [];
   if (r.text) hand(r.name, r.text);
   openDialog(r.none ? 'No file was made' : `${what} is ready`, `${r.none ? `<p>${esc(r.none)}</p>` : `<p>${pill('Downloaded', 'ok')} <b>${esc(r.name)}</b>, ${num(r.lines)} ${+r.lines === 1 ? 'record' : 'records'}${r.total != null ? `, ${money(r.total, true)}` : ''}.</p>
       ${r.note ? `<p>${esc(r.note)}</p>` : ''}<p class="small muted">It holds full numbers. Upload it, then delete it from this computer. K12 Stack keeps only its totals.</p>`}
-    ${left.length ? `<h3 class="dh">${pill(`${num(left.length)} left out`, 'warn')}</h3>${table(left, [{ h: 'Name', k: 'name' }, ...(left.some(x => x.amount != null) ? [{ h: 'Amount', num: true, v: x => x.amount == null ? '' : money(x.amount, true) }] : []), { h: 'Why', k: 'why' }], { search: left.length > 12, download: false })}` : r.none ? '' : '<p class="small muted">No one was left out.</p>'}`);
+    ${left.length ? `<h3 class="dh">${pill(`${num(left.length)} left out`, 'warn')}</h3>${table(left, [{ h: 'Name', k: 'name' }, ...(left.some(x => x.amount != null) ? [{ h: 'Amount', num: true, v: x => x.amount == null ? '' : money(x.amount, true) }] : []), { h: 'Why', k: 'why' }, ...(left.some(x => x.returned) ? [{ h: '', html: x => x.returned ? `<button class="ghost sm" data-back="${esc(x.returned)}" data-what="Came back">The money came back</button> <button class="ghost sm" data-back="${esc(x.returned)}" data-what="Never uploaded">The file was never uploaded</button>` : '' }] : [])], { search: left.length > 12, download: false })}` : r.none ? '' : '<p class="small muted">No one was left out.</p>'}`);
+  document.querySelectorAll('#dlg [data-back]').forEach(b => b.addEventListener('click', async () => { if (await step(() => rpc('say_deposit_returned', { p_paycheck: b.dataset.back, p_what: b.dataset.what }), 'Noted. They can go in a file now.')) makeFile(fn, params, what); }));
   if (!r.none) await redraw();
   return r;
 }
