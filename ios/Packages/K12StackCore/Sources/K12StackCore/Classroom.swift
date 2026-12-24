@@ -784,7 +784,7 @@ public enum Classroom {
         public var isQuiz: Bool
         /// Done in groups that share one piece of work (0685).
         public var groupWork: Bool
-        /// Students turn it in here, not on paper or in class.
+        /// Students turn it in here, not on paper or in class, and it isn't a quiz: it can have copies and be checked for copying.
         public var turnedInOnline: Bool
         public var dueAt: String?
         public var points: Double?
@@ -792,12 +792,9 @@ public enum Classroom {
         public var teks: [Teks]
         public var files: [ClassFile]
         public var links: [ClassLink]
-        /// Written work turned in here, which a tool may also check for copying (0695).
-        public var turnedInOnline: Bool
 
         init(json: JSONValue?) {
             id = LearningScreens.id(json?["id"]) ?? ""
-            turnedInOnline = json?["submission_type"]?.string == "online"
             classID = LearningScreens.id(json?["class"]) ?? ""
             className = LearningScreens.plain(LearningScreens.text(json?["class_name"]))
             title = LearningScreens.text(json?["title"]) ?? "Work"
