@@ -245,6 +245,11 @@ do $do$ begin
     end if;
     if i.po is not null then
       select * into po');
+  -- A bill brought over from the old system, or put back after a voided check, has no matched amount of its own. The run
+  -- left it out of its total and then could not be released. It is paid what the bill says.
+  perform pg_temp.swap('create_payment_run(date)', 'set status = ''In payment run'', run = rid', 'set status = ''In payment run'', run = rid, pay_amount = coalesce(pay_amount, amount)');
+  perform pg_temp.swap('release_payment_run(text)', '''expense'', i.pay_amount, i.id', '''expense'', coalesce(i.pay_amount, i.amount), i.id');
+  perform pg_temp.swap('release_payment_run(text)', 'least(enc_left, i.pay_amount)', 'least(enc_left, coalesce(i.pay_amount, i.amount))');
 end $do$;
 
 -- ------------------------------------------------------------------ bills split between accounts, and bills that repeat

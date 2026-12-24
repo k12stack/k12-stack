@@ -130,4 +130,13 @@ select t_ok((select encode(sha256(convert_to(snapshot::text, 'UTF8')), 'hex') = 
 -- With the opening balances in, the setup checklist marks that step done.
 select set_config('request.jwt.claim.sub', :'RAY', false);
 select t_ok((select (x ->> 'done')::boolean from jsonb_array_elements(finance_setup_checklist() -> 'steps') x where x ->> 'key' = 'opening_balances'), 'The setup checklist sees the opening balances');
+
+-- A bill brought over is in the run's total, and the run can be released (0605)
+select id as inv_paid, amount as inv_amount from invoices where status = 'Ready to pay' and note like 'Carried over%' limit 1 \gset
+select create_payment_run() ->> 'id' as crun \gset
+select t_ok((select run = :'crun' and pay_amount = :inv_amount from invoices where id = :'inv_paid') and (select total >= :inv_amount from payment_runs where id = :'crun'), 'A bill brought over is counted in the payment run');
+select set_config('request.jwt.claim.sub', :'CFO', false);
+select t_ok(t_allowed(release_payment_run(:'crun')), 'and the chief releases it');
+select t_ok((select status = 'Paid' from invoices where id = :'inv_paid')
+  and (select sum(amount) = :inv_amount from ledger where source = :'inv_paid' and kind = 'expense'), 'It is paid and in the ledger at what the bill says');
 reset role;
