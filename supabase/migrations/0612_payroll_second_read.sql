@@ -244,3 +244,135 @@ begin
   perform pg_temp.swap(f, '''paid'', paid.amount + coalesce(old.amount, 0),', '''paid'', paid.amount + back.amount + coalesce(old.amount, 0),');
   perform pg_temp.swap(f, '- paid.amount - coalesce(old.amount, 0),', '- paid.amount - back.amount - coalesce(old.amount, 0),');
 end $do$;
+
+-- ------------------------------------------------------------------ a check paid again is the same check
+create or replace function reissue_paycheck(p_paycheck text, p_pay_date date default current_date) returns jsonb language plpgsql security definer set search_path = public as $$
+declare a jsonb; c paychecks; g text; id_ text; got numeric;
+begin
+  select * into c from paychecks where id = p_paycheck for update;   -- two people pressing Reissue together make one run
+  if not found then return jsonb_build_object('allowed', false, 'reason', 'There is no such paycheck.'); end if;
+  a := authorize('payroll.run.draft', 'payroll', null, array[c.person]);
+  if not (a ->> 'allowed')::boolean then return a; end if;
+  if c.status <> 'Voided' then return refuse('payroll.run.draft', 'Only a voided paycheck is reissued.', p_paycheck); end if;
+  if c.reissued_as is not null then return refuse('payroll.run.draft', format('It was already reissued in %s.', c.reissued_as), p_paycheck); end if;
+  select pay_group into g from pay_runs where id = c.run;
+  begin
+    insert into pay_runs (pay_group, pay_date, kind, only_person, drafted_by, reissue_of) values (g, coalesce(p_pay_date, current_date), 'off_cycle', c.person, current_person_id(), p_paycheck)
+      returning id into id_;
+    perform _payroll_build(id_);
+    select sum(amount) into got from pay_run_lines where run = id_ and kind = 'earning';
+    if got is null then raise exception 'nothing to pay' using errcode = 'P0612'; end if;
+  exception when sqlstate 'P0612' then
+    return refuse('payroll.run.draft', 'Nothing it paid is waiting to be paid. Another run may have paid it already, or HR may have taken back the hours, so look at the person''s last checks first.', p_paycheck);
+  end;
+  update paychecks set reissued_as = id_ where id = p_paycheck;
+  perform write_audit('payroll.run.draft', 'Allowed', format('%s drafted to reissue %s', id_, p_paycheck));
+  return a || jsonb_build_object('id', id_, 'gross', (select gross from pay_runs where id = id_));
+end $$;
+
+do $do$
+begin
+  -- a person with only a contribution the district pays still gets it posted, to their own account, and the run releases
+  perform pg_temp.swap('_payroll_journal(text, uuid, boolean)', '  e as (select person, acct, sum(amount) as amount from l where kind = ''earning'' group by person, acct),',
+    '  e as (select person, acct, sum(amount) as amount from l where kind = ''earning'' group by person, acct
+        union all select distinct person, acct, 0::numeric from l where kind = ''employer'' and not exists (select 1 from l x where x.person = l.person and x.kind = ''earning'')),');
+  perform pg_temp.swap('release_pay_run(text)', 'select l.person, sum(amount) filter (where kind = ''earning'') gross,', 'select l.person, coalesce(sum(amount) filter (where kind = ''earning''), 0) gross,');
+  perform pg_temp.swap('release_pay_run(text)', 'sum(amount) filter (where kind = ''earning'') - coalesce(', 'coalesce(sum(amount) filter (where kind = ''earning''), 0) - coalesce(');
+  -- a retiree's surcharge on a voided check was never owed, so the check that takes its place carries it
+  perform pg_temp.swap('_trs_shares(text, uuid, date, text)', 'l.code = ''TRS_CARE_SUR'' and x.status = ''Released'' and x.id <> p_run and date_trunc(''month'', x.pay_date) = m0)',
+    'l.code = ''TRS_CARE_SUR'' and x.status = ''Released'' and x.id <> p_run and date_trunc(''month'', x.pay_date) = m0 and not exists (select 1 from paychecks c where c.run = l.run and c.person = l.person and c.status = ''Voided''))');
+  -- saving TRS details changes only what was sent
+  perform pg_temp.swap('save_trs_people(jsonb)', $x$position_code = excluded.position_code, employment_type = excluded.employment_type, starts = excluded.starts, contract_from = excluded.contract_from, contract_to = excluded.contract_to, full_time_hours = excluded.full_time_hours, hours_week = excluded.hours_week,
+          short_week = excluded.short_week, state_minimum = excluded.state_minimum, first_day = excluded.first_day, retired_on = excluded.retired_on, care_enrolled = excluded.care_enrolled, over_limit = excluded.over_limit,$x$,
+    $x$position_code = case when x ? 'position_code' then excluded.position_code else t.position_code end, employment_type = case when x ? 'employment_type' then excluded.employment_type else t.employment_type end,
+          starts = case when x ? 'starts' then excluded.starts else t.starts end, contract_from = case when x ? 'contract_from' then excluded.contract_from else t.contract_from end, contract_to = case when x ? 'contract_to' then excluded.contract_to else t.contract_to end,
+          full_time_hours = case when x ? 'full_time_hours' then excluded.full_time_hours else t.full_time_hours end, hours_week = case when x ? 'hours_week' then excluded.hours_week else t.hours_week end,
+          short_week = case when x ? 'short_week' then excluded.short_week else t.short_week end, state_minimum = case when x ? 'state_minimum' then excluded.state_minimum else t.state_minimum end, first_day = case when x ? 'first_day' then excluded.first_day else t.first_day end,
+          retired_on = case when x ? 'retired_on' then excluded.retired_on else t.retired_on end, care_enrolled = case when x ? 'care_enrolled' then excluded.care_enrolled else t.care_enrolled end, over_limit = case when x ? 'over_limit' then excluded.over_limit else t.over_limit end,$x$);
+end $do$;
+
+-- ------------------------------------------------------------------ what is owed to others, after a void
+-- What was already sent for a check that is then voided is money the payee holds for the district. It is listed as a credit
+-- against them, and comes off the next amount recorded for them.
+alter table payroll_liabilities add column id bigserial, add column credit_of bigint;
+create unique index payroll_liabilities_id on payroll_liabilities (id);
+
+-- each payee's open amount in a run, by the funds that paid the people it was withheld from
+create function _payroll_payee_funds(p_run text, p_payee text) returns table (fund text, amount numeric) language sql stable security definer set search_path = public as $$
+  with o as (select paycheck, sum(amount) as amount from payroll_liabilities where run = p_run and payee = p_payee and status = 'Open' group by 1),
+       e as (select o.paycheck, r.data -> 'fasrg' ->> 'fund' as fund, coalesce(sum(l.amount) filter (where l.kind = 'earning'), 0) as part
+               from o join paychecks c on c.id = o.paycheck join pay_run_lines l on l.run = p_run and l.person = c.person left join payroll_people w on w.person = c.person left join records r on r.id = coalesce(l.account, w.account)
+              where l.kind = 'earning' or not exists (select 1 from pay_run_lines z where z.run = p_run and z.person = c.person and z.kind = 'earning') group by 1, 2),
+       s as (select o.paycheck, e.fund, o.amount, coalesce(round(o.amount * e.part / nullif(sum(e.part) over (partition by o.paycheck), 0), 2), 0) as share, row_number() over (partition by o.paycheck order by e.part desc, e.fund) as rn from o join e using (paycheck))
+  select fund, sum(v) from (select fund, share + case when rn = 1 then amount - sum(share) over (partition by paycheck) else 0 end as v from s) y group by fund having sum(v) <> 0 $$;
+
+-- the two sides of money sent, or taken back, by fund: the bank and accounts payable
+create function _payroll_owed_entry(p_funds jsonb, p_memo text, p_undo boolean) returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_agg(jsonb_build_object('account', control_account(k.kind, s.fund), 'fund', s.fund, 'debit', case when ((k.kind = 'ap') <> p_undo) = (s.v > 0) then abs(s.v) else 0 end,
+           'credit', case when ((k.kind = 'ap') <> p_undo) = (s.v > 0) then 0 else abs(s.v) end, 'memo', p_memo) order by k.kind, s.fund)
+    from (select e.key as fund, sum((e.value ->> 0)::numeric) as v from jsonb_each(p_funds) r, jsonb_each(r.value) e group by e.key) s, (values ('cash'), ('ap')) k(kind) where s.v <> 0 $$;
+
+create or replace function record_payroll_owed(p_runs text[], p_payee text, p_paid_on date, p_method text, p_reference text) returns jsonb language plpgsql security definer set search_path = public as $$
+declare a jsonb; id_ text; run_ text; amt numeric; total numeric; funds_ jsonb := '{}'; one jsonb; ap jsonb; first_ date;
+begin
+  -- It records what the law or a deduction already obliges the district to send, so the board's purchasing limit does not apply.
+  a := authorize('payroll.owed.record', 'payroll');
+  if not (a ->> 'allowed')::boolean then return a; end if;
+  perform 1 from pay_runs where id = any (p_runs) order by id for update;   -- two people recording the same payment: the second finds nothing left
+  select sum(l.amount) into total from payroll_liabilities l where l.run = any (p_runs) and l.payee = p_payee and l.status = 'Open';
+  if total is null then return refuse('payroll.owed.record', 'Nothing is owed to them for those runs. It may have been recorded already.'); end if;
+  if total <= 0 then return refuse('payroll.owed.record', format('%s already holds %s from a voided check, which covers what is ticked. Tick it together with a later run that owes them more, and the credit comes off that amount.', p_payee, money_text(-(select sum(l.amount) from payroll_liabilities l where l.run = any (p_runs) and l.payee = p_payee and l.status = 'Open' and l.amount < 0)))); end if;
+  if p_paid_on is null or p_paid_on > current_date then return refuse('payroll.owed.record', 'Give the day it was paid. It can''t be in the future.'); end if;
+  select min(pay_date) into first_ from pay_runs where id = any (p_runs);
+  if p_paid_on < first_ - 31 then return refuse('payroll.owed.record', format('Those runs pay from %s, and %s is more than a month before that. Check the year.', to_char(first_, 'FMMon FMDD, YYYY'), to_char(p_paid_on, 'FMMon FMDD, YYYY'))); end if;
+  if coalesce(p_method, '') not in ('Electronic', 'Wire', 'Check') then return refuse('payroll.owed.record', 'Say how it was paid: Electronic, Wire or Check.'); end if;
+  if length(trim(coalesce(p_reference, ''))) < 3 then return refuse('payroll.owed.record', 'Give the confirmation or check number, so the bank reconciliation can match it.'); end if;
+  if trim(p_reference) ~ '\d{9,}' and p_method <> 'Electronic' then return refuse('payroll.owed.record', 'That looks like an account number. Give the check or wire confirmation number.'); end if;
+  if exists (select 1 from pay_runs where id = any (p_runs) and entry is null) then return refuse('payroll.owed.record', 'One of those runs has not posted to the books yet. Finance looks at its entry first.'); end if;
+
+  -- each payee's amount comes from the funds that paid the people it was withheld from; the last payee of a run takes exactly what is left in each fund
+  for run_ in select distinct x from unnest(p_runs) x order by 1 loop
+    select sum(l.amount) into amt from payroll_liabilities l where l.run = run_ and l.payee = p_payee and l.status = 'Open';
+    if amt is null then continue; end if;
+    select jsonb_object_agg(x.fund, jsonb_build_array(x.amount)) into ap from _payroll_owed_funds(run_) x;
+    if not exists (select 1 from payroll_liabilities l where l.run = run_ and l.payee <> p_payee and l.status = 'Open') and (select coalesce(sum(x.amount), 0) from _payroll_owed_funds(run_) x) = amt then one := ap;
+    else select jsonb_object_agg(x.fund, jsonb_build_array(x.amount)) into one from _payroll_payee_funds(run_, p_payee) x; end if;
+    funds_ := funds_ || jsonb_build_object(run_, coalesce(one, '{}'));
+  end loop;
+  insert into payroll_remittances (payee, amount, runs, paid_on, method, reference, funds, recorded_by)
+    values (p_payee, total, p_runs, p_paid_on, p_method, trim(p_reference), funds_, current_person_id()) returning id into id_;
+  update payroll_liabilities set status = 'Paid', remittance = id_ where run = any (p_runs) and payee = p_payee and status = 'Open';
+  perform _publish('payroll.owed.paid', jsonb_build_object('remittance', id_, 'payee', p_payee, 'amount', total, 'paid_on', p_paid_on, 'reference', trim(p_reference), 'runs', to_jsonb(p_runs), 'lines', _payroll_owed_entry(funds_, 'Paid to ' || p_payee, false)), null);
+  perform write_audit('payroll.owed.record', 'Allowed', format('MONEY: %s, %s to %s, %s %s', id_, total, p_payee, p_method, trim(p_reference)));
+  return a || jsonb_build_object('id', id_, 'amount', total, 'entry', (select entry from payroll_remittances where id = id_));
+end $$;
+
+create or replace function undo_payroll_owed(p_id text, p_reason text) returns jsonb language plpgsql security definer set search_path = public as $$
+declare a jsonb; m payroll_remittances;
+begin
+  select * into m from payroll_remittances where id = p_id for update;
+  if not found then return jsonb_build_object('allowed', false, 'reason', 'There is no such payment.'); end if;
+  a := authorize('payroll.owed.record', 'payroll');
+  if not (a ->> 'allowed')::boolean then return a; end if;
+  if m.status <> 'Paid' then return refuse('payroll.owed.record', 'It is already undone.', p_id); end if;
+  if length(trim(coalesce(p_reason, ''))) < 5 then return refuse('payroll.owed.record', 'Say what was wrong. It stays on the record.', p_id); end if;
+  perform 1 from pay_runs where id = any (m.runs) order by id for update;
+  update payroll_remittances set status = 'Undone', undone_by = current_person_id(), undone_reason = trim(p_reason) where id = p_id;
+  -- a check voided since is not owed again: its amount and the credit that stood against it both go. If that credit was already
+  -- taken off a later payment, the later payment was short by it, so it is owed.
+  update payroll_liabilities k set status = 'Voided' from payroll_liabilities l where l.remittance = p_id and l.amount > 0 and k.credit_of = l.id and k.status = 'Open';
+  update payroll_liabilities l set status = case when exists (select 1 from payroll_liabilities k where k.credit_of = l.id and k.status = 'Voided') then 'Voided' else 'Open' end, remittance = null where l.remittance = p_id;
+  perform _publish('payroll.owed.undone', jsonb_build_object('remittance', p_id, 'payee', m.payee, 'amount', m.amount, 'reason', trim(p_reason), 'lines', _payroll_owed_entry(m.funds, 'Undone: ' || m.payee, true)), null);
+  perform write_audit('payroll.owed.record', 'Allowed', format('MONEY: %s undone: %s', p_id, trim(p_reason)));
+  return a || jsonb_build_object('id', p_id, 'status', 'Undone');
+end $$;
+
+do $do$
+begin
+  perform pg_temp.swap('void_paycheck(text, text)', '  update payroll_liabilities set status = ''Voided'' where paycheck = p_paycheck and status = ''Open'';',
+    '  insert into payroll_liabilities (run, paycheck, code, payee, amount, credit_of) select run, paycheck, code, payee, -amount, id from payroll_liabilities where paycheck = p_paycheck and status = ''Paid'' and amount > 0;
+  update payroll_liabilities set status = ''Voided'' where paycheck = p_paycheck and status = ''Open'' and credit_of is null;');
+end $do$;
+-- checks voided before this, after what was withheld from them had been sent
+insert into payroll_liabilities (org_id, run, paycheck, code, payee, amount, credit_of)
+  select l.org_id, l.run, l.paycheck, l.code, l.payee, -l.amount, l.id from payroll_liabilities l join paychecks c on c.id = l.paycheck where c.status = 'Voided' and l.status = 'Paid' and l.amount > 0;
