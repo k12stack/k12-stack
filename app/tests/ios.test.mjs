@@ -1032,6 +1032,15 @@ test('the home screen lists Stacks, nested and closed, by the website\'s names',
   for (const f of appSwift) assert.doesNotMatch(readFileSync(f, 'utf8'), /"Areas"/, f);
 });
 
+test('everyday staff are sent to their district admin, not to a title they have never heard', () => {
+  for (const f of ['SignInView', 'SignInSecurityViews', 'OutsideViews', 'LearningScreensViews', 'TechnologyScreensViews', 'APISettingsViews']) {
+    const text = code(read(`ios/K12Stack/Views/${f}.swift`));
+    assert.match(text, /your district admin/, f);
+    assert.doesNotMatch(text, /[Aa]sk (?:your|the|your district's) System Architect/, f);
+  }
+  assert.doesNotMatch(code(read('ios/K12Stack/App/AppModel.swift')), /Ask your district's System Architect/);
+});
+
 // Start your district: the first question is asked before there is a district to ask, so the phone holds its answers
 test('Start your district asks what the setup board asks, and a file is matched by the column names we know alone', () => {
   const phone = read('ios/Packages/K12StackCore/Sources/K12StackCore/SetupDistrict.swift');

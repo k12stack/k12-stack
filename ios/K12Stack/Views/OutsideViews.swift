@@ -137,7 +137,7 @@ struct OutsideButton: View {
             } else if let there = Outside.place(reply) {
                 place = there
             } else {
-                problem = "The tool's address isn't a secure web address, so the phone won't open it. Ask the System Architect to check the tool."
+                problem = "The tool's address isn't a secure web address, so the phone won't open it. Ask your district admin to check the tool."
             }
         } catch {
             problem = Assistant.message(error)

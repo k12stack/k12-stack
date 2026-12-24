@@ -431,7 +431,7 @@ final class AppModel {
             guard Self.hasPerson(who) else {
                 if !practice, openLens(who) { return }
                 await showSignIn(signedIn
-                    ? staffEnded ?? "You are signed in, but no staff record is linked to this account yet. Ask your district's System Architect, or try the demo below."
+                    ? staffEnded ?? "You are signed in, but no staff record is linked to this account yet. Ask your district admin, or try the demo below."
                     : nil)
                 return
             }

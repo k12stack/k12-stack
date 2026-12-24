@@ -126,7 +126,7 @@ struct CodeCheckForm: View {
                             .foregroundStyle(.orange)
                     }
                 } footer: {
-                    Text("Lost your phone? Use your spare app. With no spare, ask your System Architect, Superintendent, a chief or the Director of IT for a reset.")
+                    Text("Lost your phone? Use your spare app. With no spare, ask your district admin, Superintendent, a chief or the Director of IT for a reset.")
                 }
             }
         }

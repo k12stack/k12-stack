@@ -3112,12 +3112,12 @@
         }
       }
     },
-    "Lost your phone? Use your spare app. With no spare, ask your System Architect, Superintendent, a chief or the Director of IT for a reset.": {
+    "Lost your phone? Use your spare app. With no spare, ask your district admin, Superintendent, a chief or the Director of IT for a reset.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Perdiste tu teléfono? Usa tu app de reserva. Si no tienes una, pide un restablecimiento al Arquitecto del Sistema, al Superintendente, a un jefe o al Director de TI."
+            "value": "¿Perdiste tu teléfono? Usa tu app de reserva. Si no tienes una, pide un restablecimiento a quien administra K12 Stack en tu distrito, al Superintendente, a un jefe o al Director de TI."
           }
         }
       }
@@ -6642,12 +6642,12 @@
         }
       }
     },
-    "Ask your System Architect if you need a key of your own.": {
+    "Ask your district admin if you need a key of your own.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pregunta a tu Arquitecto del Sistema si necesitas una clave propia."
+            "value": "Pregunta a quien administra K12 Stack en tu distrito si necesitas una clave propia."
           }
         }
       }
@@ -7612,12 +7612,12 @@
         }
       }
     },
-    "No teachers to show. You see the campuses you work at or lead. If you should see one, ask the academic chief or your System Architect to add you to it.": {
+    "No teachers to show. You see the campuses you work at or lead. If you should see one, ask the academic chief or your district admin to add you to it.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No hay maestros para mostrar. Ves las escuelas donde trabajas o que diriges. Si deberías ver una, pide al jefe académico o a tu Arquitecto del Sistema que te agregue."
+            "value": "No hay maestros para mostrar. Ves las escuelas donde trabajas o que diriges. Si deberías ver una, pide al jefe académico o a quien administra K12 Stack en tu distrito que te agregue."
           }
         }
       }
@@ -13048,6 +13048,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fuera de K12 Stack"
+          }
+        }
+      }
+    },
+    "This district has no phone sign-in turned on yet. Ask your district admin.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este distrito aún no tiene activado el inicio de sesión en el teléfono. Pregunta a quien administra K12 Stack en tu distrito."
+          }
+        }
+      }
+    },
+    "Your supervisor or your district admin can change it.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu supervisor o quien administra K12 Stack en tu distrito puede cambiarlo."
           }
         }
       }
