@@ -6114,6 +6114,987 @@ export const SCREENS = {
    }
   ]
  },
+ "learning/Picture sign-in": {
+  "ref": "27ef1cae-3f89-41af-9c91-2d41aa23f6ab",
+  "note": "Open all day today.",
+  "pick": {
+   "ref": "27ef1cae-3f89-41af-9c91-2d41aa23f6ab",
+   "label": "Class",
+   "options": [
+    {
+     "label": "Math, Grade 3 (period 1)",
+     "value": "0938c07b-bcfa-4398-ba9b-ad86f88cf2f3"
+    },
+    {
+     "label": "Reading, Grade 3 (period 2)",
+     "value": "19b9eaa3-70cb-4422-b69e-d3f8ec23652b"
+    },
+    {
+     "label": "Story and number time, Kindergarten (demo)",
+     "value": "27ef1cae-3f89-41af-9c91-2d41aa23f6ab"
+    }
+   ]
+  },
+  "intro": "Young children sign in to this class with a badge or a picture, with no email and no password. They see today's class work and nothing else.",
+  "stack": "learning",
+  "tiles": [
+   {
+    "label": "Children",
+    "value": "6"
+   },
+   {
+    "tone": "ok",
+    "label": "Need you",
+    "value": "0"
+   }
+  ],
+  "screen": "Picture sign-in",
+  "actions": [
+   {
+    "id": "open",
+    "args": {
+     "p_class": "27ef1cae-3f89-41af-9c91-2d41aa23f6ab"
+    },
+    "call": "open_picture_device",
+    "kind": "picture_open",
+    "label": "Open the class on this device",
+    "style": "primary",
+    "fields": [],
+    "submit": "Open it here",
+    "confirm": "You are signed out on this device, and it shows only the children's pictures until the school day closes. Use it on a device children share."
+   },
+   {
+    "id": "print",
+    "args": {
+     "p_class": "27ef1cae-3f89-41af-9c91-2d41aa23f6ab"
+    },
+    "call": "picture_badge_sheet",
+    "kind": "print",
+    "label": "Print the badges",
+    "fields": []
+   },
+   {
+    "id": "how",
+    "args": {
+     "p_open": true,
+     "p_class": "27ef1cae-3f89-41af-9c91-2d41aa23f6ab"
+    },
+    "call": "save_picture_class",
+    "done": "Saved.",
+    "label": "Change how it works",
+    "fields": [
+     {
+      "as": "bool",
+      "arg": "p_tap",
+      "help": "You open the class on the device first. Badges work either way.",
+      "kind": "choice",
+      "name": "p_tap",
+      "label": "Can children tap their picture on a class device?",
+      "value": "true",
+      "options": [
+       {
+        "label": "Yes",
+        "value": "true"
+       },
+       {
+        "label": "No",
+        "value": "false"
+       }
+      ],
+      "required": true
+     },
+     {
+      "as": "bool",
+      "arg": "p_password",
+      "help": "Each child gets two pictures to remember, and you can see them here. It keeps children from opening each other's work.",
+      "kind": "choice",
+      "name": "p_password",
+      "label": "Ask for two secret pictures after they tap?",
+      "value": "false",
+      "options": [
+       {
+        "label": "Yes",
+        "value": "true"
+       },
+       {
+        "label": "No",
+        "value": "false"
+       }
+      ],
+      "required": true
+     }
+    ]
+   },
+   {
+    "id": "off",
+    "args": {
+     "p_tap": true,
+     "p_open": false,
+     "p_class": "27ef1cae-3f89-41af-9c91-2d41aa23f6ab",
+     "p_password": false
+    },
+    "call": "save_picture_class",
+    "done": "It is off for this class.",
+    "label": "Stop using it",
+    "style": "destructive",
+    "fields": [],
+    "confirm": "Every child is signed out and every device closes. Badges stop working until you turn it on again."
+   }
+  ],
+  "allowed": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "d5100000-0000-0000-0000-000000000066",
+      "title": "🐶 Cole Brooks",
+      "value": "1 of 3 in",
+      "detail": "Dog",
+      "actions": [
+       {
+        "id": "show",
+        "args": {
+         "p_class": "27ef1cae-3f89-41af-9c91-2d41aa23f6ab",
+         "p_student": "d5100000-0000-0000-0000-000000000066"
+        },
+        "call": "picture_badge_sheet",
+        "kind": "print",
+        "label": "Show the badge",
+        "fields": []
+       },
+       {
+        "id": "new",
+        "args": {
+         "p_class": "27ef1cae-3f89-41af-9c91-2d41aa23f6ab",
+         "p_student": "d5100000-0000-0000-0000-000000000066"
+        },
+        "call": "new_picture_badge",
+        "done": "The new badge is ready. The old one stopped working.",
+        "label": "New badge",
+        "fields": []
+       },
+       {
+        "id": "icon",
+        "args": {
+         "p_class": "27ef1cae-3f89-41af-9c91-2d41aa23f6ab",
+         "p_student": "d5100000-0000-0000-0000-000000000066"
+        },
+        "call": "set_child_picture",
+        "done": "Changed.",
+        "label": "Change the picture",
+        "fields": [
+         {
+          "arg": "p_icon",
+          "help": "If another child has it, the two trade. A picture that changed means a badge to print again.",
+          "kind": "choice",
+          "name": "p_icon",
+          "label": "Picture",
+          "value": "dog",
+          "options": [
+           {
+            "label": "🐶 Dog",
+            "value": "dog"
+           },
+           {
+            "label": "🐱 Cat",
+            "value": "cat"
+           },
+           {
+            "label": "🐰 Rabbit",
+            "value": "rabbit"
+           },
+           {
+            "label": "🐻 Bear",
+            "value": "bear"
+           },
+           {
+            "label": "🦊 Fox",
+            "value": "fox"
+           },
+           {
+            "label": "🐼 Panda",
+            "value": "panda"
+           },
+           {
+            "label": "🦁 Lion",
+            "value": "lion"
+           },
+           {
+            "label": "🐯 Tiger",
+            "value": "tiger"
+           },
+           {
+            "label": "🐸 Frog",
+            "value": "frog"
+           },
+           {
+            "label": "🐥 Chick",
+            "value": "chick"
+           },
+           {
+            "label": "🐧 Penguin",
+            "value": "penguin"
+           },
+           {
+            "label": "🦆 Duck",
+            "value": "duck"
+           },
+           {
+            "label": "🦉 Owl",
+            "value": "owl"
+           },
+           {
+            "label": "🐝 Bee",
+            "value": "bee"
+           }
+          ],
+          "required": true
+         }
+        ]
+       },
+       {
+        "id": "voice",
+        "args": {
+         "p_ok": false,
+         "p_class": "27ef1cae-3f89-41af-9c91-2d41aa23f6ab",
+         "p_student": "d5100000-0000-0000-0000-000000000066"
+        },
+        "call": "set_child_voice",
+        "done": "Saved.",
+        "label": "No voice recordings",
+        "fields": []
+       },
+       {
+        "id": "stop",
+        "args": {
+         "p_class": "27ef1cae-3f89-41af-9c91-2d41aa23f6ab",
+         "p_student": "d5100000-0000-0000-0000-000000000066"
+        },
+        "call": "stop_picture_badge",
+        "done": "The badge stopped working.",
+        "label": "Stop the badge",
+        "style": "destructive",
+        "fields": [],
+        "confirm": "This badge stops working now. You can make a new one when you want."
+       }
+      ]
+     },
+     {
+      "id": "d5100000-0000-0000-0000-000000000068",
+      "title": "🐱 Tariq Ellis",
+      "value": "1 of 3 in",
+      "detail": "Cat",
+      "actions": [
+       {
+        "id": "show",
+        "args": {
+         "p_class": "27ef1cae-3f89-41af-9c91-2d41aa23f6ab",
+         "p_student": "d5100000-0000-0000-0000-000000000068"
+        },
+        "call": "picture_badge_sheet",
+        "kind": "print",
+        "label": "Show the badge",
+        "fields": []
+       },
+       {
+        "id": "new",
+        "args": {
+         "p_class": "27ef1cae-3f89-41af-9c91-2d41aa23f6ab",
+         "p_student": "d5100000-0000-0000-0000-000000000068"
+        },
+        "call": "new_picture_badge",
+        "done": "The new badge is ready. The old one stopped working.",
+        "label": "New badge",
+        "fields": []
+       },
+       {
+        "id": "icon",
+        "args": {
+         "p_class": "27ef1cae-3f89-41af-9c91-2d41aa23f6ab",
+         "p_student": "d5100000-0000-0000-0000-000000000068"
+        },
+        "call": "set_child_picture",
+        "done": "Changed.",
+        "label": "Change the picture",
+        "fields": [
+         {
+          "arg": "p_icon",
+          "help": "If another child has it, the two trade. A picture that changed means a badge to print again.",
+          "kind": "choice",
+          "name": "p_icon",
+          "label": "Picture",
+          "value": "cat",
+          "options": [
+           {
+            "label": "🐶 Dog",
+            "value": "dog"
+           },
+           {
+            "label": "🐱 Cat",
+            "value": "cat"
+           },
+           {
+            "label": "🐰 Rabbit",
+            "value": "rabbit"
+           },
+           {
+            "label": "🐻 Bear",
+            "value": "bear"
+           },
+           {
+            "label": "🦊 Fox",
+            "value": "fox"
+           },
+           {
+            "label": "🐼 Panda",
+            "value": "panda"
+           },
+           {
+            "label": "🦁 Lion",
+            "value": "lion"
+           },
+           {
+            "label": "🐯 Tiger",
+            "value": "tiger"
+           },
+           {
+            "label": "🐸 Frog",
+            "value": "frog"
+           },
+           {
+            "label": "🐥 Chick",
+            "value": "chick"
+           },
+           {
+            "label": "🐧 Penguin",
+            "value": "penguin"
+           },
+           {
+            "label": "🦆 Duck",
+            "value": "duck"
+           },
+           {
+            "label": "🦉 Owl",
+            "value": "owl"
+           },
+           {
+            "label": "🐝 Bee",
+            "value": "bee"
+           }
+          ],
+          "required": true
+         }
+        ]
+       },
+       {
+        "id": "voice",
+        "args": {
+         "p_ok": false,
+         "p_class": "27ef1cae-3f89-41af-9c91-2d41aa23f6ab",
+         "p_student": "d5100000-0000-0000-0000-000000000068"
+        },
+        "call": "set_child_voice",
+        "done": "Saved.",
+        "label": "No voice recordings",
+        "fields": []
+       },
+       {
+        "id": "stop",
+        "args": {
+         "p_class": "27ef1cae-3f89-41af-9c91-2d41aa23f6ab",
+         "p_student": "d5100000-0000-0000-0000-000000000068"
+        },
+        "call": "stop_picture_badge",
+        "done": "The badge stopped working.",
+        "label": "Stop the badge",
+        "style": "destructive",
+        "fields": [],
+        "confirm": "This badge stops working now. You can make a new one when you want."
+       }
+      ]
+     },
+     {
+      "id": "d5100000-0000-0000-0000-000000000067",
+      "title": "🐰 Esme Harper",
+      "value": "0 of 3 in",
+      "detail": "Rabbit",
+      "actions": [
+       {
+        "id": "show",
+        "args": {
+         "p_class": "27ef1cae-3f89-41af-9c91-2d41aa23f6ab",
+         "p_student": "d5100000-0000-0000-0000-000000000067"
+        },
+        "call": "picture_badge_sheet",
+        "kind": "print",
+        "label": "Show the badge",
+        "fields": []
+       },
+       {
+        "id": "new",
+        "args": {
+         "p_class": "27ef1cae-3f89-41af-9c91-2d41aa23f6ab",
+         "p_student": "d5100000-0000-0000-0000-000000000067"
+        },
+        "call": "new_picture_badge",
+        "done": "The new badge is ready. The old one stopped working.",
+        "label": "New badge",
+        "fields": []
+       },
+       {
+        "id": "icon",
+        "args": {
+         "p_class": "27ef1cae-3f89-41af-9c91-2d41aa23f6ab",
+         "p_student": "d5100000-0000-0000-0000-000000000067"
+        },
+        "call": "set_child_picture",
+        "done": "Changed.",
+        "label": "Change the picture",
+        "fields": [
+         {
+          "arg": "p_icon",
+          "help": "If another child has it, the two trade. A picture that changed means a badge to print again.",
+          "kind": "choice",
+          "name": "p_icon",
+          "label": "Picture",
+          "value": "rabbit",
+          "options": [
+           {
+            "label": "🐶 Dog",
+            "value": "dog"
+           },
+           {
+            "label": "🐱 Cat",
+            "value": "cat"
+           },
+           {
+            "label": "🐰 Rabbit",
+            "value": "rabbit"
+           },
+           {
+            "label": "🐻 Bear",
+            "value": "bear"
+           },
+           {
+            "label": "🦊 Fox",
+            "value": "fox"
+           },
+           {
+            "label": "🐼 Panda",
+            "value": "panda"
+           },
+           {
+            "label": "🦁 Lion",
+            "value": "lion"
+           },
+           {
+            "label": "🐯 Tiger",
+            "value": "tiger"
+           },
+           {
+            "label": "🐸 Frog",
+            "value": "frog"
+           },
+           {
+            "label": "🐥 Chick",
+            "value": "chick"
+           },
+           {
+            "label": "🐧 Penguin",
+            "value": "penguin"
+           },
+           {
+            "label": "🦆 Duck",
+            "value": "duck"
+           },
+           {
+            "label": "🦉 Owl",
+            "value": "owl"
+           },
+           {
+            "label": "🐝 Bee",
+            "value": "bee"
+           }
+          ],
+          "required": true
+         }
+        ]
+       },
+       {
+        "id": "voice",
+        "args": {
+         "p_ok": false,
+         "p_class": "27ef1cae-3f89-41af-9c91-2d41aa23f6ab",
+         "p_student": "d5100000-0000-0000-0000-000000000067"
+        },
+        "call": "set_child_voice",
+        "done": "Saved.",
+        "label": "No voice recordings",
+        "fields": []
+       },
+       {
+        "id": "stop",
+        "args": {
+         "p_class": "27ef1cae-3f89-41af-9c91-2d41aa23f6ab",
+         "p_student": "d5100000-0000-0000-0000-000000000067"
+        },
+        "call": "stop_picture_badge",
+        "done": "The badge stopped working.",
+        "label": "Stop the badge",
+        "style": "destructive",
+        "fields": [],
+        "confirm": "This badge stops working now. You can make a new one when you want."
+       }
+      ]
+     },
+     {
+      "id": "d5100000-0000-0000-0000-000000000061",
+      "title": "🐻 Willa Mensah",
+      "value": "0 of 3 in",
+      "detail": "Bear",
+      "actions": [
+       {
+        "id": "show",
+        "args": {
+         "p_class": "27ef1cae-3f89-41af-9c91-2d41aa23f6ab",
+         "p_student": "d5100000-0000-0000-0000-000000000061"
+        },
+        "call": "picture_badge_sheet",
+        "kind": "print",
+        "label": "Show the badge",
+        "fields": []
+       },
+       {
+        "id": "new",
+        "args": {
+         "p_class": "27ef1cae-3f89-41af-9c91-2d41aa23f6ab",
+         "p_student": "d5100000-0000-0000-0000-000000000061"
+        },
+        "call": "new_picture_badge",
+        "done": "The new badge is ready. The old one stopped working.",
+        "label": "New badge",
+        "fields": []
+       },
+       {
+        "id": "icon",
+        "args": {
+         "p_class": "27ef1cae-3f89-41af-9c91-2d41aa23f6ab",
+         "p_student": "d5100000-0000-0000-0000-000000000061"
+        },
+        "call": "set_child_picture",
+        "done": "Changed.",
+        "label": "Change the picture",
+        "fields": [
+         {
+          "arg": "p_icon",
+          "help": "If another child has it, the two trade. A picture that changed means a badge to print again.",
+          "kind": "choice",
+          "name": "p_icon",
+          "label": "Picture",
+          "value": "bear",
+          "options": [
+           {
+            "label": "🐶 Dog",
+            "value": "dog"
+           },
+           {
+            "label": "🐱 Cat",
+            "value": "cat"
+           },
+           {
+            "label": "🐰 Rabbit",
+            "value": "rabbit"
+           },
+           {
+            "label": "🐻 Bear",
+            "value": "bear"
+           },
+           {
+            "label": "🦊 Fox",
+            "value": "fox"
+           },
+           {
+            "label": "🐼 Panda",
+            "value": "panda"
+           },
+           {
+            "label": "🦁 Lion",
+            "value": "lion"
+           },
+           {
+            "label": "🐯 Tiger",
+            "value": "tiger"
+           },
+           {
+            "label": "🐸 Frog",
+            "value": "frog"
+           },
+           {
+            "label": "🐥 Chick",
+            "value": "chick"
+           },
+           {
+            "label": "🐧 Penguin",
+            "value": "penguin"
+           },
+           {
+            "label": "🦆 Duck",
+            "value": "duck"
+           },
+           {
+            "label": "🦉 Owl",
+            "value": "owl"
+           },
+           {
+            "label": "🐝 Bee",
+            "value": "bee"
+           }
+          ],
+          "required": true
+         }
+        ]
+       },
+       {
+        "id": "voice",
+        "args": {
+         "p_ok": false,
+         "p_class": "27ef1cae-3f89-41af-9c91-2d41aa23f6ab",
+         "p_student": "d5100000-0000-0000-0000-000000000061"
+        },
+        "call": "set_child_voice",
+        "done": "Saved.",
+        "label": "No voice recordings",
+        "fields": []
+       },
+       {
+        "id": "stop",
+        "args": {
+         "p_class": "27ef1cae-3f89-41af-9c91-2d41aa23f6ab",
+         "p_student": "d5100000-0000-0000-0000-000000000061"
+        },
+        "call": "stop_picture_badge",
+        "done": "The badge stopped working.",
+        "label": "Stop the badge",
+        "style": "destructive",
+        "fields": [],
+        "confirm": "This badge stops working now. You can make a new one when you want."
+       }
+      ]
+     },
+     {
+      "id": "d5100000-0000-0000-0000-000000000069",
+      "title": "🦊 June Okoye",
+      "value": "0 of 3 in",
+      "detail": "Fox",
+      "actions": [
+       {
+        "id": "show",
+        "args": {
+         "p_class": "27ef1cae-3f89-41af-9c91-2d41aa23f6ab",
+         "p_student": "d5100000-0000-0000-0000-000000000069"
+        },
+        "call": "picture_badge_sheet",
+        "kind": "print",
+        "label": "Show the badge",
+        "fields": []
+       },
+       {
+        "id": "new",
+        "args": {
+         "p_class": "27ef1cae-3f89-41af-9c91-2d41aa23f6ab",
+         "p_student": "d5100000-0000-0000-0000-000000000069"
+        },
+        "call": "new_picture_badge",
+        "done": "The new badge is ready. The old one stopped working.",
+        "label": "New badge",
+        "fields": []
+       },
+       {
+        "id": "icon",
+        "args": {
+         "p_class": "27ef1cae-3f89-41af-9c91-2d41aa23f6ab",
+         "p_student": "d5100000-0000-0000-0000-000000000069"
+        },
+        "call": "set_child_picture",
+        "done": "Changed.",
+        "label": "Change the picture",
+        "fields": [
+         {
+          "arg": "p_icon",
+          "help": "If another child has it, the two trade. A picture that changed means a badge to print again.",
+          "kind": "choice",
+          "name": "p_icon",
+          "label": "Picture",
+          "value": "fox",
+          "options": [
+           {
+            "label": "🐶 Dog",
+            "value": "dog"
+           },
+           {
+            "label": "🐱 Cat",
+            "value": "cat"
+           },
+           {
+            "label": "🐰 Rabbit",
+            "value": "rabbit"
+           },
+           {
+            "label": "🐻 Bear",
+            "value": "bear"
+           },
+           {
+            "label": "🦊 Fox",
+            "value": "fox"
+           },
+           {
+            "label": "🐼 Panda",
+            "value": "panda"
+           },
+           {
+            "label": "🦁 Lion",
+            "value": "lion"
+           },
+           {
+            "label": "🐯 Tiger",
+            "value": "tiger"
+           },
+           {
+            "label": "🐸 Frog",
+            "value": "frog"
+           },
+           {
+            "label": "🐥 Chick",
+            "value": "chick"
+           },
+           {
+            "label": "🐧 Penguin",
+            "value": "penguin"
+           },
+           {
+            "label": "🦆 Duck",
+            "value": "duck"
+           },
+           {
+            "label": "🦉 Owl",
+            "value": "owl"
+           },
+           {
+            "label": "🐝 Bee",
+            "value": "bee"
+           }
+          ],
+          "required": true
+         }
+        ]
+       },
+       {
+        "id": "voice",
+        "args": {
+         "p_ok": false,
+         "p_class": "27ef1cae-3f89-41af-9c91-2d41aa23f6ab",
+         "p_student": "d5100000-0000-0000-0000-000000000069"
+        },
+        "call": "set_child_voice",
+        "done": "Saved.",
+        "label": "No voice recordings",
+        "fields": []
+       },
+       {
+        "id": "stop",
+        "args": {
+         "p_class": "27ef1cae-3f89-41af-9c91-2d41aa23f6ab",
+         "p_student": "d5100000-0000-0000-0000-000000000069"
+        },
+        "call": "stop_picture_badge",
+        "done": "The badge stopped working.",
+        "label": "Stop the badge",
+        "style": "destructive",
+        "fields": [],
+        "confirm": "This badge stops working now. You can make a new one when you want."
+       }
+      ]
+     },
+     {
+      "id": "d5100000-0000-0000-0000-000000000065",
+      "title": "🐼 Naomi Ortega",
+      "value": "0 of 3 in",
+      "detail": "Panda",
+      "actions": [
+       {
+        "id": "show",
+        "args": {
+         "p_class": "27ef1cae-3f89-41af-9c91-2d41aa23f6ab",
+         "p_student": "d5100000-0000-0000-0000-000000000065"
+        },
+        "call": "picture_badge_sheet",
+        "kind": "print",
+        "label": "Show the badge",
+        "fields": []
+       },
+       {
+        "id": "new",
+        "args": {
+         "p_class": "27ef1cae-3f89-41af-9c91-2d41aa23f6ab",
+         "p_student": "d5100000-0000-0000-0000-000000000065"
+        },
+        "call": "new_picture_badge",
+        "done": "The new badge is ready. The old one stopped working.",
+        "label": "New badge",
+        "fields": []
+       },
+       {
+        "id": "icon",
+        "args": {
+         "p_class": "27ef1cae-3f89-41af-9c91-2d41aa23f6ab",
+         "p_student": "d5100000-0000-0000-0000-000000000065"
+        },
+        "call": "set_child_picture",
+        "done": "Changed.",
+        "label": "Change the picture",
+        "fields": [
+         {
+          "arg": "p_icon",
+          "help": "If another child has it, the two trade. A picture that changed means a badge to print again.",
+          "kind": "choice",
+          "name": "p_icon",
+          "label": "Picture",
+          "value": "panda",
+          "options": [
+           {
+            "label": "🐶 Dog",
+            "value": "dog"
+           },
+           {
+            "label": "🐱 Cat",
+            "value": "cat"
+           },
+           {
+            "label": "🐰 Rabbit",
+            "value": "rabbit"
+           },
+           {
+            "label": "🐻 Bear",
+            "value": "bear"
+           },
+           {
+            "label": "🦊 Fox",
+            "value": "fox"
+           },
+           {
+            "label": "🐼 Panda",
+            "value": "panda"
+           },
+           {
+            "label": "🦁 Lion",
+            "value": "lion"
+           },
+           {
+            "label": "🐯 Tiger",
+            "value": "tiger"
+           },
+           {
+            "label": "🐸 Frog",
+            "value": "frog"
+           },
+           {
+            "label": "🐥 Chick",
+            "value": "chick"
+           },
+           {
+            "label": "🐧 Penguin",
+            "value": "penguin"
+           },
+           {
+            "label": "🦆 Duck",
+            "value": "duck"
+           },
+           {
+            "label": "🦉 Owl",
+            "value": "owl"
+           },
+           {
+            "label": "🐝 Bee",
+            "value": "bee"
+           }
+          ],
+          "required": true
+         }
+        ]
+       },
+       {
+        "id": "voice",
+        "args": {
+         "p_ok": false,
+         "p_class": "27ef1cae-3f89-41af-9c91-2d41aa23f6ab",
+         "p_student": "d5100000-0000-0000-0000-000000000065"
+        },
+        "call": "set_child_voice",
+        "done": "Saved.",
+        "label": "No voice recordings",
+        "fields": []
+       },
+       {
+        "id": "stop",
+        "args": {
+         "p_class": "27ef1cae-3f89-41af-9c91-2d41aa23f6ab",
+         "p_student": "d5100000-0000-0000-0000-000000000065"
+        },
+        "call": "stop_picture_badge",
+        "done": "The badge stopped working.",
+        "label": "Stop the badge",
+        "style": "destructive",
+        "fields": [],
+        "confirm": "This badge stops working now. You can make a new one when you want."
+       }
+      ]
+     }
+    ],
+    "empty": "Nobody here can use it. It is for the grades the district chose.",
+    "title": "Children",
+    "footer": "Badges and class devices show no names, so keep this list."
+   },
+   {
+    "rows": [
+     {
+      "id": "e8079253-04f1-49e3-bab5-44044384ba1e",
+      "open": {
+       "ref": "e8079253-04f1-49e3-bab5-44044384ba1e",
+       "screen": "Quizzes"
+      },
+      "title": "Count the apples",
+      "value": "0 of 6 in",
+      "detail": "Quiz"
+     },
+     {
+      "id": "cf361169-6e38-4044-be9f-24611ad81e2b",
+      "open": {
+       "ref": "cf361169-6e38-4044-be9f-24611ad81e2b",
+       "screen": "Grade work"
+      },
+      "title": "Draw your favorite animal",
+      "value": "2 of 6 in"
+     },
+     {
+      "id": "1be65b96-9f09-451d-bd70-2da33cf3eafd",
+      "open": {
+       "ref": "1be65b96-9f09-451d-bd70-2da33cf3eafd",
+       "screen": "Grade work"
+      },
+      "title": "Tell us about your day",
+      "value": "0 of 6 in"
+     }
+    ],
+    "empty": "Nothing is due or opens today. Children see work on the day it opens and the day it is due.",
+    "title": "Today's work"
+   },
+   {
+    "rows": [],
+    "empty": "No device has this class open.",
+    "title": "Devices open now"
+   }
+  ]
+ },
  "projects/Capital plan": {
   "ref": null,
   "chart": {

@@ -49,7 +49,8 @@ test('the children\'s page loads nothing that holds a sign-in, and calls only it
   assert.equal([...PAGE.matchAll(/getUserMedia\(/g)].length, 2); assert.match(PAGE, /if \(today\.made_up\) return sample\(w, 'photo'/); assert.match(PAGE, /if \(today\.made_up\) return sample\(w, 'voice'/);
   assert.match(PAGE, /localService|pickVoice\(/); assert.ok(!/score|points|streak|rank/i.test(PAGE.replace(/No score comes back/, '')), 'no scores, points or streaks');
   const v = JSON.parse(src('vercel.json')); assert.ok(v.rewrites.some(r => r.source === '/class' && r.destination === '/app/class/index.html'));
-  assert.match(v.headers[0].headers.find(h => h.key === 'Permissions-Policy').value, /camera=\(self\), microphone=\(self\)/);
+  // The camera is for this page alone. Its rule comes after the site's own, and for one name said twice a browser takes the last
+  const pp = v.headers.map(h => [h.source, h.headers.find(x => x.key === 'Permissions-Policy')?.value]).filter(x => x[1]); assert.deepEqual(pp.map(x => x[0]), ['/(.*)', '/class']); assert.match(pp[0][1], /camera=\(\)/); assert.match(pp[1][1], /^camera=\(self\), microphone=\(self\), geolocation=\(\)/);
 });
 test('the teacher is signed out before a shared device opens the class', () => {
   const o = src('app/class/open.js'); assert.ok(o.indexOf('signOut(') < o.indexOf('k12.class.device')); assert.match(o, /scope: 'local'/); assert.match(o, /getSession\(\)\)\.data\.session\) \{[^}]*bye/);

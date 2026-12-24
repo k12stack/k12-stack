@@ -8,7 +8,7 @@ meant for district tools that aren't built yet. Functions starting with `_` here
 row-level-security policies call, which must stay executable by signed-in users (0088); `orgs.test.sql` checks that. **The owner reviews this list**; a later migration revokes the ones
 confirmed unused. Each still passes its own authority check, so being on this list is not by itself a hole.
 
-537 functions:
+555 functions:
 
 - `_campus_learning`
 - `_enrolled`
@@ -115,6 +115,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `close_contract_season`
 - `close_facility_need`
 - `close_field_item`
+- `close_picture_devices`
 - `close_service_year`
 - `close_student_charge`
 - `co_cap_problem`
@@ -208,6 +209,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `fp_close_grant`
 - `fund_position`
 - `give_district_test`
+- `give_picture_badge`
 - `governance_transcription_gate`
 - `grade_work_later`
 - `grading_to_take`
@@ -261,6 +263,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `legal_settings_overview`
 - `legal_staff`
 - `legal_value`
+- `let_picture_try`
 - `line_uncommitted`
 - `link_job_description`
 - `load_attendance_areas`
@@ -297,6 +300,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `my_work_orders`
 - `my_work_to_take`
 - `nearby_it_tickets`
+- `new_picture_badge`
 - `note_export`
 - `note_grievance`
 - `nudge_step`
@@ -306,6 +310,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `open_bids`
 - `open_closed_paper`
 - `open_contract_season`
+- `open_picture_device`
 - `parent_permissions`
 - `pause_family_thread`
 - `pay_code_names`
@@ -316,6 +321,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `payroll_setup_app`
 - `payroll_staff`
 - `pick_plan_need`
+- `picture_badge_sheet`
 - `pir_app_screen`
 - `pir_attach_upload`
 - `pir_postmark_received`
@@ -334,6 +340,14 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `propose_legal_change`
 - `public_districts`
 - `public_grievance_guide`
+- `public_picture_badge`
+- `public_picture_bye`
+- `public_picture_faces`
+- `public_picture_quiz`
+- `public_picture_quiz_in`
+- `public_picture_tap`
+- `public_picture_today`
+- `public_picture_turn_in`
 - `public_policies`
 - `public_policy`
 - `purchase_thresholds_for`
@@ -439,6 +453,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `save_peer_district`
 - `save_peer_group`
 - `save_peer_money`
+- `save_picture_class`
 - `save_place`
 - `save_project_cash`
 - `save_record`
@@ -465,6 +480,8 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `set_board_threshold`
 - `set_campus_address`
 - `set_cash_year`
+- `set_child_picture`
+- `set_child_voice`
 - `set_course_weight`
 - `set_district_jurisdiction`
 - `set_district_test_category`
@@ -508,6 +525,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `start_onboarding`
 - `step_aside_from_grievance`
 - `stop_following`
+- `stop_picture_badge`
 - `student_campus_scope`
 - `submit_pay_plan`
 - `take_back_district_test`
