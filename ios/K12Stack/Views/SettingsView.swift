@@ -75,7 +75,7 @@ struct SettingsView: View {
                                 }
                                 Button("Stay signed in", role: .cancel) {}
                             } message: {
-                                Text(SchoolStore.shared.outgoing?.leavingWords ?? "")
+                                Text(schoolWords(SchoolStore.shared.outgoing?.leavingWords ?? ""))
                             }
                         }
                     }

@@ -41,7 +41,7 @@ test('every word students and families read on the website has Spanish', () => {
 const CLASSROOM = ['app/pages/classroom.js', 'app/pages/quizzes.js', 'app/pages/learning.js', 'app/class-steps.js', 'app/easy-check.js', 'app/pages/easy-for-everyone.js', 'app/voice-note.js', 'app/work-ink.js'];
 test('every word a teacher reads in their classes on the website has Spanish', () => {
   const staff = speaker(WORDS, STAFF), toStaff = s => { const o = staff.say(s); return o === s ? staff.known('@' + s) ?? s : o; };
-  const fill = [...FAMILY_FILL, 'Reading', '2 students', '1 assignment', '3'], same = alike(WORDS + STAFF), piece = /^(?:draft\)|right\)|% off, late|gbout|Listen, \{\}|TEC §28\.022\(c\))$/;
+  const fill = [...FAMILY_FILL, 'Reading', '2 students', '1 assignment', '3'], same = alike(WORDS + STAFF), piece = /^(?:ai|draft\)|right\)|% off, late|gbout|Listen, \{\}|TEC §28\.022\(c\))$/;
   const miss = CLASSROOM.flatMap(f => shown(f, { skip: s => SKIP.test(s) || piece.test(s) }).filter(s => !covered(s, toStaff, fill, same)).map(s => `${f}: ${s}`));
   assert.deepEqual(miss, []);
   assert.equal(staff.say('Campus'), 'Plantel'); assert.equal(voice.say('Campus'), 'Escuela');

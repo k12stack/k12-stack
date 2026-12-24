@@ -1370,6 +1370,172 @@ open	abierta
 Details	Detalles
 Steps	Pasos
 Clear	Borrar
+# Class work written without a signal
+What you wrote	Lo que escribiste
+What you wrote without a signal	Lo que escribiste sin señal
+You wrote something here without a signal	Escribiste algo aquí sin señal
+What your school has	Lo que tiene tu escuela
+Turn in this one	Entregar este
+Go on writing with it	Seguir escribiendo con esto
+Send it now	Enviarlo ahora
+Use these words	Usar estas palabras
+Throw this copy away	Tirar esta copia
+Throw this copy away?	¿Tirar esta copia?
+Throw it away	Tirarla
+What you wrote here is deleted. What your school already has stays.	Lo que escribiste aquí se borra. Lo que tu escuela ya tiene se queda.
+Kept on this computer. Not turned in yet.	Guardado en esta computadora. Todavía no está entregado.
+Kept on this computer. Not turned in.	Guardado en esta computadora. No está entregado.
+No signal. Your words are kept on this computer. Not turned in yet.	No hay señal. Lo que escribiste está guardado en esta computadora. Todavía no está entregado.
+No signal, and this browser can't keep your words. Copy them before you close the page.	No hay señal y este navegador no puede guardar lo que escribiste. Cópialo antes de cerrar la página.
+No signal, and this browser can't keep your work. Copy it, then try again later.	No hay señal y este navegador no puede guardar tu trabajo. Cópialo e intenta de nuevo más tarde.
+Group work is turned in with a signal, so nobody writes over anybody. Try again when you have one.	El trabajo en grupo se entrega con señal, para que nadie borre lo que escribió otra persona. Intenta de nuevo cuando la tengas.
+Group work is turned in with a signal, so nobody writes over anybody. Your words are still here.	El trabajo en grupo se entrega con señal, para que nadie borre lo que escribió otra persona. Lo que escribiste sigue aquí.
+It was kept on this computer {d}. Your group may have changed the work since. Copy what you still need into it.	Se guardó en esta computadora el {d}. Puede que tu grupo haya cambiado el trabajo desde entonces. Copia ahí lo que todavía necesites.
+It was kept on this computer {d}. It is not turned in, and your teacher can't see it.	Se guardó en esta computadora el {d}. No está entregado y tu maestro no puede verlo.
+You pressed Turn it in {d}, and there was no signal. It goes in by itself when there is one, while this page is open or the next time you open it here. The time you pressed goes with it.	Presionaste Entregar el {d} y no había señal. Se entrega solo cuando haya señal, mientras esta página esté abierta o la próxima vez que la abras aquí. La hora en que lo presionaste va con tu trabajo.
+Pressed {d}. It goes in when there is a signal.	Presionaste Entregar el {d}. Se entrega cuando haya señal.
+Written {d}. You have not pressed Turn it in.	Escrito el {d}. No has presionado Entregar.
+{x}: turned in. Receipt {x2}	{x}: entregado. Recibo {x2}
+{x}: turned in, late. Receipt {x2}	{x}: entregado tarde. Recibo {x2}
+Pressed {d}, as said by the browser. It waited for a signal.	Se presionó Entregar el {d}, según el navegador. Esperó a que hubiera señal.
+Pressed {d}, as said by the phone. It waited for a signal.	Se presionó Entregar el {d}, según el teléfono. Esperó a que hubiera señal.
+It was not taken.	No se recibió.
+Work here is not turned in	Hay trabajo aquí sin entregar
+{x} kept only on this computer. Signing out deletes {x2}.	{t} solo en esta computadora. Al cerrar sesión, se borra lo guardado aquí.
+One piece of work is	Un trabajo está guardado
+{n} pieces of work are	{n} trabajos están guardados
+Stay signed in	Seguir con la sesión abierta
+Sign out and delete	Cerrar sesión y borrar
+This was sent without its mark. Update the app, then send it again.	Esto se envió sin su marca. Actualiza la app y envíalo otra vez.
+That mark was used for something else. Send it again as new.	Esa marca ya se usó para otra cosa. Envíalo otra vez como nuevo.
+A quiz needs a signal from start to end.	Un cuestionario necesita señal de principio a fin.
+A quiz can't be taken without a signal. Its clock and its questions stay with your school.	Un cuestionario no se puede hacer sin señal. Su reloj y sus preguntas se quedan en tu escuela.
+This assignment isn't open to you any more.	Este trabajo ya no está abierto para ti.
+This was already turned in from somewhere else, {d}. Nothing was changed.	Esto ya se entregó desde otro lugar el {d}. No se cambió nada.
+Your teacher closed this assignment before your work reached the school.	Tu maestro cerró este trabajo antes de que el tuyo llegara a la escuela.
+Your teacher graded this before your work reached the school.	Tu maestro calificó esto antes de que tu trabajo llegara a la escuela.
+You changed this work somewhere else after you wrote it here. Look at both, then choose which one to turn in.	Cambiaste este trabajo en otro lugar después de escribirlo aquí. Mira los dos y elige cuál entregar.
+Your work reached the school after it was due, and this assignment doesn't take late work. Ask your teacher for more time, then send it again from here.	Tu trabajo llegó a la escuela después de la fecha de entrega, y este trabajo no se acepta tarde. Pídele más tiempo a tu maestro y envíalo otra vez desde aquí.
+Your district has turned off keeping class work on the phone.	El distrito apagó la opción de guardar trabajos de la clase en el teléfono.
+Kept on this phone. Not turned in yet.	Guardado en este teléfono. Todavía no está entregado.
+{x} is only on this phone. Signing out deletes it.	Solo en este teléfono: {t}. Al cerrar sesión, se borra.
+{x} are only on this phone. Signing out deletes them.	Solo en este teléfono: {t}. Al cerrar sesión, se borra.
+{n} piece of work	{n} trabajo
+{n} pieces of work	{n} trabajos
+{n} piece[s] of work and {n2} grade[s] or comment[s]	{n} trabajo[s], y calificaciones o comentarios ({n2})
+{n} grade[s] or comment[s]	{n} [calificación o comentario|calificaciones o comentarios]
+# Group work
+Group work	Trabajo en grupo
+Group {n}	Grupo {n}
+This is group work, and you aren't in a group yet. You can start on your own, or ask your teacher.	Este es un trabajo en grupo y todavía no estás en un grupo. Puedes empezar por tu cuenta o preguntarle a tu maestro.
+Nobody else is in your group yet.	Todavía no hay nadie más en tu grupo.
+You and {x} share this work. Any of you can add to it and turn it in.	Tú y {x} comparten este trabajo. Cualquiera de ustedes puede agregar algo y entregarlo.
+Turned in by	Lo entregó
+Turned in by you.	Lo entregaste tú.
+Turned in by {x}.	Lo entregó {x}.
+Turned in by someone in the group.	Lo entregó alguien del grupo.
+someone in the group	alguien del grupo
+Last changed by you.	El último cambio lo hiciste tú.
+Last changed by {x}.	El último cambio lo hizo {x}.
+Added by you	Lo agregaste tú
+Added by {x}	Lo agregó {x}
+See if anyone changed it	Ver si alguien lo cambió
+Turn it in for the group	Entregarlo para el grupo
+for the group	para el grupo
+Done in a group with {x}	Hecho en un grupo con {t}
+Done in a group with no one else yet	Trabajo en grupo, todavía sin nadie más
+1 other student	1 estudiante más
+{n} other student[s]	{n} estudiante[s] más
+You, somewhere else, turned this in while you were writing.	Entregaste esto desde otro lugar mientras escribías.
+You, somewhere else, changed this while you were writing.	Cambiaste esto desde otro lugar mientras escribías.
+{x} turned this in while you were writing.	{x} entregó esto mientras escribías.
+{x} changed this while you were writing.	{x} cambió esto mientras escribías.
+It is turned in for the group. You can take it back until it is graded.	Ya está entregado para el grupo. Lo puedes retirar hasta que lo califiquen.
+The group's work is above now. Your words weren't saved. Copy in what you still want.	El trabajo del grupo está ahora arriba. Lo que escribiste no se guardó. Copia lo que todavía quieras incluir.
+What you had written	Lo que habías escrito
+See what was turned in	Ver lo que se entregó
+Your own draft from before you joined this group	Tu propio borrador de antes de entrar a este grupo
+Your own draft from before you joined this group, {d}	Tu propio borrador de antes de entrar a este grupo, del {d}
+Only you and your teacher see this. Add what you want to the group's work yourself.	Solo tú y tu maestro ven esto. Agrega tú lo que quieras al trabajo del grupo.
+# Something to read in a quiz, and what is missing
+Something to read first	Algo para leer primero
+Read this first. The questions after it are about it.	Lee esto primero. Las preguntas que siguen tratan de esto.
+piece of work is	trabajo
+pieces of work are	trabajos
+{n} piece of work is missing	Falta entregar {n} trabajo
+{n} pieces of work are missing	Faltan {n} trabajos por entregar
+{x}'s classes. Open one to see the work. {n} piece of work is missing.	Las clases de {x}. Abra una para ver los trabajos. Falta entregar {n} trabajo.
+{x}'s classes. Open one to see the work. {n} pieces of work are missing.	Las clases de {x}. Abra una para ver los trabajos. Faltan {n} trabajos por entregar.
+# The last day a student opened a class. Students and families both read it
+The school keeps the last day a student opened each class here.	La escuela guarda el último día en que un estudiante abrió cada clase aquí.
+The school keeps the last day a student opened this class here.	La escuela guarda el último día en que un estudiante abrió esta clase aquí.
+The school keeps the last day a student opened this class here, now {d}.	La escuela guarda el último día en que un estudiante abrió esta clase aquí, que por ahora es el {d}.
+It never keeps what was opened or for how long. Teachers and campus leaders can see the day. It is deleted when the term ends.	Nunca guarda qué se abrió ni por cuánto tiempo. Los maestros y los directores de la escuela pueden ver el día. Se borra cuando termina el período.
+# Class notices. Students, families and teachers read the same lines here, so they speak to nobody in particular
+Class notices	Avisos de clases
+What is new in your classes, and what we tell you about.	Lo nuevo en tus clases y lo que te avisamos.
+What is new with your children's work, and what we tell you about.	Lo nuevo en los trabajos de sus hijos y lo que le avisamos.
+Your district has turned these notices off.	El distrito apagó estos avisos.
+Change what we tell you	Cambiar los avisos
+However much happens, you get one notice at a time.	Aunque pasen muchas cosas, llega un solo aviso a la vez.
+What we tell you	Avisos elegidos
+Lately	Hace poco
+Nothing.	Nada.
+Work sent back to fix	Trabajo devuelto para corregir
+Your teacher asks you to change something and turn it in again.	Tu maestro te pide cambiar algo y entregarlo otra vez.
+Due tomorrow	Para mañana
+Work you have not turned in, the afternoon before.	Lo que no has entregado, la tarde anterior.
+New work	Trabajo nuevo
+A teacher gives you something new to do.	Un maestro te da algo nuevo que hacer.
+A grade you can see.	Una calificación que ya puedes ver.
+Something was due and not turned in.	Había algo que entregar y no se entregó.
+A grade is in	Hay una calificación
+A teacher graded something and you can see it.	Un maestro calificó algo y usted ya lo puede ver.
+Sent back to fix: {n}	Devueltos para corregir: {n}
+Due tomorrow: {n}	Para mañana: {n}
+New to do: {n}	Trabajos nuevos: {n}
+Graded: {n}	Calificados: {n}
+Missing work: {n}	Trabajos sin entregar: {n}
+New grades: {n}	Calificaciones nuevas: {n}
+Soon after it happens	Poco después de que pase
+Once a day, in the afternoon	Una vez al día, por la tarde
+Once a week, on Friday	Una vez a la semana, el viernes
+Don't tell me	No avisarme
+By email	Por correo electrónico
+One short email. It says only that there is something new.	Un correo corto. Solo dice que hay algo nuevo.
+On your phone or this browser	En el teléfono o en este navegador
+After you turn notices on there. The phone looks for news now and then, so it can come late.	Después de activar los avisos ahí. El teléfono busca novedades de vez en cuando, así que el aviso puede llegar tarde.
+Quiet hours	Horas de silencio
+Nothing is sent then. What happens waits until they end.	No se envía nada en esas horas. Lo que pase espera hasta que terminen.
+Quiet hours start	Empiezan las horas de silencio
+Quiet hours end	Terminan las horas de silencio
+{c} PM to {c2} AM	de {c} p. m. a {c2} a. m.
+{c} PM to {c2} PM	de {c} p. m. a {c2} p. m.
+{c} AM to {c2} AM	de {c} a. m. a {c2} a. m.
+{c} AM to {c2} PM	de {c} a. m. a {c2} p. m.
+An email or a notice on a phone never names a student, a grade or an amount.	Un correo o un aviso en un teléfono nunca nombra a un estudiante, una calificación ni una cantidad.
+Sign in to choose.	Hay que iniciar sesión para elegir.
+You are not signed in.	No hay una sesión iniciada.
+Choose one of the ways for "{x}".	Hay que elegir una de las opciones para "{t}".
+Choose the quiet hours from the lists.	Hay que elegir las horas de silencio en las listas.
+Choose when quiet hours start and when they end, or neither.	Hay que elegir cuándo empiezan y cuándo terminan las horas de silencio, o ninguna de las dos.
+Leave some time open between 4 PM and midnight, or nothing would reach you.	Hay que dejar un rato libre entre las 4 p. m. y la medianoche, o no llegaría ningún aviso.
+This browser	Este navegador
+Not connected in this demo.	No está conectado en esta demostración.
+On an iPhone, turn notices on in the K12 Stack app.	En un iPhone, los avisos se activan en la app K12 Stack.
+This browser can't show notices.	Este navegador no puede mostrar avisos.
+Your district has not connected browser notices yet.	El distrito todavía no ha conectado los avisos del navegador.
+Notices are blocked for this page in your browser's settings.	Los avisos de esta página están bloqueados en la configuración del navegador.
+This browser tells you when there is something new. It never says what.	Este navegador avisa cuando hay algo nuevo. Nunca dice qué es.
+This browser can tell you when there is something new. It never says what. Don't turn it on where other people use the computer.	Este navegador puede avisar cuando hay algo nuevo. Nunca dice qué es. No conviene activarlo donde otras personas usan la computadora.
+Turn it off here	Apagarlo aquí
+Tell me in this browser	Avisarme en este navegador
+Turned off here.	Apagado aquí.
+This browser will tell you.	Este navegador avisará.
+It could not be turned on.	No se pudo activar.
+This browser's notification service is not one K12 Stack sends to.	K12 Stack no envía avisos por el servicio de este navegador.
+The browser did not give a complete subscription. Try again.	El navegador no dio todos los datos para los avisos. Se puede intentar de nuevo.
+Ten devices are already turned on. Turn one off first.	Ya hay diez aparatos activados. Primero hay que apagar uno.
 """#
 
     static let staff = #"""
@@ -2127,6 +2293,7 @@ The heading "{x}" skips a level.	El título "{x}" se salta un nivel.
 Someone listening finds their way by headings in order.	Quien escucha se orienta por los títulos en orden.
 "{x}" is a long run of capitals.	"{x}" es una parte larga en mayúsculas.
 Capitals are slower to read, and may be read out one letter at a time.	Las mayúsculas se leen más despacio, y se pueden leer en voz alta letra por letra.
+On the page "{x}"	En la página "{x}"
 In the directions for "{x}"	En las instrucciones de "{x}"
 In the quiz "{x}"	En el cuestionario "{x}"
 In the welcome words	En las palabras de bienvenida
@@ -2264,5 +2431,496 @@ Class tools	Herramientas de la clase
 Connections	Conexiones
 Rosters	Listas de estudiantes
 Teaching and Learning	Enseñanza y Aprendizaje
+# What several of the newer screens share
+Your classes	Tus clases
+{n} class[es]	{n} clase[s]
+Open now	Abierto ahora
+Campuses	Planteles
+Changed	Cambiado
+Taken off	Quitado
+Posted.	Publicado.
+Put it away	Quitar de la lista
+Put away.	Fuera de la lista.
+Off the list.	Fuera de la lista.
+Start it	Empezarlo
+Look again	Volver a repasar
+By class	Por clase
+A picture	Una imagen
+of {n}	de {n}
+Open the student records notice first.	Primero abre el aviso de registros de estudiantes.
+The notice opens with this screen.	El aviso se abre con esta página.
+Only Curriculum and Instruction does this.	Solo Currículo e Instrucción hace esto.
+Choose a course from the district's list.	Elige un curso de la lista del distrito.
+With both days, every due date moves by the days between them. Leave the second one empty to bring the work in with no due dates.	Con los dos días, cada fecha de entrega se mueve los días que hay entre ellos. Deja vacío el segundo para traer los trabajos sin fechas de entrega.
+No updates yet. Students and families see what you post here.	Todavía no hay noticias. Los estudiantes y las familias ven lo que publicas aquí.
+Offered. The teacher signs it in their library.	Ofrecido. El maestro lo firma en su biblioteca.
+Saved. That try is all marked, so its grade is in.	Guardado. Ese intento ya está calificado por completo, así que su calificación ya cuenta.
+# District tests
+District test	Examen del distrito
+District tests	Exámenes del distrito
+Tests	Exámenes
+Tests the district gives in every class of a course.	Exámenes que el distrito da en todas las clases de un curso.
+One test, written once and given to every class of a course. Each class gets its own copy, and the results come back together.	Un examen que se escribe una vez y se da a todas las clases de un curso. Cada clase recibe su propia copia, y los resultados regresan juntos.
+New district test	Nuevo examen del distrito
+You can add more courses next.	Después puedes agregar más cursos.
+Started. Open it to write the questions and choose the days.	Empezado. Ábrelo para escribir las preguntas y elegir los días.
+No district test yet.	Todavía no hay exámenes del distrito.
+No district test at your campus yet.	Todavía no hay exámenes del distrito en tu plantel.
+No district test for your classes yet.	Todavía no hay exámenes del distrito para tus clases.
+Opening results is logged.	Queda registrado cada vez que se abren los resultados.
+No days yet	Sin días todavía
+Results released	Resultados publicados
+Released {d}	Publicados el {d}
+{n} turned in	{n} entregado[s]
+{n} of {n2} turned in	Entregaron {n} de {n2}
+In class averages	En los promedios de la clase
+Yes, once you choose a category	Sí, cuando elijas una categoría
+Yes, in {x}	Sí, en {x}
+Results	Resultados
+You see them now. Students see them when Curriculum and Instruction releases them.	Tú los ves ahora. Los estudiantes los ven cuando Currículo e Instrucción los publica.
+You see results now. Students see them when Curriculum and Instruction releases them.	Tú ves los resultados ahora. Los estudiantes los ven cuando Currículo e Instrucción los publica.
+Results are released.	Los resultados están publicados.
+Released to students and families	Publicados para estudiantes y familias
+Not posted yet	Sin publicar todavía
+{n} class has not posted it	{n} clase no lo ha publicado
+{n} classes have not posted it	{n} clases no lo han publicado
+Post this test? Students can open it from {d}.	¿Publicar este examen? Los estudiantes pueden abrirlo desde el {d}.
+Choose its category	Elegir su categoría
+Mark written answers, give extra time and give another day in Quizzes, as with any quiz.	Califica las respuestas escritas y da más tiempo u otro día en Cuestionarios, como con cualquier cuestionario.
+Days and scores	Días y calificaciones
+Choose the days	Elegir los días
+Change the days	Cambiar los días
+Choose them	Elígelos
+Opens at	Se abre a las
+Closes at	Se cierra a las
+Post it for the teachers	Publicarlo por los maestros
+No leaves it as a draft for each teacher to post.	Con No, queda como borrador para que cada maestro lo publique.
+Count it in class averages	Contarlo en los promedios de las clases
+Category it goes in	Categoría en la que va
+Like Assessments. A teacher whose class has no category by this name chooses one of theirs.	Por ejemplo, Assessments. Un maestro que no tenga en su clase una categoría con este nombre elige una de las suyas.
+Take the test back from this class? If a student has started it, it stays in the class as the teacher's own quiz and leaves the district's results.	¿Retirar el examen de esta clase? Si un estudiante ya lo empezó, se queda en la clase como cuestionario del maestro y sale de los resultados del distrito.
+No class has it yet.	Todavía no lo tiene ninguna clase.
+A group with fewer than 5 marked papers is hidden, so nobody can be picked out. When only one is that small, the next smallest is hidden too.	Un grupo con menos de 5 exámenes calificados se oculta, para que no se pueda identificar a nadie. Cuando solo uno es así de pequeño, también se oculta el siguiente más pequeño.
+Nothing to show yet.	Todavía no hay nada que mostrar.
+Too few marked papers here to show results without pointing at a student.	Aquí hay muy pocos exámenes calificados para mostrar resultados sin señalar a un estudiante.
+Give it to {n} class[es]	Darlo a {n} clase[s]
+Give it to {n} more class[es]	Darlo a {n} clase[s] más
+Each class gets its own copy, open {d} to {d2}.	Cada clase recibe su propia copia, abierta del {d} al {d2}.
+Students see it when it opens.	Los estudiantes lo ven cuando se abre.
+Each teacher posts it.	Cada maestro lo publica.
+Release results to students	Publicar los resultados para los estudiantes
+Students and their families see their own results now. This can't be taken back.	Los estudiantes y sus familias verán sus propios resultados desde ahora. Esto no se puede deshacer.
+{n} paper is still waiting for a mark.	Todavía hay {n} examen por calificar.
+{n} papers are still waiting for a mark.	Todavía hay {n} exámenes por calificar.
+Take this test off the list? Classes keep their copies and students keep their grades.	¿Quitar este examen de la lista? Las clases conservan sus copias y los estudiantes conservan sus calificaciones.
+The test	El examen
+Questions and rules	Preguntas y reglas
+Write them	Escríbelas
+As many tries as they like	Todos los intentos que quieran
+Start word: {x}	Palabra para abrirlo: {x}
+Results for students	Resultados para los estudiantes
+Held until you release them	Guardados hasta que los publiques
+Still giving it	Todavía se está repartiendo
+The rest of the classes get it within about 20 minutes.	Las demás clases lo reciben en unos 20 minutos.
+Working	En proceso
+Choose a course.	Elige un curso.
+Add a course	Agregar un curso
+Every campus. Add one to give it only there.	Todos los planteles. Agrega uno para darlo solo ahí.
+Add a campus	Agregar un plantel
+The whole test	Todo el examen
+All district tests	Todos los exámenes del distrito
+You are seeing your own campus. This opening is logged.	Ves tu propio plantel. Queda registrado que abriste esto.
+No student is named here. This opening is logged.	Aquí no se nombra a ningún estudiante. Queda registrado que abriste esto.
+This is a district test. Curriculum and Instruction set its questions, rules and days so they are the same in every class.	Este es un examen del distrito. Currículo e Instrucción fijó sus preguntas, reglas y días para que sean iguales en todas las clases.
+This is a district test. Its questions, rules and days are the same in every class.	Este es un examen del distrito. Sus preguntas, reglas y días son iguales en todas las clases.
+This is a district test. Curriculum and Instruction releases its results to every class at once.	Este es un examen del distrito. Currículo e Instrucción publica sus resultados para todas las clases a la vez.
+A district test goes to everyone in the class. Excuse a student who doesn't take it.	Un examen del distrito es para toda la clase. Exime al estudiante que no lo haga.
+The district's own copy of a course has no students or teachers.	La copia del curso que es del distrito no tiene estudiantes ni maestros.
+Name the test.	Ponle nombre al examen.
+Choose the day and time it opens, and the day and time it closes.	Elige el día y la hora en que se abre, y el día y la hora en que se cierra.
+It has to close after it opens.	Tiene que cerrarse después de abrirse.
+Results are already released, so the test can't open again.	Los resultados ya están publicados, así que el examen no puede abrirse otra vez.
+Name the category it goes in, like Assessments.	Escribe el nombre de la categoría en la que va, por ejemplo, Assessments.
+A district test is for at least one course.	Un examen del distrito es para al menos un curso.
+Choose a campus.	Elige un plantel.
+Choose a course or a campus.	Elige un curso o un plantel.
+This test was put away.	Este examen ya no está en la lista.
+Write the questions first.	Primero escribe las preguntas.
+Choose the days first.	Primero elige los días.
+Its last day has passed. Change the days first.	Ya pasó su último día. Primero cambia los días.
+Results are already released, so no other class can take it.	Los resultados ya están publicados, así que ninguna otra clase puede hacerlo.
+Every class of these courses at these campuses already has it.	Ya lo tienen todas las clases de estos cursos en estos planteles.
+No class this year is on these courses at these campuses.	Este año no hay clases de estos cursos en estos planteles.
+{n} class has it.	{n} clase lo tiene.
+{n} classes have it.	{n} clases lo tienen.
+The other {n} get it within about 20 minutes.	Las otras {n} lo reciben en unos 20 minutos.
+That class doesn't have this test.	Esa clase no tiene este examen.
+Students had started it, so it stays in the class as the teacher's own quiz. It is out of the district's results.	Los estudiantes ya lo habían empezado, así que se queda en la clase como cuestionario del maestro. Ya no cuenta en los resultados del distrito.
+No class has this test yet.	Ninguna clase tiene este examen todavía.
+Results are already released.	Los resultados ya están publicados.
+The test is open until {d}. Release results after that, so no class sees them early.	El examen está abierto hasta el {d}. Publica los resultados después, para que ninguna clase los vea antes.
+{n} result[s] released.	{n} [resultado publicado|resultados publicados].
+{n} more shows when a teacher has marked them.	{n} más aparecerá cuando un maestro lo califique.
+{n} more show when a teacher has marked them.	{n} más aparecerán cuando un maestro los califique.
+A test that classes still have open stays on the list.	Un examen que las clases todavía tienen abierto se queda en la lista.
+Only the class's teachers choose its category.	Solo los maestros de la clase eligen su categoría.
+This test isn't in class averages.	Este examen no cuenta en los promedios de la clase.
+Choose one of this class's categories.	Elige una de las categorías de esta clase.
+Something to read stays with its quiz, in front of its questions.	Lo que hay que leer se queda en su cuestionario, delante de sus preguntas.
+# Something to read, and a quiz that is one of many copies
+What students read	Lo que leen los estudiantes
+The questions after this one, up to the next thing to read, are about it. It has no points.	Las preguntas que siguen, hasta la próxima lectura, tratan de esto. No tiene puntos.
+Something to read	Algo para leer
+For the questions after it	Para las preguntas que siguen
+Back to the {x}	Volver a {t}
+Back to the district test	Volver al examen del distrito
+Back to the master course	Volver al curso modelo
+{x} this test. What you save here changes every copy.	Este examen está en {t}. Lo que guardes aquí cambia todas las copias.
+{n} class has	{n} clase
+{n} classes have	{n} clases
+# Master courses
+Master course	Curso modelo
+Master courses	Cursos modelo
+A course built once, that classes follow.	Un curso que se arma una vez y que las clases siguen.
+A course built once, that classes follow. When you change it, press Send the changes and every class gets them.	Un curso que se arma una vez y que las clases siguen. Cuando lo cambies, presiona Enviar los cambios y todas las clases los reciben.
+A course the district builds, that your class can follow. New things come in as drafts. What you change stays yours.	Un curso que arma el distrito y que tu clase puede seguir. Lo nuevo llega como borrador. Lo que cambias sigue siendo tuyo.
+New master course	Nuevo curso modelo
+Like Algebra 1, district master.	Por ejemplo, Álgebra 1, modelo del distrito.
+Started. Open it to build its page and choose the classes.	Empezado. Ábrelo para armar su página y elegir las clases.
+No master course yet.	Todavía no hay cursos modelo.
+The district has no master course for your classes yet.	El distrito todavía no tiene un curso modelo para tus clases.
+Nothing sent yet	Todavía no se ha enviado nada
+Nothing has been sent yet.	Todavía no se ha enviado nada.
+Last sent {d}	Último envío: {d}
+Last sent	Último envío
+Follows no master course	No sigue ningún curso modelo
+Follows {x}	Sigue {x}
+New from the district	Nuevo del distrito
+Follow it	Seguirlo
+What it holds comes in as drafts for you to post. What you already have stays.	Lo que contiene llega como borradores para que los publiques. Lo que ya tienes se queda.
+New things come in as drafts. Post them on your course page.	Lo nuevo llega como borrador. Publícalo en la página de tu curso.
+From the district	Del distrito
+You changed	Cambiaste
+Your page	Tu página
+Open your course page	Abrir la página de tu curso
+Open the course page	Abrir la página del curso
+What came from the district	Lo que llegó del distrito
+Page	Página
+Heading	Título
+Library material	Material de la biblioteca
+Same as the district's	Igual a la versión del distrito
+You changed it	Lo cambiaste
+You took it off	Lo quitaste
+A student has started it	Un estudiante ya lo empezó
+No longer the district's	Ya no es del distrito
+What that means	Qué significa
+It stays as you made it, and the district's changes to it don't come in.	Se queda como lo dejaste, y los cambios que le haga el distrito no llegan.
+It isn't sent again.	No se envía otra vez.
+It stays exactly as it is, whatever the district changes.	Se queda exactamente como está, aunque el distrito lo cambie.
+The district took it off its master course. It is yours to keep or take off.	El distrito lo quitó de su curso modelo. Tú decides si lo dejas o lo quitas.
+The district's changes come in by themselves.	Los cambios del distrito llegan solos.
+Take the district's version	Usar la versión del distrito
+Write the district's version over yours? Your words are gone after that. It follows the district again.	¿Poner la versión del distrito en lugar de la tuya? Lo que escribiste se pierde. Vuelve a seguir al distrito.
+It is the district's version again.	Es otra vez la versión del distrito.
+Bring it back	Traerlo de vuelta
+It is back on your page, as a draft.	Está otra vez en tu página, como borrador.
+Stop following	Dejar de seguir
+Stop following? Everything on your page stays, and nothing more comes in. You can follow it again later.	¿Dejar de seguir? Todo lo de tu página se queda, y ya no llega nada más. Puedes volver a seguirlo después.
+Your class stopped following.	Tu clase dejó de seguirlo.
+Send the changes	Enviar los cambios
+Send the changes to {n} class[es]? New things arrive as drafts. What a teacher changed, and what a student has started, stays as it is.	¿Enviar los cambios a {n} clase[s]? Lo nuevo llega como borrador. Lo que un maestro cambió y lo que un estudiante ya empezó se queda como está.
+What Send will do	Lo que hará el envío
+new to {n} class[es]	nuevo en {n} clase[s]
+changes in {n} class[es]	cambia en {n} clase[s]
+goes from {n} class[es]	sale de {n} clase[s]
+stays in {n} class[es]	se queda en {n} clase[s]
+{n} teacher keeps their own	{n} maestro conserva su versión
+{n} teachers keep their own	{n} maestros conservan su versión
+{n} class has started it	{n} clase ya lo empezó
+{n} classes have started it	{n} clases ya lo empezaron
+{n} teacher[s] took it off	{n} [maestro lo quitó|maestros lo quitaron]
+Can't go yet	Todavía no puede ir
+This material isn't in the district's library, so teachers can't open it.	Este material no está en la biblioteca del distrito, así que los maestros no pueden abrirlo.
+This quiz draws from a question bank that isn't shared with teachers.	Este cuestionario saca de un banco de preguntas que no está compartido con los maestros.
+On its way	En camino
+Nothing yet	Nada todavía
+This class keeps what it has and gets nothing more. Its teacher can follow again.	Esta clase conserva lo que tiene y ya no recibe nada más. Su maestro puede volver a seguirlo.
+It stopped following.	Dejó de seguirlo.
+Have classes follow it	Hacer que las clases lo sigan
+Every campus	Todos los planteles
+Each class of this course that follows no master course yet.	Cada clase de este curso que todavía no sigue un curso modelo.
+Take this master course off the list? Its classes keep everything they have and stop following.	¿Quitar este curso modelo de la lista? Sus clases conservan todo lo que tienen y dejan de seguirlo.
+All master courses	Todos los cursos modelo
+Classes that follow	Clases que lo siguen
+Classes the next Send changes	Clases que cambian con el próximo envío
+The course	El curso
+{n} unit[s], {n2} thing[s] on it	{n} [unidad|unidades]. Elementos en la página: {n2}
+What is on its page is what classes get. Its assignments start in the Gradebook and its quizzes in Quizzes, as for any class.	Las clases reciben lo que hay en su página. Sus trabajos empiezan en el Libro de calificaciones y sus cuestionarios en Cuestionarios, como en cualquier clase.
+Choose the classes first.	Primero elige las clases.
+Every class has everything it can get.	Todas las clases tienen todo lo que pueden recibir.
+The first 200 of {n}.	Las primeras 200 de {n}.
+Name the master course.	Ponle nombre al curso modelo.
+This master course was put away.	Este curso modelo ya no está en la lista.
+That master course isn't on the list.	Ese curso modelo no está en la lista.
+No other class of this course is there to add. Each one follows a master course already, or its teacher stopped on purpose.	No hay otra clase de este curso para agregar. Todas siguen ya un curso modelo, o su maestro dejó de seguirlo a propósito.
+{n} class follows it now.	{n} clase lo sigue ahora.
+{n} classes follow it now.	{n} clases lo siguen ahora.
+They get nothing until you press Send the changes.	No reciben nada hasta que presiones Enviar los cambios.
+They get what you last sent.	Reciben lo último que enviaste.
+Only the class's teachers choose what it follows.	Solo los maestros de la clase eligen qué sigue.
+Only the class's teachers and Curriculum and Instruction choose what it follows.	Solo los maestros de la clase y Currículo e Instrucción eligen qué sigue.
+Only the class's teachers change its page.	Solo los maestros de la clase cambian su página.
+Choose the master course of this class's own course.	Elige el curso modelo que corresponde al curso de esta clase.
+{n} thing[s] came in as drafts for you to post.	[Llegó|Llegaron] {n} elemento[s] como borrador para que lo[s] publiques.
+Your class follows it now.	Tu clase lo sigue ahora.
+This class isn't following a master course.	Esta clase no sigue un curso modelo.
+No class follows this yet.	Todavía no lo sigue ninguna clase.
+Every class that follows it already has everything it can get.	Todas las clases que lo siguen ya tienen todo lo que pueden recibir.
+{n} class has the changes.	{n} clase tiene los cambios.
+{n} classes have the changes.	{n} clases tienen los cambios.
+The other {n} get them within about 20 minutes.	Las otras {n} los reciben en unos 20 minutos.
+Your class isn't following this master course now. Follow it again first.	Tu clase no sigue este curso modelo ahora. Primero vuelve a seguirlo.
+The district took this off its master course, so there is no version to take.	El distrito quitó esto de su curso modelo, así que no hay una versión para usar.
+A student has started this, so it stays as it is.	Un estudiante ya empezó esto, así que se queda como está.
+The district is changing this now. Take it after they send it.	El distrito está cambiando esto ahora. Úsalo después de que lo envíen.
+New from the district in {x}	Nuevo del distrito en {x}
+Sent {d}. It is all a draft until you post it.	Enviado el {d}. Todo es borrador hasta que lo publiques.
+New from a master course	Nuevo de un curso modelo
+This is a master course.	Este es un curso modelo.
+What is on this page goes to the classes that follow it when you press Send the changes in	Lo que hay en esta página va a las clases que lo siguen cuando presionas Enviar los cambios en
+Hidden or posted here makes no difference: it always arrives as a draft.	Da igual si aquí está oculto o publicado: siempre llega como borrador.
+What is on this page goes to the classes that follow it when you press Send the changes in Master courses. Hidden or posted here makes no difference: it always arrives as a draft.	Lo que hay en esta página va a las clases que lo siguen cuando presionas Enviar los cambios en Cursos modelo. Da igual si aquí está oculto o publicado: siempre llega como borrador.
+# Falling behind
+Falling behind	Estudiantes que se atrasan
+Students who may need a hand, from what the gradebook and the roll already say.	Estudiantes que quizá necesitan apoyo, según lo que ya dicen el libro de calificaciones y la lista de asistencia.
+Students who may need a hand, from the gradebook and the roll.	Estudiantes que quizá necesitan apoyo, según el libro de calificaciones y la lista de asistencia.
+Open the student records notice first. It shows when you open Students or Gradebook.	Primero abre el aviso de registros de estudiantes. Aparece cuando abres Estudiantes o Libro de calificaciones.
+Nothing is shown until then.	No se muestra nada hasta entonces.
+{n} piece[s] of work missing since {d}	{n} trabajo[s] sin entregar desde el {d}
+{n} piece[s] of work turned in late since {d}	{n} trabajo[s] con entrega tardía desde el {d}
+{n} piece[s] of work missing and {n2} turned in late since {d}	{n} trabajo[s] sin entregar y {n2} con entrega tardía desde el {d}
+Average {n}, below {n2}	Promedio de {n}, menos de {n2}
+Average {n}	Promedio de {n}
+No average yet	Todavía sin promedio
+Recent scores average {n}, down from {n2}	Las calificaciones recientes promedian {n}, y antes {n2}
+{n} day[s] absent this month	{n} día[s] de ausencia este mes
+Has not opened class work here since {d}	No ha abierto aquí trabajos de la clase desde el {d}
+Last opened class work here on {d}	Abrió aquí trabajos de la clase por última vez el {d}
+No one has reached the family here yet	Todavía nadie se ha comunicado aquí con la familia
+Family last reached {d}, {x}	Último contacto con la familia: {d}, {t}
+Family last reached	Último contacto con la familia
+a message	un mensaje
+a progress notice	un aviso de progreso
+a call about attendance	una llamada sobre la asistencia
+a meeting about attendance	una reunión sobre la asistencia
+a notice about attendance	un aviso sobre la asistencia
+{d}, a message	{d}, un mensaje
+{d}, a progress notice	{d}, un aviso de progreso
+{d}, a call about attendance	{d}, una llamada sobre la asistencia
+{d}, a meeting about attendance	{d}, una reunión sobre la asistencia
+{d}, a notice about attendance	{d}, un aviso sobre la asistencia
+By a message	Con un mensaje
+By a progress notice	Con un aviso de progreso
+By a call about attendance	Con una llamada sobre la asistencia
+By a meeting about attendance	Con una reunión sobre la asistencia
+By a notice about attendance	Con un aviso sobre la asistencia
+Nothing on record	Nada registrado
+A student is on this list for any of these: {x}.	Un estudiante está en esta lista por cualquiera de estas razones: {t}.
+{x}; {x2}	{t}; {t2}
+{n} or more pieces of work missing or late, of the work due in the last {n2} days	{n} o más trabajos sin entregar o entregados tarde, de los que había que entregar en los últimos {n2} días
+an average below {n}	un promedio de menos de {n}
+scores in the last {n} days that average {n2} or more points lower than the ones before	calificaciones de los últimos {n} días con un promedio al menos {n2} puntos más bajo que el de las anteriores
+{n} or more days absent this month	{n} o más días de ausencia este mes
+no class work opened here in {n} school days	{n} días de clases sin abrir aquí un trabajo de la clase
+Your district sets these numbers.	Tu distrito fija estos números.
+They are facts to start a conversation, not a prediction.	Son datos para empezar una conversación, no una predicción.
+Missing or late lately	Sin entregar o tarde últimamente
+{n} late	{n} tarde
+Days absent this month	Días de ausencia este mes
+Last opened class work	Última vez que abrió trabajos
+Last opened class work here	Última vez que abrió aquí trabajos de la clase
+No reason right now	Ninguna razón por ahora
+No reason right now.	Ninguna razón por ahora.
+No roll here	Aquí no se pasa lista
+No roll taken here	Aquí no se ha pasado lista
+Not yet	Todavía no
+Grade {g}, in {x}.	Grado {g}, en {x}.
+Everyone	Todos
+You are reading this as a campus leader. It is logged.	Lees esto como líder del plantel. Queda registrado.
+Write to the family	Escribir a la familia
+Work that is missing or late	Trabajos sin entregar o tarde
+Nothing is missing or late.	No falta nada ni hay nada tarde.
+What is on record	Lo que está registrado
+Only graded work counts	Solo cuenta lo que ya está calificado
+Recent scores and the ones before	Calificaciones recientes y las anteriores
+A plain average of the scores on work due in the last {n} days, and before that	Un promedio simple de las calificaciones de los trabajos de los últimos {n} días, y de los anteriores
+Too few scores	Muy pocas calificaciones
+{n}, was {n2}	{n}, antes {n2}
+Work on paper and work at a friend's house don't show	No se ve lo que se hace en papel ni en casa de un amigo
+What you can do	Lo que puedes hacer
+Below the district's line in this subject, and none has gone out lately	Debajo del límite del distrito en esta materia, y no se ha enviado ninguno últimamente
+None for this class yet	Todavía ninguno de esta clase
+A draft is waiting to be sent	Hay un borrador por enviar
+Sent {d} and signed	Enviado el {d} y firmado
+Sent {d}, not signed yet	Enviado el {d}, todavía sin firmar
+Writing to the family	Para escribir a la familia
+No one at home can get messages here. The campus office can help you reach them.	Nadie en casa puede recibir mensajes aquí. La oficina del plantel puede ayudarte a comunicarte.
+Worth a look	Vale la pena revisar
+No one in this class is on the list.	Nadie de esta clase está en la lista.
+Everyone else	Los demás
+Every student in this class is on the list.	Todos los estudiantes de esta clase están en la lista.
+Everyone in this class. The students with the most reasons are first.	Toda la clase. Primero van los estudiantes con más razones.
+Taught by no one yet.	Todavía sin maestro.
+All classes	Todas las clases
+How this list is made	Cómo se hace esta lista
+No one on the list	Nadie en la lista
+Everyone in it, on the list or not	Todos sus estudiantes, estén o no en la lista
+A whole class	Una clase completa
+Students with a reason	Estudiantes con una razón
+Work missing or late	Sin entregar o tarde
+Average below {n}	Promedio de menos de {n}
+Classes at {x}	Clases en {x}
+Your campus	Tu plantel
+No classes here yet.	Todavía no hay clases aquí.
+No class or teacher by that name.	No hay ninguna clase ni maestro con ese nombre.
+This shows 120 of {n} classes. Search for a class or a teacher to see another.	Aquí se muestran 120 de {n} clases. Busca una clase o un maestro para ver otra.
+How many students are on the list, of everyone in the class. Open a class for the names. Each opening is logged.	Cuántos estudiantes de la clase están en la lista. Abre una clase para ver los nombres. Queda registrado cada vez.
+Find a class or a teacher	Buscar una clase o un maestro
+# Putting students in groups, and grading a group
+Groups	Grupos
+in groups	en grupos
+In groups	En grupos
+Groups for {x}	Grupos para {x}
+Everyone in a group shares one piece of work. Any of them can add to it and turn it in, and all of them see it. They see each other as a first name and a last initial. There is no chat.	Todos los de un grupo comparten un solo trabajo. Cualquiera puede agregar algo y entregarlo, y todos lo ven. Entre ellos se ven con el nombre y la inicial del apellido. No hay chat.
+Students in a group	Estudiantes por grupo
+Shuffle	Mezclar
+Groups from	Grupos de
+Use them	Usarlos
+{n} group has already started.	{n} grupo ya empezó.
+{n} groups have already started.	{n} grupos ya empezaron.
+A student who changes groups gets the new group's work.	Un estudiante que cambia de grupo recibe el trabajo del grupo nuevo.
+Anyone with a grade stays where they are.	Quien ya tiene calificación se queda donde está.
+Add a group	Agregar un grupo
+No groups	Sin grupos
+No group	Sin grupo
+Save the groups	Guardar los grupos
+{n} student is in no group.	{n} estudiante no está en ningún grupo.
+{n} students are in no group.	{n} estudiantes no están en ningún grupo.
+They work alone until you choose one.	El trabajo es individual hasta que elijas uno.
+Everyone is in a group.	Todos están en un grupo.
+Name of group {n}	Nombre del grupo {n}
+Name of group {n} (started)	Nombre del grupo {n} (empezado)
+Name of group {n} (turned in)	Nombre del grupo {n} (entregado)
+Name of group {n} (graded)	Nombre del grupo {n} (calificado)
+No groups yet. Shuffle, or add one.	Todavía no hay grupos. Mezcla o agrega uno.
+Everyone works alone	Cada quien trabaja por su cuenta
+Everyone works alone.	Cada quien trabaja por su cuenta.
+Put at least one student in a group.	Pon al menos un estudiante en un grupo.
+{n} group[s] saved	{n} grupo[s] guardado[s]
+{x} isn't in a group yet, and works alone until you choose one.	{x} todavía no está en un grupo y trabaja por su cuenta hasta que elijas uno.
+no group yet	todavía sin grupo
+{x}, no group yet	{x}, todavía sin grupo
+{x}, Group {n}	{x}, Grupo {n}
+excused	exento
+{n}, their own score	{n}, calificación propia
+their own score	calificación propia
+This grade is for	Esta calificación es para
+@Everyone in {x}	Todos los de {x}
+@Everyone in Group {n}	Todos los del Grupo {n}
+@Only {x}	Solo {x}
+Also change the ones with a score of their own: {x}	Cambiar también a quienes tienen calificación propia: {x}
+Also change the ones with a score of their own	Cambiar también a quienes tienen calificación propia
+{x} kept a score of their own	Con calificación propia: {x}
+{x} kept a score of their own: {x2}	Con calificación propia: {x}. {t2}
+Saved {x}, {n} student[s]	Guardado: {x}, {n} estudiante[s]
+Saved {x}, {n} student[s].	Guardado: {x}, {n} estudiante[s].
+Saved {x}, {n} student[s]: {x2}	Guardado: {x}, {n} estudiante[s]: {t2}
+The group says	El grupo dice
+The group says:	El grupo dice:
+Everyone in the group gets each comment. Write what is only for one student in their feedback.	Todo el grupo recibe cada comentario. Lo que sea solo para un estudiante, escríbelo en sus comentarios.
+Everyone in the group and their families see this.	Todos los del grupo y sus familias ven esto.
+Only the class's teachers put students in groups.	Solo los maestros de la clase ponen a los estudiantes en grupos.
+A quiz is each student's own. Groups are for work.	Cada estudiante hace su propio cuestionario. Los grupos son para trabajos.
+This work opens in an outside tool, which keeps each student's own work.	Este trabajo se abre en una herramienta externa, que guarda el trabajo de cada estudiante por separado.
+A group has already turned this in or has a grade, so the groups stay.	Un grupo ya entregó esto o ya tiene calificación, así que los grupos se quedan.
+Make up to 100 groups.	Haz hasta 100 grupos.
+Choose the students of each group.	Elige a los estudiantes de cada grupo.
+One of those students isn't in this class.	Uno de esos estudiantes no está en esta clase.
+This work isn't for one of those students. Add them to it first.	Este trabajo no es para uno de esos estudiantes. Primero agrega a ese estudiante.
+{x} is in two groups. Choose one.	{x} está en dos grupos. Elige uno.
+{x} already turned this in alone. Make a new assignment for the groups.	{x} ya entregó esto por su cuenta. Haz un trabajo nuevo para los grupos.
+{x} already has a grade on this, so they stay where they are.	{x} ya tiene calificación en esto, así que se queda donde está.
+Choose earlier group work of this class.	Elige un trabajo en grupo anterior de esta clase.
+Choose 2 to 10 students in a group.	Elige de 2 a 10 estudiantes por grupo.
+Nobody is in this class yet.	Todavía no hay nadie en esta clase.
+Only the class's teachers grade its work.	Solo los maestros de la clase califican sus trabajos.
+That student isn't in a group on this work.	Ese estudiante no está en un grupo en este trabajo.
+Every student in this group has a score of their own. Choose to change those too, or grade one student.	Cada estudiante de este grupo tiene calificación propia. Elige cambiar también esas, o califica a un solo estudiante.
+# Class notices, for teachers
+What we tell you about the classes you teach.	Lo que te avisamos sobre las clases que das.
+Work waiting too long	Trabajos que esperan demasiado
+Turned in, and waiting for a grade longer than your district allows.	Entregados, y en espera de calificación por más tiempo del que permite tu distrito.
+Waiting too long for a grade: {n}	Esperan calificación desde hace mucho: {n}
+Turned in late: {n}	Entregados tarde: {n}
+Work that came in after it was due.	Trabajos que llegaron después de la fecha de entrega.
+These are in your bell too.	También están en tu campana.
+These are for people who teach a class.	Son para quienes dan una clase.
+News from your classes	Novedades de tus clases
+Only the class's teachers keep its work on a phone.	Solo los maestros de la clase guardan sus trabajos en un teléfono.
+A quiz is graded with a signal.	Un cuestionario se califica con señal.
+{x} graded this after you kept this work. Nothing was changed. Yours is still on this phone.	{x} calificó esto después de que guardaste este trabajo. No se cambió nada. Lo tuyo sigue en este teléfono.
+The answer key graded this after you kept this work. Nothing was changed. Yours is still on this phone.	La clave de respuestas calificó esto después de que guardaste este trabajo. No se cambió nada. Lo tuyo sigue en este teléfono.
+You graded this somewhere else after you kept this work. Nothing was changed. Yours is still on this phone.	Calificaste esto en otro lugar después de guardar este trabajo. No se cambió nada. Lo tuyo sigue en este teléfono.
+Someone else graded this after you kept this work. Nothing was changed. Yours is still on this phone.	Otra persona calificó esto después de que guardaste este trabajo. No se cambió nada. Lo tuyo sigue en este teléfono.
+This work was sent back to the student after you kept it. Your grade is still on this phone.	Este trabajo se le devolvió al estudiante después de que lo guardaste. Tu calificación sigue en este teléfono.
+They turned in newer work after you kept this. Look at it first. Your grade is still on this phone.	El estudiante entregó algo más nuevo después de que guardaste esto. Míralo primero. Tu calificación sigue en este teléfono.
+Only the class's teachers comment on its work.	Solo los maestros de la clase comentan sus trabajos.
+# First drafts with AI
+Draft by AI	Borrador de IA
+Draft by AI. Read every word before you use it. It can be wrong.	Borrador de IA. Lee cada palabra antes de usarlo. Puede tener errores.
+Draft with AI	Borrador con IA
+Draft questions with AI	Borrador de preguntas con IA
+Draft a rubric with AI	Borrador de rúbrica con IA
+Draft feedback with AI	Borrador de comentarios con IA
+This help is not here right now.	Esta ayuda no está disponible ahora.
+Everything else on this page works without it.	Todo lo demás de esta página funciona sin ella.
+There is no draft. Nothing was saved.	No hay borrador. No se guardó nada.
+The model gets what you choose here and nothing about a student. The questions open in the editor for you to read and change.	El modelo recibe lo que elijas aquí y nada sobre un estudiante. Las preguntas se abren en el editor para que las leas y las cambies.
+The model gets what you choose here and nothing about a student.	El modelo recibe lo que elijas aquí y nada sobre un estudiante.
+Comparing fractions with the same top number	Comparar fracciones con el mismo numerador
+Ask only about a page of yours	Preguntar solo sobre una página tuya
+No page	Ninguna página
+Or paste your own words to ask about	O pega tus propias palabras para preguntar sobre ellas
+Kinds	Tipos
+One right choice	Una opción correcta
+More than one right choice	Más de una opción correcta
+Write a draft	Escribir un borrador
+Write a topic, choose a TEKS, or give the words of your page.	Escribe un tema, elige un TEKS o da las palabras de tu página.
+Writing. This can take a minute.	Escribiendo. Puede tardar un minuto.
+Put my words back	Volver a poner mis palabras
+Nothing is saved yet.	Todavía no se ha guardado nada.
+Check every question and its right answer.	Revisa cada pregunta y su respuesta correcta.
+I read every question and its right answer	Leí cada pregunta y su respuesta correcta
+I read every row	Leí cada fila
+{x} to read. Nothing is saved yet.	Por leer: {t}. Todavía no se ha guardado nada.
+Read the questions AI drafted and their right answers first, then tick the box.	Primero lee las preguntas que hizo la IA y sus respuestas correctas, y después marca la casilla.
+From your rubric marks and your words. The student's work is not sent.	A partir de tus marcas en la rúbrica y de tus palabras. El trabajo del estudiante no se envía.
+From this assignment's directions. It opens in the rubric editor for you to read, and this window closes, so save your files first. Once the rubric is saved, choose it here.	A partir de las instrucciones de este trabajo. Se abre en el editor de rúbricas para que la leas, y esta ventana se cierra, así que primero guarda tus archivos. Cuando la rúbrica esté guardada, elígela aquí.
+This help is for teachers.	Esta ayuda es para maestros.
+Your district has not turned on help with drafts. Curriculum and Instruction can turn it on in Settings.	Tu distrito no ha activado la ayuda con borradores. Currículo e Instrucción puede activarla en Configuración.
+Your district turned this on, but it has not saved its own AI key or connected its own model server yet, so there is nothing to ask.	Tu distrito activó esto, pero todavía no ha guardado su propia clave de IA ni conectado su propio servidor de modelos, así que no hay a quién preguntar.
+Ask for a quiz, a rubric or feedback.	Pide un cuestionario, una rúbrica o comentarios.
+Only the class's teachers ask for a draft.	Solo los maestros de la clase piden un borrador.
+There is no model to ask.	No hay un modelo al que preguntar.
+That is 60 drafts in a day, which is the most. Try again tomorrow.	Ya son 60 borradores en un día, que es el máximo. Intenta de nuevo mañana.
+Choose a page of this class.	Elige una página de esta clase.
+Choose at least one kind of question.	Elige al menos un tipo de pregunta.
+Mark the rubric or type a few words first. The draft is made from those, not from the student's work.	Primero marca la rúbrica o escribe unas palabras. El borrador se hace con eso, no con el trabajo del estudiante.
+Your district's AI rules don't allow this.	Las reglas de IA de tu distrito no permiten esto.
+{x}, for this student alone	{x}, solo para este estudiante
+Take nothing off for lateness, for {x} alone	No quitar nada por entrega tardía, solo para {x}
+Comment for {x}	Comentario para {x}
+{x}. It counts when the grade is for everyone.	{x}. Cuenta cuando la calificación es para todos.
+Kept on this phone. Not sent yet. It goes when there is a signal.	Guardado en este teléfono. Todavía no se ha enviado. Se envía cuando haya señal.
 """#
 }

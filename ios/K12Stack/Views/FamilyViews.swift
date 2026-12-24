@@ -221,7 +221,7 @@ private struct FamilyYouSection: View {
                 Button("Sign out and delete it", role: .destructive) { Task { await model.signOut() } }
                 Button("Stay signed in", role: .cancel) {}
             } message: {
-                Text(SchoolStore.shared.outgoing?.leavingWords ?? "")
+                Text(schoolWords(SchoolStore.shared.outgoing?.leavingWords ?? ""))
             }
         }
         .onAppear { language = model.language }

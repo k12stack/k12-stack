@@ -50,7 +50,7 @@ export const deskGroup = (w, first) => { const g = w.group; if (!g) return '';
     ${g.turned_in_by ? `<p class="small">Turned in by ${esc(g.turned_in_by)}.</p>` : g.changed_by ? `<p class="small">Last changed by ${esc(g.changed_by)}.</p>` : ''}</div>`; };
 /** Who a grade is for. A student with a score of their own starts on their own. */
 export const gradeFor = (w, first) => { const g = w.group; if (!g?.id) return ''; const own = list(g.members).filter(m => m.own && m.id !== w.student.id);
-  return `<fieldset class="gradefor"><legend>This grade is for</legend><label class="check"><input type="radio" name="forwho" value="all" ${g.own ? '' : 'checked'}> Everyone in ${esc(g.name)}</label><label class="check"><input type="radio" name="forwho" value="one" ${g.own ? 'checked' : ''}> Only ${esc(first)}</label>
+  return `<fieldset class="gradefor"><legend>This grade is for</legend><label class="check" data-line><input type="radio" name="forwho" value="all" ${g.own ? '' : 'checked'}> Everyone in ${esc(g.name)}</label><label class="check" data-line><input type="radio" name="forwho" value="one" ${g.own ? 'checked' : ''}> Only ${esc(first)}</label>
     ${own.length || g.own ? `<label class="check" data-also><input type="checkbox" name="also"> Also change the ones with a score of their own: ${esc([...own.map(m => m.name), ...(g.own ? [w.student.name] : [])].join('; '))}</label>` : ''}</fieldset>`; };
 
 /** On the student's page: the others, by first name and last initial */

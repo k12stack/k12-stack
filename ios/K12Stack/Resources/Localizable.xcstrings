@@ -12197,7 +12197,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un examen no se puede tomar sin señal. Su reloj y sus preguntas se quedan en tu escuela."
+            "value": "Un cuestionario no se puede hacer sin señal. Su reloj y sus preguntas se quedan en tu escuela."
           }
         }
       }
@@ -12418,6 +12418,526 @@
           "stringUnit": {
             "state": "translated",
             "value": "Guardar este trabajo en el teléfono"
+          }
+        }
+      }
+    },
+    "What you wrote without a signal": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que escribiste sin señal"
+          }
+        }
+      }
+    },
+    "Your group may have changed the work since. Copy what you still need into it.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puede que tu grupo haya cambiado el trabajo desde entonces. Copia ahí lo que todavía necesites."
+          }
+        }
+      }
+    },
+    "There is no signal. Leave this page open until there is, or copy your words.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay señal. Deja esta página abierta hasta que haya, o copia lo que escribiste."
+          }
+        }
+      }
+    },
+    "Group work is turned in with a signal, so nobody writes over anybody. Try again when you have one.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El trabajo en grupo se entrega con señal, para que nadie borre lo que escribió otra persona. Intenta de nuevo cuando la tengas."
+          }
+        }
+      }
+    },
+    "Groups for %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grupos para %@"
+          }
+        }
+      }
+    },
+    "%lld students in a group": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld estudiantes por grupo"
+          }
+        }
+      }
+    },
+    "Shuffle": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mezclar"
+          }
+        }
+      }
+    },
+    "Groups from": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grupos de"
+          }
+        }
+      }
+    },
+    "Use them": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usarlos"
+          }
+        }
+      }
+    },
+    "Groups": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grupos"
+          }
+        }
+      }
+    },
+    "No groups yet. Shuffle, or add one.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todavía no hay grupos. Mezcla o agrega uno."
+          }
+        }
+      }
+    },
+    "Name of group %lld": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombre del grupo %lld"
+          }
+        }
+      }
+    },
+    "Add a group": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agregar un grupo"
+          }
+        }
+      }
+    },
+    "No group": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin grupo"
+          }
+        }
+      }
+    },
+    "Save the groups": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar los grupos"
+          }
+        }
+      }
+    },
+    "No groups": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin grupos"
+          }
+        }
+      }
+    },
+    "Everyone works alone?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Que cada quien trabaje por su cuenta?"
+          }
+        }
+      }
+    },
+    "Each student keeps the copy of the work they have.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada estudiante conserva la copia del trabajo que tiene."
+          }
+        }
+      }
+    },
+    "Not in a group yet. This student works alone until you choose one.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todavía sin grupo. Este estudiante trabaja por su cuenta hasta que elijas uno."
+          }
+        }
+      }
+    },
+    "Kept on this phone": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardado en este teléfono"
+          }
+        }
+      }
+    },
+    "There now: %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que hay ahora: %@"
+          }
+        }
+      }
+    },
+    "Throw mine away": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tirar lo mío"
+          }
+        }
+      }
+    },
+    "Send now": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar ahora"
+          }
+        }
+      }
+    },
+    "Waiting on this phone": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En espera en este teléfono"
+          }
+        }
+      }
+    },
+    "No signal. This is what your phone kept. What you give here waits, and goes when the signal is back.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay señal. Esto es lo que guardó tu teléfono. Lo que pongas aquí espera y se envía cuando vuelva la señal."
+          }
+        }
+      }
+    },
+    "Draft a rubric with AI": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borrador de rúbrica con IA"
+          }
+        }
+      }
+    },
+    "Bring it up to date": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ponerlo al día"
+          }
+        }
+      }
+    },
+    "Take it off the phone": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitarlo del teléfono"
+          }
+        }
+      }
+    },
+    "Grade it where there is no signal. Scores and comments wait on the phone and go when the signal is back. Files over 5 MB are not kept. It is deleted when you sign out.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Califícalo donde no haya señal. Las calificaciones y los comentarios esperan en el teléfono y se envían cuando vuelva la señal. No se guardan archivos de más de 5 MB. Se borra cuando cierras sesión."
+          }
+        }
+      }
+    },
+    "Their own draft from before they joined the group": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su propio borrador de antes de entrar al grupo"
+          }
+        }
+      }
+    },
+    "Writing. This can take a minute.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribiendo. Puede tardar un minuto."
+          }
+        }
+      }
+    },
+    "The model gets this assignment's directions and its TEKS, and nothing about a student.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El modelo recibe las instrucciones de este trabajo y sus TEKS, y nada sobre un estudiante."
+          }
+        }
+      }
+    },
+    "I read every row": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leí cada fila"
+          }
+        }
+      }
+    },
+    "Nothing is saved yet. Once you save it, choose it under Choose its rubric.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todavía no se ha guardado nada. Cuando la guardes, elígela en Elegir su rúbrica."
+          }
+        }
+      }
+    },
+    "Everything else in the quiz works without it.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todo lo demás del cuestionario funciona sin ella."
+          }
+        }
+      }
+    },
+    "What it is about": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De qué trata"
+          }
+        }
+      }
+    },
+    "The model gets what you choose here and nothing about a student.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El modelo recibe lo que elijas aquí y nada sobre un estudiante."
+          }
+        }
+      }
+    },
+    "Ask only about": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preguntar solo sobre"
+          }
+        }
+      }
+    },
+    "A page of yours": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una página tuya"
+          }
+        }
+      }
+    },
+    "No page": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ninguna página"
+          }
+        }
+      }
+    },
+    "Or paste your own words": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O pega tus propias palabras"
+          }
+        }
+      }
+    },
+    "Write a draft": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribir un borrador"
+          }
+        }
+      }
+    },
+    "Draft questions with AI": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borrador de preguntas con IA"
+          }
+        }
+      }
+    },
+    "I read every question and its right answer": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leí cada pregunta y su respuesta correcta"
+          }
+        }
+      }
+    },
+    "Draft by AI": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borrador de IA"
+          }
+        }
+      }
+    },
+    "Nothing is saved or posted until you turn this on and save.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se guarda ni se publica nada hasta que actives esto y guardes."
+          }
+        }
+      }
+    },
+    "Loading the questions": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cargando las preguntas"
+          }
+        }
+      }
+    },
+    "The questions after this one, up to the next thing to read, are about it. It has no points.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las preguntas que siguen, hasta la próxima lectura, tratan de esto. No tiene puntos."
+          }
+        }
+      }
+    },
+    "What students read": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que leen los estudiantes"
+          }
+        }
+      }
+    },
+    "Put my words back": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver a poner mis palabras"
+          }
+        }
+      }
+    },
+    "Some grades here are not sent": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hay calificaciones aquí sin enviar"
+          }
+        }
+      }
+    },
+    "Sign out and delete them": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerrar sesión y borrarlas"
           }
         }
       }

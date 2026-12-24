@@ -1373,4 +1373,170 @@ open	abierta
 Details	Detalles
 Steps	Pasos
 Clear	Borrar
+# Class work written without a signal
+What you wrote	Lo que escribiste
+What you wrote without a signal	Lo que escribiste sin señal
+You wrote something here without a signal	Escribiste algo aquí sin señal
+What your school has	Lo que tiene tu escuela
+Turn in this one	Entregar este
+Go on writing with it	Seguir escribiendo con esto
+Send it now	Enviarlo ahora
+Use these words	Usar estas palabras
+Throw this copy away	Tirar esta copia
+Throw this copy away?	¿Tirar esta copia?
+Throw it away	Tirarla
+What you wrote here is deleted. What your school already has stays.	Lo que escribiste aquí se borra. Lo que tu escuela ya tiene se queda.
+Kept on this computer. Not turned in yet.	Guardado en esta computadora. Todavía no está entregado.
+Kept on this computer. Not turned in.	Guardado en esta computadora. No está entregado.
+No signal. Your words are kept on this computer. Not turned in yet.	No hay señal. Lo que escribiste está guardado en esta computadora. Todavía no está entregado.
+No signal, and this browser can't keep your words. Copy them before you close the page.	No hay señal y este navegador no puede guardar lo que escribiste. Cópialo antes de cerrar la página.
+No signal, and this browser can't keep your work. Copy it, then try again later.	No hay señal y este navegador no puede guardar tu trabajo. Cópialo e intenta de nuevo más tarde.
+Group work is turned in with a signal, so nobody writes over anybody. Try again when you have one.	El trabajo en grupo se entrega con señal, para que nadie borre lo que escribió otra persona. Intenta de nuevo cuando la tengas.
+Group work is turned in with a signal, so nobody writes over anybody. Your words are still here.	El trabajo en grupo se entrega con señal, para que nadie borre lo que escribió otra persona. Lo que escribiste sigue aquí.
+It was kept on this computer {d}. Your group may have changed the work since. Copy what you still need into it.	Se guardó en esta computadora el {d}. Puede que tu grupo haya cambiado el trabajo desde entonces. Copia ahí lo que todavía necesites.
+It was kept on this computer {d}. It is not turned in, and your teacher can't see it.	Se guardó en esta computadora el {d}. No está entregado y tu maestro no puede verlo.
+You pressed Turn it in {d}, and there was no signal. It goes in by itself when there is one, while this page is open or the next time you open it here. The time you pressed goes with it.	Presionaste Entregar el {d} y no había señal. Se entrega solo cuando haya señal, mientras esta página esté abierta o la próxima vez que la abras aquí. La hora en que lo presionaste va con tu trabajo.
+Pressed {d}. It goes in when there is a signal.	Presionaste Entregar el {d}. Se entrega cuando haya señal.
+Written {d}. You have not pressed Turn it in.	Escrito el {d}. No has presionado Entregar.
+{x}: turned in. Receipt {x2}	{x}: entregado. Recibo {x2}
+{x}: turned in, late. Receipt {x2}	{x}: entregado tarde. Recibo {x2}
+Pressed {d}, as said by the browser. It waited for a signal.	Se presionó Entregar el {d}, según el navegador. Esperó a que hubiera señal.
+Pressed {d}, as said by the phone. It waited for a signal.	Se presionó Entregar el {d}, según el teléfono. Esperó a que hubiera señal.
+It was not taken.	No se recibió.
+Work here is not turned in	Hay trabajo aquí sin entregar
+{x} kept only on this computer. Signing out deletes {x2}.	{t} solo en esta computadora. Al cerrar sesión, se borra lo guardado aquí.
+One piece of work is	Un trabajo está guardado
+{n} pieces of work are	{n} trabajos están guardados
+Stay signed in	Seguir con la sesión abierta
+Sign out and delete	Cerrar sesión y borrar
+This was sent without its mark. Update the app, then send it again.	Esto se envió sin su marca. Actualiza la app y envíalo otra vez.
+That mark was used for something else. Send it again as new.	Esa marca ya se usó para otra cosa. Envíalo otra vez como nuevo.
+A quiz needs a signal from start to end.	Un cuestionario necesita señal de principio a fin.
+A quiz can't be taken without a signal. Its clock and its questions stay with your school.	Un cuestionario no se puede hacer sin señal. Su reloj y sus preguntas se quedan en tu escuela.
+This assignment isn't open to you any more.	Este trabajo ya no está abierto para ti.
+This was already turned in from somewhere else, {d}. Nothing was changed.	Esto ya se entregó desde otro lugar el {d}. No se cambió nada.
+Your teacher closed this assignment before your work reached the school.	Tu maestro cerró este trabajo antes de que el tuyo llegara a la escuela.
+Your teacher graded this before your work reached the school.	Tu maestro calificó esto antes de que tu trabajo llegara a la escuela.
+You changed this work somewhere else after you wrote it here. Look at both, then choose which one to turn in.	Cambiaste este trabajo en otro lugar después de escribirlo aquí. Mira los dos y elige cuál entregar.
+Your work reached the school after it was due, and this assignment doesn't take late work. Ask your teacher for more time, then send it again from here.	Tu trabajo llegó a la escuela después de la fecha de entrega, y este trabajo no se acepta tarde. Pídele más tiempo a tu maestro y envíalo otra vez desde aquí.
+Your district has turned off keeping class work on the phone.	El distrito apagó la opción de guardar trabajos de la clase en el teléfono.
+Kept on this phone. Not turned in yet.	Guardado en este teléfono. Todavía no está entregado.
+{x} is only on this phone. Signing out deletes it.	Solo en este teléfono: {t}. Al cerrar sesión, se borra.
+{x} are only on this phone. Signing out deletes them.	Solo en este teléfono: {t}. Al cerrar sesión, se borra.
+{n} piece of work	{n} trabajo
+{n} pieces of work	{n} trabajos
+{n} piece[s] of work and {n2} grade[s] or comment[s]	{n} trabajo[s], y calificaciones o comentarios ({n2})
+{n} grade[s] or comment[s]	{n} [calificación o comentario|calificaciones o comentarios]
+# Group work
+Group work	Trabajo en grupo
+Group {n}	Grupo {n}
+This is group work, and you aren't in a group yet. You can start on your own, or ask your teacher.	Este es un trabajo en grupo y todavía no estás en un grupo. Puedes empezar por tu cuenta o preguntarle a tu maestro.
+Nobody else is in your group yet.	Todavía no hay nadie más en tu grupo.
+You and {x} share this work. Any of you can add to it and turn it in.	Tú y {x} comparten este trabajo. Cualquiera de ustedes puede agregar algo y entregarlo.
+Turned in by	Lo entregó
+Turned in by you.	Lo entregaste tú.
+Turned in by {x}.	Lo entregó {x}.
+Turned in by someone in the group.	Lo entregó alguien del grupo.
+someone in the group	alguien del grupo
+Last changed by you.	El último cambio lo hiciste tú.
+Last changed by {x}.	El último cambio lo hizo {x}.
+Added by you	Lo agregaste tú
+Added by {x}	Lo agregó {x}
+See if anyone changed it	Ver si alguien lo cambió
+Turn it in for the group	Entregarlo para el grupo
+for the group	para el grupo
+Done in a group with {x}	Hecho en un grupo con {t}
+Done in a group with no one else yet	Trabajo en grupo, todavía sin nadie más
+1 other student	1 estudiante más
+{n} other student[s]	{n} estudiante[s] más
+You, somewhere else, turned this in while you were writing.	Entregaste esto desde otro lugar mientras escribías.
+You, somewhere else, changed this while you were writing.	Cambiaste esto desde otro lugar mientras escribías.
+{x} turned this in while you were writing.	{x} entregó esto mientras escribías.
+{x} changed this while you were writing.	{x} cambió esto mientras escribías.
+It is turned in for the group. You can take it back until it is graded.	Ya está entregado para el grupo. Lo puedes retirar hasta que lo califiquen.
+The group's work is above now. Your words weren't saved. Copy in what you still want.	El trabajo del grupo está ahora arriba. Lo que escribiste no se guardó. Copia lo que todavía quieras incluir.
+What you had written	Lo que habías escrito
+See what was turned in	Ver lo que se entregó
+Your own draft from before you joined this group	Tu propio borrador de antes de entrar a este grupo
+Your own draft from before you joined this group, {d}	Tu propio borrador de antes de entrar a este grupo, del {d}
+Only you and your teacher see this. Add what you want to the group's work yourself.	Solo tú y tu maestro ven esto. Agrega tú lo que quieras al trabajo del grupo.
+# Something to read in a quiz, and what is missing
+Something to read first	Algo para leer primero
+Read this first. The questions after it are about it.	Lee esto primero. Las preguntas que siguen tratan de esto.
+piece of work is	trabajo
+pieces of work are	trabajos
+{n} piece of work is missing	Falta entregar {n} trabajo
+{n} pieces of work are missing	Faltan {n} trabajos por entregar
+{x}'s classes. Open one to see the work. {n} piece of work is missing.	Las clases de {x}. Abra una para ver los trabajos. Falta entregar {n} trabajo.
+{x}'s classes. Open one to see the work. {n} pieces of work are missing.	Las clases de {x}. Abra una para ver los trabajos. Faltan {n} trabajos por entregar.
+# The last day a student opened a class. Students and families both read it
+The school keeps the last day a student opened each class here.	La escuela guarda el último día en que un estudiante abrió cada clase aquí.
+The school keeps the last day a student opened this class here.	La escuela guarda el último día en que un estudiante abrió esta clase aquí.
+The school keeps the last day a student opened this class here, now {d}.	La escuela guarda el último día en que un estudiante abrió esta clase aquí, que por ahora es el {d}.
+It never keeps what was opened or for how long. Teachers and campus leaders can see the day. It is deleted when the term ends.	Nunca guarda qué se abrió ni por cuánto tiempo. Los maestros y los directores de la escuela pueden ver el día. Se borra cuando termina el período.
+# Class notices. Students, families and teachers read the same lines here, so they speak to nobody in particular
+Class notices	Avisos de clases
+What is new in your classes, and what we tell you about.	Lo nuevo en tus clases y lo que te avisamos.
+What is new with your children's work, and what we tell you about.	Lo nuevo en los trabajos de sus hijos y lo que le avisamos.
+Your district has turned these notices off.	El distrito apagó estos avisos.
+Change what we tell you	Cambiar los avisos
+However much happens, you get one notice at a time.	Aunque pasen muchas cosas, llega un solo aviso a la vez.
+What we tell you	Avisos elegidos
+Lately	Hace poco
+Nothing.	Nada.
+Work sent back to fix	Trabajo devuelto para corregir
+Your teacher asks you to change something and turn it in again.	Tu maestro te pide cambiar algo y entregarlo otra vez.
+Due tomorrow	Para mañana
+Work you have not turned in, the afternoon before.	Lo que no has entregado, la tarde anterior.
+New work	Trabajo nuevo
+A teacher gives you something new to do.	Un maestro te da algo nuevo que hacer.
+A grade you can see.	Una calificación que ya puedes ver.
+Something was due and not turned in.	Había algo que entregar y no se entregó.
+A grade is in	Hay una calificación
+A teacher graded something and you can see it.	Un maestro calificó algo y usted ya lo puede ver.
+Sent back to fix: {n}	Devueltos para corregir: {n}
+Due tomorrow: {n}	Para mañana: {n}
+New to do: {n}	Trabajos nuevos: {n}
+Graded: {n}	Calificados: {n}
+Missing work: {n}	Trabajos sin entregar: {n}
+New grades: {n}	Calificaciones nuevas: {n}
+Soon after it happens	Poco después de que pase
+Once a day, in the afternoon	Una vez al día, por la tarde
+Once a week, on Friday	Una vez a la semana, el viernes
+Don't tell me	No avisarme
+By email	Por correo electrónico
+One short email. It says only that there is something new.	Un correo corto. Solo dice que hay algo nuevo.
+On your phone or this browser	En el teléfono o en este navegador
+After you turn notices on there. The phone looks for news now and then, so it can come late.	Después de activar los avisos ahí. El teléfono busca novedades de vez en cuando, así que el aviso puede llegar tarde.
+Quiet hours	Horas de silencio
+Nothing is sent then. What happens waits until they end.	No se envía nada en esas horas. Lo que pase espera hasta que terminen.
+Quiet hours start	Empiezan las horas de silencio
+Quiet hours end	Terminan las horas de silencio
+{c} PM to {c2} AM	de {c} p. m. a {c2} a. m.
+{c} PM to {c2} PM	de {c} p. m. a {c2} p. m.
+{c} AM to {c2} AM	de {c} a. m. a {c2} a. m.
+{c} AM to {c2} PM	de {c} a. m. a {c2} p. m.
+An email or a notice on a phone never names a student, a grade or an amount.	Un correo o un aviso en un teléfono nunca nombra a un estudiante, una calificación ni una cantidad.
+Sign in to choose.	Hay que iniciar sesión para elegir.
+You are not signed in.	No hay una sesión iniciada.
+Choose one of the ways for "{x}".	Hay que elegir una de las opciones para "{t}".
+Choose the quiet hours from the lists.	Hay que elegir las horas de silencio en las listas.
+Choose when quiet hours start and when they end, or neither.	Hay que elegir cuándo empiezan y cuándo terminan las horas de silencio, o ninguna de las dos.
+Leave some time open between 4 PM and midnight, or nothing would reach you.	Hay que dejar un rato libre entre las 4 p. m. y la medianoche, o no llegaría ningún aviso.
+This browser	Este navegador
+Not connected in this demo.	No está conectado en esta demostración.
+On an iPhone, turn notices on in the K12 Stack app.	En un iPhone, los avisos se activan en la app K12 Stack.
+This browser can't show notices.	Este navegador no puede mostrar avisos.
+Your district has not connected browser notices yet.	El distrito todavía no ha conectado los avisos del navegador.
+Notices are blocked for this page in your browser's settings.	Los avisos de esta página están bloqueados en la configuración del navegador.
+This browser tells you when there is something new. It never says what.	Este navegador avisa cuando hay algo nuevo. Nunca dice qué es.
+This browser can tell you when there is something new. It never says what. Don't turn it on where other people use the computer.	Este navegador puede avisar cuando hay algo nuevo. Nunca dice qué es. No conviene activarlo donde otras personas usan la computadora.
+Turn it off here	Apagarlo aquí
+Tell me in this browser	Avisarme en este navegador
+Turned off here.	Apagado aquí.
+This browser will tell you.	Este navegador avisará.
+It could not be turned on.	No se pudo activar.
+This browser's notification service is not one K12 Stack sends to.	K12 Stack no envía avisos por el servicio de este navegador.
+The browser did not give a complete subscription. Try again.	El navegador no dio todos los datos para los avisos. Se puede intentar de nuevo.
+Ten devices are already turned on. Turn one off first.	Ya hay diez aparatos activados. Primero hay que apagar uno.
 `;

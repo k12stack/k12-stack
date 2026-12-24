@@ -312,7 +312,7 @@ end $$;
 select _register_provider('screen', 'learning.easy_for_everyone', 'learning', 'learning_easy_for_everyone_screen(jsonb)', 'learning/Easy for everyone');
 insert into app_menu_screens (stack, screen, needs) values
   ('learning', 'Easy for everyone', array['cap:learning.class.teach', 'cap:learning.campus.view', 'cap:learning.content.manage']::text[]);
-select _register_app_screen('learning', 'Easy for everyone', 'Teaching and Learning', 'Easy for everyone', 'accessibility', '_app_menu_may(text,text)', 19);
+select _register_app_screen('learning', 'Easy for everyone', 'Teaching and Learning', 'Easy for everyone', 'accessibility', '_app_menu_may(text,text)', 17);
 
 -- ===========================================================================
 -- 4. Reading aloud
