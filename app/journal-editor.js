@@ -8,11 +8,16 @@ const today = () => new Date().toLocaleDateString('en-CA');
 const num = x => { const t = String(x ?? '').replace(/[$,\s]/g, ''), neg = /^\(.*\)$/.test(t), n = +t.replace(/[()]/g, ''); return Number.isFinite(n) ? (neg ? -n : n) : NaN; };
 const cents = n => Math.round((+n || 0) * 100) / 100;
 
-/** Rows copied from a spreadsheet: account, debit, credit, memo; or account, amount, memo, where a minus is a credit. */
+// One line of a pasted CSV: a comma inside quotes is part of the cell, as in "1,250.00"
+const csvCells = l => { const out = ['']; let q = false; for (let i = 0; i < l.length; i++) { const c = l[i]; if (q && c === '"' && l[i + 1] === '"') { out[out.length - 1] += c; i++; } else if (c === '"') q = !q; else if (c === ',' && !q) out.push(''); else out[out.length - 1] += c; } return out; };
+/** Rows copied from a spreadsheet: account, debit, credit, memo; or account, amount, memo, where a minus is a credit.
+ * Which of the two is decided once for the whole paste, from its heading or its numbers, never line by line. */
 export function parsePaste(t) {
-  const rows = String(t).replace(/\r/g, '').split('\n').filter(l => l.trim()).map(l => (l.includes('\t') ? l.split('\t') : l.split(',')).map(c => c.trim().replace(/^"|"$/g, '')));
-  if (rows.length && !rows[0].slice(1).some(c => /\d/.test(c))) rows.shift();   // a heading row
-  return rows.map(c => { const a = num(c[1]), b = num(c[2]), two = c.length > 2 && (c[2] === '' || !Number.isNaN(b)) && (c[1] === '' || !Number.isNaN(a));
+  const rows = String(t).replace(/\r/g, '').split('\n').filter(l => l.trim()).map(l => (l.includes('\t') ? l.split('\t').map(c => c.replace(/^"([\s\S]*)"$/, '$1').replace(/""/g, '"')) : csvCells(l)).map(c => c.trim()));
+  const top = rows.length && !rows[0].slice(1).some(c => /\d/.test(c)) ? rows.shift() : [];   // a heading row
+  const val = c => c == null || c === '' ? 0 : num(c), third = rows.filter(c => (c[2] || '') !== '');
+  const two = top.some(h => /credit/i.test(h)) || !(top.some(h => /amount/i.test(h)) || rows.some(c => val(c[1]) < 0) || third.some(c => Number.isNaN(val(c[2])) || (val(c[1]) && val(c[2]))));
+  return rows.map(c => { const a = val(c[1]), b = val(c[2]);
     return two ? { account: c[0], debit: a || '', credit: b || '', memo: c[3] || '' } : { account: c[0], debit: a > 0 ? a : '', credit: a < 0 ? -a : '', memo: c[2] || '' }; });
 }
 

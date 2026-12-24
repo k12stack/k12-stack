@@ -32,7 +32,7 @@ export const hours = r => { const a = rangeStart(r), b = rangeEnd(r); return a &
 
 // The stacks this district runs, set once somebody is signed in (app.js). A screen never says work went to one that is off,
 // and offers a form that needs one only when it is there. Before anyone is known, everything counts as on.
-export const district = { apps: null };
+export const district = { apps: null, who: null };   // who: the person signed in, so what was read for one is never kept for the next
 export const stackOn = id => !district.apps || district.apps.includes(id);
 
 // ---------- data ----------
