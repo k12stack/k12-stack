@@ -37,6 +37,7 @@ begin
     ('public_request_page(p_district text)'),
     ('public_request_status(p_district text, p_tracking text, p_code text)'),
     ('public_request_submit(p_district text, p_fields jsonb)'),
+    ('public_sign_in_ways(p_district text)'),
     ('public_signature_consent(p_token text)'),
     ('public_signature_decline(p_token text, p_reason text)'),
     ('public_signature_file(p_token text)'),
@@ -45,7 +46,6 @@ begin
     ('public_signature_send_code(p_token text)'),
     ('public_signature_submit(p_token text, p_values jsonb)'),
     ('public_signature_verify(p_district text, p_sha256 text)'),
-    ('public_sign_in_ways(p_district text)'),
     ('public_submit_reference(p_token uuid, p_responses jsonb, p_decline boolean)');
   select string_agg(sig, ', ') into added from (
     select p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')' as sig
@@ -1364,6 +1364,7 @@ begin
     ('public_request_page(p_district text)'),
     ('public_request_status(p_district text, p_tracking text, p_code text)'),
     ('public_request_submit(p_district text, p_fields jsonb)'),
+    ('public_sign_in_ways(p_district text)'),
     ('public_signature_consent(p_token text)'),
     ('public_signature_decline(p_token text, p_reason text)'),
     ('public_signature_file(p_token text)'),
@@ -1372,7 +1373,6 @@ begin
     ('public_signature_send_code(p_token text)'),
     ('public_signature_submit(p_token text, p_values jsonb)'),
     ('public_signature_verify(p_district text, p_sha256 text)'),
-    ('public_sign_in_ways(p_district text)'),
     ('public_submit_reference(p_token uuid, p_responses jsonb, p_decline boolean)'),
     ('publish(p_name text, p_payload jsonb, p_caused_by bigint)'),
     ('publish_agenda(p_meeting uuid, p_note text)'),

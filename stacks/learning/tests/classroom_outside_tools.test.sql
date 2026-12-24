@@ -250,6 +250,15 @@ select lti_store_token(:'copyc', pg_temp.sha(:'ORG' || '.copy'), '{ags_score}');
 select t_ok(not t_allowed(lti_post_score(:'ORG' || '.copy', :'ORG' || '.' || :'cl', pg_temp.sub_of(:'copy', :'AVA'), 0, 10, 'Completed', 'FullyGraded', now())), 'and is refused if it tries');
 reset role; select set_config('k12.org', :'ORG', false);
 
+-- ===== A class that was put away, and a test that belongs to a tool =====
+select lti_store_token(:'copyc', pg_temp.sha(:'ORG' || '.late'), '{ags_score,nrps}');
+select t_ok((select ok from _lti_token(:'ORG' || '.late', :'ORG' || '.' || :'cl', 'ags_score')), 'A tool reaches its class');
+select set_config('k12.org', :'ORG', false); update classes set status = 'archived' where id = :'cls';
+select t_ok(not (select ok from _lti_token(:'ORG' || '.late', :'ORG' || '.' || :'cl', 'ags_score')), 'and not once the class is put away');
+select set_config('k12.org', :'ORG', false); update classes set status = 'active' where id = :'cls';
+select t_ok((select _picture_no(a) from assignments a where id = :'qz') = 'Opens in an outside tool', 'A test in a locked browser isn''t in a young child''s pictures either');
+select t_ok((select prosrc from pg_proc where proname = 'lti_post_score') ~ 'pg_advisory_xact_lock', 'Two scores for one student at once wait for each other');
+
 -- ===== Off again =====
 set role authenticated; select who(:'ARCH'); select set_lms_connection('lti', false, '{}'), set_lms_connection('live_class', false, '{}'), set_lms_connection('class_video', false, '{}');
 select who(:'SA');

@@ -131,6 +131,8 @@ begin
   select * into i from class_copy_items where id = p_item; select * into c from class_copies where id = i.copy; select * into a from assignments where id = c.assignment;
   if i.id is null or c.removed_at is not null or not _assigned(a, p_student) or not _visible(a) then return 'none'; end if;
   g := _group_of(a.id, p_student);
+  -- The groups are gone: who had their file open still reads it, and someone moved out of it before stays out
+  if i.student is null and i.grp is null then return case when exists (select 1 from class_copy_shares z where z.item = i.id and z.student = p_student and z.access <> 'none') then 'view' else 'none' end; end if;
   if i.student is null and g is distinct from i.grp then return 'none'; end if;
   if i.student is not null and i.student <> p_student then return 'none'; end if;
   select * into s from submissions where assignment = a.id and student = p_student;
@@ -469,7 +471,11 @@ begin
     if p_why is null then update class_copies set folder = coalesce(folder, p_result ->> 'folder'), drive = coalesce(drive, p_result ->> 'drive'), folder_url = coalesce(folder_url, p_result ->> 'url'), claimed_until = null, tries = 0, why = null where id = p_id and p_result ->> 'folder' is not null;
     else update class_copies set claimed_until = null, why = p_why, tries = case when p_why = 'sign_in' then tries when p_again then tries + 1 else 8 end, next_try = now() + make_interval(mins => least(power(2, tries)::int, 240)) where id = p_id; end if;
   elsif p_do = 'copy' then
-    if p_why is not null then update class_copy_items set claimed_until = null, why = p_why, monitor_enc = null, state = case when state = 'made' then state else 'waiting' end, tries = case when p_why = 'sign_in' then tries when p_again then tries + 1 else 8 end, next_try = now() + make_interval(mins => least(power(2, tries)::int, 240)) where id = p_id;
+    if p_why = 'gone' and exists (select 1 from class_copy_items where id = p_id and state <> 'made' and tries = 0) then
+      -- Either the teacher's file or the folder was deleted. The folder is looked for, or made, once more; if it is the file, the next try says so.
+      update class_copy_items set claimed_until = null, why = p_why, monitor_enc = null, state = 'waiting', tries = 1, next_try = now() where id = p_id;
+      update class_copies set folder = null, folder_url = null, drive = null, claimed_until = null, tries = 0, next_try = now() where id = (select copy from class_copy_items where id = p_id);
+    elsif p_why is not null then update class_copy_items set claimed_until = null, why = p_why, monitor_enc = null, state = case when state = 'made' then state else 'waiting' end, tries = case when p_why = 'sign_in' then tries when p_again then tries + 1 else 8 end, next_try = now() + make_interval(mins => least(power(2, tries)::int, 240)) where id = p_id;
     elsif p_result ->> 'monitor_enc' is not null then update class_copy_items set claimed_until = null, state = 'copying', monitor_enc = p_result ->> 'monitor_enc', next_try = now() + interval '5 seconds' where id = p_id and state <> 'made';
     elsif coalesce(p_result ->> 'url', '') ~* '^https://' and _cloud_host_ok((select provider from class_copies c join class_copy_items i on i.copy = c.id where i.id = p_id), p_result ->> 'url') and p_result ->> 'file' is not null then
       update class_copy_items set state = 'made', file = p_result ->> 'file', url = p_result ->> 'url', monitor_enc = null, claimed_until = null, tries = 0, why = null, made_at = now() where id = p_id and state <> 'made';
@@ -547,6 +553,7 @@ revoke all on function class_copies_client(uuid, text), copy_pick_put(uuid, uuid
   class_copies_due(uuid), connection_revoked(uuid, uuid, boolean) from public, anon, authenticated;
 grant execute on function class_copies_client(uuid, text), copy_pick_put(uuid, uuid, text, uuid, text, text, text, text, timestamptz), copy_pick_take(uuid, uuid, text), class_copies_claim(uuid, uuid, int), class_copies_done(uuid, text, uuid, jsonb, text, boolean),
   class_copies_due(uuid), connection_revoked(uuid, uuid, boolean) to service_role;
+grant select (id, status, kind) on organizations to service_role;     -- it lists the districts, then works inside one at a time (0331)
 do $$ begin
   if exists (select 1 from pg_namespace where nspname = 'cron') then
     perform cron.schedule('class-copies', '*/5 * * * *', $c$

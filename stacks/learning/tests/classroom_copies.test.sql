@@ -189,6 +189,31 @@ select set_assignment_groups(:'w5', jsonb_build_array(jsonb_build_object('name',
 select t_ok((pg_temp.st(:'w5') -> 'copies' ->> 'made')::int = 5 and (pg_temp.st(:'w5') -> 'copies' ->> 'left')::int = 0, 'Groups made afterwards get one of their own');
 select t_ok(pg_temp.look(format('select count(*) from class_copy_shares x join class_copy_items i on i.id = x.item join class_copies c on c.id = i.copy where c.assignment = %L and i.student = x.student and x.access = ''view''', :'w5')) = '2', 'and what each had started alone stays theirs to read');
 
+-- Someone who left the group stays out of its file when the groups are gone; who was in it still reads it
+select save_assignment(:'cls', 'Loose groups', 'x', 'Daily work', 20, null, current_date + 5, '{}', true) ->> 'id' as w8 \gset
+select set_assignment_groups(:'w8', jsonb_build_array(jsonb_build_object('name', 'Crew', 'students', jsonb_build_array(:'AVA', :'BO'))));
+select class_copies_start(:'w8', 'google_files', :'pick') is not null as x \gset
+select pg_temp.work(:'w8') > 0 as x \gset
+select pg_temp.look(format('select i.id from class_copy_items i join class_copies c on c.id = i.copy where c.assignment = %L and i.grp is not null', :'w8')) as shared \gset
+select assignment_groups_of(:'w8') -> 'groups' -> 0 ->> 'id' as crew \gset
+select set_assignment_groups(:'w8', jsonb_build_array(jsonb_build_object('id', :'crew', 'name', 'Crew', 'students', jsonb_build_array(:'AVA')))); select pg_temp.work(:'w8');
+select t_ok(pg_temp.look(format('select access from class_copy_shares where item = %L and student = %L', :'shared', :'BO')) = 'none', 'Bo is out of the group''s file');
+select t_ok(t_allowed(set_assignment_groups(:'w8', null)), 'Then there are no groups'); select pg_temp.work(:'w8');
+select t_ok(pg_temp.look(format('select access from class_copy_shares where item = %L and student = %L', :'shared', :'BO')) = 'none' and pg_temp.look(format('select access from class_copy_shares where item = %L and student = %L', :'shared', :'AVA')) = 'view', 'Bo is still out of it, and Ava reads what she wrote there');
+
+-- The folder was deleted in the teacher's drive: it is made again once, and a file that is gone is said after that
+select save_assignment(:'cls', 'Lost folder', 'x', 'Daily work', 20, null, current_date + 5, '{}', true) ->> 'id' as w9 \gset
+select class_copies_start(:'w9', 'google_files', :'pick') is not null as x \gset
+select pg_temp.srv('claim', pg_temp.copy_of(:'w9')) -> 'jobs' -> 0 ->> 'id' as fj \gset
+select pg_temp.done('folder', :'fj', '{"folder":"old","url":"https://drive.google.com/drive/folders/old"}');
+select pg_temp.srv('claim', pg_temp.copy_of(:'w9'), '1') -> 'jobs' -> 0 ->> 'id' as cj \gset
+select pg_temp.done('copy', :'cj', '{}', 'gone', false);
+select pg_temp.srv('claim', pg_temp.copy_of(:'w9'), '1') -> 'jobs' -> 0 as again \gset
+select t_ok(:'again'::jsonb ->> 'do' = 'folder', 'A deleted folder is looked for, or made, again');
+select pg_temp.done('folder', :'fj', '{"folder":"new","url":"https://drive.google.com/drive/folders/new"}');
+select pg_temp.done('copy', :'cj', '{}', 'gone', false);
+select t_ok(pg_temp.look(format('select tries::text from class_copy_items where id = %L', :'cj')) = '8' and pg_temp.look(format('select folder from class_copies where assignment = %L', :'w9')) = 'new', 'and when it is the file that is gone, it stops and says so');
+
 -- ===== Work that isn't open yet =====
 select save_assignment(:'cls', 'Still a draft', null, 'Daily work', 20, null, current_date + 5, '{}', true) ->> 'id' as w6 \gset
 select pg_temp.sql(format('update assignments set status = ''draft'' where id = %L', :'w6'));
@@ -228,6 +253,8 @@ insert into staff_departures (person, last_day, ends_at, reason, recorded_by) va
 select _finish_departure(:'dep');
 select t_ok(not exists (select 1 from connection_tokens where person = :'TCH') and not exists (select 1 from copy_picks) and exists (select 1 from connection_revocations where token_enc = 'r5'), 'When the teacher leaves, the sign-in goes too');
 select t_ok(array['copy_picks', 'connection_revocations', 'connection_tokens'] <@ _backup_excluded(), 'and no sign-in is ever in a district''s backup');
+-- The server function lists the districts itself, with only what it is granted
+set role service_role; select t_ok((select count(*) from organizations where kind = 'district' and status = 'Active') >= 1, 'The server function can list the districts'); reset role; select set_config('k12.org', :'ORG', false);
 -- The demo is never connected
 update organizations set kind = 'demo' where id = :'ORG';
 select t_ok(_copies_closed('google_files') = 'Not connected in this demo.' and _copies_closed('microsoft_files') = 'Not connected in this demo.', 'The demo says "Not connected in this demo", whatever its settings');

@@ -20,7 +20,8 @@ async function world(over = {}) {
   const ours = await pair('ours'), next = await pair('next'), theirs = await pair('theirs'), w = { ours, theirs, calls: [], fetched: 0, served: { keys: [publicJwk(theirs)] }, used: new Set(), jtis: new Set() };
   const db = {
     lti_launch_claims: a => a.p_login_hint === LAUNCH && a.p_message_hint === 'hint' && a.p_client_id === CLIENT && a.p_redirect_uri === 'https://tool.example/launch' && !w.used.has(LAUNCH) && w.used.add(LAUNCH)
-      ? { allowed: true, redirect_uri: a.p_redirect_uri, may_name: false, claims: { aud: CLIENT, sub: 'code', nonce: a.p_nonce, [NS + 'context']: { id: 'c', label: 'R3', title: 'Reading, Ms. Garcia' }, [NS + 'resource_link']: { id: 'l', title: 'Fluency for Maria Lopez' } } } : { allowed: false, reason: 'login_required' },
+      ? { allowed: true, redirect_uri: a.p_redirect_uri, may_name: false, claims: { aud: CLIENT, sub: 'code', nonce: a.p_nonce, [NS + 'context']: { id: 'c', label: 'R3', title: 'Plan for Xochitl Quintanilla, Ms. Garcia' }, [NS + 'resource_link']: { id: 'l', title: 'Fluency for Maria Lopez' } } } : { allowed: false, reason: 'login_required' },
+    ai_names_in_text: a => (/xochitl quintanilla/i.test(a.p_text) && a.p_org === ORG ? ['xochitl quintanilla'] : []),
     lti_note_key: a => { w.key = a; return null; },
     lti_tool_for_client: a => ({ allowed: a.p_client_id === CLIENT, jwks_url: 'https://tool.example/jwks' }),
     lti_take_assertion: a => ({ allowed: !w.jtis.has(a.p_jti) && !!w.jtis.add(a.p_jti) }),
@@ -33,7 +34,7 @@ async function world(over = {}) {
   w.go = platform({ issuer: ISS, app: 'https://app.k12.example/', secrets: () => ({ current: JSON.stringify(ours), next: JSON.stringify(next) }),
     rpc: async (name, args) => { w.calls.push([name, args]); if (!db[name]) throw new Error('no ' + name); return db[name](args); },
     get: async url => { checkOutbound(url, {}, { purpose: 'credentials' }); w.fetched++; return new Response(JSON.stringify(w.served)); },
-    screen: t => screen({ destination: 'external', value: t }).value });
+    screen: (t, names) => screen({ destination: 'external', value: t, names }).value });
   w.ask = (path, init) => w.go(new Request(ISS + path, init));
   w.assertion = (more = {}, key = theirs) => signJwt({ iss: CLIENT, sub: CLIENT, aud: ISS + '/token', iat: secs(), exp: secs() + 300, jti: crypto.randomUUID(), ...more }, key);
   w.token = async (assertion, scope = SCOPE.score) => w.ask('/token', form({ grant_type: 'client_credentials', client_assertion_type: 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer', client_assertion: await assertion, scope }));
@@ -52,7 +53,7 @@ test('a launch goes by way of K12 Stack\'s own page, signed, and the tool can ch
   assert.equal(t.action, 'https://tool.example/launch'); assert.equal(t.fields.state, 'st');
   const p = await verifyJwt(t.fields.id_token, { keys }, { iss: ISS, aud: CLIENT });
   assert.equal(p.nonce, 'n-1'); assert.equal(p.exp - p.iat, 300);
-  assert.doesNotMatch(JSON.stringify(p), /Garcia|Lopez/, 'a name inside a title stays here');
+  assert.doesNotMatch(JSON.stringify(p), /Garcia|Lopez|Quintanilla/, 'a name inside a title stays here');
   assert.deepEqual([w.key.p_kid, w.key.p_made_on], ['ours', '2026-01-01'], 'the district sees which key signed and how old it is');
   const again = await w.ask('/auth', form(AUTH));
   assert.equal(where(again).hash, '#expired', 'the same launch, played again, opens nothing');
@@ -120,7 +121,7 @@ test('scores, the column, results and the class list need the hour\'s key', asyn
 });
 
 test('a name in a title stays here when a tool asks for the column or the class list too', async () => {
-  const w = await world({ lti_line_item: () => ({ allowed: true, item: { id: 'i', label: 'Fluency for Ms. Lopez', scoreMaximum: 10 } }), lti_members: () => ({ allowed: true, context: { id: 'c', title: 'Reading, Ms. Garcia' }, members: [], next: null }) }), H = { Authorization: 'Bearer good' };
+  const w = await world({ lti_line_item: () => ({ allowed: true, item: { id: 'i', label: 'Fluency for Ms. Lopez', scoreMaximum: 10 } }), lti_members: () => ({ allowed: true, context: { id: 'c', title: 'Plan for Xochitl Quintanilla, Ms. Garcia' }, members: [], next: null }) }), H = { Authorization: 'Bearer good' };
   for (const path of [`/ags/${LINK}/lineitem`, `/ags/${LINK}/lineitems`, `/nrps/${LINK}/memberships`]) { const r = await w.ask(path, { headers: H }); assert.equal(r.status, 200); assert.doesNotMatch(await r.text(), /Garcia|Lopez/, path); }
 });
 

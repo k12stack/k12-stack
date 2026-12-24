@@ -211,3 +211,43 @@ reset role; update student_sign_in set on_ = false; update students set birth_da
 select pg_temp.token('google', 'oauth'); select t_ok(current_student_id() = :'AVA', 'Turned off, everything is as it was');
 select set_config('request.jwt.claims', '', false);
 reset role;
+
+-- ===== What the second look found =====
+select set_config('k12.org', :'ORG', false), set_config('request.jwt.claims', '', false), who(null);
+set role authenticated; select who(:'ARCH');
+select t_ok(t_allowed(save_student_system(true, 'Sample SIS', '1.1', 'https://sis.example/api', 'https://sis.example/token', true, 'link')), 'The link again');
+reset role; select student_system_keys_put(:'ORG', :'ARCH', 'sealed'); select set_config('k12.org', :'ORG', false);
+update roster_pulls set status = 'Set aside' where status in ('Asked', 'Reading');
+insert into roster_pulls (how) values ('asked');
+-- Bo comes with a number we don't have, and Terry with a new email
+select pg_temp.read_list(jsonb_build_array(pg_temp.kid('u1', 'S-1001', 'Ava', 'Sample'), pg_temp.kid('u2', '2002', 'Bo', 'Sample'), '{"sourcedId":"t1","role":"teacher","email":"terry.new@d.example"}'::jsonb), :'enr'::jsonb) as st \gset
+select set_config('k12.org', :'ORG', false);
+select t_ok(pg_temp.changes('place_ended') = 0 and pg_temp.changes('teacher_ended') = 0 and pg_temp.changes('held') >= 2 and pg_temp.changes('unmatched') = 0 and pg_temp.places(:'cls') = 2, 'A new number or email ends nobody''s place: a person is asked');
+set role authenticated; select who(:'CNI'); select t_ok(pg_temp.sees('pull:' || (pg_temp.pull()).id)::text ~ 'new number or email', 'and told why'); reset role; select set_config('k12.org', :'ORG', false);
+-- A class put away here stays away
+update classes set status = 'archived' where id = :'cls'; insert into roster_pulls (how) values ('asked');
+select pg_temp.read_list(:'users', :'enr') as st \gset
+select set_config('k12.org', :'ORG', false);
+select t_ok((select status from classes where id = :'cls') = 'archived' and pg_temp.changes('skipped') = 1, 'A class put away here isn''t opened again by the nightly list, which says it was left out');
+update classes set status = 'active' where id = :'cls';
+-- Averages that waited too long, or whose link was turned off, don't go
+insert into grade_sends (class, period, way, status, destination, sent_by, asked_at) values (:'cls', :'p2', 'link', 'Ready', 'Sample SIS', :'TCH', now() - interval '3 days') returning id as g8 \gset
+select set_config('k12.org', '', false); select student_links_due() is not null as x \gset
+select set_config('k12.org', :'ORG', false);
+select t_ok((select status = 'Not sent' and reason ~ 'for a day' from grade_sends where id = :'g8'), 'Averages three days old don''t go, and the job finds every district by itself');
+insert into grade_sends (class, period, way, status, destination, sent_by) values (:'cls', :'p2', 'link', 'Ready', 'Sample SIS', :'TCH') returning id as g9 \gset
+select set_config('k12.org', '', false); set role service_role; select t_ok(student_links_due()::text ~ :'g9', 'The server function, with only what it is granted, is given the new one'); reset role;
+select set_config('k12.org', :'ORG', false);
+update lms_connections set status = 'off' where kind = 'student_system'; select student_links_run_all() is not null as x \gset
+select set_config('k12.org', :'ORG', false);
+select t_ok((select status = 'Not sent' and reason ~ 'turned off' from grade_sends where id = :'g9'), 'Turned off, what was waiting doesn''t go later');
+update lms_connections set status = 'on' where kind = 'student_system';
+-- A legal hold on what a list changed is said, not an error
+insert into roster_pulls (how) values ('asked'); update settings set value = '0' where key = 'lms_roster_end_limit';
+select pg_temp.read_list(:'users', (select jsonb_agg(e) from jsonb_array_elements(:'enr'::jsonb) e where e ->> 'userSourcedId' <> 'u2')) as st \gset
+select set_config('k12.org', :'ORG', false);
+select (pg_temp.pull()).id as p9, (pg_temp.pull()).mark as m9 \gset
+insert into legal_holds (hold_no, matter_name, matter_type, responsible_contact, scope, reason) values (9901, 'Test matter', 'Litigation', '00000000-0000-0000-0000-000000000002', '{"tables":["roster_changes"]}', 'A test');
+set role authenticated; select who(:'CNI');
+select t_ok(:'st' = 'Stopped' and decide_class_lists(:'p9', true, :'m9') ->> 'reason' ~ 'legal hold H-9901', 'A hold stops the list with its reason');
+reset role;

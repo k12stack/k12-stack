@@ -417,7 +417,7 @@ begin
   if named then claims := claims || jsonb_strip_nulls(jsonb_build_object('name', who_name, 'given_name', who_given, 'family_name', who_family)); end if;
   if mailed and who_email is not null then claims := claims || jsonb_build_object('email', who_email); end if;
   perform write_audit('learning.lti.launch', 'Allowed', format('%s %s %s', t.name, x.role, coalesce(l.id, x.id)));
-  return jsonb_build_object('allowed', true, 'redirect_uri', p_redirect_uri, 'claims', claims, 'may_name', named or mailed);
+  return jsonb_build_object('allowed', true, 'redirect_uri', p_redirect_uri, 'claims', claims, 'may_name', named);
 end $$;
 
 -- The Edge Function says which key it signed with, so the office can see how old it is. Never the key itself.
@@ -546,7 +546,7 @@ begin
   if tk.token_sha256 is null or not (p_scope = any (tk.scopes)) then return; end if;
   select * into link from lti_links where id = split_part(p_link_ref, '.', 2)::uuid and lti_links.tool = tk.tool and status = 'active';
   select * into t from lti_tools where id = tk.tool;
-  if link.id is null or not (p_scope = any (t.scopes)) or _lti_closed(t, link.class) is not null then return; end if;
+  if link.id is null or not exists (select 1 from classes where id = link.class and status = 'active') or not (p_scope = any (t.scopes)) or _lti_closed(t, link.class) is not null then return; end if;
   ok := true; tool := tk.tool;
 end $$;
 
@@ -586,6 +586,7 @@ begin
   if p_score_given is not null and (p_score_maximum is null or not (p_score_maximum > 0 and p_score_maximum < 1e6) or not (p_score_given >= 0 and p_score_given < 1e6)) then
     return jsonb_build_object('allowed', false, 'reason', 'scoreGiven needs a positive scoreMaximum');
   end if;
+  perform pg_advisory_xact_lock(hashtextextended('lti score ' || l.id || st, 0));      -- two at once: one after the other, so one is waiting
   if exists (select 1 from lti_scores where link = l.id and student = st and tool_timestamp >= p_timestamp) then return jsonb_build_object('allowed', true, 'ignored', true); end if;
   update lti_scores set status = 'superseded' where link = l.id and student = st and status = 'pending';
   insert into lti_scores (link, student, score_given, score_maximum, activity_progress, grading_progress, comment, tool_timestamp)

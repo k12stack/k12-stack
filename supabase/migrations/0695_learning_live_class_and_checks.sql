@@ -269,6 +269,7 @@ end $$;
 create function _locked_in(p_assignment uuid) returns text language sql stable security definer set search_path = public as $$ select t.name from lti_links l join lti_tools t on t.id = l.tool where l.assignment = p_assignment and l.purpose = 'locked_test' and l.status = 'active' limit 1 $$;
 select pg_temp.swap('my_quiz(uuid)', $x$submitted_at is null) then null$x$ || E'\n', $x$submitted_at is null) then null
               when _locked_in(a.id) is not null then format('This test opens in %s.', _locked_in(a.id))$x$ || E'\n');
+select pg_temp.swap('_picture_no(assignments)', $x$  select case when$x$, $x$  select case when _locked_in(a.id) is not null then 'Opens in an outside tool' when$x$);
 select pg_temp.swap('start_quiz(uuid,text)', $x$  if a.status = 'closed' then return$x$, $x$  if _locked_in(a.id) is not null then return jsonb_build_object('allowed', false, 'reason', format('This test opens in %s.', _locked_in(a.id))); end if;
   if a.status = 'closed' then return$x$);
 

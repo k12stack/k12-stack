@@ -401,12 +401,12 @@ begin
   perform pg_advisory_xact_lock(hashtextextended('picture ' || coalesce(d.id::text, from_), 0));
   select count(distinct t.code), max(t.at) into wrong_, last_ from picture_tries t where t.kind = 'badge' and t.code is not null and t.at > now() - interval '1 hour'
      and (case when d.id is not null then t.device = d.id else t.device is null and t.who = from_ end);
-  if d.id is null and wrong_ >= 10 then return jsonb_build_object('allowed', false, 'stopped', true, 'reason', 'Too many badges were tried here. Ask your teacher.'); end if;
-  if wrong_ >= 5 and last_ > now() - interval '30 seconds' then return jsonb_build_object('allowed', false, 'wait', 30, 'reason', 'Wait a little, then try again.'); end if;
-
   if o = current_org() then select * into b from picture_badges where secret_hash = hash_; end if;
   why_ := case when b.id is null then 'No badge has that code' when b.stopped_at is not null then 'A badge that was replaced or stopped'
                when d.id is not null and d.class <> b.class then 'A badge for another class' end;
+  -- A whole school may come from one address, so a right badge is never shut out by somebody else's wrong ones there
+  if d.id is null and why_ is not null and wrong_ >= 10 then return jsonb_build_object('allowed', false, 'stopped', true, 'reason', 'Too many badges were tried here. Ask your teacher.'); end if;
+  if (d.id is not null or why_ is not null) and wrong_ >= 5 and last_ > now() - interval '30 seconds' then return jsonb_build_object('allowed', false, 'wait', 30, 'reason', 'Wait a little, then try again.'); end if;
   if why_ is not null then
     insert into picture_tries (kind, class, student, device, who, code, why) values ('badge', coalesce(d.class, b.class), b.student, d.id, from_, case when b.id is null then hash_ end, why_);
     perform write_audit('learning.picture.sign_in', 'Denied', concat_ws(', ', 'badge', why_, 'class ' || coalesce(d.class, b.class)));
@@ -607,12 +607,19 @@ end $$;
 -- ===========================================================================
 -- 6. A child's recording goes on its last day
 -- ===========================================================================
+-- Under a hold: the recording itself, or anything it was turned in with or marked on
+create function _picture_held(f learning_files) returns boolean language sql stable security definer set search_path = public as $$
+  select cardinality(_holds_on('learning_files', f.id::text, to_jsonb(f))) > 0
+    or exists (select 1 from submissions s where s.assignment = f.assignment and s.student = f.student and cardinality(_holds_on('submissions', s.id::text, to_jsonb(s))) > 0)
+    or exists (select 1 from submission_versions v where v.assignment = f.assignment and v.student = f.student and cardinality(_holds_on('submission_versions', v.id::text, to_jsonb(v))) > 0)
+    or exists (select 1 from work_comments w where w.file = f.id and cardinality(_holds_on('work_comments', w.id::text, to_jsonb(w))) > 0)
+    or exists (select 1 from work_marks w where w.file = f.id and cardinality(_holds_on('work_marks', w.id::text, to_jsonb(w))) > 0)
+$$;
 -- For the picture-files function: what is past its day in one district and not under a hold
 create function _picture_recordings_due(p_org uuid) returns jsonb language plpgsql security definer set search_path = public as $$
 begin
   perform set_config('k12.org', p_org::text, true);
-  return (select coalesce(jsonb_agg(jsonb_build_object('id', f.id, 'path', f.path)), '[]') from (select * from learning_files where child_voice and delete_after <= now() order by delete_after limit 200) f
-    where cardinality(_holds_on('learning_files', f.id::text, to_jsonb(f))) = 0);
+  return (select coalesce(jsonb_agg(jsonb_build_object('id', f.id, 'path', f.path)), '[]') from (select * from learning_files l where child_voice and delete_after <= now() and not _picture_held(l) order by delete_after limit 200) f);
 end $$;
 -- The sound is gone from the store: take the row away too, and say so on the work it was turned in with
 create function _picture_recording_gone(p_org uuid, p_file uuid) returns boolean language plpgsql security definer set search_path = public as $$
@@ -620,7 +627,7 @@ declare f learning_files; ref jsonb := jsonb_build_array(jsonb_build_object('id'
 begin
   perform set_config('k12.org', p_org::text, true);
   select * into f from learning_files where id = p_file and child_voice and delete_after <= now();
-  if f.id is null then return false; end if;
+  if f.id is null or _picture_held(f) then return false; end if;
   begin
     update work_comments set file = null, page = null, x = null, y = null where file = f.id;
     delete from work_marks where file = f.id;
@@ -644,8 +651,9 @@ begin
       perform net.http_post(url := 'https://agdgpcvfdscmdfodtlsn.supabase.co/functions/v1/picture-files/sweep', body := jsonb_build_object('org', current_org()), headers := public._kick_headers(), timeout_milliseconds := 5000);
     exception when others then null; end;
   end if;
-  foreach t in array array['delete from picture_sessions where ends_at < now() - interval ''30 days''', 'delete from picture_tries where at < now() - interval ''30 days''',
-                           'delete from picture_devices d where ends_at < now() - interval ''30 days'' and not exists (select 1 from picture_sessions s where s.device = d.id) and not exists (select 1 from picture_tries y where y.device = d.id)'] loop
+  foreach t in array array['delete from picture_sessions s where ends_at < now() - interval ''30 days'' and cardinality(_holds_on(''picture_sessions'', s.id::text, to_jsonb(s))) = 0',
+                           'delete from picture_tries y where at < now() - interval ''30 days'' and cardinality(_holds_on(''picture_tries'', y.id::text, to_jsonb(y))) = 0',
+                           'delete from picture_devices d where ends_at < now() - interval ''30 days'' and not exists (select 1 from picture_sessions s where s.device = d.id) and not exists (select 1 from picture_tries y where y.device = d.id) and cardinality(_holds_on(''picture_devices'', d.id::text, to_jsonb(d))) = 0'] loop
     begin execute t; exception when others then null; end;
   end loop;
   return n;

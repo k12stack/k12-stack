@@ -52,8 +52,8 @@ function read(data) { try { return Uint8Array.from(atob(data), c => c.charCodeAt
 const no = (status, error, more = {}) => ({ status, body: { allowed: false, reason: error, ...more } });
 const FAIL = 'That didn\'t work. Try again.';
 
-/** ask(name, args) calls the database as a visitor with no sign-in; asOurs(name, args) as this service; put(path, bytes, type) stores. */
-export async function add({ ask, asOurs, put }, b) {
+/** ask(name, args) calls the database as a visitor with no sign-in; asOurs(name, args) as this service; put(path, bytes, type) stores, remove(path) takes it away. */
+export async function add({ ask, asOurs, put, remove }, b) {
   if (typeof b?.session !== 'string' || !/^[0-9a-f]{96}$/.test(b.session) || !/^[0-9a-f-]{36}$/.test(b.item ?? '') || !Object.hasOwn(MOST, b.kind ?? '')) return no(400, FAIL);
   if (typeof b.data !== 'string' || b.data.length > MOST[b.kind] * 1.4) return no(413, 'That is too big. Try again.');
   let bytes = read(b.data); const ext = bytes && what(bytes);
@@ -69,6 +69,8 @@ export async function add({ ask, asOurs, put }, b) {
   const { error } = await put(place.data.path, bytes, TYPES[ext]);
   if (error && !/exists|duplicate/i.test(error.message ?? '')) return no(502, FAIL);
   const done = await asOurs('_picture_file_in', args);
+  // Refused now (the session ended, or it was turned in meanwhile): what was just stored goes too, since no row names it
+  if (!error && done.data && !(done.data.allowed && done.data.id)) await remove(place.data.path);
   return done.data?.allowed && done.data.id ? { status: 200, body: { allowed: true, id: done.data.id } } : done.data ? { status: 200, body: { ...done.data, allowed: false } } : no(502, FAIL);
 }
 

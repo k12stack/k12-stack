@@ -23,5 +23,5 @@ Deno.serve(platform({
   rpc: async (name: string, args: any) => { const { data, error } = await db.rpc(name, args); if (error) throw new Error(error.message); return data; },
   // Only a tool's published keys are ever fetched: no redirect, five seconds
   get: (url: string) => outboundFetch(url, { headers: { Accept: 'application/json' }, redirect: 'error', signal: AbortSignal.timeout(5000) }, { purpose: 'credentials' }),
-  screen: (title: string) => screen({ destination: 'external', value: title }).value,
+  screen: (title: string, names: string[]) => screen({ destination: 'external', value: title, names }).value,
 }));

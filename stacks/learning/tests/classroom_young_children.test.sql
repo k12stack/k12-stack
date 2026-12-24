@@ -191,7 +191,8 @@ select t_ok((public_picture_faces(:'d1') ->> 'over')::boolean and pg_temp.n(form
 select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.9"}', false);
 do $$ begin for i in 21..30 loop perform pg_temp.did('update picture_tries set at = at - interval ''31 seconds'''); perform public_picture_badge(pg_temp.guess(i)); end loop; end $$;
 select pg_temp.did('update picture_tries set at = at - interval ''31 seconds''');
-select t_ok((public_picture_badge((select v from kept where k = 'Bo')) ->> 'stopped')::boolean and pg_temp.n('select count(*) from picture_tries where who ~ ''203''') = 0, 'Ten from one place, and that place is shut out for the hour. No address is kept');
+select t_ok(t_allowed(public_picture_badge((select v from kept where k = 'Bo'))), 'A right badge still works there: a whole school may share one address');
+select t_ok((public_picture_badge(pg_temp.guess(31)) ->> 'stopped')::boolean and pg_temp.n('select count(*) from picture_tries where who ~ ''203''') = 0, 'Ten wrong ones from one place, and the next wrong one there is told to stop. No address is kept');
 select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.10"}', false);
 select t_ok(t_allowed(public_picture_badge((select v from kept where k = 'Bo'))), 'Another place is not');
 select t_ok(pg_temp.n('select count(*) from audit_log where action = ''learning.picture.sign_in'' and outcome = ''Denied''') >= 20 and pg_temp.n('select count(*) from audit_log where action = ''learning.picture.sign_in'' and outcome = ''Allowed''') >= 5, 'Every one of them is in the audit log');
@@ -276,6 +277,20 @@ select t_ok(jsonb_array_length(_picture_recordings_due(:'ORG')) = 1 and _picture
 insert into legal_holds (hold_no, matter_name, matter_type, responsible_contact, scope, reason) select 9901, 'Test matter', matter_type, '00000000-0000-0000-0000-000000000002', jsonb_build_object('records', jsonb_build_array('learning_files:' || :'v1')), 'A test' from (select 'Litigation' matter_type) x;
 select t_ok(_picture_recordings_due(:'ORG') = '[]' and not _picture_recording_gone(:'ORG', :'v1'), 'A legal hold keeps it stored, still closed');
 select set_config('k12.org', :'ORG', false);
+update legal_holds set scope = '{"tables":["submissions"]}' where hold_no = 9901;
+select t_ok(_picture_recordings_due(:'ORG') = '[]' and not _picture_recording_gone(:'ORG', :'v1') and (select files <> '[]' from submissions where assignment = :'w1' and student = :'BO'), 'and so does a hold on the work it was turned in with, which is left as it is');
+-- Two hundred held recordings don't stand in front of one that isn't
+insert into learning_files (assignment, class, student, path, name, ext, bytes, sha256, child_voice, voice, delete_after)
+  select f.assignment, f.class, :'AVA', f.path || n, f.name, f.ext, f.bytes, md5(n::text) || md5(n::text), true, f.voice, now() - interval '2 days' from learning_files f, generate_series(1, 205) n where f.id = :'v1';
+update legal_holds set scope = jsonb_build_object('records', (select jsonb_agg('learning_files:' || id) from learning_files where child_voice and student = :'AVA' and delete_after < now() - interval '1 day')) where hold_no = 9901;
+select t_ok(jsonb_array_length(_picture_recordings_due(:'ORG')) = 1, 'Two hundred held ones don''t keep the next child''s from going');
+-- One held row doesn't stop the clean-up of the others
+update picture_sessions set ends_at = now() - interval '40 days', ended_at = now() - interval '40 days' where id in (select id from picture_sessions order by id limit 2);
+select id as ps from picture_sessions where ends_at < now() - interval '30 days' order by id limit 1 \gset
+update legal_holds set scope = jsonb_build_object('records', jsonb_build_array('picture_sessions:' || :'ps')) where hold_no = 9901;
+select _picture_sweep() is not null as x \gset
+select t_ok((select count(*) from picture_sessions where ends_at < now() - interval '30 days') = 1 and exists (select 1 from picture_sessions where id = :'ps'), 'The held one stays and the other old one goes');
+update legal_holds set status = 'released' where hold_no = 9901; delete from learning_files where child_voice and student = :'AVA' and delete_after < now() - interval '1 day'; update legal_holds set status = 'active' where hold_no = 9901;
 update legal_holds set status = 'released' where hold_no = 9901;
 select t_ok(_picture_recording_gone(:'ORG', :'v1'), 'When the hold ends it goes');
 select set_config('k12.org', :'ORG', false);

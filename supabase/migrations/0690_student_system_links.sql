@@ -234,25 +234,35 @@ end $$;
 -- ===========================================================================
 -- 3. Reading a list
 -- ===========================================================================
--- Everything waiting for the server function, one district at a time, inside its own wall
-create function _links_waiting() returns table (org uuid, pull boolean, sends uuid[]) language plpgsql security definer set search_path = public as $$
-declare o uuid; h int; d date;
+-- What is waiting in one district for the server function, inside its own wall
+create function _links_waiting_in(p_org uuid) returns table (org uuid, pull boolean, sends uuid[]) language plpgsql security definer set search_path = public as $$
+declare h int; d date;
 begin
-  for o in select g.id from organizations g where g.status = 'Active' and g.kind = 'district' loop
-    perform set_config('k12.org', o::text, true);
-    continue when coalesce((_link()).status, 'off') <> 'on';
+    perform set_config('k12.org', p_org::text, true);
+    -- Averages change. What couldn't go within a day, or before the link was turned off, waits for the teacher to press Send again.
+    update grade_sends set status = 'Not sent', finished_at = now(), reason = 'It couldn''t go for a day, and averages may have changed since. Send it again.' where status = 'Ready' and way = 'link' and coalesce(decided_at, asked_at) < now() - interval '1 day';
+    if coalesce((_link()).status, 'off') <> 'on' then
+      update grade_sends set status = 'Not sent', finished_at = now(), reason = 'The link to the student system was turned off before this went.' where status = 'Ready' and way = 'link';
+      return;
+    end if;
     update roster_pulls set status = 'Failed', finished_at = now(), reason = 'The reading stopped before it was finished. Nothing changed.' where status = 'Reading' and started_at < now() - interval '1 hour';
     update grade_sends set status = 'Not sent', finished_at = now(), reason = 'No answer came back, so it isn''t known what the student system took. Look there before you send again.' where status = 'Sending' and started_at < now() - interval '1 hour';
     h := extract(hour from now() at time zone _tz()); d := _access_today();
-    org := o; sends := '{}';
+    org := p_org; sends := '{}';
     pull := _link_shut('lists') is null and not exists (select 1 from roster_pulls where status = 'Reading')
       and (exists (select 1 from roster_pulls where status = 'Asked') or (h between 1 and 5 and not exists (select 1 from roster_pulls where how = 'night' and (asked_at at time zone _tz())::date = d)));
     if _link_shut('link') is null then sends := array(select id from grade_sends where status = 'Ready' and way = 'link' order by asked_at limit 200); end if;
     if pull or cardinality(sends) > 0 then return next; end if;
-  end loop;
+end $$;
+-- Every district in turn. Like 0680's jobs, the list of districts is read as whoever runs this: the database's own timer or the server
+-- function's service key, since k12_app sees no district before one is chosen.
+create function _links_waiting() returns table (org uuid, pull boolean, sends uuid[]) language plpgsql security invoker set search_path = public as $$
+declare o uuid;
+begin
+  for o in select g.id from organizations g where g.status = 'Active' and g.kind = 'district' loop return query select w.org, w.pull, w.sends from _links_waiting_in(o) w; end loop;
   perform set_config('k12.org', '', true);
 end $$;
-create function student_links_due() returns jsonb language sql security definer set search_path = public as $$ select coalesce(jsonb_agg(jsonb_build_object('org', org, 'pull', pull, 'sends', sends)), '[]') from _links_waiting() $$;
+create function student_links_due() returns jsonb language sql security invoker set search_path = public as $$ select coalesce(jsonb_agg(jsonb_build_object('org', org, 'pull', pull, 'sends', sends)), '[]') from _links_waiting() $$;
 
 -- Wakes the server function when there is something to do. Where the database can't make web calls (a test, a district's own server), its own timer calls /links.
 create function _links_kick() returns void language plpgsql security definer set search_path = public, extensions as $$
@@ -262,7 +272,7 @@ begin
   end if;
 exception when others then null;
 end $$;
-create function student_links_run_all() returns int language plpgsql security definer set search_path = public as $$
+create function student_links_run_all() returns int language plpgsql security invoker set search_path = public as $$
 declare n int := (select count(*) from _links_waiting());
 begin
   if n > 0 then perform _links_kick(); end if;
@@ -348,6 +358,8 @@ begin
       join roster_rows s on s.pull = p_pull and s.kind = 'session' and s.source_id = split_part(r.data ->> 'termSourcedIds', ',', 1) and s.here is not null where r.pull = p_pull and r.kind = 'class')
   update roster_rows r set here = c.id from k join classes c on c.course = k.course and c.campus = k.campus and c.session = k.session and c.section = k.section and c.source_id is null and c.status = 'active'
    where k.n = 1 and k.here is null and r.pull = p_pull and r.kind = 'class' and r.source_id = k.source_id;
+  -- a class put away here stays away, whatever the list still says
+  update roster_rows r set problem = 'put_away' from classes c where r.pull = p_pull and r.kind = 'class' and r.here = c.id and c.status <> 'active';
   update roster_rows r set problem = 'no_place' where r.pull = p_pull and r.kind = 'class' and (
       not exists (select 1 from roster_rows o where o.pull = p_pull and o.kind = 'org' and o.source_id = r.data ->> 'schoolSourcedId' and o.here is not null)
       or not exists (select 1 from roster_rows o where o.pull = p_pull and o.kind = 'course' and o.source_id = r.data ->> 'courseSourcedId')
@@ -362,6 +374,9 @@ begin
     from (select distinct on (q.source_id) q.source_id, p.id person from roster_rows q left join people p on p.active and lower(p.email) = lower(q.data ->> 'email')
            where q.pull = p_pull and q.kind = 'user' and coalesce(q.data ->> 'role', '') <> 'student' order by q.source_id, p.level desc nulls last, p.id) i
    where r.pull = p_pull and r.kind = 'user' and r.source_id = i.source_id and r.data ->> 'role' in ('teacher', 'aide', 'administrator', 'proctor');
+  -- someone the link knew before, whose number or email is new to us: the same person until someone says otherwise, and nothing of theirs ends
+  update roster_rows r set here = coalesce(i.student, i.person), problem = 'new_number' from student_system_ids i
+   where r.pull = p_pull and r.kind = 'user' and r.here is null and r.problem = 'no_match' and i.source_id = r.source_id and not i.left_out and i.kind = case when r.data ->> 'role' = 'student' then 'student' else 'staff' end and coalesce(i.student, i.person) is not null;
   -- what a person decided comes last, and stays
   update roster_rows r set here = coalesce(i.student, i.person), problem = case when i.left_out then 'left_out' when i.student is not null and (select status from students where id = i.student) <> 'enrolled' then 'not_enrolled' end
     from student_system_ids i where r.pull = p_pull and r.kind = 'user' and i.source_id = r.source_id and i.decided_by is not null and i.kind = case when r.data ->> 'role' = 'student' then 'student' else 'staff' end;
@@ -424,14 +439,14 @@ begin
   select p_pull, case when r.problem = 'no_match' then 'unmatched' else 'held' end, case when r.data ->> 'role' = 'student' then r.here end, r.source_id, trim(concat_ws(' ', r.data ->> 'givenName', r.data ->> 'familyName')),
          jsonb_strip_nulls(jsonb_build_object('who', case when r.data ->> 'role' = 'student' then 'student' else 'staff' end, 'why', r.problem, 'number', case when r.data ->> 'role' = 'student' then coalesce(r.data ->> 'identifier', r.data ->> 'username') end, 'email', r.data ->> 'email', 'grade', split_part(r.data ->> 'grades', ',', 1),
            'first', r.data ->> 'givenName', 'last', r.data ->> 'familyName', 'campus', (select o.here from roster_rows o where o.pull = p_pull and o.kind = 'org' and o.source_id = coalesce(r.data ->> 'primaryOrgSourcedId', split_part(r.data ->> 'orgSourcedIds', ',', 1)))))
-    from roster_rows r where r.pull = p_pull and r.kind = 'user' and r.problem in ('no_match', 'other_name', 'not_enrolled')
+    from roster_rows r where r.pull = p_pull and r.kind = 'user' and r.problem in ('no_match', 'other_name', 'not_enrolled', 'new_number')
      and r.source_id in (select e.data ->> 'userSourcedId' from roster_rows e join roster_rows c on c.pull = p_pull and c.kind = 'class' and c.problem is null and c.source_id = e.data ->> 'classSourcedId' where e.pull = p_pull and e.kind = 'enrollment');
   insert into roster_changes (pull, what, student, source_id, said)
   select p_pull, 'name_differs', s.id, r.source_id, trim(concat_ws(' ', r.data ->> 'givenName', r.data ->> 'familyName')) from roster_rows r join students s on s.id = r.here
    where r.pull = p_pull and r.kind = 'user' and r.problem is null and r.data ->> 'role' = 'student' and (_plain_name(s.last_name) <> _plain_name(r.data ->> 'familyName') or _plain_name(s.first_name) <> _plain_name(r.data ->> 'givenName'))
      and not exists (select 1 from student_system_ids i where i.kind = 'student' and i.source_id = r.source_id and i.decided_by is not null);
   insert into roster_changes (pull, what, source_id, said, detail) select p_pull, 'unmatched', r.source_id, r.data ->> 'name', '{"who":"campus"}' from roster_rows r where r.pull = p_pull and r.kind = 'org' and r.problem = 'no_campus';
-  insert into roster_changes (pull, what, class_source, class_name) select p_pull, 'skipped', r.source_id, coalesce(r.data ->> 'title', r.source_id) from roster_rows r where r.pull = p_pull and r.kind = 'class' and r.problem = 'no_place';
+  insert into roster_changes (pull, what, class_source, class_name, detail) select p_pull, 'skipped', r.source_id, coalesce(r.data ->> 'title', r.source_id), jsonb_build_object('why', r.problem) from roster_rows r where r.pull = p_pull and r.kind = 'class' and r.problem in ('no_place', 'put_away');
   -- out of one section and into another of the same course is a move, not an ending
   update roster_changes c set moved = true
     from (select o.id, bool_or(o.what = 'place_ended') over w and bool_or(o.what <> 'place_ended') over w both_ from roster_changes o where o.pull = p_pull and o.what in ('place_ended', 'place_added', 'place_back') window w as (partition by o.student, o.course)) m
@@ -553,6 +568,7 @@ begin
   update roster_pulls set decided_by = current_person_id(), decided_at = now() where id = p_pull;
   perform _roster_apply(p_pull);
   return jsonb_build_object('allowed', true, 'said', 'Loaded.');
+exception when sqlstate 'P0001' then return refuse('learning.lists.load', sqlerrm, p_pull::text);     -- a legal hold, which says why
 end $$;
 
 -- Someone or some campus the list names that couldn't be matched: a person says who it is, or leaves it out
@@ -572,6 +588,7 @@ begin
   perform write_audit('learning.lists.match', 'Allowed', format('%s %s %s', k, p_source_id, case when p_leave_out then 'left out' else coalesce(st, pe, ca)::text end));
   if exists (select 1 from roster_pulls where id = p_pull and status in ('Waiting', 'Stopped')) then perform _roster_compare(p_pull); end if;
   return jsonb_build_object('allowed', true, 'said', case when p_leave_out then 'Left out.' when exists (select 1 from roster_pulls where id = p_pull and status = 'Loaded') then 'Matched. The next list puts them in their classes.' else 'Matched.' end);
+exception when sqlstate 'P0001' then return refuse('learning.lists.match', sqlerrm, p_source_id);
 end $$;
 
 -- A OneRoster file loaded by hand (0080) teaches the same ids, so a grades file can name each student the way the student system does
@@ -933,8 +950,8 @@ create function _change_words(c roster_changes) returns text language sql immuta
     when 'name_differs' then 'The student system says ' || c.said || '. The number is the same, so they are matched. Nothing here is renamed.'
     when 'unmatched' then case c.detail ->> 'who' when 'campus' then 'No campus here has this name or number. Its classes are left out.' when 'staff' then concat_ws(' ', 'No one on staff here has', coalesce(c.detail ->> 'email', 'this email') || '.', 'They are left out until Human Resource adds them, or you say who it is.')
       else concat_ws(' ', 'No student here has number', coalesce(c.detail ->> 'number', 'at all') || '.', 'Add them on Import and the next list matches them, or say who it is.') end
-    when 'held' then coalesce(case c.detail ->> 'why' when 'other_name' then 'The number is a student here with another name. Nothing changes for them until you say.' when 'not_enrolled' then 'This student is not enrolled here now. Nothing changes for them until you say, or they are enrolled.' end, c.said)
-    when 'skipped' then 'Left out: its campus, course or term isn''t in the list.' end
+    when 'held' then coalesce(case c.detail ->> 'why' when 'new_number' then 'The student system has a new number or email for them that isn''t here. They keep their classes. Say who it is, or correct their record.' when 'other_name' then 'The number is a student here with another name. Nothing changes for them until you say.' when 'not_enrolled' then 'This student is not enrolled here now. Nothing changes for them until you say, or they are enrolled.' end, c.said)
+    when 'skipped' then case when c.detail ->> 'why' = 'put_away' then 'Left out: this class was put away here.' else 'Left out: its campus, course or term isn''t in the list.' end end
 $$;
 create function _pull_section(p_pull uuid, p_what text[], p_moved boolean, p_title text, p_waits boolean) returns jsonb language sql stable security definer set search_path = public as $$
   with c as (select c, row_number() over (order by c.class_name nulls last, coalesce(st.last_name, pe.full_name, c.said), c.id) o, count(*) over () n,
@@ -1128,10 +1145,10 @@ select _register_app_screen('core', 'Connections', 'Core', 'Connections', 'arrow
 -- ===========================================================================
 -- 8. Who may call what
 -- ===========================================================================
-do $$ declare f regprocedure; svc text[] := array['student_system_keys_put', 'student_links_due', 'class_lists_start', 'class_lists_rows', 'class_lists_done', 'grades_start', 'grades_done'];
+do $$ declare f regprocedure; svc text[] := array['student_system_keys_put', 'student_links_due', '_links_waiting', '_links_waiting_in', 'class_lists_start', 'class_lists_rows', 'class_lists_done', 'grades_start', 'grades_done'];
   open_ text[] := array['save_student_system', 'student_system_state', 'student_system_may_key', 'ask_class_lists', 'decide_class_lists', 'match_in_student_system', 'send_grades', 'decide_grade_send', 'grade_file', 'try_sample_class_lists', 'save_student_sign_in'];
 begin
-  for f in select oid::regprocedure from pg_proc where pronamespace = 'public'::regnamespace and proname = any (svc || open_ || array['public_sign_in_ways', '_link', '_link_name', '_link_sample', '_own_student_system', '_link_shut', '_rosters_office', '_links_waiting', '_links_kick', 'student_links_run_all', '_roster_keep', '_roster_take', '_roster_date',
+  for f in select oid::regprocedure from pg_proc where pronamespace = 'public'::regnamespace and proname = any (svc || open_ || array['public_sign_in_ways', '_link', '_link_name', '_link_sample', '_own_student_system', '_link_shut', '_rosters_office', '_links_kick', 'student_links_run_all', '_roster_keep', '_roster_take', '_roster_date',
       '_roster_match', '_roster_kind', '_roster_compare', '_roster_apply', '_roster_decide', '_links_tell', '_class_periods', '_period_items', '_send_lines', '_each_score', '_send_mark', '_sends_office', '_grades_way', '_share_grades_out', '_send_one', '_or_id', '_log_grades_out', '_cell_text', '_csv_file', '_student_way_name', '_student_way_refusal',
       '_change_words', '_pull_section', '_pull_page', '_send_page', '_decide_acts', '_send_row', '_file_section', '_student_links_screen', 'learning_student_links_screen', 'learning_grades_todo', '_student_system_core']) loop
     execute format('revoke all on function %s from public, anon, authenticated', f);

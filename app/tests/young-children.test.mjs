@@ -72,7 +72,7 @@ test('the teacher is signed out before a shared device opens the class', () => {
 // ---------- the service that keeps what a child makes ----------
 const S = 'a'.repeat(96), W = '11111111-1111-4111-8111-111111111111', O = '22222222-2222-4222-8222-222222222222', b64 = b => Buffer.from(b).toString('base64');
 const path = (sha, ext) => `${O}/${W}/work/${W}/${W}/${sha}.${ext}`;
-const world = () => { const log = [], kept = {}; return { log, kept, ask: async (fn, a) => { log.push([fn, a]); return { data: { allowed: true, stored: false, path: path(a.p_sha256, a.p_ext) } }; }, asOurs: async (fn, a) => { log.push([fn, a]); return { data: { allowed: true, id: 'f1' } }; }, put: async (p, b, type) => { kept[p] = [b, type]; return {}; } }; };
+const world = () => { const log = [], kept = {}; return { log, kept, remove: async p => { log.push(['remove', p]); delete kept[p]; return {}; }, ask: async (fn, a) => { log.push([fn, a]); return { data: { allowed: true, stored: false, path: path(a.p_sha256, a.p_ext) } }; }, asOurs: async (fn, a) => { log.push([fn, a]); return { data: { allowed: true, id: 'f1' } }; }, put: async (p, b, type) => { kept[p] = [b, type]; return {}; } }; };
 test('a photo keeps the picture and loses where, when and on what it was taken', async () => {
   const real = bytes('app/samples/class-work-number-lines.jpg'), gps = Buffer.from('Exif\0\0GPS 29.6 -95.6'), app1 = Buffer.concat([Buffer.from([0xFF, 0xE1, 0, gps.length + 2]), gps]), com = Buffer.concat([Buffer.from([0xFF, 0xFE, 0, 7]), Buffer.from('Maria')]);
   const tagged = new Uint8Array(Buffer.concat([real.subarray(0, 2), app1, com, real.subarray(2), Buffer.from('more after the end')]));
@@ -96,6 +96,8 @@ test('nothing is stored unless the database gives it a place, and only there', a
   const odd = { ...world(), ask: async () => ({ data: { allowed: true, stored: false, path: '../../other/file.wav' } }) }; assert.equal((await add(odd, voice)).status, 502); assert.deepEqual(odd.kept, {});
   const w = world(); await add(w, voice); assert.equal(w.log[0][1].p_seconds, 4); assert.equal(w.log[0][1].p_ext, 'wav');
   const again = { ...world(), put: async () => ({ error: { message: 'The resource already exists' } }) }; assert.equal((await add(again, voice)).body.allowed, true, 'the same file twice is one file');
+  const late = { ...world(), asOurs: async () => ({ data: { allowed: false, reason: 'Turned in.' } }) }; assert.equal((await add(late, voice)).body.allowed, false); assert.equal(late.log.filter(x => x[0] === 'remove').length, 1, 'refused after it was stored: it goes again');
+  const theirs = { ...late, log: [], put: async () => ({ error: { message: 'The resource already exists' } }), remove: () => assert.fail('it was there before') }; theirs.asOurs = async () => ({ data: { allowed: false } }); await add(theirs, voice);
   const broken = { ...world(), put: async () => ({ error: { message: 'disk' } }) }; assert.equal((await add(broken, voice)).status, 502);
 });
 test('a picture is shown only when the database says so and it is the one it kept', async () => {

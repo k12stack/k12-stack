@@ -26,13 +26,14 @@ Deno.serve(async (req) => {
     if (Number(req.headers.get('content-length') ?? 0) > 9 * 1048576) return reply(413, { allowed: false, reason: 'That is too big. Try again.' });
     const body = await req.json().catch(() => ({}));
     const ask = (name: string, args: Record<string, unknown>) => visitor.rpc(name, args), asOurs = (name: string, args: Record<string, unknown>) => admin.rpc(name, args);
+    const remove = (path: string) => admin.storage.from(BUCKET).remove([path]);
     if (route === 'sweep') {
       if (!kickAllowed(req.headers, env('KICK_SECRET'))) return reply(401, { error: 'Not allowed' });
-      const out = await sweep({ asOurs, remove: (path: string) => admin.storage.from(BUCKET).remove([path]) }, body);
+      const out = await sweep({ asOurs, remove }, body);
       return reply(out.status, out.body);
     }
     if (route === 'add') {
-      const out = await add({ ask, asOurs, put: (path: string, bytes: Uint8Array, contentType: string) => admin.storage.from(BUCKET).upload(path, bytes, { contentType, upsert: false }) }, body);
+      const out = await add({ ask, asOurs, remove, put: (path: string, bytes: Uint8Array, contentType: string) => admin.storage.from(BUCKET).upload(path, bytes, { contentType, upsert: false }) }, body);
       return reply(out.status, out.body);
     }
     const out = await see({ ask, load: async (path: string) => { const { data, error } = await admin.storage.from(BUCKET).download(path); if (error || !data) throw new Error('File not found'); return new Uint8Array(await data.arrayBuffer()); } }, body);
