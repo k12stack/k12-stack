@@ -637,7 +637,7 @@ Packet for the {d} {x} meeting	Paquete de la reunión {t} del {d}
 {d} {x} meeting	{d}, reunión {t}
 Workshop	de trabajo
 Emergency	de emergencia
-@Open {x}	Abrir {x}
+@Open it	Abrir
 Version {n}, published {d}. Opening a packet is counted, not named: staff see how many trustees have opened it, never which ones.	Versión {n}, publicada el {d}. Se cuenta cuántas veces se abre un paquete, sin nombres: el personal ve cuántos miembros lo han abierto, nunca quiénes.
 Staff recommendation.	Recomendación del personal.
 No file is stored for this one. Ask Board Services.	No hay un archivo guardado para este. Pregunta a Servicios de la Mesa Directiva.
@@ -1536,6 +1536,46 @@ It could not be turned on.	No se pudo activar.
 This browser's notification service is not one K12 Stack sends to.	K12 Stack no envía avisos por el servicio de este navegador.
 The browser did not give a complete subscription. Try again.	El navegador no dio todos los datos para los avisos. Se puede intentar de nuevo.
 Ten devices are already turned on. Turn one off first.	Ya hay diez aparatos activados. Primero hay que apagar uno.
+# Outside tools, live class and videos (0694, 0695). Students read these with tú; a family sees only when a live class is
+Outside K12 Stack	Fuera de K12 Stack
+Live class and tools	Clase en vivo y herramientas
+On the class page	En la página de la clase
+Not open	No está abierto
+Join	Entrar
+Join: {x}	Entrar: {x}
+Open it: {x}	Abrir: {x}
+Video, with captions	Video con subtítulos
+Play here	Ver aquí
+Play here: {x}	Ver aquí: {x}
+It plays from {x}.	Se ve desde {x}.
+You can join from {d}.	Puedes entrar desde las {d}.
+Opens in {x}.	Se abre en {x}.
+This test opens in {x}.	Esta prueba se abre en {x}.
+Your teacher asks you to hand this in to {x} too. It looks for words copied from somewhere else. Its report is advice for your teacher, and it doesn't change your grade.	Tu maestro te pide entregar esto también en {x}. Busca palabras copiadas de otro lugar. Su informe es un consejo para tu maestro y no cambia tu calificación.
+{d}, {n} minute.	{d}, {n} minuto.
+{d}, {n} minutes.	{d}, {n} minutos.
+Every week.	Cada semana.
+Every week until {d}.	Cada semana hasta el {d}.
+{d}, {n} minutes. Every week.	{d}, {n} minutos. Cada semana.
+{d}, {n} minutes. Every week until {d2}.	{d}, {n} minutos. Cada semana hasta el {d2}.
+This meeting is over.	Esta reunión ya terminó.
+Your district has switched off {x}.	El distrito apagó {x}.
+Your district hasn't connected this.	El distrito no ha conectado esto.
+This tool has been stopped.	Esta herramienta se detuvo.
+The curriculum office hasn't approved this tool yet.	La oficina de currículo todavía no ha aprobado esta herramienta.
+This tool isn't approved for this campus.	Esta herramienta no está aprobada para esta escuela.
+This tool isn't approved for this grade.	Esta herramienta no está aprobada para este grado.
+Students can't open this tool. It is for teachers.	Los estudiantes no pueden abrir esta herramienta. Es para los maestros.
+Students can't open this tool until the district's contract with its maker, and its last day, are on file.	Los estudiantes no pueden abrir esta herramienta hasta que estén registrados el contrato del distrito con la compañía y su último día.
+The district's contract for this tool has ended.	El contrato del distrito para esta herramienta ya terminó.
+That tool isn't in one of your classes.	Esa herramienta no está en ninguna de tus clases.
+That tool isn't in this class.	Esa herramienta no está en esta clase.
+Only the class's teachers and students open its tools.	Solo los maestros y los estudiantes de la clase abren sus herramientas.
+Only the class's teachers and students join its live class.	Solo los maestros y los estudiantes de la clase entran a su clase en vivo.
+Allow pop-ups to open the tool.	Permite las ventanas emergentes para abrir la herramienta.
+That address isn't safe to open.	No es seguro abrir esa dirección.
+This isn't open yet.	Esto todavía no está abierto.
+This work is closed.	Este trabajo está cerrado.
 """#
 
     static let staff = #"""
@@ -2922,5 +2962,156 @@ Take nothing off for lateness, for {x} alone	No quitar nada por entrega tardía,
 Comment for {x}	Comentario para {x}
 {x}. It counts when the grade is for everyone.	{x}. Cuenta cuando la calificación es para todos.
 Kept on this phone. Not sent yet. It goes when there is a signal.	Guardado en este teléfono. Todavía no se ha enviado. Se envía cuando haya señal.
+# Outside tools, live class, videos and checks (0694, 0695)
+Check for copying	Buscar copias
+Checks for copying	Buscar copias
+Locked-down test	Prueba bloqueada
+Locked-down tests	Pruebas bloqueadas
+Locked-down test: see what it does and whether your district has connected one.	Prueba bloqueada: mira qué hace y si el distrito ha conectado una.
+Locked-down test: save the quiz first, and then see whether your district has connected one.	Prueba bloqueada: primero guarda el examen y luego mira si el distrito ha conectado una.
+Locked-down test: {x}	Prueba bloqueada: {t}
+see what it does and whether your district has connected one	mira qué hace y si el distrito ha conectado una
+save the quiz first, and then see whether your district has connected one.	primero guarda el examen y luego mira si el distrito ha conectado una.
+Outside tools	Herramientas externas
+Learning tools from other companies that open from a class. Each gets as little as it can, and nobody sends a name unless policy says so.	Herramientas de otras compañías que se abren desde una clase. Cada una recibe lo menos posible, y no se envía ningún nombre a menos que la política lo diga.
+Approved for your classes	Aprobadas para tus clases
+No tool is approved for your classes yet.	Todavía no hay herramientas aprobadas para tus clases.
+Put one in a class from Class tools.	Pon una en una clase desde Herramientas de la clase.
+What you asked for	Lo que pediste
+You haven't asked for one.	No has pedido ninguna.
+Asked {d}	Pedida el {d}
+Being looked at	En revisión
+Ask for a tool	Pedir una herramienta
+What it is called	Cómo se llama
+Its website	Su sitio web
+What your class would do with it	Qué haría tu clase con ella
+The curriculum office looks at what a tool collects and whether there is a contract before students can use it.	La oficina de currículo revisa qué datos recoge una herramienta y si hay un contrato antes de que los estudiantes la usen.
+Asked. The answer shows here.	Pedida. La respuesta aparece aquí.
+What it gets	Qué recibe
+What its maker says it collects	Qué dice la compañía que recoge
+Can open it	Pueden abrirla
+Can open it through {d}	Pueden abrirla hasta el {d}
+Can't open it. It is for teachers.	No pueden abrirla. Es para maestros.
+Questions in a video	Preguntas en un video
+Every grade	Todos los grados
+Every grade, every campus	Todos los grados, todos los planteles
+A made-up code for each person, whether they are a teacher or a student, and the name of the class.	Un código inventado para cada persona, maestro o estudiante, y el nombre de la clase.
+No student's name.	Ningún nombre de estudiante.
+No email address.	Ningún correo electrónico.
+Students' names.	Los nombres de los estudiantes.
+Students' email addresses.	Los correos electrónicos de los estudiantes.
+It is set to get students' names, but policy doesn't list them, so they are not sent.	Está puesta para recibir los nombres de los estudiantes, pero la política no los incluye, así que no se envían.
+It is set to get email addresses, but policy doesn't list them, so they are not sent.	Está puesta para recibir correos electrónicos, pero la política no los incluye, así que no se envían.
+The same goes for teachers, whose details follow the tool's own setting.	Lo mismo vale para los maestros, cuyos datos siguen el ajuste de la herramienta.
+It can ask for the class list, by those codes.	Puede pedir la lista de la clase, con esos códigos.
+It sends back scores, which wait for the teacher.	Envía puntuaciones, que esperan al maestro.
+It sends back no scores.	No envía puntuaciones.
+It sends no score here.	No envía puntuaciones aquí.
+# Class tools
+Learning tools that open from your class with LTI 1.3. Tools get a private id for each person, not names, unless the district set them up otherwise. Scores a tool sends wait for you.	Herramientas que se abren desde tu clase con LTI 1.3. Reciben un código privado por persona, no nombres, a menos que el distrito lo haya puesto de otra manera. Las puntuaciones que envía una herramienta te esperan.
+You don't teach a class yet.	Todavía no das ninguna clase.
+Approved tools, and ask for one	Herramientas aprobadas, y pedir una
+Pick something in a tool	Elegir algo en una herramienta
+Pick in the tool, then come back here. What you picked waits for you.	Elige en la herramienta y luego vuelve aquí. Lo que elegiste te espera.
+Picked, and waiting for you	Elegido, y te espera
+Picked, and waiting for you ({n})	Elegido, y te espera ({n})
+Put it in the class	Ponerlo en la clase
+Leave it out	Dejarlo fuera
+It is in the class	Está en la clase
+Where it goes	Dónde va
+As an assignment	Como tarea
+Not in a unit	Sin unidad
+Points, for an assignment	Puntos, para una tarea
+Due, for an assignment	Fecha de entrega, para una tarea
+Students see it	Los estudiantes lo ven
+Scores waiting for you ({n})	Puntuaciones que te esperan ({n})
+In the gradebook	En el libro de calificaciones
+Look at this first	Mira esto primero
+Look first	Mira primero
+Accept this one	Aceptar esta
+Accept all	Aceptar todas
+Dismiss all	Descartar todas
+Dismissed	Descartadas
+Above the points.	Pasa de los puntos.
+The tool says this isn't final.	La herramienta dice que no es definitiva.
+This student is excused.	Este estudiante está exento.
+Replaces the {n} already there.	Reemplaza el {n} que ya está.
+Gradebook column	Columna de calificaciones
+No scores	Sin puntuaciones
+Teachers only	Solo maestros
+Why it is shut	Por qué está cerrada
+No tools in this class yet.	Todavía no hay herramientas en esta clase.
+Add a tool	Agregar una herramienta
+Add a tool to the class	Agregar una herramienta a la clase
+Title in the class	Título en la clase
+Points (leave blank for no gradebook column)	Puntos (deja en blanco si no lleva columna de calificaciones)
+{n} scores in the gradebook	{n} puntuaciones en el libro de calificaciones
+{n} scores in the gradebook. {n2} left for you to look at	{n} puntuaciones en el libro de calificaciones. Quedan {n2} para que las mires
+This tool has no page for picking an item. Add it to the class whole.	Esta herramienta no tiene página para elegir algo. Agrégala completa a la clase.
+# Live class
+Live class	Clase en vivo
+Put a video meeting on your class. Students see Join from ten minutes before it starts until it ends.	Pon una videollamada en tu clase. Los estudiantes ven Entrar desde diez minutos antes de que empiece hasta que termina.
+Meetings	Reuniones
+No meeting is planned for this class.	No hay ninguna reunión planeada para esta clase.
+The address never goes in a notice or an email, and families don't get it. K12 Stack doesn't note who joined, and there is no recording here.	La dirección nunca va en un aviso ni en un correo, y las familias no la reciben. K12 Stack no anota quién entró, y aquí no se graba.
+Add a meeting	Agregar una reunión
+Make the meeting in {x} first, with your school account. Then paste its address here.	Primero crea la reunión en {x} con tu cuenta de la escuela. Luego pega su dirección aquí.
+It is on the class.	Ya está en la clase.
+What to call it	Cómo llamarla
+The meeting's address	La dirección de la reunión
+From Zoom, Google Meet or Microsoft Teams. Students don't see it. They get a Join button.	De Zoom, Google Meet o Microsoft Teams. Los estudiantes no la ven. Les sale un botón para entrar.
+Leave it empty to keep the one it has.	Déjalo vacío para conservar la que tiene.
+Starts at	Empieza a las
+How many minutes	Cuántos minutos
+The last day, for every week	El último día, si es cada semana
+Open it	Abrirla
+Change it	Cambiarla
+Taken off.	Quitada.
+On {x}.	En {x}.
+Take this meeting off the class? The room itself stays open in the service until you close it there.	¿Quitar esta reunión de la clase? La sala sigue abierta en el servicio hasta que la cierres allí.
+Only the class's teachers set up its live class.	Solo los maestros de la clase preparan su clase en vivo.
+That meeting isn't on this class.	Esa reunión no está en esta clase.
+Paste the meeting's own address from Zoom, Google Meet or Microsoft Teams. It starts with https://.	Pega la dirección de la reunión de Zoom, Google Meet o Microsoft Teams. Empieza con https://.
+Your district hasn't switched on {x} for live class.	El distrito no ha activado {x} para la clase en vivo.
+Choose the day and the time.	Elige el día y la hora.
+A meeting is 5 minutes to 8 hours long.	Una reunión dura de 5 minutos a 8 horas.
+The last day is before the first one.	El último día es antes del primero.
+That time has passed.	Esa hora ya pasó.
+This class has 40 meetings. Stop the old ones first.	Esta clase tiene 40 reuniones. Quita primero las viejas.
+That is the address of a video meeting. Put it in Live class instead: students get Join when it starts, and the address stays out of notices and email.	Esa es la dirección de una videollamada. Ponla en Clase en vivo: los estudiantes ven Entrar cuando empieza, y la dirección no sale en avisos ni correos.
+# Videos on other sites
+Videos on other sites	Videos en otros sitios
+Nobody has said whether the video "{x}" has captions.	Nadie ha dicho si el video "{x}" tiene subtítulos.
+Play it and turn its captions on. If it has none, choose another, or write what is said on the page.	Ponlo y activa los subtítulos. Si no tiene, elige otro o escribe en la página lo que se dice.
+It has captions	Tiene subtítulos
+Did you see the captions yourself?	¿Viste tú los subtítulos?
+Open the video	Abrir el video
+Noted.	Anotado.
+That video isn't there any more.	Ese video ya no está.
+# The page for one check
+Give this quiz in a locked-down testing tool.	Da este examen en una herramienta de pruebas bloqueadas.
+Have this work checked for copying.	Haz que se busquen copias en este trabajo.
+Not connected.	No está conectado.
+Your district hasn't approved a tool that does this.	El distrito no ha aprobado una herramienta que haga esto.
+Off for this one.	Apagado para este.
+Set to {x}.	Puesto en {x}.
+Students take the test in a tool your district pays for, which keeps other pages and apps closed on their device. K12 Stack locks nothing itself and can't tell whether the lock worked. The questions you wrote here are not sent to the tool, so the test has to be set up there. A score it sends back waits for you.	Los estudiantes hacen la prueba en una herramienta que paga el distrito, que mantiene cerradas otras páginas y apps en su aparato. K12 Stack no bloquea nada y no puede saber si el bloqueo funcionó. Las preguntas que escribiste aquí no se envían a la herramienta, así que la prueba se prepara allí. La puntuación que envíe te espera.
+Students also hand this work in to a tool your district pays for, which looks for words copied from somewhere else. Its report opens in the tool. It is advice for you to read and think about. It can be wrong, it doesn't say that anyone copied, and it never changes a grade here.	Los estudiantes también entregan este trabajo en una herramienta que paga el distrito, que busca palabras copiadas de otro lugar. Su informe se abre en la herramienta. Es un consejo para que lo leas y lo pienses. Puede equivocarse, no dice que alguien haya copiado y nunca cambia una calificación aquí.
+What it is sent	Qué se le envía
+What it isn't sent	Qué no se le envía
+A made-up code for the student and the name of the class. No name and no email address, unless policy says so.	Un código inventado para el estudiante y el nombre de la clase. Ni nombre ni correo electrónico, a menos que la política lo diga.
+Your questions, the key, and anything about the student.	Tus preguntas, la clave y cualquier dato del estudiante.
+The work turned in here. The student hands it in to the tool themselves.	El trabajo entregado aquí. El estudiante lo entrega en la herramienta por su cuenta.
+Use a tool	Usar una herramienta
+Use it	Usarla
+Stop using it here	Dejar de usarla aquí
+Stop using it for this one? What students did in the tool stays there.	¿Dejar de usarla para este? Lo que los estudiantes hicieron en la herramienta se queda allí.
+Choose a tool that does this.	Elige una herramienta que haga esto.
+Students can't open this tool yet.	Los estudiantes todavía no pueden abrir esta herramienta.
+Only a quiz opens as a locked-down test.	Solo un examen se abre como prueba bloqueada.
+Only written work is checked for copying.	Solo se buscan copias en trabajos escritos.
+Only work turned in online can be checked for copying.	Solo se buscan copias en trabajos entregados en línea.
+Group work can't open in an outside tool, which keeps each student's own work.	El trabajo en grupo no se puede abrir en una herramienta externa, que guarda el trabajo de cada estudiante.
+Someone has started this quiz here. Make a new one to give in the tool.	Alguien ya empezó este examen aquí. Haz uno nuevo para darlo en la herramienta.
 """#
 }

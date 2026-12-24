@@ -640,7 +640,7 @@ Packet for the {d} {x} meeting	Paquete de la reunión {t} del {d}
 {d} {x} meeting	{d}, reunión {t}
 Workshop	de trabajo
 Emergency	de emergencia
-@Open {x}	Abrir {x}
+@Open it	Abrir
 Version {n}, published {d}. Opening a packet is counted, not named: staff see how many trustees have opened it, never which ones.	Versión {n}, publicada el {d}. Se cuenta cuántas veces se abre un paquete, sin nombres: el personal ve cuántos miembros lo han abierto, nunca quiénes.
 Staff recommendation.	Recomendación del personal.
 No file is stored for this one. Ask Board Services.	No hay un archivo guardado para este. Pregunta a Servicios de la Mesa Directiva.
@@ -1539,4 +1539,44 @@ It could not be turned on.	No se pudo activar.
 This browser's notification service is not one K12 Stack sends to.	K12 Stack no envía avisos por el servicio de este navegador.
 The browser did not give a complete subscription. Try again.	El navegador no dio todos los datos para los avisos. Se puede intentar de nuevo.
 Ten devices are already turned on. Turn one off first.	Ya hay diez aparatos activados. Primero hay que apagar uno.
+# Outside tools, live class and videos (0694, 0695). Students read these with tú; a family sees only when a live class is
+Outside K12 Stack	Fuera de K12 Stack
+Live class and tools	Clase en vivo y herramientas
+On the class page	En la página de la clase
+Not open	No está abierto
+Join	Entrar
+Join: {x}	Entrar: {x}
+Open it: {x}	Abrir: {x}
+Video, with captions	Video con subtítulos
+Play here	Ver aquí
+Play here: {x}	Ver aquí: {x}
+It plays from {x}.	Se ve desde {x}.
+You can join from {d}.	Puedes entrar desde las {d}.
+Opens in {x}.	Se abre en {x}.
+This test opens in {x}.	Esta prueba se abre en {x}.
+Your teacher asks you to hand this in to {x} too. It looks for words copied from somewhere else. Its report is advice for your teacher, and it doesn't change your grade.	Tu maestro te pide entregar esto también en {x}. Busca palabras copiadas de otro lugar. Su informe es un consejo para tu maestro y no cambia tu calificación.
+{d}, {n} minute.	{d}, {n} minuto.
+{d}, {n} minutes.	{d}, {n} minutos.
+Every week.	Cada semana.
+Every week until {d}.	Cada semana hasta el {d}.
+{d}, {n} minutes. Every week.	{d}, {n} minutos. Cada semana.
+{d}, {n} minutes. Every week until {d2}.	{d}, {n} minutos. Cada semana hasta el {d2}.
+This meeting is over.	Esta reunión ya terminó.
+Your district has switched off {x}.	El distrito apagó {x}.
+Your district hasn't connected this.	El distrito no ha conectado esto.
+This tool has been stopped.	Esta herramienta se detuvo.
+The curriculum office hasn't approved this tool yet.	La oficina de currículo todavía no ha aprobado esta herramienta.
+This tool isn't approved for this campus.	Esta herramienta no está aprobada para esta escuela.
+This tool isn't approved for this grade.	Esta herramienta no está aprobada para este grado.
+Students can't open this tool. It is for teachers.	Los estudiantes no pueden abrir esta herramienta. Es para los maestros.
+Students can't open this tool until the district's contract with its maker, and its last day, are on file.	Los estudiantes no pueden abrir esta herramienta hasta que estén registrados el contrato del distrito con la compañía y su último día.
+The district's contract for this tool has ended.	El contrato del distrito para esta herramienta ya terminó.
+That tool isn't in one of your classes.	Esa herramienta no está en ninguna de tus clases.
+That tool isn't in this class.	Esa herramienta no está en esta clase.
+Only the class's teachers and students open its tools.	Solo los maestros y los estudiantes de la clase abren sus herramientas.
+Only the class's teachers and students join its live class.	Solo los maestros y los estudiantes de la clase entran a su clase en vivo.
+Allow pop-ups to open the tool.	Permite las ventanas emergentes para abrir la herramienta.
+That address isn't safe to open.	No es seguro abrir esa dirección.
+This isn't open yet.	Esto todavía no está abierto.
+This work is closed.	Este trabajo está cerrado.
 `;

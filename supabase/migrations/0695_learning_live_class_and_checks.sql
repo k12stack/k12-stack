@@ -106,7 +106,7 @@ end $$;
 create function _meeting_why(m class_meetings, p_teacher boolean) returns text language plpgsql stable security definer set search_path = public as $$
 declare n record; off text := _outside_off('live_class');
 begin
-  if off is not null then return off; end if;
+  if off is not null then return case when p_teacher or off = 'Not connected in this demo.' then off else 'Your district hasn''t connected this.' end; end if;
   if not m.service = any (_outside_on('live_class')) then return format('Your district has switched off %s.', _outside_name(m.service)); end if;
   select * into n from _meeting_next(m);
   if m.stopped_at is not null or n.starts is null then return 'This meeting is over.'; end if;
@@ -288,7 +288,7 @@ begin
                          else 'Students also hand this work in to a tool your district pays for, which looks for words copied from somewhere else. Its report opens in the tool. It is advice for you to read and think about. It can be wrong, it doesn''t say that anyone copied, and it never changes a grade here.' end,
         'facts', jsonb_build_array(jsonb_build_array('What it is sent', case when t.id is not null then _lti_gets(t) else 'A made-up code for the student and the name of the class. No name and no email address, unless policy says so.' end),
             jsonb_build_array('What it isn''t sent', case k when 'locked_test' then 'Your questions, the key, and anything about the student.' else 'The work turned in here. The student hands it in to the tool themselves.' end)),
-        'actions', case when l.id is not null then case when why is null then jsonb_build_array(_gc_a('open', 'Open ' || t.name, 'lti_begin_launch', jsonb_build_object('p_link', l.id), '[]', '{"kind":"launch","style":"primary","done":""}')) else '[]'::jsonb end
+        'actions', case when l.id is not null then case when why is null then jsonb_build_array(_gc_a('open', 'Open it', 'lti_begin_launch', jsonb_build_object('p_link', l.id), '[]', '{"kind":"launch","style":"primary","done":""}')) else '[]'::jsonb end
               || jsonb_build_array(_gc_a('off', 'Stop using it here', 'set_outside_check', jsonb_build_object('p_assignment', a.id, 'p_kind', k), '[]', '{"confirm":"Stop using it for this one? What students did in the tool stays there.","done":"Off.","style":"destructive"}'))
           when opts is not null then jsonb_build_array(_gc_a('on', 'Use a tool', 'set_outside_check', jsonb_build_object('p_assignment', a.id, 'p_kind', k), jsonb_build_array(_gc_f('p_tool', 'Tool', 'choice', true, case when jsonb_array_length(opts) = 1 then opts -> 0 ->> 'value' end, jsonb_build_object('options', opts))), '{"submit":"Use it","done":"Set.","style":"primary"}')) end)))))));
 end $$;

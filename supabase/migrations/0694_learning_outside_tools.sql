@@ -184,7 +184,7 @@ begin
     if ends < _lti_today() then return 'The district''s contract for this tool has ended.'; end if;
   end if;
   off := _outside_off('lti', case when p_student is not null then array['student_pii'] else '{}' end);
-  return off;
+  return case when off is null or p_student is null or off = 'Not connected in this demo.' then off else 'Your district hasn''t connected this.' end;
 end $$;
 
 -- What a tool really gets about a student: names and email need their own line in policy, besides the tool's own setting
@@ -711,7 +711,7 @@ create function _lti_door(l lti_links, t lti_tools, p_student uuid) returns json
   select jsonb_strip_nulls(jsonb_build_object('id', l.id, 'title', l.title, 'line', case l.purpose
       when 'copying_check' then format('Your teacher asks you to hand this in to %s too. It looks for words copied from somewhere else. Its report is advice for your teacher, and it doesn''t change your grade.', t.name)
       when 'locked_test' then format('This test opens in %s.', t.name) else format('Opens in %s.', t.name) end,
-    'label', 'Open ' || t.name, 'call', 'lti_begin_launch', 'args', jsonb_build_object('p_link', l.id), 'why', case when p_student is null then _lti_closed(t, l.class) else _lti_waits(l, t, p_student) end))
+    'label', 'Open it', 'call', 'lti_begin_launch', 'args', jsonb_build_object('p_link', l.id), 'why', case when p_student is null then _lti_closed(t, l.class) else _lti_waits(l, t, p_student) end))
 $$;
 -- For a teacher or a student. A family sees no door to a tool: it opens as the student.
 create function _doors(p_viewer text, p_class uuid, p_student uuid, p_assignment uuid default null, p_item uuid default null) returns jsonb language sql stable security definer set search_path = public as $$
