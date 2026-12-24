@@ -2,7 +2,7 @@
 // explainer, credentials, clearances, onboarding, leave and absences, and timekeeping with a kiosk. HR sets the rate, the calendar and the leave;
 // payroll in the Business and Finance Stack pays it and docks unpaid days. Every write is a server function that
 // checks who you are (supabase/migrations/0016_hr.sql, 0019_hr_leave.sql).
-import { main, esc, money, num, day, when as at, sel, rpc, act, bind, pill, status, table, kpis, head, card, tabs, records, formDialog, openDialog, closeDialog, toast, stackOn } from '../ui.js';
+import { main, esc, money, num, day, when as at, sel, rpc, act, bind, pill, status, table, kpis, head, card, tabs, records, formDialog, openDialog, closeDialog, toast, stackOn, problem } from '../ui.js';
 import { loadLeaving, lastDays, leavingCards, bindLeaving, leavingForm } from '../hr-leaving.js';
 import { explainWeek, flagsCell, weekApproved, clockCard, bindClock, myTimeMore, bindMyTime, addPunch, kioskPage } from '../time-screens.js';
 import { todayIso } from '../today.js';
@@ -47,7 +47,7 @@ const personOpts = P => P.$list().map(p => ({ value: p.id, label: `${strip(p.ful
 // The explainer: how a pay rate was figured, in the words the employee reads
 async function explain(id) {
   let r;
-  try { r = await rpc('pay_explainer', { p_id: id || null }); } catch (e) { return openDialog('How this pay was figured', `<div class="notice">${esc(e.message)}</div>`); }
+  try { r = await rpc('pay_explainer', { p_id: id || null }); } catch (e) { return openDialog('How this pay was figured', problem(e)); }
   const lines = list(r?.lines);
   openDialog(`How ${esc(strip(r?.person || 'this'))} pay was figured`, lines.length
     ? `<ol class="explain">${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ol><p class="small muted">HR sets the rate and the calendar. Payroll in the Business Office pays it and takes out deductions.</p>`
@@ -57,7 +57,7 @@ async function explain(id) {
 // How an absence was counted and charged, and why any pay was docked
 async function explainAbsence(id) {
   let r;
-  try { r = await rpc('leave_explainer', { p_id: id }); } catch (e) { return openDialog('How this absence was counted', `<div class="notice">${esc(e.message)}</div>`); }
+  try { r = await rpc('leave_explainer', { p_id: id }); } catch (e) { return openDialog('How this absence was counted', problem(e)); }
   if (r?.allowed === false) return openDialog('How this absence was counted', `<div class="notice">${esc(r.reason)}</div>`);
   const lines = list(r?.lines);
   openDialog('How this absence was counted', lines.length ? `<ol class="explain">${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ol>
@@ -568,7 +568,7 @@ const pages = {
 
   async 'My HR'() {
     let d = {};
-    try { d = await rpc('my_hr') || {}; } catch (e) { main().innerHTML = head('My HR') + `<div class="notice">${esc(e.message)}</div>`; return; }
+    try { d = await rpc('my_hr') || {}; } catch (e) { main().innerHTML = head('My HR') + problem(e); return; }
     const cal = d.calendar || null, pay = d.pay || {};
     const pays = list(cal?.pay_dates), next = pays.filter(p => p >= todayIso()).slice(0, 6);
     const mine = list(d.onboarding).filter(i => !i.done);

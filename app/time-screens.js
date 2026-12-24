@@ -1,7 +1,7 @@
 // Time and pay (0320 to 0323): Jobs and shifts for Human Resources, My team for anyone who supervises people or a job,
 // the kiosk, the clock-in card on My day and My HR, and a substitute's days to confirm. HR's Time page is in hr.js.
 // Every write is a server function that checks who you are; this file only shows and asks.
-import { main, esc, money, day, rpc, act, bind, pill, table, kpis, head, card, tabs, sel, formDialog, openDialog, toast, stackOn } from './ui.js';
+import { main, esc, money, day, rpc, act, bind, pill, table, kpis, head, card, tabs, sel, formDialog, openDialog, toast, stackOn, problem } from './ui.js';
 const told = () => stackOn('business_office') ? 'Payroll was told.' : 'Tell your payroll office.';   // payroll hears of it only when it is on here
 import { code39Svg } from './code39.js';
 import { keepPunch, keptCount, sendKept } from './kiosk-keep.js';
@@ -20,7 +20,7 @@ let jobsTab = 'Extra duty';
 
 export async function explainWeek(id) {
   let r;
-  try { r = await rpc('timesheet_explainer', { p_id: id }); } catch (e) { return openDialog('How this week adds up', `<div class="notice">${esc(e.message)}</div>`); }
+  try { r = await rpc('timesheet_explainer', { p_id: id }); } catch (e) { return openDialog('How this week adds up', problem(e)); }
   if (r?.allowed === false) return openDialog('How this week adds up', `<div class="notice">${esc(r.reason)}</div>`);
   const lines = list(r?.lines);
   openDialog('How this week adds up', lines.length ? `<ol class="explain">${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ol>
@@ -142,7 +142,7 @@ export async function subDays(el) {
 // ------------------------------------------------------------------ My team
 export async function teamPage() {
   let r;
-  try { r = await rpc('team_time_app'); } catch (e) { main().innerHTML = head('My team') + `<div class="notice">${esc(e.message)}</div>`; return; }
+  try { r = await rpc('team_time_app'); } catch (e) { main().innerHTML = head('My team') + problem(e); return; }
   if (r?.allowed === false) { main().innerHTML = head('My team') + `<div class="notice">${esc(r.reason)}</div>`; return; }
   const W = list(r.weeks), J = list(r.job_hours), X = list(r.extra_duty), G = list(r.grant_records), N = list(r.now), P = list(r.people);
   main().innerHTML = head('My team', 'The time and extra work of the people who report to you, and of anyone whose second job you run. Payroll pays from approved weeks.', '<button class="ghost" id="fixp">Add a missing punch</button><button class="primary" id="askx">Ask for extra duty</button>') +
@@ -179,7 +179,7 @@ export const addPunch = (people, person, jobs = []) => formDialog('Add a missing
 // ------------------------------------------------------------------ Jobs and shifts (HR)
 export async function hrJobsPage() {
   let r;
-  try { r = await rpc('hr_jobs_app'); } catch (e) { main().innerHTML = head('Jobs and shifts') + `<div class="notice">${esc(e.message)}</div>`; return; }
+  try { r = await rpc('hr_jobs_app'); } catch (e) { main().innerHTML = head('Jobs and shifts') + problem(e); return; }
   if (r?.allowed === false) { main().innerHTML = head('Jobs and shifts') + `<div class="notice">${esc(r.reason)}</div>`; return; }
   const J = list(r.jobs), S = list(r.shifts), L = list(r.places), B = list(r.badges), C = list(r.comp), O = list(r.payouts), G = list(r.grant_records), A = list(r.accounts), P = list(r.people), set = r.settings || {}, may = r.may || {};
   const clockers = P.filter(p => p.clocks_in), opt = a => a.map(p => ({ value: p.id, label: `${p.name}${p.employee_id ? ` · ${p.employee_id}` : ''}` }));

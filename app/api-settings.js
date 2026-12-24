@@ -1,6 +1,6 @@
 // The K12 Stack API (0545, docs/design/api.md): an architect turns it on, a person makes a key of their own when they were let to,
 // and the head of each office answers for a key that reads their stack. Opened at #/api.
-import { $, esc, rpc, num, when, day, toast, bind, card, table, pill, head, openDialog, closeDialog } from './ui.js';
+import { $, esc, rpc, num, when, day, toast, bind, card, table, pill, head, openDialog, closeDialog, problem } from './ui.js';
 import { shell, asEither } from './setup.js';
 import { todayIso } from './today.js';
 
@@ -8,11 +8,10 @@ const say = e => toast(e.message, 'bad'), soon = n => todayIso(n), nice = x => x
 const MODE = { read: 'Read only', write: 'Read and write' };
 
 export async function apiRoute({ state }) {
-  document.title = 'API · K12 Stack';
   try { state.me = await rpc('whoami'); const me = state.me, arch = (me.hats || []).find(h => h.level >= 6);
     if (arch && me.person?.id !== arch.person) { await rpc('switch_hat', { p_person: arch.person }); state.me = await rpc('whoami'); }
     await page(state.me);
-  } catch (e) { shell(state.me, head('API') + `<div class="notice">${esc(e.message)}</div><p><a href="#/">Your stacks</a></p>`); }
+  } catch (e) { shell(state.me, head('API') + `${problem(e)}<p><a href="#/">Your stacks</a></p>`); }
 }
 async function page(me) {
   const a = await rpc('api_screen'), again = () => page(me).catch(say), go = (fn, p, ok) => rpc(fn, p).then(r => { closeDialog(); toast(ok, 'ok'); again(); return r; }).catch(say);

@@ -1,7 +1,7 @@
 // One work order and everything on it (0360): the updates and messages, the plan, labor, parts from any place, vendor work,
 // and what the job cost. Opened from the list, and by the person who asked for the work from My requests. The server says
 // what each person sees and may do (work_order_job); this words and draws it.
-import { main, rpc, act, bind, esc, money, num, day, when, ago, pill, status, table, head, opts, formData, formDialog, openDialog, toast } from './ui.js';
+import { main, rpc, act, bind, esc, money, num, day, when, ago, pill, status, table, head, opts, formData, formDialog, openDialog, toast, problem } from './ui.js';
 
 const PRIORITIES = ['Low', 'Medium', 'High', 'Emergency'], STATUSES = ['Open', 'Dispatched', 'In progress', 'On hold', 'Completed'];
 export const prioPill = p => pill(p, p === 'Emergency' ? 'bad' : p === 'High' ? 'warn' : '');
@@ -104,7 +104,7 @@ export const requestsHtml = r => head('My requests', 'What you asked Maintenance
     { h: 'Latest', html: w => w.last ? `${esc(w.last.body)}<div class="small muted">${ago(w.last.at)}</div>` : '' }, { h: 'Asked', v: w => day(w.created_at) }], { empty: 'You have not asked for any work yet.' }) +
   `<p class="small muted">You are told in the app and by email each time a request moves. A finished one stays here 90 days${+r.reopen_days ? ` and can be reopened for ${num(r.reopen_days)}` : ''}.</p>`;
 export async function requestsScreen(ask) {
-  let r; try { r = await rpc('my_requests'); } catch (e) { main().innerHTML = head('My requests') + `<div class="notice">${esc(e.message)}</div>`; return; }
+  let r; try { r = await rpc('my_requests'); } catch (e) { main().innerHTML = head('My requests') + problem(e); return; }
   main().innerHTML = requestsHtml(r);
   bind('#newreq', 'click', ask);
   bind('[data-req]', 'click', async (e, a) => {

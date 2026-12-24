@@ -1,6 +1,6 @@
 // Cybersecurity compliance: every Texas and federal requirement that applies to the district, checked against the
 // district's own records. The live view is recomputed on every visit; "Run audit" saves a dated record for the board.
-import { main, esc, num, day, rpc, act, bind, head, kpis, tableFixed as table, formDialog, openDialog, $ } from '../ui.js';
+import { main, esc, num, day, rpc, act, bind, head, kpis, tableFixed as table, formDialog, openDialog, $, problem } from '../ui.js';
 import { todayIso } from '../today.js';
 
 const ST = {
@@ -146,7 +146,7 @@ async function cyberPage() {
   try { C = await rpc('cyber_overview'); }
   catch (e) {
     main().innerHTML = head('Cybersecurity compliance', 'Texas and federal cybersecurity requirements, checked against the district\'s records.') +
-      box('', `<div class="notice">${esc(e.message)}</div><p class="cy-help">The Director of Technology and the Network Administrator have this by default; anyone else can be granted "See cybersecurity compliance" in Team.</p>`);
+      box('', `${problem(e)}<p class="cy-help">The Director of Technology and the Network Administrator have this by default; anyone else can be granted "See cybersecurity compliance" in Team.</p>`);
     return;
   }
   const L = C.live, R = L.results;

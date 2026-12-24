@@ -5,15 +5,14 @@
 // administrator's readings. The screen holds no day count and decides nothing. No model is used.
 // Phase 4 (0177): what each department is asked and certifies. Phase 5 (0178): Discovery and Connectors are in
 // public-information-discovery.js.
-import { main, esc, day, when, num, rpc, act, head, card, kpis, table, pill, bind, formDialog, fileDocument, toast } from '../ui.js';
+import { main, esc, day, when, num, rpc, act, head, card, kpis, table, pill, bind, formDialog, fileDocument, toast, noAccess } from '../ui.js';
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
 const SAMPLE = pill('Sample data', 'warn');
 const qp = () => new URLSearchParams(location.hash.split('?')[1] || '');
 const here = (view, params) => { const s = new URLSearchParams(params).toString(); return `#/public_information/${view}${s ? '?' + s : ''}`; };
 const plural = (n, one, many) => `${num(n)} ${n === 1 ? one : many}`;
-const noRole = title => { main().innerHTML = head(title, 'Your role does not include the Public Information Office.') +
-  `<p>A records search the office has asked of you or your department is under <a href="${here('department-work')}">Department work</a>.</p>`; };
+const noRole = title => { noAccess(title, 'Your role does not include the Public Information Office.', `<p>A records search the office has asked of you or your department is under <a href="${here('department-work')}">Department work</a>.</p>`); };
 // One certification, as the office and the department both read it
 const cert = c => !c ? '' : `<div class="small">${pill(c.found === 'Records found' ? `Records found: ${num(c.record_count)}` : 'Nothing responsive', c.found === 'Records found' ? 'ok' : '')} ${esc(c.by)}, ${esc(day(c.at))}</div>
   <div class="small"><b>Searched:</b> ${esc(c.places)}</div><div class="small"><b>How:</b> ${esc(c.method)}</div>

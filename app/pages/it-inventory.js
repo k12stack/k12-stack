@@ -1,6 +1,6 @@
 // IT inventory: equipment (devices and network gear in one list), supplies with a recommended action for each,
 // and replacement plans that turn age, warranty, repairs and criticality into a year-by-year spend.
-import { main, esc, money, big, num, day, sel, rpc, act, bind, pill, table, tableFixed, kpis, head, card, formDialog, openDialog, toast, $, rec, stackOn } from '../ui.js';
+import { main, esc, money, big, num, day, sel, rpc, act, bind, pill, table, tableFixed, kpis, head, card, formDialog, openDialog, toast, $, rec, stackOn, problem } from '../ui.js';
 import '../it-style.js';
 
 const campus = n => String(n || '').replace(' (demo)', '');
@@ -28,7 +28,7 @@ async function equipmentPage() {
 async function drawEquipment(C) {
   let d;
   try { d = await rpc('equipment_search', { p_q: eq.q || null, p_category: eq.category || null, p_site: eq.site || null, p_flag: eq.flag || null, p_sort: eq.sort, p_limit: PAGE, p_offset: eq.page * PAGE }); }
-  catch (e) { $('#eqbody').innerHTML = `<div class="notice">${esc(e.message)}</div>`; return; }
+  catch (e) { $('#eqbody').innerHTML = problem(e); return; }
   const s = d.summary, pages = Math.max(1, Math.ceil(d.total / PAGE));
   const flagCount = Object.fromEntries((d.facets.flag || []).map(f => [f.v, f.n]));
   $('#eqbody').innerHTML = kpis([

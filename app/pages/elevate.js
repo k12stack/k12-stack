@@ -3,7 +3,7 @@
 // with the district's governance record; coaching visits stay apart from appraisal; evidence sits under dimensions
 // without being copied; a rating is the assigned appraiser's judgment with its reason; the employee sees and answers.
 // The screens hold no rubric, no day count and no score, and decide nothing. No model is used.
-import { main, esc, day, when, num, rpc, act, head, card, kpis, table, pill, bind, formDialog as uiFormDialog, toast } from '../ui.js';
+import { main, esc, day, when, num, rpc, act, head, card, kpis, table, pill, bind, formDialog as uiFormDialog, toast, noAccess } from '../ui.js';
 import { addNeed } from './elevate-growth.js';
 import { yearCards, bindYear, visitHelp, trackingPage, visitFilesCard, bindVisitFiles } from './elevate-year.js';
 
@@ -32,7 +32,7 @@ const FEEDBACK = [['observed', 'What was observed', 'What the teacher and the st
   ['working', 'What is working well', ''], ['improve', 'What could be improved', ''], ['support', 'The action or support that fits', 'What you or the district will do, not only what the teacher should do.'],
   ['review_plan', 'How progress will be looked at', '']];
 const purpose = o => o.purpose === 'Formal appraisal' ? pill('Formal appraisal', '') : o.in_appraisal ? pill('Coaching, marked as appraisal evidence', 'warn') : pill('Formative coaching', 'ok');
-const notYours = title => { main().innerHTML = head(title, 'Nothing here is yours to see with this role.') + `<p><a href="${here('overview')}">Elevate overview</a></p>`; };
+const notYours = title => noAccess(title, 'Nothing here is yours to see with this role.', `<p><a href="${here('overview')}">Elevate overview</a></p>`);
 const dimOptions = dims => dims.map(d => ({ value: d.code, label: `${d.code} ${d.name}` }));
 
 // ------------------------------------------------------------------ one appraisal

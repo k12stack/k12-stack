@@ -1,6 +1,6 @@
 // Work Order Stack: work orders with response deadlines, assets and PM, inspections, cleanliness, parts, registers, campus health and FCI.
 import { main, esc, money, num, day, when, sel, rpc, act, bind, pill, status, bar, table, kpis, head, card,
-         records, peopleNames, formDialog, openDialog, formData } from '../ui.js';
+         records, peopleNames, formDialog, openDialog, formData, problem } from '../ui.js';
 import { cleanlinessScreen } from '../facilities-cleanliness.js';
 import { openJob, prioPill } from '../wo-job.js';
 import { listScreen, showOnly } from '../wo-list.js';
@@ -38,7 +38,7 @@ async function newWorkOrder() {
 
 const pages = {
   async Overview() {
-    let o; try { o = await rpc('wo_app_overview'); } catch (e) { main().innerHTML = head('Maintenance overview') + `<div class="notice">${esc(e.message)}</div>`; return; }
+    let o; try { o = await rpc('wo_app_overview'); } catch (e) { main().innerHTML = head('Maintenance overview') + problem(e); return; }
     const go = (n, f) => `<a href="#/work_orders/work-orders" data-only='${esc(JSON.stringify(f))}'>${num(n)}</a>`;
     main().innerHTML = head('Maintenance overview', 'Open work, response deadlines and campus condition. Deadlines come from priority; overdue work escalates every hour.', '<button class="primary" id="new">New work order</button>') +
       kpis([{ label: 'Open work orders', value: go(o.open, {}), sub: `${num(o.not_corrective)} PM, setup or follow-up` },

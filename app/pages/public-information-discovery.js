@@ -2,7 +2,7 @@
 // place returned) and Connectors (the outside systems a search can reach, and the places a person searches).
 // A search finds where records are. It collects nothing, and this screen never says a search found everything.
 // No model is used.
-import { main, esc, day, when, num, rpc, act, head, card, kpis, table, pill, bind, formDialog, toast } from '../ui.js';
+import { main, esc, day, when, num, rpc, act, head, card, kpis, table, pill, bind, formDialog, toast, noAccess } from '../ui.js';
 import { callFunction } from '../cloud.js';
 import { askFor, madeBy } from './public-information-review.js';
 
@@ -12,8 +12,7 @@ const qp = () => new URLSearchParams(location.hash.split('?')[1] || '');
 const here = (view, params) => { const s = new URLSearchParams(params).toString(); return `#/public_information/${view}${s ? '?' + s : ''}`; };
 const plural = (n, one, many) => `${num(n)} ${n === 1 ? one : many}`;
 const again = () => window.dispatchEvent(new HashChangeEvent('hashchange'));
-const noRole = title => { main().innerHTML = head(title, 'Your role does not include the Public Information Office.') +
-  `<p>A records search the office has asked of you or your department is under <a href="${here('department-work')}">Department work</a>.</p>`; };
+const noRole = title => { noAccess(title, 'Your role does not include the Public Information Office.', `<p>A records search the office has asked of you or your department is under <a href="${here('department-work')}">Department work</a>.</p>`); };
 const STATE = { Searched: 'ok', 'Searched by a person': 'ok', 'Not searched': '', Open: 'warn', 'Search running': 'warn', 'Search failed': 'bad', 'Waiting for the department': 'warn' };
 const SRC = { 'k12:core.documents': 'K12 Stack: filed documents', 'microsoft_365:mail': 'Microsoft 365: mail', 'microsoft_365:files': 'Microsoft 365: files' };
 const flags = s => (s.simulated ? ' ' + pill('Simulator', 'warn') : '') + (s.unverified ? ' ' + pill('Connector not proven', 'warn') : '') + (s.truncated ? ' ' + pill('Cut short', 'warn') : '');

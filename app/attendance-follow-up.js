@@ -1,6 +1,6 @@
 // Attendance follow-up (0366): who reached one of the district's counts, what was done, letters and the referral file.
 // Shown on Student Records › Attendance and loaded with it. The server decides who may, and never sends a file anywhere.
-import { $, esc, day, when, rpc, bind, toast, pill, table, card, openDialog, closeDialog, formDialog } from './ui.js';
+import { $, esc, day, when, rpc, bind, toast, pill, table, card, openDialog, closeDialog, formDialog, problem } from './ui.js';
 import { list, today, send, limitsCard, bindLimits, UNVERIFIED } from './student-limits.js';
 
 const STEPS = ['Call', 'Meeting', 'Prevention plan', 'Notice', 'Referral review', 'Other'];
@@ -11,7 +11,7 @@ const STARTER = 'Dear {parent},\n\n{student}, grade {grade}, has been absent fro
 
 export async function followUp(box) {
   if (!box) return;
-  let d; try { d = await rpc('attendance_follow_up'); } catch (e) { box.innerHTML = `<div class="notice">${esc(e.message)}</div>`; return; }
+  let d; try { d = await rpc('attendance_follow_up'); } catch (e) { box.innerHTML = problem(e); return; }
   if (!d?.allowed) { box.innerHTML = ''; return; }
   const again = () => followUp($('#followup') || box), open = id => studentDialog(id, again);
   box.innerHTML = card('Attendance follow-up',

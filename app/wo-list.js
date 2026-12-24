@@ -1,6 +1,6 @@
 // The district's work orders, a page at a time (0360): the server filters, sorts and counts, so a district with 50,000 on
 // file opens as fast as one with fifty. A person keeps the filters they use by name.
-import { main, rpc, act, bind, esc, num, day, when, ago, pill, status, table, tabs, head, opts, formData, formDialog, toast } from './ui.js';
+import { main, rpc, act, bind, esc, num, day, when, ago, pill, status, table, tabs, head, opts, formData, formDialog, toast, problem } from './ui.js';
 import { dueStatus, dueClass, dueWord, dueStyles } from './due.js';
 import { prioPill } from './wo-job.js';
 
@@ -22,7 +22,7 @@ export const listHtml = r => { const f = r.filter || {}, sel = (name, label, all
 
 export async function listScreen({ open, create }) {
   dueStyles();
-  let r; try { r = await rpc('work_orders_list', { p_filter: state.filter, p_page: state.page, p_size: 50 }); } catch (e) { main().innerHTML = head('Work orders') + `<div class="notice">${esc(e.message)}</div>`; return; }
+  let r; try { r = await rpc('work_orders_list', { p_filter: state.filter, p_page: state.page, p_size: 50 }); } catch (e) { main().innerHTML = head('Work orders') + problem(e); return; }
   main().innerHTML = head('Work orders', 'Click a work order to update it, plan it, add hours and parts, or send it to a vendor.', '<button class="primary" id="new">New work order</button>') + listHtml(r);
   const go = (f, page = 1) => { state = { filter: Object.fromEntries(Object.entries(f).filter(([, v]) => v)), page }; return listScreen({ open, create }); };
   bind('.tabs button', 'click', (e, b) => go({ ...state.filter, tab: b.dataset.tab }));

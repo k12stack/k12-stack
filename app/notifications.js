@@ -9,15 +9,19 @@ export const bellButton = () => `<button class="themebtn bell" type="button" id=
 
 export async function wireBell() {
   const b = $('#bell'); if (!b) return;
+  b.addEventListener('click', () => showNotifications());   // the bell opens at once, whether or not the count has come
   let n = null;
   try { n = await rpc('my_notifications', { p_limit: 30 }); } catch { /* signed out or older database */ }
   const unread = Number(n?.unread) || 0, c = b.querySelector('.bellcount');
   if (unread) { c.hidden = false; c.textContent = unread > 99 ? '99+' : String(unread); b.setAttribute('aria-label', `Notifications, ${unread} unread`); }
-  b.addEventListener('click', () => showNotifications());
 }
 
+const stillOpen = () => $('#dlg')?.open && $('#dlgtitle')?.textContent === 'My notifications';
 async function showNotifications() {
-  const n = await rpc('my_notifications', { p_limit: 50 }).catch(() => null);
+  openDialog('My notifications', '<p class="pad muted" role="status">Getting your notifications…</p>');
+  let n; try { n = await rpc('my_notifications', { p_limit: 50 }); }
+  catch (e) { if (stillOpen()) openDialog('My notifications', `<div class="pad notice problem" role="alert"><p>${esc(e.message)}</p><button type="button" class="ghost sm" id="nagain">Try again</button></div>`, d => d.querySelector('#nagain').addEventListener('click', showNotifications)); return; }
+  if (!stillOpen()) return;
   const items = Array.isArray(n?.items) ? n.items : [];
   openDialog('My notifications', `
     ${items.length ? `<ul class="notes">${items.map(i => `<li class="${i.read_at ? '' : 'unread'}"><div><b>${esc(i.title)}</b> ${i.read_at ? '' : pill('New', 'warn')}</div>

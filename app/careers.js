@@ -2,7 +2,7 @@
 // reference form a reference opens from a link. Jobs are listed on k12stack.org/jobs; this page shows one job and takes
 // the application. Real districts need a verified sign-in (Google, or a code emailed to the candidate); the sample district
 // runs in your private demo sandbox, and its application is filled in with a made-up person so nobody types real details into it.
-import { sb, $, esc, day, when, money, rpc, toast, pill } from './ui.js';
+import { sb, $, esc, day, when, money, rpc, toast, pill, problem } from './ui.js';
 import { providerButtons, wireProviders } from './signin.js';
 
 const BOARD = 'https://www.k12stack.org/jobs';
@@ -132,7 +132,7 @@ async function applyPage(slug, jobNo) {
     wireSample(job, slug, jobNo); return;
   }
   let prof;
-  try { prof = await rpc('candidate_profile'); } catch (e) { return shell(top + `<div class="notice">${esc(e.message)}</div>`, me); }
+  try { prof = await rpc('candidate_profile'); } catch (e) { return shell(top + problem(e), me); }
   const p = prof.profile || {};
   shell(top + about + applicationForm(job, p, prof.files || []), me);
   wireForm(job, slug, jobNo, p, prof.files || []);

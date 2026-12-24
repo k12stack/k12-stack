@@ -4,14 +4,14 @@
 // (0362). Staff see how many times each was opened, never who opened it. A trustee's
 // question becomes a task for Board Services, and the answer goes to every trustee. Nothing here predicts how anyone will vote.
 import '../gov-style.js';
-import { main, esc, day, when, money, num, rpc, act, head, card, kpis, table, pill, bind, openDialog, formDialog, toast } from '../ui.js';
+import { main, esc, day, when, money, num, rpc, act, head, card, kpis, table, pill, bind, openDialog, formDialog, toast, noAccess } from '../ui.js';
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
 const SAMPLE = pill('Sample data', 'warn');
 const qp = () => new URLSearchParams(location.hash.split('?')[1] || '');
 const here = (view, params) => { const s = new URLSearchParams(params).toString(); return `#/governance/${view}${s ? '?' + s : ''}`; };
 const plural = (n, one, many) => `${num(n)} ${n === 1 ? one : many}`;
-const noRole = title => { main().innerHTML = head(title, 'Your role does not include Board Services.'); };
+const noRole = title => { noAccess(title, 'Your role does not include Board Services.'); };
 const short = h => (h || '').slice(0, 12);
 const STATE = { Draft: '', Published: 'ok', Superseded: '', Withdrawn: 'bad' };
 

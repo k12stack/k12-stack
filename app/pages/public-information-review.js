@@ -1,7 +1,7 @@
 // Public Information Stack, phase 6 (0179): Review. A person decides, item by item, what is responsive. Beside each
 // item is a suggestion, a draft from keyword rules or from a model the district has approved, with its reason and how
 // sure it is. A suggestion decides nothing; a flag withholds nothing.
-import { main, esc, day, num, rpc, act, head, card, kpis, table, pill, bind, formDialog, toast } from '../ui.js';
+import { main, esc, day, num, rpc, act, head, card, kpis, table, pill, bind, formDialog, toast, noAccess } from '../ui.js';
 import { callFunction } from '../cloud.js';
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
@@ -10,8 +10,7 @@ const qp = () => new URLSearchParams(location.hash.split('?')[1] || '');
 const here = (view, params) => { const s = new URLSearchParams(params).toString(); return `#/public_information/${view}${s ? '?' + s : ''}`; };
 const plural = (n, one, many) => `${num(n)} ${n === 1 ? one : many}`;
 const again = () => window.dispatchEvent(new HashChangeEvent('hashchange'));
-const noRole = () => { main().innerHTML = head('Review', 'Your role does not include the Public Information Office.') +
-  `<p>A records search the office has asked of you or your department is under <a href="${here('department-work')}">Department work</a>.</p>`; };
+const noRole = () => { noAccess('Review', 'Your role does not include the Public Information Office.', `<p>A records search the office has asked of you or your department is under <a href="${here('department-work')}">Department work</a>.</p>`); };
 const SRC = { 'k12:core.documents': 'K12 Stack: filed documents', 'microsoft_365:mail': 'Microsoft 365: mail', 'microsoft_365:files': 'Microsoft 365: files' };
 export const madeBy = s => s.made_by === 'model' ? pill(`Model: ${s.model}`, '') : pill('Keyword rules', '');
 const VERDICT = { Responsive: 'ok', 'Not responsive': '', Unsure: 'warn' };

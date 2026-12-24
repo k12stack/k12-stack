@@ -2,12 +2,12 @@
 // group, save it for next time or for everyone, and download it. The server reads, sorts and counts (run_report), as the person
 // asking, so a list never holds a row they could not open.
 import './lists-style.js';
-import { esc, day, money, num, rpc, status, toast, formDialog, dl, district } from './ui.js';
+import { esc, day, money, num, rpc, status, toast, formDialog, dl, district, always } from './ui.js';
 import { fiscalYear } from './today.js';
 import { saveCsv } from './download.js';
 
 let known, knownBy;   // the sources this person may read, asked for once, and again when someone else signs in or changes job
-export const sources = () => { if (knownBy !== district.who) { known = null; knownBy = district.who; } return known ||= rpc('report_sources').then(r => r.sources).catch(e => { known = null; throw e; }); };
+export const sources = () => { if (knownBy !== district.who) { known = null; knownBy = district.who; } return known ||= always(() => rpc('report_sources')).then(r => r.sources).catch(e => { known = null; throw e; }); };
 const WHEN = [['today', 'today'], ['last_7_days', 'the last 7 days'], ['last_30_days', 'the last 30 days'], ['this_month', 'this month'], ['last_month', 'last month'], ['this_year', 'this fiscal year'], ['last_year', 'last fiscal year']];
 const OPS = { text: [['has', 'has'], ['is', 'is'], ['starts', 'starts with'], ['not', 'is not'], ['from', 'is from'], ['to', 'is up to'], ['blank', 'is blank'], ['not_blank', 'is not blank']],
   money: [['from', 'is at least'], ['to', 'is at most'], ['is', 'is'], ['not', 'is not']], date: [['in', 'is in'], ['from', 'is on or after'], ['to', 'is on or before'], ['is', 'is on'], ['blank', 'is blank'], ['not_blank', 'is not blank']], yes: [['is', 'is']] };

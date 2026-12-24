@@ -1,7 +1,7 @@
 // Student Records Stack: the SIS screens (work order docs/work-orders/2026-12-04-sis.md). Each screen reads one
 // server function and never a student table: restricted fields arrive masked, and a reveal is a logged act.
 import { sigStrip } from '../sigsend.js';
-import { main, esc, day, when, rpc, act, bind, toast, pill, status, table, kpis, head, card, formDialog, openDialog, closeDialog } from '../ui.js';
+import { main, esc, day, when, rpc, act, bind, toast, pill, status, table, kpis, head, card, formDialog, openDialog, closeDialog, problem, whyNot } from '../ui.js';
 import { todayIso } from '../today.js';
 
 export const list = v => Array.isArray(v) ? v : (typeof v === 'string' ? JSON.parse(v || '[]') : []);
@@ -10,7 +10,7 @@ export const cls = c => pill((CLASS[c] || [c])[0], (CLASS[c] || [])[1]);
 // One overview call per screen; a refusal or an error becomes the page's notice.
 export async function load(title, fn, params = {}) {
   try { const r = await rpc(fn, params); if (!r || r.allowed === false) { main().innerHTML = head(title) + `<div class="notice">${esc(r?.reason || 'This screen isn\'t part of your role.')}</div>`; return null; } return r; }
-  catch (e) { main().innerHTML = head(title) + `<div class="notice">${esc(e.message)}</div>`; return null; }
+  catch (e) { main().innerHTML = head(title) + problem(e); return null; }
 }
 // Asks why, reveals one value once, and shows it in a dialog. The server logs it.
 export function reveal(tbl, col, row, label) {
@@ -219,11 +219,11 @@ async function attendancePage(dayArg) {
     card('Attendance codes', table(codes, [{ h: 'Code', v: c => c.code }, { h: 'Label', v: c => c.label }, { h: 'Kind', v: c => c.kind + (c.excused ? ', excused' : '') },
       { h: 'State code', html: c => c.state_code ? esc(c.state_code) : '<span class="muted small">Pause and confirm</span>' }], { search: false, empty: 'None entered.' }), r.can_codes ? '<button class="ghost sm" id="newattcode">Add</button>' : '');
   bind('#attday', 'change', (e, el) => attendancePage(el.value));
-  const fu = document.querySelector('#followup'); if (fu) import('../attendance-follow-up.js').then(m => m.followUp(fu), e => { fu.innerHTML = `<div class="notice">${esc(e.message)}</div>`; });   // 0366
+  const fu = document.querySelector('#followup'); if (fu) import('../attendance-follow-up.js').then(m => m.followUp(fu), e => { fu.innerHTML = problem(e); });   // 0366
   bind('[data-rv]', 'click', (e, a) => { e.preventDefault(); const [t, c, row, l] = a.dataset.rv.split('|'); reveal(t, c, row, l); });
   bind('[data-roll]', 'click', async (e, b) => {
     const x = await rpc('attendance_roll', { p_class: b.dataset.roll, p_day: d });
-    if (!x) return toast('That roll isn\'t yours to take.', 'bad');
+    if (!x) return toast(whyNot('That roll isn\'t yours to take.'), 'bad');
     openDialog(`${x.class} · ${day(x.day)}`, `${x.school_day ? '' : '<p class="notice">This isn\'t a school day on the calendar.</p>'}
       <p class="small muted">Mark only who is absent or late. Everyone else is present.${x.taken ? ` Taken ${when(x.taken.at)} by ${esc(x.taken.by || '')}.` : ''}</p>
       <form id="rollform"><table class="worktable"><tbody>${list(x.students).map(s => `<tr><td>${esc(s.name)}${s.office ? ` <span class="small muted">office: ${esc(s.office)}</span>` : ''}</td>
@@ -398,7 +398,7 @@ async function gradesPage() {
   bind('#xfer', 'click', () => formDialog('Enter transfer credit', [student, { name: 'school', label: 'School', required: true }, { name: 'year', label: 'School year', required: true, placeholder: '2025-26' }, { name: 'title', label: 'Course', required: true },
     { name: 'subject', label: 'Subject' }, { name: 'grade', label: 'Grade', type: 'number' }, { name: 'credit', label: 'Credit', type: 'number', step: '0.5', required: true }], 'Add',
     f => send('add_transfer_credit', { p_student: f.student, p_year_name: f.year, p_school: f.school, p_course_title: f.title, p_subject: f.subject, p_grade: f.grade ? +f.grade : null, p_credit: +f.credit }, 'Added', again)));
-  const openTranscript = async sid => { const t = await rpc('student_transcript', { p_student: sid }); if (!t) return toast('That transcript isn\'t yours to open.', 'bad');
+  const openTranscript = async sid => { const t = await rpc('student_transcript', { p_student: sid }); if (!t) return toast(whyNot('That transcript isn\'t yours to open.'), 'bad');
     openDialog('Transcript', `${transcriptHtml(t)}<p class="small muted">District transcript. The state's Academic Achievement Record format is not built: Pause and confirm (S-03).</p>
       <p class="formactions"><button class="ghost" id="tx">Close</button>${t.can_manage ? '<button class="primary" id="tissue">Issue an official copy</button>' : ''}</p>`, dlg => {
         dlg.querySelector('#tx').addEventListener('click', closeDialog);
@@ -452,7 +452,7 @@ async function disciplinePage() {
         p_students: [...f.students.selectedOptions].map(o => ({ student: o.value, role: 'involved' })) }, 'Filed. An administrator has been told.', again); }); }));
   bind('[data-inc]', 'click', (e, b) => openIncident(b.dataset.inc));
   const dl = document.querySelector('#dlimits'), limitsFile = r.can_manage ? import('../discipline-limits.js') : null;   // 0367
-  limitsFile?.then(m => m.disciplineLimits(dl, openIncident), e => { dl.innerHTML = `<div class="notice">${esc(e.message)}</div>`; });
+  limitsFile?.then(m => m.disciplineLimits(dl, openIncident), e => { dl.innerHTML = problem(e); });
   async function openIncident(id) { const x = await rpc('incident_detail', { p_id: id }); if (x.allowed === false) return toast(x.reason, 'bad');
     const { paperFields, paperAnswers } = await limitsFile;
     openDialog(`${x.behavior || 'Incident'} · ${when(x.occurred_at)}`, `<p class="small muted">${esc(x.campus || '')}${x.location ? ' · ' + esc(x.location) : ''} · filed by ${esc(x.reported_by || '')} · this opening was logged</p>
@@ -478,7 +478,7 @@ async function disciplinePage() {
     { name: 'at', label: 'When', type: 'datetime-local', value: nowLocal(), required: true }, { name: 'minutes', label: 'Minutes', type: 'number', min: 0 }, { name: 'staff', label: 'Staff who did it or watched', required: true, full: true },
     { name: 'desc', label: 'What happened', type: 'textarea', required: true, full: true, help: 'Encrypted.' }], 'Save',
     f => send('log_restraint', { p_student: f.student, p_occurred_at: new Date(f.at).toISOString(), p_kind: f.kind, p_minutes: f.minutes ? +f.minutes : null, p_staff: f.staff, p_description: f.desc }, y => y.note || 'Saved', again)));
-  bind('[data-rest]', 'click', async (e, b) => { const x = await rpc('restraint_detail', { p_id: b.dataset.rest }); if (!x) return toast('That entry isn\'t yours to open.', 'bad');
+  bind('[data-rest]', 'click', async (e, b) => { const x = await rpc('restraint_detail', { p_id: b.dataset.rest }); if (!x) return toast(whyNot('That entry isn\'t yours to open.'), 'bad');
     openDialog(`${x.student} · ${when(x.occurred_at)}`, `<p class="small muted">${x.kind === 'restraint' ? 'Restraint' : 'Time-out'}${x.minutes != null ? `, ${x.minutes} minutes` : ''} · ${esc(x.staff || '')} · this opening was logged</p><p>${esc(x.description || '')}</p>
       <p class="formactions"><button class="primary" id="rx">Close</button></p>`, d => d.querySelector('#rx').addEventListener('click', closeDialog)); });
   bind('[data-restnotice]', 'click', (e, b) => formDialog('Record notice to the parent', [{ name: 'how', label: 'How the parent was told' }, { name: 'on', label: 'When', type: 'date', value: today() }, { name: 'written', label: 'Written notice sent on', type: 'date' }], 'Save',

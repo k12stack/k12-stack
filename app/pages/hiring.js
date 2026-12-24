@@ -3,7 +3,7 @@
 // candidate, references, the offer and the hire. Every write is a server function (supabase/migrations/0023_hr_hiring.sql).
 // Letters and emails come from the district's templates and brand, which the Communications Stack will own once it ships.
 import { sigStrip } from '../sigsend.js';
-import { sb, main, esc, money, day, when, sel, rpc, act, bind, pill, table, kpis, head, card, tabs, records, formDialog, openDialog, closeDialog, toast } from '../ui.js';
+import { sb, main, esc, money, day, when, sel, rpc, act, bind, pill, table, kpis, head, card, tabs, records, formDialog, openDialog, closeDialog, toast, problem, whyNot } from '../ui.js';
 import { todayIso } from '../today.js';
 
 const strip = s => String(s ?? '').replace(' (demo)', '').replace(' (synthetic)', '');
@@ -93,7 +93,7 @@ async function fileLink(path) {
 }
 async function applicationDialog(id, ctxIn = {}) {
   const [[a]] = await Promise.all([sel('applications', '*', q => q.eq('id', id))]);
-  if (!a) return toast('That application isn’t yours to see.', 'bad');
+  if (!a) return toast(whyNot('That application isn’t yours to see.'), 'bad');
   const [[job], events, refs, ivs, aff, P, R, kit] = await Promise.all([sel('job_postings', '*', q => q.eq('id', a.posting)),
     sel('application_events', '*', q => q.eq('application', id).order('entered_at', { ascending: false })), sel('application_references', '*', q => q.eq('application', id)),
     sel('interviews', '*', q => q.eq('application', id).order('starts_at')), sel('application_affidavits', '*', q => q.eq('application', id)), people(), records(['location']), brandAndTemplates()]);
@@ -410,7 +410,7 @@ const pages = {
 
   // Employees: jobs open inside their own district, and one place to apply
   async Jobs() {
-    let jobs = []; try { jobs = await rpc('internal_jobs'); } catch (e) { main().innerHTML = head('Jobs') + `<div class="notice">${esc(e.message)}</div>`; return; }
+    let jobs = []; try { jobs = await rpc('internal_jobs'); } catch (e) { main().innerHTML = head('Jobs') + problem(e); return; }
     main().innerHTML = head('Jobs in our district', 'Openings for current employees, including some posted inside the district before the public sees them. Your K12 Stack profile fills in the application.',
       `<a class="btn ghost" href="#/careers/me">My applications</a><a class="btn ghost" href="${BOARD}" target="_blank" rel="noopener">All jobs on K12 Stack</a>`) +
       (jobs.length ? `<div class="jobgrid">${jobs.map(j => `<article class="jobcard"><div class="small muted">${esc(j.job_no)} · ${esc(j.category)}</div><h3>${esc(j.title)}</h3>

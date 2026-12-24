@@ -6,7 +6,7 @@ import '../learning-style.js';
 import { pickFile, callFunction, PROVIDERS, linkList } from '../cloud.js';
 import { parseCasePackage, parseCaseCsv } from '../teks.js';
 import { parseCSV } from '/stacks/rentals/index.js';
-import { main, esc, rpc, sel, act, pill, table, head, card, kpis, day, when, bind, formDialog, openDialog, closeDialog, toast, tabs } from '../ui.js';
+import { main, esc, rpc, sel, act, pill, table, head, card, kpis, day, when, bind, formDialog, openDialog, closeDialog, toast, tabs, problem } from '../ui.js';
 
 const list = v => Array.isArray(v) ? v : [];
 const strip = s => String(s || '').replace(/ \((demo|synthetic)\)/g, '');
@@ -251,7 +251,7 @@ function teaDialog() {
         const text = await f.text();
         parsed = /\.json$/i.test(f.name) || /^\s*\{/.test(text) ? parseCasePackage(JSON.parse(text)) : parseCaseCsv(parseCSV(text));
         parsed.file = f.name;
-      } catch (err) { sum.innerHTML = `<div class="notice">${esc(err.message)}</div>`; return; }
+      } catch (err) { sum.innerHTML = problem(err); return; }
       const c = parsed.counts, doc = parsed.document;
       sum.innerHTML = `<p><b>${esc(doc.title || f.name)}</b>${doc.adoption_status ? ' · ' + esc(doc.adoption_status) : ''}${doc.starts ? ' · in effect from ' + esc(day(doc.starts)) : ''}</p>
         <p>${c.knowledge_skill} knowledge and skills statements · ${c.student_expectation} student expectations · ${c.breakout} breakouts

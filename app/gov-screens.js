@@ -3,7 +3,7 @@
 // A step names its function; the server checks again who may. A paper is fetched with the reader's own sign-in, checked
 // against its fingerprint and opened; no link to it is made that someone else could use.
 import './gov-style.js';
-import { sb, esc, rpc, head, card, kpis, table, pill, bind, toast, openDialog, closeDialog } from './ui.js';
+import { sb, esc, rpc, head, card, kpis, table, pill, bind, toast, openDialog, closeDialog, plainError } from './ui.js';
 import { stepArgs, missing, asked, doneWords, slug } from './gov-steps.js';
 
 const KINDS = ['form', 'paper', 'upload', 'erase'];
@@ -15,7 +15,7 @@ const hex = async buf => [...new Uint8Array(await crypto.subtle.digest('SHA-256'
 export async function openPaper(f) {
   let blob;
   if (f.path.startsWith('sample:')) { const r = await fetch('/app/samples/' + f.path.slice(7)); if (!r.ok) throw new Error('That sample paper is not here.'); blob = await r.blob(); }
-  else { const { data, error } = await sb.storage.from(f.bucket).download(f.path); if (error) throw new Error('The file could not be opened. It may have been removed, or it is not open to you.'); blob = data; }
+  else { const { data, error } = await sb.storage.from(f.bucket).download(f.path); if (error) throw new Error(/fetch|network|timeout/i.test(error.message) ? plainError(error) : 'The file could not be opened. It may have been removed, or it is not open to you.'); blob = data; }
   const buf = await blob.arrayBuffer();
   if (f.sha256 && await hex(buf) !== f.sha256.toLowerCase()) throw new Error('The stored file does not match its fingerprint, so it was not opened. Tell Board Services.');
   const type = TYPES[(f.path.split('.').pop() || '').toLowerCase()];

@@ -5,7 +5,7 @@
 // a bus's point is the only place drawn, and a run's stops open one run at a time.
 // Where the district simulates its buses (the default), opening or refreshing the tab moves them up to now (tr_simulate_now).
 // The Zonar user name and password go once to the zonar-pull Edge Function, which keeps them encrypted; this never keeps them.
-import { esc, num, pill, table, card, when, rpc, act, formDialog, openDialog, closeDialog, toast, bind } from './ui.js';
+import { esc, num, pill, table, card, when, rpc, act, formDialog, openDialog, closeDialog, toast, bind, notYours } from './ui.js';
 import { draw as drawMap } from './maps.js';
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
@@ -93,7 +93,7 @@ export async function draw(el, again) {
   const first = await soft(rpc('tr_live'), null);
   if (first?.simulated) await soft(rpc('tr_simulate_now'), null);   // move the simulated buses up to now, then read
   const d = first?.simulated ? await soft(rpc('tr_live'), first) : first;
-  if (!d) { el.innerHTML = '<p>Your role does not include the Transportation office screens, or the live view could not be read.</p>'; return; }
+  if (!d) { el.innerHTML = notYours('Your role does not include the Transportation office screens.'); return; }
   const lateBus = new Set((d.runs || []).filter(n => n.state === 'Late').map(n => n.bus));
   el.innerHTML = `<p class="muted">${liveHead(d)}</p>` +
     card('', `<div id="trlive" aria-label="Map of the buses that reported in the last ten minutes" style="height:420px;${MAPBOX}"></div>

@@ -2,7 +2,7 @@
 // and the teacher's rubrics (0400, 0401, 0403). Every write is a server function that checks the person; this file
 // only shows and asks. The iPhone app has the same three screens (ClassroomViews.swift).
 import '../class-style.js';
-import { main, esc, rpc, sel, act, pill, table, head, card, day, when, bind, openDialog, closeDialog, toast, opts } from '../ui.js';
+import { main, esc, rpc, sel, act, pill, table, head, card, day, when, bind, openDialog, closeDialog, toast, opts, problem } from '../ui.js';
 import { richText, plainWords } from '../rich-text.js';
 import { fileList, linkList, bindFiles, gather, showPages } from '../class-files.js';
 import { inkTools, drawInk, inkOf } from '../work-ink.js';
@@ -16,7 +16,7 @@ const n1 = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 const dueLine = d => d ? `Due ${when(d)}` : 'No due date';
 const words = { graded: 'Graded', excused: 'Excused', missing: 'Missing', submitted: 'Turned in', submitted_late: 'Turned in late', returned: 'Sent back', not_graded: 'Not graded yet', draft: 'Started', not_started: 'Not started', not_open: 'Not open yet' };
 const tone = { missing: 'bad', submitted: 'warn', submitted_late: 'warn', not_graded: 'warn', graded: 'ok' };
-const guard = async (title, work) => { try { return await work(); } catch (e) { main().innerHTML = head(title) + `<div class="notice">${esc(e.message)}</div>`; return null; } };
+const guard = async (title, work) => { try { return await work(); } catch (e) { main().innerHTML = head(title) + problem(e); return null; } };
 let seen = null, asStudent = false;                                // the class page last open
 
 /** A form in a dialog whose parts are written out here (uploads, lists that grow). save() answers false to stay open. */
@@ -169,7 +169,7 @@ async function bringCourse(c) {
     d.querySelectorAll('[data-undo]').forEach(b => b.addEventListener('click', () => dialogForm('Take this import back out?', '<p class="full">The pages, work, quizzes and question banks it brought in are deleted. Anything a student has started, and anything you have posted or changed since, stays.</p>', 'Take it out', () => act('undo_course_import', { p_import: b.dataset.undo }, x => x.work_kept ? `Taken out. ${n1(x.work_kept, 'assignment')} stayed, because you have posted or changed them, or students have started them.` : 'Taken out'))));
     d.querySelector('#cc').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; const say = d.querySelector('#ccsay'); say.textContent = 'Reading the file…';
       try { const { importScreen } = await import('../course-import.js'); await importScreen(f, c, d.querySelector('#ccbox'), t => { say.textContent = t; }, () => { closeDialog(); coursePages(); }); }
-      catch (err) { say.textContent = ''; d.querySelector('#ccbox').innerHTML = `<div class="notice">${esc(err.message)}</div>`; } });
+      catch (err) { say.textContent = ''; d.querySelector('#ccbox').innerHTML = problem(err); } });
   });
 }
 

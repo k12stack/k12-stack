@@ -1,7 +1,7 @@
 // Elevate Stack, phase 5 (0188): professional growth. The growth plan (a need named in feedback or a goal, the dimension
 // it speaks to, what will be done, and resources the library files under the same dimension or a priority beside it),
 // learning recorded as what it is, and the resource library. Recording learning is never shown as better practice.
-import { main, esc, day, num, rpc, act, head, card, kpis, table, pill, bind, formDialog as uiFormDialog } from '../ui.js';
+import { main, esc, day, num, rpc, act, head, card, kpis, table, pill, bind, formDialog as uiFormDialog, noAccess } from '../ui.js';
 
 // Students are never named in an evaluation (owner decision, 0207): every box someone writes about a teacher says so.
 const NO_NAMES = 'Never name a student. Write "a student".';
@@ -46,7 +46,7 @@ function itemRow(o, mine) {
 const pages = {
   async 'Growth plan'() {
     const who = qp().get('p'), o = await soft(rpc('elevate_plan', who ? { p_employee: who } : {}), null);
-    if (!o || o.allowed === false) { main().innerHTML = head('Growth plan', 'That growth plan is not available to you.') + `<p><a href="${here('growth-plan')}">My growth plan</a></p>`; return; }
+    if (!o || o.allowed === false) { noAccess('Growth plan', 'That growth plan is not available to you.', `<p><a href="${here('growth-plan')}">My growth plan</a></p>`); return; }
     const mine = o.role === 'self', items = o.items || [], open = items.filter(i => ['Planned', 'In progress'].includes(i.status));
     const e = o.employee || {}, ap = o.appraisal;
     main().innerHTML = head(mine ? 'My growth plan' : `Growth plan: ${e.name}`,

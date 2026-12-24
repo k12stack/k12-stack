@@ -1,10 +1,12 @@
 // Shared screen helpers. Every write is a server function that checks who is signed in; this file only shows and asks.
 import { createClient } from './vendor/supabase-js-2.45.4.mjs';
 import { allRows, LONG_READS } from './all-rows.js';
-import { moved } from './demo-keep.js';
+import { moved, moves } from './demo-keep.js';
+import { steady, plainError, trouble } from './steady.js';
+export { plainError, trouble, within } from './steady.js';
 
 const cfg = (typeof window !== 'undefined' && window.K12_CONFIG) || {};
-export const sb = cfg.supabaseUrl && cfg.supabaseKey ? createClient(cfg.supabaseUrl, cfg.supabaseKey) : null;
+export const sb = cfg.supabaseUrl && cfg.supabaseKey ? createClient(cfg.supabaseUrl, cfg.supabaseKey, { global: { fetch: steady((...a) => fetch(...a)) } }) : null;
 // A visitor to the demo uses our made-up files, never their own (0548, demo-files.js)
 export let visitor = false; let guarded;
 sb?.auth.onAuthStateChange((_, s) => { visitor = !!s?.user?.is_anonymous; if (visitor) guarded ||= import('./demo-files.js').then(m => m.guard(sb, () => visitor)); });
@@ -35,26 +37,56 @@ export const hours = r => { const a = rangeStart(r), b = rangeEnd(r); return a &
 export const district = { apps: null, who: null };   // who: the person signed in, so what was read for one is never kept for the next
 export const stackOn = id => !district.apps || district.apps.includes(id);
 
-// ---------- data ----------
-// The database's own errors in plain words; a stack's own (P0001...) as written. Tested in app/tests/errors.test.mjs.
-export function plainError(e) {
-  const c = String(e?.code || ''), m = String(e?.message || '');
-  if (c === '57014' || /statement timeout|canceling statement/i.test(m)) return 'K12 Stack took too long to answer. Try again in a moment.';
-  if (c === '42501' || /permission denied/i.test(m)) return "You don't have access to that in K12 Stack.";
-  return !c || c.startsWith('P0') ? m : "Something went wrong in K12 Stack. Try again in a moment. If it keeps happening, tell your district's K12 Stack team.";
+// ---------- which screen is being drawn ----------
+// Every change of screen gets the next number. What a screen asked for while it was being drawn is dropped if somebody has
+// moved on by the time it is answered, so a slow answer never draws an old screen over the new one. Anything asked for
+// after a screen is up (a button, a form) is always answered.
+const load = { n: 0, drawing: 0, missed: null, denied: false };
+export const begin = () => { load.missed = null; load.denied = false; return (load.drawing = ++load.n); };
+export const latest = n => n === load.n;
+export const drawn = n => { if (latest(n)) load.drawing = 0; };
+/** Something asked for once and kept for later screens: answered even if the screen that asked is gone. */
+export const always = ask => { const was = load.drawing; load.drawing = 0; try { return ask(); } finally { load.drawing = was; } };
+const NEVER = new Promise(() => {});
+/** What this screen could not read, if anything ('busy', 'missing' or 'broken'; a refusal is an answer, not a miss) */
+export const missed = () => load.missed;
+const unanswered = () => load.missed && (load.missed.kind === 'busy' || !load.denied) ? load.missed : null;
+function answer(at, fn, error, status) {
+  if (at && !latest(at) && !moves(fn)) return NEVER;
+  if (!error) return null;
+  const e = trouble(error, status);
+  if (e.kind === 'denied') load.denied = true;
+  else if (e.kind !== 'said' && load.missed?.kind !== 'busy') load.missed = e;
+  throw e;
 }
+
+// ---------- data ----------
+// A failure is thrown in plain words with its kind (steady.js): 'denied' is the only one that is about the person's role.
 export async function rpc(fn, params = {}) {
-  moved(fn);
-  const { data, error } = LONG_READS.has(fn) ? await allRows(() => sb.rpc(fn, params)) : await sb.rpc(fn, params);
-  if (error) throw new Error(plainError(error));
-  if (data && data.allowed === false) throw new Error(data.reason || data.note || data.status || 'Not allowed');
+  const at = load.drawing; moved(fn);
+  const { data, error, status } = LONG_READS.has(fn) ? await allRows(() => sb.rpc(fn, params)) : await sb.rpc(fn, params);
+  await answer(at, fn, error, status);
+  if (data && data.allowed === false) { load.denied = true; throw Object.assign(new Error(data.reason || data.note || data.status || 'Not allowed'), { kind: 'denied' }); }
   return data;
 }
 export async function sel(table, cols = '*', build = q => q) {
-  const { data, error } = await allRows(() => build(sb.from(table).select(cols)));
-  if (error) throw new Error(plainError(error));
+  const at = load.drawing, { data, error, status } = await allRows(() => build(sb.from(table).select(cols)));
+  await answer(at, table, error, status);
   return data || [];
 }
+/** What went wrong, where the content would have been. Trying again is offered for anything but a refusal. */
+export const problem = e => `<div class="notice problem" role="alert"><p>${esc(e?.message || String(e))}</p>${['denied', 'said'].includes(e?.kind) ? '' : '<button type="button" class="ghost sm" data-again>Try again</button>'}</div>`;
+/** A screen this person's role doesn't open. Said only when the server answered; when it didn't, the screen says that. */
+export function noAccess(title, why, more = '') { const e = unanswered(); main().innerHTML = e ? head(title) + problem(e) : head(title, why) + more; }
+/** The same for one part of a screen: a refusal reads as before, no answer says so and offers to try again. */
+export const notYours = why => unanswered() ? problem(unanswered()) : `<div class="empty">${esc(why)}</div>`;
+/** The same as a message, for a button */
+export const whyNot = why => unanswered()?.message || why;
+// A button's step that failed with nobody watching for it: said, never silent
+if (typeof window !== 'undefined') window.addEventListener('unhandledrejection', e => { if (e.reason?.kind) { e.preventDefault(); toast(e.reason.message, 'bad'); } });
+let retry = () => location.reload();
+export const onAgain = fn => (retry = fn);
+if (typeof document !== 'undefined') document.addEventListener('click', e => { const b = e.target.closest?.('[data-again]'); if (b) { b.disabled = true; b.textContent = 'Trying again…'; retry(); } });
 // Records (vendors, accounts, locations, items, assets, contracts) by id, for names in tables
 let kept = {};   // names are asked for once a minute, and again after anything is saved
 export async function records(kinds) {
@@ -239,7 +271,7 @@ export async function fileDocument(file, { title, kind, links = [] }) {
   const path = await rpc('document_upload_path', { p_sha256: hash, p_ext: (file.name.split('.').pop() || '').slice(0, 5) });
   if (!path) throw new Error('This file could not be stored: only district staff can file documents.');
   const { error } = await sb.storage.from('district-documents').upload(path, file, { contentType: file.type || 'application/octet-stream', upsert: false });
-  if (error && !/exists|Duplicate/i.test(error.message)) throw new Error(plainError(error));   // the same file twice is the same document
+  if (error && !/exists|Duplicate/i.test(error.message)) throw trouble(error);   // the same file twice is the same document
   return rpc('file_document', { p_title: title, p_kind: kind, p_sha256: hash, p_storage_path: path, p_links: links });
 }
 
@@ -257,12 +289,13 @@ const LOADING = {
   projects: ['Unrolling the blueprints'],
 };
 let loadTimer = null, loadSpin = null;
-/** Put the loading line in #main; it appears after 250 ms and changes every 1.6 s until the screen replaces it. */
+export const SKELETON = '<div class="skel" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>';
+/** Put the shape of a screen in #main at once, with a loading line under it that appears after 250 ms and changes every 1.6 s until the screen replaces it. */
 export function loading(stack) {
   clearTimeout(loadTimer); clearInterval(loadSpin);
   const lines = [...(LOADING[stack] || []), ...LOADING._].sort(() => Math.random() - 0.5);
   const m = $('#main'); if (!m) return;
-  m.innerHTML = '<div class="loadline" role="status" aria-live="polite"></div>';
+  m.innerHTML = SKELETON + '<div class="loadline" role="status" aria-live="polite"></div>';
   const el = m.querySelector('.loadline');
   let i = 0;
   const show = () => { if (!el.isConnected) { clearInterval(loadSpin); return; } el.textContent = lines[i++ % lines.length] + '…'; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); };

@@ -2,7 +2,7 @@
 // server: a student's paper never has it. K12 Stack records no other activity on a student's computer during a quiz.
 // The iPhone app has the same screens (QuizzesViews.swift).
 import '../class-style.js';
-import { main, esc, rpc, sel, act, pill, table, head, card, kpis, day, when, bind, openDialog, closeDialog, toast, opts } from '../ui.js';
+import { main, esc, rpc, sel, act, pill, table, head, card, kpis, day, when, bind, openDialog, closeDialog, toast, opts, problem } from '../ui.js';
 import { KINDS, questionForm, questionMarked, wireQuestions, readAnswers, answerWords, shownPrompt } from '../quiz-view.js';
 import { gather } from '../class-files.js';
 import { richText, plainWords } from '../rich-text.js';
@@ -13,7 +13,7 @@ const strip = s => String(s || '').replace(/ \((demo|synthetic)\)/g, '');
 const at = n => location.hash.split('/')[2 + n] || '';
 const n1 = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 const go = h => { location.hash = `#/learning/quizzes${h ? '/' + h : ''}`; };
-const guard = async (title, work) => { try { return await work(); } catch (e) { main().innerHTML = head(title) + `<div class="notice">${esc(e.message)}</div>`; return null; } };
+const guard = async (title, work) => { try { return await work(); } catch (e) { main().innerHTML = head(title) + problem(e); return null; } };
 const SHOW = { score: 'Their score', answers: 'Their score, and the right answers when no tries are left', answers_after_due: 'Their score now, the right answers after the due date when no tries are left' };
 let teksList = null;
 const teks = async () => (teksList ||= (await sel('standards', 'id,code,statement,active', q => q.order('code')).catch(() => [])).filter(s => s.active));

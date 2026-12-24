@@ -23,10 +23,13 @@ const KB = 1024;
 // page, so they are counted: 14.4 KB, of which 3 KB is the stack list that moved out of app/app.js.
 // 170 KB (2026-12-23, owner to confirm): the names of 21 more sheets and the Employee Stack's Settings and Import in the
 // manifest (0520 to 0524), 1.1 KB, and four lines in app/ui.js that say which stacks a district has on. No screen moved here.
-test('what loads before a stack is opened stays under 170 KB', () => {
-  const first = ['app/index.html', 'app/theme.js', 'app/styles.css', 'app/app.js', 'app/front.js', 'app/roles.js', 'app/ui.js', 'app/stacks.js', 'stacks/manifest.js'];
+// 177 KB (2026-12-24, owner to confirm): app/steady.js and app/titles.js (7.1 KB) load with the first page and are counted
+// here: a limit on every request, which kind of failure it was, and the tab's name for every address. Bulk import
+// (app/import-page.js) and the substitute calendar's styles (app/campus.css) left the first load, so the rest stays under 170.
+test('what loads before a stack is opened stays under 177 KB', () => {
+  const first = ['app/index.html', 'app/theme.js', 'app/styles.css', 'app/app.js', 'app/front.js', 'app/roles.js', 'app/ui.js', 'app/stacks.js', 'stacks/manifest.js', 'app/steady.js', 'app/titles.js'];
   const total = first.reduce((n, p) => n + size(p), 0);
-  assert.ok(total <= 170 * KB, `${Math.round(total / KB)} KB`);
+  assert.ok(total <= 177 * KB, `${Math.round(total / KB)} KB`);
 });
 
 test('no screen file is over 90 KB', () => {

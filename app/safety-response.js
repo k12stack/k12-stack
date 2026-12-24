@@ -6,7 +6,7 @@
 // Everyone else's screen says that the log opens by named grant, and nothing more: not a count, not that an entry exists.
 // The log shows days and outcome categories, never a student or what was said. An incident is a line naming no student.
 // A reunification roster shows only to the person named for it. Nothing here sends a message or an alert.
-import { esc, day, num, pill, table, card, kpis, head, tabs } from './ui.js';
+import { esc, day, num, pill, table, card, kpis, head, tabs, notYours } from './ui.js';
 import { SAMPLE, ruleLine, stampLine, campusPicker, todayExtra } from './safety-screens.js';
 
 const count = (n, one, many) => `${num(n || 0)} ${Number(n || 0) === 1 ? one : many}`;
@@ -31,7 +31,7 @@ const memberRows = (t, mgr) => table(t.members || [], [
   { empty: 'No one serves on this team yet.', search: false });
 
 export function teamsHtml(x) {
-  if (!x) return '<div class="empty">Threat assessment teams are not yours to see.</div>';
+  if (!x) return notYours('Threat assessment teams are not yours to see.');
   const teams = x.teams || [], none = teams.filter(t => !(t.members || []).length).length, untrained = teams.reduce((a, t) => a + Number(t.untrained || 0), 0);
   const mgr = teams.some(t => (t.members || []).some(m => m.holds_grant !== null && m.holds_grant !== undefined));
   return kpis([{ label: 'Campuses with no team', value: num(none), tone: none ? 'bad' : 'ok' },
@@ -76,7 +76,7 @@ export function threatHtml({ tab = 'Teams', body = '', sample = false } = {}) {
 export function eventsHtml(x, { campuses = [], campus = '', show = 'Coming', sample = false } = {}) {
   const top = head('Events', `Extracurricular events: the security and medical plan above 250 people, the incident commander, equipment, and uniformed officers above 1,000.${label(sample)}`,
     x?.can_manage ? '<button class="primary" id="ssaddevent">Plan an event</button>' : '');
-  if (!x) return top + '<div class="empty">Events are not yours to see.</div>';
+  if (!x) return top + notYours('Events are not yours to see.');
   const ev = x.events || [], work = ev.filter(e => e.state === 'Needs work').length;
   return top + stampLine(x.stamp) +
     `<div class="actions">${campusPicker(campuses, campus, 'Every campus')} ${tabs(['Coming', 'Past', 'All'], show, 'data-show')}</div>` +
@@ -112,7 +112,7 @@ const incidentCard = (i, x) => card(`${i.kind} · ${i.campus_name || ''}`,
 export const INCIDENT_TABS = ['Incidents', 'Reunification', 'Notice templates'];
 
 export function incidentsListHtml(x, { campuses = [], campus = '', show = 'Open' } = {}) {
-  if (!x) return '<div class="empty">Incidents are not yours to see.</div>';
+  if (!x) return notYours('Incidents are not yours to see.');
   const inc = x.incidents || [], due = inc.filter(i => i.state === 'Reports due').length;
   return `<p class="small"><b>${esc(x.says || '')}</b></p>` + stampLine(x.stamp) + (x.police ? `<p class="muted small"><i>${esc(x.police)}</i></p>` : '') +
     `<div class="actions">${campusPicker(campuses, campus, 'Every campus')} ${tabs(['Open', 'Closed', 'All'], show, 'data-show')}${x.can?.record ? ' <button class="primary" id="sslogincident">Log an incident</button>' : ''}</div>` +
@@ -122,7 +122,7 @@ export function incidentsListHtml(x, { campuses = [], campus = '', show = 'Open'
 }
 
 export function reunificationsHtml(x) {
-  if (!x) return '<div class="empty">Reunifications are not yours to see.</div>';
+  if (!x) return notYours('Reunifications are not yours to see.');
   const list = x.reunifications || [];
   return `<p class="small">Where students are reunited with their families, and who each student went home with. The roster opens only to the person the district named for the campus. No offline copy is made.</p>` +
     (x.can?.record ? '<div class="actions"><button class="primary" id="sspractice">Start a practice reunification</button></div>' : '') +
@@ -136,7 +136,7 @@ export function reunificationsHtml(x) {
 }
 
 export function rosterHtml(r) {
-  if (!r) return '<p class="muted">This reunification is not yours to open.</p>';
+  if (!r) return notYours('This reunification is not yours to open.');
   const top = `<p class="small">${esc(r.campus_name || '')} · ${esc(r.site || '')} · ${count(r.released, 'student', 'students')} released${r.ended_at ? ' · ended' : ''}</p>`;
   if (r.roster == null) return top + `<p class="muted">${esc(r.says || r.share_says || 'The roster is closed.')}</p>`;
   return top + table(r.roster, [
@@ -147,7 +147,7 @@ export function rosterHtml(r) {
 }
 
 export function templatesHtml(t) {
-  if (!t) return '<div class="empty">The notice templates are not yours to see.</div>';
+  if (!t) return notYours('The notice templates are not yours to see.');
   return `<p class="small">${esc(t.says || '')}</p>` + (t.approved ? `<p class="small">${pill('Approved by counsel', 'ok')}</p>` : `<p class="small">${pill('Not yet approved by counsel', 'warn')} Every draft says so until the district records counsel's approval in Settings.</p>`) +
     (t.templates || []).map(x => card(x.kind, `<p><b>${esc(x.title)}</b></p><p class="small" style="white-space:pre-wrap">${esc(x.body)}</p>${
       x.updated_at ? `<p class="muted small">Changed ${esc(day(x.updated_at))}${x.updated_by ? ' by ' + esc(x.updated_by) : ''}</p>` : ''}`, t.can_edit ? btn('template', x.kind, 'Change') : '')).join('');

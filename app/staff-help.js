@@ -1,7 +1,7 @@
 // Help for every employee (0358, 0359): the tickets they sent to IT, how-to guides, the staff directory, and the list of
 // links to the district's other systems that Technology keeps. The Employee Stack's screens and Technology's Links screen
 // read these pages; the App's home shows the links. Every write is a server function that checks who you are.
-import { main, $, esc, day, when, rpc, act, bind, pill, status, table, head, card, tabs, formDialog, openDialog, closeDialog, toast } from './ui.js';
+import { main, $, esc, day, when, rpc, act, bind, pill, status, table, head, card, tabs, formDialog, openDialog, closeDialog, toast, problem } from './ui.js';
 
 const list = v => Array.isArray(v) ? v : [];
 const strip = s => String(s || '').replace(/ \((synthetic|demo)\)/g, '');
@@ -71,7 +71,7 @@ export async function openMyTicket(id) {
 let asked = null;   // the ticket an address opened, so it opens once
 export function myTicketsPage(newTicket) {
   return async () => {
-    let r; try { r = await rpc('my_it_tickets'); } catch (e) { main().innerHTML = head('My tickets') + `<div class="notice">${esc(e.message)}</div>`; return; }
+    let r; try { r = await rpc('my_it_tickets'); } catch (e) { main().innerHTML = head('My tickets') + problem(e); return; }
     const sent = list(r.sent), open = sent.filter(t => t.open), done = sent.filter(t => !t.open), waiting = open.filter(t => t.waiting_on_me);
     const cols = [{ h: 'Ticket', html: t => `<button class="linkbtn" data-tk="${esc(t.id)}">${esc(t.id)}</button><div><b>${esc(t.title)}</b></div>${t.place ? `<div class="small muted">${esc(t.place)}</div>` : ''}` },
       { h: 'Where it stands', html: t => `${status(t.status)}<div class="small">${esc(strip(t.next))}</div>` }, { h: 'Replies', num: true, html: t => list(t.replies).length ? `<button class="linkbtn" data-tk="${esc(t.id)}" aria-label="${list(t.replies).length} replies on ${esc(t.id)}">${list(t.replies).length}</button>` : '' },
@@ -118,7 +118,7 @@ function writeGuide(departments, g = null) {
   g?.reason ? `Sent back: ${esc(g.reason)}` : 'A second person in the department approves it before staff see it.');
 }
 async function guideDesk(at) {
-  let r; try { r = await rpc('guide_desk'); } catch (e) { at.innerHTML = `<div class="notice">${esc(e.message)}</div>`; return; }
+  let r; try { r = await rpc('guide_desk'); } catch (e) { at.innerHTML = problem(e); return; }
   const rows = list(r.coming), mine = rows.filter(g => g.may_decide);
   at.innerHTML = card('On the way', `${mine.length > 1 ? `<p><button class="primary sm" id="all">Approve all ${mine.length}</button> <span class="small muted">Open each one first. Any you wrote are left for someone else.</span></p>` : ''}${table(rows, [
       { h: 'Guide', html: g => `<b>${esc(g.title)}</b><div class="small muted">${esc(g.department_name)} · ${esc(strip(g.by))}</div>${g.reason ? `<div class="small">Sent back: ${esc(g.reason)}</div>` : ''}` },
@@ -136,7 +136,7 @@ async function guideDesk(at) {
       d.querySelector('#dec')?.addEventListener('submit', e => { e.preventDefault(); go(true); }); d.querySelector('#back')?.addEventListener('click', () => go(false)); }); });
 }
 export async function guidesPage() {
-  let r; try { r = await rpc('find_guides', { p_words: G.q || null, p_department: G.dept || null }); } catch (e) { main().innerHTML = head('How-to guides') + `<div class="notice">${esc(e.message)}</div>`; return; }
+  let r; try { r = await rpc('find_guides', { p_words: G.q || null, p_department: G.dept || null }); } catch (e) { main().innerHTML = head('How-to guides') + problem(e); return; }
   if (param('desk') && asked !== location.hash) { asked = location.hash; G.tab = 'For your department'; }
   if (!r.may_write) G.tab = 'Find a guide';
   main().innerHTML = head('How-to guides', 'Short answers from the departments, each approved by a second person there.') + (r.may_write ? tabs(['Find a guide', 'For your department'], G.tab) : '') + '<div id="pane"></div>';
@@ -156,7 +156,7 @@ export async function guidesPage() {
 // ------------------------------------------------------------------ the directory
 const D = { q: '', unit: '' };
 export async function directoryPage() {
-  let r; try { r = await rpc('staff_directory', { p_words: D.q || null, p_unit: D.unit || null, p_from: 0 }); } catch (e) { main().innerHTML = head('Directory') + `<div class="notice">${esc(e.message)}</div>`; return; }
+  let r; try { r = await rpc('staff_directory', { p_words: D.q || null, p_unit: D.unit || null, p_from: 0 }); } catch (e) { main().innerHTML = head('Directory') + problem(e); return; }
   let rows = list(r.people), count = r.count;
   const units = list(r.units), group = k => units.filter(u => u.kind === k).map(u => `<option value="${esc(u.id)}" ${u.id === D.unit ? 'selected' : ''}>${esc(u.name)}</option>`).join('');
   main().innerHTML = head('Directory', 'Find a coworker by name, job, department or campus. Work email, work phone and place only.') +
@@ -194,7 +194,7 @@ function editPerson(p, r) {
 
 // ------------------------------------------------------------------ links to other systems (Technology)
 export async function linksPage() {
-  let r; try { r = await rpc('links_kept'); } catch (e) { main().innerHTML = head('Links') + `<div class="notice">${esc(e.message)}</div>`; return; }
+  let r; try { r = await rpc('links_kept'); } catch (e) { main().innerHTML = head('Links') + problem(e); return; }
   const rows = list(r.links);
   main().innerHTML = head('Links to other systems', 'The systems your district keeps beside K12 Stack. They show on the App\'s home, on the web and the phone, to the people you choose.', r.may_edit ? '<button class="primary" id="add">Add a link</button>' : '') +
     card('', table(rows, [{ h: 'Link', html: l => `<b>${esc(l.name)}</b><div class="small">${linkOut(l.address, l.address)}</div>${l.about ? `<div class="small muted">${esc(l.about)}</div>` : ''}` }, { h: 'Who sees it', v: l => l.who }, { h: 'Shows', html: l => pill(l.active ? 'On' : 'Off', l.active ? 'ok' : '') },

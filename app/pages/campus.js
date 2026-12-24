@@ -3,7 +3,8 @@
 // district requires it, required training, certificates, and quick work orders and tech tickets. Campus leaders also see who
 // is out, sub coverage, approvals and absence patterns; the office fills sub jobs; substitutes get their own calendar.
 // Every write is a server function that checks the person; this file only shows and asks.
-import { main, esc, rpc, sel, act, stackOn, pill, table, head, card, kpis, money, day, when, bind, formDialog, openDialog, closeDialog, toast } from '../ui.js';
+import '../campus-style.js';
+import { main, esc, rpc, sel, act, stackOn, pill, table, head, card, kpis, money, day, when, bind, formDialog, openDialog, closeDialog, toast, problem } from '../ui.js';
 import { accessPanel } from './access.js';
 import { callFunction } from '../cloud.js';
 import { clockCard, bindClock, subDays } from '../time-screens.js';
@@ -100,7 +101,7 @@ function bindApprovals() {
 // ---------------------------------------------------------------- the fill board, shared by the campus office and HR
 async function fillBoard(el, { scopeLabel = '', from = todayIso(), to = addDays(todayIso(), 14) } = {}) {
   let b;
-  try { b = await rpc('campus_fill_board', { p_from: from, p_to: to }); } catch (e) { el.innerHTML = `<div class="notice">${esc(e.message)}</div>`; return; }
+  try { b = await rpc('campus_fill_board', { p_from: from, p_to: to }); } catch (e) { el.innerHTML = problem(e); return; }
   const jobs = list(b.jobs), t = todayIso();
   const todays = jobs.filter(j => j.starts <= t && j.ends >= t);
   const byDay = {};
@@ -178,7 +179,7 @@ const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const subState = { month: null, picked: new Set(), day: null };
 async function subHome() {
   let h;
-  try { h = await rpc('my_sub_home', { p_month: subState.month }); } catch (e) { main().innerHTML = head('Sub jobs') + `<div class="notice">${esc(e.message)}</div>`; return null; }
+  try { h = await rpc('my_sub_home', { p_month: subState.month }); } catch (e) { main().innerHTML = head('Sub jobs') + problem(e); return null; }
   return h;
 }
 function jobCard(j, { accept = false, cancel = false } = {}) {
@@ -280,7 +281,7 @@ const subPages = {
 export default {
   async 'My day'(ctx) {
     let d;
-    try { d = await rpc('my_day'); } catch (e) { main().innerHTML = head('My day') + `<div class="notice">${esc(e.message)}</div>`; return; }
+    try { d = await rpc('my_day'); } catch (e) { main().innerHTML = head('My day') + problem(e); return; }
     if (d.is_sub && !d.position) { location.hash = '#/campus/sub-jobs'; return; }
     const L = d.leave || {}, bal = list(L.balances), stubs = list(d.stubs), cal = d.calendar || {}, e = d.employee || {}, pay = d.pay || {};
     const tr = list(d.training), creds = list(d.credentials), abs = list(d.absences), caps = list(d.caps), Tm = d.time || {};
@@ -337,7 +338,7 @@ export default {
 
   async Absences(ctx) {
     let d = {}, ov = null, rows = [];
-    try { d = await rpc('my_day'); } catch (e) { main().innerHTML = head('Absences') + `<div class="notice">${esc(e.message)}</div>`; return; }
+    try { d = await rpc('my_day'); } catch (e) { main().innerHTML = head('Absences') + problem(e); return; }
     const caps = list(d.caps), leader = caps.includes('campus.absence.view');
     ov = d.leader;
     const f = todayIso(), t = addDays(f, 14);
@@ -378,7 +379,7 @@ export default {
 
   async Staff() {
     let r;
-    try { r = await rpc('campus_staff_list'); } catch (e) { main().innerHTML = head('Campus staff') + `<div class="notice">${esc(e.message)}</div>`; return; }
+    try { r = await rpc('campus_staff_list'); } catch (e) { main().innerHTML = head('Campus staff') + problem(e); return; }
     const rows = list(r.rows);
     main().innerHTML = head('Campus staff', 'Everyone assigned to a position at your campus, with who is out today.') +
       kpis([{ label: 'Staff', value: rows.length }, { label: 'Out today', value: rows.filter(x => x.out).length }]) +
@@ -437,7 +438,7 @@ async function quickTicket(d) {
 // ---------------------------------------------------------------- HR stack: the substitute pool
 export async function hrSubstitutesPage(ctx) {
   let r;
-  try { r = await rpc('hr_subs'); } catch (e) { main().innerHTML = head('Substitutes') + `<div class="notice">${esc(e.message)}</div>`; return; }
+  try { r = await rpc('hr_subs'); } catch (e) { main().innerHTML = head('Substitutes') + problem(e); return; }
   const subs = list(r.subs), fr = r.fill_rate || {};
   const rate = fr.jobs ? Math.round(fr.filled / fr.jobs * 100) : null;
   main().innerHTML = head('Substitutes', 'The substitute pool and every sub job in the district. Subs sign in with their email and get offers by text and email; the first to accept gets the job. Load a whole roster from Import.',
@@ -474,7 +475,7 @@ export async function acceptRoute(token, { logo, themeBtn }) {
     <p class="small muted acfoot">This page came from a job offer sent to you. It never asks for a password. If you didn't expect it, ignore it.</p></div>`;
   let v;
   try { v = await rpc('sub_offer_view', { p_token: token }); }
-  catch (e) { app.innerHTML = shell(`<h1>This link doesn't work</h1><div class="notice">${esc(e.message)}</div>`); return; }
+  catch (e) { app.innerHTML = shell(`<h1>This link doesn't work</h1>${problem(e)}`); return; }
   const j = v.job || {};
   const facts = `<dl class="facts"><dt>Where</dt><dd>${esc(j.campus)}${j.address ? `<br><span class="small muted">${esc(j.address)}</span>` : ''}</dd>
     <dt>When</dt><dd>${span(j.starts, j.ends)}<br>${esc(j.start_time)} to ${esc(j.end_time)}${j.portion !== 'Full day' ? ` (${esc(String(j.portion).toLowerCase())})` : ''}</dd>
@@ -507,7 +508,7 @@ export async function acceptRoute(token, { logo, themeBtn }) {
 // ---------------------------------------------------------------- Core › Integrations
 export async function integrationsPage() {
   let s;
-  try { s = await rpc('integrations_state'); } catch (e) { main().innerHTML = head('Integrations') + `<div class="notice">${esc(e.message)}</div>`; return; }
+  try { s = await rpc('integrations_state'); } catch (e) { main().innerHTML = head('Integrations') + problem(e); return; }
   const doms = list(s.domains), cons = list(s.connectors), set = list(s.settings), runs = list(s.runs);
   const of = id => set.find(x => x.domain === id), cname = id => cons.find(c => c.id === id)?.name || id;
   const MODE = { native: 'K12 Stack is the record', read: 'Read from', two_way: 'Two-way' };

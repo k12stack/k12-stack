@@ -1,6 +1,6 @@
 // Network command center: health, a live map that draws itself from uplinks, alerts folded to their root cause,
 // UPS runtime, and a searchable list that scales to thousands of devices. Visible with "See network health".
-import { main, esc, money, num, day, ago, rpc, act, pill, tableFixed as table, openDialog, closeDialog, toast, rec } from '../ui.js';
+import { main, esc, money, num, day, ago, rpc, act, pill, tableFixed as table, openDialog, closeDialog, toast, rec, problem } from '../ui.js';
 
 export const campus = n => String(n || '').replace(' (demo)', '');
 const debounce = (fn, ms = 250) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
@@ -264,7 +264,7 @@ let dr = document.getElementById('nocdrawer');
 if (!dr) return;
 dr.innerHTML = '<button class="x" aria-label="Close">×</button><p class="muted">Loading…</p>'; dr.classList.add('open'); dr.querySelector('.x').addEventListener('click', closeDrawer);
 try { const d = await rpc('net_node', { p_id: id }); dr.innerHTML = '<button class="x" aria-label="Close">×</button>' + nodeHtml(d); dr.querySelector('.x').addEventListener('click', closeDrawer); dr.querySelector('.x').focus(); bindNode(dr, d, openNode); S.map?.select(id, false); }
-catch (e) { dr.innerHTML = `<button class="x" aria-label="Close">×</button><div class="notice">${esc(e.message)}</div>`; dr.querySelector('.x').addEventListener('click', closeDrawer); }
+catch (e) { dr.innerHTML = `<button class="x" aria-label="Close">×</button>${problem(e)}`; dr.querySelector('.x').addEventListener('click', closeDrawer); }
 }
 function closeDrawer() { document.getElementById('nocdrawer')?.classList.remove('open'); }
 /** Used by the Equipment list: the same inspector in a dialog. */
@@ -394,7 +394,7 @@ body.innerHTML = `<section class="hud"><div class="noc-filter">
 <div id="dres"><p class="muted">Loading…</p></div></section>`;
 const draw = async () => {
 let r; try { r = await rpc('net_search', { p_q: v.q || null, p_site: v.site || null, p_kind: v.kind || null, p_status: v.status || null, p_limit: 50, p_offset: v.page * 50 }); }
-catch (e) { body.querySelector('#dres').innerHTML = `<div class="notice">${esc(e.message)}</div>`; return; }
+catch (e) { body.querySelector('#dres').innerHTML = problem(e); return; }
 const pages = Math.max(1, Math.ceil(r.total / 50));
 body.querySelector('#dres').innerHTML = `<div class="nchips">${[{ v: '', n: null }, ...r.facets.kind].map(f => `<button class="nchip ${f.v === v.kind ? 'on' : ''}" data-kind="${esc(f.v)}">${f.v || 'All kinds'}${f.n != null ? `<span>${num(f.n)}</span>` : ''}</button>`).join('')}</div>
 <div class="nchips">${[{ v: '', n: null }, { v: 'Problems', n: null }, ...r.facets.status].map(f => `<button class="nchip ${f.v === v.status ? 'on' : ''}" data-st="${esc(f.v)}">${f.v || 'Any status'}${f.n != null ? `<span>${num(f.n)}</span>` : ''}</button>`).join('')}</div>` +
@@ -421,7 +421,7 @@ const v = S.pow;
 body.innerHTML = `<div id="pres"><p class="muted">Loading…</p></div>`;
 const draw = async () => {
 let r; try { r = await rpc('net_ups_list', { p_q: v.q || null, p_site: v.site || null, p_verdict: v.verdict || null }); }
-catch (e) { body.querySelector('#pres').innerHTML = `<div class="notice">${esc(e.message)}</div>`; return; }
+catch (e) { body.querySelector('#pres').innerHTML = problem(e); return; }
 const s = r.summary;
 body.querySelector('#pres').innerHTML = `<section class="hud" style="margin-bottom:14px"><div class="tiles">
 <div class="tile"><div class="v">${num(s.total)}</div><div class="l">UPS units</div><div class="s">powering ${num(s.protected)} devices</div></div>
@@ -537,7 +537,7 @@ el('wattn').innerHTML = items.length ? items.map(a => `<div class="wa ${esc(a.se
 // ---------------------------------------------------------------- discovery
 async function discoverTab(body) {
 body.innerHTML = '<p class="muted">Loading…</p>';
-let st; try { st = await rpc('net_discovery_state'); } catch (e) { body.innerHTML = `<div class="notice">${esc(e.message)}</div>`; return; }
+let st; try { st = await rpc('net_discovery_state'); } catch (e) { body.innerHTML = problem(e); return; }
 const cfg = st.config || {}, can = st.can_manage, lr = st.last_run;
 const age = t => t ? ago(t) : 'never';
 body.innerHTML = `<div class="disc">
@@ -596,7 +596,7 @@ docker run -d --name k12-collector --restart unless-stopped -v k12-collector:/da
 async function reviewList(box, run, can) {
 const v = S.rev || (S.rev = { change: null });
 const draw = async () => {
-  let r; try { r = await rpc('net_discovered_list', { p_run: run, p_change: v.change, p_decision: 'Pending', p_limit: 300, p_offset: 0 }); } catch (e) { box.innerHTML = `<div class="notice">${esc(e.message)}</div>`; return; }
+  let r; try { r = await rpc('net_discovered_list', { p_run: run, p_change: v.change, p_decision: 'Pending', p_limit: 300, p_offset: 0 }); } catch (e) { box.innerHTML = problem(e); return; }
   const cnt = r.counts || {};
   const desc = x => x.change === 'Changed' ? Object.entries(x.changes || {}).map(([k, [a, b]]) => `<span class="ch">${esc(k)}: ${esc(a)} → <b>${esc(b)}</b></span>`).join(' ')
     : x.change === 'Missing' ? '<span class="ch">Known device that didn’t answer</span>' : `<span class="ch">${x.parent ? `on ${esc(x.parent)}${x.parent_port ? ' port ' + esc(x.parent_port) : ''}` : 'uplink not found'}</span>`;
@@ -655,7 +655,7 @@ try {
 const first = await rpc('net_overview');
 if (first.demo) await rpc('net_tick').catch(() => null);
 [S.ov, S.topo] = await Promise.all([rpc('net_overview'), rpc('net_topology')]);
-} catch (e) { document.getElementById('nocbody').innerHTML = `<div class="notice">${esc(e.message)}</div>`; return; }
+} catch (e) { document.getElementById('nocbody').innerHTML = problem(e); return; }
 if (!S.ov.counts?.total && S.ov.allowed !== false) {
 document.getElementById('nocsub').textContent = 'No network gear yet';
 document.getElementById('nocbody').innerHTML = `<div class="empty"><p>No network gear is on file yet, so there is nothing to watch.</p><p>${S.ov.can_manage ? 'Open <b>Discover</b> above and set up the collector on your district network. It finds switches, access points and battery units, and nothing it reads leaves the district.' : 'Someone with <b>Manage network devices</b> sets up the collector under Discover.'}</p></div>`;

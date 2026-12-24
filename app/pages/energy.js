@@ -1,7 +1,7 @@
 // Energy Management Stack, phase 1 (0163). The command center shows what needs attention, most important first, with the
 // evidence behind each item. Every screen reads a server function; the browser never reads an energy table.
 // This stack monitors and recommends. Nothing here writes to building equipment.
-import { main, esc, stackOn, day, when, money, num, rpc, act, head, card, kpis, table, status, pill, bind, bar, openDialog, formDialog, fileDocument, toast } from '../ui.js';
+import { main, esc, stackOn, day, when, money, num, rpc, act, head, card, kpis, table, status, pill, bind, bar, openDialog, formDialog, fileDocument, toast, noAccess } from '../ui.js';
 import { saveCsv } from '../csv.js';
 import '../energy-style.js';
 
@@ -56,7 +56,7 @@ async function showEvidence(x) {
 const pages = {
   async 'Command center'() {
     const o = await soft(rpc('energy_command_center'), null);
-    if (!o) { main().innerHTML = head('Energy command center', 'Your role does not include Energy Management.'); return; }
+    if (!o) { noAccess('Energy command center', 'Your role does not include Energy Management.'); return; }
     const only = decodeURIComponent(location.hash.split('?site=')[1] || '');
     const all = o.exceptions || [], ex = only ? all.filter(x => x.site === only) : all;
     const elec = (o.use || []).find(u => u.commodity === 'electricity');
@@ -96,7 +96,7 @@ const pages = {
 
   async 'Accounts and meters'() {
     const [o, src] = await Promise.all([soft(rpc('energy_accounts_overview'), null), soft(rpc('energy_data_sources'), null)]);
-    if (!o) { main().innerHTML = head('Accounts and meters', 'Your role does not include Energy Management.'); return; }
+    if (!o) { noAccess('Accounts and meters', 'Your role does not include Energy Management.'); return; }
     const meters = (o.accounts || []).flatMap(a => (a.meters || []).map(m => ({ ...m, account_number: a.account_number, commodity: a.commodity })));
     const sample = meters.some(m => m.source === 'simulated');
     main().innerHTML = head('Accounts and meters', `Providers, buildings, utility accounts and the meters under them. A meter can serve more than one building. ${sample ? SAMPLE : ''}`,
@@ -145,7 +145,7 @@ const pages = {
 
   async 'Bills'() {
     const o = await soft(rpc('energy_bills_overview'), null);
-    if (!o) { main().innerHTML = head('Utility bills', 'Your role does not include Energy Management.'); return; }
+    if (!o) { noAccess('Utility bills', 'Your role does not include Energy Management.'); return; }
     const fin = o.pays_here ?? stackOn('business_office');
     const toPay = (o.bills || []).filter(b => b.status === 'Payment requested');
     const bills = o.bills || [], intake = o.intake || [], expected = o.expected || [], late = expected.filter(e => +e.days_late > 0);
@@ -228,7 +228,7 @@ const pages = {
 
   async 'Equipment'() {
     const o = await soft(rpc('energy_equipment_overview'), null);
-    if (!o) { main().innerHTML = head('Equipment', 'Your role does not include Energy Management.'); return; }
+    if (!o) { noAccess('Equipment', 'Your role does not include Energy Management.'); return; }
     const eq = o.equipment || [], conns = o.connections || [], gws = o.gateways || [], un = o.unmapped || [];
     const endpoint = ((typeof window !== 'undefined' && window.K12_CONFIG?.supabaseUrl) || '') + '/functions/v1/energy-gateway';
     const val = p => p.value == null ? 'No reading yet' : `${esc(num(p.value))}${p.unit && p.unit !== 'on/off' ? ' ' + esc(p.unit) : p.unit === 'on/off' ? (+p.value ? ' (on)' : ' (off)') : ''}`;
@@ -284,7 +284,7 @@ const pages = {
 
   async 'Budget and forecast'() {
     const o = await soft(rpc('energy_budget_overview'), null);
-    if (!o) { main().innerHTML = head('Budget and forecast', 'Your role does not include Energy Management.'); return; }
+    if (!o) { noAccess('Budget and forecast', 'Your role does not include Energy Management.'); return; }
     const sites = o.sites || [], fc = o.forecast || [], T = o.totals || {}, F = o.forecast_total || {}, W = o.weather || {};
     const over = sites.filter(s => +s.variance_pct > 0);
     main().innerHTML = head('Budget and forecast', `Utility cost against budget for the fiscal year that began ${esc(day(o.fiscal_year_starts))}, and what next month's bills are likely to be. ${sites.some(s => s.sample) ? SAMPLE : ''}`,

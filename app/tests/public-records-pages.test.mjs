@@ -15,8 +15,8 @@ async function staff(hash, answers) {
   const el = { innerHTML: '' };
   globalThis.location = { hash }; globalThis.document = { querySelector: () => null, querySelectorAll: () => [] };
   globalThis.__ui = { main: () => el, esc, day: d => d ? String(d).slice(0, 10) : '', when: d => String(d ?? ''), num: x => x == null ? '' : String(x), rpc: async fn => { if (!(fn in answers)) throw new Error(fn); return structuredClone(answers[fn]); },
-    act: async () => {}, head: (t, s, r = '') => `<h1>${esc(t)}</h1><p>${s || ''}</p>${r}`, card: (t, b, r = '') => `<h2>${esc(t)}</h2>${b}${r}`, kpis: k => k.map(x => `${esc(x.label)} ${x.value} ${x.sub || ''}`).join(' '), table, pill: t => `<span>${esc(t)}</span>`, bind: () => {}, formDialog: () => {}, toast: () => {} };
-  await (await load('../pages/public-information-release.js', 'main, esc, day, when, num, rpc, act, head, card, kpis, table, pill, bind, formDialog, toast')).default.Release();
+    act: async () => {}, head: (t, s, r = '') => `<h1>${esc(t)}</h1><p>${s || ''}</p>${r}`, card: (t, b, r = '') => `<h2>${esc(t)}</h2>${b}${r}`, kpis: k => k.map(x => `${esc(x.label)} ${x.value} ${x.sub || ''}`).join(' '), table, pill: t => `<span>${esc(t)}</span>`, bind: () => {}, formDialog: () => {}, toast: () => {}, noAccess: (t, w) => { el.innerHTML = `<h1>${esc(t)}</h1><p>${w}</p>`; } };
+  await (await load('../pages/public-information-release.js', 'main, esc, day, when, num, rpc, act, head, card, kpis, table, pill, bind, formDialog, toast, noAccess')).default.Release();
   return { html: el.innerHTML, text: clean(el.innerHTML) };
 }
 const release = change => { const o = structuredClone(R.pir_release); change?.(o, o.sets[0]); 

@@ -1,7 +1,7 @@
 // Forms (0376), a Core service every department uses, on the Employee Stack's Forms screen. Fill in what was sent to you, approve
 // what waits for you, make a form, and read who answered. The server decides who sees a form, a name or an answer; student answers
 // have no download. A form that needs a signature goes through Signatures instead.
-import { main, esc, day, when, sb, rpc, act, bind, pill, table, head, card, kpis, formDialog, openDialog, closeDialog, decide, toast } from './ui.js';
+import { main, esc, day, when, sb, rpc, act, bind, pill, table, head, card, kpis, formDialog, openDialog, closeDialog, decide, toast, problem } from './ui.js';
 import { questions, answersIn, live, missing, allQuestions, hide } from './form-fill.js';
 
 const list = v => Array.isArray(v) ? v : [];
@@ -14,7 +14,7 @@ const ROLES = { supervisor: 'Their supervisor', principal: 'The principal', depa
 const TONE = { Open: 'ok', Approved: 'ok', Received: 'ok', Yes: 'ok', Answered: 'ok', 'Sent back': 'bad', 'Two answers': 'bad', Draft: '', Closed: '', Waiting: 'warn', 'Waiting for approval': 'warn', 'No answer': 'warn' };
 const state = s => pill(s, TONE[s] ?? '');
 const saidNo = s => s === false ? 'No' : s === true ? 'Yes' : '';
-const stop = e => { main().innerHTML = head('Forms', '', back) + `<div class="notice">${esc(e.message)}</div>`; };
+const stop = e => { main().innerHTML = head('Forms', '', back) + problem(e); };
 
 export async function formsPage() {
   const p = new URLSearchParams(location.hash.split('?')[1] || '');

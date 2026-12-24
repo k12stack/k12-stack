@@ -1,7 +1,7 @@
 // Asbestos and pest registers (0361): where the material is and when it was checked, what was used on pests and how long people
 // stay out, who is trained or licensed, and which notices went out. The server counts a due date only from a rule read on its
 // official page (building_rules); a rule that could not be read there is shown as unverified and nothing is counted from it.
-import { main, rpc, act, bind, esc, num, day, when, pill, table, tabs, kpis, head, card, formDialog, toast } from './ui.js';
+import { main, rpc, act, bind, esc, num, day, when, pill, table, tabs, kpis, head, card, formDialog, toast, problem } from './ui.js';
 
 const TABS = ['Asbestos', 'Pests', 'People', 'Notices', 'Rules'];
 let tab = 'Asbestos';
@@ -38,7 +38,7 @@ export const registersHtml = (r, t = 'Asbestos') => head('Asbestos and pests', '
   ({ Asbestos: asbestos, Pests: pests, People: people, Notices: notices, Rules: rules })[t](r);
 
 export async function registersScreen() {
-  let r; try { r = await rpc('building_registers'); } catch (e) { main().innerHTML = head('Asbestos and pests') + `<div class="notice">${esc(e.message)}</div>`; return; }
+  let r; try { r = await rpc('building_registers'); } catch (e) { main().innerHTML = head('Asbestos and pests') + problem(e); return; }
   main().innerHTML = registersHtml(r, tab);
   bind('.tabs button', 'click', (e, b) => { tab = b.dataset.tab; registersScreen(); });
   const place = p => formDialog(p ? 'Change a place' : 'Add a place with asbestos', [...(p ? [] : [{ name: 'c', label: 'Building', type: 'select', options: campuses(r) }]), { name: 'area', label: 'Area', required: true, value: p?.area }, { name: 'material', label: 'Material', required: true, value: p?.material, placeholder: 'Pipe insulation' }, { name: 'amount', label: 'How much', value: p?.amount },

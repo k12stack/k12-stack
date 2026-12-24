@@ -6,7 +6,7 @@
 // Road routing (0242): a draft can ask the district's routing worker for a drive on real roads. The worker gets points
 // and counts and no name; its answer waits here until a person applies it to the draft.
 // The first half is plain functions (tested in app/tests/transportation-scenarios.test.mjs). The second half draws.
-import { esc, day, when, num, rpc, act, card, kpis, table, pill, bind, openDialog, closeDialog, formDialog, toast, checks } from './ui.js';
+import { esc, day, when, num, rpc, act, card, kpis, table, pill, bind, openDialog, closeDialog, formDialog, toast, checks, notYours } from './ui.js';
 
 const blank = v => v === '' || v == null ? null : v;
 const count = (n, one, many) => `${num(n)} ${+n === 1 ? one : many}`;
@@ -110,7 +110,7 @@ const STATE = { Draft: '', 'Dry run': 'warn', 'Published in part': 'warn', Publi
 
 async function list(el, again) {
   const o = await soft(rpc('tr_scenarios'));
-  if (!o) { el.innerHTML = card('Scenarios', '<div class="empty">Your role does not include the Transportation office screens.</div>'); return; }
+  if (!o) { el.innerHTML = card('Scenarios', notYours('Your role does not include the Transportation office screens.')); return; }
   el.innerHTML = card('Scenarios', `<p class="muted">A scenario is a whole proposed set of runs, kept apart from what is in force. Nothing a scenario holds reaches a bus or a rider until a stage of it is published.
       ${o.sample ? pill('Sample data', 'warn') + ' The scenario here is made up for the demo.' : ''}</p>` +
     table(o.scenarios || [], [{ h: 'Scenario', html: s => `<b>${esc(s.name)}</b>${s.note ? `<div class="small muted">${esc(s.note)}</div>` : ''}` }, { h: 'Where it stands', html: s => pill(s.state, STATE[s.state]) },

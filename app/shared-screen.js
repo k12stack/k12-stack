@@ -1,7 +1,7 @@
 // Screens the server describes once (0450, shared_screen): the website draws them here and the phone draws the same
 // answer (GovernanceScreenView), so neither can have something the other lacks. A screen is a few tiles, a chart, sections
 // of records and the steps the signed-in person may take. The server decides who sees what and checks every step again.
-import { sb, main, esc, rpc, toast, pill, table, kpis, head, card, openDialog, closeDialog, bind, fileDocument } from './ui.js';
+import { sb, main, esc, rpc, toast, pill, table, kpis, head, card, openDialog, closeDialog, bind, fileDocument, plainError } from './ui.js';
 import { asked, missing, buildArgs, fill, once } from './screen-forms.js';
 import { chart } from './screen-chart.js';
 
@@ -21,7 +21,7 @@ export async function getFile(path) {
   // A file on a bid (0481) and a class's file (0400) each have a bucket of their own
   const own = { 'sealed-bids/': 'sealed-bids', 'class-files/': 'learning-files' }, at = Object.keys(own).find(k => path.startsWith(k));
   const { data, error } = await sb.storage.from(at ? own[at] : 'district-documents').download(at ? path.slice(at.length) : path);
-  if (error || !data) throw new Error('It is not available to you, or it is no longer there.');
+  if (error || !data) throw new Error(/fetch|network|timeout/i.test(error?.message || '') ? plainError(error) : 'It is not available to you, or it is no longer there.');
   return data;
 }
 async function openFile(f) {
