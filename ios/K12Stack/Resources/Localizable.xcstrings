@@ -12941,6 +12941,16 @@
           }
         }
       }
+    },
+    "Outside K12 Stack": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fuera de K12 Stack"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

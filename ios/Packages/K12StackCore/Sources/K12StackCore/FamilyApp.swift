@@ -148,9 +148,12 @@ public enum FamilyApp {
         public var mostMegabytes: Int
         /// When the school last had a change to this work, in the server's own words. Sent back with work that waited for a signal.
         public var savedAt: String?
+        /// The outside tools this work opens (0694).
+        public var doors: [Outside.Door]
 
         public init(json: JSONValue) {
             work = Classroom.StudentWork(json: json)
+            doors = Outside.doors(json["doors"])
             savedAt = json["work"]?["saved_at"]?.string
             canTurnIn = json["can_turn_in"]?.bool ?? false
             canTakeBack = json["can_take_back"]?.bool ?? false
@@ -265,8 +268,11 @@ public enum FamilyApp {
         public var latePercent: Double
         public var feedback: String?
         public var past: [QuizTry]
+        /// The outside tools this quiz opens, such as a locked-down test (0694, 0695).
+        public var doors: [Outside.Door]
 
         public init(json: JSONValue) {
+            doors = Outside.doors(json["doors"])
             allowed = json["allowed"]?.bool ?? false
             reason = LearningScreens.text(json["reason"])
             id = LearningScreens.id(json["id"]) ?? ""

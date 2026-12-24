@@ -35,6 +35,8 @@ const MAY_CALL = [
   'create_district_test', 'save_district_test_days', 'change_district_test_places', 'give_district_test', 'take_back_district_test', 'release_district_results', 'put_away_district_test', 'set_district_test_category',
   // Master courses (0681): built once by the curriculum office, followed by classes; a teacher may follow, stop, and take a version back
   'create_master_course', 'add_master_followers', 'follow_master_course', 'stop_following', 'send_master_changes', 'take_district_version', 'put_away_master_course',
+  // Outside tools, live class, videos and checks (0694, 0695): the server says again at each press who may, and an address comes only then
+  'place_lti_pick', 'lti_begin_pick', 'ask_for_tool', 'answer_tool_request', 'approve_lti_tool', 'stop_lti_tool', 'set_lti_tool_status', 'set_lti_tool_more', 'save_lti_tool', 'set_lms_connection', 'request_lti_deletion', 'save_class_meeting', 'stop_class_meeting', 'join_class_meeting', 'mark_video_captions', 'set_outside_check',
   // Students and families (0550 to 0553): who is asking, their screens as the server describes them, and each step on those screens.
   // Payments are practice only and no card is asked for (0552). A student's own work and quizzes are the website's functions (0400, 0402).
   'family_app', 'family_screen', 'student_app', 'student_screen', 'family_news', 'link_family_account', 'link_student_account', 'write_to_teacher',

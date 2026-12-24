@@ -122,6 +122,10 @@ public enum GovernanceScreens {
         // Master courses (0681)
         .create_master_course, .add_master_followers, .follow_master_course, .stop_following, .send_master_changes,
         .take_district_version, .put_away_master_course,
+        // Outside tools, live class and checks (0694, 0695)
+        .lti_begin_launch, .join_class_meeting, .save_class_meeting, .stop_class_meeting, .ask_for_tool, .answer_tool_request, .approve_lti_tool,
+        .stop_lti_tool, .set_lti_tool_status, .set_lti_tool_more, .save_lti_tool, .set_lms_connection, .request_lti_deletion, .mark_video_captions,
+        .set_outside_check,
     ]
 
     /// The screens of 0362 to 0364 and 0375 a to-do can open by its website link, with the record it names.
@@ -163,7 +167,8 @@ public enum GovernanceScreens {
         "projects": ["Daily reports", "Site items", "Drawings", "Site meetings", "Materials", "Contractors", "Schedule", "Closeout",
                      "Project cash", "Capital plan", "Facility plan"],
         "student_records": ["Enrollment outlook", "Attendance areas", "School events", "Fees and lunch"],
-        "learning": ["Family messages", "District tests", "Master courses", "Easy for everyone", "Falling behind", "Class notices"],
+        "learning": ["Family messages", "District tests", "Master courses", "Easy for everyone", "Falling behind", "Class notices",
+                     "Outside tools", "Live class"],
         "hr": ["Hiring desk", "Job descriptions", "Contracts", "Pay plans", "Service records"],
         "campus": ["My job", "Staffing"],
     ]
@@ -377,6 +382,8 @@ public enum GovernanceScreens {
             case erase
             /// A text file read on the phone, such as a project schedule, and sent whole to the call that reads it (0471).
             case textfile
+            /// The reply holds an address to open: an outside tool (0694) or a live class (0695).
+            case launch
         }
 
         /// What a file is for, so the server can say where it goes.
@@ -479,7 +486,7 @@ public enum GovernanceScreens {
 
         /// A step with nothing to ask, nothing to confirm and nothing to pick runs as soon as it is pressed.
         public var runsAtOnce: Bool {
-            (kind == .form || givesPaper) && fields.isEmpty && confirm == nil && check == nil && disabled == nil
+            (kind == .form || kind == .launch || givesPaper) && fields.isEmpty && confirm == nil && check == nil && disabled == nil
         }
 
         /// The step with "{new}" made into a mark of this one attempt, so sending its form again after a lost reply does it once.

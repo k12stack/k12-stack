@@ -80,6 +80,9 @@ final class ServerTests: XCTestCase {
             "take_back_district_test", "release_district_results", "put_away_district_test", "set_district_test_category",
             // Master courses (0681)
             "create_master_course", "add_master_followers", "follow_master_course", "stop_following", "send_master_changes", "take_district_version", "put_away_master_course",
+            // Outside tools, live class, videos and checks (0694, 0695)
+            "place_lti_pick", "lti_begin_pick", "ask_for_tool", "answer_tool_request", "approve_lti_tool", "stop_lti_tool", "set_lti_tool_status", "set_lti_tool_more",
+            "save_lti_tool", "set_lms_connection", "request_lti_deletion", "save_class_meeting", "stop_class_meeting", "join_class_meeting", "mark_video_captions", "set_outside_check",
             // A parent's or a student's own screens and steps, and the staff side of them (0550 to 0553). No step pays with a card.
             "family_app", "family_screen", "family_news", "link_family_account", "student_app", "student_screen", "link_student_account",
             "write_to_teacher", "write_to_family", "write_to_a_family", "pause_family_thread", "start_family_payment", "finish_practice_payment",
