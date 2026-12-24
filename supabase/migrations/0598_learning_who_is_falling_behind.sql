@@ -136,7 +136,7 @@ language sql stable security definer set search_path = public as $$
              left join grades g on g.assignment = q.assignment and g.student = q.student where q.visible),
   work as (select q.class, q.student,
               count(*) filter (where q.state = 'missing' and q.at_day > k.today - k.days and q.at_day >= q.starts_on)::int missing,
-              count(*) filter (where q.late and q.state not in ('missing', 'excused') and q.at_day > k.today - k.days and q.at_day >= q.starts_on)::int late,
+              count(*) filter (where q.late and q.state in ('submitted_late', 'graded', 'returned') and q.at_day > k.today - k.days and q.at_day >= q.starts_on)::int late,
               count(*) filter (where q.state = 'missing')::int missing_all,
               case when count(q.score) filter (where q.points > 0 and not q.excused and q.at_day > k.today - k.days) >= 2 then round(avg(q.score / nullif(q.points, 0) * 100) filter (where not q.excused and q.at_day > k.today - k.days), 0) end recent,
               case when count(q.score) filter (where q.points > 0 and not q.excused and q.at_day <= k.today - k.days) >= 2 then round(avg(q.score / nullif(q.points, 0) * 100) filter (where not q.excused and q.at_day <= k.today - k.days), 0) end earlier
@@ -229,7 +229,7 @@ begin
       _gc_sec('Why', (select jsonb_agg(_gc_row(jsonb_build_object('id', 'why' || o, 'title', x)) order by o) from unnest(b.reasons) with ordinality z(x, o)), 'No reason right now.', jsonb_build_object('footer', _behind_rule(p_attendance))),
       _gc_sec('Work that is missing or late', (select jsonb_agg(_gc_row(jsonb_build_object('id', q.assignment, 'title', q.title, 'detail', case when q.due is not null then 'Due ' || _fs_time(q.due) else 'No due date' end,
             'status', case when q.state = 'missing' then 'Missing' else 'Turned in late' end, 'open', case when p_teacher then case when a.kind = 'quiz' then jsonb_build_object('screen', 'Quizzes', 'ref', q.assignment) else jsonb_build_object('screen', 'Grade work', 'ref', q.assignment || '/' || p_student) end end)) order by q.due desc nulls last)
-          from _class_squares(array[p_class], p_student) q join assignments a on a.id = q.assignment where q.visible and (q.state = 'missing' or (q.late and q.state <> 'excused'))), 'Nothing is missing or late.'),
+          from _class_squares(array[p_class], p_student) q join assignments a on a.id = q.assignment where q.visible and (q.state = 'missing' or (q.late and q.state in ('submitted_late', 'graded', 'returned')))), 'Nothing is missing or late.'),
       _gc_sec('What is on record', jsonb_build_array(
         _gc_row(jsonb_build_object('id', 'average', 'title', 'Average', 'detail', 'Only graded work counts', 'value', coalesce(trim_scale(b.average)::text, 'None yet'))),
         _gc_row(jsonb_build_object('id', 'lately', 'title', 'Recent scores and the ones before', 'detail', format('A plain average of the scores on work due in the last %s days, and before that', _behind_n('lms_behind_days', 21)),

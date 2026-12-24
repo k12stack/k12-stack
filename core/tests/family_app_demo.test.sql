@@ -10,6 +10,7 @@
 \i supabase/seed/demo_learning_screens.sql
 \i supabase/seed/demo_classroom.sql
 \i supabase/seed/demo_everyday_grading.sql
+\i supabase/seed/demo_groups_and_behind.sql
 \i supabase/seed/demo_checkout.sql
 \i supabase/seed/demo_family.sql
 \i supabase/seed/demo_family.sql
