@@ -47,7 +47,7 @@ struct StudentWorkView: View {
             if let back = w.returnedNote, m.canTurnIn { LERow(title: "Your teacher sent this back", detail: back, tone: "warn") }
         }
         Section("What to do") {
-            if a.instructions == nil { Text("No written instructions.").foregroundStyle(.secondary) } else { CLRichText(text: a.instructions) }
+            if a.instructions == nil { Text("No written instructions.").foregroundStyle(.secondary) } else { AloudRichText(text: a.instructions) }
             CLFiles(files: a.files, links: a.links)
         }
         if !a.rubric.isEmpty {
@@ -69,7 +69,10 @@ struct StudentWorkView: View {
             Section("Grade") {
                 Text(grade).font(.headline)
                 ForEach(m.gradeNotes, id: \.self) { Text($0).font(.footnote).foregroundStyle(.secondary) }
-                if let feedback = w.feedback { Text(feedback) }
+                if let feedback = w.feedback {
+                    Text(feedback)
+                    AloudButton(lines: [feedback])
+                }
             }
         }
         if !w.comments.isEmpty {
@@ -322,7 +325,7 @@ struct StudentQuizView: View {
     @ViewBuilder private func about(_ q: FamilyApp.MyQuiz) -> some View {
         Section {
             Text(q.headerWords).foregroundStyle(.secondary)
-            if q.instructions != nil { CLRichText(text: q.instructions) }
+            if q.instructions != nil { AloudRichText(text: q.instructions) }
             ForEach(q.rules, id: \.self) { Label($0, systemImage: "info.circle").font(.footnote) }
         }
         Section {
@@ -342,7 +345,10 @@ struct StudentQuizView: View {
             Section("Grade") {
                 Text(q.points.map { "\(LearningScreens.figure(score)) of \(LearningScreens.figure($0))" } ?? LearningScreens.figure(score)).font(.headline)
                 if let late = q.lateWords { Text(late).font(.footnote).foregroundStyle(.secondary) }
-                if let feedback = q.feedback { Text(feedback) }
+                if let feedback = q.feedback {
+                    Text(feedback)
+                    AloudButton(lines: [feedback])
+                }
             }
         }
         ForEach(q.past) { past in
@@ -363,6 +369,8 @@ struct StudentQuizView: View {
         ForEach(Array(t.questions.enumerated()), id: \.element.id) { i, k in
             Section {
                 CLRichText(text: k.shownPrompt)
+                // Unless the teacher turned it off because the quiz tests reading (0596).
+                if quiz?.readAloud ?? true { AloudButton(lines: SchoolReading.lines(k.shownPrompt) + k.choices.map(\.text)) }
                 CLFiles(files: k.files)
                 QZAnswer(question: k, answer: Binding(get: { answers[k.id] }, set: { given in
                     answers[k.id] = given

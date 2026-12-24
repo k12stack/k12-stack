@@ -101,6 +101,8 @@ public enum GovernanceScreens {
         .add_student_charge, .close_student_charge, .save_school_event, .cancel_school_event, .send_registration, .start_registration,
         .report_absence, .acknowledge_progress_notice, .send_family_form, .request_material_review, .invite_family,
         .change_family_access, .cancel_family_invitation, .ask_transfer, .answer_transfer, .withdraw_transfer,
+        // What a teacher adds so a class works for everyone (0596)
+        .save_file_words, .fix_class_words,
         // Human Resource (0570 to 0575). Making pay rates from a pay plan stays on the website, with the other money steps.
         .answer_my_contract, .answer_offer_request, .answer_resignation, .approve_job_description,
         .approve_loaded_postings, .approve_pay_plan, .change_applicants, .change_contract_season,
@@ -155,7 +157,7 @@ public enum GovernanceScreens {
         "projects": ["Daily reports", "Site items", "Drawings", "Site meetings", "Materials", "Contractors", "Schedule", "Closeout",
                      "Project cash", "Capital plan", "Facility plan"],
         "student_records": ["Enrollment outlook", "Attendance areas", "School events", "Fees and lunch"],
-        "learning": ["Family messages"],
+        "learning": ["Family messages", "Easy for everyone"],
         "hr": ["Hiring desk", "Job descriptions", "Contracts", "Pay plans", "Service records"],
         "campus": ["My job", "Staffing"],
     ]

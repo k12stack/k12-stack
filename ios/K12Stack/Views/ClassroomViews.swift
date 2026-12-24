@@ -15,11 +15,14 @@ import SwiftUI
 /// The words of a page, with their headings, lists and links.
 struct CLRichText: View {
     let text: String?
+    /// The line being read aloud (0596).
+    var reading: Int? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            ForEach(Array(RichText.blocks(text).enumerated()), id: \.offset) { _, block in
+            ForEach(Array(RichText.blocks(text).enumerated()), id: \.offset) { i, block in
                 row(block)
+                    .background(i == reading ? Color.accentColor.opacity(0.18) : Color.clear, in: RoundedRectangle(cornerRadius: 4))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -87,6 +90,8 @@ struct CLFiles: View {
                     }
                     .disabled(opening != nil)
                     .accessibilityHint("Opens the file")
+                    // What the teacher wrote about a picture, a recording or a page, for everyone (0596).
+                    if let words = file.words { Text(words).font(.footnote).textSelection(.enabled) }
                 }
                 ForEach(links, id: \.self) { link in
                     if let address = link.address {
@@ -326,6 +331,8 @@ struct CLCompose: Identifiable {
     var files: [Classroom.ClassFile] = []
     var links: [Classroom.ClassLink] = []
     var submit: String = "Save"
+    /// The field that holds the words students read, so they can be looked over (0596).
+    var words: String? = nil
     let steps: ([String: String], [Classroom.ClassFile], [Classroom.ClassLink]) -> [SafetyScreens.Step]?
     var done: (JSONValue) -> String = { _ in "Saved." }
 }
@@ -355,6 +362,8 @@ struct CLComposeView: View {
                 }
             }
             CLGather(classID: compose.classID, files: $files, links: $links, busy: $busy)
+            EasyAdvice(classID: compose.classID, text: compose.words.flatMap { values[$0] }, files: files, links: links,
+                       put: compose.words.map { name -> ((String) -> Void) in { fixed in values[name] = fixed } })
             if let problem {
                 Section { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) }
             }
@@ -587,12 +596,12 @@ struct LearningCoursePagesView: View {
 
     private func editor(_ p: Classroom.Page, _ i: Classroom.Item?, unit: String? = nil) -> CLCompose {
         CLCompose(title: i == nil ? "Add a page" : "Edit the page", classID: p.classID, fields: Classroom.pageFields(p, i, unit: unit),
-                  files: i?.files ?? [], links: i?.links ?? [], steps: { v, files, links in Classroom.pageSteps(p, i, v, files: files, links: links) })
+                  files: i?.files ?? [], links: i?.links ?? [], words: "b", steps: { v, files, links in Classroom.pageSteps(p, i, v, files: files, links: links) })
     }
 
     private func update(_ p: Classroom.Page) -> CLCompose {
         let teaching = classes.teaching.map(\.id)
-        return CLCompose(title: "Post an update", classID: p.classID, fields: Classroom.updateFields(teaching: teaching.count), submit: "Post",
+        return CLCompose(title: "Post an update", classID: p.classID, fields: Classroom.updateFields(teaching: teaching.count), submit: "Post", words: "b",
                          steps: { v, files, links in Classroom.updateSteps(p.classID, teaching: teaching, v, files: files, links: links) }, done: Classroom.updateDone)
     }
 

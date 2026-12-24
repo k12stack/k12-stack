@@ -246,6 +246,8 @@ public enum FamilyApp {
         public var keepsLast: Bool
         public var needsCode: Bool
         public var mayStart: Bool
+        /// False when the teacher turned reading aloud off because the quiz tests reading (0596).
+        public var readAloud: Bool
         public var whyNot: String?
         public var open: QuizTry?
         /// After lateness, which is what counts.
@@ -270,6 +272,7 @@ public enum FamilyApp {
             keepsLast = json["keep"]?.string == "latest"
             needsCode = json["needs_code"]?.bool ?? false
             mayStart = json["may_start"]?.bool ?? false
+            readAloud = json["read_aloud"]?.bool ?? true
             whyNot = LearningScreens.text(json["why_not"])
             open = QuizTry(json["open"])
             earned = json["grade"]?["score"]?.number
@@ -301,6 +304,7 @@ public enum FamilyApp {
             }
             out.append(minutes.map { "You have \($0) minutes from when you start. The clock keeps going if you leave, and your answers are turned in when it runs out." } ?? "There is no time limit.")
             out.append("Your answers save as you go.")
+            if !readAloud { out.append("Your teacher turned reading aloud off for this quiz, because it tests reading.") }
             return out
         }
     }

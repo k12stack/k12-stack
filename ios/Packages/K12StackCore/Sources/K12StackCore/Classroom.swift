@@ -43,21 +43,24 @@ public enum Classroom {
         public var bytes: Double
         /// A made-up file of the demo district, kept with the website: "/app/samples/class-work-explain.jpg".
         public var sample: String?
+        /// What the teacher wrote about it: what a picture shows, or what a recording says (0596).
+        public var words: String?
 
-        public init(id: String, name: String, ext: String, path: String = "", bytes: Double = 0, sample: String? = nil) {
+        public init(id: String, name: String, ext: String, path: String = "", bytes: Double = 0, sample: String? = nil, words: String? = nil) {
             self.id = id
             self.name = name
             self.ext = ext
             self.path = path
             self.bytes = bytes
             self.sample = sample
+            self.words = words
         }
 
         init?(json: JSONValue) {
             guard let id = LearningScreens.id(json["id"]) else { return nil }
             self.init(id: id, name: LearningScreens.text(json["name"]) ?? "File", ext: LearningScreens.text(json["ext"]) ?? "",
                       path: LearningScreens.text(json["path"]) ?? "", bytes: LearningScreens.number(json["bytes"]) ?? 0,
-                      sample: LearningScreens.text(json["url"]))
+                      sample: LearningScreens.text(json["url"]), words: LearningScreens.text(json["words"]))
         }
 
         public var isPicture: Bool { ["jpg", "png", "webp", "gif", "heic"].contains(ext) }

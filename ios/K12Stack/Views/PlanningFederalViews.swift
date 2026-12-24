@@ -34,6 +34,7 @@ struct RecordFilesSection: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(file.title)
                                     .foregroundStyle(.primary)
+                                if let words = file.words { Text(words).font(.footnote).foregroundStyle(.secondary) }
                                 if !file.canOpen {
                                     Text("No copy of this file is stored in K12 Stack.")
                                         .font(.footnote)

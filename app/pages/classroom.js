@@ -8,6 +8,7 @@ import { fileList, linkList, bindFiles, gather, showPages } from '../class-files
 import { inkTools, drawInk, inkOf } from '../work-ink.js';
 import { recorder, sendVoice, listenButton, bindListen } from '../voice-note.js';
 import { whoGets, stepDialog, stepNote } from '../class-steps.js';
+import { easyCheck } from '../easy-check.js';
 
 const list = v => Array.isArray(v) ? v : [];
 const strip = s => String(s || '').replace(/ \((demo|synthetic)\)/g, '');
@@ -132,13 +133,16 @@ async function itemForm(p, i, unit = '') {
       got = gather(f.querySelector('#gat'), { files: i?.files, links: i?.links }, { class: p.class.id });
       const show = () => { const k = i ? i.kind : f.k.value; f.querySelectorAll('[data-for]').forEach(x => { x.hidden = !x.dataset.for.split(' ').includes(k) || (i && x.querySelector('[name=m],[name=w]')); }); };
       f.k?.addEventListener('change', show); show();
+      const page = () => (i ? i.kind : f.k.value) === 'page';
+      easyCheck(f, { cls: p.class.id, text: () => page() ? f.b.value : '', put: v => { f.b.value = v; }, files: () => page() ? got.files : [], links: () => page() ? got.links : [] });
     });
 }
 function pageSettings(c) {
   dialogForm('Page settings', `<label class="full">Welcome words, at the top<textarea name="i" rows="6">${esc(c.intro || '')}</textarea>${MARKS}</label>
     <label class="check full"><input type="checkbox" name="f" ${c.family_page ? 'checked' : ''}> Families can read this page too (they always see the updates)</label>
     <label class="check full"><input type="checkbox" name="s" ${c.share_copy ? 'checked' : ''}> Other teachers of ${esc(strip(c.course))} may copy this course. Copies never carry a student's name, work or grades.</label>`, 'Save',
-  f => act('save_class_page', { p_class: c.id, p_intro: f.i.value || null, p_family: f.f.checked, p_share: f.s.checked }, 'Saved'));
+  f => act('save_class_page', { p_class: c.id, p_intro: f.i.value || null, p_family: f.f.checked, p_share: f.s.checked }, 'Saved'),
+  f => easyCheck(f, { cls: c.id, text: () => f.i.value, put: v => { f.i.value = v; } }));
 }
 function postUpdate(c, teaching) {
   let got = null;
@@ -147,7 +151,7 @@ function postUpdate(c, teaching) {
     <label class="check full"><input type="checkbox" name="p"> Pin it to the top</label>`, 'Post', f => { if (got.busy) return toast('A file is still uploading.', 'bad');
       const to = teaching.length > 1 ? [...f.querySelectorAll('[name=to]:checked')].map(x => x.value) : [c.id];
       return act('post_class_update', { p_classes: to, p_body: f.b.value, p_links: got.links, p_files: got.files.map(x => ({ id: x.id })), p_pinned: f.p.checked }, r => `Posted to ${n1(r.posted, 'class', 'classes')}`); },
-  f => { got = gather(f.querySelector('#gat'), {}, { class: c.id }); });
+  f => { got = gather(f.querySelector('#gat'), {}, { class: c.id }); easyCheck(f, { cls: c.id, text: () => f.b.value, put: v => { f.b.value = v; }, files: () => got.files, links: () => got.links }); });
 }
 
 // Copy a class, or bring in a course file from another system
@@ -287,7 +291,7 @@ export async function setUpWork(id) {
     try { await rpc('set_assignment_files', { p_assignment: id, p_files: got.files.map(x => ({ id: x.id })), p_links: got.links }); } catch (e) { return toast(e.message, 'bad'); }
     if (f.r.value === 'keep' || (!f.r.value && !now)) return act('grading_desk', { p_assignment: id }, 'Saved');
     return act('set_assignment_rubric', { p_assignment: id, p_rubric: f.r.value || null }, 'Saved');
-  }, f => { got = gather(f.querySelector('#gat'), a, { class: a.class }); });
+  }, f => { got = gather(f.querySelector('#gat'), a, { class: a.class }); easyCheck(f, { cls: a.class, files: () => got.files, links: () => got.links }); });
 }
 
 // ---------------------------------------------------------------- Rubrics

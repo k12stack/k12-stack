@@ -133,7 +133,7 @@ struct QZResultsView: View {
         Section("Students") {
             ForEach(r.students) { s in
                 VStack(alignment: .leading, spacing: 6) {
-                    LERow(title: s.name, detail: r.words(s), more: s.extraTime.map { "\($0)% more time" } ?? "")
+                    LERow(title: s.name, detail: r.words(s), more: [s.extraTime.map { "\($0)% more time" }, s.readAloud ? "Always read aloud" : nil].compactMap { $0 }.joined(separator: " · "))
                     ForEach(s.attempts) { a in
                         if a.submittedAt != nil {
                             NavigationLink { QZPaperView(id: a.id) } label: { Text(a.words).font(.footnote) }
@@ -437,6 +437,7 @@ struct QZEditorView: View {
                 TextField("A word to open it (optional)", text: $quiz.code)
                 Toggle("Mix the questions", isOn: $quiz.mixQuestions)
                 Toggle("Mix the choices", isOn: $quiz.mixChoices)
+                Toggle("Turn reading aloud off, because this quiz tests reading", isOn: $quiz.readAloudOff)
             }
             Section {
                 if quiz.items.isEmpty { Text("No questions yet.").foregroundStyle(.secondary) }

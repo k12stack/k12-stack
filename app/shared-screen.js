@@ -12,6 +12,8 @@ if (typeof document !== 'undefined' && document.head && !document.querySelector(
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 const plain = s => String(s ?? '').replace(/ \((demo|synthetic)\)/g, '');
 const query = () => new URLSearchParams(location.hash.split('?')[1] || '');
+// A file's button, with the words its teacher wrote beside it (0596)
+const fileButton = (f, n) => `<button type="button" class="ghost sm" data-file="${n}">${esc(plain(f.title))}</button>${f.words ? `<p class="small ssbody">${esc(f.words)}</p>` : ''}`;
 const more = r => (r.files?.length || r.facts?.length || r.lines?.length || r.body || r.actions?.length || r.link || r.markup);
 let seq = 0;
 
@@ -41,7 +43,7 @@ export const sharedPage = (stack, screen, extras = {}) => async () => {
 };
 
 /** Draws a described screen into `root`: a stack's page, or the contractor's page of a district's portal (portal-contractor.js). */
-export function drawScreen(root, j, { redraw, go = () => {}, href, extras = {}, title = '', heading, attach = fileAsStaff }) {
+export function drawScreen(root, j, { redraw, go = () => {}, href, extras = {}, title = '', heading, attach = fileAsStaff, aloud = () => '' }) {
   const acts = [], why = a => a.disabled ? ` <span class="small muted sswhy">${esc(a.disabled)}</span>` : '', button = (a, small = true) => { acts.push(a); return `<button type="button" class="${a.style === 'primary' ? 'primary' : 'ghost'}${small ? ' sm' : ''}${a.style === 'destructive' ? ' danger' : ''}" data-act="${acts.length - 1}" ${a.disabled ? 'disabled' : ''}>${esc(a.label)}</button>${why(a)}`; };
   const rows = [], files = [];
   const section = s => {
@@ -56,9 +58,9 @@ export function drawScreen(root, j, { redraw, go = () => {}, href, extras = {}, 
           ...(list.some(r => r.actions?.length || r.open) ? [{ h: '', html: r => (r.actions || []).slice(0, 2).map(a => button(a)).join(' ') + (r.open && more(r) ? ` <a href="${href(r.open)}">Open</a>` : '') }] : [])], { empty: s.empty || 'Nothing here.' }) + (both ? grid() : '')
         : s.text ? '' : `<div class="empty">${esc(s.empty || 'Nothing here.')}</div>`;
     // A section to read (messages, directions, notices): the words themselves are on the page, not behind a press
-    if (s.read && list.length) return card(plain(s.title), list.map(r => `<article class="ssread"><h3>${esc(plain(r.title))}${r.status ? ' ' + pill(r.status, r.tone || '') : ''}</h3>${r.detail ? `<p class="small muted">${esc(plain(r.detail))}</p>` : ''}${r.body ? `<div class="ssbody">${esc(r.body)}</div>` : ''}${
+    if (s.read && list.length) return card(plain(s.title), list.map(r => `<article class="ssread" data-read><h3>${esc(plain(r.title))}${r.status ? ' ' + pill(r.status, r.tone || '') : ''}</h3>${r.detail ? `<p class="small muted">${esc(plain(r.detail))}</p>` : ''}${r.body ? `<div class="ssbody">${esc(r.body)}</div>${aloud()}` : ''}${
       r.facts?.length ? `<dl class="facts">${r.facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(plain(v))}</dd></div>`).join('')}</dl>` : ''}${r.link ? `<p><a href="${esc(r.link)}" target="_blank" rel="noopener">${esc(r.link_label || 'Open')}</a></p>` : ''}${
-      r.files?.length || r.actions?.length ? `<div class="ssacts">${(r.files || []).map(f => { files.push(f); return `<button type="button" class="ghost sm" data-file="${files.length - 1}">${esc(plain(f.title))}</button>`; }).join('')}${(r.actions || []).map(a => button(a)).join('')}</div>` : ''}</article>`).join('') + (s.footer ? `<p class="ssfoot">${esc(s.footer)}</p>` : ''));
+      r.files?.length || r.actions?.length ? `<div class="ssacts">${(r.files || []).map(f => { files.push(f); return fileButton(f, files.length - 1); }).join('')}${(r.actions || []).map(a => button(a)).join('')}</div>` : ''}</article>`).join('') + (s.footer ? `<p class="ssfoot">${esc(s.footer)}</p>` : ''));
     return card(plain(s.title), (s.text ? `<p class="pad">${esc(s.text)}</p>` : '') + body + (s.footer ? `<p class="ssfoot">${esc(s.footer)}</p>` : '') + (s.actions?.length ? `<div class="ssacts">${s.actions.map(a => button(a)).join('')}</div>` : ''));
   };
   const top = (j.actions || []).map(a => button(a, false)).join(' ');
@@ -70,8 +72,8 @@ export function drawScreen(root, j, { redraw, go = () => {}, href, extras = {}, 
   const wire = root => { bind('[data-act]', 'click', (e, b) => step(acts[+b.dataset.act], redraw, attach), root); bind('[data-file]', 'click', (e, b) => openFile(files[+b.dataset.file]), root); bind('[data-row]', 'click', (e, b) => record(rows[+b.dataset.row]), root); };
   const record = r => openDialog(plain(r.title), `${r.detail ? `<p>${esc(plain(r.detail))}</p>` : ''}${r.status ? `<p>${pill(r.status, r.tone || '')}</p>` : ''}${
     r.facts?.length || r.value ? `<dl class="facts">${[...(r.value ? [['Figure', r.value]] : []), ...(r.facts || [])].map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(plain(v))}</dd></div>`).join('')}</dl>` : ''}${
-    r.lines?.length ? table(r.lines, [{ h: ' ', html: l => `${esc(plain(l.title))}${l.detail ? `<div class="small muted">${esc(plain(l.detail))}</div>` : ''}` }, { h: ' ', num: true, v: l => l.value || '' }], { search: false }) : ''}${r.body ? `<div class="ssbody pad">${esc(r.body)}</div>` : ''}${
-    r.files?.length ? `<div class="ssacts">${r.files.map(f => { files.push(f); return `<button type="button" class="ghost sm" data-file="${files.length - 1}">${esc(plain(f.title))}</button>`; }).join('')}</div>` : ''}${
+    r.lines?.length ? table(r.lines, [{ h: ' ', html: l => `${esc(plain(l.title))}${l.detail ? `<div class="small muted">${esc(plain(l.detail))}</div>` : ''}` }, { h: ' ', num: true, v: l => l.value || '' }], { search: false }) : ''}${r.body ? `<div data-read><div class="ssbody pad">${esc(r.body)}</div>${aloud()}</div>` : ''}${
+    r.files?.length ? `<div class="ssacts">${r.files.map(f => { files.push(f); return fileButton(f, files.length - 1); }).join('')}</div>` : ''}${
     r.link ? `<p><a href="${esc(r.link)}" target="_blank" rel="noopener">${esc(r.link_label || 'Open')}</a></p>` : ''}<div class="ssacts">${(r.actions || []).map(a => button(a)).join('')}</div>`, wire);
   wire(root); hovers(root);
   const sheet = root.querySelector('[data-drawing]'), areas = root.querySelector('[data-areas]');   // found now: a page opened meanwhile has its own

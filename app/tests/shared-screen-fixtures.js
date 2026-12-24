@@ -5307,6 +5307,70 @@ export const SCREENS = {
    }
   ]
  },
+ "learning/Easy for everyone": {
+  "ref": "dac2721c-2474-4e6e-8117-c052a57104db",
+  "look": [
+   {
+    "id": "91b8dab7-f643-44ca-a81a-dac0c1aa21c1",
+    "ext": "pdf",
+    "url": "/app/samples/class-fractions-worksheet.pdf",
+    "name": "Comparing fractions.pdf",
+    "path": "demo/class-fractions-worksheet.pdf"
+   }
+  ],
+  "note": "This finds only what a machine can tell. It can't say whether the words are good, or that a page works for everyone.",
+  "pick": {
+   "ref": "dac2721c-2474-4e6e-8117-c052a57104db",
+   "label": "Class",
+   "options": [
+    {
+     "label": "Math, Grade 3 (period 1)",
+     "value": "dac2721c-2474-4e6e-8117-c052a57104db"
+    },
+    {
+     "label": "Reading, Grade 3 (period 2)",
+     "value": "676d7064-28cd-48d6-9b20-d9e2bc42ece8"
+    }
+   ]
+  },
+  "intro": "What would help someone who listens to this class instead of seeing it, or reads it on a small screen.",
+  "stack": "learning",
+  "tiles": [
+   {
+    "tone": "ok",
+    "label": "To fix in this class",
+    "value": "0"
+   }
+  ],
+  "screen": "Easy for everyone",
+  "actions": [],
+  "allowed": true,
+  "sections": [
+   {
+    "rows": [],
+    "empty": "Nothing to fix that a machine can find.",
+    "title": "In this class"
+   },
+   {
+    "rows": [
+     {
+      "id": "pdf_look1",
+      "body": "Nobody has checked whether \"Comparing fractions.pdf\" can be read aloud. K12 Stack opens it and looks.",
+      "files": [
+       {
+        "path": "sample/class-fractions-worksheet.pdf",
+        "title": "Comparing fractions.pdf"
+       }
+      ],
+      "title": "Comparing fractions.pdf",
+      "detail": "In the directions for \"Comparing fractions: show your thinking\". On the page \"What a fraction means\""
+     }
+    ],
+    "title": "PDFs nobody has checked yet",
+    "footer": "K12 Stack opens each one here and looks for words it can read. The file goes nowhere else."
+   }
+  ]
+ },
  "learning/Family messages": {
   "ref": null,
   "note": null,
@@ -22434,6 +22498,135 @@ export const SCREENS = {
     ],
     "empty": "None yet.",
     "title": "Areas on this map"
+   }
+  ]
+ },
+ "learning/Easy for everyone#": {
+  "ref": "676d7064-28cd-48d6-9b20-d9e2bc42ece8",
+  "note": "This finds only what a machine can tell. It can't say whether the words are good, or that a page works for everyone.",
+  "pick": {
+   "ref": "676d7064-28cd-48d6-9b20-d9e2bc42ece8",
+   "label": "Class",
+   "options": [
+    {
+     "label": "Math, Grade 3 (period 1)",
+     "value": "dac2721c-2474-4e6e-8117-c052a57104db"
+    },
+    {
+     "label": "Reading, Grade 3 (period 2)",
+     "value": "676d7064-28cd-48d6-9b20-d9e2bc42ece8"
+    }
+   ]
+  },
+  "intro": "What would help someone who listens to this class instead of seeing it, or reads it on a small screen.",
+  "stack": "learning",
+  "tiles": [
+   {
+    "tone": "warn",
+    "label": "To fix in this class",
+    "value": "4"
+   }
+  ],
+  "screen": "Easy for everyone",
+  "actions": [],
+  "allowed": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "pdf4",
+      "body": "\"Poem of the week.pdf\" is a picture of a page. It can't be read aloud or searched. Attach the document it was made from, or write what it says.",
+      "files": [
+       {
+        "path": "sample/class-poem-scan.pdf",
+        "title": "Poem of the week.pdf"
+       }
+      ],
+      "title": "Poem of the week.pdf",
+      "detail": "On the page \"Poem of the week (made up)\"",
+      "actions": [
+       {
+        "id": "words",
+        "args": {
+         "p_id": "1f4ca894-2446-4059-a0c2-931a09ffc8fb"
+        },
+        "call": "save_file_words",
+        "done": "Saved. Students and families get these words too.",
+        "label": "Add words",
+        "style": "primary",
+        "fields": [
+         {
+          "arg": "p_words",
+          "help": "Write what is on the page, or attach the document it was made from instead.",
+          "kind": "long",
+          "name": "p_words",
+          "label": "What does it say?",
+          "required": true
+         }
+        ],
+        "submit": "Save the words"
+       }
+      ]
+     }
+    ],
+    "title": "PDFs that can't be read aloud"
+   },
+   {
+    "rows": [
+     {
+      "id": "link1",
+      "body": "The link \"here\" doesn't say where it goes. Name what it opens, like \"Fractions practice\".",
+      "title": "here",
+      "detail": "On the page \"Poem of the week (made up)\""
+     }
+    ],
+    "title": "Links to reword",
+    "footer": "Open the page or the directions in Course pages to change the words of a link."
+   },
+   {
+    "rows": [
+     {
+      "id": "writing2",
+      "body": "The heading \"Talk about it\" skips a level. Someone listening finds their way by headings in order.",
+      "title": "Talk about it",
+      "detail": "On the page \"Poem of the week (made up)\"",
+      "actions": [
+       {
+        "id": "fix",
+        "args": {
+         "p_id": "3c60adcb-7580-4c75-a3d8-0beb9db874ad",
+         "p_kind": "page"
+        },
+        "call": "fix_class_words",
+        "done": "Fixed. Read it over.",
+        "label": "Fix it",
+        "fields": [],
+        "confirm": "Put the headings in order and turn long capitals into sentences here? Read it over after, because a name may lose its capital."
+       }
+      ]
+     },
+     {
+      "id": "writing3",
+      "body": "\"BRING YOUR SIGNED READING LOG BACK TO CLASS ON FRIDAY.\" is a long run of capitals. Capitals are slower to read, and may be read out one letter at a time.",
+      "title": "BRING YOUR SIGNED READING LOG BACK TO CLASS ON FRIDAY.",
+      "detail": "On the page \"Poem of the week (made up)\"",
+      "actions": [
+       {
+        "id": "fix",
+        "args": {
+         "p_id": "3c60adcb-7580-4c75-a3d8-0beb9db874ad",
+         "p_kind": "page"
+        },
+        "call": "fix_class_words",
+        "done": "Fixed. Read it over.",
+        "label": "Fix it",
+        "fields": [],
+        "confirm": "Put the headings in order and turn long capitals into sentences here? Read it over after, because a name may lose its capital."
+       }
+      ]
+     }
+    ],
+    "title": "Headings and capitals"
    }
   ]
  }

@@ -202,6 +202,8 @@ struct GovernanceScreenView: View {
     @State private var chosen: String?
     @State private var started = false
     @State private var query = ""
+    /// The PDFs this screen has already opened to look at.
+    @State private var looked: Set<String> = []
     /// What was showing before another record was chosen, to go back to when that one can't be read.
     @State private var before: (ref: String?, answer: GovernanceScreens.Screen)?
 
@@ -404,6 +406,8 @@ struct GovernanceScreenView: View {
             GCRowView(row: row)
             if let words = row.body {
                 Text(words).textSelection(.enabled)
+                // Families and students can have it read to them, by a voice on this phone (0596).
+                if FamilyApp.Kind(rawValue: stack) != nil { AloudButton(lines: words.components(separatedBy: "\n")) }
             }
             CLFiles(files: row.files.compactMap(\.classFile))
             ForEach(row.actions) { action in
@@ -435,6 +439,7 @@ struct GovernanceScreenView: View {
             answer = read
             problem = nil
             if q.isEmpty { model.keepScreen(reply, for: key) }
+            if await lookOver(reply) { return await load() }
             // The one asked for was put away: the server showed the first one, so its steps and the list agree
             if wanted != nil, GovernanceScreens.shared[stack] != nil, let ref = read.ref, ref != wanted { chosen = ref }
         } catch where Outbox.isOffline(error) && model.keptScreen(key) != nil {
@@ -452,6 +457,18 @@ struct GovernanceScreenView: View {
                 problem = "That one could not be opened, so this is still the one you had. \(Assistant.message(error))"
             }
         }
+    }
+
+    /// PDFs nobody has opened yet are opened here, a few at a time, to see whether they have words (0596). True when the
+    /// list should be read again.
+    private func lookOver(_ reply: JSONValue) async -> Bool {
+        guard stack == "learning", screen == "Easy for everyone" else { return false }
+        var any = false
+        for file in EasyForEveryone.looks(reply).filter({ !looked.contains($0.id) }).prefix(8) {
+            looked.insert(file.id)
+            if await PdfLook.look(file) { any = true }
+        }
+        return any
     }
 
     /// A step with nothing to ask, such as Mark ready: run it, read the screen again, and say what happened after that,
@@ -565,6 +582,7 @@ struct GovernanceRecordView: View {
                 if let text = row.body {
                     Section {
                         Text(text).font(.callout).textSelection(.enabled)
+                        if FamilyApp.Kind(rawValue: stack) != nil { AloudButton(lines: text.components(separatedBy: "\n")) }
                     }
                 }
                 if !row.files.isEmpty {
