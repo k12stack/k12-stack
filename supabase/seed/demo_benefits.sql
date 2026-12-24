@@ -71,7 +71,7 @@ begin
       insert into benefit_choices (org_id, person, year, why, starts, status, signed_name, sent_at, decided_by, decided_at) values (t, x.person, y[k], case when x.hire_date > s[k] then 'New hire' else 'Sign-up' end, greatest(s[k], x.hire_date), 'Accepted', 'On paper (demo)', now() - make_interval(months => 12 * (3 - k)), hrdir, now() - make_interval(months => 12 * (3 - k)) + interval '1 day') returning id into id_;
       perform _benefit_pick(id_, 'Medical', (select p.id::text from benefit_plans p where p.year = y[k] and p.name = case when x.n % 3 = 0 then 'Demo Health Copay' else 'Demo Health High Deductible' end), case when x.person in (jordan) then 'Employee and family' when x.person in (teacher, grace) then 'Employee and children' when x.person = lena then 'Employee and spouse' else 'Employee only' end, null, null);
       perform _benefit_pick(id_, 'Dental', case when x.n % 4 = 1 then 'none' else (select p.id::text from benefit_plans p where p.year = y[k] and p.kind = 'Dental') end, 'Employee only', null, null);
-      perform _benefit_pick(id_, 'Vision', case when x.n % 2 = 1 then 'none' else (select p.id::text from benefit_plans p where p.year = y[k] and p.kind = 'Vision') end, 'Employee only', null, null);
+      perform _benefit_pick(id_, 'Vision', case when x.n % 2 = 1 or x.person = omar then 'none' else (select p.id::text from benefit_plans p where p.year = y[k] and p.kind = 'Vision') end, 'Employee only', null, null);
       perform _benefit_pick(id_, 'Health savings', case when x.n % 3 = 1 then (select p.id::text from benefit_plans p where p.year = y[k] and p.kind = 'Health savings') else 'none' end, null, null, 1200);
     end loop;
   end loop;

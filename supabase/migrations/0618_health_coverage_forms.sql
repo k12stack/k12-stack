@@ -45,12 +45,15 @@ create policy hr_reads on hr_job_spells for select to authenticated using ((sele
 create policy superintendent_reads on hr_job_spells for select to authenticated using ((select reads_all()));
 insert into hr_job_spells (org_id, person, starts, ends, employment_type) select org_id, person, hire_date, case when status = 'Terminated' then coalesce(last_day, hire_date) end, employment_type from hr_employees where status <> 'Terminated' or last_day >= hire_date;
 create function _hr_job_spell() returns trigger language plpgsql security definer set search_path = public as $$
-declare o hr_job_spells;
+declare o hr_job_spells; here text := current_setting('k12.org', true);
 begin
   if current_setting('k12.cloning', true) = 'on' then return null; end if;   -- a demo copy brings its own rows
+  -- The stretch belongs to the employee's district, whichever district is at work
+  perform set_config('k12.org', new.org_id::text, true);
   if tg_op = 'INSERT' or (old.status = 'Terminated' and new.status <> 'Terminated') then
     if tg_op = 'UPDATE' then update hr_job_spells set ends = greatest(starts, new.hire_date - 1) where person = new.person and (ends is null or ends >= new.hire_date); end if;
     if new.status <> 'Terminated' or new.last_day >= new.hire_date then insert into hr_job_spells (org_id, person, starts, ends, employment_type) values (new.org_id, new.person, new.hire_date, case when new.status = 'Terminated' then new.last_day end, new.employment_type); end if;
+    perform set_config('k12.org', coalesce(here, ''), true);
     return null;
   end if;
   -- A corrected hire date moves the start of the stretch that began on the old one
@@ -67,6 +70,7 @@ begin
     delete from hr_job_spells where person = new.person and starts > new.last_day and starts > new.hire_date;
     update hr_job_spells set ends = greatest(starts, new.last_day) where id = (select id from hr_job_spells where person = new.person order by starts desc, id desc limit 1);
   end if;
+  perform set_config('k12.org', coalesce(here, ''), true);
   return null;
 end $$;
 create trigger hr_job_spell after insert or update of hire_date, employment_type, status, last_day on hr_employees for each row execute function _hr_job_spell();
