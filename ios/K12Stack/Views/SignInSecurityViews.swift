@@ -865,7 +865,7 @@ struct BackupsView: View {
                 LabeledContent("Last backup", value: String(localized: "None yet"))
             }
             LabeledContent("Schedule", value: overview.scheduleWords())
-            LabeledContent("The district's copy") {
+            LabeledContent("Where copies go") {
                 Text(verbatim: overview.copyWords)
                     .multilineTextAlignment(.trailing)
             }
@@ -897,6 +897,46 @@ struct BackupsView: View {
                     .foregroundStyle(.orange)
             }
         }
+        if !overview.places.isEmpty {
+            Section {
+                ForEach(overview.places) { place in
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack(alignment: .firstTextBaseline) {
+                            Text(verbatim: place.label)
+                            Spacer(minLength: 8)
+                            Text(verbatim: place.stateWords)
+                                .foregroundStyle(place.tone == "bad" ? Color.red : (place.tone == "ok" ? Color.green : (place.tone == "warn" ? Color.orange : Color.secondary)))
+                        }
+                        Text(verbatim: "\(place.kindWords) · \(place.howWords)")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                        Text(verbatim: place.lastCopyAt.map { "Last good copy " + SignInSecurity.whenWords($0) } ?? String(localized: "No copy there yet"))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                        if place.state == "failing", let error = place.lastError {
+                            Text(verbatim: error)
+                                .font(.footnote)
+                                .foregroundStyle(.orange)
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            } header: {
+                Text("Where copies go")
+            } footer: {
+                Text("Each copy is sealed with the district's keys before it leaves, so these places hold files only the district can open.")
+            }
+        }
+        if !overview.notIncluded.isEmpty {
+            Section {
+                ForEach(overview.notIncluded, id: \.self) { line in
+                    Text(verbatim: line)
+                        .font(.footnote)
+                }
+            } header: {
+                Text("Not in a backup")
+            }
+        }
         Section {
             if overview.runs.isEmpty {
                 Text("No backups yet.")
@@ -921,7 +961,7 @@ struct BackupsView: View {
                     if let copy = run.copyWords {
                         Text(verbatim: copy)
                             .font(.footnote)
-                            .foregroundStyle(run.copyError == nil ? Color.secondary : Color.orange)
+                            .foregroundStyle(run.copiesFailed == 0 && run.copyError == nil ? Color.secondary : Color.orange)
                     }
                     if let error = run.error {
                         Text(verbatim: error)

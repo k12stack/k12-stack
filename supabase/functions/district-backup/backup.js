@@ -191,9 +191,12 @@ export async function processBackup(claim, deps) {
   return out;
 }
 
-/** The file name a copy has in a district's own place. */
-export const placeName = (claim, now = new Date()) =>
-  `k12stack-backup-${now.toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-')}-${claim.id.slice(0, 8)}.k12b`;
+/** The file name a copy has in a district's own place, in the district's own time (Central, as the database keeps it). */
+export const placeName = (claim, now = new Date()) => {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now).map((x) => [x.type, x.value]));
+  return `k12stack-backup-${p.year}${p.month}${p.day}-${p.hour}${p.minute}-${claim.id.slice(0, 8)}.k12b`;
+};
 
 /** A failure, said without a token, a key or anything a service wrote back. */
 function placeError(e) {
@@ -373,13 +376,6 @@ export async function download(rpc, storage, body) {
 }
 
 /** Save the access key for the district's storage, encrypted before the database sees it. */
-export async function storageKey(rpc, body, tokenKey) {
-  const c = checkStorageKey(body);
-  if (!c.ok) return { status: 400, out: { allowed: false, reason: c.reason } };
-  const box = await encryptSecret(JSON.stringify(c.value), tokenKey);
-  const r = await rpc('backup_storage_secret_save', { p_secret_enc: box });
-  return { status: r?.allowed ? 200 : 403, out: r ?? { allowed: false, reason: 'No answer.' } };
-}
 
 /** ?do=run: only the database (x-k12-kick) starts the scheduled run. */
 export async function runRoute(headers, kickSecret, listDistricts, deps) {

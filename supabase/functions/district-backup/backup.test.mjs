@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { gunzipSync } from 'node:zlib';
 import { makeKeyPair, openSegments, readHeader } from '../_shared/backupcrypto.js';
-import { runAll, runRoute, processBackup, download, storageKey, encryptSecret, decryptSecret, checkStorageKey } from './backup.js';
+import { runAll, runRoute, processBackup, download, encryptSecret, decryptSecret, checkStorageKey } from './backup.js';
 
 const ORG = 'a0000000-0000-0000-0000-000000000001';
 const BID = '6f1d7c2e-9a1b-4c3d-8e4f-0a1b2c3d4e5f';
@@ -188,21 +188,13 @@ test('download: the database decides, the link lasts a minute', async () => {
   assert.equal((await download(odd, storage, { backup: BID })).status, 500, 'only a path in the backup layout is signed');
 });
 
-test('the storage access key is checked, encrypted, and saved as the person', async () => {
+test('a storage access key is checked before it is encrypted', async () => {
   assert.equal(checkStorageKey({ access_key_id: 'ab', secret_access_key: 'longenough' }).ok, false);
   assert.equal(checkStorageKey({ access_key_id: 'TESTKEYID', secret_access_key: 'short' }).ok, false);
   assert.equal(checkStorageKey({ access_key_id: 'TEST KEY', secret_access_key: 'longenough' }).ok, false);
   assert.equal(checkStorageKey({ access_key_id: 'TESTKEYID', secret_access_key: 'has spaces in it' }).ok, false);
   assert.equal(checkStorageKey({ access_key_id: 'TESTKEYID', secret_access_key: 'test-secret/value+123=' }).ok, true);
-  let saved = null;
-  const rpc = async (name, args) => { assert.equal(name, 'backup_storage_secret_save'); saved = args.p_secret_enc; return { allowed: true, storage_needs_approval: true }; };
-  const r = await storageKey(rpc, { access_key_id: 'TESTKEYID', secret_access_key: 'test-secret-value-123' }, TOKEN_KEY);
-  assert.equal(r.status, 200);
-  assert.ok(!saved.includes('test-secret'), 'the database never sees the key');
-  assert.deepEqual(JSON.parse(await decryptSecret(saved, TOKEN_KEY)), { access_key_id: 'TESTKEYID', secret_access_key: 'test-secret-value-123' });
-  const bad = await storageKey(rpc, { access_key_id: 'x' }, TOKEN_KEY);
-  assert.equal(bad.status, 400);
-  await assert.rejects(storageKey(rpc, { access_key_id: 'TESTKEYID', secret_access_key: 'test-secret-value-123' }, 'short'), /32 random bytes/);
+  await assert.rejects(encryptSecret('x', 'short'), /32 random bytes/);
 });
 
 test('a claim with a stored file already there fails without overwriting', async () => {

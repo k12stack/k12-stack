@@ -137,7 +137,8 @@ language sql stable security definer set search_path = public as $$
                    and _backup_dest_state(d) = 'needs_approval')
 $$;
 
--- 0289's overview, with the places, the newest good backup, and what a backup leaves out.
+-- 0289's overview (keeping 0368's rule that a full copy is not listed as a backup), with the places, the newest good
+-- backup, and what a backup leaves out.
 create or replace function backup_overview() returns jsonb language plpgsql stable security definer set search_path = public as $$
 declare me uuid := current_person_id(); s backup_settings;
 begin
@@ -172,6 +173,7 @@ begin
       'Passwords, authenticator apps and other sign-in secrets: people sign in again, and set up their second step again, after a restore.',
       'Device enrolments and saved keys (AI keys, connection tokens, PINs): enrol them again.',
       'Files kept outside the district''s own folder, such as job applicants'' uploads, and sealed bids before they are opened.',
+      'Stored files when they come to more than 150 MB: the backup lists them and says so. Keep those on the district server, or ask for a full copy.',
       'The database design itself: a backup records its version, and opens into K12 Stack at that version or later.',
       'Fields sealed with the district''s encryption key stay sealed: keep that key with the backup private key.'),
     'keys', coalesce((select jsonb_agg(jsonb_build_object(
@@ -189,7 +191,7 @@ begin
           'copies_failed', (select count(*) from backup_copies c where c.backup_id = b.id and not c.ok),
           'downloads', (select count(*) from backup_events e where e.backup_id = b.id and e.action = 'downloaded')) x
           from district_backups b left join people p on p.id = b.requested_by
-         where b.status <> 'deleted' order by b.requested_at desc limit 30) y), '[]'::jsonb),
+         where b.status <> 'deleted' and b.kind <> 'copy' order by b.requested_at desc limit 30) y), '[]'::jsonb),
     'events', coalesce((select jsonb_agg(jsonb_build_object('at', e.at, 'action', e.action, 'who', p.full_name, 'detail', e.detail)
                                          order by e.at desc)
         from (select * from backup_events order by at desc limit 40) e left join people p on p.id = e.person_id), '[]'::jsonb));
@@ -470,7 +472,7 @@ begin
    order by x.finished_at desc limit 1;
   if b.id is null then return jsonb_build_object('allowed', true, 'backup', null, 'keep_count', d.keep_count); end if;
   return jsonb_build_object('allowed', true, 'backup', b.id, 'path', b.path, 'sha256', b.sha256, 'bytes', b.bytes, 'keep_count', d.keep_count,
-    'name', 'k12stack-backup-' || to_char(b.finished_at at time zone 'UTC', 'YYYYMMDD-HH24MI') || '-' || left(b.id::text, 8) || '.k12b');
+    'name', 'k12stack-backup-' || to_char(b.finished_at, 'YYYYMMDD-HH24MI') || '-' || left(b.id::text, 8) || '.k12b');   -- the district's own time, as placeName in backup.js
 end $$;
 
 create or replace function _backup_fetch_done(p_org uuid, p_dest uuid, p_key_sha256 text, p_backup uuid, p_ok boolean, p_error text default null)
@@ -509,3 +511,14 @@ grant execute on function _backup_oauth_finish(uuid, text), _backup_destination_
 grant execute on function save_backup_destination(uuid, text, text, jsonb, int), approve_backup_destination(uuid),
   set_backup_destination_enabled(uuid, boolean), remove_backup_destination(uuid), backup_destination_secret_save(uuid, text),
   new_backup_fetch_key(uuid), backup_oauth_begin(uuid, text, text), backup_overview() to authenticated;
+
+-- 0289's single storage place: its two functions now do nothing useful (copies follow the places above), so a browser
+-- can no longer call them. The tables stay, holding what was there, until a later clean-up.
+revoke execute on function approve_backup_storage(), backup_storage_secret_save(text) from public, anon, authenticated;
+
+-- The backup schedule import keeps the schedule and the server's copies; places are set up on screen, each approved by
+-- a second person (an import row asking for storage is refused with that reason).
+update import_kinds set
+  description = 'How often the district''s records are backed up and how many copies the server keeps. One row. Backup keys and where copies go (a backup computer, S3 storage, Google Drive or OneDrive) are set up on screen, and each needs a second person to approve it.',
+  columns = '[{"name": "schedule", "required": true, "type": "off | daily | weekly", "help": "Weekly runs early Sunday morning.", "example": "weekly"}, {"name": "keep_count", "required": false, "type": "number 1 to 60", "help": "Copies kept on the server. Default 8.", "example": "8"}, {"name": "local_copy", "required": false, "type": "download", "help": "Leave empty or download. Places for copies are added on screen.", "example": "download"}, {"name": "run_hour_utc", "required": false, "type": "number 0 to 23", "help": "Hour of the day in UTC. 8 is 2 or 3 am Central.", "example": "8"}]'::jsonb
+ where kind = 'backup_schedule';

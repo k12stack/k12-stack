@@ -121,7 +121,7 @@ test('every method: the copy that arrives opens with the district\'s key and hol
     }
     return fetch(url, init);
   };
-  const out = await processBackup(w.claim, { ...w, tokenKey: TOKEN_KEY, fetchFn, oauth, cloudUrls: cloudUrls(), now: () => new Date('2026-12-24T14:17:00Z') });
+  const out = await processBackup(w.claim, { ...w, tokenKey: TOKEN_KEY, fetchFn, oauth, cloudUrls: cloudUrls(), now: () => new Date('2026-12-24T14:17:00Z') /* 8:17 AM Central */ });
   assert.equal(out.error, undefined); assert.equal(out.ok, true); assert.equal(out.copied, true);
   const sealed = w.stored.get(`${ORG}/${BID}.k12b`);
   for (const secret of ['Leak in room 12', 'ava@district.example', 'JPEGBYTES', 'TOTPSECRET', '$2a$10$secret', 'someone@other.example'])
@@ -131,8 +131,8 @@ test('every method: the copy that arrives opens with the district\'s key and hol
   assert.equal(s3put.length, 1); restoreCheck(await open(s3put[0], k.privateKey));
   // 2 and 3. Google Drive, OneDrive: read back what the stand-ins hold
   const st = await (await fetch(`${base}/__state?bytes=1`)).json();
-  const gfile = st.google.find((f) => f.name === 'k12stack-backup-20261224-1417-6f1d7c2e.k12b');
-  const mfile = st.ms.find((f) => f.name === 'k12stack-backup-20261224-1417-6f1d7c2e.k12b');
+  const gfile = st.google.find((f) => f.name === 'k12stack-backup-20261224-0817-6f1d7c2e.k12b');
+  const mfile = st.ms.find((f) => f.name === 'k12stack-backup-20261224-0817-6f1d7c2e.k12b');
   assert.ok(gfile && mfile, 'in both drives');
   restoreCheck(await open(Buffer.from(gfile.b64, 'base64'), k.privateKey));
   restoreCheck(await open(Buffer.from(mfile.b64, 'base64'), k.privateKey));
@@ -245,4 +245,25 @@ test('an S3 place\'s access key is checked and encrypted before the database see
   assert.equal(saved[0][0], 'backup_destination_secret_save');
   assert.doesNotMatch(JSON.stringify(saved), /wJalrXUtnFEMI/);
   assert.equal(JSON.parse(await decryptSecret(saved[0][1].p_secret_enc, TOKEN_KEY)).secret_access_key, 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY');
+});
+
+test('restore: backup-open writes the records, the stored files (checked against their fingerprints) and the sign-in accounts', async () => {
+  const { mkdtempSync, writeFileSync, readFileSync, existsSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { execFileSync } = await import('node:child_process');
+  const k = await makeKeyPair('district');
+  const w = world({ keys: [k] });
+  const made = await exportDistrict(w.serviceRpc, w.claim, w);
+  const dir = mkdtempSync(join(tmpdir(), 'k12-open-'));
+  writeFileSync(join(dir, 'b.k12b'), made.bytes); writeFileSync(join(dir, 'key.json'), k.privateKey);
+  const script = new URL('../../../scripts/backup-open.mjs', import.meta.url).pathname;
+  execFileSync(process.execPath, [script, join(dir, 'b.k12b'), join(dir, 'key.json'), '--out', join(dir, 'out'), '--sql', join(dir, 'load.sql')], { stdio: 'pipe' });
+  assert.equal(readFileSync(join(dir, 'out', 'files', 'work-order-photos', ORG, 'wo', '1.jpg'), 'utf8'), 'JPEGBYTES');
+  assert.equal(readFileSync(join(dir, 'out', 'sign-in-accounts.ndjson'), 'utf8').trim().split('\n').length, 2);
+  const m = JSON.parse(readFileSync(join(dir, 'out', 'manifest.json'), 'utf8'));
+  assert.deepEqual(m.tables, { people: 1, account_hats: 1, work_orders: 1 }); assert.equal(m.sign_in_accounts, 2); assert.equal(m.stored_files, 1);
+  assert.ok(!existsSync(join(dir, 'out', '_stored_files.ndjson')), 'file contents are not left in a text file');
+  const sql = readFileSync(join(dir, 'load.sql'), 'utf8');
+  assert.match(sql, /public\.work_orders/); assert.doesNotMatch(sql, /_auth_accounts|_stored_files|JPEGBYTES/);
 });
