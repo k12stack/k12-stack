@@ -133,6 +133,11 @@ public enum Classroom {
             return u
         }
 
+        /// Its teacher saw the video's captions (0695).
+        public var hasCaptions: Bool { LearningScreens.flag(whole["captions"]) }
+        /// The service a video plays from, when the district has switched that on, so it can play over the app.
+        public var playsFrom: String? { LearningScreens.text(whole["play"]) == nil ? nil : LearningScreens.text(whole["from"]) }
+
         public var asked: JSONValue { .object(whole.merging(["url": .string(url), "label": .string(label)]) { _, new in new }) }
     }
 
@@ -232,6 +237,8 @@ public enum Classroom {
         public var materialSummary: String?
         /// The step it waits for, for its teacher.
         public var after: After?
+        /// What it opens outside K12 Stack (0694).
+        public var doors: [Outside.Door]
 
         init?(json: JSONValue) {
             guard let id = LearningScreens.id(json["id"]) else { return nil }
@@ -250,6 +257,7 @@ public enum Classroom {
             files = Classroom.files(json["files"])
             links = Classroom.links(json["links"]) + Classroom.links(m?["links"])
             after = After(json: json["after"])
+            doors = Outside.doors(json["doors"])
         }
 
         /// What students see of it now.
@@ -342,6 +350,8 @@ public enum Classroom {
         public var otherWork: [WorkRef]
         /// A master course the curriculum office builds, that classes follow (0681).
         public var isMaster: Bool
+        /// Its live classes and the outside tools on the class itself (0694, 0695).
+        public var doors: [Outside.Door]
 
         public init(json: JSONValue) {
             allowed = json["allowed"]?.bool ?? true
@@ -357,6 +367,7 @@ public enum Classroom {
             shareCopy = LearningScreens.flag(c?["share_copy"])
             familyPage = LearningScreens.flag(c?["family_page"])
             isMaster = LearningScreens.flag(c?["master"])
+            doors = Outside.doors(json["doors"])
             top = Classroom.many(json["top"]).compactMap { Item(json: $0) }
             units = Classroom.many(json["units"]).compactMap { Unit(json: $0) }
             updates = Classroom.many(json["updates"]).compactMap { Update(json: $0) }
@@ -781,9 +792,12 @@ public enum Classroom {
         public var teks: [Teks]
         public var files: [ClassFile]
         public var links: [ClassLink]
+        /// Written work turned in here, which a tool may also check for copying (0695).
+        public var turnedInOnline: Bool
 
         init(json: JSONValue?) {
             id = LearningScreens.id(json?["id"]) ?? ""
+            turnedInOnline = json?["submission_type"]?.string == "online"
             classID = LearningScreens.id(json?["class"]) ?? ""
             className = LearningScreens.plain(LearningScreens.text(json?["class_name"]))
             title = LearningScreens.text(json?["title"]) ?? "Work"

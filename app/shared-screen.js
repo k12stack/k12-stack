@@ -110,6 +110,8 @@ export function step(asked_, after, attach = fileAsStaff) {
         d.querySelector('[data-yes]').addEventListener('click', e => { e.target.disabled = true; run(a, values, file, after, attach).catch(x => { toast(x.message, 'bad'); e.target.disabled = false; }); }); })
     : run(a, values, file, after, attach);
   // A paper to print or save (0570): it takes the whole screen, and going back draws the screen again
+  // Something outside K12 Stack: the reply holds its address, and nothing else changes here (0694, 0695)
+  if (a.kind === 'launch') return import('./outside.js').then(m => m.openDoor(a.call, a.args || {}));
   if (a.kind === 'print') return import('./paper.js').then(async m => { await m.paperScreen(a.call, a.args || {}, '<button type="button" class="ghost" id="ppback">Back</button>'); document.querySelector('#ppback')?.addEventListener('click', () => after()); }).catch(x => toast(x.message, 'bad'));
   if (!fields.length && a.kind !== 'attach' && a.kind !== 'textfile') {
     if (going.has(asked_)) return Promise.resolve();

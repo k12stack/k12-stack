@@ -558,6 +558,13 @@ struct QZEditorView: View {
                 Toggle("Mix the questions", isOn: $quiz.mixQuestions)
                 Toggle("Mix the choices", isOn: $quiz.mixChoices)
                 Toggle("Turn reading aloud off, because this quiz tests reading", isOn: $quiz.readAloudOff)
+                if quiz.district == nil {
+                    if quiz.id.isEmpty {
+                        Text(staffWords("Locked-down test: save the quiz first, and then see whether your district has connected one.")).font(.footnote).foregroundStyle(.secondary)
+                    } else {
+                        NavigationLink(staffWords("Locked-down test")) { OutsideCheckView(assignment: quiz.id) }
+                    }
+                }
             }
             Section {
                 if quiz.items.isEmpty { Text("No questions yet.").foregroundStyle(.secondary) }

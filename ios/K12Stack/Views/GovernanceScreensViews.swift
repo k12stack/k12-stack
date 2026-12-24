@@ -196,6 +196,7 @@ private struct GCActionButton: View {
         case .upload: return "paperclip"
         case .erase: return "trash"
         case .classHere: return "ipad"
+        case .launch: return "arrow.up.forward.app"
         case .form: return action.check != nil ? "paperplane" : (action.destructive ? "xmark.circle" : "square.and.pencil")
         }
     }
@@ -215,6 +216,8 @@ struct GovernanceScreenView: View {
     var student: String?
 
     @State private var paper: URL?
+    /// An outside tool or a live class that a step's answer named (0694, 0695).
+    @State private var place: Outside.Place?
     @Environment(AppModel.self) private var model
     @State private var answer: GovernanceScreens.Screen?
     @State private var problem: String?
@@ -262,6 +265,7 @@ struct GovernanceScreenView: View {
         }
         .refreshable { await load() }
         .modifier(GCPaperPreview(paper: $paper))
+        .modifier(OutsideOpening(place: $place))
         .sheet(item: $acting) { picked in
             NavigationStack {
                 GovernanceActionForm(action: picked) { words in
@@ -503,6 +507,13 @@ struct GovernanceScreenView: View {
         do {
             let reply = try await Backend.shared.call(action.call, try GovernanceScreens.arguments(action, [:]))
             refused = GovernanceScreens.refusal(reply)
+            if refused == nil, action.kind == .launch {
+                // Nothing changes here: the address opens, or the reason it doesn't is said
+                place = Outside.place(reply)
+                note = nil
+                problem = place == nil ? Outside.unsafeWords : nil
+                return
+            }
             if refused == nil, action.givesPaper { paper = try await gcPaper(reply, for: action) }
             note = refused == nil ? schoolWords(GovernanceScreens.doneWords(action, reply: reply)) : nil
         } catch let said as GovernanceScreens.Problem {
@@ -532,6 +543,7 @@ struct GovernanceRecordView: View {
     @State private var running = false
     @State private var problem: String?
     @State private var paper: URL?
+    @State private var place: Outside.Place?
 
     var body: some View {
         List {
@@ -618,6 +630,7 @@ struct GovernanceRecordView: View {
         .navigationTitle(row.title)
         .navigationBarTitleDisplayMode(.inline)
         .modifier(GCPaperPreview(paper: $paper))
+        .modifier(OutsideOpening(place: $place))
         .sheet(item: $acting) { picked in
             NavigationStack {
                 GovernanceActionForm(action: picked) { words in
@@ -639,6 +652,11 @@ struct GovernanceRecordView: View {
                 return
             }
             problem = nil
+            if action.kind == .launch {
+                place = Outside.place(reply)
+                if place == nil { problem = Outside.unsafeWords }
+                return
+            }
             if action.givesPaper {
                 paper = try await gcPaper(reply, for: action)
                 return

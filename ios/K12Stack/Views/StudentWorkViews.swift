@@ -60,6 +60,7 @@ struct StudentWorkView: View {
             CLFiles(files: a.files, links: a.links)
         }
         if let copy = w.copy { StudentCopySection(copy: copy) }
+        if !m.doors.isEmpty { Section("Outside K12 Stack") { OutsideDoors(doors: m.doors) } }
         if !a.rubric.isEmpty {
             Section("How it is scored") {
                 ForEach(a.rubric) { row in
@@ -602,6 +603,7 @@ struct StudentQuizView: View {
             if q.instructions != nil { AloudRichText(text: q.instructions) }
             ForEach(q.rules, id: \.self) { Label(schoolWords($0), systemImage: "info.circle").font(.footnote) }
         }
+        if !q.doors.isEmpty { Section("Outside K12 Stack") { OutsideDoors(doors: q.doors) } }
         Section {
             if q.mayStart {
                 if q.needsCode {

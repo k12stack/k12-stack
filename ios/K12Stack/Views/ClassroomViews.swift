@@ -68,6 +68,8 @@ struct CLFiles: View {
     var links: [Classroom.ClassLink] = []
     @State private var opening: String?
     @State private var preview: URL?
+    /// A video from another site, playing in a window over the app (0695).
+    @State private var place: Outside.Place?
     @State private var problem: String?
 
     var body: some View {
@@ -95,7 +97,15 @@ struct CLFiles: View {
                 }
                 ForEach(links, id: \.self) { link in
                     if let address = link.address {
-                        Link(destination: address) { Label(link.label, systemImage: "link") }
+                        VStack(alignment: .leading, spacing: 4) {
+                            Link(destination: address) { Label(link.label, systemImage: "link") }
+                            if link.hasCaptions { Text(schoolWords("Video, with captions")).font(.footnote).foregroundStyle(.secondary) }
+                            if let from = link.playsFrom {
+                                Button { place = Outside.Place(url: address, away: false) } label: { Label(schoolWords("Play here"), systemImage: "play.rectangle") }
+                                    .accessibilityLabel(schoolWords("Play here: \(link.label)"))
+                                Text(schoolWords("It plays from \(from).")).font(.footnote).foregroundStyle(.secondary)
+                            }
+                        }
                     }
                 }
                 if let problem {
@@ -103,6 +113,7 @@ struct CLFiles: View {
                 }
             }
             .buttonStyle(.borderless)
+            .modifier(OutsideOpening(place: $place))
             .quickLookPreview($preview)
             .onChange(of: preview) { old, new in
                 // The copy on the phone lasts only while it is open.
@@ -509,6 +520,7 @@ struct LearningCoursePagesView: View {
                 }
             }
         }
+        if p.isTeacher, !p.doors.isEmpty { Section(staffWords("Live class and tools")) { OutsideDoors(doors: p.doors) } }
         if let intro = p.intro { Section { CLRichText(text: intro) } }
         if !p.top.isEmpty { Section { ForEach(shown(p.top)) { item($0, p, edit, ask) } } }
         if edit {
@@ -671,6 +683,7 @@ private struct CLItemView: View {
                     if item.body != nil { CLRichText(text: item.body) }
                     CLFiles(files: item.files, links: item.links)
                 }
+                if !item.doors.isEmpty { Section(staffWords("Live class and tools")) { OutsideDoors(doors: item.doors) } }
             }
         }
         .glassList()
@@ -878,6 +891,9 @@ struct CLDeskView: View {
                         Button("Who gets it") { who = CLWho(id: d.assignment.id, title: d.assignment.title, classID: d.assignment.classID) }
                         Button("Groups") { groups = CLGroups(id: d.assignment.id, title: d.assignment.title) }
                         if d.assignment.turnedInOnline { Button("A copy for each student") { copies = CLCopies(id: d.assignment.id, title: d.assignment.title) } }
+                        if d.assignment.turnedInOnline, !d.assignment.isQuiz {
+                            NavigationLink(staffWords("Check for copying")) { OutsideCheckView(assignment: d.assignment.id) }
+                        }
                     }
                 }
                 Section("Students") {

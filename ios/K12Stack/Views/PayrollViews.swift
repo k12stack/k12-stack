@@ -235,6 +235,7 @@ struct AreaScreenView: View {
         case ("core", "Approval paths"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("core", "Connections"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("core", "Stacks"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("core", "Outside tools"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("business_office", "Forecast"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("business_office", "Cash flow"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("business_office", "Similar districts"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
@@ -263,6 +264,8 @@ struct AreaScreenView: View {
         case ("learning", "Class lists and grades"): LENoticeGate(title: screen.title) { GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title) }
         case ("learning", "Picture sign-in"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("learning", "Class notices"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("learning", "Outside tools"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("learning", "Live class"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("governance", "Command center"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("governance", "Workspace"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("governance", "Meeting briefing"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)

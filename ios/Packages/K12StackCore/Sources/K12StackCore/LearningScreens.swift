@@ -1714,6 +1714,8 @@ public enum LearningScreens {
         public var points: Double?
         public var comment: String?
         public var receivedAt: String?
+        /// Why it is taken on its own and never with the rest: above the points, not final, or in place of a grade.
+        public var look: String? = nil
 
         /// "9 of 10", or "".
         public var scoreWords: String {
@@ -1737,6 +1739,8 @@ public enum LearningScreens {
         public var hasColumn: Bool
         public var students: Bool
         public var pending: [PendingScore]
+        /// Why it can't be opened now, for its teacher.
+        public var why: String? = nil
 
         /// "20 points · students can open it" or "No scores · teachers only".
         public var detailWords: String {
@@ -1749,6 +1753,19 @@ public enum LearningScreens {
         public var id: String
         public var name: String
         public var scores: Bool
+        /// A teacher can pick one item inside it.
+        public var picks = false
+    }
+
+    /// Something a teacher picked inside a tool, waiting to be put in the class.
+    public struct ToolPick: Sendable, Equatable, Identifiable, Hashable {
+        public var id: String
+        public var title: String
+        public var tool: String
+        public var about: String?
+        public var points: Double?
+
+        public var detailWords: String { [tool, about ?? "", points.map { "\(LearningScreens.figure($0)) points" } ?? ""].filter { !$0.isEmpty }.joined(separator: " · ") }
     }
 
     public struct ClassTools: Sendable, Equatable {
@@ -1756,6 +1773,10 @@ public enum LearningScreens {
         public var reason: String?
         public var links: [ToolLink]
         public var available: [ToolChoice]
+        /// Why no tool opens at all, when the connection is off.
+        public var off: String?
+        public var picks: [ToolPick]
+        public var units: [Option]
 
         public init(json: JSONValue) {
             allowed = json["allowed"]?.bool ?? true
@@ -1771,16 +1792,28 @@ public enum LearningScreens {
                                     return PendingScore(id: pid, student: LearningScreens.text(p["student"]) ?? "Student", link: title,
                                                         given: LearningScreens.number(p["given"]), maximum: LearningScreens.number(p["maximum"]),
                                                         points: points, comment: LearningScreens.text(p["comment"]),
-                                                        receivedAt: LearningScreens.text(p["received_at"]))
-                                })
+                                                        receivedAt: LearningScreens.text(p["received_at"]), look: LearningScreens.text(p["look"]))
+                                },
+                                why: LearningScreens.text(l["why"]))
             }
             available = (json["available"]?.array ?? []).compactMap { a in
                 guard let id = LearningScreens.id(a["id"]) else { return nil }
-                return ToolChoice(id: id, name: LearningScreens.plain(LearningScreens.text(a["name"]) ?? "Tool"), scores: LearningScreens.flag(a["scores"]))
+                return ToolChoice(id: id, name: LearningScreens.plain(LearningScreens.text(a["name"]) ?? "Tool"), scores: LearningScreens.flag(a["scores"]), picks: LearningScreens.flag(a["picks"]))
+            }
+            off = LearningScreens.text(json["off"])
+            picks = (json["picks"]?.array ?? []).compactMap { p in
+                guard let id = LearningScreens.id(p["id"]) else { return nil }
+                return ToolPick(id: id, title: LearningScreens.text(p["title"]) ?? "Item", tool: LearningScreens.plain(LearningScreens.text(p["tool"])),
+                                about: LearningScreens.text(p["about"]), points: LearningScreens.number(p["points"]))
+            }
+            units = (json["units"]?.array ?? []).compactMap { u in
+                LearningScreens.id(u["id"]).map { Option($0, LearningScreens.text(u["title"]) ?? "Unit") }
             }
         }
 
         public var pending: [PendingScore] { links.flatMap(\.pending) }
+        /// The tools that let a teacher pick an item inside them.
+        public var pickers: [ToolChoice] { available.filter(\.picks) }
 
         public var purpose: String {
             "Learning tools that open from your class with LTI 1.3. Tools get a private id for each person, not names, unless the district set them up otherwise. Scores a tool sends wait for you."
@@ -1795,9 +1828,48 @@ public enum LearningScreens {
                     confirm: accept ? "Put \(LearningScreens.count(ids.count, "score", "scores")) in the gradebook?" : "Dismiss \(LearningScreens.count(ids.count, "score", "scores"))?",
                     steps: one(.decide_lti_scores, ["p_ids": .array(ids), "p_accept": .bool(accept)]),
                     done: { reply in
-                        if accept, let n = reply["count"]?.number { return "\(LearningScreens.count(Int(n), "score", "scores")) in the gradebook." }
+                        if accept, let n = reply["count"]?.number {
+                            let left = reply["left"]?.number ?? 0
+                            return "\(LearningScreens.count(Int(n), "score", "scores")) in the gradebook." + (left > 0 ? " \(Int(left)) left for you to look at." : "")
+                        }
                         return accept ? "Accepted." : "Dismissed."
                     })
+    }
+
+    /// One score that has something to look at first, taken on its own.
+    public static func scoreForm(_ p: PendingScore) -> Form {
+        Form("Accept this score", intro: p.look ?? "", submit: "Accept", confirm: "Put \(p.gradebookWords.isEmpty ? p.scoreWords : p.gradebookWords) for \(p.student)?",
+             steps: one(.decide_lti_scores, ["p_ids": .array([.string(p.id)]), "p_accept": .bool(true)]), done: { _ in "In the gradebook." })
+    }
+
+    /// Where something picked inside a tool goes (place_lti_pick): the class page, or the gradebook as an assignment.
+    public static func placePickForm(_ p: ToolPick, units: [Option]) -> Form {
+        Form("Put it in the class", intro: p.detailWords,
+             fields: [
+                Field("as", "Where it goes", .choice([Option("page", "On the class page"), Option("work", "As an assignment")]), required: true, value: p.points == nil ? "page" : "work"),
+                Field("n", "Title", required: true, value: p.title),
+                Field("u", "Unit", .choice(units), help: "Leave it empty for no unit."),
+                Field("p", "Points, for an assignment", .number, value: p.points.map { LearningScreens.figure($0) }),
+                Field("d", "Due, for an assignment", .date),
+                Field("post", "Students see it", .choice([Option("no", "Not yet"), Option("yes", "Now")]), required: true, value: "no"),
+             ],
+             submit: "Put it in the class",
+             steps: { v in
+                 guard let how = answer(v, "as"), let title = answer(v, "n") else { return nil }
+                 var points: JSONValue = .null
+                 if how == "work", let typed = answer(v, "p") {
+                     guard let n = amount(typed), n > 0 else { return nil }
+                     points = .number(n)
+                 }
+                 return [Step(.place_lti_pick, .object(["p_id": .string(p.id), "p_as": .string(how), "p_title": .string(title), "p_unit": opt(v, "u"), "p_points": points,
+                                                        "p_due_date": how == "work" ? opt(v, "d") : .null, "p_publish": .bool(answer(v, "post") == "yes")]))]
+             },
+             done: { _ in "It is in the class." })
+    }
+
+    public static func dropPickForm(_ p: ToolPick) -> Form {
+        Form("Leave out \(p.title)", submit: "Leave it out", confirm: "Leave it out? You can pick it again in the tool.",
+             steps: one(.place_lti_pick, ["p_id": .string(p.id), "p_as": .string("drop")]), done: { _ in "Left out." })
     }
 
     public static func addToolForm(_ t: ClassTools, classID: String) -> Form {
@@ -1830,20 +1902,8 @@ public enum LearningScreens {
              steps: one(.remove_lti_link, ["p_id": .string(l.id)]), done: { _ in "Removed." })
     }
 
-    /// The tool's own sign-in address with the launch's values (lti_begin_launch), as the website opens it. Only an https
-    /// address is opened, in the browser, because the tool is outside K12 Stack.
-    public static func launchAddress(_ reply: JSONValue) -> URL? {
-        guard reply["allowed"]?.bool != false, let raw = text(reply["login_url"]), var parts = URLComponents(string: raw),
-              parts.scheme?.lowercased() == "https", parts.host?.isEmpty == false else { return nil }
-        var items = parts.queryItems ?? []
-        for (key, value) in (reply["params"]?.object ?? [:]).sorted(by: { $0.key < $1.key }) {
-            guard let v = text(value) else { continue }
-            items.removeAll { $0.name == key }
-            items.append(URLQueryItem(name: key, value: v))
-        }
-        parts.queryItems = items.isEmpty ? nil : items
-        return parts.url
-    }
+    /// The tool's own sign-in address with the launch's values (lti_begin_launch), as the website opens it (Outside.place).
+    public static func launchAddress(_ reply: JSONValue) -> URL? { Outside.place(reply)?.url }
 
     // MARK: - Rosters (OneRoster 1.2 CSV)
 
@@ -1914,6 +1974,8 @@ public enum LearningScreens {
         ("microsoft_files", "Microsoft 365 files", "Teachers attach OneDrive and SharePoint files to materials and assignments, and can make a copy of a Word, Excel or PowerPoint file for each student."),
         ("google_files", "Google Drive files", "Teachers attach Drive files, and can make a copy of a Doc, Sheet or Slides file for each student."),
         ("canva", "Canva", "Teachers create a Canva design from a library material. Each teacher signs in to Canva once."),
+        ("live_class", "Live class by video", "Teachers put a Zoom, Google Meet or Teams meeting on a class. Students see Join only near the time. Nothing is sent to those companies."),
+        ("class_video", "Videos on a class page", "A YouTube or Vimeo video plays inside a class page once someone presses Play."),
         ("lti", "LTI 1.3 tools", "Outside learning tools open from a class, with scores held for the teacher to accept (LTI 1.3, AGS, NRPS)."),
         ("claude_mcp", "Claude connector (MCP)", "Teachers use Claude with the TEKS and the library. It reads curriculum and saves drafts. No student information."),
     ]

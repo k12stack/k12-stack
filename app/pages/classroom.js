@@ -5,6 +5,7 @@ import '../class-style.js';
 import { main, esc, rpc, sel, act, pill, table, head, card, day, when, bind, openDialog, closeDialog, toast, opts } from '../ui.js';
 import { richText, plainWords } from '../rich-text.js';
 import { fileList, linkList, bindFiles, gather, showPages } from '../class-files.js';
+import { doorCard, doorRows, bindDoors } from '../outside.js';
 import { inkTools, drawInk, inkOf } from '../work-ink.js';
 import { recorder, sendVoice, listenButton, bindListen } from '../voice-note.js';
 import { saidLine } from '../work-keep.js';
@@ -55,7 +56,7 @@ async function coursePages() {
       : i.kind === 'work' ? `<h3>${teacher ? `<a href="#/learning/${w?.kind === 'quiz' ? 'quizzes' : 'grade-work'}/${esc(w?.id)}">${esc(i.title)}</a>` : esc(i.title)}</h3><p class="small muted">${w?.kind === 'quiz' ? 'Quiz' : 'Work'} · ${dueLine(w?.due_at)}${w?.points != null ? ` · ${+w.points} points` : ''}</p>`
       : i.kind === 'material' ? `<h3>${esc(i.title)}</h3><p class="small muted">From the library</p>${i.material?.summary ? `<p>${esc(i.material.summary)}</p>` : ''}${linkList(i.material?.links)}`
       : `<details><summary><b>${esc(i.title)}</b> <span class="small muted">${esc(plainWords(i.body, 90))}</span></summary>${richText(i.body, 3)}${fileList(i.files)}${linkList(i.links)}</details>`;
-    return `<li><div class="what">${body}${stepNote(i.after)}</div>${teacher && w?.only_some ? pill('Some students') : ''}${teacher && !asStudent && !open ? pill(later(i.publish_at) ? `Opens ${day(i.publish_at)}` : w ? 'Draft' : 'Hidden') : ''}${tools}</li>`; };
+    return `<li><div class="what">${body}${stepNote(i.after)}${teacher && list(i.doors).length ? `<ul class="uitems">${doorRows(i.doors)}</ul>` : ''}</div>${teacher && w?.only_some ? pill('Some students') : ''}${teacher && !asStudent && !open ? pill(later(i.publish_at) ? `Opens ${day(i.publish_at)}` : w ? 'Draft' : 'Hidden') : ''}${tools}</li>`; };
   const items = xs => list(xs).length ? `<ul class="uitems">${list(xs).map((x, k, a) => item(x, k, a.length)).join('')}</ul>` : `<p class="small muted">Nothing in it yet.</p>`;
   const units = list(p.units).filter(u => !asStudent || u.open);
   const loose = list(p.other_work).filter(w => !asStudent || w.status !== 'draft');
@@ -66,7 +67,7 @@ async function coursePages() {
     (asStudent ? '<div class="notice ok">This is what your students see.</div>' : '') +
     (master ? '' : card('Updates', list(p.updates).length ? `<div class="updates">${list(p.updates).map(u => `<div class="update ${u.pinned ? 'pinned' : ''}"><p class="small muted">${u.pinned ? '<b>Pinned</b> · ' : ''}${esc(strip(u.by))} · ${esc(when(u.at))}${edit ? ` · <button class="linkbtn small" data-down-upd="${esc(u.id)}">Take down</button>` : ''}</p>${richText(u.body)}${fileList(u.files)}${linkList(u.links)}</div>`).join('')}</div>`
       : '<p class="muted">No updates yet. Students and families see what you post here.</p>')) +
-    (p.class.intro ? card('', richText(p.class.intro, 2)) : '') +
+    (teacher ? doorCard(p.doors) : '') + (p.class.intro ? card('', richText(p.class.intro, 2)) : '') +
     (list(p.top).length ? card('', items(p.top)) : '') +
     (edit ? '<p class="gatherbar"><button class="ghost" id="addunit">Add a unit</button><button class="ghost" id="additem">Add to the page</button></p>' : '') +
     units.map((u, k) => `<section class="unit ${u.open ? '' : 'closed'}"><div class="cardhead"><h2>${esc(u.title)}</h2>${edit ? `<div class="gatherbar">${u.open ? '' : pill(later(u.publish_at) ? `Opens ${day(u.publish_at)}` : 'Hidden from students')}
@@ -81,7 +82,7 @@ async function coursePages() {
   if (!edit) return;
   const every = [...list(p.top), ...list(p.units).flatMap(u => list(u.items))], find = x => every.find(i => i.id === x);
   bind('#upd', 'click', () => postUpdate(p.class, list(mine.teaching).filter(t => !t.master)));
-  bind('#setup', 'click', () => pageSettings(p.class));
+  bind('#setup', 'click', () => pageSettings(p.class)); bindDoors(main());
   bind('#bring', 'click', () => bringCourse(p.class));
   bind('#addunit', 'click', () => unitForm(p.class));
   bind('#additem', 'click', () => itemForm(p, null, units.at(0)?.id || ''));
@@ -214,7 +215,7 @@ async function desk(id, sid) {
   const first = cur.name.split(', ')[1] || cur.name, shared = !!w.group?.id;
   let spot = null;                                                  // where the comment being written points
   main().innerHTML = head(a.title, `<a href="#/learning/grade-work">Grade work</a> · ${esc(strip(a.class_name))} · ${esc(dueLine(a.due_at))}${a.points != null ? ` · ${+a.points} points` : ''}${teacher ? '' : ' · <b>read-only, logged</b>'}`,
-      teacher ? '<button class="ghost" id="scores">Enter a column of scores</button><button class="ghost" id="who4">Who gets it</button><button class="ghost" id="groups4">Groups</button>' + (a.submission_type === 'online' ? '<button class="ghost" id="copies4">A copy for each student</button>' : '') + '<button class="ghost" id="setup">Files and rubric</button>' : '') +
+      teacher ? '<button class="ghost" id="scores">Enter a column of scores</button><button class="ghost" id="who4">Who gets it</button><button class="ghost" id="groups4">Groups</button>' + (a.submission_type === 'online' ? '<button class="ghost" id="copies4">A copy for each student</button>' : '') + '<button class="ghost" id="setup">Files and rubric</button>' + (a.submission_type === 'online' && a.kind !== 'quiz' ? ` <a class="btn ghost" href="#/learning/outside-tools?ref=${encodeURIComponent('work/' + a.id)}">Check for copying</a>` : '') : '') +
     `<div class="gatherbar desklist"><button class="ghost" id="prev" ${k ? '' : 'disabled'}>Previous</button><select id="who" aria-label="Student">${st.map(s => `<option value="${esc(s.id)}" ${s === cur ? 'selected' : ''}>${esc(s.name)}${a.group_work ? `, ${esc(s.group || 'no group yet')}` : ''} · ${esc(words[s.state] || s.state)}${s.score != null ? ` · ${+(s.counts ?? s.score)}` : ''}</option>`).join('')}</select>
       <button class="ghost" id="next" ${k < st.length - 1 ? '' : 'disabled'}>Next</button>${pill(words[w.state] || w.state, tone[w.state] || '')}<span class="small muted">${n1(st.filter(waits).length, 'student')} waiting</span></div>
     <div class="desk"><div>${card(cur.name, `${deskGroup(w, first)}${deskCopy(w)}${sub.submitted_at ? `<p class="small muted">Turned in ${esc(when(sub.submitted_at))}${sub.late ? ' · <b class="bad">late</b>' : ''}${sub.attempt > 1 ? ` · try ${sub.attempt}` : ''}</p>${saidLine(sub)}` : '<p class="muted">Nothing turned in yet.</p>'}

@@ -61,7 +61,7 @@ Read docs/security.md before connecting anything.
 ### Connections (optional, 0080)
 Deploy the three functions without Supabase's JWT check (each checks the caller itself):
 `supabase functions deploy lti --no-verify-jwt`, `supabase functions deploy mcp --no-verify-jwt`, `supabase functions deploy canva --no-verify-jwt`.
-- **LTI 1.3:** generate an RSA key as a JWK with a `kid` and run `supabase secrets set LTI_PRIVATE_JWK='<jwk>' LTI_ISSUER=https://<project>.supabase.co/functions/v1/lti`. In Core › Connections, turn on LTI with that issuer and register each tool; give its maker the platform values shown there.
+- **Outside tools (LTI 1.3):** `node scripts/lti-key.mjs` prints the key. Set `LTI_PRIVATE_JWK`, `LTI_ISSUER=https://<project>.supabase.co/functions/v1/lti` and `APP_URL` (the website's address, whose `/app/lti-launch.html` finishes a launch). Then follow the switch-on steps, and the steps to change the key, in docs/work-orders/2026-12-24-outside-tools.md.
 - **Claude connector:** in Supabase, Authentication › OAuth Server: enable it, set the authorization path to `/app/oauth-consent.html` and allow dynamic client registration. Set `MCP_RESOURCE_URL=https://<project>.supabase.co/functions/v1/mcp`. Teachers add that address as a custom connector in Claude.
 - **Canva:** create an integration in Canva's Developer Portal with redirect `https://<project>.supabase.co/functions/v1/canva/callback`. Set `CANVA_CLIENT_ID`, `CANVA_CLIENT_SECRET`, `CANVA_REDIRECT_URI`, `TOKEN_ENCRYPTION_KEY` (32 random bytes, base64: `openssl rand -base64 32`), `APP_URL` and `ALLOWED_ORIGIN`.
 - **Google Drive and Microsoft 365 pickers:** only public client settings, entered in Core › Connections (see the setup note on each).

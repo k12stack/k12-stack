@@ -96,6 +96,7 @@ Every table is under the legal-hold guard.
 8. **Class work without a signal, class notices and AI drafts (built, 0686 and 0687):** work kept on the phone and turned in when the signal is back, grading that waits the same way, one quiet notice for students, families and teachers, and first drafts with AI for teachers only. See `docs/work-orders/2026-12-24-class-work-without-a-signal.md`.
 8. **A copy of a Google or Microsoft file for each student (built and switched off, 0688):** a copy in the teacher's own drive for each student or group, shared with them alone, closed when the work is turned in and opened when it comes back. Each district uses its own registration, and policy must list `student_email`. See `docs/work-orders/2026-12-24-google-and-microsoft-copies.md`.
 8. **Links to the district's student system (built, switched off, 0690):** class lists read each night with a first look and a stop, averages sent back by class and period over OneRoster or in a file, and the district's own ways for students to sign in. See `docs/work-orders/2026-12-24-student-system-links.md`.
+9. **Outside tools, live class and checks (built, off; 0694, 0695):** approval by the curriculum office with a contract's last day, picking an item inside a tool, the same doors on the website and the iPhone, a video meeting on a class, a video on a page, and a place for a locked-down test and a check for copying. See docs/work-orders/2026-12-24-outside-tools.md.
 
 ## Connections: the rules
 

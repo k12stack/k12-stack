@@ -20,10 +20,10 @@ select t_ok(pg_temp.mine() = 0 and not exists (select 1 from core_lists where (c
 select pg_temp.as_('wo_chief');
 select t_ok(pg_temp.mine() = 0 and not (core_app_screen('Approval paths') ->> 'allowed')::boolean, 'nor does a chief: Core belongs to the System Architects');
 select pg_temp.as_('supt_work_orders');
-select t_ok(pg_temp.mine() = 5 and (select bool_and((core_app_screen(screen) ->> 'allowed')::boolean) from core_lists), 'The superintendent opens all four, and Connections');
+select t_ok(pg_temp.mine() = 6 and (select bool_and((core_app_screen(screen) ->> 'allowed')::boolean) from core_lists), 'The superintendent opens all four, Connections and Outside tools');
 select t_ok((core_app_screen('Connections') ->> 'allowed')::boolean and not jsonb_path_exists(core_app_screen('Connections'), '$.**.actions[*]'), 'which is there for them to read');
 select pg_temp.as_('core');
-select t_ok(pg_temp.mine() = 5, 'and so does the System Architect');
+select t_ok(pg_temp.mine() = 6, 'and so does the System Architect');
 select t_ok(pg_temp.rows_('Org chart') = (select count(*) from org_units), 'The org chart holds every unit once');
 select t_ok(pg_temp.rows_('Job titles') = (select count(*) from roles), 'Every job title is there');
 select t_ok(pg_temp.rows_('Approval paths') = (select count(*) from authority_rules), 'and every approval rule');

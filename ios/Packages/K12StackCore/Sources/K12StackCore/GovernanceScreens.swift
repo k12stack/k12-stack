@@ -31,7 +31,7 @@ public enum GovernanceScreens {
     public static let portal: [String] = ["Policies", "Grievance", "Trustee", "Packet"]
 
     /// Core's lists, to read and to share (0375), read by core_app_screen. Changing them stays on the website.
-    public static let core: [String] = ["Org chart", "Job titles", "Approval paths", "Stacks"]
+    public static let core: [String] = ["Org chart", "Job titles", "Approval paths", "Stacks", "Connections", "Outside tools"]
 
     /// A parent's screens for one child, and a student's own (0553), read by family_screen and student_screen. The server
     /// decides which of them this person has; Class and Work open from a grade or a class.
@@ -128,6 +128,10 @@ public enum GovernanceScreens {
         // Class lists from the student system, grades back to it, and how students sign in (0690)
         .ask_class_lists, .decide_class_lists, .match_in_student_system, .try_sample_class_lists, .send_grades, .decide_grade_send,
         .grade_file, .save_student_system, .save_student_sign_in,
+        // Outside tools, live class and checks (0694, 0695)
+        .lti_begin_launch, .join_class_meeting, .save_class_meeting, .stop_class_meeting, .ask_for_tool, .answer_tool_request, .approve_lti_tool,
+        .stop_lti_tool, .set_lti_tool_status, .set_lti_tool_more, .save_lti_tool, .set_lms_connection, .request_lti_deletion, .mark_video_captions,
+        .set_outside_check,
     ]
 
     /// The screens of 0362 to 0364 and 0375 a to-do can open by its website link, with the record it names.
@@ -169,7 +173,8 @@ public enum GovernanceScreens {
         "projects": ["Daily reports", "Site items", "Drawings", "Site meetings", "Materials", "Contractors", "Schedule", "Closeout",
                      "Project cash", "Capital plan", "Facility plan"],
         "student_records": ["Enrollment outlook", "Attendance areas", "School events", "Fees and lunch"],
-        "learning": ["Family messages", "District tests", "Master courses", "Easy for everyone", "Falling behind", "Class notices", "Class lists and grades", "Picture sign-in"],
+        "learning": ["Family messages", "District tests", "Master courses", "Easy for everyone", "Falling behind", "Class notices", "Class lists and grades", "Picture sign-in",
+                     "Outside tools", "Live class"],
         "hr": ["Hiring desk", "Job descriptions", "Contracts", "Pay plans", "Service records"],
         "campus": ["My job", "Staffing"],
     ]
@@ -387,6 +392,8 @@ public enum GovernanceScreens {
             case savefile
             /// Opens a class of young children on this device (0692). The person is signed out here first.
             case classHere = "picture_open"
+            /// The reply holds an address to open: an outside tool (0694) or a live class (0695).
+            case launch
         }
 
         /// What a file is for, so the server can say where it goes.
@@ -489,7 +496,7 @@ public enum GovernanceScreens {
 
         /// A step with nothing to ask, nothing to confirm and nothing to pick runs as soon as it is pressed.
         public var runsAtOnce: Bool {
-            (kind == .form || givesPaper) && fields.isEmpty && confirm == nil && check == nil && disabled == nil
+            (kind == .form || kind == .launch || givesPaper) && fields.isEmpty && confirm == nil && check == nil && disabled == nil
         }
 
         /// The step with "{new}" made into a mark of this one attempt, so sending its form again after a lost reply does it once.

@@ -4,7 +4,7 @@
 // when a new screen is in neither. Read what the screen shows first. Nothing depends on this list at run time: a screen that is
 // not in OFFERED has no Download button, and the server refuses it (_list_download_offered, 0368).
 export const PRIVATE = {
-  core: ['Overview', 'People', 'Settings', 'Sign-in', 'Security', 'Backups', 'Reporting', 'Access', 'Integrations', 'Connections', 'Portals', 'Signatures', 'Import', 'Audit'],
+  core: ['Overview', 'People', 'Settings', 'Sign-in', 'Security', 'Backups', 'Reporting', 'Access', 'Integrations', 'Connections', 'Outside tools', 'Portals', 'Signatures', 'Import', 'Audit'],
   work_orders: ['Asbestos and pests', 'Settings', 'Import'],
   facility_rentals: ['Requests', 'Calendar', 'Payments', 'Game tickets', 'Settings', 'Import', 'Book a venue', 'My bookings'],
   projects: ['Daily reports', 'Site items', 'Drawings', 'Site meetings', 'Materials', 'Contractors', 'Schedule', 'Closeout', 'Project cash', 'Capital plan', 'Facility plan', 'Settings', 'Import'],
@@ -15,7 +15,7 @@ export const PRIVATE = {
   planning_funding: ['Committees', 'Evidence', 'Settings', 'Import'],
   hr: ['Overview', 'People', 'Positions', 'Hiring', 'Hiring desk', 'Job descriptions', 'Contracts', 'Pay plans', 'Service records', 'Credentials', 'Staff courses', 'Clearances', 'Pay rates', 'Leave', 'Substitutes', 'Time', 'Jobs and shifts', 'Kiosk', 'Relations', 'Onboarding', 'My HR', 'Settings', 'Import', 'My hiring'],
   campus: ['My day', 'My requests', 'My HR', 'My job', 'My courses', 'Absences', 'My team', 'Staffing', 'My tickets', 'How-to guides', 'Directory', 'Forms', 'Subs', 'Staff', 'Access', 'District policies', 'Grievances', 'Legal holds', 'Settings', 'Import', 'Sub jobs', 'My schedule', 'My profile'],
-  learning: ['My classes', 'Course pages', 'Master courses', 'Easy for everyone', 'Family messages', 'Class notices', 'Gradebook', 'Grade work', 'Picture sign-in', 'Quizzes', 'District tests', 'Rubrics', 'Grading alerts', 'Falling behind', 'Progress notices', 'Class lists and grades', 'Library', 'Campus', 'Notice tracker', 'Eligibility', 'TEKS coverage', 'Material reviews', 'Class tools', 'Rosters', 'Connections', 'TEKS', 'Courses', 'Settings', 'Import'],
+  learning: ['My classes', 'Course pages', 'Master courses', 'Easy for everyone', 'Family messages', 'Class notices', 'Gradebook', 'Grade work', 'Picture sign-in', 'Quizzes', 'District tests', 'Rubrics', 'Grading alerts', 'Falling behind', 'Progress notices', 'Class lists and grades', 'Library', 'Campus', 'Notice tracker', 'Eligibility', 'TEKS coverage', 'Material reviews', 'Class tools', 'Outside tools', 'Live class', 'Rosters', 'Connections', 'TEKS', 'Courses', 'Settings', 'Import'],
   student_records: ['Students', 'Families', 'Enrollment', 'Next year', 'Transfers', 'Enrollment outlook', 'Attendance areas', 'Attendance', 'Scheduling', 'Report cards', 'Discipline', 'Special programs', 'Athletics', 'School events', 'Check-out', 'Compare', 'Fees and lunch', 'Data protection', 'Settings', 'Import'],
   elevate: ['Overview', 'My appraisal', 'Command center', 'Visits', 'Calendar', 'Growth plan', 'Resources', 'Student growth', 'Calibration', 'Instruction', 'Frameworks', 'Assignments', 'Incentive allotment', 'Reports', 'Rules', 'Settings', 'Import'],
   technology: ['Overview', 'Tickets', 'My work', 'Check-out', 'Network', 'Cybersecurity', 'Team', 'Automations', 'Links', 'Import', 'Settings'],

@@ -829,6 +829,23 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case send_master_changes
     case take_district_version
     case put_away_master_course
+    // Outside tools, live class, videos and checks (0694, 0695). Each answers again whether this person may
+    case place_lti_pick
+    case lti_begin_pick
+    case ask_for_tool
+    case answer_tool_request
+    case approve_lti_tool
+    case stop_lti_tool
+    case set_lti_tool_status
+    case set_lti_tool_more
+    case save_lti_tool
+    case set_lms_connection
+    case request_lti_deletion
+    case save_class_meeting
+    case stop_class_meeting
+    case join_class_meeting
+    case mark_video_captions
+    case set_outside_check
     case release_grades
     case draft_progress_notices
     case update_progress_notice

@@ -461,7 +461,7 @@ final class LearningScreensTests: XCTestCase {
         {"allowed": true, "connections": {"claude_mcp": {"open": true, "reasons": []},
                                           "microsoft_files": {"open": false, "reasons": ["The System Architect hasn't turned this connection on."]}}}
         """#))
-        XCTAssertEqual(c.connections.map(\.kind), ["microsoft_files", "google_files", "canva", "lti", "claude_mcp"])
+        XCTAssertEqual(c.connections.map(\.kind), ["microsoft_files", "google_files", "canva", "live_class", "class_video", "lti", "claude_mcp"])
         XCTAssertEqual(c.connections[0].statusWords, "Not available. The System Architect hasn't turned this connection on.")
         XCTAssertEqual(c.connections[1].statusWords, "Not available")
         XCTAssertTrue(c.claudeOpen)
