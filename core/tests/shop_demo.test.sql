@@ -5,10 +5,12 @@ select set_config('k12.org', 'a0000000-0000-0000-0000-000000000001', false);
 insert into auth.users (id, is_anonymous) select md5('sh' || key)::uuid, true from demo_personas where person is not null;
 insert into demo_sessions (auth_user_id, persona) select md5('sh' || key)::uuid, key from demo_personas where person is not null;
 create function sh_as(p text) returns void language sql as $$ select set_config('request.jwt.claim.sub', md5('sh' || p)::uuid::text, false), set_config('request.jwt.claims', json_build_object('sub', md5('sh' || p)::uuid, 'role', 'authenticated')::text, false), set_config('k12.org', '', false); select null::void $$;
+create function sh_nobody() returns void language sql as $$ select set_config('request.jwt.claim.sub', '', false), set_config('request.jwt.claims', '', false), set_config('k12.org', '', false); select null::void $$;   -- as the server function calls: no person, no district
 create function sh_look(p text) returns text language plpgsql security definer set search_path = public as $$ declare r text; begin perform set_config('k12.org', 'a0000000-0000-0000-0000-000000000001', true); execute 'select (' || p || ')::text' into r; return r; end $$;
 create function sh_shop(p_q text default null) returns jsonb language sql as $$ select shared_screen('campus', 'Shop', null, p_q, true) $$;
 create function sh_no(p_sql text) returns boolean language plpgsql as $$ begin execute p_sql; return false; exception when insufficient_privilege then return true; end $$;
 grant execute on function sh_no(text), sh_as(text), sh_look(text), sh_shop(text) to authenticated;
+grant execute on function sh_nobody() to authenticated, service_role;
 select category as cat from coding_rules where org_id = 'a0000000-0000-0000-0000-000000000001' and active and organization is null and funding is null order by category limit 1 \gset
 select id as dept from org_units where org_id = 'a0000000-0000-0000-0000-000000000001' and kind = 'department' and name ~ 'Maint' order by id limit 1 \gset
 set role authenticated;
@@ -57,12 +59,13 @@ select sh_as('pur_manager');
 select t_ok(not t_allowed(save_vendor_site('V-LONESTAR', 'http://shop.example/cxml', '111', '222')) and not t_allowed(save_vendor_site('V-LONESTAR', 'https://box.internal/cxml', '111', '222')) and t_allowed(save_vendor_site('V-LONESTAR', 'https://shop.example/cxml', '111', '222')), 'The Purchasing Manager does, at a secure public address');
 select sh_look('select id from vendor_sites') as site \gset
 select t_ok(open_vendor_site(:'site', true) ->> 'reason' ~ 'off for the district' and not t_allowed(start_vendor_visit(:'site')), 'It stays shut while the district has it off');
-select t_ok(sh_no('select secret_enc from vendor_sites') and sh_no(format('select vendor_visit_details(%L)', :'site')) and sh_no(format('select vendor_visit_back(%L, ''[]'')', :'site')), 'No person reads the shared word or puts a cart back by hand');
+select t_ok(sh_no('select secret_enc from vendor_sites') and sh_no(format('select vendor_visit_details(%L, %L)', :'site', :'site')) and sh_no(format('select vendor_visit_back(%L, %L, ''[]'')', :'site', :'site')), 'No person reads the shared word or puts a cart back by hand');
 reset role;
 update settings set value = 'true' where key = 'vendor_sites' and org_id = 'a0000000-0000-0000-0000-000000000001';
 set role authenticated;
 select sh_as('pur_manager');
 select t_ok(open_vendor_site(:'site', true) ->> 'reason' ~ 'shared word' and t_allowed(may_set_vendor_site(:'site')), 'and until the vendor''s shared word is in');
+select sh_nobody();
 set role service_role;
 select vendor_site_secret_put('a0000000-0000-0000-0000-000000000001', :'site', 'sealed');
 set role authenticated;
@@ -71,10 +74,11 @@ select t_ok(t_allowed(open_vendor_site(:'site', true)), 'Then it opens');
 select sh_as('pur_requester');
 select t_ok(jsonb_array_length(sh_shop() -> 'sites') = 1, 'and Shop offers it');
 select start_vendor_visit(:'site') ->> 'visit' as visit \gset
+select sh_nobody();
 set role service_role;
-select t_ok(vendor_visit_details(:'visit') ->> 'secret_enc' = 'sealed' and not vendor_visit_details(:'visit')::text ~* 'person|email|name', 'The vendor is told the district''s number and nobody''s name');
-select vendor_visit_back(:'visit', '[{"item_no":"Z","description":"Chart paper","qty":"3","unit":"EA","price":"12.5"},{"description":"Bad","qty":"-1","price":"2"},{"description":"","qty":"1","price":"2"}]') as back \gset
-select t_ok((:'back'::jsonb ->> 'items')::int = 1 and (:'back'::jsonb ->> 'left_out')::int = 2 and not t_allowed(vendor_visit_back(:'visit', '[{"description":"More","qty":"3","price":"1"}]')), 'A cart comes back once, and a line with a bad figure stays out');
+select t_ok(vendor_visit_details('a0000000-0000-0000-0000-000000000001', :'visit') ->> 'secret_enc' = 'sealed' and not vendor_visit_details('a0000000-0000-0000-0000-000000000001', :'visit')::text ~* 'person|email|name', 'The vendor is told the district''s number and nobody''s name');
+select vendor_visit_back('a0000000-0000-0000-0000-000000000001', :'visit', '[{"item_no":"Z","description":"Chart paper","qty":"3","unit":"EA","price":"12.5"},{"description":"Bad","qty":"-1","price":"2"},{"description":"","qty":"1","price":"2"}]') as back \gset
+select t_ok((:'back'::jsonb ->> 'items')::int = 1 and (:'back'::jsonb ->> 'left_out')::int = 2 and not t_allowed(vendor_visit_back('a0000000-0000-0000-0000-000000000001', :'visit', '[{"description":"More","qty":"3","price":"1"}]')), 'A cart comes back once, and a line with a bad figure stays out');
 set role authenticated;
 select sh_as('pur_requester');
 select t_ok(sh_shop()::text ~ 'from the vendor''s site' and sh_look('select count(*) from requisitions where title = ''Chart''') = '0', 'It waits in the cart for the person to read and send');

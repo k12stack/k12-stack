@@ -2,7 +2,7 @@
 // the setting vendor_sites after a vendor gives it an address and a shared word.
 //   POST /vendor-shop/secret  (signed in, Purchasing) {site, secret} -> keeps the vendor's shared word, encrypted. It is never read back.
 //   POST /vendor-shop/start   (signed in) {site} -> asks the vendor for a shopping page and answers {url}
-//   POST /vendor-shop/return?visit=... (the vendor's page, from the person's browser) -> puts the cart in that person's cart, once, and sends
+//   POST /vendor-shop/return?d=...&visit=... (the vendor's page, from the person's browser) -> puts the cart in that person's cart, once, and sends
 //        the browser back to Shop. Whoever holds a visit's id can only add lines to that one person's unsent cart.
 // The vendor learns which district is shopping. It is never told who.
 // Deploy with verify_jwt = false; each route checks its caller itself.
@@ -27,11 +27,11 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return reply(405, { error: 'POST only' });
   try {
     if (path === '/return') {
-      const shop = (said: string) => Response.redirect(`${env('APP_URL')}#/campus/shop?back=${said}`, 303), visit = at.searchParams.get('visit') ?? '';
-      if (!UUID.test(visit) || Number(req.headers.get('content-length') ?? 0) > 3_000_000) return shop('no');
+      const shop = (said: string) => Response.redirect(`${env('APP_URL')}#/campus/shop?back=${said}`, 303), visit = at.searchParams.get('visit') ?? '', org = at.searchParams.get('d') ?? '';
+      if (!UUID.test(visit) || !UUID.test(org) || Number(req.headers.get('content-length') ?? 0) > 3_000_000) return shop('no');
       const m = orderMessage(fromForm(await req.formData()));
       if (!m || m.visit !== visit || !m.dollars) return shop('no');
-      const { data } = await service.rpc('vendor_visit_back', { p_visit: visit, p_items: m.items });
+      const { data } = await service.rpc('vendor_visit_back', { p_org: org, p_visit: visit, p_items: m.items });
       return shop(data?.allowed ? (data.left_out ? 'some' : 'yes') : 'no');
     }
 
@@ -52,9 +52,9 @@ Deno.serve(async (req) => {
     if (path === '/start') {
       const { data: v } = await sb.rpc('start_vendor_visit', { p_site: site });
       if (!v?.allowed) return reply(403, { error: v?.reason ?? 'Not allowed' });
-      const { data: d } = await service.rpc('vendor_visit_details', { p_visit: v.visit });
+      const { data: d } = await service.rpc('vendor_visit_details', { p_org: v.org, p_visit: v.visit });
       if (!d) return reply(409, { error: 'Shopping on that vendor\'s site is not open.' });
-      const screened = screenDelivery(setupRequest({ ...d, secret: await decrypt(d.secret_enc, env('TOKEN_ENCRYPTION_KEY')), visit: v.visit, returnUrl: `${env('SUPABASE_URL')}/functions/v1/vendor-shop/return?visit=${v.visit}` }));
+      const screened = screenDelivery(setupRequest({ ...d, secret: await decrypt(d.secret_enc, env('TOKEN_ENCRYPTION_KEY')), visit: v.visit, returnUrl: `${env('SUPABASE_URL')}/functions/v1/vendor-shop/return?d=${v.org}&visit=${v.visit}` }));
       const r = await outboundFetch(d.address, { method: 'POST', headers: { 'Content-Type': 'text/xml; charset=utf-8' }, body: screened.value as string, redirect: 'error', signal: AbortSignal.timeout(20_000) }, { purpose: 'service', screened });
       if (!r.ok) return reply(502, { error: `The vendor's site answered ${r.status}. Try again, or tell Purchasing.` });
       const said = setupResponse(await r.text());

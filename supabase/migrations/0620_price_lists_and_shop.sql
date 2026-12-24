@@ -178,23 +178,26 @@ begin
   if s.id is null or not _vendor_sites_on() then return jsonb_build_object('allowed', false, 'reason', 'Shopping on that vendor''s site is not open.'); end if;
   if (select count(*) from vendor_visits where person = me and started_at > now() - interval '1 hour') >= 30 then return jsonb_build_object('allowed', false, 'reason', 'That is thirty trips this hour. Wait a little.'); end if;
   insert into vendor_visits (site, person) values (s.id, me) returning id into id_;
-  return jsonb_build_object('allowed', true, 'visit', id_);
+  return jsonb_build_object('allowed', true, 'visit', id_, 'org', current_org());
 end $$;
--- The next three answer only the server function (service key)
+-- The next three answer only the server function (service key). It has no district of its own, so each is told which
 create function vendor_site_secret_put(p_org uuid, p_site uuid, p_secret_enc text) returns void language plpgsql security definer set search_path = public as $$
 begin
   perform set_config('k12.org', p_org::text, true);
   update vendor_sites set secret_enc = p_secret_enc where org_id = p_org and id = p_site;
 end $$;
-create function vendor_visit_details(p_visit uuid) returns jsonb language sql stable security definer set search_path = public as $$
-  select jsonb_build_object('address', s.address, 'from_id', s.from_id, 'to_id', s.to_id, 'id_kind', s.id_kind, 'secret_enc', s.secret_enc) from vendor_visits v join vendor_sites s on s.id = v.site
-   where v.id = p_visit and v.back_at is null and v.started_at > now() - interval '10 minutes' and s.open $$;
-create function vendor_visit_back(p_visit uuid, p_items jsonb) returns jsonb language plpgsql security definer set search_path = public as $$
+create function vendor_visit_details(p_org uuid, p_visit uuid) returns jsonb language plpgsql security definer set search_path = public as $$
+begin
+  perform set_config('k12.org', p_org::text, true);
+  return (select jsonb_build_object('address', s.address, 'from_id', s.from_id, 'to_id', s.to_id, 'id_kind', s.id_kind, 'secret_enc', s.secret_enc) from vendor_visits v join vendor_sites s on s.id = v.site
+   where v.org_id = p_org and v.id = p_visit and v.back_at is null and v.started_at > now() - interval '10 minutes' and s.open);
+end $$;
+create function vendor_visit_back(p_org uuid, p_visit uuid, p_items jsonb) returns jsonb language plpgsql security definer set search_path = public as $$
 declare v vendor_visits; s vendor_sites; x jsonb; n int := 0;
 begin
-  select * into v from vendor_visits where id = p_visit and back_at is null and started_at > now() - interval '8 hours' for update;
+  perform set_config('k12.org', p_org::text, true);
+  select * into v from vendor_visits where org_id = p_org and id = p_visit and back_at is null and started_at > now() - interval '8 hours' for update;
   if v.id is null then return jsonb_build_object('allowed', false, 'reason', 'That trip is over, or its cart came back already.'); end if;
-  perform set_config('k12.org', v.org_id::text, true);
   select * into s from vendor_sites where id = v.site;
   if jsonb_typeof(coalesce(p_items, 'null')) <> 'array' or jsonb_array_length(p_items) > 200 then return jsonb_build_object('allowed', false, 'reason', 'The vendor sent a cart this page cannot read.'); end if;
   for x in select * from jsonb_array_elements(p_items) loop
@@ -285,6 +288,6 @@ insert into app_stack_imports (stack, kind) values
 insert into import_kinds (kind, title, description, who, columns, sort) values
   ('vendor_prices', 'Vendor prices', 'A vendor''s price list, one row for each item. Load Vendors first. A row for an item already on file replaces its price.', 'Purchasing (Specialist and above)', '[]', 182);
 update import_kinds set in_pieces = true where kind = 'vendor_prices';
-revoke all on function procurement_shop_screen(jsonb), procurement_prices_screen(jsonb), procurement_vendor_price_row(jsonb), vendor_site_secret_put(uuid, uuid, text), vendor_visit_details(uuid), vendor_visit_back(uuid, jsonb) from public, anon, authenticated;
-grant execute on function vendor_site_secret_put(uuid, uuid, text), vendor_visit_details(uuid), vendor_visit_back(uuid, jsonb) to service_role;
+revoke all on function procurement_shop_screen(jsonb), procurement_prices_screen(jsonb), procurement_vendor_price_row(jsonb), vendor_site_secret_put(uuid, uuid, text), vendor_visit_details(uuid, uuid), vendor_visit_back(uuid, uuid, jsonb) from public, anon, authenticated;
+grant execute on function vendor_site_secret_put(uuid, uuid, text), vendor_visit_details(uuid, uuid), vendor_visit_back(uuid, uuid, jsonb) to service_role;
 select _hand_functions_to_app();

@@ -14,6 +14,7 @@
 //   #/d/<district>/plans      the improvement plans a person put in public; plans/plan/<id> is one of them
 //   #/d/<district>/trustee/packet/<id>   one published packet
 //   #/d/<district>/contractor a firm's own contract: pay applications, questions, submittals and daily reports
+//   #/d/<district>/vendor     a vendor's own orders, invoices and payments
 //   #/d/<district>/bids       what is out for bid, its package, and a firm's sealed bids
 // Welcome and invitation emails link to #/d/<district>/family/welcome/<token> and #/d/<district>/family/invite/<token>.
 // Every decision is made by a server function; this file only shows and asks.

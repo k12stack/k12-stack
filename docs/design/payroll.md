@@ -93,3 +93,9 @@ How to update them each year: `docs/knowledge-base/business-finance-sources/payr
 ## Not built (waits for a source file)
 P-01 federal tables and worked examples; P-03 TRS rates and layout; P-04, P-05 period report layouts; P-06 order
 limits; P-07 another system's register layout; V-19 the bank's direct deposit file. See `docs/backlog.md`, Payroll.
+
+## Wages, benefits and the 1095-C (0615 to 0618)
+- `wage_report` reads released paychecks for a quarter; `make_wage_file` writes the State's file through `_file_stop` (0613).
+- Accepted benefits arrive as the event `people.benefits.accepted`. `_apply_benefits` writes a person's deductions again from all of their
+  accepted choices, in order, so an older event run twice never undoes a newer one. What it cannot settle waits as a benefit deduction note.
+- `health_form_file` reads the forms HR finished; `make_1095c_file` makes one file for the district's filing service.
