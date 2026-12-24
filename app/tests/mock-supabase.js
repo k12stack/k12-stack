@@ -91,6 +91,8 @@ export function createClient() {
       // turn (the last one repeats)
       const say = window.__answers?.[fn];
       if (say?.noSignal) return { data: null, error: { message: 'TypeError: Failed to fetch' } };   // the school was never reached
+      if (say?.never) return new Promise(() => {});   // asked, and never answered
+      if (say?.failed) return { data: null, error: say.failed, status: say.status || 500 };   // the server said no: { failed: { code, message }, status }
       if (say !== undefined) return { data: structuredClone(say?.seq ? (say.seq.length > 1 ? say.seq.shift() : say.seq[0]) : say), error: null };
       if (fn === 'start_demo') { const fresh = !window.__sandbox; window.__sandbox = true; persona = params.p_persona; return { data: { allowed: true, new_sandbox: fresh }, error: null }; }
       if (fn === 'reset_sandbox') { window.__sandbox = false; persona = null; return { data: { allowed: true }, error: null }; }

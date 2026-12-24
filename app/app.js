@@ -1,9 +1,11 @@
 // K12 Stack demo app. No build step: plain ES modules.
 // Opens on the demo's people: choose a role and work as that person (app/front.js). The server decides everything.
-import { sb, $, main, esc, rpc, sel, toast, bind, onRerender, closeDialog, table, pill, head, card, loading, district, visitor } from './ui.js';
-import { fiscal } from './today.js';
+import { sb, $, main, esc, rpc, sel, toast, onRerender, closeDialog, head, loading, district,
+  begin, latest, drawn, always, missed, problem, onAgain, SKELETON } from './ui.js';
+import { titleFor, nameTab } from './titles.js';
+import { fiscal, zone } from './today.js';
 import { bellButton, wireBell } from './notifications.js';
-import { CORE, GROUPS, OPERATIONS, STACK_NAMES, MENUS, MENU_NEEDS, IMPORT_KINDS, ALIASES } from './stacks.js';
+import { CORE, OPERATIONS, STACK_NAMES, MENUS, MENU_NEEDS, ALIASES } from './stacks.js';
 import { logo, themeBtn, settingsBtn } from './brand.js';
 import { stacksOf } from './roles.js';
 import { demoPeople } from './demo-keep.js';
@@ -36,6 +38,7 @@ function go(stack, view = null) {
   if (location.hash !== h) location.hash = h; else boot();
 }
 if (typeof window !== 'undefined') window.addEventListener('hashchange', () => boot());
+onAgain(() => boot());
 // A link clicked inside a screen is a step in the current person's work, not a choice of role. Remember that it was
 // a link, so the demo keeps the same person instead of signing in as the other stack's default role (see boot).
 let followedLink = false;
@@ -48,6 +51,7 @@ if (typeof document !== 'undefined') document.addEventListener('click', e => {
 async function ensureSession() {
   if ((await sb.auth.getSession()).data.session) return;
   const { error } = await sb.auth.signInAnonymously();
+  if (error && (!error.status || error.status >= 429 || /fetch|network|timeout/i.test(error.message))) throw Object.assign(new Error("K12 Stack isn't answering right now. Try again in a moment."), { kind: 'busy' });
   if (error) throw new Error(`Demo logins need anonymous sign-ins. In Supabase, open Authentication › Sign In / Providers and turn on “Allow anonymous sign-ins”. (${error.message})`);
 }
 
@@ -76,35 +80,85 @@ const account = me => me?.signed_in
   : `<a href="#/start" class="signin">${signupOpen() ? 'Sign in · Start your district' : 'Sign in'}</a>`;
 function bindAccount() { $('#signout')?.addEventListener('click', signOut); }
 
+// A change of person is one at a time and always finishes, so two quick choices end on the second one, not on whichever
+// the server answered last
+let changing = Promise.resolve();
+const becoming = ask => { const next = changing.then(() => always(ask)); changing = next.catch(() => {}); return next; };
+
+// Every change of address comes through here. It takes the next number (ui.js, begin): the tab and the page say so at once,
+// and an older change that is still waiting for an answer stops there and never draws over this one.
 async function boot() {
   closeDialog();
   const first = door; door = false;
+  const my = begin();
+  nameTab(titleFor(location.hash));
   if (!sb) { $('#app').innerHTML = `<div class="launch-wrap"><div class="notice dark">Not connected. Set <code>SUPABASE_URL</code> and <code>SUPABASE_PUBLISHABLE_KEY</code> in Vercel, then redeploy.</div></div>`; return; }
-  if (/^#\/public(?![\w-])/.test(location.hash)) return (await import('./public-bond.js')).publicDashboard();   // no sign-in
-  if (/^#\/(careers|reference)\b/.test(location.hash)) return (await import('./careers.js')).careersRoute({ logo, themeBtn }); // candidates and references: k12stack.org/jobs sends them here
-  if (/^#\/d\//.test(location.hash)) return (await import('./portal.js')).portalRoute({ logo, themeBtn }); // a district's portals: linked from its own website
-  if (/^#\/(sign|verify|signatures)\b/.test(location.hash)) return (await import('./sign.js')).route({ logo, themeBtn }); // signing links, Verify: no account
-  if (/^#\/accept\//.test(location.hash)) return (await import('./pages/campus.js')).acceptRoute(decodeURIComponent(location.hash.slice('#/accept/'.length)), { logo, themeBtn }); // a sub's one-time job link: no sign-in
-  try { await ensureSession(); } catch (e) { return launcher(e.message); }
-  if (/^#\/start/.test(location.hash)) return (await import('./start.js')).startPage({ state, account, bindAccount, later, open: signupOpen(), COMMUNITY }); // sign-in, your organizations, the setup wizard
-  if (/^#\/setup(\/|$)/.test(location.hash)) return (await import('./setup.js')).setupRoute({ state });   // start your district, any file, lists out
-  if (/^#\/api$/.test(location.hash)) return (await import('./api-settings.js')).apiRoute({ state });
-  const asked = rpc('whoami').catch(() => ({}));
-  if (!state.personas.length) await demoPeople(sel, state);
+  onTheWay();
+  try { await openAddress(my, first); } catch (e) { if (latest(my)) notNow(e); } finally { drawn(my); }
+}
+// What shows while the next screen is on its way: the menu already on the new screen, and an empty page under it
+function onTheWay() {
+  if (scrollY) scrollTo({ top: 0, behavior: 'instant' });
+  const want = route(), side = $('#nav'), at = location.hash, was = state.path, page = at.split('?')[0]; state.path = page;
+  // A district's own pages keep their header. Another child or another tab is marked at once, and the last one's page goes
+  if (/^#\/(d|careers)\//.test(at) && document.body.matches('.portal, .careers')) {
+    document.querySelectorAll('.kidpick a, .cptabs a').forEach(a => { const on = a.getAttribute('href') === at; if (a.closest('.kidpick')) { a.classList.toggle('primary', on); a.classList.toggle('ghost', !on); a.setAttribute('aria-current', on); } else on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+    const wait = `${SKELETON}<p class="loadline" role="status">Getting this page…</p>`, c = $('#cpage');
+    if (c && was === page) { c.innerHTML = wait; return; }
+    const w = $('.launch-wrap'); if (w) { [...w.children].forEach(x => x.matches('header, footer') || x.remove()); w.querySelector('header')?.insertAdjacentHTML('afterend', `<div id="cwait">${wait}</div>`); return; }
+  }
+  if (side && want.stack && state.at === want.stack) {
+    side.querySelectorAll('a').forEach(a => { const on = a.getAttribute('href') === `#/${want.stack}/${want.view}` || !want.view && a === side.querySelector('a');
+      a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+    loading(want.stack);
+  } else if (side || !document.querySelector('#app .launch-wrap .rolegrid, #app .launch-wrap .stackgrid')) {
+    document.body.className = 'work opening'; state.at = null;
+    $('#app').innerHTML = `<div class="workarea"><div class="topbar"><a class="logo" href="#/">${logo()}</a></div><main id="main" tabindex="-1"></main></div>`; loading(want.stack);
+  }
+}
+// No answer just now. The person stays who they are and where they are: nothing is signed out and no role is picked again.
+function notNow(e) {
+  if (!main() || !document.querySelector('#nav')) {
+    document.body.className = 'work opening'; state.at = null;
+    $('#app').innerHTML = `<div class="workarea"><div class="topbar"><a class="logo" href="#/">${logo()}</a>${themeBtn}</div><main id="main" tabindex="-1"></main></div>`;
+  }
+  const who = state.me?.person?.name || state.me?.role_label;
+  main().innerHTML = head(titleFor(location.hash).split(' · ')[0]) + problem(e) + (e.kind !== 'busy' ? '' : `<p class="muted">${who ? `You are still ${esc(who)}, and your changes are kept.` : 'Your place in the demo is kept.'}</p>`);
+}
+
+async function openAddress(my, first) {
+  const live = () => latest(my), at = location.hash;
+  if (/^#\/public(?![\w-])/.test(at)) return (await import('./public-bond.js')).publicDashboard();   // no sign-in
+  if (/^#\/(careers|reference)\b/.test(at)) return (await import('./careers.js')).careersRoute({ logo, themeBtn }); // candidates and references: k12stack.org/jobs sends them here
+  if (/^#\/d\//.test(at)) return (await import('./portal.js')).portalRoute({ logo, themeBtn }); // a district's portals: linked from its own website
+  if (/^#\/(sign|verify|signatures)\b/.test(at)) return (await import('./sign.js')).route({ logo, themeBtn }); // signing links, Verify: no account
+  if (/^#\/accept\//.test(at)) return (await import('./pages/campus.js')).acceptRoute(decodeURIComponent(at.slice('#/accept/'.length)), { logo, themeBtn }); // a sub's one-time job link: no sign-in
+  try { await ensureSession(); } catch (e) { if (e.kind === 'busy') throw e; return live() && launcher(e.message); }
+  await changing;
+  if (!live()) return;
+  if (/^#\/start/.test(at)) return (await import('./start.js')).startPage({ state, account, bindAccount, later, open: signupOpen(), COMMUNITY }); // sign-in, your organizations, the setup wizard
+  if (/^#\/setup(\/|$)/.test(at)) return (await import('./setup.js')).setupRoute({ state });   // start your district, any file, lists out
+  if (/^#\/api$/.test(at)) return (await import('./api-settings.js')).apiRoute({ state });
+  const asked = rpc('whoami'); asked.catch(() => {});
+  if (!state.personas.length) await always(() => demoPeople(sel, state));
   const want = route();
   // Arriving from the App (app/me/) is a step in that person's work too: keep the same person.
   const viaLink = followedLink || later.get('k12.from') === 'app'; followedLink = false; later.del('k12.from');
-  state.me = await asked;
+  // No answer is not "nobody": it goes to notNow, with the person kept as they were
+  const me = await asked;
+  if (!live()) { followedLink ||= viaLink; return; }
+  state.me = me || {};
   // The district's sign-in rules (ID-02): a staff sign-in outside them is refused on the server; say why and sign out.
   // A second sign-in step it still owes (0288, mfa) is a code or set-up screen instead, never a sign-out (app/mfa.js).
   if (state.me.signed_in) {
     let c; try { c = (await sb.rpc('check_sign_in')).data; } catch { /* older database */ }
+    if (!live()) return;
     if (c?.mfa) { if (await (await import('./mfa.js')).gate(c, { logo, themeBtn, boot, signOut })) return; }
     else if (c?.allowed === false) { await sb.auth.signOut(); state.me = {}; toast(c.reason, 'bad'); return launcher(c.reason); }
     // Their staff access ended or is paused (0350), but the same sign-in is also a family's or an applicant's: it stays.
     if (c?.staff_ended) { state.me.org = null; return launcher(c.staff_ended); }
   }
-  if (/^#\/me\/security/.test(location.hash)) return (await import('./mfa.js')).mine({ logo, themeBtn, signOut });
+  if (/^#\/me\/security/.test(at)) return (await import('./mfa.js')).mine({ logo, themeBtn, signOut });
   // Back from Google or Microsoft: carry on where the visitor was headed
   const after = later.get('k12.after');
   if (after && state.me.signed_in) { later.del('k12.after'); location.hash = after; return; }
@@ -122,7 +176,9 @@ async function boot() {
     }
     const hat = (state.me.hats || []).find(h => (want.stack === 'core' ? h.level >= 6 : h.level < 6));
     if (hat && state.me.person?.id !== hat.person) {
-      try { await rpc('switch_hat', { p_person: hat.person }); state.me = await rpc('whoami'); } catch (e) { return launcher(e.message); }
+      try { await becoming(() => rpc('switch_hat', { p_person: hat.person })); } catch (e) { if (e.kind === 'busy') throw e; return live() && launcher(e.message); }
+      if (!live()) return;
+      state.me = await rpc('whoami');
     }
   } else if (state.me.signed_in) {
     return launcher(state.me.org ? null : 'You are signed in. Create your organization to use the stacks, or sign out to try the demo.');
@@ -139,12 +195,10 @@ async function boot() {
     }
     const p = same || state.personas.find(x => x.stack === want.stack && x.is_default);
     if (!p) return launcher(STACK_NAMES[want.stack] ? `${STACK_NAMES[want.stack]} isn't in this demo yet.` : null);
-    try {
-      const r = await rpc('start_demo', { p_persona: p.key });
-      if (r && r.allowed === false) return launcher(r.reason);
-      if (r && r.new_sandbox) toast('Your private copy of the demo district is ready. Change anything: only you can see it.', 'ok');
-      state.me = await rpc('whoami');
-    } catch (e) { return launcher(e.message); }
+    let r; try { r = await becoming(() => rpc('start_demo', { p_persona: p.key })); } catch (e) { if (e.kind !== 'denied') throw e; return live() && launcher(e.message); }
+    if (r?.new_sandbox) toast('Your private copy of the demo district is ready. Change anything: only you can see it.', 'ok');
+    if (!live()) return;
+    state.me = await rpc('whoami');
   }
   // In the HR stack, someone without an HR role (an employee) sees only their own records
   const hrSelf = want.stack === 'hr' && (state.me.persona ? ['hr_employee', 'hr_hourly', 'hr_hiring_manager'].includes(state.me.persona)
@@ -162,22 +216,25 @@ async function boot() {
     state.shown = await ntk.menuFor({ stack: want.stack, menu, own: MENU_NEEDS[want.stack], rolesFn: def.menuRoles, staff: !!state.me.person, view: want.view });
     menu = state.shown.menu;
   }
+  if (!live()) return;
   state.view = menu.find(v => slug(v) === want.view) || (want.view === 'signatures' ? 'Signatures' : menu[0]); // signatures wait in to-dos (0299)
   state.menu = menu;
   renderShell(want.stack, menu);
-  await render();
-  ntk?.sayWhy(def && MENUS[want.stack], want.view, state.view);
+  await draw(my);
+  if (live()) ntk?.sayWhy(def && MENUS[want.stack], want.view, state.view);
 }
 onRerender(() => render());
 
 // ---------- the front of the demo: choose a role, or browse by stack (app/front.js, loaded when it is shown) ----------
 async function launcher(problem = null) {
+  state.at = null;
   document.body.className = 'launch';
   if (isDistrict(state.me)) return (await import('./district.js')).districtLauncher({ state, go, account, bindAccount, boot, WIKI }, problem);
   (await import('./front.js')).front({ state, go, pagesFor, account, bindAccount, stacks: route().stack === 'all', signupOpen: signupOpen(), COMMUNITY, WIKI }, problem);
 }
 // ---------- inside a stack ----------
 function renderShell(stack, menu) {
+  state.at = stack;
   document.body.className = 'work';
   const me = state.me;
   const hats = isDistrict(me) ? (me.hats || []) : [];
@@ -196,27 +253,26 @@ function renderShell(stack, menu) {
       <nav id="nav" aria-label="Screens">${menu.map(v => `<a href="#/${stack}/${slug(v)}" class="${v === state.view ? 'on' : ''}"${v === state.view ? ' aria-current="page"' : ''}>${esc(v)}</a>`).join('')}</nav>
       ${ntk?.allScreens(state.shown) || ''}
       <div class="actas">${me.architect_until ? '<small>System Architect. Sets up Core. Never approves.</small>' : `<label>Acting as<select id="role">${roles.map(r => `<option value="${esc(r.key)}" ${r.key === acting ? 'selected' : ''}>${esc(r.role_label)}</option>`).join('')}</select></label>
-        <small>${esc(roles.find(r => r.key === acting)?.description || '')}</small>`}
+        <small class="asfull">${esc(roles.find(r => r.key === acting)?.role_label || '')}</small><small>${esc(roles.find(r => r.key === acting)?.description || '')}</small>`}
         <small class="who">${esc(me.person?.name || me.renter_org?.name || '')}</small></div>
     </aside>
     <div class="workarea"><div class="topbar"><button class="ghost menu" id="menu" aria-label="Menu" aria-expanded="false">☰</button><span class="crumb">${esc(me.district || '')} · ${esc(STACK_NAMES[stack] || '')}</span>
       ${stack === 'business_office' ? `<form class="topsearch" id="fsearch" role="search"><input type="search" id="fq" placeholder="Search vendors, orders, invoices, checks, accounts or an amount" aria-label="Search Business and Finance"></form>` : ''}
       ${me.org?.practice ? `<span class="demo">Practice district, made-up data only</span>` : me.org?.kind === 'sandbox'
-        ? `<span class="demo" title="Only you can see this copy. It is deleted after 7 days${me.org.expires_at ? ` (${new Date(me.org.expires_at).toLocaleDateString()})` : ''}.">Your private sandbox</span><button class="ghost small" id="resetbox" title="Throw away your changes and start from a fresh copy">Start over</button>`
+        ? `<span class="demo" title="Only you can see this copy. It is deleted after 7 days${me.org.expires_at ? ` (${new Date(me.org.expires_at).toLocaleDateString('en-US', { timeZone: zone.tz })})` : ''}.">Your private sandbox</span><button class="ghost small" id="resetbox" title="Throw away your changes and start from a fresh copy">Start over</button>`
         : isDistrict(me) ? `<span class="demo" title="The cloud pilot is for operations data. Don't load student records.">Pilot · no student records</span>`
         : `<span class="demo">Synthetic demo data</span>`}${me.person ? `<button class="ghost small" id="scandoc" aria-label="Scan a document">Scan<span class="wide"> a document</span></button>${bellButton()}` : ''}${themeBtn}${settingsBtn}</div><main id="main" tabindex="-1"></main></div>`;
   if (me.architect_until) import('./architect.js').then(m => m.architectBand(me.architect_until));
   $('#role')?.addEventListener('change', async e => {
-    try {
-      if (hats.length) await rpc('switch_hat', { p_person: e.target.value }); else await rpc('start_demo', { p_persona: e.target.value });
-      toast(`Now acting as ${e.target.selectedOptions[0].text}`, 'ok'); await boot();
-    }
+    const to = e.target.value, text = e.target.selectedOptions[0].text; e.target.disabled = true; loading(stack);
+    try { await becoming(() => hats.length ? rpc('switch_hat', { p_person: to }) : rpc('start_demo', { p_persona: to })); toast(`Now acting as ${text}`, 'ok'); }
     catch (err) { toast(err.message, 'bad'); }
+    await boot();   // whoever the server says this is now, and their screen
   });
   $('#menu').addEventListener('click', e => e.currentTarget.setAttribute('aria-expanded', String(document.body.classList.toggle('navopen'))));
   $('#skip').addEventListener('click', e => { e.preventDefault(); main().focus(); });   // the hash is the address of a screen, so the link moves focus itself
   ntk?.wireAllScreens(state.shown, boot);
-  wireBell();   // CM-01
+  always(() => wireBell());   // CM-01
   $('#settings').addEventListener('click', async () => (await import('./settings.js')).openSettings({ me, label: me.role_label || roles.find(r => r.key === acting)?.role_label, signOut: demo ? leaveDemo : signOut }));
   $('#scandoc')?.addEventListener('click', async () => (await import('./doc-scan.js')).scanDocument({ demo: !isDistrict(me) }));   // 0310
   $('#fsearch')?.addEventListener('submit', async e => {   // UX-05
@@ -229,22 +285,30 @@ function renderShell(stack, menu) {
 }
 
 let lastScreen = '';
-async function render() {
+/** Draw the screen again, after something was saved or a choice on it changed. */
+async function render() { const my = begin(); try { await draw(my); } finally { drawn(my); } }
+async function draw(my) {
   document.body.classList.remove('navopen'); $('#menu')?.setAttribute('aria-expanded', 'false');
-  district.apps = isDistrict(state.me) ? state.me.apps || [] : null; district.who = state.me.person?.id; fiscal.month = state.me.fiscal_start || 7; district.who = state.me.person?.id; fiscal.month = state.me.fiscal_start || 7;
-  const ctx = { me: state.me, stack: route().stack, menu: state.menu || [] };
+  district.apps = isDistrict(state.me) ? state.me.apps || [] : null; district.who = state.me.person?.id; fiscal.month = state.me.fiscal_start || 7; zone.tz = state.me.time_zone || 'America/Chicago';
+  const ctx = { me: state.me, stack: state.at || route().stack, menu: state.menu || [] }, view = state.view, live = () => latest(my) && !!main();
+  const screen = `${ctx.stack}/${view}`;
   loading(ctx.stack);   // whimsy while the screen loads; the screen replaces it
-  if (await ntk?.noticeFirst(ctx.stack, state.view, render, state.me.person?.level > 0)) return;   // the notice before a protected record
-  const page = state.view === 'Import' ? importPage : state.view === 'Settings' && ctx.stack !== 'core' ? settingsPage
-    : state.view === 'Signatures' ? (await import('./pages/signatures.js')).default.Signatures
-    : (await pagesFor(ctx.stack))[state.view];
-  try { await (page || (() => (main().innerHTML = head(state.view, 'Coming soon.'))))(ctx);
-    if (state.view === 'Settings') { const { demoLine } = await import('./settings.js'); if (state.view === 'Settings') main().insertAdjacentHTML('afterbegin', demoLine(state.me, state.me.role_label)); } }
-  catch (e) { main().innerHTML = head(state.view) + `<div class="notice">${esc(e.message)}</div>`; }
-  import('./setup.js').then(m => m.onScreen(ctx, state.view, isDistrict(state.me))).catch(() => {});
+  try {
+    if (await ntk?.noticeFirst(ctx.stack, view, render, state.me.person?.level > 0)) return;   // the notice before a protected record
+    const page = view === 'Import' ? c => import('./import-page.js').then(m => m.importPage(c, state, render)) : view === 'Settings' && ctx.stack !== 'core' ? settingsPage
+      : view === 'Signatures' ? (await import('./pages/signatures.js')).default.Signatures
+      : (await pagesFor(ctx.stack))[view];
+    if (!live()) return;
+    await (page || (() => (main().innerHTML = head(view, 'Coming soon.'))))(ctx);
+    if (!live()) return;
+    if (view === 'Settings') { const { demoLine } = await import('./settings.js'); if (live()) main().insertAdjacentHTML('afterbegin', demoLine(state.me, state.me.role_label)); }
+    // Part of the screen had no answer: the rest is there, and it says what is not
+    if (missed()?.kind === 'busy' && !main().querySelector('.problem')) main().insertAdjacentHTML('afterbegin', problem(Object.assign(new Error('Part of this screen did not load. What you see may be incomplete.'), { kind: 'busy' })));
+  } catch (e) { if (!live()) return; console.warn(`${screen}: ${e.message}`); main().innerHTML = head(view) + problem(e); }
+  import('./setup.js').then(m => latest(my) && m.onScreen(ctx, view, isDistrict(state.me))).catch(() => {});
   // The tab and a screen reader say which screen this is, and the keyboard starts at its top (WCAG 2.4.2, 2.4.3)
-  const screen = `${ctx.stack}/${state.view}`, h1 = main()?.querySelector('h1');
-  document.title = `${h1?.textContent.trim() || state.view} · ${(STACK_NAMES[ctx.stack] || '').replace(/ Stack$/, '')} · K12 Stack`;
+  const h1 = main()?.querySelector('h1');
+  nameTab(`${h1?.textContent.trim() || view} · ${(STACK_NAMES[ctx.stack] || '').replace(/ Stack$/, '')} · K12 Stack`);
   if (lastScreen && lastScreen !== screen && h1 && !document.querySelector('dialog[open]') && !main().contains(document.activeElement)) { h1.tabIndex = -1; h1.focus({ preventScroll: true }); }
   lastScreen = screen;
 }
@@ -255,73 +319,6 @@ async function settingsPage({ stack }) {
   const { settingsScreen } = await import('./pages/core.js');
   return settingsScreen({ categories: s?.settingsCategories || [], title: `${(s?.name || 'Stack').replace(/ Stack$/, '')} settings`,
     intro: 'The district choices this stack runs on, each with its owner and the rule behind it. You can change the ones you own; the server checks the owner and the limits. Every setting is also in Core › Settings.' });
-}
-
-// ---------- bulk import, shared by every stack ----------
-async function importPage({ stack }) {
-  let kinds = await sel('import_kinds', 'kind,title,description,who,columns,sort,in_pieces', q => q.order('sort'));
-  if (IMPORT_KINDS[stack]) kinds = kinds.filter(k => IMPORT_KINDS[stack].includes(k.kind));
-  const k = kinds.find(x => x.kind === state.importKind) || kinds[0];
-  if (!k) { main().innerHTML = head('Bulk import', 'Nothing to load here.'); return; }
-  state.importKind = k.kind;
-  const ours = visitor && await rpc('made_up_rows', { p_kind: k.kind }).catch(() => null);
-  main().innerHTML = head('Bulk import', 'Load a whole sheet at once. <b>Check</b> runs every row through the same rules as the screens and saves nothing. <b>Load</b> saves only if every row passes. You can load only what you could enter by hand.',
-      `<a class="btn ghost" href="/templates/k12-stack-import-templates.xlsx" download>All templates (Excel)</a>`) +
-    card('', `<form class="row"><label>What to load<select id="kind">${kinds.map(x => `<option value="${x.kind}" ${x.kind === k.kind ? 'selected' : ''}>${esc(x.title)}</option>`).join('')}</select></label>
-        <button class="ghost" id="tpl" type="button">Download CSV template</button></form>
-        <p>${esc(k.description)} <span class="muted">Who can load it: ${esc(k.who)}.</span></p>
-        ${table(k.columns, [{ h: 'Column', html: c => `<code>${esc(c.name)}</code>` }, { h: 'Required', html: c => c.required ? pill('Required', 'warn') : '' }, { h: 'Type', k: 'type' }, { h: 'Help', k: 'help' }, { h: 'Example', k: 'example' }])}`) +
-    (visitor ? card('Upload', `<p>${ours ? 'Load our made-up rows to see how it works.' : 'There are no made-up rows for this sheet. Try <b>Schools and buildings</b> or <b>Vendors</b>.'} The demo doesn't take a file of your own, so nobody's real records end up here.</p>
-        <p class="row"><button class="ghost" id="check" ${ours ? '' : 'disabled'}>Check our ${ours?.length || ''} rows</button><button class="primary" id="load" disabled>Load</button></p>
-        <p class="small">To check a list of your own, <a href="#/setup">set up a practice district</a>. It reads the file on your device and never sends what is in its rows.</p><div id="result" role="status"></div>`) :
-    card('Upload', `<p>Your export has other column names, or is a Word file or a PDF? <a href="#/setup/${stack}/${k.kind}">Match its columns</a>.</p><form class="row"><label>Sheet (CSV or Excel)<input type="file" id="file" accept=".csv,.xlsx,.xls"></label>
-          <button class="ghost" id="check" disabled>Check</button><button class="primary" id="load" disabled>Load</button></form><div id="result" role="status"></div>`)) + '<div id="loads"></div>';
-  const big = await import('./loads.js'); big.loadsCard($('#loads'));
-  bind('#kind', 'change', async (e, s) => { state.importKind = s.value; await render(); });
-  bind('#tpl', 'click', () => {
-    const line = vals => vals.map(v => /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v).join(',');
-    const blob = new Blob([line(k.columns.map(c => c.name)) + '\n' + line(k.columns.map(c => c.example)) + '\n'], { type: 'text/csv' });
-    Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `${k.kind}.csv` }).click();
-  });
-  let rows = ours || null, fname = ours ? 'made-up rows' : null;
-  $('#file')?.addEventListener('change', async e => {
-    const f = e.target.files[0]; if (!f) return;
-    fname = f.name;
-    try {
-      rows = await readSheet(f, k.title); const large = rows.length > big.BIG;
-      $('#result').innerHTML = `<p>${rows.length} rows read from ${esc(f.name)}.</p>` + (large ? big.bigChoice(k, rows.length) + '<div id="tried"></div>' : '');
-      $('#check').disabled = large; $('#load').disabled = true;
-      if (large) big.wireBig(k, rows, fname, some => run(false, some, $('#tried')), $('#loads'));
-    }
-    catch (err) { $('#result').innerHTML = `<div class="notice">${esc(err.message)}</div>`; }
-  });
-  const run = async (commit, some = rows, out = $('#result')) => {
-    const { data, error } = await sb.rpc('import_rows', { p_kind: k.kind, p_rows: some, p_commit: commit, p_filename: fname });
-    if (error || data?.reason) { out.innerHTML = `<div class="notice">${esc(error?.message || data.reason)}</div>`; return; }
-    out.innerHTML = `<p><b>${esc(data.status)}</b>: ${data.rows} rows, ${data.errors} problems.</p>` +
-      table(data.results, [{ h: 'Row', k: 'row', num: true }, { h: '', html: r => r.ok ? pill(r.skipped ? 'Skipped' : 'OK', 'ok') : pill('Problem', 'bad') }, { h: 'Message', k: 'message' }]);
-    $('#load').disabled = commit || data.errors > 0 || some !== rows;
-    if (commit && data.status === 'Committed') toast(`Loaded ${data.rows} rows`, 'ok');
-  };
-  bind('#check', 'click', () => run(false));
-  bind('#load', 'click', () => run(true));
-}
-
-// CSV or Excel to an array of row objects keyed by header, every value as text
-export async function readSheet(file, title = null) {
-  if (/\.xlsx?$/i.test(file.name)) {
-    const XLSX = await import('./vendor/xlsx-0.18.5.mjs');
-    const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
-    const name = wb.SheetNames.find(n => title && n === title.slice(0, 31)) || wb.SheetNames.find(n => n !== 'How to use') || wb.SheetNames[0];
-    return cleanRows(XLSX.utils.sheet_to_json(wb.Sheets[name], { raw: false, defval: '' }));
-  }
-  const { parseCSV } = await import('/stacks/rentals/index.js');
-  return cleanRows(parseCSV(await file.text()));
-}
-export function cleanRows(rows) {
-  return rows
-    .map(r => Object.fromEntries(Object.entries(r).filter(([k]) => k && !k.startsWith('__EMPTY')).map(([k, v]) => [k.trim(), String(v ?? '').trim().replace(/^'(?=[=+\-@])/, '')]).filter(([k]) => k !== 'problem')))   // the reason column of a file sent back to fix
-    .filter(r => Object.values(r).some(v => v !== ''));
 }
 
 if (typeof window !== 'undefined' && document.getElementById('app')) boot();

@@ -1,6 +1,6 @@
 // Work Order Stack: work orders with response deadlines, assets and PM, inspections, cleanliness, parts, registers, campus health and FCI.
 import { main, esc, money, num, day, when, sel, rpc, act, bind, pill, status, bar, table, kpis, head, card,
-         records, peopleNames, formDialog, openDialog, formData } from '../ui.js';
+         records, peopleNames, formDialog, openDialog, formData, problem, share } from '../ui.js';
 import { cleanlinessScreen } from '../facilities-cleanliness.js';
 import { openJob, prioPill } from '../wo-job.js';
 import { listScreen, showOnly } from '../wo-list.js';
@@ -38,7 +38,7 @@ async function newWorkOrder() {
 
 const pages = {
   async Overview() {
-    let o; try { o = await rpc('wo_app_overview'); } catch (e) { main().innerHTML = head('Maintenance overview') + `<div class="notice">${esc(e.message)}</div>`; return; }
+    let o; try { o = await rpc('wo_app_overview'); } catch (e) { main().innerHTML = head('Maintenance overview') + problem(e); return; }
     const go = (n, f) => `<a href="#/work_orders/work-orders" data-only='${esc(JSON.stringify(f))}'>${num(n)}</a>`;
     main().innerHTML = head('Maintenance overview', 'Open work, response deadlines and campus condition. Deadlines come from priority; overdue work escalates every hour.', '<button class="primary" id="new">New work order</button>') +
       kpis([{ label: 'Open work orders', value: go(o.open, {}), sub: `${num(o.not_corrective)} PM, setup or follow-up` },
@@ -50,7 +50,7 @@ const pages = {
       (o.campuses.length ? card('Campus health', `<div class="campuses">${o.campuses.map(h => `<div class="campus"><div class="cname">${esc(h.name)}</div>
           <div class="score ${healthTone(h.health)}">${h.health}</div><div class="small muted">FCI ${h.fci == null ? '—' : (h.fci * 100).toFixed(1) + '%'}</div>
           <div class="small">${h.emergency ? pill(`${h.emergency} emergency`, 'bad') + ' ' : ''}${h.late ? pill(`${h.late} late`, 'warn') : ''}</div></div>`).join('')}</div>`) : '') +
-      `<div class="cols">` + card('Open by category', table(o.by_category, [{ h: 'Category', html: c => c.category === 'Other' ? 'Other' : `<a href="#/work_orders/work-orders" data-only='${esc(JSON.stringify({ category: c.category }))}'>${esc(c.category)}</a>` }, { h: 'Open', k: 'open', num: true }, { h: '', html: x => bar(x.open, o.open, 101) }])) +
+      `<div class="cols">` + card('Open by category', table(o.by_category, [{ h: 'Category', html: c => c.category === 'Other' ? 'Other' : `<a href="#/work_orders/work-orders" data-only='${esc(JSON.stringify({ category: c.category }))}'>${esc(c.category)}</a>` }, { h: 'Open', k: 'open', num: true }, { h: 'Share', html: x => share(x.open, o.open, 101) }])) +
       card('Most urgent', table(o.urgent, [{ h: 'Work order', html: w => `<a href="#" data-wo="${w.id}"><b>${esc(w.id)}</b> ${esc(w.title)}</a>` }, { h: 'Campus', k: 'campus' },
         { h: '', html: w => prioPill(w.priority) + ' ' + status(w.sla || '') }], { empty: 'Nothing past its deadline.' })) + `</div>`;
     bind('#new', 'click', newWorkOrder);

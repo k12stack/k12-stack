@@ -1,7 +1,7 @@
 // The bid page of a district's portal, #/d/<district>/bids (0481). Anyone sees what is out for bid. A firm signs in with an
 // email, says who it is, accepts the district's terms, takes the package, and sends a bid that stays sealed until the opening.
 // The screens come described from the server (bidder_screen), as staff screens do (0450). Every step checks again there.
-import { sb, esc, rpc, toast } from './ui.js';
+import { sb, esc, rpc, toast, problem } from './ui.js';
 import { drawScreen } from './shared-screen.js';
 
 const TABS = ['Out for bid', 'My bids'];
@@ -15,7 +15,7 @@ export async function bidsPortal(d, { shell, session, signInBox, wireSignIn }) {
   const again = () => location.hash.split('?')[0] === page ? bidsPortal(d, { shell, session, signInBox, wireSignIn }) : undefined, p_district = d.slug, top = `<div class="eyebrow">${esc(d.district)}</div><h1>Bids</h1>`;
   const s = await session(), visitor = !!s?.user?.is_anonymous;
   if (moved()) return;
-  const stop = words => moved() ? undefined : shell(d, `<section class="hero">${top}<div class="notice">${esc(words)}</div></section>`, visitor ? null : s);
+  const stop = words => moved() ? undefined : shell(d, `<section class="hero">${top}${typeof words === 'string' ? `<div class="notice">${esc(words)}</div>` : problem(words)}</section>`, visitor ? null : s);
   const door = async () => {
     let b = []; try { b = (await rpc('public_bids', { p_district })).bids || []; } catch { /* the sign-in still shows */ }
     shell(d, `<section class="hero">${top}<p>What the district is buying. Sign in to get a package, ask a question or send a sealed bid.</p></section>
@@ -24,7 +24,7 @@ export async function bidsPortal(d, { shell, session, signInBox, wireSignIn }) {
     wireSignIn(again);
   };
   if (!s || (visitor && d.slug !== 'demo')) return door();
-  let h; try { h = await rpc('bidder_home', { p_district }); } catch (e) { return stop(e.message || 'Something went wrong.'); }
+  let h; try { h = await rpc('bidder_home', { p_district }); } catch (e) { return stop(e); }
   if (moved()) return;
   if (!h.open) return stop('This district does not take bids here.');
   if (!h.bidder && visitor) return door();
@@ -43,7 +43,7 @@ export async function bidsPortal(d, { shell, session, signInBox, wireSignIn }) {
   }
   const q = query(), ref = q.get('ref'), tab = TABS.find(t => slug(t) === q.get('t')) || TABS[0];
   const href = o => { const p = new URLSearchParams(), t = o.screen || tab; if (t !== TABS[0]) p.set('t', slug(t)); if (o.ref) p.set('ref', o.ref); return `#/d/${d.slug}/bids${[...p].length ? '?' + p : ''}`; };
-  let j; try { j = await rpc('bidder_screen', { p_district, p_tab: tab, p_ref: ref }); } catch (e) { return stop(e.message); }
+  let j; try { j = await rpc('bidder_screen', { p_district, p_tab: tab, p_ref: ref }); } catch (e) { return stop(e); }
   if (moved()) return;
   shell(d, `<section class="hero"><div class="eyebrow">${esc(d.district)}</div><h1>${esc(plain(h.firm))}</h1><p>${esc(plain(h.contact))}${visitor ? '. You are looking at a made-up firm in your own copy of the demo.' : ''}</p></section>
     <nav class="cptabs" aria-label="Bids">${TABS.map(t => `<a href="${href({ screen: t })}" ${t === tab ? 'aria-current="page"' : ''}>${t}</a>`).join('')}</nav><div id="cpage"></div>`, visitor ? null : s);

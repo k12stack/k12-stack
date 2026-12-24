@@ -1,7 +1,8 @@
 // One work order and everything on it (0360): the updates and messages, the plan, labor, parts from any place, vendor work,
 // and what the job cost. Opened from the list, and by the person who asked for the work from My requests. The server says
 // what each person sees and may do (work_order_job); this words and draws it.
-import { main, rpc, act, bind, esc, money, num, day, when, ago, pill, status, table, head, opts, formData, formDialog, openDialog, toast } from './ui.js';
+import { districtIso } from './today.js';
+import { main, rpc, act, bind, esc, money, num, day, when, ago, pill, status, table, head, opts, formData, formDialog, openDialog, toast, problem } from './ui.js';
 
 const PRIORITIES = ['Low', 'Medium', 'High', 'Emergency'], STATUSES = ['Open', 'Dispatched', 'In progress', 'On hold', 'Completed'];
 export const prioPill = p => pill(p, p === 'Emergency' ? 'bad' : p === 'High' ? 'warn' : '');
@@ -49,7 +50,7 @@ export const notesHtml = j => list(j.building_notes).map(n => `<div class="notic
 /** The whole dialog for Maintenance: c is work_order_card (the request), j is work_order_job (what is on it). */
 export const jobHtml = (c, j) => `<div class="facts"><div><span>Status</span>${status(c.status)}${j.waiting_on ? `<small>Waiting on ${esc(j.waiting_on.toLowerCase())}</small>` : ''}</div><div><span>Priority</span>${prioPill(c.priority)}</div>
     <div><span>Deadline</span>${c.sla ? status(c.sla) : ''} <small>${c.due_at ? when(c.due_at) : ''}</small></div><div><span>Where</span>${esc(j.place)}${c.room ? ' · ' + esc(c.room) : ''}</div>
-    <div><span>Asset</span>${esc(c.asset?.name || '—')}</div><div><span>Kind</span>${esc(c.kind)} · ${esc(c.category || '')}</div><div><span>Assigned</span>${esc(c.assignee || 'Not dispatched')}</div>
+    <div><span>Asset</span>${esc(c.asset?.name || '—')}</div><div><span>Kind</span>${esc([c.kind, c.category].filter(Boolean).join(' · '))}</div><div><span>Assigned</span>${esc(c.assignee || 'Not dispatched')}</div>
     <div><span>Asked for by</span>${esc(j.requester || c.requested_by || '—')} · ${ago(c.created_at)}</div>${j.reopened ? `<div><span>Reopened</span>${num(j.reopened)}</div>` : ''}</div>
   ${notesHtml(j)}${c.detail ? `<p>${esc(c.detail)}</p>` : ''}${c.note ? `<p class="muted">Latest note: ${esc(c.note)}</p>` : ''}
   ${c.may_update ? `<h3>Update</h3><form class="grid2" id="upd"><label>Status<select name="s">${opts(STATUSES, c.status)}</select></label>${c.may_assign ? `<label>Priority<select name="p">${opts(PRIORITIES, c.priority)}</select></label>
@@ -70,7 +71,7 @@ export async function openJob(id) {
     wireTalk(d, j);
     const on = (sel, fn) => d.querySelector(sel)?.addEventListener('submit', e => { e.preventDefault(); fn(formData(e.target)); });
     on('#upd', f => act('update_work_order', { p_id: id, p_status: f.s !== c.status ? f.s : null, p_assign_to: f.a || null, p_note: f.n || null, p_priority: f.p && f.p !== c.priority ? f.p : null, p_estimated_cost: f.e ? +f.e : null }, 'Work order updated'));
-    on('#plan', f => act('plan_work_order', { p_id: id, p_scheduled_for: f.w ? new Date(f.w).toISOString() : null, p_waiting_on: f.o && f.o !== j.waiting_on ? f.o : null }, 'Planned, and the person who asked has been told'));
+    on('#plan', f => act('plan_work_order', { p_id: id, p_scheduled_for: f.w ? districtIso(f.w) : null, p_waiting_on: f.o && f.o !== j.waiting_on ? f.o : null }, 'Planned, and the person who asked has been told'));
     on('#part', f => { const [item, place] = f.i.split('|'); act('issue_part', { p_work_order: id, p_item_key: item, p_location_key: place, p_qty: +f.q }, 'Part used; stock and job cost updated'); });
     on('#labor', f => { const m = minutesFrom(f.h); if (!m) return toast('Enter hours like 1.5 or 1:30, up to 24.', 'bad');
       act('log_work_order_labor', { p_id: id, p_minutes: m, p_worked_on: f.d || null, p_person: f.p || null, p_note: f.n || null, p_client_ref: crypto.randomUUID() }, 'Hours added'); });
@@ -104,7 +105,7 @@ export const requestsHtml = r => head('My requests', 'What you asked Maintenance
     { h: 'Latest', html: w => w.last ? `${esc(w.last.body)}<div class="small muted">${ago(w.last.at)}</div>` : '' }, { h: 'Asked', v: w => day(w.created_at) }], { empty: 'You have not asked for any work yet.' }) +
   `<p class="small muted">You are told in the app and by email each time a request moves. A finished one stays here 90 days${+r.reopen_days ? ` and can be reopened for ${num(r.reopen_days)}` : ''}.</p>`;
 export async function requestsScreen(ask) {
-  let r; try { r = await rpc('my_requests'); } catch (e) { main().innerHTML = head('My requests') + `<div class="notice">${esc(e.message)}</div>`; return; }
+  let r; try { r = await rpc('my_requests'); } catch (e) { main().innerHTML = head('My requests') + problem(e); return; }
   main().innerHTML = requestsHtml(r);
   bind('#newreq', 'click', ask);
   bind('[data-req]', 'click', async (e, a) => {

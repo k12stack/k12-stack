@@ -1,8 +1,8 @@
 // Business and Finance: Overview, Budget and Chart of accounts, and the helpers the stack's other page files share
 // (money-purchasing.js, money-payables.js, money-ledger.js). The server decides who may do what.
-import { $, main, esc, money, big, num, day, when, pct, sel, act, rpc, bind, pill, status, bar, table, kpis, head, card, records, peopleNames, formDialog, decide, explainBtn, toRows } from '../ui.js';
+import { $, main, esc, money, big, num, day, when, pct, sel, act, rpc, bind, pill, status, bar, table, kpis, head, card, records, peopleNames, formDialog, decide, explainBtn, toRows, share } from '../ui.js';
 import { SOURCES } from '../sources.js';
-import { fiscalYear, fiscalStart, fiscalEnd } from '../today.js';
+import { fiscalYear, fiscalStart, fiscalEnd, districtIso } from '../today.js';
 
 export const LOOK = ['vendor', 'account_code', 'contract', 'location', 'item'];
 export const fy = () => fiscalYear();   // the district's own fiscal year, by the year it ends in
@@ -99,14 +99,14 @@ const pages = {
             { label: 'Ready to pay', value: link('payment-runs', ready.length), sub: money(sum(ready, r => r.pay_amount ?? r.amount)) }]) +
       `<div class="cols">` + card('Budget by account', table(ops, [
           { h: 'Account', html: b => `<b>${esc(b.name)}</b>` }, { h: 'Budget', num: true, v: b => money(b.budget) },
-          { h: 'Used', html: b => bar(+b.encumbered + +b.spent, b.budget) }, { h: 'Available', num: true, v: b => money(b.available) }])) +
+          { h: 'Used', html: b => share(+b.encumbered + +b.spent, b.budget) }, { h: 'Available', num: true, v: b => money(b.available) }])) +
       card('Accounts payable pipeline', table(AP_OPEN.concat(['Ready to pay', 'Paid']).map(s => ({ s, rows: inv.filter(i => i.status === s) })).filter(x => x.rows.length), [
           { h: 'Status', html: x => status(x.s) }, { h: 'Invoices', num: true, v: x => x.rows.length }, { h: 'Operating', num: true, v: x => money(sum(x.rows.filter(notCap))) },
           { h: 'Construction (bond)', num: true, v: x => money(sum(x.rows.filter(isCap))) }]) +
           `<p class="muted small" style="padding:0 16px 12px">Construction pay applications are paid through Accounts Payable from bond funds. They are not part of the operating budget above.</p>`) + `</div>` +
       `<div class="cols">` + card('Contracts by room left under the board limit', table(contracts.sort((a, b) => a.remaining / a.nte - b.remaining / b.nte).slice(0, 8), [
           { h: 'Contract', html: c => `<b>${esc(c.key)}</b> ${esc(c.what)}` }, { h: 'Vendor', k: 'vendor' },
-          { h: 'Used', html: c => bar(c.used, c.nte) }, { h: 'Left', num: true, v: c => money(c.remaining) }, { h: '', html: c => status(c.state) }])) +
+          { h: 'Used', html: c => share(c.used, c.nte) }, { h: 'Left', num: true, v: c => money(c.remaining) }, { h: '', html: c => status(c.state) }])) +
       card('Payment runs', table(runs.slice(0, 5), [{ h: 'Run', k: 'id' }, { h: 'Date', v: r => day(r.run_date) }, { h: 'Total', num: true, v: r => money(r.total, true) }, { h: '', html: r => status(r.status) }])) + `</div>`;
     bind('#fullov', 'click', () => { fullOverview = false; pages.Overview(); });
   },
@@ -151,7 +151,7 @@ const pages = {
           { h: '', html: l => v.status === 'Open' ? `<button class="ghost sm" data-ask="${esc(acct(l.account).key)}">Ask</button>` : '' }],
           { empty: 'No lines you can see. A campus or department sees only its own organization\'s lines.' })) +
         card('Roll-up', ['fund', 'function', 'organization'].map(k => `<h3 class="dh">By ${k}</h3>` + table(roll.filter(r => r.level === k),
-          [{ h: '', k: 'name' }, { h: 'Lines', num: true, v: r => num(r.lines) }, { h: 'Amount', num: true, v: r => money(r.amount, true) }], { search: false })).join(''))
+          [{ h: 'Name', k: 'name' }, { h: 'Lines', num: true, v: r => num(r.lines) }, { h: 'Amount', num: true, v: r => money(r.amount, true) }], { search: false })).join(''))
         : card('No version yet', '<p class="pad">Finance starts next year\'s budget from this year\'s adopted budget, from last year\'s actuals, or from zero.</p>')) +
       card('Positions', `<p class="muted small pad">Salaries are most of the budget. Positions and pay come from the Human Resource Stack, as it announces them: each position's FTE, account and status, and each approved pay rate. Finance estimates a vacancy's cost and proposes new positions. Benefits and retirement use the district's own rates (Settings).</p>` +
         (proj.length ? table(proj, [{ h: 'Account', html: r => `<b>${esc(r.account_key || 'No account')}</b> <span class="muted">${esc(r.account_name || '')}</span>` },
@@ -182,7 +182,7 @@ const pages = {
       { name: 'w', label: 'Where the summary is posted', value: ad?.summary_where || '', placeholder: 'Web address' },
       { name: 't', label: 'Tax rate', type: 'select', value: ad?.tax_rate_first ? 'first' : 'after', options: [{ value: 'after', label: 'Adopted after the budget, or not yet' }, { value: 'first', label: 'Adopted first (§ 44.004(j))' }] },
       { name: 'r', label: 'Date the tax rate was adopted, if it was', type: 'date', value: ad?.tax_rate_adopted_on || '' }], 'Save',
-      d => act('record_budget_notice', { p_version: v.id, p_meeting_at: new Date(d.m).toISOString(), p_meeting_place: d.p, p_published_on: d.d, p_newspaper: d.n,
+      d => act('record_budget_notice', { p_version: v.id, p_meeting_at: districtIso(d.m), p_meeting_place: d.p, p_published_on: d.d, p_newspaper: d.n,
         p_summary_posted_on: d.s || null, p_summary_where: d.w || null, p_tax_rate_first: d.t === 'first', p_tax_rate_adopted_on: d.r || null },
         x => (x.warnings || []).length ? x.warnings.join(' ') : `Saved. The notice ran ${x.days_before} days before the meeting.`),
       `${esc(SOURCES.tec44004b.text)} ${esc(SOURCES.tec440041.text)}`));

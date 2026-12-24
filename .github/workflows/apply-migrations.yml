@@ -19,7 +19,8 @@ on:
         type: string
         default: ''
 permissions:
-  contents: read
+  contents: write   # moves the release branch, below
+  actions: read
 concurrency:
   group: production-database
   cancel-in-progress: false
@@ -59,3 +60,25 @@ jobs:
           [ -n "$THROUGH" ] && args+=(--through "$THROUGH")
           [ -n "$RERUN" ] && args+=(--rerun "$RERUN")
           bash scripts/apply-migrations.sh "${args[@]}"
+      # The screens that ask for these files go out now, not before (test.yml, release). Only when nothing is left to apply
+      # and every test passed on this commit; otherwise it says what to do.
+      - name: Move release to this commit
+        if: inputs.apply && inputs.through == ''
+        env:
+          DATABASE_URL: ${{ secrets.PRODUCTION_DB_URL }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          left=$(bash scripts/apply-migrations.sh | sed -n 's/^Pending (\([0-9]*\)):.*/\1/p')
+          [ "$left" = "0" ] || { echo "$left database file(s) are still pending, so release stays where it is."; exit 1; }
+          passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/test.yml/runs?head_sha=$GITHUB_SHA&event=push&status=success" --jq .total_count)
+          if [ "$passed" = "0" ]; then
+            echo "::warning::The database is up to date, but the tests on this commit have not passed yet. When they have, run this again: it applies nothing and moves release."
+            exit 0
+          fi
+          git fetch --unshallow origin || true
+          git fetch origin release || true
+          if git rev-parse --verify -q origin/release >/dev/null; then
+            git merge-base --is-ancestor origin/release "$GITHUB_SHA" || { echo "release has commits main doesn't; fix by hand"; exit 1; }
+          fi
+          git push origin "$GITHUB_SHA:refs/heads/release"
+          echo "release is now $GITHUB_SHA"

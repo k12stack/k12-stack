@@ -1,5 +1,6 @@
 // Business and Finance › Bank and tax files (0607, 0608): deposits, W-2s, TRS and 941, made from released pay. Each file goes to the
 // person who asked for it. Nothing is sent from here.
+import { todayIso } from '../today.js';
 import { main, esc, rpc, sel, bind, table, head, card, kpis, pill, day, when, toast, tabs, money, num, formDialog, openDialog } from '../ui.js';
 import { paged } from '../paged.js';
 import { makeFile, makeAgain, bankButtons, numbersDialog, filingDialog, filingFacts, step } from '../numbers.js';
@@ -47,7 +48,7 @@ const draw = {
       ready: (el, r) => el.querySelectorAll('[data-tp]').forEach(b => b.addEventListener('click', () => trsPerson(r.rows.find(x => x.person === b.dataset.tp), () => list_.reload()))) });
   },
   async 'W-2'() {
-    const ys = [0, 1].map(n => new Date().getFullYear() - n).filter(y => y >= 2026); year ||= ys[0];
+    const ys = [0, 1].map(n => +todayIso().slice(0, 4) - n).filter(y => y >= 2026); year ||= ys[0];
     const [v, ded, o] = [await rpc('w2_check', { p_year: +year }), await soft(sel('deduction_codes', 'code,name,side,w2_box', q => q.order('code')), []), last]; const s = v.sums;
     const BOX = [['', 'Not on the W-2'], ['D', '12 D, 401(k)'], ['E', '12 E, 403(b)'], ['F', '12 F, 408(k)(6)'], ['G', '12 G, 457(b)'], ['H', '12 H, 501(c)(18)'], ['W', '12 W, health savings'], ['AA', '12 AA, Roth 401(k)'], ['BB', '12 BB, Roth 403(b)'], ['DD', '12 DD, cost of health cover'], ['10', '10, dependent care']];
     box().innerHTML = tabs(ys.map(String), String(year), 'data-y') + kpis([{ label: 'People paid', value: num(s.people) }, { label: 'Box 1, wages', value: $(s.wages) }, { label: 'Box 2, federal tax', value: $(s.fit) }, { label: 'Box 5, Medicare wages', value: $(s.med_wages) }]) +
@@ -62,7 +63,7 @@ const draw = {
     const d = new Date(), q0 = Math.floor(d.getMonth() / 3), qs = [...Array(5)].map((_, i) => { const n = d.getFullYear() * 4 + q0 - i; return `${Math.floor(n / 4)} Q${n % 4 + 1}`; }); quarter ||= qs[1];
     const [y, q] = quarter.split(' Q').map(Number), v = await rpc('form_941', { p_year: y, p_quarter: q });
     box().innerHTML = tabs(qs, quarter, 'data-q') + (+v.waiting ? `<div class="notice">${num(v.waiting)} ${+v.waiting === 1 ? 'run' : 'runs'} in this quarter ${+v.waiting === 1 ? 'is' : 'are'} not released yet.</div>` : '') +
-      card(`Form 941, ${esc(quarter)}: due ${day(v.due)}`, table(v.lines, [{ h: 'Line', v: l => l[0] }, { h: '', v: l => l[1] }, { h: 'Wages or people', num: true, v: l => l[2] == null ? '' : l[0] === '1' ? num(l[2]) : $(l[2]) }, { h: 'Tax or pay', num: true, v: l => l[3] == null ? '' : $(l[3]) }], { search: false }) + `<p class="small muted pad">${esc(v.note)} Read from the ${esc(v.source)}.</p>`) +
+      card(`Form 941, ${esc(quarter)}: due ${day(v.due)}`, table(v.lines, [{ h: 'Line', v: l => l[0] }, { h: 'What it reports', v: l => l[1] }, { h: 'Wages or people', num: true, v: l => l[2] == null ? '' : l[0] === '1' ? num(l[2]) : $(l[2]) }, { h: 'Tax or pay', num: true, v: l => l[3] == null ? '' : $(l[3]) }], { search: false }) + `<p class="small muted pad">${esc(v.note)} Read from the ${esc(v.source)}.</p>`) +
       card('Tax owed for each pay day, for Schedule B', table(v.days, [{ h: 'Pay day', v: x => day(x.day) }, { h: 'Tax', num: true, v: x => $(x.amount) }], { search: false, empty: 'No released pay in this quarter.' }));
     bind('[data-q]', 'click', (e, b) => { quarter = b.dataset.q; draw['941'](); });
   },

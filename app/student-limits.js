@@ -1,9 +1,10 @@
 // The district's own counts and limits (0366, 0367), on Attendance and on Discipline. A person enters what the law or the
 // district's policy says and where it was read; someone else confirms it. Nothing here knows a number by itself.
+import { zone } from './today.js';
 import { esc, day, rpc, bind, toast, pill, table, card, openDialog, closeDialog, formDialog } from './ui.js';
 
 export const list = v => Array.isArray(v) ? v : [];
-export const today = () => new Date().toLocaleDateString('en-CA');
+export const today = () => new Date().toLocaleDateString('en-CA', { timeZone: zone.tz });
 export const days = n => `${n} ${Number(n) === 1 ? 'day' : 'days'}`;
 export const UNVERIFIED = 'UNVERIFIED — LEGAL REVIEW REQUIRED';
 /** Calls the server, says what it answered, and refreshes the screen. A refusal is shown and the form stays open. */

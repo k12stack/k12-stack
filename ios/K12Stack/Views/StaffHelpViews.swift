@@ -952,30 +952,41 @@ struct OtherSystemsSection: View {
             VStack(alignment: .leading, spacing: 8) {
                 SectionHeading("Other systems")
                 ForEach(links) { link in
-                    Link(destination: link.address) {
-                        HStack {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(verbatim: link.name)
-                                if !link.about.isEmpty {
-                                    Text(verbatim: link.about).font(.footnote).foregroundStyle(.secondary)
-                                }
-                            }
-                            .multilineTextAlignment(.leading)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            Image(systemName: "arrow.up.right.square")
-                                .foregroundStyle(.tertiary)
-                                .accessibilityHidden(true)
-                        }
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 12)
-                        .contentShape(Rectangle())
-                        .pane(radius: 18)
+                    if link.isSample {
+                        row(link)
+                            .accessibilityElement(children: .combine)
+                    } else {
+                        Link(destination: link.address) { row(link) }
+                            .buttonStyle(.plain)
+                            .accessibilityHint("Opens another site.")
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityHint("Opens another site.")
                 }
             }
         }
+    }
+
+    private func row(_ link: StaffHelp.SystemLink) -> some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: link.name)
+                if !link.about.isEmpty {
+                    Text(verbatim: link.about).font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if link.isSample {
+                Text("Sample").font(.footnote).foregroundStyle(.secondary)
+            } else {
+                Image(systemName: "arrow.up.right.square")
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .contentShape(Rectangle())
+        .pane(radius: 18)
     }
 }
 

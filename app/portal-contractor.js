@@ -1,7 +1,7 @@
 // The contractor's page of a district's portal, #/d/<district>/contractor (0462). A person the district invited signs in with
 // that email, accepts the district's terms, and works on their own contract: the same described screens staff have (0450),
 // from contractor_screen, which answers for that one contract. Every step is a contractor function that checks again.
-import { sb, esc, rpc, toast } from './ui.js';
+import { sb, esc, rpc, toast, problem } from './ui.js';
 import { drawScreen } from './shared-screen.js';
 
 const TABS = ['Contract', 'Pay applications', 'Questions', 'Submittals', 'Daily reports', 'Site items', 'Drawings', 'Subcontractors', 'Closeout'];
@@ -16,12 +16,12 @@ export async function contractorPortal(d, { shell, session, signInBox, wireSignI
   if (moved()) return;
   const door = why => { shell(d, `<section class="hero">${top}<p>Pay applications, questions, submittals and daily reports for your firm's contract.</p>${signInBox(why)}</section>`); wireSignIn(again); };
   if (!s || (visitor && d.slug !== 'demo')) return door('Sign in with the email address the district invited.');
-  const stop = words => moved() ? undefined : shell(d, `<section class="hero">${top}<div class="notice">${esc(words)}</div></section>`, visitor ? null : s);
+  const stop = words => moved() ? undefined : shell(d, `<section class="hero">${top}${typeof words === 'string' ? `<div class="notice">${esc(words)}</div>` : problem(words)}</section>`, visitor ? null : s);
   let h;
   try {
     h = await rpc('contractor_home', { p_district });
     if (!h.contractor && !visitor) { const l = await rpc('link_contractor_account', { p_district }); if (l.linked) h = await rpc('contractor_home', { p_district }); }
-  } catch (e) { return stop(e.message || 'Something went wrong.'); }
+  } catch (e) { return stop(e); }
   if (moved()) return;
   if (!h.contractor && visitor) return door('Sign in with the email address the district invited.');
   if (!h.contractor) return stop(`This sign-in did not open for ${s.user?.email || 'this account'}. It opens only for a person the district invited, until their last day. Ask the district's project manager.`);
@@ -32,7 +32,7 @@ export async function contractorPortal(d, { shell, session, signInBox, wireSignI
   }
   const q = query(), contracts = h.contracts || [], k = contracts.find(c => c.cc === q.get('c')) || contracts[0], tab = TABS.find(t => slug(t) === q.get('t')) || TABS[0], p_cc = k.cc;
   const href = o => { const p = new URLSearchParams(); if (contracts.length > 1) p.set('c', o.cc || p_cc); const t = o.screen || tab; if (t !== TABS[0]) p.set('t', slug(t)); if (o.ref) p.set('ref', o.ref); return `#/d/${d.slug}/contractor${[...p].length ? '?' + p : ''}`; };
-  let j; try { j = await rpc('contractor_screen', { p_district, p_cc, p_tab: tab, p_ref: q.get('ref') }); } catch (e) { return stop(e.message); }
+  let j; try { j = await rpc('contractor_screen', { p_district, p_cc, p_tab: tab, p_ref: q.get('ref') }); } catch (e) { return stop(e); }
   if (moved()) return;
   shell(d, `<section class="hero"><div class="eyebrow">${esc(k.firm)}</div><h1>${esc(k.project)}</h1><p>${esc(h.name)}${visitor ? '. You are looking at a made-up firm in your own copy of the demo.' : ''}</p>
       ${contracts.length > 1 ? `<label>Project <select id="ccc">${contracts.map(c => `<option value="${esc(c.cc)}" ${c.cc === p_cc ? 'selected' : ''}>${esc(c.project)}</option>`).join('')}</select></label>` : ''}</section>

@@ -3,7 +3,7 @@
 // chooses, so this works with no transcription provider. Captions that fall inside a closed session are left out on the server,
 // and the text of a closed session is never stored, searched or sent anywhere. For a closed meeting only a fingerprint of the
 // record and the place the original is kept are filed here, and every look at it is logged.
-import { main, esc, day, when, num, rpc, act, head, card, kpis, table, pill, bind, openDialog, formDialog, toast } from '../ui.js';
+import { main, esc, day, when, num, rpc, act, head, card, kpis, table, pill, bind, openDialog, formDialog, toast, noAccess } from '../ui.js';
 import { parseCaptions, clock, seconds, linkAt } from '../captions.js';
 import '../gov-style.js';
 
@@ -140,7 +140,7 @@ const pages = {
     if (p.get('r')) return recordingPage(p.get('r'), p.get('t') != null ? +p.get('t') : null);
     const q = (p.get('q') || '').trim(), f = p.get('f') || '';
     const o = await soft(rpc('governance_recordings'), null);
-    if (!o) { main().innerHTML = head('Recordings', 'Your role does not include Board Services.'); return; }
+    if (!o) { noAccess('Recordings', 'Your role does not include Board Services.'); return; }
     const s = q ? await soft(rpc('search_transcripts', { p_q: q }), null) : null;
     const applies = o.broadcast.applies;
     const mt = o.meetings || [], rc = o.recordings || [];
@@ -193,7 +193,7 @@ const pages = {
   // ---------------------------------------------------------------- closed sessions
   async 'Closed sessions'() {
     const o = await soft(rpc('governance_closed_records'), null);
-    if (!o) { main().innerHTML = head('Closed sessions', 'Your role does not include closed-session records.'); return; }
+    if (!o) { noAccess('Closed sessions', 'Your role does not include closed-session records.'); return; }
     const f = qp().get('f') || '';
     const all = o.sections || [], need = x => !x.attorney_only, filed = x => x.records.length > 0;
     const missing = all.filter(x => need(x) && !filed(x)), attorney = all.filter(x => x.attorney_only), withRec = all.filter(filed), pending = all.filter(x => x.records.some(r => r.action_pending));

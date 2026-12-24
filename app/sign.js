@@ -1,13 +1,14 @@
 // The signing page (#/sign/<link>) and the Verify page (#/verify/<district>). No account is needed for either.
 // Everything a signer may do is decided by the database from the link (public_signature_*, migration 0204); this page
 // only shows it. The PDF comes from the signatures function, which asks the database what the link may open.
-import { sb, esc, rpc, toast, openDialog, closeDialog, day } from './ui.js';
+import { zone } from './today.js';
+import { sb, esc, rpc, toast, openDialog, closeDialog, day, problem } from './ui.js';
 import { openPdf, renderPages, place, adopt, fieldLabel, sha256 } from './sigkit.js';
 import { providerButtons, wireProviders } from './signin.js';
 
 const cfg = window.K12_CONFIG || {};
 const fileUrl = token => `${cfg.supabaseUrl}/functions/v1/signatures?do=file&t=${encodeURIComponent(token)}`;
-const stamp = d => d ? new Date(d).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+const stamp = d => d ? new Date(d).toLocaleString('en-US', { timeZone: zone.tz, month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
 
 async function fetchPdf(token, v) {
   if (v.file?.sample) { const r = await fetch(`/app/samples/${v.file.sample}`); if (!r.ok) throw new Error('The demo paper could not be loaded.'); return r.arrayBuffer(); }
@@ -40,7 +41,7 @@ export async function signRoute(token, { logo, themeBtn }) {
     <p class="small muted acfoot">This page came from a signing request sent to you. It never asks for a password. If you didn't expect it, don't sign, and contact the district.</p></div>`;
   let v;
   try { const { data, error } = await sb.rpc('public_signature_open', { p_token: token }); if (error) throw error; v = data; }
-  catch (e) { app.innerHTML = shell(`<h1>This link doesn't work</h1><div class="notice">${esc(e.message)}</div>`); return; }
+  catch (e) { app.innerHTML = shell(`<h1>This link doesn't work</h1>${problem(e)}`); return; }
   const top = `<div class="eyebrow">${esc(v.district || 'Signature request')}</div><h1>${esc(v.title || 'Signature request')}</h1>`;
   if (!v.allowed) { app.innerHTML = shell(`${top}<div class="notice">${esc(v.reason)}</div>`); return; }
   const again = () => signRoute(token, { logo, themeBtn });
@@ -151,7 +152,7 @@ async function showDoc(token, v, editable) {
       p.layer.appendChild(el);
     }
     return pages;
-  } catch (e) { host.innerHTML = `<div class="notice">${esc(e.message)}</div>`; return null; }
+  } catch (e) { host.innerHTML = problem(e); return null; }
 }
 
 function bindDownload(token, v) {
@@ -188,7 +189,7 @@ export async function verifyRoute(slug, { logo, themeBtn }) {
     if (!file) return;
     out.innerHTML = '<p class="loading">Checking…</p>';
     const hash = await sha256(await file.arrayBuffer());
-    let r; try { r = await rpc('public_signature_verify', { p_district: slug, p_sha256: hash }); } catch (e) { out.innerHTML = `<div class="notice">${esc(e.message)}</div>`; return; }
+    let r; try { r = await rpc('public_signature_verify', { p_district: slug, p_sha256: hash }); } catch (e) { out.innerHTML = problem(e); return; }
     const fp = `<p class="small muted">Fingerprint <code>${esc(hash)}</code></p>`;
     if (r.found && r.match === 'sealed') out.innerHTML = `<div class="okbox"><b>Match.</b> This is the signed copy of “${esc(r.title)}” that ${esc(r.district)} sealed on ${esc(day(r.sealed_at))}.</div>
       <ul class="plain">${(r.signers || []).map(s => `<li>${esc(s.name)} signed ${esc(stamp(s.signed_at))}</li>`).join('')}</ul>

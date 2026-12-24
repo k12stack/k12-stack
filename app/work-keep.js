@@ -16,7 +16,7 @@ export const drop = (r, at = box()) => { try { at.removeItem(keyOf(r.uid, r.stud
 export const allKept = (uid = '', at = box()) => { try { return Object.keys(at).filter(k => k.startsWith(START + (uid ? uid + '.' : ''))).map(k => { try { return JSON.parse(at.getItem(k)); } catch { return null; } }).filter(Boolean); } catch { return []; } };
 
 /** True when the school was never reached, as opposed to the school saying no. */
-export const noSignal = e => (typeof navigator !== 'undefined' && navigator.onLine === false) || /failed to fetch|networkerror|load failed|fetch failed|network (request|connection)|err_internet/i.test(String(e?.message || e || ''));
+export const noSignal = e => (typeof navigator !== 'undefined' && navigator.onLine === false) || /failed to fetch|networkerror|load failed|fetch failed|network (request|connection)|err_internet|can't be reached/i.test(String(e?.message || e || ''));
 
 /** The arguments that send one kept piece. The mark makes it one turning in, however often it is sent. */
 export const sendArgs = (r, anyway = false) => ({ p_assignment: r.assignment, p_mark: r.mark, p_said_at: r.pressed, p_said_by: 'browser', p_body: r.body ?? '', p_files: (r.files || []).map(id => ({ id })), p_links: r.links || [], p_note: r.note ?? '', p_seen: r.seen || null, p_anyway: anyway });

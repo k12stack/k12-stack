@@ -1,5 +1,5 @@
 // Project Management Stack: the bond program from voter authorization to spend, project budgets by cost code, commitments and transfers.
-import { main, esc, stackOn, money, big, day, when, pct, sel, act, bind, pill, status, bar, table, kpis, head, card, tabs, records, peopleNames, formDialog, openDialog, toast } from '../ui.js';
+import { main, esc, stackOn, money, big, day, when, pct, sel, act, bind, pill, status, bar, table, kpis, head, card, tabs, records, peopleNames, formDialog, openDialog, toast, share } from '../ui.js';
 import { constructionPages, contracts, contractDialog, changeOrderTable, bindChangeOrderActions, newChangeOrder, payAppTable, bindPayAppActions, newPayApp, newContract } from './construction.js';
 
 const PHASES = ['Planning', 'Design', 'Procurement', 'Construction', 'Closeout', 'Complete'];
@@ -31,7 +31,7 @@ async function projectDetail(id) {
     tabs(DETAIL_TABS, detailTab) + ({
       Budget: () => card('Budget by cost code and funding source', table(lines, [{ h: 'Cost code', html: l => `<b>${esc(l.cost_code)}</b> ${esc(C[l.cost_code]?.name || '')}<div class="small muted">${esc(C[l.cost_code]?.category || '')}</div>` },
       { h: 'Fund', k: 'funding_source' }, { h: 'Budget', num: true, v: l => money(l.budget) }, { h: 'Committed', num: true, v: l => money(l.committed) },
-      { h: 'Spent', num: true, v: l => money(l.spent) }, { h: 'Uncommitted', num: true, html: l => `<b>${money(l.uncommitted)}</b>` }, { h: '', html: l => bar(l.committed, l.budget) }])) +
+      { h: 'Spent', num: true, v: l => money(l.spent) }, { h: 'Uncommitted', num: true, html: l => `<b>${money(l.uncommitted)}</b>` }, { h: 'Of budget', html: l => share(l.committed, l.budget) }])) +
     `<div class="cols">` + card('Commitments', table(commits, [{ h: 'Cost code', k: 'cost_code' }, { h: 'Contract or PO', v: c => c.contract ? R.$key(c.contract) : c.po }, { h: 'Note', k: 'note' }, { h: 'Amount', num: true, v: c => money(c.amount) }], { empty: 'No commitments yet.' })) +
     card('Budget history', table(changes, [{ h: 'When', v: c => day(c.created_at) }, { h: 'Kind', html: c => pill(c.kind, c.kind === 'Original' ? '' : 'warn') }, { h: 'Cost code', k: 'cost_code' },
       { h: 'Change', num: true, v: c => (c.delta > 0 ? '+' : '') + money(c.delta) }, { h: 'Reason', k: 'reason' }])) + `</div>` +
@@ -94,7 +94,7 @@ const pages = {
             { label: 'Budgeted to projects', value: big(T('budgeted')) }, { label: 'Committed', value: big(T('committed')), sub: `${pct(T('committed'), T('budgeted'))}% of budgets` },
             { label: 'Spent', value: big(T('spent')), sub: `${pct(T('spent'), T('budgeted'))}% of budgets`, tone: 'ok' }, { label: 'Projects', value: projects.length }]) +
       card('By proposition', table(prog, [{ h: 'Proposition', html: r => `<b>${esc(r.name)}</b>` }, { h: 'Authorized', num: true, v: r => big(r.authorized) }, { h: 'Sold', num: true, v: r => big(r.sold) },
-        { h: 'Budgeted', num: true, v: r => big(r.budgeted) }, { h: 'Committed', num: true, v: r => big(r.committed) }, { h: 'Spent', num: true, v: r => big(r.spent) }, { h: 'Spent of authorized', html: r => bar(r.spent, r.authorized, 101) }])) +
+        { h: 'Budgeted', num: true, v: r => big(r.budgeted) }, { h: 'Committed', num: true, v: r => big(r.committed) }, { h: 'Spent', num: true, v: r => big(r.spent) }, { h: 'Spent of authorized', html: r => share(r.spent, r.authorized, 101) }])) +
       card('Projects', projectTable(projects, lines));
     bind('[data-p]', 'click', (e, a) => { openProject = a.dataset.p; detailTab = 'Budget'; keepOpen = true; location.hash = '#/projects/projects'; });
   },
@@ -139,7 +139,7 @@ function projectTable(projects, lines) {
   const by = id => lines.filter(l => l.project === id);
   const s = (id, k) => by(id).reduce((a, l) => a + +l[k], 0);
   return table(projects, [{ h: 'Project', html: p => `<a href="#" data-p="${p.id}"><b>${esc(p.id)}</b> ${esc(p.name)}</a>` }, { h: 'Phase', html: p => status(p.phase) },
-    { h: 'Budget', num: true, v: p => big(s(p.id, 'budget')) }, { h: 'Committed', html: p => bar(s(p.id, 'committed'), s(p.id, 'budget'), 101) },
+    { h: 'Budget', num: true, v: p => big(s(p.id, 'budget')) }, { h: 'Committed', html: p => share(s(p.id, 'committed'), s(p.id, 'budget'), 101) },
     { h: 'Spent', num: true, v: p => big(s(p.id, 'spent')) }, { h: 'Substantial completion', v: p => day(p.substantial_completion) }]);
 }
 export default pages;

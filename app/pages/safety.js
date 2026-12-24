@@ -7,7 +7,7 @@ import * as S from '../safety-screens.js';
 import * as R from '../safety-records.js';
 import * as X from '../safety-response.js';
 import * as V from '../safety-evidence.js';
-import { todayIso } from '../today.js';
+import { todayIso, districtIso } from '../today.js';
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
 const blank = v => v === '' || v == null ? null : v;
@@ -597,7 +597,7 @@ const pages = {
               { name: 'kind', label: 'What kind', type: 'select', options: x.kinds || [], blank: 'Choose', required: true },
               { name: 'what', label: 'What happened, in a line', type: 'textarea', required: true, full: true, help: 'Never a student\'s name. 300 characters at most.' },
               { name: 'event', label: 'At an event', type: 'select', options: (ev?.events || []).map(e => ({ value: e.id, label: `${e.title}, ${day(e.event_on)}` })), blank: 'Not at an event' }], 'Log it', f =>
-              act('ss_log_incident', { p_campus: f.campus, p_occurred_at: new Date(f.at).toISOString(), p_kind: f.kind, p_what: f.what, p_event_plan: blank(f.event) },
+              act('ss_log_incident', { p_campus: f.campus, p_occurred_at: districtIso(f.at), p_kind: f.kind, p_what: f.what, p_event_plan: blank(f.event) },
                 r => (r.required || []).length ? `Logged. Required: ${r.required.join(', ')}.` : 'Logged.'),
               'This records what happened. It sends no alert and no message.'); });
           bind('[data-addnotice]', 'click', (e, el) => formDialog('Add a report or notice', [
@@ -615,7 +615,7 @@ const pages = {
             formDialog(`Record: ${n.kind}`, [
               { name: 'at', label: 'When', type: 'datetime-local', required: true },
               { name: 'how', label: 'How', required: true, full: true, help: 'Such as "Called the police non-emergency line" or "District messaging system".' }], 'Record it', f =>
-              act('ss_mark_notice_done', { p_id: n.id, p_done_at: new Date(f.at).toISOString(), p_how: f.how }, 'Recorded')); });
+              act('ss_mark_notice_done', { p_id: n.id, p_done_at: districtIso(f.at), p_how: f.how }, 'Recorded')); });
           bind('[data-afteraction]', 'click', (e, el) => formDialog('After-action review', [
             { name: 'after_action_on', label: 'Held on', type: 'date', value: today(x), required: true },
             { name: 'after_action_kept_at', label: 'Where the review is kept', required: true, full: true }], 'Save', f =>

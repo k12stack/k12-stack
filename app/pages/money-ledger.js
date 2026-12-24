@@ -11,7 +11,7 @@ const STMT = { fund: null, tab: 'Balance sheet', from: null, to: null };   // wh
 
 const pages = {
   async 'General ledger'() {
-    const last = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1), lastIso = `${last.getFullYear()}-${String(last.getMonth() + 1).padStart(2, '0')}-01`;
+    const [ty, tm] = todayIso().split('-').map(Number), last = new Date(ty, tm - 2, 1), lastIso = `${last.getFullYear()}-${String(last.getMonth() + 1).padStart(2, '0')}-01`;
     const [periods, chk, P, blockers, closeRule] = await Promise.all([
       soft(sel('fiscal_periods', '*', q => q.order('month_start', { ascending: false })), null), soft(rpc('period_checklist', { p_month: lastIso }), null), peopleNames(),
       soft(rpc('period_blockers', { p_month: lastIso }), []), soft(sel('settings', 'key,value,basis,label', q => q.eq('key', 'month_close_blockers')), [])]);
@@ -122,7 +122,7 @@ const pages = {
 
     // BF-08: entries that repeat every month. The system drafts them; someone else posts them, like any other entry.
     const tpls = await soft(sel('journal_templates', '*', q => q.order('name')), []);
-    const thisMonth = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-01`;
+    const thisMonth = `${todayIso().slice(0, 7)}-01`;
     main().insertAdjacentHTML('beforeend', card('Recurring entries',
       `<p class="muted small pad">Entries that are the same every month. Drafting writes this month's as drafts; nothing is posted until someone other than the drafter posts each one. The month-end checklist counts any that have not been posted.</p>` +
       table(tpls, [
@@ -415,7 +415,7 @@ const pages = {
           { what: 'Difference', amount: diff, note: diff === 0 ? 'nothing left to explain' : 'this is what has to be explained' }],
         [{ h: '', html: r => r.what === 'Difference' ? `<b>${esc(r.what)}</b>` : esc(r.what) },
          { h: 'Amount', num: true, html: r => r.what === 'Difference' ? `<b>${money(r.amount, true)}</b>` : money(r.amount, true) },
-         { h: '', v: r => r.note }], { search: false }) +
+         { h: 'Note', v: r => r.note }], { search: false }) +
         (diff !== 0 && unmatched.length && Math.round(unmatched.reduce((t, l) => t + Number(l.amount), 0) * 100) === Math.round(diff * 100)
           ? `<p class="pad small">${pill('Worth noticing', 'warn')}
             The difference is ${money(diff, true)} and ${unmatched.length === 1 ? 'there is exactly one line nobody has accounted for' : `the ${unmatched.length} lines nobody has accounted for add up to exactly that`}. That is usually the same thing.</p>` : '')) +
@@ -502,7 +502,7 @@ const pages = {
     const amount = (r, from) => r.account_key
       ? `<button class="linkbtn" data-lines="${esc(r.account_key)}" data-from="${from}" data-name="${esc(r.account_name || '')}">${money(r.amount, true)}</button>` : `<b>${money(r.amount, true)}</b>`;
     const lines = (rows, from) => table(rows, [
-        { h: '', v: r => NAMES[r.section] || r.section },
+        { h: 'Section', v: r => NAMES[r.section] || r.section },
         { h: 'Account', html: r => r.account_key ? `<b>${esc(r.account_key)}</b> <span class="muted">${esc(r.account_name || '')}</span>` : esc(r.account_name || '') },
         { h: 'Amount', num: true, html: r => amount(r, from) }], { search: false, limit: 500, empty: 'Nothing posted in this fund for these dates.' });
     const assets = sum(bs, 'asset'), other = sum(bs, 'liability', 'clearing', 'fund_balance');
@@ -595,7 +595,7 @@ const pages = {
        ${c.closed && rec0 ? `<p class="small pad">Closed ${when(rec0.closed_at)} by ${esc(P[rec0.closed_by] || 'someone')}${rec0.note ? `: ${esc(rec0.note)}` : ''}. ${money(rec0.to_fund_balance, true)} went to fund balance in ${(rec0.entries || []).map(e => esc(e)).join(', ')}.</p>` : ''}
        ${!c.closed && stops.length ? `<ul class="small pad">${stops.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
        <p class="muted small pad">${esc(SOURCES.fasrgClosing.text)} <span class="muted">(${esc(SOURCES.fasrgClosing.cite)}, read ${day(SOURCES.fasrgClosing.verified)})</span></p></div>` +
-      (c.closed ? '' : card('Before the close', `<table><thead><tr><th scope="col">Before the close</th><th scope="col">Where it stands</th><td></td></tr></thead><tbody>
+      (c.closed ? '' : card('Before the close', `<div class="tablewrap"><table><thead><tr><th scope="col">Before the close</th><th scope="col">Where it stands</th><th scope="col"><span class="tsr">Actions</span></th></tr></thead><tbody>
           <tr><td><b>Audit adjustments</b><br><span class="muted small">Entries dated ${day(c.ends)}, allowed into the closed last month while the adjusting period is open.</span></td>
               <td>${c.adjusting_open ? pill('Adjusting period open', 'ok') : pill('Not open')}</td>
               <td class="num">${c.adjusting_open ? `<button class="ghost sm" id="yeadj">New adjusting entry</button>` : `<button class="ghost sm" id="yeopenadj">Open the adjusting period</button>`}</td></tr>
@@ -605,7 +605,7 @@ const pages = {
           <tr><td><b>Purchase orders still open</b><br><span class="muted small">${lapse ? 'This district lets open encumbrances lapse at year end.' : 'This district carries open encumbrances into the new year.'}</span></td>
               <td>${rollN ? `${rollN} ${rollN === 1 ? 'order' : 'orders'}, ${money(roll.total, true)}` : pill('None', 'ok')}</td>
               <td class="num">${rollN ? `<button class="ghost sm" id="yeroll">Review and ${lapse ? 'release' : 'carry forward'}</button>` : ''}</td></tr>
-        </tbody></table>`) +
+        </tbody></table></div>`) +
       card(`What closing fiscal year ${YE.fy} would post`,
         entries.length ? entries.map(e => `<h3 class="pad" style="margin-top:16px;font-size:15px">Fund ${esc(e.fund)}: ${money(Math.abs(e.to_fund_balance), true)} ${Number(e.to_fund_balance) >= 0 ? 'to' : 'out of'} fund balance</h3>` +
           table(e.lines, [
@@ -642,7 +642,7 @@ const pages = {
                r => `${r.id} saved as a draft, dated ${day(c.ends)}. Someone else posts it on the Journal screen.`),
       'Whoever writes an adjusting entry cannot post it, and whoever prepared one cannot close the year.'));
     bind('#yeaccrue', 'click', () => decide(`Accrue goods received and not invoiced, fiscal year ${YE.fy}`, {
-      facts: [['Orders', String(accN)], ['Total', money(acc.total, true)], ...acc.orders.slice(0, 6).map(o => [o.po, `${money(o.amount, true)} · ${o.vendor || ''} · received ${day(o.received)}`])],
+      facts: [['Orders', String(accN)], ['Total', money(acc.total, true)], ...acc.orders.slice(0, 6).map(o => [o.po, `${money(o.amount, true)} · ${o.vendor ? o.vendor + ' · ' : ''}received ${day(o.received)}`])],
       rec: c.adjusting_open ? { verdict: 'Accrue them', tone: 'ok', summary: `Each is posted as fiscal year ${YE.fy} spending and as accrued expenditures, and taken back out on the first open day of the new year.`,
               reasons: [{ ok: true, text: 'Each order was received on or before the last day of the year.' }, { ok: true, text: 'No invoice for it reached the journal by then.' }] }
         : { verdict: 'Not yet', tone: 'bad', summary: 'Open the adjusting period first. The accrual is dated the last day of the year, in a month that is closed.', reasons: [{ ok: false, text: 'The adjusting period is not open.' }] },
@@ -651,7 +651,7 @@ const pages = {
         run: () => act('accrue_received_not_invoiced', { p_fiscal_year: YE.fy, p_dry_run: false }, r => `${r.accrued} accrued, ${money(r.total, true)}. Reverses ${day(r.reverses_on)}.`) }] : [] }));
     bind('#yeroll', 'click', () => decide(`Purchase orders still open at the end of fiscal year ${YE.fy}`, {
       facts: [['Orders', String(rollN)], ['Open encumbrance', money(roll.total, true)], ['District rule', lapse ? 'Let them lapse' : 'Carry them into the new year'],
-              ...roll.orders.slice(0, 6).map(o => [o.po, `${money(o.amount, true)} · ${o.vendor || ''} · ${o.status}`])],
+              ...roll.orders.slice(0, 6).map(o => [o.po, `${money(o.amount, true)} · ${o.vendor ? o.vendor + ' · ' : ''}${o.status}`])],
       rec: c.ended ? { verdict: lapse ? 'Release them' : 'Carry them forward', tone: 'ok',
               summary: lapse ? `The encumbrances are released from fiscal year ${YE.fy}. Each order stays open and unfunded until purchasing cancels it or it is funded again.`
                              : `Each encumbrance is closed in fiscal year ${YE.fy} and recorded again in ${YE.fy + 1}, against that year's budget.`,

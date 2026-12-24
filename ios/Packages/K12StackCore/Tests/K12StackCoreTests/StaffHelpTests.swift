@@ -124,6 +124,8 @@ final class StaffHelpTests: XCTestCase {
         XCTAssertNil(StaffHelp.webAddress(nil))
         let links = StaffHelp.SystemLink.list(json(#"[{"id": "1", "name": "Library", "address": "https://library.example/", "about": "Books"}, {"id": "2", "name": "Bad", "address": "http://x.example"}]"#))
         XCTAssertEqual(links.map(\.name), ["Library"])
+        XCTAssertEqual(links.first?.isSample, true, "a made-up address is labeled, and never opened")
+        XCTAssertEqual(StaffHelp.SystemLink.list(json(#"[{"id": "3", "name": "Library", "address": "https://example.edu/"}]"#)).first?.isSample, false)
         XCTAssertTrue(StaffHelp.SystemLink.list(json(#"{"allowed": false}"#)).isEmpty)
     }
 

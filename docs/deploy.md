@@ -137,6 +137,11 @@ Emptying just the district does **not** work, and the script says why: the distr
 ## Applying new migrations to production
 Run **Actions > Apply migrations** on GitHub. With "apply" off it only lists what is pending. With it on, it runs the SQL tests, then applies each pending file in `supabase/migrations` in order, one transaction each, and records it in the migration history. It stops at the first error. It reads the database connection string from the repository secret `PRODUCTION_DB_URL` (Supabase > Project Settings > Database > Connection string, session pooler). Only the owner sets that secret; it is never printed. The same script runs by hand: `DATABASE_URL=... scripts/apply-migrations.sh [--apply]`.
 
+### The database goes first, the screens second (2026-12-24)
+Production is meant to serve the `release` branch, which moves by itself when every test passes on `main`. When a merge brings database files, `release` now waits: **Apply migrations** moves it after the last file is in. A merge without database files goes out as before. If the database is done before the tests are, run Apply migrations once more; it applies nothing and moves `release`.
+
+This works only while Vercel's production branch for the demo's project is `release` (Vercel > the project > Settings > Environments > Production > Branch Tracking). On Dec 24 it was still `main`, so the screens went out at 13:14 and their 25 database files at 13:24 to 13:27, and the demo refused requests for 75 seconds while the server reread its catalog.
+
 ## Domain and DNS (checked 2026-12-01, work order task 17)
 Registrar GoDaddy, nameservers `ns43`/`ns44.domaincontrol.com` (DNS is managed at GoDaddy, not Vercel).
 

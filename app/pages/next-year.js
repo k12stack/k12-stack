@@ -1,7 +1,7 @@
 // Student Records Stack: Next year and Compare (0404, 0407; work order docs/work-orders/2026-12-23-student-record.md).
 // Next year moves every student at once: a plan, a rehearsal that saves nothing, a second person, then the start.
 // Compare reads the old system's file here in the browser and sends it 1,000 students at a time; no file is kept.
-import { main, esc, day, when, rpc, bind, toast, pill, table, kpis, head, card, formDialog, closeDialog } from '../ui.js';
+import { main, esc, day, when, rpc, bind, toast, pill, table, kpis, head, card, formDialog, closeDialog, problem } from '../ui.js';
 import { list, load, pick, send } from './sis.js';
 
 export const ACTIONS = { next: 'Next grade', same_grade: 'Same grade again', finished: 'Finished here', leaving: 'Leaving the district' };
@@ -97,7 +97,7 @@ export async function comparePage() {
       '<p class="small muted">Names, birth date, grade, campus, status and credits are compared. Accents, spaces and capitals don\'t count as a difference.</p>');
   bind('#cmpfile', 'change', async e => {
     const f = e.target.files[0], box = document.getElementById('cmpmap'), out = document.getElementById('cmpout'); if (!f) return; out.innerHTML = '';
-    let rows; try { rows = await (await import('../app.js')).readSheet(f); } catch (err) { box.innerHTML = `<div class="notice">${esc(err.message)}</div>`; return; }
+    let rows; try { rows = await (await import('../import-page.js')).readSheet(f); } catch (err) { box.innerHTML = problem(err); return; }
     if (!rows.length) { box.innerHTML = '<div class="notice">That file has no rows.</div>'; return; }
     const heads = Object.keys(rows[0]), map = matchColumns(heads);
     box.innerHTML = `<p>${s(rows.length, 'row')} read. Check which column is which.</p><form class="grid2" id="cmpgo">${COLUMNS.map(([k, label]) => `<label>${label}<select name="${k}"><option value="">Not in this file</option>${heads.map(h => `<option ${h === map[k] ? 'selected' : ''}>${esc(h)}</option>`).join('')}</select></label>`).join('')}
@@ -117,6 +117,6 @@ export async function comparePage() {
         out.innerHTML = `<p><b>${sum.same === all.length && !end.not_there ? 'Everything matches.' : `${s(sum.same, 'student matches', 'students match')}. ${s(sum.different, 'differs', 'differ')}, ${sum.not_here} not here, ${end.not_there} not in the file.`}</b></p>` +
           (lines.length ? table(lines, [{ h: 'Student', html: l => l.student ? `<a href="#/student_records/students/${esc(l.student)}">${esc(l.name)}</a><div class="small muted">${esc(l.number)}</div>` : esc(l.number) }, { h: 'What', v: l => l.what },
             { h: 'Old system', v: l => l.there || '' }, { h: 'Here', v: l => l.here || (l.what === 'Birth date' ? 'Different' : '') }], { empty: '' }) : '');
-      } catch (err) { out.innerHTML = `<div class="notice">${esc(err.message)}</div>`; } finally { go.disabled = false; } });
+      } catch (err) { out.innerHTML = problem(err); } finally { go.disabled = false; } });
   });
 }

@@ -2,14 +2,14 @@
 // Everything here is assembled from the district's records by fixed rules. No model writes it, nothing predicts, and
 // nothing scores or profiles a trustee. Each risk shows the rule that raised it and the records behind it.
 import '../gov-style.js';
-import { main, esc, day, when, money, num, rpc, act, head, card, kpis, table, pill, bind, formDialog } from '../ui.js';
+import { main, esc, day, when, money, num, rpc, act, head, card, kpis, table, pill, bind, formDialog, noAccess } from '../ui.js';
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
 const SAMPLE = pill('Sample data', 'warn');
 const qp = () => new URLSearchParams(location.hash.split('?')[1] || '');
 const go = link => `#/governance/${link}`;
 const plural = (n, one, many) => `${num(n)} ${n === 1 ? one : many}`;
-const noRole = title => { main().innerHTML = head(title, 'Your role does not include Board Services.'); };
+const noRole = title => { noAccess(title, 'Your role does not include Board Services.'); };
 const inDays = n => n == null ? '' : n < 0 ? `${-n} day${n === -1 ? '' : 's'} ago` : n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`;
 const KINDS = ['Superintendent priority', 'Board priority', 'District initiative', 'Strategic plan commitment', 'Major project', 'Upcoming decision'];
 const sev = s => pill(s, s === 'High' ? 'bad' : 'warn');
