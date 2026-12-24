@@ -118,6 +118,7 @@ export async function portalRoute(helpers) {
   if (portal === 'records') return (await import('./portal-records.js')).recordsPortal({ d, shell });
   if (portal === 'trustee') return trustee(d, action === 'packet' ? token : null);
   if (portal === 'contractor') return (await import('./portal-contractor.js')).contractorPortal(d, { shell, session, signInBox, wireSignIn });
+  if (portal === 'vendor') return (await import('./portal-vendor.js')).vendorPortal(d, { shell, session, signInBox, wireSignIn });
   if (portal === 'bids') return (await import('./portal-bids.js')).bidsPortal(d, { shell, session, signInBox, wireSignIn });
   return directory(d);
 }

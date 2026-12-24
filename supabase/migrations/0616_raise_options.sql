@@ -192,7 +192,8 @@ end $$;
 select _register_provider('screen', 'people.raise_options', 'people', 'people_raise_options_screen(jsonb)', 'hr/Raise options');
 insert into app_menu_screens (stack, screen, needs) values
   ('hr', 'Raise options', array[]::text[]);
-select _register_app_screen('hr', 'Raise options', 'Human Resources', 'Raise options', 'arrow.up.right.circle', '_app_menu_may(text,text)', 44);
+select _register_app_screen('hr', 'Raise options', 'Human Resources', 'Raise options', 'arrow.up.right.circle', '_app_menu_may(text,text)', 45);
+update app_screens set sort = 46 where stack = 'hr' and screen = 'Service records';
 
 -- ---------------------------------------------------------------- what Finance does with it
 create function finance_on_raise_option(p_event bigint) returns void language plpgsql security definer set search_path = public as $$

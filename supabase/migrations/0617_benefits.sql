@@ -620,7 +620,7 @@ begin
 end $$;
 select pg_temp.swap('_campus_app_may(text,text)', $x$'My job',$x$, $x$'My job', 'My benefits',$x$);
 select _register_app_screen('campus', 'My benefits', 'Employee', 'My benefits', 'heart.text.square', '_campus_app_may(text,text)', 23);
-select _register_app_screen('hr', 'Benefits', 'Human Resources', 'Benefits', 'heart.text.square', '_app_menu_may(text,text)', 46);
+select _register_app_screen('hr', 'Benefits', 'Human Resources', 'Benefits', 'heart.text.square', '_app_menu_may(text,text)', 47);
 select _register_app_screen('business_office', 'Benefit deductions', 'Payroll', 'Benefit deductions', 'heart.text.square', '_app_menu_may(text,text)', 40);
 insert into app_stack_imports (stack, kind) values
   ('hr', 'benefit_family'),

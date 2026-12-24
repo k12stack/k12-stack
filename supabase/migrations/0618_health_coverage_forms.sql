@@ -187,7 +187,7 @@ end $$;
 select _register_provider('screen', 'people.health_forms', 'people', 'people_health_forms_screen(jsonb)', 'hr/Health coverage forms');
 insert into app_menu_screens (stack, screen, needs) values
   ('hr', 'Health coverage forms', array[]::text[]);
-select _register_app_screen('hr', 'Health coverage forms', 'Human Resources', 'Health coverage forms', 'doc.text.magnifyingglass', '_app_menu_may(text,text)', 47);
+select _register_app_screen('hr', 'Health coverage forms', 'Human Resources', 'Health coverage forms', 'doc.text.magnifyingglass', '_app_menu_may(text,text)', 48);
 
 create or replace function pg_temp.swap(p_fn regprocedure, p_from text, p_to text, p_times int default 1) returns void language plpgsql as $$
 declare def text := replace(pg_get_functiondef(p_fn), E'\r', ''); n int;
