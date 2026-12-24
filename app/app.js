@@ -1,7 +1,7 @@
 // K12 Stack demo app. No build step: plain ES modules.
 // Opens on the demo's people: choose a role and work as that person (app/front.js). The server decides everything.
 import { sb, $, main, esc, rpc, sel, toast, onRerender, closeDialog, head, loading, district,
-  begin, latest, drawn, always, missed, problem, onAgain, SKELETON } from './ui.js';
+  begin, latest, waiting, drawn, always, missed, problem, onAgain, SKELETON } from './ui.js';
 import { titleFor, nameTab } from './titles.js';
 import { fiscal, zone } from './today.js';
 import { bellButton, wireBell } from './notifications.js';
@@ -81,24 +81,28 @@ const account = me => me?.signed_in
   : `<a href="#/start" class="signin">${signupOpen() ? 'Sign in · Start your district' : 'Sign in'}</a>`;
 function bindAccount() { $('#signout')?.addEventListener('click', signOut); }
 
-// A change of person is one at a time and always finishes, so two quick choices end on the second one, not on whichever
-// the server answered last
+// A change of person is one at a time and always finishes, so two quick choices end on the second one
 let changing = Promise.resolve();
 const becoming = ask => { const next = changing.then(() => always(ask)); changing = next.catch(() => {}); return next; };
 
-// Every change of address comes through here. It takes the next number (ui.js, begin): the tab and the page say so at once,
-// and an older change that is still waiting for an answer stops there and never draws over this one.
+// Every change of address comes through here and takes the next number (ui.js, begin): the tab and the page say so at once,
+// and an older change still waiting for an answer never draws over this one.
 async function boot() {
   closeDialog();
   const first = door; door = false;
   const my = begin();
   nameTab(titleFor(location.hash));
   if (!sb) { $('#app').innerHTML = `<div class="launch-wrap"><div class="notice dark">Not connected. Set <code>SUPABASE_URL</code> and <code>SUPABASE_PUBLISHABLE_KEY</code> in Vercel, then redeploy.</div></div>`; return; }
-  onTheWay();
+  onTheWay(my);
   try { await openAddress(my, first); } catch (e) { if (latest(my)) notNow(e); } finally { drawn(my); }
 }
 // What shows while the next screen is on its way: the menu already on the new screen, and an empty page under it
-function onTheWay() {
+const front = () => document.querySelector('#app .launch-wrap :is(.rolegrid, .stackgrid)');
+const frame = (more = '') => {
+  document.body.className = 'work opening'; state.at = null;
+  $('#app').innerHTML = `<div class="workarea"><div class="topbar"><a class="logo" href="#/">${logo()}</a>${more}</div><main id="main" tabindex="-1"></main></div>`;
+};
+function onTheWay(my) {
   if (scrollY) scrollTo({ top: 0, behavior: 'instant' });
   const want = route(), side = $('#nav'), at = location.hash, was = state.path, page = at.split('?')[0]; state.path = page;
   // A district's own pages keep their header. Another child or another tab is marked at once, and the last one's page goes
@@ -112,17 +116,15 @@ function onTheWay() {
     side.querySelectorAll('a').forEach(a => { const on = a.getAttribute('href') === `#/${want.stack}/${want.view}` || !want.view && a === side.querySelector('a');
       a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
     loading(want.stack);
-  } else if (side || !document.querySelector('#app .launch-wrap .rolegrid, #app .launch-wrap .stackgrid')) {
-    document.body.className = 'work opening'; state.at = null;
-    $('#app').innerHTML = `<div class="workarea"><div class="topbar"><a class="logo" href="#/">${logo()}</a></div><main id="main" tabindex="-1"></main></div>`; loading(want.stack);
+  } else {
+    const wait = () => { frame(); loading(want.stack); };
+    // A front page stays half a second for a quick answer, and longer when what was pressed says it is opening
+    side || !front() ? wait() : setTimeout(() => waiting(my) && front() && !$('#app [aria-busy]') && wait(), 500);
   }
 }
 // No answer just now. The person stays who they are and where they are: nothing is signed out and no role is picked again.
 function notNow(e) {
-  if (!main() || !document.querySelector('#nav')) {
-    document.body.className = 'work opening'; state.at = null;
-    $('#app').innerHTML = `<div class="workarea"><div class="topbar"><a class="logo" href="#/">${logo()}</a>${themeBtn}</div><main id="main" tabindex="-1"></main></div>`;
-  }
+  if (!main() || !document.querySelector('#nav')) frame(themeBtn);
   const who = state.me?.person?.name || state.me?.role_label;
   main().innerHTML = head(titleFor(location.hash).split(' · ')[0]) + problem(e) + (e.kind !== 'busy' ? '' : `<p class="muted">${who ? `You are still ${esc(who)}, and your changes are kept.` : 'Your place in the demo is kept.'}</p>`);
 }
