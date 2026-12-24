@@ -31,7 +31,7 @@ set role authenticated;
 select t_ok(:'ended' = '1' and pg_temp.sees('pull:' || :'p')::text ~ 'Reading club' and pg_temp.sees('pull:' || :'p')::text ~ 'Newcomer', 'It has a new class, someone who leaves and someone nobody knows');
 select t_ok(t_allowed(decide_class_lists(:'p', true, :'m')), 'and it can be accepted');
 select set_config('request.jwt.claim.sub', 'ee000000-0000-0000-0000-00000000f003', false);
-select t_ok(core_app_screen('Student system') ->> 'note' = 'Not connected in this demo.' and save_student_system(true, 'Sample', '1.1', 'https://sis.example', 'https://sis.example/t', true) ->> 'reason' = 'Not connected in this demo.'
+select t_ok(core_app_screen('Connections') ->> 'note' = 'Not connected in this demo.' and save_student_system(true, 'Sample', '1.1', 'https://sis.example', 'https://sis.example/t', true) ->> 'reason' = 'Not connected in this demo.'
   and save_student_sign_in(true, true) ->> 'reason' = 'Not connected in this demo.' and not t_allowed(student_system_may_key()), 'The System Architect can look, and turn nothing on');
 reset role;
 select t_ok(pg_get_functiondef('_settings_start_unanswered()'::regprocedure) ~ $$'lms_send_each_score', 'false'$$, 'A new district starts with it all off');

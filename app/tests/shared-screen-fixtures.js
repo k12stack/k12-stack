@@ -5307,6 +5307,82 @@ export const SCREENS = {
    }
   ]
  },
+ "learning/Class lists and grades": {
+  "ref": "period:721dbe9b-edf4-4e43-99b5-c34d5099b747",
+  "note": "Not connected in this demo. The preview and the file work on made-up data.",
+  "pick": {
+   "ref": "period:721dbe9b-edf4-4e43-99b5-c34d5099b747",
+   "label": "Grading period",
+   "options": [
+    {
+     "label": "Six weeks 4",
+     "value": "period:721dbe9b-edf4-4e43-99b5-c34d5099b747"
+    },
+    {
+     "label": "Six weeks 3",
+     "value": "period:3025c33d-a874-4a66-9fa7-4fa8ff97678c"
+    },
+    {
+     "label": "Six weeks 2",
+     "value": "period:271e735d-c6ac-41f8-98cc-219c6796adcd"
+    },
+    {
+     "label": "Six weeks 1",
+     "value": "period:7269ee54-9f84-4022-a729-d9f237a0a2bf"
+    }
+   ]
+  },
+  "empty": "No grading period has started yet.",
+  "intro": "Class lists from the student system, and grades back to it.",
+  "stack": "learning",
+  "tiles": [],
+  "screen": "Class lists and grades",
+  "actions": [],
+  "allowed": true,
+  "private": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "0938c07b-bcfa-4398-ba9b-ad86f88cf2f3",
+      "open": {
+       "ref": "0938c07b-bcfa-4398-ba9b-ad86f88cf2f3:721dbe9b-edf4-4e43-99b5-c34d5099b747",
+       "screen": "Class lists and grades"
+      },
+      "title": "Math, Grade 3 (period 1)",
+      "detail": "10 of 12 have an average.",
+      "status": "Not sent"
+     },
+     {
+      "id": "19b9eaa3-70cb-4422-b69e-d3f8ec23652b",
+      "open": {
+       "ref": "19b9eaa3-70cb-4422-b69e-d3f8ec23652b:721dbe9b-edf4-4e43-99b5-c34d5099b747",
+       "screen": "Class lists and grades"
+      },
+      "title": "Reading, Grade 3 (period 2)",
+      "detail": "9 of 12 have an average.",
+      "status": "Not sent"
+     }
+    ],
+    "empty": "None of your classes has this period.",
+    "title": "Your classes",
+    "footer": "Open a class to see every average before it goes.",
+    "actions": [
+     {
+      "id": "all",
+      "args": {
+       "p_period": "721dbe9b-edf4-4e43-99b5-c34d5099b747"
+      },
+      "call": "send_grades",
+      "done": "{said}",
+      "label": "Make the file for all my classes",
+      "fields": [],
+      "confirm": "Make the files with every average of all your classes?"
+     }
+    ]
+   }
+  ]
+ },
  "learning/Class notices": {
   "ref": null,
   "note": null,
@@ -23675,6 +23751,216 @@ export const SCREENS = {
     ],
     "empty": "None yet.",
     "title": "Areas on this map"
+   }
+  ]
+ },
+ "learning/Class lists and grades#": {
+  "ref": "0938c07b-bcfa-4398-ba9b-ad86f88cf2f3:3025c33d-a874-4a66-9fa7-4fa8ff97678c",
+  "back": {
+   "label": "Class lists and grades",
+   "screen": "Class lists and grades"
+  },
+  "note": "Not connected in this demo. The file still works, on made-up grades.",
+  "pick": {
+   "ref": "0938c07b-bcfa-4398-ba9b-ad86f88cf2f3:3025c33d-a874-4a66-9fa7-4fa8ff97678c",
+   "label": "Grading period",
+   "options": [
+    {
+     "label": "Six weeks 1",
+     "value": "0938c07b-bcfa-4398-ba9b-ad86f88cf2f3:7269ee54-9f84-4022-a729-d9f237a0a2bf"
+    },
+    {
+     "label": "Six weeks 2",
+     "value": "0938c07b-bcfa-4398-ba9b-ad86f88cf2f3:271e735d-c6ac-41f8-98cc-219c6796adcd"
+    },
+    {
+     "label": "Six weeks 3",
+     "value": "0938c07b-bcfa-4398-ba9b-ad86f88cf2f3:3025c33d-a874-4a66-9fa7-4fa8ff97678c"
+    },
+    {
+     "label": "Six weeks 4",
+     "value": "0938c07b-bcfa-4398-ba9b-ad86f88cf2f3:721dbe9b-edf4-4e43-99b5-c34d5099b747"
+    }
+   ]
+  },
+  "intro": "November 4 to December 15.",
+  "stack": "learning",
+  "tiles": [
+   {
+    "label": "Not sent",
+    "value": "1"
+   },
+   {
+    "tone": "warn",
+    "label": "Changed since",
+    "value": "1"
+   },
+   {
+    "tone": "ok",
+    "label": "In the file",
+    "value": "10"
+   }
+  ],
+  "title": "Math, Grade 3 (period 1), Six weeks 3",
+  "screen": "Class lists and grades",
+  "actions": [
+   {
+    "id": "send",
+    "args": {
+     "p_mark": "1b308634443499241414638c06fad7f5",
+     "p_class": "0938c07b-bcfa-4398-ba9b-ad86f88cf2f3",
+     "p_period": "3025c33d-a874-4a66-9fa7-4fa8ff97678c"
+    },
+    "call": "send_grades",
+    "done": "{said}",
+    "label": "Make the file",
+    "style": "primary",
+    "fields": []
+   }
+  ],
+  "allowed": true,
+  "private": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "grades",
+      "title": "The averages",
+      "detail": "Student number, class, grading period and average. Most student systems can load this.",
+      "actions": [
+       {
+        "id": "get-grades",
+        "args": {
+         "p_part": "grades",
+         "p_send": "abb7ee2b-7d8c-4297-b599-c37a42f6ff23"
+        },
+        "call": "grade_file",
+        "done": "The file is ready.",
+        "kind": "savefile",
+        "label": "Get the file",
+        "fields": []
+       }
+      ]
+     }
+    ],
+    "empty": "No file yet.",
+    "title": "The file for the student system",
+    "footer": "Made Dec 19, 5:56 AM. It holds student numbers and grades. Load it, then delete it. Each time someone gets it is logged."
+   },
+   {
+    "rows": [
+     {
+      "id": "d5100000-0000-0000-0000-000000000087",
+      "title": "Bennett, Rhys",
+      "value": "62.2 F",
+      "detail": "From 2 pieces of work. 1 waiting to be graded, so left out.",
+      "status": "Not sent"
+     },
+     {
+      "id": "d5100000-0000-0000-0000-000000000088",
+      "tone": "warn",
+      "title": "Foster, Talia",
+      "value": "83.2 B",
+      "detail": "From 2 pieces of work. 1 waiting to be graded, so left out. It was 79.2 when sent.",
+      "status": "Changed"
+     },
+     {
+      "id": "d5100000-0000-0000-0000-000000000082",
+      "tone": "ok",
+      "title": "Ibarra, Lena",
+      "value": "81 B",
+      "detail": "From 2 pieces of work. 1 waiting to be graded, so left out.",
+      "status": "In the file"
+     },
+     {
+      "id": "d5100000-0000-0000-0000-000000000085",
+      "tone": "ok",
+      "title": "Kim, Dean",
+      "value": "86.6 B",
+      "detail": "From 2 pieces of work. 1 waiting to be graded, so left out.",
+      "status": "In the file"
+     },
+     {
+      "id": "d5100000-0000-0000-0000-000000000090",
+      "tone": "ok",
+      "title": "Mensah, Mina",
+      "value": "86.6 B",
+      "detail": "From 2 pieces of work. 1 waiting to be graded, so left out.",
+      "status": "In the file"
+     },
+     {
+      "id": "d5100000-0000-0000-0000-000000000083",
+      "tone": "ok",
+      "title": "Meyer, Abel",
+      "value": "88.2 B",
+      "detail": "From 2 pieces of work. 1 waiting to be graded, so left out.",
+      "status": "In the file"
+     },
+     {
+      "id": "d5100000-0000-0000-0000-000000000086",
+      "tone": "ok",
+      "title": "Morales, Opal",
+      "value": "83.8 B",
+      "detail": "From 2 pieces of work. 1 waiting to be graded, so left out.",
+      "status": "In the file"
+     },
+     {
+      "id": "d5100000-0000-0000-0000-000000000084",
+      "tone": "ok",
+      "title": "Nguyen, Kira",
+      "value": "80.4 B",
+      "detail": "From 2 pieces of work. 1 waiting to be graded, so left out.",
+      "status": "In the file"
+     },
+     {
+      "id": "d5100000-0000-0000-0000-000000000081",
+      "tone": "ok",
+      "title": "Novak, Wyatt",
+      "value": "83.8 B",
+      "detail": "From 2 pieces of work. 1 waiting to be graded, so left out.",
+      "status": "In the file"
+     },
+     {
+      "id": "d5100000-0000-0000-0000-000000000091",
+      "tone": "ok",
+      "title": "Pham, Seth",
+      "value": "93.8 A",
+      "detail": "From 2 pieces of work. 1 waiting to be graded, so left out.",
+      "status": "In the file"
+     },
+     {
+      "id": "d5000000-0000-0000-0000-000000000001",
+      "tone": "ok",
+      "title": "Rivera, Mia",
+      "value": "83.2 B",
+      "detail": "From 2 pieces of work. 1 waiting to be graded, so left out.",
+      "status": "In the file"
+     },
+     {
+      "id": "d5100000-0000-0000-0000-000000000089",
+      "tone": "ok",
+      "title": "Wright, Hugo",
+      "value": "80.4 B",
+      "detail": "From 2 pieces of work. 1 waiting to be graded, so left out.",
+      "status": "In the file"
+     }
+    ],
+    "empty": "No one is in this class today.",
+    "title": "What goes in the file",
+    "footer": "The average families see for the work due in this period, by the same rules: late points, lowest scores left out and letters. Work with no score never counts as a zero. The file has student numbers and no names."
+   },
+   {
+    "rows": [
+     {
+      "id": "abb7ee2b-7d8c-4297-b599-c37a42f6ff23",
+      "tone": "ok",
+      "title": "Dec 19, 5:56 AM",
+      "detail": "11 averages for a file. From Demo Teacher.",
+      "status": "File made"
+     }
+    ],
+    "empty": "Nothing has been sent for this period.",
+    "title": "Earlier"
    }
   ]
  },

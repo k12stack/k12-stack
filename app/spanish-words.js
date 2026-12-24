@@ -1539,4 +1539,8 @@ It could not be turned on.	No se pudo activar.
 This browser's notification service is not one K12 Stack sends to.	K12 Stack no envía avisos por el servicio de este navegador.
 The browser did not give a complete subscription. Try again.	El navegador no dio todos los datos para los avisos. Se puede intentar de nuevo.
 Ten devices are already turned on. Turn one off first.	Ya hay diez aparatos activados. Primero hay que apagar uno.
+Your district's students sign in with {x} or {x2}. Sign out, then use that.	Los estudiantes de tu distrito inician sesión con {t} o {t2}. Cierra la sesión y usa eso.
+Your district's students sign in with {x}. Sign out, then use that.	Los estudiantes de tu distrito inician sesión con {t}. Cierra la sesión y usa eso.
+a code sent to your school email	un código enviado a tu correo de la escuela
+Continue with {x}	Continuar con {x}
 `;

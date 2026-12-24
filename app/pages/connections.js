@@ -77,9 +77,9 @@ export async function connectionsCore() {
  *  server function, which keeps them encrypted; they never pass through a screen that can show them again. */
 async function studentSystem(architect) {
   const box = document.createElement('section'); box.id = 'student-system'; main().append(box);
-  let j; try { j = await rpc('core_app_screen', { p_screen: 'Student system' }); } catch { return box.remove(); }
-  if (!box.isConnected) return;
-  drawScreen(box, j, { redraw: connectionsCore, href: () => '#/core/connections', title: 'Student system', heading: (x, top) => `<h2>Student system</h2><p class="muted">${esc(x.intro)}</p>${top}`, extras: architect ? {
+  let j; try { j = await rpc('core_app_screen', { p_screen: 'Connections' }); } catch { return box.remove(); }
+  if (!box.isConnected || !j?.sections) return box.remove();
+  drawScreen(box, j, { redraw: connectionsCore, href: () => '#/core/connections', title: 'Student system', heading: (x, top) => `<h2>Student system</h2><p class="muted">${esc(String(x.intro || '').replace(' The other connections are set on the website.', ''))}</p>${top}`, extras: architect ? {
     after: () => '<p><button type="button" class="ghost" data-keys>Enter the id and secret</button></p>',
     wire: () => box.querySelector('[data-keys]')?.addEventListener('click', () => formDialog('The student system\'s id and secret', [
       { name: 'i', label: 'Id', required: true, full: true }, { name: 's', label: 'Secret', type: 'password', required: true, full: true }], 'Save',

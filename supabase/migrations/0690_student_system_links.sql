@@ -1085,7 +1085,7 @@ create function _student_system_core() returns jsonb language plpgsql stable sec
 declare c lms_connections := _link(); arch boolean := coalesce(current_level(), 0) = 6; s student_sign_in; sample boolean := _link_sample(); has_ boolean := exists (select 1 from connection_tokens where provider = 'student_system'); pol jsonb := legal_value('ai.connectors') -> 'student_system'; age text := coalesce((_setting('student_account_min_age') #>> '{}'), '13');
 begin
   select * into s from student_sign_in;
-  return jsonb_build_object('intro', 'The link to a student system the district keeps outside K12 Stack, and how students sign in.', 'note', case when sample then 'Not connected in this demo.' when _own_student_system() then _link_shut('lists') end,
+  return jsonb_build_object('intro', 'The link to a student system the district keeps outside K12 Stack, and how students sign in. The other connections are set on the website.', 'note', case when sample then 'Not connected in this demo.' when _own_student_system() then _link_shut('lists') end,
     'sections', jsonb_build_array(
       _gc_sec('The student system', jsonb_build_array(
         _gc_row(jsonb_build_object('id', 'on', 'title', coalesce(c.config ->> 'name', 'Not set'), 'status', case when c.status = 'on' then 'On' else 'Off' end, 'tone', case when c.status = 'on' then 'ok' end, 'detail', concat_ws(' ', case when c.config ->> 'version' is not null then 'OneRoster ' || (c.config ->> 'version') || '.' end, c.config ->> 'base_url'))),
@@ -1104,16 +1104,17 @@ begin
             _gc_f('p_clever', 'Clever', 'yesno', true, case when 'clever' = any (s.ways) then 'Yes' else 'No' end, '{"as":"bool"}'), _gc_f('p_classlink', 'ClassLink', 'yesno', true, case when 'classlink' = any (s.ways) then 'Yes' else 'No' end, '{"as":"bool"}'), _gc_f('p_email', 'A code by email', 'yesno', true, case when s.id is null or 'email' = any (s.ways) then 'Yes' else 'No' end, '{"as":"bool"}'),
             _gc_f('p_own_name', 'The district''s own sign-in: name on the button', 'text', false, s.own_name), _gc_f('p_own_provider', 'Its short name in the sign-in settings', 'text', false, s.own_provider, '{"help":"Whoever runs this server gives it, like custom:our-schools."}')), '{"submit":"Save","done":"Saved."}')) else '[]'::jsonb end))));
 end $$;
-select pg_temp.swap('core_app_screen(text,text,text)', $x$'Approval paths', 'Stacks')$x$, $x$'Approval paths', 'Stacks', 'Student system')$x$);
+select pg_temp.swap('core_app_screen(text,text,text)', $x$'Approval paths', 'Stacks')$x$, $x$'Approval paths', 'Stacks', 'Connections')$x$);
 select pg_temp.swap('core_app_screen(text,text,text)', $x$  o := case p_screen
-$x$, $x$  o := case p_screen when 'Student system' then _student_system_core()
+$x$, $x$  o := case p_screen when 'Connections' then _student_system_core()
 $x$);
 
 select _register_provider('screen', 'learning.student_links', 'learning', 'learning_student_links_screen(jsonb)', 'learning/Class lists and grades');
 select _register_provider('todo', 'learning.grades_out', 'learning', 'learning_grades_todo(jsonb)', 'Grades to look over');
-insert into app_menu_screens (stack, screen, needs) values ('learning', 'Class lists and grades', array['cap:learning.class.teach', 'cap:learning.schedule.manage', 'cap:learning.content.manage']::text[]);
+insert into app_menu_screens (stack, screen, needs) values
+  ('learning', 'Class lists and grades', array['cap:learning.class.teach', 'cap:learning.schedule.manage', 'cap:learning.content.manage']::text[]);
 select _register_app_screen('learning', 'Class lists and grades', 'Teaching and Learning', 'Class lists and grades', 'arrow.left.arrow.right', '_app_menu_may(text,text)', 45);
-select _register_app_screen('core', 'Student system', 'Core', 'Student system', 'arrow.left.arrow.right', '_core_lists_may()', 70);
+select _register_app_screen('core', 'Connections', 'Core', 'Connections', 'arrow.left.arrow.right', '_core_lists_may()', 70);
 
 -- ===========================================================================
 -- 8. Who may call what

@@ -33,7 +33,7 @@ one('business_office/Sealed bids', "'SOL-DEMO-4'");
 one('learning/Master courses', "class from master_courses where put_away_at is null order by created_at limit 1");
 one('learning/District tests', "id from district_tests where given_at is not null order by created_at limit 1");
 one('student_records/Attendance areas', "id from attendance_maps where status = 'What if' limit 1");
-one('learning/Class lists and grades', "c.id || ':' || (select id from _class_periods(c.id) where starts_on <= current_date order by starts_on desc limit 1) from classes c where c.name like 'Math, Grade 3 (period 1)%' limit 1");
+one('learning/Class lists and grades', "class || ':' || period from grade_sends order by asked_at limit 1");
 one('learning/Easy for everyone', "id from classes where name like 'Reading, Grade 3%' limit 1");
 // The contractor's page, as the first person the demo district invited; nothing of the visit is kept
 const TABS = ['Contract', 'Pay applications', 'Questions', 'Submittals', 'Daily reports', 'Site items', 'Drawings', 'Subcontractors', 'Closeout'];
