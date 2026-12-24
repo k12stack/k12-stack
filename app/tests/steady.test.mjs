@@ -29,7 +29,7 @@ test('no request waits for good, not even one whose answer stops halfway', async
   const half = async (_, { signal }) => new Response(new ReadableStream({ start: c => { c.enqueue(new TextEncoder().encode('{"a":')); signal.addEventListener('abort', () => c.error(new DOMException('aborted', 'AbortError'))); } }));
   await assert.rejects(steady(half, fast)(REST + 'my_work'), { name: 'TimeoutError' });
 });
-test('making a private copy of the demo gets longer than a read, and an answer with no body stays empty', async () => {
+test('opening the demo gets longer than a read, and an answer with no body stays empty', async () => {
   const slow = async () => { await new Promise(r => setTimeout(r, 90)); return say(200, {}); };
   assert.equal((await steady(slow, fast)(REST + 'start_demo')).status, 200);
   await assert.rejects(steady(async (u, i) => { await new Promise((r, no) => { setTimeout(r, 90); i.signal.addEventListener('abort', () => no(new Error('stopped'))); }); return say(200, {}); }, fast)(REST + 'whoami'), { name: 'TimeoutError' });

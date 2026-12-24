@@ -399,7 +399,7 @@ const pages = {
       ['The order is received', 'Restock the supplies and open the invoice for three-way match.', 'procurement.goods.received', false],
       ['A person\'s access changes', 'Write who changed what, and why, to the audit log.', 'core.access.changed', false],
       ['A decision needs a person', 'Recommend approve, review or don\'t approve, with every reason behind the ⓘ. Going against a "don\'t approve" needs a written reason.', null, true]];
-    main().innerHTML = head('Automations', 'What the system does on its own, and where it stops for a person. Counts are from your copy of the district.') +
+    main().innerHTML = head('Automations', 'What the system does on its own, and where it stops for a person. Counts are from this district.') +
       table(rules, [{ h: 'When', html: r => `<b>${esc(r[0])}</b>` }, { h: 'The system', v: r => r[1] }, { h: 'Person decides', html: r => r[3] || /Director|Finance|order is placed/.test(r[0]) ? pill('Yes', 'warn') : pill('No', 'ok') },
         { h: 'Runs', num: true, v: r => r[2] ? count(r[2]) : '' }, { h: 'Last', v: r => r[2] && last(r[2]) ? ago(last(r[2])) : '' }]);
   },

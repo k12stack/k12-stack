@@ -1,6 +1,6 @@
 # Organizations: many districts, one database, no shared data
 
-K12 Stack can host many districts (and private demo sandboxes) in one database. Each one is an **organization**. A district can never see or change another district's data, and the database enforces that, not just the app.
+K12 Stack can host many districts (and one shared demo) in one database. Each one is an **organization**. A district can never see or change another district's data, and the database enforces that, not just the app.
 
 ## How isolation works
 1. **Every district table has `org_id`.** It's filled in automatically from `current_org()` when a row is added, so code never sets it by hand.
@@ -32,8 +32,9 @@ Only these work across organizations. Each is short and covered by tests:
 - `public_bond_dashboard`: one organization that has published its dashboard
 - `sweep_all_organizations`: hourly, once per district
 - `auth_user_for_email` and `link_staff_account`: link a sign-in to staff records
-- `_clone_org`: copies the demo district into a visitor's sandbox (server only)
-- `reset_sandbox`: throws away your own sandbox
+- `_clone_org`: copies the demo district into the shared demo or a practice district (server only)
+- `reset_sandbox`: takes a visitor back to the demo's list of people; older iPhone apps call it Start over (0730)
+- `demo_state`: which shared demo is open and when it starts over, and `start_demo_over`: its owner starts it over. Both only call `ops`, which decides who the owner is (0730)
 - `my_organizations`: lists the organizations you belong to
 - `_enable_stacks`: turns stacks on in your organization, copying the demo district's approval rules as a starting point
 - Starting a district (0500; approved by the owner, Dec 23, 2026). Each runs before the new district exists, or looks only at the caller's own practice district. `core/tests/before_a_district_demo.test.sql` checks what a stranger gets from each:
@@ -46,7 +47,7 @@ Only these work across organizations. Each is short and covered by tests:
   - `_hire_orgs` and `my_applications`: a signed-in candidate's own applications across districts
   - `public_reference_form` and `public_submit_reference`: a reference answers through a one-time link
   - These seven are owned by `postgres`, and `_hand_functions_to_app` names each one so it leaves them alone. 0083 dropped them from that list, which put them behind the wall and emptied the board; 0330 put them back. `stacks/people/tests/public_job_board_demo.test.sql` runs signed out with no district set, so it fails if that happens again. A test that sets `k12.org` first can't see this fault.
-  - The demo district's postings are samples (`sample: true`). Its shared copy takes no applications, and in a visitor's sandbox the server fills in the application with a made-up person (`_hire_sample_application`), whatever the browser sends.
+  - The demo district's postings are samples (`sample: true`). The original takes no applications, and in the shared demo the server fills in the application with a made-up person (`_hire_sample_application`), whatever the browser sends.
 
 ## Tables outside the wall
 
@@ -83,13 +84,20 @@ These five carry `org_id` but have no `org_wall` policy. Each is about a person'
 - `demo_sessions`: which demo persona an anonymous visitor is using. A visitor reads only their own row.
 - `application_index`: a job applicant's list of applications across districts. An applicant reads only their own rows (`candidate = auth.uid()`); district staff see applications only inside the wall.
 
-## Demo sandboxes
-- **A private copy.** The first time a demo visitor opens a stack, `start_demo` creates a sandbox organization and copies the demo district into it with `_clone_org`. Every row gets new ids, and dates move forward so the demo always looks current.
-- **Copies made ahead of time.** Making a copy is seconds of work, so the database keeps five ready (`ops.keep_demo_ready`, every minute, 0554) and `start_demo` hands one over. A waiting copy (`organizations.spare`) has no member, so nobody can read it until one visitor gets it. With two or more waiting, the next one is made only ten minutes after the last was taken and when nobody is using the demo (`ops.demo_in_use`, 0563), because making one slows every screen. When none is left, copies are made one at a time. After one that fails or runs out of time, the job waits half an hour (0562, 0721). With two or more waiting, old copies are deleted before another is made, and a copy is never made ahead of time while one is being deleted (0721). None is made ahead of time above 420 MB, or while the demo data is loading (`scripts/load-demo.sh` says when, with `ops.demo_loading`). A server with no demo district makes none.
-- **One per visitor.** Switching roles reuses the same sandbox, and the visitor's changes never reach the demo district or anyone else.
-- **Cleanup.** "Start over" (`reset_sandbox`) cuts every tie between the visitor and the copy, so nobody can open it again, and marks it expired. `ops.clear_demo_copy` deletes expired copies whole, one a minute, starting two minutes after they ended, or up to half an hour later while the demo is in use (0563). One delete may take ten minutes (0721). Sandboxes also expire after 7 days, and the hourly sweep takes whatever is left. At most 500 run at once.
-- **Staying awake.** On the small free database, what a to-do list needs leaves memory after a few quiet minutes, and the next list takes seconds instead of a third of one. On a server with a demo district, `ops.keep_demo_warm` reads one list a minute (0563). It only reads.
-- **New tables.** A new district table is copied automatically once it has `org_id` (`_org_table`). Its keys are translated through its foreign keys, so give every id column a foreign key.
+## The shared demo
+Owner, 2026-12-24: "All changes should just stay and the database should just reset nightly." (0730, 0731, docs/work-orders/2026-12-24-one-shared-demo.md)
+
+- **Two districts.** The original (`kind = 'demo'`) holds the samples. Nobody signs in to it and no job runs in it. Today's demo (`organizations.shared`, one at a time) is a copy of it that every visitor works in together: they see each other's changes. Its id begins `dede0000`, which no district's can, so a rule about it costs a district two comparisons.
+- **It starts over at 3 AM** where the demo district is. `ops.tend_demo` runs every minute: it makes the first demo, starts over at night or when asked, and otherwise deletes ended copies table by table (`ops.clear_demo_copy`). A new copy is made whole and checked for every demo login before it takes the old one's place. If it fails or runs out of time, yesterday's stays open, the reason is kept in `ops.demo_resets`, and it tries again after 20 minutes, five times at most.
+- **Visitors in it then** stay signed in as the same person, in the new one. An open page notices within five minutes, or when they come back to it, and opens again with a message (`app/shared-demo.js`; `checkDemo` on the phone).
+- **Dates** move by whole weeks from the day the original was loaded, counted on the calendar in Central time. That is right only when every sample was loaded on one day, so a server people use loads them with `scripts/load-demo.sh --from-empty`.
+- **Who may start it over.** `ops.may_reset_demo` looks at the sign-in, never at the made-up person: it must be a real account that is listed in `ops.demo_keepers`, or, on a district's own server where nobody is listed, its System Architect. A visitor's sign-in is a temporary one, so playing the demo's own System Architect gives nothing. The owner is added by hand on the server, after signing in once: `insert into ops.demo_keepers select id from auth.users where ...`. Never put who it is in this repository.
+- **What it keeps out.** Files (0548). A person's name, phone, email, home address, birth date, ID, card or account number, a web link or a picture in any text (`ops.found_in`), with the rules that filter what goes to outside services; what the samples already say is let through. A drawn signature, a shared location and a signer's internet address are replaced. `_org_table` puts the same stop on every new table.
+- **What the stop can't catch:** a rude word, an uncommon name in ordinary text ("ask Zorah Quill"), a first or last name alone, a number under nine digits with nothing to say what it is, and a fact about somebody without their name. Starting over is for those.
+- **What never leaves it.** No email, text or phone notification is queued. It takes no phone's push address, AI key, connection or device code, and nobody can turn off its demo logins or ask the others for a second sign-in step.
+- **Practice districts** (0500) are still each visitor's own, and end the same night.
+- **Staying awake.** On the small free database, what a to-do list needs leaves memory after a few quiet minutes, and the next list takes seconds instead of a third of one. On a server with a demo district, `ops.keep_demo_warm` reads one list a minute in today's demo (0563). It only reads.
+- **New tables.** A new district table is copied each night automatically once it has `org_id` (`_org_table`). Its keys are translated through its foreign keys, so give every id column a foreign key.
 
 ## Signing up
 The sign-up screen shows only where `DISTRICT_SIGNUP=open` is set (docs/deploy.md). It is off on the public demo until K12 Stack is ready for real data; people whose organization already exists still sign in. The setting hides the screen. It doesn't change `create_organization`, which a signed-in account can still call directly.

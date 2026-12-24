@@ -48,6 +48,7 @@ struct SignInView: View {
                             .disabled(working)
                         }
                     }
+                    if model.demoOwner != nil { DemoOwnerSection() }
                     Section {
                         NavigationLink {
                             FamilySignInView()
@@ -94,7 +95,10 @@ struct SignInView: View {
                         } header: {
                             Text("Try the demo district")
                         } footer: {
-                            Text("The demo district is made up. Nothing in it is a real person or a real record.")
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text("The demo district is made up. Nothing in it is a real person or a real record.")
+                                Text("Everybody shares this one demo. You see each other’s changes, and it starts over every night at 3 AM Central. Please don’t type a real person’s details.")
+                            }
                         }
                         ForEach(DemoPerson.sections(found), id: \.area) { section in
                             Section(section.area) {
@@ -124,6 +128,7 @@ struct SignInView: View {
             }
             .glassList()
             .navigationTitle("K12 Stack")
+            .task(id: model.note) { await model.loadDemoOwner() }
         }
     }
 
@@ -204,7 +209,7 @@ struct ChangeUserView: View {
                             .foregroundStyle(.secondary)
                     }
                 } footer: {
-                    Text("Your changes stay in your own private copy of the demo district, whoever you choose.")
+                    Text("Everybody shares this one demo. You see each other’s changes, and it starts over every night at 3 AM Central. Please don’t type a real person’s details.")
                 }
                 if !model.demoPeople.isEmpty {
                     Section { StartDistrictLink() }

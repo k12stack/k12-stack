@@ -3772,12 +3772,122 @@
         }
       }
     },
-    "Your changes stay in your own private copy of the demo district, whoever you choose.": {
+    "Everybody shares this one demo. You see each other’s changes, and it starts over every night at 3 AM Central. Please don’t type a real person’s details.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tus cambios se quedan en tu propia copia privada del distrito de demostración, elijas a quien elijas."
+            "value": "Todos comparten esta única demostración. Cada quien ve los cambios de los demás, y empieza de nuevo cada noche a las 3 AM, hora del centro. Por favor no escriba datos de una persona real."
+          }
+        }
+      }
+    },
+    "The demo started over": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La demostración empezó de nuevo"
+          }
+        }
+      }
+    },
+    "You are the same person, and everything is as it was in the morning.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sigue siendo la misma persona, y todo está como estaba en la mañana."
+          }
+        }
+      }
+    },
+    "The shared demo is yours to start over": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La demostración compartida es suya para empezarla de nuevo"
+          }
+        }
+      }
+    },
+    "Start the demo over": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empezar la demostración de nuevo"
+          }
+        }
+      }
+    },
+    "Start the shared demo over now?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Empezar de nuevo la demostración compartida ahora?"
+          }
+        }
+      }
+    },
+    "Everything visitors changed today is deleted, for everybody.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se borra todo lo que los visitantes cambiaron hoy, para todos."
+          }
+        }
+      }
+    },
+    "Starting over. It takes about a minute.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empezando de nuevo. Tarda alrededor de un minuto."
+          }
+        }
+      }
+    },
+    "It opened %@. It also starts over by itself every night at 3 AM Central.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se abrió el %@. También empieza de nuevo sola cada noche a las 3 AM, hora del centro."
+          }
+        }
+      }
+    },
+    "It did not start over: %@. Visitors kept the demo they had.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No empezó de nuevo: %@. Los visitantes conservaron la demostración que tenían."
+          }
+        }
+      }
+    },
+    "The demo started over. It is ready to show.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La demostración empezó de nuevo. Está lista para mostrarse."
+          }
+        }
+      }
+    },
+    "It is taking longer than it should. Look again in a few minutes.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Está tardando más de lo debido. Vuelva a mirar en unos minutos."
           }
         }
       }
@@ -3798,36 +3908,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Empezar de nuevo"
-          }
-        }
-      }
-    },
-    "Start over with a fresh copy of the demo district?": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "¿Empezar de nuevo con una copia nueva del distrito de demostración?"
-          }
-        }
-      }
-    },
-    "Everything you changed will be deleted.": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Se eliminará todo lo que cambiaste."
-          }
-        }
-      }
-    },
-    "Your private copy was cleared. Choose a person for a fresh one.": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tu copia privada se borró. Elige a una persona para tener una nueva."
           }
         }
       }
@@ -7142,12 +7222,12 @@
         }
       }
     },
-    "Practice district, made-up data only, deleted after 7 days": {
+    "Practice district, made-up data only, deleted at 3 AM Central": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Distrito de práctica, solo datos inventados, se borra después de 7 días"
+            "value": "Distrito de práctica, solo datos inventados, se borra a las 3 AM, hora del centro"
           }
         }
       }

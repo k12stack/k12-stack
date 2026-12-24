@@ -16,8 +16,8 @@ struct Me: Equatable, Sendable {
     var person: String? = nil
     /// The demo login in use, by its key. Nil for a staff account.
     var persona: String? = nil
-    /// The demo district here is the visitor's own private copy, so they may throw it away.
-    var privateCopy = false
+    /// The shared demo this visitor is in, by its id (0730). A new one takes its place each night.
+    var sharedDemo: String? = nil
     /// The visitor's own practice district (0500), and the day it is deleted.
     var practice = false
     var practiceUntil: String? = nil
@@ -331,7 +331,7 @@ final class AppModel {
     // MARK: A class of young children (0692)
 
     /// Opens the class here. The teacher is signed out first, and nothing of theirs stays on the device. A visitor to the demo
-    /// keeps their private copy, which holds nothing real; the children's screens never use it.
+    /// stays in the demo, which holds nothing real; the children's screens never use it.
     func openClassHere(_ word: String) async {
         forgetPersonOnScreen()
         phase = .loading
@@ -444,7 +444,7 @@ final class AppModel {
                 email: who["email"]?.string ?? session?.email,
                 person: who["person"]?["id"]?.string,
                 persona: signedIn || practice ? nil : who["persona"]?.string,
-                privateCopy: !signedIn && !practice && who["org"]?["kind"]?.string == "sandbox",
+                sharedDemo: practice ? nil : SharedDemo.id(whoami: who),
                 practice: practice,
                 practiceUntil: practice ? who["org"]?["expires_at"]?.string : nil,
                 apps: isDistrict ? who["apps"]?.array.map { Set($0.compactMap(\.string)) } : nil
@@ -1811,7 +1811,7 @@ final class AppModel {
         demoPeople = await backend.demoPeople()
     }
 
-    /// Change user, in Settings: another of the demo's people, in the visitor's same private copy. Everything the phone
+    /// Change user, in Settings: another of the demo's people, in the same shared demo. Everything the phone
     /// kept for the last person goes first, as when signing out. A staff account is never offered this, and the
     /// server's start_demo refuses one.
     func changeUser(_ person: DemoPerson) async {
@@ -1935,21 +1935,52 @@ final class AppModel {
         }
     }
 
-    /// Start over, in Settings: deletes the visitor's private copy of the demo district, as on the web, and opens the
-    /// list of people. The server deletes only a copy this visitor's session owns, never a district.
-    func startOver() async {
-        guard inDemo, me?.privateCopy == true || lens?.privateCopy == true else { return }
+    // MARK: The shared demo (0730)
+
+    /// The demo started over while it was open here. Said once.
+    var demoStartedOver = false
+    /// The shared demo this visitor is in. Nil for a staff account, and in a practice district.
+    var sharedDemo: String? { me?.sharedDemo ?? lens?.sharedDemo }
+    /// The shared demo, for its owner alone: signed in with their own account, and the server says they may start it over.
+    private(set) var demoOwner: SharedDemo?
+
+    /// Every visitor works in one demo, and it starts over each night. A phone that was in the old one shows records that
+    /// are gone, so it opens the new one, as the same person, with nothing of the old one kept.
+    func checkDemo() async {
+        guard let here = sharedDemo else { return }
+        let reply = try? await backend.call(.demo_state, .object([:]))
+        guard let open = SharedDemo(reply)?.org, open != here, sharedDemo == here else { return }
         settingsOpen = false
         forgetPersonOnScreen()
         phase = .loading
         await leavePerson()
+        await refresh()
+        demoStartedOver = true
+    }
+
+    func loadDemoOwner() async {
+        guard await !backend.isVisitor() else { demoOwner = nil; return }
+        let found = SharedDemo(try? await backend.call(.demo_state, .object([:])))
+        demoOwner = found?.mayStartOver == true ? found : nil
+    }
+
+    /// Starts the shared demo over, for everybody, and waits until the new one is open. Returns what to say.
+    func startDemoOver() async -> String {
+        let before = demoOwner?.openedAt
         do {
-            let reply = try await backend.resetDemoCopy()
-            await showSignIn(reply["allowed"]?.bool == false ? reply["reason"]?.string
-                : String(localized: "Your private copy was cleared. Choose a person for a fresh one."))
+            let reply = try await backend.call(.start_demo_over, .object([:]))
+            if reply["allowed"]?.bool == false { return reply["reason"]?.string ?? String(localized: "K12 Stack did not allow that.") }
         } catch {
-            await showSignIn(Assistant.message(error))
+            return Assistant.message(error)
         }
+        for _ in 0..<60 {
+            try? await Task.sleep(for: .seconds(5))
+            await loadDemoOwner()
+            guard let now = demoOwner, !now.startingOver else { continue }
+            if let why = now.failed { return String(localized: "It did not start over: \(why). Visitors kept the demo they had.") }
+            if now.openedAt != before { return String(localized: "The demo started over. It is ready to show.") }
+        }
+        return String(localized: "It is taking longer than it should. Look again in a few minutes.")
     }
 
     func signOut() async {

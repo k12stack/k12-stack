@@ -1,7 +1,7 @@
--- A sandbox copies the demo district and moves every date forward by the whole weeks since the district was seeded
--- (0185). The Transportation sample data was added to a district seeded two weeks before, so in a new sandbox its
+-- The shared demo copies the demo district and moves every date forward by the whole weeks since the district was seeded
+-- (0185). The Transportation sample data was added to a district seeded two weeks before, so in a new demo its
 -- "moved last week" read as next week and a campus point as set a fortnight from now. The seed now dates its rows from
--- the day the district was seeded, by whole weeks, so a sandbox shows them on the days they were meant to fall.
+-- the day the district was seeded, by whole weeks, so the demo shows them on the days they were meant to fall.
 -- The sample dates are written in the district's own day (_tr_today), so the checks read that day too.
 -- Run: core/tests/run.sh core/tests/transportation_dates_demo.test.sql
 \i supabase/seed/demo.sql
@@ -42,12 +42,13 @@ create function pg_temp.visit(p_user uuid) returns uuid language plpgsql as $$
 declare r jsonb;
 begin
   insert into auth.users (id, is_anonymous) values (p_user, true);
+  perform ops.reset_demo();                    -- the demo starts over (0730)
   set role authenticated;
   perform set_config('request.jwt.claim.sub', '', false);
   perform set_config('request.jwt.claims', jsonb_build_object('sub', p_user, 'is_anonymous', true)::text, false);
   r := start_demo('transportation_director');
   reset role;
-  if not (r ->> 'allowed')::boolean or not (r ->> 'new_sandbox')::boolean then raise exception 'no sandbox: %', r; end if;
+  if not (r ->> 'allowed')::boolean or not (r ->> 'shared')::boolean then raise exception 'no demo: %', r; end if;
   return (r ->> 'sandbox')::uuid;
 end $$;
 select pg_temp.visit('00000000-0000-0000-0000-0000000000b1') as box \gset
@@ -61,14 +62,14 @@ select t_ok(not exists (select 1 from tr_campus_points where org_id = :'box' and
         and not exists (select 1 from tr_incidents where org_id = :'box' and occurred_at > now())
         and not exists (select 1 from tr_eligibility where org_id = :'box' and recorded_at > now())
         and (select count(*) from tr_versions where org_id = :'box') > 0,
-  'In a new sandbox, nothing the Transportation sample says already happened is dated in the future');
+  'In a new demo, nothing the Transportation sample says already happened is dated in the future');
 select t_ok((select expires from employee_credentials where org_id = :'box' and number = 'SAMPLE-0004') = _tr_today() + 12
         and (select due_on from tr_report_dates where org_id = :'box' and sample) = _tr_today() + 14
         and exists (select 1 from absences a join people p on p.id = a.person
                      where a.org_id = :'box' and p.full_name = 'Hana Kowalski' and a.starts = _tr_today()),
-  'In a new sandbox, the sample dates fall where they were written: an expiry in 12 days, a report due in 14, an absence today');
+  'In a new demo, the sample dates fall where they were written: an expiry in 12 days, a report due in 14, an absence today');
 
--- The phone's sample trips and inspections (0252) are written after the rest and moved with them. In a sandbox made the
+-- The phone's sample trips and inspections (0252) are written after the rest and moved with them. In a demo made the
 -- day the file was loaded they fall back where they were placed: every trip still to go leaves on a day ahead, the
 -- volleyball game within the window the seed looks in, and the one that went, and every inspection, are past.
 select t_ok((select count(*) from tr_trips where org_id = :'box') = 9
@@ -77,4 +78,4 @@ select t_ok((select count(*) from tr_trips where org_id = :'box') = 9
               between _tr_today() + 2 and _tr_today() + 45
         and not exists (select 1 from tr_trips where org_id = :'box' and status = 'Completed' and completed_at > now())
         and not exists (select 1 from tr_inspections where org_id = :'box' and day >= _tr_today() + 1),
-  'In a new sandbox, the phone''s trips still to go leave on days ahead and what already happened stays in the past');
+  'In a new demo, the phone''s trips still to go leave on days ahead and what already happened stays in the past');

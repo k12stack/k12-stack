@@ -26,8 +26,8 @@ public enum FamilyApp {
         public var district: String
         /// The demo login in use. Nil for a real parent or student.
         public var persona: String?
-        /// The visitor's own copy of the demo district.
-        public var privateCopy: Bool
+        /// The shared demo a visitor is in, by its id (0730).
+        public var sharedDemo: String?
 
         /// Nil when whoami names no parent or student. A person who is both opens as the parent.
         public init?(whoami: JSONValue) {
@@ -41,7 +41,7 @@ public enum FamilyApp {
             district = whoami["org"]?["name"]?.string ?? whoami["district"]?.string ?? ""
             let signedIn = whoami["signed_in"]?.bool == true
             persona = signedIn ? nil : whoami["persona"]?.string
-            privateCopy = !signedIn && whoami["org"]?["kind"]?.string == "sandbox"
+            sharedDemo = SharedDemo.id(whoami: whoami)
         }
     }
 

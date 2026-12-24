@@ -205,7 +205,7 @@ async function trustee(d, packet) {
   await import('./gov-style.js');
   const s = await realSession();
   const top = '<div class="eyebrow">' + esc(d.district) + '</div><h1>Trustee portal</h1>';
-  // In a visitor's own copy of the demo, they look around as its Board President
+  // In the demo, they look around as its Board President
   let h = null;
   if (!s && d.sample) { try { h = await rpc('trustee_home', { p_district: d.slug }); } catch (e) { if (e.kind === 'busy') throw e; h = null; } }
   if (!s && !h?.trustee) {

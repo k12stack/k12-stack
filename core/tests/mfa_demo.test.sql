@@ -1,5 +1,5 @@
 -- The demo keeps opening once the second sign-in step (0288) is required and its 14 days are over: every demo login is
--- an anonymous session on made-up data and is never asked for a code, in the demo district or in a visitor's sandbox.
+-- an anonymous session on made-up data and is never asked for a code, in the original or in the demo everybody shares.
 -- 0295 moved current_person_id's body, so this and mfa.test.sql check both halves by asking, not by reading the source.
 \i supabase/seed/demo.sql
 \i supabase/seed/demo_it.sql
@@ -61,7 +61,7 @@ select t_ok(not exists (select 1 from md_out where person is null or not (says -
             'None is asked for a second sign-in step: '
             || coalesce((select string_agg(persona, ', ') from md_out where person is null or not (says ->> 'allowed')::boolean or says ? 'mfa'), 'none stopped'));
 
--- The way a visitor really opens it: start_demo makes them a sandbox. The district's strictest rule is copied or not; it doesn't matter.
+-- The way a visitor really opens it: start_demo puts them in today's demo. The strictest rule is copied or not; it doesn't matter.
 create temp table md_box (persona text, reply jsonb, person uuid, level int, says jsonb);
 grant all on md_box to authenticated;
 set role authenticated;
@@ -76,6 +76,9 @@ begin
 end $$;
 reset role;
 select t_ok(_mfa_fresh(), 'A screen that asks real staff for a fresh code opens for a demo visitor');
+do $$ begin update org_mfa set require_groups = '{}' where org_id = (select id from organizations where shared); raise exception 'FAIL - a visitor turned it off';
+exception when raise_exception then if sqlerrm like 'FAIL%' then raise; end if; raise notice 'ok - and no visitor can change the rule for everybody else'; end $$;
+select set_config('request.jwt.claims', '', false) \g /dev/null
 update org_mfa set enroll_by = null, require_groups = array['admin', 'all'];
 select t_ok((select count(*) from md_box) = 4 and not exists (select 1 from md_box where not (reply ->> 'allowed')::boolean or person is null
               or not (says ->> 'allowed')::boolean or says ? 'mfa'),
