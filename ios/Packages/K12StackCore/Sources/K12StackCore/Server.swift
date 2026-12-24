@@ -428,6 +428,23 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case tr_record_collision
     case tr_collision_report
     case tr_rules_overview
+    // Homes, roads and turn by turn (0761 to 0763)
+    case tr_homes
+    case tr_homes_to_look
+    case tr_home_ok
+    case tr_place_homes
+    case tr_measure_homes
+    case tr_record_measured
+    case tr_confirm_measured
+    case tr_find_place
+    case tr_use_road_map
+    case tr_remove_road_map
+    case tr_use_address_file
+    case tr_remove_address_file
+    case tr_directions_list
+    case tr_directions
+    case tr_write_directions
+    case tr_accept_directions
 
     // The district's record notice before a student record (0224)
     case record_notice

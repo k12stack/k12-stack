@@ -1150,6 +1150,13 @@ KINDS = [
     col("credential", True, "text", "The name you use for it.", "School bus certificate"),
     col("expires", False, "date YYYY-MM-DD", "Blank for one that does not run out.", "2027-05-31"),
     col("issued", False, "date YYYY-MM-DD", "", "")]},
+ {"kind": "transportation_homes", "title": "Riders' home points", "who": "Transportation (Specialist and above)",
+  "description": "Where riders live, to measure how far each is from the campus. Give a latitude and a longitude, or an address to look up in the district's own address book. The address is used to find the point and is not kept. Where Student Records is on, press Place homes on the Riders screen instead: it reads the addresses already there.",
+  "columns": [
+    col("student_id", True, "text", "The district's student number. The student must already be on the riders list.", "S100245"),
+    col("address", False, "text", "House number, street, city and ZIP code. Leave blank when you give the point.", "1204 Elm Street, Rosewood, TX 77001"),
+    col("latitude", False, "number", "In decimal degrees. Both or neither.", ""),
+    col("longitude", False, "number", "In decimal degrees. West is negative.", "")]},
  {"kind": "transportation_depots", "title": "Bus depots", "who": "Transportation (Specialist and above)",
   "description": "Where the buses are kept.",
   "columns": [

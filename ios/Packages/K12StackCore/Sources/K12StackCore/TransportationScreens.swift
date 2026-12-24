@@ -12,38 +12,38 @@ import Foundation
 
 // MARK: - Reading the server's answers
 
-private func trText(_ value: JSONValue?) -> String? {
+func trText(_ value: JSONValue?) -> String? {
     guard let value, !value.isBlank else { return nil }
     return value.text
 }
 
-private func trInt(_ value: JSONValue?) -> Int {
+func trInt(_ value: JSONValue?) -> Int {
     if let n = value?.number { return Int(n) }
     if let s = value?.string, let n = Double(s) { return Int(n) }
     return 0
 }
 
-private func trDouble(_ value: JSONValue?) -> Double? {
+func trDouble(_ value: JSONValue?) -> Double? {
     if let n = value?.number { return n }
     if let s = value?.string { return Double(s) }
     return nil
 }
 
-private func trBool(_ value: JSONValue?) -> Bool { value?.bool ?? false }
+func trBool(_ value: JSONValue?) -> Bool { value?.bool ?? false }
 
-private func trChoices(_ value: JSONValue?, label: String = "name") -> [TRChoice] {
+func trChoices(_ value: JSONValue?, label: String = "name") -> [TRChoice] {
     (value?.array ?? []).compactMap { row in
         guard let id = trText(row["id"]) else { return nil }
         return TRChoice(id: id, label: row[label]?.string ?? "")
     }
 }
 
-private func trStrings(_ value: JSONValue?) -> [String] {
+func trStrings(_ value: JSONValue?) -> [String] {
     (value?.array ?? []).compactMap { $0.string }
 }
 
 /// "1 run" or "3 runs".
-private func trCount(_ n: Int, _ one: String, _ many: String) -> String {
+func trCount(_ n: Int, _ one: String, _ many: String) -> String {
     "\(n) \(n == 1 ? one : many)"
 }
 
@@ -138,6 +138,8 @@ public struct TRForm: Sendable, Identifiable {
     public var said: @Sendable (JSONValue) -> String
     /// A check of its own beyond the required fields, such as an area's corners. Nil when it can go.
     public var check: (@Sendable ([String: String]) -> String?)?
+    /// The form has a "lat" and a "lng" that an address or a corner can fill (tr_find_place).
+    public var findsPlace = false
 
     public var id: String { title }
 
@@ -542,7 +544,7 @@ public struct TRRidersHome: Sendable, Equatable {
 
     public static func homePointForm(_ rider: String, lat: Double?, lng: Double?) -> TRForm {
         TRForm(title: "Set the home point",
-               intro: "The point is entered by a person. This system does not look an address up on a map. Leave both blank to clear it.",
+               intro: "The point is entered by a person. An address lookup never replaces a point a person enters. Leave both blank to clear it.",
                fields: [TRField("lat", "Latitude", .decimal, value: lat.map { String($0) } ?? ""),
                         TRField("lng", "Longitude", .decimal, value: lng.map { String($0) } ?? "")],
                submit: "Save", call: .tr_set_home_point,
@@ -608,6 +610,8 @@ public struct TREligibility: Sendable, Equatable {
     public var note: String?
     public var area: String?
     public var estimate: String?
+    /// The campus to measure this home from on the road map, when that can be done and has not been (0761).
+    public var measureCampus: String?
     public var canRecord: Bool
     public var canConfirm: Bool
     public var categories: [String]
@@ -637,6 +641,8 @@ public struct TREligibility: Sendable, Equatable {
         }
         canRecord = trBool(json["can_record"])
         canConfirm = trBool(json["can_confirm"])
+        let road = json["road"]
+        measureCampus = trBool(road?["can_measure"]) && trDouble(road?["miles"]) == nil ? trText(json["campus"]) : nil
         categories = trStrings(json["categories"])
         measures = trStrings(json["measures"])
         areas = (json["areas"]?.array ?? []).compactMap { row in
@@ -650,6 +656,9 @@ public struct TREligibility: Sendable, Equatable {
     public var mayConfirmNow: Bool { canConfirm && state == "Pause and confirm" }
 
     public static let builtIn = "Built-in estimate"
+    public static let onRoads = "Measured on the road map"
+    /// Distances the server works out from the points on the map. No one types them.
+    public static let workedOut: Set<String> = [builtIn, onRoads]
 
     public func recordForm(rider: String) -> TRForm {
         TRForm(title: "Record the category",
@@ -658,9 +667,9 @@ public struct TREligibility: Sendable, Equatable {
                    TRField("category", "Category", .pick(categories.map { TRChoice(id: $0, label: $0) }), value: category ?? "", required: true),
                    TRField("how", "How it was measured", .pick([TRChoice.none("Not measured")] + measures.map { TRChoice(id: $0, label: $0) }),
                            value: measuredHow ?? "",
-                           help: "With Built-in estimate, leave the distance blank: it is worked out from the points on the map."),
+                           help: "With Measured on the road map or Built-in estimate, leave the distance blank: it is worked out from the points on the map. An estimate is never enough to confirm."),
                    TRField("distance", "Distance in miles", .decimal,
-                           value: measuredHow == Self.builtIn ? "" : (distance.map { String($0) } ?? ""),
+                           value: Self.workedOut.contains(measuredHow ?? "") ? "" : (distance.map { String($0) } ?? ""),
                            help: "Along the shortest route on public roads, as a person measured it."),
                    TRField("area", "Hazardous area", .pick([TRChoice.none()] + areas), value: area ?? "",
                            help: "Only with the Hazardous area category: the area in the board's adopted policy."),
@@ -668,9 +677,9 @@ public struct TREligibility: Sendable, Equatable {
                ],
                submit: "Record", call: .tr_record_eligibility,
                build: { v in
-                   let builtIn = v["how"] == TREligibility.builtIn
+                   let worked = TREligibility.workedOut.contains(v["how"] ?? "")
                    return .object(["p_rider": .string(rider), "p_category": TRForm.blank(v["category"]),
-                                   "p_distance": builtIn ? .null : TRForm.number(v["distance"]),
+                                   "p_distance": worked ? .null : TRForm.number(v["distance"]),
                                    "p_measured_how": TRForm.blank(v["how"]), "p_note": TRForm.blank(v["note"]),
                                    "p_area": TRForm.blank(v["area"])])
                },
@@ -878,7 +887,7 @@ public struct TRRoutesHome: Sendable, Equatable {
 
     public static func stopForm(_ stop: Stop?) -> TRForm {
         let id = stop?.id
-        return TRForm(title: stop == nil ? "Add a stop" : "Edit \(stop?.name ?? "the stop")",
+        var form = TRForm(title: stop == nil ? "Add a stop" : "Edit \(stop?.name ?? "the stop")",
                       intro: "A stop's name and description never carry a student's name or a home address.",
                       fields: [
                           TRField("name", "Name", value: stop?.name ?? "", required: true, help: "What drivers and the office call it."),
@@ -891,6 +900,8 @@ public struct TRRoutesHome: Sendable, Equatable {
                       build: { v in .object(["p_id": id.map { JSONValue.string($0) } ?? .null, "p_name": TRForm.blank(v["name"]),
                                              "p_description": TRForm.blank(v["description"]), "p_lat": TRForm.number(v["lat"]),
                                              "p_lng": TRForm.number(v["lng"]), "p_active": TRForm.yes(v["active"])]) })
+        form.findsPlace = true
+        return form
     }
 
     public func tierForm(_ tier: Tier?) -> TRForm {

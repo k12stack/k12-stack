@@ -12,7 +12,7 @@ import SwiftUI
 
 // MARK: - Shared pieces
 
-private func trTone(_ tone: String) -> Color {
+func trTone(_ tone: String) -> Color {
     switch tone {
     case "ok": return Color.green
     case "warn": return Color.orange
@@ -22,13 +22,13 @@ private func trTone(_ tone: String) -> Color {
 }
 
 /// One of two phrasings, as plain text (no localized-key lookup).
-private func trPick(_ yes: Bool, _ a: String, _ b: String) -> String { yes ? a : b }
+func trPick(_ yes: Bool, _ a: String, _ b: String) -> String { yes ? a : b }
 
 private let trSampleNote = "These buses, stops, runs and riders are made up for the demo. They are sample data."
 private let trReading = "This is what was read at the source, shown beside the record. It is a reading aid, not a finding, and no attorney has reviewed it."
 
 /// Runs one of the stack's own functions. Nil when it went through; otherwise what to tell the person.
-private func trSend(_ call: ServerCall, _ args: JSONValue) async -> String? {
+func trSend(_ call: ServerCall, _ args: JSONValue) async -> String? {
     do {
         return TRForm.refusal(try await Backend.shared.call(call, args))
     } catch {
@@ -60,12 +60,12 @@ private func trClockString(_ date: Date) -> String {
     return writer.string(from: date)
 }
 
-private extension TRPoint {
+extension TRPoint {
     var coordinate: CLLocationCoordinate2D { CLLocationCoordinate2D(latitude: lat, longitude: lng) }
 }
 
 /// A line that says what went wrong, or that something went through.
-private struct TRMessages: View {
+struct TRMessages: View {
     let problem: String?
     let note: String?
 
@@ -80,7 +80,7 @@ private struct TRMessages: View {
 }
 
 /// What a screen shows before its answer comes, or when the server says it isn't this person's.
-private struct TRWaiting: View {
+struct TRWaiting: View {
     let loading: String
     let refused: String?
     let problem: String?
@@ -100,7 +100,7 @@ private struct TRWaiting: View {
     }
 }
 
-private struct TRSampleSection: View {
+struct TRSampleSection: View {
     let sample: Bool
 
     var body: some View {
@@ -126,7 +126,7 @@ private func trScreen(_ name: String) -> some View {
 
 // MARK: - One form for every action
 
-private struct TRFormSheet: View {
+struct TRFormSheet: View {
     let form: TRForm
     let done: (String) -> Void
     @Environment(\.dismiss) private var dismiss
@@ -145,6 +145,12 @@ private struct TRFormSheet: View {
             Form {
                 if let intro = form.intro {
                     Section { Text(intro).font(.footnote).foregroundStyle(.secondary) }
+                }
+                if form.findsPlace {
+                    TRFindPlaceSection { place in
+                        values["lat"] = String(place.lat)
+                        values["lng"] = String(place.lng)
+                    }
                 }
                 ForEach(form.fields) { field in
                     Section {
@@ -416,7 +422,7 @@ struct TransportationOverviewView: View {
             }
         }
         Section {
-            Text("Routes are built by hand. The map draws straight lines between stops, not roads. Distance is a person's measurement or a built-in estimate, not a road distance. Categories say Pause and confirm until a Manager or above confirms them, and nothing here decides state funding. State reports are kept on the website.")
+            Text("Routes are built by hand or proposed as a scenario. The map draws straight lines between stops; the road a bus takes is under Turn by turn. A road map can be wrong, so a person records a distance and a second person confirms it. Categories say Pause and confirm until a Manager or above confirms them, and nothing here decides state funding. State reports are kept on the website.")
                 .font(.footnote).foregroundStyle(.secondary)
         } header: {
             Text("What this does not do yet")
@@ -444,6 +450,8 @@ struct TransportationRidersView: View {
 
 private struct TRRidersList: View {
     @State private var home: TRRidersHome?
+    @State private var homes: TRHomes?
+    @State private var campus: String?
     @State private var problem: String?
     @State private var note: String?
     @State private var search = ""
@@ -479,6 +487,24 @@ private struct TRRidersList: View {
                 }
                 .disabled(working)
             }
+            if homes?.allowed == true {
+                NavigationLink {
+                    TRHomesView()
+                } label: {
+                    Label("Homes and distance", systemImage: "house.and.flag")
+                }
+            }
+            if let homes, homes.campuses.count > 1 {
+                Picker("Campus", selection: Binding(get: { homes.campus(picked: campus) ?? "" }, set: { picked in
+                    campus = picked.isEmpty ? nil : picked
+                    Task { await load() }
+                })) {
+                    if !homes.isLarge { Text("All campuses").tag("") }
+                    ForEach(homes.campusChoices) { choice in Text(choice.label).tag(choice.id) }
+                }
+            }
+        } footer: {
+            if homes?.isLarge == true { Text("A district this size opens one campus at a time.") }
         }
         if !home.shareOn {
             Section {
@@ -499,7 +525,7 @@ private struct TRRidersList: View {
             Section {
                 ForEach(group.riders) { rider in
                     NavigationLink {
-                        TRRiderView(id: rider.id)
+                        TRRiderView(id: rider.id, campus: rider.campus)
                     } label: {
                         TRRiderRow(rider: rider)
                     }
@@ -519,7 +545,9 @@ private struct TRRidersList: View {
 
     private func load() async {
         do {
-            home = TRRidersHome(json: try await Backend.shared.call(.tr_riders, TRRidersHome.args()))
+            // Where homes stand comes first: it says how large the district is, and which campus a large one opens on.
+            if let reply = try? await Backend.shared.call(.tr_homes, .object([:])) { homes = TRHomes(json: reply) }
+            home = TRRidersHome(json: try await Backend.shared.call(.tr_riders, TRRidersHome.args(campus: homes?.campus(picked: campus))))
             problem = nil
         } catch {
             problem = Assistant.message(error)
@@ -562,6 +590,7 @@ private struct TRRiderRow: View {
 
 private struct TRRiderView: View {
     let id: String
+    let campus: String
     @State private var home: TRRidersHome?
     @State private var routes: TRRoutesHome?
     @State private var problem: String?
@@ -664,7 +693,7 @@ private struct TRRiderView: View {
 
     private func load() async {
         do {
-            async let riders = Backend.shared.call(.tr_riders, TRRidersHome.args())
+            async let riders = Backend.shared.call(.tr_riders, TRRidersHome.args(campus: campus.isEmpty ? nil : campus))
             async let runs = Backend.shared.call(.tr_routes, .object([:]))
             home = TRRidersHome(json: try await riders)
             routes = TRRoutesHome(json: (try? await runs) ?? .null)
@@ -676,10 +705,11 @@ private struct TRRiderView: View {
 }
 
 /// What the record shows for one rider, beside what was read. A person records and a Manager or above confirms.
-private struct TREligibilityView: View {
+struct TREligibilityView: View {
     let rider: String
     let name: String
     @State private var check: TREligibility?
+    @State private var measuring = false
     @State private var problem: String?
     @State private var note: String?
     @State private var form: TRForm?
@@ -719,7 +749,7 @@ private struct TREligibilityView: View {
         } footer: {
             Text("This card is a reading aid: it does not decide anything, and a person confirms.")
         }
-        TRMessages(problem: nil, note: note)
+        TRMessages(problem: problem, note: note)
         if !check.checks.isEmpty {
             Section {
                 ForEach(check.checks) { reason in CheckRow(reason: reason, settled: true) }
@@ -729,6 +759,16 @@ private struct TREligibilityView: View {
         }
         if let estimate = check.estimate {
             Section { Text(estimate).font(.footnote) }
+        }
+        if check.canRecord, let campus = check.measureCampus {
+            Section {
+                Button {
+                    Task { await measure(campus) }
+                } label: {
+                    if measuring { ProgressView() } else { Label("Measure this home on the road map", systemImage: "road.lanes") }
+                }
+                .disabled(measuring)
+            }
         }
         Section {
             if check.canRecord {
@@ -756,6 +796,18 @@ private struct TREligibilityView: View {
             } footer: {
                 Text(trReading)
             }
+        }
+    }
+
+    private func measure(_ campus: String) async {
+        measuring = true
+        defer { measuring = false }
+        if let refused = await trSend(.tr_measure_homes, TRHomes.measureArgs(campus: campus, rider: rider)) {
+            note = nil
+            problem = refused
+        } else {
+            note = "Measured by road."
+            await load()
         }
     }
 
@@ -931,6 +983,15 @@ struct TransportationStopsRoutesView: View {
                 Button { form = home.tierForm(nil) } label: { Label("Add a tier", systemImage: "bell") }
             }
         }
+        Section {
+            NavigationLink {
+                TRTurnsListView()
+            } label: {
+                Label("Turn by turn", systemImage: "arrow.triangle.turn.up.right.diamond")
+            }
+        } footer: {
+            Text("The way each bus drives its day on the district's road map, with the miles.")
+        }
         TRMessages(problem: problem, note: note)
         if home.routes.isEmpty {
             Section { Text("No routes yet.").foregroundStyle(.secondary) }
@@ -1077,7 +1138,7 @@ private struct TRRunView: View {
                 .frame(height: 220)
                 .accessibilityLabel("Map of this run's stops in order")
             } footer: {
-                Text("The line runs straight from stop to stop. It is not the road the bus takes.")
+                Text("The line runs straight from stop to stop. The road the bus takes is under Turn by turn.")
             }
         }
         TRMessages(problem: problem, note: note)
@@ -1308,6 +1369,15 @@ struct TransportationMapView: View {
             Text("Stops")
         } footer: {
             Text(trPick(map.canRoute, "Tap a stop to show it or move it. A move is kept in Recent changes and can be undone.", "Tap a stop to show it on the map."))
+        }
+        Section {
+            NavigationLink {
+                TRRoadFilesView()
+            } label: {
+                Label("Roads and addresses", systemImage: "road.lanes")
+            }
+        } footer: {
+            Text("The district's own copy of its roads and address points.")
         }
         if let hazards, hazards.allowed {
             TRHazardSections(hazards: hazards, form: $form, note: $note, problem: $problem, reload: { await load() })
@@ -2164,6 +2234,7 @@ struct TransportationSpecialView: View {
 private struct TRSpecialList: View {
     @State private var home: TRSpecialHome?
     @State private var riders: [TRChoice] = []
+    @State private var homes: TRHomes?
     @State private var drills: TRDrills?
     @State private var problem: String?
     @State private var note: String?
@@ -2196,14 +2267,20 @@ private struct TRSpecialList: View {
     @ViewBuilder private func content(_ home: TRSpecialHome) -> some View {
         Section {
             Text(TRSpecialHome.says).font(.footnote)
-            Button {
-                if riders.isEmpty {
-                    problem = "No enrolled rider is listed yet. Riders come from Student Records."
-                } else {
-                    form = home.needForm(rider: nil, name: nil, riders: riders, current: nil)
+            if let homes, homes.isLarge {
+                Menu {
+                    ForEach(homes.campuses) { campus in
+                        Button(campus.name) { Task { await pick(campus.id, home) } }
+                    }
+                } label: {
+                    Label("Record what a plan requires", systemImage: "plus.circle")
                 }
-            } label: {
-                Label("Record what a plan requires", systemImage: "plus.circle")
+            } else {
+                Button {
+                    record(home, riders)
+                } label: {
+                    Label("Record what a plan requires", systemImage: "plus.circle")
+                }
             }
         }
         TRMessages(problem: problem, note: note)
@@ -2270,15 +2347,37 @@ private struct TRSpecialList: View {
     private func load() async {
         do {
             async let special = Backend.shared.call(.tr_special, .object([:]))
-            async let roster = Backend.shared.call(.tr_riders, TRRidersHome.args())
             async let done = Backend.shared.call(.tr_drills, .object([:]))
             home = TRSpecialHome(json: try await special)
-            let all = TRRidersHome(json: (try? await roster) ?? .null)
-            riders = all.riders.filter(\.enrolled).map { TRChoice(id: $0.id, label: "\($0.shownName), \($0.campusName)") }
             drills = TRDrills(json: (try? await done) ?? .null)
+            homes = TRHomes(json: (try? await Backend.shared.call(.tr_homes, .object([:]))) ?? .null)
+            // A district with thousands of riders picks the campus first, so the whole list is never read at once.
+            if homes?.isLarge == true {
+                riders = []
+            } else {
+                riders = await enrolled(campus: nil)
+            }
             problem = nil
         } catch {
             problem = Assistant.message(error)
+        }
+    }
+
+    private func enrolled(campus: String?) async -> [TRChoice] {
+        let all = TRRidersHome(json: (try? await Backend.shared.call(.tr_riders, TRRidersHome.args(campus: campus))) ?? .null)
+        return all.riders.filter(\.enrolled).map { TRChoice(id: $0.id, label: "\($0.shownName), \($0.campusName)") }
+    }
+
+    private func pick(_ campus: String, _ home: TRSpecialHome) async {
+        record(home, await enrolled(campus: campus))
+    }
+
+    private func record(_ home: TRSpecialHome, _ choices: [TRChoice]) {
+        if choices.isEmpty {
+            problem = "No enrolled rider is listed yet. Riders come from Student Records."
+        } else {
+            problem = nil
+            form = home.needForm(rider: nil, name: nil, riders: choices, current: nil)
         }
     }
 }

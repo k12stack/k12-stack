@@ -424,4 +424,124 @@ final class TransportationScreensTests: XCTestCase {
         XCTAssertEqual(rules.topics[0].requirements[0].whereRead, "19 TAC 14")
         XCTAssertEqual(rules.notReadWords, "1 of 2 sources could not be read at the source. Each says Not read below. Nothing in the system rests on them.")
     }
+
+    // MARK: Homes and distance, roads and turn by turn (0761 to 0763)
+
+    private let homes = #"""
+    {"allowed": true, "riders": 48, "can_place": true, "can_measure": true, "can_confirm": true, "close_miles": 0.1, "note": "Homes stay in the district.",
+     "rule": {"asks": "Measure by the shortest route.", "cite": "Handbook, section 6.1", "citation": "TEA School Transportation Allotment Handbook"},
+     "road_maps": [{"id": "m1", "source": "Made up for the demo", "made_on": "2026-11-24", "state": "In use", "roads": 1637, "miles": 1294.6, "used_by": "Sam Whitfield", "sample": true, "credit": "These roads do not exist"}],
+     "address_books": [{"id": "b1", "source": "County points", "made_on": null, "state": "Ready", "addresses": 1, "streets": 7}],
+     "campuses": [
+       {"id": "c1", "name": "Lakeview Middle (demo)", "landmark": "Bus loop entrance", "has_point": true, "riders": 24, "homes": 22, "measured": 20, "two_plus": 19,
+        "close": 1, "look": 0, "not_found": 0, "no_address": 0, "problems": 2, "differs": 0, "to_record": 7, "to_confirm": 3, "yours": 1},
+       {"id": "c2", "name": "Founders High (demo)", "landmark": null, "has_point": false, "riders": 24, "homes": 24, "measured": 0, "two_plus": 0,
+        "close": 0, "look": 0, "not_found": 0, "no_address": 0, "problems": 0, "differs": 0, "to_record": 0, "to_confirm": 0, "yours": 0}]}
+    """#
+
+    func testHomesSayWhatEachCampusStillNeeds() throws {
+        let home = TRHomes(json: json(homes))
+        let lakeview = try XCTUnwrap(home.campuses.first)
+        XCTAssertEqual(lakeview.needs, ["2 riders have no home point", "2 homes are not measured", "3 riders need a person to look",
+                                        "7 riders are two miles or more and not recorded", "3 records wait to be confirmed"])
+        XCTAssertEqual(home.campuses[1].needs, ["No campus point to measure from. Set its landmark on the Map."])
+        XCTAssertFalse(home.mayPlace(lakeview), "No address book is in use yet")
+        XCTAssertTrue(home.mayMeasure(lakeview))
+        XCTAssertFalse(home.mayMeasure(home.campuses[1]), "Nothing to measure from")
+        XCTAssertTrue(home.mayConfirm(lakeview))
+        XCTAssertEqual(lakeview.confirmForm.submit, "Confirm 2")
+        XCTAssertEqual(lakeview.recordForm.args([:]), .object(["p_campus": .string("c1")]))
+        XCTAssertEqual(home.missing, "No address book is in use yet, so homes are placed one at a time or from a file. Look under Roads and addresses on the Map.")
+        XCTAssertEqual(home.rule, "TEA School Transportation Allotment Handbook, Handbook, section 6.1. Measure by the shortest route.")
+        XCTAssertFalse(TRHomes(json: .null).allowed)
+    }
+
+    func testALargeDistrictOpensOneCampusAtATime() {
+        var home = TRHomes(json: json(homes))
+        XCTAssertNil(home.campus(picked: nil))
+        XCTAssertEqual(home.campus(picked: "c2"), "c2")
+        XCTAssertNil(home.campus(picked: "gone"))
+        home.riders = 30000
+        XCTAssertEqual(home.campus(picked: nil), "c1")
+    }
+
+    func testARoadMapAndAnAddressBookArePutInUseByAPerson() throws {
+        let home = TRHomes(json: json(homes))
+        let map = try XCTUnwrap(home.roadMap)
+        XCTAssertEqual(map.title, "Made up for the demo, as of Nov 24, 2026")
+        XCTAssertEqual(map.holds, "1637 stretches of road, 1295 miles")
+        XCTAssertFalse(map.canBeUsed)
+        XCTAssertEqual(map.removeForm.args([:]), .object(["p_map": .string("m1")]))
+        let book = try XCTUnwrap(home.addressBooks.first)
+        XCTAssertEqual(book.holds, "1 address on 7 streets")
+        XCTAssertEqual(book.useForm.call, .tr_use_address_file)
+        XCTAssertEqual(book.useForm.args([:]), .object(["p_book": .string("b1")]))
+        XCTAssertEqual(book.useForm.said(json(#"{"campuses_outside": 2}"#)), "In use. 2 campuses are outside the area it covers.")
+    }
+
+    func testSeveralCallsOfOneStepAddUp() {
+        var total: [String: Int] = [:]
+        total = TRHomes.add(json(#"{"placed": 20, "look": 1, "left": 4}"#), to: total, keys: TRHomes.placeKeys)
+        XCTAssertTrue(TRHomes.someLeft(json(#"{"left": 4}"#)))
+        total = TRHomes.add(json(#"{"placed": 3, "look": 0, "not_found": 1, "left": 0}"#), to: total, keys: TRHomes.placeKeys)
+        XCTAssertFalse(TRHomes.someLeft(json(#"{"left": 0}"#)))
+        XCTAssertEqual(TRHomes.placedWords(total), "24 homes placed. 1 to look at. 1 not found.")
+    }
+
+    func testAPlaceFillsAStopsPointAndSaysHowItWasFound() {
+        XCTAssertTrue(TRRoutesHome.stopForm(nil).findsPlace)
+        let one = TRPlaces(json: json(#"{"allowed": true, "places": [{"lat": 31.02, "lng": -97.03, "label": "Oak St and 1st St", "how": "Corner on the road map"}]}"#))
+        XCTAssertEqual(one.says, "Found: Oak St and 1st St (corner on the road map)")
+        XCTAssertEqual(one.places.first?.lat, 31.02)
+        XCTAssertEqual(TRPlaces(json: json(#"{"allowed": false, "reason": "Those two streets do not meet on the road map."}"#)).says,
+                       "Those two streets do not meet on the road map.")
+        let look = TRHomesToLook(json: json(#"{"allowed": true, "campus_name": "Lakeview", "riders": [{"rider": "r1", "name": null, "grade": "7", "what": "Home point", "why": "Placed between its neighbors."}]}"#))
+        XCTAssertEqual(look.riders.first?.shownName, "Name not shared")
+        XCTAssertEqual(look.riders.first?.pointToCheck, true)
+    }
+
+    func testADistanceTheServerWorksOutIsNeverSent() {
+        let check = TREligibility(json: json(#"""
+        {"allowed": true, "can_record": true, "can_confirm": true, "campus": "c1", "categories": ["Two or more miles"],
+         "measures": ["Measured on the road map", "Measured on a map by a person"], "road": {"miles": null, "can_measure": true}, "checks": []}
+        """#))
+        XCTAssertEqual(check.measureCampus, "c1")
+        let args = check.recordForm(rider: "r1").args(["category": "Two or more miles", "how": "Measured on the road map", "distance": "2.4"])
+        XCTAssertEqual(args?["p_distance"], JSONValue.null)
+        let typed = check.recordForm(rider: "r1").args(["category": "Two or more miles", "how": "Measured on a map by a person", "distance": "2.4"])
+        XCTAssertEqual(typed?["p_distance"], .number(2.4))
+        let done = TREligibility(json: json(#"{"allowed": true, "campus": "c1", "road": {"miles": 2.31, "can_measure": true}}"#))
+        XCTAssertNil(done.measureCampus)
+    }
+
+    func testTurnByTurnReadsAsThePaperDoes() throws {
+        let list = TRTurnsHome(json: json(#"""
+        {"allowed": true, "can_write": true, "has_map": true, "routes": [
+          {"route": "rt1", "name": "Route 1", "miles": "44.5", "daily_miles": 24.5, "state": "Waits to be checked", "whole": true},
+          {"route": "rt2", "name": "Route 2", "miles": null, "daily_miles": null, "state": "None yet", "whole": null}]}
+        """#))
+        XCTAssertEqual(list.routes.map(\.written), [true, false])
+        XCTAssertEqual(list.routes.first?.line, "44.5 miles a day. The State worksheet has 24.5.")
+        XCTAssertEqual(list.routes.map(\.canBeWritten), [false, true])
+        let turns = TRTurns(json: json(#"""
+        {"allowed": true, "can_check": true, "has_depot": true, "untimed": 0, "note": "A person checks it.",
+         "versions": [{"id": "d1", "name": "Route 1, description 1", "miles": "40.0", "replaced_on": "2026-12-01"}, {"id": "d2", "name": "Route 1, description 2", "miles": "44.5", "replaced_on": null}],
+         "description": {"id": "d2", "name": "Route 1, description 2", "state": "Current", "miles": "44.5", "minutes": 99, "fresh": true, "whole": true,
+           "source": "Made up for the demo", "credit": "These roads do not exist", "built_at": "2026-12-14T19:15:41+00:00", "built_by": "Sam Whitfield",
+           "legs": [{"from": "Central bus barn", "to": "Oak at 1st", "at": "07:20", "run": null, "direction": null, "note": null, "line": [30988000, -97018000, 30990000, -97018000],
+                     "steps": [{"say": "Go north on Sample 29th Street", "tenths": "2.2", "so_far": "2.2"}]}]}}
+        """#))
+        XCTAssertEqual(turns.legs.first?.title, "1. Central bus barn to Oak at 1st, 07:20")
+        XCTAssertEqual(turns.legs.first?.runWords, "No riders on board")
+        XCTAssertEqual(turns.legs.first?.line, [TRPoint(lat: 30.988, lng: -97.018), TRPoint(lat: 30.99, lng: -97.018)])
+        XCTAssertEqual(turns.others.map(\.line), ["40.0 miles, replaced Dec 1, 2026"])
+        XCTAssertEqual(turns.warnings, [])
+        XCTAssertTrue(turns.mayAccept)
+        XCTAssertTrue(turns.paper.contains("Go north on Sample 29th Street: 2.2 (2.2 so far)"))
+        XCTAssertEqual(turns.writtenWords, "Written Dec 14, 2026 by Sam Whitfield.")
+        let form = try XCTUnwrap(turns.acceptForm)
+        XCTAssertNil(form.args(["how": " "]))
+        XCTAssertEqual(form.args(["how": "Driven on December 3"]), .object(["p_id": .string("d2"), "p_how": .string("Driven on December 3")]))
+        XCTAssertNil(TRTurns(json: json(#"{"allowed": true, "description": null}"#)).id)
+    }
 }

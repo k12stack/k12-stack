@@ -42,7 +42,7 @@ rule was read, "Not built" kept current here, and no screen that says compliant,
 | # | Decision | Built until the owner says otherwise |
 |---|---|---|
 | T1 | Map tiles in the demo. A public no-key tile service means adding its address to the site's content policy and showing OpenStreetMap's attribution; its operator offers it as-is. The alternative is a PMTiles file for the demo district in the project's own storage | The PMTiles file in storage: nothing leaves the site, and it is what a district will run |
-| T2 | Turning addresses into points. A public geocoder receives addresses; a self-hosted one does not | Not built. Points are entered or imported with the address until this is decided |
+| T2 | Turning addresses into points. A public geocoder receives addresses; a self-hosted one does not | Built 2026-12-24 as the default (0762): the district's own address book in its own database, so no address goes out. An outside service is not built and needs the owner's decision |
 | T3 | Where the routing worker runs for the demo. OSRM and VROOM need a server; the free tiers in use cannot run them | The `builtin` estimator and optimiser in the demo, labelled as estimates |
 | T4 | Zonar. The connector is built against a simulator. A real feed is a district's own data and needs that district's decision and its own server | Simulator only |
 | T5 | Google Maps as an optional provider, on the district's key, after its terms are read | Not built |

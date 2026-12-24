@@ -2,6 +2,9 @@
 //   POST /enroll  { code, version, host }                        one-time setup code -> a worker id and secret (returned once)
 //   GET  /jobs    Authorization: Worker <id>.<secret>            the routing jobs that wait: points and counts, no names, no ids of people or stops
 //   POST /answer  Authorization: Worker <id>.<secret>  { job, answer }
+//   POST /road-map   Authorization: Worker ...  { step: "start" | "rows" | "finish", ... }   public roads for the district's own road map
+//   POST /addresses  Authorization: Worker ...  { step: "start" | "rows" | "finish", ... }   public address points for its address book
+// A map that was sent changes nothing until a person puts it in use (0761, 0762).
 // A job never holds a student's name, a home point, a stop's name or any record id (0242 builds it that way and a test
 // reads it back). An answer changes nothing by itself: the database checks it against the job, and a person applies it
 // to a draft scenario. Nothing this function returns is a command.
@@ -58,6 +61,14 @@ Deno.serve(async (req) => {
       const b = await req.json().catch(() => null);
       if (!b || typeof b !== "object" || !UUID.test(String(b.job ?? "")) || !b.answer || typeof b.answer !== "object" || Array.isArray(b.answer)) return json({ error: "Send { job, answer }." }, 400);
       const { data, error } = await db.rpc("tr_worker_answer", { p_org: w.org_id, p_worker: w.id, p_job: b.job, p_answer: b.answer });
+      if (error) return json({ error: error.message }, 500);
+      return data?.error ? json(data, 400) : json(data);
+    }
+    if (req.method === "POST" && (path === "/road-map" || path === "/addresses")) {
+      if (+(req.headers.get("content-length") || 0) > 2_000_000) return json({ error: "Send fewer rows at a time." }, 413);
+      const b = await req.json().catch(() => null);
+      if (!b || typeof b !== "object" || Array.isArray(b) || !["start", "rows", "finish"].includes(b.step)) return json({ error: "Send a step: start, rows or finish." }, 400);
+      const { data, error } = await db.rpc(path === "/road-map" ? "tr_worker_roads" : "tr_worker_addresses", { p_org: w.org_id, p_worker: w.id, p_step: b.step, p_body: b });
       if (error) return json({ error: error.message }, 500);
       return data?.error ? json(data, 400) : json(data);
     }

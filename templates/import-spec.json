@@ -6407,6 +6407,42 @@
   ]
  },
  {
+  "kind": "transportation_homes",
+  "title": "Riders' home points",
+  "who": "Transportation (Specialist and above)",
+  "description": "Where riders live, to measure how far each is from the campus. Give a latitude and a longitude, or an address to look up in the district's own address book. The address is used to find the point and is not kept. Where Student Records is on, press Place homes on the Riders screen instead: it reads the addresses already there.",
+  "columns": [
+   {
+    "name": "student_id",
+    "required": true,
+    "type": "text",
+    "help": "The district's student number. The student must already be on the riders list.",
+    "example": "S100245"
+   },
+   {
+    "name": "address",
+    "required": false,
+    "type": "text",
+    "help": "House number, street, city and ZIP code. Leave blank when you give the point.",
+    "example": "1204 Elm Street, Rosewood, TX 77001"
+   },
+   {
+    "name": "latitude",
+    "required": false,
+    "type": "number",
+    "help": "In decimal degrees. Both or neither.",
+    "example": ""
+   },
+   {
+    "name": "longitude",
+    "required": false,
+    "type": "number",
+    "help": "In decimal degrees. West is negative.",
+    "example": ""
+   }
+  ]
+ },
+ {
   "kind": "transportation_depots",
   "title": "Bus depots",
   "who": "Transportation (Specialist and above)",

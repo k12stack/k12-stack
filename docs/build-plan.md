@@ -102,7 +102,8 @@ sign-in are right before it cares how many stacks there are.
    eligibility, 0240), phase 5 (scenarios, 0241; the routing worker, 0242), phase 6 (live buses, 0243) and phase 7
    (drivers and the fleet, 0244), phase 8 (trips, 0245), phase 9 (special transportation and incidents, 0246), phase 10 (State reports, 0247) and phase 11 (the assistant and records kept, 0248) are built and wait for the owner's merge (`docs/work-orders/2026-12-16-transportation-release.md`). Deploying the routing worker's door and `zonar-pull`, where a district runs the
    worker, and whether a district reads Zonar are the owner's and the district's decisions. All eleven phases are
-   built; the director's review is next.
+   built; the director's review is next. Real roads, addresses and turn by turn (0760 to 0763, built 2026-12-24) wait for
+   the owner's yes (`docs/work-orders/2026-12-24-transportation-real-roads.md`).
 6. **New stacks**, each replacing a recurring subscription, in `docs/backlog.md` › Stack candidates. First two:
    Child Nutrition, then Safety and Emergency Management.
 7. **The SIS's unbuilt parts** (fees, immunisations, state reporting) as their sources are supplied.

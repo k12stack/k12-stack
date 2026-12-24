@@ -8,7 +8,7 @@ meant for district tools that aren't built yet. Functions starting with `_` here
 row-level-security policies call, which must stay executable by signed-in users (0088); `orgs.test.sql` checks that. **The owner reviews this list**; a later migration revokes the ones
 confirmed unused. Each still passes its own authority check, so being on this list is not by itself a hole.
 
-615 functions:
+631 functions:
 
 - `_campus_learning`
 - `_enrolled`
@@ -594,9 +594,25 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `technology_app_replacement`
 - `technology_app_supplies`
 - `technology_app_team`
+- `tr_accept_directions`
+- `tr_confirm_measured`
+- `tr_directions`
+- `tr_directions_list`
 - `tr_driver_check`
+- `tr_find_place`
+- `tr_home_ok`
+- `tr_homes`
+- `tr_homes_to_look`
+- `tr_measure_homes`
 - `tr_my_run_stops`
+- `tr_place_homes`
+- `tr_record_measured`
+- `tr_remove_address_file`
+- `tr_remove_road_map`
 - `tr_scenario_place_rider`
+- `tr_use_address_file`
+- `tr_use_road_map`
+- `tr_write_directions`
 - `trustee_file_access`
 - `try_sample_class_lists`
 - `undo_health_fixes`

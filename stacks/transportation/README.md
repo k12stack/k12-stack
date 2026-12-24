@@ -21,7 +21,10 @@ student's campus for discipline; the collision facts Education Code 34.015 asks;
 worksheets for the Route Services and Operations reports worked out from the year's records, cost per mile and per
 rider marked to check, and reminders for the due dates a person confirmed. The system does not file. Phase 11 (0248)
 is K12 Stack's assistant and the records schedule: "where is bus 14", "who rides a stop" and "what if bus 14 is out"
-answered for the office, and each kind of transportation record filed under the State's records schedule.
+answered for the office, and each kind of transportation record filed under the State's records schedule. After the
+phases (`docs/work-orders/2026-12-24-transportation-real-roads.md`): the slow screens of a large district (0760), a road
+map in the district's own database that measures home to campus (0761), an address book that places homes and stops
+(0762), and each route's day written turn by turn (0763).
 
 Who rides, from which stop, on which run, on which bus, with which driver. Built by hand, and drawn on a map.
 
@@ -45,8 +48,7 @@ Who rides, from which stop, on which run, on which bus, with which driver. Built
   are kept; one is current. **No function or screen says a rider is eligible for funding.**
 - **An estimate never decides** (0240, design rule 4). The built-in estimate is a straight line from the home point
   to the campus's point, times `transportation_estimate_factor` (1.3 by default). The server works it out; a person
-  cannot type one, and cannot type a routing engine's answer (no routing worker is connected, and the provider
-  setting offers only the built-in estimate). Two or more miles is not confirmed with no distance, with an estimate,
+  cannot type one, and cannot type a routing engine's answer. Two or more miles is not confirmed with no distance, with an estimate,
   or with a measurement under two miles. Not eligible, the answer that leaves a student without a ride, is not
   confirmed on an estimate either; at a measured two miles or more it can be confirmed (the reason can be something
   other than distance) and the card asks a person to look. District choice does not rest on a distance. A typed
@@ -74,6 +76,25 @@ Who rides, from which stop, on which run, on which bus, with which driver. Built
   is before a second person has seen it), and whether the record agrees with the estimate. Opening a card is not
   logged as a reveal: it shows a distance, which the rider list already shows. Each line is passed, failed or a
   warning, with the fix. The card carries no coordinates and no address. Record and Confirm open from the card.
+- **The road map measures inside the database** (0761, design rule 6). A district's roads are loaded by its own
+  computer (`tr_worker_roads`, the `routing-worker` door) and put in use by a person (`tr_use_road_map`).
+  `tr_measure_homes` works out the shortest way along public roads from the campus's landmark to the road nearest each
+  home, a campus at a time, and keeps the miles, the road at the campus and how far the home is from a road, never a
+  point. No home is sent anywhere. A private road is on the map and no way runs along it. A home by a private road, too
+  far from any road or with no way is left to a person with the reason, and so is a distance within
+  `transportation_close_miles` of two. A moved home, landmark or road map makes the distance stale until it is measured again.
+- **A road distance decides nothing** (0761). `tr_record_measured` records Two or more miles for the riders of a campus
+  whose distance says so and who have no answer yet, and `tr_confirm_measured` lets a second person confirm them
+  together, never the ones they recorded. The record says "Measured on the road map", with whose map and its date.
+- **An address becomes a point in the district's own address book** (0762, decision T2). `tr_place_homes` reads each
+  rider's address from the share at that moment and keeps the point, how it was found and a mark of the address, not
+  the address. A house number between two known ones is placed between them and marked for a person to look at. A point
+  a person entered is never replaced. `tr_homes_to_look` names the riders to look at and why, and never where a home is.
+  `tr_find_place` finds an address or a corner for a stop.
+- **A description is written, then checked** (0763). `tr_write_directions` drives the route's day on the road map, from
+  where the bus is parked and back, and writes each turn with its miles to the tenth. A changed way is a new version
+  and the earlier one is kept and filed (SD3500-06). It says when the route or the map changed since. A person says how
+  it was checked (`tr_accept_directions`) before its miles become the route's daily miles on the State worksheet.
 - **A scenario is never published in one step** (0241, design rule 1). `tr_create_scenario` copies every run in
   use, its stops and where each rider boards. Edits to the copy (`tr_scenario_save_run`, `tr_scenario_set_stops`,
   `tr_scenario_move_stop`, `tr_scenario_place_rider`) change nothing in force. `tr_scenario_compare` sets it beside
@@ -323,7 +344,9 @@ they were measured for and when), `tr_gps_units`, `tr_positions`, `tr_stop_visit
 `tr_trips`, `tr_trip_vehicles` (0245), `tr_rider_needs`, `tr_run_aides`, `tr_incidents`, `tr_incident_students`,
 `tr_incident_referrals`, `tr_collisions`, `tr_collision_injuries`, `tr_drills` (0246; `tr_reveals` gains `what`),
 `tr_rider_counts`, `tr_report_days`, `tr_bus_passes`, `tr_mileage_entries`, `tr_report_dates` (0247; `tr_routes`
-gains its report service and daily miles, `tr_vehicles` its report type and program).
+gains its report service and daily miles, `tr_vehicles` its report type and program), `tr_road_maps`, `tr_road_segments`,
+`tr_road_graph`, `tr_road_measures` (0761), `tr_address_files`, `tr_address_streets`, `tr_home_lookups` (0762; a street's
+addresses are one row), `tr_directions` (0763).
 Universal tables (global, written only by migrations): `tr_sources`, `tr_requirements`, `tr_retention_map` (0248; read only through `tr_records_kept()`).
 Student and campus columns are foreign keys (`students`, `records`), so a sandbox copy renumbers them.
 
@@ -340,12 +363,12 @@ them yet. The App's to-do list reads `transportation.trips` (trips to put buses 
 is named); nothing hears it yet. The App's to-do list reads `transportation.incidents` (referrals to file at a campus).
 Listens to `student.enrollment.started`,
 `student.enrollment.ended`, `student.court_order.reviewed`. No notice is sent by the system (0241 drafts them).
-Import kinds: `transportation_vehicles`, `transportation_stops`, `transportation_runs`.
+Import kinds: `transportation_vehicles`, `transportation_stops`, `transportation_runs`, `transportation_homes` (0762).
 
 ## Settings
 Category Transportation, owned by the department (Manager and above open the screen): `transportation_map_background`
 (None, District map file) and `transportation_map_file`; `transportation_distance_provider` (Built-in estimate is
-the only choice until a routing worker is connected), `transportation_estimate_factor` (1 to 2, default 1.3) and
+the only choice; a road map is used once one is in use, whatever this says), `transportation_estimate_factor` (1 to 2, default 1.3) and
 `transportation_measuring_standard` (0240); `transportation_estimate_speed_mph` (5 to 45, default 20) and
 `transportation_bell_margin_minutes` (0 to 60, default 10), which shape only the built-in planner's times (0241);
 `transportation_stop_minutes` (0 to 10, default 1), the minutes at each stop when a routing worker's drive becomes
@@ -355,6 +378,8 @@ default 800), `transportation_family_late_email` (default off), `transportation_
 30) (0243). `transportation_driver_credentials` (a list of Human Resource credential type codes, default empty) and
 `transportation_credential_warning_days` (0 to 180, default 30) (0244). `transportation_trip_route_window_minutes`
 (0 to 240, default 90), how close to a route's bell a trip counts as running at the same time (0245).
+`transportation_close_miles` (0 to 0.5, default 0.1), how near two miles a road distance goes to a person (0761).
+`transportation_depot_gap_minutes`, how long a gap between runs sends the bus back to where it is parked (0763).
 
 ## Tests
 `tests/rules.test.sql` (0237): the sources and items, and that nothing unread is counted.
@@ -404,6 +429,15 @@ asking changes nothing; the records map, each automatic filing at its close poin
 readings kept during a hold on Transportation's records in a district and not in a sandbox or for another hold;
 chained runs; nothing filed while a sandbox copy is made; a removed record's filing removed with it; every `tr_` table behind the wall, none read by a
 screen, and another district's buses and stops never answered.
+`tests/roads.test.sql` (0761 to 0763): who loads, uses and removes a map or a book; distances on a small made-up town
+worked out by hand, one-way and private roads, close calls and stale ones; recording and confirming a campus and each
+refusal; placing homes, the ones to look at, and that no list or audit line carries an address or a point; corners;
+a day written, changed, replaced, checked and filed.
+`routing-worker/test_map_loader.py`: reading roads and addresses in each format, streets cut at corners, one-way and private roads, and
+what is sent.
+`routing-worker/prove.py`: not a test. It compares the road search and the worker with a real OSRM and VROOM.
+`scripts/transportation-size.mjs`: not a test. It times every screen in a made-up district of 100 or 400 buses.
+`app/tests/transportation-roads.test.mjs`: what the homes, map and turn-by-turn screens say, and that none shows a point.
 `supabase/functions/zonar-pull/zonar.test.mjs`: the request address, the reader's tolerance and refusal, and that an
 error carries no password or address; a failed database call is recorded as a failed read.
 `app/tests/transportation-live.test.mjs`: what the Live buses tab and the parent's card say from an answer.
@@ -415,8 +449,9 @@ estimate, the check card offering Publish only when the server allows it) and th
 or this site, the vendored files' checksums, that nothing loads the map library at first load. The Map screen itself is exercised only by `app/tests/smoke.mjs` on GitHub.
 
 ## Not built
-A street background for the demo (needs a map file in storage). Runs drawn along roads and distance along roads
-(a routing worker, phase 5). Geocoding (decision T2: not built). Drawing an area by clicking on the map: corners
+A street background for the demo (needs a map file in storage). The runs on the Map drawn along roads (turn by turn
+draws them, one route at a time). Address lookup by an outside service (decision T2: the district's own book is the default).
+Turn restrictions, low bridges and closures on the road map. Drawing an area by clicking on the map: corners
 are typed. The adopted policy as a stored file. Hazardous-area miles and the ten percent limit (left out of phase 10). In scenarios: a publish dated ahead, scenario runs
 drawn on the map, placing one rider by hand from the screen (the function exists), versions of a route's own
 fields. Ridership from a provider's card reader (Zonar's Z Pass): not built. The Zonar request and answer formats

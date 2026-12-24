@@ -48,18 +48,39 @@ group, each bus starts at the campus and each stop is a delivery. The minutes a 
 district's setting. The worker reads back, per bus, the stops in order with the travel time so far, and the distance
 so far when the engine gives one, and turns them into the drive of each leg.
 
+## Load the district's roads and addresses
+`k12_map_loader.py` is a second small program that uses the same setup. It needs no routing engine. It reads public
+files on a computer in the district and sends roads and address points into the district's own database, where homes are
+measured and placed (`stacks/transportation/README.md`). It reads and sends nothing about a student.
+1. In K12 Stack, Transportation › Map › **Roads and addresses**, choose **Get a setup code for the map loader**.
+2. `K12_ROUTING_ENDPOINT=<address> python3 k12_routing_worker.py --enroll ABCD-EFGH-JKLM`
+3. Roads: get the Texas file from an OpenStreetMap download service, then
+   `python3 k12_map_loader.py roads texas-latest.osm.pbf --area 29.30,-96.10,29.80,-95.40`. The area is south, west,
+   north, east; make it a few miles wider than the district.
+4. Addresses: get the county's, the 9-1-1 district's or the State's address points, then
+   `python3 k12_map_loader.py addresses points.shp --source "County 9-1-1 address points" --made-on 2026-10-01`.
+5. Add `--dry-run` to either to see what is in the file and send nothing. On the Map, a person puts each in use.
+
+Needs Python 3.9 or later and nothing else. OpenStreetMap asks for its credit, which the screens show.
+
+## Prove it
+`prove.py` compares the database's road search and this worker with a real OSRM and VROOM over the same road file. Use a
+throwaway copy of the database and never a real home: it picks random places on the roads. Start one OSRM server whose car
+profile weighs distance and leaves out private roads, and one that weighs time, then
+`python3 prove.py FILE.osm.pbf --area S,W,N,E --db k12_proof --shortest http://127.0.0.1:5001 --quickest http://127.0.0.1:5002`.
+
 ## What has and has not been proven
 - **Tested** (`python3 routing-worker/test_worker.py`): building the engine's problem from a job, both directions;
   that only numbers are copied; turning an engine answer into legs; engine errors, unplaced stops and unreadable
   answers; enrolment and the owner-only state file; one full pass against local stand-ins for K12 Stack and for the
   engine. The database side is tested in `stacks/transportation/tests/routing.test.sql`.
-- **Not yet proven**: the worker has **never been run against a real VROOM and OSRM**. The stand-in engine in the
-  tests answers in the shape this worker was written to read, and that shape (routes, steps, travel time and distance
-  so far) was written from recollection of VROOM's API. It was not checked against VROOM's documentation, so the
-  field names and the default address above may need correcting. Prove it on the district's own roads, and compare a
-  few answers with a drive you know, before relying on it.
+- **Run against a real OSRM 26.10 and VROOM on made-up roads** (`prove.py`, 2026-12-24). The worker needed no change: 60
+  stops, both directions, every stop once. Of 600 pairs of places, the database's shortest way and OSRM's were never more
+  than 0.01 mile apart, and never on different sides of two miles.
+- **Not yet proven: Texas roads.** Neither the loader nor the road search has read a real road file. The computer that
+  built this may not download one. Run `prove.py` on the district's own area, and compare a few answers with a drive you
+  know, before relying on it.
 - **Not proven either**: the door the worker calls (`supabase/functions/routing-worker`) has not been deployed, and
   the container image has not been built.
-- **Not built**: time and distance tables for the built-in planner, road distance from a home for eligibility (that
-  would mean sending a home's point outside the database, which the design does not allow), time windows, a limit on
+- **Not built**: time and distance tables for the built-in planner, time windows, a limit on
   ride time, bus turn-around between tiers, and traffic.

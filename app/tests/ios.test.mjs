@@ -154,6 +154,10 @@ const MAY_CALL = [
   'meter_profile', 'energy_equipment_overview', 'point_history', 'save_equipment', 'map_energy_point', 'save_energy_connection',
   'revoke_energy_gateway', 'energy_accounts_overview', 'save_utility_provider', 'save_energy_site', 'save_utility_account', 'save_meter',
   'energy_bills_overview', 'reject_bill_intake', 'energy_app_bill_upload', 'energy_budget_overview', 'save_energy_budget', 'set_site_weather_station',
+  // Homes, roads and turn by turn (0761 to 0763)
+  'tr_homes', 'tr_homes_to_look', 'tr_home_ok', 'tr_place_homes', 'tr_measure_homes', 'tr_record_measured',
+  'tr_confirm_measured', 'tr_find_place', 'tr_use_road_map', 'tr_remove_road_map', 'tr_use_address_file', 'tr_remove_address_file',
+  'tr_directions_list', 'tr_directions', 'tr_write_directions', 'tr_accept_directions',
   'tr_overview', 'tr_riders', 'tr_sync_riders', 'tr_eligibility_check', 'tr_record_eligibility', 'tr_confirm_eligibility',
   'tr_assign_rider', 'tr_end_assignment', 'tr_clear_review', 'tr_rider_reveal', 'tr_set_home_point', 'tr_routes',
   'tr_run', 'tr_save_route', 'tr_save_run', 'tr_save_stop', 'tr_save_tier', 'tr_set_run_stops',
