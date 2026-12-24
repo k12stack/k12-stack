@@ -193,6 +193,7 @@ private struct GCActionButton: View {
         case .reveal: return "lock.open"
         case .paper: return "doc.richtext"
         case .print: return "printer"
+        case .savefile: return "square.and.arrow.down"
         case .upload: return "paperclip"
         case .erase: return "trash"
         case .classHere: return "ipad"
