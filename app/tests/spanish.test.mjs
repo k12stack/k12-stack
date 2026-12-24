@@ -90,7 +90,7 @@ test('every word written into a student\'s or a family\'s screen on the phone ha
   const view = f => src(`ios/K12Stack/Views/${f}.swift`), part = (f, ...names) => names.map(n => { const s = view(f), i = s.search(new RegExp(`struct ${n}\\b`)); assert.ok(i > 0, n); return s.slice(i, s.indexOf('\n}\n', i)); }).join('\n');
   const screens = { FamilyViews: view('FamilyViews'), StudentWorkViews: view('StudentWorkViews'), AloudViews: view('AloudViews'), MessageTranslateViews: view('MessageTranslateViews'), PortalViews: view('PortalViews'),
     QuizzesViews: part('QuizzesViews', 'QZAnswer', 'QZMarked'), ClassroomViews: part('ClassroomViews', 'CLFiles', 'CLGather'), UploadViews: part('UploadViews', 'DocumentPickerSection'),
-    EverydayGradingViews: part('EverydayGradingViews', 'CLListen', 'FamilyMarkedWorkView'), PlanningFederalViews: part('PlanningFederalViews', 'RecordFilesSection'), GovernanceScreensViews: part('GovernanceScreensViews', 'GovernanceScreenView', 'GovernanceRecordView') };
+    EverydayGradingViews: part('EverydayGradingViews', 'CLListen', 'FamilyMarkedWorkView'), ClassCopiesViews: part('ClassCopiesViews', 'StudentCopySection'), PlanningFederalViews: part('PlanningFederalViews', 'RecordFilesSection'), GovernanceScreensViews: part('GovernanceScreensViews', 'GovernanceScreenView', 'GovernanceRecordView') };
   for (const [f, code] of Object.entries(screens)) for (const w of swiftShown(code)) if (/[A-Za-z]{2} |[A-Za-z]{2}$/.test(w) && !/^[a-z0-9.]+$|^https|[\n;]/.test(w) && !have.has(w)) miss.push(`${f}: ${w}`);
   assert.deepEqual(miss, []);
 });

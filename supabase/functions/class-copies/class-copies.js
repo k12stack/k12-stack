@@ -276,7 +276,7 @@ export function classCopies(deps) {
   }
 
   const WORDS = { sign_in: n => `Sign in to ${n} again.`, setup: n => `${n} is turned on, but its settings are not finished. Ask the System Architect.`, off: n => `${n} is turned off for the district.`, gone: n => `${n} can't find that file.`, not_allowed: n => `${n} doesn't let you copy that file.` };
-  const sorry = (e, provider) => no((WORDS[e.why] || (n => `${n} didn't answer. Try again in a minute.`))(NAMES[provider]), e.why === 'sign_in' ? 409 : 502, e.why);
+  const sorry = (e, provider) => no((WORDS[e.why] || (n => `${n} didn't answer. Try again in a minute.`))(NAMES[provider]), e.why === 'sign_in' ? 409 : 422, e.why);
 
   return async function handle(req) {
     const url = new URL(req.url), route = (url.pathname.match(/\/class-copies\/([a-z]+)$/) || [])[1] || url.searchParams.get('do') || '';

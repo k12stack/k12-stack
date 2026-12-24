@@ -773,6 +773,8 @@ public enum Classroom {
         public var isQuiz: Bool
         /// Done in groups that share one piece of work (0685).
         public var groupWork: Bool
+        /// Students turn it in here, not on paper or in class.
+        public var turnedInOnline: Bool
         public var dueAt: String?
         public var points: Double?
         public var rubric: [Criterion]
@@ -788,6 +790,7 @@ public enum Classroom {
             instructions = LearningScreens.text(json?["instructions"])
             isQuiz = json?["kind"]?.string == "quiz"
             groupWork = LearningScreens.flag(json?["group_work"])
+            turnedInOnline = json?["submission_type"]?.string == "online" && json?["kind"]?.string != "quiz"
             dueAt = LearningScreens.text(json?["due_at"])
             points = LearningScreens.number(json?["points"])
             rubric = Classroom.many(json?["rubric"]).map { Criterion(json: $0) }
@@ -957,10 +960,13 @@ public enum Classroom {
         public var group: WorkGroup?
         /// The student's own draft from before they joined the group.
         public var putAside: PutAside?
+        /// Their own copy of a Google or Microsoft file (0688), or nil.
+        public var copy: StudentCopy?
 
         public init(json: JSONValue) {
             group = WorkGroup(json: json["group"])
             putAside = PutAside(json: json["put_aside"])
+            copy = StudentCopy(json: json["copy"])
             allowed = json["allowed"]?.bool ?? true
             reason = LearningScreens.text(json["reason"])
             isTeacher = json["viewer"]?.string == "teacher"

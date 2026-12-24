@@ -167,7 +167,7 @@ test('the way back is one exact address, and the browser can\'t name another', a
   assert.equal(new URL(r.url).searchParams.get('redirect_uri'), BACK); assert.ok(!r.url.includes('evil'));
   for (const bad of ['http://p.example.co/functions/v1/class-copies/callback', 'https://p.example.co/functions/v1/canva/callback', 'https://p.example.co/x/class-copies/callback?next=1', '']) {
     const v = world({ env: { CLASS_COPIES_REDIRECT_URI: bad } }), a = await v.post(v.handle(google()), 'start', { assignment: WORK });
-    assert.equal(a.status, 502, bad); assert.match((await body(a)).error, /settings are not finished/);
+    assert.equal(a.status, 422, bad); assert.match((await body(a)).error, /settings are not finished/);
   }
   const phone = await signIn(w, h, 'phone'); assert.match(phone.to, /^k12stack:\/\/copies\?handle=[\w-]+$/, 'the iPhone\'s own sheet takes it back');
 });

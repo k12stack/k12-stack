@@ -1903,14 +1903,16 @@ public enum LearningScreens {
         public var what: String
         public var open: Bool
         public var reasons: [String]
+        /// This person is signed in there, so they can disconnect it.
+        public var signedIn: Bool = false
 
         public var statusWords: String { open ? "Open" : (["Not available"] + reasons).joined(separator: ". ") }
     }
 
     /// The website's names and words for each connection, in its order.
     public static let connectionKinds: [(kind: String, name: String, what: String)] = [
-        ("microsoft_files", "Microsoft 365 files", "Teachers attach OneDrive and SharePoint files to materials and assignments with Microsoft's file picker."),
-        ("google_files", "Google Drive files", "Teachers attach Drive files with Google's picker."),
+        ("microsoft_files", "Microsoft 365 files", "Teachers attach OneDrive and SharePoint files to materials and assignments, and can make a copy of a Word, Excel or PowerPoint file for each student."),
+        ("google_files", "Google Drive files", "Teachers attach Drive files, and can make a copy of a Doc, Sheet or Slides file for each student."),
         ("canva", "Canva", "Teachers create a Canva design from a library material. Each teacher signs in to Canva once."),
         ("lti", "LTI 1.3 tools", "Outside learning tools open from a class, with scores held for the teacher to accept (LTI 1.3, AGS, NRPS)."),
         ("claude_mcp", "Claude connector (MCP)", "Teachers use Claude with the TEKS and the library. It reads curriculum and saves drafts. No student information."),
@@ -1928,11 +1930,17 @@ public enum LearningScreens {
             connections = LearningScreens.connectionKinds.map { k in
                 let c = cs?[k.kind]
                 return Connection(kind: k.kind, name: k.name, what: k.what, open: LearningScreens.flag(c?["open"]),
-                                  reasons: LearningScreens.list(c?["reasons"]))
+                                  reasons: LearningScreens.list(c?["reasons"]), signedIn: LearningScreens.flag(c?["signed_in"]))
             }
         }
 
         public var claudeOpen: Bool { connections.first { $0.kind == "claude_mcp" }?.open ?? false }
+    }
+
+    /// Ends this person's own sign-in to one service. Nothing they made there changes.
+    public static func disconnectForm(_ c: Connection) -> Form {
+        Form("Disconnect", intro: "K12 Stack forgets your sign-in there. What you made stays where it is.", submit: "Disconnect",
+             confirm: "Disconnect \(c.name)?", steps: one(.disconnect_provider, ["p_provider": .string(c.kind)]), done: { _ in "Disconnected." })
     }
 
     /// The Claude connector's address on the district's own server, as the website gives it: its functions' "mcp".

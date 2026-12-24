@@ -59,6 +59,7 @@ struct StudentWorkView: View {
             if a.instructions == nil { Text("No written instructions.").foregroundStyle(.secondary) } else { AloudRichText(text: a.instructions) }
             CLFiles(files: a.files, links: a.links)
         }
+        if let copy = w.copy { StudentCopySection(copy: copy) }
         if !a.rubric.isEmpty {
             Section("How it is scored") {
                 ForEach(a.rubric) { row in

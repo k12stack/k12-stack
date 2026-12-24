@@ -783,6 +783,10 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case retire_question
     // Teaching and Learning screens (0293), continued
     case my_connections
+    // A copy of a Google or Microsoft file for each student (0688)
+    case class_copies_state
+    case class_copies_set
+    case disconnect_provider
     case learning_app_teks
     case learning_app_courses
     case grade_work
