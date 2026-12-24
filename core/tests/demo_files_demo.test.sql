@@ -49,6 +49,7 @@ select coalesce(string_agg(p.proname, ', ' order by p.proname), '') as open_ fro
       'save_work_marks',                          -- a drawing on a page, checked line by line; it names the page's file
       'check_class_words',                        -- names files already stored, to look over what is beside them
       'add_voice_comment', 'post_class_update', 'save_class_item', 'save_draft', 'save_group_work', 'set_assignment_files', 'submit_application', 'submit_work',   -- name files that would have been stored first
+      'public_picture_file', 'public_picture_turn_in',   -- name files public_picture_add or a teacher stored first; public_picture_add takes only our own here (0692)
       'add_work_comment', 'add_work_comment_later', 'submit_work_later', 'attach_cloud_file', 'approve_pay_rate_file', 'decide_payroll_people', 'grievance_file', 'my_grievance_file', 'pf_save_review',
       'pir_file_open', 'pir_file_remove', 'pir_file_treat', 'pir_mark_add', 'pir_released_copy', 'public_records_file') \gset
 select t_ok(:'open_' = '', 'No other function takes a file''s rows or text ' || :'open_');

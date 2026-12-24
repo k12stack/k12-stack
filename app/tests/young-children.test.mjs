@@ -63,6 +63,10 @@ test('the children\'s page asks nobody but the district\'s own server for anythi
 test('the teacher is signed out before a shared device opens the class', () => {
   const o = src('app/class/open.js'); assert.ok(o.indexOf('signOut(') < o.indexOf('k12.class.device')); assert.match(o, /scope: 'local'/); assert.match(o, /getSession\(\)\)\.data\.session\) \{[^}]*bye/);
   assert.match(src('app/shared-screen.js'), /a\.kind === 'picture_open'/);
+  // A practice district is made up too, but its teacher has a sign-in of their own: only a visitor to the demo keeps theirs
+  assert.ok(!/made_up/.test(o)); assert.match(o, /is_anonymous/);
+  const phone = src('ios/K12Stack/App/AppModel.swift'), open = phone.slice(phone.indexOf('func openClassHere('), phone.indexOf('func closeClassHere('));
+  assert.ok(open.indexOf('leavePerson()') < open.indexOf('keepClassDevice(word)') && open.indexOf('signOut()') < open.indexOf('keepClassDevice(word)')); assert.match(open, /if await !backend\.isVisitor\(\)/);
 });
 
 // ---------- the service that keeps what a child makes ----------

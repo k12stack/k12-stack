@@ -60,7 +60,7 @@ export function createClient() {
       remove: async paths => { window.__calls.push({ fn: 'storage.remove', params: { bucket, paths } }); return { data: paths.map(name => ({ name })), error: null }; },
       createSignedUrl: async path => ({ data: { signedUrl: '#' + path }, error: null }) }) },
     auth: {
-      getSession: async () => ({ data: { session: { access_token: 'mock-sign-in', user: { id: 'anon', is_anonymous: ['family_parent', 'student_high'].includes(persona) } } } }),
+      getSession: async () => ({ data: { session: { access_token: 'mock-sign-in', user: { id: 'anon', is_anonymous: !!window.__visitor || ['family_parent', 'student_high'].includes(persona) } } } }),
       signInAnonymously: async () => ({ data: { session: { user: { id: 'anon' } } }, error: null }),
       signOut: async () => { window.__calls.push({ fn: 'auth.signOut' }); return { error: null }; },
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),   // these tests are never a demo visitor (0548): files go through as a district's do

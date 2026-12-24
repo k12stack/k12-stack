@@ -333,9 +333,9 @@ export async function children({ page, base, ok, shot, settled }) {
   await page.route(cfg, r => r.fulfill({ contentType: 'text/javascript', body: 'window.K12_CONFIG={supabaseUrl:"https://mock.supabase.co",supabaseKey:"public-key"};' }));
   await page.route(api, r => { const q = r.request(); if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
     const fn = new URL(q.url()).pathname.split('public_picture_')[1] || q.url(), args = q.postDataJSON() || {}; asked.push({ fn, args, auth: q.headers().authorization });
-    const a = fn === 'tap' ? args.p_password ? { allowed: true, session: SES } : { allowed: false, needs: true, pictures: [icon('sun', '☀️', 'Sun', 'Sol'), icon('car', '🚗', 'Car', 'Carro'), icon('key', '🔑', 'Key', 'Llave')] } : answers[fn] || { allowed: false, reason: 'no such door' };
+    const a = fn === 'tap' ? args.p_password ? { allowed: true, session: SES } : { allowed: true, needs: true, pictures: [icon('sun', '☀️', 'Sun', 'Sol'), icon('car', '🚗', 'Car', 'Carro'), icon('key', '🔑', 'Key', 'Llave')] } : answers[fn] || { allowed: false, reason: 'no such door' };
     return r.fulfill({ json: a, headers: cors }); });
-  await page.evaluate(d => { window.__answers = { ...window.__answers, open_picture_device: { allowed: true, device: d, made_up: true } }; }, DEV);
+  await page.evaluate(d => { window.__visitor = true; window.__answers = { ...window.__answers, open_picture_device: { allowed: true, device: d, made_up: true } }; }, DEV);
   await page.locator('main button', { hasText: 'Open the class on this device' }).first().click(); await page.waitForSelector('#dlg [data-yes]');
   ok(/You are signed out on this device/.test(await page.locator('#dlg').innerText()), 'Opening the class says first what it does to this device');
   await page.click('#dlg [data-yes]'); await page.waitForURL('**/class'); await page.waitForSelector('[data-face]');

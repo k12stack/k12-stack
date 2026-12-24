@@ -149,7 +149,7 @@ select t_ok(not t_allowed(oneroster_import('{}'::jsonb, true)), 'and so does the
 select le5_as('learning_principal');
 insert into le5_seen values ('principal', le5_screens());
 select t_ok((select screens from le5_seen where persona = 'principal')
-              = array['My classes', 'Course pages', 'Easy for everyone', 'Family messages', 'Gradebook', 'District tests', 'Grading alerts', 'Falling behind', 'Progress notices', 'Library', 'Campus', 'Notice tracker', 'Eligibility',
+              = array['My classes', 'Course pages', 'Easy for everyone', 'Family messages', 'Gradebook', 'Picture sign-in', 'District tests', 'Grading alerts', 'Falling behind', 'Progress notices', 'Library', 'Campus', 'Notice tracker', 'Eligibility',
                       'TEKS coverage', 'Material reviews', 'Connections', 'TEKS'],
             'The principal gets the campus leader''s screens');
 select t_ok(not ((select screens from le5_seen where persona = 'principal') && array['Class tools', 'Grade work', 'Quizzes', 'Rubrics', 'Rosters', 'Courses']),

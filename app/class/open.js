@@ -4,7 +4,8 @@ import { sb } from '../ui.js';
 
 export async function openHere(r) {
   if (!/^[0-9a-f]{96}$/.test(r?.device || '')) throw new Error('The class didn\'t open. Try again.');
-  if (!r.made_up) {   // a visitor to the demo has no sign-in to lose
+  // Only a visitor to the demo, who has no sign-in to lose, stays. A teacher in a practice district is signed out like anyone
+  if (!(await sb.auth.getSession()).data.session?.user?.is_anonymous) {
     const { error } = await sb.auth.signOut({ scope: 'local' });
     if (error || (await sb.auth.getSession()).data.session) { await sb.rpc('public_picture_bye', { p_session: r.device }); throw new Error('You are still signed in here, so the class wasn\'t opened. Sign out, or try again.'); }
   }

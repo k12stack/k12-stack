@@ -332,12 +332,13 @@ final class AppModel {
 
     /// Opens the class here. The teacher is signed out first, and nothing of theirs stays on the device. A visitor to the demo
     /// keeps their private copy, which holds nothing real; the children's screens never use it.
-    func openClassHere(_ word: String, madeUp: Bool) async {
+    func openClassHere(_ word: String) async {
         forgetPersonOnScreen()
         phase = .loading
         await leavePerson()
         me = nil
-        if !madeUp { await backend.signOut() }
+        // Only a visitor stays. A teacher in a practice district is signed out like anyone
+        if await !backend.isVisitor() { await backend.signOut() }
         await backend.keepClassDevice(word)
         classDevice = word
         phase = .children

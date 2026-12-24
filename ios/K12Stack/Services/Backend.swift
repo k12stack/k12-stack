@@ -338,6 +338,9 @@ actor Backend: ServerTransport {
         return try await Self.send(made, on: slowNetwork)
     }
 
+    /// Whether the one signed in here is a visitor to the demo, with no account of their own.
+    func isVisitor() -> Bool { session()?.isAnonymous ?? false }
+
     /// The word that shows a class's pictures on this device until closing time. It is in the Keychain, so a restart keeps the
     /// class open and an unlocked phone shows nobody's sign-in.
     func classDevice() -> String? {

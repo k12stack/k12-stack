@@ -899,7 +899,7 @@ struct GovernanceActionForm: View {
                     problem = "The class didn't open. Try again."
                     return
                 }
-                await model.openClassHere(word, madeUp: reply["made_up"]?.bool ?? false)
+                await model.openClassHere(word)
                 return
             }
             let words = GovernanceScreens.doneWords(action, reply: reply)
