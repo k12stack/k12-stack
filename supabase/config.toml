@@ -59,3 +59,6 @@ verify_jwt = false    # no session: started only by the database (KICK_SECRET); 
 
 [functions.api]
 verify_jwt = false    # another program has no session: the key's hash is checked in the database on every call (0545)
+
+[functions.picture-files]
+verify_jwt = false    # a young child has no account: the database checks the class session's word (public_picture_*); /sweep is checked by KICK_SECRET

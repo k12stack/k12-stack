@@ -514,7 +514,8 @@ begin
   if f.id is null then
     select count(*) into n from learning_files where assignment = a.id and student = s.student and not voice;
     if n >= 20 then return jsonb_build_object('allowed', false, 'reason', 'That is plenty for this one. Turn it in.'); end if;
-    if not p_there and not (demo_files_closed() and exists (select 1 from made_up_files where sha256 = p_sha256)) then return jsonb_build_object('allowed', true, 'stored', false, 'path', at_); end if;
+    if demo_files_closed() and not exists (select 1 from made_up_files where sha256 = p_sha256) then return _demo_files_say(); end if;
+    if not p_there and not demo_files_closed() then return jsonb_build_object('allowed', true, 'stored', false, 'path', at_); end if;
     insert into learning_files (class, assignment, student, name, ext, path, sha256, bytes, child_voice, delete_after)
       values (s.class, a.id, s.student, case p_kind when 'photo' then 'Photo.jpg' when 'drawing' then 'Drawing.png' else 'My voice.' || x end, x, at_, p_sha256, p_bytes, p_kind = 'voice', case when p_kind = 'voice' then now() + make_interval(days => days) end)
       returning * into f;

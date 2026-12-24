@@ -272,7 +272,7 @@ set role authenticated; select who(:'TCH');
 select t_ok(not learning_file_access(:'vp', false), 'Past it, nobody can hear it, deleted yet or not');
 reset role;
 select t_ok(jsonb_array_length(_picture_recordings_due(:'ORG')) = 1 and _picture_sweep() = 1, 'It is on the list to delete');
-insert into legal_holds (hold_no, matter_name, matter_type, responsible_contact, scope, reason) select 9901, 'Test matter', matter_type, 'Counsel', jsonb_build_object('records', jsonb_build_array('learning_files:' || :'v1')), 'A test' from (select 'Litigation' matter_type) x;
+insert into legal_holds (hold_no, matter_name, matter_type, responsible_contact, scope, reason) select 9901, 'Test matter', matter_type, '00000000-0000-0000-0000-000000000002', jsonb_build_object('records', jsonb_build_array('learning_files:' || :'v1')), 'A test' from (select 'Litigation' matter_type) x;
 select t_ok(_picture_recordings_due(:'ORG') = '[]' and not _picture_recording_gone(:'ORG', :'v1'), 'A legal hold keeps it stored, still closed');
 select set_config('k12.org', :'ORG', false);
 update legal_holds set status = 'released' where hold_no = 9901;
