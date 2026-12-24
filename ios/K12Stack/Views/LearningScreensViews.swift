@@ -371,6 +371,7 @@ private struct LEAssignmentView: View {
     let title: String
     @State private var who: CLWho?
     @State private var groups: CLGroups?
+    @State private var copies: CLCopies?
     @State private var turn = 0
 
     var body: some View {
@@ -388,6 +389,7 @@ private struct LEAssignmentView: View {
                     Section {
                         Button("Who gets it") { who = CLWho(id: a.id, title: a.title, classID: classID) }
                         if !a.isQuiz { Button("Groups") { groups = CLGroups(id: a.id, title: a.title) } }
+                        if !a.isQuiz, a.submissionType == "online" { Button("A copy for each student") { copies = CLCopies(id: a.id, title: a.title) } }
                         if a.isDraft { Button("Post to students") { ask(SafetyAction(LearningScreens.publishForm(a))) } }
                         if !a.released { Button("Release grades to students and families") { ask(SafetyAction(LearningScreens.releaseForm(a))) } }
                     }
@@ -419,6 +421,9 @@ private struct LEAssignmentView: View {
                     turn += 1
                 }
             }
+        }
+        .sheet(item: $copies) { c in
+            NavigationStack { CLCopiesView(assignment: c.id, title: c.title) }
         }
         .sheet(item: $groups) { g in
             NavigationStack {
@@ -1274,7 +1279,7 @@ struct LearningConnectionsView: View {
     var body: some View {
         SafetyPage("Connections", closed: "Sign in to see what your district has connected.", load: { () async throws -> LearningScreens.Connections? in
             LearningScreens.Connections(json: try await leCall(.my_connections))
-        }) { r, _ in
+        }) { r, ask in
             if !r.allowed {
                 LEClosed(text: r.reason ?? "Sign in to see what your district has connected.")
             } else {
@@ -1282,6 +1287,7 @@ struct LearningConnectionsView: View {
                 Section {
                     ForEach(r.connections) { c in
                         LERow(title: c.name, detail: c.statusWords, more: c.what, tone: c.open ? "ok" : "")
+                        if c.signedIn { Button("Disconnect") { ask(SafetyAction(LearningScreens.disconnectForm(c))) } }
                     }
                 }
                 if r.claudeOpen {

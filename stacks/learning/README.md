@@ -14,6 +14,7 @@ The LMS in Texas terms: courses and classes, assignments aligned to the TEKS, th
 - Sending a master course never changes work a student started or a thing the teacher changed (0681).
 - Falling behind says facts in words. No score, color, rank or prediction, and the list is never kept. The last day class work was opened is one date, off until a district turns it on, never a time, a page or a device (0684).
 - In group work every member holds a whole copy on their own rows, and `_group_share` changes the copies together. Read one student's own rows, as for any work. A file opens for whoever holds it in their copy (`_work_has`, 0685).
+- A student's copy of a Google or Microsoft file (0688): `_copy_want` says what they should be able to do now, `class_copy_shares` says what the service last answered, and the work list is where the two differ. Never store what a student should have. Only `supabase/functions/class-copies` talks to Google or Microsoft.
 - A connection works only when the System Architect turns it on and district policy lists it (`docs/security.md`, Connections).
 
 ## Data

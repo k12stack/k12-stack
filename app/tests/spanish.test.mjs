@@ -38,7 +38,7 @@ test('every word students and families read on the website has Spanish', () => {
 });
 
 // A teacher's classes, with the staff list on top. The other stacks' working screens are still in English.
-const CLASSROOM = ['app/pages/classroom.js', 'app/pages/quizzes.js', 'app/pages/learning.js', 'app/class-steps.js', 'app/easy-check.js', 'app/pages/easy-for-everyone.js', 'app/voice-note.js', 'app/work-ink.js'];
+const CLASSROOM = ['app/pages/classroom.js', 'app/pages/quizzes.js', 'app/pages/learning.js', 'app/class-steps.js', 'app/easy-check.js', 'app/pages/easy-for-everyone.js', 'app/voice-note.js', 'app/work-ink.js', 'app/class-copies.js'];
 test('every word a teacher reads in their classes on the website has Spanish', () => {
   const staff = speaker(WORDS, STAFF), toStaff = s => { const o = staff.say(s); return o === s ? staff.known('@' + s) ?? s : o; };
   const fill = [...FAMILY_FILL, 'Reading', '2 students', '1 assignment', '3'], same = alike(WORDS + STAFF), piece = /^(?:ai|draft\)|right\)|% off, late|gbout|Listen, \{\}|TEC §28\.022\(c\))$/;
@@ -90,7 +90,7 @@ test('every word written into a student\'s or a family\'s screen on the phone ha
   const view = f => src(`ios/K12Stack/Views/${f}.swift`), part = (f, ...names) => names.map(n => { const s = view(f), i = s.search(new RegExp(`struct ${n}\\b`)); assert.ok(i > 0, n); return s.slice(i, s.indexOf('\n}\n', i)); }).join('\n');
   const screens = { FamilyViews: view('FamilyViews'), StudentWorkViews: view('StudentWorkViews'), AloudViews: view('AloudViews'), MessageTranslateViews: view('MessageTranslateViews'), PortalViews: view('PortalViews'),
     QuizzesViews: part('QuizzesViews', 'QZAnswer', 'QZMarked'), ClassroomViews: part('ClassroomViews', 'CLFiles', 'CLGather'), UploadViews: part('UploadViews', 'DocumentPickerSection'),
-    EverydayGradingViews: part('EverydayGradingViews', 'CLListen', 'FamilyMarkedWorkView'), PlanningFederalViews: part('PlanningFederalViews', 'RecordFilesSection'), GovernanceScreensViews: part('GovernanceScreensViews', 'GovernanceScreenView', 'GovernanceRecordView') };
+    EverydayGradingViews: part('EverydayGradingViews', 'CLListen', 'FamilyMarkedWorkView'), ClassCopiesViews: part('ClassCopiesViews', 'StudentCopySection'), PlanningFederalViews: part('PlanningFederalViews', 'RecordFilesSection'), GovernanceScreensViews: part('GovernanceScreensViews', 'GovernanceScreenView', 'GovernanceRecordView') };
   for (const [f, code] of Object.entries(screens)) for (const w of swiftShown(code)) if (/[A-Za-z]{2} |[A-Za-z]{2}$/.test(w) && !/^[a-z0-9.]+$|^https|[\n;]/.test(w) && !have.has(w)) miss.push(`${f}: ${w}`);
   assert.deepEqual(miss, []);
 });

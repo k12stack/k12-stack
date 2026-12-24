@@ -1536,6 +1536,29 @@ It could not be turned on.	No se pudo activar.
 This browser's notification service is not one K12 Stack sends to.	K12 Stack no envía avisos por el servicio de este navegador.
 The browser did not give a complete subscription. Try again.	El navegador no dio todos los datos para los avisos. Se puede intentar de nuevo.
 Ten devices are already turned on. Turn one off first.	Ya hay diez aparatos activados. Primero hay que apagar uno.
+# A copy of a Google or Microsoft file for each student (0688)
+The file they work in	El archivo en el que trabaja
+Your group's copy	La copia de tu grupo
+Your copy	Tu copia
+Open your copy	Abrir tu copia
+Work in this file.	Trabaja en este archivo.
+It goes in with your work when you turn it in.	Se entrega con tu trabajo cuando lo entregues.
+Your group works in this file together.	Tu grupo trabaja junto en este archivo.
+It goes in with your work when one of you turns it in.	Se entrega con su trabajo cuando uno de ustedes lo entregue.
+It went in with your work.	Se entregó con tu trabajo.
+You can read it, and change it again if you take your work back or your teacher sends it back.	Puedes leerlo, y volver a cambiarlo si recuperas tu trabajo o si tu maestro te lo devuelve.
+You can read this file.	Puedes leer este archivo.
+It is closed for changes.	Ya no se puede cambiar.
+Your copy opens for changes again in a few minutes.	Podrás volver a cambiar tu copia en unos minutos.
+Your copy opens when the work opens.	Tu copia se abre cuando se abra el trabajo.
+Your copy isn't ready yet.	Tu copia todavía no está lista.
+Look again in a few minutes.	Vuelve a mirar en unos minutos.
+Your copy can't be shared with you yet.	Todavía no se puede compartir tu copia contigo.
+Tell your teacher.	Díselo a tu maestro.
+{x} works in a Google file of their own.	{x} trabaja en su propio archivo de Google.
+{x} works in a Microsoft file of their own.	{x} trabaja en su propio archivo de Microsoft.
+It opens in {x}'s school account.	Se abre en la cuenta escolar de {x}.
+Ask {x} to show it to you.	Pídale a {x} que se lo muestre.
 """#
 
     static let staff = #"""
@@ -2922,5 +2945,130 @@ Take nothing off for lateness, for {x} alone	No quitar nada por entrega tardía,
 Comment for {x}	Comentario para {x}
 {x}. It counts when the grade is for everyone.	{x}. Cuenta cuando la calificación es para todos.
 Kept on this phone. Not sent yet. It goes when there is a signal.	Guardado en este teléfono. Todavía no se ha enviado. Se envía cuando haya señal.
+# A copy of a Google or Microsoft file for each student (0688)
+A copy for each student	Una copia para cada estudiante
+A copy for each student: {x}	Una copia para cada estudiante: {x}
+Choose a Doc, a Sheet, Slides, or a Word, Excel or PowerPoint file.	Elige un documento, una hoja de cálculo, una presentación de Google, o un archivo de Word, Excel o PowerPoint.
+Each student this work is for gets a copy of their own, and a group shares one.	Cada estudiante de este trabajo recibe su propia copia, y un grupo comparte una.
+Only the students it is for and you can open it.	Solo pueden abrirla tú y los estudiantes a quienes les toca.
+The copies are kept in your own {x} drive, in one folder.	Las copias se guardan en tu propio espacio de {x}, en una carpeta.
+K12 Stack keeps only where each one is.	K12 Stack guarda solo dónde está cada una.
+They stay in your district's {x} when the class ends.	Se quedan en el {x} de tu distrito cuando termina la clase.
+Choose a file from {x}	Elegir un archivo de {x}
+Disconnect {x}	Desconectar {x}
+Disconnected	Desconectado
+Sign in to {x}	Iniciar sesión en {x}
+Looking in your files…	Buscando en tus archivos…
+Find a file by name	Buscar un archivo por nombre
+Find	Buscar
+Changed {d}	Cambiado {d}
+Use this one	Usar este
+Use {x}	Usar {x}
+No Word, Excel or PowerPoint file here by that name.	Aquí no hay un archivo de Word, Excel o PowerPoint con ese nombre.
+{n} of {n2} made	{n} de {n2} hechas
+All {n} made and shared	Las {n} están hechas y compartidas
+All {n} made.	Las {n} están hechas.
+{n} change[s] to who can open them still to do.	[Falta|Faltan] {n} [cambio|cambios] en quién puede abrirlas.
+Working…	Trabajando…
+Making copies is paused.	La creación de copias está en pausa.
+Copies that are there still open and close with the work.	Las copias que ya existen se siguen abriendo y cerrando con el trabajo.
+Students can open their copies once you post this work.	Los estudiantes pueden abrir sus copias cuando publiques este trabajo.
+Go on	Seguir
+Pause	Pausar
+Open the folder	Abrir la carpeta
+Open the copy	Abrir la copia
+You can close this.	Puedes cerrar esto.
+It goes on by itself, a few every five minutes.	Sigue solo, unas cuantas cada cinco minutos.
+Copy {n}	Copia {n}
+Not made yet	Todavía no está hecha
+Can work in it	Puede trabajar en ella
+Can still change it	Todavía puede cambiarla
+Can read it	Puede leerla
+Not shared yet	Todavía no está compartida
+Waiting to be shared	En espera de compartirse
+@Open copy {n}	Abrir la copia {n}
+The copies are in your own drive.	Las copias están en tu propio espacio.
+The copies are in {x}'s own drive.	Las copias están en el espacio de {x}.
+They stay there if you stop using them here.	Se quedan ahí si dejas de usarlas aquí.
+Stop using these copies	Dejar de usar estas copias
+Keep them	Conservarlas
+Students can no longer open their copies.	Los estudiantes ya no podrán abrir sus copias.
+The files stay in the drive they are in.	Los archivos se quedan donde están.
+You can choose another file afterwards.	Después puedes elegir otro archivo.
+Going on	Seguimos
+Stopped	Detenido
+You closed the sign-in, so nothing was changed.	Cerraste el inicio de sesión, así que no cambió nada.
+No file was chosen, so nothing was changed.	No se eligió ningún archivo, así que no cambió nada.
+The sign-in didn't finish.	El inicio de sesión no terminó.
+K12 Stack gives {x} each student's school email address, so the copy opens for that student alone, and a name for each file.	K12 Stack le da a {x} el correo escolar de cada estudiante, para que la copia se abra solo para ese estudiante, y un nombre para cada archivo.
+The name is your file's name and a number, never the student's name.	El nombre es el de tu archivo y un número, nunca el nombre del estudiante.
+The name holds the student's name, because district policy allows it.	El nombre incluye el del estudiante, porque la política del distrito lo permite.
+Not connected in this demo.	No está conectado en esta demostración.
+Your district has not connected {x}.	Tu distrito no ha conectado {x}.
+The System Architect turns it on.	El arquitecto del sistema lo activa.
+{x} is turned on, but its settings are not finished.	{x} está activado, pero su configuración no está terminada.
+The System Architect fills them in.	El arquitecto del sistema la completa.
+Ask the System Architect.	Pregúntale al arquitecto del sistema.
+Ask the System Architect to check them.	Pídele al arquitecto del sistema que la revise.
+District policy does not list {x} for class materials.	La política del distrito no incluye {x} para materiales de clase.
+District policy does not let K12 Stack give {x} a student's school email address.	La política del distrito no permite que K12 Stack le dé a {x} el correo escolar de un estudiante.
+A file can't be shared with one student without it.	Sin él no se puede compartir un archivo con un solo estudiante.
+A quiz is answered in K12 Stack, so there is nothing to copy.	Un cuestionario se responde en K12 Stack, así que no hay nada que copiar.
+This work isn't turned in online.	Este trabajo no se entrega en línea.
+Change how it is turned in first.	Cambia primero cómo se entrega.
+A course the office keeps has no students.	Un curso que lleva la oficina no tiene estudiantes.
+Each class's teacher makes the copies.	El maestro de cada clase hace las copias.
+Sign in to {x} again to go on.	Vuelve a iniciar sesión en {x} para seguir.
+Sign in to {x} again.	Vuelve a iniciar sesión en {x}.
+{x} has to sign in to {x2} again before anything there can change.	{x} tiene que volver a iniciar sesión en {x2} antes de que pueda cambiar algo ahí.
+{x} is turned off for the district now, so nothing there can be changed from here.	{x} está desactivado para el distrito, así que no se puede cambiar nada desde aquí.
+{x} is turned off for the district.	{x} está desactivado para el distrito.
+This student has no school email address in K12 Stack, so the file can't be shared with them.	Este estudiante no tiene correo escolar en K12 Stack, así que no se le puede compartir el archivo.
+{x} doesn't know this student's school email address.	{x} no reconoce el correo escolar de este estudiante.
+{x} didn't allow it.	{x} no lo permitió.
+Your district's own {x} settings may block sharing.	Puede que la configuración de {x} de tu distrito no permita compartir.
+Ask Technology.	Pregunta a Tecnología.
+{x} can't find the file.	{x} no encuentra el archivo.
+{x} can't find that file.	{x} no encuentra ese archivo.
+It may have been moved or deleted.	Puede que lo hayan movido o borrado.
+Your drive is full.	Tu espacio está lleno.
+Make room, then try again.	Haz espacio y vuelve a intentarlo.
+{x} asked us to slow down.	{x} nos pidió ir más despacio.
+{x} didn't answer.	{x} no respondió.
+{x} didn't finish.	{x} no terminó.
+{x} didn't accept the district's settings.	{x} no aceptó la configuración del distrito.
+{x} doesn't let you copy that file.	{x} no te deja copiar ese archivo.
+It is tried again by itself.	Se vuelve a intentar solo.
+That sign-in has run out.	Ese inicio de sesión ya venció.
+Start again.	Empieza de nuevo.
+Use your school Google account, the one that ends in {x}.	Usa tu cuenta escolar de Google, la que termina en {x}.
+Your K12 Stack record has no school email address, so your Google account can't be checked.	Tu registro en K12 Stack no tiene correo escolar, así que no se puede comprobar tu cuenta de Google.
+This work has no copies.	Este trabajo no tiene copias.
+This work already has copies, of {x}.	Este trabajo ya tiene copias, de {x}.
+Stop using those first.	Primero deja de usar esas.
+Nobody has this work yet, so there is nobody to make a copy for.	Todavía nadie tiene este trabajo, así que no hay para quién hacer copias.
+A student has turned in their copy, so the copies stay.	Un estudiante ya entregó su copia, así que las copias se quedan.
+Only the class's teachers make copies for it.	Solo los maestros de la clase hacen copias para ella.
+Only the class's teachers change its copies.	Solo los maestros de la clase cambian sus copias.
+The copy isn't made yet.	La copia todavía no está hecha.
+{x} can work in this file now.	{x} ya puede trabajar en este archivo.
+{x} can read this file and can't change it.	{x} puede leer este archivo y no puede cambiarlo.
+{x} could change it until {d}, after turning it in.	{x} pudo cambiarlo hasta {d}, después de entregarlo.
+{x} can't open it yet.	{x} todavía no puede abrirlo.
+It is shared when the work opens.	Se comparte cuando se abra el trabajo.
+{x} can still change this file.	{x} todavía puede cambiar este archivo.
+Turning that off has not worked yet.	Quitarle ese permiso todavía no ha funcionado.
+{x} can read this file and can't change it yet.	{x} puede leer este archivo y todavía no puede cambiarlo.
+It is being opened again.	Se está abriendo de nuevo.
+It isn't shared with {x} yet.	Todavía no está compartido con {x}.
+That is being done.	Se está haciendo.
+The file is in {x}'s own drive.	El archivo está en el espacio de {x}.
+Ask them to share it with you.	Pídele que lo comparta contigo.
+It is in {x}'s drive, so it opens for you once they share the folder with you.	Está en el espacio de {x}, así que se abre para ti cuando comparta la carpeta contigo.
+You are signed in.	Tienes la sesión iniciada.
+Choose Google or Microsoft.	Elige Google o Microsoft.
+Try again in a minute.	Vuelve a intentarlo en un minuto.
+Choose the work first.	Primero elige el trabajo.
+Choose a file.	Elige un archivo.
 """#
 }

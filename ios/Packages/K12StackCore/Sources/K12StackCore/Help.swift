@@ -27,6 +27,8 @@ public enum EdgeFunction: String, CaseIterable, Sendable {
     case districtBackup = "district-backup"
     /// A teacher's first draft with AI (0687): quiz questions, a rubric or feedback. It saves nothing.
     case teacherDraft = "teacher-draft"
+    /// A copy of a Google or Microsoft file for each student (0688), made in the teacher's own drive. Off unless the district has it on.
+    case classCopies = "class-copies"
 }
 
 /// The language the app speaks. Notes are always kept in English on the work order, with the words the person

@@ -204,6 +204,18 @@ export async function staff({ page, base, ok, shot, calls, settled }) {
   await page.click('#groups4'); await page.waitForSelector('#groupf'); await shot('classroom-groups-phone');
   ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'and so does making the groups'); await page.keyboard.press('Escape');
 
+  // A copy of a Google or Microsoft file for each student (0688): not connected in the demo, and what a district that has it on sees
+  await poster(); await page.click('#copies4'); await page.waitForSelector('#cpy p'); await shot('classroom-copies-off-phone'); t = await page.textContent('#cpy');
+  ok((t.match(/Not connected in this demo\./g) || []).length === 2 && await page.locator('#cpy [data-in]').count() === 0, 'Copies say they are not connected in the demo, and offer nothing to press'); await page.keyboard.press('Escape');
+  const KID = { id: 'k1', name: 'Rivera, Mia', access: 'edit', want: 'edit', why: null }, SET = { ...C.class_copies_state, copies: { id: 'c1', provider: 'google_files', source: 'Story planner', kind: 'doc', mine: true, owner: 'Demo Teacher', folder_url: 'https://drive.google.com/drive/folders/f1', paused: false, why: null, sign_in: false, total: 2, made: 2, left: 0,
+    items: [{ number: 1, group: null, state: 'made', url: 'https://docs.google.com/document/d/f1/edit', why: null, stuck: false, students: [KID] }, { number: 2, group: null, state: 'made', url: 'https://docs.google.com/document/d/f2/edit', why: null, stuck: false, students: [{ ...KID, id: 'k2', name: 'Lopez, Ben', access: 'edit', want: 'view', why: 'Google didn\'t answer. It is tried again by itself.' }] }] } };
+  await page.evaluate(a => { window.__answers = { ...window.__answers, ...a }; }, { class_copies_state: SET, class_copies_set: { allowed: true }, student_work: { ...C.group_student, copy: { service: 'Google', name: 'Story planner', behind: true, said: 'Mia can still change this file. Turning that off has not worked yet. It is tried again by itself.', url: 'https://docs.google.com/document/d/f1/edit' } } });
+  await poster(); ok(/can still change this file/.test(await page.textContent('main')) && await page.locator('main a[href="https://docs.google.com/document/d/f1/edit"][rel~=noopener]').count() >= 1, 'The desk says a copy is still open when it is, and opens it');
+  await page.click('#copies4'); await page.waitForSelector('#cfar'); await shot('classroom-copies-phone'); t = await page.textContent('#cpy');
+  ok(/All 2 made and shared/.test(t) && /Can still change it/.test(t) && /Google didn't answer/.test(t) && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'The list says who can do what, says what did not work, and fits a phone');
+  await page.click('#cstop'); await page.click('#ckeep'); ok((await calls('class_copies_set')).length === 0, 'Stopping asks first');
+  await page.keyboard.press('Escape'); await page.evaluate(a => { window.__answers = { ...window.__answers, class_copies_state: undefined, student_work: a }; }, C.group_student);
+
   // Falling behind (0684): reasons in words, and the rule on the page
   await page.evaluate(a => { window.__answers = { ...window.__answers, shared_screen: a }; }, SCREENS['learning/Falling behind']);
   await go('falling-behind'); await page.waitForFunction(() => /How this list is made/.test(document.querySelector('main').textContent)); await shot('falling-behind-phone'); t = await page.textContent('main');

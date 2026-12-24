@@ -12941,6 +12941,76 @@
           }
         }
       }
+    },
+    "Open your copy": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir tu copia"
+          }
+        }
+      }
+    },
+    "Your copy": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu copia"
+          }
+        }
+      }
+    },
+    "Your group's copy": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La copia de tu grupo"
+          }
+        }
+      }
+    },
+    "A copy for each student": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una copia para cada estudiante"
+          }
+        }
+      }
+    },
+    "Copies": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copias"
+          }
+        }
+      }
+    },
+    "The student's copy": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La copia del estudiante"
+          }
+        }
+      }
+    },
+    "Disconnect": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desconectar"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

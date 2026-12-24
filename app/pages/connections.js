@@ -8,15 +8,15 @@ const list = v => Array.isArray(v) ? v : [];
 const strip = s => String(s || '').replace(/ \((demo|synthetic)\)/g, '');
 const NAMES = { microsoft_files: 'Microsoft 365 files', google_files: 'Google Drive files', canva: 'Canva', lti: 'LTI 1.3 tools', claude_mcp: 'Claude connector (MCP)' };
 const WHAT = {
-  microsoft_files: 'Teachers attach OneDrive and SharePoint files to materials and assignments with Microsoft\'s file picker.',
-  google_files: 'Teachers attach Drive files with Google\'s picker.',
+  microsoft_files: 'Teachers attach OneDrive and SharePoint files to materials and assignments, and can make a copy of a Word, Excel or PowerPoint file for each student.',
+  google_files: 'Teachers attach Drive files, and can make a copy of a Doc, Sheet or Slides file for each student.',
   canva: 'Teachers create a Canva design from a library material. Each teacher signs in to Canva once.',
   lti: 'Outside learning tools open from a class, with scores held for the teacher to accept (LTI 1.3, AGS, NRPS).',
   claude_mcp: 'Teachers use Claude with the TEKS and the library. It reads curriculum and saves drafts. No student information.',
 };
 const SETUP = {
-  microsoft_files: 'Register a single-page app in Microsoft Entra with redirect /app/index.html. Settings: client_id, tenant_id, sharepoint_url (https://<tenant>.sharepoint.com).',
-  google_files: 'Create an OAuth client (web) and enable the Picker API in Google Cloud. Settings: client_id, app_id (project number), browser_key (restrict it to this site).',
+  microsoft_files: 'Register a single-page app in Microsoft Entra with redirect /app/index.html. Settings: client_id, tenant_id, sharepoint_url (https://<tenant>.sharepoint.com). For a copy for each student, add a web redirect to the class-copies function\'s /callback, the delegated permission Files.ReadWrite and a client secret, set MICROSOFT_FILES_CLIENT_SECRET and TOKEN_ENCRYPTION_KEY, and have district policy list curriculum and student_email. Steps: docs/work-orders/2026-12-24-google-and-microsoft-copies.md.',
+  google_files: 'Create an OAuth client (web) and enable the Picker API in Google Cloud. Settings: client_id, app_id (project number), browser_key (restrict it to this site). For a copy for each student, set the user type to Internal, enable the Drive API, add the class-copies function\'s /callback as a redirect, set GOOGLE_FILES_CLIENT_SECRET and TOKEN_ENCRYPTION_KEY, and have district policy list curriculum and student_email. Steps: docs/work-orders/2026-12-24-google-and-microsoft-copies.md.',
   canva: 'Create an integration in Canva\'s Developer Portal with the canva function\'s /callback as its redirect. Setting: client_id. Secrets: CANVA_CLIENT_SECRET, TOKEN_ENCRYPTION_KEY.',
   lti: 'Generate an RSA key once and set LTI_PRIVATE_JWK. Setting: issuer (the lti function\'s address). Then register each tool below.',
   claude_mcp: 'Turn on Supabase Auth\'s OAuth 2.1 server with the consent page /app/oauth-consent.html. Settings: vendor (as recorded in AI vendors), model, client_ids (optional: only these apps).',
@@ -24,7 +24,7 @@ const SETUP = {
 
 // ---------------------------------------------------------------- Core › Connections
 export async function connectionsCore() {
-  const s = await rpc('lms_connections_state');
+  const s = await rpc('lms_connections_state'), who = s.architect ? list((await rpc('file_sign_ins').catch(() => ({}))).people) : [];
   const cs = list(s.connections), tools = list(s.tools);
   const lti = cs.find(c => c.kind === 'lti');
   const iss = lti?.config?.issuer || functionUrl('lti');
@@ -35,6 +35,8 @@ export async function connectionsCore() {
       { h: 'Open', html: c => list(c.reasons).length ? `<span class="small">${esc(list(c.reasons).join(' '))}</span>` : pill('Open', 'ok') },
       { h: 'Secrets to set', html: c => list(c.secret_names).length ? list(c.secret_names).map(n => `<code>${esc(n)}</code>`).join(' ') : '<span class="muted">none</span>' },
       { h: '', html: c => s.architect ? `<button class="ghost sm" data-edit="${esc(c.kind)}">Settings</button>` : '' }], { search: false }) +
+    (who.length ? card('Teachers signed in to Google or Microsoft', '<p class="small">So that K12 Stack can make and share their copies for students. Their sign-in is never shown to anyone. It ends by itself when their access to K12 Stack ends.</p>' + table(who, [{ h: 'Teacher', v: p => p.name }, { h: 'Service', v: p => p.provider === 'microsoft_files' ? 'Microsoft' : 'Google' }, { h: 'Work with copies', num: true, v: p => p.sets },
+      { h: '', html: p => `<button class="ghost sm" data-end="${esc(p.person)}" data-p="${esc(p.provider)}" aria-label="End the sign-in of ${esc(p.name)}">End it</button>` }], { search: false })) : '') +
     card('LTI tools', `<p class="small">Give each tool's maker these platform values: issuer <code>${esc(iss)}</code>, keys <code>${esc(iss)}/jwks</code>,
         authentication <code>${esc(iss)}/auth</code>, token <code>${esc(iss)}/token</code>.</p>` +
       table(tools, [{ h: 'Tool', html: t => `<b>${esc(t.name)}</b><div class="small muted">${esc(t.vendor || '')}</div>` },
@@ -52,6 +54,7 @@ export async function connectionsCore() {
         placeholder: f === 'client_ids' ? 'comma-separated' : '' }))], 'Save',
       f => { const conf = {}; for (const k of list(c.fields)) if (f[k]) conf[k] = k === 'client_ids' ? f[k].split(',').map(x => x.trim()).filter(Boolean) : f[k];
         return act('set_lms_connection', { p_kind: c.kind, p_on: f.on === 'on', p_config: conf }, 'Saved'); }, esc(SETUP[c.kind])); });
+  bind('[data-end]', 'click', (e, b) => act('end_file_sign_in', { p_person: b.dataset.end, p_provider: b.dataset.p }, 'Ended'));
   bind('#newtool', 'click', () => formDialog('Register an LTI 1.3 tool', [
     { name: 'n', label: 'Name', required: true }, { name: 'v', label: 'Maker' }, { name: 'd', label: 'Deployment id', required: true },
     { name: 'l', label: 'OIDC login address', type: 'url', required: true, full: true }, { name: 't', label: 'Launch address (target link)', type: 'url', required: true, full: true },
@@ -133,10 +136,11 @@ export async function connectionsLearning() {
   const r = await rpc('my_connections'); const cs = r.connections || {};
   main().innerHTML = head('Connections', 'What your district has connected. The System Architect turns each on, and district policy says what data it may receive.') +
     table(Object.keys(NAMES).map(k => ({ k, ...(cs[k] || {}) })), [{ h: 'Connection', html: c => `<b>${esc(NAMES[c.k])}</b><div class="small muted">${esc(WHAT[c.k])}</div>` },
-      { h: 'Status', html: c => c.open ? pill('Open', 'ok') : `${pill('Not available')}<div class="small muted">${esc(list(c.reasons).join(' '))}</div>` }], { search: false }) +
+      { h: 'Status', html: c => (c.open ? pill('Open', 'ok') : `${pill('Not available')}<div class="small muted">${esc(list(c.reasons).join(' '))}</div>`) + (c.signed_in ? ` <button class="ghost sm" data-out="${esc(c.k)}">Disconnect</button><div class="small muted">You are signed in.</div>` : '') }], { search: false }) +
     (cs.claude_mcp?.open ? card('Use Claude with K12 Stack', `<ol class="numlist"><li>In Claude, open Settings › Connectors and add a custom connector.</li>
         <li>Use this address: <code>${esc(functionUrl('mcp'))}</code></li><li>Sign in with your district account when asked, and allow access.</li></ol>
         <p class="small">Claude can read the TEKS for your courses, search the library, see your classes as counts, and save drafts to your library or gradebook. Drafts stay private until you review them. It never sees student names, and nothing it does is published, graded or sent. Every call is logged.</p>`) : '');
+  bind('[data-out]', 'click', (e, b) => act('disconnect_provider', { p_provider: b.dataset.out }, 'Disconnected'));
 }
 
 export default { 'Class tools': classTools, Rosters: rosters, Connections: connectionsLearning };

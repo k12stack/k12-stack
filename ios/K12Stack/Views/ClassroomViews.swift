@@ -836,6 +836,7 @@ struct CLDeskView: View {
     @State private var compose: CLCompose?
     @State private var who: CLWho?
     @State private var groups: CLGroups?
+    @State private var copies: CLCopies?
     @State private var drafting: CLDraftAsk?
     @State private var keeping = false
     @State private var keepProblem: String?
@@ -876,6 +877,7 @@ struct CLDeskView: View {
                         Button("Files and links to hand out") { compose = handout(d.assignment) }
                         Button("Who gets it") { who = CLWho(id: d.assignment.id, title: d.assignment.title, classID: d.assignment.classID) }
                         Button("Groups") { groups = CLGroups(id: d.assignment.id, title: d.assignment.title) }
+                        if d.assignment.turnedInOnline { Button("A copy for each student") { copies = CLCopies(id: d.assignment.id, title: d.assignment.title) } }
                     }
                 }
                 Section("Students") {
@@ -917,6 +919,9 @@ struct CLDeskView: View {
                     turn += 1
                 }
             }
+        }
+        .sheet(item: $copies) { c in
+            NavigationStack { CLCopiesView(assignment: c.id, title: c.title) }
         }
         .sheet(item: $groups) { g in
             NavigationStack {
@@ -1031,6 +1036,7 @@ struct CLStudentWorkView: View {
             }
         }
         if let group = w.group { CLGroupSection(group: group, student: w.studentID) { student = $0 } }
+        if let copy = w.copy { CLCopySection(copy: copy) }
         ForEach(w.work.files) { file in
             let on = w.comments(on: file.id)
             Section {
