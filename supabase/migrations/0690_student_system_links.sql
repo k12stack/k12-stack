@@ -41,7 +41,7 @@ on conflict do nothing;
 select pg_temp.swap('_settings_start_unanswered()', $x$('public_bond_dashboard', 'false'),$x$, $x$('public_bond_dashboard', 'false'), ('lms_roster_end_limit', '10'), ('lms_grades_approval', 'false'), ('lms_send_each_score', 'false'),$x$);
 
 insert into notification_topics (topic, module, label, required, default_channels, subject, body, link) values
-  ('learning.student_system', 'learning', 'The link to the student system needs a person', false, '{inapp}', '{what}', '{reason}', '#/learning/student-system')
+  ('learning.student_system', 'learning', 'The link to the student system needs a person', false, '{inapp}', '{what}', '{reason}', '#/learning/class-lists-and-grades')
 on conflict (topic) do nothing;
 
 -- ===========================================================================
@@ -109,7 +109,6 @@ create table grade_sends (
   class       uuid not null references classes(id),
   period      uuid not null references academic_sessions(id),
   way         text not null check (way in ('link', 'file')),
-  form        text check (form in ('simple', 'oneroster')),
   status      text not null check (status in ('Waiting for the office', 'Turned down', 'Ready', 'Sending', 'Sent', 'Sent in part', 'Not sent', 'File ready', 'File made')),
   destination text not null,
   sent_by     uuid not null references people(id),
@@ -119,8 +118,7 @@ create table grade_sends (
   note        text,
   started_at  timestamptz,
   finished_at timestamptz,
-  reason      text,
-  check (way <> 'file' or form is not null)
+  reason      text
 );
 create table grade_send_rows (
   id      uuid primary key default gen_random_uuid(),
@@ -577,3 +575,236 @@ select pg_temp.swap('oneroster_import(jsonb,boolean)', $x$        else users_m :
   $x$        else users_m := users_m || jsonb_build_object(r ->> 'sourcedId', jsonb_build_object('student', st));
           insert into student_system_ids (kind, source_id, student) values ('student', r ->> 'sourcedId', st) on conflict (org_id, kind, source_id) do update set student = excluded.student, last_seen = current_date where student_system_ids.decided_by is null;
         end if;$x$);
+
+
+-- ===========================================================================
+-- 4. Grades going back: what would be sent
+-- ===========================================================================
+-- The grading periods a class has: those under its own term when there are any, else those on the same days, else its term.
+create function _class_periods(p_class uuid) returns table(id uuid, name text, starts_on date, ends_on date, source_id text) language sql stable security definer set search_path = public as $$
+  with recursive k as (select s.* from classes c join academic_sessions s on s.id = c.session where c.id = p_class),
+  under as (select s.id, 1 as depth from academic_sessions s join k on s.parent = k.id union all select s.id, u.depth + 1 from academic_sessions s join under u on s.parent = u.id where u.depth < 5),
+  near as materialized (select s.*, s.id in (select under.id from under) mine from academic_sessions s join k on s.starts_on <= k.ends_on and s.ends_on >= k.starts_on where s.kind = 'grading_period'),
+  own as (select * from near where near.mine or not exists (select 1 from near n where n.mine))
+  select own.id, own.name, own.starts_on, own.ends_on, own.source_id from own
+  union all select k.id, k.name, k.starts_on, k.ends_on, k.source_id from k where not exists (select 1 from near)
+$$;
+-- The work of one period, for everyone in the class. The same rules as the gradebook's average (0591): only work in a category counts, so
+-- practice and district tests that don't count never get here; what lateness takes off is off; the lowest scores a category leaves out are the
+-- lowest of this period. A score the student can't see yet is held back. Work turned in and not graded has no score, never a zero.
+create function _period_items(p_class uuid, p_period uuid) returns table(student uuid, assignment uuid, title text, category uuid, weight numeric, points numeric, due timestamptz, earned numeric, held boolean, waiting boolean, dropped boolean)
+language sql stable security definer set search_path = public as $$
+  with per as materialized (select x.starts_on, x.ends_on, _tz() tz, coalesce((select (value #>> '{}')::boolean from settings where key = 'lms_missing_as_zero'), false) zero from _class_periods(p_class) x where x.id = p_period),
+  i as materialized (
+    select q.student, q.assignment, a.title, gc.id cat, gc.weight, gc.drop_lowest, a.points, a.due_at, coalesce(q.due, g.graded_at, a.publish_at, a.created_at) at_,
+           case when coalesce(q.excused, false) then null when q.score is not null and q.released then _counts(q.score, a.points, g.late_percent) when per.zero and q.state = 'missing' then 0 end earned,
+           not coalesce(q.excused, false) and q.score is not null and not q.released held, q.state in ('submitted', 'submitted_late', 'not_graded') and q.score is null waiting
+      from per cross join _class_squares(array[p_class]) q join assignments a on a.id = q.assignment join grading_categories gc on gc.id = a.category left join grades g on g.assignment = q.assignment and g.student = q.student
+     where q.visible and a.points > 0 and (coalesce(q.due, g.graded_at, a.publish_at, a.created_at) at time zone per.tz)::date between per.starts_on and per.ends_on)
+  select i.student, i.assignment, i.title, i.cat, i.weight, i.points, i.at_, i.earned, i.held, i.waiting,
+         i.earned is not null and row_number() over (partition by i.student, i.cat, i.earned is null order by i.earned / i.points, i.points desc, i.due_at nulls last, i.assignment) <= least(i.drop_lowest, count(*) over (partition by i.student, i.cat, i.earned is null) - 1)
+    from i
+$$;
+-- One line for each student in the class today
+create function _send_lines(p_class uuid, p_period uuid) returns table(student uuid, name text, number text, source_id text, average numeric, letter text, pieces int, held int, waiting int, was numeric, was_at timestamptz, state text, why text)
+language sql stable security definer set search_path = public as $$
+  with i as materialized (select * from _period_items(p_class, p_period)),
+  cats as (select i.student, i.category, max(i.weight) w, sum(i.earned) e, sum(i.points) p from i where i.earned is not null and not i.dropped group by i.student, i.category),
+  av as (select student, round(sum(w * e / p) / nullif(sum(w), 0) * 100, 1) average from cats group by student),
+  n as (select student, count(*) filter (where earned is not null and not dropped)::int pieces, count(*) filter (where i.held)::int held, count(*) filter (where i.waiting)::int waiting from i group by student),
+  past as materialized (select r.student, r.score, r.status, r.reason, coalesce(s.finished_at, s.asked_at) at_ from grade_send_rows r join grade_sends s on s.id = r.send where s.class = p_class and s.period = p_period and r.item = 'average' and r.status <> 'Waiting'),
+  took as (select distinct on (student) * from past where status <> 'Refused' order by student, at_ desc),
+  latest as (select distinct on (student) * from past order by student, at_ desc)
+  select st.id, st.last_name || ', ' || st.first_name, st.local_id, ids.source_id, av.average, _letter(av.average), coalesce(n.pieces, 0), coalesce(n.held, 0), coalesce(n.waiting, 0), took.score, took.at_,
+         case when av.average is null then case when took.score is null then 'No grade yet' else 'No grade now' end
+              when latest.status = 'Refused' and latest.score = av.average then 'Not taken' when took.score is null then 'Not sent' when took.score <> av.average then 'Changed' else 'Sent' end,
+         case when latest.status = 'Refused' then latest.reason end
+    from class_enrollments e join students st on st.id = e.student left join av on av.student = st.id left join n on n.student = st.id left join took on took.student = st.id left join latest on latest.student = st.id
+    left join lateral (select x.source_id from student_system_ids x where x.kind = 'student' and x.student = st.id order by x.last_seen desc, x.source_id limit 1) ids on true
+   where e.class = p_class and e.starts_on <= current_date and (e.ends_on is null or e.ends_on >= current_date)
+$$;
+create function _each_score() returns boolean language sql stable security definer set search_path = public as $$ select coalesce((_setting('lms_send_each_score') #>> '{}')::boolean, false) $$;
+-- What someone looked at, so what goes is what they saw
+create function _send_mark(p_class uuid, p_period uuid) returns text language sql stable security definer set search_path = public as $$
+  select md5(coalesce((select string_agg(concat_ws('|', l.student, l.average, l.letter, l.source_id), ',' order by l.student) from _send_lines(p_class, p_period) l), '')
+    || case when _each_score() then coalesce((select string_agg(concat_ws('|', i.student, i.assignment, i.earned), ',' order by i.student, i.assignment) from _period_items(p_class, p_period) i where i.earned is not null), '') else '' end)
+$$;
+-- The campus office that builds schedules looks over a send first, when the district asks for that
+create function _sends_office(p_class uuid) returns boolean language sql stable security definer set search_path = public as $$ select _campus_learning(p_class, 'learning.schedule.manage') $$;
+create function _grades_way() returns text language sql stable security definer set search_path = public as $$ select case when not _link_sample() and (_link()).config ->> 'grades' = 'link' then 'link' else 'file' end $$;
+
+-- Student Records sees this in its list of what other parts may read, and can shut it there
+create function _share_grades_out(p_args jsonb) returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('row', r.id, 'student', s.id, 'number', s.local_id, 'source_id', ids.source_id, 'item', r.item, 'score', r.score, 'points', r.points, 'letter', r.letter, 'class', g.class,
+           'here', exists (select 1 from class_enrollments e where e.class = g.class and e.student = s.id and e.starts_on <= current_date and (e.ends_on is null or e.ends_on >= current_date))) order by g.class, s.local_id, r.item), '[]')
+    from grade_sends g join grade_send_rows r on r.send = g.id join students s on s.id = r.student
+    left join lateral (select x.source_id from student_system_ids x where x.kind = 'student' and x.student = s.id order by x.last_seen desc, x.source_id limit 1) ids on true
+   where g.id in (select x::uuid from jsonb_array_elements_text(p_args -> 'sends') x) and r.status <> 'Refused'
+$$;
+insert into sis_shares (key, consumer, label, fields, classes, fn, default_on) values
+  ('learning.grades_out', 'learning', 'Averages to the district''s own student system, while that link is on', '{student number,average}', '{directory,education}', '_share_grades_out', true) on conflict (key) do nothing;
+select pg_temp.swap('_link_shut(text)', $x$  if p_need = 'link' and coalesce(c.config$x$, $x$  if p_need <> 'lists' and exists (select 1 from sis_share_settings where key = 'learning.grades_out' and not enabled) then r := r || 'Student Records has turned this off under Data protection.'::text; end if;
+  if p_need = 'link' and coalesce(c.config$x$);
+
+-- ===========================================================================
+-- 5. Grades going back: sending
+-- ===========================================================================
+create function _send_one(p_class uuid, p_period uuid, p_mark text, p_all boolean) returns jsonb language plpgsql security definer set search_path = public as $$
+declare w text := _grades_way(); k classes; pe record; sid uuid; n int; ask boolean := coalesce((_setting('lms_grades_approval') #>> '{}')::boolean, false); st text; each boolean := _each_score();
+begin
+  select * into k from classes where id = p_class; select * into pe from _class_periods(p_class) x where x.id = p_period;
+  if pe.id is null then return jsonb_build_object('allowed', false, 'reason', 'That grading period isn''t one of this class''s.'); end if;
+  if pe.starts_on > _access_today() then return jsonb_build_object('allowed', false, 'reason', pe.name || ' hasn''t started.'); end if;
+  if w = 'link' and (k.source_id is null or pe.source_id is null) then
+    return jsonb_build_object('allowed', false, 'reason', case when k.source_id is null then k.name || ' didn''t come from the student system, so there is nowhere there to put its grades.' else pe.name || ' isn''t a grading period the student system gave us.' end); end if;
+  if p_mark is not null and p_mark <> _send_mark(p_class, p_period) then return jsonb_build_object('allowed', false, 'reason', 'A grade changed since you opened this. Look again, then send.'); end if;
+  if exists (select 1 from grade_sends where class = p_class and period = p_period and status = 'Sending') then return jsonb_build_object('allowed', false, 'reason', k.name || ' is being sent right now.'); end if;
+  -- A newer one takes the place of one that hasn't gone
+  update grade_sends set status = 'Not sent', finished_at = now(), reason = 'A newer one took its place.' where class = p_class and period = p_period and status in ('Waiting for the office', 'Ready');
+  st := case when ask then 'Waiting for the office' when w = 'link' then 'Ready' else 'File ready' end;
+  insert into grade_sends (class, period, way, status, destination, sent_by) values (p_class, p_period, w, st, _link_name(), current_person_id()) returning id into sid;
+  insert into grade_send_rows (send, student, item, score, letter) select sid, l.student, 'average', l.average, l.letter from _send_lines(p_class, p_period) l
+   where l.average is not null and (w = 'file' or l.source_id is not null) and (w = 'file' or coalesce(p_all, false) or each or l.state in ('Not sent', 'Changed', 'Not taken'));
+  get diagnostics n = row_count;
+  if n = 0 then delete from grade_sends where id = sid; return jsonb_build_object('allowed', false, 'nothing', true, 'reason', 'There is nothing new to send for ' || k.name || '.'); end if;
+  if each then
+    insert into grade_send_rows (send, student, item, score, points) select sid, i.student, i.assignment::text, i.earned, i.points from _period_items(p_class, p_period) i
+     where i.earned is not null and exists (select 1 from grade_send_rows r where r.send = sid and r.student = i.student and r.item = 'average');
+  end if;
+  perform write_audit('learning.grades.send', 'Allowed', format('class %s, period %s, %s students, %s, %s', p_class, p_period, n, w, st));
+  return jsonb_build_object('allowed', true, 'id', sid, 'students', n, 'status', st);
+end $$;
+-- One class, or every class this teacher has in that period
+create function send_grades(p_period uuid, p_class uuid default null, p_mark text default null, p_all boolean default false) returns jsonb language plpgsql security definer set search_path = public as $$
+declare shut text := _link_shut(_grades_way()); r jsonb; c uuid; n int := 0; students_ int := 0; why text; st text;
+begin
+  if current_person_id() is null then return jsonb_build_object('allowed', false, 'reason', 'Sign in first.'); end if;
+  if p_class is not null and not _teaches(p_class) then return refuse('learning.grades.send', 'Only the class''s teachers send its grades.', p_class::text); end if;
+  if shut is not null then return jsonb_build_object('allowed', false, 'reason', shut); end if;
+  for c in select id from classes where status = 'active' and case when p_class is not null then id = p_class else id in (select _classes_of(current_person_id())) and id in (select k.id from classes k, _class_periods(k.id) x where k.id in (select _classes_of(current_person_id())) and x.id = p_period) end loop
+    r := _send_one(c, p_period, p_mark, p_all);
+    if (r ->> 'allowed')::boolean then n := n + 1; students_ := students_ + (r ->> 'students')::int; st := r ->> 'status'; elsif not coalesce((r ->> 'nothing')::boolean, false) or p_class is not null then why := concat_ws(' ', why, r ->> 'reason'); end if;
+  end loop;
+  if n = 0 then return jsonb_build_object('allowed', false, 'reason', coalesce(why, 'There is nothing new to send.')); end if;
+  if st = 'Ready' then perform _links_kick(); end if;
+  return jsonb_build_object('allowed', true, 'said', concat_ws(' ', case st when 'Ready' then format('On its way: %s.', _n_words(students_, 'average', 'averages')) when 'File ready' then 'The file is ready below.' else 'Sent to the campus office to look over first.' end, why));
+end $$;
+create function decide_grade_send(p_send uuid, p_approve boolean, p_note text default null) returns jsonb language plpgsql security definer set search_path = public as $$
+declare g grade_sends; shut text;
+begin
+  select * into g from grade_sends where id = p_send for update;
+  if g.id is null or not _sends_office(g.class) then return refuse('learning.grades.approve', 'The campus office looks over grades before they go.', p_send::text); end if;
+  if g.status <> 'Waiting for the office' then return jsonb_build_object('allowed', false, 'reason', 'That one isn''t waiting any more.'); end if;
+  if g.sent_by = current_person_id() then return refuse('learning.grades.approve', 'Someone else looks over the grades you sent.', p_send::text); end if;
+  if not coalesce(p_approve, false) and length(coalesce(trim(p_note), '')) < 3 then return jsonb_build_object('allowed', false, 'reason', 'Tell the teacher what to fix.'); end if;
+  if p_approve then shut := _link_shut(g.way); if shut is not null then return jsonb_build_object('allowed', false, 'reason', shut); end if; end if;
+  update grade_sends set status = case when not p_approve then 'Turned down' when way = 'link' then 'Ready' else 'File ready' end, decided_by = current_person_id(), decided_at = now(), note = nullif(left(trim(p_note), 500), '') where id = p_send;
+  perform write_audit('learning.grades.approve', 'Allowed', format('%s %s', p_send, case when p_approve then 'approved' else 'turned down' end));
+  if p_approve and g.way = 'link' then perform _links_kick(); end if;
+  if not p_approve then perform notify(g.sent_by, 'learning.grades_not_taken', jsonb_build_object('reason', 'The campus office sent back the grades for ' || (select name from classes where id = g.class) || '. Open it to see why.'), null); end if;
+  return jsonb_build_object('allowed', true, 'said', case when p_approve then case when g.way = 'link' then 'Approved. They are on their way.' else 'Approved. The file is ready.' end else 'Sent back to the teacher.' end);
+end $$;
+insert into notification_topics (topic, module, label, required, default_channels, subject, body, link) values
+  ('learning.grades_not_taken', 'learning', 'Grades you sent need another look', false, '{inapp}', 'Grades need another look', '{reason}', '#/learning/class-lists-and-grades') on conflict (topic) do nothing;
+
+-- Ids for what is sent. The same class, period, student and work always give the same id, so sending again replaces and never doubles.
+create function _or_id(variadic p text[]) returns text language sql immutable set search_path = public as $$ select 'k12-' || md5(array_to_string(p, '|')) $$;
+create function _log_grades_out(p_person uuid, p_rows jsonb, p_to text, p_how text) returns void language sql security definer set search_path = public as $$
+  insert into sensitive_access_log (person, student, action, field, reason, detail)
+  select distinct p_person, (r ->> 'student')::uuid, 'export', 'grades', 'Averages for the student system', jsonb_build_object('destination', p_to, 'how', p_how) from jsonb_array_elements(p_rows) r
+$$;
+
+-- For the server function alone: one send, with the ids and numbers the student system needs, and no name
+create function grades_start(p_org uuid, p_send uuid) returns jsonb language plpgsql security definer set search_path = public as $$
+declare g grade_sends; c lms_connections; k text; cl classes; pe academic_sessions; why text; rows_ jsonb; shared jsonb; school text; cat text;
+begin
+  perform set_config('k12.org', p_org::text, true);
+  select * into g from grade_sends where id = p_send and status = 'Ready' and way = 'link' for update skip locked;
+  if g.id is null then return jsonb_build_object('allowed', false, 'reason', 'Not waiting.'); end if;
+  c := _link(); why := _link_shut('link');
+  select access_enc into k from connection_tokens where provider = 'student_system' order by updated_at desc limit 1;
+  select * into cl from classes where id = g.class; select * into pe from academic_sessions where id = g.period;
+  select i.source_id into school from student_system_ids i where i.kind = 'campus' and i.campus = cl.campus and not i.left_out order by i.last_seen desc limit 1;
+  why := coalesce(why, case when k is null then 'The id and secret for the student system aren''t saved yet.' when cl.source_id is null or pe.source_id is null then 'The class or the period isn''t one the student system gave us.' end);
+  if why is null then shared := student_share('learning.grades_out', jsonb_build_object('sends', jsonb_build_array(p_send))); if not (shared ->> 'allowed')::boolean then why := shared ->> 'reason'; end if; end if;
+  if why is not null then
+    update grade_sends set status = 'Not sent', finished_at = now(), reason = why where id = p_send;
+    return jsonb_build_object('allowed', false, 'reason', why);
+  end if;
+  -- Someone who left the class, or whom the student system doesn't know, is not sent
+  update grade_send_rows r set status = 'Refused', reason = case when not (x ->> 'here')::boolean then 'No longer in this class, so not sent.' else 'Not matched to anyone in the student system, so not sent.' end
+    from jsonb_array_elements(shared -> 'rows') x where r.id = (x ->> 'row')::uuid and (not (x ->> 'here')::boolean or x ->> 'source_id' is null);
+  select coalesce(jsonb_agg(x), '[]') into rows_ from jsonb_array_elements(shared -> 'rows') x where (x ->> 'here')::boolean and x ->> 'source_id' is not null;
+  update grade_sends set status = 'Sending', started_at = now() where id = p_send;
+  perform _log_grades_out(g.sent_by, rows_, g.destination, 'link');
+  cat := nullif(c.config ->> 'category', '');
+  return jsonb_build_object('allowed', true, 'version', c.config ->> 'version', 'base_url', c.config ->> 'base_url', 'token_url', c.config ->> 'token_url', 'keys', k,
+    'category', coalesce(cat, _or_id('category', p_org::text)), 'make_category', cat is null, 'class', cl.source_id, 'school', school, 'period', pe.source_id, 'day', _access_today(),
+    'items', (select jsonb_agg(jsonb_build_object('id', _or_id(cl.id::text, pe.id::text, i.item), 'title', case when i.item = 'average' then left('Average, ' || pe.name, 100) else (select left(title, 100) from assignments where id = i.item::uuid) end,
+                'assigned', greatest(pe.starts_on, case when i.item <> 'average' then (select (coalesce(publish_at, created_at) at time zone _tz())::date from assignments where id = i.item::uuid) end),
+                'due', case when i.item = 'average' then pe.ends_on else coalesce((select (due_at at time zone _tz())::date from assignments where id = i.item::uuid), pe.ends_on) end, 'max', i.points) order by i.item = 'average' desc, i.item)
+              from (select r ->> 'item' item, max((r ->> 'points')::numeric) points from jsonb_array_elements(rows_) r group by 1) i),
+    'results', (select coalesce(jsonb_agg(jsonb_build_object('row', r ->> 'row', 'id', _or_id(cl.id::text, pe.id::text, r ->> 'item', r ->> 'student'), 'item', _or_id(cl.id::text, pe.id::text, r ->> 'item'), 'student', r ->> 'source_id', 'score', (r ->> 'score')::numeric, 'letter', r ->> 'letter')), '[]') from jsonb_array_elements(rows_) r));
+end $$;
+create function grades_done(p_org uuid, p_send uuid, p_results jsonb default '[]', p_error text default null) returns jsonb language plpgsql security definer set search_path = public as $$
+declare g grade_sends; ok_ int; bad int; left_ int; st text;
+begin
+  perform set_config('k12.org', p_org::text, true);
+  select * into g from grade_sends where id = p_send for update;
+  if g.id is null or g.status <> 'Sending' then return jsonb_build_object('allowed', false, 'reason', 'That send is over.'); end if;
+  update grade_send_rows r set status = case when (x ->> 'ok')::boolean then 'Accepted' else 'Refused' end, reason = case when not (x ->> 'ok')::boolean then left(coalesce(x ->> 'reason', 'The student system did not take it.'), 300) end
+    from jsonb_array_elements(coalesce(p_results, '[]')) x where r.id = (x ->> 'row')::uuid and r.send = p_send and r.status = 'Waiting';
+  select count(*) filter (where status = 'Accepted'), count(*) filter (where status = 'Refused'), count(*) filter (where status = 'Waiting') into ok_, bad, left_ from grade_send_rows where send = p_send;
+  update grade_send_rows set status = 'Refused', reason = 'It never got there. Send it again.' where send = p_send and status = 'Waiting';
+  st := case when ok_ = 0 then 'Not sent' when bad + left_ > 0 then 'Sent in part' else 'Sent' end;
+  update grade_sends set status = st, finished_at = now(), reason = left(coalesce(p_error, case when st <> 'Sent' then format('The student system took %s of %s.', ok_, ok_ + bad + left_) end), 400) where id = p_send;
+  if st <> 'Sent' then perform notify(g.sent_by, 'learning.grades_not_taken', jsonb_build_object('reason', format('The student system took %s of %s for %s.', ok_, ok_ + bad + left_, (select name from classes where id = g.class))), null); end if;
+  perform _publish('learning.grades.sent', jsonb_build_object('send', p_send, 'class', g.class, 'accepted', ok_, 'refused', bad + left_), null);
+  return jsonb_build_object('allowed', true, 'status', st);
+end $$;
+
+-- The file. One send, or everything ready at a campus for a period. p_part: 'grades' is the plain one; the rest are OneRoster 1.1's own files.
+create function _cell_text(p text) returns text language sql immutable set search_path = public as $$ select _csv(case when p ~ '^\s*[=+@-]' then '''' || p else p end) $$;
+create function _csv_file(p_head text, p_lines text[]) returns text language sql immutable set search_path = public as $$ select array_to_string(array[p_head] || p_lines, chr(13) || chr(10)) || chr(13) || chr(10) $$;
+create function grade_file(p_send uuid default null, p_campus uuid default null, p_period uuid default null, p_part text default 'grades') returns jsonb language plpgsql security definer set search_path = public as $$
+declare ids uuid[]; me uuid := current_person_id(); rows_ jsonb; shared jsonb; out text; pn text; letters boolean := exists (select 1 from settings where key = 'lms_letter_scale' and _letters(value #>> '{}') is not null); why text; k text := _or_id('category', current_org()::text); nm text; d text := to_char(_access_today(), 'YYYY-MM-DD');
+begin
+  if me is null then return jsonb_build_object('allowed', false, 'reason', 'Sign in first.'); end if;
+  if p_part is null or p_part not in ('grades', 'scores', 'results', 'lineItems', 'categories', 'manifest') then return jsonb_build_object('allowed', false, 'reason', 'There is no such file.'); end if;
+  if p_send is not null then
+    select array_agg(id) into ids from grade_sends g where g.id = p_send and g.way = 'file' and g.status in ('File ready', 'File made') and (g.sent_by = me and _teaches(g.class) or _sends_office(g.class));
+  else
+    -- The newest for each class, at a campus this person builds schedules for
+    select array_agg(id) into ids from (select distinct on (g.class) g.id from grade_sends g join classes c on c.id = g.class where g.period = p_period and c.campus = p_campus and g.way = 'file' and g.status in ('File ready', 'File made') and _sends_office(g.class) order by g.class, g.asked_at desc) z;
+  end if;
+  if ids is null then return refuse('learning.grades.file', 'That file isn''t yours, or it isn''t ready.', coalesce(p_send, p_campus)::text); end if;
+  why := _link_shut('file'); if why is not null then return jsonb_build_object('allowed', false, 'reason', why); end if;
+  shared := student_share('learning.grades_out', jsonb_build_object('sends', to_jsonb(ids))); if not (shared ->> 'allowed')::boolean then return shared; end if;
+  select coalesce(jsonb_agg(x || jsonb_build_object('period', g.period, 'pname', s.name, 'pid', s.source_id, 'ends', s.ends_on, 'starts', s.starts_on, 'cname', c.name, 'cid', coalesce(c.source_id, co.code || '-' || c.section), 'csrc', c.source_id, 'campus', c.campus, 'title', a.title) order by c.name, x ->> 'number', x ->> 'item'), '[]')
+    into rows_ from jsonb_array_elements(shared -> 'rows') x join grade_sends g on g.id = any (ids) and g.class = (x ->> 'class')::uuid join classes c on c.id = g.class join courses co on co.id = c.course join academic_sessions s on s.id = g.period
+    left join assignments a on x ->> 'item' <> 'average' and a.id::text = x ->> 'item' where (x ->> 'here')::boolean;
+  if p_part in ('results', 'lineItems') and exists (select 1 from jsonb_array_elements(rows_) r where r ->> 'csrc' is null or r ->> 'pid' is null or r ->> 'source_id' is null) then
+    return jsonb_build_object('allowed', false, 'reason', 'The OneRoster files need the student system''s own id for each class, period and student, and some here have none. Load a class list from the student system first, or use the plain file.'); end if;
+  case p_part
+    when 'grades' then out := _csv_file('Student number,Class,Class id,Grading period,Average' || case when letters then ',Letter' else '' end,
+      (select array_agg(concat_ws(',', _cell_text(r ->> 'number'), _cell_text(r ->> 'cname'), _cell_text(r ->> 'cid'), _cell_text(r ->> 'pname'), trim_scale((r ->> 'score')::numeric)) || case when letters then ',' || coalesce(r ->> 'letter', '') else '' end order by o) from jsonb_array_elements(rows_) with ordinality z(r, o) where r ->> 'item' = 'average'));
+    when 'scores' then out := _csv_file('Student number,Class,Class id,Grading period,Work,Score,Points',
+      (select array_agg(concat_ws(',', _cell_text(r ->> 'number'), _cell_text(r ->> 'cname'), _cell_text(r ->> 'cid'), _cell_text(r ->> 'pname'), _cell_text(r ->> 'title'), trim_scale((r ->> 'score')::numeric), trim_scale((r ->> 'points')::numeric)) order by o) from jsonb_array_elements(rows_) with ordinality z(r, o) where r ->> 'item' <> 'average'));
+    when 'results' then out := _csv_file('sourcedId,status,dateLastModified,lineItemSourcedId,studentSourcedId,scoreStatus,score,scoreDate,comment',
+      (select array_agg(concat_ws(',', _or_id(r ->> 'class', r ->> 'period', r ->> 'item', r ->> 'student'), '', '', _or_id(r ->> 'class', r ->> 'period', r ->> 'item'), _csv(r ->> 'source_id'), 'fully graded', trim_scale((r ->> 'score')::numeric), d, '') order by o) from jsonb_array_elements(rows_) with ordinality z(r, o)));
+    when 'lineItems' then out := _csv_file('sourcedId,status,dateLastModified,title,description,assignDate,dueDate,classSourcedId,categorySourcedId,gradingPeriodSourcedId,resultValueMin,resultValueMax',
+      (select array_agg(l order by l) from (select distinct concat_ws(',', _or_id(r ->> 'class', r ->> 'period', r ->> 'item'), '', '', _cell_text(left(coalesce(r ->> 'title', 'Average, ' || (r ->> 'pname')), 100)), '', r ->> 'starts', r ->> 'ends', _csv(r ->> 'csrc'), coalesce(nullif((_link()).config ->> 'category', ''), k), _csv(r ->> 'pid'), '0', trim_scale((r ->> 'points')::numeric)) l from jsonb_array_elements(rows_) r) z));
+    when 'categories' then out := _csv_file('sourcedId,status,dateLastModified,title', array[concat_ws(',', coalesce(nullif((_link()).config ->> 'category', ''), k), '', '', 'K12 Stack averages')]);
+    when 'manifest' then out := _csv_file('propertyName,value', array['manifest.version,1.0', 'oneroster.version,1.1'] || (select array_agg('file.' || f || ',' || case when f in ('categories', 'lineItems', 'results') then 'bulk' else 'absent' end order by o)
+      from unnest(array['academicSessions', 'categories', 'classes', 'classResources', 'courses', 'courseResources', 'demographics', 'enrollments', 'lineItems', 'orgs', 'resources', 'results', 'users']) with ordinality u(f, o)) || array['source.systemName,K12 Stack', 'source.systemCode,k12stack']);
+  end case;
+  select string_agg(distinct s.name, ', ') into pn from grade_sends g join academic_sessions s on s.id = g.period where g.id = any (ids);
+  nm := case when p_part in ('grades', 'scores') then regexp_replace(lower(concat_ws('-', p_part, case when p_send is not null then (select name from classes c join grade_sends g on g.class = c.id where g.id = p_send) end, pn, d)), '[^a-z0-9]+', '-', 'g') else p_part end || '.csv';
+  if p_part in ('grades', 'scores', 'results') then
+    perform _log_grades_out(me, rows_, (select destination from grade_sends where id = ids[1]), 'file');
+    update grade_send_rows set status = 'In the file' where send = any (ids) and status = 'Waiting' and student in (select (r ->> 'student')::uuid from jsonb_array_elements(rows_) r);
+    update grade_sends set status = 'File made', finished_at = coalesce(finished_at, now()) where id = any (ids);
+  end if;
+  perform write_audit('learning.grades.file', 'Allowed', format('%s, %s sends', p_part, cardinality(ids)));
+  return jsonb_build_object('allowed', true, 'name', nm, 'text', out);
+end $$;
