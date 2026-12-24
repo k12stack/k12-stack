@@ -8263,6 +8263,16 @@
         }
       }
     },
+    "Read this first. The questions after it are about it.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lee esto primero. Las preguntas que siguen tratan de esto."
+          }
+        }
+      }
+    },
     "Turn it in?": {
       "localizations": {
         "es": {

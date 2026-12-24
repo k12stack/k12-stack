@@ -15,6 +15,8 @@ public enum Quizzes {
 
     public enum Kind: String, Sendable, CaseIterable, Identifiable {
         case choice, multi, true_false, blank, number, match, order, essay
+        /// Something to read in front of several questions (0594). It has no points and no answer.
+        case passage
         public var id: String { rawValue }
 
         public var words: String {
@@ -27,8 +29,19 @@ public enum Quizzes {
             case .match: return "Match"
             case .order: return "Put in order"
             case .essay: return "Written answer"
+            case .passage: return "Something to read first"
             }
         }
+
+        /// The kinds a question bank keeps: something to read stays with its quiz.
+        public static var forBanks: [Kind] { allCases.filter { $0 != .passage } }
+    }
+
+    public static let passageWords = "Read this first. The questions after it are about it."
+
+    /// The number a question shows. Something to read has none, and isn't counted.
+    public static func number(_ questions: [Question], at index: Int) -> Int {
+        questions.prefix(index + 1).filter { $0.kind != .passage }.count
     }
 
     public struct Choice: Sendable, Equatable, Hashable, Identifiable {
@@ -115,6 +128,7 @@ public enum Quizzes {
                 return choices.map { c in "\(c.text): \(options.first { $0.id == a[c.id]?.string }?.text ?? "no answer")" }.joined(separator: "; ")
             case .order: return (a.array ?? []).map(name).joined(separator: ", then ")
             case .essay: return a.text ?? ""
+            case .passage: return ""
             }
         }
 
@@ -129,7 +143,7 @@ public enum Quizzes {
         public var tone: String { given == nil ? "warn" : isRight ? "ok" : (given ?? 0) > 0 ? "warn" : "bad" }
 
         /// The right answer, when it was sent and this one wasn't right.
-        public var keyWords: String? { kind == .essay || answer == nil || isRight ? nil : words(answer) }
+        public var keyWords: String? { kind == .essay || kind == .passage || answer == nil || isRight ? nil : words(answer) }
     }
 
     // MARK: The list
@@ -529,7 +543,7 @@ public enum Quizzes {
             self.id = id
             self.kind = kind
             prompt = ""
-            points = "1"
+            points = kind == .passage ? "0" : "1"
             feedback = ""
             standard = ""
             otherStandards = []
@@ -588,17 +602,17 @@ public enum Quizzes {
                 for (left, r) in key?.object ?? [:] { matches[left] = options.first { $0.id == r.string }?.text ?? "" }
                 let used = Set((key?.object ?? [:]).values.compactMap(\.string))
                 extra = options.filter { !used.contains($0.id) }.map(\.text).joined(separator: "\n")
-            case .order, .essay: break
+            case .order, .essay, .passage: break
             }
         }
 
-        public var title: String { draw.map { "Draw \($0.count) from \($0.title)" } ?? (prompt.isEmpty ? "New question" : RichText.plain(Quizzes.shownPrompt(kind, prompt), most: 90)) }
-        public var detailWords: String { draw == nil ? "\(kind.words) · \(points) points" : "Each student gets their own set · \(draw?.points ?? "1") points each" }
+        public var title: String { draw.map { "Draw \($0.count) from \($0.title)" } ?? (prompt.isEmpty ? (kind == .passage ? "Something to read" : "New question") : RichText.plain(Quizzes.shownPrompt(kind, prompt), most: 90)) }
+        public var detailWords: String { draw == nil ? (kind == .passage ? "For the questions after it" : "\(kind.words) · \(points) points") : "Each student gets their own set · \(draw?.points ?? "1") points each" }
 
         /// The points this adds to the quiz, and how many questions.
         public var worth: (questions: Int, points: Double) {
             if let draw { return (Int(draw.count) ?? 0, Double(Int(draw.count) ?? 0) * (LearningScreens.amount(draw.points) ?? 0)) }
-            return (1, LearningScreens.amount(points) ?? 0)
+            return kind == .passage ? (0, 0) : (1, LearningScreens.amount(points) ?? 0)
         }
 
         public mutating func addChoice() {
@@ -668,7 +682,7 @@ public enum Quizzes {
                 out["options"] = .array(made.map { .object(["id": .string($0.id), "text": .string($0.text)]) })
                 out["answer"] = .object(key)
                 out["partial"] = .bool(partial)
-            case .essay:
+            case .essay, .passage:
                 out["answer"] = .null
             }
             return .object(out)
@@ -879,7 +893,7 @@ public enum Quizzes {
 
     /// Saving questions to a bank. From a quiz they go without their quiz's ids and pictures, as on the website.
     public static func saveQuestionsArgs(bank: String, _ drafts: [Draft], fromQuiz: Bool) -> JSONValue {
-        let asked: [JSONValue] = drafts.filter { $0.draw == nil }.map { d in
+        let asked: [JSONValue] = drafts.filter { $0.draw == nil && $0.kind != .passage }.map { d in
             guard fromQuiz, var o = d.asked.object else { return d.asked }
             for key in ["id", "from", "files"] { o[key] = nil }
             return .object(o)

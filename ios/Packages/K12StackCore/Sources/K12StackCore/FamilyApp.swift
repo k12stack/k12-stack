@@ -308,8 +308,10 @@ public enum FamilyApp {
     /// The numbers of the questions with no answer, for one last look before turning it in.
     public static func unanswered(_ questions: [Quizzes.Question], _ answers: [String: JSONValue]) -> [Int] {
         questions.enumerated().compactMap { i, q in
-            guard let a = answers[q.id], !a.isNull else { return i + 1 }
-            if let words = a.string, words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return i + 1 }
+            if q.kind == .passage { return nil }
+            let number = Quizzes.number(questions, at: i)
+            guard let a = answers[q.id], !a.isNull else { return number }
+            if let words = a.string, words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return number }
             return nil
         }
     }

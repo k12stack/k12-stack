@@ -13,6 +13,8 @@
 -- hidden, along with the next smallest when that would give it away. A campus leader sees their own campus and a teacher
 -- their own classes, whose students they may already open. Every opening by the office or a campus leader is logged.
 --
+-- Quizzes also gain something to read in front of several questions (kind 'passage'), as a reading test needs.
+--
 -- Big districts: giving a test, and marking again, work for a few seconds and leave the rest to the ten minute sweep (0402).
 
 create or replace function pg_temp.swap(p_fn regprocedure, p_from text, p_to text, p_times int default 1) returns void language plpgsql as $$
@@ -408,7 +410,28 @@ select pg_temp.swap('_quiz_results_body(uuid)', $x$'tries', z.attempts, 'keep', 
 select pg_temp.swap('my_quizzes()', $x$'title', a.title, 'status', a.status,$x$, $x$'title', a.title, 'district', _district_lock(a.id) is not null, 'status', a.status,$x$);
 
 -- ===========================================================================
--- 6. Results
+-- 6. Something to read in front of several questions
+-- ===========================================================================
+-- A ninth kind, 'passage': words or a picture, no points and no answer. The questions after it, up to the next one, are
+-- about it, so a quiz that mixes its questions keeps each passage with its own.
+select pg_temp.swap('_question_read(jsonb)', $x$'match', 'order', 'essay')$x$, $x$'match', 'order', 'essay', 'passage')$x$);
+select pg_temp.swap('_question_read(jsonb)', $x$  if q ->> 'points' is not null then$x$, $x$  if k = 'passage' then
+    return jsonb_build_object('question', jsonb_build_object('kind', k, 'prompt', prompt_, 'points', 0, 'answer', null, 'standards', '[]'::jsonb, 'files', coalesce(q -> 'files', '[]'), 'feedback', ''));
+  end if;
+  if q ->> 'points' is not null then$x$);
+select pg_temp.swap('_mark_answer(jsonb,jsonb)', $x$  if k = 'essay' then return null; end if;$x$, $x$  if k = 'passage' then return 0; end if;
+  if k = 'essay' then return null; end if;$x$);
+select pg_temp.swap('save_questions(uuid,jsonb,boolean)', $x$n := n + 1; r := _question_read(q);$x$, $x$n := n + 1; r := case when q ->> 'kind' = 'passage' then '{"reason": "Something to read stays with its quiz, in front of its questions."}'::jsonb else _question_read(q) end;$x$);
+select pg_temp.swap(f::regprocedure, $x$case when i ? 'draw' then (i -> 'draw' ->> 'count')::int else 1 end$x$, $x$case when i ? 'draw' then (i -> 'draw' ->> 'count')::int when i ->> 'kind' = 'passage' then 0 else 1 end$x$) from unnest(array['my_quizzes()', 'my_quiz(uuid)']) f;
+select pg_temp.swap('start_quiz(uuid,text)', $x$select x from jsonb_array_elements(z.items) with ordinality e(x, n) order by case when z.shuffle_questions then random() else n end loop$x$,
+  $x$select x from (select e.x, e.n, max(e.n) filter (where e.x ->> 'kind' = 'passage') over (order by e.n) of_ from jsonb_array_elements(z.items) with ordinality e(x, n)) y
+           order by case when z.shuffle_questions then md5(coalesce(y.of_, y.n) || ':' || (select random())) end, y.n loop$x$);
+select pg_temp.swap('start_quiz(uuid,text)', $x$  if paper_ = '[]' then$x$, $x$  if not exists (select 1 from jsonb_array_elements(paper_) p where p ->> 'kind' <> 'passage') then$x$);
+select pg_temp.swap('_quiz_results_body(uuid)', $x$from t, jsonb_array_elements(t.paper) with ordinality x(q, n))$x$, $x$from t, jsonb_array_elements(t.paper) with ordinality x(q, n) where x.q ->> 'kind' <> 'passage')$x$);
+select pg_temp.swap('_quiz_results_body(uuid)', $x$select n from jsonb_array_elements(z.items) with ordinality e(it, n) where it$x$, $x$select n from (select it, row_number() over (order by o) n from jsonb_array_elements(z.items) with ordinality w(it, o) where it ->> 'kind' is distinct from 'passage') e where it$x$);
+
+-- ===========================================================================
+-- 7. Results
 -- ===========================================================================
 -- Counts and averages over the classes asked for. p_hide: hide a group with fewer than 5 marked papers, and the next smallest
 -- when what is left out would otherwise be plain from the total. Excused students are in none of it. Not p_deep: the groups alone.
@@ -430,9 +453,9 @@ language sql stable security definer set search_path = public set jit = off as $
             left join (select case p_by when 'campus' then campus else class end id, sum(n) n from due group by 1) d on d.id = k.id),
   shown as (select g.*, coalesce(sum(marked) over (order by marked, id rows between unbounded preceding and 1 preceding), 0) before from grp g),
   q as materialized (select t.assignment, t.student, x.q, coalesce(x.q ->> 'from', x.q ->> 'id') k, t.answers -> (x.q ->> 'id') ans, (t.marks -> (x.q ->> 'id') ->> 'points')::numeric got, (x.q ->> 'points')::numeric pts
-             from tries t, jsonb_array_elements(t.paper) x(q) where p_deep and (not p_hide or (select marked from tot) >= 5)),
+             from tries t, jsonb_array_elements(t.paper) x(q) where x.q ->> 'kind' <> 'passage' and p_deep and (not p_hide or (select marked from tot) >= 5)),
   said as materialized (select k, ans, count(*) n from q group by k, ans),
-  ord as (select it ->> 'id' id, n from (select items from cp limit 1) z, jsonb_array_elements(z.items) with ordinality e(it, n)),
+  ord as (select it ->> 'id' id, row_number() over (order by n) n from (select items from cp limit 1) z, jsonb_array_elements(z.items) with ordinality e(it, n) where it ->> 'kind' is distinct from 'passage'),
   qs as (select k, count(*) n, count(got) marked, avg(got / nullif(pts, 0)) p, (array_agg(q.q order by q.assignment, q.student))[1] q from q group by k)
   select jsonb_build_object('classes', (select count(*) from cp), 'due', (select coalesce(sum(n), 0) from due), 'turned_in', tot.n, 'waiting', tot.wait,
     'percent', case when not p_hide or tot.marked >= 5 then round(tot.av * 100) end, 'hidden', p_hide and tot.marked < 5 and tot.n > 0,
@@ -453,7 +476,7 @@ language sql stable security definer set search_path = public set jit = off as $
 $$;
 
 -- ===========================================================================
--- 7. The screen: District tests
+-- 8. The screen: District tests
 -- ===========================================================================
 create or replace function _dt_window(t district_tests) returns text language sql stable security definer set search_path = public as $$
   select case when t.opens_at is null then 'No days yet' else _gc_when(t.opens_at) || ' to ' || _gc_when(t.closes_at) end
@@ -555,7 +578,7 @@ begin
     if cardinality(ids) = 0 then return null; end if;
   end if;
   select * into a from assignments where id = t.assignment; select * into z from quizzes where assignment = a.id;
-  select coalesce(sum(case when i ? 'draw' then (i -> 'draw' ->> 'count')::int else 1 end), 0) into items from jsonb_array_elements(z.items) i;
+  select coalesce(sum(case when i ? 'draw' then (i -> 'draw' ->> 'count')::int when i ->> 'kind' = 'passage' then 0 else 1 end), 0) into items from jsonb_array_elements(z.items) i;
   select count(*) into copies from district_test_copies where test = t.id;
   by_ := case when camp is null and (office or cardinality(array(select distinct y.campus from classes y where y.id = any (ids))) > 1) then 'campus' else 'class' end;
   if copies > 0 then

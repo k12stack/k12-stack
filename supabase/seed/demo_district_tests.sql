@@ -68,10 +68,13 @@ begin
     update submissions set submitted_at = now() - interval '6 days' where assignment = k.assignment and student = k.student;
   end loop;
   r := save_district_test_days(tid, current_date - 9, '08:00', current_date - 3, '15:30'); if not (r ->> 'allowed')::boolean then raise exception 'demo close: %', r; end if;
-  -- And one still being written
+  -- And one still being written, with something to read in front of its two questions
   r := create_district_test('Winter math check, Grade 3 (demo)', co);
   select class into cls from assignments where id = (r ->> 'quiz')::uuid;
-  r := save_quiz(cls, 'Winter math check, Grade 3 (demo)', jsonb_build_array(items -> 2, items -> 3), '{"minutes": 30, "attempts": 1}', null, null, null, null, false, (r ->> 'quiz')::uuid); if not (r ->> 'allowed')::boolean then raise exception 'demo draft test: %', r; end if;
+  r := save_quiz(cls, 'Winter math check, Grade 3 (demo)', jsonb_build_array(
+    '{"id":"q1","kind":"passage","prompt":"The library had 356 books on its shelves. In the winter book drive, families gave 278 more. Then students took 125 books home to read."}'::jsonb,
+    jsonb_build_object('id', 'q2', 'kind', 'number', 'prompt', 'How many books did the library have after the book drive?', 'points', 1, 'answer', '{"value":"634","within":"0"}'::jsonb, 'standards', jsonb_build_array(s2)),
+    jsonb_build_object('id', 'q3', 'kind', 'true_false', 'prompt', 'After students took books home, 509 were left.', 'points', 1, 'answer', true, 'feedback', '634 take away 125 is 509.', 'standards', jsonb_build_array(s2))), '{"minutes": 30, "attempts": 1}', null, null, null, null, false, (r ->> 'quiz')::uuid); if not (r ->> 'allowed')::boolean then raise exception 'demo draft test: %', r; end if;
 
   -- The master course: one unit, sent once, rewritten by one teacher, sent again, and one new page not sent yet
   r := create_master_course('Math, Grade 3: district master (demo)', co); m := (r ->> 'id')::uuid; if m is null then raise exception 'demo master: %', r; end if;

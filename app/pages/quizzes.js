@@ -3,7 +3,7 @@
 // The iPhone app has the same screens (QuizzesViews.swift).
 import '../class-style.js';
 import { main, esc, rpc, sel, act, pill, table, head, card, kpis, day, when, bind, openDialog, closeDialog, toast, opts } from '../ui.js';
-import { KINDS, questionForm, questionMarked, wireQuestions, readAnswers, answerWords, shownPrompt } from '../quiz-view.js';
+import { KINDS, questionForm, questionMarked, wireQuestions, readAnswers, answerWords, shownPrompt, numbers } from '../quiz-view.js';
 import { gather } from '../class-files.js';
 import { richText, plainWords } from '../rich-text.js';
 import { dialogForm } from './classroom.js';
@@ -66,7 +66,7 @@ async function results(id) {
 async function showTry(id, teacher) {
   let r; try { r = await rpc('quiz_attempt', { p_attempt: id }); } catch (e) { return toast(e.message, 'bad'); }
   const t = r.attempt, qs = list(t.questions);
-  openDialog(`${r.student}, try ${t.number}`, `<p class="small muted">Turned in ${esc(when(t.submitted_at))}${t.ran_out ? ' when time ran out' : ''} · ${t.waiting ? `${n1(t.waiting, 'answer')} to mark` : `${+t.score} of ${+t.possible}`}</p>` + qs.map((q, i) => questionMarked(q, i + 1, t.answers?.[q.id],
+  openDialog(`${r.student}, try ${t.number}`, `<p class="small muted">Turned in ${esc(when(t.submitted_at))}${t.ran_out ? ' when time ran out' : ''} · ${t.waiting ? `${n1(t.waiting, 'answer')} to mark` : `${+t.score} of ${+t.possible}`}</p>` + qs.map((q, i) => questionMarked(q, numbers(qs)[i], t.answers?.[q.id],
     teacher ? `<form class="gatherbar" data-change="${esc(q.id)}"><label>Points<input class="scorecol" type="number" name="p" min="0" max="${+q.points}" step="0.5" value="${q.mark ? +q.mark.points : ''}"></label><label>Note<input name="n" value="${esc(q.mark?.note || '')}"></label><button class="ghost sm">Change</button></form>` : '')).join(''), d => {
     wireQuestions(d, qs);
     d.querySelectorAll('[data-change]').forEach(f => f.addEventListener('submit', async e => { e.preventDefault(); if (f.p.value === '') return;
@@ -76,19 +76,20 @@ async function showTry(id, teacher) {
 async function preview(id) {
   let r; try { r = await rpc('preview_quiz', { p_assignment: id }); } catch (e) { return toast(e.message, 'bad'); }
   const qs = list(r.questions);
-  openDialog(`Try it: ${r.title}`, `<p class="small muted">This is what a student sees. Nothing you answer is saved.</p>${r.instructions ? richText(r.instructions) : ''}<form id="pv">${qs.map((q, i) => questionForm(q, i + 1)).join('')}<div class="formactions"><button class="primary">Check it</button></div></form>`, d => {
+  openDialog(`Try it: ${r.title}`, `<p class="small muted">This is what a student sees. Nothing you answer is saved.</p>${r.instructions ? richText(r.instructions) : ''}<form id="pv">${qs.map((q, i) => questionForm(q, numbers(qs)[i])).join('')}<div class="formactions"><button class="primary">Check it</button></div></form>`, d => {
     const f = d.querySelector('#pv'); wireQuestions(f, qs);
     f.addEventListener('submit', async e => { e.preventDefault(); const a = readAnswers(f, qs);
       try { const x = await rpc('check_quiz_preview', { p_assignment: id, p_answers: a }); f.innerHTML = `<div class="notice ok">${+x.score} of ${+x.possible}${+x.waiting ? `, with ${n1(+x.waiting, 'written answer')} for you to mark` : ''}.</div>` +
-        qs.map((q, i) => { const m = x.marks[q.id]; return questionMarked({ ...q, answer: m?.answer, feedback: m?.feedback, mark: m?.points == null ? null : { points: m.points } }, i + 1, a[q.id]); }).join(''); d.querySelector('.dlgbody').scrollTop = 0; } catch (x) { toast(x.message, 'bad'); } });
+        qs.map((q, i) => { const m = x.marks[q.id]; return questionMarked({ ...q, answer: m?.answer, feedback: m?.feedback, mark: m?.points == null ? null : { points: m.points } }, numbers(qs)[i], a[q.id]); }).join(''); d.querySelector('.dlgbody').scrollTop = 0; } catch (x) { toast(x.message, 'bad'); } });
   });
 }
 
 // ---------------------------------------------------------------- writing questions (a quiz's, or a bank's)
 const newId = (used, p) => { let n = 1; while (used.includes(p + n)) n++; return p + n; };
-const blankQ = (kind, id) => ({ id, kind, prompt: '', points: 1, standards: [], files: [], feedback: '', ...(['choice', 'multi', 'match', 'order'].includes(kind) ? { choices: [1, 2, 3].map(n => ({ id: 'c' + n, text: '' })) } : {}), answer: kind === 'multi' ? [] : kind === 'blank' ? [['']] : kind === 'number' ? { value: '', within: 0 } : kind === 'match' ? {} : null });
+const blankQ = (kind, id) => ({ id, kind, prompt: '', points: kind === 'passage' ? 0 : 1, standards: [], files: [], feedback: '', ...(['choice', 'multi', 'match', 'order'].includes(kind) ? { choices: [1, 2, 3].map(n => ({ id: 'c' + n, text: '' })) } : {}), answer: kind === 'multi' ? [] : kind === 'blank' ? [['']] : kind === 'number' ? { value: '', within: 0 } : kind === 'match' ? {} : null });
 function questionEdit(q, i, std, { draws = true, n = 1 } = {}) {
   if (q.draw) return `<section class="qedit" data-i="${i}"><div class="cardhead"><b>${i + 1}. Draw from ${esc(q.draw.title || 'a bank')}</b>${mover(i, n)}</div><div class="gatherbar"><label>How many questions<input class="scorecol" type="number" min="1" data-count value="${+q.draw.count}"></label><label>Points each<input class="scorecol" type="number" min="0" step="0.5" data-pts value="${+q.draw.points}"></label></div><p class="small muted">Each student gets their own set.</p></section>`;
+  if (q.kind === 'passage') return `<section class="qedit" data-i="${i}"><div class="cardhead"><b>${i + 1}. ${esc(KINDS.passage)}</b>${mover(i, n)}</div><label>What students read<textarea rows="8" data-p>${esc(q.prompt)}</textarea></label><div data-files></div><p class="small muted">The questions after this one, up to the next thing to read, are about it. It has no points.</p></section>`;
   const ch = list(q.choices), row = (c, j, mark) => `<div class="row">${mark}<input type="text" data-c="${esc(c.id)}" aria-label="Choice ${j + 1}" placeholder="Choice ${j + 1}" value="${esc(c.text)}"><button type="button" class="linkbtn small" data-noc="${j}" aria-label="Remove choice ${j + 1}">Remove</button></div>`;
   const extra = q.kind === 'match' ? list(q.options).filter(o => !Object.values(q.answer || {}).includes(o.id)).map(o => o.text).join('\n') : '';
   const body = {
@@ -109,6 +110,7 @@ const mover = (i, n) => `<div class="gatherbar">${i > 0 ? `<button type="button"
 function readEdit(box, q) {
   const v = s => box.querySelector(s), out = { ...q };
   if (q.draw) { out.draw = { ...q.draw, count: +v('[data-count]').value, points: +v('[data-pts]').value }; return out; }
+  if (q.kind === 'passage') { out.prompt = v('[data-p]').value; return out; }
   Object.assign(out, { prompt: v('[data-p]').value, points: +v('[data-pts]').value || 0, feedback: v('[data-why]').value, standards: v('[data-std]').value ? [v('[data-std]').value, ...list(q.standards).slice(1).filter(s => s !== v('[data-std]').value)] : [] });
   if (v('[data-part]')) out.partial = v('[data-part]').checked;
   if (q.choices) out.choices = [...box.querySelectorAll('[data-c]')].map(x => ({ id: x.dataset.c, text: x.value }));
@@ -136,7 +138,7 @@ function questionList(box, qs, std, cls, changed = () => {}) {
   draw();
   return { read, draw, add: q => { read(); qs.push(q); draw(); changed(); box.lastElementChild?.querySelector('textarea')?.focus(); } };
 }
-const kindPicker = '<label>Add a question<select id="kind"><option value="">Choose the kind</option>' + Object.entries(KINDS).map(([k, t]) => `<option value="${k}">${t}</option>`).join('') + '</select></label>';
+const kindPicker = (bank = false) => '<label>Add a question<select id="kind"><option value="">Choose the kind</option>' + Object.entries(KINDS).filter(([k]) => !bank || k !== 'passage').map(([k, t]) => `<option value="${k}">${t}</option>`).join('') + '</select></label>';
 
 async function editor(id, cls) {
   const std = await teks(), q = id ? await guard('Quiz', () => rpc('quiz_editor', { p_assignment: id })) : { class: cls, title: '', settings: { attempts: 1, keep: 'highest', show: 'score' }, items: [], status: 'draft', begun: 0 }; if (!q) return;
@@ -152,9 +154,9 @@ async function editor(id, cls) {
       <label>Tries<input type="number" min="1" max="50" name="a" value="${esc(s.attempts ?? '')}" placeholder="As many as they like"></label><label>Which try counts<select name="k"><option value="highest">The best one</option><option value="latest" ${s.keep === 'latest' ? 'selected' : ''}>The last one</option></select></label>
       <label>After it is marked, students see<select name="sh">${Object.entries(SHOW).map(([k, t]) => `<option value="${k}" ${s.show === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label><label>A word to open it, if you want one<input name="w" maxlength="40" value="${esc(s.code || '')}"><small>Say it aloud in the room.</small></label>
       <label class="check"><input type="checkbox" name="sq" ${s.shuffle_questions ? 'checked' : ''}> Mix the questions</label><label class="check"><input type="checkbox" name="sc" ${s.shuffle_choices ? 'checked' : ''}> Mix the choices</label></div>`)}
-      <h2>Questions <span class="small muted" id="qsum" role="status"></span></h2><div id="qs"></div>${+q.begun ? '' : `<div class="gatherbar">${kindPicker}<button type="button" class="ghost" id="frombank">Take from a bank</button></div>`}
+      <h2>Questions <span class="small muted" id="qsum" role="status"></span></h2><div id="qs"></div>${+q.begun ? '' : `<div class="gatherbar">${kindPicker()}<button type="button" class="ghost" id="frombank">Take from a bank</button></div>`}
       <div class="formactions"><button type="button" class="ghost" id="tobank">Save the questions to a bank</button>${q.status === 'draft' && !whole ? '<button type="button" class="ghost" data-save="no">Save as a draft</button><button class="primary" data-save="yes">Post to students</button>' : '<button class="primary" data-save="no">Save</button>'}</div></form>`;
-  const f = main().querySelector('#qf'), sum = () => { main().querySelector('#qsum').textContent = `${n1(qs.reduce((n, x) => n + (x.draw ? +x.draw.count : 1), 0), 'question')}, ${qs.reduce((n, x) => n + (x.draw ? x.draw.count * x.draw.points : +x.points || 0), 0)} points`; };
+  const f = main().querySelector('#qf'), sum = () => { main().querySelector('#qsum').textContent = `${n1(qs.reduce((n, x) => n + (x.draw ? +x.draw.count : x.kind === 'passage' ? 0 : 1), 0), 'question')}, ${qs.reduce((n, x) => n + (x.draw ? x.draw.count * x.draw.points : +x.points || 0), 0)} points`; };
   const ed = questionList(main().querySelector('#qs'), qs, std, q.class, () => { ed?.read(); sum(); }); sum();
   const nextId = () => newId(qs.map(x => x.id), 'q');
   f.querySelector('#kind')?.addEventListener('change', e => { if (e.target.value) ed.add(blankQ(e.target.value, nextId())); e.target.value = ''; });
@@ -167,7 +169,7 @@ async function editor(id, cls) {
       closeDialog(); ed.draw(); sum(); }, g => { const load = async () => { try { got = list((await rpc('question_bank', { p_id: g.b.value })).questions); } catch (e) { got = []; toast(e.message, 'bad'); }
         g.querySelector('#pickq').innerHTML = got.map(x => `<label class="check full"><input type="checkbox" data-qid="${esc(x.id)}"> ${esc(plainWords(x.prompt, 120))} <span class="small muted">${esc(KINDS[x.kind])}</span></label>`).join('<br>'); }; g.b.addEventListener('change', load); load(); }); });
   let got = [];
-  bind('#tobank', 'click', () => { ed.read(); const own = qs.filter(x => !x.draw).map(({ id: _, from: __, files: ___, ...x }) => x); if (!own.length) return toast('Write a question first.', 'bad');
+  bind('#tobank', 'click', () => { ed.read(); const own = qs.filter(x => !x.draw && x.kind !== 'passage').map(({ id: _, from: __, files: ___, ...x }) => x); if (!own.length) return toast('Write a question first.', 'bad');
     dialogForm('Save to a bank', `<label class="full">Bank<select name="b"><option value="">A new bank</option>${opts(list(bk.banks).filter(b => b.mine), '', b => b.title, b => b.id)}</select></label><label class="full">Name of the new bank<input name="t" value="${esc(f.t.value)}"></label><p class="full small muted">Pictures stay with the quiz.</p>`, 'Save', async g => {
       try { const b = g.b.value || (await rpc('save_question_bank', { p_title: g.t.value })).id, r = await rpc('save_questions', { p_bank: b, p_questions: own }); closeDialog(); toast(`${n1(r.saved, 'question')} saved to the bank`, 'ok'); } catch (e) { toast(e.message, 'bad'); } }); });
   const save = async post => { if (!f.reportValidity()) return; ed.read();
@@ -194,7 +196,7 @@ async function bank(id) {
   const std = await teks(), r = await guard('Question bank', () => rpc('question_bank', { p_id: id })); if (!r) return;
   const b = r.bank, qs = list(r.questions);
   main().innerHTML = head(b.title, `<a href="#/learning/quizzes/banks">Question banks</a> · ${n1(qs.length, 'question')} · ${b.shared ? 'shared with every teacher' : 'only you'}`, b.mine ? '<button class="ghost" id="set">Settings</button><button class="ghost" id="ret">Retire</button>' : '') +
-    (b.mine ? `<p class="gatherbar">${kindPicker}</p>` : '') + (qs.length ? qs.map((q, i) => `<section class="qbox"><p class="qtop"><b>${i + 1}.</b> <span class="small muted">${esc(KINDS[q.kind])} · ${n1(+q.points, 'point')}${list(q.teks).length ? ' · ' + q.teks.map(esc).join(', ') : ''}</span></p><div class="qprompt">${richText(shownPrompt(q))}</div>
+    (b.mine ? `<p class="gatherbar">${kindPicker(true)}</p>` : '') + (qs.length ? qs.map((q, i) => `<section class="qbox"><p class="qtop"><b>${i + 1}.</b> <span class="small muted">${esc(KINDS[q.kind])} · ${n1(+q.points, 'point')}${list(q.teks).length ? ' · ' + q.teks.map(esc).join(', ') : ''}</span></p><div class="qprompt">${richText(shownPrompt(q))}</div>
       ${q.kind === 'essay' ? '' : `<p><span class="small muted">Right answer</span><br>${esc(answerWords(q, q.answer))}</p>`}${b.mine ? `<p class="gatherbar"><button class="ghost sm" data-edit="${i}">Edit</button><button class="linkbtn small" data-gone="${esc(q.id)}">Take it out</button></p>` : ''}</section>`).join('') : card('', '<p>No questions yet.</p>'));
   const one = q => { const box = [q]; let ed; dialogForm(q.prompt ? 'Edit the question' : 'New question', '<div class="full" id="one"></div>', 'Save', () => { ed.read(); const { teks: _, ...x } = box[0]; return act('save_questions', { p_bank: id, p_questions: [x] }, 'Saved'); }, f => { ed = questionList(f.querySelector('#one'), box, std, null); f.querySelectorAll('[data-gone]').forEach(x => x.remove()); }); };
   bind('#kind', 'change', (e, s) => { if (s.value) one(blankQ(s.value, undefined)); s.value = ''; });
