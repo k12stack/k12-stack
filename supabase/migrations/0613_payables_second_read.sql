@@ -450,4 +450,37 @@ select pg_temp.swap('enter_repeating_bills(date, jsonb)', $x$and i.repeats is di
 select pg_temp.swap('board_financial_report(date)', 'from payments p join records v on v.id = p.vendor where p.status = ''Issued'' and p.paid_on between m0 and m1 and p.amount >= th)',
   'from (select coalesce(y.paid_with, y.id) as id, min(y.vendor::text)::uuid as vendor, min(y.paid_on) as paid_on, sum(y.amount) as amount from payments y where y.status = ''Issued'' and y.paid_on between m0 and m1 group by 1) p join records v on v.id = p.vendor where p.amount >= th)');
 
+-- ------------------------------------------------------------------ the same bill paid twice, elsewhere
+-- A bill brought over from the old system waits on hold until it is confirmed. The vendor's own copy, typed in meanwhile, was
+-- not seen as the same bill, and both could be paid. Two people typing one bill at the same moment did not see each other's.
+select pg_temp.swap('enter_invoice(text, text, date, numeric, numeric, text, text, text)', 'and status <> ''On hold''', 'and (status <> ''On hold'' or exists (select 1 from carried_over c where c.kind = ''invoice'' and c.ref = invoices.id and c.confirmed_by is null))');
+select pg_temp.swap('enter_invoice(text, text, date, numeric, numeric, text, text, text)', '  ev := _publish(''finance.invoice.received''', '  perform pg_advisory_xact_lock(hashtext(''bill/'' || ven));
+  ev := _publish(''finance.invoice.received''');
+select pg_temp.swap('enter_invoice_lines(text, text, date, numeric, text, jsonb)', 'and status <> ''On hold''', 'and (status <> ''On hold'' or exists (select 1 from carried_over c where c.kind = ''invoice'' and c.ref = invoices.id and c.confirmed_by is null))');
+select pg_temp.swap('enter_invoice_lines(text, text, date, numeric, text, jsonb)', '  ev := _publish(''finance.invoice.received''', '  perform pg_advisory_xact_lock(hashtext(''bill/'' || p.vendor));
+  ev := _publish(''finance.invoice.received''');
+-- Another bill from this vendor with the same number that is not on hold itself.
+create function _same_bill(p_invoice text) returns text language sql stable security definer set search_path = public as $$
+  select o.id from invoices i join invoices o on o.vendor = i.vendor and o.id <> i.id and o.status <> 'On hold' and invoice_digits(i.invoice_no) <> '' and invoice_digits(o.invoice_no) = invoice_digits(i.invoice_no)
+   where i.id = p_invoice order by o.id limit 1
+$$;
+select pg_temp.swap('confirm_carried_invoice(text)', '  update invoices set status = ''Ready to pay'' where id = p_invoice;', '  if _same_bill(p_invoice) is not null then
+    return refuse(''finance.migration.confirm'', format(''%s has the same number and vendor as %s, which was entered here. Pay one of them: void or hold the other first.'', p_invoice, _same_bill(p_invoice)), p_invoice);
+  end if;
+  update invoices set status = ''Ready to pay'' where id = p_invoice;');
+-- A bill taken off hold is looked at again: its twin may have come in while it waited.
+select pg_temp.swap('release_invoice_hold(text, text)', '  -- back through the match, exactly as when it was first entered', '  if _same_bill(i.id) is not null then
+    update invoices set status = ''Possible duplicate'', note = format(''Possible duplicate of %s, entered while this was on hold.'', _same_bill(i.id)) where id = i.id;
+    return a || jsonb_build_object(''status'', ''Possible duplicate'');
+  end if;
+  -- back through the match, exactly as when it was first entered');
+-- Two presses at once: the second waits, and then sees what the first one did.
+select pg_temp.swap('release_retainage(text, numeric, text)', 'held numeric := retainage_held(p_cc);', 'held numeric;');
+select pg_temp.swap('release_retainage(text, numeric, text)', 'select * into c from construction_contracts where id = p_cc;
+  if not found then raise exception ''No contract %'', p_cc; end if;', 'select * into c from construction_contracts where id = p_cc for update;
+  if not found then raise exception ''No contract %'', p_cc; end if;
+  held := retainage_held(p_cc);');
+select pg_temp.swap('reissue_payment(text)', 'select * into p from payments where id = p_payment;', 'select * into p from payments where id = p_payment for update;');
+select pg_temp.swap('reissue_payment(text)', 'order by run_date desc, id desc limit 1;', 'order by run_date desc, id desc limit 1 for update;');
+
 select _hand_functions_to_app();

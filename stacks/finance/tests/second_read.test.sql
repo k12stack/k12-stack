@@ -274,3 +274,17 @@ set role authenticated;
 select pg_temp.me(:'PAM');
 select make_w2_file(2026) as f \gset
 select t_ok((:'f'::jsonb ->> 'lines')::int = 1 and :'f'::jsonb #>> '{left_out,0,name}' = 'Eva Salas', 'Someone whose annuity comes to less than zero is left out and named, and the rest are made');
+
+-- ===== the same bill, brought over and typed in =====
+reset role;
+set role authenticated;
+select pg_temp.me(:'RAY');
+select import_open_invoice('V-GCELEC', 'OLD-9001', current_date - 20, 840, 'SUP') ->> 'id' as carried \gset
+select pg_temp.me(:'ANA');
+select enter_invoice('V-GCELEC', 'OLD 9001', current_date - 20, 900, 0, null, 'Utilities', 'SUP') as typed \gset
+select t_ok(:'typed'::jsonb ->> 'status' = 'Possible duplicate', 'A bill typed in while the same one waits from the old system is a possible duplicate');
+select pg_temp.me(:'TESS');
+select t_ok(pg_temp.why(confirm_carried_invoice(:'carried')) like '%has the same number and vendor%', 'and the one brought over is not confirmed beside it');
+select resolve_invoice(:'typed'::jsonb ->> 'id', 'hold', 'Same as the one brought over') \g /dev/null
+select t_ok(t_allowed(confirm_carried_invoice(:'carried')), 'With the other on hold, it is');
+select t_ok(release_invoice_hold(:'typed'::jsonb ->> 'id') ->> 'status' = 'Possible duplicate', 'Taking that one off hold later says it may be a duplicate');
