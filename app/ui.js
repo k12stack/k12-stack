@@ -125,11 +125,16 @@ export const tone = s => /Paid|Released|Approved|Completed|Met|Current|Verified|
   : /Breached|Missed|Stopped|exception|duplicate|Denied|Overdue|Expired|Fail|Suspended|Emergency|Rejected|PM overdue/i.test(s) ? 'bad'
   : /Pending|Requested|At risk|Due|Waiting|Held|second|Needs|On hold|High|Ends within|soon|Never|Draft|In progress|Dispatched/i.test(s) ? 'warn' : '';
 export const status = s => pill(s, tone(s));
-export const bar = (part, whole, warnAt = 90) => { const p = Math.min(100, pct(part, whole));
-  return `<div class="bar" title="${p}%"><span style="width:${p}%" class="${p >= warnAt ? 'hot' : ''}"></span></div>`; };
+/** What a color means, in a word with a small mark beside it: nothing is said by color alone (WCAG 1.4.1). Sorting and downloads skip it. */
+const SAYS = { ok: 'OK', warn: 'Worth a look', bad: 'Needs attention' };
+export const say = (kind, word = SAYS[kind]) => word ? `<span class="say nodl ${kind || ''}">${CK[kind]?.[1] || ''}${esc(word)}</span>` : '';
+/** A bar of how much is used. From warnAt percent it changes color and says why; word replaces that, for a bar that isn't a limit. */
+export const bar = (part, whole, warnAt = 90, word = '') => { const n = pct(part, whole), p = Math.min(100, n), hot = p >= warnAt;
+  return `<div class="bar" role="img" aria-label="${p}%" title="${p}%"><span style="width:${p}%" class="${hot ? 'hot' : ''}"></span></div>${
+    hot ? say('warn', word || (n > 100 ? 'Over the limit' : n === 100 ? 'At the limit' : 'Close to the limit')) : ''}`; };
 
 /** The same with its number beside it, for a column that has nothing else to say how much */
-export const share = (part, whole, warnAt = 90) => `<span class="barpct">${pct(part, whole)}%</span>${bar(part, whole, warnAt)}`;
+export const share = (part, whole, warnAt = 90) => `<span class="barpct">${pct(part, whole)}%</span>${bar(part, whole, warnAt).replace('role="img"', 'aria-hidden="true"')}`;
 
 // A table of records. Past 8 rows it gets a search box, up to three filters (columns with a short list of values) and
 // shows the first `limit` rows with a button for the rest, so the same screen works for a district of 40 staff or 4,000.
@@ -178,7 +183,9 @@ if (typeof document !== 'undefined' && !document.k12Tables) {
 }
 // Same as table() without the search box, for screens that search on their own.
 export const tableFixed = (rows, cols, opts = {}) => table(rows, cols, { ...opts, search: false });
-export const kpis = items => `<div class="kpis">${items.map(k => `<div class="kpi ${k.tone || ''}"><div class="kl">${esc(k.label)}</div><div class="kv">${k.value}</div>${k.sub ? `<div class="ks">${k.sub}</div>` : ''}</div>`).join('')}</div>`;
+// None of something to watch for is not a warning, so a 0 has no color and no word
+export const kpis = items => `<div class="kpis">${items.map(k => { const t = /warn|bad/.test(k.tone) && plainText(k.value) === '0' ? '' : k.tone || '';
+  return `<div class="kpi ${t}"><div class="kl">${esc(k.label)}</div><div class="kv">${k.value}</div>${k.sub ? `<div class="ks">${k.sub}</div>` : ''}${say(t)}</div>`; }).join('')}</div>`;
 export const head = (title, lead, actions = '') => `<div class="pagehead"><div><h1>${esc(title)}</h1>${lead ? `<p class="lead">${lead}</p>` : ''}</div>${actions ? `<div class="actions">${actions}</div>` : ''}</div>`;
 export const card = (title, body, extra = '') => `<section class="card">${title ? `<div class="cardhead"><h2>${esc(title)}</h2>${extra}</div>` : ''}${body}</section>`;
 export const opts = (list, val, label = x => x, value = x => x) => list.map(x => `<option value="${esc(value(x))}" ${value(x) === val ? 'selected' : ''}>${esc(label(x))}</option>`).join('');

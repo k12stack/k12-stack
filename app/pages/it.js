@@ -293,7 +293,7 @@ const pages = {
         { label: 'With open tickets', value: rows.filter(r => r.open).length, tone: 'warn' }, { label: 'Repair cost to date', value: money(rows.reduce((a, r) => a + r.spent, 0)) }]) +
       table(rows, [{ h: 'Device', html: d => `<b>${esc(d.key)}</b> ${esc(d.name)}<div class="small muted">${esc(d.data?.model || '')} · ${esc(d.data?.serial || '')}</div>` },
         { h: 'Campus', v: d => camp[d.data?.location] || '' }, { h: 'Assigned', v: d => d.data?.assigned || '' }, { h: 'Category', v: d => d.data?.category || '' },
-        { h: 'Age', html: d => d.age == null ? '' : `${bar(d.age, d.data?.life_years || 4, 100)}<span class="small">${d.age.toFixed(1)} of ${d.data?.life_years || 4} yrs</span>` },
+        { h: 'Age', html: d => d.age == null ? '' : `${bar(d.age, d.data?.life_years || 4, 100, 'Past its expected life')}<span class="small">${d.age.toFixed(1)} of ${d.data?.life_years || 4} yrs</span>` },
         { h: 'Warranty', html: d => d.data?.warranty_ends ? (new Date(d.data.warranty_ends) >= new Date() ? pill('Until ' + day(d.data.warranty_ends), 'ok') : pill('Expired', '')) : '' },
         { h: 'Tickets', num: true, v: d => d.open ? `${d.open} open / ${d.n}` : d.n }, { h: 'Repairs', num: true, v: d => money(d.spent) },
         { h: 'Replace at', num: true, v: d => money(d.data?.replacement_cost) }]);

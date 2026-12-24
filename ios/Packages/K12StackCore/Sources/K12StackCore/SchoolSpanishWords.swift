@@ -1013,6 +1013,9 @@ optional	opcional
 {t} (optional)	{t} (opcional)
 Answer "{x}".	Conteste "{x}".
 # Steps, lists and messages every page shares
+# What a color on a number means, in a word
+Worth a look	Vale la pena revisar
+Needs attention	Necesita atención
 It is not here.	No está aquí.
 It is not available to you, or it is no longer there.	No está disponible para usted o ya no está ahí.
 What	Qué

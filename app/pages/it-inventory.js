@@ -1,11 +1,13 @@
 // IT inventory: equipment (devices and network gear in one list), supplies with a recommended action for each,
 // and replacement plans that turn age, warranty, repairs and criticality into a year-by-year spend.
-import { main, esc, money, big, num, day, sel, rpc, act, bind, pill, table, tableFixed, kpis, head, card, formDialog, openDialog, toast, $, rec, stackOn, problem } from '../ui.js';
+import { main, esc, money, big, num, day, sel, rpc, act, bind, pill, table, tableFixed, kpis, head, card, formDialog, openDialog, toast, $, rec, stackOn, problem, say } from '../ui.js';
 import '../it-style.js';
 
 const campus = n => String(n || '').replace(' (demo)', '');
 async function caps() { try { return new Set(await rpc('my_capabilities', { p_app: 'technology' })); } catch { return new Set(); } }
 const debounce = (fn, ms = 250) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+// A priority out of 100, with its size in a word
+const priority = n => { const [k, t, w] = n >= 70 ? [3, 'bad', 'High'] : n >= 50 ? [2, 'warn', 'Medium'] : [1, '', 'Low']; return `<span class="score s${k}">${Math.round(n)}</span> ${say(t, w)}`; };
 const FLAG_TONE = { 'Past expected life': 'bad', 'Due this year': 'warn', 'Warranty expired': 'warn', 'Warranty ends in 90 days': 'warn', OK: 'ok' };
 
 // Five spend groups, always in this order and color (validated categorical slots 1-5)
@@ -51,7 +53,7 @@ async function drawEquipment(C) {
       { h: 'Age', html: r => `<div class="agebar" title="${r.age} of ${r.life_years} years"><span style="width:${Math.min(100, r.age / r.life_years * 100)}%" class="${r.age >= r.life_years ? 'hot' : ''}"></span></div><span class="small">${r.age} of ${r.life_years} yrs</span>` },
       { h: 'Warranty', html: r => r.warranty_ends ? (new Date(r.warranty_ends) >= new Date() ? `<span class="small">Until ${day(r.warranty_ends)}</span>` : pill('Expired', 'warn')) : '<span class="small muted">None</span>' },
       { h: 'Repairs', num: true, v: r => +r.repairs ? money(r.repairs) : '' }, { h: 'Replace at', num: true, v: r => money(r.replacement_cost) },
-      { h: 'Priority', num: true, html: r => `<span class="score s${r.score >= 70 ? 3 : r.score >= 50 ? 2 : 1}">${Math.round(r.score)}</span>` },
+      { h: 'Priority', num: true, html: r => priority(r.score) },
       { h: '', html: r => pill(r.flag, FLAG_TONE[r.flag] || '') }],
       { empty: 'No equipment matches.', rowAttr: r => `class="clickrow" data-row="${esc(r.source)}|${esc(r.ref)}" tabindex="0"` }) +
     `<div class="pager"><span class="small muted">${num(d.total)} items · page ${eq.page + 1} of ${pages}</span>
@@ -220,7 +222,7 @@ async function replacementPage() {
         { h: 'Backlog', num: true, v: s => money(s.backlog_cost) }, { h: 'Due in 5 years', num: true, v: s => money(s.due_cost) }], { empty: 'Nothing past its life.' })) +
       card('Highest risk', table(f.top_risk, [{ h: 'Equipment', html: r => `<b>${esc(r.tag)}</b><div class="small muted">${esc(r.name)} · ${esc(campus(r.site))}</div>` },
         { h: 'Age', v: r => `${r.age} of ${r.life_years} yrs` }, { h: 'Cost', num: true, v: r => money(r.replacement_cost) },
-        { h: 'Priority', num: true, html: r => `<span class="score s${r.score >= 70 ? 3 : r.score >= 50 ? 2 : 1}">${Math.round(r.score)}</span>` }])) + `</div>` +
+        { h: 'Priority', num: true, html: r => priority(r.score) }])) + `</div>` +
     card('Plans', (C.has('technology.plan.manage') ? `<form class="filterbar" id="newplan">
         <label class="grow">Plan name<input name="n" required value="FY${f.current_fy} technology refresh"></label>
         <label>Yearly budget<input name="b" type="number" min="0" step="1000" required value="${need}"></label>
