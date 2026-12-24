@@ -147,7 +147,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (db === '--build') {
     db = made = 'k12_contract_' + process.pid; execFileSync('createdb', [db]);
     const files = ['core/tests/supabase_stub.sql', ...readdirSync(new URL('supabase/migrations/', root)).filter(f => f.endsWith('.sql')).sort().map(f => 'supabase/migrations/' + f)];
-    execFileSync('psql', ['-X', '-q', '-v', 'ON_ERROR_STOP=1', '-d', db, ...files.flatMap(f => ['-f', f])], { cwd: fileURLToPath(root), stdio: ['ignore', 'ignore', 'pipe'], maxBuffer: 1 << 28, env: { ...process.env, PGOPTIONS: '-c client_min_messages=warning' } });
+    // each in a session of its own, as they are applied: a file's own helpers (pg_temp.swap) end with it
+    for (const f of files) execFileSync('psql', ['-X', '-q', '-v', 'ON_ERROR_STOP=1', '-d', db, '-f', f], { cwd: fileURLToPath(root), stdio: ['ignore', 'ignore', 'pipe'], maxBuffer: 1 << 28, env: { ...process.env, PGOPTIONS: '-c client_min_messages=warning' } });
   }
   try {
     const { calls, unknown } = clientCalls(), bad = problems(calls, catalog(db)), n = k => new Set(calls.filter(c => c.kind === k).map(c => c.name)).size;

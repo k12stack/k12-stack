@@ -78,7 +78,7 @@ export async function sel(table, cols = '*', build = q => q) {
   return data || [];
 }
 /** What went wrong, where the content would have been. Trying again is offered for anything but a refusal. */
-export const problem = e => `<div class="notice problem" role="alert"><p>${esc(e?.message || String(e))}</p>${['denied', 'said'].includes(e?.kind) ? '' : '<button type="button" class="ghost sm" data-again>Try again</button>'}</div>`;
+export const problem = e => `<div class="notice problem" role="alert"><p>${esc(e?.message || String(e))}</p>${['denied', 'said'].includes(e?.kind) ? '' : '<button type="button" class="ghost sm" data-retry>Try again</button>'}</div>`;
 /** A screen this person's role doesn't open. Said only when the server answered; when it didn't, the screen says that. */
 export function noAccess(title, why, more = '') { const e = unanswered(); main().innerHTML = e ? head(title) + problem(e) : head(title, why) + more; }
 /** The same for one part of a screen: a refusal reads as before, no answer says so and offers to try again. */
@@ -89,7 +89,7 @@ export const whyNot = why => unanswered()?.message || why;
 if (typeof window !== 'undefined') window.addEventListener('unhandledrejection', e => { if (e.reason?.kind) { e.preventDefault(); toast(e.reason.message, 'bad'); } });
 let retry = () => location.reload();
 export const onAgain = fn => (retry = fn);
-if (typeof document !== 'undefined') document.addEventListener('click', e => { const b = e.target.closest?.('[data-again]'); if (b) { b.disabled = true; b.textContent = 'Trying again…'; retry(); } });
+if (typeof document !== 'undefined') document.addEventListener('click', e => { const b = e.target.closest?.('[data-retry]'); if (b) { b.disabled = true; b.textContent = 'Trying again…'; retry(); } });
 // Records (vendors, accounts, locations, items, assets, contracts) by id, for names in tables
 let kept = {};   // names are asked for once a minute, and again after anything is saved
 export async function records(kinds) {

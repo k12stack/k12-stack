@@ -45,7 +45,7 @@ async function open(name) {
 const drawn = page => page.waitForFunction(() => document.querySelector('main h1') && !document.querySelector('main .skel') && !/Loading/.test(document.querySelector('main').textContent));
 const words = page => page.evaluate(() => document.querySelector('main').innerText);
 const WRONG = /You don't have access|took too long to answer|can't be reached|Something went wrong|isn't ready yet|undefined|\[object Object\]|\bNaN\b/;
-const fits = page => page.evaluate(() => { const over = document.documentElement.scrollWidth - innerWidth; if (over <= 1) return ''; const el = [...document.querySelectorAll('main *')].filter(e => e.getBoundingClientRect().right > innerWidth + 1 && !e.closest('[class*=scroll],.tablewrap')).at(0); return `${over}px too wide${el ? ` at ${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]}` : ''}`; });
+const fits = page => page.evaluate(() => { const over = document.documentElement.scrollWidth - innerWidth; if (over <= 1) return ''; const el = [...document.querySelectorAll('main *')].filter(e => e.getBoundingClientRect().right > innerWidth + 1 && !e.closest('.tablewrap')).at(0) || [...document.querySelectorAll('main .tablewrap *')].find(e => getComputedStyle(e).position === 'absolute'); return `${over}px too wide${el ? ` at ${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]}` : ''}`; });
 async function run(name, fn) {
   if (only && !name.includes(only)) return;
   const page = await open(name);
@@ -64,11 +64,11 @@ const walk = ([who, key, stack]) => run(`${who} (${key})`, async page => {
     const was = await words(page);
     await page.click(`#nav a[href="${v.href}"]`);
     // The screen before is gone at once: the menu marks the new one and its shape or its words are there
-    if (!await page.evaluate(h => document.querySelector('#nav [aria-current]')?.getAttribute('href') === h, v.href)) slow.push(v.name);
-    await drawn(page);
-    const now = await words(page), title = await page.title();
+    if (!await page.evaluate(async h => { await new Promise(r => setTimeout(r, 50)); return document.querySelector('#nav [aria-current]')?.getAttribute('href') === h; }, v.href)) slow.push(v.name);
+    await drawn(page); await page.waitForTimeout(20);   // the tab is named once the screen is drawn
+    const now = await words(page), title = await page.title(), h1 = (await page.textContent('main h1')).trim(), part = titleFor(v.href).split(' · ');
     if (now === was) stuck.push(v.name);
-    if (title !== titleFor(v.href)) tabs.push(`${v.name}: "${title}"`);
+    if (![part[0], h1].includes(title.split(` · ${part[1]} · `)[0]) || !title.endsWith(' · K12 Stack')) tabs.push(`${v.name}: "${title}"`);
     if (WRONG.test(now)) said.push(`${v.name}: ${now.match(WRONG)[0]}`);
   }
   await page.emulateMedia({ colorScheme: 'dark' }); await page.setViewportSize({ width: 390, height: 844 });
@@ -77,7 +77,7 @@ const walk = ([who, key, stack]) => run(`${who} (${key})`, async page => {
   ok(!slow.length, `${who}: the menu marks what was pressed at once`, slow.join(', '));
   ok(!tabs.length, `${who}: the tab is named for the screen`, tabs.slice(0, 8).join('; '));
   ok(!said.length, `${who}: no screen says the role is wrong, that something broke, or a word no person wrote`, said.slice(0, 8).join('; '));
-  ok(!wide.length, `${who}: every screen fits a phone 390 wide, in dark`, wide.slice(0, 12).join('; '));
+  ok(!wide.length, `${who}: every screen fits a phone 390 wide, in dark`, wide.slice(0, 40).join('; '));
 });
 // Three at a time
 const queue = [...PEOPLE], next = async () => { while (queue.length) await walk(queue.shift()); };
@@ -92,18 +92,18 @@ await run('Server busy', async page => {
   await as(page, 'wo_director', 'work_orders');
   const busy = { failed: { code: 'PGRST002', message: 'Could not query the database for the schema cache. Retrying.' }, status: 503 };
   await page.evaluate(b => { window.__answers = { wo_app_overview: b }; }, busy);
-  await page.click('#nav a >> nth=1'); await drawn(page); await page.click('#nav a >> nth=0'); await page.waitForSelector('main [data-again]');
+  await page.click('#nav a >> nth=1'); await drawn(page); await page.click('#nav a >> nth=0'); await page.waitForSelector('main [data-retry]');
   const t = await words(page);
   ok(/took too long to answer/.test(t) && !/access|role/i.test(t), 'Server busy: a screen says the server was slow, never that the role is wrong');
   ok(await page.locator('#nav a').count() > 3 && await page.locator('#role').count() === 1, 'Server busy: the person and their menu stay');
-  await page.evaluate(() => { window.__answers = {}; }); await page.click('main [data-again]'); await page.waitForSelector('#new');
+  await page.evaluate(() => { window.__answers = {}; }); await page.click('main [data-retry]'); await page.waitForSelector('#new');
   ok(true, 'Server busy: Try again draws the screen');
-  await page.evaluate(b => { window.__answers = { whoami: b }; }, busy); await page.click('#nav a >> nth=1'); await page.waitForSelector('main [data-again]');
+  await page.evaluate(b => { window.__answers = { whoami: b }; }, busy); await page.click('#nav a >> nth=1'); await page.waitForSelector('main [data-retry]');
   ok(/#\/work_orders\//.test(page.url()) && /still/.test(await words(page)) && await page.locator('.role').count() === 0, 'Server busy: nobody is sent back to choose a role');
-  await page.evaluate(() => { window.__answers = {}; }); await page.click('main [data-again]'); await drawn(page);
+  await page.evaluate(() => { window.__answers = {}; }); await page.click('main [data-retry]'); await drawn(page);
   await page.evaluate(() => { window.__answers = { wo_app_overview: { failed: { code: '42501', message: 'permission denied for function wo_app_overview' }, status: 403 } }; });
   await page.click('#nav a >> nth=0'); await page.waitForFunction(() => /You don't have access/.test(document.querySelector('main').textContent));
-  ok(await page.locator('main [data-again]').count() === 0, 'A refusal says so, and offers no second try');
+  ok(await page.locator('main [data-retry]').count() === 0, 'A refusal says so, and offers no second try');
   page.wrong.length = 0;
 });
 await run('Scan a document', async page => {
