@@ -128,6 +128,8 @@ select t_ok(:'m'::jsonb -> 'copy' ->> 'url' ~ '^https://docs.google.com/document
 select who(:'SB'); select t_ok(my_work_detail(:'w1') -> 'copy' ->> 'url' <> :'m'::jsonb -> 'copy' ->> 'url' and my_work_detail(:'w1')::text !~ 'Ava', 'Bo has another, and hears nothing of hers');
 select who(:'GA'); select family_work_detail(:'AVA', :'w1') -> 'copy' as f \gset
 select t_ok(:'f'::jsonb ->> 'said' ~ 'Ask Ava to show it to you' and :'f' !~ 'docs.google', 'Her parent hears where it is, with no address to open');
+select family_work_detail(:'AVA', :'w1') as fw \gset
+reset role; select t_ok(_fs_work_page(:'fw')::text ~ 'The file they work in' and _fs_work_page(:'fw')::text !~ 'docs.google', 'and the family page both apps draw says the same'); set role authenticated;
 select who(:'PRIN'); select student_work(:'w1', :'AVA') -> 'copy' as f \gset
 select t_ok(:'f'::jsonb ->> 'said' ~ 'Terry Teacher''s own drive' and :'f' !~ 'docs.google', 'The principal is told whose drive it is in');
 select who(:'TCH'); select student_work(:'w1', :'AVA') as f \gset

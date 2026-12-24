@@ -185,8 +185,11 @@ create trigger class_copy_wake after insert or update or delete on assignment_gr
 create function _copy_look() returns trigger language plpgsql security definer set search_path = public as $$
 declare o jsonb := case when tg_op = 'DELETE' then to_jsonb(old) else to_jsonb(new) end;
 begin
-  update class_copies c set checked_at = '-infinity' where c.checked_at > '-infinity'
-     and case tg_table_name when 'assignments' then c.assignment = (o ->> 'id')::uuid when 'class_enrollments' then c.assignment in (select id from assignments where class = (o ->> 'class')::uuid) else c.assignment = (o ->> 'assignment')::uuid end;
+  if tg_table_name = 'class_enrollments' then
+    update class_copies c set checked_at = '-infinity' from assignments a where a.class = (o ->> 'class')::uuid and c.assignment = a.id and c.removed_at is null and c.checked_at > '-infinity';
+  else
+    update class_copies set checked_at = '-infinity' where assignment = coalesce(o ->> 'assignment', o ->> 'id')::uuid and removed_at is null and checked_at > '-infinity';
+  end if;
   return null;
 end $$;
 create trigger class_copy_look after update of status, due_at, late_allowed, publish_at, only_some on assignments for each row execute function _copy_look();
