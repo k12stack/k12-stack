@@ -114,6 +114,12 @@ public enum GovernanceScreens {
         .screen_application, .send_contracts, .send_resignation, .service_record_paper, .set_retiree,
         .sign_my_job_description, .submit_pay_plan, .take_back_position_request, .take_back_resignation,
         .verify_service_years,
+        // District tests (0594)
+        .create_district_test, .save_district_test_days, .change_district_test_places, .give_district_test, .take_back_district_test,
+        .release_district_results, .put_away_district_test, .set_district_test_category, .publish_assignment,
+        // Master courses (0595)
+        .create_master_course, .add_master_followers, .follow_master_course, .stop_following, .send_master_changes,
+        .take_district_version, .put_away_master_course,
     ]
 
     /// The screens of 0362 to 0364 and 0375 a to-do can open by its website link, with the record it names.
@@ -155,7 +161,7 @@ public enum GovernanceScreens {
         "projects": ["Daily reports", "Site items", "Drawings", "Site meetings", "Materials", "Contractors", "Schedule", "Closeout",
                      "Project cash", "Capital plan", "Facility plan"],
         "student_records": ["Enrollment outlook", "Attendance areas", "School events", "Fees and lunch"],
-        "learning": ["Family messages"],
+        "learning": ["Family messages", "District tests", "Master courses"],
         "hr": ["Hiring desk", "Job descriptions", "Contracts", "Pay plans", "Service records"],
         "campus": ["My job", "Staffing"],
     ]

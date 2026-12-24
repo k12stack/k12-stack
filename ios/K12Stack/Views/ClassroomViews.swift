@@ -460,19 +460,21 @@ struct LearningCoursePagesView: View {
             LERow(title: p.name, detail: p.headerWords, more: p.familyWords)
             if p.isTeacher { Toggle("See it as a student", isOn: $asStudent) }
             if edit {
-                Button("Post an update") { compose = update(p) }
+                if !p.isMaster { Button("Post an update") { compose = update(p) } }
                 Button("Page settings") { ask(SafetyAction(Classroom.settingsForm(p))) }
                 NavigationLink("Bring in a course") { CLBringView(classID: p.classID) }
             }
         }
-        Section("Updates") {
-            if p.updates.isEmpty { Text("No updates yet. Students and families see what you post here.").foregroundStyle(.secondary) }
-            ForEach(p.updates) { u in
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(u.byWords).font(.footnote).foregroundStyle(.secondary)
-                    CLRichText(text: u.body)
-                    CLFiles(files: u.files, links: u.links)
-                    if edit { Button("Take it down") { ask(SafetyAction(Classroom.takeDownForm(u))) }.font(.footnote).buttonStyle(.borderless) }
+        if !p.isMaster {
+            Section("Updates") {
+                if p.updates.isEmpty { Text("No updates yet. Students and families see what you post here.").foregroundStyle(.secondary) }
+                ForEach(p.updates) { u in
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(u.byWords).font(.footnote).foregroundStyle(.secondary)
+                        CLRichText(text: u.body)
+                        CLFiles(files: u.files, links: u.links)
+                        if edit { Button("Take it down") { ask(SafetyAction(Classroom.takeDownForm(u))) }.font(.footnote).buttonStyle(.borderless) }
+                    }
                 }
             }
         }
@@ -490,7 +492,7 @@ struct LearningCoursePagesView: View {
                 if u.items.isEmpty { Text("Nothing in it yet.").foregroundStyle(.secondary) }
                 ForEach(shown(u.items)) { item($0, p, edit, ask) }
                 if edit {
-                    if u.canPost { Button("Post it to students") { ask(SafetyAction(Classroom.postUnitForm(u))) } }
+                    if u.canPost, !p.isMaster { Button("Post it to students") { ask(SafetyAction(Classroom.postUnitForm(u))) } }
                     addMenu(p, unit: u.id, ask)
                     Menu("Change this unit") {
                         Button("Edit") { ask(SafetyAction(Classroom.unitForm(p.classID, u))) }
@@ -556,7 +558,7 @@ struct LearningCoursePagesView: View {
             if i.kind == "page" { Button("Edit") { compose = editor(p, i) } }
             if i.kind == "heading" { Button("Edit") { ask(SafetyAction(Classroom.headingForm(p, i))) } }
             if i.kind == "material" { Button("Edit") { ask(SafetyAction(Classroom.materialForm(p, library: [], i))) } }
-            if let w = i.work { Button("Who gets it") { who = CLWho(id: w.id, title: w.title, classID: p.classID) } }
+            if let w = i.work, !p.isMaster { Button("Who gets it") { who = CLWho(id: w.id, title: w.title, classID: p.classID) } }
             if i.kind != "heading" {
                 Button("When it opens") { ask(SafetyAction(Classroom.stepForm(p, item: i))) }
                 if let after = i.after { Button("Who is still waiting") { waiting = CLStep(item: i, after: after) } }
@@ -591,7 +593,7 @@ struct LearningCoursePagesView: View {
     }
 
     private func update(_ p: Classroom.Page) -> CLCompose {
-        let teaching = classes.teaching.map(\.id)
+        let teaching = classes.teaching.filter { !$0.isMaster }.map(\.id)
         return CLCompose(title: "Post an update", classID: p.classID, fields: Classroom.updateFields(teaching: teaching.count), submit: "Post",
                          steps: { v, files, links in Classroom.updateSteps(p.classID, teaching: teaching, v, files: files, links: links) }, done: Classroom.updateDone)
     }

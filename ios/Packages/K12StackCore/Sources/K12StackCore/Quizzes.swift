@@ -15,6 +15,8 @@ public enum Quizzes {
 
     public enum Kind: String, Sendable, CaseIterable, Identifiable {
         case choice, multi, true_false, blank, number, match, order, essay
+        /// Something to read in front of several questions (0594). It has no points and no answer.
+        case passage
         public var id: String { rawValue }
 
         public var words: String {
@@ -27,8 +29,19 @@ public enum Quizzes {
             case .match: return "Match"
             case .order: return "Put in order"
             case .essay: return "Written answer"
+            case .passage: return "Something to read first"
             }
         }
+
+        /// The kinds a question bank keeps: something to read stays with its quiz.
+        public static var forBanks: [Kind] { allCases.filter { $0 != .passage } }
+    }
+
+    public static let passageWords = "Read this first. The questions after it are about it."
+
+    /// The number a question shows. Something to read has none, and isn't counted.
+    public static func number(_ questions: [Question], at index: Int) -> Int {
+        questions.prefix(index + 1).filter { $0.kind != .passage }.count
     }
 
     public struct Choice: Sendable, Equatable, Hashable, Identifiable {
@@ -115,6 +128,7 @@ public enum Quizzes {
                 return choices.map { c in "\(c.text): \(options.first { $0.id == a[c.id]?.string }?.text ?? "no answer")" }.joined(separator: "; ")
             case .order: return (a.array ?? []).map(name).joined(separator: ", then ")
             case .essay: return a.text ?? ""
+            case .passage: return ""
             }
         }
 
@@ -129,7 +143,7 @@ public enum Quizzes {
         public var tone: String { given == nil ? "warn" : isRight ? "ok" : (given ?? 0) > 0 ? "warn" : "bad" }
 
         /// The right answer, when it was sent and this one wasn't right.
-        public var keyWords: String? { kind == .essay || answer == nil || isRight ? nil : words(answer) }
+        public var keyWords: String? { kind == .essay || kind == .passage || answer == nil || isRight ? nil : words(answer) }
     }
 
     // MARK: The list
@@ -147,6 +161,8 @@ public enum Quizzes {
         public var students: Int
         public var toMark: Int
         public var average: Double?
+        /// The class's copy of a district test (0594).
+        public var district: Bool = false
 
         /// "8 questions · 17 points · 25 minutes".
         public var detailWords: String {
@@ -165,6 +181,42 @@ public enum Quizzes {
         }
     }
 
+    /// What ties a quiz to the district (0594, 0595): the test the office writes for every class, a class's own copy of
+    /// one, or a quiz in a master course. Nil for a teacher's own quiz.
+    public struct DistrictTie: Sendable, Equatable {
+        public enum Role: String, Sendable, Equatable {
+            case test, copy, master
+        }
+
+        public var role: Role
+        /// The classes that already have the test.
+        public var classes: Int
+        /// Why a teacher can't change a copy, in the server's words.
+        public var reason: String?
+        public var released: Bool
+
+        public init?(json: JSONValue?) {
+            guard let role = json?["role"]?.string.flatMap(Role.init(rawValue:)) else { return nil }
+            self.role = role
+            classes = LearningScreens.int(json?["classes"])
+            reason = LearningScreens.text(json?["reason"])
+            released = LearningScreens.flag(json?["released"])
+        }
+
+        /// Said over a class's copy, whose questions, rules and days its teacher can't change.
+        public var copyWords: String? {
+            guard role == .copy else { return nil }
+            let locked = reason ?? "This is a district test. Its questions, rules and days are the same in every class."
+            return locked + (released ? " Results are released." : " You see results now. Students see them when Curriculum and Instruction releases them.")
+        }
+
+        /// Said over the office's own copy, once classes have it.
+        public var testWords: String? {
+            guard role == .test, classes > 0 else { return nil }
+            return "\(LearningScreens.count(classes, "class has", "classes have")) this test. What you save here changes every copy."
+        }
+    }
+
     public struct Mine: Sendable, Equatable {
         public var allowed: Bool
         public var reason: String?
@@ -178,7 +230,8 @@ public enum Quizzes {
                 return Quiz(id: id, title: LearningScreens.text(q["title"]) ?? "Quiz", className: LearningScreens.plain(LearningScreens.text(q["class_name"])),
                             isDraft: q["status"]?.string == "draft", questions: LearningScreens.int(q["questions"]), points: LearningScreens.number(q["points"]) ?? 0,
                             minutes: LearningScreens.number(q["minutes"]).map { Int($0) }, dueAt: LearningScreens.text(q["due_at"]), done: LearningScreens.int(q["done"]),
-                            students: LearningScreens.int(q["students"]), toMark: LearningScreens.int(q["to_mark"]), average: LearningScreens.number(q["average"]))
+                            students: LearningScreens.int(q["students"]), toMark: LearningScreens.int(q["to_mark"]), average: LearningScreens.number(q["average"]),
+                            district: LearningScreens.flag(q["district"]))
             }
         }
     }
@@ -267,10 +320,12 @@ public enum Quizzes {
         public var toMark: [ToMark]
         public var teks: [TeksResult]
         public var questions: [QuestionResult]
+        public var district: DistrictTie?
 
         public init(json: JSONValue) {
             allowed = json["allowed"]?.bool ?? true
             reason = LearningScreens.text(json["reason"])
+            district = DistrictTie(json: json["district"])
             id = LearningScreens.id(json["id"]) ?? ""
             classID = LearningScreens.id(json["class"]) ?? ""
             className = LearningScreens.plain(LearningScreens.text(json["class_name"]))
@@ -488,7 +543,7 @@ public enum Quizzes {
             self.id = id
             self.kind = kind
             prompt = ""
-            points = "1"
+            points = kind == .passage ? "0" : "1"
             feedback = ""
             standard = ""
             otherStandards = []
@@ -547,17 +602,17 @@ public enum Quizzes {
                 for (left, r) in key?.object ?? [:] { matches[left] = options.first { $0.id == r.string }?.text ?? "" }
                 let used = Set((key?.object ?? [:]).values.compactMap(\.string))
                 extra = options.filter { !used.contains($0.id) }.map(\.text).joined(separator: "\n")
-            case .order, .essay: break
+            case .order, .essay, .passage: break
             }
         }
 
-        public var title: String { draw.map { "Draw \($0.count) from \($0.title)" } ?? (prompt.isEmpty ? "New question" : RichText.plain(Quizzes.shownPrompt(kind, prompt), most: 90)) }
-        public var detailWords: String { draw == nil ? "\(kind.words) · \(points) points" : "Each student gets their own set · \(draw?.points ?? "1") points each" }
+        public var title: String { draw.map { "Draw \($0.count) from \($0.title)" } ?? (prompt.isEmpty ? (kind == .passage ? "Something to read" : "New question") : RichText.plain(Quizzes.shownPrompt(kind, prompt), most: 90)) }
+        public var detailWords: String { draw == nil ? (kind == .passage ? "For the questions after it" : "\(kind.words) · \(points) points") : "Each student gets their own set · \(draw?.points ?? "1") points each" }
 
         /// The points this adds to the quiz, and how many questions.
         public var worth: (questions: Int, points: Double) {
             if let draw { return (Int(draw.count) ?? 0, Double(Int(draw.count) ?? 0) * (LearningScreens.amount(draw.points) ?? 0)) }
-            return (1, LearningScreens.amount(points) ?? 0)
+            return kind == .passage ? (0, 0) : (1, LearningScreens.amount(points) ?? 0)
         }
 
         public mutating func addChoice() {
@@ -627,7 +682,7 @@ public enum Quizzes {
                 out["options"] = .array(made.map { .object(["id": .string($0.id), "text": .string($0.text)]) })
                 out["answer"] = .object(key)
                 out["partial"] = .bool(partial)
-            case .essay:
+            case .essay, .passage:
                 out["answer"] = .null
             }
             return .object(out)
@@ -665,6 +720,14 @@ public enum Quizzes {
         public var mixQuestions: Bool
         public var mixChoices: Bool
         public var items: [Draft]
+        /// Set when the quiz is the district's: it has no category, due day or posting of its own here.
+        public var district: DistrictTie? = nil
+
+        /// A new quiz for a class. `master`: the class is a master course, so the quiz has no category, due day or posting there.
+        public init(classID: String, master: Bool) {
+            self.init(classID: classID)
+            if master { district = DistrictTie(json: .object(["role": .string("master")])) }
+        }
 
         /// A new quiz for a class.
         public init(classID: String) {
@@ -711,6 +774,7 @@ public enum Quizzes {
             mixQuestions = LearningScreens.flag(s?["shuffle_questions"])
             mixChoices = LearningScreens.flag(s?["shuffle_choices"])
             items = (json["items"]?.array ?? []).compactMap { Draft(json: $0) }
+            district = DistrictTie(json: json["district"])
         }
 
         public static let keepChoices = [Option("highest", "The best one"), Option("latest", "The last one")]
@@ -829,7 +893,7 @@ public enum Quizzes {
 
     /// Saving questions to a bank. From a quiz they go without their quiz's ids and pictures, as on the website.
     public static func saveQuestionsArgs(bank: String, _ drafts: [Draft], fromQuiz: Bool) -> JSONValue {
-        let asked: [JSONValue] = drafts.filter { $0.draw == nil }.map { d in
+        let asked: [JSONValue] = drafts.filter { $0.draw == nil && $0.kind != .passage }.map { d in
             guard fromQuiz, var o = d.asked.object else { return d.asked }
             for key in ["id", "from", "files"] { o[key] = nil }
             return .object(o)

@@ -351,7 +351,7 @@ struct StudentQuizView: View {
                 if !past.questions.isEmpty {
                     DisclosureGroup("See your answers and the key") {
                         ForEach(Array(past.questions.enumerated()), id: \.element.id) { i, k in
-                            QZMarked(number: i + 1, question: k, answer: past.answers[k.id])
+                            QZMarked(number: Quizzes.number(past.questions, at: i), question: k, answer: past.answers[k.id])
                         }
                     }
                 }
@@ -361,16 +361,20 @@ struct StudentQuizView: View {
 
     @ViewBuilder private func taking(_ t: FamilyApp.QuizTry) -> some View {
         ForEach(Array(t.questions.enumerated()), id: \.element.id) { i, k in
-            Section {
-                CLRichText(text: k.shownPrompt)
-                CLFiles(files: k.files)
-                QZAnswer(question: k, answer: Binding(get: { answers[k.id] }, set: { given in
-                    answers[k.id] = given
-                    unsaved.insert(k.id)
-                    soon()
-                }))
-            } header: {
-                Text("Question \(i + 1) · \(k.pointsWords)")
+            if k.kind == .passage {
+                Section { QZPassage(question: k) }
+            } else {
+                Section {
+                    CLRichText(text: k.shownPrompt)
+                    CLFiles(files: k.files)
+                    QZAnswer(question: k, answer: Binding(get: { answers[k.id] }, set: { given in
+                        answers[k.id] = given
+                        unsaved.insert(k.id)
+                        soon()
+                    }))
+                } header: {
+                    Text("Question \(Quizzes.number(t.questions, at: i)) · \(k.pointsWords)")
+                }
             }
         }
         Section {

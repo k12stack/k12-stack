@@ -775,6 +775,23 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case grade_work
     case save_assignment
     case publish_assignment
+    // District tests: one test the curriculum office gives every class (0594)
+    case create_district_test
+    case save_district_test_days
+    case change_district_test_places
+    case give_district_test
+    case take_back_district_test
+    case release_district_results
+    case put_away_district_test
+    case set_district_test_category
+    // Master courses: built once, followed by classes (0595)
+    case create_master_course
+    case add_master_followers
+    case follow_master_course
+    case stop_following
+    case send_master_changes
+    case take_district_version
+    case put_away_master_course
     case release_grades
     case draft_progress_notices
     case update_progress_notice

@@ -135,6 +135,14 @@ private struct GCOpenLink<Content: View>: View {
         } else if stack == "family", target == "Marked work", let work = open.ref, let student {
             // The pages with the teacher's drawing on them, which a described screen can't show (0593).
             NavigationLink { FamilyMarkedWorkView(student: student, assignment: work) } label: { label() }
+        } else if stack == "learning", target == "Quizzes", let quiz = open.ref {
+            // One quiz, from District tests (0594): a class's results, or the questions the office writes.
+            NavigationLink {
+                if quiz.hasSuffix("|edit") { QZOpenEditorView(id: String(quiz.dropLast(5))) } else { QZResultsView(id: quiz, title: "District test") }
+            } label: { label() }
+        } else if stack == "learning", target == "Course pages", let page = open.ref {
+            // A master course's page, or the page of a class that follows one (0595).
+            NavigationLink { LearningCoursePagesView(start: page) } label: { label() }
         } else if GovernanceScreens.draws(stack, target) {
             NavigationLink {
                 GovernanceScreenView(stack: stack, screen: target, title: target, ref: open.ref, district: district, student: student)

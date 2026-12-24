@@ -116,6 +116,29 @@ export async function staff({ page, base, ok, shot, calls, settled }) {
   await go(`quizzes/banks/${BANK}`); await shot('classroom-bank');
   ok(await page.locator('main .qbox').count() === 8, 'A question bank opens with its questions and their keys');
 
+  // Something to read before its questions, and what the district writes for every class (0594, 0595)
+  const answers = x => page.evaluate(a => { window.__answers = { ...window.__answers, ...a }; }, x);
+  const reading = { id: 'q90', kind: 'passage', prompt: 'Rain fell all night.', points: 0, answer: null, standards: [], files: [], feedback: '' }, asked = { id: 'q91', kind: 'number', prompt: '2 + 2', points: 1, files: [] };
+  await answers({ quiz_editor: { ...C.quiz_editor, begun: 0, items: [reading], district: { role: 'test', test: 'dt1', classes: 3 } } });
+  await go(`quizzes/${QUIZ}/edit`); await page.waitForSelector('.qedit'); await shot('classroom-district-test-edit');
+  ok(/^0 questions/.test(await page.textContent('#qsum')) && await page.locator('#qf [name=c]').count() === 0 && await page.locator('#qf [data-save]').count() === 1, 'A district test is written in the same editor, with no category or posting of its own, and something to read is not a question');
+  await page.selectOption('#kind', 'passage'); await page.waitForSelector('.qedit >> nth=1'); await page.fill('.qedit >> nth=1 >> [data-p]', 'The creek was high.');
+  await page.click('#qf .formactions button.primary'); await page.waitForFunction(() => window.__calls.filter(c => c.fn === 'save_quiz').length > 2);
+  p = await last(calls, 'save_quiz');
+  ok(p.p_items.length === 2 && p.p_items[1].kind === 'passage' && p.p_items[1].prompt === 'The creek was high.' && p.p_items[1].points === 0, 'What students read is saved with its place, and no points');
+  await settled(); await go('quizzes');
+  await answers({ quiz_editor: C.quiz_editor, preview_quiz: { allowed: true, title: 'Reading', questions: [reading, asked] },
+    quiz_results: { ...C.quiz_results, district: { role: 'copy', reason: 'This is a district test, written by Curriculum and Instruction.', released: false } } });
+  await go(`quizzes/${QUIZ}`); await shot('classroom-district-test-copy');
+  ok(/This is a district test/.test(await page.textContent('main')) && await page.locator('#edit').count() === 0 && await page.locator('#more').count() === 1, 'A class\'s copy says why it can\'t be changed, and the teacher can still give extra time');
+  await page.click('#try'); await page.waitForSelector('#pv .qbox');
+  ok(await page.locator('#pv .qbox').count() === 2 && await page.locator('#pv fieldset legend').count() === 1 && /1\./.test(await page.textContent('#pv legend')), 'What is read has no number: the question after it is the first');
+  await page.keyboard.press('Escape');
+  await answers({ quiz_results: C.quiz_results, preview_quiz: C.preview_quiz, class_page: { ...C.class_page, class: { ...C.class_page.class, master: true } } });
+  await go(`course-pages/${CLS}`); await shot('classroom-master-course');
+  ok(/This is a master course/.test(await page.textContent('main')) && await page.locator('#upd, [data-who]').count() === 0, 'A master course\'s page says where it goes, and has no updates or students to choose');
+  await answers({ class_page: C.class_page }); await go('quizzes');
+
   // Everyday grading (0590 to 0593): what waits, who gets it, ink and a voice on a page, lateness, and the lowest scores
   await page.evaluate(a => { window.__answers = { ...window.__answers, ...a }; }, { student_work: C.marked_work, class_gradebook: C.class_gradebook, who_waits: C.who_waits, set_next_step: { allowed: true }, set_assignment_students: { allowed: true, only_some: true, students: 1 },
     save_work_marks: { allowed: true }, set_drop_lowest: { allowed: true }, waive_late: { allowed: true, late_percent: 0, counts: 16 }, grade_work: { allowed: true, score: 16, counts: 14, late_percent: 10 } });

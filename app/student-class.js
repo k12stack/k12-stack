@@ -7,7 +7,7 @@ import { richText, plainWords } from './rich-text.js';
 import { fileList, linkList, bindFiles, gather, showPages } from './class-files.js';
 import { drawInk, inkOf } from './work-ink.js';
 import { listenButton, bindListen } from './voice-note.js';
-import { questionForm, questionMarked, wireQuestions, readAnswers } from './quiz-view.js';
+import { questionForm, questionMarked, wireQuestions, readAnswers, numbers } from './quiz-view.js';
 
 const list = v => Array.isArray(v) ? v : [];
 const n1 = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
@@ -88,15 +88,15 @@ async function quizPage(x, id) {
     <section class="card">${q.instructions ? richText(q.instructions) : ''}<ul><li>${left}${q.tries > 1 ? `. Your ${q.keep === 'latest' ? 'last' : 'best'} one counts` : ''}.</li>${q.minutes ? `<li>You have ${q.minutes} minutes from when you start. The clock keeps going if you leave, and your answers are turned in when it runs out.</li>` : '<li>There is no time limit.</li>'}<li>Your answers save as you go.</li></ul>
       ${q.may_start ? `<form id="go">${q.needs_code ? '<label>The word your teacher gave you<input name="code" autocomplete="off" required></label>' : ''}<div class="formactions"><button class="primary">${q.used ? 'Try again' : 'Start'}</button></div></form>` : `<p><b>${esc(q.why_not || '')}</b></p>`}</section>
     ${q.grade?.score != null ? `<section class="card"><h2>${Math.round((q.grade.counts ?? q.grade.score) / q.points * 1000) / 10}%, ${+(q.grade.counts ?? q.grade.score)} of ${+q.points}</h2>${+q.grade.late_percent ? `<p>You earned ${+q.grade.score}. You started late, and the district's rule takes ${+q.grade.late_percent}% of the points off.</p>` : ''}${q.grade.feedback ? `<p>${esc(q.grade.feedback)}</p>` : ''}</section>` : ''}
-    ${list(q.attempts).map(t => `<section class="card"><h2>Try ${t.number}</h2><p class="small muted">Turned in ${esc(when(t.submitted_at))}${t.ran_out ? ', when time ran out' : ''}${t.score != null ? ` · ${+t.score} of ${+t.possible}` : t.waiting ? ` · ${n1(t.waiting, 'answer')} waiting for your teacher` : ''}</p>${list(t.questions).length ? `<details><summary>See your answers and the key</summary>${t.questions.map((k, i) => questionMarked(k, i + 1, t.answers?.[k.id])).join('')}</details>` : ''}</section>`).join('')}`);
+    ${list(q.attempts).map(t => `<section class="card"><h2>Try ${t.number}</h2><p class="small muted">Turned in ${esc(when(t.submitted_at))}${t.ran_out ? ', when time ran out' : ''}${t.score != null ? ` · ${+t.score} of ${+t.possible}` : t.waiting ? ` · ${n1(t.waiting, 'answer')} waiting for your teacher` : ''}</p>${list(t.questions).length ? `<details><summary>See your answers and the key</summary>${t.questions.map((k, i) => questionMarked(k, numbers(t.questions)[i], t.answers?.[k.id])).join('')}</details>` : ''}</section>`).join('')}`);
   const f = $('#go'); wireQuestions($('#app'), list(q.attempts).flatMap(t => list(t.questions)));
   f?.addEventListener('submit', async e => { e.preventDefault(); const b = f.querySelector('button'); b.disabled = true;
     try { const r = await rpc('start_quiz', { p_assignment: id, p_code: f.code?.value || null }); takeQuiz(x, id, q, r.attempt); } catch (err) { b.disabled = false; toast(err.message, 'bad'); } });
 }
 function takeQuiz(x, id, q, t) {
-  const qs = list(t.questions); let left = t.seconds_left ?? null, dirty = new Set(), timer = null, tick = null, done = false;
+  const qs = list(t.questions), num = numbers(qs); let left = t.seconds_left ?? null, dirty = new Set(), timer = null, tick = null, done = false;
   x.page(`<section class="hero"><h1>${esc(q.title)}</h1></section><div class="qclock"><span>${left != null ? '<b id="left"></b> left' : 'No time limit'}</span><span class="small muted" id="qsave" role="status">Your answers save as you go.</span></div>
-    <form id="quiz">${qs.map((k, i) => questionForm(k, i + 1, t.answers?.[k.id])).join('')}<p id="empty" class="notice" hidden></p><div class="formactions"><button class="primary">Turn it in</button></div></form>`);
+    <form id="quiz">${qs.map((k, i) => questionForm(k, num[i], t.answers?.[k.id])).join('')}<p id="empty" class="notice" hidden></p><div class="formactions"><button class="primary">Turn it in</button></div></form>`);
   const f = $('#quiz'), say = m => { const s = $('#qsave'); if (s) s.textContent = m; }, live = () => f.isConnected && !done;
   const ended = () => { done = true; clearInterval(tick); clearTimeout(timer); };
   const clock = () => { const c = $('#left'); if (c) c.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; };
@@ -112,7 +112,7 @@ function takeQuiz(x, id, q, t) {
   onLeave(f, () => { if (dirty.size) save(true); });
   // Enter in a box is not turning it in
   f.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) e.preventDefault(); });
-  f.addEventListener('submit', e => { e.preventDefault(); const have = readAnswers(f, qs), none = qs.map((k, i) => k.id in have ? null : i + 1).filter(Boolean), box = $('#empty');
+  f.addEventListener('submit', e => { e.preventDefault(); const have = readAnswers(f, qs), none = qs.map((k, i) => k.id in have ? null : num[i]).filter(Boolean), box = $('#empty');
     if (none.length && box.hidden) { box.hidden = false; box.textContent = `You haven't answered ${none.length === 1 ? 'question' : 'questions'} ${none.join(', ')}. Press Turn it in again if you are done.`; return; } hand(); });
 }
 

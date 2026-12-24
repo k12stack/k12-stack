@@ -337,6 +337,8 @@ public enum Classroom {
         public var units: [Unit]
         public var updates: [Update]
         public var otherWork: [WorkRef]
+        /// A master course the curriculum office builds, that classes follow (0595).
+        public var isMaster: Bool
 
         public init(json: JSONValue) {
             allowed = json["allowed"]?.bool ?? true
@@ -351,6 +353,7 @@ public enum Classroom {
             teacher = LearningScreens.plain(LearningScreens.text(c?["teacher"]))
             shareCopy = LearningScreens.flag(c?["share_copy"])
             familyPage = LearningScreens.flag(c?["family_page"])
+            isMaster = LearningScreens.flag(c?["master"])
             top = Classroom.many(json["top"]).compactMap { Item(json: $0) }
             units = Classroom.many(json["units"]).compactMap { Unit(json: $0) }
             updates = Classroom.many(json["updates"]).compactMap { Update(json: $0) }
@@ -362,7 +365,10 @@ public enum Classroom {
         }
 
         public var familyWords: String {
-            familyPage ? "Families can read this page and the updates."
+            if isMaster {
+                return "What is on this page goes to the classes that follow it when you press Send the changes in Master courses. Hidden or posted here makes no difference: it always arrives as a draft."
+            }
+            return familyPage ? "Families can read this page and the updates."
                 : "Families see the updates. The page itself is for students until you share it in Page settings."
         }
 

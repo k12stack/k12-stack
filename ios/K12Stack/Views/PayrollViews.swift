@@ -255,6 +255,8 @@ struct AreaScreenView: View {
         case ("student_records", "School events"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("student_records", "Fees and lunch"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("learning", "Family messages"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("learning", "District tests"): LENoticeGate(title: screen.title) { GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title) }
+        case ("learning", "Master courses"): LENoticeGate(title: screen.title) { GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title) }
         case ("governance", "Command center"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("governance", "Workspace"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("governance", "Meeting briefing"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)

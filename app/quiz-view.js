@@ -5,7 +5,9 @@ import { esc } from './ui.js';
 import { richText } from './rich-text.js';
 import { fileList, bindFiles } from './class-files.js';
 
-export const KINDS = { choice: 'One answer', multi: 'Several answers', true_false: 'True or false', blank: 'Fill in the blanks', number: 'A number', match: 'Match', order: 'Put in order', essay: 'Written answer' };
+export const KINDS = { choice: 'One answer', multi: 'Several answers', true_false: 'True or false', blank: 'Fill in the blanks', number: 'A number', match: 'Match', order: 'Put in order', essay: 'Written answer', passage: 'Something to read first' };
+/** Each question's number on the page. Something to read (0594) has none. */
+export const numbers = qs => { let n = 0; return qs.map(q => q.kind === 'passage' ? null : ++n); };
 const list = v => Array.isArray(v) ? v : [];
 const blanks = q => Math.max(0, ...[...String(q.prompt || '').matchAll(/\[\[(\d{1,2})\]\]/g)].map(m => +m[1])) || 1;
 export const shownPrompt = q => q.kind === 'blank' ? String(q.prompt).replace(/\[\[(\d{1,2})\]\]/g, '____ ($1)') : q.prompt;
@@ -27,13 +29,14 @@ function inputs(q, a) {
     default: return `<label class="qline full">Your answer<textarea name="${n}" rows="6">${esc(a ?? '')}</textarea></label>`;
   }
 }
-export const questionForm = (q, n, a) => `<fieldset class="qbox" data-q="${esc(q.id)}"><legend><b>${n}.</b> <span class="small muted">${pts(q.points)}</span></legend>
+const passage = q => `<section class="qbox passage"><p class="small muted">Read this first. The questions after it are about it.</p><div class="qprompt">${richText(q.prompt)}</div>${fileList(q.files)}</section>`;
+export const questionForm = (q, n, a) => q.kind === 'passage' ? passage(q) : `<fieldset class="qbox" data-q="${esc(q.id)}"><legend><b>${n}.</b> <span class="small muted">${pts(q.points)}</span></legend>
   <div class="qprompt">${richText(shownPrompt(q))}</div>${fileList(q.files)}${inputs(q, a)}</fieldset>`;
 
 /** Wires the Up and Down buttons and the files, and calls changed(id) whenever an answer changes. */
 export function wireQuestions(root, questions, changed = () => {}) {
   bindFiles(root, questions.flatMap(q => list(q.files)));
-  root.querySelectorAll('.qbox').forEach(box => { for (const ev of ['input', 'change']) box.addEventListener(ev, () => changed(box.dataset.q)); });
+  root.querySelectorAll('.qbox[data-q]').forEach(box => { for (const ev of ['input', 'change']) box.addEventListener(ev, () => changed(box.dataset.q)); });
   root.querySelectorAll('[data-up],[data-down]').forEach(b => b.addEventListener('click', () => {
     const li = b.closest('li'), ol = li.parentElement, to = b.hasAttribute('data-up') ? li.previousElementSibling : li.nextElementSibling;
     if (to) { if (b.hasAttribute('data-up')) ol.insertBefore(li, to); else ol.insertBefore(to, li); }
@@ -73,6 +76,7 @@ export function answerWords(q, a) {
 }
 /** A marked question. The key shows when the server sent it. */
 export function questionMarked(q, n, a, extra = '') {
+  if (q.kind === 'passage') return passage(q);
   const m = q.mark, got = m?.points, key = q.answer, hasKey = q.kind !== 'essay' && q.answer != null;
   const right = got != null && +got >= +q.points;
   return `<section class="qbox marked ${got == null ? '' : right ? 'right' : +got > 0 ? 'part' : 'wrong'}"><p class="qtop"><b>${n}.</b> <span>${got == null ? 'Waiting for a mark' : `${right ? 'Right' : +got > 0 ? 'Partly right' : 'Not right'} · ${+got} of ${pts(q.points)}`}</span></p>

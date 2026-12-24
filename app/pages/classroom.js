@@ -32,18 +32,20 @@ const MARKS = '<small>A line that starts with # is a heading, - is a list, **two
 
 // ---------------------------------------------------------------- Course pages
 async function coursePages() {
+  // Master courses (0595) opens one class's page: ?ref=<class>
+  const ref = new URLSearchParams(location.hash.split('?')[1] || '').get('ref'); if (ref && /^[0-9a-f-]{36}$/.test(ref)) return location.replace(`#/learning/course-pages/${ref}`);
   const mine = await guard('Course pages', () => rpc('my_classes')); if (!mine) return;
   const all = [...list(mine.teaching), ...list(mine.campus).filter(c => !list(mine.teaching).some(t => t.id === c.id))];
   if (!all.length) { main().innerHTML = head('Course pages', 'You don\'t have a class this term.'); return; }
   const id = all.some(c => c.id === at(1)) ? at(1) : all.some(c => c.id === seen) ? seen : all[0].id; seen = id;
   const p = await guard('Course pages', () => rpc('class_page', { p_class: id })); if (!p) return;
-  const teacher = p.viewer === 'teacher', edit = teacher && !asStudent;
+  const teacher = p.viewer === 'teacher', edit = teacher && !asStudent, master = !!p.class.master;
   const files = [];
   const item = (i, k, of) => { if (asStudent && !i.open && !(i.work && i.work.status !== 'draft')) return '';
     files.push(...list(i.files));
     const w = i.work, open = w ? w.status !== 'draft' : i.open;
     const tools = edit ? `<div class="tools">${k > 0 ? `<button class="ghost sm" data-move="${esc(i.id)}|-1" aria-label="Move ${esc(i.title)} up">Up</button>` : ''}${k < of - 1 ? `<button class="ghost sm" data-move="${esc(i.id)}|1" aria-label="Move ${esc(i.title)} down">Down</button>` : ''}
-      ${w ? `<button class="ghost sm" data-who="${esc(w.id)}" aria-label="Who gets ${esc(i.title)}">Who gets it</button>` : `<button class="ghost sm" data-edit="${esc(i.id)}">Edit</button>`}${i.kind === 'heading' ? '' : `<button class="ghost sm" data-step="${esc(i.id)}" aria-label="What ${esc(i.title)} waits for">Opens after</button>`}<button class="ghost sm" data-off="${esc(i.id)}" aria-label="Take ${esc(i.title)} off the page">Take off</button></div>` : '';
+      ${w ? master ? '' : `<button class="ghost sm" data-who="${esc(w.id)}" aria-label="Who gets ${esc(i.title)}">Who gets it</button>` : `<button class="ghost sm" data-edit="${esc(i.id)}">Edit</button>`}${i.kind === 'heading' ? '' : `<button class="ghost sm" data-step="${esc(i.id)}" aria-label="What ${esc(i.title)} waits for">Opens after</button>`}<button class="ghost sm" data-off="${esc(i.id)}" aria-label="Take ${esc(i.title)} off the page">Take off</button></div>` : '';
     const body = i.kind === 'heading' ? `<h3>${esc(i.title)}</h3>`
       : i.kind === 'work' ? `<h3>${teacher ? `<a href="#/learning/${w?.kind === 'quiz' ? 'quizzes' : 'grade-work'}/${esc(w?.id)}">${esc(i.title)}</a>` : esc(i.title)}</h3><p class="small muted">${w?.kind === 'quiz' ? 'Quiz' : 'Work'} · ${dueLine(w?.due_at)}${w?.points != null ? ` · ${+w.points} points` : ''}</p>`
       : i.kind === 'material' ? `<h3>${esc(i.title)}</h3><p class="small muted">From the library</p>${i.material?.summary ? `<p>${esc(i.material.summary)}</p>` : ''}${linkList(i.material?.links)}`
@@ -54,25 +56,26 @@ async function coursePages() {
   const loose = list(p.other_work).filter(w => !asStudent || w.status !== 'draft');
   list(p.updates).forEach(u => files.push(...list(u.files)));
   main().innerHTML = head(strip(p.class.name), `${esc(strip(p.class.campus))} · ${esc(strip(p.class.teacher))}${teacher ? '' : ' · <b>read-only, logged</b>'}`,
-      `${all.length > 1 ? `<select id="pick" aria-label="Class">${opts(all, id, c => strip(c.name), c => c.id)}</select>` : ''}${teacher ? `<button class="ghost" id="as">${asStudent ? 'Back to editing' : 'See it as a student'}</button>` : ''}${edit ? '<button class="ghost" id="bring">Bring in a course</button><button class="ghost" id="setup">Page settings</button><button class="primary" id="upd">Post an update</button>' : ''}`) +
+      `${all.length > 1 ? `<select id="pick" aria-label="Class">${opts(all, id, c => strip(c.name), c => c.id)}</select>` : ''}${teacher ? `<button class="ghost" id="as">${asStudent ? 'Back to editing' : 'See it as a student'}</button>` : ''}${edit ? '<button class="ghost" id="bring">Bring in a course</button><button class="ghost" id="setup">Page settings</button>' : ''}${edit && !master ? '<button class="primary" id="upd">Post an update</button>' : ''}`) +
+    (master ? `<div class="notice ok">This is a master course. What is on this page goes to the classes that follow it when you press Send the changes in <a href="#/learning/master-courses?ref=${esc(id)}">Master courses</a>. Hidden or posted here makes no difference: it always arrives as a draft.</div>` : '') +
     (asStudent ? '<div class="notice ok">This is what your students see.</div>' : '') +
-    card('Updates', list(p.updates).length ? `<div class="updates">${list(p.updates).map(u => `<div class="update ${u.pinned ? 'pinned' : ''}"><p class="small muted">${u.pinned ? '<b>Pinned</b> · ' : ''}${esc(strip(u.by))} · ${esc(when(u.at))}${edit ? ` · <button class="linkbtn small" data-down-upd="${esc(u.id)}">Take down</button>` : ''}</p>${richText(u.body)}${fileList(u.files)}${linkList(u.links)}</div>`).join('')}</div>`
-      : '<p class="muted">No updates yet. Students and families see what you post here.</p>') +
+    (master ? '' : card('Updates', list(p.updates).length ? `<div class="updates">${list(p.updates).map(u => `<div class="update ${u.pinned ? 'pinned' : ''}"><p class="small muted">${u.pinned ? '<b>Pinned</b> · ' : ''}${esc(strip(u.by))} · ${esc(when(u.at))}${edit ? ` · <button class="linkbtn small" data-down-upd="${esc(u.id)}">Take down</button>` : ''}</p>${richText(u.body)}${fileList(u.files)}${linkList(u.links)}</div>`).join('')}</div>`
+      : '<p class="muted">No updates yet. Students and families see what you post here.</p>')) +
     (p.class.intro ? card('', richText(p.class.intro, 2)) : '') +
     (list(p.top).length ? card('', items(p.top)) : '') +
     (edit ? '<p class="gatherbar"><button class="ghost" id="addunit">Add a unit</button><button class="ghost" id="additem">Add to the page</button></p>' : '') +
     units.map((u, k) => `<section class="unit ${u.open ? '' : 'closed'}"><div class="cardhead"><h2>${esc(u.title)}</h2>${edit ? `<div class="gatherbar">${u.open ? '' : pill(later(u.publish_at) ? `Opens ${day(u.publish_at)}` : 'Hidden from students')}
         ${k > 0 ? `<button class="ghost sm" data-umove="${esc(u.id)}|-1" aria-label="Move ${esc(u.title)} up">Up</button>` : ''}${k < units.length - 1 ? `<button class="ghost sm" data-umove="${esc(u.id)}|1" aria-label="Move ${esc(u.title)} down">Down</button>` : ''}
-        <button class="ghost sm" data-uadd="${esc(u.id)}">Add</button><button class="ghost sm" data-uedit="${esc(u.id)}">Edit</button><button class="ghost sm" data-ustep="${esc(u.id)}" aria-label="What ${esc(u.title)} waits for">Opens after</button>${u.open && !list(u.items).some(i => i.kind === 'work' ? i.work?.status === 'draft' : !i.open) ? '' : `<button class="primary sm" data-upost="${esc(u.id)}">Post it</button>`}</div>` : ''}</div>
+        <button class="ghost sm" data-uadd="${esc(u.id)}">Add</button><button class="ghost sm" data-uedit="${esc(u.id)}">Edit</button><button class="ghost sm" data-ustep="${esc(u.id)}" aria-label="What ${esc(u.title)} waits for">Opens after</button>${u.open && !list(u.items).some(i => i.kind === 'work' ? i.work?.status === 'draft' : !i.open) || master ? '' : `<button class="primary sm" data-upost="${esc(u.id)}">Post it</button>`}</div>` : ''}</div>
       ${u.summary ? `<p class="muted">${esc(u.summary)}</p>` : ''}${stepNote(u.after)}${items(u.items)}</section>`).join('') +
     (loose.length ? card('Work not in a unit', `<ul class="uitems">${loose.map(w => `<li><div class="what"><h3>${teacher ? `<a href="#/learning/${w.kind === 'quiz' ? 'quizzes' : 'grade-work'}/${esc(w.id)}">${esc(w.title)}</a>` : esc(w.title)}</h3><p class="small muted">${w.kind === 'quiz' ? 'Quiz' : 'Work'} · ${dueLine(w.due_at)}</p></div>${w.status === 'draft' ? pill('Draft') : ''}${edit && units.length ? `<button class="ghost sm" data-place="${esc(w.id)}">Put it in a unit</button>` : ''}</li>`).join('')}</ul>`) : '') +
-    `<p class="small muted">${p.class.family_page ? 'Families can read this page and the updates.' : 'Families see the updates. The page itself is for students until you share it in Page settings.'}</p>`;
+    (master ? '' : `<p class="small muted">${p.class.family_page ? 'Families can read this page and the updates.' : 'Families see the updates. The page itself is for students until you share it in Page settings.'}</p>`);
   bindFiles(main(), files);
   bind('#pick', 'change', (e, s) => { asStudent = false; location.hash = `#/learning/course-pages/${s.value}`; });
   bind('#as', 'click', () => { asStudent = !asStudent; coursePages(); });
   if (!edit) return;
   const every = [...list(p.top), ...list(p.units).flatMap(u => list(u.items))], find = x => every.find(i => i.id === x);
-  bind('#upd', 'click', () => postUpdate(p.class, list(mine.teaching)));
+  bind('#upd', 'click', () => postUpdate(p.class, list(mine.teaching).filter(t => !t.master)));
   bind('#setup', 'click', () => pageSettings(p.class));
   bind('#bring', 'click', () => bringCourse(p.class));
   bind('#addunit', 'click', () => unitForm(p.class));
