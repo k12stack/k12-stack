@@ -14,4 +14,4 @@
 - A visitor who finds no copy ready still gets one made at once.
 - No district's data is touched. No screen, iPhone, wiki or website change. No sample file.
 
-**Checks**: core/tests/demo_ready_demo.test.sql, core/tests/job_log.test.sql. Left for later: docs/backlog.md (deleting a copy faster).
+**Checks**: core/tests/demo_ready_demo.test.sql, core/tests/job_log.test.sql. One shared demo is to replace the visitors' copies (Thomas, Dec 24); the copy half of this file only has to hold until then, and the log half stays.
