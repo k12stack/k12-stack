@@ -8,6 +8,7 @@ import { KINDS, questionForm, questionMarked, wireQuestions, readAnswers, answer
 import { gather } from '../class-files.js';
 import { richText, plainWords } from '../rich-text.js';
 import { dialogForm } from './classroom.js';
+import { draftQuestions, aiPill, AI_NOTE } from '../ai-draft.js';
 
 const list = v => Array.isArray(v) ? v : [];
 const strip = s => String(s || '').replace(/ \((demo|synthetic)\)/g, '');

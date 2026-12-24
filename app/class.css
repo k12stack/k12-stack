@@ -12,7 +12,7 @@
 .updates { display: grid; gap: 10px; } .update { border-left: 3px solid var(--line); padding: 2px 0 2px 12px; } .update.pinned { border-color: var(--brand); }
 .desk { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start; }
 .deskside { position: sticky; top: 12px; display: grid; gap: 14px; } .deskside .card { margin: 0; }
-.desklist { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 12px; } .desklist button.on { background: var(--ink); color: var(--canvas); }
+.desklist { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 12px; } .desklist select { max-width: 100%; min-width: 0; } .desklist button.on { background: var(--ink); color: var(--canvas); }
 .pageframe { position: relative; margin: 0 0 12px; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--paper); } .pageframe img, .pageframe canvas { display: block; width: 100%; height: auto; }
 .pageframe.placing { cursor: crosshair; }
 .pin { position: absolute; transform: translate(-50%, -50%); min-width: 28px; height: 28px; border-radius: 999px; border: 2px solid var(--surface); background: var(--brand); color: var(--on-brand); font: 600 13px/1 var(--body); cursor: pointer; padding: 0 6px; }
@@ -47,5 +47,5 @@ label.qopt input { margin: 4px 0 0; min-height: 0; width: auto; flex: none; } la
 .aloudbtn { margin: 4px 0 8px; } .reading { background: var(--brand-subtle); color: var(--ink); box-shadow: 0 0 0 4px var(--brand-subtle); border-radius: 2px; }
 .aloudbar { position: fixed; inset: auto 0 0 0; z-index: 30; display: flex; flex-wrap: wrap; gap: 10px; align-items: end; justify-content: center; padding: 10px 14px; background: var(--surface); border-top: 1px solid var(--line-strong); }
 .aloudbar label { display: grid; gap: 2px; font-size: 13px; color: var(--ink-secondary); } .aloudbar select { min-width: 0; width: auto; } @media print { .aloudbar, .aloudbtn { display: none; } }
-.groupbox ul { margin: 6px 0; padding-left: 18px; } .groupbox p { margin: 6px 0 0; } .gradefor { border: 0; margin: 0 0 12px; padding: 0; } .gradefor legend { font-weight: 600; padding: 0; }
+.groupbox ul { margin: 6px 0; padding-left: 18px; } .groupbox p { margin: 6px 0 0; } .notice.groupbox .small { color: var(--ink-secondary); } .gradefor { border: 0; margin: 0 0 12px; padding: 0; } .gradefor legend { font-weight: 600; padding: 0; }
 label.gkid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(120px, 1fr); gap: 10px; align-items: center; margin: 6px 0; } #gnames { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; } #gsize { width: 80px; }

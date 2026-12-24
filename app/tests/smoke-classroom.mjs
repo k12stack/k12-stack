@@ -217,6 +217,8 @@ export async function staff({ page, base, ok, shot, calls, settled }) {
   ok(/Not connected in this demo/.test(await page.textContent('#dlg')) && await page.locator('#aiq').count() === 0, 'Without a model the teacher reads why, and nothing is asked');
   await page.keyboard.press('Escape');
   const sentAsk = []; let answer;
+  // The page's own policy lets it ask a district's project and nowhere else, so for this part the stand-in has an address like one
+  const address = await page.evaluate(() => { const was = window.K12_CONFIG.supabaseUrl; window.K12_CONFIG.supabaseUrl = 'https://mock.supabase.co'; return was; });
   await page.route('**/functions/v1/teacher-draft', route => { if (route.request().method() === 'POST') sentAsk.push(route.request().postDataJSON());
     return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: JSON.stringify(answer || {}) }); });
   await page.evaluate(() => { window.__answers = { ...window.__answers, teacher_draft_ready: { allowed: true, on: true, why: '' } }; });
@@ -236,7 +238,7 @@ export async function staff({ page, base, ok, shot, calls, settled }) {
   answer = { allowed: true, by: 'ai', kind: 'rubric', draft: { title: 'Comparing', criteria: [{ title: 'Equal parts', about: '', standard: null, levels: [{ points: 4, label: 'Masters', about: 'All' }, { points: 3, label: 'Meets', about: 'Most' }] }] } };
   await page.click('#setup'); await page.click('#airub'); await page.waitForSelector('.rubedit');
   ok(/Draft by AI/.test(await page.textContent('#dlg')) && await page.locator('#cform input[name=read][required]').count() === 1, 'A drafted rubric opens in the rubric editor and has to be read before it is saved');
-  await page.keyboard.press('Escape'); await page.unroute('**/functions/v1/teacher-draft');
+  await page.keyboard.press('Escape'); await page.unroute('**/functions/v1/teacher-draft'); await page.evaluate(a => { window.K12_CONFIG.supabaseUrl = a; }, address);
 
   // Work that waited for a signal shows both times (0686)
   await page.evaluate(w => { w.work = { ...w.work, said_at: '2026-12-23T20:00:00Z', said_by: 'phone' }; window.__answers = { ...window.__answers, student_work: w }; }, structuredClone(C.student_work));

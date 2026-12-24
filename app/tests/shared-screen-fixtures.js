@@ -5446,6 +5446,10 @@ export const SCREENS = {
        {
         "label": "1:00 PM",
         "value": "13:00"
+       },
+       {
+        "label": "9:00 PM",
+        "value": "21:00"
        }
       ],
       "required": false
@@ -26539,7 +26543,7 @@ export const BIDDER = {
     {
      "label": "Bids due",
      "value": "Jan 4, 2027, 2:00 PM",
-     "detail": "By the district's clock. It is now Dec 24, 2026, 5:30 AM"
+     "detail": "By the district's clock. It is now Dec 24, 2026, 5:40 AM"
     },
     {
      "label": "Questions until",
@@ -29132,6 +29136,10 @@ export const FAMILY = {
         {
          "label": "1:00 PM",
          "value": "13:00"
+        },
+        {
+         "label": "9:00 PM",
+         "value": "21:00"
         }
        ],
        "required": false
@@ -29963,6 +29971,10 @@ export const STUDENT = {
         {
          "label": "1:00 PM",
          "value": "13:00"
+        },
+        {
+         "label": "9:00 PM",
+         "value": "21:00"
         }
        ],
        "required": false

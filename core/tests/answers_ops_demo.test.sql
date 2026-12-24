@@ -40,6 +40,18 @@ create function op_refused(p_key text) returns boolean language sql as $$
   select not op_offered(p_key) and not coalesce((answer_step(p_key, 'answer', '{"facts":{}}') ->> 'allowed')::boolean, false)
      and answer_step(p_key, 'answer', '{"facts":{}}') -> 'answer' is null $$;
 grant execute on function op_as(text), op_offered(text), op_ask(text, jsonb), op_refused(text) to authenticated;
+-- The year's duties fall due at the end of a month, so in its last week some are due "in the next 7 days". First the
+-- answer when one is, then the same week with those duties a day past it, so the rest reads the same on every day.
+update ss_calendar_items set due_on = _ss_today() + 8 where org_id = 'a0000000-0000-0000-0000-000000000001' and status = 'Open' and due_on between _ss_today() and _ss_today() + 7;
+create temp table one_duty as select i.id, i.title, i.due_on from ss_calendar_items i join records r on r.id = i.campus
+  where i.org_id = 'a0000000-0000-0000-0000-000000000001' and r.key = 'RBE' and i.status = 'Open' and i.due_on > _ss_today() + 7 order by i.due_on, i.id limit 1;
+update ss_calendar_items set due_on = _ss_today() + 3 where id = (select id from one_duty);
+select op_as('safety_director');
+set role authenticated;
+select t_ok(op_ask('safety.this_week') ->> 'say' like 'You have 1 duty due in the next 7 days at your 3 campuses or for the district. The first is % at Riverbend Elementary, due %',
+            'This week: a duty due in three days is counted, and its campus is named');
+reset role;
+update ss_calendar_items i set due_on = o.due_on from one_duty o where i.id = o.id;
 set role authenticated;
 
 -- ===================================================================== Safety and Security

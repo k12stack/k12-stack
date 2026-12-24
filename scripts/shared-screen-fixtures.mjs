@@ -23,7 +23,9 @@ set role authenticated;
 select ${call};`));
 const have = psql("select label from core_providers where kind = 'screen' order by 1").split('\n').filter(Boolean);
 const left = have.filter(k => !WHO[k]); if (left.length) { console.error('Add to WHO in scripts/shared-screen-fixtures.mjs: ' + left.join(', ')); process.exit(1); }
-const cut = v => Array.isArray(v) ? v.slice(0, 14).map(cut) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, cut(x)])) : v;
+// A field's choices are cut too, but never the one that is chosen: a form has to open with what is set
+const chosen = f => { const is = o => String(o?.value ?? o) === String(f.value), first = f.options.slice(0, 14); return first.some(is) ? first : [...first, ...f.options.filter(is)]; };
+const cut = v => Array.isArray(v) ? v.slice(0, 14).map(cut) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'options' && Array.isArray(x) && v.value != null ? chosen(v) : cut(x)])) : v;
 const out = {};
 for (const k of have) { const [stack, screen] = k.split('/'); out[k] = cut(ask(WHO[k], `shared_screen(${q(stack)}, ${q(screen)}, null, null, true)`)); if (!out[k].allowed) throw new Error(`${k}: ${out[k].reason}`); }
 // Two screens opened on one record ("#" stands for any record), for the browser check
