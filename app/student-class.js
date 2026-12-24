@@ -128,7 +128,7 @@ function pageBody(p, link) {
   return `<section class="card"><h2>Updates</h2>${list(p.updates).length ? `<div class="updates">${p.updates.map(u => `<div class="update ${u.pinned ? 'pinned' : ''}"><p class="small muted">${u.pinned ? '<b>Pinned</b> · ' : ''}${esc(u.by)} · ${esc(day(u.at))}</p>${richText(u.body)}${fileList(u.files)}${linkList(u.links)}</div>`).join('')}</div>` : '<p class="muted">No updates yet.</p>'}</section>
     ${p.class.intro ? `<section class="card">${richText(p.class.intro)}</section>` : ''}${list(p.top).length ? `<section class="card">${items(p.top)}</section>` : ''}
     ${list(p.units).map(u => `<section class="unit"><h2>${esc(u.title)}</h2>${u.summary ? `<p class="muted">${esc(u.summary)}</p>` : ''}${u.waits ? `<p class="notice">${esc(u.waits.reason)}</p>` : ''}${list(u.items).length ? items(u.items) : '<p class="small muted">Nothing here yet.</p>'}</section>`).join('')}
-    ${list(p.other_work).length ? `<section class="card"><h2>Other work</h2><ul class="uitems">${p.other_work.map(w => `<li><div class="what"><h3>${link(w, w.title)}</h3><p class="small muted">${esc(dueWord(w))}</p></div>${w.state ? stateWord(w.state) : ''}</li>`).join('')}</ul></section>` : ''}`;
+    ${list(p.other_work).length ? `<section class="card"><h2>Other work</h2><ul class="uitems">${p.other_work.map(w => `<li><div class="what"><h3>${link(w, w.title)}</h3><p class="small muted">${esc(dueWord(w))}</p></div>${w.state ? stateWord(w.state) : ''}</li>`).join('')}</ul></section>` : ''}${p.opened_said ? `<p class="small muted">${esc(p.opened_said)}</p>` : ''}`;
 }
 const pageFiles = p => [...list(p.updates), ...list(p.top), ...list(p.units).flatMap(u => list(u.items))].flatMap(i => list(i.files));
 async function classPage(x, id) {

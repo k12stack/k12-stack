@@ -135,6 +135,11 @@ private struct GCOpenLink<Content: View>: View {
         } else if stack == "family", target == "Marked work", let work = open.ref, let student {
             // The pages with the teacher's drawing on them, which a described screen can't show (0593).
             NavigationLink { FamilyMarkedWorkView(student: student, assignment: work) } label: { label() }
+        } else if stack == "learning", target == "Grade work", let ref = open.ref, let work = ref.split(separator: "/").first, let who = ref.split(separator: "/").last {
+            // A student's work opens on the grading desk (0598): "work/student".
+            NavigationLink { CLStudentWorkView(assignment: String(work), start: String(who)) } label: { label() }
+        } else if stack == "learning", target == "Quizzes", let quiz = open.ref {
+            NavigationLink { QZResultsView(id: quiz, title: "Quiz") } label: { label() }
         } else if GovernanceScreens.draws(stack, target) {
             NavigationLink {
                 GovernanceScreenView(stack: stack, screen: target, title: target, ref: open.ref, district: district, student: student)

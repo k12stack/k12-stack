@@ -30,6 +30,11 @@ async function openFile(f) {
 }
 const fileAsStaff = async (file, a, args) => { const d = await fileDocument(file, { title: file.name, kind: a.document_kind || 'project_file' }); return { ...args, [a.document_arg || 'p_document']: d.id }; };
 
+// Where a row or a tile leads. A page of its own keeps its record in the address, not after a question mark: a student's work on
+// the grading desk ("work/student") and a quiz's results
+const OWN = ['learning/Grade work', 'learning/Quizzes'];
+export const openAt = (stack, screen, o) => `#/${stack}/${slug(o.screen || screen)}${!o.ref ? '' : OWN.includes(`${stack}/${o.screen}`) ? '/' + String(o.ref).split('/').map(encodeURIComponent).join('/') : `?ref=${encodeURIComponent(o.ref)}`}`;
+
 /** A page for a stack's menu: export default { Forecast: sharedPage('business_office', 'Forecast') } */
 export const sharedPage = (stack, screen, extras = {}) => async () => {
   // A slow answer never draws over the page someone has moved on to
@@ -37,7 +42,7 @@ export const sharedPage = (stack, screen, extras = {}) => async () => {
   const j = await rpc('shared_screen', { p_stack: stack, p_screen: screen, p_ref: q.get('ref'), p_q: q.get('q'), p_web: true });
   if (location.hash !== here) return;
   const go = (k, v) => { const p = query(); v ? p.set(k, v) : p.delete(k); if (k === 'ref') p.delete('q'); location.hash = `#/${stack}/${slug(screen)}${[...p].length ? '?' + p : ''}`; };
-  drawScreen(main(), j, { redraw, go, extras, title: screen, href: o => `#/${stack}/${slug(o.screen || screen)}${o.ref ? `?ref=${encodeURIComponent(o.ref)}` : ''}` });
+  drawScreen(main(), j, { redraw, go, extras, title: screen, href: o => openAt(stack, screen, o) });
 };
 
 /** Draws a described screen into `root`: a stack's page, or the contractor's page of a district's portal (portal-contractor.js). */
