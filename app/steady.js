@@ -2,13 +2,10 @@
 // one the server turned away before starting it is asked again a few times, and a failure says which kind it was, so a
 // screen never tells somebody their role is wrong when K12 Stack was only busy. Tested in app/tests/steady.test.mjs.
 const SECONDS = { rest: 20, long: 95, file: 180 };
-// Making or clearing a private copy of the demo district, loading a whole sheet, and the work of a whole office (a pay run, a
-// file, a year's sign-up) take longer than a read. The database gives each its own limit, and the wait here is longer than
-// that, so nobody is told to try again while a pay run is still being released. app/tests/steady.test.mjs reads the
-// migrations and fails when a function that may take longer is not here.
-const LONG = /\/rpc\/(start_demo|reset_sandbox|end_demo|start_practice|use_practice|create_organization|import_rows|setup_import|add_load_rows|load_sample|draft_pay_run|submit_pay_run|release_pay_run|pay_run_review|payroll_check_figures|draft_summer_pay|summer_pay_owed|trs_month|save_trs_people|form_941|w2_check|wage_report|vendor_tax_forms|run_report|approve_invoices|enter_repeating_bills|post_journal_entries|make_(?:1099|1095c|bank|trs|w2|wage)_file|plan_next_year|rehearse_next_year|start_next_year|undo_next_year|send_next_year_requests|publish_schedule|accept_plain_benefits|close_benefit_sign_up)$/;
+// Work for a whole office (a copy of the demo, a sheet, a pay run, a file) takes longer than a read. The wait is longer than
+// the database's own limit, so nobody is told to try again while it is still going. steady.test.mjs finds what is missing.
+const LONG = /\/rpc\/(start_demo|reset_sandbox|end_demo|\w+_practice|create_organization|import_rows|setup_import|add_load_rows|load_sample|\w+_pay_run|pay_run_review|payroll_check_figures|\w*summer_pay\w*|trs_month|save_trs_people|form_941|w2_check|wage_report|vendor_tax_forms|run_report|approve_invoices|enter_repeating_bills|post_journal_entries|make_\w+_file|\w+_next_year\w*|publish_schedule|accept_plain_benefits|close_benefit_sign_up)$/;
 const LONGEST = /\/rpc\/(finish_health_forms|match_in_student_system|decide_class_lists)$/;
-/** How many seconds a request may take */
 export function limitFor(url, seconds = SECONDS) {
   const at = String(url).split('?')[0];
   return LONGEST.test(at) || /\/(storage|functions)\/v1\//.test(at) ? seconds.file : LONG.test(at) ? seconds.long : seconds.rest;
