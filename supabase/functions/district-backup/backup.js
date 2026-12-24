@@ -22,7 +22,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 // Stored files in these buckets stay out of a district backup: the backups themselves, applicants' uploads (kept under
 // the applicant's own account, not the district's folder), and sealed bids, which nobody opens before the bid opening (0481).
 export const FILE_BUCKETS_LEFT_OUT = ['district-backups', 'candidate-files', 'sealed-bids'];
-export const FILES_CAP = 150 * 1024 * 1024;
+export const FILES_CAP = 40 * 1024 * 1024;   // the whole backup is held in memory, and an Edge Function has about 256 MB
 const b64 = (bytes) => { let s = ''; const b = new Uint8Array(bytes); for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); };
 const unb64 = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 

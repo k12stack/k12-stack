@@ -196,7 +196,7 @@ exception: nothing else may send records out this way, and the PII filter still 
   (board files, district documents, Elevate visit files, learning files, public records, signature files, work order
   photos). Left out: `district-backups` itself, `candidate-files` (kept under each applicant's own account, not the
   district's folder) and `sealed-bids` (nobody opens a bid before the bid opening, 0481). If the files come to more
-  than 150 MB the backup lists them and says so instead of sending them, because an Edge Function holds the whole file
+  than 40 MB the backup lists them and says so instead of sending them, because an Edge Function holds the whole file
   in memory; a district that large keeps its files on its own server or asks for a full copy.
 - the **database design** is still not in it: the backup records its version and opens into K12 Stack at that version
   or later. The screen lists all of this under "What a backup holds".

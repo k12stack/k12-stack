@@ -173,7 +173,7 @@ begin
       'Passwords, authenticator apps and other sign-in secrets: people sign in again, and set up their second step again, after a restore.',
       'Device enrolments and saved keys (AI keys, connection tokens, PINs): enrol them again.',
       'Files kept outside the district''s own folder, such as job applicants'' uploads, and sealed bids before they are opened.',
-      'Stored files when they come to more than 150 MB: the backup lists them and says so. Keep those on the district server, or ask for a full copy.',
+      'Stored files when they come to more than 40 MB: the backup lists them and says so. Keep those on the district server, or ask for a full copy.',
       'The database design itself: a backup records its version, and opens into K12 Stack at that version or later.',
       'Fields sealed with the district''s encryption key stay sealed: keep that key with the backup private key.'),
     'keys', coalesce((select jsonb_agg(jsonb_build_object(
