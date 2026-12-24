@@ -48,7 +48,7 @@ select t_ok(pg_temp.amt(:'r1', 7, 'TRS') = 0 and pg_temp.amt(:'r1', 7, 'TRS_SUR'
 select t_ok((select message from pay_run_exceptions where run = :'r1' and kind = 'trs_not_figured') like '1 TRS members have no TRS details%', 'The run says who still has no TRS details');
 select t_ok((select sum(amount) filter (where kind = 'earning') - sum(amount) filter (where kind in ('tax', 'deduction')) from pay_run_lines where run = :'r1') = (select net from pay_runs where id = :'r1'), 'None of it comes out of anyone''s pay');
 update pay_runs set status = 'Released', released_at = now() where id = :'r1';
-insert into paychecks (run, person, gross, net, number, pay_date) select :'r1', person, sum(amount) filter (where kind = 'earning'), 1000, row_number() over (), '2026-10-30' from pay_run_lines where run = :'r1' group by person;
+insert into paychecks (run, person, gross, net, number, pay_date) select :'r1', person, sum(amount) filter (where kind = 'earning'), 1000, row_number() over (), '2026-10-15' from pay_run_lines where run = :'r1' group by person;
 
 -- a second check in the same month: the month as a whole decides
 set role authenticated;
