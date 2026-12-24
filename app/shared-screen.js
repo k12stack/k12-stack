@@ -62,7 +62,7 @@ export function drawScreen(root, j, { redraw, go = () => {}, href, extras = {}, 
     return card(plain(s.title), (s.text ? `<p class="pad">${esc(s.text)}</p>` : '') + body + (s.footer ? `<p class="ssfoot">${esc(s.footer)}</p>` : '') + (s.actions?.length ? `<div class="ssacts">${s.actions.map(a => button(a)).join('')}</div>` : ''));
   };
   const top = (j.actions || []).map(a => button(a, false)).join(' ');
-  root.innerHTML = (j.back ? `<p class="ssback"><a href="${href({ screen: j.back.screen })}">\u2190 ${esc(j.back.label)}</a></p>` : '') + (heading ? heading(j, top) : head(plain(j.title || title), esc(plain(j.intro || '')), top)) + (j.note ? `<p class="ssnote">${esc(j.note)}</p>` : '') +
+  root.innerHTML = (j.back ? `<p class="ssback"><a href="${href({ screen: j.back.screen, ref: j.back.ref })}">\u2190 ${esc(j.back.label)}</a></p>` : '') + (heading ? heading(j, top) : head(plain(j.title || title), esc(plain(j.intro || '')), top)) + (j.note ? `<p class="ssnote">${esc(j.note)}</p>` : '') +
     (j.pick?.options?.length || j.search ? `<div class="ssbar">${j.pick?.options?.length ? `<label>${esc(j.pick.label)}<select data-pick>${j.pick.none ? `<option value="">${esc(j.pick.none)}</option>` : ''}${j.pick.options.map(o => `<option value="${esc(o.value)}" ${o.value === (j.ref || j.pick.ref) ? 'selected' : ''}>${esc(plain(o.label))}</option>`).join('')}</select></label>` : ''}${
       j.search ? `<label>${esc(j.search.prompt)}<input type="search" data-search value="${esc(j.search.q || '')}"></label>` : ''}</div>` : '') +
     (j.tiles?.length ? kpis(j.tiles.map(t => ({ label: t.label, value: t.open ? `<a href="${href(t.open)}">${esc(t.value)}</a>` : esc(t.value), sub: t.detail ? esc(plain(t.detail)) : '', tone: t.tone }))) : '') +

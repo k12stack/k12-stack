@@ -31,6 +31,10 @@ const sourceSwift = swift.filter((f) => !f.includes('/Tests/'));
 // the web App's stack screens call to do the work: the phone does the work itself instead of opening the web.
 // Each of them checks the person's role and access on the server; the phone holds no rule.
 const MAY_CALL = [
+  // District tests (0594): the curriculum office writes one test and gives it to every class; each step checks the office again
+  'create_district_test', 'save_district_test_days', 'change_district_test_places', 'give_district_test', 'take_back_district_test', 'release_district_results', 'put_away_district_test', 'set_district_test_category',
+  // Master courses (0595): built once by the curriculum office, followed by classes; a teacher may follow, stop, and take a version back
+  'create_master_course', 'add_master_followers', 'follow_master_course', 'stop_following', 'send_master_changes', 'take_district_version', 'put_away_master_course',
   // Students and families (0550 to 0553): who is asking, their screens as the server describes them, and each step on those screens.
   // Payments are practice only and no card is asked for (0552). A student's own work and quizzes are the website's functions (0400, 0402).
   'family_app', 'family_screen', 'student_app', 'student_screen', 'family_news', 'link_family_account', 'link_student_account', 'write_to_teacher',

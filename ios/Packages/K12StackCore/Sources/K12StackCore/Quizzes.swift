@@ -147,6 +147,8 @@ public enum Quizzes {
         public var students: Int
         public var toMark: Int
         public var average: Double?
+        /// The class's copy of a district test (0594).
+        public var district: Bool = false
 
         /// "8 questions · 17 points · 25 minutes".
         public var detailWords: String {
@@ -165,6 +167,42 @@ public enum Quizzes {
         }
     }
 
+    /// What ties a quiz to the district (0594, 0595): the test the office writes for every class, a class's own copy of
+    /// one, or a quiz in a master course. Nil for a teacher's own quiz.
+    public struct DistrictTie: Sendable, Equatable {
+        public enum Role: String, Sendable, Equatable {
+            case test, copy, master
+        }
+
+        public var role: Role
+        /// The classes that already have the test.
+        public var classes: Int
+        /// Why a teacher can't change a copy, in the server's words.
+        public var reason: String?
+        public var released: Bool
+
+        public init?(json: JSONValue?) {
+            guard let role = json?["role"]?.string.flatMap(Role.init(rawValue:)) else { return nil }
+            self.role = role
+            classes = LearningScreens.int(json?["classes"])
+            reason = LearningScreens.text(json?["reason"])
+            released = LearningScreens.flag(json?["released"])
+        }
+
+        /// Said over a class's copy, whose questions, rules and days its teacher can't change.
+        public var copyWords: String? {
+            guard role == .copy else { return nil }
+            let locked = reason ?? "This is a district test. Its questions, rules and days are the same in every class."
+            return locked + (released ? " Results are released." : " You see results now. Students see them when Curriculum and Instruction releases them.")
+        }
+
+        /// Said over the office's own copy, once classes have it.
+        public var testWords: String? {
+            guard role == .test, classes > 0 else { return nil }
+            return "\(LearningScreens.count(classes, "class has", "classes have")) this test. What you save here changes every copy."
+        }
+    }
+
     public struct Mine: Sendable, Equatable {
         public var allowed: Bool
         public var reason: String?
@@ -178,7 +216,8 @@ public enum Quizzes {
                 return Quiz(id: id, title: LearningScreens.text(q["title"]) ?? "Quiz", className: LearningScreens.plain(LearningScreens.text(q["class_name"])),
                             isDraft: q["status"]?.string == "draft", questions: LearningScreens.int(q["questions"]), points: LearningScreens.number(q["points"]) ?? 0,
                             minutes: LearningScreens.number(q["minutes"]).map { Int($0) }, dueAt: LearningScreens.text(q["due_at"]), done: LearningScreens.int(q["done"]),
-                            students: LearningScreens.int(q["students"]), toMark: LearningScreens.int(q["to_mark"]), average: LearningScreens.number(q["average"]))
+                            students: LearningScreens.int(q["students"]), toMark: LearningScreens.int(q["to_mark"]), average: LearningScreens.number(q["average"]),
+                            district: LearningScreens.flag(q["district"]))
             }
         }
     }
@@ -267,10 +306,12 @@ public enum Quizzes {
         public var toMark: [ToMark]
         public var teks: [TeksResult]
         public var questions: [QuestionResult]
+        public var district: DistrictTie?
 
         public init(json: JSONValue) {
             allowed = json["allowed"]?.bool ?? true
             reason = LearningScreens.text(json["reason"])
+            district = DistrictTie(json: json["district"])
             id = LearningScreens.id(json["id"]) ?? ""
             classID = LearningScreens.id(json["class"]) ?? ""
             className = LearningScreens.plain(LearningScreens.text(json["class_name"]))
@@ -665,6 +706,14 @@ public enum Quizzes {
         public var mixQuestions: Bool
         public var mixChoices: Bool
         public var items: [Draft]
+        /// Set when the quiz is the district's: it has no category, due day or posting of its own here.
+        public var district: DistrictTie? = nil
+
+        /// A new quiz for a class. `master`: the class is a master course, so the quiz has no category, due day or posting there.
+        public init(classID: String, master: Bool) {
+            self.init(classID: classID)
+            if master { district = DistrictTie(json: .object(["role": .string("master")])) }
+        }
 
         /// A new quiz for a class.
         public init(classID: String) {
@@ -711,6 +760,7 @@ public enum Quizzes {
             mixQuestions = LearningScreens.flag(s?["shuffle_questions"])
             mixChoices = LearningScreens.flag(s?["shuffle_choices"])
             items = (json["items"]?.array ?? []).compactMap { Draft(json: $0) }
+            district = DistrictTie(json: json["district"])
         }
 
         public static let keepChoices = [Option("highest", "The best one"), Option("latest", "The last one")]

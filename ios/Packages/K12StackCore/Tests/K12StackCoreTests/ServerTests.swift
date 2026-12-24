@@ -75,6 +75,11 @@ final class ServerTests: XCTestCase {
 
     func testTheAppCallsOnlyTheseFunctions() {
         XCTAssertEqual(Set(ServerCall.allCases.map(\.rawValue)), [
+            // District tests (0594): written once by the curriculum office, given to every class
+            "create_district_test", "save_district_test_days", "change_district_test_places", "give_district_test",
+            "take_back_district_test", "release_district_results", "put_away_district_test", "set_district_test_category",
+            // Master courses (0595)
+            "create_master_course", "add_master_followers", "follow_master_course", "stop_following", "send_master_changes", "take_district_version", "put_away_master_course",
             // A parent's or a student's own screens and steps, and the staff side of them (0550 to 0553). No step pays with a card.
             "family_app", "family_screen", "family_news", "link_family_account", "student_app", "student_screen", "link_student_account",
             "write_to_teacher", "write_to_family", "write_to_a_family", "pause_family_thread", "start_family_payment", "finish_practice_payment",

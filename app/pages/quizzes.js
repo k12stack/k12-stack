@@ -19,13 +19,15 @@ let teksList = null;
 const teks = async () => (teksList ||= (await sel('standards', 'id,code,statement,active', q => q.order('code')).catch(() => [])).filter(s => s.active));
 
 async function quizzes() {
+  // A described screen opens a quiz by its number: ?ref=<quiz>, or <quiz>|edit for its questions (0594)
+  const ref = new URLSearchParams(location.hash.split('?')[1] || '').get('ref'); if (ref && /^[0-9a-f-]{36}(\|edit)?$/.test(ref)) return location.replace(`#/learning/quizzes/${ref.replace('|', '/')}`);
   if (at(1) === 'banks') return at(2) ? bank(at(2)) : banks();
   if (at(1) === 'new') return editor(null, at(2));
   if (at(1)) return at(2) === 'edit' ? editor(at(1)) : results(at(1));
   const r = await guard('Quizzes', () => rpc('my_quizzes')); if (!r) return;
   const mine = await rpc('my_classes').catch(() => ({})), all = list(r.quizzes), teaching = list(mine.teaching);
   main().innerHTML = head('Quizzes', 'The answer key does the marking. Written answers wait for you, and nothing counts until every answer is marked.', `<a class="btn ghost" href="#/learning/quizzes/banks">Question banks</a>${teaching.length ? '<button class="primary" id="new">New quiz</button>' : ''}`) +
-    (all.length ? table(all, [{ h: 'Quiz', html: q => `<a href="#/learning/quizzes/${esc(q.id)}${q.status === 'draft' ? '/edit' : ''}"><b>${esc(q.title)}</b></a><div class="small muted">${n1(+q.questions, 'question')} · ${+q.points} points${q.minutes ? ` · ${q.minutes} minutes` : ''}</div>` }, { h: 'Class', v: q => strip(q.class_name) },
+    (all.length ? table(all, [{ h: 'Quiz', html: q => `<a href="#/learning/quizzes/${esc(q.id)}${q.status === 'draft' && !q.district ? '/edit' : ''}"><b>${esc(q.title)}</b></a>${q.district ? ' ' + pill('District test') : ''}<div class="small muted">${n1(+q.questions, 'question')} · ${+q.points} points${q.minutes ? ` · ${q.minutes} minutes` : ''}</div>` }, { h: 'Class', v: q => strip(q.class_name) },
       { h: 'Due', v: q => day(q.due_at) }, { h: 'Turned in', html: q => q.status === 'draft' ? pill('Draft') : `${q.done} of ${q.students}` }, { h: 'To mark', num: true, html: q => +q.to_mark ? `<a href="#/learning/quizzes/${esc(q.id)}"><b>${q.to_mark}</b></a>` : '0' }, { h: 'Average', num: true, v: q => q.average != null ? `${+q.average}%` : '' }])
       : card('', '<p>No quizzes yet. Make one, or bring one in with a course on Course pages.</p>')) +
     '<p class="small muted">K12 Stack doesn\'t watch or record what else a student does on their computer during a quiz.</p>';
@@ -38,7 +40,8 @@ async function results(id) {
   const st = list(r.students), teacher = r.viewer === 'teacher', done = st.filter(s => list(s.attempts).some(a => a.submitted_at)), scored = done.filter(s => s.score != null);
   const avg = scored.length ? Math.round(scored.reduce((n, s) => n + s.score / r.points, 0) / scored.length * 100) : null;
   const best = s => list(s.attempts).filter(a => a.submitted_at).at(-1);
-  main().innerHTML = head(r.title, `<a href="#/learning/quizzes">Quizzes</a> · ${esc(strip(r.class_name))} · ${r.due_at ? `Due ${esc(when(r.due_at))}` : 'No due date'}${teacher ? '' : ' · <b>read-only, logged</b>'}`, `<button class="ghost" id="try">Try it yourself</button>${teacher ? '<button class="ghost" id="more">Extra time or tries</button><button class="ghost" id="who4">Who gets it</button><button class="ghost" id="edit">Edit</button>' : ''}`) +
+  main().innerHTML = head(r.title, `<a href="#/learning/quizzes">Quizzes</a> · ${esc(strip(r.class_name))} · ${r.due_at ? `Due ${esc(when(r.due_at))}` : 'No due date'}${teacher ? '' : ' · <b>read-only, logged</b>'}`, `<button class="ghost" id="try">Try it yourself</button>${teacher ? '<button class="ghost" id="more">Extra time or tries</button>' : ''}${teacher && !r.district ? '<button class="ghost" id="who4">Who gets it</button><button class="ghost" id="edit">Edit</button>' : ''}`) +
+    (r.district ? `<div class="notice ok">${esc(r.district.reason)} ${r.district.released ? 'Results are released.' : 'You see results now. Students see them when Curriculum and Instruction releases them.'}</div>` : '') +
     (r.status === 'draft' ? '<div class="notice">This quiz is a draft. Students can\'t see it yet.</div>' : '') +
     kpis([{ label: 'Turned in', value: `${done.length} of ${st.length}` }, { label: 'Average', value: avg == null ? 'None yet' : `${avg}%` }, { label: 'Answers to mark', value: list(r.to_mark).length, tone: list(r.to_mark).length ? 'warn' : '' }]) +
     (list(r.to_mark).length && teacher ? card('Written answers to mark', r.to_mark.map((m, i) => `<form class="qbox" data-mark="${i}"><p class="small muted">${esc(m.name)}</p><div class="qprompt">${richText(m.prompt)}</div><p>${esc(m.answer || 'No answer').replace(/\n/g, '<br>')}</p>${m.guide ? `<p class="small muted">Look for: ${esc(m.guide)}</p>` : ''}
@@ -137,17 +140,20 @@ const kindPicker = '<label>Add a question<select id="kind"><option value="">Choo
 
 async function editor(id, cls) {
   const std = await teks(), q = id ? await guard('Quiz', () => rpc('quiz_editor', { p_assignment: id })) : { class: cls, title: '', settings: { attempts: 1, keep: 'highest', show: 'score' }, items: [], status: 'draft', begun: 0 }; if (!q) return;
+  if (q.district?.role === 'copy') return go(id);      // a class's copy of a district test (0594) is read, not changed
   const [bk, gb] = await Promise.all([rpc('my_question_banks').catch(() => ({})), rpc('class_gradebook', { p_class: q.class }).catch(() => ({}))]), s = q.settings || {}, qs = list(q.items);
-  main().innerHTML = head(id ? `Edit ${q.title}` : 'New quiz', `<a href="#/learning/quizzes">Quizzes</a>${gb.class ? ` · ${esc(strip(gb.class.name || gb.class.course))}` : ''}`, id ? '<button class="ghost" id="try">Try it yourself</button>' : '') +
-    (+q.begun ? `<div class="notice">${n1(+q.begun, 'student')} started this quiz. You can still fix words, answers and points, and every try is marked again. Questions can't be added or taken out.</div>` : '') +
+  // What the district writes for every class has no category, days or posting of its own here: a district test (0594), a master course (0595)
+  const tie = q.district || (gb.class?.master ? { role: 'master', class: q.class } : null), whole = !!tie, back = tie?.role === 'test' ? `#/learning/district-tests?ref=${tie.test}` : `#/learning/course-pages/${q.class}`;
+  main().innerHTML = head(id ? `Edit ${q.title}` : 'New quiz', whole ? `<a href="${esc(back)}">Back to the ${tie.role === 'test' ? 'district test' : 'master course'}</a>` : `<a href="#/learning/quizzes">Quizzes</a>${gb.class ? ` · ${esc(strip(gb.class.name || gb.class.course))}` : ''}`, id ? '<button class="ghost" id="try">Try it yourself</button>' : '') +
+    (+q.begun ? `<div class="notice">${n1(+q.begun, 'student')} started this quiz. You can still fix words, answers and points, and every try is marked again. Questions can't be added or taken out.</div>` : '') + (whole && +tie.classes ? `<div class="notice">${n1(+tie.classes, 'class has', 'classes have')} this test. What you save here changes every copy.</div>` : '') +
     `<form id="qf">${card('', `<div class="grid2"><label class="full">Title<input name="t" required maxlength="200" value="${esc(q.title)}"></label><label class="full">Instructions<textarea name="i" rows="2">${esc(q.instructions || '')}</textarea></label>
-      <label>Category<select name="c"><option value="">None</option>${opts(list(gb.categories), q.category, c => `${c.name} (${+c.weight}%)`, c => c.name)}</select></label><label>Due date<input type="date" name="d" value="${q.due_at ? esc(new Date(q.due_at).toLocaleDateString('en-CA')) : ''}"></label>
+      ${whole ? '' : `<label>Category<select name="c"><option value="">None</option>${opts(list(gb.categories), q.category, c => `${c.name} (${+c.weight}%)`, c => c.name)}</select></label><label>Due date<input type="date" name="d" value="${q.due_at ? esc(new Date(q.due_at).toLocaleDateString('en-CA')) : ''}"></label>`}
       <label>Points in the gradebook<input type="number" min="1" step="0.5" name="p" value="${q.points != null && +q.points !== +q.question_points ? +q.points : ''}" placeholder="Same as the questions"></label><label>Time limit, in minutes<input type="number" min="1" max="600" name="m" value="${esc(s.minutes ?? '')}" placeholder="No limit"></label>
       <label>Tries<input type="number" min="1" max="50" name="a" value="${esc(s.attempts ?? '')}" placeholder="As many as they like"></label><label>Which try counts<select name="k"><option value="highest">The best one</option><option value="latest" ${s.keep === 'latest' ? 'selected' : ''}>The last one</option></select></label>
       <label>After it is marked, students see<select name="sh">${Object.entries(SHOW).map(([k, t]) => `<option value="${k}" ${s.show === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label><label>A word to open it, if you want one<input name="w" maxlength="40" value="${esc(s.code || '')}"><small>Say it aloud in the room.</small></label>
       <label class="check"><input type="checkbox" name="sq" ${s.shuffle_questions ? 'checked' : ''}> Mix the questions</label><label class="check"><input type="checkbox" name="sc" ${s.shuffle_choices ? 'checked' : ''}> Mix the choices</label></div>`)}
       <h2>Questions <span class="small muted" id="qsum" role="status"></span></h2><div id="qs"></div>${+q.begun ? '' : `<div class="gatherbar">${kindPicker}<button type="button" class="ghost" id="frombank">Take from a bank</button></div>`}
-      <div class="formactions"><button type="button" class="ghost" id="tobank">Save the questions to a bank</button>${q.status === 'draft' ? '<button type="button" class="ghost" data-save="no">Save as a draft</button><button class="primary" data-save="yes">Post to students</button>' : '<button class="primary" data-save="no">Save</button>'}</div></form>`;
+      <div class="formactions"><button type="button" class="ghost" id="tobank">Save the questions to a bank</button>${q.status === 'draft' && !whole ? '<button type="button" class="ghost" data-save="no">Save as a draft</button><button class="primary" data-save="yes">Post to students</button>' : '<button class="primary" data-save="no">Save</button>'}</div></form>`;
   const f = main().querySelector('#qf'), sum = () => { main().querySelector('#qsum').textContent = `${n1(qs.reduce((n, x) => n + (x.draw ? +x.draw.count : 1), 0), 'question')}, ${qs.reduce((n, x) => n + (x.draw ? x.draw.count * x.draw.points : +x.points || 0), 0)} points`; };
   const ed = questionList(main().querySelector('#qs'), qs, std, q.class, () => { ed?.read(); sum(); }); sum();
   const nextId = () => newId(qs.map(x => x.id), 'q');
@@ -166,8 +172,8 @@ async function editor(id, cls) {
       try { const b = g.b.value || (await rpc('save_question_bank', { p_title: g.t.value })).id, r = await rpc('save_questions', { p_bank: b, p_questions: own }); closeDialog(); toast(`${n1(r.saved, 'question')} saved to the bank`, 'ok'); } catch (e) { toast(e.message, 'bad'); } }); });
   const save = async post => { if (!f.reportValidity()) return; ed.read();
     const r = await rpc('save_quiz', { p_class: q.class, p_title: f.t.value, p_items: qs, p_settings: { minutes: f.m.value || null, attempts: f.a.value || null, keep: f.k.value, show: f.sh.value, code: f.w.value || null, shuffle_questions: f.sq.checked, shuffle_choices: f.sc.checked },
-      p_instructions: f.i.value || null, p_category: f.c.value || null, p_points: f.p.value ? +f.p.value : null, p_due_date: f.d.value || null, p_publish: post, p_id: id || null }).catch(e => { toast(e.message, 'bad'); });
-    if (r) { toast(r.marked_again ? `Saved. ${n1(r.marked_again, 'try', 'tries')} marked again.` : post ? 'Posted to students' : 'Saved', 'ok'); go(post || q.status !== 'draft' ? r.id : `${r.id}/edit`); } };
+      p_instructions: f.i.value || null, p_category: f.c?.value || null, p_points: f.p.value ? +f.p.value : null, p_due_date: f.d?.value || null, p_publish: post, p_id: id || null }).catch(e => { toast(e.message, 'bad'); });
+    if (r) { toast(r.marked_again ? `Saved. ${n1(r.marked_again, 'try', 'tries')} marked again.` : post ? 'Posted to students' : 'Saved', 'ok'); if (whole) { location.hash = back; return; } go(post || q.status !== 'draft' ? r.id : `${r.id}/edit`); } };
   f.addEventListener('submit', e => { e.preventDefault(); save(e.submitter?.dataset.save === 'yes'); });
   f.querySelectorAll('button[type=button][data-save]').forEach(b => b.addEventListener('click', () => save(false)));
 }

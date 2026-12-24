@@ -24,7 +24,7 @@ struct LearningQuizzesView: View {
                     Section {
                         if !teaching.isEmpty {
                             Button("New quiz") {
-                                if teaching.count == 1 { writing = QZWriting(quiz: Quizzes.Editor(classID: teaching[0].id)) } else { choosing = true }
+                                if teaching.count == 1 { writing = QZWriting(quiz: Quizzes.Editor(classID: teaching[0].id, master: teaching[0].isMaster)) } else { choosing = true }
                             }
                         }
                         NavigationLink("Question banks") { QZBanksView() }
@@ -33,7 +33,7 @@ struct LearningQuizzesView: View {
                         if r.quizzes.isEmpty { Text("No quizzes yet. Make one, or bring one in with a course on Course pages.").foregroundStyle(.secondary) }
                         ForEach(r.quizzes) { q in
                             NavigationLink { QZResultsView(id: q.id, title: q.title) } label: {
-                                LERow(title: q.title, detail: q.stateWords, more: "\(q.className) · \(q.detailWords)", tone: q.toMark > 0 ? "warn" : "")
+                                LERow(title: q.title, detail: q.stateWords, more: "\(q.district ? "District test · " : "")\(q.className) · \(q.detailWords)", tone: q.toMark > 0 ? "warn" : "")
                             }
                         }
                     } footer: {
@@ -44,7 +44,7 @@ struct LearningQuizzesView: View {
         }
         .privacySensitive()
         .confirmationDialog("Which class?", isPresented: $choosing, titleVisibility: .visible) {
-            ForEach(teaching) { c in Button(c.name) { writing = QZWriting(quiz: Quizzes.Editor(classID: c.id)) } }
+            ForEach(teaching) { c in Button(c.name) { writing = QZWriting(quiz: Quizzes.Editor(classID: c.id, master: c.isMaster)) } }
         }
         .sheet(item: $writing) { w in
             NavigationStack {
@@ -114,10 +114,11 @@ struct QZResultsView: View {
             LabeledContent("Average", value: r.average.map { "\($0)%" } ?? "None yet")
             NavigationLink("Try it yourself") { QZPreviewView(id: r.id) }
             if r.isTeacher {
-                Button("Edit the quiz") { Task { await edit() } }
+                if r.district == nil { Button("Edit the quiz") { Task { await edit() } } }
                 Button("Extra time or tries") { ask(SafetyAction(Quizzes.moreForm(r))) }
-                Button("Who gets it") { who = CLWho(id: r.id, title: r.title, classID: r.classID) }
+                if r.district == nil { Button("Who gets it") { who = CLWho(id: r.id, title: r.title, classID: r.classID) } }
             }
+            if let words = r.district?.copyWords { Text(words).font(.footnote).foregroundStyle(.secondary) }
             if let problem { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) }
         }
         if r.isTeacher, !r.toMark.isEmpty {
@@ -419,14 +420,17 @@ struct QZEditorView: View {
     var body: some View {
         Form {
             if let begun = quiz.begunWords { Section { Text(begun).font(.footnote) } }
+            if let words = quiz.district?.testWords { Section { Text(words).font(.footnote) } }
             Section {
                 TextField("Title", text: $quiz.title)
                 TextField("Instructions (optional)", text: $quiz.instructions, axis: .vertical).lineLimit(1...6)
-                Picker("Category", selection: $quiz.category) {
-                    Text("None").tag("")
-                    ForEach(categories, id: \.self) { c in Text("\(c.name) (\(LearningScreens.figure(c.weight))%)").tag(c.name) }
+                if quiz.district == nil {
+                    Picker("Category", selection: $quiz.category) {
+                        Text("None").tag("")
+                        ForEach(categories, id: \.self) { c in Text("\(c.name) (\(LearningScreens.figure(c.weight))%)").tag(c.name) }
+                    }
+                    SafetyFieldRow(field: SafetyScreens.Field("due", "Due date", .date), value: $quiz.due)
                 }
-                SafetyFieldRow(field: SafetyScreens.Field("due", "Due date", .date), value: $quiz.due)
             }
             Section("How it runs") {
                 number("Time limit, in minutes", "No limit", $quiz.minutes)
@@ -461,8 +465,8 @@ struct QZEditorView: View {
             if let note { Section { Label(note, systemImage: "checkmark.circle.fill").foregroundStyle(Color.green) } }
             if let problem { Section { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) } }
             Section {
-                if quiz.isDraft { Button("Post to students") { Task { await save(post: true) } }.fontWeight(.semibold) }
-                Button(quiz.isDraft ? "Save as a draft" : "Save") { Task { await save(post: false) } }
+                if quiz.isDraft, quiz.district == nil { Button("Post to students") { Task { await save(post: true) } }.fontWeight(.semibold) }
+                Button(quiz.isDraft && quiz.district == nil ? "Save as a draft" : "Save") { Task { await save(post: false) } }
                 Button("Save the questions to a bank") { saving = bankAction }
                     .disabled(!quiz.items.contains { $0.draw == nil })
             }
@@ -530,6 +534,39 @@ struct QZEditorView: View {
             }
         } catch {
             problem = Assistant.message(error)
+        }
+    }
+}
+
+/// A quiz the office writes for every class, opened from District tests by its number (0594): the same editor, in place.
+struct QZOpenEditorView: View {
+    let id: String
+    @Environment(\.dismiss) private var dismiss
+    @State private var quiz: Quizzes.Editor?
+    @State private var problem: String?
+
+    var body: some View {
+        Group {
+            if let quiz, quiz.allowed, quiz.district?.role != .copy {
+                QZEditorView(quiz: quiz) { _ in dismiss() }
+            } else if let quiz {
+                List { LEClosed(text: quiz.reason ?? quiz.district?.copyWords ?? "This quiz can't be opened.") }
+                    .glassList()
+            } else if let problem {
+                List { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) }
+                    .glassList()
+            } else {
+                ProgressView("Loading the questions")
+            }
+        }
+        .privacySensitive()
+        .task {
+            guard quiz == nil else { return }
+            do {
+                quiz = Quizzes.Editor(json: try await leCall(.quiz_editor, .object(["p_assignment": .string(id)])))
+            } catch {
+                problem = Assistant.message(error)
+            }
         }
     }
 }

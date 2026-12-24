@@ -105,8 +105,11 @@ public enum LearningScreens {
         public var students: Int
         public var toGrade: Int
         public var teacher: String?
+        /// A master course the curriculum office builds (0595), not a class with students.
+        public var isMaster: Bool
 
-        public init(id: String, name: String, campus: String = "", period: String? = nil, students: Int = 0, toGrade: Int = 0, teacher: String? = nil) {
+        public init(id: String, name: String, campus: String = "", period: String? = nil, students: Int = 0, toGrade: Int = 0, teacher: String? = nil,
+                    isMaster: Bool = false) {
             self.id = id
             self.name = name
             self.campus = campus
@@ -114,6 +117,7 @@ public enum LearningScreens {
             self.students = students
             self.toGrade = toGrade
             self.teacher = teacher
+            self.isMaster = isMaster
         }
 
         init?(json: JSONValue) {
@@ -121,7 +125,7 @@ public enum LearningScreens {
             self.init(id: id, name: LearningScreens.plain(LearningScreens.text(json["name"]) ?? "Class"),
                       campus: LearningScreens.plain(LearningScreens.text(json["campus"])), period: LearningScreens.text(json["period"]),
                       students: LearningScreens.int(json["students"]), toGrade: LearningScreens.int(json["to_grade"]),
-                      teacher: LearningScreens.text(json["teacher"]).map { LearningScreens.plain($0) })
+                      teacher: LearningScreens.text(json["teacher"]).map { LearningScreens.plain($0) }, isMaster: LearningScreens.flag(json["master"]))
         }
 
         /// "Riverbend Elementary · Period 1".
