@@ -2,6 +2,7 @@
 import { $, main, esc, money, num, day, sel, act, rpc, bind, toast, pill, status, table, kpis, head, card, records, peopleNames, formDialog, decide, openDialog } from '../ui.js';
 import { SOURCES } from '../sources.js';
 import { soft, reason } from './money.js';
+import { todayIso } from '../today.js';
 
 const pages = {
   // BF-25: grants. V-12 is not supplied: the award, budget to actual from the journal, and the reimbursement
@@ -11,7 +12,7 @@ const pages = {
   async Grants() {
     const [gs, lines, draws, said] = await Promise.all([soft(sel('grants', '*', q => q.order('period_end', { ascending: false })), []),
       soft(sel('grant_budget_lines', '*'), []), soft(sel('grant_draws', '*', q => q.order('requested_at', { ascending: false })), []), soft(rpc('finance_grant_records'), {})]);
-    const heard = said || {}, today = new Date().toISOString().slice(0, 10), recs = heard.records || [], recOf = g => recs.find(r => r.award === g.id), waiting = recs.filter(r => !r.award && r.status === 'Active');
+    const heard = said || {}, today = todayIso(), recs = heard.records || [], recOf = g => recs.find(r => r.award === g.id), waiting = recs.filter(r => !r.award && r.status === 'Active');
     const recWords = r => `${esc(r.name)}, ${esc(r.school_year || '')}`, recLink = r => heard.opens ? `<a href="#/planning_funding/grants?grant=${encodeURIComponent(r.record)}">${recWords(r)}</a>` : recWords(r);
     main().innerHTML = head('Grants', 'Each award with its period, budget by object and funding source. What was spent comes from the journal; the worksheet says what to request.',
         '<button class="primary" id="newg">Add a grant</button>') +
@@ -154,7 +155,7 @@ const pages = {
 
   // BF-31: the papers an auditor asks the district to prepare, each tied to the ledger where the ledger holds it.
   async 'Working papers'() {
-    const asOf = (location.hash.split('?as=')[1] || new Date().toISOString().slice(0, 10)).slice(0, 10);
+    const asOf = (location.hash.split('?as=')[1] || todayIso()).slice(0, 10);
     const wp = await soft(rpc('audit_working_papers', { p_as_of: asOf }), null);
     if (!wp?.allowed) { main().innerHTML = head('Working papers', wp?.reason || 'Not available.'); return; }
     const csv = (name, rows) => { if (!rows?.length) return toast('Nothing to download', 'bad'); const keys = Object.keys(rows[0]);

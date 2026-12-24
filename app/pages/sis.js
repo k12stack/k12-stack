@@ -2,6 +2,7 @@
 // server function and never a student table: restricted fields arrive masked, and a reveal is a logged act.
 import { sigStrip } from '../sigsend.js';
 import { main, esc, day, when, rpc, act, bind, toast, pill, status, table, kpis, head, card, formDialog, openDialog, closeDialog } from '../ui.js';
+import { todayIso } from '../today.js';
 
 export const list = v => Array.isArray(v) ? v : (typeof v === 'string' ? JSON.parse(v || '[]') : []);
 export const CLASS = { directory: ['Directory', ''], education: ['Education record', ''], restricted: ['Restricted', 'warn'], high: ['Highly restricted', 'bad'] };
@@ -157,14 +158,14 @@ async function enrollmentPage() {
       alike.length ? `<b>This may be a student we already have.</b> ${alike.map(m => `${esc(m.name || AWAY)}, ${esc(m.campus || '')}, ${esc(m.status)}: ${esc(m.why.toLowerCase())}.${m.status === 'enrolled' ? ' Enrolled now, so transfer them instead and deny this one.' : ''}`).join(' ')} Bringing a student back keeps their number, grades and history.` : '');
   });
   const student = { name: 'student', label: 'Student', type: 'select', options: pick(kids) };
-  bind('#withdraw', 'click', () => formDialog('Withdraw a student', [student, { name: 'on', label: 'Last day', type: 'date', value: new Date().toISOString().slice(0, 10) },
+  bind('#withdraw', 'click', () => formDialog('Withdraw a student', [student, { name: 'on', label: 'Last day', type: 'date', value: todayIso() },
     { name: 'code', label: 'Exit code', type: 'select', blank: 'None', options: list(r.codes).filter(c => c.kind === 'exit').map(c => ({ value: c.code, label: `${c.code} ${c.label}` })) }, { name: 'note', label: 'Note', full: true }],
     'Withdraw', f => send('withdraw_student', { p_student: f.student, p_on: f.on, p_code: f.code || null, p_note: f.note }, 'Withdrawn', again)));
   bind('#transfer', 'click', () => formDialog('Transfer inside the district', [student, { name: 'campus', label: 'To campus', type: 'select', options: pick(camps) },
-    { name: 'on', label: 'First day there', type: 'date', value: new Date().toISOString().slice(0, 10) }], 'Transfer',
+    { name: 'on', label: 'First day there', type: 'date', value: todayIso() }], 'Transfer',
     f => send('transfer_student', { p_student: f.student, p_campus: f.campus, p_on: f.on }, 'Transferred', again), 'Needs someone who covers both campuses.'));
   bind('#newreq', 'click', () => formDialog('Log a records request', [student, { name: 'direction', label: 'Who asked', type: 'select', options: [{ value: 'outgoing', label: 'Another school asked us' }, { value: 'incoming', label: 'We asked another school' }] },
-    { name: 'school', label: 'School or district', required: true }, { name: 'on', label: 'Date asked', type: 'date', value: new Date().toISOString().slice(0, 10) }], 'Log it',
+    { name: 'school', label: 'School or district', required: true }, { name: 'on', label: 'Date asked', type: 'date', value: todayIso() }], 'Log it',
     f => send('open_records_request', { p_student: f.student, p_direction: f.direction, p_other_school: f.school, p_requested_on: f.on }, 'Logged', again)));
   bind('[data-done]', 'click', (e, b) => send('complete_records_request', { p_id: b.dataset.done }, 'Marked done', again));
   bind('#newyear', 'click', () => formDialog('Add a school year', [{ name: 'name', label: 'Name', required: true, placeholder: '2027-28' }, { name: 's', label: 'First day', type: 'date', required: true }, { name: 'e', label: 'Last day', type: 'date', required: true }],

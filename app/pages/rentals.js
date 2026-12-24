@@ -2,6 +2,7 @@
 import { sigButton } from '../sigsend.js';
 import { main, esc, stackOn, money, day, when, rangeStart, rangeEnd, hours, sel, act, rpc, bind, toast, pill, status, table, kpis, head, card, tabs,
          records, formDialog, openDialog, formData, $ } from '../ui.js';
+import { todayIso } from '../today.js';
 
 const LAYOUTS = ['As is', 'Banquet', 'Theater', 'Classroom', 'Reception', 'Boardroom'];
 let reqTab = 'Requested';
@@ -17,7 +18,7 @@ const slot = r => { const a = rangeStart(r.during), b = rangeEnd(r.during);
   return a ? `${when(a)}–${new Date(b).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}` : ''; };
 
 function bookingForm(L, { staff }) {
-  const tomorrow = new Date(Date.now() + (staff ? 2 : 15) * 864e5).toISOString().slice(0, 10);
+  const tomorrow = todayIso(staff ? 2 : 15);
   formDialog(staff ? 'New booking request' : 'Request a booking', [
     ...(staff ? [{ name: 'org', label: 'Organization', type: 'select', options: L.orgs.map(o => ({ value: o.id, label: `${strip(o.name)} (${o.status})` })) }] : []),
     { name: 'v', label: 'Venue', type: 'select', options: L.venues.filter(v => v.active).map(v => ({ value: v.id, label: `${L.vname(v.id)} · up to ${v.capacity}` })) },

@@ -3,6 +3,7 @@ import { $, main, esc, money, num, day, when, sel, act, rpc, bind, toast, pill, 
 import { entryPapers } from '../papers.js';
 import { SOURCES, fromSetting } from '../sources.js';
 import { LOOK, rules, link, soft, reason, exact, CALLS, fy } from './money.js';
+import { todayIso } from '../today.js';
 
 let recStmt = null, depShown = null;   // which bank statement, and which deposit, each screen is showing
 const YE = { fy: null };   // which fiscal year the Year end screen is showing
@@ -336,7 +337,7 @@ const pages = {
       if (!banks.length) { toast('Record a bank account first, on Bank accounts.'); return; }
       formDialog('New deposit', [
         { name: 'b', label: 'Bank account', type: 'select', options: banks.map(x => ({ value: x.key, label: x.name })) },
-        { name: 'd', label: 'Date it goes to the bank', type: 'date', value: new Date().toISOString().slice(0, 10), required: true },
+        { name: 'd', label: 'Date it goes to the bank', type: 'date', value: todayIso(), required: true },
         { name: 's', label: 'Deposit slip number', help: 'The bank usually shows this as the credit’s reference, which is what matches it automatically.' },
         { name: 'n', label: 'Note', full: true }],
         'Open it', async f => { const r = await act('open_deposit', { p_bank_account: f.b, p_deposit_date: f.d, p_slip_reference: f.s, p_note: f.n }, 'Deposit opened');
@@ -346,7 +347,7 @@ const pages = {
     bind('#newrc', 'click', () => {
       const accts = R.$list('account_code');
       formDialog('Write a receipt', [
-        { name: 'd', label: 'Received on', type: 'date', value: new Date().toISOString().slice(0, 10), required: true },
+        { name: 'd', label: 'Received on', type: 'date', value: todayIso(), required: true },
         { name: 'p', label: 'From whom', required: true, placeholder: 'Riverbend Booster Club' },
         { name: 'm', label: 'How it arrived', type: 'select', options: ['Cash', 'Check', 'Money order', 'ACH', 'Wire', 'Card', 'Other'], value: 'Check' },
         { name: 'r', label: 'Reference', help: 'Check number, confirmation number or terminal batch.' },

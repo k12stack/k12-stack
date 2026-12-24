@@ -2,6 +2,7 @@
 import './lists-style.js';
 import { esc, money, day, rpc, openDialog, table, toast, pill, bar, explainBtn } from './ui.js';
 import { reportList } from './report-list.js';
+import { todayIso } from './today.js';
 
 const mon = d => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
 /** Opens the page for an account number. year: the fiscal year it ends in. */
@@ -12,7 +13,7 @@ export async function openAccount(key, year = null) {
   const before = Object.fromEntries(a.months_before.map(m => [m.month.slice(5, 7), net(m)])), b = a.budget, s = a.segments || {};
   let run = 0, runB = 0;
   const months = [...Array(12).keys()].map(i => { const d = new Date(a.year - 1, 6 + i, 1), k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`, m = a.months.find(x => x.month === k), n = m ? net(m) : 0, was = before[k.slice(5, 7)] || 0;
-    run += n; runB += was; return { k, n, was, run, runB, has: !!m || was !== 0 }; }).filter(x => x.has || x.k <= new Date().toISOString().slice(0, 10));
+    run += n; runB += was; return { k, n, was, run, runB, has: !!m || was !== 0 }; }).filter(x => x.has || x.k <= todayIso());
   openDialog(`${a.key} ${a.name}`, `<p class="pad"><label>Fiscal year <select id="acyear">${[1, 0, -1, -2].map(n => a.year + n).map(y => `<option ${y === a.year ? 'selected' : ''}>${y}</option>`).join('')}</select></label>
       <span class="muted small">${s.fund ? `Fund ${esc(s.fund)} · function ${esc(s.function)} · object ${esc(s.object)}.${esc(s.sub)} · organization ${esc(s.org)} · program ${esc(s.pic)}` : ''}</span></p>
     ${b ? `<dl class="facts">${[['Budget', money(b.budget, true)], ['On order', money(b.encumbered, true) + explainBtn('encumbrance', a.key)], ['Spent', money(b.spent, true)], ['Left', `<b>${money(b.available, true)}</b>${explainBtn('budget_available', a.key)}`], ...(a.before ? [['Last year', `${money(a.before.spent, true)} spent of ${money(a.before.budget, true)}`]] : [])].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>${bar(+b.encumbered + +b.spent, b.budget)}${b.grant ? pill('Grant') : ''}` : '<p class="muted pad">No budget is set for this account this year.</p>'}

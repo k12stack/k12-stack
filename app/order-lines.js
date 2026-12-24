@@ -2,12 +2,13 @@
 // The server works out every total, account and difference; what is added up here is only to help while typing.
 import { esc, money, day, rpc, openDialog, closeDialog, table, pill, status, toast, formDialog, sel, fileDocument } from './ui.js';
 import { SOURCES } from './sources.js';
+import { todayIso } from './today.js';
 
 // The delivery boxes share the scanned slip's look
 if (!document.getElementById('doccss')) document.head.append(Object.assign(document.createElement('link'), { id: 'doccss', rel: 'stylesheet', href: new URL('./doc.css', import.meta.url).href }));
 const q = n => String(+n);
 const price = n => { const x = +n; return `$${x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`; };
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => todayIso();
 const cents = n => Math.round((+n || 0) * 100) / 100;
 const sum = rows => cents(rows.reduce((a, r) => a + cents((+r.qty || 0) * (+r.unit_price || 0)), 0));
 

@@ -1,6 +1,7 @@
 // Cybersecurity compliance: every Texas and federal requirement that applies to the district, checked against the
 // district's own records. The live view is recomputed on every visit; "Run audit" saves a dated record for the board.
 import { main, esc, num, day, rpc, act, bind, head, kpis, tableFixed as table, formDialog, openDialog, $ } from '../ui.js';
+import { todayIso } from '../today.js';
 
 const ST = {
   'Not met': { k: 'bad', rank: 0, label: 'Not met' },
@@ -261,7 +262,7 @@ function evidenceDialog(i) {
   if (!i) return;
   formDialog(`Record evidence: ${i.title}`, [
     { name: 't', label: 'What it is', required: true, full: true, placeholder: i.hint || 'Document, board action or confirmation' },
-    { name: 'd', label: 'Date', type: 'date', required: true, value: new Date().toISOString().slice(0, 10) },
+    { name: 'd', label: 'Date', type: 'date', required: true, value: todayIso() },
     { name: 'x', label: 'Expires (optional)', type: 'date' },
     { name: 'l', label: 'Link to the document (optional)', full: true, placeholder: 'https://…' },
     { name: 'n', label: 'Note (optional)', type: 'textarea', full: true }], 'Save evidence',
@@ -344,7 +345,7 @@ function training(el, C) {
     { name: 'g', label: 'Who', type: 'select', options: ['Coordinator', 'Trustee'] },
     { name: 'n', label: 'Name', required: true, value: C.settings.coordinator_name || '', full: true, placeholder: 'For trustees, e.g. Trustee, Place 4: Name' },
     { name: 'c', label: 'Course', type: 'select', options: ['Cybersecurity', 'AI'] },
-    { name: 'd', label: 'Completed', type: 'date', required: true, value: new Date().toISOString().slice(0, 10) },
+    { name: 'd', label: 'Completed', type: 'date', required: true, value: todayIso() },
     { name: 'p', label: 'Certified program', full: true, value: 'Texas Cybersecurity Awareness Training (state certified)' }], 'Save',
   f => act('cyber_record_training', { p_group: f.g, p_name: f.n, p_course: f.c, p_completed: f.d, p_program: f.p || null, p_person: f.g === 'Coordinator' && f.n === C.settings.coordinator_name ? C.settings.coordinator : null }, 'Training recorded.'),
   'Use a program on the state\'s certified list.'));
@@ -436,7 +437,7 @@ function safeguards(el, C) {
       : m.type === 'count' ? [{ name: 'v', label: 'Overdue count from the latest scan', type: 'number', required: true, value: v.value ?? '', min: 0 }]
       : m.type === 'dmarc' ? [{ name: 't', label: 'Policy', type: 'select', options: ['reject', 'quarantine', 'none'], value: v.text || 'none' }]
       : [{ name: 't', label: 'What was restored', required: true, full: true, value: v.text || '' }, { name: 'o', label: 'Offline or immutable copy', value: (M.offline_backup || {}).text || '', full: true }];
-    formDialog(`Update: ${m.label}`, [...fields, { name: 'd', label: m.type === 'date' ? 'Date of the restore test' : 'As of', type: 'date', required: true, value: new Date().toISOString().slice(0, 10) },
+    formDialog(`Update: ${m.label}`, [...fields, { name: 'd', label: m.type === 'date' ? 'Date of the restore test' : 'As of', type: 'date', required: true, value: todayIso() },
       { name: 's', label: 'Source', value: v.source || '', full: true }], 'Save', async f => {
       const r = await act('cyber_save_metric', { p_key: m.key, p_value: f.v === undefined ? null : +f.v, p_text: f.t || null, p_as_of: f.d, p_source: f.s || null }, 'Updated.');
       if (r && m.type === 'date' && f.o) await rpc('cyber_save_metric', { p_key: 'offline_backup', p_value: null, p_text: f.o, p_as_of: f.d, p_source: f.s || null });

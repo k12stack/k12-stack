@@ -4,6 +4,7 @@
 // Letters and emails come from the district's templates and brand, which the Communications Stack will own once it ships.
 import { sigStrip } from '../sigsend.js';
 import { sb, main, esc, money, day, when, sel, rpc, act, bind, pill, table, kpis, head, card, tabs, records, formDialog, openDialog, closeDialog, toast } from '../ui.js';
+import { todayIso } from '../today.js';
 
 const strip = s => String(s ?? '').replace(' (demo)', '').replace(' (synthetic)', '');
 const list = v => Array.isArray(v) ? v : [];
@@ -230,7 +231,7 @@ function postingForm(job, ctx) {
     { name: 'vis', label: 'Who can apply', type: 'select', options: [{ value: 'Both', label: 'Employees and the public' }, { value: 'External', label: 'The public' }, { value: 'Internal', label: 'Current employees only' }], value: job?.visibility || 'Both' },
     { name: 'list', label: 'Where it is listed', type: 'select', options: [{ value: 'Global', label: 'K12 Stack job board and our district page' }, { value: 'Local', label: 'Our district page only' }], value: job?.listing || 'Global' },
     { name: 'mgr', label: 'Hiring manager', type: 'select', blank: 'The position’s supervisor', options: P.$opts(), value: job?.hiring_manager || '', full: true },
-    { name: 'open', label: 'Opens', type: 'date', value: job?.opens_on || new Date().toISOString().slice(0, 10) }, { name: 'close', label: 'Closes (blank: until filled)', type: 'date', value: job?.closes_on || '' },
+    { name: 'open', label: 'Opens', type: 'date', value: job?.opens_on || todayIso() }, { name: 'close', label: 'Closes (blank: until filled)', type: 'date', value: job?.closes_on || '' },
     { name: 'year', label: 'School year', value: job?.school_year || '' }, { name: 'start', label: 'Start date', type: 'date', value: job?.start_date || '' },
     { name: 'smin', label: 'Salary from', type: 'number', value: job?.salary_min ?? '' }, { name: 'smax', label: 'Salary to', type: 'number', value: job?.salary_max ?? '' },
     { name: 'snote', label: 'Pay note (stipends, hourly, daily rate)', value: job?.salary_note || '', full: true },

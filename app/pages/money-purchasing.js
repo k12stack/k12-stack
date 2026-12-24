@@ -4,6 +4,7 @@ import { $, main, esc, money, big, num, day, when, sel, act, bind, toast, pill, 
 import { addPapers } from '../papers.js';
 import { SOURCES, fromSetting } from '../sources.js';
 import { LOOK, fy, rules, amt, reason, soft } from './money.js';
+import { todayIso } from '../today.js';
 
 let reqTab = 'Open', poTab = 'Open';
 const lines = () => import('../order-lines.js');   // orders made of lines (0379), loaded when one is opened
@@ -158,7 +159,7 @@ const pages = {
     bind('[data-chg]', 'click', async (e, b) => { const r = rows.find(x => x.id === b.dataset.chg);
       if (r.lined) return (await lines()).changeLines(r.id, again);
       formDialog(`${r.id}: change order`, [{ name: 'a', label: 'New amount', type: 'number', step: '0.01', min: 0.01, required: true, value: r.amount },
-        { name: 'w', label: 'Why it changes', required: true, full: true }, { name: 'd', label: 'Date agreed', type: 'date', required: true, value: new Date().toISOString().slice(0, 10) }], 'Approve the change',
+        { name: 'w', label: 'Why it changes', required: true, full: true }, { name: 'd', label: 'Date agreed', type: 'date', required: true, value: todayIso() }], 'Approve the change',
         d => act('change_po_amount', { p_po: r.id, p_new_amount: +d.a, p_reason: d.w, p_on: d.d }, x => `${x.id}: the encumbrance moved by ${money(x.difference, true)}`),
         `${esc(SOURCES.tec440411.cite)}: ${esc(SOURCES.tec440411.text)} A month that is closed cannot take the change.`); });
     // UX-07: receive on a phone. A photo of the packing slip is filed with the order, then the order is received.
@@ -179,7 +180,7 @@ const pages = {
     // The list is read a page at a time (0604). What a button needs about one vendor is read when it is pressed.
     const [req, P, V] = await Promise.all([soft(sel('settings', 'key,value', q => q.eq('key', 'vendor_compliance_required')), []), peopleNames(), records(['vendor'])]);
     const ITEMS = [['w9', 'W-9'], ['insurance', 'Insurance certificate'], ['conflict_disclosure', 'Conflict of interest disclosure'], ['interested_parties', 'Certificate of interested parties']];
-    const need = Array.isArray(req?.[0]?.value) ? req[0].value : [], today = new Date().toISOString().slice(0, 10);
+    const need = Array.isArray(req?.[0]?.value) ? req[0].value : [], today = todayIso();
     const vid = k => V.$list('vendor').find(x => x.key === k)?.id, one = (t, cols, k, build = q => q) => soft(sel(t, cols, q => build(q.eq('vendor', vid(k)))), []);
     main().innerHTML = head('Vendors', 'Compliance on file and twelve months of orders. Spending that would reach the district threshold (CH(LOCAL)) or the state competitive threshold (Tex. Educ. Code § 44.031(a)) without a contract holds the requisition.',
         '<button class="primary" id="add">Add vendor</button>') + '<div id="vlist"></div>';

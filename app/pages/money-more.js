@@ -3,6 +3,7 @@ import { $, main, esc, money, num, day, when, sel, act, rpc, bind, toast, pill, 
 import { addPapers } from '../papers.js';
 import { SOURCES } from '../sources.js';
 import { soft, reason } from './money.js';
+import { todayIso } from '../today.js';
 
 // Inline onclick is blocked by the content security policy, so print buttons use one delegated listener.
 if (typeof document !== 'undefined' && !globalThis.__k12print) { globalThis.__k12print = true; document.addEventListener('click', e => { if (e.target.closest?.('[data-print]')) window.print(); }); }
@@ -42,7 +43,7 @@ const pages = {
         options: [{ label: 'Write off', primary: true, what: 'Closes it and reverses the revenue it posted.', when: 'it cannot be collected and the district\'s rule allows it.',
           run: () => reason(`${r.id}: write off`, 'The basis: the district rule or board action', why => act('write_off_receivable', { p_id: r.id, p_basis: why }, 'Written off')) }] }); });
     bind('[data-stmt]', 'click', (e, b) => { const mine = rows.filter(r => r.customer === b.dataset.stmt && r.status === 'Open');
-      openDialog(`Statement: ${b.dataset.stmt}`, `<p class="muted small">As of ${day(new Date().toISOString().slice(0, 10))}</p>` +
+      openDialog(`Statement: ${b.dataset.stmt}`, `<p class="muted small">As of ${day(todayIso())}</p>` +
         table(mine, [{ h: 'Receivable', k: 'id' }, { h: 'For', k: 'description' }, { h: 'Due', v: r => day(r.due_on) }, { h: 'Balance', num: true, v: r => money(bal(r), true) }], { search: false }) +
         `<p><b>Total due: ${money(mine.reduce((t, r) => t + bal(r), 0), true)}</b></p><p class="formactions"><button class="ghost" data-print>Print</button></p>`); });
   },
@@ -85,7 +86,7 @@ const pages = {
       d => act('confirm_activity_count', { p_count: b.dataset.cc, p_amount: +d.m }, x => `Receipted as ${x.receipt}`), 'Count it yourself. If it does not match the first count, count it again together.'));
     bind('[data-dd]', 'click', (e, b) => formDialog(`${b.dataset.dd}: decide`, [{ name: 'a', label: 'Decision', type: 'select', options: [{ value: 'yes', label: 'Approve' }, { value: 'no', label: 'Deny' }] },
       { name: 'n', label: 'Note (required to deny)', full: true }], 'Save', d => act('decide_activity_disbursement', { p_id: b.dataset.dd, p_approve: d.a === 'yes', p_note: d.n || null }, x => x.status)));
-    bind('[data-st]', 'click', async (e, b) => { const st = await rpc('activity_statement', { p_account: b.dataset.st, p_month: new Date().toISOString().slice(0, 10) });
+    bind('[data-st]', 'click', async (e, b) => { const st = await rpc('activity_statement', { p_account: b.dataset.st, p_month: todayIso() });
       if (!st?.allowed) return toast(st?.reason || 'Not available', 'bad');
       openDialog(`${st.account} ${st.name}: ${day(st.month)}`, `<dl class="facts"><div><dt>Opening balance</dt><dd>${money(st.opening, true)}</dd></div><div><dt>Money in</dt><dd>${money(st.in, true)}</dd></div>
         <div><dt>Money out</dt><dd>${money(st.out, true)}</dd></div><div><dt>Closing balance</dt><dd><b>${money(st.closing, true)}</b></dd></div></dl><p class="formactions"><button class="ghost" data-print>Print</button></p>`); });
@@ -100,7 +101,7 @@ const pages = {
       soft(sel('investment_report_signatures', '*'), []), soft(rpc('investments_tie'), []), records(['account_code']), peopleNames(),
       soft(sel('people', 'id,full_name', q => q.eq('active', true).order('full_name')), [])]);
     const pol = pols.find(p => p.status === 'Attested'), held = invs.filter(i => i.status === 'Held'), ties = Array.isArray(tie) ? tie : [];
-    const today = new Date().toISOString().slice(0, 10), days = d => Math.round((new Date(d) - new Date(today)) / 864e5);
+    const today = todayIso(), days = d => Math.round((new Date(d) - new Date(today)) / 864e5);
     const ladder = [['0 to 30 days', 0, 30], ['31 to 90', 31, 90], ['91 to 180', 91, 180], ['181 to 365', 181, 365], ['Over a year', 366, 1e6], ['No maturity', null, null]]
       .map(([l, a, b]) => ({ label: l, value: money(held.filter(i => a === null ? !i.maturity_date : i.maturity_date && days(i.maturity_date) >= a && days(i.maturity_date) <= b).reduce((t, i) => t + +i.principal, 0)) }));
     const sev = s => pill(s, s === 'BLOCK' || s === 'HIGH' ? 'bad' : s === 'REVIEW' || s === 'WARNING' ? 'warn' : '');

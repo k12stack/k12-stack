@@ -1,6 +1,7 @@
 // Core › Reporting: the state reporting service (Wave 1, SR-02 and SR-03). Each stack supplies its own rows; Core
 // builds, checks, collects one signature per part, seals and records the receipt. The server decides who may do what.
 import { main, esc, day, sel, rpc, act, head, card, kpis, table, status, pill, bind, decide, formDialog, peopleNames } from '../ui.js';
+import { todayIso } from '../today.js';
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
 const go = h => `<a href="#/core/reporting${h}">`;
@@ -42,7 +43,7 @@ const pages = {
             : r.status === 'Signed' ? `<button class="sm primary" data-seal="${esc(r.id)}">Seal</button>`
             : r.status === 'Sealed' ? `<button class="sm" data-submit="${esc(r.id)}">Record receipt</button>` : esc(r.receipt || '') }], { empty: 'No runs yet.' }));
 
-    bind('[data-build]', 'click', (e, b) => formDialog('Build a run', [{ name: 'as_of', label: 'As of', type: 'date', value: new Date().toISOString().slice(0, 10), required: true }],
+    bind('[data-build]', 'click', (e, b) => formDialog('Build a run', [{ name: 'as_of', label: 'As of', type: 'date', value: todayIso(), required: true }],
       'Build and check', f => act('build_report_run', { p_collection: b.dataset.build, p_as_of: f.as_of }, r => `Built: ${r.rows} rows, ${r.errors} failing, ${r.warnings} warnings`)));
     bind('[data-sign]', 'click', (e, b) => { const r = runs.find(x => x.id === b.dataset.sign), c = C[r.collection] || { parts: [] };
       const open = (c.parts || []).filter(p => !(signs || []).some(s => s.run === r.id && s.feed_key === p.feed));

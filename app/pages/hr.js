@@ -5,6 +5,7 @@
 import { main, esc, money, num, day, when as at, sel, rpc, act, bind, pill, status, table, kpis, head, card, tabs, records, formDialog, openDialog, closeDialog, toast, stackOn } from '../ui.js';
 import { loadLeaving, lastDays, leavingCards, bindLeaving, leavingForm } from '../hr-leaving.js';
 import { explainWeek, flagsCell, weekApproved, clockCard, bindClock, myTimeMore, bindMyTime, addPunch, kioskPage } from '../time-screens.js';
+import { todayIso } from '../today.js';
 // What to say about payroll: it is told only when it is on here. Otherwise the person's own payroll office has to be.
 const told = (yes, no = 'Tell your payroll office.') => stackOn('business_office') ? yes : no;
 
@@ -318,7 +319,7 @@ const pages = {
     const [abs, bals, types, P, cals] = await Promise.all([sel('absence_status', '*', q => q.order('starts', { ascending: false })), sel('leave_balances', '*', q => q.order('full_name')),
       sel('leave_types', '*', q => q.order('sort')), people(), sel('calendar_summary', 'school_year')]);
     const T = ['Waiting for a decision', 'Approved', 'All', 'Balances', 'Leave types'];
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayIso();
     const ok = abs.filter(a => a.status === 'Approved');
     const shown = leaveTab === 'Waiting for a decision' ? abs.filter(a => a.status === 'Requested') : leaveTab === 'Approved' ? ok : abs;
     const docked = ok.filter(a => +a.dock_amount > 0);
@@ -359,7 +360,7 @@ const pages = {
       formDialog(first ? 'Eligibility notice' : 'Designation notice', [
         ...(first ? [{ name: 'e', label: 'Is the employee eligible?', type: 'select', full: true, value: a.fml_eligible === true ? '1' : a.fml_eligible === false ? '0' : '',
           blank: 'Choose', options: [{ value: '1', label: 'Yes' }, { value: '0', label: 'No' }] }] : []),
-        { name: 'd', label: 'Day the notice was given', type: 'date', required: true, value: new Date().toISOString().slice(0, 10) }],
+        { name: 'd', label: 'Day the notice was given', type: 'date', required: true, value: todayIso() }],
         'Record', f => act('record_fmla_notice', { p_absence: a.id, p_kind: first ? 'Eligibility' : 'Designation', p_on: f.d, p_eligible: first && f.e !== '' ? f.e === '1' : null }, 'Recorded'),
         first ? `${list(a.fml_basis?.lines).map(esc).join(' ')} Tell the employee in writing within five business days of the request (29 CFR 825.300(b)).`
           : 'Tell the employee in writing whether the leave counts as family and medical leave, within five business days of having enough to decide (29 CFR 825.300(d)).'); });
@@ -569,7 +570,7 @@ const pages = {
     let d = {};
     try { d = await rpc('my_hr') || {}; } catch (e) { main().innerHTML = head('My HR') + `<div class="notice">${esc(e.message)}</div>`; return; }
     const cal = d.calendar || null, pay = d.pay || {};
-    const pays = list(cal?.pay_dates), next = pays.filter(p => p >= new Date().toISOString().slice(0, 10)).slice(0, 6);
+    const pays = list(cal?.pay_dates), next = pays.filter(p => p >= todayIso()).slice(0, 6);
     const mine = list(d.onboarding).filter(i => !i.done);
     let L = {};
     try { L = await rpc('my_leave') || {}; } catch { /* leave isn't set up */ }
@@ -605,7 +606,7 @@ const pages = {
       card('My records', (erc.length ? table(erc, [{ h: 'Case', html: c => `<b>${esc(c.case_no)}</b><div class="small muted">${day(c.opened_on)}</div>` },
           { h: 'What', html: c => `${esc(c.kind === 'Discipline' ? `${c.step_name} (${c.category})` : c.kind)}<div class="small">${esc(c.title)}</div>${c.expectations ? `<div class="small muted">Expected: ${esc(c.expectations)}</div>` : ''}${c.granted ? `<div class="small muted">Provided: ${esc(c.granted)}</div>` : ''}` },
           { h: '', html: c => pill(c.status, ER_TONE(c.status)) },
-          { h: '', html: c => `<button class="ghost sm" data-erv="${c.id}">Read</button>${c.kind === 'Discipline' && !c.acknowledged_at && c.status !== 'Rescinded' ? ` <button class="primary sm" data-ack="${c.id}">Acknowledge</button>` : ''}${c.kind === 'Grievance' && c.status === 'Decided' && c.due && c.due >= new Date().toISOString().slice(0, 10) ? ` <button class="primary sm" data-appeal="${c.id}">Appeal</button>` : ''}` }])
+          { h: '', html: c => `<button class="ghost sm" data-erv="${c.id}">Read</button>${c.kind === 'Discipline' && !c.acknowledged_at && c.status !== 'Rescinded' ? ` <button class="primary sm" data-ack="${c.id}">Acknowledge</button>` : ''}${c.kind === 'Grievance' && c.status === 'Decided' && c.due && c.due >= todayIso() ? ` <button class="primary sm" data-appeal="${c.id}">Appeal</button>` : ''}` }])
           : '<p class="muted">No discipline, grievances or accommodation requests.</p>') +
         `<p><button class="ghost" id="mygr">File a grievance</button> <button class="ghost" id="myacc">Ask for an accommodation</button></p>`) +
       card('My credentials', table(list(d.credentials), [{ h: 'Credential', k: 'credential' }, { h: 'Number', v: c => c.number || '' }, { h: 'Expires', v: c => day(c.expires) },

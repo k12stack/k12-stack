@@ -4,6 +4,7 @@ import { sigStrip, sigButton } from '../sigsend.js';
 import { main, $, esc, stackOn, money, big, day, when, pct, sel, act, rpc, bind, toast, pill, status, bar, table, kpis, head, card, tabs,
          peopleNames, formDialog, openDialog, formData } from '../ui.js';
 import { saveCsv } from '../csv.js';
+import { todayIso } from '../today.js';
 
 export const CO_REASONS = ['Owner request', 'Unforeseen condition', 'Design error or omission', 'Code or regulatory', 'Value engineering', 'Allowance reconciliation'];
 const daysTo = d => d ? Math.round((new Date(d + 'T12:00') - new Date()) / 864e5) : null;
@@ -64,7 +65,7 @@ export async function newPayApp(ccs, ccId = null) {
   const prior = id => billed.filter(b => b.sov_line === id && live.has(b.pay_app)).reduce((a, b) => a + +b.this_period, 0);
   openDialog(`Pay application: ${pick}`, `<form id="pa" class="grid2">
       <label class="full">Contract<select name="cc" id="pacc">${open.map(c => `<option value="${c.id}" ${c.id === pick ? 'selected' : ''}>${esc(c.id)} ${esc(c.vendor)} (${esc(c.project)})</option>`).join('')}</select></label>
-      <label>Period ending<input type="date" name="period" required value="${new Date().toISOString().slice(0, 10)}"></label><div></div>
+      <label>Period ending<input type="date" name="period" required value="${todayIso()}"></label><div></div>
       <div class="full">${table(lines, [{ h: '#', k: 'line_no' }, { h: 'Line', k: 'description' }, { h: 'Scheduled', num: true, v: l => money(l.scheduled_value) },
         { h: 'Billed before', num: true, v: l => l.scheduled_value < 0 ? 'credited' : money(prior(l.id)) },
         { h: 'This period', html: l => l.scheduled_value < 0 ? '' : `<input type="number" step="0.01" min="0" name="t_${l.id}" aria-label="This period: ${esc(l.description)}" style="min-width:110px">` },
@@ -164,7 +165,7 @@ export async function contractDialog(id, after) {
       { h: '', html: x => sigButton({ title: `Change order ${x.number} on ${c.contract_key}: ${x.title}`, stack: 'capital', kind: 'change_order', id: x.id, ref: '#/projects/change-orders', why: 'The contractor, the architect and the district sign the change order.' }) }], { empty: 'None.' })}
     <h3>Pay applications</h3>${table(pas, [{ h: '#', k: 'number' }, { h: 'Period', v: p => day(p.period_to) }, { h: 'Kind', k: 'kind' }, { h: 'Due', num: true, v: p => money(p.amount_due, true) }, { h: '', html: p => status(p.status) }], { empty: 'None yet.' })}`, d => {
     d.querySelector('#sov')?.addEventListener('click', () => sovDialog(c, lines.filter(l => !l.change_order), after));
-    d.querySelector('#sc')?.addEventListener('click', () => act('mark_substantial_completion', { p_cc: id, p_date: new Date().toISOString().slice(0, 10) }, 'Substantial completion recorded').then(after));
+    d.querySelector('#sc')?.addEventListener('click', () => act('mark_substantial_completion', { p_cc: id, p_date: todayIso() }, 'Substantial completion recorded').then(after));
     d.querySelector('#fa')?.addEventListener('click', () => act('accept_final', { p_cc: id }, r => `Work accepted. Retainage still held: ${money(r.retainage_held, true)}`).then(after));
     d.querySelector('#rr')?.addEventListener('click', () => formDialog(`Release retainage on ${id}`, [{ name: 'm', label: `Amount (held: ${money(c.retainage_held, true)})`, type: 'number', step: '0.01', value: c.retainage_held, required: true },
       { name: 'n', label: 'Note', full: true }], 'Release', f => act('release_retainage', { p_cc: id, p_amount: +f.m, p_note: f.n || null }, r => r?.invoice ? `${r.id} sent to Accounts Payable as ${r.invoice}` : `${r?.id || 'It'} is approved. Send it to your finance office to pay, then record the payment.`)));

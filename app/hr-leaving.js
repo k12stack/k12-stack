@@ -1,6 +1,7 @@
 // People leaving (0350): notice, the last day, End access now, and a pause. Shown on Human Resource › Positions and loaded
 // with it. The server works out who may, when access ends and what the stacks hear; this only asks and shows.
 import { esc, rpc, act, bind, pill, table, card, day, formDialog, openDialog, toast } from './ui.js';
+import { todayIso } from './today.js';
 
 const strip = s => String(s ?? '').replace(' (demo)', '').replace(' (synthetic)', '');
 const list = v => Array.isArray(v) ? v : [];
@@ -63,7 +64,7 @@ export function bindLeaving(d) {
 export function leavingForm(person, name, d) {
   const n = esc(strip(name)), hour = d?.ends_hour ?? 24;
   const at = hour === 24 ? 'at midnight at the end of that day' : `at ${hour > 12 ? hour - 12 : hour}:00 ${hour >= 12 ? 'PM' : 'AM'} that day`;
-  const today = d?.today || new Date().toISOString().slice(0, 10), reasons = d?.reasons || ['Resignation', 'Retirement', 'End of contract', 'Non-renewal', 'Termination', 'Other'];
+  const today = d?.today || todayIso(), reasons = d?.reasons || ['Resignation', 'Retirement', 'End of contract', 'Non-renewal', 'Termination', 'Other'];
   const had = list(d?.leaving).find(p => p.person === person);
   formDialog(`Leaving: ${strip(name)}`, [
     { name: 'g', label: 'Notice given', type: 'date', value: had?.notice_date || today },
