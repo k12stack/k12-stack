@@ -41,7 +41,7 @@ video without its address leaking, and a locked-down test or a check for copying
   setting and `student_names` or `student_email` in district policy.
 
 **Live class (0695).** A teacher makes the meeting in Zoom, Google Meet or Microsoft Teams with their school account and pastes its address. The host is checked.
-Once or every week, on school days only. Students get Join from ten minutes before until it ends. Families read when it is and never get the address. It is never
+Once, or every week on school days. Students get Join from ten minutes before until it ends. Families read when it is and never get the address. It is never
 in a notice, an email or the audit log, and a class update that holds one is refused. There is no account with those companies, no name is sent, who joined is
 not noted, and recording is not offered.
 

@@ -371,7 +371,7 @@ begin
   end if;
   if x.kind = 'open' then select * into l from lti_links where id = x.link and status = 'active'; if l.id is null then return jsonb_build_object('allowed', false, 'reason', 'login_required'); end if; end if;
   select * into t from lti_tools where id = coalesce(x.tool, l.tool);
-  if t.client_id <> p_client_id or not (p_redirect_uri = any (t.redirect_uris)) or t.status <> 'active' then
+  if t.client_id is distinct from p_client_id or not coalesce(p_redirect_uri = any (t.redirect_uris), false) or t.status is distinct from 'active' then
     return jsonb_build_object('allowed', false, 'reason', 'unauthorized_client');
   end if;
   select * into c from classes where id = coalesce(x.class, l.class);
@@ -443,7 +443,7 @@ begin
      and hint_sha256 = encode(sha256(convert_to(coalesce(p_data, ''), 'UTF8')), 'hex') for update;
   if x.id is null or x.used_at is null or x.picked_at is not null or x.used_at < now() - interval '2 hours' then return jsonb_build_object('allowed', false, 'reason', 'expired'); end if;
   select * into t from lti_tools where id = x.tool;
-  if t.client_id <> p_client_id or t.deployment_id is distinct from p_deployment_id then return jsonb_build_object('allowed', false, 'reason', 'unauthorized_client'); end if;
+  if t.client_id is distinct from p_client_id or t.deployment_id is distinct from p_deployment_id then return jsonb_build_object('allowed', false, 'reason', 'unauthorized_client'); end if;
   if not _teaches(x.class, x.person) or _lti_closed(t, x.class) is not null then return jsonb_build_object('allowed', false, 'reason', 'expired'); end if;
   update lti_launches set picked_at = now() where id = x.id;
   for i in select y from jsonb_array_elements(case when jsonb_typeof(p_items) = 'array' then p_items else '[]' end) with ordinality z(y, k) where y ->> 'type' = 'ltiResourceLink' order by k limit 20 loop

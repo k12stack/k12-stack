@@ -119,6 +119,11 @@ test('scores, the column, results and the class list need the hour\'s key', asyn
   assert.equal((await w.ask('/ags/../../x', { headers: H })).status, 404);
 });
 
+test('a name in a title stays here when a tool asks for the column or the class list too', async () => {
+  const w = await world({ lti_line_item: () => ({ allowed: true, item: { id: 'i', label: 'Fluency for Ms. Lopez', scoreMaximum: 10 } }), lti_members: () => ({ allowed: true, context: { id: 'c', title: 'Reading, Ms. Garcia' }, members: [], next: null }) }), H = { Authorization: 'Bearer good' };
+  for (const path of [`/ags/${LINK}/lineitem`, `/ags/${LINK}/lineitems`, `/nrps/${LINK}/memberships`]) { const r = await w.ask(path, { headers: H }); assert.equal(r.status, 200); assert.doesNotMatch(await r.text(), /Garcia|Lopez/, path); }
+});
+
 test('when something breaks, nothing is said about why', async () => {
   const w = await world({ lti_line_item: () => { throw new Error('relation "secret" does not exist'); } }), r = await w.ask(`/ags/${LINK}/lineitem`, { headers: { Authorization: 'Bearer good' } });
   assert.equal(r.status, 500); assert.deepEqual(await r.json(), { error: 'server error' });

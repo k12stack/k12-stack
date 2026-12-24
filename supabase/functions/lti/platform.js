@@ -101,6 +101,7 @@ export function platform({ rpc, get, screen, secrets, issuer, app, now = () => D
       if (m && req.method === 'GET') {
         const data = await rpc('lti_line_item', { p_token: bearer(req), p_link_ref: m[1], p_base_url: issuer });
         if (!data?.allowed) return no(401, 'invalid_token');
+        if (data.item.label) data.item.label = screen(data.item.label);
         if (m[2] === 'lineitem') return json(200, data.item, 'application/vnd.ims.lis.v2.lineitem+json');
         const fits = [['resource_link_id', 'resourceLinkId'], ['resource_id', 'resourceId'], ['tag', 'tag']].every(([q, k]) => !url.searchParams.has(q) || url.searchParams.get(q) === String(data.item[k] ?? ''));
         return json(200, fits ? [data.item] : [], 'application/vnd.ims.lis.v2.lineitemcontainer+json');
@@ -124,6 +125,7 @@ export function platform({ rpc, get, screen, secrets, issuer, app, now = () => D
         if (only && only !== m[1].split('.')[1]) return no(403, 'not this link');
         const data = await rpc('lti_members', { p_token: bearer(req), p_link_ref: m[1], p_role: url.searchParams.get('role'), p_limit: n('limit'), p_skip: n('from') ?? 0 });
         if (!data?.allowed) return no(401, 'invalid_token');
+        if (data.context?.title) data.context.title = screen(data.context.title);
         const next = data.next ? new URL(`${issuer}/nrps/${m[1]}/memberships`) : null;
         if (next) { for (const k of ['role', 'limit', 'rlid']) if (url.searchParams.has(k)) next.searchParams.set(k, url.searchParams.get(k)); next.searchParams.set('from', data.next); }
         return json(200, { id: `${issuer}/nrps/${m[1]}/memberships`, context: data.context, members: data.members }, 'application/vnd.ims.lti-nrps.v2.membershipcontainer+json', next ? { Link: `<${next}>; rel="next"` } : {});
