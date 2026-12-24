@@ -240,7 +240,7 @@ begin
     'services', (select jsonb_agg(jsonb_build_object('provider', p, 'name', case p when 'google_files' then 'Google' else 'Microsoft' end, 'open', _copies_closed(p) is null, 'why', _copies_closed(p),
         'names', coalesce(legal_value('ai.connectors') -> p -> 'data' ? 'student_names', false), 'sends', _copies_sent(p),
         'signed_in', exists (select 1 from connection_tokens t where t.person = me and t.provider = p)) order by p) from unnest(array['google_files', 'microsoft_files']) p),
-    'copies', case when c.id is not null then jsonb_build_object('provider', c.provider, 'source', c.source_name, 'kind', c.kind, 'mine', c.made_by = me, 'owner', (select full_name from people where id = c.made_by), 'folder_url', c.folder_url,
+    'copies', case when c.id is not null then jsonb_build_object('id', c.id, 'provider', c.provider, 'source', c.source_name, 'kind', c.kind, 'mine', c.made_by = me, 'owner', (select full_name from people where id = c.made_by), 'folder_url', c.folder_url,
         'paused', c.paused, 'why', coalesce(_copies_stopped(c), _copy_why(c.why, c.provider)), 'sign_in', c.made_by = me and _copies_closed(c.provider) is null and (c.why = 'sign_in' or not exists (select 1 from connection_tokens t where t.person = me and t.provider = c.provider)),
         'total', coalesce(jsonb_array_length(items), 0), 'made', (select count(*) from class_copy_items where copy = c.id and state = 'made'),
         'left', _copies_left(c.id), 'items', coalesce(items, '[]')) end);
