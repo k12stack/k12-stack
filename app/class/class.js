@@ -3,7 +3,7 @@
 // or the device their teacher opened, was given. That word opens ten server functions made for this page and nothing else. The
 // child's word is kept in memory alone, so closing or reloading the page signs them out. The iPhone and iPad show the same view
 // (PictureClassViews.swift).
-import { SAY, say, named, first, nextUp, ways, badgeIn, typed, pickTwo, answered, word } from './words.js';
+import { SAY, say, named, first, nextUp, ways, badgeIn, typed, pickTwo, answered, word, reasonIn } from './words.js';
 import { wordsLanguage, pickVoice, pieces, resample, wav, clock, RATE, COLORS, thin } from '../plain-media.js';
 
 const cfg = window.K12_CONFIG || {}, root = document.getElementById('app'), MOST = 60, DEVICE = 'k12.class.device';
@@ -40,7 +40,7 @@ const listen = () => canSpeak ? `<button type="button" class="small" data-listen
 const langButton = () => `<button type="button" class="small" data-lang lang="${lang === 'es' ? 'en' : 'es'}">${lang === 'es' ? 'English' : 'Español'}</button>`;
 const top = () => `<div class="bar"><span class="me">${today ? `<span aria-hidden="true">${esc(today.me?.icon)}</span><span>${esc(today.name || (today.me ? named(today.me, lang) : ''))}</span>` : ''}</span><span class="bar">${listen()}${langButton()}</span></div>`;
 const foot = (more = '') => `<div class="foot">${more}${session ? `<button type="button" class="small" data-bye>${esc(t('bye'))} <span aria-hidden="true">👋</span></button>` : ''}${device && !session ? `<button type="button" class="small" data-teachers>${esc(t('teachers'))}</button>` : ''}</div>`;
-const note = m => m ? `<p class="note" role="alert">${esc(m)}</p>` : '';
+const note = m => m ? `<p class="note" role="alert">${esc(reasonIn(m, lang))}</p>` : '';
 
 // ---------- reading out loud, by a voice on this device ----------
 const synth = window.speechSynthesis, canSpeak = !!synth && typeof SpeechSynthesisUtterance !== 'undefined';
@@ -73,7 +73,7 @@ async function open(said = '') {
     addEventListener('keydown', key, true); leaving = () => removeEventListener('keydown', key, true);
   });
 }
-async function letIn(r) { if (over(r)) return; if (!r.allowed) return open(r.reason); session = word(r.session); if (!session) return open(t('no_signal')); await work(); }
+async function letIn(r) { if (r?.over) return open(r.reason); if (!r.allowed) return open(r.reason); session = word(r.session); if (!session) return open(t('no_signal')); await work(); }
 const badge = async code => letIn(await ask('badge', { p_code: code, p_device: device }));
 async function tap(icon, two = null, said = '') {
   const r = await ask('tap', { p_device: device, p_icon: icon, p_password: two });
@@ -90,19 +90,19 @@ async function tap(icon, two = null, said = '') {
 }
 async function bye() { const s = session; session = null; today = null; if (s) await ask('bye', { p_session: s }); open(); }
 /** Nobody has touched it for a while: the next child must not find the last one's work open. */
-function stir() { clearTimeout(idle); if (session) idle = setTimeout(bye, 4 * 60000); }
+function stir() { clearTimeout(idle); if (session && device) idle = setTimeout(bye, 5 * 60000); }
 for (const e of ['pointerdown', 'keydown']) addEventListener(e, stir, { passive: true });
 
 function teachers() {
   again = teachers;
   show(`${top()}<h1>${esc(t('teachers'))}</h1><p data-say>${esc(t('teachers_say'))}</p><div class="ways"><button type="button" data-stay class="go">${esc(t('stay'))}</button><button type="button" data-close>${esc(t('close'))}</button></div>`, () => {
-    on('[data-stay]', () => open()); on('[data-close]', async () => { await ask('bye', { p_session: device }); device = null; keep.set(DEVICE, null); location.href = '/#/start'; }); });
+    on('[data-stay]', () => open()); on('[data-close]', async () => { await ask('bye', { p_session: device }); device = null; keep.set(DEVICE, null); location.href = '/'; }); });
 }
 
 // ---------- the camera: only after a press, only here, and nothing it sees is kept ----------
 async function lens(box, facing) {
   const media = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: facing }, width: { ideal: 1920 } } }), v = box.querySelector('video');
-  const off = () => media.getTracks().forEach(x => x.stop()); leaving = off; if (!box.isConnected) { off(); return null; }
+  const off = () => media.getTracks().forEach(x => x.stop()); leaving = off; document.addEventListener('visibilitychange', () => document.hidden && off(), { once: true }); if (!box.isConnected) { off(); return null; }
   v.srcObject = media; await v.play(); return { v, off };
 }
 async function camera(facing = 'user') {
@@ -228,9 +228,9 @@ async function quiz(w) {
   const r = await ask('quiz', { p_session: session, p_item: w.id }); if (over(r)) return; if (!r.allowed) { if (r.done) w.done = true; return piece(r.reason); }
   const qs = r.questions, said = {}; let i = 0;
   const one = () => { again = one; const q = qs[i], opts = q.kind === 'true_false' ? [[true, t('true'), '👍'], [false, t('false'), '👎']] : q.choices.map(c => [c.id, c.words, '']), last = i === qs.length - 1;
-    show(`${top()}<h1 data-own>${esc(q.words || t('pick'))}</h1>${pictures(q.pictures)}<div class="choices" role="radiogroup" aria-label="${esc(q.words || t('pick'))}">${opts.map(([id, words, icon], k) => `<button type="button" role="radio" data-pick="${k}" data-choice="${esc(words)}" ${q.kind === 'choice' ? 'data-own' : ''} aria-checked="${said[q.id] === id}">${icon ? `<span class="big" aria-hidden="true">${icon}</span>` : ''}<span>${esc(words)}</span></button>`).join('')}</div>
+    show(`${top()}<h1 data-own>${esc(q.words || t('pick'))}</h1>${pictures(q.pictures)}<div class="choices" role="group" aria-label="${esc(q.words || t('pick'))}">${opts.map(([id, words, icon], k) => `<button type="button" data-pick="${k}" data-choice="${esc(words)}" ${q.kind === 'choice' ? 'data-own' : ''} aria-pressed="${said[q.id] === id}">${icon ? `<span class="big" aria-hidden="true">${icon}</span>` : ''}<span>${esc(words)}</span></button>`).join('')}</div>
       <div class="ways">${i ? `<button type="button" data-prev>◀ ${esc(t('back'))}</button>` : ''}<button type="button" class="go" data-on ${q.id in said ? '' : 'disabled'}>${last ? `✓ ${esc(t('turn_in'))}` : `${esc(t('next'))} ▶`}</button></div>${foot(`<span class="small">${i + 1} / ${qs.length}</span>`)}`, () => { getPictures();
-      on('[data-pick]', b => { said[q.id] = opts[+b.dataset.pick][0]; root.querySelectorAll('[data-pick]').forEach(x => x.setAttribute('aria-checked', x === b)); root.querySelector('[data-on]').disabled = false; });
+      on('[data-pick]', b => { said[q.id] = opts[+b.dataset.pick][0]; root.querySelectorAll('[data-pick]').forEach(x => x.setAttribute('aria-pressed', x === b)); root.querySelector('[data-on]').disabled = false; });
       on('[data-prev]', () => { i--; one(); });
       on('[data-on]', async b => { if (!last) { i++; return one(); } if (!answered(qs, said)) { i = qs.findIndex(x => !(x.id in said)); return one(); } b.disabled = true;
         const x = await ask('quiz_in', { p_session: session, p_item: w.id, p_answers: said }); if (over(x)) return; x.allowed ? didIt(w) : piece(x.reason); }); }); };

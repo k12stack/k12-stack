@@ -899,7 +899,7 @@ end $$;
 select _register_provider('screen', 'learning.picture_sign_in', 'learning', 'learning_picture_sign_in_screen(jsonb)', 'learning/Picture sign-in');
 insert into app_menu_screens (stack, screen, needs) values
   ('learning', 'Picture sign-in', array['cap:learning.class.teach', 'cap:learning.campus.view', 'cap:learning.content.manage']::text[]);
-select _register_app_screen('learning', 'Picture sign-in', 'Teaching and Learning', 'Picture sign-in', 'person.crop.square.badge.camera', '_app_menu_may(text,text)', 18);
+select _register_app_screen('learning', 'Picture sign-in', 'Teaching and Learning', 'Picture sign-in', 'person.crop.square.badge.camera', '_app_menu_may(text,text)', 23);
 
 -- ===========================================================================
 -- 9. Who may call what

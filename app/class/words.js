@@ -35,3 +35,18 @@ export const pickTwo = (have, key) => have.includes(key) ? have.filter(k => k !=
 /** A quiz: every question has an answer. */
 export const answered = (questions, answers) => questions.every(q => q.id in answers);
 export const word = w => /^[0-9a-f]{96}$/.test(w || '') ? w : null;
+/** What the server may say to a child, in Spanish. The words stay as the server wrote them in English. */
+export const REASONS = {
+  'Answer each one, then turn it in.': 'Contesta todas y luego entrega.', 'Ask your teacher for help. They can open your picture again.': 'Pide ayuda a tu maestra o maestro para abrir tu dibujo otra vez.',
+  'Ask your teacher for help.': 'Pide ayuda a tu maestra o maestro.', 'Ask your teacher to open the class on this device.': 'Pide a tu maestra o maestro que abra la clase en este dispositivo.',
+  'Make something first, then turn it in.': 'Primero haz algo y luego entrégalo.', 'Picture sign-in is not turned on in this district.': 'La entrada con dibujo no está activada en este distrito.',
+  'That badge isn\'t for here. Ask your teacher.': 'Ese gafete no es de aquí. Pide ayuda.', 'That didn\'t work. Try again.': 'No funcionó. Inténtalo otra vez.', 'That is not a class badge. Ask your teacher.': 'Ese no es un gafete de clase. Pide ayuda.',
+  'That is plenty for this one. Turn it in.': 'Ya hay suficiente. Entrégalo.', 'That picture isn\'t part of today\'s work.': 'Ese dibujo no es del trabajo de hoy.', 'That work isn\'t open right now.': 'Ese trabajo no está abierto ahora.',
+  'This badge isn\'t open right now. Ask your teacher.': 'Este gafete no está abierto ahora. Pide ayuda.', 'Time to sign in again.': 'Es hora de entrar otra vez.', 'Too many badges were tried here. Ask your teacher.': 'Se probaron demasiados gafetes aquí. Pide ayuda.',
+  'Wait a little, then try again.': 'Espera un poco e inténtalo otra vez.', 'You did this one.': 'Ya hiciste este.', 'Class work here is closed right now. Come back during the school day.': 'El trabajo de clase está cerrado ahora. Vuelve durante el día escolar.',
+  'There is no school today. Come back on a school day.': 'Hoy no hay clases. Vuelve en un día de clases.', 'Not those two. Try again.': 'No son esos dos. Inténtalo otra vez.', 'Not those two. Wait a little, then try again.': 'No son esos dos. Espera un poco e inténtalo otra vez.',
+  'This badge was replaced. Ask your teacher for your new one.': 'Este gafete fue cambiado. Pide el nuevo a tu maestra o maestro.', 'This badge is for another class. Ask your teacher.': 'Este gafete es de otra clase. Pide ayuda.', 'That badge didn\'t work. Ask your teacher.': 'Ese gafete no funcionó. Pide ayuda.',
+  'That isn\'t turned on here.': 'Eso no está activado aquí.', 'That is too big. Try again.': 'Es demasiado grande. Inténtalo otra vez.',
+  'The demo takes our made-up files only, so nobody\'s real records end up here. Nothing from your file was kept. In a practice district you can check your own file on your device.': 'La demostración solo acepta nuestros archivos inventados. No se guardó nada tuyo.',
+};
+export const reasonIn = (m, lang) => lang === 'es' ? REASONS[m] || m : m;
