@@ -24,7 +24,7 @@ export async function getFile(path) {
   if (error || !data) throw new Error('It is not available to you, or it is no longer there.');
   return data;
 }
-async function openFile(f) {
+export async function openFile(f) {
   const tab = window.open('', '_blank'); if (tab) tab.opener = null;
   try { const url = URL.createObjectURL(await getFile(f.path)); if (tab) tab.location = url; else location.assign(url); setTimeout(() => URL.revokeObjectURL(url), 60000); } catch (e) { tab?.close(); toast(e.message, 'bad'); }
 }

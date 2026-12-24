@@ -35,7 +35,7 @@ comment on table cart_lines is 'What a person has put in their cart and not sent
 select _org_table('cart_lines');
 create index cart_lines_person on cart_lines (person);
 select _legal_hold_guard_on('vendor_prices'::regclass);
-create policy shoppers_read on vendor_prices for select to authenticated using ((select current_level()) between 1 and 5);
+create policy finance_reads on vendor_prices for select to authenticated using ((select finance_staff()));   -- everyone else reads prices through Shop
 create policy superintendent_reads on vendor_prices for select to authenticated using ((select reads_all()));
 create policy superintendent_reads on vendor_sites for select to authenticated using ((select reads_all()));
 create policy superintendent_reads on vendor_visits for select to authenticated using ((select reads_all()));
