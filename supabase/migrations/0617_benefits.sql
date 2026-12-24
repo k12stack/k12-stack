@@ -467,17 +467,21 @@ begin
   update person_deductions x set ends = w.f - 1 from bw_ w where x.person = w.person and x.code = any (w.codes) and x.starts < w.f and (x.ends is null or x.ends >= w.f);
   insert into person_deductions (person, code, amount, starts, ends, from_benefits) select b.person, b.code, round(b.monthly * 12 / b.n, 2), b.f, b.t, true from bd_ b join deduction_codes d on d.code = b.code where b.n is not null and round(b.monthly * 12 / b.n, 2) > 0;
   -- Checks already paid: what they took, beside what the deductions now say, less what Payroll settled before
+  create temp table br_ on commit drop as select u.id, u.pay_date, _payroll_regular(u.id) as regular from pay_runs u where u.org_id = current_org() and u.status = 'Released' and u.pay_date >= (select min(f) from bw_);
+  create temp table bl_ on commit drop as
+    select l.person, r.pay_date, r.regular, coalesce(jsonb_object_agg(l.code, l.amount) filter (where l.kind = 'deduction'), '{}') as took
+      from (select l.run, l.person, l.kind, l.code, sum(l.amount) as amount from bw_ w join pay_run_lines l on l.person = w.person group by 1, 2, 3, 4) l join br_ r on r.id = l.run join bw_ w on w.person = l.person and r.pay_date >= w.f
+     where not exists (select 1 from paychecks c where c.run = l.run and c.person = l.person and c.status = 'Voided') group by l.run, l.person, r.pay_date, r.regular;
+  analyze bw_; analyze bl_;
   insert into benefit_pay_notes (person, code, what, amount, since, checks)
-    select q.person, q.code, 'Checks already paid', q.off - coalesce(q.settled, 0), q.since, q.n from (
-      select w.person, d.code, (select sum(n.amount) from benefit_pay_notes n where n.person = w.person and n.code = d.code and n.what = 'Checks already paid' and n.done_at is not null) as settled, y.*
-        from bw_ w join deduction_codes d on d.code = any (w.codes) and d.side = 'employee' and d.org_id = current_org()
-        cross join lateral (select round(sum(least(r.due, coalesce(d.annual_limit - coalesce((select sum(o.amount) from payroll_ytd_opening o join payroll_people pp on pp.employee_id = o.employee_id where pp.person = w.person and o.tax_year = r.yr and o.code = d.code), 0), r.due)) - r.taken), 2) as off, min(r.since) as since, sum(r.n)::int as n from (
-          select extract(year from c.pay_date) as yr, sum(c.due) as due, sum(c.taken) as taken, min(c.pay_date) filter (where c.due <> c.taken) as since, count(*) filter (where c.due <> c.taken) as n
-            from (select u.id, u.pay_date, case when _payroll_regular(u.id) then coalesce((select sum(x.amount) from person_deductions x where x.person = w.person and x.code = d.code and u.pay_date between x.starts and coalesce(x.ends, u.pay_date)), 0) else 0 end as due, coalesce(sum(l.amount) filter (where l.code = d.code and l.kind = 'deduction'), 0) as taken
-                    from pay_run_lines l join pay_runs u on u.id = l.run where l.person = w.person and u.status = 'Released' and u.pay_date >= w.f and not exists (select 1 from paychecks c where c.run = u.id and c.person = w.person and c.status = 'Voided') group by u.id, u.pay_date) c
-           group by extract(year from c.pay_date)) r) y where exists (select 1 from benefit_pay_plans b where b.person = w.person and b.basis <> '[]')) q
-     where q.n > 0 and abs(q.off - coalesce(q.settled, 0)) >= 0.01;
-  drop table bd_, bw_;
+    with one as (select l.person, d.code, d.annual_limit, l.pay_date, coalesce(sum(x.amount) filter (where l.regular), 0) as due, coalesce((l.took ->> d.code)::numeric, 0) as taken
+                   from bl_ l join bw_ w on w.person = l.person join deduction_codes d on d.code = any (w.codes) and d.side = 'employee' and d.org_id = current_org() left join person_deductions x on x.person = l.person and x.code = d.code and l.pay_date between x.starts and coalesce(x.ends, l.pay_date)
+                  where exists (select 1 from benefit_pay_plans b where b.person = l.person and b.basis <> '[]') group by l.person, d.code, d.annual_limit, l.pay_date, l.regular, l.took, l.ctid),
+      yr as (select o.person, o.code, o.annual_limit, extract(year from o.pay_date) as y, sum(o.due) as due, sum(o.taken) as taken, min(o.pay_date) filter (where o.due <> o.taken) as since, count(*) filter (where o.due <> o.taken) as n from one o group by 1, 2, 3, 4),
+      al as (select r.person, r.code, sum(least(r.due, coalesce(r.annual_limit - coalesce((select sum(z.amount) from payroll_ytd_opening z join payroll_people pp on pp.employee_id = z.employee_id where pp.person = r.person and z.tax_year = r.y and z.code = r.code), 0), r.due)) - r.taken) as off, min(r.since) as since, sum(r.n)::int as n from yr r group by 1, 2),
+      st as (select n.person, n.code, sum(n.amount) as amt from benefit_pay_notes n join bw_ w on w.person = n.person where n.what = 'Checks already paid' and n.done_at is not null group by 1, 2)
+    select al.person, al.code, 'Checks already paid', round(al.off - coalesce(st.amt, 0), 2), al.since, al.n from al left join st on st.person = al.person and st.code = al.code where al.n > 0 and abs(al.off - coalesce(st.amt, 0)) >= 0.01;
+  drop table bd_, bw_, br_, bl_;
 end $$;
 create function payroll_on_benefits(p_event bigint) returns void language plpgsql security definer set search_path = public as $$
 declare e jsonb; who uuid[];
