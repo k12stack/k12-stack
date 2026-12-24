@@ -44,7 +44,7 @@ const MAY_CALL = [
   'cancel_school_event', 'send_registration', 'report_absence', 'acknowledge_progress_notice', 'send_family_form', 'request_material_review', 'invite_family', 'change_family_access',
   'cancel_family_invitation', 'ask_transfer', 'withdraw_transfer', 'my_work_detail', 'save_draft', 'submit_work', 'unsubmit_work', 'submit_work_later', 'my_work_to_take', 'grading_to_take', 'grade_work_later', 'add_work_comment_later', 'save_class_notices', 'teacher_draft_ready', 'my_quiz',
   'start_quiz', 'save_quiz_answers', 'hand_in_quiz',
-  'whoami', 'check_sign_in', 'switch_hat', 'demo_people', 'start_demo', 'end_demo', 'reset_sandbox',
+  'whoami', 'check_sign_in', 'switch_hat', 'demo_people', 'start_demo', 'end_demo', 'demo_state', 'start_demo_over',
   'my_work', 'my_work_review', 'my_measures', 'my_processes', 'process_step', 'my_answers', 'answer_step',
   'ai_check',
   // The Dashboard (Core 0380): one measure in full, the person's own choice, and a leader's goals and targets
@@ -1003,13 +1003,16 @@ test('Settings has Change user in the demo only, and it clears the last person f
   assert.match(code(read('ios/Packages/K12StackCore/Sources/K12StackCore/FamilyApp.swift')), /persona = signedIn \? nil : whoami\["persona"\]\?\.string/, 'a real parent or student has no demo login');
   assert.match(change, /guard inDemo else \{ return \}/, 'a staff account can never use it');
   assert.match(change, /forgetPersonOnScreen\(\)[\s\S]*await leavePerson\(\)[\s\S]*await startDemo\(person\)/, 'the last person\'s things go before the next one comes');
-  assert.doesNotMatch(change, /backend\.signOut|end_demo/, 'the visitor keeps the same private copy');
+  assert.doesNotMatch(change, /backend\.signOut|end_demo/, 'the visitor stays in the same shared demo');
   assert.match(/func loadDemoPeople\([\s\S]*?\n    \}/.exec(model)?.[0] ?? '', /guard inDemo, demoPeople\.isEmpty else \{ return \}/);
-  // Start over: the visitor's own private copy, only in the demo, and only after they say so
-  assert.match(settings, /if me\.privateCopy \{[\s\S]*?confirmationDialog\([\s\S]*?await model\.startOver\(\)/);
-  const over = /func startOver\([\s\S]*?\n    \}/.exec(model)?.[0] ?? '';
-  assert.match(over, /guard inDemo, me\?\.privateCopy == true \|\| lens\?\.privateCopy == true else \{ return \}/);
-  assert.match(over, /await leavePerson\(\)[\s\S]*resetDemoCopy\(\)/);
+  // One shared demo (0730): a visitor can't start it over, and a phone that was in the old one opens the new one
+  assert.doesNotMatch(settings + model, /reset_sandbox|privateCopy/);
+  assert.match(settings, /if model\.demoOwner != nil \{ DemoOwnerSection\(\) \}/, 'only its owner has the button');
+  assert.match(code(read('ios/K12Stack/Views/SignInView.swift')), /if model\.demoOwner != nil \{ DemoOwnerSection\(\) \}/, 'also where the owner has no staff record');
+  assert.match(settings, /struct DemoOwnerSection[\s\S]*?confirmationDialog\([\s\S]*?await model\.startDemoOver\(\)/, 'and is asked first');
+  assert.match(/func loadDemoOwner\([\s\S]*?\n    \}/.exec(model)?.[0] ?? '', /guard await !backend\.isVisitor\(\)[\s\S]*mayStartOver == true/, 'the server says who');
+  assert.match(/func checkDemo\([\s\S]*?\n    \}/.exec(model)?.[0] ?? '', /open != here[\s\S]*await leavePerson\(\)[\s\S]*await refresh\(\)[\s\S]*demoStartedOver = true/, 'nothing of the old demo is kept');
+  assert.match(code(read('ios/K12Stack/App/K12StackApp.swift')), /phase == \.active \{ Task \{ await model\.checkDemo\(\) \} \}/, 'coming back to the app asks');
   const leave = /func leavePerson\([\s\S]*?\n    \}/.exec(model)?.[0] ?? '';
   for (const step of ['Glances.clear()', 'SpotlightIndex.clear()', 'ArrivalWatcher.shared.stop()', 'ApprovalNotifier.forgetAll()', 'stopSharingBeforeLeaving()',
                       'mileage.deleteEverything()', 'OfflineStore.forgetAll()', 'photoCache.removeAll()', 'SharedPhoto.forget()']) {

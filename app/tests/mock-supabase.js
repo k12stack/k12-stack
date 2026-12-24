@@ -38,15 +38,16 @@ function query(table) {
   };
   return q;
 }
+const demo = () => window.__demo || sessionStorage.getItem('mock.demo') || 'dede-1';
 function whoami() {
   const d = T.demo_personas.find(p => p.key === persona);
   if (!d) return { persona: null };
   const person = d.person ? T.people.find(p => p.id === d.person) : null;
   const org = d.renter_org ? T.rental_orgs.find(o => o.id === d.renter_org) : null;
-  if (person && window.__arch) return { persona, stack: d.stack, role_label: d.role_label, district: 'Demo ISD (synthetic)', architect_until: window.__arch, org: { kind: 'sandbox', name: 'Demo ISD (synthetic)' },
+  if (person && window.__arch) return { persona, stack: d.stack, role_label: d.role_label, district: 'Demo ISD (synthetic)', architect_until: window.__arch, org: { id: demo(), kind: 'sandbox', shared: true, name: 'Demo ISD (synthetic)' },
     person: { id: 'backup', name: person.full_name + ' (System Architect backup)', title: 'System Architect backup', level: 6 }, renter_org: null, chief_of: [], apps: [] };   // 0354
   return { persona, stack: d.stack, role_label: d.role_label, district: 'Demo ISD (synthetic)',
-    org: { kind: 'sandbox', name: 'Demo ISD (synthetic)', expires_at: new Date(Date.now() + 7 * 864e5).toISOString() },
+    org: { id: demo(), kind: 'sandbox', shared: true, name: 'Demo ISD (synthetic)', starts_over_at: '2026-12-25T09:00:00Z' },
     person: person && { id: person.id, name: person.full_name, title: person.title, level: person.level },
     renter_org: org && { id: org.id, name: org.name, status: org.status }, chief_of: [],
     lenses: d.guardian_email ? [{ kind: 'family', name: 'Maria Rivera' }] : d.student_local_id ? [{ kind: 'student', name: 'Ben', grade: '10' }] : person ? [{ kind: 'staff', name: person.full_name }] : [],
@@ -94,8 +95,11 @@ export function createClient() {
       if (say?.never) return new Promise(() => {});   // asked, and never answered
       if (say?.failed) return { data: null, error: say.failed, status: say.status || 500 };   // the server said no: { failed: { code, message }, status }
       if (say !== undefined) return { data: structuredClone(say?.seq ? (say.seq.length > 1 ? say.seq.shift() : say.seq[0]) : say), error: null };
-      if (fn === 'start_demo') { const fresh = !window.__sandbox; window.__sandbox = true; persona = params.p_persona; return { data: { allowed: true, new_sandbox: fresh }, error: null }; }
-      if (fn === 'reset_sandbox') { window.__sandbox = false; persona = null; return { data: { allowed: true }, error: null }; }
+      if (fn === 'start_demo') { persona = params.p_persona; return { data: { allowed: true, shared: true, new_sandbox: false }, error: null }; }
+      // The shared demo (0730): set window.__demo to another id and it has started over; window.__owner is its owner's own account
+      if (fn === 'demo_state') return { data: { allowed: true, demo: true, org: demo(), opened_at: '2026-12-24T09:00:03Z', starts_over_at: '2026-12-25T09:00:00Z', starting_over: false, may_start_over: !!window.__owner,
+        ...(window.__owner ? { last: { why: 'night', outcome: 'Done', says: '9.1 seconds' } } : {}) }, error: null };
+      if (fn === 'start_demo_over') { if (!window.__owner) return { data: { allowed: false, reason: 'Only the demo\'s owner can.' }, error: null }; window.__demo = 'dede-2'; return { data: { allowed: true, starting_over: true }, error: null }; }
       if (fn === 'end_demo') { persona = null; return { data: { allowed: true }, error: null }; }
       if (fn === 'whoami') return { data: window.__signedIn ? pilotWhoami() : whoami(), error: null };
       // Working as System Architect (0354)

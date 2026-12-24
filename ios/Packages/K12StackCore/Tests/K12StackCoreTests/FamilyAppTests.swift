@@ -7,16 +7,16 @@ final class FamilyAppTests: XCTestCase {
     private func json(_ text: String) -> JSONValue { try! JSONValue.parse(Data(text.utf8)) }
 
     func testWhoIsAsking() {
-        let parent = json(#"{"signed_in": false, "persona": "family_parent", "org": {"kind": "sandbox", "name": "Demo ISD"}, "person": null, "lenses": [{"kind": "family", "name": "Maria Rivera"}]}"#)
+        let parent = json(#"{"signed_in": false, "persona": "family_parent", "org": {"id": "dede0000-1", "kind": "sandbox", "shared": true, "name": "Demo ISD"}, "person": null, "lenses": [{"kind": "family", "name": "Maria Rivera"}]}"#)
         let lens = FamilyApp.Lens(whoami: parent)
         XCTAssertEqual(lens?.kind, .family)
         XCTAssertEqual(lens?.persona, "family_parent")
-        XCTAssertEqual(lens?.privateCopy, true)
+        XCTAssertEqual(lens?.sharedDemo, "dede0000-1")
         // A real parent has no demo login, whatever else comes back
         let real = json(#"{"signed_in": true, "persona": "x", "org": {"kind": "district", "name": "Smalltown ISD"}, "lenses": [{"kind": "student", "name": "Ben"}]}"#)
         XCTAssertNil(FamilyApp.Lens(whoami: real)?.persona)
         XCTAssertEqual(FamilyApp.Lens(whoami: real)?.kind, .student)
-        XCTAssertEqual(FamilyApp.Lens(whoami: real)?.privateCopy, false)
+        XCTAssertNil(FamilyApp.Lens(whoami: real)?.sharedDemo)
         // Staff, a stranger and an older server open nothing here
         XCTAssertNil(FamilyApp.Lens(whoami: json(#"{"lenses": [{"kind": "staff", "name": "Rosa"}]}"#)))
         XCTAssertNil(FamilyApp.Lens(whoami: json(#"{"signed_in": true}"#)))

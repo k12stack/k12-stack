@@ -204,12 +204,12 @@ reset role; update organizations set kind = 'demo' where id = :'T'; delete from 
 update students set auth_user_id = null; update guardians set auth_user_id = null; delete from account_hats where label = 'test'; set role authenticated;
 select set_config('k12.org', '', false), set_config('request.jwt.claim.sub', '', false), set_config('request.jwt.claims', json_build_object('sub', fa_uid('visitor'), 'is_anonymous', true, 'role', 'authenticated')::text, false);
 select start_demo('family_parent') as d1 \gset
-select t_ok(t_allowed(:'d1'::jsonb) and (:'d1'::jsonb ->> 'new_sandbox')::boolean and whoami() -> 'lenses' -> 0 ->> 'kind' = 'family' and jsonb_array_length(family_app() -> 'students') = 2 and current_org() <> :'T', 'In the demo a visitor becomes the parent, in a private copy');
+select t_ok(t_allowed(:'d1'::jsonb) and (:'d1'::jsonb ->> 'shared')::boolean and whoami() -> 'lenses' -> 0 ->> 'kind' = 'family' and jsonb_array_length(family_app() -> 'students') = 2 and current_org() <> :'T', 'In the demo a visitor becomes the parent, in today''s demo');
 select (family_app() -> 'students' -> 1 ->> 'id') as my_mia \gset
-select t_ok(:'my_mia' <> :'MIA' and fa_open(:'MIA') = '{}' and cardinality(fa_open(:'my_mia')) >= 13, 'with that copy''s children, not the original''s');
+select t_ok(:'my_mia' <> :'MIA' and fa_open(:'MIA') = '{}' and cardinality(fa_open(:'my_mia')) >= 13, 'with that demo''s children, not the original''s');
 select t_ok(family_screen(:'my_mia', 'Fees and lunch')::text ~ 'Science museum trip' and family_screen(:'my_mia', 'Messages')::text ~ 'Demo Teacher' and family_screen(:'my_mia', 'Books and devices')::text ~ 'Past due' and family_screen(:'my_mia', 'Calendar')::text ~ '"No school"|"Event"|"Grades"', 'a fine, a message, a late book and a calendar');
 select start_demo('student_high') as d2 \gset
-select t_ok(:'d2'::jsonb ->> 'sandbox' = :'d1'::jsonb ->> 'sandbox' and whoami() -> 'lenses' -> 0 ->> 'kind' = 'student' and not t_allowed(family_app()) and student_screen('To do')::text ~ 'Cells: quick check', 'Changing user makes them the student, in the same copy, and the parent''s view is gone');
+select t_ok(:'d2'::jsonb ->> 'sandbox' = :'d1'::jsonb ->> 'sandbox' and whoami() -> 'lenses' -> 0 ->> 'kind' = 'student' and not t_allowed(family_app()) and student_screen('To do')::text ~ 'Cells: quick check', 'Changing user makes them the student, in the same demo, and the parent''s view is gone');
 select t_ok((select count(*) from jsonb_array_elements(demo_people()) p where p ->> 'lens' in ('family', 'student')) = 2, 'Both are on the list to choose from');
 select start_demo('campus_teacher');
 select t_ok(whoami() -> 'person' ->> 'name' = 'Demo Teacher' and not t_allowed(student_app()) and not t_allowed(family_app()) and t_allowed(shared_screen('learning', 'Family messages')), 'and the teacher after that is only the teacher');

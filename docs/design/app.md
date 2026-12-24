@@ -18,8 +18,8 @@ with the same search (`DemoPeople.swift`).
 **Change user is in Settings (owner, 2026-12-22).** The demo reopens as the last person a visitor chose, on the web and on
 the phone, so Settings has Change user, which opens that same list. On the web Settings is beside the theme button on
 the App and on every stack's screens (`app/settings.js`), and it goes to `#/`; on the phone it is in Settings
-(`ChangeUserView`). The visitor keeps the same private copy. Start over, beside it,
-throws that copy away after asking; the web's top bar has it as well where there is room. Change user shows only in the demo: a district's own account is never
+(`ChangeUserView`). Everybody is in the same demo, so there is nothing of
+one's own to throw away, and Start over is gone (0730). Change user shows only in the demo: a district's own account is never
 offered it, and `start_demo` refuses one.
 
 **Stacks, not areas (owner, 2026-12-22).** The phone's home screen lists what a person can open under Stacks, closed until

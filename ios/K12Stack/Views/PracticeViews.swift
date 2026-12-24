@@ -2,7 +2,7 @@ import K12StackCore
 import SwiftUI
 
 // Start your district, in the demo (0500): a visitor names a practice district, says what they want to do first, and
-// sets it up with made-up rows. It is theirs alone and is deleted after 7 days.
+// sets it up with made-up rows. It is theirs alone and is deleted at 3 AM Central.
 
 /// The quiet way in on the demo's list of people.
 struct StartDistrictLink: View {
@@ -85,7 +85,7 @@ struct StartDistrictView: View {
                 } header: {
                     Text("Your practice district")
                 } footer: {
-                    Text("Practice district, made-up data only, deleted after 7 days")
+                    Text("Practice district, made-up data only, deleted at 3 AM Central")
                 }
                 SetupNote(problem: problem)
             }
@@ -141,7 +141,7 @@ private struct PracticeWords: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text("Practice district, made-up data only, deleted after 7 days").font(.subheadline.weight(.semibold))
+            Text("Practice district, made-up data only, deleted at 3 AM Central").font(.subheadline.weight(.semibold))
             if let until {
                 Text("It is deleted on \(SetupWords.day(until)).").font(.footnote).foregroundStyle(.secondary)
             }

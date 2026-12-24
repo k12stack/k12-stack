@@ -44,6 +44,13 @@ async function open(name) {
 }
 const drawn = page => page.waitForFunction(() => document.querySelector('main h1') && !document.querySelector('main .skel') && !/Loading/.test(document.querySelector('main').textContent));
 const words = page => page.evaluate(() => document.querySelector('main').innerText);
+// What follows a table (its Download, Show all, a folded list, a form's buttons) can be seen whole and pressed at its very top
+const covered = page => page.evaluate(() => { document.querySelectorAll('main details').forEach(d => { if (d.querySelector('.tablewrap')) d.open = true; });
+  return [...document.querySelectorAll('main :is(button, summary, a[href], input, select)')].filter(b => {
+    if (!document.querySelector('main .tablewrap') || !b.checkVisibility({ visibilityProperty: true })) return false;
+    b.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = b.getClientRects()[0], over = r && document.elementFromPoint(r.left + r.width / 2, r.top + 2)?.closest('.tablewrap');
+    return over && !over.contains(b);
+  }).map(b => (b.textContent.trim() || b.getAttribute('aria-label') || b.tagName).slice(0, 30)); });
 const WRONG = /You don't have access|took too long to answer|can't be reached|Something went wrong|isn't ready yet|undefined|\[object Object\]|\bNaN\b/;
 const fits = page => page.evaluate(() => { const over = document.documentElement.scrollWidth - innerWidth; if (over <= 1) return ''; const el = [...document.querySelectorAll('main *')].filter(e => e.getBoundingClientRect().right > innerWidth + 1 && !e.closest('.tablewrap')).at(0) || [...document.querySelectorAll('main .tablewrap *')].find(e => getComputedStyle(e).position === 'absolute'); return `${over}px too wide${el ? ` at ${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]}` : ''}`; });
 async function run(name, fn) {
@@ -59,7 +66,7 @@ const as = async (page, key, stack) => { await page.goto(`${base}/#/${stack}`); 
 const walk = ([who, key, stack]) => run(`${who} (${key})`, async page => {
   await as(page, key, stack);
   const menu = await page.locator('#nav a').evaluateAll(as => as.map(a => ({ name: a.textContent.trim(), href: a.getAttribute('href') })));
-  const stuck = [], tabs = [], said = [], wide = [], slow = [];
+  const stuck = [], tabs = [], said = [], wide = [], slow = [], under = [];
   for (const v of [...menu.slice(1), menu[0]]) {   // the first is open already
     const was = await words(page);
     await page.click(`#nav a[href="${v.href}"]`);
@@ -70,6 +77,7 @@ const walk = ([who, key, stack]) => run(`${who} (${key})`, async page => {
     if (now === was) stuck.push(v.name);
     if (![part[0], h1].includes(title.split(` · ${part[1]} · `)[0]) || !title.endsWith(' · K12 Stack')) tabs.push(`${v.name}: "${title}"`);
     if (WRONG.test(now)) said.push(`${v.name}: ${now.match(WRONG)[0]}`);
+    const c = await covered(page); if (c.length) under.push(`${v.name}: ${c.join(', ')}`);
   }
   await page.emulateMedia({ colorScheme: 'dark' }); await page.setViewportSize({ width: 390, height: 844 });
   for (const v of menu) { await page.evaluate(h => { location.hash = h; }, v.href); await page.waitForTimeout(20); await drawn(page); const w = await fits(page); if (w) wide.push(`${v.name}: ${w}`); }
@@ -77,6 +85,7 @@ const walk = ([who, key, stack]) => run(`${who} (${key})`, async page => {
   ok(!slow.length, `${who}: the menu marks what was pressed at once`, slow.join(', '));
   ok(!tabs.length, `${who}: the tab is named for the screen`, tabs.slice(0, 8).join('; '));
   ok(!said.length, `${who}: no screen says the role is wrong, that something broke, or a word no person wrote`, said.slice(0, 8).join('; '));
+  ok(!under.length, `${who}: no button is covered by the table above it`, under.slice(0, 10).join('; '));
   ok(!wide.length, `${who}: every screen fits a phone 390 wide, in dark`, wide.slice(0, 40).join('; '));
 });
 // Three at a time
@@ -123,6 +132,24 @@ await run('Scan a document', async page => {
   await page.clock.fastForward(50000); await page.waitForSelector('#dlg [data-again-read]');
   ok(/did not answer in time/.test(await page.locator('#dlg').innerText()), 'Scan a document: with no answer at all, it stops waiting and says so');
 });
+await run('Scan a document in a visitor\'s copy', async page => {   // its orders have numbers of their own; the papers name the demo district's
+  await page.route('**/app/tests/snapshot.json', async route => { const t = JSON.parse(await readFile(join(root, 'app/tests/snapshot.json'), 'utf8')); t.purchase_orders.forEach(o => { o.id = o.id.replace('PO-23', 'PO-30'); }); await route.fulfill({ json: t }); });
+  await as(page, 'bo_ap_manager', 'business_office');
+  for (const [f, amount] of [['sample-invoice.pdf', '3004'], ['sample-packing-slip.xlsx', '3005']]) {
+    await page.click('#scandoc'); await page.click(`#dlg [data-sample="${f}"]`); await page.waitForSelector('#dlg .doccard', { timeout: 60000 });
+    const said = await page.evaluate(() => window.__calls.filter(c => c.fn === 'recognize_document').at(-1).params.p_text);
+    ok(said.includes('PO-' + amount) && !said.includes('PO-23'), `Scan a document: ${f} names the order as this copy numbers it`, said.match(/PO-\d+/g)?.join(', ')); await page.evaluate(() => document.querySelector('#dlg').close());
+  }
+});
+await run('Slow to leave a front page', async page => {
+  for (const [from, grid] of [['#/', '.rolegrid'], ['#/all', '.stackgrid']]) {
+    await page.goto(`${base}/${from}`); await page.waitForSelector(grid);
+    await page.evaluate(() => { window.__answers = { whoami: { never: true } }; location.hash = '#/work_orders'; });
+    const soon = await page.waitForSelector('main .skel', { timeout: 2000 }).then(() => true, () => false);
+    ok(soon && await page.locator(grid).count() === 0, `Slow to leave a front page: ${from} gives way to a page that says it is coming`);
+    await page.reload();
+  }
+});
 await run('Start your district', async page => {
   await page.goto(`${base}/#/setup/new`); await page.waitForFunction(() => /district/i.test(document.querySelector('#app')?.innerText || ''));
   await page.evaluate(() => { location.hash = '#/'; }); await page.waitForSelector('.role'); ok(true, 'Start your district: #/ goes back to the people');
@@ -155,6 +182,7 @@ await run('Parent of two', async page => {
   for (const i of [1, 0, 1, 0]) { await page.locator('.kidpick a').nth(i).click(); await at(i); await page.waitForFunction(() => (document.querySelector('#cpage')?.innerText || '').length > 20); names.push(await page.locator('.cptabs').getAttribute('aria-label')); }
   ok(names[0] !== names[1] && names[0] === names[2] && names[1] === names[3], 'Parent of two: the child marked is the child shown', names.join(', '));
   const [on, off] = await page.locator('.kidpick a').evaluateAll(as => as.map(a => getComputedStyle(a).backgroundColor)); ok(on !== off, 'Parent of two: and it is the one that looks chosen', `${on} ${off}`);
+  const c = await covered(page); ok(!c.length, 'Parent of two: no button is covered by the table above it', c.join(', '));
 });
 await run('Student in grade 10', async page => {
   await page.goto(`${base}/#/`); await page.click('[data-role="student_high"]'); await page.waitForSelector('.cptabs a'); const seen = new Set();

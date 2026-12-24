@@ -42,11 +42,10 @@ export const stackOn = id => !district.apps || district.apps.includes(id);
 
 // ---------- which screen is being drawn ----------
 // Every change of screen gets the next number. What a screen asked for while it was being drawn is dropped if somebody has
-// moved on by the time it is answered, so a slow answer never draws an old screen over the new one. Anything asked for
-// after a screen is up (a button, a form) is always answered.
+// moved on, so a slow answer never draws an old screen over the new one. Anything asked for later is always answered.
 const load = { n: 0, drawing: 0, missed: null, denied: false };
 export const begin = () => { load.missed = null; load.denied = false; return (load.drawing = ++load.n); };
-export const latest = n => n === load.n;
+export const latest = n => n === load.n, waiting = n => n === load.drawing;
 export const drawn = n => { if (latest(n)) load.drawing = 0; };
 /** Something asked for once and kept for later screens: answered even if the screen that asked is gone. */
 export const always = ask => { const was = load.drawing; load.drawing = 0; try { return ask(); } finally { load.drawing = was; } };
@@ -186,8 +185,8 @@ export const formData = f => Object.fromEntries(new FormData(f).entries());
 export function bind(selector, ev, fn, root = document) {
   root.querySelectorAll(selector).forEach(el => el.addEventListener(ev, e => { if (ev !== 'change' && ev !== 'input') e.preventDefault(); if (ev !== 'click') fn(e, el); else if (!pressed.has(el)) working(el, fn(e, el)); }));
 }
-/** What was pressed says so while its answer is on the way (a form that needs its lists first), and a second press waits for
-    the first. It ends with the answer, with the reason there is none (every request has a limit), or when a window opens. */
+/** What was pressed says so while its answer is on the way, and a second press waits for the first. It ends with the answer,
+    with the reason there is none (every request has a limit), or when a window opens. */
 export function working(el, going) {
   if (typeof going?.then !== 'function') return going;
   pressed.add(el); el.setAttribute?.('aria-busy', 'true');

@@ -1,4 +1,4 @@
--- 0563: the to-do list at a realistic size, Start over, and the demo staying awake.
+-- 0563: the to-do list at a realistic size, leaving the demo, and the demo staying awake.
 -- The limits count pages read, which is the same on any computer. Before 0353 the largest list read over 17,000.
 \i supabase/seed/demo.sql
 \i supabase/seed/demo_it.sql
@@ -71,11 +71,11 @@ declare j json; begin
 end $$;
 
 -- ===== The to-do list, with the demo district and seven copies of it in the database =====
-select ops.keep_demo_ready() from generate_series(1, 5) \g /dev/null
+select ops.copy_demo(:'TPL') from generate_series(1, 6) \g /dev/null
+select ops.reset_demo() \g /dev/null
 select pg_temp.visit(1, 'bo_finance_chief') ->> 'sandbox' as box1 \gset
-select pg_temp.visit(2, 'bo_finance_chief') ->> 'sandbox' as box2 \gset
+select pg_temp.visit(2, 'bo_finance_chief') \g /dev/null
 select set_config('request.jwt.claims', '', false) \g /dev/null
-select ops.copy_demo(:'TPL', null) from generate_series(1, 2) \g /dev/null
 analyze;
 select t_ok((select count(*) from organizations) = 8, 'Eight districts are in the database');
 create temp table lists (persona text, pages bigint, ms numeric, reply jsonb);
@@ -102,69 +102,24 @@ end $$;
 select t_ok((select bool_and(_access_state(id) is not distinct from _access_state_now(id)) from people), 'The remembered answer is the rule''s own, for everyone');
 select t_ok(pg_temp.ended(:'someone') like 't|%', 'A person switched off and on again inside one request is seen each time');
 
--- ===== Start over =====
+-- ===== Leaving the demo =====
 select pg_temp.visit(1, 'wo_director') ->> 'sandbox' as box \gset
-select t_ok(:'box' = :'box1', 'A visitor keeps one copy while they switch roles');
-update people set auth_user_id = '00000000-0000-0000-0000-0000000000e1' where id = (select id from people where org_id = :'box1' and active order by id limit 1);
-update students set auth_user_id = '00000000-0000-0000-0000-0000000000e1' where id = (select id from students where org_id = :'box1' order by id limit 1);
-insert into user_org (auth_user_id, org_id) values ('00000000-0000-0000-0000-0000000000e1', :'box1') on conflict (auth_user_id) do update set org_id = excluded.org_id;
+select t_ok(:'box' = :'box1', 'A visitor stays in the same demo while they switch roles');
 set role authenticated;
-select clock_timestamp() as t0 \gset
-select t_ok(t_allowed(reset_sandbox()), 'A visitor starts over');
-select t_ok(clock_timestamp() - :'t0'::timestamptz < interval '1 second', 'without waiting for their copy to be deleted');
+select t_ok(t_allowed(reset_sandbox()), 'A visitor goes back to the list of people');
 select t_ok(current_org() is null and current_person_id() is null and not exists (select 1 from people) and not exists (select 1 from organizations), 'They can read nothing of it any more');
-select t_ok(not t_allowed(choose_organization(:'box1')), 'or choose it again');
+select t_ok(not t_allowed(choose_organization(:'box1')), 'or choose it for themselves');
 reset role;
-create function pg_temp.ties(p_org uuid, p_uid uuid) returns text language plpgsql as $$
-declare t record; n bigint; out text; begin
-  for t in select c.oid::regclass as tbl, a.attname as col from pg_class c join pg_attribute a on a.attrelid = c.oid
-            where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and a.atttypid = 'uuid'::regtype and not a.attisdropped
-              and exists (select 1 from pg_attribute o where o.attrelid = c.oid and o.attname = 'org_id' and not o.attisdropped) loop
-    execute format('select count(*) from %s where org_id = $1 and %I = $2', t.tbl, t.col) into n using p_org, p_uid;
-    if n > 0 then out := concat_ws(', ', out, t.tbl || '.' || t.col); end if;
-  end loop;
-  return coalesce(out, 'none');
-end $$;
-select t_ok(pg_temp.ties(:'box1', '00000000-0000-0000-0000-0000000000e1') = 'none', 'No table ties them to it (' || pg_temp.ties(:'box1', '00000000-0000-0000-0000-0000000000e1') || ')');
-select t_ok(pg_temp.visit(1, 'wo_director') ->> 'sandbox' <> :'box1', 'Their next role opens a new copy');
 select set_config('request.jwt.claims', '', false) \g /dev/null
-select t_ok(ops.clear_demo_copy() = 'nothing to clear', 'The old copy is not deleted while they open their first screens');
-update organizations set expires_at = now() - interval '3 minutes' where id = :'box1';
-select prosrc as in_use from pg_proc where oid = 'ops.demo_in_use()'::regprocedure \gset
-select t_ok(not ops.demo_in_use(), 'Nobody is asking for anything');
-create or replace function ops.demo_in_use() returns boolean language sql volatile security definer set search_path = pg_catalog, pg_temp as 'select true';
-select t_ok(ops.clear_demo_copy() = 'nothing to clear', 'While the demo is in use it waits longer');
-update organizations set claimed_at = now() - interval '3 minutes' where claimed_at is not null;
-update organizations set expires_at = now() where spare and id not in (select id from organizations where spare order by created_at desc limit 2);
-select t_ok((select count(*) from organizations where spare and expires_at > now()) = 2 and ops.keep_demo_ready() = 'one was just taken', 'With two copies ready, another waits ten minutes after the last visitor');
-update organizations set claimed_at = now() - interval '11 minutes' where claimed_at is not null;
-select t_ok(ops.keep_demo_ready() = 'the demo is in use', 'and until nobody is using the demo');
-update organizations set expires_at = now() where id = (select id from organizations where spare and expires_at > now() limit 1);
-select t_ok(ops.keep_demo_ready() = 'made one', 'With only one ready it doesn''t wait');
-select format('create or replace function ops.demo_in_use() returns boolean language sql volatile security definer set search_path = pg_catalog, pg_temp as %L', :'in_use') \gexec
-select t_ok(ops.clear_demo_copy() = 'cleared one', 'A few minutes later it is deleted');
-select t_ok(not exists (select 1 from organizations where id = :'box1') and not exists (select 1 from people where org_id = :'box1')
-            and not exists (select 1 from audit_log where org_id = :'box1'), 'Everything in it is gone');
-select t_ok(ops.clear_demo_copy() = 'nothing to clear' and exists (select 1 from organizations where id = :'box2') and exists (select 1 from organizations where id = :'TPL'), 'and nothing else is');
-do $$ begin
-  perform ops.retire_demo_copy('a0000000-0000-0000-0000-000000000001', null);
-  raise exception 'FAIL - the demo district was thrown away';
-exception when raise_exception then
-  if sqlerrm like 'FAIL%' then raise; end if;
-  raise notice 'ok - Only a demo copy can be thrown away';
-end $$;
 
 -- ===== The demo stays awake =====
 select count(*) as audit_before from audit_log \gset
 select ops.keep_demo_warm() as woke \gset
 select t_ok(:'woke' ~ '^read [1-9][0-9]* to-dos$', 'The job reads one list (' || :'woke' || ')');
 select t_ok((select count(*) from audit_log) = :audit_before and coalesce(current_setting('k12.org', true), '') = '' and current_person_id() is null, 'It writes nothing and stays signed in as nobody');
-select ops.demo_loading(true);
-select t_ok(ops.keep_demo_warm() = 'the demo data is loading', 'It waits while the demo data is loading');
-select ops.demo_loading(false);
 set role authenticated;
 do $$ declare f text; begin
-  foreach f in array array['select ops.keep_demo_warm()', 'select ops.clear_demo_copy()', 'select ops.retire_demo_copy(null, null)', 'select _access_state_now(null)', 'select _fact_put(''person'', null)'] loop
+  foreach f in array array['select ops.keep_demo_warm()', 'select ops.clear_demo_copy()', 'select _access_state_now(null)', 'select _fact_put(''person'', null)'] loop
     begin execute f; raise exception 'FAIL - a visitor ran %', f;
     exception when insufficient_privilege then raise notice 'ok - A visitor can''t run %', f; end;
   end loop;
