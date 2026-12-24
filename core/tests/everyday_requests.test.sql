@@ -86,3 +86,14 @@ select t_ok(my_request_tracker() -> 'unavailable' = '[{"label": "Rooms", "source
 select set_config('request.jwt.claim.sub', '', false);
 select t_ok(not t_allowed(my_request_tracker()), 'Nobody signed in reads nothing');
 reset role;
+
+-- ===== Asking for a day off at a campus also asks about a sub, and a yes makes the sub job =====
+insert into records (kind, key, name, data) values ('location', 'T40', 'Test Elementary', '{}') on conflict do nothing;
+update positions set campus = (select id from records where kind = 'location' and key = 'T40') where id = '0b000000-0000-0000-0000-000000000002';
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'CARL', false);
+select t_ok(exists (select 1 from jsonb_array_elements(my_processes() -> 'items') p, jsonb_array_elements(p -> 'facts') f where p ->> 'key' = 'people.absence' and f ->> 'key' = 'needs_sub'), 'Someone at a campus is asked whether they need a sub');
+select t_ok(process_step('people.absence', 'preview', jsonb_build_object('facts', jsonb_build_object('starts', current_date + 40, 'leave_type', (select id from leave_types where balance order by sort limit 1)))) #> '{answer,missing}' = '["needs_sub"]', 'and can''t send it without an answer');
+select set_config('request.jwt.claim.sub', :'MIKE', false);
+select t_ok(not exists (select 1 from jsonb_array_elements(my_processes() -> 'items') p, jsonb_array_elements(p -> 'facts') f where p ->> 'key' = 'people.absence' and f ->> 'key' = 'needs_sub'), 'Someone who isn''t at a campus is not asked');
+reset role;

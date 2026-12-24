@@ -270,7 +270,7 @@ private struct RequestDates: View {
     }
 }
 
-/// The word that goes with the color: "Your turn", "Stopped", "Done" or "Closed".
+/// The word that goes with the color: "Your turn", "Not approved", "Done" or "Closed".
 private struct RequestStateBadge: View {
     let state: RequestTracker.State
 
@@ -379,7 +379,7 @@ struct RequestStepper: View {
         case .finished:
             return Text("Every step is done.")
         case let .stopped(number, name):
-            return Text("Stopped at step \(number) of \(count), \(name).")
+            return Text("Not approved at step \(number) of \(count), \(name).")
         case let .closed(number, name):
             return Text("Closed at step \(number) of \(count), \(name).")
         case let .step(number, name):

@@ -66,7 +66,7 @@ async function requestPage(id) {
   const s4 = r.search || {};
   main().innerHTML = head(r.tracking_no, `${pill(r.status, TONE[r.status] || '')} ${r.sample ? SAMPLE : ''} Received ${esc(when(r.received_at))} by ${esc(r.channel.toLowerCase())}, ${esc(age(r.age))}. <a href="${here('requests')}">All requests</a>`) +
     card('The request, as it arrived', `<blockquote>${esc(r.request_text).replace(/\n/g, '<br>')}</blockquote>
-      <p class="small muted">This is the original. No one can edit it. Fingerprint: <code>${esc(r.fingerprint)}</code></p>
+      <p class="small muted">This is the original. No one can edit it. Fingerprint (SHA-256): <code>${esc(r.fingerprint)}</code></p>
       <p class="small">${r.original ? `File of the original: <b>${esc(r.original.title)}</b> <span class="muted">${esc((r.original.sha256 || '').slice(0, 12))}</span>. It is attached once and not replaced.` : 'No file of the original is attached (the letter, the email or the counter form).'}
         ${r.old_reference ? `<br>Number in the old log: <b>${esc(r.old_reference)}</b>` : ''}${r.late_entry_reason ? `<br>Entered late: ${esc(r.late_entry_reason)}` : ''}</p>`,
       !r.original && r.can_intake ? '<label class="small">Attach the original <input type="file" id="orig"></label>' : '') +

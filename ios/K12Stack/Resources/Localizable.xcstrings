@@ -7602,12 +7602,12 @@
         }
       }
     },
-    "No teachers to show. You see the campuses you work at or lead. If you should see one, ask the academic chief or your district admin to add you to it.": {
+    "No teachers to show. You see the campuses you work at or lead. If you should see one, ask the Curriculum and Instruction office or your district admin to add you.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No hay maestros para mostrar. Ves las escuelas donde trabajas o que diriges. Si deberías ver una, pide al jefe académico o a quien administra K12 Stack en tu distrito que te agregue."
+            "value": "No hay maestros para mostrar. Ves las escuelas donde trabajas o que diriges. Si deberías ver una, pide a la oficina de Currículo e Instrucción o al administrador del distrito que te agregue."
           }
         }
       }
@@ -13242,6 +13242,16 @@
         }
       }
     },
+    "Not approved": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No aprobada"
+          }
+        }
+      }
+    },
     "Stopped": {
       "localizations": {
         "es": {
@@ -13262,12 +13272,12 @@
         }
       }
     },
-    "Stopped at step %lld of %lld, %@.": {
+    "Not approved at step %lld of %lld, %@.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se detuvo en el paso %1$lld de %2$lld, %3$@."
+            "value": "No se aprobó en el paso %1$lld de %2$lld, %3$@."
           }
         }
       }

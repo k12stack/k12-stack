@@ -1,5 +1,6 @@
 // Business and Finance: Overview, Budget and Chart of accounts, and the helpers the stack's other page files share
 // (money-purchasing.js, money-payables.js, money-ledger.js). The server decides who may do what.
+import '../decide.js';
 import { $, main, esc, money, big, num, day, when, pct, sel, act, rpc, bind, pill, status, bar, table, kpis, head, card, records, peopleNames, formDialog, decide, explainBtn, toRows, share } from '../ui.js';
 import { SOURCES } from '../sources.js';
 import { fiscalYear, fiscalStart, fiscalEnd, districtIso } from '../today.js';

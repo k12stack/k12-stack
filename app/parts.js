@@ -12,8 +12,8 @@ export function partFailed(box, e, again, title = '') {
   b?.addEventListener('click', () => { b.disabled = true; b.textContent = 'Trying again…'; again(); });
 }
 export const partLine = e => `<div class="notice problem" role="alert"><p>${esc(loadWords(e))}</p><button type="button" class="ghost sm" data-redo>Try again</button></div>`;
-/** Asks for part of a screen without stopping the rest: { v } when it came, { e } when it didn't. A refusal is an answer: v is `none`. */
-export const part = async (ask, none = null) => { try { return { v: (await ask) ?? none }; } catch (e) { return e?.kind === 'denied' ? { v: none, denied: true } : { v: none, e }; } };
+/** Asks for part of a screen without stopping the rest: { v } when it came, { e } when it didn't. A refusal is an answer: v is `none`, and `denied` holds its words. */
+export const part = async (ask, none = null) => { try { return { v: (await ask) ?? none }; } catch (e) { return e?.kind === 'denied' ? { v: none, denied: e } : { v: none, e }; } };
 /** The same for what a screen can't do without: a refusal gives `none`, a failure stops the screen, which then says so and offers another try. */
 export const unlessRefused = async (ask, none = null) => { try { return (await ask) ?? none; } catch (e) { if (e?.kind === 'denied') return none; throw e; } };
 /** A link to another site. In the demo the other systems are made up (.example leads nowhere), so theirs reads as a sample and isn't a link. */

@@ -2,6 +2,7 @@
 // Upload a PDF, name who signs and in what order, place the fields, send. Signers open a link (no account) and type or
 // draw; when the last one signs, the sealed copy with its certificate is filed once in documents. The server decides
 // everything; this screen only shows it. A stack can open a draft for one of its records with newSignatureDraft().
+import '../decide.js';
 import { sb, main, esc, rpc, sel, act, head, card, kpis, table, pill, status, bind, toast, openDialog, closeDialog, formDialog, decide, when, day, problem, trouble } from '../ui.js';
 import { KINDS, SIZE, COLORS, openPdf, pageSizes, renderPages, place, fieldLabel, sha256 } from '../sigkit.js';
 

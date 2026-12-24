@@ -187,7 +187,7 @@ td a { text-decoration: none; } td a:hover { text-decoration: underline; }
 form.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; margin: 6px 0; }
 form.row.tight { margin: 0; flex-wrap: nowrap; }
 label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink-muted); }
-label.inline { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; } label.inline select { max-width: 100%; }
+label.inline { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; max-width: 100%; } label.inline select { min-width: 0; max-width: 100%; }
 label small { font-size: 12px; }
 input, select, textarea { font: inherit; font-size: 14px; padding: 8px 10px; border: 1px solid var(--field-line); border-radius: 6px; min-width: 120px; color: var(--ink); background: var(--field); }
 input:hover, select:hover, textarea:hover { border-color: var(--ink-muted); }
@@ -238,7 +238,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 .tree { padding-left: 0; } .tree li { margin: 6px 0; } .tree ul { border-left: 2px solid var(--line); margin-left: 8px; }
 .node { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
 .node .kind { font-size: 12px; font-weight: 600; text-transform: none; color: var(--ink-muted); }
-.node.chief { border-color: color-mix(in srgb, var(--brand) 35%, var(--line)); background: var(--brand-subtle); } .node.chief .kind, .node.chief .muted { color: var(--ink-secondary); } .node select { min-width: 160px; padding: 3px 6px; }
+.node.chief { border-color: color-mix(in srgb, var(--brand) 35%, var(--line)); background: var(--brand-subtle); } .node.chief .kind, .node.chief .muted { color: var(--ink-secondary); } .node select { min-width: min(160px, 100%); padding: 3px 6px; }
 .agenda { list-style: none; margin: 0; padding: 0; } .agenda li { padding: 8px 0; border-bottom: 1px solid var(--line); }
 .agenda li:last-child { border: 0; } .agenda .t { display: inline-block; min-width: 80px; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
 .agenda li.blk { color: var(--danger); }

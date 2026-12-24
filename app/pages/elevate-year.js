@@ -3,7 +3,7 @@
 // the records are kept. The pieces of one appraisal are exported to elevate.js; the rest are screens of their own.
 // Every date and number shown comes from the server, which reads it from the legal baseline. Nothing here scores anyone.
 import { zone } from '../today.js';
-import { main, esc, day, num, rpc, act, head, card, table, pill, bind, formDialog as uiFormDialog, sb, toast, noAccess, belongsTo, problem, trouble, plainError } from '../ui.js';
+import { main, esc, day, num, rpc, act, head, card, table, pill, bind, formDialog as uiFormDialog, sb, toast, noAccess, belongsTo, problem, trouble, plainError, loadWords } from '../ui.js';
 import { part, partFailed, outLink } from '../parts.js';
 import { callFunction } from '../cloud.js';
 
@@ -358,8 +358,8 @@ const pages = {
   },
 
   async 'Incentive allotment'() {
-    const { v: o, e: gone } = await part(rpc('elevate_tia'));
-    if (!o) { main().innerHTML = head('Incentive allotment', gone ? '' : belongsTo('Educator Effectiveness')) + (gone ? problem(gone) : '') + '<p class="small muted">A designation is not an appraisal. Districts with a local designation system approved by TEA keep their records here (Educ. Code 21.3521).</p>'; return; }
+    const { v: o, e: gone, denied: no } = await part(rpc('elevate_tia'));
+    if (!o) { main().innerHTML = head('Incentive allotment', gone ? '' : esc(no ? loadWords(no, 'Educator Effectiveness') : belongsTo('Educator Effectiveness'))) + (gone ? problem(gone) : '') + '<p class="small muted">A designation is not an appraisal. Districts with a local designation system approved by TEA keep their records here (Educ. Code 21.3521).</p>'; return; }
     main().innerHTML = head('Incentive allotment', esc(o.says), '<button class="primary" id="new">Start a record</button>') +
       card('The standards', table(o.standards, [{ h: 'Designation', v: s => s.designation }, { h: 'Domains II and III, at least', v: s => s.domain_mean_min }, { h: 'Students meeting growth, at least', v: s => `${s.growth_share_min}%` }], { search: false }) +
         o.rules.map(r => `<p class="small"><b>${esc(r.title)}.</b> ${esc(r.says)} ${cite(r)}</p>`).join('')) +

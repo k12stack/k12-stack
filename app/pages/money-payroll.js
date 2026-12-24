@@ -4,6 +4,7 @@
 // Texas), the same for every district; each rate's publisher, document, dates and last check are in payroll_rate_sources
 // and shown here. Withholding orders still wait for P-06 and show "Pause and confirm". Releasing real money is off
 // outside a demo (decision 0003, G1).
+import '../decide.js';
 import { zone } from '../today.js';
 import { main, esc, day, sel, rpc, act, head, card, kpis, table, status, pill, bind, decide, formDialog, openDialog, toast, peopleNames, money, stackOn, whyNot, belongsTo, noAccess } from '../ui.js';
 

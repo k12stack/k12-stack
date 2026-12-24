@@ -12,7 +12,7 @@ public struct RequestTracker: Sendable, Equatable {
         case open
         /// The person who sent it has something to do.
         case you
-        /// It was stopped before the last step.
+        /// It was turned down.
         case stopped
         case done
         /// It was closed without going through every step.
@@ -28,7 +28,7 @@ public struct RequestTracker: Sendable, Equatable {
             switch self {
             case .open: return "Waiting"
             case .you: return "Your turn"
-            case .stopped: return "Stopped"
+            case .stopped: return "Not approved"
             case .done: return "Done"
             case .closed: return "Closed"
             }

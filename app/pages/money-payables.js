@@ -1,4 +1,5 @@
 // Business and Finance: accounts payable and payment runs. Split from money.js so no screen file grows past the size budget (app/tests/budget.test.mjs).
+import '../decide.js';
 import { zone, todayIso } from '../today.js';
 import { $, main, esc, money, num, day, when, sel, act, bind, status, pill, table, head, card, tabs, records, peopleNames, formDialog, decide, rpc, openDialog, closeDialog, explainBtn, kpis, byException, fileDocument, toast, problem } from '../ui.js';
 import { addPapers } from '../papers.js';

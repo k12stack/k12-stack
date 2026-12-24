@@ -1,4 +1,5 @@
 // Business and Finance: purchasing screens. Split from money.js so no screen file grows past the size budget (app/tests/budget.test.mjs).
+import '../decide.js';
 import { sigButton } from '../sigsend.js';
 import { $, main, esc, money, big, num, day, when, sel, act, bind, toast, pill, status, bar, table, kpis, head, card, tabs, records, peopleNames, formDialog, closeDialog, sb, decide, openDialog, rpc, toRows, fileDocument } from '../ui.js';
 import { addPapers } from '../papers.js';

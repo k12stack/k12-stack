@@ -1,5 +1,6 @@
 // Communications Stack (Wave 1, CM-02 to CM-06). Messages to an audience, approvals, delivery reports, family
 // languages and emergency alerts. Audiences come from the stacks that own the people; the server decides who may send.
+import '../decide.js';
 import { districtIso } from '../today.js';
 import { main, esc, day, sel, rpc, act, head, card, kpis, table, status, pill, bind, decide, formDialog, peopleNames, toast, loadWords } from '../ui.js';
 import { unlessRefused } from '../parts.js';

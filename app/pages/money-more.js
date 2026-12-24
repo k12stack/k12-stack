@@ -1,4 +1,5 @@
 // Business and Finance: receivables, activity funds and investments (Phase 6). Split from money.js so no screen file grows past the size budget (app/tests/budget.test.mjs).
+import '../decide.js';
 import { $, main, esc, money, num, day, when, sel, act, rpc, bind, toast, pill, status, table, kpis, head, card, records, peopleNames, formDialog, decide, openDialog, toRows, fileDocument } from '../ui.js';
 import { addPapers } from '../papers.js';
 import { SOURCES } from '../sources.js';

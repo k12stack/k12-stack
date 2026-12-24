@@ -81,7 +81,7 @@ test('a part that did not load says so with its own Try again; a refused one is 
   assert.match(box.innerHTML, /My time[\s\S]*having trouble loading[\s\S]*data-redo/); assert.equal(box.hidden, false); redo.on.click(); assert.equal(again, 1);
   parts.partFailed(box, steady.trouble({ code: '42501', message: 'x' }, 403), () => {}); assert.equal(box.innerHTML, '');
   answers = { gone: DOWN, no: NO, yes: OK([1]) };
-  assert.equal((await parts.part(ui.rpc('gone'))).e.kind, 'busy'); assert.deepEqual(await parts.part(ui.rpc('no'), []), { v: [], denied: true }); assert.deepEqual((await parts.part(ui.rpc('yes'))).v, [1]);
+  assert.equal((await parts.part(ui.rpc('gone'))).e.kind, 'busy'); { const no = await parts.part(ui.rpc("no"), []); assert.deepEqual(no.v, []); assert.equal(no.denied.kind, "denied"); assert.equal(no.e, undefined); } assert.deepEqual((await parts.part(ui.rpc('yes'))).v, [1]);
   await assert.rejects(parts.unlessRefused(ui.rpc('gone'), [])); assert.deepEqual(await parts.unlessRefused(ui.rpc('no'), []), []);
 });
 test('a link to a made-up system reads as a sample and goes nowhere; a real one opens', () => {

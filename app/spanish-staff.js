@@ -509,7 +509,6 @@ Grading timeliness by teacher. Work waiting more than {n} days for a grade is ov
 Teachers with overdue grading	Maestros con calificaciones atrasadas
 Assignments overdue	Trabajos atrasados
 Overdue assignments	Trabajos atrasados
-No teachers to show. You see the campuses you work at or lead. If you should see one, ask the academic chief or your System Architect to add you to it.	No hay maestros para mostrar. Ves las escuelas donde trabajas o que diriges. Si deberías ver una, pide al jefe académico o a tu Arquitecto del Sistema que te agregue.
 No teachers to show. You see the campuses you work at or lead. If you should see one, ask the Curriculum and Instruction office or your district admin to add you.	No hay maestros para mostrar. Ves las escuelas donde trabajas o que diriges. Si deberías ver una, pide a la oficina de Currículo e Instrucción o al administrador del distrito que te agregue.
 The window is a district setting (Settings › Teaching and Learning). Texas sets no statewide deadline for entering grades.	El plazo es una opción del distrito (Configuración › Enseñanza y Aprendizaje). Texas no fija un plazo estatal para poner calificaciones.
 Overdue grading at your campus	Calificaciones atrasadas en tu plantel

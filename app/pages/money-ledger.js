@@ -1,4 +1,5 @@
 // Business and Finance: the ledger, receipts and the bank. Split from money.js so no screen file grows past the size budget (app/tests/budget.test.mjs).
+import '../decide.js';
 import { $, main, esc, money, num, day, when, sel, act, rpc, bind, toast, pill, status, table, kpis, head, card, records, peopleNames, formDialog, sb, decide, opts, tabs, openDialog, explainBtn, toRows, byException } from '../ui.js';
 import { entryPapers } from '../papers.js';
 import { SOURCES, fromSetting } from '../sources.js';
