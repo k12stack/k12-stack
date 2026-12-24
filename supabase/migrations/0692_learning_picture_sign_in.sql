@@ -54,7 +54,7 @@ $$;
 create function _picture_clock(p_key text) returns time language plpgsql stable security definer set search_path = public as $$
 declare v text := trim(coalesce(_setting(p_key) #>> '{}', ''));
 begin
-  if v !~ '^([01]?[0-9]|2[0-3]):[0-5][0-9]$' then return null; end if;
+  if v !~ '^(([01]?[0-9]|2[0-3]):[0-5][0-9]|24:00)$' then return null; end if;
   return v::time;
 end $$;
 create function _picture_closes() returns timestamptz language sql stable security definer set search_path = public as $$
@@ -492,9 +492,10 @@ begin
   return jsonb_build_object('allowed', true, 'path', f.path, 'sha256', f.sha256, 'ext', f.ext);
 end $$;
 
--- Something a child made: a photo of the page, a drawing or their voice. Called once for its place and, when it is stored there,
--- once more to write it down. Only the picture-files function can store it (it has the key), and only at the place given here.
-create function public_picture_add(p_session text, p_item uuid, p_kind text, p_ext text, p_sha256 text, p_bytes bigint, p_seconds int default null) returns jsonb language plpgsql security definer set search_path = public as $$
+-- Something a child made: a photo of the page, a drawing or their voice. The first call only says where it goes. The picture-files
+-- function has the key to the store: it puts the file there and then writes it down with _picture_file_in, which nobody else can
+-- call. In the demo nothing is stored: one of our own made-up files is written down at once (0548).
+create function _picture_put(p_session text, p_item uuid, p_kind text, p_ext text, p_sha256 text, p_bytes bigint, p_seconds int, p_there boolean) returns jsonb language plpgsql security definer set search_path = public as $$
 declare s picture_sessions := _picture_child(p_session); a assignments; x text := lower(coalesce(p_ext, '')); at_ text; f learning_files; days int := greatest(1, least(180, coalesce((_setting('lms_picture_voice_days') #>> '{}')::numeric, 14)))::int; n int;
 begin
   if s.id is null then return _picture_over(); end if;
@@ -513,13 +514,19 @@ begin
   if f.id is null then
     select count(*) into n from learning_files where assignment = a.id and student = s.student and not voice;
     if n >= 20 then return jsonb_build_object('allowed', false, 'reason', 'That is plenty for this one. Turn it in.'); end if;
-    if not _file_there('learning-files', at_) then return jsonb_build_object('allowed', true, 'stored', false, 'path', at_); end if;
+    if not p_there and not (demo_files_closed() and exists (select 1 from made_up_files where sha256 = p_sha256)) then return jsonb_build_object('allowed', true, 'stored', false, 'path', at_); end if;
     insert into learning_files (class, assignment, student, name, ext, path, sha256, bytes, child_voice, delete_after)
       values (s.class, a.id, s.student, case p_kind when 'photo' then 'Photo.jpg' when 'drawing' then 'Drawing.png' else 'My voice.' || x end, x, at_, p_sha256, p_bytes, p_kind = 'voice', case when p_kind = 'voice' then now() + make_interval(days => days) end)
       returning * into f;
   end if;
   return jsonb_build_object('allowed', true, 'stored', true, 'id', f.id);
 end $$;
+create function public_picture_add(p_session text, p_item uuid, p_kind text, p_ext text, p_sha256 text, p_bytes bigint, p_seconds int default null) returns jsonb language sql security definer set search_path = public as $$
+  select _picture_put(p_session, p_item, p_kind, p_ext, p_sha256, p_bytes, p_seconds, false)
+$$;
+create function _picture_file_in(p_session text, p_item uuid, p_kind text, p_ext text, p_sha256 text, p_bytes bigint, p_seconds int default null) returns jsonb language sql security definer set search_path = public as $$
+  select _picture_put(p_session, p_item, p_kind, p_ext, p_sha256, p_bytes, p_seconds, true)
+$$;
 
 create function public_picture_turn_in(p_session text, p_item uuid, p_files uuid[]) returns jsonb language plpgsql security definer set search_path = public as $$
 declare s picture_sessions := _picture_child(p_session); a assignments; b submissions; due timestamptz; fixing boolean; is_late boolean; f jsonb; rc text;
@@ -900,7 +907,7 @@ do $do$ declare f text; begin
   for f in select p.oid::regprocedure::text from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'public\_picture\_%' loop
     execute format('revoke all on function %s from public', f); execute format('grant execute on function %s to anon, authenticated', f); end loop;
   if exists (select 1 from pg_roles where rolname = 'service_role') then
-    grant execute on function _picture_recordings_due(uuid), _picture_recording_gone(uuid, uuid) to service_role;
+    grant execute on function _picture_file_in(text, uuid, text, text, text, bigint, int), _picture_recordings_due(uuid), _picture_recording_gone(uuid, uuid) to service_role;
   end if;
 end $do$;
 select _hand_functions_to_app();
