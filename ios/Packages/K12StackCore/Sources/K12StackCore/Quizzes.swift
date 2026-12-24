@@ -483,6 +483,8 @@ public enum Quizzes {
         public var options: [Choice]
         public var draw: Draw?
         public var from: String?
+        /// A question AI drafted (0681), until the quiz is saved. It is a mark on the screen and is never sent as part of the question.
+        public var ai = false
 
         public init(kind: Kind, id: String) {
             self.id = id
@@ -552,7 +554,7 @@ public enum Quizzes {
         }
 
         public var title: String { draw.map { "Draw \($0.count) from \($0.title)" } ?? (prompt.isEmpty ? "New question" : RichText.plain(Quizzes.shownPrompt(kind, prompt), most: 90)) }
-        public var detailWords: String { draw == nil ? "\(kind.words) · \(points) points" : "Each student gets their own set · \(draw?.points ?? "1") points each" }
+        public var detailWords: String { draw == nil ? "\(ai ? "Draft by AI · " : "")\(kind.words) · \(points) points" : "Each student gets their own set · \(draw?.points ?? "1") points each" }
 
         /// The points this adds to the quiz, and how many questions.
         public var worth: (questions: Int, points: Double) {
@@ -665,6 +667,8 @@ public enum Quizzes {
         public var mixQuestions: Bool
         public var mixChoices: Bool
         public var items: [Draft]
+        /// The teacher said they read every question AI drafted and its right answer.
+        public var readDrafts = false
 
         /// A new quiz for a class.
         public init(classID: String) {
@@ -723,6 +727,20 @@ public enum Quizzes {
             return "\(LearningScreens.count(worth.reduce(0) { $0 + $1.questions }, "question", "questions")), \(LearningScreens.figure(worth.reduce(0) { $0 + $1.points })) points"
         }
 
+        public var hasDrafts: Bool { items.contains(where: \.ai) }
+        /// Questions AI drafted that the teacher has not said they read. Nothing is saved or posted until then.
+        public var mustRead: Bool { hasDrafts && !readDrafts }
+
+        /// Questions AI drafted go in at the end, each with its own id, and have to be read.
+        public mutating func add(drafts: [Draft]) {
+            for var q in drafts {
+                q.id = newQuestionID
+                q.ai = true
+                items.append(q)
+            }
+            if !drafts.isEmpty { readDrafts = false }
+        }
+
         public var newQuestionID: String { Quizzes.newID(items.map(\.id), "q") }
 
         public var begunWords: String? {
@@ -734,10 +752,12 @@ public enum Quizzes {
                 let t = s.trimmingCharacters(in: .whitespacesAndNewlines)
                 return t.isEmpty ? .null : .string(t)
             }
+            var settings: [String: JSONValue] = ["minutes": words(minutes), "attempts": words(attempts), "keep": .string(keep), "show": .string(show), "code": words(code),
+                                                 "shuffle_questions": .bool(mixQuestions), "shuffle_choices": .bool(mixChoices)]
+            if hasDrafts { settings["ai_drafted"] = .bool(true) }
             return .object([
                 "p_class": .string(classID), "p_title": .string(title), "p_items": .array(items.map(\.asked)),
-                "p_settings": .object(["minutes": words(minutes), "attempts": words(attempts), "keep": .string(keep), "show": .string(show), "code": words(code),
-                                       "shuffle_questions": .bool(mixQuestions), "shuffle_choices": .bool(mixChoices)]),
+                "p_settings": .object(settings),
                 "p_instructions": words(instructions), "p_category": words(category), "p_points": Classroom.num(LearningScreens.amount(points)),
                 "p_due_date": words(due), "p_publish": .bool(post), "p_id": words(id),
             ])

@@ -342,7 +342,7 @@ const MAY_CALL = [
 
 // The district's own services the phone may reach, as the signed-in person. Each asks the database first.
 // Public Information's screens (0300) reach two routes of pir-discovery and one of pir-assist, and Release (0371) the staff route of pir-release, as the website does.
-const MAY_REACH = ['wo-help', 'payment-release', 'signatures', 'wallet-pass', 'pir-discovery/run', 'pir-discovery/check', 'pir-assist/suggest', 'pir-release/staff', 'district-backup'];
+const MAY_REACH = ['wo-help', 'payment-release', 'signatures', 'wallet-pass', 'pir-discovery/run', 'pir-discovery/check', 'pir-assist/suggest', 'pir-release/staff', 'district-backup', 'teacher-draft'];
 // Addresses the phone shows for a person to copy and never calls itself: Learning's Connections screen shows the
 // Claude connector's address, as the website does, for a teacher to paste into Claude.
 const SHOWN_NOT_CALLED = ['mcp'];

@@ -824,6 +824,7 @@ struct CLDeskView: View {
     @State private var turn = 0
     @State private var compose: CLCompose?
     @State private var who: CLWho?
+    @State private var drafting: CLDraftAsk?
     @State private var keeping = false
     @State private var keepProblem: String?
     @State private var noSignal = false
@@ -859,6 +860,7 @@ struct CLDeskView: View {
                                 ask(SafetyAction(Classroom.rubricChoiceForm(d, r.rubrics)))
                             }
                         }
+                        Button("Draft a rubric with AI") { drafting = CLDraftAsk(id: d.assignment.id, title: d.assignment.title) }
                         Button("Files and links to hand out") { compose = handout(d.assignment) }
                         Button("Who gets it") { who = CLWho(id: d.assignment.id, title: d.assignment.title, classID: d.assignment.classID) }
                     }
@@ -899,6 +901,14 @@ struct CLDeskView: View {
             NavigationStack {
                 CLWhoView(assignment: w.id, title: w.title, classID: w.classID) { _ in
                     who = nil
+                    turn += 1
+                }
+            }
+        }
+        .sheet(item: $drafting) { a in
+            NavigationStack {
+                CLDraftRubricView(ask: a) {
+                    drafting = nil
                     turn += 1
                 }
             }
@@ -1027,7 +1037,7 @@ struct CLStudentWorkView: View {
             }
             if let feedback = w.feedback { Text(feedback) }
             if d.isTeacher {
-                Button("Grade it") { ask(SafetyAction(Classroom.gradeForm(d, w))) }.fontWeight(.semibold)
+                Button("Grade it") { ask(gradeAction(d, w)) }.fontWeight(.semibold)
                 if w.work.attempt > 0 { Button("Send it back") { ask(SafetyAction(Classroom.sendBackForm(w))) } }
             }
         } header: {
@@ -1129,6 +1139,53 @@ private struct CLRubricDraft: Identifiable {
     let rubric: Classroom.Rubric
 }
 
+private struct CLDraftAsk: Identifiable {
+    let id: String
+    let title: String
+}
+
+/// The grade form, with a button that drafts the feedback from the rubric's marks and the teacher's words (0681).
+@MainActor private func gradeAction(_ d: Classroom.Desk, _ w: Classroom.StudentWork) -> SafetyAction {
+    var action = SafetyAction(Classroom.gradeForm(d, w))
+    let assignment = d.assignment.id, student = w.studentID, rows = w.assignment.rubric.map(\.id)
+    action.helper = SafetyHelper(button: "Draft feedback with AI", note: "From your rubric marks and your words. The student's work is not sent. It never gives a score.", field: "fb") { values in
+        let got = await leDraft(TeacherDrafts.feedbackBody(assignment: assignment, student: student, rows: rows, values: values))
+        return (got.feedback, got.problem)
+    }
+    return action
+}
+
+/// A rubric AI drafts from one assignment's directions (0681). It opens in the rubric editor, and nothing is saved until the
+/// teacher reads it and saves it there.
+private struct CLDraftRubricView: View {
+    let ask: CLDraftAsk
+    let finished: () -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var got: Classroom.Rubric?
+    @State private var problem: String?
+
+    var body: some View {
+        if let got {
+            CLRubricEditor(rubric: got, byAI: true, finished: finished)
+        } else {
+            Form {
+                Section {
+                    if let problem { Text(problem) } else { HStack { ProgressView(); Text("Writing. This can take a minute.") } }
+                } footer: {
+                    Text("The model gets this assignment's directions and its TEKS, and nothing about a student.")
+                }
+            }
+            .navigationTitle("Draft a rubric with AI")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .task {
+                let reply = await leDraft(TeacherDrafts.rubricBody(assignment: ask.id))
+                if let rubric = reply.rubric { got = rubric } else { problem = reply.problem ?? TeacherDrafts.none }
+            }
+        }
+    }
+}
+
 /// The TEKS a row or a question shows, picked from the district's list.
 struct CLTeksPicker: View {
     let standards: [LearningScreens.Standard]
@@ -1146,14 +1203,25 @@ struct CLTeksPicker: View {
 
 private struct CLRubricEditor: View {
     @State var rubric: Classroom.Rubric
+    /// AI drafted it, so it has to be read before it can be saved.
+    var byAI = false
     let finished: () -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var standards: [LearningScreens.Standard] = []
+    @State private var read = false
     @State private var working = false
     @State private var problem: String?
 
     var body: some View {
         Form {
+            if byAI {
+                Section {
+                    Label(TeacherDrafts.note, systemImage: "exclamationmark.bubble").font(.footnote)
+                    Toggle("I read every row", isOn: $read)
+                } footer: {
+                    Text("Nothing is saved yet. Once you save it, choose it under Choose its rubric.")
+                }
+            }
             Section {
                 TextField("Name", text: $rubric.title)
                 Toggle("Every teacher in the district may use and copy it", isOn: $rubric.shared)
@@ -1172,7 +1240,7 @@ private struct CLRubricEditor: View {
             }
             Section {
                 Button { Task { await save() } } label: { if working { ProgressView() } else { Text("Save").fontWeight(.semibold) } }
-                    .disabled(working || rubric.problem != nil)
+                    .disabled(working || rubric.problem != nil || (byAI && !read))
             } footer: {
                 if let needed = rubric.problem { Text(needed) }
             }
