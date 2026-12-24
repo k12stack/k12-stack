@@ -5,7 +5,7 @@ declare t uuid := (select id from organizations where kind = 'demo' order by cre
 begin
   if t is null then return; end if;
   perform set_config('k12.org', t::text, true);
-  select k.id, s.person into c, me from classes k join class_staff s on s.class = k.id and s.role = 'teacher' where k.name = 'Math, Grade 3 (period 1)' and k.status = 'active' order by s.person limit 1;
+  select k.id, s.person into c, me from classes k join class_staff s on s.class = k.id and s.role = 'teacher' where k.org_id = t and k.name = 'Math, Grade 3 (period 1)' and k.status = 'active' order by s.person limit 1;
   select x.id into p from _class_periods(c) x where x.ends_on < current_date and exists (select 1 from _send_lines(c, x.id) l where l.average is not null) order by x.starts_on desc limit 1;
   if c is null or p is null or exists (select 1 from grade_sends where class = c) then return; end if;
   insert into grade_sends (class, period, way, status, destination, sent_by, asked_at, finished_at) values (c, p, 'file', 'File made', 'the student system', me, now() - interval '5 days', now() - interval '5 days') returning id into g;
