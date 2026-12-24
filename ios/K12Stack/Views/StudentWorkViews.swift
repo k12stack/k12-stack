@@ -13,6 +13,9 @@ struct StudentWorkView: View {
     @State private var problem: String?
     @State private var note: String?
     @State private var working = false
+    /// When what is shown is the copy kept on this phone, because there is no signal (0680).
+    @State private var keptAt: Date?
+    @State private var kept = SchoolStore.shared
 
     var body: some View {
         if mine?.work.assignment.isQuiz == true {
@@ -22,6 +25,9 @@ struct StudentWorkView: View {
                 GlassRows {
                     if let note { Section { Label(note, systemImage: "checkmark.circle.fill").foregroundStyle(Color.green) } }
                     if let problem { Section { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) } }
+                    if let keptAt {
+                        Section { Label("No signal. This is what your phone kept \(keptAt.formatted(date: .abbreviated, time: .shortened)).", systemImage: "wifi.slash").foregroundStyle(Color.orange) }
+                    }
                     if let mine, mine.work.allowed {
                         content(mine)
                     } else if let mine {
@@ -82,8 +88,13 @@ struct StudentWorkView: View {
                 }
             }
         }
-        if m.canTurnIn {
-            StudentTurnInSections(assignment: id, start: w.work) { words in
+        if let waiting = kept.unsent(id), waiting.pressedAt != nil || waiting.refused != nil || waiting.needsChoice(serverSavedAt: m.savedAt, serverBody: w.work.body) {
+            StudentKeptSection(waiting: waiting, theirs: w.work.body, canTurnIn: m.canTurnIn) { words in
+                note = words
+                Task { await load() }
+            }
+        } else if m.canTurnIn {
+            StudentTurnInSections(assignment: id, title: a.title, start: w.work, seen: m.savedAt, kept: kept.unsent(id)) { words in
                 note = words
                 Task { await load() }
             }
@@ -117,6 +128,7 @@ struct StudentWorkView: View {
     @ViewBuilder private func turnedIn(_ t: Classroom.Try, _ w: Classroom.StudentWork, title: LocalizedStringKey) -> some View {
         Section(title) {
             Text(t.turnedInWords).font(.footnote).foregroundStyle(.secondary)
+            if let both = t.saidWords { Text(both).font(.footnote).foregroundStyle(.secondary) }
             if let said = t.note { LERow(title: "Your note", detail: said) }
             if t.body != nil { CLRichText(text: t.body) }
             if !t.links.isEmpty { CLFiles(files: [], links: t.links) }
@@ -130,6 +142,13 @@ struct StudentWorkView: View {
         do {
             mine = FamilyApp.MyWork(json: try await leCall(.my_work_detail, .object(["p_assignment": .string(id)])))
             problem = nil
+            keptAt = nil
+        } catch where Outbox.isOffline(error) && kept.copies?.school?.detail(id) != nil {
+            if let school = kept.copies?.school, let copy = school.detail(id) {
+                mine = FamilyApp.MyWork(json: copy)
+                keptAt = school.keptAt
+                problem = nil
+            }
         } catch {
             problem = Assistant.message(error)
         }
@@ -156,7 +175,11 @@ struct StudentWorkView: View {
 /// leaves, until it is turned in.
 private struct StudentTurnInSections: View {
     let assignment: String
+    let title: String
     let start: Classroom.Try
+    /// What the school had when this was read, and what this phone kept since.
+    let seen: String?
+    let kept: ClassOffline.Unsent?
     let done: (String) -> Void
 
     @Environment(\.scenePhase) private var scenePhase
@@ -171,6 +194,9 @@ private struct StudentTurnInSections: View {
     @State private var saved = LocalizedStringKey("Your work saves by itself until you turn it in.")
     @State private var problem: String?
     @State private var waiting: Task<Void, Never>?
+    /// Photos and files with no signal to go by yet, and when the school last saved this work.
+    @State private var onPhone: [ClassOffline.LocalFile] = []
+    @State private var lastSeen: String?
 
     var body: some View {
         Section {
@@ -183,19 +209,24 @@ private struct StudentTurnInSections: View {
         }
         .onAppear {
             guard !started else { return }
-            words = start.body ?? ""
-            note = start.note ?? ""
-            files = start.files
-            links = start.links
+            // What this phone kept is the newer of the two: the school's was not changed since
+            words = kept?.body ?? start.body ?? ""
+            note = kept?.note ?? start.note ?? ""
+            files = kept?.files ?? start.files
+            links = kept?.classLinks ?? start.links
+            onPhone = kept?.localFiles ?? []
+            lastSeen = kept?.seen ?? seen
             started = true
+            if kept != nil { saved = LocalizedStringKey(ClassOffline.keptWords) }
         }
         .onChange(of: words) { old, new in if old != new { soon() } }
         .onChange(of: note) { _, _ in soon() }
         .onChange(of: files) { _, _ in soon() }
         .onChange(of: links) { _, _ in soon() }
+        .onChange(of: onPhone) { _, _ in soon() }
         .onChange(of: scenePhase) { _, phase in if phase == .background { flush() } }
         .onDisappear { flush() }
-        CLGather(classID: "", assignment: assignment, files: $files, links: $links, busy: $busy)
+        CLGather(classID: "", assignment: assignment, files: $files, links: $links, busy: $busy, waiting: $onPhone)
         Section {
             if let problem { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) }
             Button { confirming = true } label: {
@@ -213,7 +244,7 @@ private struct StudentTurnInSections: View {
 
     private var args: JSONValue { FamilyApp.workArgs(assignment, body: words, files: files, links: links, note: note) }
 
-    private var changed: Bool { words != (start.body ?? "") || note != (start.note ?? "") || files != start.files || links != start.links }
+    private var changed: Bool { kept != nil || !onPhone.isEmpty || words != (start.body ?? "") || note != (start.note ?? "") || files != start.files || links != start.links }
 
     private func soon() {
         guard started, changed || waiting != nil, !working else { return }
@@ -238,10 +269,32 @@ private struct StudentTurnInSections: View {
         guard !working else { return }
         do {
             let reply = try await leCall(.save_draft, args)
-            if let refused = LearningScreens.refusal(reply) { saved = "Not saved: \(refused)" } else { saved = "Saved. Not turned in yet." }
+            if let refused = LearningScreens.refusal(reply) {
+                saved = "Not saved: \(refused)"
+                return
+            }
+            lastSeen = reply["saved_at"]?.string ?? lastSeen
+            if onPhone.isEmpty {
+                SchoolStore.shared.drop(assignment)
+                saved = "Saved. Not turned in yet."
+            } else {
+                // The words are with the school; a photo is not, so the copy here stays
+                keepHere()
+            }
+        } catch where Outbox.isOffline(error) {
+            keepHere()
         } catch {
             saved = "Not saved: \(Assistant.message(error))"
         }
+    }
+
+    /// Keeps it on this phone, and says exactly that.
+    @discardableResult private func keepHere(pressed: Bool = false) -> Bool {
+        let work = ClassOffline.Unsent(assignment: assignment, title: title, body: words, note: note, files: files, links: links, localFiles: onPhone,
+                                       seen: lastSeen, pressedAt: pressed ? Date() : nil)
+        let ok = SchoolStore.shared.put(work)
+        saved = ok ? LocalizedStringKey(ClassOffline.keptWords) : "There is no signal, and this phone could not keep your work. Leave this page open."
+        return ok
     }
 
     private func turnIn() async {
@@ -249,6 +302,16 @@ private struct StudentTurnInSections: View {
         waiting = nil
         working = true
         defer { working = false }
+        // A photo that is only on this phone goes with the work, by the way that waits for a signal
+        if !onPhone.isEmpty {
+            guard keepHere(pressed: true) else { return }
+            await SchoolStore.shared.sendAll()
+            if let words = SchoolStore.shared.said, SchoolStore.shared.unsent(assignment) == nil {
+                SchoolStore.shared.said = nil
+                done(words)
+            }
+            return
+        }
         do {
             let reply = try await leCall(.submit_work, args)
             if let refused = LearningScreens.refusal(reply) {
@@ -256,10 +319,84 @@ private struct StudentTurnInSections: View {
                 return
             }
             problem = nil
+            SchoolStore.shared.drop(assignment)
             done(FamilyApp.turnedInWords(reply))
+        } catch where Outbox.isOffline(error) {
+            keepHere(pressed: true)
         } catch {
             problem = "\(Assistant.message(error)) Your work is still here."
         }
+    }
+}
+
+/// Work this phone kept: not turned in yet, or not taken, with why. Nothing is thrown away unless the student says so.
+private struct StudentKeptSection: View {
+    let waiting: ClassOffline.Unsent
+    let theirs: String?
+    let canTurnIn: Bool
+    let done: (String) -> Void
+    @State private var working = false
+    @State private var throwing = false
+    @State private var kept = SchoolStore.shared
+
+    private var choice: Bool { waiting.why == "changed" || (waiting.refused == nil && waiting.pressedAt == nil) }
+
+    var body: some View {
+        Section {
+            Label(LocalizedStringKey(ClassOffline.keptWords), systemImage: "iphone").fontWeight(.semibold).foregroundStyle(Color.orange)
+            if let why = waiting.refused {
+                Text(why)
+            } else if let pressed = waiting.pressedAt {
+                Text("You pressed Turn it in \(pressed.formatted(date: .abbreviated, time: .shortened)). It goes in by itself when there is a signal and this app is open. The time you pressed goes with it.")
+            } else {
+                Text("You changed this work somewhere else after you wrote it here. Look at both, then choose.")
+            }
+            if !waiting.body.isEmpty {
+                DisclosureGroup("What you wrote here") { CLRichText(text: waiting.body) }
+            }
+            ForEach(waiting.localFiles) { file in LERow(title: file.name, detail: file.asFile.detailWords) }
+            CLFiles(files: waiting.files, links: waiting.classLinks)
+            if choice, let other = waiting.theirs ?? theirs, !other.isEmpty {
+                DisclosureGroup("What your school has") { CLRichText(text: other) }
+            }
+            if waiting.pressedAt != nil {
+                Button { Task { await send() } } label: {
+                    if working { ProgressView() } else { Text(waiting.why == "changed" ? "Turn in this one" : waiting.refused == nil ? "Send it now" : "Try again").fontWeight(.semibold) }
+                }
+                .disabled(working)
+            }
+            if canTurnIn {
+                Button("Go on writing with this one") { goOn() }.disabled(working)
+            }
+            Button("Throw this copy away", role: .destructive) { throwing = true }
+                .disabled(working)
+                .confirmationDialog("Throw this copy away?", isPresented: $throwing, titleVisibility: .visible) {
+                    Button("Throw it away", role: .destructive) { kept.drop(waiting.assignment) }
+                    Button("Keep it", role: .cancel) {}
+                } message: {
+                    Text("What you wrote here is deleted. What your school already has stays.")
+                }
+        } header: {
+            Text("On this phone")
+        }
+    }
+
+    private func send() async {
+        working = true
+        defer { working = false }
+        let words = await kept.send(waiting, anyway: waiting.why == "changed")
+        if let words, !words.isEmpty { done(words) }
+    }
+
+    /// Back to writing, with these words. Choosing them counts as having seen the other copy.
+    private func goOn() {
+        var open = waiting
+        open.pressedAt = nil
+        open.refused = nil
+        open.why = nil
+        open.theirs = nil
+        open.seen = "9999-12-31T00:00:00"
+        _ = kept.put(open)
     }
 }
 
@@ -396,6 +533,8 @@ struct StudentQuizView: View {
             quiz = q
             problem = nil
             if let open = q.open { begin(open) }
+        } catch where Outbox.isOffline(error) && quiz == nil {
+            problem = String(localized: "A quiz can't be taken without a signal. Its clock and its questions stay with your school.")
         } catch {
             problem = Assistant.message(error)
         }

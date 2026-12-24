@@ -29,8 +29,12 @@ struct K12StackApp: App {
                     ReleaseReminder.onOpen = { [model] link in model.open(link) }
                     // Back in signal: what was saved offline goes out, and the lists are read fresh.
                     Connectivity.shared.onBackOnline = { [model] in
-                        guard model.phase == .ready else { return }
-                        Task { await model.reload() }
+                        // Class work kept on this phone goes in too, a student's or a teacher's (0680)
+                        guard model.phase == .ready || model.phase == .family else { return }
+                        Task {
+                            await SchoolStore.shared.sendAll()
+                            if model.phase == .ready { await model.reload() }
+                        }
                     }
                     await model.boot()
                 }
@@ -148,6 +152,7 @@ struct RootView: View {
             if phase == .active {
                 model.mileage.resume()
             }
+            if phase == .active { Task { await SchoolStore.shared.sendAll() } }
             if phase == .active, model.phase == .ready {
                 Task { await model.reload() }
                 model.pickUpSharedPhoto()

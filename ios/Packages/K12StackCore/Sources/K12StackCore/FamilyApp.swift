@@ -140,9 +140,12 @@ public enum FamilyApp {
         /// "online", "in_class" or "none".
         public var how: String
         public var mostMegabytes: Int
+        /// When the school last had a change to this work, in the server's own words. Sent back with work that waited for a signal.
+        public var savedAt: String?
 
         public init(json: JSONValue) {
             work = Classroom.StudentWork(json: json)
+            savedAt = json["work"]?["saved_at"]?.string
             canTurnIn = json["can_turn_in"]?.bool ?? false
             canTakeBack = json["can_take_back"]?.bool ?? false
             how = json["assignment"]?["submission_type"]?.string ?? "online"

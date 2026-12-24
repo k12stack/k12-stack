@@ -36,7 +36,7 @@ const MAY_CALL = [
   'family_app', 'family_screen', 'student_app', 'student_screen', 'family_news', 'link_family_account', 'link_student_account', 'write_to_teacher',
   'write_to_family', 'write_to_a_family', 'pause_family_thread', 'start_family_payment', 'finish_practice_payment', 'add_student_charge', 'close_student_charge', 'save_school_event',
   'cancel_school_event', 'send_registration', 'report_absence', 'acknowledge_progress_notice', 'send_family_form', 'request_material_review', 'invite_family', 'change_family_access',
-  'cancel_family_invitation', 'ask_transfer', 'withdraw_transfer', 'my_work_detail', 'save_draft', 'submit_work', 'unsubmit_work', 'my_quiz',
+  'cancel_family_invitation', 'ask_transfer', 'withdraw_transfer', 'my_work_detail', 'save_draft', 'submit_work', 'unsubmit_work', 'submit_work_later', 'my_work_to_take', 'grading_to_take', 'grade_work_later', 'add_work_comment_later', 'save_class_notices', 'teacher_draft_ready', 'my_quiz',
   'start_quiz', 'save_quiz_answers', 'hand_in_quiz',
   'whoami', 'check_sign_in', 'switch_hat', 'demo_people', 'start_demo', 'end_demo', 'reset_sandbox',
   'my_work', 'my_work_review', 'my_measures', 'my_processes', 'process_step', 'my_answers', 'answer_step',

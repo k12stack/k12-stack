@@ -870,8 +870,13 @@ public enum Classroom {
         public var body: String?
         public var files: [ClassFile]
         public var links: [ClassLink]
+        /// Set when it waited for a signal: when the phone or the browser says it was pressed (0680).
+        public var saidAt: String?
+        public var saidBy: String?
 
         init(json: JSONValue?) {
+            saidAt = LearningScreens.text(json?["said_at"])
+            saidBy = LearningScreens.text(json?["said_by"])
             attempt = LearningScreens.int(json?["attempt"])
             submittedAt = LearningScreens.text(json?["submitted_at"])
             late = LearningScreens.flag(json?["late"])
@@ -879,6 +884,12 @@ public enum Classroom {
             body = LearningScreens.text(json?["body"])
             files = Classroom.files(json?["files"])
             links = Classroom.links(json?["links"])
+        }
+
+        /// "Pressed Dec 24, 2026, 4:55 PM, as said by the phone. It waited for a signal."
+        public var saidWords: String? {
+            guard let saidAt else { return nil }
+            return "Pressed \(HRScreens.moment(saidAt)), as said by the \(saidBy == "browser" ? "browser" : "phone"). It waited for a signal."
         }
 
         /// "Turned in Dec 21, 2026, 5:18 PM · late · try 2".
@@ -1054,6 +1065,7 @@ public enum Classroom {
                 "p_rubric": how == nil && !rows.isEmpty ? .object(rows) : .null,
             ]))] + late
         }, done: { r in
+            if r["kept"]?.bool == true { return ClassOffline.gradeKeptWords }
             guard let got = LearningScreens.number(r["counts"]) ?? LearningScreens.number(r["score"]) else { return "Saved \(w.name)." }
             let of = a.points.map { " of \(LearningScreens.figure($0))" } ?? ""
             return "Saved \(w.name): \(LearningScreens.figure(got))\(of)\(offWords(LearningScreens.number(r["late_percent"])))."
@@ -1093,7 +1105,7 @@ public enum Classroom {
                             "p_y": num(y.map { ($0 * 10000).rounded() / 10000 }), "p_keep": .bool(v["k"] == "Yes"),
                         ]))]
                     },
-                    done: { _ in "Added." })
+                    done: { r in r["kept"]?.bool == true ? ClassOffline.gradeKeptWords : "Added." })
     }
 
     public static func removeCommentForm(_ c: WorkComment) -> Form {

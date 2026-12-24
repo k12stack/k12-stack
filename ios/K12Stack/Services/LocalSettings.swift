@@ -33,6 +33,12 @@ enum LocalSettings {
         set { store.set(newValue, forKey: schoolKey) }
     }
 
+    /// Which student's sign-in the class work kept on this phone belongs to, as a fingerprint that names no one (0680).
+    static var schoolTag: String? {
+        get { store.string(forKey: "k12.school.tag") }
+        set { store.set(newValue, forKey: "k12.school.tag") }
+    }
+
     /// For "your technician is on site": the campuses of the technician's own open work orders, each with those
     /// work orders' numbers, so an arrival can be told after the phone wakes the app in the background. Only
     /// campus keys and work order numbers: never where the phone has been. Empty when arrival notices are off.

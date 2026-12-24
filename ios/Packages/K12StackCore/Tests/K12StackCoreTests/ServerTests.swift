@@ -80,7 +80,7 @@ final class ServerTests: XCTestCase {
             "write_to_teacher", "write_to_family", "write_to_a_family", "pause_family_thread", "start_family_payment", "finish_practice_payment",
             "report_absence", "acknowledge_progress_notice", "send_family_form", "ask_transfer", "withdraw_transfer", "send_registration",
             "invite_family", "cancel_family_invitation", "change_family_access", "request_material_review",
-            "my_work_detail", "save_draft", "submit_work", "unsubmit_work", "my_quiz", "start_quiz", "save_quiz_answers", "hand_in_quiz",
+            "my_work_detail", "save_draft", "submit_work", "unsubmit_work", "submit_work_later", "my_work_to_take", "grading_to_take", "grade_work_later", "add_work_comment_later", "save_class_notices", "teacher_draft_ready", "my_quiz", "start_quiz", "save_quiz_answers", "hand_in_quiz",
             "add_student_charge", "close_student_charge", "save_school_event", "cancel_school_event",
             "whoami", "check_sign_in", "switch_hat", "demo_people", "start_demo", "end_demo", "reset_sandbox",
             "my_work", "my_work_review", "my_measures", "my_measure", "save_my_measures", "goals_board", "save_goal", "save_measure_target", "my_thanks", "send_thanks", "my_processes", "process_step", "my_answers", "answer_step",

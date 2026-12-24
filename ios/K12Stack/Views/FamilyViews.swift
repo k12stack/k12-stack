@@ -4,8 +4,9 @@ import SwiftUI
 
 // Students and families on the phone (0550 to 0553): the same screens as the website's family and student pages, described
 // by the server and drawn by GovernanceScreenView. A parent sees only the children the campus has linked to them, one at a
-// time; a student sees only their own record. The server checks every screen and every step again. Nothing here is kept on
-// the phone, given to Siri, Spotlight or a widget, or shown in the app switcher.
+// time; a student sees only their own record. The server checks every screen and every step again. Nothing here is given to Siri,
+// Spotlight or a widget, or shown in the app switcher. A student's phone keeps what is due for when there is no signal (0680,
+// SchoolStore.swift); nothing about a child is kept on a parent's phone.
 
 // MARK: - Their home
 
@@ -16,6 +17,7 @@ struct FamilyRootView: View {
     @State private var problem: String?
     @State private var childID: String?
     @State private var tab = ""
+    @State private var kept = SchoolStore.shared
 
     private var kind: FamilyApp.Kind { model.lens?.kind ?? .family }
 
@@ -55,6 +57,11 @@ struct FamilyRootView: View {
             if phase == .active { Task { await load() } }
         }
         .onChange(of: tab) { _, _ in Task { await load() } }
+        .alert("Your work went in", isPresented: Binding(get: { kept.said != nil }, set: { if !$0 { kept.said = nil } })) {
+            Button("OK") { kept.said = nil }
+        } message: {
+            Text(kept.said ?? "")
+        }
     }
 
     private var closed: String {
@@ -83,6 +90,13 @@ struct FamilyRootView: View {
                                 Text(child.placeWords).foregroundStyle(.secondary)
                             }
                         }
+                        if let work = kept.outgoing?.work, !work.isEmpty {
+                            Section("On this phone") {
+                                ForEach(work) { w in
+                                    NavigationLink { StudentWorkView(id: w.assignment) } label: { LERow(title: w.title, detail: w.refused ?? String(localized: "Kept on this phone. Not turned in yet."), tone: "warn") }
+                                }
+                            }
+                        }
                         if !split.more.isEmpty {
                             Section { ForEach(split.more) { item in link(item, student: child?.id) } }
                         }
@@ -98,6 +112,7 @@ struct FamilyRootView: View {
             }
             .id(child?.id ?? "more")
             .tabItem { Label("More", systemImage: "ellipsis") }
+            .badge(kept.outgoing?.work.count ?? 0)
             .tag("More")
         }
         .onAppear { if tab.isEmpty { tab = split.bar.first?.screen ?? "More" } }
@@ -132,11 +147,16 @@ struct FamilyRootView: View {
     private func load() async {
         let asked = model.lens
         do {
-            let reply = FamilyApp.Home(json: try await Backend.shared.call(kind.reader, .object([:])))
+            let json = try await Backend.shared.call(kind.reader, .object([:]))
+            let reply = FamilyApp.Home(json: json)
             guard asked == model.lens else { return }   // someone else is signed in by now
             home = reply
             problem = nil
             LocalSettings.schoolSeenAt = Date()
+            if kind == .student, reply.allowed { await kept.takeSchool(whoami: model.schoolWho, home: json) }
+        } catch where Outbox.isOffline(error) && kind == .student && home == nil {
+            guard asked == model.lens else { return }
+            if let school = kept.openKept() { home = FamilyApp.Home(json: school.home) } else { problem = Assistant.message(error) }
         } catch {
             guard asked == model.lens else { return }
             problem = Assistant.message(error)
@@ -151,6 +171,7 @@ private struct FamilyYouSection: View {
     @State private var language = AppLanguage.english
     @State private var notices = false
     @State private var startingOver = false
+    @State private var leaving = false
 
     var body: some View {
         Section("You") {
@@ -189,7 +210,15 @@ private struct FamilyYouSection: View {
                     }
                 }
             }
-            Button(model.inDemo ? "Leave the demo" : "Sign out", role: .destructive) { Task { await model.signOut() } }
+            Button(model.inDemo ? "Leave the demo" : "Sign out", role: .destructive) {
+                if SchoolStore.shared.outgoing?.isEmpty ?? true { Task { await model.signOut() } } else { leaving = true }
+            }
+            .confirmationDialog("Work here is not turned in", isPresented: $leaving, titleVisibility: .visible) {
+                Button("Sign out and delete it", role: .destructive) { Task { await model.signOut() } }
+                Button("Stay signed in", role: .cancel) {}
+            } message: {
+                Text(SchoolStore.shared.outgoing?.leavingWords ?? "")
+            }
         }
         .onAppear { language = model.language }
         .task { notices = await ApprovalNotifier.schoolNoticesAllowed() }
