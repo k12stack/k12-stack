@@ -184,7 +184,7 @@ test('the committee shows empty seats the rule names and a term with no meeting'
   assert.ok(F.ss_committee.vacant.includes('Special education administrator'));
   assert.match(h, /Special education administrator/);
   assert.match(h, /Closed/);
-  assert.deepEqual(R.committeeHtml(null).includes('not yours to see'), true);
+  assert.match(R.committeeHtml(null), /This screen belongs to the Safety and Security office\. Contact Safety and Security if you need access\./);
 });
 
 test('a state finding shows its open steps and how many days are left', () => {
@@ -259,7 +259,7 @@ test('the reunification roster stays closed until Student Records turns the shar
   assert.equal(r.roster, null);
   assert.match(X.rosterHtml(r), /not turned on|closed/);
   assert.match(X.rosterHtml({ ...r, roster: [{ student: 's1', name: 'Sample Student', grade: 3, pickup_adults: ['Sample Parent'] }], can_release: true }), /data-release="s1"/);
-  assert.match(X.rosterHtml(null), /not yours to open/);
+  assert.match(X.rosterHtml(null), /belongs to the Safety and Security office/);
 });
 
 test('Today carries the team, the log and the events for the person who may see them', () => {

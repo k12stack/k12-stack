@@ -4,7 +4,7 @@
 // the district meets the law. No report holds threat assessment content. A confidential report carries the district's
 // stamp and a watermark naming who made it and when. The public sheet holds only what TEC 37.108(c-2) lets the public verify.
 import { zone } from './today.js';
-import { esc, day, num, pill, table, card, kpis, head, tabs, notYours } from './ui.js';
+import { esc, day, num, pill, table, card, kpis, head, tabs, notYours, belongsTo } from './ui.js';
 import { SAMPLE, ruleLine, stampLine, campusPicker } from './safety-screens.js';
 
 export const EVIDENCE_TABS = ['Reports', 'Binder index', 'Public verification sheet'];
@@ -72,7 +72,7 @@ function part(k, v) {
 
 // ------------------------------------------------------------------------------------------------ Reports
 export function reportListHtml(x, { campuses = [], campus = '', year = '' } = {}) {
-  if (!x) return notYours('Reports are not yours to make.');
+  if (!x) return notYours(belongsTo('Safety and Security'));
   const years = x.years || [], pickYear = years.length > 1 ? `<label class="small">Year <select id="ssyear">${years.map(y =>
     `<option ${y === (year || x.year) ? 'selected' : ''}>${esc(y)}</option>`).join('')}</select></label>` : `<span class="muted small">Year ${esc(x.year || '')}</span>`;
   return `<div class="actions">${campusPicker(campuses, campus)} ${pickYear}</div><p class="muted small">${esc(x.says || '')}</p>` +
@@ -85,7 +85,7 @@ export function reportListHtml(x, { campuses = [], campus = '', year = '' } = {}
 
 // A report as it prints: the stamp and watermark first, what it says and does not say, then its parts.
 export function reportViewHtml(r) {
-  if (!r) return notYours('This report is not yours to make, or it could not be made for that campus and year.');
+  if (!r) return notYours('There is no report for that campus and year. Pick another, or ask the Safety and Security office.');
   const mark = r.watermark ? `<p class="small" style="border:1px dashed currentColor;padding:4px 8px"><b>${esc(r.watermark)}</b></p>` : '';
   const body = r.kind === 'Public verification sheet' ? sheetBody(r.body) : Object.entries(r.body || {}).map(([k, v]) => part(k, v)).join('');
   return `<div>${mark}${stampLine(r.stamp)}` +
@@ -101,7 +101,7 @@ const sheetBody = s => !s ? '' : `<ol>${(s.items || []).map(i => `<li><p><b>${es
   (s.counsel ? `<p class="muted small"><i>${esc(s.counsel)}</i></p>` : '') + ruleLine(s.rule);
 
 export function publicSheetHtml(s, { year = '' } = {}) {
-  if (!s) return notYours('The public verification sheet is not yours to open.');
+  if (!s) return notYours(belongsTo('Safety and Security'));
   return `<p class="small">${esc(s.says || '')}</p>` +
     `<p class="muted small">School year ${esc(s.year || year || '')}. Read the answers against the records before anyone outside the district sees them.</p>` +
     `<div class="actions">${btn('report', 'Public verification sheet', 'Open it to print')}</div>` + sheetBody(s);
@@ -109,7 +109,7 @@ export function publicSheetHtml(s, { year = '' } = {}) {
 
 // ------------------------------------------------------------------------------------------------ Binder index
 export function binderHtml(x, { campuses = [], campus = '', show = 'Filed' } = {}) {
-  if (!x) return notYours('The evidence binder is not yours to open.');
+  if (!x) return notYours(belongsTo('Safety and Security'));
   const lines = x.lines || [];
   const byTopic = (x.topics || []).map(t => [t, lines.filter(l => l.topic === t)]);
   const filed = lines.length, confidential = lines.filter(l => l.confidential).length;

@@ -93,10 +93,10 @@ const pages = {
     bind('[data-cf]', 'click', (e, b) => formDialog('Confirm the asset', [{ name: 'y', label: 'Is it a capital asset?', type: 'select', options: [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }] },
       { name: 't', label: 'Tag' }, { name: 'l', label: 'Where it is', type: 'select', options: locs }, { name: 'c', label: 'Custodian', type: 'select', options: ppl }, { name: 'n', label: 'Note (required if not an asset)', full: true }], 'Save',
       d => act('confirm_capital_asset', { p_asset: b.dataset.cf, p_is_asset: d.y === 'yes', p_tag: d.t || null, p_location_key: d.l || null, p_custodian: d.c || null, p_note: d.n || null }, x => x.status)));
-    bind('#addx', 'click', () => formDialog('Add an asset another stack keeps', [{ name: 'a', label: 'Asset', type: 'select', options: [...R.$list('asset'), ...R.$list('device')].map(a => ({ value: a.key, label: `${a.key} ${a.name}` })) },
+    bind('#addx', 'click', () => formDialog('Add an asset another office keeps', [{ name: 'a', label: 'Asset', type: 'select', options: [...R.$list('asset'), ...R.$list('device')].map(a => ({ value: a.key, label: `${a.key} ${a.name}` })) },
       { name: 'c', label: 'Cost', type: 'number', step: '0.01', required: true }, { name: 'd', label: 'Acquired', type: 'date', required: true }, { name: 't', label: 'Tag', required: true },
       { name: 'p', label: 'Custodian', type: 'select', options: ppl }], 'Add',
-      d => act('add_capital_asset', { p_asset_key: d.a, p_cost: +d.c, p_acquired_on: d.d, p_tag: d.t, p_custodian: d.p || null }, 'Added to the register'), 'It stays the same record its own stack uses.'));
+      d => act('add_capital_asset', { p_asset_key: d.a, p_cost: +d.c, p_acquired_on: d.d, p_tag: d.t, p_custodian: d.p || null }, 'Added to the register'), 'It stays the same record that office uses.'));
     bind('#cnt', 'click', () => formDialog('Count an asset', [{ name: 't', label: 'Tag', required: true }, { name: 'f', label: 'Found?', type: 'select', options: [{ value: 'yes', label: 'Found' }, { value: 'no', label: 'Not found' }] },
       { name: 'l', label: 'Where', type: 'select', options: locs }, { name: 'n', label: 'Note (required if not found)', full: true }], 'Save',
       d => act('count_capital_asset', { p_tag: d.t, p_found: d.f === 'yes', p_location_key: d.l || null, p_note: d.n || null }, x => x.found ? 'Counted' : 'Recorded as not found')));

@@ -4,7 +4,7 @@
 // owes the step is nobody on the server. These screens only follow check_sign_in() and the server's refusals.
 // Supabase Auth's own MFA API does the factor work (https://supabase.com/docs/guides/auth/auth-mfa).
 import { zone } from './today.js';
-import { sb, $, esc, rpc, toast, openDialog, closeDialog, day, when } from './ui.js';
+import { sb, $, esc, rpc, toast, openDialog, closeDialog, day, when, trouble, problem as whatWentWrong } from './ui.js';
 
 const GROUPS = { admin: 'Administrators', finance: 'Finance', hr: 'Human Resources', student_records: 'Student Records',
   technology: 'Information Technology', all: 'Everyone on staff' };
@@ -17,7 +17,7 @@ const later = { get: k => { try { return sessionStorage.getItem(k); } catch { re
 export async function factors() {
   if (!sb?.auth?.mfa) return { all: [], ready: [] };
   const { data, error } = await sb.auth.mfa.listFactors();
-  if (error) throw new Error(error.message);
+  if (error) throw trouble(error);
   const all = (data?.all || []).filter(f => f.factor_type === 'totp');
   return { all, ready: all.filter(f => f.status === 'verified') };
 }
@@ -154,7 +154,7 @@ async function enrollInto(box, { spare = false, done, cancel }) {
       if (r.error && /aal2|assurance|level/i.test(r.error.message) && await askCode('Enter a code from the app you already have, then add the new one.')) {
         r = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: name });
       }
-      if (r.error) throw new Error(r.error.message);
+      if (r.error) throw new Error("We couldn't add that app just now. Try again in a moment.");
       showQr(box, r.data, { done, cancel });
     } catch (err) { formErr(form, err.message); busy(form, false); }
   });
@@ -246,13 +246,13 @@ export async function mine(ctx) {
   document.body.className = 'launch';
   document.getElementById('mfasoon')?.remove();
   let s = {}, f = { all: [], ready: [] }, problem = null;
-  try { s = await rpc('mfa_status'); } catch (e) { problem = e.message; }
-  try { f = await factors(); } catch (e) { problem ||= e.message; }
-  const back = '<p><a href="#/">Back to the stacks</a></p>';
+  try { s = await rpc('mfa_status'); } catch (e) { problem = e; }
+  try { f = await factors(); } catch (e) { problem ||= e; }
+  const back = '<p><a href="#/">Back to your work</a></p>';
   const shell = inner => { $('#app').innerHTML = page(ctx, `<section class="hero start" id="mfamine"><div class="eyebrow">Your account</div>
       <h1>Sign-in security</h1>${inner}${back}</section>`); $('#mfaout')?.addEventListener('click', () => ctx.signOut()); };
   if (!s.staff) {
-    return shell(`<p>${esc(problem || 'This page is for district staff who sign in with their own account. Demo sign-ins and visitors have nothing to set up here.')}</p>`);
+    return shell(problem && problem.kind !== 'denied' ? whatWentWrong(problem) : '<p>This page is for district staff who sign in with their own account. Demo sign-ins and visitors have nothing to set up here.</p>');
   }
   const needBy = (s.district_requires || []).filter(g => (s.groups || []).includes(g)).map(g => GROUPS[g] || g);
   const rows = [
@@ -296,7 +296,7 @@ async function removeFactor(f, x, again) {
   }
   let r = await sb.auth.mfa.unenroll({ factorId: x.id });
   if (r.error && /aal2|assurance|level/i.test(r.error.message) && await askCode()) r = await sb.auth.mfa.unenroll({ factorId: x.id });
-  if (r.error) return toast(r.error.message, 'bad');
+  if (r.error) return toast("We couldn't remove that app just now. Nothing changed. Try again in a moment.", 'bad');
   toast(last ? 'Removed. Your second sign-in step is off.' : 'Removed.', 'ok');
   await again();
 }

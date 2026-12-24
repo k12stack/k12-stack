@@ -9,7 +9,7 @@ export async function publicDashboard() {
   let d;
   // #/public/<district>: that district's page. #/public alone: the visitor's own district, or the demo
   const of = location.hash.match(/^#\/public\/([a-z0-9-]+)/)?.[1];
-  try { d = await rpc('public_bond_dashboard', of ? { p_org: of } : {}); } catch (e) { if (e.kind === 'busy') throw e; d = { enabled: false, error: e.message }; }
+  try { d = await rpc('public_bond_dashboard', of ? { p_org: of } : {}); } catch (e) { if (!['said', 'denied'].includes(e.kind)) throw e; d = { enabled: false, error: e.message }; }
   if (!d.enabled) { $('#app').innerHTML = `<div class="pubwrap"><h1>Bond program dashboard</h1><div class="notice">This district hasn’t published its bond dashboard.</div></div>`; return; }
   const sum = k => d.propositions.reduce((a, p) => a + +p[k], 0);
   const PH = ['Planning', 'Design', 'Procurement', 'Construction', 'Closeout', 'Complete'];

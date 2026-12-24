@@ -1,7 +1,8 @@
 // Picking files where they already live: Google Drive (Google Picker), Microsoft 365 (OneDrive and SharePoint File Picker v8)
 // and Canva. Only public settings reach the browser (client ids); sign-in happens with Google or Microsoft in their own
 // windows, and the server checks every link before it is attached (attach_cloud_file, 0080). Nothing is copied.
-import { sb, esc, toast } from './ui.js';
+import { sb, esc, toast, within, trouble, plainError } from './ui.js';
+import { outLink } from './parts.js';
 
 const cfg = (typeof window !== 'undefined' && window.K12_CONFIG) || {};
 const loaded = new Map();
@@ -85,12 +86,12 @@ export async function pickMicrosoft(c) {
 
 // ---------------------------------------------------------------- the Edge Functions
 export async function callFunction(name, path, body) {
-  if (!sb) throw new Error('Not connected to a database.');
+  if (!sb) throw new Error('Not connected in this demo.');
   const { data } = await sb.auth.getSession();
-  const r = await fetch(`${cfg.supabaseUrl}/functions/v1/${name}${path}`, { method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session?.access_token || ''}`, apikey: cfg.supabaseKey }, body: JSON.stringify(body || {}) });
-  const out = await r.json().catch(() => ({}));
-  if (!r.ok) { const e = new Error(out.error || `Request failed (${r.status})`); e.detail = out; throw e; }
+  const [r, out] = await within(fetch(`${cfg.supabaseUrl}/functions/v1/${name}${path}`, { method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session?.access_token || ''}`, apikey: cfg.supabaseKey }, body: JSON.stringify(body || {}) })
+    .then(async r => [r, await r.json().catch(() => ({}))], e => { throw trouble(e); }), 180, 'K12 Stack took too long to answer. Try again in a moment.');
+  if (!r.ok) { const e = out.error ? new Error(out.error) : trouble({ code: 'none', message: '' }, r.status); e.detail = out; throw e; }
   return out;
 }
 export const functionUrl = name => cfg.supabaseUrl ? `${cfg.supabaseUrl}/functions/v1/${name}` : `https://<your project>.supabase.co/functions/v1/${name}`;
@@ -103,7 +104,7 @@ export async function pickFile(provider, conn, paste = false) {
     return url ? { name: prompt('What should it be called?', 'File') || 'File', url: url.trim() } : null;
   }
   try { return provider === 'google_files' ? await pickGoogle(conn.config) : await pickMicrosoft(conn.config); }
-  catch (e) { toast(`${e.message} You can paste a share link instead.`, 'bad'); return null; }
+  catch (e) { toast(`${plainError(e)} You can paste a share link instead.`, 'bad'); return null; }
 }
 /** The address a press opened: a tool's own sign-in with the platform's parameters (OIDC third-party login, by GET), or a live class. */
 export function launchAddress(r) {
@@ -117,4 +118,4 @@ export function openTool(r) {
   const w = window.open(launchAddress(r), '_blank');
   if (w) w.opener = null; else toast('Allow pop-ups to open the tool.', 'bad');
 }
-export const linkList = links => (links || []).map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label || l.name || 'Open')}</a>${l.provider ? ` <span class="small muted">${esc(PROVIDERS[l.provider] || '')}</span>` : ''}`).join(' · ');
+export const linkList = links => (links || []).map(l => `${outLink(l.url, l.label || l.name || 'Open')}${l.provider ? ` <span class="small muted">${esc(PROVIDERS[l.provider] || '')}</span>` : ''}`).join(' · ');

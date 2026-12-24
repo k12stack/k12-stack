@@ -16,7 +16,8 @@ export const TYPES = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpe
 const MOST_BYTES = 10 * 1024 * 1024;      // the district bucket's limit
 const MOST_UNPACKED = 40 * 1024 * 1024, MOST_ENTRIES = 2000, MOST_SCANNED = 15;
 
-const refuse = m => { throw new Error(m); };
+// The words say what to do with the file. One that only looks damaged may still be attached by hand (doc-scan.js), so it isn't refused for good
+const refuse = m => { throw Object.assign(new Error(m), m === DAMAGED ? {} : { kind: 'refused' }); };
 const NOT_TAKEN = 'K12 Stack takes a PDF, a photo, or a Word, Excel or PowerPoint file. Save this one as a PDF and send that.';
 const DAMAGED = 'That file could not be read. Open it, save it again, and try once more.';
 
@@ -147,11 +148,15 @@ async function sheets(zip, names) {
   return lines.join('\n');
 }
 
+/** An Office file, opened. One with macros in it is refused, whether its words are read or not. */
+async function safeZip(b) {
+  const zip = unzip(b), types = await zip.part('[Content_Types].xml');
+  if (zip.names.some(n => /vbaproject\.bin$/i.test(n)) || (types && /macroenabled/i.test(new TextDecoder().decode(types)))) refuse('That file has macros in it, so K12 Stack does not take it. Save it as a PDF and send that.');
+  return zip;
+}
 /** The words of a Word, Excel or PowerPoint file: { ext, text, pages: {count, unread, tracked, comments} }. */
 export async function readOffice(b) {
-  const zip = unzip(b);
-  const types = await zip.part('[Content_Types].xml');
-  if (zip.names.some(n => /vbaproject\.bin$/i.test(n)) || (types && /macroenabled/i.test(new TextDecoder().decode(types)))) refuse('That file has macros in it, so K12 Stack does not take it. Save it as a PDF and send that.');
+  const zip = await safeZip(b);
   const numbered = p => zip.names.map(n => [n.match(new RegExp('^' + p + '(\\d+)\\.xml$'))?.[1], n]).filter(x => x[0]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
   if (zip.names.includes('word/document.xml')) {
     const w = paragraphs(await zip.part('word/document.xml')); let comments = 0;
@@ -223,14 +228,28 @@ async function readImage(file, ext, say) {
   return { ext, text, pages: { count: 1, unread: text.replace(/\s/g, '').length < 10 ? 1 : 0 } };
 }
 
-/** Read a file: { file, ext, name, sha256, text (covered), pages }. say(line) hears what is happening. */
-export async function readDocument(file, say = () => {}) {
+const bytesOf = async file => {
   if (!file?.size) refuse('That file is empty.');
   if (file.size > MOST_BYTES) refuse('That file is larger than 10 MB. Save a smaller copy and send that.');
   const b = new Uint8Array(await file.arrayBuffer()), kind = sniff(b, file.name);
   if (!kind) refuse(NOT_TAKEN);
+  return { b, kind };
+};
+const whole = async (file, b, r) => ({ ...r, text: cover(r.text), sha256: [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(x => x.toString(16).padStart(2, '0')).join(''),
+  name: file.name || 'document', file: new File([b], `document.${r.ext}`, { type: TYPES[r.ext] }) });
+
+/** The file as it is, with no words read: for somebody who says themselves what it is. The same files are refused. */
+export async function asItIs(file) {
+  const { b, kind } = await bytesOf(file);
+  let ext = kind;
+  if (kind === 'zip') { const { names } = await safeZip(b); ext = names.includes('word/document.xml') ? 'docx' : names.some(n => n.startsWith('xl/worksheets/')) ? 'xlsx' : names.some(n => n.startsWith('ppt/slides/')) ? 'pptx' : refuse(NOT_TAKEN); }
+  return whole(file, b, { ext, text: '', pages: { count: 1, unread: 0 } });
+}
+
+/** Read a file: { file, ext, name, sha256, text (covered), pages }. say(line) hears what is happening. */
+export async function readDocument(file, say = () => {}) {
+  const { b, kind } = await bytesOf(file);
   say('Reading the file');
   const r = kind === 'pdf' ? await readPdf(b, say) : kind === 'zip' ? await readOffice(b) : await readImage(file, kind, say);
-  const sha256 = [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(x => x.toString(16).padStart(2, '0')).join('');
-  return { ...r, text: cover(r.text), sha256, name: file.name || 'document', file: new File([b], `document.${r.ext}`, { type: TYPES[r.ext] }) };
+  return whole(file, b, r);
 }

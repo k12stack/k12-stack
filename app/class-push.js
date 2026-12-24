@@ -23,7 +23,7 @@ export async function deviceRow(root, as, visitor) {
     const s = await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(k) }), j = s.toJSON();
     await rpc('save_class_push', { p_as: as, p_endpoint: s.endpoint, p_p256dh: j.keys?.p256dh || b64u(s.getKey('p256dh')), p_auth: j.keys?.auth || b64u(s.getKey('auth')), p_device: 'Browser' });
     mark(as); toast('This browser will tell you.', 'ok');
-  } catch (e) { toast(e.message || 'It could not be turned on.', 'bad'); } deviceRow(root, as, visitor); });
+  } catch (e) { toast("We couldn't turn that on just now. Try again in a moment.", 'bad'); } deviceRow(root, as, visitor); });
 }
 /** Turns this browser off for whoever turned it on. Used when they say so, and when they sign out. */
 export async function forgetDevice(as = marked()) {

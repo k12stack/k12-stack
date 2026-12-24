@@ -1,6 +1,7 @@
 // Closing out a rental after the event, and the deposit's way back through Finance (0373). Loaded when its list or
 // Receivables is opened. Rentals closes out and proposes; a second person in Accounts Payable decides; nothing here pays.
-import { esc, money, day, act, rpc, bind, pill, status, table, card, formDialog, stackOn } from './ui.js';
+import { esc, money, day, act, rpc, bind, pill, status, table, card, formDialog, stackOn, problem } from './ui.js';
+import { partFailed } from './parts.js';
 
 const strip = s => String(s || '').replace(' (demo)', '').replace(' (synthetic)', '');
 const REFUND = { Waiting: ['Waiting for Finance', 'warn'], Approved: ['Finance approved', 'ok'], 'Sent back': ['Finance sent it back', 'bad'], Paid: ['Paid back', 'ok'] };
@@ -9,8 +10,8 @@ export const outcome = s => +s.back > 0 ? `${money(s.back, true)} back` : +s.owe
 
 // The two lists on Requests: events that are over and wait, and the ones that are done
 export async function closeouts(which) {
-  let L; try { L = await rpc('rental_closeouts'); } catch (e) { L = { reason: e.message }; }
-  if (!L?.allowed) return { html: `<div class="empty">${esc(L?.reason || 'Nothing to show.')}</div>`, wire() {} };
+  let L; try { L = await rpc('rental_closeouts'); } catch (e) { L = { reason: e.message, failed: e }; }
+  if (!L?.allowed) return { html: L?.failed ? problem(L.failed) : `<div class="empty">${esc(L?.reason || 'Nothing to show.')}</div>`, wire() {} };
   const rows = which === 'Closed out' ? L.closed : L.waiting;
   const event = { h: 'Event', html: r => `<b>${esc(r.event)}</b><div class="small muted">${esc(strip(r.org_name))} · ${esc(r.id)}</div>` }, where = { h: 'Venue', v: r => `${r.venue_name}, ${strip(r.campus)}` },
     at = { h: 'When', v: r => r.slot?.when || '' };
@@ -34,7 +35,7 @@ function closeForm(r, conditions) {
 // Finance's side, on Receivables
 export async function refundCard(el) {
   if (!el) return;
-  let L; try { L = await rpc('rental_refund_list'); } catch { return; }
+  let L; try { L = await rpc('rental_refund_list'); } catch (e) { return partFailed(el, e, () => refundCard(el), 'Rental deposits'); }
   if (!L?.allowed || !L.rows?.length) return;
   el.innerHTML = card('Rental deposits', table(L.rows, [{ h: 'Renter', html: f => `<b>${esc(strip(f.customer))}</b><div class="small muted">${esc(f.description)} · ${esc(f.reservation)}</div>` },
     { h: 'What', v: f => f.kind === 'Return' ? 'Deposit back to the renter' : 'Credit: a deposit billed and never paid' }, { h: 'Amount', num: true, v: f => money(f.amount, true) },

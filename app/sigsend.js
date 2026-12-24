@@ -5,6 +5,7 @@
 // with the record named and the signers the screen already knows. The server decides who may send and who sees what
 // (signature_start, signatures_for_record).
 import { esc, rpc, toast, pill, openDialog, closeDialog, day } from './ui.js';
+import { partFailed } from './parts.js';
 import './sig-style.js';
 
 const TONE = { Draft: '', Sent: 'warn', Completed: 'ok', Declined: 'bad', Voided: 'bad', Expired: 'bad' };
@@ -28,7 +29,7 @@ async function fill(el) {
   el.dataset.wired = '1';
   let o; try { o = JSON.parse(el.dataset.sig); } catch { return; }
   let list = [];
-  try { list = (await rpc('signatures_for_record', { p_stack: o.stack, p_kind: o.kind || null, p_id: String(o.id) })).envelopes || []; } catch { /* not for this person */ }
+  try { list = (await rpc('signatures_for_record', { p_stack: o.stack, p_kind: o.kind || null, p_id: String(o.id) })).envelopes || []; } catch (e) { if (e.kind !== 'denied') return partFailed(el, e, () => fill(el), 'Signatures'); }
   const open = list.find(e => e.status === 'Draft' || e.status === 'Sent');
   el.innerHTML = `<div class="sighead"><b>Signatures</b>${o.why ? ` <span class="small muted">${esc(o.why)}</span>` : ''}</div>
     ${list.length ? `<ul class="plain">${list.map(e => `<li><a href="${here()}?e=${e.id}">${esc(e.title)}</a> ${pill(e.status, TONE[e.status])}

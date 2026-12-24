@@ -6,14 +6,14 @@
 // Phase 4 (0177): what each department is asked and certifies. Phase 5 (0178): Discovery and Connectors are in
 // public-information-discovery.js.
 import { districtIso, nowBox } from '../today.js';
-import { main, esc, day, when, num, rpc, act, head, card, kpis, table, pill, bind, formDialog, fileDocument, toast, noAccess } from '../ui.js';
+import { main, esc, day, when, num, rpc, act, head, card, kpis, table, pill, bind, formDialog, fileDocument, toast, noAccess, belongsTo } from '../ui.js';
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
 const SAMPLE = pill('Sample data', 'warn');
 const qp = () => new URLSearchParams(location.hash.split('?')[1] || '');
 const here = (view, params) => { const s = new URLSearchParams(params).toString(); return `#/public_information/${view}${s ? '?' + s : ''}`; };
 const plural = (n, one, many) => `${num(n)} ${n === 1 ? one : many}`;
-const noRole = title => { noAccess(title, 'Your role does not include the Public Information Office.', `<p>A records search the office has asked of you or your department is under <a href="${here('department-work')}">Department work</a>.</p>`); };
+const noRole = title => { noAccess(title, belongsTo('Public Information Office'), `<p>A records search the office has asked of you or your department is under <a href="${here('department-work')}">Department work</a>.</p>`); };
 // One certification, as the office and the department both read it
 const cert = c => !c ? '' : `<div class="small">${pill(c.found === 'Records found' ? `Records found: ${num(c.record_count)}` : 'Nothing responsive', c.found === 'Records found' ? 'ok' : '')} ${esc(c.by)}, ${esc(day(c.at))}</div>
   <div class="small"><b>Searched:</b> ${esc(c.places)}</div><div class="small"><b>How:</b> ${esc(c.method)}</div>
@@ -61,12 +61,12 @@ function intake(after) {
 // ------------------------------------------------------------------ one request
 async function requestPage(id) {
   const r = await soft(rpc('pir_request', { p_id: id }), null);
-  if (!r || r.allowed === false) { main().innerHTML = head('Request', `That request is not available. <a href="${here('requests')}">All requests</a>`); return; }
+  if (!r || r.allowed === false) { noAccess('Request', belongsTo('Public Information Office'), `<p><a href="${here('requests')}">All requests</a></p>`); return; }
   const q = r.requestor || {}, open = !['Closed', 'Withdrawn'].includes(r.status);
   const s4 = r.search || {};
   main().innerHTML = head(r.tracking_no, `${pill(r.status, TONE[r.status] || '')} ${r.sample ? SAMPLE : ''} Received ${esc(when(r.received_at))} by ${esc(r.channel.toLowerCase())}, ${esc(age(r.age))}. <a href="${here('requests')}">All requests</a>`) +
     card('The request, as it arrived', `<blockquote>${esc(r.request_text).replace(/\n/g, '<br>')}</blockquote>
-      <p class="small muted">This is the original. No one can edit it. Fingerprint (SHA-256): <code>${esc(r.fingerprint)}</code></p>
+      <p class="small muted">This is the original. No one can edit it. Fingerprint: <code>${esc(r.fingerprint)}</code></p>
       <p class="small">${r.original ? `File of the original: <b>${esc(r.original.title)}</b> <span class="muted">${esc((r.original.sha256 || '').slice(0, 12))}</span>. It is attached once and not replaced.` : 'No file of the original is attached (the letter, the email or the counter form).'}
         ${r.old_reference ? `<br>Number in the old log: <b>${esc(r.old_reference)}</b>` : ''}${r.late_entry_reason ? `<br>Entered late: ${esc(r.late_entry_reason)}` : ''}</p>`,
       !r.original && r.can_intake ? '<label class="small">Attach the original <input type="file" id="orig"></label>' : '') +
@@ -148,7 +148,7 @@ async function requestPage(id) {
   bind('[data-wd]', 'click', (e, b) => { const d = (r.dates || []).find(x => x.key === b.dataset.wd);
     formDialog('Record as withdrawn', [{ name: 'note', label: 'Note (optional)', type: 'textarea', full: true }], 'Record the withdrawal',
       v => act('pir_withdraw_by_rule', { p_id: id, p_rule: b.dataset.wd, p_note: v.note || null }, 'Recorded as withdrawn. The legal hold stays until a person releases it.'),
-      `${esc(d?.says || '')} (${esc(d?.citation || '')}) The server checks that the date has passed with no answer on record and that each condition is on record. You are recording the district's decision; the software does not make it.`); });
+      `${esc(d?.says || '')} (${esc(d?.citation || '')}) K12 Stack checks that the date has passed with no answer on record and that each condition is on record. You are recording the district's decision; K12 Stack doesn't make it.`); });
   document.getElementById('orig')?.addEventListener('change', async e => {
     const f = e.target.files[0]; if (!f) return;
     try {
@@ -193,7 +193,7 @@ async function requestPage(id) {
 // One assignment: what is asked, and the form the department certifies its search on.
 async function assignmentPage(id) {
   const a = await soft(rpc('pir_assignment', { p_id: id }), null);
-  if (!a || a.allowed === false) { main().innerHTML = head('Department work', a?.reason || 'This search was not asked of you or your department.') + `<p><a href="${here('department-work')}">Department work</a></p>`; return; }
+  if (!a || a.allowed === false) { noAccess('Department work', esc(a?.reason || 'This search went to another department. Ask the Public Information Office if you need it.'), `<p><a href="${here('department-work')}">Department work</a></p>`); return; }
   const can = a.mine && a.status === 'Assigned' && a.request_open;
   main().innerHTML = head(`${a.tracking_no}: ${a.unit_name}`, `Asked of ${a.person_name}${a.handed_to ? `, handed to ${a.handed_to}` : ''}. Due ${day(a.due)}.`,
       (a.office && a.request ? `<a class="btn" href="${here('requests', { r: a.request })}">The request</a> ` : '') + `<a class="btn" href="${here('department-work')}">Department work</a>`) +
@@ -284,7 +284,7 @@ const pages = {
     const p = qp();
     if (p.get('a')) return assignmentPage(p.get('a'));
     const o = await soft(rpc('pir_department_work', { p_scope: p.get('scope') === 'all' ? 'all' : 'mine' }), null);
-    if (!o) { main().innerHTML = head('Department work', 'Sign in as district staff to see what is asked of you.'); return; }
+    if (!o) { noAccess('Department work', 'Sign in with your staff account to see what is asked of you.'); return; }
     const cols = office => [{ h: 'Request', html: a => `<a href="${here('department-work', { a: a.id })}"><b>${esc(a.tracking_no)}</b></a>${a.sample ? ' ' + SAMPLE : ''}` },
       { h: 'Asked of', html: a => `${esc(a.unit_name)}<div class="small muted">${esc(a.person_name)}${a.handed_to ? `, handed to ${esc(a.handed_to)}` : ''}</div>` },
       { h: 'What is asked', v: a => a.asked }, { h: 'Due', html: dueCell },

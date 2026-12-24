@@ -1,11 +1,11 @@
 // UX-08: the papers behind a decision, shown and attached where the decision is made. documents_for decides what is
 // shown; approving seals each paper's hash on the server; Check hashes the stored file again and compares.
-import { $, esc, day, pill, table, rpc, sb, toast, fileDocument, openDialog } from './ui.js';
+import { $, esc, day, pill, table, rpc, sb, toast, fileDocument, openDialog, trouble } from './ui.js';
 
 const sealedPill = d => d.sealed ? pill(`Sealed at ${d.sealed_step || 'approval'}`, 'ok') : pill('Not yet approved');
 const rows = docs => table(docs, [
   { h: 'Paper', html: d => `<b>${esc(d.title)}</b><div class="muted small">${esc(d.on_record)} · filed ${day(d.filed_at)}</div>` },
-  { h: 'Hash', html: d => `<span class="small" title="${esc(d.sha256)}">${esc(d.sha256.slice(0, 12))}…</span>` },
+  { h: 'Fingerprint', html: d => `<span class="small" title="${esc(d.sha256)}">${esc(d.sha256.slice(0, 12))}…</span>` },
   { h: '', html: d => sealedPill(d) },
   { h: '', html: d => d.storage_path ? `<button type="button" class="ghost sm" data-paper="${esc(d.document)}" data-path="${esc(d.storage_path)}">Check</button>` : '' }],
   { search: false, empty: 'No papers yet. Attach the quote, the invoice as received, or the contract.' });
@@ -13,7 +13,7 @@ const rows = docs => table(docs, [
 async function check(b) {
   try {
     const { data, error } = await sb.storage.from('district-documents').createSignedUrl(b.dataset.path, 120);
-    if (error) throw new Error(error.message);
+    if (error) throw trouble(error);
     const bytes = await (await fetch(data.signedUrl)).arrayBuffer();
     const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map(x => x.toString(16).padStart(2, '0')).join('');
     const r = await rpc('check_document', { p_document: b.dataset.paper, p_sha256: hash });

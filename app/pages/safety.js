@@ -399,7 +399,7 @@ const pages = {
         { name: 'kept_at', label: 'Where the signed copy is kept', full: true },
         { name: 'note', label: 'Note', type: 'textarea', full: true }], 'Save', f =>
         act('ss_certify', { p_on: f.on, p_certified_by: f.by, p_allotment: f.allotment === 'Yes', p_kept_at: blank(f.kept_at), p_note: blank(f.note) }, 'Certification recorded'),
-        'Record what was signed. The stack does not sign or file anything.'));
+        'Record what was signed. K12 Stack does not sign or file anything.'));
     } else {
       const x = await soft(rpc('ss_findings', { p_campus: null, p_show: findShow }), null), list = x?.can?.work ? await people() : [];
       body = R.findingsHtml(x, { show: findShow });

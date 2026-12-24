@@ -5,7 +5,8 @@
 // Every write is a server function that checks the person; this file only shows and asks.
 import { zone } from '../today.js';
 import '../campus-style.js';
-import { main, esc, rpc, sel, act, stackOn, pill, table, head, card, kpis, money, day, when, bind, formDialog, openDialog, closeDialog, toast, problem } from '../ui.js';
+import { main, esc, rpc, sel, act, stackOn, pill, table, head, card, kpis, money, day, when, bind, formDialog, openDialog, closeDialog, toast, problem, plainError } from '../ui.js';
+import { part, unlessRefused } from '../parts.js';
 import { accessPanel } from './access.js';
 import { callFunction } from '../cloud.js';
 import { clockCard, bindClock, subDays } from '../time-screens.js';
@@ -343,10 +344,10 @@ export default {
     const caps = list(d.caps), leader = caps.includes('campus.absence.view');
     ov = d.leader;
     const f = todayIso(), t = addDays(f, 14);
-    if (leader) { try { rows = list((await rpc('campus_absences', { p_from: addDays(f, -7), p_to: t })).rows); } catch { rows = []; } }
+    if (leader) rows = list((await unlessRefused(rpc('campus_absences', { p_from: addDays(f, -7), p_to: t }), {})).rows);
     const mine = list(d.absences), pend = list(ov?.pending), pat = list(ov?.patterns);
     let staff = null;
-    if (caps.includes('campus.absence.enter')) { try { staff = list((await rpc('campus_staff_list')).rows).filter(s => s.id !== d.person?.id); } catch { staff = null; } }
+    if (caps.includes('campus.absence.enter')) { const s = await part(rpc('campus_staff_list')); staff = s.v ? list(s.v.rows).filter(x => x.id !== d.person?.id) : null; }
     main().innerHTML = head('Absences', leader ? 'Requests waiting for you, who is out, and patterns worth a conversation. Leave that protects the job (FMLA, assault leave, jury duty, military) never counts toward a pattern.' : 'Your absences and their subs.',
       `<button class="primary" id="ask">Request leave</button>${staff ? '<button class="ghost" id="enter">Enter for staff</button>' : ''}`) +
       (leader && ov?.may_approve ? card(`Waiting for your approval (${pend.length})`, approvalsTable(pend)) : '') +
@@ -358,7 +359,7 @@ export default {
           { h: 'Days', num: true, v: x => +x.days }, { h: 'Absences', num: true, v: x => x.absences },
           { h: 'Next to a weekend', html: x => +x.mon_fri / +x.absences >= 0.5 ? pill(`${x.mon_fri} of ${x.absences}`, 'warn') : `${x.mon_fri} of ${x.absences}` },
           { h: 'Unpaid', num: true, v: x => +x.unpaid || '' }], { empty: 'No patterns: no one has three or more absences this year.', search: false })}
-          <p class="small muted">A pattern is a reason to check in, not a finding. Before any action, talk with HR about leave the person may be entitled to (FMLA, 29 U.S.C. 2612; ADA). Progressive discipline is in the HR stack under Employee relations.</p>`) : '') +
+          <p class="small muted">A pattern is a reason to check in, not a finding. Before any action, talk with HR about leave the person may be entitled to (FMLA, 29 U.S.C. 2612; ADA). Human Resources handles progressive discipline, under Employee relations.</p>`) : '') +
       card('My absences', table(mine, [{ h: 'When', html: a => `${span(a.starts, a.ends)}${a.portion !== 'Full day' ? `<div class="small">${esc(a.portion)}</div>` : ''}` },
         { h: 'Leave', v: a => a.leave || '' }, { h: 'Counts as', num: true, v: a => days(a.workdays) }, { h: '', html: a => pill(a.status, ABS_TONE[a.status]) },
         { h: 'Sub', html: a => a.needs_sub ? subPill(a.sub) || '<span class="small muted">posts on approval</span>' : '' },
@@ -390,7 +391,7 @@ export default {
 
   async Access(ctx) {
     const unit = (ctx.me.roles || []).find(r => /^campus_/.test(r.department) && r.department !== 'campus_services')?.department;
-    main().innerHTML = head('Campus access', 'What each person on your campus can do here. A campus role gives a set of permissions; you can allow or block single permissions for one person. The System Architect sets the defaults for each role in Core › Access.') +
+    main().innerHTML = head('Campus access', 'What each person on your campus can do here. A campus role gives a set of permissions; you can allow or block single permissions for one person. Your district admin sets the defaults for each role.') +
       card('', '<div id="acc"></div>');
     await accessPanel(document.querySelector('#acc'), { app: 'campus', department: unit || null, all: !unit, me: ctx.me });
   },
@@ -550,7 +551,7 @@ export async function integrationsPage() {
 // is sent once, stored encrypted, and never shown again.
 let aiKey = null;
 async function aiKeyCard() {
-  try { aiKey = await rpc('ai_district_key_status'); } catch { aiKey = null; }
+  const got = await part(rpc('ai_district_key_status')); aiKey = got.v; if (got.e) return card("The district's AI key", problem(got.e));
   if (!aiKey) return '';
   const k = aiKey, who = { anthropic: 'Anthropic (Claude)', openai: 'OpenAI (ChatGPT)' };
   const now = k.has_key ? `<p><b>${esc(who[k.provider] || k.provider)}</b>, model ${esc(k.model || '')}, key ending ${esc(k.last4 || '')}. Set ${esc(when(k.set_at))}${k.used_at ? `; last used ${esc(when(k.used_at))}` : ''}.</p>`
@@ -576,7 +577,7 @@ let syncState = null;
 const csvRows = text => { const [h, ...lines] = text.trim().split(/\r?\n/); const cols = h.split(',').map(x => x.trim());
   return lines.filter(Boolean).map(l => Object.fromEntries(l.split(',').map((v, i) => [cols[i], v.trim()]))); };
 async function syncPanel(architect) {
-  try { syncState = await rpc('sync_overview'); } catch { syncState = null; }
+  const got = await part(rpc('sync_overview')); syncState = got.v; if (got.e) return card('Records kept in another system', problem(got.e));
   const doms = list(syncState?.domains);
   if (!doms.length) return '';
   syncState.architect = architect;
@@ -607,5 +608,5 @@ function wireSync() {
   bind('#pullroster', 'click', () => formDialog('Pull rosters', [{ name: 'c', label: 'From', type: 'select', options: [{ value: 'classlink', label: 'ClassLink' }, { value: 'clever', label: 'Clever' }] }], 'Preview',
     async f => { try { const r = await callFunction('oneroster-pull', '/rosters', { connector: f.c });
       if (r.run && confirm(`Preview ready (${Object.entries(r.counts || {}).map(([k, n]) => `${n} ${k}`).join(', ')}). Apply it now?`)) await act('apply_roster_pull', { p_run: r.run }, 'Rosters applied');
-    } catch (err) { toast(/Not connected|database/.test(err.message) ? 'Not connected in this demo.' : err.message, 'bad'); } }));
+    } catch (err) { toast(/Not connected|database/.test(err.message) ? 'Not connected in this demo.' : plainError(err), 'bad'); } }));
 }
