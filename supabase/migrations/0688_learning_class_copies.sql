@@ -181,6 +181,21 @@ create trigger class_copy_wake_new after insert on submissions for each row when
 create trigger class_copy_wake after insert or update or delete on grades for each row execute function _copy_wake();
 create trigger class_copy_wake after insert or update or delete on assignment_group_members for each row execute function _copy_wake();
 
+-- The date, who the work is for, or whether it is open changed: the next run looks the whole list over, not an hour later
+create function _copy_look() returns trigger language plpgsql security definer set search_path = public as $$
+declare o jsonb := case when tg_op = 'DELETE' then to_jsonb(old) else to_jsonb(new) end;
+begin
+  update class_copies c set checked_at = '-infinity' where c.checked_at > '-infinity'
+     and case tg_table_name when 'assignments' then c.assignment = (o ->> 'id')::uuid when 'class_enrollments' then c.assignment in (select id from assignments where class = (o ->> 'class')::uuid) else c.assignment = (o ->> 'assignment')::uuid end;
+  return null;
+end $$;
+create trigger class_copy_look after update of status, due_at, late_allowed, publish_at, only_some on assignments for each row execute function _copy_look();
+create trigger class_copy_look after insert or delete on assignment_students for each row execute function _copy_look();
+create trigger class_copy_look after insert or update or delete on class_enrollments for each row execute function _copy_look();
+create trigger class_copy_look after insert or update or delete on assignment_overrides for each row execute function _copy_look();
+-- Work with copies in a teacher's drive isn't dropped as if nobody had started it
+select pg_temp.swap('_work_begun(uuid)', 'or exists (select 1 from learning_files where assignment = p_assignment)', 'or exists (select 1 from learning_files where assignment = p_assignment) or exists (select 1 from class_copies where assignment = p_assignment)');
+
 -- ===========================================================================
 -- 3. The teacher
 -- ===========================================================================
@@ -191,6 +206,19 @@ create function _copy_why(p_why text, p_provider text) returns text language sql
     when 'full' then 'Your drive is full. Make room, then try again.' when 'busy' then format('%s asked us to slow down. It is tried again by itself.', q.nm) when 'no_answer' then format('%s didn''t answer. It is tried again by itself.', q.nm)
     when 'setup' then format('%s didn''t accept the district''s settings. Ask the System Architect to check them.', q.nm) when null then null else format('%s didn''t finish. It is tried again by itself.', q.nm) end
     from (select case p_provider when 'google_files' then 'Google' else 'Microsoft' end nm) q where p_why is not null
+$$;
+
+-- Exactly what leaves K12 Stack, in words for the teacher before they start
+create function _copies_sent(p_provider text) returns text language sql stable security definer set search_path = public as $$
+  select format('K12 Stack gives %s each student''s school email address, so the copy opens for that student alone, and a name for each file. ', q.nm)
+      || case when coalesce(legal_value('ai.connectors') -> p_provider -> 'data' ? 'student_names', false) then 'The name holds the student''s name, because district policy allows it.' else 'The name is your file''s name and a number, never the student''s name.' end
+    from (select case p_provider when 'google_files' then 'Google' else 'Microsoft' end nm) q
+$$;
+-- What stops the whole set, when something does: the connection was closed, or the teacher whose drive it is isn't signed in
+create function _copies_stopped(c class_copies) returns text language sql stable security definer set search_path = public as $$
+  select coalesce(_copies_closed(c.provider), case when not exists (select 1 from connection_tokens t where t.person = c.made_by and t.provider = c.provider)
+    then case when c.made_by = current_person_id() then _copy_why('sign_in', c.provider)
+      else format('%s has to sign in to %s again before anything there can change.', (select full_name from people where id = c.made_by), case c.provider when 'google_files' then 'Google' else 'Microsoft' end) end end)
 $$;
 
 create function class_copies_state(p_assignment uuid) returns jsonb language plpgsql stable security definer set search_path = public as $$
@@ -205,23 +233,26 @@ begin
       from class_copy_items i left join assignment_groups g on g.id = i.grp
       left join lateral (select jsonb_agg(jsonb_build_object('id', s.id, 'name', s.last_name || ', ' || s.first_name, 'access', x.access, 'want', w.want, 'why', case when x.access <> w.want then _copy_why(x.why, c.provider) end) order by s.last_name, s.first_name) v
         from class_copy_shares x join students s on s.id = x.student cross join lateral (select _copy_want(i.id, x.student) want) w where x.item = i.id and (x.access <> 'none' or w.want <> 'none' or i.student = x.student)) k on true
-     where i.copy = c.id and (i.state = 'made' or i.student is null and i.grp is not null or i.student is not null);
+     where i.copy = c.id and (i.state = 'made' or _copy_needed(i, a.id));
   end if;
   return jsonb_build_object('allowed', true, 'assignment', a.id, 'title', a.title, 'not_here', nots, 'posted', _visible(a),
     'students', (select count(*) from class_enrollments e where e.class = a.class and _enrolled(a.class, e.student) and _assigned(a, e.student)),
     'services', (select jsonb_agg(jsonb_build_object('provider', p, 'name', case p when 'google_files' then 'Google' else 'Microsoft' end, 'open', _copies_closed(p) is null, 'why', _copies_closed(p),
-        'names', coalesce(legal_value('ai.connectors') -> p -> 'data' ? 'student_names', false),
+        'names', coalesce(legal_value('ai.connectors') -> p -> 'data' ? 'student_names', false), 'sends', _copies_sent(p),
         'signed_in', exists (select 1 from connection_tokens t where t.person = me and t.provider = p)) order by p) from unnest(array['google_files', 'microsoft_files']) p),
     'copies', case when c.id is not null then jsonb_build_object('provider', c.provider, 'source', c.source_name, 'kind', c.kind, 'mine', c.made_by = me, 'owner', (select full_name from people where id = c.made_by), 'folder_url', c.folder_url,
-        'paused', c.paused, 'why', case when _copies_closed(c.provider) is not null then _copies_closed(c.provider)
-          when not exists (select 1 from connection_tokens t where t.person = c.made_by and t.provider = c.provider) then _copy_why('sign_in', c.provider) else _copy_why(c.why, c.provider) end,
+        'paused', c.paused, 'why', coalesce(_copies_stopped(c), _copy_why(c.why, c.provider)), 'sign_in', c.made_by = me and _copies_closed(c.provider) is null and (c.why = 'sign_in' or not exists (select 1 from connection_tokens t where t.person = me and t.provider = c.provider)),
         'total', coalesce(jsonb_array_length(items), 0), 'made', (select count(*) from class_copy_items where copy = c.id and state = 'made'),
         'left', _copies_left(c.id), 'items', coalesce(items, '[]')) end);
 end $$;
 
+-- Somebody would work in this copy today: a student who works alone, or a group with anyone in it
+create function _copy_needed(i class_copy_items, p_assignment uuid) returns boolean language sql stable security definer set search_path = public as $$
+  select case when i.student is not null then _copy_item(p_assignment, i.student) = i.id else exists (select 1 from assignment_group_members m where m.grp = i.grp) end
+$$;
 -- How many things are still to do: copies to make, and access to set
 create function _copies_left(p_copy uuid) returns int language sql stable security definer set search_path = public as $$
-  select ((select count(*) from class_copy_items i join class_copies c on c.id = i.copy where i.copy = p_copy and i.state <> 'made' and c.removed_at is null)
+  select ((select count(*) from class_copy_items i join class_copies c on c.id = i.copy where i.copy = p_copy and i.state <> 'made' and c.removed_at is null and coalesce(_copy_needed(i, c.assignment), false))
     + (select count(*) from class_copy_shares x join class_copy_items i on i.id = x.item where i.copy = p_copy and i.state = 'made' and x.access <> _copy_want(i.id, x.student)))::int
 $$;
 
@@ -268,11 +299,11 @@ begin
   if p_do = 'pause' then update class_copies set paused = true where id = c.id;
   elsif p_do = 'go' then
     update class_copies set paused = false, tries = 0, next_try = now(), why = null where id = c.id;
-    update class_copy_items set tries = 0, next_try = now(), why = null where copy = c.id and state <> 'made' and tries > 0;
-    update class_copy_shares x set tries = 0, next_try = now(), why = null from class_copy_items i where i.id = x.item and i.copy = c.id and x.tries > 0;
+    update class_copy_items set tries = 0, next_try = now(), why = null where copy = c.id and state <> 'made' and (tries > 0 or why is not null);
+    update class_copy_shares x set tries = 0, next_try = now(), why = null from class_copy_items i where i.id = x.item and i.copy = c.id and (x.tries > 0 or x.why is not null);
     perform _copies_fill(c.id);
   elsif p_do = 'remove' then
-    if exists (select 1 from submissions s where s.assignment = a.id and s.attempt > 0 and exists (select 1 from jsonb_array_elements(s.links) l where l ? 'copy')) then
+    if exists (select 1 from submission_versions v where v.assignment = a.id and v.links @? '$[*].copy') then
       return jsonb_build_object('allowed', false, 'reason', 'A student has turned in their copy, so the copies stay.'); end if;
     update class_copies set removed_at = now(), removed_by = current_person_id(), checked_at = '-infinity' where id = c.id;
   else return jsonb_build_object('allowed', false, 'reason', 'Pause, go on or stop.'); end if;
@@ -285,24 +316,30 @@ end $$;
 -- ===========================================================================
 -- What each viewer reads of it. Families and campus leaders never get the address: the file is shared with the student alone, so it wouldn't open.
 create function _copy_json(a assignments, p_student uuid, p_viewer text) returns jsonb language plpgsql stable security definer set search_path = public as $$
-declare c class_copies; i class_copy_items; x class_copy_shares; s submissions; want text; nm text; svc text; said text;
+declare c class_copies; i class_copy_items; x class_copy_shares; s submissions; want text; nm text; svc text; said text; stop text; acc text;
 begin
   select * into c from class_copies where assignment = a.id and removed_at is null;
   if c.id is null then return null; end if;
   select * into i from class_copy_items where id = _copy_item(a.id, p_student); select * into x from class_copy_shares where item = i.id and student = p_student;
-  select * into s from submissions where assignment = a.id and student = p_student; select first_name into nm from students where id = p_student;
+  select * into s from submissions where assignment = a.id and student = p_student; stop := _copies_stopped(c); select first_name into nm from students where id = p_student;
   want := case when i.id is not null then _copy_want(i.id, p_student) else 'none' end; svc := case c.provider when 'google_files' then 'Google' else 'Microsoft' end;
+  acc := coalesce(x.access, 'none');
   if p_viewer = 'student' then
-    return jsonb_build_object('service', svc, 'name', c.source_name, 'ready', i.state = 'made' and coalesce(x.access, 'none') <> 'none' and want <> 'none', 'access', coalesce(x.access, 'none'), 'shared', i.grp is not null,
-      'changing', coalesce(x.access, 'none') <> want, 'url', case when i.state = 'made' and coalesce(x.access, 'none') <> 'none' and want <> 'none' then i.url end);
-  elsif p_viewer = 'family' then return jsonb_build_object('service', svc, 'name', c.source_name, 'ready', coalesce(x.access, 'none') <> 'none');
+    return jsonb_build_object('service', svc, 'name', c.source_name, 'access', acc, 'shared', i.grp is not null, 'url', case when i.state = 'made' and acc <> 'none' and want <> 'none' then i.url end,
+      'said', case when i.id is null or i.state <> 'made' or acc = 'none' and want <> 'none' then case when x.why in ('no_address', 'no_account', 'not_allowed') then 'Your copy can''t be shared with you yet. Tell your teacher.' else 'Your copy isn''t ready yet. Look again in a few minutes.' end
+        when want = 'none' then 'Your copy opens when the work opens.'
+        when want = 'edit' and acc = 'view' then 'Your copy opens for changes again in a few minutes.'
+        when want = 'edit' then case when i.grp is not null then 'Your group works in this file together. It goes in with your work when one of you turns it in.' else 'Work in this file. It goes in with your work when you turn it in.' end
+        when s.state = 'submitted' then 'It went in with your work. You can read it, and change it again if you take your work back or your teacher sends it back.'
+        else 'You can read this file. It is closed for changes.' end);
+  elsif p_viewer = 'family' then return jsonb_build_object('service', svc, 'name', c.source_name, 'said', format('%s works in a %s file of their own. It opens in %s''s school account. Ask %s to show it to you.', nm, svc, nm, nm));
   end if;
-  said := case when i.id is null or i.state <> 'made' then coalesce(_copy_why(i.why, c.provider), 'The copy isn''t made yet.')
+  said := case when i.id is null or i.state <> 'made' then coalesce(stop, _copy_why(i.why, c.provider), 'The copy isn''t made yet.')
     when coalesce(x.access, 'none') = want then case want when 'edit' then nm || ' can work in this file now.' when 'view' then nm || ' can read this file and can''t change it.'
         || case when s.state = 'submitted' and x.changed_at > s.submitted_at + interval '1 minute' then format(' %s could change it until %s, after turning it in.', nm, _fs_time(x.changed_at)) else '' end else nm || ' can''t open it yet. It is shared when the work opens.' end
-    when x.access = 'edit' then format('%s can still change this file. Turning that off has not worked yet. ', nm) || coalesce(_copy_why(x.why, c.provider), 'It is tried again by itself.')
-    when want = 'edit' and x.access = 'view' then format('%s can read this file and can''t change it yet. ', nm) || coalesce(_copy_why(x.why, c.provider), 'It is being opened again.')
-    else format('It isn''t shared with %s yet. ', nm) || coalesce(_copy_why(x.why, c.provider), 'That is being done.') end;
+    when x.access = 'edit' then format('%s can still change this file. Turning that off has not worked yet. ', nm) || coalesce(stop, _copy_why(x.why, c.provider), 'It is tried again by itself.')
+    when want = 'edit' and x.access = 'view' then format('%s can read this file and can''t change it yet. ', nm) || coalesce(stop, _copy_why(x.why, c.provider), 'It is being opened again.')
+    else format('It isn''t shared with %s yet. ', nm) || coalesce(stop, _copy_why(x.why, c.provider), 'That is being done.') end;
   if p_viewer = 'campus' then said := said || format(' The file is in %s''s own drive. Ask them to share it with you.', (select full_name from people where id = c.made_by));
   elsif c.made_by is distinct from current_person_id() then said := said || format(' It is in %s''s drive, so it opens for you once they share the folder with you.', (select full_name from people where id = c.made_by)); end if;
   return jsonb_build_object('service', svc, 'name', c.source_name, 'number', i.number, 'ready', i.state = 'made', 'access', coalesce(x.access, 'none'), 'want', want, 'behind', coalesce(x.access, 'none') = 'edit' and want <> 'edit',
@@ -321,7 +358,7 @@ begin
   select k.* into i from class_copy_items k join class_copy_shares x on x.item = k.id and x.student = p_student and x.access <> 'none' where k.id = _copy_item(p_assignment, p_student) and k.state = 'made';
   if i.id is null then return mine; end if;
   select * into c from class_copies where id = i.copy;
-  return coalesce(mine, '[]') || jsonb_build_array(jsonb_build_object('label', 'My copy of ' || c.source_name, 'url', i.url, 'provider', c.provider, 'copy', i.id));
+  return coalesce(mine, '[]') || jsonb_build_array(jsonb_build_object('label', c.source_name, 'url', i.url, 'provider', c.provider, 'copy', i.id));
 end $$;
 select pg_temp.swap('submit_work(uuid,text,jsonb,jsonb,text)', $x$  if is_late and not fixing and not a.late_allowed then$x$, $x$  l := _with_copy(coalesce(l, s.links), a.id, me);
   if is_late and not fixing and not a.late_allowed then$x$);
@@ -363,7 +400,7 @@ begin
     if k.provider = 'google_files' then insert into connection_revocations (provider, token_enc) values (k.provider, coalesce(k.refresh_enc, k.access_enc)); end if;
     return jsonb_build_object('allowed', false);
   end if;
-  return jsonb_build_object('allowed', true, 'provider', k.provider, 'assignment', k.assignment, 'picked', k.picked, 'access_enc', k.access_enc, 'refresh_enc', k.refresh_enc, 'expires_at', k.expires_at);
+  return jsonb_build_object('allowed', true, 'domain', nullif(lower(split_part((select email from people where id = p_person), '@', 2)), ''), 'provider', k.provider, 'assignment', k.assignment, 'picked', k.picked, 'access_enc', k.access_enc, 'refresh_enc', k.refresh_enc, 'expires_at', k.expires_at);
 end $$;
 
 -- The next few things to do for one set, each held for two minutes so nobody does it twice. One caller at a time chooses.
@@ -381,13 +418,13 @@ begin
   names := coalesce(legal_value('ai.connectors') -> c.provider -> 'data' ? 'student_names', false);
   if c.removed_at is null and not c.paused then
     if c.folder is null then
-      if c.next_try <= now() and c.tries < 8 and (c.claimed_until is null or c.claimed_until < now()) then
+      if (c.next_try <= now() or c.why = 'sign_in') and c.tries < 8 and (c.claimed_until is null or c.claimed_until < now()) then
         update class_copies set claimed_until = hold where id = c.id;
         jobs := jsonb_build_array(jsonb_build_object('do', 'folder', 'id', c.id));
       end if;
     else
-      for i in select * from class_copy_items k where k.copy = c.id and k.state <> 'made' and k.tries < 8 and k.next_try <= now() and (k.claimed_until is null or k.claimed_until < now())
-                 and (k.student is not null and _copy_item(a.id, k.student) = k.id or k.grp is not null and exists (select 1 from assignment_group_members m where m.grp = k.grp)) order by k.number limit most loop
+      for i in select * from class_copy_items k where k.copy = c.id and k.state <> 'made' and k.tries < 8 and (k.next_try <= now() or k.why = 'sign_in') and (k.claimed_until is null or k.claimed_until < now())
+                 and _copy_needed(k, a.id) order by k.number limit most loop
         st := null; if names and i.student is not null then select * into st from students where id = i.student; end if;
         jobs := jobs || jsonb_build_object('do', 'copy', 'id', i.id, 'number', i.number, 'again', i.begun, 'monitor_enc', i.monitor_enc, 'name', st.first_name || ' ' || st.last_name);
         update class_copy_items set claimed_until = hold, begun = true where id = i.id;
@@ -397,7 +434,7 @@ begin
   -- Access goes on being set right while the making is paused: a turned in copy must close
   update class_copy_shares z set wake = false from class_copy_items k where k.id = z.item and k.copy = c.id and z.wake and z.access = _copy_want(k.id, z.student);
   for x in select z.*, k.file, w.want, nullif(trim(s.email), '') email from class_copy_items k join class_copy_shares z on z.item = k.id join students s on s.id = z.student cross join lateral (select _copy_want(k.id, z.student) want) w
-            where k.copy = c.id and k.state = 'made' and z.access <> w.want and z.next_try <= now() and z.tries < 40 and (z.claimed_until is null or z.claimed_until < now())
+            where k.copy = c.id and k.state = 'made' and z.access <> w.want and (z.next_try <= now() or z.why = 'sign_in') and z.tries < 40 and (z.claimed_until is null or z.claimed_until < now())
               -- Google takes one change at a time on one file
               and not exists (select 1 from class_copy_shares o where o.item = z.item and o.claimed_until > now())
             order by z.wake desc, (z.access = 'edit') desc, k.number limit greatest(most - jsonb_array_length(jobs), 1) loop
@@ -465,7 +502,7 @@ create function _token_ended() returns trigger language plpgsql security definer
 begin insert into connection_revocations (org_id, provider, token_enc) values (old.org_id, old.provider, coalesce(old.refresh_enc, old.access_enc)); return null; end $$;
 create trigger connection_token_ended after delete on connection_tokens for each row when (old.provider = 'google_files') execute function _token_ended();
 -- Whoever leaves takes a half finished sign-in with them
-select pg_temp.swap('_finish_departure(text,uuid)', $x$    delete from connection_oauth_states where person = who;$x$, $x$    delete from connection_oauth_states where person = who; delete from copy_picks where person = who;$x$);
+select pg_temp.swap('_finish_departure(uuid)', $x$    delete from connection_oauth_states where person = who;$x$, $x$    delete from connection_oauth_states where person = who; delete from copy_picks where person = who;$x$);
 
 create function file_sign_ins() returns jsonb language plpgsql stable security definer set search_path = public as $$
 begin
@@ -487,7 +524,7 @@ end $$;
 -- ===========================================================================
 -- 7. Who may call what, and the run every five minutes
 -- ===========================================================================
-revoke all on function _copies_closed(text), _copies_can_be(assignments), _copy_item(uuid, uuid), _copy_want(uuid, uuid), _copies_fill(uuid), _copy_wake(), _copy_why(text, text), _copies_left(uuid), _copy_json(assignments, uuid, text),
+revoke all on function _copies_closed(text), _copies_can_be(assignments), _copy_item(uuid, uuid), _copy_want(uuid, uuid), _copies_fill(uuid), _copy_wake(), _copy_look(), _copy_why(text, text), _copies_left(uuid), _copy_needed(class_copy_items, uuid), _copies_stopped(class_copies), _copies_sent(text), _copy_json(assignments, uuid, text),
   _copy_links(jsonb, text, boolean), _with_copy(jsonb, uuid, uuid), _token_ended() from public, anon, authenticated;
 revoke all on function class_copies_state(uuid), class_copies_may(uuid, text), class_copies_start(uuid, text, jsonb), class_copies_set(uuid, text), file_sign_ins(), end_file_sign_in(uuid, text) from public, anon;
 grant execute on function class_copies_state(uuid), class_copies_may(uuid, text), class_copies_start(uuid, text, jsonb), class_copies_set(uuid, text), file_sign_ins(), end_file_sign_in(uuid, text) to authenticated;
