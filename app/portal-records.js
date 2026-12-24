@@ -3,17 +3,19 @@
 //   #/d/<district>/records/delivery/<token>    the records a district released, opened with a code sent to the requestor's email
 // No sign-in. Nobody is asked why they want a record. Every answer comes from a server function that knows only the one
 // request a follow code, or a link and its code, opens.
-import { sb, $, esc, day, when, toast } from './ui.js';
+import { sb, $, esc, day, when, toast, within, problem } from './ui.js';
 import './pir-style.js';
 
 const NONE = 'No answer from the district just now. Try again in a minute.';
-const call = async (fn, args) => { try { const { data, error } = await sb.rpc(fn, args); return error || !data ? { allowed: false, reason: NONE } : data; } catch { return { allowed: false, reason: NONE }; } };
+const SLOW = 'The download took too long. Check your connection and try again.';
+const call = async (fn, args) => { try { const { data, error } = await sb.rpc(fn, args); return error || !data ? { allowed: false, failed: true, reason: NONE } : data; } catch { return { allowed: false, failed: true, reason: NONE }; } };
 const busy = async (f, go) => { const b = f.querySelector('button[type=submit], button:not([type])'); b.disabled = true; try { await go(); } finally { if (b.isConnected) b.disabled = false; } };
 const says = (sel, t, bad) => { const p = $(sel); if (p) { p.className = bad ? 'notice' : ''; p.textContent = t; if (bad) p.focus?.(); } };
 
 export async function recordsPortal({ d, shell, action, token }) {
   if (action === 'delivery') return delivery({ d, shell, token });
   const p = await call('public_request_page', { p_district: d.slug });
+  if (p.failed) return shell(d, `<section class="hero"><div class="eyebrow">${esc(d.district)}</div><h1>Public information requests</h1>${problem({ told: true, kind: 'busy' })}</section>`);
   if (!p.open) return shell(d, `<section class="hero"><h1>This page isn't open</h1><p>${esc(d.district)} doesn't take requests here. Write to the district, or bring your request in.</p></section>`);
   shell(d, `<section class="hero"><div class="eyebrow">${esc(d.district)}</div><h1>Public information requests</h1><p>Ask for the district's records, or see where your request stands. You don't need an account, and you don't have to say why.</p></section>
     <section class="card pad" aria-labelledby="hask"><h2 id="hask">Ask for records</h2><form class="pirform" id="ask" novalidate>
@@ -44,7 +46,7 @@ export async function recordsPortal({ d, shell, action, token }) {
 // ---------------------------------------------------------------- the records themselves
 async function delivery({ d, shell, token }) {
   let pass = null;
-  const end = r => shell(d, `<section class="hero"><h1>This link can't be opened</h1><p>${esc(r.reason || NONE)}</p></section>`);
+  const end = r => r.failed ? shell(d, `<section class="hero"><h1>Your records</h1>${problem({ told: true, kind: 'busy' })}</section>`) : shell(d, `<section class="hero"><h1>This link can't be opened</h1><p>${esc(r.reason || NONE)}</p></section>`);
   const first = await call('public_records_open', { p_token: token });
   if (!first.allowed) return end(first);
   const code = () => {
@@ -76,11 +78,11 @@ async function fetchFile(token, pass, file, paper) {
   if (paper) {
     const a = await call('public_records_file', { p_token: token, p_pass: pass, p_file: file });
     if (!a.allowed) throw Object.assign(new Error(a.reason), { again: a.state === 'prove' });
-    const r = await fetch(`/app/samples/${encodeURIComponent(a.sample)}`); if (!r.ok) throw new Error('This demo paper could not be opened.');
+    const r = await within(fetch(`/app/samples/${encodeURIComponent(a.sample)}`), 60, SLOW); if (!r.ok) throw new Error('This demo paper could not be opened.');
     return { bytes: await r.arrayBuffer(), name: a.name };
   }
   const cfg = window.K12_CONFIG || {};
-  const r = await fetch(`${cfg.supabaseUrl}/functions/v1/pir-release/file`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: cfg.supabaseKey || '' }, body: JSON.stringify({ token, pass, file }) }).catch(() => null);
+  const r = await within(fetch(`${cfg.supabaseUrl}/functions/v1/pir-release/file`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: cfg.supabaseKey || '' }, body: JSON.stringify({ token, pass, file }) }).catch(() => null), 180, SLOW);
   if (!r?.ok) { const o = await r?.json().catch(() => ({})) || {}; throw Object.assign(new Error(o.error || NONE), { again: /new code/.test(o.error || '') }); }
-  return { bytes: await r.arrayBuffer(), name: null };
+  return { bytes: await within(r.arrayBuffer(), 180, SLOW), name: null };
 }

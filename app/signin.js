@@ -6,7 +6,7 @@
 // A provider the project has not turned on says "Not connected in this demo" instead of failing at the provider.
 // Supabase reports which providers are on at /auth/v1/settings (external.<id>). Microsoft is `azure` and needs the
 // `email` scope (https://supabase.com/docs/guides/auth/social-sign-in/auth-azure, read 2026-12-03).
-import { sb, esc, toast } from './ui.js';
+import { sb, esc, toast, within } from './ui.js';
 
 const cfg = (typeof window !== 'undefined' && window.K12_CONFIG) || {};
 export const PROVIDERS = [
@@ -20,15 +20,15 @@ const customOn = id => Array.isArray(cfg.customProviders) && cfg.customProviders
 let enabled;
 export async function enabledProviders() {
   if (enabled) return enabled;
-  enabled = {};
-  if (!/^https:\/\//.test(cfg.supabaseUrl || '')) { for (const p of PROVIDERS) enabled[p.id] = p.id === 'google'; return enabled; }
-  for (const p of PROVIDERS) if (p.custom) enabled[p.id] = customOn(p.id);
+  const on = {};
+  if (!/^https:\/\//.test(cfg.supabaseUrl || '')) { for (const p of PROVIDERS) on[p.id] = p.id === 'google'; return enabled = on; }
+  for (const p of PROVIDERS) if (p.custom) on[p.id] = customOn(p.id);
   try {
-    const r = await fetch(`${cfg.supabaseUrl}/auth/v1/settings`, { headers: { apikey: cfg.supabaseKey } });
-    const ext = (await r.json()).external || {};
-    for (const p of PROVIDERS) if (!p.custom) enabled[p.id] = !!ext[p.id];
-  } catch { for (const p of PROVIDERS) if (!p.custom) enabled[p.id] = p.id === 'google'; }   // offline: what worked before
-  return enabled;
+    // Six seconds at most, so the page never waits on it: with no answer the buttons that worked before show, and the next screen asks again
+    const ext = (await within(fetch(`${cfg.supabaseUrl}/auth/v1/settings`, { headers: { apikey: cfg.supabaseKey } }).then(r => { if (!r.ok) throw new Error('settings'); return r.json(); }), 6, 'No answer.')).external || {};
+    for (const p of PROVIDERS) if (!p.custom) on[p.id] = !!ext[p.id];
+    return enabled = on;
+  } catch { for (const p of PROVIDERS) if (!p.custom) on[p.id] = p.id === 'google'; return on; }
 }
 
 // The buttons. The first enabled provider is the primary one. ways: the ones a district's students use (0690, public_sign_in_ways),
@@ -51,6 +51,6 @@ export function wireProviders(root, before) {
     before?.();
     const { error } = await sb.auth.signInWithOAuth({ provider: b.dataset.via,
       options: { redirectTo: location.origin + '/', ...(p?.scopes ? { scopes: p.scopes } : {}) } });
-    if (error) toast(error.message, 'bad');
+    if (error) toast("We couldn't open that sign-in just now. Try again in a moment, or sign in another way.", 'bad');
   }));
 }

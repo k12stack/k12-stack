@@ -4,6 +4,7 @@
 // Letters and emails come from the district's templates and brand, which the Communications Stack will own once it ships.
 import { sigStrip } from '../sigsend.js';
 import { sb, main, esc, money, day, when, sel, rpc, act, bind, pill, table, kpis, head, card, tabs, records, formDialog, openDialog, closeDialog, toast, problem, whyNot } from '../ui.js';
+import { partFailed, unlessRefused } from '../parts.js';
 import { todayIso, districtIso } from '../today.js';
 
 const strip = s => String(s ?? '').replace(' (demo)', '').replace(' (synthetic)', '');
@@ -88,7 +89,7 @@ function composeDialog(templates, brand, ctx, onSend, preset) {
 async function fileLink(path) {
   if (String(path).startsWith('demo/')) return toast('Demo applicants have sample file names only. Real uploads open here.', '');
   const { data, error } = await sb.storage.from('candidate-files').createSignedUrl(path, 300);
-  if (error) return toast(error.message, 'bad');
+  if (error) return toast("We couldn't open that file. Try again in a moment.", 'bad');
   window.open(data.signedUrl, '_blank', 'noopener');
 }
 async function applicationDialog(id, ctxIn = {}) {
@@ -150,9 +151,10 @@ async function applicationDialog(id, ctxIn = {}) {
         <h3>Record</h3><ol class="explain">${events.map(e => `<li><b>${esc(e.kind)}</b> · ${esc(day(e.entered_at))}${e.entered_by ? ' · ' + esc(P.$name(e.entered_by)) : ''}${e.visible_to_candidate ? ' · <span class="small muted">candidate sees this</span>' : ''}<br>${nl(e.body)}</li>`).join('')}</ol>
         <button class="ghost sm" id="note">Add a note</button></section></div>`, d => {
     const q = s2 => d.querySelector(s2);
-    rpc('application_emails', { p_id: id }).then(r => { const el = q('#emails'); if (!el) return; const em = list(r.emails);
+    const emails = () => { rpc('application_emails', { p_id: id }).then(r => { const el = q('#emails'); if (!el) return; const em = list(r.emails);
       el.innerHTML = em.length ? `<ul class="plain emails">${em.map(m => `<li>${pill(m.status, m.status === 'Sent' ? 'ok' : m.status === 'Failed' ? 'bad' : m.status === 'Skipped' ? '' : 'warn')} ${esc(m.subject)}<br><span class="small muted">To ${esc(m.name ? m.name + ', ' : '')}${esc(m.to)} · ${esc(when(m.sent || m.created))}${m.error ? ' · ' + esc(m.error) : ''}</span></li>`).join('')}</ul>`
-        : '<p class="muted small">None yet. Candidates get an email for each update they can see; references get theirs when you request them.</p>'; }).catch(() => { const el = q('#emails'); if (el) el.innerHTML = ''; });
+        : '<p class="muted small">None yet. Candidates get an email for each update they can see; references get theirs when you request them.</p>'; }).catch(e => partFailed(q('#emails'), e, emails)); };
+    emails();
     bind('[data-file]', 'click', (e, el) => fileLink(el.dataset.file), d);
     q('#note')?.addEventListener('click', () => formDialog('Add a note', [{ name: 'b', label: 'Note (the candidate doesn’t see notes)', type: 'textarea', required: true, full: true }], 'Add',
       v => act('add_application_note', { p_id: id, p_body: v.b }, 'Added')));
@@ -298,7 +300,7 @@ function jdForm(jd, ctx) {
 }
 
 function brandForm(b) {
-  openDialog('District brand', `<p class="muted">Used on letters, emails, the job board and your district page. The Communications Stack will own the brand when it ships; until then HR keeps it here.</p>
+  openDialog('District brand', `<p class="muted">Used on letters, emails, the job board and your district page. Human Resources keeps it here for now.</p>
     <form class="grid2" id="bf"><label>District name<input name="display_name" value="${esc(b.display_name || '')}"></label><label>Tagline<input name="tagline" value="${esc(b.tagline || '')}"></label>
     <label class="full">About the district (job board)<textarea name="about" rows="3">${esc(b.about || '')}</textarea></label>
     <label>City<input name="city" value="${esc(b.city || '')}"></label><label>Region<input name="region" value="${esc(b.region || '')}" placeholder="Region 4"></label>
@@ -341,7 +343,7 @@ const pages = {
     const count = id => apps.filter(a => a.posting === id && !['Withdrawn'].includes(a.status)).length;
     const newApps = apps.filter(a => a.status === 'Submitted').length;
     const weekAhead = Date.now() + 7 * 864e5;
-    let ivs = []; try { ivs = await sel('interviews', 'id,starts_at,status'); } catch { /* none */ }
+    const ivs = await unlessRefused(sel('interviews', 'id,starts_at,status'), []);
     main().innerHTML = head('Hiring', `Job descriptions, postings that fill budgeted vacancies, and every applicant from <a href="${BOARD}" target="_blank" rel="noopener">the K12 Stack job board</a>. HR screens, the hiring manager reviews, references and interviews come before any offer.`,
       `<a class="btn ghost" href="${BOARD}/${SLUG}" target="_blank" rel="noopener">Our district page</a><button class="primary" id="newpost">New posting</button>`) +
       kpis([{ label: 'Open postings', value: posts.filter(p => p.status === 'Open').length, sub: `${posts.filter(p => p.status === 'Pending approval').length} waiting for approval` },
@@ -369,7 +371,7 @@ const pages = {
       const b = kit.brand;
       body.innerHTML = card('Brand', `<div class="brandrow">${b.logo ? `<img class="brandlogo" src="${esc(b.logo)}" alt="">` : '<div class="brandlogo none">No logo</div>'}<div><b>${esc(b.display_name || '')}</b><div class="small">${esc(b.tagline || '')}</div>
           <div class="small muted">${esc([b.city, b.region, b.website].filter(Boolean).join(' · '))}</div><div class="swatches"><i style="background:${esc(b.primary_color)}"></i><i style="background:${esc(b.accent_color)}"></i></div></div></div>
-          <p class="small muted">The Communications Stack will own the district brand. Until it ships, HR edits it here and every template uses it.</p>`, '<button class="ghost sm" id="editbrand">Edit brand</button>') +
+          <p class="small muted">Human Resources keeps the district brand here for now, and every template uses it.</p>`, '<button class="ghost sm" id="editbrand">Edit brand</button>') +
         card('Templates', table(kit.templates, [{ h: 'Template', html: t => `<a href="#" data-tpl="${t.id}"><b>${esc(t.name)}</b></a><div class="small muted">${esc(t.key)}</div>` }, { h: 'Kind', k: 'kind' },
           { h: 'Subject', k: 'subject' }, { h: 'Updated', v: t => day(t.updated_at) }, { h: '', html: t => `<button class="ghost sm" data-prev="${t.id}">Preview</button>` }]), '<button class="ghost sm" id="newtpl">New template</button>');
     }
@@ -393,7 +395,7 @@ const pages = {
     setSlug(c.me); const ctx = await hiringData(); ctx.me = c.me; ctx.hr = false;
     const me = c.me?.person?.id;
     const mine = ctx.posts.filter(p => p.hiring_manager === me);
-    let ivs = []; try { ivs = await sel('interviews', '*', q => q.order('starts_at')); } catch { /* none */ }
+    const ivs = await unlessRefused(sel('interviews', '*', q => q.order('starts_at')), []);
     const panel = ivs.filter(i => (i.panel || []).includes(me) && i.status === 'Scheduled');
     const apps = ctx.apps.filter(a => !['Submitted', 'HR screening'].includes(a.status) || a.assigned_to === me);
     main().innerHTML = head('My hiring', 'Applicants HR sent you, the interviews you sit on, and the jobs you’re hiring for. Ask every candidate the same questions; check references before you recommend anyone.') +
