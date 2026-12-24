@@ -160,7 +160,7 @@ create function _link_shut(p_need text) returns text language plpgsql stable sec
 declare c lms_connections := _link(); r text[];
 begin
   if _link_sample() then return case when p_need = 'file' then null else 'Not connected in this demo.' end; end if;
-  if _own_student_system() then return 'This district keeps its student records in K12 Stack, so there is no other system to link. Class lists come from Student Records, and grades are posted on Report cards.'; end if;
+  if _own_student_system() then return 'This district keeps its student records in K12 Stack, so there is no other system to link. Class lists come from Student Records, and grades are posted on Report cards. If students are kept in another system, the System Architect says so first under Core, Integrations.'; end if;
   r := _connection_reasons('student_system', case when p_need = 'lists' then '{}'::text[] else array['grades', 'student_ids'] end);
   if p_need = 'lists' and not coalesce((c.config ->> 'lists')::boolean, false) then r := r || 'Class lists from the student system are turned off.'::text; end if;
   if p_need <> 'lists' and coalesce(c.config ->> 'grades', 'off') = 'off' then r := r || 'Sending grades to the student system is turned off.'::text; end if;
