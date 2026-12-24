@@ -31,12 +31,18 @@ const sourceSwift = swift.filter((f) => !f.includes('/Tests/'));
 // the web App's stack screens call to do the work: the phone does the work itself instead of opening the web.
 // Each of them checks the person's role and access on the server; the phone holds no rule.
 const MAY_CALL = [
+  // District tests (0680): the curriculum office writes one test and gives it to every class; each step checks the office again
+  'create_district_test', 'save_district_test_days', 'change_district_test_places', 'give_district_test', 'take_back_district_test', 'release_district_results', 'put_away_district_test', 'set_district_test_category',
+  // Master courses (0681): built once by the curriculum office, followed by classes; a teacher may follow, stop, and take a version back
+  'create_master_course', 'add_master_followers', 'follow_master_course', 'stop_following', 'send_master_changes', 'take_district_version', 'put_away_master_course',
+  // Outside tools, live class, videos and checks (0694, 0695): the server says again at each press who may, and an address comes only then
+  'place_lti_pick', 'lti_begin_pick', 'ask_for_tool', 'answer_tool_request', 'approve_lti_tool', 'stop_lti_tool', 'set_lti_tool_status', 'set_lti_tool_more', 'save_lti_tool', 'set_lms_connection', 'request_lti_deletion', 'save_class_meeting', 'stop_class_meeting', 'join_class_meeting', 'mark_video_captions', 'set_outside_check',
   // Students and families (0550 to 0553): who is asking, their screens as the server describes them, and each step on those screens.
   // Payments are practice only and no card is asked for (0552). A student's own work and quizzes are the website's functions (0400, 0402).
   'family_app', 'family_screen', 'student_app', 'student_screen', 'family_news', 'link_family_account', 'link_student_account', 'write_to_teacher',
   'write_to_family', 'write_to_a_family', 'pause_family_thread', 'start_family_payment', 'finish_practice_payment', 'add_student_charge', 'close_student_charge', 'save_school_event',
   'cancel_school_event', 'send_registration', 'report_absence', 'acknowledge_progress_notice', 'send_family_form', 'request_material_review', 'invite_family', 'change_family_access',
-  'cancel_family_invitation', 'ask_transfer', 'withdraw_transfer', 'my_work_detail', 'save_draft', 'submit_work', 'unsubmit_work', 'my_quiz',
+  'cancel_family_invitation', 'ask_transfer', 'withdraw_transfer', 'my_work_detail', 'save_draft', 'submit_work', 'unsubmit_work', 'submit_work_later', 'my_work_to_take', 'grading_to_take', 'grade_work_later', 'add_work_comment_later', 'save_class_notices', 'teacher_draft_ready', 'my_quiz',
   'start_quiz', 'save_quiz_answers', 'hand_in_quiz',
   'whoami', 'check_sign_in', 'switch_hat', 'demo_people', 'start_demo', 'end_demo', 'reset_sandbox',
   'my_work', 'my_work_review', 'my_measures', 'my_processes', 'process_step', 'my_answers', 'answer_step',
@@ -215,12 +221,15 @@ const MAY_CALL = [
   'undo_course_import', 'my_grading_queue', 'grading_desk', 'student_work', 'return_work', 'add_work_comment',
   'remove_work_comment', 'forget_saved_comment', 'enter_scores', 'set_assignment_files', 'set_assignment_rubric',
   'my_rubrics', 'save_rubric', 'retire_rubric', 'learning_file_path', 'add_learning_file', 'my_quizzes',
-  'quiz_results', 'quiz_attempt', 'score_quiz_answer', 'allow_quiz_try', 'set_extra_time', 'preview_quiz',
+  'quiz_results', 'quiz_attempt', 'score_quiz_answer', 'allow_quiz_try', 'set_extra_time', 'save_picture_class', 'set_child_picture', 'new_picture_badge', 'stop_picture_badge', 'let_picture_try', 'give_picture_badge', 'set_child_voice', 'open_picture_device', 'close_picture_devices', 'picture_badge_sheet', 'public_picture_faces', 'public_picture_tap', 'public_picture_badge', 'public_picture_today', 'public_picture_add', 'public_picture_turn_in', 'public_picture_quiz', 'public_picture_quiz_in', 'public_picture_bye', 'set_read_aloud', 'set_family_language', 'check_class_words', 'save_file_words', 'note_file_text', 'fix_class_words', 'preview_quiz',
   'check_quiz_preview', 'quiz_editor', 'save_quiz', 'my_question_banks', 'question_bank', 'save_question_bank',
   'retire_question_bank', 'save_questions', 'retire_question',
   // Everyday grading (0590 to 0592): chosen students, next steps, lateness, lowest scores, voice comments and drawings
   'set_assignment_students', 'set_next_step', 'who_waits', 'let_student_on', 'waive_late', 'set_drop_lowest', 'voice_comment_path',
   'add_voice_comment', 'save_work_marks', 'family_work_detail', 'mark_item_done',
+  // Group work (0685)
+  'set_assignment_groups', 'assignment_groups_of', 'suggest_groups', 'save_group_work', 'grade_group',
+  'class_copies_state', 'class_copies_set', 'disconnect_provider',
   'release_grades', 'draft_progress_notices', 'update_progress_notice', 'record_handwritten_notice', 'exempt_progress_notice', 'draft_twelve_week_notices',
   'decide_eligibility', 'fork_curriculum_item', 'use_curriculum_item', 'submit_curriculum_item', 'decide_curriculum_item', 'finish_development_request',
   'respond_supplemental_agreement', 'save_curriculum_item', 'request_material_development', 'offer_supplemental_agreement', 'record_materials_certification', 'decide_material_review',
@@ -276,7 +285,7 @@ const MAY_CALL = [
   'my_numbers', 'save_my_number',
   // Board papers, policy, grievances, records and legal holds (0362 to 0364). The first three are a district's public
   // pages; the last three name the place a file goes to, and join a trustee's sign-in to the address on file.
-  'public_board_screen', 'public_districts', 'public_portals', 'acknowledge_hold', 'add_grievance_file', 'add_hold_custodians',
+  'public_board_screen', 'public_districts', 'public_portals', 'public_sign_in_ways', 'ask_class_lists', 'decide_class_lists', 'match_in_student_system', 'try_sample_class_lists', 'send_grades', 'decide_grade_send', 'grade_file', 'save_student_system', 'save_student_sign_in', 'acknowledge_hold', 'add_grievance_file', 'add_hold_custodians',
   'add_my_grievance_file', 'approve_destruction', 'approve_legal_change', 'ask_trustee_question', 'assign_grievance', 'assign_legal_role',
   'board_paper', 'cancel_destruction', 'classify_records', 'confirm_copy_destroyed', 'decide_district_grievance', 'end_legal_role',
   'enter_grievance', 'enter_grievance_appeal', 'execute_destruction', 'extend_hold_scope', 'file_closed_paper', 'file_public_grievance',
@@ -351,7 +360,7 @@ const MAY_CALL = [
 
 // The district's own services the phone may reach, as the signed-in person. Each asks the database first.
 // Public Information's screens (0300) reach two routes of pir-discovery and one of pir-assist, and Release (0371) the staff route of pir-release, as the website does.
-const MAY_REACH = ['wo-help', 'payment-release', 'signatures', 'wallet-pass', 'pir-discovery/run', 'pir-discovery/check', 'pir-assist/suggest', 'pir-release/staff', 'district-backup'];
+const MAY_REACH = ['wo-help', 'payment-release', 'signatures', 'wallet-pass', 'pir-discovery/run', 'pir-discovery/check', 'pir-assist/suggest', 'pir-release/staff', 'district-backup', 'teacher-draft', 'class-copies', 'picture-files/add', 'picture-files/see'];
 // Addresses the phone shows for a person to copy and never calls itself: Learning's Connections screen shows the
 // Claude connector's address, as the website does, for a teacher to paste into Claude.
 const SHOWN_NOT_CALLED = ['mcp'];
@@ -884,7 +893,12 @@ test('a visitor to the demo sends no file of their own from the phone', () => {
     assert.ok(/me\?\.visitor/.test(code(read(`ios/K12Stack/Views/${f}.swift`))), f);
   // A place that opens a file or a photo is one of those, or reads it on the phone only
   const pickers = sourceSwift.filter(f => /fileImporter\(|PhotosPicker\(|CameraPicker|DocumentCamera \{/.test(code(readFileSync(f, 'utf8')))).map(f => f.split('/').pop().replace('.swift', '')).sort();
-  assert.deepEqual(pickers, ['GovernanceScreensViews', 'HelpChatView', 'LearningScreensViews', 'ScanView', 'SetupFileViews', 'SharedScreensViews', 'StudentRecordsScreensViews', 'UploadViews', 'WorkOrderPhotosSection']);
+  assert.deepEqual(pickers, ['GovernanceScreensViews', 'HelpChatView', 'LearningScreensViews', 'PictureClassViews', 'ScanView', 'SetupFileViews', 'SharedScreensViews', 'StudentRecordsScreensViews', 'UploadViews', 'WorkOrderPhotosSection']);
+  // The children's screens have nobody signed in, so the demo's class says so itself: only a drawing page opens there, and our own file goes in its place
+  const child = code(read('ios/K12Stack/Views/PictureClassViews.swift'));
+  assert.match(child, /func start\(_ way[\s\S]*?guard today\?\.madeUp == true, way != \.draw else \{\s*step = \.making\(way\)/);
+  assert.match(child, /func turnIn\([\s\S]*?if today\?\.madeUp == true \{[\s\S]*?readStored\(StoredFile\(bucket: "", path: way\.sample\.path\)\)[\s\S]*?\} else \{[\s\S]*?childFile\(\.pictureFilesAdd/);
+  assert.equal(child.match(/childFile\(\.pictureFilesAdd/g).length, 1, 'one way out for what a child made');
 });
 
 test('a payment run is released only with a Face ID signature from a key kept in the Secure Enclave', () => {

@@ -115,4 +115,20 @@ final class FamilyAppTests: XCTestCase {
         XCTAssertEqual(all["p_answers"]?["k2"]?.isNull, true)
         XCTAssertNil(FamilyApp.answersArgs(paper.id, paper.questions, paper.answers, only: ["k1"])["p_answers"]?["k2"])
     }
+
+    func testTheWaysADistrictListsForItsStudents() {
+        XCTAssertNil(FamilyApp.signInWays(json(#"{"allowed": true, "on": false, "ways": []}"#)), "nothing listed, so everything is as it was")
+        XCTAssertEqual(FamilyApp.signInButtons(nil, serverHas: ["google"]).map(\.id), ["google"])
+        XCTAssertTrue(FamilyApp.signInByEmail(nil))
+        let ways = FamilyApp.signInWays(json(#"""
+        {"allowed": true, "on": true, "ways": [{"id": "own", "label": "Our schools", "provider": "custom:our-schools"}, {"id": "clever", "label": "Clever", "provider": "custom:clever"},
+          {"id": "azure", "label": "Microsoft", "provider": "azure"}, {"id": "broken"}]}
+        """#))
+        XCTAssertEqual(ways?.map(\.provider), ["custom:our-schools", "custom:clever", "azure"])
+        XCTAssertEqual(FamilyApp.signInButtons(ways, serverHas: ["google"]).map(\.label), ["Our schools", "Clever"], "Microsoft is listed, but this server has not turned it on")
+        XCTAssertFalse(FamilyApp.signInByEmail(ways))
+        let code = FamilyApp.SignInWay(id: "email", label: "Email", provider: "email")
+        XCTAssertTrue(FamilyApp.signInByEmail([code]))
+        XCTAssertTrue(FamilyApp.signInButtons([code], serverHas: ["email"]).isEmpty)
+    }
 }

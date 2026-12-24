@@ -2462,7 +2462,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "92a13c36-88a3-4b94-b60b-9639a5178dd8",
+      "id": "fc4a2009-27e2-409a-9032-03845038c9fd",
       "tone": "ok",
       "facts": [
        [
@@ -2481,7 +2481,7 @@ export const SCREENS = {
        {
         "id": "add",
         "args": {
-         "p_id": "92a13c36-88a3-4b94-b60b-9639a5178dd8"
+         "p_id": "fc4a2009-27e2-409a-9032-03845038c9fd"
         },
         "call": "add_raise_to_budget",
         "done": "{say}",
@@ -2881,7 +2881,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "5a1d550a-0ee1-4fb5-a6fb-f2daaf73e0ea",
+      "id": "decd1d46-23ea-42db-9917-670b3ff490b6",
       "tone": "warn",
       "title": "Lone Star School Supply (demo)",
       "detail": "shop.lonestarschool.example",
@@ -3757,7 +3757,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "6a871acf-4d88-4835-887a-ac007c378020",
+      "id": "2da6ca91-92f4-43d4-8436-7c144aab6df3",
       "body": "We changed banks this month. Please call our office before the next payment.",
       "tone": "warn",
       "facts": [
@@ -3773,7 +3773,7 @@ export const SCREENS = {
        {
         "id": "done",
         "args": {
-         "p_id": "6a871acf-4d88-4835-887a-ac007c378020",
+         "p_id": "2da6ca91-92f4-43d4-8436-7c144aab6df3",
          "p_done": true
         },
         "call": "settle_vendor_request",
@@ -3793,7 +3793,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "6a871acf-4d88-4835-887a-ac007c378020",
+         "p_id": "2da6ca91-92f4-43d4-8436-7c144aab6df3",
          "p_done": false
         },
         "call": "settle_vendor_request",
@@ -3818,7 +3818,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "c4828da0-30f9-4f2b-a529-59ceb309af2e",
+      "id": "5ba16662-2ed3-47bb-84ba-858a57d232d9",
       "title": "Bayou Janitorial Products (demo)",
       "detail": "Theo Marsh (demo) · theo.marsh@bayoujanitorial.example",
       "status": "Not signed in yet",
@@ -3826,7 +3826,7 @@ export const SCREENS = {
        {
         "id": "again",
         "args": {
-         "p_id": "c4828da0-30f9-4f2b-a529-59ceb309af2e"
+         "p_id": "5ba16662-2ed3-47bb-84ba-858a57d232d9"
         },
         "call": "resend_vendor_invite",
         "done": "Sent.",
@@ -3836,7 +3836,7 @@ export const SCREENS = {
        {
         "id": "end",
         "args": {
-         "p_id": "c4828da0-30f9-4f2b-a529-59ceb309af2e"
+         "p_id": "5ba16662-2ed3-47bb-84ba-858a57d232d9"
         },
         "call": "end_vendor_access",
         "done": "Ended.",
@@ -3848,7 +3848,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "97bbc41e-cc22-421e-a917-763d8e6e8fcd",
+      "id": "ab2117a2-9917-4d72-9d5c-0c38f4294db1",
       "title": "Coastal HVAC Supply (demo)",
       "value": "Last in Dec 23, 2026",
       "detail": "Renata Solis (demo) · renata.solis@coastalhvac.example",
@@ -3856,7 +3856,7 @@ export const SCREENS = {
        {
         "id": "again",
         "args": {
-         "p_id": "97bbc41e-cc22-421e-a917-763d8e6e8fcd"
+         "p_id": "ab2117a2-9917-4d72-9d5c-0c38f4294db1"
         },
         "call": "resend_vendor_invite",
         "done": "Sent.",
@@ -3866,7 +3866,7 @@ export const SCREENS = {
        {
         "id": "end",
         "args": {
-         "p_id": "97bbc41e-cc22-421e-a917-763d8e6e8fcd"
+         "p_id": "ab2117a2-9917-4d72-9d5c-0c38f4294db1"
         },
         "call": "end_vendor_access",
         "done": "Ended.",
@@ -3904,9 +3904,9 @@ export const SCREENS = {
   "screen": "My benefits",
   "actions": [
    {
-    "id": "drop-6294758a-1d02-42cd-ad80-71920bb8c240",
+    "id": "drop-8818e473-8b33-4b25-8eb4-892391c86d0d",
     "args": {
-     "p_id": "d44414a9-a4dd-4465-a023-babec072d98c"
+     "p_id": "12d3405e-2e04-42f3-84ce-a2df64867a6d"
     },
     "call": "drop_my_choices",
     "done": "Cleared.",
@@ -3997,10 +3997,10 @@ export const SCREENS = {
   "private": true,
   "sections": [
    {
-    "id": "choose-6294758a-1d02-42cd-ad80-71920bb8c240",
+    "id": "choose-8818e473-8b33-4b25-8eb4-892391c86d0d",
     "rows": [
      {
-      "id": "6294758a-1d02-42cd-ad80-71920bb8c240:Medical",
+      "id": "8818e473-8b33-4b25-8eb4-892391c86d0d:Medical",
       "tone": "warn",
       "facts": [
        [
@@ -4016,7 +4016,7 @@ export const SCREENS = {
         "id": "choose",
         "args": {
          "p_kind": "Medical",
-         "p_year": "6294758a-1d02-42cd-ad80-71920bb8c240"
+         "p_year": "8818e473-8b33-4b25-8eb4-892391c86d0d"
         },
         "call": "choose_my_benefit",
         "done": "Saved. Send your choices when you are finished.",
@@ -4028,39 +4028,39 @@ export const SCREENS = {
           "kind": "choice",
           "name": "pick",
           "label": "Medical",
-          "value": "a3a103c7-682c-43ba-be77-9416ad60b089|Employee and children",
+          "value": "f05ee9e8-62f6-47a9-8825-724c1e071264|Employee and children",
           "options": [
            {
             "label": "Demo Health Copay, employee only: $190.00 a month",
-            "value": "19150024-58b8-49e3-bb5c-705ad29ca802|Employee only"
+            "value": "a4d8e92f-6055-43e1-9a94-b7bc8c87a2bc|Employee only"
            },
            {
             "label": "Demo Health Copay, employee and spouse: $995.00 a month",
-            "value": "19150024-58b8-49e3-bb5c-705ad29ca802|Employee and spouse"
+            "value": "a4d8e92f-6055-43e1-9a94-b7bc8c87a2bc|Employee and spouse"
            },
            {
             "label": "Demo Health Copay, employee and children: $535.00 a month",
-            "value": "19150024-58b8-49e3-bb5c-705ad29ca802|Employee and children"
+            "value": "a4d8e92f-6055-43e1-9a94-b7bc8c87a2bc|Employee and children"
            },
            {
             "label": "Demo Health Copay, employee and family: $1,390.00 a month",
-            "value": "19150024-58b8-49e3-bb5c-705ad29ca802|Employee and family"
+            "value": "a4d8e92f-6055-43e1-9a94-b7bc8c87a2bc|Employee and family"
            },
            {
             "label": "Demo Health High Deductible, employee only: $105.00 a month",
-            "value": "a3a103c7-682c-43ba-be77-9416ad60b089|Employee only"
+            "value": "f05ee9e8-62f6-47a9-8825-724c1e071264|Employee only"
            },
            {
             "label": "Demo Health High Deductible, employee and spouse: $800.00 a month",
-            "value": "a3a103c7-682c-43ba-be77-9416ad60b089|Employee and spouse"
+            "value": "f05ee9e8-62f6-47a9-8825-724c1e071264|Employee and spouse"
            },
            {
             "label": "Demo Health High Deductible, employee and children: $400.00 a month",
-            "value": "a3a103c7-682c-43ba-be77-9416ad60b089|Employee and children"
+            "value": "f05ee9e8-62f6-47a9-8825-724c1e071264|Employee and children"
            },
            {
             "label": "Demo Health High Deductible, employee and family: $1,145.00 a month",
-            "value": "a3a103c7-682c-43ba-be77-9416ad60b089|Employee and family"
+            "value": "f05ee9e8-62f6-47a9-8825-724c1e071264|Employee and family"
            },
            {
             "label": "No, thank you",
@@ -4072,9 +4072,9 @@ export const SCREENS = {
          {
           "as": "flag",
           "arg": "p_leave",
-          "item": "1e5c3e0d-d24a-49f5-8052-280cc057c2af",
+          "item": "a65c2d2d-e963-4217-85b9-d5fb5342a4e2",
           "kind": "yesno",
-          "name": "leave_1e5c3e0dd24a49f58052280cc057c2af",
+          "name": "leave_a65c2d2de963421785b9d5fb5342a4e2",
           "label": "Leave Robin out",
           "value": "No",
           "required": false
@@ -4084,7 +4084,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "6294758a-1d02-42cd-ad80-71920bb8c240:Dental",
+      "id": "8818e473-8b33-4b25-8eb4-892391c86d0d:Dental",
       "tone": "warn",
       "facts": [],
       "title": "Dental",
@@ -4095,7 +4095,7 @@ export const SCREENS = {
         "id": "choose",
         "args": {
          "p_kind": "Dental",
-         "p_year": "6294758a-1d02-42cd-ad80-71920bb8c240"
+         "p_year": "8818e473-8b33-4b25-8eb4-892391c86d0d"
         },
         "call": "choose_my_benefit",
         "done": "Saved. Send your choices when you are finished.",
@@ -4111,11 +4111,11 @@ export const SCREENS = {
           "options": [
            {
             "label": "Demo Dental, employee only: $24.50 a month",
-            "value": "00c187b8-efc3-4a5d-855f-c74cbbb1cc81|Employee only"
+            "value": "3f6d4315-f882-41f4-986e-2dfc467d9021|Employee only"
            },
            {
             "label": "Demo Dental, employee and family: $71.00 a month",
-            "value": "00c187b8-efc3-4a5d-855f-c74cbbb1cc81|Employee and family"
+            "value": "3f6d4315-f882-41f4-986e-2dfc467d9021|Employee and family"
            },
            {
             "label": "No, thank you",
@@ -4127,9 +4127,9 @@ export const SCREENS = {
          {
           "as": "flag",
           "arg": "p_leave",
-          "item": "1e5c3e0d-d24a-49f5-8052-280cc057c2af",
+          "item": "a65c2d2d-e963-4217-85b9-d5fb5342a4e2",
           "kind": "yesno",
-          "name": "leave_1e5c3e0dd24a49f58052280cc057c2af",
+          "name": "leave_a65c2d2de963421785b9d5fb5342a4e2",
           "label": "Leave Robin out",
           "value": "No",
           "required": false
@@ -4139,7 +4139,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "6294758a-1d02-42cd-ad80-71920bb8c240:Vision",
+      "id": "8818e473-8b33-4b25-8eb4-892391c86d0d:Vision",
       "tone": "warn",
       "facts": [],
       "title": "Vision",
@@ -4150,7 +4150,7 @@ export const SCREENS = {
         "id": "choose",
         "args": {
          "p_kind": "Vision",
-         "p_year": "6294758a-1d02-42cd-ad80-71920bb8c240"
+         "p_year": "8818e473-8b33-4b25-8eb4-892391c86d0d"
         },
         "call": "choose_my_benefit",
         "done": "Saved. Send your choices when you are finished.",
@@ -4166,11 +4166,11 @@ export const SCREENS = {
           "options": [
            {
             "label": "Demo Vision, employee only: $7.40 a month",
-            "value": "8d286a6a-f7ce-4bc0-b8af-ef1c4442596b|Employee only"
+            "value": "e8d7571e-2d38-44ea-a0c2-cafc816a9fe0|Employee only"
            },
            {
             "label": "Demo Vision, employee and family: $19.60 a month",
-            "value": "8d286a6a-f7ce-4bc0-b8af-ef1c4442596b|Employee and family"
+            "value": "e8d7571e-2d38-44ea-a0c2-cafc816a9fe0|Employee and family"
            },
            {
             "label": "No, thank you",
@@ -4182,9 +4182,9 @@ export const SCREENS = {
          {
           "as": "flag",
           "arg": "p_leave",
-          "item": "1e5c3e0d-d24a-49f5-8052-280cc057c2af",
+          "item": "a65c2d2d-e963-4217-85b9-d5fb5342a4e2",
           "kind": "yesno",
-          "name": "leave_1e5c3e0dd24a49f58052280cc057c2af",
+          "name": "leave_a65c2d2de963421785b9d5fb5342a4e2",
           "label": "Leave Robin out",
           "value": "No",
           "required": false
@@ -4194,7 +4194,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "6294758a-1d02-42cd-ad80-71920bb8c240:Health savings",
+      "id": "8818e473-8b33-4b25-8eb4-892391c86d0d:Health savings",
       "tone": "warn",
       "facts": [],
       "title": "Health savings",
@@ -4205,7 +4205,7 @@ export const SCREENS = {
         "id": "choose",
         "args": {
          "p_kind": "Health savings",
-         "p_year": "6294758a-1d02-42cd-ad80-71920bb8c240"
+         "p_year": "8818e473-8b33-4b25-8eb4-892391c86d0d"
         },
         "call": "choose_my_benefit",
         "done": "Saved. Send your choices when you are finished.",
@@ -4221,7 +4221,7 @@ export const SCREENS = {
           "options": [
            {
             "label": "Demo Savings Account",
-            "value": "ede3dc12-db89-4c2f-8167-146f8af97208|"
+            "value": "9ca93f18-4afb-44cd-9a41-e4a2e5b11edb|"
            },
            {
             "label": "No, thank you",
@@ -4292,7 +4292,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "1e5c3e0d-d24a-49f5-8052-280cc057c2af",
+      "id": "a65c2d2d-e963-4217-85b9-d5fb5342a4e2",
       "tone": "warn",
       "title": "Robin Teacher (synthetic)",
       "detail": "Child · born Jan 15, 2019",
@@ -4300,7 +4300,7 @@ export const SCREENS = {
        {
         "id": "edit",
         "args": {
-         "p_id": "1e5c3e0d-d24a-49f5-8052-280cc057c2af"
+         "p_id": "a65c2d2d-e963-4217-85b9-d5fb5342a4e2"
         },
         "call": "save_my_family",
         "done": "{say}",
@@ -4346,7 +4346,7 @@ export const SCREENS = {
        {
         "id": "off",
         "args": {
-         "p_id": "1e5c3e0d-d24a-49f5-8052-280cc057c2af"
+         "p_id": "a65c2d2d-e963-4217-85b9-d5fb5342a4e2"
         },
         "call": "take_off_my_family",
         "done": "Taken off.",
@@ -4365,7 +4365,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "19150024-58b8-49e3-bb5c-705ad29ca802",
+      "id": "a4d8e92f-6055-43e1-9a94-b7bc8c87a2bc",
       "body": "$30 for a doctor visit from the first day. A higher price each month.",
       "facts": [
        [
@@ -4389,7 +4389,7 @@ export const SCREENS = {
       "detail": "Medical · Practice Health (made up)"
      },
      {
-      "id": "a3a103c7-682c-43ba-be77-9416ad60b089",
+      "id": "f05ee9e8-62f6-47a9-8825-724c1e071264",
       "body": "You pay the first $3,500 yourself, then 30 percent. The lowest price, and it works with a savings account.",
       "facts": [
        [
@@ -4413,7 +4413,7 @@ export const SCREENS = {
       "detail": "Medical · Practice Health (made up)"
      },
      {
-      "id": "00c187b8-efc3-4a5d-855f-c74cbbb1cc81",
+      "id": "3f6d4315-f882-41f4-986e-2dfc467d9021",
       "body": "Two cleanings a year at no cost.",
       "facts": [
        [
@@ -4429,7 +4429,7 @@ export const SCREENS = {
       "detail": "Dental · Practice Dental (made up)"
      },
      {
-      "id": "8d286a6a-f7ce-4bc0-b8af-ef1c4442596b",
+      "id": "e8d7571e-2d38-44ea-a0c2-cafc816a9fe0",
       "body": "An exam each year and $150 toward glasses.",
       "facts": [
        [
@@ -4445,7 +4445,7 @@ export const SCREENS = {
       "detail": "Vision · Practice Vision (made up)"
      },
      {
-      "id": "ede3dc12-db89-4c2f-8167-146f8af97208",
+      "id": "9ca93f18-4afb-44cd-9a41-e4a2e5b11edb",
       "body": "Money you set aside before tax for care. It stays yours. Only with the high deductible plan.",
       "title": "Demo Savings Account",
       "detail": "Health savings · Demo Practice Bank"
@@ -4800,7 +4800,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "09e3010a-7c05-4132-89bb-9696e6cbc569",
+      "id": "fe44d02d-5f0e-40b1-a4d0-3599cfeb8e92",
       "tone": "warn",
       "title": "Trash can liners, 55 gallon, case of 100",
       "value": "$63.50",
@@ -4809,7 +4809,7 @@ export const SCREENS = {
        {
         "id": "qty",
         "args": {
-         "p_id": "09e3010a-7c05-4132-89bb-9696e6cbc569"
+         "p_id": "fe44d02d-5f0e-40b1-a4d0-3599cfeb8e92"
         },
         "call": "change_cart_line",
         "done": "Changed.",
@@ -4829,7 +4829,7 @@ export const SCREENS = {
        {
         "id": "out",
         "args": {
-         "p_id": "09e3010a-7c05-4132-89bb-9696e6cbc569",
+         "p_id": "fe44d02d-5f0e-40b1-a4d0-3599cfeb8e92",
          "p_qty": 0
         },
         "call": "change_cart_line",
@@ -4840,7 +4840,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "d076818f-fc17-4661-877a-240edc13aef0",
+      "id": "c5a857d4-b02d-40ab-aecc-aa9bfd2da86f",
       "tone": "warn",
       "title": "Air filter, 20 by 25 by 2, MERV 13",
       "value": "$235.20",
@@ -4849,7 +4849,7 @@ export const SCREENS = {
        {
         "id": "qty",
         "args": {
-         "p_id": "d076818f-fc17-4661-877a-240edc13aef0"
+         "p_id": "c5a857d4-b02d-40ab-aecc-aa9bfd2da86f"
         },
         "call": "change_cart_line",
         "done": "Changed.",
@@ -4869,7 +4869,7 @@ export const SCREENS = {
        {
         "id": "out",
         "args": {
-         "p_id": "d076818f-fc17-4661-877a-240edc13aef0",
+         "p_id": "c5a857d4-b02d-40ab-aecc-aa9bfd2da86f",
          "p_qty": 0
         },
         "call": "change_cart_line",
@@ -5548,7 +5548,7 @@ export const SCREENS = {
    {
     "id": "dates",
     "args": {
-     "p_id": "6294758a-1d02-42cd-ad80-71920bb8c240"
+     "p_id": "8818e473-8b33-4b25-8eb4-892391c86d0d"
     },
     "call": "save_benefit_year",
     "done": "Saved.",
@@ -5661,7 +5661,7 @@ export const SCREENS = {
    {
     "id": "plain",
     "args": {
-     "p_year": "6294758a-1d02-42cd-ad80-71920bb8c240"
+     "p_year": "8818e473-8b33-4b25-8eb4-892391c86d0d"
     },
     "call": "accept_plain_benefits",
     "done": "{say}",
@@ -5677,7 +5677,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "3df353ef-aef2-4a92-85e1-9a750678340f",
+      "id": "55a38df3-20bb-4b2b-a729-ad6ce4fc58d3",
       "tone": "warn",
       "facts": [
        [
@@ -5709,7 +5709,7 @@ export const SCREENS = {
        {
         "id": "yes",
         "args": {
-         "p_id": "3df353ef-aef2-4a92-85e1-9a750678340f",
+         "p_id": "55a38df3-20bb-4b2b-a729-ad6ce4fc58d3",
          "p_yes": true
         },
         "call": "check_benefits",
@@ -5738,7 +5738,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "3df353ef-aef2-4a92-85e1-9a750678340f",
+         "p_id": "55a38df3-20bb-4b2b-a729-ad6ce4fc58d3",
          "p_yes": false
         },
         "call": "check_benefits",
@@ -5757,7 +5757,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "2a6c113e-4ae8-4eb1-98f2-a02173bc1cda",
+      "id": "c05fafcc-354f-41f6-9949-0bad1e9634d4",
       "tone": "warn",
       "facts": [
        [
@@ -5784,7 +5784,7 @@ export const SCREENS = {
        {
         "id": "yes",
         "args": {
-         "p_id": "2a6c113e-4ae8-4eb1-98f2-a02173bc1cda",
+         "p_id": "c05fafcc-354f-41f6-9949-0bad1e9634d4",
          "p_yes": true
         },
         "call": "check_benefits",
@@ -5796,7 +5796,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "2a6c113e-4ae8-4eb1-98f2-a02173bc1cda",
+         "p_id": "c05fafcc-354f-41f6-9949-0bad1e9634d4",
          "p_yes": false
         },
         "call": "check_benefits",
@@ -5815,7 +5815,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "c9bde744-cf49-44dc-9cad-92610ed8c048",
+      "id": "7f7b61dc-ff2d-4f21-a447-39bfd43f31f3",
       "tone": "warn",
       "facts": [
        [
@@ -5842,7 +5842,7 @@ export const SCREENS = {
        {
         "id": "yes",
         "args": {
-         "p_id": "c9bde744-cf49-44dc-9cad-92610ed8c048",
+         "p_id": "7f7b61dc-ff2d-4f21-a447-39bfd43f31f3",
          "p_yes": true
         },
         "call": "check_benefits",
@@ -5854,7 +5854,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "c9bde744-cf49-44dc-9cad-92610ed8c048",
+         "p_id": "7f7b61dc-ff2d-4f21-a447-39bfd43f31f3",
          "p_yes": false
         },
         "call": "check_benefits",
@@ -5873,7 +5873,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "ae9a447a-a84e-4762-8763-c58d35947c97",
+      "id": "0cd54d3a-12ad-4941-9baa-728ca1acf38a",
       "tone": "warn",
       "facts": [
        [
@@ -5900,7 +5900,7 @@ export const SCREENS = {
        {
         "id": "yes",
         "args": {
-         "p_id": "ae9a447a-a84e-4762-8763-c58d35947c97",
+         "p_id": "0cd54d3a-12ad-4941-9baa-728ca1acf38a",
          "p_yes": true
         },
         "call": "check_benefits",
@@ -5912,7 +5912,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "ae9a447a-a84e-4762-8763-c58d35947c97",
+         "p_id": "0cd54d3a-12ad-4941-9baa-728ca1acf38a",
          "p_yes": false
         },
         "call": "check_benefits",
@@ -5931,7 +5931,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "bb450695-316e-4814-84b1-d86aa4e75db6",
+      "id": "3be46a0c-3155-47fd-be8b-c1b0f72f42b6",
       "tone": "warn",
       "facts": [
        [
@@ -5958,7 +5958,7 @@ export const SCREENS = {
        {
         "id": "yes",
         "args": {
-         "p_id": "bb450695-316e-4814-84b1-d86aa4e75db6",
+         "p_id": "3be46a0c-3155-47fd-be8b-c1b0f72f42b6",
          "p_yes": true
         },
         "call": "check_benefits",
@@ -5970,7 +5970,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "bb450695-316e-4814-84b1-d86aa4e75db6",
+         "p_id": "3be46a0c-3155-47fd-be8b-c1b0f72f42b6",
          "p_yes": false
         },
         "call": "check_benefits",
@@ -5989,7 +5989,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "46a2fa1b-e7eb-45b4-ad14-52f4024a2dda",
+      "id": "5ebd2525-c5a1-4d80-8b87-21985e18f3f5",
       "tone": "warn",
       "facts": [
        [
@@ -6016,7 +6016,7 @@ export const SCREENS = {
        {
         "id": "yes",
         "args": {
-         "p_id": "46a2fa1b-e7eb-45b4-ad14-52f4024a2dda",
+         "p_id": "5ebd2525-c5a1-4d80-8b87-21985e18f3f5",
          "p_yes": true
         },
         "call": "check_benefits",
@@ -6028,7 +6028,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "46a2fa1b-e7eb-45b4-ad14-52f4024a2dda",
+         "p_id": "5ebd2525-c5a1-4d80-8b87-21985e18f3f5",
          "p_yes": false
         },
         "call": "check_benefits",
@@ -6047,7 +6047,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "202c66d8-020d-42d6-a686-80661faaeb10",
+      "id": "c8c29f4e-03e2-454f-bdca-cf9b1d059882",
       "tone": "warn",
       "facts": [
        [
@@ -6074,7 +6074,7 @@ export const SCREENS = {
        {
         "id": "yes",
         "args": {
-         "p_id": "202c66d8-020d-42d6-a686-80661faaeb10",
+         "p_id": "c8c29f4e-03e2-454f-bdca-cf9b1d059882",
          "p_yes": true
         },
         "call": "check_benefits",
@@ -6086,7 +6086,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "202c66d8-020d-42d6-a686-80661faaeb10",
+         "p_id": "c8c29f4e-03e2-454f-bdca-cf9b1d059882",
          "p_yes": false
         },
         "call": "check_benefits",
@@ -6105,7 +6105,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "90e30c13-2e74-4711-9813-2e3eb6ba8882",
+      "id": "93cd91dd-ec63-4143-9758-3ebf4426dbb7",
       "tone": "warn",
       "facts": [
        [
@@ -6132,7 +6132,7 @@ export const SCREENS = {
        {
         "id": "yes",
         "args": {
-         "p_id": "90e30c13-2e74-4711-9813-2e3eb6ba8882",
+         "p_id": "93cd91dd-ec63-4143-9758-3ebf4426dbb7",
          "p_yes": true
         },
         "call": "check_benefits",
@@ -6144,7 +6144,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "90e30c13-2e74-4711-9813-2e3eb6ba8882",
+         "p_id": "93cd91dd-ec63-4143-9758-3ebf4426dbb7",
          "p_yes": false
         },
         "call": "check_benefits",
@@ -6163,7 +6163,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "a76fe457-93e5-4332-9bd2-be0987c4c100",
+      "id": "2c9ab9a7-f06b-4df5-a1dd-1df4a1096226",
       "tone": "warn",
       "facts": [
        [
@@ -6190,7 +6190,7 @@ export const SCREENS = {
        {
         "id": "yes",
         "args": {
-         "p_id": "a76fe457-93e5-4332-9bd2-be0987c4c100",
+         "p_id": "2c9ab9a7-f06b-4df5-a1dd-1df4a1096226",
          "p_yes": true
         },
         "call": "check_benefits",
@@ -6202,7 +6202,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "a76fe457-93e5-4332-9bd2-be0987c4c100",
+         "p_id": "2c9ab9a7-f06b-4df5-a1dd-1df4a1096226",
          "p_yes": false
         },
         "call": "check_benefits",
@@ -6221,7 +6221,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "6598456c-1c51-4e5d-a23a-8f9f53880adc",
+      "id": "6a834026-e7e7-4f53-9f70-5d5d02708d53",
       "tone": "warn",
       "facts": [
        [
@@ -6248,7 +6248,7 @@ export const SCREENS = {
        {
         "id": "yes",
         "args": {
-         "p_id": "6598456c-1c51-4e5d-a23a-8f9f53880adc",
+         "p_id": "6a834026-e7e7-4f53-9f70-5d5d02708d53",
          "p_yes": true
         },
         "call": "check_benefits",
@@ -6260,7 +6260,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "6598456c-1c51-4e5d-a23a-8f9f53880adc",
+         "p_id": "6a834026-e7e7-4f53-9f70-5d5d02708d53",
          "p_yes": false
         },
         "call": "check_benefits",
@@ -6279,7 +6279,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "65cc09b5-28ef-4ddf-be45-e06f76060ae1",
+      "id": "3799d6e3-2273-4cb2-89b6-a5322218a6b7",
       "tone": "warn",
       "facts": [
        [
@@ -6306,7 +6306,7 @@ export const SCREENS = {
        {
         "id": "yes",
         "args": {
-         "p_id": "65cc09b5-28ef-4ddf-be45-e06f76060ae1",
+         "p_id": "3799d6e3-2273-4cb2-89b6-a5322218a6b7",
          "p_yes": true
         },
         "call": "check_benefits",
@@ -6318,7 +6318,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "65cc09b5-28ef-4ddf-be45-e06f76060ae1",
+         "p_id": "3799d6e3-2273-4cb2-89b6-a5322218a6b7",
          "p_yes": false
         },
         "call": "check_benefits",
@@ -6410,7 +6410,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "19150024-58b8-49e3-bb5c-705ad29ca802",
+      "id": "a4d8e92f-6055-43e1-9a94-b7bc8c87a2bc",
       "body": "$30 for a doctor visit from the first day. A higher price each month.",
       "facts": [
        [
@@ -6440,7 +6440,7 @@ export const SCREENS = {
       "actions": []
      },
      {
-      "id": "a3a103c7-682c-43ba-be77-9416ad60b089",
+      "id": "f05ee9e8-62f6-47a9-8825-724c1e071264",
       "body": "You pay the first $3,500 yourself, then 30 percent. The lowest price, and it works with a savings account.",
       "facts": [
        [
@@ -6470,7 +6470,7 @@ export const SCREENS = {
       "actions": []
      },
      {
-      "id": "00c187b8-efc3-4a5d-855f-c74cbbb1cc81",
+      "id": "3f6d4315-f882-41f4-986e-2dfc467d9021",
       "body": "Two cleanings a year at no cost.",
       "facts": [
        [
@@ -6488,7 +6488,7 @@ export const SCREENS = {
       "actions": []
      },
      {
-      "id": "8d286a6a-f7ce-4bc0-b8af-ef1c4442596b",
+      "id": "e8d7571e-2d38-44ea-a0c2-cafc816a9fe0",
       "body": "An exam each year and $150 toward glasses.",
       "facts": [
        [
@@ -6506,7 +6506,7 @@ export const SCREENS = {
       "actions": []
      },
      {
-      "id": "ede3dc12-db89-4c2f-8167-146f8af97208",
+      "id": "9ca93f18-4afb-44cd-9a41-e4a2e5b11edb",
       "body": "Money you set aside before tax for care. It stays yours. Only with the high deductible plan.",
       "facts": [
        [
@@ -6526,16 +6526,16 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "6294758a-1d02-42cd-ad80-71920bb8c240",
+      "id": "8818e473-8b33-4b25-8eb4-892391c86d0d",
       "tone": "ok",
       "title": "February 2027 to January 2028",
       "detail": "Feb 1, 2027 to Jan 31, 2028, sign-up Dec 18, 2026 to Jan 8, 2027",
       "status": "Sign-up is open"
      },
      {
-      "id": "95be4e50-4767-4fa4-a717-a22fef0152f5",
+      "id": "06585444-9c2c-4f21-a493-e1a45b4d11e9",
       "open": {
-       "ref": "95be4e50-4767-4fa4-a717-a22fef0152f5"
+       "ref": "06585444-9c2c-4f21-a493-e1a45b4d11e9"
       },
       "tone": "ok",
       "title": "February 2026 to January 2027",
@@ -6543,9 +6543,9 @@ export const SCREENS = {
       "status": "This year"
      },
      {
-      "id": "b7f4af8f-925e-4744-b534-d52bf98af408",
+      "id": "2aa0354b-5c3f-4afd-9181-a7b95711c73e",
       "open": {
-       "ref": "b7f4af8f-925e-4744-b534-d52bf98af408"
+       "ref": "2aa0354b-5c3f-4afd-9181-a7b95711c73e"
       },
       "tone": "ok",
       "title": "February 2025 to January 2026",
@@ -8397,7 +8397,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "be6d3a4f-2145-4684-b549-7dae71f7e609",
+      "id": "12528789-2e5e-4984-9bc3-d370b6d8b247",
       "facts": [
        [
         "More pay",
@@ -8427,7 +8427,7 @@ export const SCREENS = {
        {
         "id": "choose",
         "args": {
-         "p_id": "be6d3a4f-2145-4684-b549-7dae71f7e609"
+         "p_id": "12528789-2e5e-4984-9bc3-d370b6d8b247"
         },
         "call": "choose_raise_option",
         "done": "{say}",
@@ -8438,7 +8438,7 @@ export const SCREENS = {
        {
         "id": "edit",
         "args": {
-         "p_id": "be6d3a4f-2145-4684-b549-7dae71f7e609",
+         "p_id": "12528789-2e5e-4984-9bc3-d370b6d8b247",
          "p_school_year": "2027-2028"
         },
         "call": "save_raise_option",
@@ -8497,7 +8497,7 @@ export const SCREENS = {
        {
         "id": "out",
         "args": {
-         "p_id": "be6d3a4f-2145-4684-b549-7dae71f7e609"
+         "p_id": "12528789-2e5e-4984-9bc3-d370b6d8b247"
         },
         "call": "take_out_raise_option",
         "done": "Taken out.",
@@ -8508,7 +8508,7 @@ export const SCREENS = {
        {
         "id": "share",
         "args": {
-         "p_id": "be6d3a4f-2145-4684-b549-7dae71f7e609"
+         "p_id": "12528789-2e5e-4984-9bc3-d370b6d8b247"
         },
         "call": "share_raise_option",
         "done": "Sent to Finance.",
@@ -8519,7 +8519,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "a7c68d4d-2900-47b2-9078-f6f7cafa04e0",
+      "id": "7c7cc971-d395-4ad7-8557-08b995c6a695",
       "facts": [
        [
         "More pay",
@@ -8550,7 +8550,7 @@ export const SCREENS = {
        {
         "id": "choose",
         "args": {
-         "p_id": "a7c68d4d-2900-47b2-9078-f6f7cafa04e0"
+         "p_id": "7c7cc971-d395-4ad7-8557-08b995c6a695"
         },
         "call": "choose_raise_option",
         "done": "{say}",
@@ -8561,7 +8561,7 @@ export const SCREENS = {
        {
         "id": "edit",
         "args": {
-         "p_id": "a7c68d4d-2900-47b2-9078-f6f7cafa04e0",
+         "p_id": "7c7cc971-d395-4ad7-8557-08b995c6a695",
          "p_school_year": "2027-2028"
         },
         "call": "save_raise_option",
@@ -8620,7 +8620,7 @@ export const SCREENS = {
        {
         "id": "out",
         "args": {
-         "p_id": "a7c68d4d-2900-47b2-9078-f6f7cafa04e0"
+         "p_id": "7c7cc971-d395-4ad7-8557-08b995c6a695"
         },
         "call": "take_out_raise_option",
         "done": "Taken out.",
@@ -8631,7 +8631,7 @@ export const SCREENS = {
        {
         "id": "share",
         "args": {
-         "p_id": "a7c68d4d-2900-47b2-9078-f6f7cafa04e0"
+         "p_id": "7c7cc971-d395-4ad7-8557-08b995c6a695"
         },
         "call": "share_raise_option",
         "done": "Sent to Finance.",
@@ -8642,7 +8642,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "ab3fc019-f775-4d85-9052-6979c5db0da9",
+      "id": "c64801ba-60dd-4a9d-ac90-3879ce7c4aab",
       "facts": [
        [
         "More pay",
@@ -8672,7 +8672,7 @@ export const SCREENS = {
        {
         "id": "choose",
         "args": {
-         "p_id": "ab3fc019-f775-4d85-9052-6979c5db0da9"
+         "p_id": "c64801ba-60dd-4a9d-ac90-3879ce7c4aab"
         },
         "call": "choose_raise_option",
         "done": "{say}",
@@ -8683,7 +8683,7 @@ export const SCREENS = {
        {
         "id": "edit",
         "args": {
-         "p_id": "ab3fc019-f775-4d85-9052-6979c5db0da9",
+         "p_id": "c64801ba-60dd-4a9d-ac90-3879ce7c4aab",
          "p_school_year": "2027-2028"
         },
         "call": "save_raise_option",
@@ -8742,7 +8742,7 @@ export const SCREENS = {
        {
         "id": "out",
         "args": {
-         "p_id": "ab3fc019-f775-4d85-9052-6979c5db0da9"
+         "p_id": "c64801ba-60dd-4a9d-ac90-3879ce7c4aab"
         },
         "call": "take_out_raise_option",
         "done": "Taken out.",
@@ -8753,7 +8753,7 @@ export const SCREENS = {
        {
         "id": "share",
         "args": {
-         "p_id": "ab3fc019-f775-4d85-9052-6979c5db0da9"
+         "p_id": "c64801ba-60dd-4a9d-ac90-3879ce7c4aab"
         },
         "call": "share_raise_option",
         "done": "Sent to Finance.",
@@ -9106,6 +9106,701 @@ export const SCREENS = {
    }
   ]
  },
+ "learning/Class lists and grades": {
+  "ref": "period:d9b63bb2-4351-40ad-98b1-1e48800df83b",
+  "note": "Not connected in this demo. The preview and the file work on made-up data.",
+  "pick": {
+   "ref": "period:d9b63bb2-4351-40ad-98b1-1e48800df83b",
+   "label": "Grading period",
+   "options": [
+    {
+     "label": "Six weeks 4",
+     "value": "period:d9b63bb2-4351-40ad-98b1-1e48800df83b"
+    },
+    {
+     "label": "Six weeks 3",
+     "value": "period:d61d3e83-db5c-41a7-bfbb-cd95f44f2f31"
+    },
+    {
+     "label": "Six weeks 2",
+     "value": "period:2a50dfc4-1f55-4a41-a082-b2340b14091a"
+    },
+    {
+     "label": "Six weeks 1",
+     "value": "period:7d09b4e5-9b91-4ad1-b7ce-c80f669eda34"
+    }
+   ]
+  },
+  "empty": "No grading period has started yet.",
+  "intro": "Class lists from the student system, and grades back to it.",
+  "stack": "learning",
+  "tiles": [],
+  "screen": "Class lists and grades",
+  "actions": [],
+  "allowed": true,
+  "private": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "ce02dea9-01ba-4fd3-acac-eb25836e1beb",
+      "open": {
+       "ref": "ce02dea9-01ba-4fd3-acac-eb25836e1beb:d9b63bb2-4351-40ad-98b1-1e48800df83b",
+       "screen": "Class lists and grades"
+      },
+      "title": "Math, Grade 3 (period 1)",
+      "detail": "10 of 12 have an average.",
+      "status": "Not sent"
+     },
+     {
+      "id": "9a00619e-f533-460f-9107-fad57d34f8f0",
+      "open": {
+       "ref": "9a00619e-f533-460f-9107-fad57d34f8f0:d9b63bb2-4351-40ad-98b1-1e48800df83b",
+       "screen": "Class lists and grades"
+      },
+      "title": "Reading, Grade 3 (period 2)",
+      "detail": "9 of 12 have an average.",
+      "status": "Not sent"
+     },
+     {
+      "id": "83b2b873-c374-424f-a738-5ed8599eddaa",
+      "open": {
+       "ref": "83b2b873-c374-424f-a738-5ed8599eddaa:d9b63bb2-4351-40ad-98b1-1e48800df83b",
+       "screen": "Class lists and grades"
+      },
+      "title": "Story and number time, Kindergarten (demo)",
+      "detail": "0 of 6 have an average.",
+      "status": "No averages yet"
+     }
+    ],
+    "empty": "None of your classes has this period.",
+    "title": "Your classes",
+    "footer": "Open a class to see every average before it goes.",
+    "actions": [
+     {
+      "id": "all",
+      "args": {
+       "p_period": "d9b63bb2-4351-40ad-98b1-1e48800df83b"
+      },
+      "call": "send_grades",
+      "done": "{said}",
+      "label": "Make the file for all my classes",
+      "fields": [],
+      "confirm": "Make the files with every average of all your classes?"
+     }
+    ]
+   }
+  ]
+ },
+ "learning/Class notices": {
+  "ref": null,
+  "note": null,
+  "intro": "What we tell you about the classes you teach.",
+  "stack": "learning",
+  "screen": "Class notices",
+  "actions": [
+   {
+    "id": "choose",
+    "args": {
+     "p_as": "staff"
+    },
+    "call": "save_class_notices",
+    "done": "Saved.",
+    "intro": "However much happens, you get one notice at a time.",
+    "label": "Change what we tell you",
+    "style": "primary",
+    "fields": [
+     {
+      "arg": "p_waiting",
+      "help": "Turned in, and waiting for a grade longer than your district allows.",
+      "kind": "choice",
+      "name": "p_waiting",
+      "label": "Work waiting too long",
+      "value": "weekly",
+      "options": [
+       {
+        "label": "Don't tell me",
+        "value": "off"
+       },
+       {
+        "label": "Once a day, in the afternoon",
+        "value": "daily"
+       },
+       {
+        "label": "Once a week, on Friday",
+        "value": "weekly"
+       }
+      ],
+      "required": true
+     },
+     {
+      "arg": "p_late_in",
+      "help": "Work that came in after it was due.",
+      "kind": "choice",
+      "name": "p_late_in",
+      "label": "Turned in late",
+      "value": "off",
+      "options": [
+       {
+        "label": "Don't tell me",
+        "value": "off"
+       },
+       {
+        "label": "Soon after it happens",
+        "value": "now"
+       },
+       {
+        "label": "Once a day, in the afternoon",
+        "value": "daily"
+       },
+       {
+        "label": "Once a week, on Friday",
+        "value": "weekly"
+       }
+      ],
+      "required": true
+     },
+     {
+      "as": "bool",
+      "arg": "p_email",
+      "kind": "yesno",
+      "name": "p_email",
+      "label": "By email",
+      "value": "No",
+      "required": false
+     },
+     {
+      "arg": "p_quiet_from",
+      "kind": "choice",
+      "name": "p_quiet_from",
+      "label": "Quiet hours start",
+      "value": "21:00",
+      "options": [
+       {
+        "label": "12:00 AM",
+        "value": "00:00"
+       },
+       {
+        "label": "1:00 AM",
+        "value": "01:00"
+       },
+       {
+        "label": "2:00 AM",
+        "value": "02:00"
+       },
+       {
+        "label": "3:00 AM",
+        "value": "03:00"
+       },
+       {
+        "label": "4:00 AM",
+        "value": "04:00"
+       },
+       {
+        "label": "5:00 AM",
+        "value": "05:00"
+       },
+       {
+        "label": "6:00 AM",
+        "value": "06:00"
+       },
+       {
+        "label": "7:00 AM",
+        "value": "07:00"
+       },
+       {
+        "label": "8:00 AM",
+        "value": "08:00"
+       },
+       {
+        "label": "9:00 AM",
+        "value": "09:00"
+       },
+       {
+        "label": "10:00 AM",
+        "value": "10:00"
+       },
+       {
+        "label": "11:00 AM",
+        "value": "11:00"
+       },
+       {
+        "label": "12:00 PM",
+        "value": "12:00"
+       },
+       {
+        "label": "1:00 PM",
+        "value": "13:00"
+       },
+       {
+        "label": "9:00 PM",
+        "value": "21:00"
+       }
+      ],
+      "required": false
+     },
+     {
+      "arg": "p_quiet_to",
+      "kind": "choice",
+      "name": "p_quiet_to",
+      "label": "Quiet hours end",
+      "value": "06:00",
+      "options": [
+       {
+        "label": "12:00 AM",
+        "value": "00:00"
+       },
+       {
+        "label": "1:00 AM",
+        "value": "01:00"
+       },
+       {
+        "label": "2:00 AM",
+        "value": "02:00"
+       },
+       {
+        "label": "3:00 AM",
+        "value": "03:00"
+       },
+       {
+        "label": "4:00 AM",
+        "value": "04:00"
+       },
+       {
+        "label": "5:00 AM",
+        "value": "05:00"
+       },
+       {
+        "label": "6:00 AM",
+        "value": "06:00"
+       },
+       {
+        "label": "7:00 AM",
+        "value": "07:00"
+       },
+       {
+        "label": "8:00 AM",
+        "value": "08:00"
+       },
+       {
+        "label": "9:00 AM",
+        "value": "09:00"
+       },
+       {
+        "label": "10:00 AM",
+        "value": "10:00"
+       },
+       {
+        "label": "11:00 AM",
+        "value": "11:00"
+       },
+       {
+        "label": "12:00 PM",
+        "value": "12:00"
+       },
+       {
+        "label": "1:00 PM",
+        "value": "13:00"
+       }
+      ],
+      "required": false
+     }
+    ],
+    "submit": "Save"
+   }
+  ],
+  "allowed": true,
+  "private": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "de680000-0000-0000-0000-000000000005",
+      "tone": "warn",
+      "title": "Waiting too long for a grade: 2.",
+      "detail": "Sun, Dec 20, 8:59 AM",
+      "status": "New"
+     }
+    ],
+    "empty": "Nothing yet.",
+    "title": "Lately",
+    "footer": "These are in your bell too."
+   },
+   {
+    "rows": [
+     {
+      "id": "waiting",
+      "title": "Work waiting too long",
+      "value": "Once a week, on Friday",
+      "detail": "Turned in, and waiting for a grade longer than your district allows."
+     },
+     {
+      "id": "late_in",
+      "title": "Turned in late",
+      "value": "Don't tell me",
+      "detail": "Work that came in after it was due."
+     },
+     {
+      "id": "email",
+      "title": "By email",
+      "value": "No",
+      "detail": "One short email. It says only that there is something new."
+     },
+     {
+      "id": "quiet",
+      "title": "Quiet hours",
+      "value": "9:00 PM to 6:00 AM",
+      "detail": "Nothing is sent then. What happens waits until they end."
+     }
+    ],
+    "empty": "Nothing.",
+    "title": "What we tell you",
+    "footer": "An email or a notice on a phone never names a student, a grade or an amount."
+   }
+  ]
+ },
+ "learning/District tests": {
+  "ref": null,
+  "intro": "One test, written once and given to every class of a course. Each class gets its own copy, and the results come back together.",
+  "stack": "learning",
+  "tiles": [],
+  "screen": "District tests",
+  "actions": [
+   {
+    "id": "new",
+    "args": {},
+    "call": "create_district_test",
+    "done": "Started. Open it to write the questions and choose the days.",
+    "label": "New district test",
+    "style": "primary",
+    "fields": [
+     {
+      "arg": "p_title",
+      "kind": "text",
+      "name": "p_title",
+      "label": "Name",
+      "required": true
+     },
+     {
+      "arg": "p_course",
+      "help": "You can add more courses next.",
+      "kind": "choice",
+      "name": "p_course",
+      "label": "Course",
+      "options": [
+       {
+        "label": "Algebra II",
+        "value": "67ba56ce-2ac1-4ca3-81d4-d5f305d359a4"
+       },
+       {
+        "label": "Art I",
+        "value": "f395202c-bc65-4546-b6e9-92946418ecd4"
+       },
+       {
+        "label": "Biology",
+        "value": "04ed9506-894c-41ea-9391-215e848420eb"
+       },
+       {
+        "label": "Chemistry",
+        "value": "1afaf98a-f816-444c-91bb-6714138ec004"
+       },
+       {
+        "label": "English III",
+        "value": "ea702b58-36ab-4e37-a23a-7cccbfb67a6c"
+       },
+       {
+        "label": "English, Grade 6",
+        "value": "34fcea2e-84a0-4e6b-844e-691748869c73"
+       },
+       {
+        "label": "Health",
+        "value": "4555b6b0-52bd-4380-9900-e22b69ae26cf"
+       },
+       {
+        "label": "Kindergarten",
+        "value": "f05d2d51-fef3-4c99-932e-09be55d985d8"
+       },
+       {
+        "label": "Math, Grade 3",
+        "value": "99d19007-f491-456e-ac3c-ced760f25504"
+       },
+       {
+        "label": "Math, Grade 7",
+        "value": "2066b13f-8eec-4c60-8d9a-4e138bd0bc77"
+       },
+       {
+        "label": "Reading, Grade 3",
+        "value": "aedf6c72-4a60-4a66-987b-51528acd423f"
+       },
+       {
+        "label": "Spanish II",
+        "value": "b0aac78e-1bf4-4393-9ea8-99e1d5b659ca"
+       },
+       {
+        "label": "Speech",
+        "value": "3fe62b09-8496-4b75-923b-87653d18b947"
+       },
+       {
+        "label": "Story and number time, Kindergarten",
+        "value": "0ac5b8f6-2ae1-4a05-a5cf-809ccf1a1e15"
+       }
+      ],
+      "required": true
+     }
+    ],
+    "submit": "Start it"
+   }
+  ],
+  "allowed": true,
+  "private": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "83874dac-bb6b-4ca3-9156-c6fcbce7d43d",
+      "open": {
+       "ref": "83874dac-bb6b-4ca3-9156-c6fcbce7d43d",
+       "screen": "District tests"
+      },
+      "title": "Fall math check, Grade 3 (demo)",
+      "value": "2 classes",
+      "detail": "Math, Grade 3 · Dec 15, 2026, 8:00 AM to Dec 21, 2026, 3:30 PM",
+      "status": "Closed"
+     },
+     {
+      "id": "bc9b1310-7b18-4440-bcc5-ef3e83282d59",
+      "open": {
+       "ref": "bc9b1310-7b18-4440-bcc5-ef3e83282d59",
+       "screen": "District tests"
+      },
+      "tone": "warn",
+      "title": "Winter math check, Grade 3 (demo)",
+      "detail": "Math, Grade 3 · No days yet",
+      "status": "Draft"
+     }
+    ],
+    "empty": "No district test yet.",
+    "title": "Tests"
+   }
+  ]
+ },
+ "learning/Easy for everyone": {
+  "ref": "ce02dea9-01ba-4fd3-acac-eb25836e1beb",
+  "look": [
+   {
+    "id": "94cbc20d-0bec-465f-bb3d-fca8aa83b984",
+    "ext": "pdf",
+    "url": "/app/samples/class-fractions-worksheet.pdf",
+    "name": "Comparing fractions.pdf",
+    "path": "demo/class-fractions-worksheet.pdf"
+   }
+  ],
+  "note": "This finds only what a machine can tell. It can't say whether the words are good, or that a page works for everyone.",
+  "pick": {
+   "ref": "ce02dea9-01ba-4fd3-acac-eb25836e1beb",
+   "label": "Class",
+   "options": [
+    {
+     "label": "Math, Grade 3 (period 1)",
+     "value": "ce02dea9-01ba-4fd3-acac-eb25836e1beb"
+    },
+    {
+     "label": "Reading, Grade 3 (period 2)",
+     "value": "9a00619e-f533-460f-9107-fad57d34f8f0"
+    },
+    {
+     "label": "Story and number time, Kindergarten (demo)",
+     "value": "83b2b873-c374-424f-a738-5ed8599eddaa"
+    }
+   ]
+  },
+  "intro": "What would help someone who listens to this class instead of seeing it, or reads it on a small screen.",
+  "stack": "learning",
+  "tiles": [
+   {
+    "tone": "ok",
+    "label": "To fix in this class",
+    "value": "0"
+   }
+  ],
+  "screen": "Easy for everyone",
+  "actions": [],
+  "allowed": true,
+  "sections": [
+   {
+    "rows": [],
+    "empty": "Nothing to fix that a machine can find.",
+    "title": "In this class"
+   },
+   {
+    "rows": [
+     {
+      "id": "pdf_look1",
+      "body": "Nobody has checked whether \"Comparing fractions.pdf\" can be read aloud. K12 Stack opens it and looks.",
+      "files": [
+       {
+        "path": "sample/class-fractions-worksheet.pdf",
+        "title": "Comparing fractions.pdf"
+       }
+      ],
+      "title": "Comparing fractions.pdf",
+      "detail": "In the directions for \"Comparing fractions: show your thinking\". On the page \"What a fraction means\"",
+      "link_label": "Open the video"
+     }
+    ],
+    "title": "PDFs nobody has checked yet",
+    "footer": "K12 Stack opens each one here and looks for words it can read. The file goes nowhere else."
+   }
+  ]
+ },
+ "learning/Falling behind": {
+  "ref": null,
+  "pick": null,
+  "intro": "Students who may need a hand, from what the gradebook and the roll already say.",
+  "stack": "learning",
+  "tiles": [],
+  "screen": "Falling behind",
+  "search": null,
+  "allowed": true,
+  "private": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "ce02dea9-01ba-4fd3-acac-eb25836e1beb:d5000000-0000-0000-0000-000000000001",
+      "open": {
+       "ref": "ce02dea9-01ba-4fd3-acac-eb25836e1beb:d5000000-0000-0000-0000-000000000001",
+       "screen": "Falling behind"
+      },
+      "title": "Rivera, Mia",
+      "detail": "1 piece of work missing and 1 turned in late since Dec 4. Family last reached Dec 22, a message."
+     },
+     {
+      "id": "ce02dea9-01ba-4fd3-acac-eb25836e1beb:d5100000-0000-0000-0000-000000000089",
+      "open": {
+       "ref": "ce02dea9-01ba-4fd3-acac-eb25836e1beb:d5100000-0000-0000-0000-000000000089",
+       "screen": "Falling behind"
+      },
+      "title": "Wright, Hugo",
+      "detail": "2 pieces of work missing since Dec 4. No one has reached the family here yet."
+     }
+    ],
+    "empty": "",
+    "table": {
+     "cols": [
+      "Student",
+      "Why",
+      "Missing or late lately",
+      "Average",
+      "Days absent this month",
+      "Last opened class work",
+      "Family last reached"
+     ],
+     "rows": [
+      [
+       "Rivera, Mia",
+       "1 piece of work missing and 1 turned in late since Dec 4",
+       "1 missing, 1 late",
+       "83.2",
+       "0",
+       "Dec 24",
+       "Dec 22, a message"
+      ],
+      [
+       "Wright, Hugo",
+       "2 pieces of work missing since Dec 4",
+       "2 missing",
+       "80.4",
+       "0",
+       "Dec 23",
+       "Nothing on record"
+      ]
+     ]
+    },
+    "title": "Math, Grade 3 (period 1)"
+   },
+   {
+    "rows": [
+     {
+      "id": "83b2b873-c374-424f-a738-5ed8599eddaa:d5100000-0000-0000-0000-000000000068",
+      "open": {
+       "ref": "83b2b873-c374-424f-a738-5ed8599eddaa:d5100000-0000-0000-0000-000000000068",
+       "screen": "Falling behind"
+      },
+      "title": "Ellis, Tariq",
+      "detail": "3 days absent this month. No one has reached the family here yet."
+     }
+    ],
+    "empty": "",
+    "table": {
+     "cols": [
+      "Student",
+      "Why",
+      "Missing or late lately",
+      "Average",
+      "Days absent this month",
+      "Last opened class work",
+      "Family last reached"
+     ],
+     "rows": [
+      [
+       "Ellis, Tariq",
+       "3 days absent this month",
+       "0",
+       "None yet",
+       "No roll here",
+       "Not yet",
+       "Nothing on record"
+      ]
+     ]
+    },
+    "title": "Story and number time, Kindergarten (demo)"
+   },
+   {
+    "rows": [],
+    "text": "Reading, Grade 3 (period 2)",
+    "title": "No one on the list"
+   },
+   {
+    "rows": [
+     {
+      "id": "ce02dea9-01ba-4fd3-acac-eb25836e1beb",
+      "open": {
+       "ref": "ce02dea9-01ba-4fd3-acac-eb25836e1beb",
+       "screen": "Falling behind"
+      },
+      "title": "Math, Grade 3 (period 1)",
+      "detail": "Everyone in it, on the list or not"
+     },
+     {
+      "id": "9a00619e-f533-460f-9107-fad57d34f8f0",
+      "open": {
+       "ref": "9a00619e-f533-460f-9107-fad57d34f8f0",
+       "screen": "Falling behind"
+      },
+      "title": "Reading, Grade 3 (period 2)",
+      "detail": "Everyone in it, on the list or not"
+     },
+     {
+      "id": "83b2b873-c374-424f-a738-5ed8599eddaa",
+      "open": {
+       "ref": "83b2b873-c374-424f-a738-5ed8599eddaa",
+       "screen": "Falling behind"
+      },
+      "title": "Story and number time, Kindergarten (demo)",
+      "detail": "Everyone in it, on the list or not"
+     }
+    ],
+    "empty": "Nothing here.",
+    "title": "A whole class"
+   },
+   {
+    "rows": [],
+    "text": "A student is on this list for any of these: 2 or more pieces of work missing or late, of the work due in the last 21 days; an average below 70; scores in the last 21 days that average 10 or more points lower than the ones before; 3 or more days absent this month; no class work opened here in 10 school days. Your district sets these numbers. They are facts to start a conversation, not a prediction.",
+    "title": "How this list is made"
+   }
+  ]
+ },
  "learning/Family messages": {
   "ref": null,
   "note": null,
@@ -9115,7 +9810,7 @@ export const SCREENS = {
    {
     "tone": "warn",
     "label": "Waiting for you",
-    "value": "1"
+    "value": "2"
    }
   ],
   "screen": "Family messages",
@@ -9142,8 +9837,20 @@ export const SCREENS = {
         "value": "d5100000-0000-0000-0000-000000000087:d6100000-0000-0000-0000-000000000087"
        },
        {
+        "label": "Ava Brooks, about Cole Brooks",
+        "value": "d5100000-0000-0000-0000-000000000066:d6100000-0000-0000-0000-000000000066"
+       },
+       {
+        "label": "Zoe Ellis, about Tariq Ellis",
+        "value": "d5100000-0000-0000-0000-000000000068:d6100000-0000-0000-0000-000000000068"
+       },
+       {
         "label": "Caleb Foster, about Talia Foster",
         "value": "d5100000-0000-0000-0000-000000000088:d6100000-0000-0000-0000-000000000088"
+       },
+       {
+        "label": "Noah Harper, about Esme Harper",
+        "value": "d5100000-0000-0000-0000-000000000067:d6100000-0000-0000-0000-000000000067"
        },
        {
         "label": "Owen Ibarra, about Lena Ibarra",
@@ -9156,6 +9863,10 @@ export const SCREENS = {
        {
         "label": "Theo Mensah, about Mina Mensah",
         "value": "d5100000-0000-0000-0000-000000000090:d6100000-0000-0000-0000-000000000090"
+       },
+       {
+        "label": "Soren Mensah, about Willa Mensah",
+        "value": "d5100000-0000-0000-0000-000000000061:d6100000-0000-0000-0000-000000000061"
        },
        {
         "label": "Maya Meyer, about Abel Meyer",
@@ -9174,20 +9885,8 @@ export const SCREENS = {
         "value": "d5100000-0000-0000-0000-000000000081:d6100000-0000-0000-0000-000000000081"
        },
        {
-        "label": "Lucy Pham, about Seth Pham",
-        "value": "d5100000-0000-0000-0000-000000000091:d6100000-0000-0000-0000-000000000091"
-       },
-       {
-        "label": "Daniel Rivera, about Mia Rivera",
-        "value": "d5000000-0000-0000-0000-000000000001:d6000000-0000-0000-0000-000000000002"
-       },
-       {
-        "label": "Maria Rivera, about Mia Rivera",
-        "value": "d5000000-0000-0000-0000-000000000001:d6000000-0000-0000-0000-000000000001"
-       },
-       {
-        "label": "Nina Wright, about Hugo Wright",
-        "value": "d5100000-0000-0000-0000-000000000089:d6100000-0000-0000-0000-000000000089"
+        "label": "Liam Okoye, about June Okoye",
+        "value": "d5100000-0000-0000-0000-000000000069:d6100000-0000-0000-0000-000000000069"
        }
       ],
       "required": true
@@ -9209,6 +9908,17 @@ export const SCREENS = {
   "sections": [
    {
     "rows": [
+     {
+      "id": "31811998-2e08-4383-b44c-3db5a491b884",
+      "open": {
+       "ref": "31811998-2e08-4383-b44c-3db5a491b884",
+       "screen": "Family messages"
+      },
+      "tone": "warn",
+      "title": "Maya Meyer",
+      "detail": "About Abel Meyer · Dec 24, 2026, 5:59 AM",
+      "status": "1 new"
+     },
      {
       "id": "027d96d3-d004-4443-a459-e1a40f9f347c",
       "open": {
@@ -9232,6 +9942,1920 @@ export const SCREENS = {
     ],
     "empty": "No family has written to you yet.",
     "title": "Your conversations"
+   }
+  ]
+ },
+ "learning/Live class": {
+  "ref": "ce02dea9-01ba-4fd3-acac-eb25836e1beb",
+  "note": "Not connected in this demo.",
+  "pick": {
+   "ref": "ce02dea9-01ba-4fd3-acac-eb25836e1beb",
+   "label": "Class",
+   "options": [
+    {
+     "label": "Math, Grade 3 (period 1)",
+     "value": "ce02dea9-01ba-4fd3-acac-eb25836e1beb"
+    },
+    {
+     "label": "Reading, Grade 3 (period 2)",
+     "value": "9a00619e-f533-460f-9107-fad57d34f8f0"
+    },
+    {
+     "label": "Story and number time, Kindergarten (demo)",
+     "value": "83b2b873-c374-424f-a738-5ed8599eddaa"
+    }
+   ]
+  },
+  "intro": "Put a video meeting on your class. Students see Join from ten minutes before it starts until it ends.",
+  "stack": "learning",
+  "title": "Live class",
+  "screen": "Live class",
+  "actions": [],
+  "allowed": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "0e695000-0000-0000-0000-000000000001",
+      "title": "Math help by video",
+      "detail": "Wed, Jan 6, 10:00 AM, 30 minutes. Every week until Fri, Apr 23. On Zoom.",
+      "actions": [
+       {
+        "id": "stop",
+        "args": {
+         "p_id": "0e695000-0000-0000-0000-000000000001"
+        },
+        "call": "stop_class_meeting",
+        "done": "Taken off.",
+        "label": "Take it off",
+        "style": "destructive",
+        "fields": [],
+        "confirm": "Take this meeting off the class? The room itself stays open in the service until you close it there."
+       }
+      ]
+     }
+    ],
+    "empty": "No meeting is planned for this class.",
+    "title": "Meetings",
+    "footer": "The address never goes in a notice or an email, and families don't get it. K12 Stack doesn't note who joined, and there is no recording here."
+   }
+  ]
+ },
+ "learning/Master courses": {
+  "ref": null,
+  "intro": "A course built once, that classes follow. When you change it, press Send the changes and every class gets them.",
+  "stack": "learning",
+  "tiles": [],
+  "screen": "Master courses",
+  "actions": [
+   {
+    "id": "new",
+    "args": {},
+    "call": "create_master_course",
+    "done": "Started. Open it to build its page and choose the classes.",
+    "label": "New master course",
+    "style": "primary",
+    "fields": [
+     {
+      "arg": "p_title",
+      "help": "Like Algebra 1, district master.",
+      "kind": "text",
+      "name": "p_title",
+      "label": "Name",
+      "required": true
+     },
+     {
+      "arg": "p_course",
+      "kind": "choice",
+      "name": "p_course",
+      "label": "Course",
+      "options": [
+       {
+        "label": "Algebra II",
+        "value": "67ba56ce-2ac1-4ca3-81d4-d5f305d359a4"
+       },
+       {
+        "label": "Art I",
+        "value": "f395202c-bc65-4546-b6e9-92946418ecd4"
+       },
+       {
+        "label": "Biology",
+        "value": "04ed9506-894c-41ea-9391-215e848420eb"
+       },
+       {
+        "label": "Chemistry",
+        "value": "1afaf98a-f816-444c-91bb-6714138ec004"
+       },
+       {
+        "label": "English III",
+        "value": "ea702b58-36ab-4e37-a23a-7cccbfb67a6c"
+       },
+       {
+        "label": "English, Grade 6",
+        "value": "34fcea2e-84a0-4e6b-844e-691748869c73"
+       },
+       {
+        "label": "Health",
+        "value": "4555b6b0-52bd-4380-9900-e22b69ae26cf"
+       },
+       {
+        "label": "Kindergarten",
+        "value": "f05d2d51-fef3-4c99-932e-09be55d985d8"
+       },
+       {
+        "label": "Math, Grade 3",
+        "value": "99d19007-f491-456e-ac3c-ced760f25504"
+       },
+       {
+        "label": "Math, Grade 7",
+        "value": "2066b13f-8eec-4c60-8d9a-4e138bd0bc77"
+       },
+       {
+        "label": "Reading, Grade 3",
+        "value": "aedf6c72-4a60-4a66-987b-51528acd423f"
+       },
+       {
+        "label": "Spanish II",
+        "value": "b0aac78e-1bf4-4393-9ea8-99e1d5b659ca"
+       },
+       {
+        "label": "Speech",
+        "value": "3fe62b09-8496-4b75-923b-87653d18b947"
+       },
+       {
+        "label": "Story and number time, Kindergarten",
+        "value": "0ac5b8f6-2ae1-4a05-a5cf-809ccf1a1e15"
+       }
+      ],
+      "required": true
+     }
+    ],
+    "submit": "Start it"
+   }
+  ],
+  "allowed": true,
+  "private": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "957529ce-2ce6-4a42-943e-ba965094fb2c",
+      "open": {
+       "ref": "957529ce-2ce6-4a42-943e-ba965094fb2c",
+       "screen": "Master courses"
+      },
+      "title": "Math, Grade 3: district master (demo)",
+      "value": "2 classes",
+      "detail": "Math, Grade 3 · Last sent Dec 24, 2026, 8:59 AM"
+     }
+    ],
+    "empty": "No master course yet.",
+    "title": "Master courses"
+   }
+  ]
+ },
+ "learning/Outside tools": {
+  "ref": null,
+  "note": "Not connected in this demo.",
+  "intro": "Learning tools from other companies that open from a class. Each gets as little as it can, and nobody sends a name unless policy says so.",
+  "stack": "learning",
+  "tiles": [
+   {
+    "label": "Open to classes",
+    "value": "2"
+   },
+   {
+    "tone": "warn",
+    "label": "Waiting for approval",
+    "value": "1"
+   },
+   {
+    "tone": "warn",
+    "label": "Contracts ending soon",
+    "value": "2"
+   },
+   {
+    "tone": "warn",
+    "label": "Asked for",
+    "value": "1"
+   }
+  ],
+  "title": "Outside tools",
+  "screen": "Outside tools",
+  "actions": [],
+  "allowed": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "0e694000-0000-0000-0000-000000000002",
+      "tone": "warn",
+      "facts": [
+       [
+        "What it gets",
+        "A made-up code for each person, whether they are a teacher or a student, and the name of the class. No student's name. No email address. It sends back scores, which wait for the teacher."
+       ],
+       [
+        "What its maker says it collects",
+        "Which pages a device tried to open during a test (made up for the demo)."
+       ],
+       [
+        "For",
+        "Every grade, every campus"
+       ],
+       [
+        "Students",
+        "Can't open it"
+       ],
+       [
+        "Contract",
+        "None on file"
+       ],
+       [
+        "Its last day",
+        "Not on file"
+       ],
+       [
+        "Approved",
+        "Not yet"
+       ],
+       [
+        "Last opened",
+        "Never"
+       ],
+       [
+        "Classes that have it",
+        "0"
+       ]
+      ],
+      "title": "Quiet Test (synthetic)",
+      "detail": "Demo vendor · Locked-down tests · Every grade, every campus",
+      "status": "Waiting for approval",
+      "actions": [
+       {
+        "id": "approve",
+        "args": {
+         "p_id": "0e694000-0000-0000-0000-000000000002",
+         "p_campuses": []
+        },
+        "call": "approve_lti_tool",
+        "done": "Approved.",
+        "intro": "A made-up code for each person, whether they are a teacher or a student, and the name of the class. No student's name. No email address. It sends back scores, which wait for the teacher. With every campus on No, it is for every campus.",
+        "label": "Approve it",
+        "style": "primary",
+        "title": "Approve Quiet Test (synthetic)",
+        "fields": [
+         {
+          "as": "bool",
+          "arg": "p_students",
+          "help": "Only with the district's contract on file (TEC §32.153(d)).",
+          "kind": "yesno",
+          "name": "p_students",
+          "label": "Students can open it",
+          "value": "No",
+          "required": true
+         },
+         {
+          "arg": "p_contract",
+          "kind": "choice",
+          "name": "p_contract",
+          "none": "Not in Purchasing's list",
+          "label": "Contract",
+          "options": [
+           {
+            "label": "Architect, Lakeview Middle addition, to Nov 22, 2028",
+            "value": "01937219-82bd-4a80-849a-a22c5d767714"
+           },
+           {
+            "label": "CMAR GMP, Riverbend renovation, to Aug 14, 2028",
+            "value": "4812dec2-40e0-4aab-b35e-9f5f06df97d0"
+           },
+           {
+            "label": "Classroom and office supplies, to Jan 27, 2028",
+            "value": "6c193edd-1d2e-4814-9290-d51da1400658"
+           },
+           {
+            "label": "Custodial chemicals and paper, to Jun 5, 2028",
+            "value": "6159e67b-556d-49e3-b910-39f9587b0031"
+           },
+           {
+            "label": "Electrical services, on call, to Jan 27, 2027",
+            "value": "2390a4dd-860d-4395-a069-1e15688ef3a8"
+           },
+           {
+            "label": "HVAC parts and filters, to Feb 26, 2028",
+            "value": "ea1e8148-d5fe-4492-a8e7-c4894c8baf38"
+           },
+           {
+            "label": "Technology accessories and peripherals (DIR) (demo), to Jul 8, 2027",
+            "value": "f3231783-c71f-40b5-8e25-1a81fd593465"
+           }
+          ],
+          "required": false
+         },
+         {
+          "arg": "p_paper",
+          "kind": "text",
+          "name": "p_paper",
+          "label": "What the contract is called, if it isn't in the list",
+          "required": false
+         },
+         {
+          "arg": "p_ends",
+          "kind": "date",
+          "name": "p_ends",
+          "label": "Its last day, if it isn't in the list",
+          "required": false
+         },
+         {
+          "as": "list",
+          "arg": "p_grades",
+          "help": "Like 6, 7, 8. Leave it empty for every grade.",
+          "kind": "text",
+          "name": "p_grades",
+          "blank": "omit",
+          "label": "Grades",
+          "value": "",
+          "required": false
+         },
+         {
+          "as": "flag",
+          "arg": "p_campuses",
+          "item": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a",
+          "kind": "yesno",
+          "name": "campus_3283ff05-984b-4b2c-88f0-7b6ea8765e6a",
+          "label": "Cypress Creek Elementary (demo)",
+          "value": "No",
+          "required": false
+         },
+         {
+          "as": "flag",
+          "arg": "p_campuses",
+          "item": "99fec84f-2cb4-4784-8138-863c17516717",
+          "kind": "yesno",
+          "name": "campus_99fec84f-2cb4-4784-8138-863c17516717",
+          "label": "Founders High (demo)",
+          "value": "No",
+          "required": false
+         },
+         {
+          "as": "flag",
+          "arg": "p_campuses",
+          "item": "c4338554-2c0d-4107-8969-d8a1cc5107d3",
+          "kind": "yesno",
+          "name": "campus_c4338554-2c0d-4107-8969-d8a1cc5107d3",
+          "label": "Lakeview Middle (demo)",
+          "value": "No",
+          "required": false
+         },
+         {
+          "as": "flag",
+          "arg": "p_campuses",
+          "item": "03c57036-50b7-4809-885e-6fb75251d2f3",
+          "kind": "yesno",
+          "name": "campus_03c57036-50b7-4809-885e-6fb75251d2f3",
+          "label": "Riverbend Elementary (demo)",
+          "value": "No",
+          "required": false
+         }
+        ],
+        "submit": "Approve it"
+       },
+       {
+        "id": "stop",
+        "args": {
+         "p_id": "0e694000-0000-0000-0000-000000000002"
+        },
+        "call": "stop_lti_tool",
+        "done": "Stopped.",
+        "label": "Stop it now",
+        "style": "destructive",
+        "fields": [],
+        "confirm": "Stop Quiet Test (synthetic) for everyone? It can't be opened again until the System Architect starts it and the curriculum office approves it. Scores already in the gradebook stay."
+       },
+       {
+        "id": "delete",
+        "args": {
+         "p_tool": "0e694000-0000-0000-0000-000000000002"
+        },
+        "call": "request_lti_deletion",
+        "done": "Written down. Due {due_on}.",
+        "intro": "This writes down the request and its due day. Send it to the maker yourself, then record their answer. 60 days unless the contract says otherwise (TEC §32.156).",
+        "label": "Ask its maker to delete student data",
+        "fields": [
+         {
+          "as": "int",
+          "arg": "p_days",
+          "kind": "number",
+          "name": "p_days",
+          "label": "Days the contract allows",
+          "value": "60",
+          "required": true
+         },
+         {
+          "arg": "p_note",
+          "kind": "long",
+          "name": "p_note",
+          "label": "Note",
+          "required": false
+         }
+        ],
+        "submit": "Write it down"
+       }
+      ]
+     },
+     {
+      "id": "a813afeb-6c3c-4bac-9468-acdb20f6589a",
+      "tone": "warn",
+      "facts": [
+       [
+        "What it gets",
+        "A made-up code for each person, whether they are a teacher or a student, and the name of the class. No student's name. No email address. It can ask for the class list, by those codes. It sends back scores, which wait for the teacher."
+       ],
+       [
+        "What its maker says it collects",
+        "How fast and how well a student reads aloud, and when they practiced (made up for the demo)."
+       ],
+       [
+        "For",
+        "Grades 2, 3, 4, every campus"
+       ],
+       [
+        "Students",
+        "Can open it"
+       ],
+       [
+        "Contract",
+        "Demo agreement (synthetic), TEC §32.153(d)"
+       ],
+       [
+        "Its last day",
+        "Thu, Jan 14"
+       ],
+       [
+        "Approved",
+        "Dr. Alicia Grant (synthetic), Sun, Oct 25"
+       ],
+       [
+        "Last opened",
+        "Never"
+       ],
+       [
+        "Classes that have it",
+        "1"
+       ]
+      ],
+      "title": "Fluency Lab (synthetic)",
+      "detail": "Demo vendor · Learning · Grades 2, 3, 4, every campus",
+      "status": "Contract ends soon",
+      "actions": [
+       {
+        "id": "approve",
+        "args": {
+         "p_id": "a813afeb-6c3c-4bac-9468-acdb20f6589a",
+         "p_campuses": []
+        },
+        "call": "approve_lti_tool",
+        "done": "Approved.",
+        "intro": "A made-up code for each person, whether they are a teacher or a student, and the name of the class. No student's name. No email address. It can ask for the class list, by those codes. It sends back scores, which wait for the teacher. With every campus on No, it is for every campus.",
+        "label": "Change who it is for",
+        "style": "primary",
+        "title": "Approve Fluency Lab (synthetic)",
+        "fields": [
+         {
+          "as": "bool",
+          "arg": "p_students",
+          "help": "Only with the district's contract on file (TEC §32.153(d)).",
+          "kind": "yesno",
+          "name": "p_students",
+          "label": "Students can open it",
+          "value": "Yes",
+          "required": true
+         },
+         {
+          "arg": "p_contract",
+          "kind": "choice",
+          "name": "p_contract",
+          "none": "Not in Purchasing's list",
+          "label": "Contract",
+          "options": [
+           {
+            "label": "Architect, Lakeview Middle addition, to Nov 22, 2028",
+            "value": "01937219-82bd-4a80-849a-a22c5d767714"
+           },
+           {
+            "label": "CMAR GMP, Riverbend renovation, to Aug 14, 2028",
+            "value": "4812dec2-40e0-4aab-b35e-9f5f06df97d0"
+           },
+           {
+            "label": "Classroom and office supplies, to Jan 27, 2028",
+            "value": "6c193edd-1d2e-4814-9290-d51da1400658"
+           },
+           {
+            "label": "Custodial chemicals and paper, to Jun 5, 2028",
+            "value": "6159e67b-556d-49e3-b910-39f9587b0031"
+           },
+           {
+            "label": "Electrical services, on call, to Jan 27, 2027",
+            "value": "2390a4dd-860d-4395-a069-1e15688ef3a8"
+           },
+           {
+            "label": "HVAC parts and filters, to Feb 26, 2028",
+            "value": "ea1e8148-d5fe-4492-a8e7-c4894c8baf38"
+           },
+           {
+            "label": "Technology accessories and peripherals (DIR) (demo), to Jul 8, 2027",
+            "value": "f3231783-c71f-40b5-8e25-1a81fd593465"
+           }
+          ],
+          "required": false
+         },
+         {
+          "arg": "p_paper",
+          "kind": "text",
+          "name": "p_paper",
+          "label": "What the contract is called, if it isn't in the list",
+          "value": "Demo agreement (synthetic), TEC §32.153(d)",
+          "required": false
+         },
+         {
+          "arg": "p_ends",
+          "kind": "date",
+          "name": "p_ends",
+          "label": "Its last day, if it isn't in the list",
+          "value": "2027-01-14",
+          "required": false
+         },
+         {
+          "as": "list",
+          "arg": "p_grades",
+          "help": "Like 6, 7, 8. Leave it empty for every grade.",
+          "kind": "text",
+          "name": "p_grades",
+          "blank": "omit",
+          "label": "Grades",
+          "value": "2, 3, 4",
+          "required": false
+         },
+         {
+          "as": "flag",
+          "arg": "p_campuses",
+          "item": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a",
+          "kind": "yesno",
+          "name": "campus_3283ff05-984b-4b2c-88f0-7b6ea8765e6a",
+          "label": "Cypress Creek Elementary (demo)",
+          "value": "No",
+          "required": false
+         },
+         {
+          "as": "flag",
+          "arg": "p_campuses",
+          "item": "99fec84f-2cb4-4784-8138-863c17516717",
+          "kind": "yesno",
+          "name": "campus_99fec84f-2cb4-4784-8138-863c17516717",
+          "label": "Founders High (demo)",
+          "value": "No",
+          "required": false
+         },
+         {
+          "as": "flag",
+          "arg": "p_campuses",
+          "item": "c4338554-2c0d-4107-8969-d8a1cc5107d3",
+          "kind": "yesno",
+          "name": "campus_c4338554-2c0d-4107-8969-d8a1cc5107d3",
+          "label": "Lakeview Middle (demo)",
+          "value": "No",
+          "required": false
+         },
+         {
+          "as": "flag",
+          "arg": "p_campuses",
+          "item": "03c57036-50b7-4809-885e-6fb75251d2f3",
+          "kind": "yesno",
+          "name": "campus_03c57036-50b7-4809-885e-6fb75251d2f3",
+          "label": "Riverbend Elementary (demo)",
+          "value": "No",
+          "required": false
+         }
+        ],
+        "submit": "Approve it"
+       },
+       {
+        "id": "stop",
+        "args": {
+         "p_id": "a813afeb-6c3c-4bac-9468-acdb20f6589a"
+        },
+        "call": "stop_lti_tool",
+        "done": "Stopped.",
+        "label": "Stop it now",
+        "style": "destructive",
+        "fields": [],
+        "confirm": "Stop Fluency Lab (synthetic) for everyone? It can't be opened again until the System Architect starts it and the curriculum office approves it. Scores already in the gradebook stay."
+       },
+       {
+        "id": "delete",
+        "args": {
+         "p_tool": "a813afeb-6c3c-4bac-9468-acdb20f6589a"
+        },
+        "call": "request_lti_deletion",
+        "done": "Written down. Due {due_on}.",
+        "intro": "This writes down the request and its due day. Send it to the maker yourself, then record their answer. 60 days unless the contract says otherwise (TEC §32.156).",
+        "label": "Ask its maker to delete student data",
+        "fields": [
+         {
+          "as": "int",
+          "arg": "p_days",
+          "kind": "number",
+          "name": "p_days",
+          "label": "Days the contract allows",
+          "value": "60",
+          "required": true
+         },
+         {
+          "arg": "p_note",
+          "kind": "long",
+          "name": "p_note",
+          "label": "Note",
+          "required": false
+         }
+        ],
+        "submit": "Write it down"
+       }
+      ]
+     },
+     {
+      "id": "0e694000-0000-0000-0000-000000000003",
+      "tone": "bad",
+      "facts": [
+       [
+        "What it gets",
+        "A made-up code for each person, whether they are a teacher or a student, and the name of the class. No student's name. No email address. It sends back no scores."
+       ],
+       [
+        "What its maker says it collects",
+        "Nobody has written it down."
+       ],
+       [
+        "For",
+        "Every grade, every campus"
+       ],
+       [
+        "Students",
+        "Can open it"
+       ],
+       [
+        "Contract",
+        "Demo agreement (synthetic)"
+       ],
+       [
+        "Its last day",
+        "Tue, Dec 15"
+       ],
+       [
+        "Approved",
+        "Dr. Alicia Grant (synthetic), Fri, Feb 27"
+       ],
+       [
+        "Last opened",
+        "Never"
+       ],
+       [
+        "Classes that have it",
+        "0"
+       ]
+      ],
+      "title": "Number Garden (synthetic)",
+      "detail": "Demo vendor · Learning · Every grade, every campus",
+      "status": "Contract ended",
+      "actions": [
+       {
+        "id": "approve",
+        "args": {
+         "p_id": "0e694000-0000-0000-0000-000000000003",
+         "p_campuses": []
+        },
+        "call": "approve_lti_tool",
+        "done": "Approved.",
+        "intro": "A made-up code for each person, whether they are a teacher or a student, and the name of the class. No student's name. No email address. It sends back no scores. With every campus on No, it is for every campus.",
+        "label": "Change who it is for",
+        "style": "primary",
+        "title": "Approve Number Garden (synthetic)",
+        "fields": [
+         {
+          "as": "bool",
+          "arg": "p_students",
+          "help": "Only with the district's contract on file (TEC §32.153(d)).",
+          "kind": "yesno",
+          "name": "p_students",
+          "label": "Students can open it",
+          "value": "Yes",
+          "required": true
+         },
+         {
+          "arg": "p_contract",
+          "kind": "choice",
+          "name": "p_contract",
+          "none": "Not in Purchasing's list",
+          "label": "Contract",
+          "options": [
+           {
+            "label": "Architect, Lakeview Middle addition, to Nov 22, 2028",
+            "value": "01937219-82bd-4a80-849a-a22c5d767714"
+           },
+           {
+            "label": "CMAR GMP, Riverbend renovation, to Aug 14, 2028",
+            "value": "4812dec2-40e0-4aab-b35e-9f5f06df97d0"
+           },
+           {
+            "label": "Classroom and office supplies, to Jan 27, 2028",
+            "value": "6c193edd-1d2e-4814-9290-d51da1400658"
+           },
+           {
+            "label": "Custodial chemicals and paper, to Jun 5, 2028",
+            "value": "6159e67b-556d-49e3-b910-39f9587b0031"
+           },
+           {
+            "label": "Electrical services, on call, to Jan 27, 2027",
+            "value": "2390a4dd-860d-4395-a069-1e15688ef3a8"
+           },
+           {
+            "label": "HVAC parts and filters, to Feb 26, 2028",
+            "value": "ea1e8148-d5fe-4492-a8e7-c4894c8baf38"
+           },
+           {
+            "label": "Technology accessories and peripherals (DIR) (demo), to Jul 8, 2027",
+            "value": "f3231783-c71f-40b5-8e25-1a81fd593465"
+           }
+          ],
+          "required": false
+         },
+         {
+          "arg": "p_paper",
+          "kind": "text",
+          "name": "p_paper",
+          "label": "What the contract is called, if it isn't in the list",
+          "value": "Demo agreement (synthetic)",
+          "required": false
+         },
+         {
+          "arg": "p_ends",
+          "kind": "date",
+          "name": "p_ends",
+          "label": "Its last day, if it isn't in the list",
+          "value": "2026-12-15",
+          "required": false
+         },
+         {
+          "as": "list",
+          "arg": "p_grades",
+          "help": "Like 6, 7, 8. Leave it empty for every grade.",
+          "kind": "text",
+          "name": "p_grades",
+          "blank": "omit",
+          "label": "Grades",
+          "value": "",
+          "required": false
+         },
+         {
+          "as": "flag",
+          "arg": "p_campuses",
+          "item": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a",
+          "kind": "yesno",
+          "name": "campus_3283ff05-984b-4b2c-88f0-7b6ea8765e6a",
+          "label": "Cypress Creek Elementary (demo)",
+          "value": "No",
+          "required": false
+         },
+         {
+          "as": "flag",
+          "arg": "p_campuses",
+          "item": "99fec84f-2cb4-4784-8138-863c17516717",
+          "kind": "yesno",
+          "name": "campus_99fec84f-2cb4-4784-8138-863c17516717",
+          "label": "Founders High (demo)",
+          "value": "No",
+          "required": false
+         },
+         {
+          "as": "flag",
+          "arg": "p_campuses",
+          "item": "c4338554-2c0d-4107-8969-d8a1cc5107d3",
+          "kind": "yesno",
+          "name": "campus_c4338554-2c0d-4107-8969-d8a1cc5107d3",
+          "label": "Lakeview Middle (demo)",
+          "value": "No",
+          "required": false
+         },
+         {
+          "as": "flag",
+          "arg": "p_campuses",
+          "item": "03c57036-50b7-4809-885e-6fb75251d2f3",
+          "kind": "yesno",
+          "name": "campus_03c57036-50b7-4809-885e-6fb75251d2f3",
+          "label": "Riverbend Elementary (demo)",
+          "value": "No",
+          "required": false
+         }
+        ],
+        "submit": "Approve it"
+       },
+       {
+        "id": "stop",
+        "args": {
+         "p_id": "0e694000-0000-0000-0000-000000000003"
+        },
+        "call": "stop_lti_tool",
+        "done": "Stopped.",
+        "label": "Stop it now",
+        "style": "destructive",
+        "fields": [],
+        "confirm": "Stop Number Garden (synthetic) for everyone? It can't be opened again until the System Architect starts it and the curriculum office approves it. Scores already in the gradebook stay."
+       },
+       {
+        "id": "delete",
+        "args": {
+         "p_tool": "0e694000-0000-0000-0000-000000000003"
+        },
+        "call": "request_lti_deletion",
+        "done": "Written down. Due {due_on}.",
+        "intro": "This writes down the request and its due day. Send it to the maker yourself, then record their answer. 60 days unless the contract says otherwise (TEC §32.156).",
+        "label": "Ask its maker to delete student data",
+        "fields": [
+         {
+          "as": "int",
+          "arg": "p_days",
+          "kind": "number",
+          "name": "p_days",
+          "label": "Days the contract allows",
+          "value": "60",
+          "required": true
+         },
+         {
+          "arg": "p_note",
+          "kind": "long",
+          "name": "p_note",
+          "label": "Note",
+          "required": false
+         }
+        ],
+        "submit": "Write it down"
+       }
+      ]
+     }
+    ],
+    "empty": "No tool is registered.",
+    "title": "Tools",
+    "footer": "The System Architect registers a tool. The curriculum office approves it. A tool stops for students once the last day of its contract has passed."
+   },
+   {
+    "rows": [
+     {
+      "id": "0e694100-0000-0000-0000-000000000001",
+      "body": "My third graders would record themselves reading the stories they write.",
+      "link": "https://story.demo.example",
+      "tone": "warn",
+      "facts": [],
+      "title": "Story Maker (synthetic)",
+      "detail": "Demo Teacher · Tue, Dec 22",
+      "status": "Needs an answer",
+      "actions": [
+       {
+        "id": "answer",
+        "args": {
+         "p_id": "0e694100-0000-0000-0000-000000000001"
+        },
+        "call": "answer_tool_request",
+        "done": "Answered.",
+        "label": "Answer",
+        "fields": [
+         {
+          "arg": "p_status",
+          "kind": "choice",
+          "name": "p_status",
+          "label": "Your answer",
+          "options": [
+           {
+            "label": "We are looking at it",
+            "value": "looking"
+           },
+           {
+            "label": "No",
+            "value": "declined"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_answer",
+          "kind": "long",
+          "name": "p_answer",
+          "label": "A line back to the teacher",
+          "required": true
+         }
+        ],
+        "submit": "Send the answer"
+       }
+      ],
+      "link_label": "Its website"
+     },
+     {
+      "id": "0e694100-0000-0000-0000-000000000002",
+      "body": "A fast check at the end of a lesson.",
+      "facts": [
+       [
+        "Answer",
+        "It asks students for their own email address. Quizzes here do the same job without that."
+       ]
+      ],
+      "title": "Quick Polls (synthetic)",
+      "detail": "Demo Teacher · Sat, Nov 14",
+      "status": "No",
+      "link_label": "Its website"
+     }
+    ],
+    "empty": "Nobody has asked for one.",
+    "title": "Asked for by teachers"
+   }
+  ]
+ },
+ "learning/Picture sign-in": {
+  "ref": "83b2b873-c374-424f-a738-5ed8599eddaa",
+  "note": "Open all day today.",
+  "pick": {
+   "ref": "83b2b873-c374-424f-a738-5ed8599eddaa",
+   "label": "Class",
+   "options": [
+    {
+     "label": "Math, Grade 3 (period 1)",
+     "value": "ce02dea9-01ba-4fd3-acac-eb25836e1beb"
+    },
+    {
+     "label": "Reading, Grade 3 (period 2)",
+     "value": "9a00619e-f533-460f-9107-fad57d34f8f0"
+    },
+    {
+     "label": "Story and number time, Kindergarten (demo)",
+     "value": "83b2b873-c374-424f-a738-5ed8599eddaa"
+    }
+   ]
+  },
+  "intro": "Young children sign in to this class with a badge or a picture, with no email and no password. They see today's class work and nothing else.",
+  "stack": "learning",
+  "tiles": [
+   {
+    "label": "Children",
+    "value": "6"
+   },
+   {
+    "tone": "ok",
+    "label": "Need you",
+    "value": "0"
+   }
+  ],
+  "screen": "Picture sign-in",
+  "actions": [
+   {
+    "id": "open",
+    "args": {
+     "p_class": "83b2b873-c374-424f-a738-5ed8599eddaa"
+    },
+    "call": "open_picture_device",
+    "kind": "picture_open",
+    "label": "Open the class on this device",
+    "style": "primary",
+    "fields": [],
+    "submit": "Open it here",
+    "confirm": "You are signed out on this device, and it shows only the children's pictures until the school day closes. Use it on a device children share."
+   },
+   {
+    "id": "print",
+    "args": {
+     "p_class": "83b2b873-c374-424f-a738-5ed8599eddaa"
+    },
+    "call": "picture_badge_sheet",
+    "kind": "print",
+    "label": "Print the badges",
+    "fields": []
+   },
+   {
+    "id": "how",
+    "args": {
+     "p_open": true,
+     "p_class": "83b2b873-c374-424f-a738-5ed8599eddaa"
+    },
+    "call": "save_picture_class",
+    "done": "Saved.",
+    "label": "Change how it works",
+    "fields": [
+     {
+      "as": "bool",
+      "arg": "p_tap",
+      "help": "You open the class on the device first. Badges work either way.",
+      "kind": "choice",
+      "name": "p_tap",
+      "label": "Can children tap their picture on a class device?",
+      "value": "true",
+      "options": [
+       {
+        "label": "Yes",
+        "value": "true"
+       },
+       {
+        "label": "No",
+        "value": "false"
+       }
+      ],
+      "required": true
+     },
+     {
+      "as": "bool",
+      "arg": "p_password",
+      "help": "Each child gets two pictures to remember, and you can see them here. It keeps children from opening each other's work.",
+      "kind": "choice",
+      "name": "p_password",
+      "label": "Ask for two secret pictures after they tap?",
+      "value": "false",
+      "options": [
+       {
+        "label": "Yes",
+        "value": "true"
+       },
+       {
+        "label": "No",
+        "value": "false"
+       }
+      ],
+      "required": true
+     }
+    ]
+   },
+   {
+    "id": "off",
+    "args": {
+     "p_tap": true,
+     "p_open": false,
+     "p_class": "83b2b873-c374-424f-a738-5ed8599eddaa",
+     "p_password": false
+    },
+    "call": "save_picture_class",
+    "done": "It is off for this class.",
+    "label": "Stop using it",
+    "style": "destructive",
+    "fields": [],
+    "confirm": "Every child is signed out and every device closes. Badges stop working until you turn it on again."
+   }
+  ],
+  "allowed": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "d5100000-0000-0000-0000-000000000066",
+      "title": "🐶 Cole Brooks",
+      "value": "1 of 3 in",
+      "detail": "Dog",
+      "actions": [
+       {
+        "id": "show",
+        "args": {
+         "p_class": "83b2b873-c374-424f-a738-5ed8599eddaa",
+         "p_student": "d5100000-0000-0000-0000-000000000066"
+        },
+        "call": "picture_badge_sheet",
+        "kind": "print",
+        "label": "Show the badge",
+        "fields": []
+       },
+       {
+        "id": "new",
+        "args": {
+         "p_class": "83b2b873-c374-424f-a738-5ed8599eddaa",
+         "p_student": "d5100000-0000-0000-0000-000000000066"
+        },
+        "call": "new_picture_badge",
+        "done": "The new badge is ready. The old one stopped working.",
+        "label": "New badge",
+        "fields": []
+       },
+       {
+        "id": "icon",
+        "args": {
+         "p_class": "83b2b873-c374-424f-a738-5ed8599eddaa",
+         "p_student": "d5100000-0000-0000-0000-000000000066"
+        },
+        "call": "set_child_picture",
+        "done": "Changed.",
+        "label": "Change the picture",
+        "fields": [
+         {
+          "arg": "p_icon",
+          "help": "If another child has it, the two trade. A picture that changed means a badge to print again.",
+          "kind": "choice",
+          "name": "p_icon",
+          "label": "Picture",
+          "value": "dog",
+          "options": [
+           {
+            "label": "🐶 Dog",
+            "value": "dog"
+           },
+           {
+            "label": "🐱 Cat",
+            "value": "cat"
+           },
+           {
+            "label": "🐰 Rabbit",
+            "value": "rabbit"
+           },
+           {
+            "label": "🐻 Bear",
+            "value": "bear"
+           },
+           {
+            "label": "🦊 Fox",
+            "value": "fox"
+           },
+           {
+            "label": "🐼 Panda",
+            "value": "panda"
+           },
+           {
+            "label": "🦁 Lion",
+            "value": "lion"
+           },
+           {
+            "label": "🐯 Tiger",
+            "value": "tiger"
+           },
+           {
+            "label": "🐸 Frog",
+            "value": "frog"
+           },
+           {
+            "label": "🐥 Chick",
+            "value": "chick"
+           },
+           {
+            "label": "🐧 Penguin",
+            "value": "penguin"
+           },
+           {
+            "label": "🦆 Duck",
+            "value": "duck"
+           },
+           {
+            "label": "🦉 Owl",
+            "value": "owl"
+           },
+           {
+            "label": "🐝 Bee",
+            "value": "bee"
+           }
+          ],
+          "required": true
+         }
+        ]
+       },
+       {
+        "id": "voice",
+        "args": {
+         "p_ok": false,
+         "p_class": "83b2b873-c374-424f-a738-5ed8599eddaa",
+         "p_student": "d5100000-0000-0000-0000-000000000066"
+        },
+        "call": "set_child_voice",
+        "done": "Saved.",
+        "label": "No voice recordings",
+        "fields": []
+       },
+       {
+        "id": "stop",
+        "args": {
+         "p_class": "83b2b873-c374-424f-a738-5ed8599eddaa",
+         "p_student": "d5100000-0000-0000-0000-000000000066"
+        },
+        "call": "stop_picture_badge",
+        "done": "The badge stopped working.",
+        "label": "Stop the badge",
+        "style": "destructive",
+        "fields": [],
+        "confirm": "This badge stops working now. You can make a new one when you want."
+       }
+      ]
+     },
+     {
+      "id": "d5100000-0000-0000-0000-000000000068",
+      "title": "🐱 Tariq Ellis",
+      "value": "1 of 3 in",
+      "detail": "Cat",
+      "actions": [
+       {
+        "id": "show",
+        "args": {
+         "p_class": "83b2b873-c374-424f-a738-5ed8599eddaa",
+         "p_student": "d5100000-0000-0000-0000-000000000068"
+        },
+        "call": "picture_badge_sheet",
+        "kind": "print",
+        "label": "Show the badge",
+        "fields": []
+       },
+       {
+        "id": "new",
+        "args": {
+         "p_class": "83b2b873-c374-424f-a738-5ed8599eddaa",
+         "p_student": "d5100000-0000-0000-0000-000000000068"
+        },
+        "call": "new_picture_badge",
+        "done": "The new badge is ready. The old one stopped working.",
+        "label": "New badge",
+        "fields": []
+       },
+       {
+        "id": "icon",
+        "args": {
+         "p_class": "83b2b873-c374-424f-a738-5ed8599eddaa",
+         "p_student": "d5100000-0000-0000-0000-000000000068"
+        },
+        "call": "set_child_picture",
+        "done": "Changed.",
+        "label": "Change the picture",
+        "fields": [
+         {
+          "arg": "p_icon",
+          "help": "If another child has it, the two trade. A picture that changed means a badge to print again.",
+          "kind": "choice",
+          "name": "p_icon",
+          "label": "Picture",
+          "value": "cat",
+          "options": [
+           {
+            "label": "🐶 Dog",
+            "value": "dog"
+           },
+           {
+            "label": "🐱 Cat",
+            "value": "cat"
+           },
+           {
+            "label": "🐰 Rabbit",
+            "value": "rabbit"
+           },
+           {
+            "label": "🐻 Bear",
+            "value": "bear"
+           },
+           {
+            "label": "🦊 Fox",
+            "value": "fox"
+           },
+           {
+            "label": "🐼 Panda",
+            "value": "panda"
+           },
+           {
+            "label": "🦁 Lion",
+            "value": "lion"
+           },
+           {
+            "label": "🐯 Tiger",
+            "value": "tiger"
+           },
+           {
+            "label": "🐸 Frog",
+            "value": "frog"
+           },
+           {
+            "label": "🐥 Chick",
+            "value": "chick"
+           },
+           {
+            "label": "🐧 Penguin",
+            "value": "penguin"
+           },
+           {
+            "label": "🦆 Duck",
+            "value": "duck"
+           },
+           {
+            "label": "🦉 Owl",
+            "value": "owl"
+           },
+           {
+            "label": "🐝 Bee",
+            "value": "bee"
+           }
+          ],
+          "required": true
+         }
+        ]
+       },
+       {
+        "id": "voice",
+        "args": {
+         "p_ok": false,
+         "p_class": "83b2b873-c374-424f-a738-5ed8599eddaa",
+         "p_student": "d5100000-0000-0000-0000-000000000068"
+        },
+        "call": "set_child_voice",
+        "done": "Saved.",
+        "label": "No voice recordings",
+        "fields": []
+       },
+       {
+        "id": "stop",
+        "args": {
+         "p_class": "83b2b873-c374-424f-a738-5ed8599eddaa",
+         "p_student": "d5100000-0000-0000-0000-000000000068"
+        },
+        "call": "stop_picture_badge",
+        "done": "The badge stopped working.",
+        "label": "Stop the badge",
+        "style": "destructive",
+        "fields": [],
+        "confirm": "This badge stops working now. You can make a new one when you want."
+       }
+      ]
+     },
+     {
+      "id": "d5100000-0000-0000-0000-000000000067",
+      "title": "🐰 Esme Harper",
+      "value": "0 of 3 in",
+      "detail": "Rabbit",
+      "actions": [
+       {
+        "id": "show",
+        "args": {
+         "p_class": "83b2b873-c374-424f-a738-5ed8599eddaa",
+         "p_student": "d5100000-0000-0000-0000-000000000067"
+        },
+        "call": "picture_badge_sheet",
+        "kind": "print",
+        "label": "Show the badge",
+        "fields": []
+       },
+       {
+        "id": "new",
+        "args": {
+         "p_class": "83b2b873-c374-424f-a738-5ed8599eddaa",
+         "p_student": "d5100000-0000-0000-0000-000000000067"
+        },
+        "call": "new_picture_badge",
+        "done": "The new badge is ready. The old one stopped working.",
+        "label": "New badge",
+        "fields": []
+       },
+       {
+        "id": "icon",
+        "args": {
+         "p_class": "83b2b873-c374-424f-a738-5ed8599eddaa",
+         "p_student": "d5100000-0000-0000-0000-000000000067"
+        },
+        "call": "set_child_picture",
+        "done": "Changed.",
+        "label": "Change the picture",
+        "fields": [
+         {
+          "arg": "p_icon",
+          "help": "If another child has it, the two trade. A picture that changed means a badge to print again.",
+          "kind": "choice",
+          "name": "p_icon",
+          "label": "Picture",
+          "value": "rabbit",
+          "options": [
+           {
+            "label": "🐶 Dog",
+            "value": "dog"
+           },
+           {
+            "label": "🐱 Cat",
+            "value": "cat"
+           },
+           {
+            "label": "🐰 Rabbit",
+            "value": "rabbit"
+           },
+           {
+            "label": "🐻 Bear",
+            "value": "bear"
+           },
+           {
+            "label": "🦊 Fox",
+            "value": "fox"
+           },
+           {
+            "label": "🐼 Panda",
+            "value": "panda"
+           },
+           {
+            "label": "🦁 Lion",
+            "value": "lion"
+           },
+           {
+            "label": "🐯 Tiger",
+            "value": "tiger"
+           },
+           {
+            "label": "🐸 Frog",
+            "value": "frog"
+           },
+           {
+            "label": "🐥 Chick",
+            "value": "chick"
+           },
+           {
+            "label": "🐧 Penguin",
+            "value": "penguin"
+           },
+           {
+            "label": "🦆 Duck",
+            "value": "duck"
+           },
+           {
+            "label": "🦉 Owl",
+            "value": "owl"
+           },
+           {
+            "label": "🐝 Bee",
+            "value": "bee"
+           }
+          ],
+          "required": true
+         }
+        ]
+       },
+       {
+        "id": "voice",
+        "args": {
+         "p_ok": false,
+         "p_class": "83b2b873-c374-424f-a738-5ed8599eddaa",
+         "p_student": "d5100000-0000-0000-0000-000000000067"
+        },
+        "call": "set_child_voice",
+        "done": "Saved.",
+        "label": "No voice recordings",
+        "fields": []
+       },
+       {
+        "id": "stop",
+        "args": {
+         "p_class": "83b2b873-c374-424f-a738-5ed8599eddaa",
+         "p_student": "d5100000-0000-0000-0000-000000000067"
+        },
+        "call": "stop_picture_badge",
+        "done": "The badge stopped working.",
+        "label": "Stop the badge",
+        "style": "destructive",
+        "fields": [],
+        "confirm": "This badge stops working now. You can make a new one when you want."
+       }
+      ]
+     },
+     {
+      "id": "d5100000-0000-0000-0000-000000000061",
+      "title": "🐻 Willa Mensah",
+      "value": "0 of 3 in",
+      "detail": "Bear",
+      "actions": [
+       {
+        "id": "show",
+        "args": {
+         "p_class": "83b2b873-c374-424f-a738-5ed8599eddaa",
+         "p_student": "d5100000-0000-0000-0000-000000000061"
+        },
+        "call": "picture_badge_sheet",
+        "kind": "print",
+        "label": "Show the badge",
+        "fields": []
+       },
+       {
+        "id": "new",
+        "args": {
+         "p_class": "83b2b873-c374-424f-a738-5ed8599eddaa",
+         "p_student": "d5100000-0000-0000-0000-000000000061"
+        },
+        "call": "new_picture_badge",
+        "done": "The new badge is ready. The old one stopped working.",
+        "label": "New badge",
+        "fields": []
+       },
+       {
+        "id": "icon",
+        "args": {
+         "p_class": "83b2b873-c374-424f-a738-5ed8599eddaa",
+         "p_student": "d5100000-0000-0000-0000-000000000061"
+        },
+        "call": "set_child_picture",
+        "done": "Changed.",
+        "label": "Change the picture",
+        "fields": [
+         {
+          "arg": "p_icon",
+          "help": "If another child has it, the two trade. A picture that changed means a badge to print again.",
+          "kind": "choice",
+          "name": "p_icon",
+          "label": "Picture",
+          "value": "bear",
+          "options": [
+           {
+            "label": "🐶 Dog",
+            "value": "dog"
+           },
+           {
+            "label": "🐱 Cat",
+            "value": "cat"
+           },
+           {
+            "label": "🐰 Rabbit",
+            "value": "rabbit"
+           },
+           {
+            "label": "🐻 Bear",
+            "value": "bear"
+           },
+           {
+            "label": "🦊 Fox",
+            "value": "fox"
+           },
+           {
+            "label": "🐼 Panda",
+            "value": "panda"
+           },
+           {
+            "label": "🦁 Lion",
+            "value": "lion"
+           },
+           {
+            "label": "🐯 Tiger",
+            "value": "tiger"
+           },
+           {
+            "label": "🐸 Frog",
+            "value": "frog"
+           },
+           {
+            "label": "🐥 Chick",
+            "value": "chick"
+           },
+           {
+            "label": "🐧 Penguin",
+            "value": "penguin"
+           },
+           {
+            "label": "🦆 Duck",
+            "value": "duck"
+           },
+           {
+            "label": "🦉 Owl",
+            "value": "owl"
+           },
+           {
+            "label": "🐝 Bee",
+            "value": "bee"
+           }
+          ],
+          "required": true
+         }
+        ]
+       },
+       {
+        "id": "voice",
+        "args": {
+         "p_ok": false,
+         "p_class": "83b2b873-c374-424f-a738-5ed8599eddaa",
+         "p_student": "d5100000-0000-0000-0000-000000000061"
+        },
+        "call": "set_child_voice",
+        "done": "Saved.",
+        "label": "No voice recordings",
+        "fields": []
+       },
+       {
+        "id": "stop",
+        "args": {
+         "p_class": "83b2b873-c374-424f-a738-5ed8599eddaa",
+         "p_student": "d5100000-0000-0000-0000-000000000061"
+        },
+        "call": "stop_picture_badge",
+        "done": "The badge stopped working.",
+        "label": "Stop the badge",
+        "style": "destructive",
+        "fields": [],
+        "confirm": "This badge stops working now. You can make a new one when you want."
+       }
+      ]
+     },
+     {
+      "id": "d5100000-0000-0000-0000-000000000069",
+      "title": "🦊 June Okoye",
+      "value": "0 of 3 in",
+      "detail": "Fox",
+      "actions": [
+       {
+        "id": "show",
+        "args": {
+         "p_class": "83b2b873-c374-424f-a738-5ed8599eddaa",
+         "p_student": "d5100000-0000-0000-0000-000000000069"
+        },
+        "call": "picture_badge_sheet",
+        "kind": "print",
+        "label": "Show the badge",
+        "fields": []
+       },
+       {
+        "id": "new",
+        "args": {
+         "p_class": "83b2b873-c374-424f-a738-5ed8599eddaa",
+         "p_student": "d5100000-0000-0000-0000-000000000069"
+        },
+        "call": "new_picture_badge",
+        "done": "The new badge is ready. The old one stopped working.",
+        "label": "New badge",
+        "fields": []
+       },
+       {
+        "id": "icon",
+        "args": {
+         "p_class": "83b2b873-c374-424f-a738-5ed8599eddaa",
+         "p_student": "d5100000-0000-0000-0000-000000000069"
+        },
+        "call": "set_child_picture",
+        "done": "Changed.",
+        "label": "Change the picture",
+        "fields": [
+         {
+          "arg": "p_icon",
+          "help": "If another child has it, the two trade. A picture that changed means a badge to print again.",
+          "kind": "choice",
+          "name": "p_icon",
+          "label": "Picture",
+          "value": "fox",
+          "options": [
+           {
+            "label": "🐶 Dog",
+            "value": "dog"
+           },
+           {
+            "label": "🐱 Cat",
+            "value": "cat"
+           },
+           {
+            "label": "🐰 Rabbit",
+            "value": "rabbit"
+           },
+           {
+            "label": "🐻 Bear",
+            "value": "bear"
+           },
+           {
+            "label": "🦊 Fox",
+            "value": "fox"
+           },
+           {
+            "label": "🐼 Panda",
+            "value": "panda"
+           },
+           {
+            "label": "🦁 Lion",
+            "value": "lion"
+           },
+           {
+            "label": "🐯 Tiger",
+            "value": "tiger"
+           },
+           {
+            "label": "🐸 Frog",
+            "value": "frog"
+           },
+           {
+            "label": "🐥 Chick",
+            "value": "chick"
+           },
+           {
+            "label": "🐧 Penguin",
+            "value": "penguin"
+           },
+           {
+            "label": "🦆 Duck",
+            "value": "duck"
+           },
+           {
+            "label": "🦉 Owl",
+            "value": "owl"
+           },
+           {
+            "label": "🐝 Bee",
+            "value": "bee"
+           }
+          ],
+          "required": true
+         }
+        ]
+       },
+       {
+        "id": "voice",
+        "args": {
+         "p_ok": false,
+         "p_class": "83b2b873-c374-424f-a738-5ed8599eddaa",
+         "p_student": "d5100000-0000-0000-0000-000000000069"
+        },
+        "call": "set_child_voice",
+        "done": "Saved.",
+        "label": "No voice recordings",
+        "fields": []
+       },
+       {
+        "id": "stop",
+        "args": {
+         "p_class": "83b2b873-c374-424f-a738-5ed8599eddaa",
+         "p_student": "d5100000-0000-0000-0000-000000000069"
+        },
+        "call": "stop_picture_badge",
+        "done": "The badge stopped working.",
+        "label": "Stop the badge",
+        "style": "destructive",
+        "fields": [],
+        "confirm": "This badge stops working now. You can make a new one when you want."
+       }
+      ]
+     },
+     {
+      "id": "d5100000-0000-0000-0000-000000000065",
+      "title": "🐼 Naomi Ortega",
+      "value": "0 of 3 in",
+      "detail": "Panda",
+      "actions": [
+       {
+        "id": "show",
+        "args": {
+         "p_class": "83b2b873-c374-424f-a738-5ed8599eddaa",
+         "p_student": "d5100000-0000-0000-0000-000000000065"
+        },
+        "call": "picture_badge_sheet",
+        "kind": "print",
+        "label": "Show the badge",
+        "fields": []
+       },
+       {
+        "id": "new",
+        "args": {
+         "p_class": "83b2b873-c374-424f-a738-5ed8599eddaa",
+         "p_student": "d5100000-0000-0000-0000-000000000065"
+        },
+        "call": "new_picture_badge",
+        "done": "The new badge is ready. The old one stopped working.",
+        "label": "New badge",
+        "fields": []
+       },
+       {
+        "id": "icon",
+        "args": {
+         "p_class": "83b2b873-c374-424f-a738-5ed8599eddaa",
+         "p_student": "d5100000-0000-0000-0000-000000000065"
+        },
+        "call": "set_child_picture",
+        "done": "Changed.",
+        "label": "Change the picture",
+        "fields": [
+         {
+          "arg": "p_icon",
+          "help": "If another child has it, the two trade. A picture that changed means a badge to print again.",
+          "kind": "choice",
+          "name": "p_icon",
+          "label": "Picture",
+          "value": "panda",
+          "options": [
+           {
+            "label": "🐶 Dog",
+            "value": "dog"
+           },
+           {
+            "label": "🐱 Cat",
+            "value": "cat"
+           },
+           {
+            "label": "🐰 Rabbit",
+            "value": "rabbit"
+           },
+           {
+            "label": "🐻 Bear",
+            "value": "bear"
+           },
+           {
+            "label": "🦊 Fox",
+            "value": "fox"
+           },
+           {
+            "label": "🐼 Panda",
+            "value": "panda"
+           },
+           {
+            "label": "🦁 Lion",
+            "value": "lion"
+           },
+           {
+            "label": "🐯 Tiger",
+            "value": "tiger"
+           },
+           {
+            "label": "🐸 Frog",
+            "value": "frog"
+           },
+           {
+            "label": "🐥 Chick",
+            "value": "chick"
+           },
+           {
+            "label": "🐧 Penguin",
+            "value": "penguin"
+           },
+           {
+            "label": "🦆 Duck",
+            "value": "duck"
+           },
+           {
+            "label": "🦉 Owl",
+            "value": "owl"
+           },
+           {
+            "label": "🐝 Bee",
+            "value": "bee"
+           }
+          ],
+          "required": true
+         }
+        ]
+       },
+       {
+        "id": "voice",
+        "args": {
+         "p_ok": false,
+         "p_class": "83b2b873-c374-424f-a738-5ed8599eddaa",
+         "p_student": "d5100000-0000-0000-0000-000000000065"
+        },
+        "call": "set_child_voice",
+        "done": "Saved.",
+        "label": "No voice recordings",
+        "fields": []
+       },
+       {
+        "id": "stop",
+        "args": {
+         "p_class": "83b2b873-c374-424f-a738-5ed8599eddaa",
+         "p_student": "d5100000-0000-0000-0000-000000000065"
+        },
+        "call": "stop_picture_badge",
+        "done": "The badge stopped working.",
+        "label": "Stop the badge",
+        "style": "destructive",
+        "fields": [],
+        "confirm": "This badge stops working now. You can make a new one when you want."
+       }
+      ]
+     }
+    ],
+    "empty": "Nobody here can use it. It is for the grades the district chose.",
+    "title": "Children",
+    "footer": "Badges and class devices show no names, so keep this list."
+   },
+   {
+    "rows": [
+     {
+      "id": "6046172c-d98d-4838-be1e-b7e099edbd82",
+      "open": {
+       "ref": "6046172c-d98d-4838-be1e-b7e099edbd82",
+       "screen": "Quizzes"
+      },
+      "title": "Count the apples",
+      "value": "0 of 6 in",
+      "detail": "Quiz"
+     },
+     {
+      "id": "51a42a76-2b4e-4da7-9d66-0cbd0249e983",
+      "open": {
+       "ref": "51a42a76-2b4e-4da7-9d66-0cbd0249e983/d5100000-0000-0000-0000-000000000066",
+       "screen": "Grade work"
+      },
+      "title": "Draw your favorite animal",
+      "value": "2 of 6 in"
+     },
+     {
+      "id": "baf5101f-8ce0-4c67-abc9-77ccfe55f532",
+      "open": {
+       "ref": "baf5101f-8ce0-4c67-abc9-77ccfe55f532/d5100000-0000-0000-0000-000000000061",
+       "screen": "Grade work"
+      },
+      "title": "Tell us about your day",
+      "value": "0 of 6 in"
+     }
+    ],
+    "empty": "Nothing is due or opens today. Children see work on the day it opens and the day it is due.",
+    "title": "Today's work"
+   },
+   {
+    "rows": [],
+    "empty": "No device has this class open.",
+    "title": "Devices open now"
    }
   ]
  },
@@ -25385,6 +28009,561 @@ export const SCREENS = {
    }
   ]
  },
+ "learning/Master courses#": {
+  "ref": "957529ce-2ce6-4a42-943e-ba965094fb2c",
+  "back": {
+   "label": "All master courses",
+   "screen": "Master courses"
+  },
+  "intro": "Math, Grade 3 · Last sent Dec 24, 2026, 8:59 AM",
+  "stack": "learning",
+  "tiles": [
+   {
+    "label": "Classes that follow",
+    "value": "2"
+   },
+   {
+    "tone": "warn",
+    "label": "Classes the next Send changes",
+    "value": "2"
+   }
+  ],
+  "title": "Math, Grade 3: district master (demo)",
+  "screen": "Master courses",
+  "actions": [
+   {
+    "id": "send",
+    "args": {
+     "p_master": "957529ce-2ce6-4a42-943e-ba965094fb2c"
+    },
+    "call": "send_master_changes",
+    "done": "{say}",
+    "label": "Send the changes",
+    "style": "primary",
+    "fields": [],
+    "confirm": "Send the changes to 2 classes? New things arrive as drafts. What a teacher changed, and what a student has started, stays as it is."
+   },
+   {
+    "id": "add",
+    "args": {
+     "p_master": "957529ce-2ce6-4a42-943e-ba965094fb2c"
+    },
+    "call": "add_master_followers",
+    "done": "{say}",
+    "label": "Have classes follow it",
+    "fields": [
+     {
+      "arg": "p_campus",
+      "help": "Each class of this course that follows no master course yet.",
+      "kind": "choice",
+      "name": "p_campus",
+      "none": "Every campus",
+      "label": "Campus",
+      "options": [],
+      "required": false
+     }
+    ]
+   },
+   {
+    "id": "away",
+    "args": {
+     "p_master": "957529ce-2ce6-4a42-943e-ba965094fb2c"
+    },
+    "call": "put_away_master_course",
+    "done": "Put away.",
+    "label": "Put it away",
+    "style": "destructive",
+    "fields": [],
+    "confirm": "Take this master course off the list? Its classes keep everything they have and stop following."
+   }
+  ],
+  "allowed": true,
+  "private": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "page",
+      "open": {
+       "ref": "957529ce-2ce6-4a42-943e-ba965094fb2c",
+       "screen": "Course pages"
+      },
+      "title": "Open the course page",
+      "detail": "1 unit, 4 things on it"
+     }
+    ],
+    "title": "The course",
+    "footer": "What is on its page is what classes get. Its assignments start in the Gradebook and its quizzes in Quizzes, as for any class."
+   },
+   {
+    "rows": [
+     {
+      "id": "84120455-193a-4503-ba67-f711280ab24c",
+      "tone": "ok",
+      "title": "How long did it take?",
+      "detail": "Page · new to 2 classes",
+      "status": "New"
+     }
+    ],
+    "empty": "Every class has everything it can get.",
+    "title": "What Send will do"
+   },
+   {
+    "rows": [
+     {
+      "id": "5108bab2-6469-4ad3-856f-6854e6687eb9",
+      "title": "Math, Grade 3 (period 2) (demo)",
+      "detail": "Cypress Creek Elementary (demo) · Wren Castellano (synthetic)",
+      "actions": [
+       {
+        "id": "stop",
+        "args": {
+         "p_class": "5108bab2-6469-4ad3-856f-6854e6687eb9"
+        },
+        "call": "stop_following",
+        "done": "It stopped following.",
+        "label": "Stop following",
+        "style": "destructive",
+        "fields": [],
+        "confirm": "This class keeps what it has and gets nothing more. Its teacher can follow again."
+       }
+      ]
+     },
+     {
+      "id": "ce02dea9-01ba-4fd3-acac-eb25836e1beb",
+      "title": "Math, Grade 3 (period 1)",
+      "detail": "Riverbend Elementary (demo) · Demo Teacher",
+      "actions": [
+       {
+        "id": "stop",
+        "args": {
+         "p_class": "ce02dea9-01ba-4fd3-acac-eb25836e1beb"
+        },
+        "call": "stop_following",
+        "done": "It stopped following.",
+        "label": "Stop following",
+        "style": "destructive",
+        "fields": [],
+        "confirm": "This class keeps what it has and gets nothing more. Its teacher can follow again."
+       }
+      ]
+     }
+    ],
+    "empty": "None yet.",
+    "title": "Classes that follow"
+   }
+  ]
+ },
+ "learning/District tests#": {
+  "ref": "83874dac-bb6b-4ca3-9156-c6fcbce7d43d",
+  "back": {
+   "label": "All district tests",
+   "screen": "District tests"
+  },
+  "note": "No student is named here. This opening is logged.",
+  "intro": "Closed · Dec 15, 2026, 8:00 AM to Dec 21, 2026, 3:30 PM",
+  "stack": "learning",
+  "tiles": [
+   {
+    "label": "Turned in",
+    "value": "18 of 20"
+   },
+   {
+    "label": "Average",
+    "value": "73%"
+   },
+   {
+    "tone": "warn",
+    "label": "Waiting for a mark",
+    "value": "2"
+   }
+  ],
+  "title": "Fall math check, Grade 3 (demo)",
+  "screen": "District tests",
+  "actions": [
+   {
+    "id": "release",
+    "args": {
+     "p_test": "83874dac-bb6b-4ca3-9156-c6fcbce7d43d"
+    },
+    "call": "release_district_results",
+    "done": "{say}",
+    "label": "Release results to students",
+    "style": "primary",
+    "fields": [],
+    "confirm": "Students and their families see their own results now. This can't be taken back. 2 papers are still waiting for a mark."
+   },
+   {
+    "id": "days",
+    "args": {
+     "p_test": "83874dac-bb6b-4ca3-9156-c6fcbce7d43d"
+    },
+    "call": "save_district_test_days",
+    "done": "Saved.",
+    "label": "Change the days",
+    "title": "Days and scores",
+    "fields": [
+     {
+      "arg": "p_first",
+      "kind": "date",
+      "name": "p_first",
+      "label": "First day",
+      "value": "2026-12-15",
+      "required": true
+     },
+     {
+      "arg": "p_opens",
+      "kind": "time",
+      "name": "p_opens",
+      "label": "Opens at",
+      "value": "08:00",
+      "required": true
+     },
+     {
+      "arg": "p_last",
+      "kind": "date",
+      "name": "p_last",
+      "label": "Last day",
+      "value": "2026-12-21",
+      "required": true
+     },
+     {
+      "arg": "p_closes",
+      "kind": "time",
+      "name": "p_closes",
+      "label": "Closes at",
+      "value": "15:30",
+      "required": true
+     },
+     {
+      "as": "bool",
+      "arg": "p_posted",
+      "help": "No leaves it as a draft for each teacher to post.",
+      "kind": "yesno",
+      "name": "p_posted",
+      "label": "Post it for the teachers",
+      "value": "Yes",
+      "required": true
+     },
+     {
+      "as": "bool",
+      "arg": "p_counts",
+      "kind": "yesno",
+      "name": "p_counts",
+      "label": "Count it in class averages",
+      "value": "No",
+      "required": true
+     },
+     {
+      "arg": "p_category",
+      "help": "Like Assessments. A teacher whose class has no category by this name chooses one of theirs.",
+      "kind": "text",
+      "name": "p_category",
+      "when": {
+       "is": "Yes",
+       "field": "p_counts"
+      },
+      "label": "Category it goes in",
+      "required": false
+     }
+    ],
+    "submit": "Save"
+   }
+  ],
+  "allowed": true,
+  "private": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "questions",
+      "open": {
+       "ref": "9dc91cce-e0e4-4574-ada2-b6f3972eaf55|edit",
+       "screen": "Quizzes"
+      },
+      "title": "Questions and rules",
+      "detail": "5 questions · 6 points · 40 minutes · 1 try · Start word: maple"
+     },
+     {
+      "id": "days",
+      "title": "Days",
+      "detail": "Dec 15, 2026, 8:00 AM to Dec 21, 2026, 3:30 PM"
+     },
+     {
+      "id": "counts",
+      "title": "In class averages",
+      "detail": "No"
+     },
+     {
+      "id": "results",
+      "title": "Results for students",
+      "detail": "Held until you release them"
+     }
+    ],
+    "empty": "Nothing here.",
+    "title": "The test"
+   },
+   {
+    "rows": [
+     {
+      "id": "99d19007-f491-456e-ac3c-ced760f25504",
+      "title": "Math, Grade 3",
+      "detail": "DEMO-MATH3"
+     }
+    ],
+    "empty": "Choose a course.",
+    "title": "Courses",
+    "actions": [
+     {
+      "id": "course",
+      "args": {
+       "p_test": "83874dac-bb6b-4ca3-9156-c6fcbce7d43d"
+      },
+      "call": "change_district_test_places",
+      "done": "Added.",
+      "label": "Add a course",
+      "fields": [
+       {
+        "arg": "p_course",
+        "kind": "choice",
+        "name": "p_course",
+        "label": "Course",
+        "options": [
+         {
+          "label": "Algebra II",
+          "value": "67ba56ce-2ac1-4ca3-81d4-d5f305d359a4"
+         },
+         {
+          "label": "Art I",
+          "value": "f395202c-bc65-4546-b6e9-92946418ecd4"
+         },
+         {
+          "label": "Biology",
+          "value": "04ed9506-894c-41ea-9391-215e848420eb"
+         },
+         {
+          "label": "Chemistry",
+          "value": "1afaf98a-f816-444c-91bb-6714138ec004"
+         },
+         {
+          "label": "English III",
+          "value": "ea702b58-36ab-4e37-a23a-7cccbfb67a6c"
+         },
+         {
+          "label": "English, Grade 6",
+          "value": "34fcea2e-84a0-4e6b-844e-691748869c73"
+         },
+         {
+          "label": "Health",
+          "value": "4555b6b0-52bd-4380-9900-e22b69ae26cf"
+         },
+         {
+          "label": "Kindergarten",
+          "value": "f05d2d51-fef3-4c99-932e-09be55d985d8"
+         },
+         {
+          "label": "Math, Grade 7",
+          "value": "2066b13f-8eec-4c60-8d9a-4e138bd0bc77"
+         },
+         {
+          "label": "Reading, Grade 3",
+          "value": "aedf6c72-4a60-4a66-987b-51528acd423f"
+         },
+         {
+          "label": "Spanish II",
+          "value": "b0aac78e-1bf4-4393-9ea8-99e1d5b659ca"
+         },
+         {
+          "label": "Speech",
+          "value": "3fe62b09-8496-4b75-923b-87653d18b947"
+         },
+         {
+          "label": "Story and number time, Kindergarten",
+          "value": "0ac5b8f6-2ae1-4a05-a5cf-809ccf1a1e15"
+         },
+         {
+          "label": "U.S. History",
+          "value": "5fcea57f-d2c8-4a8e-9810-e648ea03be92"
+         }
+        ],
+        "required": true
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "rows": [],
+    "empty": "Every campus. Add one to give it only there.",
+    "title": "Campuses",
+    "actions": [
+     {
+      "id": "campus",
+      "args": {
+       "p_test": "83874dac-bb6b-4ca3-9156-c6fcbce7d43d"
+      },
+      "call": "change_district_test_places",
+      "done": "Added.",
+      "label": "Add a campus",
+      "fields": [
+       {
+        "arg": "p_campus",
+        "kind": "choice",
+        "name": "p_campus",
+        "label": "Campus",
+        "options": [
+         {
+          "label": "Cypress Creek Elementary",
+          "value": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a"
+         },
+         {
+          "label": "Founders High",
+          "value": "99fec84f-2cb4-4784-8138-863c17516717"
+         },
+         {
+          "label": "Lakeview Middle",
+          "value": "c4338554-2c0d-4107-8969-d8a1cc5107d3"
+         },
+         {
+          "label": "Riverbend Elementary",
+          "value": "03c57036-50b7-4809-885e-6fb75251d2f3"
+         }
+        ],
+        "required": true
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "rows": [
+     {
+      "id": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a",
+      "open": {
+       "ref": "83874dac-bb6b-4ca3-9156-c6fcbce7d43d|3283ff05-984b-4b2c-88f0-7b6ea8765e6a",
+       "screen": "District tests"
+      },
+      "title": "Cypress Creek Elementary (demo)",
+      "value": "74%",
+      "detail": "7 of 8 turned in · 1 class"
+     },
+     {
+      "id": "03c57036-50b7-4809-885e-6fb75251d2f3",
+      "open": {
+       "ref": "83874dac-bb6b-4ca3-9156-c6fcbce7d43d|03c57036-50b7-4809-885e-6fb75251d2f3",
+       "screen": "District tests"
+      },
+      "title": "Riverbend Elementary (demo)",
+      "value": "72%",
+      "detail": "11 of 12 turned in, 2 to mark · 1 class"
+     }
+    ],
+    "empty": "No class has it yet.",
+    "title": "By campus",
+    "footer": "A group with fewer than 5 marked papers is hidden, so nobody can be picked out. When only one is that small, the next smallest is hidden too."
+   },
+   {
+    "rows": [
+     {
+      "id": "DM3.1",
+      "tone": "warn",
+      "title": "DM3.1",
+      "value": "63%",
+      "detail": "Demo: adds and subtracts within 1,000 (synthetic) · 2 questions",
+      "status": "Look again"
+     },
+     {
+      "id": "DM3.2",
+      "title": "DM3.2",
+      "value": "78%",
+      "detail": "Demo: represents fractions on a number line (synthetic) · 3 questions"
+     }
+    ],
+    "empty": "Nothing to show yet.",
+    "title": "By TEKS"
+   },
+   {
+    "rows": [
+     {
+      "id": "q1",
+      "lines": [
+       {
+        "title": "1/3",
+        "value": "0"
+       },
+       {
+        "title": "2/4 (right)",
+        "value": "13"
+       },
+       {
+        "title": "2/3",
+        "value": "3"
+       },
+       {
+        "title": "1/4",
+        "value": "0"
+       }
+      ],
+      "title": "1. Which fraction names the same amount as 1/2?",
+      "value": "81%",
+      "detail": "16 students · DM3.2"
+     },
+     {
+      "id": "q2",
+      "lines": [
+       {
+        "title": "3/8",
+        "value": "3"
+       },
+       {
+        "title": "5/8 (right)",
+        "value": "13"
+       },
+       {
+        "title": "They are the same",
+        "value": "0"
+       }
+      ],
+      "title": "2. Which is greater?",
+      "value": "81%",
+      "detail": "16 students · DM3.2"
+     },
+     {
+      "id": "q3",
+      "title": "3. What is 356 + 278?",
+      "value": "69%",
+      "detail": "16 students · DM3.1"
+     },
+     {
+      "id": "q4",
+      "tone": "warn",
+      "lines": [
+       {
+        "title": "True",
+        "value": "7"
+       },
+       {
+        "title": "False (right)",
+        "value": "9"
+       }
+      ],
+      "title": "4. 500 - 125 is 385.",
+      "value": "56%",
+      "detail": "16 students · DM3.1",
+      "status": "Look again"
+     },
+     {
+      "id": "q5",
+      "title": "5. Mara cut a ribbon in 4 equal parts and used 3. What fraction is left? Tell how you know.",
+      "value": "75%",
+      "detail": "16 students · DM3.2"
+     }
+    ],
+    "empty": "Nothing to show yet.",
+    "title": "By question"
+   }
+  ]
+ },
  "student_records/Attendance areas#": {
   "map": {
    "key": "AM-101Elementary",
@@ -26238,6 +29417,353 @@ export const SCREENS = {
     ],
     "empty": "None yet.",
     "title": "Areas on this map"
+   }
+  ]
+ },
+ "learning/Class lists and grades#": {
+  "ref": "ce02dea9-01ba-4fd3-acac-eb25836e1beb:d61d3e83-db5c-41a7-bfbb-cd95f44f2f31",
+  "back": {
+   "label": "Class lists and grades",
+   "screen": "Class lists and grades"
+  },
+  "note": "Not connected in this demo. The file still works, on made-up grades.",
+  "pick": {
+   "ref": "ce02dea9-01ba-4fd3-acac-eb25836e1beb:d61d3e83-db5c-41a7-bfbb-cd95f44f2f31",
+   "label": "Grading period",
+   "options": [
+    {
+     "label": "Six weeks 1",
+     "value": "ce02dea9-01ba-4fd3-acac-eb25836e1beb:7d09b4e5-9b91-4ad1-b7ce-c80f669eda34"
+    },
+    {
+     "label": "Six weeks 2",
+     "value": "ce02dea9-01ba-4fd3-acac-eb25836e1beb:2a50dfc4-1f55-4a41-a082-b2340b14091a"
+    },
+    {
+     "label": "Six weeks 3",
+     "value": "ce02dea9-01ba-4fd3-acac-eb25836e1beb:d61d3e83-db5c-41a7-bfbb-cd95f44f2f31"
+    },
+    {
+     "label": "Six weeks 4",
+     "value": "ce02dea9-01ba-4fd3-acac-eb25836e1beb:d9b63bb2-4351-40ad-98b1-1e48800df83b"
+    }
+   ]
+  },
+  "intro": "November 4 to December 15.",
+  "stack": "learning",
+  "tiles": [
+   {
+    "label": "Not sent",
+    "value": "1"
+   },
+   {
+    "tone": "warn",
+    "label": "Changed since",
+    "value": "1"
+   },
+   {
+    "tone": "ok",
+    "label": "In the file",
+    "value": "10"
+   }
+  ],
+  "title": "Math, Grade 3 (period 1), Six weeks 3",
+  "screen": "Class lists and grades",
+  "actions": [
+   {
+    "id": "send",
+    "args": {
+     "p_mark": "1b308634443499241414638c06fad7f5",
+     "p_class": "ce02dea9-01ba-4fd3-acac-eb25836e1beb",
+     "p_period": "d61d3e83-db5c-41a7-bfbb-cd95f44f2f31"
+    },
+    "call": "send_grades",
+    "done": "{said}",
+    "label": "Make the file",
+    "style": "primary",
+    "fields": []
+   }
+  ],
+  "allowed": true,
+  "private": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "grades",
+      "title": "The averages",
+      "detail": "Student number, class, grading period and average. Most student systems can load this.",
+      "actions": [
+       {
+        "id": "get-grades",
+        "args": {
+         "p_part": "grades",
+         "p_send": "bc8a1909-7897-4565-980b-0decc17fa4e4"
+        },
+        "call": "grade_file",
+        "done": "The file is ready.",
+        "kind": "savefile",
+        "label": "Get the file",
+        "fields": []
+       }
+      ]
+     }
+    ],
+    "empty": "No file yet.",
+    "title": "The file for the student system",
+    "footer": "Made Dec 19, 8:59 AM. It holds student numbers and grades. Load it, then delete it. Each time someone gets it is logged."
+   },
+   {
+    "rows": [
+     {
+      "id": "d5100000-0000-0000-0000-000000000087",
+      "title": "Bennett, Rhys",
+      "value": "62.2 F",
+      "detail": "From 2 pieces of work. 1 waiting to be graded, so left out.",
+      "status": "Not sent"
+     },
+     {
+      "id": "d5100000-0000-0000-0000-000000000088",
+      "tone": "warn",
+      "title": "Foster, Talia",
+      "value": "83.2 B",
+      "detail": "From 2 pieces of work. 1 waiting to be graded, so left out. It was 79.2 when sent.",
+      "status": "Changed"
+     },
+     {
+      "id": "d5100000-0000-0000-0000-000000000082",
+      "tone": "ok",
+      "title": "Ibarra, Lena",
+      "value": "81 B",
+      "detail": "From 2 pieces of work. 1 waiting to be graded, so left out.",
+      "status": "In the file"
+     },
+     {
+      "id": "d5100000-0000-0000-0000-000000000085",
+      "tone": "ok",
+      "title": "Kim, Dean",
+      "value": "86.6 B",
+      "detail": "From 2 pieces of work. 1 waiting to be graded, so left out.",
+      "status": "In the file"
+     },
+     {
+      "id": "d5100000-0000-0000-0000-000000000090",
+      "tone": "ok",
+      "title": "Mensah, Mina",
+      "value": "86.6 B",
+      "detail": "From 2 pieces of work. 1 waiting to be graded, so left out.",
+      "status": "In the file"
+     },
+     {
+      "id": "d5100000-0000-0000-0000-000000000083",
+      "tone": "ok",
+      "title": "Meyer, Abel",
+      "value": "88.2 B",
+      "detail": "From 2 pieces of work. 1 waiting to be graded, so left out.",
+      "status": "In the file"
+     },
+     {
+      "id": "d5100000-0000-0000-0000-000000000086",
+      "tone": "ok",
+      "title": "Morales, Opal",
+      "value": "83.8 B",
+      "detail": "From 2 pieces of work. 1 waiting to be graded, so left out.",
+      "status": "In the file"
+     },
+     {
+      "id": "d5100000-0000-0000-0000-000000000084",
+      "tone": "ok",
+      "title": "Nguyen, Kira",
+      "value": "80.4 B",
+      "detail": "From 2 pieces of work. 1 waiting to be graded, so left out.",
+      "status": "In the file"
+     },
+     {
+      "id": "d5100000-0000-0000-0000-000000000081",
+      "tone": "ok",
+      "title": "Novak, Wyatt",
+      "value": "83.8 B",
+      "detail": "From 2 pieces of work. 1 waiting to be graded, so left out.",
+      "status": "In the file"
+     },
+     {
+      "id": "d5100000-0000-0000-0000-000000000091",
+      "tone": "ok",
+      "title": "Pham, Seth",
+      "value": "93.8 A",
+      "detail": "From 2 pieces of work. 1 waiting to be graded, so left out.",
+      "status": "In the file"
+     },
+     {
+      "id": "d5000000-0000-0000-0000-000000000001",
+      "tone": "ok",
+      "title": "Rivera, Mia",
+      "value": "83.2 B",
+      "detail": "From 2 pieces of work. 1 waiting to be graded, so left out.",
+      "status": "In the file"
+     },
+     {
+      "id": "d5100000-0000-0000-0000-000000000089",
+      "tone": "ok",
+      "title": "Wright, Hugo",
+      "value": "80.4 B",
+      "detail": "From 2 pieces of work. 1 waiting to be graded, so left out.",
+      "status": "In the file"
+     }
+    ],
+    "empty": "No one is in this class today.",
+    "title": "What goes in the file",
+    "footer": "The average families see for the work due in this period, by the same rules: late points, lowest scores left out and letters. Work with no score never counts as a zero. The file has student numbers and no names."
+   },
+   {
+    "rows": [
+     {
+      "id": "bc8a1909-7897-4565-980b-0decc17fa4e4",
+      "tone": "ok",
+      "title": "Dec 19, 8:59 AM",
+      "detail": "11 averages for a file. From Demo Teacher.",
+      "status": "File made"
+     }
+    ],
+    "empty": "Nothing has been sent for this period.",
+    "title": "Earlier"
+   }
+  ]
+ },
+ "learning/Easy for everyone#": {
+  "ref": "9a00619e-f533-460f-9107-fad57d34f8f0",
+  "note": "This finds only what a machine can tell. It can't say whether the words are good, or that a page works for everyone.",
+  "pick": {
+   "ref": "9a00619e-f533-460f-9107-fad57d34f8f0",
+   "label": "Class",
+   "options": [
+    {
+     "label": "Math, Grade 3 (period 1)",
+     "value": "ce02dea9-01ba-4fd3-acac-eb25836e1beb"
+    },
+    {
+     "label": "Reading, Grade 3 (period 2)",
+     "value": "9a00619e-f533-460f-9107-fad57d34f8f0"
+    },
+    {
+     "label": "Story and number time, Kindergarten (demo)",
+     "value": "83b2b873-c374-424f-a738-5ed8599eddaa"
+    }
+   ]
+  },
+  "intro": "What would help someone who listens to this class instead of seeing it, or reads it on a small screen.",
+  "stack": "learning",
+  "tiles": [
+   {
+    "tone": "warn",
+    "label": "To fix in this class",
+    "value": "4"
+   }
+  ],
+  "screen": "Easy for everyone",
+  "actions": [],
+  "allowed": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "pdf4",
+      "body": "\"Poem of the week.pdf\" is a picture of a page. It can't be read aloud or searched. Attach the document it was made from, or write what it says.",
+      "files": [
+       {
+        "path": "sample/class-poem-scan.pdf",
+        "title": "Poem of the week.pdf"
+       }
+      ],
+      "title": "Poem of the week.pdf",
+      "detail": "On the page \"Poem of the week (made up)\"",
+      "actions": [
+       {
+        "id": "words",
+        "args": {
+         "p_id": "db961d57-fd91-4646-839a-4cfabaf86b0a"
+        },
+        "call": "save_file_words",
+        "done": "Saved. Students and families get these words too.",
+        "label": "Add words",
+        "style": "primary",
+        "fields": [
+         {
+          "arg": "p_words",
+          "help": "Write what is on the page, or attach the document it was made from instead.",
+          "kind": "long",
+          "name": "p_words",
+          "label": "What does it say?",
+          "required": true
+         }
+        ],
+        "submit": "Save the words"
+       }
+      ],
+      "link_label": "Open the video"
+     }
+    ],
+    "title": "PDFs that can't be read aloud"
+   },
+   {
+    "rows": [
+     {
+      "id": "link1",
+      "body": "The link \"here\" doesn't say where it goes. Name what it opens, like \"Fractions practice\".",
+      "title": "here",
+      "detail": "On the page \"Poem of the week (made up)\"",
+      "link_label": "Open the video"
+     }
+    ],
+    "title": "Links to reword",
+    "footer": "Open the page or the directions in Course pages to change the words of a link."
+   },
+   {
+    "rows": [
+     {
+      "id": "writing2",
+      "body": "The heading \"Talk about it\" skips a level. Someone listening finds their way by headings in order.",
+      "title": "Talk about it",
+      "detail": "On the page \"Poem of the week (made up)\"",
+      "actions": [
+       {
+        "id": "fix",
+        "args": {
+         "p_id": "f0fc0375-6c34-4b51-a4d3-1caa11bf4df0",
+         "p_kind": "page"
+        },
+        "call": "fix_class_words",
+        "done": "Fixed. Read it over.",
+        "label": "Fix it",
+        "fields": [],
+        "confirm": "Put the headings in order and turn long capitals into sentences here? Read it over after, because a name may lose its capital."
+       }
+      ],
+      "link_label": "Open the video"
+     },
+     {
+      "id": "writing3",
+      "body": "\"BRING YOUR SIGNED READING LOG BACK TO CLASS ON FRIDAY.\" is a long run of capitals. Capitals are slower to read, and may be read out one letter at a time.",
+      "title": "BRING YOUR SIGNED READING LOG BACK TO CLASS ON FRIDAY.",
+      "detail": "On the page \"Poem of the week (made up)\"",
+      "actions": [
+       {
+        "id": "fix",
+        "args": {
+         "p_id": "f0fc0375-6c34-4b51-a4d3-1caa11bf4df0",
+         "p_kind": "page"
+        },
+        "call": "fix_class_words",
+        "done": "Fixed. Read it over.",
+        "label": "Fix it",
+        "fields": [],
+        "confirm": "Put the headings in order and turn long capitals into sentences here? Read it over after, because a name may lose its capital."
+       }
+      ],
+      "link_label": "Open the video"
+     }
+    ],
+    "title": "Headings and capitals"
    }
   ]
  }
@@ -29255,7 +32781,7 @@ export const VENDOR = {
     {
      "rows": [
       {
-       "id": "6a871acf-4d88-4835-887a-ac007c378020",
+       "id": "2da6ca91-92f4-43d4-8436-7c144aab6df3",
        "body": "We changed banks this month. Please call our office before the next payment.",
        "tone": "warn",
        "facts": [],
@@ -29264,7 +32790,7 @@ export const VENDOR = {
        "status": "Waiting"
       },
       {
-       "id": "ce70e2ef-91d5-46ec-97c6-05e1a4d251fd",
+       "id": "f8200bc6-57ee-4860-83a1-b63ae341f15c",
        "body": "Which address do you want on our invoices?",
        "tone": "ok",
        "facts": [
@@ -29368,7 +32894,7 @@ export const BIDDER = {
     {
      "label": "Bids due",
      "value": "Jan 3, 2027, 2:00 PM",
-     "detail": "By the district's clock. It is now Dec 24, 2026, 8:56 AM"
+     "detail": "By the district's clock. It is now Dec 24, 2026, 9:00 AM"
     },
     {
      "label": "Questions until",
@@ -29509,9 +33035,14 @@ export const FAMILY = {
    {
     "screen": "School news",
     "symbol": "megaphone"
+   },
+   {
+    "screen": "Class notices",
+    "symbol": "bell"
    }
   ],
   "district": "Demo ISD",
+  "language": "en",
   "students": [
    {
     "id": "d5000000-0000-0000-0000-000000000002",
@@ -29761,7 +33292,8 @@ export const FAMILY = {
    ]
   },
   "d5000000-0000-0000-0000-000000000002/Grades": {
-   "intro": "Eli's classes. Open one to see the work.",
+   "note": "The school keeps the last day a student opened each class here. It never keeps what was opened or for how long. Teachers and campus leaders can see the day. It is deleted when the term ends.",
+   "intro": "Eli's classes. Open one to see the work. 1 piece of work is missing.",
    "screen": "Grades",
    "allowed": true,
    "private": true,
@@ -30607,6 +34139,16 @@ export const FAMILY = {
        "status": "Not started"
       },
       {
+       "id": "61337ad3-6676-4abf-8b2c-41e0020b0f5c",
+       "open": {
+        "ref": "61337ad3-6676-4abf-8b2c-41e0020b0f5c",
+        "screen": "Work"
+       },
+       "title": "Project check-in",
+       "detail": "Math, Grade 3 (period 1) · Due Mon, Dec 28, 4:00 PM",
+       "status": "Turned in"
+      },
+      {
        "id": "caab43bb-701e-446e-8d31-710a54e95838",
        "open": {
         "ref": "caab43bb-701e-446e-8d31-710a54e95838",
@@ -30627,33 +34169,26 @@ export const FAMILY = {
        "status": "Not started"
       },
       {
-       "id": "61337ad3-6676-4abf-8b2c-41e0020b0f5c",
-       "open": {
-        "ref": "61337ad3-6676-4abf-8b2c-41e0020b0f5c",
-        "screen": "Work"
-       },
-       "title": "Project check-in",
-       "detail": "Math, Grade 3 (period 1) · Due Mon, Dec 28, 4:00 PM",
-       "status": "Turned in"
-      },
-      {
        "id": "gp-9621cb28-6f03-4041-b0e0-feb6ceca3910",
        "title": "Second nine weeks ends",
        "detail": "Wed, Dec 30",
        "status": "Grades"
       },
       {
+       "id": "db5824f0-16a0-4654-ab8f-a8a28cf7ecf5",
+       "open": {
+        "ref": "db5824f0-16a0-4654-ab8f-a8a28cf7ecf5",
+        "screen": "Work"
+       },
+       "title": "Fraction poster",
+       "detail": "Math, Grade 3 (period 1) · Due Wed, Dec 30, 4:00 PM",
+       "status": "Turned in"
+      },
+      {
        "id": "3b208b7e-9130-4ea2-801d-3e866711f711",
        "title": "Winter band concert",
        "detail": "Wed, Dec 30, 6:30 PM · Auditorium",
        "status": "Fine arts"
-      },
-      {
-       "id": "2704d8ad-1c6e-4ac6-b934-2018c3ed9166",
-       "body": "Buses run on their usual times.",
-       "title": "Classes start again",
-       "detail": "Tue, Jan 5",
-       "status": "Event"
       }
      ],
      "empty": "Nothing on the calendar.",
@@ -30663,7 +34198,8 @@ export const FAMILY = {
    ]
   },
   "d5000000-0000-0000-0000-000000000001/Grades": {
-   "intro": "Mia's classes. Open one to see the work.",
+   "note": "The school keeps the last day a student opened each class here. It never keeps what was opened or for how long. Teachers and campus leaders can see the day. It is deleted when the term ends.",
+   "intro": "Mia's classes. Open one to see the work. 2 pieces of work are missing.",
    "screen": "Grades",
    "allowed": true,
    "private": true,
@@ -30679,7 +34215,7 @@ export const FAMILY = {
        },
        "title": "Math, Grade 3 (period 1)",
        "value": "83.2 B",
-       "detail": "Demo Teacher · 2 pieces waiting to be graded"
+       "detail": "Demo Teacher · 4 pieces waiting to be graded"
       },
       {
        "id": "9a00619e-f533-460f-9107-fad57d34f8f0",
@@ -30874,16 +34410,6 @@ export const FAMILY = {
        "status": "Not started"
       },
       {
-       "id": "61337ad3-6676-4abf-8b2c-41e0020b0f5c",
-       "open": {
-        "ref": "61337ad3-6676-4abf-8b2c-41e0020b0f5c",
-        "screen": "Work"
-       },
-       "title": "Project check-in",
-       "detail": "Math, Grade 3 (period 1) · Due Mon, Dec 28, 4:00 PM",
-       "status": "Turned in"
-      },
-      {
        "id": "caab43bb-701e-446e-8d31-710a54e95838",
        "open": {
         "ref": "caab43bb-701e-446e-8d31-710a54e95838",
@@ -30894,10 +34420,30 @@ export const FAMILY = {
        "status": "Turned in"
       },
       {
+       "id": "61337ad3-6676-4abf-8b2c-41e0020b0f5c",
+       "open": {
+        "ref": "61337ad3-6676-4abf-8b2c-41e0020b0f5c",
+        "screen": "Work"
+       },
+       "title": "Project check-in",
+       "detail": "Math, Grade 3 (period 1) · Due Mon, Dec 28, 4:00 PM",
+       "status": "Turned in"
+      },
+      {
        "id": "gp-9621cb28-6f03-4041-b0e0-feb6ceca3910",
        "title": "Second nine weeks ends",
        "detail": "Wed, Dec 30",
        "status": "Grades"
+      },
+      {
+       "id": "db5824f0-16a0-4654-ab8f-a8a28cf7ecf5",
+       "open": {
+        "ref": "db5824f0-16a0-4654-ab8f-a8a28cf7ecf5",
+        "screen": "Work"
+       },
+       "title": "Fraction poster",
+       "detail": "Math, Grade 3 (period 1) · Due Wed, Dec 30, 4:00 PM",
+       "status": "Turned in"
       },
       {
        "id": "3b208b7e-9130-4ea2-801d-3e866711f711",
@@ -31778,13 +35324,297 @@ export const FAMILY = {
     }
    ]
   },
+  "Class notices": {
+   "intro": "What is new with your children's work, and what we tell you about.",
+   "screen": "Class notices",
+   "actions": [
+    {
+     "id": "choose",
+     "args": {
+      "p_as": "family"
+     },
+     "call": "save_class_notices",
+     "done": "Saved.",
+     "intro": "However much happens, you get one notice at a time.",
+     "label": "Change what we tell you",
+     "style": "primary",
+     "fields": [
+      {
+       "arg": "p_missing",
+       "help": "Something was due and not turned in.",
+       "kind": "choice",
+       "name": "p_missing",
+       "label": "Missing work",
+       "value": "weekly",
+       "options": [
+        {
+         "label": "Don't tell me",
+         "value": "off"
+        },
+        {
+         "label": "Once a day, in the afternoon",
+         "value": "daily"
+        },
+        {
+         "label": "Once a week, on Friday",
+         "value": "weekly"
+        }
+       ],
+       "required": true
+      },
+      {
+       "arg": "p_grade_in",
+       "help": "A teacher graded something and you can see it.",
+       "kind": "choice",
+       "name": "p_grade_in",
+       "label": "A grade is in",
+       "value": "weekly",
+       "options": [
+        {
+         "label": "Don't tell me",
+         "value": "off"
+        },
+        {
+         "label": "Soon after it happens",
+         "value": "now"
+        },
+        {
+         "label": "Once a day, in the afternoon",
+         "value": "daily"
+        },
+        {
+         "label": "Once a week, on Friday",
+         "value": "weekly"
+        }
+       ],
+       "required": true
+      },
+      {
+       "as": "bool",
+       "arg": "p_email",
+       "kind": "yesno",
+       "name": "p_email",
+       "label": "By email",
+       "value": "Yes",
+       "required": false
+      },
+      {
+       "as": "bool",
+       "arg": "p_push",
+       "kind": "yesno",
+       "name": "p_push",
+       "label": "On your phone or this browser",
+       "value": "Yes",
+       "required": false
+      },
+      {
+       "arg": "p_quiet_from",
+       "kind": "choice",
+       "name": "p_quiet_from",
+       "label": "Quiet hours start",
+       "value": "21:00",
+       "options": [
+        {
+         "label": "12:00 AM",
+         "value": "00:00"
+        },
+        {
+         "label": "1:00 AM",
+         "value": "01:00"
+        },
+        {
+         "label": "2:00 AM",
+         "value": "02:00"
+        },
+        {
+         "label": "3:00 AM",
+         "value": "03:00"
+        },
+        {
+         "label": "4:00 AM",
+         "value": "04:00"
+        },
+        {
+         "label": "5:00 AM",
+         "value": "05:00"
+        },
+        {
+         "label": "6:00 AM",
+         "value": "06:00"
+        },
+        {
+         "label": "7:00 AM",
+         "value": "07:00"
+        },
+        {
+         "label": "8:00 AM",
+         "value": "08:00"
+        },
+        {
+         "label": "9:00 AM",
+         "value": "09:00"
+        },
+        {
+         "label": "10:00 AM",
+         "value": "10:00"
+        },
+        {
+         "label": "11:00 AM",
+         "value": "11:00"
+        },
+        {
+         "label": "12:00 PM",
+         "value": "12:00"
+        },
+        {
+         "label": "1:00 PM",
+         "value": "13:00"
+        },
+        {
+         "label": "9:00 PM",
+         "value": "21:00"
+        }
+       ],
+       "required": false
+      },
+      {
+       "arg": "p_quiet_to",
+       "kind": "choice",
+       "name": "p_quiet_to",
+       "label": "Quiet hours end",
+       "value": "06:00",
+       "options": [
+        {
+         "label": "12:00 AM",
+         "value": "00:00"
+        },
+        {
+         "label": "1:00 AM",
+         "value": "01:00"
+        },
+        {
+         "label": "2:00 AM",
+         "value": "02:00"
+        },
+        {
+         "label": "3:00 AM",
+         "value": "03:00"
+        },
+        {
+         "label": "4:00 AM",
+         "value": "04:00"
+        },
+        {
+         "label": "5:00 AM",
+         "value": "05:00"
+        },
+        {
+         "label": "6:00 AM",
+         "value": "06:00"
+        },
+        {
+         "label": "7:00 AM",
+         "value": "07:00"
+        },
+        {
+         "label": "8:00 AM",
+         "value": "08:00"
+        },
+        {
+         "label": "9:00 AM",
+         "value": "09:00"
+        },
+        {
+         "label": "10:00 AM",
+         "value": "10:00"
+        },
+        {
+         "label": "11:00 AM",
+         "value": "11:00"
+        },
+        {
+         "label": "12:00 PM",
+         "value": "12:00"
+        },
+        {
+         "label": "1:00 PM",
+         "value": "13:00"
+        }
+       ],
+       "required": false
+      }
+     ],
+     "submit": "Save"
+    }
+   ],
+   "allowed": true,
+   "private": true,
+   "sections": [
+    {
+     "rows": [
+      {
+       "id": "de680000-0000-0000-0000-000000000003",
+       "tone": "warn",
+       "title": "Missing work: 1. New grades: 3.",
+       "detail": "Sun, Dec 20, 4:15 PM",
+       "status": "New"
+      },
+      {
+       "id": "de680000-0000-0000-0000-000000000004",
+       "title": "New grades: 2.",
+       "detail": "Sun, Dec 13, 4:15 PM"
+      }
+     ],
+     "empty": "Nothing yet.",
+     "title": "Lately"
+    },
+    {
+     "rows": [
+      {
+       "id": "missing",
+       "title": "Missing work",
+       "value": "Once a week, on Friday",
+       "detail": "Something was due and not turned in."
+      },
+      {
+       "id": "grade_in",
+       "title": "A grade is in",
+       "value": "Once a week, on Friday",
+       "detail": "A teacher graded something and you can see it."
+      },
+      {
+       "id": "email",
+       "title": "By email",
+       "value": "Yes",
+       "detail": "One short email. It says only that there is something new."
+      },
+      {
+       "id": "quiet",
+       "title": "Quiet hours",
+       "value": "9:00 PM to 6:00 AM",
+       "detail": "Nothing is sent then. What happens waits until they end."
+      },
+      {
+       "id": "push",
+       "title": "On your phone or this browser",
+       "value": "Yes",
+       "detail": "After you turn notices on there. The phone looks for news now and then, so it can come late."
+      }
+     ],
+     "empty": "Nothing.",
+     "title": "What we tell you",
+     "footer": "An email or a notice on a phone never names a student, a grade or an amount."
+    }
+   ]
+  },
   "d5000000-0000-0000-0000-000000000002/Class": {
    "ref": "84c7f37f-9fe6-4403-8bba-46133d87105c",
    "back": {
     "label": "Grades",
     "screen": "Grades"
    },
-   "intro": "Taught by Lena Ortiz (synthetic).",
+   "note": "The school keeps the last day a student opened this class here, now December 21. It never keeps what was opened or for how long. Teachers and campus leaders can see the day. It is deleted when the term ends.",
+   "intro": "Taught by Lena Ortiz (synthetic). 1 piece of work is missing.",
    "tiles": [
     {
      "label": "Average",
@@ -31933,6 +35763,10 @@ export const STUDENT = {
    {
     "screen": "Calendar",
     "symbol": "calendar"
+   },
+   {
+    "screen": "Class notices",
+    "symbol": "bell"
    },
    {
     "screen": "Books and devices",
@@ -32122,7 +35956,8 @@ export const STUDENT = {
    ]
   },
   "Classes": {
-   "intro": "Your classes and your average in each.",
+   "note": "The school keeps the last day a student opened each class here. It never keeps what was opened or for how long. Teachers and campus leaders can see the day. It is deleted when the term ends.",
+   "intro": "Your classes and your average in each. 1 piece of work is missing.",
    "screen": "Classes",
    "allowed": true,
    "private": true,
@@ -32266,6 +36101,353 @@ export const STUDENT = {
     }
    ]
   },
+  "Class notices": {
+   "intro": "What is new in your classes, and what we tell you about.",
+   "screen": "Class notices",
+   "actions": [
+    {
+     "id": "choose",
+     "args": {
+      "p_as": "student"
+     },
+     "call": "save_class_notices",
+     "done": "Saved.",
+     "intro": "However much happens, you get one notice at a time.",
+     "label": "Change what we tell you",
+     "style": "primary",
+     "fields": [
+      {
+       "arg": "p_sent_back",
+       "help": "Your teacher asks you to change something and turn it in again.",
+       "kind": "choice",
+       "name": "p_sent_back",
+       "label": "Work sent back to fix",
+       "value": "now",
+       "options": [
+        {
+         "label": "Don't tell me",
+         "value": "off"
+        },
+        {
+         "label": "Soon after it happens",
+         "value": "now"
+        },
+        {
+         "label": "Once a day, in the afternoon",
+         "value": "daily"
+        }
+       ],
+       "required": true
+      },
+      {
+       "arg": "p_due_tomorrow",
+       "help": "Work you have not turned in, the afternoon before.",
+       "kind": "choice",
+       "name": "p_due_tomorrow",
+       "label": "Due tomorrow",
+       "value": "daily",
+       "options": [
+        {
+         "label": "Don't tell me",
+         "value": "off"
+        },
+        {
+         "label": "Once a day, in the afternoon",
+         "value": "daily"
+        }
+       ],
+       "required": true
+      },
+      {
+       "arg": "p_new_work",
+       "help": "A teacher gives you something new to do.",
+       "kind": "choice",
+       "name": "p_new_work",
+       "label": "New work",
+       "value": "off",
+       "options": [
+        {
+         "label": "Don't tell me",
+         "value": "off"
+        },
+        {
+         "label": "Soon after it happens",
+         "value": "now"
+        },
+        {
+         "label": "Once a day, in the afternoon",
+         "value": "daily"
+        },
+        {
+         "label": "Once a week, on Friday",
+         "value": "weekly"
+        }
+       ],
+       "required": true
+      },
+      {
+       "arg": "p_graded",
+       "help": "A grade you can see.",
+       "kind": "choice",
+       "name": "p_graded",
+       "label": "Graded",
+       "value": "off",
+       "options": [
+        {
+         "label": "Don't tell me",
+         "value": "off"
+        },
+        {
+         "label": "Soon after it happens",
+         "value": "now"
+        },
+        {
+         "label": "Once a day, in the afternoon",
+         "value": "daily"
+        },
+        {
+         "label": "Once a week, on Friday",
+         "value": "weekly"
+        }
+       ],
+       "required": true
+      },
+      {
+       "as": "bool",
+       "arg": "p_email",
+       "kind": "yesno",
+       "name": "p_email",
+       "label": "By email",
+       "value": "No",
+       "required": false
+      },
+      {
+       "as": "bool",
+       "arg": "p_push",
+       "kind": "yesno",
+       "name": "p_push",
+       "label": "On your phone or this browser",
+       "value": "Yes",
+       "required": false
+      },
+      {
+       "arg": "p_quiet_from",
+       "kind": "choice",
+       "name": "p_quiet_from",
+       "label": "Quiet hours start",
+       "value": "21:00",
+       "options": [
+        {
+         "label": "12:00 AM",
+         "value": "00:00"
+        },
+        {
+         "label": "1:00 AM",
+         "value": "01:00"
+        },
+        {
+         "label": "2:00 AM",
+         "value": "02:00"
+        },
+        {
+         "label": "3:00 AM",
+         "value": "03:00"
+        },
+        {
+         "label": "4:00 AM",
+         "value": "04:00"
+        },
+        {
+         "label": "5:00 AM",
+         "value": "05:00"
+        },
+        {
+         "label": "6:00 AM",
+         "value": "06:00"
+        },
+        {
+         "label": "7:00 AM",
+         "value": "07:00"
+        },
+        {
+         "label": "8:00 AM",
+         "value": "08:00"
+        },
+        {
+         "label": "9:00 AM",
+         "value": "09:00"
+        },
+        {
+         "label": "10:00 AM",
+         "value": "10:00"
+        },
+        {
+         "label": "11:00 AM",
+         "value": "11:00"
+        },
+        {
+         "label": "12:00 PM",
+         "value": "12:00"
+        },
+        {
+         "label": "1:00 PM",
+         "value": "13:00"
+        },
+        {
+         "label": "9:00 PM",
+         "value": "21:00"
+        }
+       ],
+       "required": false
+      },
+      {
+       "arg": "p_quiet_to",
+       "kind": "choice",
+       "name": "p_quiet_to",
+       "label": "Quiet hours end",
+       "value": "06:00",
+       "options": [
+        {
+         "label": "12:00 AM",
+         "value": "00:00"
+        },
+        {
+         "label": "1:00 AM",
+         "value": "01:00"
+        },
+        {
+         "label": "2:00 AM",
+         "value": "02:00"
+        },
+        {
+         "label": "3:00 AM",
+         "value": "03:00"
+        },
+        {
+         "label": "4:00 AM",
+         "value": "04:00"
+        },
+        {
+         "label": "5:00 AM",
+         "value": "05:00"
+        },
+        {
+         "label": "6:00 AM",
+         "value": "06:00"
+        },
+        {
+         "label": "7:00 AM",
+         "value": "07:00"
+        },
+        {
+         "label": "8:00 AM",
+         "value": "08:00"
+        },
+        {
+         "label": "9:00 AM",
+         "value": "09:00"
+        },
+        {
+         "label": "10:00 AM",
+         "value": "10:00"
+        },
+        {
+         "label": "11:00 AM",
+         "value": "11:00"
+        },
+        {
+         "label": "12:00 PM",
+         "value": "12:00"
+        },
+        {
+         "label": "1:00 PM",
+         "value": "13:00"
+        }
+       ],
+       "required": false
+      }
+     ],
+     "submit": "Save"
+    }
+   ],
+   "allowed": true,
+   "private": true,
+   "sections": [
+    {
+     "rows": [
+      {
+       "id": "de680000-0000-0000-0000-000000000001",
+       "open": {
+        "screen": "To do"
+       },
+       "tone": "warn",
+       "title": "Due tomorrow: 1.",
+       "detail": "Wed, Dec 23, 4:15 PM",
+       "status": "New"
+      },
+      {
+       "id": "de680000-0000-0000-0000-000000000002",
+       "open": {
+        "screen": "To do"
+       },
+       "title": "Sent back to fix: 1.",
+       "detail": "Sat, Dec 19, 4:15 PM"
+      }
+     ],
+     "empty": "Nothing yet.",
+     "title": "Lately"
+    },
+    {
+     "rows": [
+      {
+       "id": "sent_back",
+       "title": "Work sent back to fix",
+       "value": "Soon after it happens",
+       "detail": "Your teacher asks you to change something and turn it in again."
+      },
+      {
+       "id": "due_tomorrow",
+       "title": "Due tomorrow",
+       "value": "Once a day, in the afternoon",
+       "detail": "Work you have not turned in, the afternoon before."
+      },
+      {
+       "id": "new_work",
+       "title": "New work",
+       "value": "Don't tell me",
+       "detail": "A teacher gives you something new to do."
+      },
+      {
+       "id": "graded",
+       "title": "Graded",
+       "value": "Don't tell me",
+       "detail": "A grade you can see."
+      },
+      {
+       "id": "email",
+       "title": "By email",
+       "value": "No",
+       "detail": "One short email. It says only that there is something new."
+      },
+      {
+       "id": "quiet",
+       "title": "Quiet hours",
+       "value": "9:00 PM to 6:00 AM",
+       "detail": "Nothing is sent then. What happens waits until they end."
+      },
+      {
+       "id": "push",
+       "title": "On your phone or this browser",
+       "value": "Yes",
+       "detail": "After you turn notices on there. The phone looks for news now and then, so it can come late."
+      }
+     ],
+     "empty": "Nothing.",
+     "title": "What we tell you",
+     "footer": "An email or a notice on a phone never names a student, a grade or an amount."
+    }
+   ]
+  },
   "Books and devices": {
    "intro": "What you have from school, and when it is due back.",
    "screen": "Books and devices",
@@ -32300,6 +36482,7 @@ export const STUDENT = {
     "label": "Classes",
     "screen": "Classes"
    },
+   "note": "The school keeps the last day a student opened this class here, now December 24. It never keeps what was opened or for how long. Teachers and campus leaders can see the day. It is deleted when the term ends.",
    "intro": "Taught by David Chen (synthetic).",
    "tiles": [
     {

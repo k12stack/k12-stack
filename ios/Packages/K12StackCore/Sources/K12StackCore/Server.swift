@@ -745,6 +745,12 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case voice_comment_path
     case add_voice_comment
     case save_work_marks
+    // Group work (0685)
+    case set_assignment_groups
+    case assignment_groups_of
+    case suggest_groups
+    case save_group_work
+    case grade_group
     case family_work_detail
     case mark_item_done
     case my_rubrics
@@ -758,6 +764,33 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case score_quiz_answer
     case allow_quiz_try
     case set_extra_time
+    // Easy for everyone (0682): the words for a file, the check beside Save, and reading a quiz aloud
+    case set_read_aloud
+    case set_family_language
+    case check_class_words
+    case save_file_words
+    case note_file_text
+    case fix_class_words
+    // Picture sign-in for young children (0692): the teacher's steps, and the doors a child's word opens with no sign-in
+    case save_picture_class
+    case set_child_picture
+    case new_picture_badge
+    case stop_picture_badge
+    case let_picture_try
+    case give_picture_badge
+    case set_child_voice
+    case open_picture_device
+    case close_picture_devices
+    case picture_badge_sheet
+    case public_picture_faces
+    case public_picture_tap
+    case public_picture_badge
+    case public_picture_today
+    case public_picture_add
+    case public_picture_turn_in
+    case public_picture_quiz
+    case public_picture_quiz_in
+    case public_picture_bye
     case preview_quiz
     case check_quiz_preview
     case quiz_editor
@@ -770,11 +803,49 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case retire_question
     // Teaching and Learning screens (0293), continued
     case my_connections
+    // A copy of a Google or Microsoft file for each student (0688)
+    case class_copies_state
+    case class_copies_set
+    case disconnect_provider
     case learning_app_teks
     case learning_app_courses
     case grade_work
     case save_assignment
     case publish_assignment
+    // District tests: one test the curriculum office gives every class (0680)
+    case create_district_test
+    case save_district_test_days
+    case change_district_test_places
+    case give_district_test
+    case take_back_district_test
+    case release_district_results
+    case put_away_district_test
+    case set_district_test_category
+    // Master courses: built once, followed by classes (0681)
+    case create_master_course
+    case add_master_followers
+    case follow_master_course
+    case stop_following
+    case send_master_changes
+    case take_district_version
+    case put_away_master_course
+    // Outside tools, live class, videos and checks (0694, 0695). Each answers again whether this person may
+    case place_lti_pick
+    case lti_begin_pick
+    case ask_for_tool
+    case answer_tool_request
+    case approve_lti_tool
+    case stop_lti_tool
+    case set_lti_tool_status
+    case set_lti_tool_more
+    case save_lti_tool
+    case set_lms_connection
+    case request_lti_deletion
+    case save_class_meeting
+    case stop_class_meeting
+    case join_class_meeting
+    case mark_video_captions
+    case set_outside_check
     case release_grades
     case draft_progress_notices
     case update_progress_notice
@@ -1074,6 +1145,25 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case save_draft
     case submit_work
     case unsubmit_work
+    // Class work without a signal, and each person's notices about classes (0686)
+    case submit_work_later
+    case my_work_to_take
+    case grading_to_take
+    case grade_work_later
+    case add_work_comment_later
+    case save_class_notices
+    // Class lists from the district's student system, and grades back to it (0690)
+    case ask_class_lists
+    case decide_class_lists
+    case match_in_student_system
+    case try_sample_class_lists
+    case send_grades
+    case decide_grade_send
+    case grade_file
+    case save_student_system
+    case save_student_sign_in
+    // Whether a teacher's drafting help is on, and why it isn't (0687)
+    case teacher_draft_ready
     case my_quiz
     case start_quiz
     case save_quiz_answers
@@ -1389,6 +1479,8 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case public_board_screen
     case public_districts
     case public_portals
+    // The ways a district's students sign in, asked before anyone has (0690)
+    case public_sign_in_ways
     case acknowledge_hold
     case add_grievance_file
     case add_hold_custodians
@@ -1436,7 +1528,9 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case link_trustee_account
 
     /// The few functions a person may read with no sign-in: a district's public pages.
-    public var isPublic: Bool { [.public_board_screen, .public_districts, .public_portals].contains(self) }
+    public var isPublic: Bool { [.public_board_screen, .public_districts, .public_portals, .public_sign_in_ways].contains(self) }
+    /// The doors of the picture view for young children (0692). The app never sends anybody's sign-in with one of these.
+    public var isForChildren: Bool { rawValue.hasPrefix("public_picture_") }
 }
 
 /// The one way the assistant reaches the server. The app's own client implements it; tests use a pretend one.
@@ -1667,7 +1761,7 @@ public struct ServerRequests: Sendable, Equatable {
 
     /// A district's public pages, read with no sign-in. Nil for any other function: those need a person.
     public func publicRPC(_ function: ServerCall, args: JSONValue) -> URLRequest? {
-        guard function.isPublic else { return nil }
+        guard function.isPublic || function.isForChildren else { return nil }
         return request("POST", endpoint("/rest/v1/rpc/\(function.rawValue)"), accessToken: nil, body: args.object == nil ? .object([:]) : args)
     }
 
@@ -1678,6 +1772,14 @@ public struct ServerRequests: Sendable, Equatable {
         var query: [URLQueryItem] = []
         if let route, Self.isRoute(route) { query.append(URLQueryItem(name: "do", value: route)) }
         var made = request("POST", endpoint("/functions/v1/\(function.rawValue)", query: query), accessToken: accessToken, body: body)
+        made.timeoutInterval = Self.functionTimeout
+        return made
+    }
+
+    /// A service a young child's word opens, with no sign-in. Nil for any other.
+    public func publicFunction(_ function: EdgeFunction, body: JSONValue) -> URLRequest? {
+        guard function.isPublic else { return nil }
+        var made = request("POST", endpoint("/functions/v1/\(function.rawValue)"), accessToken: nil, body: body)
         made.timeoutInterval = Self.functionTimeout
         return made
     }

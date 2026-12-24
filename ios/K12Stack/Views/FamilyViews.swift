@@ -4,8 +4,9 @@ import SwiftUI
 
 // Students and families on the phone (0550 to 0553): the same screens as the website's family and student pages, described
 // by the server and drawn by GovernanceScreenView. A parent sees only the children the campus has linked to them, one at a
-// time; a student sees only their own record. The server checks every screen and every step again. Nothing here is kept on
-// the phone, given to Siri, Spotlight or a widget, or shown in the app switcher.
+// time; a student sees only their own record. The server checks every screen and every step again. Nothing here is given to Siri,
+// Spotlight or a widget, or shown in the app switcher. A student's phone keeps what is due for when there is no signal (0686,
+// SchoolStore.swift); nothing about a child is kept on a parent's phone.
 
 // MARK: - Their home
 
@@ -16,6 +17,7 @@ struct FamilyRootView: View {
     @State private var problem: String?
     @State private var childID: String?
     @State private var tab = ""
+    @State private var kept = SchoolStore.shared
 
     private var kind: FamilyApp.Kind { model.lens?.kind ?? .family }
 
@@ -28,9 +30,9 @@ struct FamilyRootView: View {
                     List {
                         GlassRows {
                             if let problem {
-                                Section { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) }
+                                Section { Label(schoolWords(problem), systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) }
                             } else if let home {
-                                Section { Text(home.reason ?? closed).foregroundStyle(.secondary) }
+                                Section { Text(home.reason.map(schoolWords) ?? closed).foregroundStyle(.secondary) }
                             } else {
                                 Section { ProgressView("Loading") }
                             }
@@ -55,6 +57,11 @@ struct FamilyRootView: View {
             if phase == .active { Task { await load() } }
         }
         .onChange(of: tab) { _, _ in Task { await load() } }
+        .alert("Your work went in", isPresented: Binding(get: { kept.said != nil }, set: { if !$0 { kept.said = nil } })) {
+            Button("OK") { kept.said = nil }
+        } message: {
+            Text(kept.said ?? "")
+        }
     }
 
     private var closed: String {
@@ -80,7 +87,14 @@ struct FamilyRootView: View {
                         if let child {
                             Section {
                                 Text(child.name).font(.headline)
-                                Text(child.placeWords).foregroundStyle(.secondary)
+                                Text(schoolWords(child.placeWords)).foregroundStyle(.secondary)
+                            }
+                        }
+                        if let work = kept.outgoing?.work, !work.isEmpty {
+                            Section("On this phone") {
+                                ForEach(work) { w in
+                                    NavigationLink { StudentWorkView(id: w.assignment) } label: { LERow(title: w.title, detail: w.refused ?? String(localized: "Kept on this phone. Not turned in yet."), tone: "warn") }
+                                }
                             }
                         }
                         if !split.more.isEmpty {
@@ -98,8 +112,11 @@ struct FamilyRootView: View {
             }
             .id(child?.id ?? "more")
             .tabItem { Label("More", systemImage: "ellipsis") }
+            .badge(kept.outgoing?.work.count ?? 0)
             .tag("More")
         }
+        // Every screen is drawn again in the other language
+        .id(model.language)
         .onAppear { if tab.isEmpty { tab = split.bar.first?.screen ?? "More" } }
     }
 
@@ -118,7 +135,7 @@ struct FamilyRootView: View {
                 Menu {
                     Picker("Child", selection: Binding(get: { child.id }, set: { childID = $0 })) {
                         ForEach(home.children) { c in
-                            Text(c.unread > 0 ? "\(c.first), \(c.unread) new" : c.first).tag(c.id)
+                            Text(verbatim: c.unread > 0 ? "\(c.first), \(schoolWords("\(c.unread) new"))" : c.first).tag(c.id)
                         }
                     }
                 } label: {
@@ -132,11 +149,18 @@ struct FamilyRootView: View {
     private func load() async {
         let asked = model.lens
         do {
-            let reply = FamilyApp.Home(json: try await Backend.shared.call(kind.reader, .object([:])))
+            let json = try await Backend.shared.call(kind.reader, .object([:]))
+            let reply = FamilyApp.Home(json: json)
             guard asked == model.lens else { return }   // someone else is signed in by now
             home = reply
             problem = nil
+            // A parent who picked Spanish on the website finds it here too, until they pick on this phone (0683)
+            if reply.language == .spanish, !LocalSettings.languageChosen, model.language != .spanish { model.setLanguage(.spanish) }
             LocalSettings.schoolSeenAt = Date()
+            if kind == .student, reply.allowed { await kept.takeSchool(whoami: model.schoolWho, home: json) }
+        } catch where Outbox.isOffline(error) && kind == .student && home == nil {
+            guard asked == model.lens else { return }
+            if let school = kept.openKept() { home = FamilyApp.Home(json: school.home) } else { problem = Assistant.message(error) }
         } catch {
             guard asked == model.lens else { return }
             problem = Assistant.message(error)
@@ -151,6 +175,7 @@ private struct FamilyYouSection: View {
     @State private var language = AppLanguage.english
     @State private var notices = false
     @State private var startingOver = false
+    @State private var leaving = false
 
     var body: some View {
         Section("You") {
@@ -189,7 +214,15 @@ private struct FamilyYouSection: View {
                     }
                 }
             }
-            Button(model.inDemo ? "Leave the demo" : "Sign out", role: .destructive) { Task { await model.signOut() } }
+            Button(model.inDemo ? "Leave the demo" : "Sign out", role: .destructive) {
+                if SchoolStore.shared.outgoing?.isEmpty ?? true { Task { await model.signOut() } } else { leaving = true }
+            }
+            .confirmationDialog("Work here is not turned in", isPresented: $leaving, titleVisibility: .visible) {
+                Button("Sign out and delete it", role: .destructive) { Task { await model.signOut() } }
+                Button("Stay signed in", role: .cancel) {}
+            } message: {
+                Text(schoolWords(SchoolStore.shared.outgoing?.leavingWords ?? ""))
+            }
         }
         .onAppear { language = model.language }
         .task { notices = await ApprovalNotifier.schoolNoticesAllowed() }
@@ -218,8 +251,18 @@ struct FamilySignInView: View {
     @State private var working = false
     @State private var problem: String?
 
-    private var providers: [(id: String, label: LocalizedStringKey)] {
-        [(id: "google", label: "Sign in with Google"), (id: "azure", label: "Sign in with Microsoft")].filter { model.providers.contains($0.id) }
+    /// What the chosen district lists for its students; nil when it lists nothing. Parents aren't held to it.
+    @State private var ways: [FamilyApp.SignInWay]?
+
+    private var listed: [FamilyApp.SignInWay]? { kind == .student ? ways : nil }
+    private var buttons: [FamilyApp.SignInWay] { FamilyApp.signInButtons(listed, serverHas: model.providers) }
+
+    private func label(_ way: FamilyApp.SignInWay) -> LocalizedStringKey {
+        switch way.id {
+        case "google": "Sign in with Google"
+        case "azure": "Sign in with Microsoft"
+        default: "Sign in with \(way.label)"
+        }
     }
 
     var body: some View {
@@ -245,20 +288,22 @@ struct FamilySignInView: View {
                          : "Use your school account. Your district sets the youngest age for a student's own sign-in.")
                 }
                 if let problem {
-                    Section { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) }
+                    Section { Label(schoolWords(problem), systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) }
                 }
                 if !chosen.isEmpty {
-                    if !providers.isEmpty {
+                    if !buttons.isEmpty {
                         Section {
-                            ForEach(providers, id: \.id) { provider in
-                                Button(provider.label) { Task { await signIn(provider.id) } }.disabled(working)
+                            ForEach(buttons) { way in
+                                Button(label(way)) { Task { await signIn(way.provider) } }.disabled(working)
                             }
                             if working { ProgressView() }
                         }
                     }
-                    EmailCodeSection(why: kind == .family ? String(localized: "We'll email you a code. There is no password.")
-                                     : String(localized: "Or we'll send a code to your school email. There is no password.")) {
-                        problem = await model.joinDistrict(chosen, as: kind)
+                    if FamilyApp.signInByEmail(listed) {
+                        EmailCodeSection(why: kind == .family ? String(localized: "We'll email you a code. There is no password.")
+                                         : String(localized: "Or we'll send a code to your school email. There is no password.")) {
+                            problem = await model.joinDistrict(chosen, as: kind)
+                        }
                     }
                 }
             }
@@ -267,6 +312,16 @@ struct FamilySignInView: View {
         .navigationTitle("Students and families")
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
+        .task(id: chosen) { await loadWays() }
+    }
+
+    /// If the district's answer doesn't come, the usual ways are offered and the server still decides.
+    private func loadWays() async {
+        ways = nil
+        guard !chosen.isEmpty else { return }
+        let reply = try? await Backend.shared.publicPage(.public_sign_in_ways, .object(["p_district": .string(chosen)]))
+        guard !Task.isCancelled, let reply else { return }
+        ways = FamilyApp.signInWays(reply)
     }
 
     private func load() async {

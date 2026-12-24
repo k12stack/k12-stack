@@ -12,6 +12,8 @@ public struct Paper: Sendable, Equatable {
         case note(String)
         case facts([[String]])
         case list([String])
+        /// Class badges (0692). The phone draws them itself, because each has a square code.
+        case badges([Badge])
 
         init?(_ json: JSONValue) {
             let words = (json["x"]?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -27,6 +29,7 @@ public struct Paper: Sendable, Equatable {
                     return [label, value]
                 }
                 self = .facts(rows)
+            case "badges": self = .badges((json["x"]?.array ?? []).compactMap { Badge(json: $0) })
             case "list": self = .list((json["x"]?.array ?? []).compactMap(\.string))
             default:
                 guard !words.isEmpty else { return nil }
@@ -82,6 +85,7 @@ public struct Paper: Sendable, Equatable {
             case .note(let words): return "<p class=\"n\">\(Paper.escape(words))</p>"
             case .facts(let rows):
                 return "<table>" + rows.map { "<tr><th>\(Paper.escape($0[0]))</th><td>\(Paper.escape($0[1]))</td></tr>" }.joined() + "</table>"
+            case .badges(let items): return "<ul>" + items.map { "<li>\(Paper.escape($0.icon)) \(Paper.escape($0.name ?? $0.word))</li>" }.joined() + "</ul>"
             case .list(let items): return "<ul>" + items.map { "<li>\(Paper.escape($0))</li>" }.joined() + "</ul>"
             }
         }

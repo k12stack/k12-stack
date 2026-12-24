@@ -2,13 +2,11 @@
 // every number a part of the page from 0 to 1, so they land in the same place on a phone and on a wall screen. The iPhone app
 // draws and saves the same strokes (CLInk in ClassroomViews.swift).
 import { rpc, toast } from './ui.js';
+import { COLORS, near, thin } from './plain-media.js';
+export { COLORS, thin };
 
-export const COLORS = { red: ['Red', '#c81e1e'], blue: ['Blue', '#1d4ed8'], green: ['Green', '#15803d'], black: ['Black', '#111827'], yellow: ['Yellow', '#facc15'], pink: ['Pink', '#f472b6'] };
 const SVG = 'http://www.w3.org/2000/svg', WIDTH = { pen: 0.005, light: 0.032 };
-const near = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 export const pairs = p => { const out = []; for (let i = 0; i + 1 < p.length; i += 2) out.push([p[i], p[i + 1]]); return out; };
-/** Fewer points, the same line: one closer than two thousandths of the page to the one before it says nothing. */
-export const thin = pts => { const out = []; for (const q of pts) if (!out.length || near(q, out.at(-1)) > 0.002) out.push(q); return out; };
 /** The strokes left after an eraser has passed over a spot. */
 export const rubOut = (strokes, at, reach = 0.018) => strokes.filter(s => { const q = pairs(s.p);
   return !q.some((a, i) => { const b = q[i + 1] || a, dx = b[0] - a[0], dy = b[1] - a[1], len = dx * dx + dy * dy, k = len ? Math.min(1, Math.max(0, ((at[0] - a[0]) * dx + (at[1] - a[1]) * dy) / len)) : 0;

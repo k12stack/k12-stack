@@ -5,13 +5,19 @@ import '../class-style.js';
 import { main, esc, rpc, sel, act, pill, table, head, card, day, when, bind, openDialog, closeDialog, toast, opts } from '../ui.js';
 import { richText, plainWords } from '../rich-text.js';
 import { fileList, linkList, bindFiles, gather, showPages } from '../class-files.js';
+import { doorCard, doorRows, bindDoors } from '../outside.js';
 import { inkTools, drawInk, inkOf } from '../work-ink.js';
 import { recorder, sendVoice, listenButton, bindListen } from '../voice-note.js';
+import { saidLine } from '../work-keep.js';
+import { draftRubric, draftFeedback, aiPill, AI_NOTE } from '../ai-draft.js';
 import { whoGets, stepDialog, stepNote } from '../class-steps.js';
+import { easyCheck } from '../easy-check.js';
+import { groupsDialog, deskGroup, gradeFor, addedBy } from '../class-groups.js';
+import { copiesDialog, deskCopy, comeBack } from '../class-copies.js';
 
 const list = v => Array.isArray(v) ? v : [];
 const strip = s => String(s || '').replace(/ \((demo|synthetic)\)/g, '');
-const at = n => location.hash.split('/')[2 + n] || '';            // #/learning/screen/<1>/<2>
+const at = n => (location.hash.split('?')[0].split('/')[2 + n]) || '';            // #/learning/screen/<1>/<2>
 const n1 = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 const dueLine = d => d ? `Due ${when(d)}` : 'No due date';
 const words = { graded: 'Graded', excused: 'Excused', missing: 'Missing', submitted: 'Turned in', submitted_late: 'Turned in late', returned: 'Sent back', not_graded: 'Not graded yet', draft: 'Started', not_started: 'Not started', not_open: 'Not open yet' };
@@ -32,48 +38,51 @@ const MARKS = '<small>A line that starts with # is a heading, - is a list, **two
 
 // ---------------------------------------------------------------- Course pages
 async function coursePages() {
+  // Master courses (0681) opens one class's page: ?ref=<class>
+  const ref = new URLSearchParams(location.hash.split('?')[1] || '').get('ref'); if (ref && /^[0-9a-f-]{36}$/.test(ref)) return location.replace(`#/learning/course-pages/${ref}`);
   const mine = await guard('Course pages', () => rpc('my_classes')); if (!mine) return;
   const all = [...list(mine.teaching), ...list(mine.campus).filter(c => !list(mine.teaching).some(t => t.id === c.id))];
   if (!all.length) { main().innerHTML = head('Course pages', 'You don\'t have a class this term.'); return; }
   const id = all.some(c => c.id === at(1)) ? at(1) : all.some(c => c.id === seen) ? seen : all[0].id; seen = id;
   const p = await guard('Course pages', () => rpc('class_page', { p_class: id })); if (!p) return;
-  const teacher = p.viewer === 'teacher', edit = teacher && !asStudent;
+  const teacher = p.viewer === 'teacher', edit = teacher && !asStudent, master = !!p.class.master;
   const files = [];
   const item = (i, k, of) => { if (asStudent && !i.open && !(i.work && i.work.status !== 'draft')) return '';
     files.push(...list(i.files));
     const w = i.work, open = w ? w.status !== 'draft' : i.open;
     const tools = edit ? `<div class="tools">${k > 0 ? `<button class="ghost sm" data-move="${esc(i.id)}|-1" aria-label="Move ${esc(i.title)} up">Up</button>` : ''}${k < of - 1 ? `<button class="ghost sm" data-move="${esc(i.id)}|1" aria-label="Move ${esc(i.title)} down">Down</button>` : ''}
-      ${w ? `<button class="ghost sm" data-who="${esc(w.id)}" aria-label="Who gets ${esc(i.title)}">Who gets it</button>` : `<button class="ghost sm" data-edit="${esc(i.id)}">Edit</button>`}${i.kind === 'heading' ? '' : `<button class="ghost sm" data-step="${esc(i.id)}" aria-label="What ${esc(i.title)} waits for">Opens after</button>`}<button class="ghost sm" data-off="${esc(i.id)}" aria-label="Take ${esc(i.title)} off the page">Take off</button></div>` : '';
+      ${w ? master ? '' : `<button class="ghost sm" data-who="${esc(w.id)}" aria-label="Who gets ${esc(i.title)}">Who gets it</button>` : `<button class="ghost sm" data-edit="${esc(i.id)}">Edit</button>`}${i.kind === 'heading' ? '' : `<button class="ghost sm" data-step="${esc(i.id)}" aria-label="What ${esc(i.title)} waits for">Opens after</button>`}<button class="ghost sm" data-off="${esc(i.id)}" aria-label="Take ${esc(i.title)} off the page">Take off</button></div>` : '';
     const body = i.kind === 'heading' ? `<h3>${esc(i.title)}</h3>`
       : i.kind === 'work' ? `<h3>${teacher ? `<a href="#/learning/${w?.kind === 'quiz' ? 'quizzes' : 'grade-work'}/${esc(w?.id)}">${esc(i.title)}</a>` : esc(i.title)}</h3><p class="small muted">${w?.kind === 'quiz' ? 'Quiz' : 'Work'} · ${dueLine(w?.due_at)}${w?.points != null ? ` · ${+w.points} points` : ''}</p>`
       : i.kind === 'material' ? `<h3>${esc(i.title)}</h3><p class="small muted">From the library</p>${i.material?.summary ? `<p>${esc(i.material.summary)}</p>` : ''}${linkList(i.material?.links)}`
       : `<details><summary><b>${esc(i.title)}</b> <span class="small muted">${esc(plainWords(i.body, 90))}</span></summary>${richText(i.body, 3)}${fileList(i.files)}${linkList(i.links)}</details>`;
-    return `<li><div class="what">${body}${stepNote(i.after)}</div>${teacher && w?.only_some ? pill('Some students') : ''}${teacher && !asStudent && !open ? pill(later(i.publish_at) ? `Opens ${day(i.publish_at)}` : w ? 'Draft' : 'Hidden') : ''}${tools}</li>`; };
+    return `<li><div class="what">${body}${stepNote(i.after)}${teacher && list(i.doors).length ? `<ul class="uitems">${doorRows(i.doors)}</ul>` : ''}</div>${teacher && w?.only_some ? pill('Some students') : ''}${teacher && !asStudent && !open ? pill(later(i.publish_at) ? `Opens ${day(i.publish_at)}` : w ? 'Draft' : 'Hidden') : ''}${tools}</li>`; };
   const items = xs => list(xs).length ? `<ul class="uitems">${list(xs).map((x, k, a) => item(x, k, a.length)).join('')}</ul>` : `<p class="small muted">Nothing in it yet.</p>`;
   const units = list(p.units).filter(u => !asStudent || u.open);
   const loose = list(p.other_work).filter(w => !asStudent || w.status !== 'draft');
   list(p.updates).forEach(u => files.push(...list(u.files)));
   main().innerHTML = head(strip(p.class.name), `${esc(strip(p.class.campus))} · ${esc(strip(p.class.teacher))}${teacher ? '' : ' · <b>read-only, logged</b>'}`,
-      `${all.length > 1 ? `<select id="pick" aria-label="Class">${opts(all, id, c => strip(c.name), c => c.id)}</select>` : ''}${teacher ? `<button class="ghost" id="as">${asStudent ? 'Back to editing' : 'See it as a student'}</button>` : ''}${edit ? '<button class="ghost" id="bring">Bring in a course</button><button class="ghost" id="setup">Page settings</button><button class="primary" id="upd">Post an update</button>' : ''}`) +
+      `${all.length > 1 ? `<select id="pick" aria-label="Class">${opts(all, id, c => strip(c.name), c => c.id)}</select>` : ''}${teacher ? `<button class="ghost" id="as">${asStudent ? 'Back to editing' : 'See it as a student'}</button>` : ''}${edit ? '<button class="ghost" id="bring">Bring in a course</button><button class="ghost" id="setup">Page settings</button>' : ''}${edit && !master ? '<button class="primary" id="upd">Post an update</button>' : ''}`) +
+    (master ? `<div class="notice ok">This is a master course. What is on this page goes to the classes that follow it when you press Send the changes in <a href="#/learning/master-courses?ref=${esc(id)}">Master courses</a>. Hidden or posted here makes no difference: it always arrives as a draft.</div>` : '') +
     (asStudent ? '<div class="notice ok">This is what your students see.</div>' : '') +
-    card('Updates', list(p.updates).length ? `<div class="updates">${list(p.updates).map(u => `<div class="update ${u.pinned ? 'pinned' : ''}"><p class="small muted">${u.pinned ? '<b>Pinned</b> · ' : ''}${esc(strip(u.by))} · ${esc(when(u.at))}${edit ? ` · <button class="linkbtn small" data-down-upd="${esc(u.id)}">Take down</button>` : ''}</p>${richText(u.body)}${fileList(u.files)}${linkList(u.links)}</div>`).join('')}</div>`
-      : '<p class="muted">No updates yet. Students and families see what you post here.</p>') +
-    (p.class.intro ? card('', richText(p.class.intro, 2)) : '') +
+    (master ? '' : card('Updates', list(p.updates).length ? `<div class="updates">${list(p.updates).map(u => `<div class="update ${u.pinned ? 'pinned' : ''}"><p class="small muted">${u.pinned ? '<b>Pinned</b> · ' : ''}${esc(strip(u.by))} · ${esc(when(u.at))}${edit ? ` · <button class="linkbtn small" data-down-upd="${esc(u.id)}">Take down</button>` : ''}</p>${richText(u.body)}${fileList(u.files)}${linkList(u.links)}</div>`).join('')}</div>`
+      : '<p class="muted">No updates yet. Students and families see what you post here.</p>')) +
+    (teacher ? doorCard(p.doors) : '') + (p.class.intro ? card('', richText(p.class.intro, 2)) : '') +
     (list(p.top).length ? card('', items(p.top)) : '') +
     (edit ? '<p class="gatherbar"><button class="ghost" id="addunit">Add a unit</button><button class="ghost" id="additem">Add to the page</button></p>' : '') +
     units.map((u, k) => `<section class="unit ${u.open ? '' : 'closed'}"><div class="cardhead"><h2>${esc(u.title)}</h2>${edit ? `<div class="gatherbar">${u.open ? '' : pill(later(u.publish_at) ? `Opens ${day(u.publish_at)}` : 'Hidden from students')}
         ${k > 0 ? `<button class="ghost sm" data-umove="${esc(u.id)}|-1" aria-label="Move ${esc(u.title)} up">Up</button>` : ''}${k < units.length - 1 ? `<button class="ghost sm" data-umove="${esc(u.id)}|1" aria-label="Move ${esc(u.title)} down">Down</button>` : ''}
-        <button class="ghost sm" data-uadd="${esc(u.id)}">Add</button><button class="ghost sm" data-uedit="${esc(u.id)}">Edit</button><button class="ghost sm" data-ustep="${esc(u.id)}" aria-label="What ${esc(u.title)} waits for">Opens after</button>${u.open && !list(u.items).some(i => i.kind === 'work' ? i.work?.status === 'draft' : !i.open) ? '' : `<button class="primary sm" data-upost="${esc(u.id)}">Post it</button>`}</div>` : ''}</div>
+        <button class="ghost sm" data-uadd="${esc(u.id)}">Add</button><button class="ghost sm" data-uedit="${esc(u.id)}">Edit</button><button class="ghost sm" data-ustep="${esc(u.id)}" aria-label="What ${esc(u.title)} waits for">Opens after</button>${u.open && !list(u.items).some(i => i.kind === 'work' ? i.work?.status === 'draft' : !i.open) || master ? '' : `<button class="primary sm" data-upost="${esc(u.id)}">Post it</button>`}</div>` : ''}</div>
       ${u.summary ? `<p class="muted">${esc(u.summary)}</p>` : ''}${stepNote(u.after)}${items(u.items)}</section>`).join('') +
     (loose.length ? card('Work not in a unit', `<ul class="uitems">${loose.map(w => `<li><div class="what"><h3>${teacher ? `<a href="#/learning/${w.kind === 'quiz' ? 'quizzes' : 'grade-work'}/${esc(w.id)}">${esc(w.title)}</a>` : esc(w.title)}</h3><p class="small muted">${w.kind === 'quiz' ? 'Quiz' : 'Work'} · ${dueLine(w.due_at)}</p></div>${w.status === 'draft' ? pill('Draft') : ''}${edit && units.length ? `<button class="ghost sm" data-place="${esc(w.id)}">Put it in a unit</button>` : ''}</li>`).join('')}</ul>`) : '') +
-    `<p class="small muted">${p.class.family_page ? 'Families can read this page and the updates.' : 'Families see the updates. The page itself is for students until you share it in Page settings.'}</p>`;
+    (master ? '' : `<p class="small muted">${p.class.family_page ? 'Families can read this page and the updates.' : 'Families see the updates. The page itself is for students until you share it in Page settings.'}</p>`);
   bindFiles(main(), files);
   bind('#pick', 'change', (e, s) => { asStudent = false; location.hash = `#/learning/course-pages/${s.value}`; });
   bind('#as', 'click', () => { asStudent = !asStudent; coursePages(); });
   if (!edit) return;
   const every = [...list(p.top), ...list(p.units).flatMap(u => list(u.items))], find = x => every.find(i => i.id === x);
-  bind('#upd', 'click', () => postUpdate(p.class, list(mine.teaching)));
-  bind('#setup', 'click', () => pageSettings(p.class));
+  bind('#upd', 'click', () => postUpdate(p.class, list(mine.teaching).filter(t => !t.master)));
+  bind('#setup', 'click', () => pageSettings(p.class)); bindDoors(main());
   bind('#bring', 'click', () => bringCourse(p.class));
   bind('#addunit', 'click', () => unitForm(p.class));
   bind('#additem', 'click', () => itemForm(p, null, units.at(0)?.id || ''));
@@ -132,13 +141,16 @@ async function itemForm(p, i, unit = '') {
       got = gather(f.querySelector('#gat'), { files: i?.files, links: i?.links }, { class: p.class.id });
       const show = () => { const k = i ? i.kind : f.k.value; f.querySelectorAll('[data-for]').forEach(x => { x.hidden = !x.dataset.for.split(' ').includes(k) || (i && x.querySelector('[name=m],[name=w]')); }); };
       f.k?.addEventListener('change', show); show();
+      const page = () => (i ? i.kind : f.k.value) === 'page';
+      easyCheck(f, { cls: p.class.id, text: () => page() ? f.b.value : '', put: v => { f.b.value = v; }, files: () => page() ? got.files : [], links: () => page() ? got.links : [] });
     });
 }
 function pageSettings(c) {
   dialogForm('Page settings', `<label class="full">Welcome words, at the top<textarea name="i" rows="6">${esc(c.intro || '')}</textarea>${MARKS}</label>
     <label class="check full"><input type="checkbox" name="f" ${c.family_page ? 'checked' : ''}> Families can read this page too (they always see the updates)</label>
     <label class="check full"><input type="checkbox" name="s" ${c.share_copy ? 'checked' : ''}> Other teachers of ${esc(strip(c.course))} may copy this course. Copies never carry a student's name, work or grades.</label>`, 'Save',
-  f => act('save_class_page', { p_class: c.id, p_intro: f.i.value || null, p_family: f.f.checked, p_share: f.s.checked }, 'Saved'));
+  f => act('save_class_page', { p_class: c.id, p_intro: f.i.value || null, p_family: f.f.checked, p_share: f.s.checked }, 'Saved'),
+  f => easyCheck(f, { cls: c.id, text: () => f.i.value, put: v => { f.i.value = v; } }));
 }
 function postUpdate(c, teaching) {
   let got = null;
@@ -147,7 +159,7 @@ function postUpdate(c, teaching) {
     <label class="check full"><input type="checkbox" name="p"> Pin it to the top</label>`, 'Post', f => { if (got.busy) return toast('A file is still uploading.', 'bad');
       const to = teaching.length > 1 ? [...f.querySelectorAll('[name=to]:checked')].map(x => x.value) : [c.id];
       return act('post_class_update', { p_classes: to, p_body: f.b.value, p_links: got.links, p_files: got.files.map(x => ({ id: x.id })), p_pinned: f.p.checked }, r => `Posted to ${n1(r.posted, 'class', 'classes')}`); },
-  f => { got = gather(f.querySelector('#gat'), {}, { class: c.id }); });
+  f => { got = gather(f.querySelector('#gat'), {}, { class: c.id }); easyCheck(f, { cls: c.id, text: () => f.b.value, put: v => { f.b.value = v; }, files: () => got.files, links: () => got.links }); });
 }
 
 // Copy a class, or bring in a course file from another system
@@ -175,10 +187,11 @@ async function bringCourse(c) {
 
 // ---------------------------------------------------------------- Grade work
 async function gradeWork() {
+  if (location.hash.includes('?')) comeBack(at(1));                                             // back from choosing a Google or Microsoft file
   if (at(1)) return desk(at(1), at(2));
   const r = await guard('Grade work', () => rpc('my_grading_queue')); if (!r) return;
   const all = list(r.work), wait = all.filter(w => +w.waiting), rest = all.filter(w => !+w.waiting);
-  const cols = [{ h: 'Work', html: w => `<a href="#/learning/${w.kind === 'quiz' ? 'quizzes' : 'grade-work'}/${esc(w.id)}"><b>${esc(w.title)}</b></a><div class="small muted">${w.kind === 'quiz' ? 'Quiz' : 'Work'}${w.rubric ? ' · rubric' : ''}</div>` }, { h: 'Class', v: w => strip(w.class_name) },
+  const cols = [{ h: 'Work', html: w => `<a href="#/learning/${w.kind === 'quiz' ? 'quizzes' : 'grade-work'}/${esc(w.id)}"><b>${esc(w.title)}</b></a><div class="small muted">${w.kind === 'quiz' ? 'Quiz' : w.group_work ? 'Group work' : 'Work'}${w.rubric ? ' · rubric' : ''}</div>` }, { h: 'Class', v: w => strip(w.class_name) },
     { h: 'Due', v: w => day(w.due_at) }, { h: 'Waiting', num: true, html: w => +w.waiting ? `<b class="${w.overdue ? 'bad' : ''}">${w.waiting}</b>` : '0' }, { h: 'Oldest', v: w => w.oldest_days != null ? n1(+w.oldest_days, 'day') : '' }, { h: 'Graded', v: w => `${w.graded} of ${w.students}` }];
   main().innerHTML = head('Grade work', `Work your students have turned in. Anything waiting more than ${r.window_days} days for a grade is shown in red. It never counts against a student.`) +
     (wait.length ? table(wait, cols) : card('', '<p>Nothing is waiting for a grade. Thank you.</p>')) + (rest.length ? `<h2>Everything else, last 45 days</h2>${table(rest, cols, { search: rest.length > 10 })}` : '');
@@ -199,26 +212,28 @@ async function desk(id, sid) {
   const typedScore = g.score != null && !(rubDone && fromRub != null && Math.abs(fromRub - +g.score) < 0.005) ? +g.score : '';
   const rubLevel = t => { const c = rub.filter(x => x.standard === t && g.rubric?.[x.id]).pop(); return c && most(c) > 0 ? Math.max(1, Math.round(+g.rubric[c.id].points / most(c) * (+d.levels || 4))) : null; };
   const handLevel = t => { const v = +g.levels?.[t] || null; return v && v !== rubLevel(t) ? v : null; };
+  const first = cur.name.split(', ')[1] || cur.name, shared = !!w.group?.id;
   let spot = null;                                                  // where the comment being written points
   main().innerHTML = head(a.title, `<a href="#/learning/grade-work">Grade work</a> · ${esc(strip(a.class_name))} · ${esc(dueLine(a.due_at))}${a.points != null ? ` · ${+a.points} points` : ''}${teacher ? '' : ' · <b>read-only, logged</b>'}`,
-      teacher ? '<button class="ghost" id="scores">Enter a column of scores</button><button class="ghost" id="who4">Who gets it</button><button class="ghost" id="setup">Files and rubric</button>' : '') +
-    `<div class="gatherbar desklist"><button class="ghost" id="prev" ${k ? '' : 'disabled'}>Previous</button><select id="who" aria-label="Student">${st.map(s => `<option value="${esc(s.id)}" ${s === cur ? 'selected' : ''}>${esc(s.name)} · ${esc(words[s.state] || s.state)}${s.score != null ? ` · ${+(s.counts ?? s.score)}` : ''}</option>`).join('')}</select>
+      teacher ? '<button class="ghost" id="scores">Enter a column of scores</button><button class="ghost" id="who4">Who gets it</button><button class="ghost" id="groups4">Groups</button>' + (a.submission_type === 'online' ? '<button class="ghost" id="copies4">A copy for each student</button>' : '') + '<button class="ghost" id="setup">Files and rubric</button>' + (a.submission_type === 'online' && a.kind !== 'quiz' ? ` <a class="btn ghost" href="#/learning/outside-tools?ref=${encodeURIComponent('work/' + a.id)}">Check for copying</a>` : '') : '') +
+    `<div class="gatherbar desklist"><button class="ghost" id="prev" ${k ? '' : 'disabled'}>Previous</button><select id="who" aria-label="Student">${st.map(s => `<option value="${esc(s.id)}" ${s === cur ? 'selected' : ''}>${esc(s.name)}${a.group_work ? `, ${esc(s.group || 'no group yet')}` : ''} · ${esc(words[s.state] || s.state)}${s.score != null ? ` · ${+(s.counts ?? s.score)}` : ''}</option>`).join('')}</select>
       <button class="ghost" id="next" ${k < st.length - 1 ? '' : 'disabled'}>Next</button>${pill(words[w.state] || w.state, tone[w.state] || '')}<span class="small muted">${n1(st.filter(waits).length, 'student')} waiting</span></div>
-    <div class="desk"><div>${card(cur.name, `${sub.submitted_at ? `<p class="small muted">Turned in ${esc(when(sub.submitted_at))}${sub.late ? ' · <b class="bad">late</b>' : ''}${sub.attempt > 1 ? ` · try ${sub.attempt}` : ''}</p>` : '<p class="muted">Nothing turned in yet.</p>'}
+    <div class="desk"><div>${card(cur.name, `${deskGroup(w, first)}${deskCopy(w)}${sub.submitted_at ? `<p class="small muted">Turned in ${esc(when(sub.submitted_at))}${sub.late ? ' · <b class="bad">late</b>' : ''}${sub.attempt > 1 ? ` · try ${sub.attempt}` : ''}</p>${saidLine(sub)}` : '<p class="muted">Nothing turned in yet.</p>'}
         ${sub.state === 'returned' && sub.returned_note && w.state === 'returned' ? `<div class="notice"><b>Sent back:</b> ${esc(sub.returned_note)}</div>` : ''}
-        ${sub.note ? `<div class="notice ok"><b>${esc(cur.name.split(', ')[1] || cur.name)} says:</b> ${esc(sub.note)}</div>` : ''}${sub.body ? richText(sub.body) : ''}${linkList(sub.links)}
-        <div id="inkbar"></div>${list(sub.files).map(f => `<h3>${esc(f.name)} <button class="linkbtn small" data-file="${esc(f.id)}">Open</button></h3><div class="fpages" data-pages="${esc(f.id)}"></div>`).join('')}
+        ${sub.note ? `<div class="notice ok"><b>${w.group?.id ? 'The group says' : `${esc(first)} says`}:</b> ${esc(sub.note)}</div>` : ''}${sub.body ? richText(sub.body) : ''}${linkList(sub.links)}
+        <div id="inkbar"></div>${list(sub.files).map(f => `<h3>${esc(f.name)} <button class="linkbtn small" data-file="${esc(f.id)}">Open</button>${addedBy(w, f.id)}</h3><div class="fpages" data-pages="${esc(f.id)}"></div>`).join('')}
         ${list(w.history).length > 1 ? `<details><summary>Earlier tries</summary>${list(w.history).filter(h => h.attempt !== sub.attempt).map(h => `<div class="gradeclass"><p class="small muted">Try ${h.attempt} · ${esc(when(h.submitted_at))}</p>${h.body ? richText(h.body) : ''}${fileList(h.files)}${linkList(h.links)}</div>`).join('')}</details>` : ''}`)}</div>
-      <div class="deskside">${teacher ? card('Grade', `<form id="gf">${rub.map(c => `<fieldset class="rub"><legend>${esc(c.title)}</legend>${c.about ? `<span class="small muted">${esc(c.about)}</span>` : ''}<div class="rublevels">${c.levels.map(l => `<label title="${esc(l.about || '')}"><input type="radio" name="r_${esc(c.id)}" value="${+l.points}" ${g.rubric?.[c.id] && +g.rubric[c.id].points === +l.points ? 'checked' : ''}> <b>${esc(l.label)}</b><span class="small">${+l.points}${l.about ? ` · ${esc(l.about)}` : ''}</span></label>`).join('')}</div></fieldset>`).join('')}
+      <div class="deskside">${teacher ? card('Grade', `<form id="gf">${gradeFor(w, first)}${rub.map(c => `<fieldset class="rub"><legend>${esc(c.title)}</legend>${c.about ? `<span class="small muted">${esc(c.about)}</span>` : ''}<div class="rublevels">${c.levels.map(l => `<label title="${esc(l.about || '')}"><input type="radio" name="r_${esc(c.id)}" value="${+l.points}" ${g.rubric?.[c.id] && +g.rubric[c.id].points === +l.points ? 'checked' : ''}> <b>${esc(l.label)}</b><span class="small">${+l.points}${l.about ? ` · ${esc(l.about)}` : ''}</span></label>`).join('')}</div></fieldset>`).join('')}
           ${a.points != null ? `<label>Score out of ${+a.points}<input type="number" name="sc" min="0" step="0.5" value="${esc(typedScore)}" placeholder="${rub.length ? 'From the rubric' : ''}"></label>${rub.length ? `<p class="small muted" id="rsum" role="status"></p>` : ''}` : ''}
-          ${+w.late_off || g.late_waived ? `<label class="check"><input type="checkbox" name="lw" ${g.late_waived ? 'checked' : ''}> Take nothing off for lateness</label><p class="small muted">${+w.late_off ? `This came in late. The district's rule takes ${+w.late_off}% of the points off, which is ${Math.round(w.late_off * a.points) / 100} of ${+a.points}. Give the score the work earned.` : ''}</p>` : ''}
+          ${+w.late_off || g.late_waived ? `<label class="check"><input type="checkbox" name="lw" ${g.late_waived ? 'checked' : ''}> Take nothing off for lateness${shared ? `, for ${esc(first)} alone` : ''}</label><p class="small muted">${+w.late_off ? `This came in late${shared ? ` for ${esc(first)}, by their own due date` : ''}. The district's rule takes ${+w.late_off}% of the points off, which is ${Math.round(w.late_off * a.points) / 100} of ${+a.points}. Give the score the work earned.` : ''}</p>` : ''}
           ${list(a.teks).map(t => `<label title="${esc(t.statement)}">${esc(t.code)} level<select name="t_${esc(t.id)}" data-was="${esc(g.levels?.[t.id] ?? '')}"><option value="">${rub.some(c => c.standard === t.id) ? 'From the rubric' : 'No evidence'}</option>${Array.from({ length: +d.levels || 4 }, (_, i) => `<option ${handLevel(t.id) === i + 1 ? 'selected' : ''}>${i + 1}</option>`).join('')}</select></label>`).join('')}
           <label>Feedback<textarea name="fb" rows="4">${esc(g.feedback || '')}</textarea></label>
+          <p class="small"><button type="button" class="ghost sm" id="aifb">Draft feedback with AI</button> <span class="muted">From your rubric marks and your words. The student's work is not sent.</span></p><p class="small" id="aifbsay" role="status"></p>
           <label>Or<select name="st"><option value="">Use the score</option><option value="missing" ${g.missing ? 'selected' : ''}>Mark it missing</option><option value="excused" ${g.excused ? 'selected' : ''}>Excuse it (not counted)</option></select></label>
           <div class="formactions">${sub.attempt ? '<button type="button" class="ghost" id="back">Send it back</button>' : ''}<button class="primary">Save${st.some(s => s !== cur && waits(s)) ? ' and next' : ''}</button></div>
           <p class="small muted">${d.release === 'manual' ? 'Students and families see grades when you release them.' : 'The student and family see it as soon as you save.'}</p></form>`)
         : card('Grade', `<p>${g.score != null ? `<b>${+(g.counts ?? g.score)}</b> of ${+a.points}${+g.late_percent ? `, after ${+g.late_percent}% off for lateness (${+g.score} before)` : ''}` : 'Not graded'}</p>${g.feedback ? `<p>${esc(g.feedback)}</p>` : ''}`)}
-        <section class="card"><div class="cardhead"><h2>Comments on the work</h2></div><div id="cbox"></div>${teacher ? `<form id="cf"><label>Where<select name="where"><option value="">The whole piece</option>${list(sub.files).map(f => `<option value="${esc(f.id)}">${esc(f.name)}</option>`).join('')}</select></label>
+        <section class="card"><div class="cardhead"><h2>Comments on the work</h2></div>${shared ? '<p class="small muted">Everyone in the group gets each comment. Write what is only for one student in their feedback.</p>' : ''}<div id="cbox"></div>${teacher ? `<form id="cf"><label>Where<select name="where"><option value="">The whole piece</option>${list(sub.files).map(f => `<option value="${esc(f.id)}">${esc(f.name)}</option>`).join('')}</select></label>
           <p class="small muted" id="spot">${list(sub.files).length ? 'Or press a spot on a page.' : ''}</p><label>Comment<textarea name="b" rows="3" required></textarea></label><div class="voice" id="rec"></div>
           ${list(d.saved_comments).length ? `<details><summary class="small">Comments you use often</summary><div class="savedlines">${d.saved_comments.map(s => `<button type="button" class="ghost sm" data-say="${esc(s.body)}">${esc(s.body.length > 70 ? s.body.slice(0, 68) + '…' : s.body)}</button><button type="button" class="linkbtn small" data-forget="${esc(s.id)}" aria-label="Forget ${esc(s.body)}">Forget</button>`).join('')}</div></details>` : ''}
           <label class="check" id="keepit"><input type="checkbox" name="keep"> Keep it to use again</label><div class="formactions"><button class="ghost">Add comment</button></div></form>` : ''}</section></div></div>`;
@@ -241,9 +256,9 @@ async function desk(id, sid) {
     if (ink) ink.page(frame, f.id, n); else drawInk(frame, inkOf(w.marks, f.id, n));
     if (teacher) { frame.classList.add('placing'); frame.addEventListener('click', e => { if (ink?.pen()) return; const r = frame.getBoundingClientRect(); spot = { file: f.id, page: n, x: +((e.clientX - r.left) / r.width).toFixed(4), y: +((e.clientY - r.top) / r.height).toFixed(4) };
       const cf = main().querySelector('#cf'); cf.where.value = f.id; main().querySelector('#spot').innerHTML = `On ${esc(f.name)}, page ${n}, where you pressed.`; list(sub.files).forEach(pins); cf.b.focus(); }); } });
-  bind('#who', 'change', (e, s) => go({ id: s.value })); bind('#prev', 'click', () => go(st[k - 1])); bind('#next', 'click', () => go(st[k + 1]));
+  bind('#who', 'change', (e, s) => go({ id: s.value })); bind('[data-mate]', 'click', (e, b) => go({ id: b.dataset.mate })); bind('#prev', 'click', () => go(st[k - 1])); bind('#next', 'click', () => go(st[k + 1]));
   if (!teacher) return;
-  bind('#who4', 'click', () => whoGets({ id: a.id, title: a.title, class: a.class }));
+  bind('#who4', 'click', () => whoGets({ id: a.id, title: a.title, class: a.class })); bind('#groups4', 'click', () => groupsDialog({ id: a.id, title: a.title })); bind('#copies4', 'click', () => copiesDialog({ id: a.id, title: a.title }));
   const voice = recorder(main().querySelector('#rec'), () => { const k = main().querySelector('#keepit'); if (k) k.hidden = !!voice.got(); main().querySelector('#cf').b.placeholder = voice.got() ? 'The main point in a line, for anyone who can\'t listen' : ''; });
   bind('#setup', 'click', () => setUpWork(a.id)); bind('#scores', 'click', () => scoreColumn(a, st));
   bind('[data-say]', 'click', (e, b) => { const t = main().querySelector('#cf').b; t.value = (t.value ? t.value + ' ' : '') + b.dataset.say; t.focus(); });
@@ -262,11 +277,14 @@ async function desk(id, sid) {
   gf.addEventListener('submit', async e => { e.preventDefault(); const m = marks(), typed = gf.sc?.value ?? '', how = gf.st.value;
     const levels = Object.fromEntries(list(a.teks).map(t => [t.id, gf.elements[`t_${t.id}`].value]).filter(([, v]) => v).map(([t, v]) => [t, +v]));
     ink?.flush();
-    let r = await rpc('grade_work', { p_assignment: a.id, p_student: cur.id, p_score: how || typed === '' ? null : +typed, p_feedback: gf.fb.value || null, p_levels: levels, p_excused: how === 'excused', p_missing: how === 'missing', p_rubric: !how && Object.keys(m).length ? m : null }).catch(x => { toast(x.message, 'bad'); });
+    const all = shared && gf.forwho.value === 'all';
+    let r = await rpc(all ? 'grade_group' : 'grade_work', { ...(all ? { p_everyone: !!gf.also?.checked } : {}), p_assignment: a.id, p_student: cur.id, p_score: how || typed === '' ? null : +typed, p_feedback: gf.fb.value || null, p_levels: levels, p_excused: how === 'excused', p_missing: how === 'missing', p_rubric: !how && Object.keys(m).length ? m : null }).catch(x => { toast(x.message, 'bad'); });
     if (r && gf.lw && gf.lw.checked !== !!g.late_waived) r = await rpc('waive_late', { p_assignment: a.id, p_student: cur.id, p_waive: gf.lw.checked }).then(x => ({ ...r, ...x }), x => { toast(`The grade is saved. ${x.message}`, 'bad'); });
-    if (!r) return; toast(`Saved ${cur.name}${r.score != null ? `: ${+(r.counts ?? r.score)} of ${+a.points}${+r.late_percent ? `, after ${+r.late_percent}% off for lateness` : ''}` : ''}`, 'ok');
+    if (!r) return; toast(`Saved ${all ? `${w.group.name}, ${n1(r.students, 'student')}${list(r.kept).length ? `. ${r.kept.join(', ')} kept a score of their own` : ''}` : cur.name}${r.score != null ? `: ${+(r.counts ?? r.score)} of ${+a.points}${+r.late_percent ? `, after ${+r.late_percent}% off for lateness` : ''}` : ''}`, 'ok');
     const nx = [...st.slice(k + 1), ...st.slice(0, k)].find(waits); if (nx) go(nx); else desk(id, cur.id); });
-  bind('#back', 'click', () => dialogForm(`Send it back to ${cur.name}`, `<label class="full">What to fix<textarea name="n" rows="4" required></textarea><small>The student and family see this.</small></label><label>New due date, if you want one<input type="date" name="d"></label>`, 'Send it back',
+  bind('#aifb', 'click', (e, b) => { const gf = main().querySelector('#gf'), marks = {}; rub.forEach(c => { const v = gf.querySelector(`input[name="r_${CSS.escape(c.id)}"]:checked`)?.value; if (v != null) marks[c.id] = +v; });
+    draftFeedback(a.id, cur.id, marks, gf.fb, main().querySelector('#aifbsay'), b); });
+  bind('#back', 'click', () => dialogForm(`Send it back to ${shared ? w.group.name : cur.name}`, `<label class="full">What to fix<textarea name="n" rows="4" required></textarea><small>${shared ? 'Everyone in the group and their families see this.' : 'The student and family see this.'}</small></label><label>New due date, if you want one<input type="date" name="d"></label>`, 'Send it back',
     f => act('return_work', { p_assignment: a.id, p_student: cur.id, p_note: f.n.value, p_due_date: f.d.value || null }, 'Sent back')));
 }
 
@@ -282,12 +300,12 @@ function scoreColumn(a, st) {
 export async function setUpWork(id) {
   let d, r; try { [d, r] = await Promise.all([rpc('grading_desk', { p_assignment: id }), rpc('my_rubrics')]); } catch (e) { return toast(e.message, 'bad'); }
   const a = d.assignment, rub = list(r.rubrics), now = list(a.rubric).length; let got;
-  dialogForm(`Files and rubric: ${a.title}`, `<div class="full"><h3>Hand out with it</h3><div id="gat"></div></div><label class="full">Rubric<select name="r">${now ? '<option value="keep" selected>Keep the one it has</option>' : ''}<option value="">No rubric</option>${opts(rub, '', x => `${x.title} (${+x.points} points)`, x => x.id)}</select><small>The assignment keeps its own copy, so changing the rubric later never changes a grade. <a href="#/learning/rubrics">Make a rubric</a></small></label>`, 'Save', async f => {
+  dialogForm(`Files and rubric: ${a.title}`, `<div class="full"><h3>Hand out with it</h3><div id="gat"></div></div><label class="full">Rubric<select name="r">${now ? '<option value="keep" selected>Keep the one it has</option>' : ''}<option value="">No rubric</option>${opts(rub, '', x => `${x.title} (${+x.points} points)`, x => x.id)}</select><small>The assignment keeps its own copy, so changing the rubric later never changes a grade. <a href="#/learning/rubrics">Make a rubric</a></small></label><p class="full"><button type="button" class="ghost sm" id="airub">Draft a rubric with AI</button> <span class="small muted">From this assignment's directions. It opens in the rubric editor for you to read, and this window closes, so save your files first. Once the rubric is saved, choose it here.</span></p><p class="full small" id="airubsay" role="status"></p>`, 'Save', async f => {
     if (got.busy) return toast('A file is still uploading.', 'bad');
     try { await rpc('set_assignment_files', { p_assignment: id, p_files: got.files.map(x => ({ id: x.id })), p_links: got.links }); } catch (e) { return toast(e.message, 'bad'); }
     if (f.r.value === 'keep' || (!f.r.value && !now)) return act('grading_desk', { p_assignment: id }, 'Saved');
     return act('set_assignment_rubric', { p_assignment: id, p_rubric: f.r.value || null }, 'Saved');
-  }, f => { got = gather(f.querySelector('#gat'), a, { class: a.class }); });
+  }, f => { got = gather(f.querySelector('#gat'), a, { class: a.class }); easyCheck(f, { cls: a.class, files: () => got.files, links: () => got.links }); f.querySelector('#airub').addEventListener('click', e => draftRubric(id, rubricForm, e.currentTarget, f.querySelector('#airubsay'))); });
 }
 
 // ---------------------------------------------------------------- Rubrics
@@ -309,7 +327,7 @@ async function rubricForm(x) {
   const rows = x ? structuredClone(list(x.criteria)) : [{ title: '', about: '', levels: [{ points: 4, label: 'Masters' }, { points: 3, label: 'Meets' }, { points: 2, label: 'Approaching' }, { points: 1, label: 'Beginning' }] }];
   const read = f => f.querySelectorAll('.rubedit').forEach((box, i) => { rows[i] = { id: rows[i].id, title: box.querySelector('[data-t]').value, about: box.querySelector('[data-a]').value, standard: box.querySelector('[data-k]').value || null,
     levels: [...box.querySelectorAll('.lv')].map(l => { const [p, n, a] = l.querySelectorAll('input'); return { points: p.value, label: n.value, about: a.value }; }) }; });
-  dialogForm(x?.id ? 'Edit the rubric' : 'New rubric', `<label class="full">Name<input name="t" required maxlength="200" value="${esc(x?.title || '')}"></label><div class="full" id="rows"></div><p class="full"><button type="button" class="ghost" id="addrow">Add a row</button></p>
+  dialogForm(x?.id ? 'Edit the rubric' : 'New rubric', `${x?.ai ? `<div class="notice full"><p>${aiPill()} ${esc(AI_NOTE)} Nothing is saved yet.</p><label class="check"><input type="checkbox" name="read" required> I read every row</label></div>` : ''}<label class="full">Name<input name="t" required maxlength="200" value="${esc(x?.title || '')}"></label><div class="full" id="rows"></div><p class="full"><button type="button" class="ghost" id="addrow">Add a row</button></p>
     <label class="check full"><input type="checkbox" name="s" ${x?.shared ? 'checked' : ''}> Every teacher in the district may use and copy it</label>`, 'Save', f => { read(f); return act('save_rubric', { p_title: f.t.value, p_criteria: rows, p_shared: f.s.checked, p_id: x?.id || null }, 'Saved'); }, f => {
     const draw = () => { f.querySelector('#rows').innerHTML = rows.map((c, i) => `<section class="qedit rubedit"><div class="grid2"><label>Row ${i + 1}: what you look at<input data-t maxlength="160" value="${esc(c.title)}"></label><label>TEKS it shows<select data-k><option value="">None</option>${opts(teks, c.standard, s => `${s.code} · ${s.statement.slice(0, 60)}`, s => s.id)}</select></label>
         <label class="full">More about it<input data-a maxlength="600" value="${esc(c.about || '')}"></label></div>${c.levels.map((l, j) => `<div class="lv"><input type="number" min="0" step="0.5" aria-label="Points, row ${i + 1} level ${j + 1}" value="${esc(l.points)}"><input aria-label="Name of level ${j + 1}, row ${i + 1}" value="${esc(l.label)}"><input aria-label="What level ${j + 1} looks like, row ${i + 1}" placeholder="What it looks like" value="${esc(l.about || '')}"><button type="button" class="linkbtn small" data-nolv="${i}|${j}" aria-label="Remove level ${j + 1} of row ${i + 1}">Remove</button></div>`).join('')}

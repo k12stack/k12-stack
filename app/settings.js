@@ -4,6 +4,7 @@
 // Start over is here too, because a phone's top bar has no room for it (Thomas, 2026-12-22).
 // A district's own account is never offered another person's sign-in, and the server's start_demo refuses one.
 import { esc, rpc, toast, openDialog, closeDialog } from './ui.js';
+import { langBtn } from './brand.js';
 
 export const isDemo = me => !!(me && me.persona && !me.signed_in);
 // One line for a stack's own Settings screen, so Change user is found there too
@@ -25,6 +26,8 @@ export function openSettings({ me, label, signOut }) {
       : '<p><a href="/#/me/security">Sign-in security</a></p>'}
     ${demo && me.org?.kind === 'sandbox' ? `<p><button type="button" class="ghost" id="startover">Start over</button></p>
       <p class="small muted">Deletes what you changed and gives you a fresh copy of the demo district.</p>` : ''}
+    <p>Language ${langBtn()}</p>
+    <p class="small muted">Spanish covers what students and families see, and Teaching and Learning. The other stacks are in English for now.</p>
     <div id="archrow"></div>
     <p><button type="button" class="ghost" id="signout">${demo ? 'Leave the demo' : 'Sign out'}</button></p>`,
     d => {

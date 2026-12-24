@@ -33,6 +33,12 @@ enum LocalSettings {
         set { store.set(newValue, forKey: schoolKey) }
     }
 
+    /// Which student's sign-in the class work kept on this phone belongs to, as a fingerprint that names no one (0686).
+    static var schoolTag: String? {
+        get { store.string(forKey: "k12.school.tag") }
+        set { store.set(newValue, forKey: "k12.school.tag") }
+    }
+
     /// For "your technician is on site": the campuses of the technician's own open work orders, each with those
     /// work orders' numbers, so an arrival can be told after the phone wakes the app in the background. Only
     /// campus keys and work order numbers: never where the phone has been. Empty when arrival notices are off.
@@ -126,7 +132,6 @@ enum LocalSettings {
         set { store.set(newValue, forKey: amountsKey) }
     }
 
-    /// Off unless the person turns it on: the Apple Watch may approve what the stack's own checks all pass.
     /// Which voice "Read it to me" uses: the most natural one installed (the default), the person's Spoken Content
     /// voice from iOS Settings, or one installed voice by its identifier. Kept on this phone only.
     static var readAloudVoice: ReadAloudVoice.Choice {
@@ -134,6 +139,13 @@ enum LocalSettings {
         set { store.set(newValue == .automatic ? nil : newValue.stored, forKey: "k12.read.aloud.voice") }
     }
 
+    /// The language a page is read aloud in, when the person picked one. Nil: as it is written.
+    static var readAloudLanguage: AppLanguage? {
+        get { store.string(forKey: "k12.read.aloud.language").map { AppLanguage(code: $0) } }
+        set { store.set(newValue?.rawValue, forKey: "k12.read.aloud.language") }
+    }
+
+    /// Off unless the person turns it on: the Apple Watch may approve what the stack's own checks all pass.
     static var watchApprovals: Bool {
         get { store.bool(forKey: "k12.watch.approvals") }
         set { store.set(newValue, forKey: "k12.watch.approvals") }
@@ -144,6 +156,9 @@ enum LocalSettings {
         get { store.object(forKey: helpOnPhoneKey) == nil ? true : store.bool(forKey: helpOnPhoneKey) }
         set { store.set(newValue, forKey: helpOnPhoneKey) }
     }
+
+    /// Whether the person has chosen a language in this app.
+    static var languageChosen: Bool { store.string(forKey: languageKey) != nil }
 
     /// The language the person chose in Settings. Until they choose, the phone's own language decides.
     static var language: AppLanguage {

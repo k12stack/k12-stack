@@ -224,7 +224,7 @@ const pages = {
           { h: 'Verified', v: x => x.verified_by ? `${P[x.verified_by] || ''} ${day(x.verified_at)}: ${x.how_confirmed || ''}` : '' }, { h: 'Note', k: 'note' }],
           { search: false, download: false, empty: 'No bank details. A vendor paid by check needs none.' }) +
         `<p class="pad"><button class="primary sm" id="vbfull">Full account and tax ID</button> <button class="ghost sm" id="vbnew">Last four only</button> ${cur?.status === 'Entered' ? '<button class="ghost sm" id="vbok">Verify</button>' : ''}</p>`);
-      bind('#vbfull', 'click', async () => (await import('../numbers.js')).numbersDialog('vendor', key, R?.$name?.(key) || key));
+      bind('#vbfull', 'click', async () => (await import('../numbers.js')).numbersDialog('vendor', key, key));
       bind('#vbnew', 'click', () => formDialog(`${key}: new bank details`, [
         { name: 'bk', label: 'Bank', required: true }, { name: 't', label: 'Account type', type: 'select', options: [{ value: 'checking', label: 'Checking' }, { value: 'savings', label: 'Savings' }] },
         { name: 'l4', label: 'Account, last four digits', required: true, placeholder: '7731', maxlength: 4 }, { name: 'n', label: 'Where the change came from', full: true }], 'Save and hold payments',

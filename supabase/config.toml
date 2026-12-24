@@ -39,8 +39,11 @@ verify_jwt = false    # Canva's callback has no session; /start and /design chec
 [functions.vendor-shop]
 verify_jwt = false    # a vendor's page posts a cart back with no session (checked by the visit's one-time id); /start and /secret check the person themselves
 
+[functions.class-copies]
+verify_jwt = false    # Google's and Microsoft's way back has no session (its state is checked); the scheduled run is checked by KICK_SECRET; the rest check the person
+
 [functions.oneroster-pull]
-verify_jwt = false    # /scheduled has no session (checked by KICK_SECRET); /credentials and /rosters check the person themselves
+verify_jwt = false    # /scheduled and /links have no session (checked by KICK_SECRET); /credentials, /student-system-keys and /rosters check the person themselves
 
 [functions.signatures]
 verify_jwt = false    # signers have no account: the database checks each link (public_signature_file); ?do=seal is checked by KICK_SECRET
@@ -62,3 +65,6 @@ verify_jwt = false    # no session: started only by the database (KICK_SECRET); 
 
 [functions.api]
 verify_jwt = false    # another program has no session: the key's hash is checked in the database on every call (0545)
+
+[functions.picture-files]
+verify_jwt = false    # a young child has no account: the database checks the class session's word (public_picture_*); /sweep is checked by KICK_SECRET

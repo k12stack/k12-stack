@@ -24,7 +24,7 @@ struct LearningQuizzesView: View {
                     Section {
                         if !teaching.isEmpty {
                             Button("New quiz") {
-                                if teaching.count == 1 { writing = QZWriting(quiz: Quizzes.Editor(classID: teaching[0].id)) } else { choosing = true }
+                                if teaching.count == 1 { writing = QZWriting(quiz: Quizzes.Editor(classID: teaching[0].id, master: teaching[0].isMaster)) } else { choosing = true }
                             }
                         }
                         NavigationLink("Question banks") { QZBanksView() }
@@ -33,7 +33,7 @@ struct LearningQuizzesView: View {
                         if r.quizzes.isEmpty { Text("No quizzes yet. Make one, or bring one in with a course on Course pages.").foregroundStyle(.secondary) }
                         ForEach(r.quizzes) { q in
                             NavigationLink { QZResultsView(id: q.id, title: q.title) } label: {
-                                LERow(title: q.title, detail: q.stateWords, more: "\(q.className) · \(q.detailWords)", tone: q.toMark > 0 ? "warn" : "")
+                                LERow(title: q.title, detail: q.stateWords, more: "\(q.district ? "District test · " : "")\(q.className) · \(q.detailWords)", tone: q.toMark > 0 ? "warn" : "")
                             }
                         }
                     } footer: {
@@ -44,7 +44,7 @@ struct LearningQuizzesView: View {
         }
         .privacySensitive()
         .confirmationDialog("Which class?", isPresented: $choosing, titleVisibility: .visible) {
-            ForEach(teaching) { c in Button(c.name) { writing = QZWriting(quiz: Quizzes.Editor(classID: c.id)) } }
+            ForEach(teaching) { c in Button(c.name) { writing = QZWriting(quiz: Quizzes.Editor(classID: c.id, master: c.isMaster)) } }
         }
         .sheet(item: $writing) { w in
             NavigationStack {
@@ -114,10 +114,11 @@ struct QZResultsView: View {
             LabeledContent("Average", value: r.average.map { "\($0)%" } ?? "None yet")
             NavigationLink("Try it yourself") { QZPreviewView(id: r.id) }
             if r.isTeacher {
-                Button("Edit the quiz") { Task { await edit() } }
+                if r.district == nil { Button("Edit the quiz") { Task { await edit() } } }
                 Button("Extra time or tries") { ask(SafetyAction(Quizzes.moreForm(r))) }
-                Button("Who gets it") { who = CLWho(id: r.id, title: r.title, classID: r.classID) }
+                if r.district == nil { Button("Who gets it") { who = CLWho(id: r.id, title: r.title, classID: r.classID) } }
             }
+            if let words = r.district?.copyWords { Text(words).font(.footnote).foregroundStyle(.secondary) }
             if let problem { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) }
         }
         if r.isTeacher, !r.toMark.isEmpty {
@@ -133,7 +134,7 @@ struct QZResultsView: View {
         Section("Students") {
             ForEach(r.students) { s in
                 VStack(alignment: .leading, spacing: 6) {
-                    LERow(title: s.name, detail: r.words(s), more: s.extraTime.map { "\($0)% more time" } ?? "")
+                    LERow(title: s.name, detail: r.words(s), more: [s.extraTime.map { "\($0)% more time" }, s.readAloud ? "Always read aloud" : nil].compactMap { $0 }.joined(separator: " · "))
                     ForEach(s.attempts) { a in
                         if a.submittedAt != nil {
                             NavigationLink { QZPaperView(id: a.id) } label: { Text(a.words).font(.footnote) }
@@ -187,14 +188,37 @@ struct QZMarked: View {
     let answer: JSONValue?
 
     var body: some View {
+        if question.kind == .passage { QZPassage(question: question) } else { marked }
+    }
+
+    private var marked: some View {
         VStack(alignment: .leading, spacing: 6) {
-            LERow(title: "Question \(number)", detail: question.markWords, tone: question.tone)
+            LERow(title: String(localized: "Question \(number)"), detail: schoolWords(question.markWords), tone: question.tone)
             CLRichText(text: question.shownPrompt)
             CLFiles(files: question.files)
-            Text("Answer: \(question.words(answer))")
-            if let key = question.keyWords { Text("Right answer: \(key)").foregroundStyle(Color.green) }
+            Text("Answer: \(shown(question.words(answer)))")
+            if let key = question.keyWords { Text("Right answer: \(shown(key))").foregroundStyle(Color.green) }
             if question.kind != .essay, let why = question.feedback { Text(why).font(.footnote).foregroundStyle(.secondary) }
             if let note = question.note { Text("Note: \(note)").font(.footnote) }
+        }
+    }
+
+    /// An answer is the student's or the teacher's own words, except the few this app says itself.
+    private func shown(_ words: String) -> String { ["No answer", "True", "False"].contains(words) ? schoolWords(words) : words }
+}
+
+/// Something to read before the questions after it.
+struct QZPassage: View {
+    let question: Quizzes.Question
+    /// Offers to read it aloud: for the student taking the quiz, unless the teacher turned it off (0682).
+    var aloud = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(LocalizedStringKey(Quizzes.passageWords)).font(.footnote).foregroundStyle(.secondary)
+            CLRichText(text: question.shownPrompt)
+            if aloud { AloudButton(lines: SchoolReading.lines(question.shownPrompt)) }
+            CLFiles(files: question.files)
         }
     }
 }
@@ -212,8 +236,8 @@ private struct QZPaperView: View {
                 Section { LERow(title: "\(t.student), try \(t.number)", detail: t.headerWords) }
                 ForEach(Array(t.questions.enumerated()), id: \.element.id) { i, q in
                     Section {
-                        QZMarked(number: i + 1, question: q, answer: t.answers[q.id])
-                        if t.isTeacher { Button("Change the points") { ask(SafetyAction(Quizzes.changeForm(t, q))) } }
+                        QZMarked(number: Quizzes.number(t.questions, at: i), question: q, answer: t.answers[q.id])
+                        if t.isTeacher && q.kind != .passage { Button("Change the points") { ask(SafetyAction(Quizzes.changeForm(t, q))) } }
                     }
                 }
             }
@@ -241,7 +265,7 @@ struct QZPreviewView: View {
                 if let score {
                     Section { Text(score).font(.headline) }
                     ForEach(Array(marked.enumerated()), id: \.element.id) { i, q in
-                        Section { QZMarked(number: i + 1, question: q, answer: answers[q.id]) }
+                        Section { QZMarked(number: Quizzes.number(marked, at: i), question: q, answer: answers[q.id]) }
                     }
                     Section { Button("Try again") { restart() } }
                 } else if let paper {
@@ -250,12 +274,16 @@ struct QZPreviewView: View {
                         if paper.instructions != nil { CLRichText(text: paper.instructions) }
                     }
                     ForEach(Array(paper.questions.enumerated()), id: \.element.id) { i, q in
-                        Section {
-                            CLRichText(text: q.shownPrompt)
-                            CLFiles(files: q.files)
-                            QZAnswer(question: q, answer: Binding(get: { answers[q.id] }, set: { answers[q.id] = $0 }))
-                        } header: {
-                            Text("Question \(i + 1) · \(q.pointsWords)")
+                        if q.kind == .passage {
+                            Section { QZPassage(question: q) }
+                        } else {
+                            Section {
+                                CLRichText(text: q.shownPrompt)
+                                CLFiles(files: q.files)
+                                QZAnswer(question: q, answer: Binding(get: { answers[q.id] }, set: { answers[q.id] = $0 }))
+                            } header: {
+                                Text("Question \(Quizzes.number(paper.questions, at: i)) · \(q.pointsWords)")
+                            }
                         }
                     }
                     Section {
@@ -319,8 +347,8 @@ struct QZAnswer: View {
                 pick(c.text, on: answer?.string == c.id, circle: true) { answer = .string(c.id) }
             }
         case .true_false:
-            pick("True", on: answer?.bool == true, circle: true) { answer = .bool(true) }
-            pick("False", on: answer?.bool == false, circle: true) { answer = .bool(false) }
+            pick(schoolWords("True"), on: answer?.bool == true, circle: true) { answer = .bool(true) }
+            pick(schoolWords("False"), on: answer?.bool == false, circle: true) { answer = .bool(false) }
         case .multi:
             Text("Pick every one that is right.").font(.footnote).foregroundStyle(.secondary)
             ForEach(question.choices) { c in
@@ -330,6 +358,8 @@ struct QZAnswer: View {
             TextField("Your answer", text: words)
         case .essay:
             TextField("Your answer", text: words, axis: .vertical).lineLimit(3...10)
+        case .passage:
+            EmptyView()
         case .blank:
             ForEach(0..<question.blanks, id: \.self) { i in
                 TextField("Blank \(i + 1)", text: blank(i))
@@ -400,6 +430,92 @@ struct QZAnswer: View {
     }
 }
 
+// MARK: - A first draft with AI
+
+/// Asks the district's own service for a draft, after the server says the help is on (0687). Gives the draft or why there is none.
+@MainActor func leDraft(_ body: JSONValue) async -> TeacherDrafts.Reply {
+    func nothing(_ why: String) -> TeacherDrafts.Reply { TeacherDrafts.Reply(json: .object(["reason": .string(why)])) }
+    do {
+        let ready = TeacherDrafts.Ready(json: try await leCall(.teacher_draft_ready))
+        guard ready.on else { return nothing(ready.why) }
+        return TeacherDrafts.Reply(json: try await Backend.shared.call(.teacherDraft, body))
+    } catch {
+        return nothing("\(TeacherDrafts.none) \(Assistant.message(error))")
+    }
+}
+
+/// What the questions are about. They open in the quiz for the teacher to read and change.
+private struct QZAskDraftView: View {
+    @State var ask: TeacherDrafts.QuizAsk
+    let standards: [LearningScreens.Standard]
+    let finished: ([Quizzes.Draft]) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var pages: [Classroom.Item] = []
+    @State private var closed: String?
+    @State private var working = false
+    @State private var problem: String?
+
+    var body: some View {
+        Form {
+            if let closed {
+                Section { Text(closed) } footer: { Text("Everything else in the quiz works without it.") }
+            } else {
+                Section {
+                    TextField("What it is about", text: $ask.topic, axis: .vertical).lineLimit(1...4)
+                    CLTeksPicker(standards: standards, pick: $ask.teks)
+                } footer: {
+                    Text("The model gets what you choose here and nothing about a student.")
+                }
+                Section("Ask only about") {
+                    if !pages.isEmpty {
+                        Picker("A page of yours", selection: $ask.page) {
+                            Text("No page").tag("")
+                            ForEach(pages) { p in Text(p.title).tag(p.id) }
+                        }
+                    }
+                    TextField("Or paste your own words", text: $ask.text, axis: .vertical).lineLimit(2...8)
+                }
+                Section("Questions") {
+                    Stepper("How many: \(ask.count)", value: $ask.count, in: 1...15)
+                    ForEach(TeacherDrafts.QuizAsk.offered) { k in
+                        Toggle(k.words, isOn: Binding(get: { ask.kinds.contains(k) }, set: { if $0 { ask.kinds.insert(k) } else { ask.kinds.remove(k) } }))
+                    }
+                }
+                if let problem { Section { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) } }
+                Section {
+                    Button { Task { await write() } } label: {
+                        if working { HStack { ProgressView(); Text("Writing. This can take a minute.") } } else { Text("Write a draft").fontWeight(.semibold) }
+                    }
+                    .disabled(working || ask.problem != nil)
+                } footer: {
+                    if let needed = ask.problem { Text(needed) }
+                }
+            }
+        }
+        .glassList()
+        .navigationTitle("Draft questions with AI")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+        .interactiveDismissDisabled(working)
+        .task { await load() }
+    }
+
+    private func load() async {
+        let ready: TeacherDrafts.Ready
+        do { ready = TeacherDrafts.Ready(json: try await leCall(.teacher_draft_ready)) } catch { closed = Assistant.message(error); return }
+        guard ready.on else { closed = ready.why; return }
+        let page = Classroom.Page(json: (try? await leCall(.class_page, .object(["p_class": .string(ask.classID)]))) ?? .null)
+        pages = (page.top + page.units.flatMap(\.items)).filter { $0.kind == "page" }
+    }
+
+    private func write() async {
+        working = true
+        defer { working = false }
+        let got = await leDraft(ask.body)
+        if got.questions.isEmpty { problem = got.problem ?? TeacherDrafts.none } else { finished(got.questions) }
+    }
+}
+
 // MARK: - Writing a quiz
 
 /// A quiz being written or changed: its settings, its questions, and a bank to take from.
@@ -412,6 +528,7 @@ struct QZEditorView: View {
     @State private var banks: [Quizzes.Bank] = []
     @State private var picking: Quizzes.Bank?
     @State private var saving: SafetyAction?
+    @State private var asking = false
     @State private var working = false
     @State private var problem: String?
     @State private var note: String?
@@ -419,14 +536,17 @@ struct QZEditorView: View {
     var body: some View {
         Form {
             if let begun = quiz.begunWords { Section { Text(begun).font(.footnote) } }
+            if let words = quiz.district?.testWords { Section { Text(words).font(.footnote) } }
             Section {
                 TextField("Title", text: $quiz.title)
                 TextField("Instructions (optional)", text: $quiz.instructions, axis: .vertical).lineLimit(1...6)
-                Picker("Category", selection: $quiz.category) {
-                    Text("None").tag("")
-                    ForEach(categories, id: \.self) { c in Text("\(c.name) (\(LearningScreens.figure(c.weight))%)").tag(c.name) }
+                if quiz.district == nil {
+                    Picker("Category", selection: $quiz.category) {
+                        Text("None").tag("")
+                        ForEach(categories, id: \.self) { c in Text("\(c.name) (\(LearningScreens.figure(c.weight))%)").tag(c.name) }
+                    }
+                    SafetyFieldRow(field: SafetyScreens.Field("due", "Due date", .date), value: $quiz.due)
                 }
-                SafetyFieldRow(field: SafetyScreens.Field("due", "Due date", .date), value: $quiz.due)
             }
             Section("How it runs") {
                 number("Time limit, in minutes", "No limit", $quiz.minutes)
@@ -437,6 +557,14 @@ struct QZEditorView: View {
                 TextField("A word to open it (optional)", text: $quiz.code)
                 Toggle("Mix the questions", isOn: $quiz.mixQuestions)
                 Toggle("Mix the choices", isOn: $quiz.mixChoices)
+                Toggle("Turn reading aloud off, because this quiz tests reading", isOn: $quiz.readAloudOff)
+                if quiz.district == nil {
+                    if quiz.id.isEmpty {
+                        Text(staffWords("Locked-down test: save the quiz first, and then see whether your district has connected one.")).font(.footnote).foregroundStyle(.secondary)
+                    } else {
+                        NavigationLink(staffWords("Locked-down test")) { OutsideCheckView(assignment: quiz.id) }
+                    }
+                }
             }
             Section {
                 if quiz.items.isEmpty { Text("No questions yet.").foregroundStyle(.secondary) }
@@ -452,21 +580,32 @@ struct QZEditorView: View {
                             ForEach(banks) { b in Button("\(b.title) (\(b.questions))") { picking = b } }
                         }
                     }
+                    Button("Draft questions with AI") { asking = true }
                 }
             } header: {
                 Text("Questions")
             } footer: {
                 Text(quiz.begun > 0 ? quiz.sumWords : "\(quiz.sumWords). Hold a question to move it, or swipe it to take it out.")
             }
+            if quiz.hasDrafts {
+                Section {
+                    Label(TeacherDrafts.note, systemImage: "exclamationmark.bubble").font(.footnote)
+                    Toggle("I read every question and its right answer", isOn: $quiz.readDrafts)
+                } header: {
+                    Text("Draft by AI")
+                } footer: {
+                    Text("Nothing is saved or posted until you turn this on and save.")
+                }
+            }
             if let note { Section { Label(note, systemImage: "checkmark.circle.fill").foregroundStyle(Color.green) } }
             if let problem { Section { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) } }
             Section {
-                if quiz.isDraft { Button("Post to students") { Task { await save(post: true) } }.fontWeight(.semibold) }
-                Button(quiz.isDraft ? "Save as a draft" : "Save") { Task { await save(post: false) } }
+                if quiz.isDraft, quiz.district == nil { Button("Post to students") { Task { await save(post: true) } }.fontWeight(.semibold) }
+                Button(quiz.isDraft && quiz.district == nil ? "Save as a draft" : "Save") { Task { await save(post: false) } }
                 Button("Save the questions to a bank") { saving = bankAction }
                     .disabled(!quiz.items.contains { $0.draw == nil })
             }
-            .disabled(working || quiz.title.trimmingCharacters(in: .whitespaces).isEmpty || quiz.items.isEmpty)
+            .disabled(working || quiz.mustRead || quiz.title.trimmingCharacters(in: .whitespaces).isEmpty || quiz.items.isEmpty)
         }
         .navigationTitle(quiz.id.isEmpty ? "New quiz" : "Edit the quiz")
         .navigationBarTitleDisplayMode(.inline)
@@ -477,6 +616,12 @@ struct QZEditorView: View {
                 let more = choose(quiz.items)
                 quiz.items.append(contentsOf: more)
                 picking = nil
+            } }
+        }
+        .sheet(isPresented: $asking) {
+            NavigationStack { QZAskDraftView(ask: TeacherDrafts.QuizAsk(classID: quiz.classID), standards: standards) { drafts in
+                quiz.add(drafts: drafts)
+                asking = false
             } }
         }
         .sheet(item: $saving) { action in
@@ -530,6 +675,39 @@ struct QZEditorView: View {
             }
         } catch {
             problem = Assistant.message(error)
+        }
+    }
+}
+
+/// A quiz the office writes for every class, opened from District tests by its number (0680): the same editor, in place.
+struct QZOpenEditorView: View {
+    let id: String
+    @Environment(\.dismiss) private var dismiss
+    @State private var quiz: Quizzes.Editor?
+    @State private var problem: String?
+
+    var body: some View {
+        Group {
+            if let quiz, quiz.allowed, quiz.district?.role != .copy {
+                QZEditorView(quiz: quiz) { _ in dismiss() }
+            } else if let quiz {
+                List { LEClosed(text: quiz.reason ?? quiz.district?.copyWords ?? "This quiz can't be opened.") }
+                    .glassList()
+            } else if let problem {
+                List { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) }
+                    .glassList()
+            } else {
+                ProgressView("Loading the questions")
+            }
+        }
+        .privacySensitive()
+        .task {
+            guard quiz == nil else { return }
+            do {
+                quiz = Quizzes.Editor(json: try await leCall(.quiz_editor, .object(["p_assignment": .string(id)])))
+            } catch {
+                problem = Assistant.message(error)
+            }
         }
     }
 }
@@ -614,14 +792,16 @@ struct QZDraftView: View {
                 drawing
             } else {
                 Section(draft.kind.words) {
-                    TextField("Question", text: $draft.prompt, axis: .vertical).lineLimit(2...10)
+                    TextField(draft.kind == .passage ? "What students read" : "Question", text: $draft.prompt, axis: .vertical).lineLimit(2...10)
                 }
                 answers
-                Section {
-                    LabeledContent("Points") { TextField("1", text: $draft.points).keyboardType(.decimalPad).multilineTextAlignment(.trailing) }
-                    CLTeksPicker(standards: standards, pick: $draft.standard)
-                    TextField(draft.kind == .essay ? "What to look for (only you see it)" : "Why (shown with the right answer)", text: $draft.feedback, axis: .vertical)
-                    if [.multi, .blank, .match, .order].contains(draft.kind) { Toggle("Part right earns part of the points", isOn: $draft.partial) }
+                if draft.kind != .passage {
+                    Section {
+                        LabeledContent("Points") { TextField("1", text: $draft.points).keyboardType(.decimalPad).multilineTextAlignment(.trailing) }
+                        CLTeksPicker(standards: standards, pick: $draft.standard)
+                        TextField(draft.kind == .essay ? "What to look for (only you see it)" : "Why (shown with the right answer)", text: $draft.feedback, axis: .vertical)
+                        if [.multi, .blank, .match, .order].contains(draft.kind) { Toggle("Part right earns part of the points", isOn: $draft.partial) }
+                    }
                 }
                 if let classID { pictures(classID) }
             }
@@ -716,6 +896,8 @@ struct QZDraftView: View {
             }
         case .essay:
             Section { Text("You mark this one.").foregroundStyle(.secondary) }
+        case .passage:
+            Section { Text("The questions after this one, up to the next thing to read, are about it. It has no points.").foregroundStyle(.secondary) }
         }
     }
 
@@ -809,7 +991,7 @@ private struct QZBankView: View {
                         LERow(title: LearningScreens.count(r.questions.count, "question", "questions"), detail: b.usersWords)
                         if b.mine {
                             Menu("Add a question") {
-                                ForEach(Quizzes.Kind.allCases) { k in Button(k.words) { writing = Quizzes.Draft(kind: k, id: "") } }
+                                ForEach(Quizzes.Kind.forBanks) { k in Button(k.words) { writing = Quizzes.Draft(kind: k, id: "") } }
                             }
                             Button("Bank settings") { Task { ask(SafetyAction(Quizzes.bankForm(b, courses: await qzCourses()))) } }
                             Button("Retire this bank") { ask(SafetyAction(Quizzes.retireBankForm(b))) }

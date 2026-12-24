@@ -10,7 +10,7 @@ const COPY = 'sandbox-0123456789ab';
 const src = readFileSync(new URL('../portal.js', import.meta.url), 'utf8').replace(/^import .*$/gm, '');
 let n = 0;   // a new copy of the file each time, so each visit gets its own stand-ins
 const load = () => import('data:text/javascript,' + encodeURIComponent(`/* ${++n} */\n` +
-  'const { sb, $, esc, rpc, toast, day, when, pill, openTool, linkList, providerButtons, wireProviders, familyBus } = globalThis.__portal;\n' + src));
+  'const { sb, $, esc, rpc, toast, day, when, pill, openTool, linkList, providerButtons, wireProviders, familyBus, langBtn = () => "" } = globalThis.__portal;\n' + src));
 
 async function open(hash, { hasCopy }) {
   const app = { innerHTML: '' }, calls = [];
