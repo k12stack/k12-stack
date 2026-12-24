@@ -30,7 +30,7 @@ Not legal advice.
 | Pay application | Bill it against its construction contract | The guided pay application |
 | Insurance certificate, vendor forms | Put it in the vendor's file | Purchasing checks it |
 | Utility bill | Send it to Energy Management | Their bill intake |
-| W-9, bank details letter | Nothing is kept | Recognized and turned away, with what to do instead. K12 Stack keeps the last four digits of a tax id and no bank account |
+| W-9, bank details letter | Nothing is kept | Recognized and turned away, with what to do instead. A full number is typed on its sealed form, never read from a paper |
 | Anything else | Keep it in K12 Stack | Filed by its fingerprint, once |
 
 Files are treated as untrusted: what a file is comes from its first bytes, Office files are unpacked within fixed limits,

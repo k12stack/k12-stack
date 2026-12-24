@@ -544,6 +544,7 @@ export default {
           "Payroll",
           "Pay runs",
           "Payroll setup",
+          "Bank and tax files",
           "Cards and travel",
           "Payments by year",
           "Journal",
@@ -563,6 +564,7 @@ export default {
           "Bank accounts",
           "Bank reconciliation",
           "Old checks",
+          "Reports",
           "Switching over",
           "Settings",
           "Import"
@@ -626,6 +628,8 @@ export default {
         "app/pages/money-more.js",
         "app/pages/money-assets.js",
         "app/pages/money-checks.js",
+        "app/pages/money-reports.js",
+        "app/pages/money-files.js",
         "app/pages/money-switch.js",
         "app/pages/money-payroll.js"
       ],
@@ -633,6 +637,7 @@ export default {
       "seeds": [
         "demo.sql",
         "demo_payroll.sql",
+        "demo_office_files.sql",
         "demo_business_screens.sql",
         "demo_contracts.sql",
         "demo_assets_checks.sql",

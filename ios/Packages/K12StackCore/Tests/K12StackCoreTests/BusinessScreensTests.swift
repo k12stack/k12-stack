@@ -91,14 +91,24 @@ final class BusinessScreensTests: XCTestCase {
     }
 
     func testTheScreensAreTheWebsitesMenuInOrderAndTheArgumentsNameOne() {
-        XCTAssertEqual(BusinessScreens.screens.count, 30)
+        XCTAssertEqual(BusinessScreens.screens.count, 32)
         XCTAssertEqual(BusinessScreens.screens.first, "Overview")
-        XCTAssertEqual(BusinessScreens.screens.last, "Switching over")
+        XCTAssertEqual(BusinessScreens.screens.last, "Bank and tax files")
         XCTAssertEqual(BusinessScreens.screens.firstIndex(of: "Contract review"), BusinessScreens.screens.firstIndex(of: "Contracts").map { $0 + 1 })
         XCTAssertFalse(BusinessScreens.screens.contains("Accounts payable"), "Accounts payable stays on the website")
         XCTAssertFalse(BusinessScreens.screens.contains("Payment runs"), "Payment runs stay on the website")
         XCTAssertFalse(BusinessScreens.screens.contains("Journal"), "The journal stays on the website")
         XCTAssertEqual(BusinessScreens.args("Next year's budget"), json(#"{"p_screen": "Next year's budget"}"#))
+    }
+
+    func testASearchAndASavedReportGoWithTheScreen() {
+        XCTAssertEqual(BusinessScreens.args("Vendors", search: "  coastal "), json(#"{"p_screen": "Vendors", "p_q": "coastal"}"#))
+        XCTAssertEqual(BusinessScreens.args("Reports", report: "r1"), json(#"{"p_screen": "Reports", "p_q": "report:r1"}"#))
+        XCTAssertEqual(BusinessScreens.args("Reports", report: "r1", search: "paper"), json(#"{"p_screen": "Reports", "p_q": "report:r1 paper"}"#))
+        let s = BusinessScreens.Screen(json: json(#"{"allowed": true, "sections": [{"title": "Reports", "share": false, "rows": [{"id": "r1", "title": "Open orders", "report": "r1"}]}, {"title": "More", "rows": []}]}"#))
+        XCTAssertEqual(s.sections[0].rows[0].report, "r1")
+        XCTAssertFalse(s.sections[0].shares, "A report about pay is not shared from the phone")
+        XCTAssertTrue(s.sections[1].shares)
     }
 
     func testNumbersFromTheServerReadAsText() {

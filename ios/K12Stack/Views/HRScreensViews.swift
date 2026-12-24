@@ -1266,6 +1266,7 @@ struct HRMyHRView: View {
             } footer: {
                 Text("Questions about your rate or calendar go to Human Resources; questions about deductions go to payroll in the Business Office.")
             }
+            MyNumbersSection()
             let paydays = m.nextPaydays(today: today)
             if !paydays.isEmpty {
                 Section {

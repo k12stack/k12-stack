@@ -3,8 +3,8 @@ import Foundation
 // The Business and Finance screens on the phone, to read (0297): the website's Overview, Budget, Next year's budget,
 // Chart of accounts, Requisitions, Purchase orders, Contracts, Contract review (0311), Procurements, Vendors, Inventory, Cards and travel,
 // Payments by year, General ledger, Financial statements, Year end, Receipts, Receivables, Activity funds, Investments,
-// Grants, Capital assets, Leases, Debt, Working papers, Board report, Bank accounts, Bank reconciliation, Old checks (0370) and Switching
-// over. Thomas, Dec 21: "View only on phone". Every finance step stays on the website, where the district keeps its
+// Grants, Capital assets, Leases, Debt, Working papers, Board report, Bank accounts, Bank reconciliation, Old checks (0370), Switching
+// over, Reports, and Bank and tax files (0610). Thomas, Dec 21: "View only on phone". Every finance step stays on the website, where the district keeps its
 // tighter security for money; each screen and each record says where its next step happens and who has it.
 //
 // One server function answers every screen (business_app_screen), as the signed-in person, through the same row
@@ -24,7 +24,7 @@ public enum BusinessScreens {
         "Contract review", "Procurements", "Vendors", "Inventory", "Cards and travel", "Payments by year", "General ledger",
         "Financial statements", "Year end", "Receipts", "Receivables", "Activity funds", "Investments", "Grants",
         "Capital assets", "Leases", "Debt", "Working papers", "Board report", "Bank accounts", "Bank reconciliation",
-        "Old checks", "Switching over",
+        "Old checks", "Switching over", "Reports", "Bank and tax files",
     ]
 
     /// Said at the foot of every screen.
@@ -33,8 +33,13 @@ public enum BusinessScreens {
     /// Said beside a record whose next step is the person's own approval with Face ID.
     public static let approveInWaiting = "Open it in Waiting on you"
 
-    /// The arguments for business_app_screen.
-    public static func args(_ screen: String) -> JSONValue { .object(["p_screen": .string(screen)]) }
+    /// The arguments for business_app_screen: the screen, a saved report opened from Reports, and what to look for. A long
+    /// list sends 200 records; the search looks through all of them on the district's server.
+    public static func args(_ screen: String, report: String? = nil, search: String = "") -> JSONValue {
+        let words = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        let q = report.map { words.isEmpty ? "report:\($0)" : "report:\($0) \(words)" } ?? words
+        return .object(q.isEmpty ? ["p_screen": .string(screen)] : ["p_screen": .string(screen), "p_q": .string(q)])
+    }
 
     /// A color the website uses for a state: good, needs attention, or a problem.
     public enum Tone: String, Sendable, Equatable {
@@ -103,9 +108,11 @@ public enum BusinessScreens {
         public var open: PlanningPublicScreens.Open?
         /// The order to receive, count or send back from, when this record is one (0379).
         public var receive: String?
+        /// The saved report this record opens (0610).
+        public var report: String?
 
         public init(id: String, title: String, detail: String? = nil, value: String? = nil, status: String? = nil, tone: Tone = .none,
-                    next: String? = nil, todo: String? = nil, facts: [Fact] = [], lines: [Line] = [], open: PlanningPublicScreens.Open? = nil, receive: String? = nil) {
+                    next: String? = nil, todo: String? = nil, facts: [Fact] = [], lines: [Line] = [], open: PlanningPublicScreens.Open? = nil, receive: String? = nil, report: String? = nil) {
             self.id = id
             self.title = title
             self.detail = detail
@@ -118,6 +125,7 @@ public enum BusinessScreens {
             self.lines = lines
             self.open = open
             self.receive = receive
+            self.report = report
         }
 
         /// True when the next step is the person's own, in Waiting on you.
@@ -133,14 +141,17 @@ public enum BusinessScreens {
         public var footer: String?
         public var empty: String
         public var rows: [Row]
+        /// False for a list that stays on the screen, such as a report about pay.
+        public var shares: Bool
         public var id: Int { index }
 
-        public init(index: Int, title: String, footer: String? = nil, empty: String = "Nothing here.", rows: [Row] = []) {
+        public init(index: Int, title: String, footer: String? = nil, empty: String = "Nothing here.", rows: [Row] = [], shares: Bool = true) {
             self.index = index
             self.title = title
             self.footer = footer
             self.empty = empty
             self.rows = rows
+            self.shares = shares
         }
     }
 
@@ -168,7 +179,7 @@ public enum BusinessScreens {
                 Section(index: index, title: BusinessScreens.text(s["title"]) ?? "",
                         footer: BusinessScreens.text(s["footer"]),
                         empty: BusinessScreens.text(s["empty"]) ?? "Nothing here.",
-                        rows: (s["rows"]?.array ?? []).compactMap(BusinessScreens.row))
+                        rows: (s["rows"]?.array ?? []).compactMap(BusinessScreens.row), shares: s["share"]?.bool ?? true)
             }
         }
 
@@ -195,7 +206,7 @@ public enum BusinessScreens {
         }
         return Row(id: id, title: plain(title), detail: text(json["detail"]).map(plain), value: text(json["value"]),
                    status: text(json["status"]), tone: Tone(json["tone"]), next: text(json["next"]), todo: text(json["todo"]),
-                   facts: facts, lines: lines, open: PlanningPublicScreens.Open(json["open"]), receive: text(json["receive"]))
+                   facts: facts, lines: lines, open: PlanningPublicScreens.Open(json["open"]), receive: text(json["receive"]), report: text(json["report"]))
     }
 
     /// A name as the website shows it, without the demo marker.

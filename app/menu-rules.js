@@ -44,7 +44,7 @@ export default {
     needs: { ...each(FIN, ['Chart of accounts', 'Contracts', 'Vendors', 'Inventory', 'Accounts payable', 'Payment runs',
       'Payments by year', 'Journal', 'General ledger', 'Financial statements', 'Year end', 'Receipts', 'Receivables', 'Leases',
       'Debt', 'Forecast', 'Cash flow', 'Similar districts', 'Working papers', 'Board report', 'Bank accounts', 'Bank reconciliation', 'Switching over']),
-      'Sealed bids': 'part:work:purchasing', ...each(PAY, ['Payroll', 'Pay runs', 'Payroll setup']), 'Old checks': [...FIN, PAY], Import: ST, Settings: MG },
+      'Sealed bids': 'part:work:purchasing', ...each(PAY, ['Payroll', 'Pay runs', 'Payroll setup', 'Bank and tax files']), 'Old checks': [...FIN, PAY], Reports: [...FIN, PAY], Import: ST, Settings: MG },
     brief: ['Overview', 'Budget', 'Forecast', 'Financial statements', 'Grants', 'Board report'],
   },
   transportation: { needs: { Import: ST, Settings: MG }, brief: ['Overview', 'Riders', 'Stops and routes', 'Map', 'Fleet'], notice: student(['Riders']) },

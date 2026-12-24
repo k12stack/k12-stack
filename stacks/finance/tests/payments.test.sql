@@ -134,12 +134,13 @@ select t_ok(t_allowed(:'v3'::jsonb) and (select matched_entry from bank_lines wh
 select pg_temp.pay('V-COASTAL', 'CH-9004', 60) as inv4 \gset
 select set_config('request.jwt.claim.sub', :'TESS', false);
 select id as p4, entry as e4 from payments where invoice = :'inv4' \gset
+select t_ok((select sum(amount) from payments where entry = :'e4') > 60, 'The next payment to Coastal also covers its bills whose payments were voided, on one ACH (0605)');
 reset role;
 delete from bank_lines where statement = :'bs'; delete from bank_statements where id = :'bs';
 set role authenticated;
 select set_config('request.jwt.claim.sub', :'RAY', false);
 select import_bank_statement('OPER', current_date, (select sum(balance) from cash_by_fund where fund = '199'), jsonb_build_array(
-    jsonb_build_object('posted_date', current_date, 'description', 'ACH DEBIT COASTAL', 'reference', :'inv4', 'amount', -60)), 0, 'stmt2.csv') ->> 'id' as bs2 \gset
+    jsonb_build_object('posted_date', current_date, 'description', 'ACH DEBIT COASTAL', 'reference', :'inv4', 'amount', -(select sum(amount) from payments where entry = :'e4'))), 0, 'stmt2.csv') ->> 'id' as bs2 \gset
 select set_config('request.jwt.claim.sub', :'TESS', false);
 select match_bank_lines(:'bs2');
 reset role;

@@ -56,16 +56,19 @@ export async function sel(table, cols = '*', build = q => q) {
   return data || [];
 }
 // Records (vendors, accounts, locations, items, assets, contracts) by id, for names in tables
+let kept = {};   // names are asked for once a minute, and again after anything is saved
 export async function records(kinds) {
-  const rows = await sel('records', 'id,kind,key,name', q => q.in('kind', kinds));
+  const k = kinds.join(), was = kept[k]; if (was && Date.now() - was.at < 6e4) return was.by;
+  const rows = (await rpc('record_names', { p_kinds: kinds })).map(([id, kind, key, name, object, fund]) => ({ id, kind, key, name, data: { fasrg: { object, fund } } }));
   const by = Object.fromEntries(rows.map(r => [r.id, r]));
   by.$list = kind => rows.filter(r => r.kind === kind).sort((a, b) => a.name.localeCompare(b.name));
   by.$name = id => by[id]?.name || '';
   by.$key = id => by[id]?.key || '';
-  return by;
+  kept[k] = { at: Date.now(), by }; return by;
 }
 export async function peopleNames() {
-  try { const p = await sel('people', 'id,full_name'); return Object.fromEntries(p.map(x => [x.id, x.full_name])); } catch { return {}; }
+  if (Date.now() - kept.pAt < 6e4) return kept.p;
+  try { const p = await sel('people', 'id,full_name'); kept.pAt = Date.now(); return kept.p = Object.fromEntries(p.map(x => [x.id, x.full_name])); } catch { return {}; }
 }
 
 // ---------- feedback ----------
@@ -74,10 +77,10 @@ export function toast(msg, kind = '') {
   clearTimeout(t._h); t._h = setTimeout(() => (t.style.display = 'none'), 5200);
 }
 let rerender = async () => {};
-export const onRerender = fn => (rerender = fn);
+export const onRerender = fn => (rerender = fn), redraw = () => rerender();
 /** Call a server function, say what happened, redraw the screen. Refusals show the server's reason. */
 export async function act(fn, params, ok) {
-  try { const r = await rpc(fn, params); closeDialog(); toast(typeof ok === 'function' ? ok(r) : (ok || 'Saved'), 'ok'); await rerender(); return r; }
+  try { const r = await rpc(fn, params); kept = {}; closeDialog(); toast(typeof ok === 'function' ? ok(r) : (ok || 'Saved'), 'ok'); await rerender(); return r; }
   catch (e) { toast(e.message, 'bad'); return null; }
 }
 
@@ -121,39 +124,15 @@ export function table(rows, cols, { empty = 'Nothing here yet.', rowAttr = null,
   const body = rows.map((r, n) => `<tr ${rowAttr ? rowAttr(r) : ''}${tools ? ` data-ts="${esc(text[n].join(' ').toLowerCase())}"` : ''}${tools && n >= limit ? ' hidden' : ''}>${
     cols.map((c, i) => `<td class="${c.num ? 'num' : ''}"${fcols.has(i) ? ` data-f="${esc(text[n][i])}"` : ''}>${html[n][i]}</td>`).join('')}</tr>`).join('');
   const grid = `<div class="tablewrap ${cls}" tabindex="0" role="region" aria-label="Table: ${esc(cols.filter(c => c.h).slice(0, 3).map(c => c.h).join(', ')) || 'list'}"><table id="${id}"><thead><tr>${
-    cols.map(c => c.h ? `<th scope="col" class="${c.num ? 'num' : ''}">${esc(c.h)}</th>` : `<td class="${c.num ? 'num' : ''}"></td>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
+    cols.map(c => c.h ? `<th scope="col" class="${c.num ? 'num' : ''}"${rows.length > 2 ? ' tabindex="0"' : ''}>${esc(c.h)}</th>` : `<td class="${c.num ? 'num' : ''}"></td>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
   if (!tools) return get ? `${grid}<p class="formactions">${get}</p>` : grid;
   return `<div class="tbox" data-tbox data-limit="${limit}">${bar}${grid}<div class="empty" data-tnone hidden>No rows match. Clear the search or a filter.</div>${
     rows.length > limit ? `<button type="button" class="btn tmore" data-tmore>Show all ${rows.length}</button>` : ''}</div>`;
 }
-// The search box and filters work by delegation, so tables drawn at any time are live without wiring.
-function runTable(box) {
-  const q = (box.querySelector('[data-tq]')?.value || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const fs = [...box.querySelectorAll('[data-tcol]')].filter(s => s.value).map(s => [+s.dataset.tcol, s.value]);
-  const all = box.dataset.all === '1', limit = +box.dataset.limit || 100;
-  let match = 0, shown = 0;
-  const rows = box.querySelectorAll(':scope > .tablewrap > table > tbody > tr');
-  for (const tr of rows) {
-    const ok = q.every(w => (tr.dataset.ts || '').includes(w)) && fs.every(([i, v]) => tr.cells[i]?.dataset.f === v);
-    if (ok) match++;
-    const vis = ok && (all || match <= limit);
-    tr.hidden = !vis; tr.dataset.no = ok ? '' : 1;
-    if (vis) shown++;
-  }
-  const filtered = q.length || fs.length;
-  const count = box.querySelector('[data-tcount]');
-  if (count) count.textContent = shown < match ? `Showing ${shown} of ${match}${filtered ? ' matching' : ''}` : filtered ? `${match} of ${rows.length} match` : `${rows.length} rows`;
-  const none = box.querySelector('[data-tnone]');
-  if (none) none.hidden = match > 0;
-  const more = box.querySelector('[data-tmore]');
-  if (more) { more.hidden = shown >= match; more.textContent = `Show all ${match}`; }
-}
+// Searching, filtering and sorting a table drawn at any time (app/table-tools.js, loaded the first time one is used)
 if (typeof document !== 'undefined' && !document.k12Tables) {
   document.k12Tables = true;
-  const onEdit = e => { const box = e.target.closest?.('[data-tbox]'); if (box && e.target.matches('[data-tq], [data-tcol]')) runTable(box); };
-  document.addEventListener('input', onEdit);
-  document.addEventListener('change', onEdit);
-  document.addEventListener('click', e => { const b = e.target.closest?.('[data-tmore]'); if (!b) return; const box = b.closest('[data-tbox]'); box.dataset.all = '1'; runTable(box); });
+  for (const k of ['input', 'change', 'click', 'keydown']) document.addEventListener(k, e => { if (e.target.closest?.('[data-tbox], th[tabindex]')) import('./table-tools.js').then(m => m.use(k, e.target, e.key)); });
 }
 // Same as table() without the search box, for screens that search on their own.
 export const tableFixed = (rows, cols, opts = {}) => table(rows, cols, { ...opts, search: false });
@@ -177,6 +156,7 @@ export function openDialog(title, body, onReady) {
   d.setAttribute('aria-labelledby', 'dlgtitle');
   if (!d.open) d.showModal();
   if (onReady) onReady(d);
+  if ([...d.querySelectorAll('select')].some(s => s.options.length > 25)) import('./pick.js').then(m => m.upgradeAll(d));   // type to find one of thousands
 }
 // ---------- recommendations: a verdict, a one-line summary, and every reason behind an (i) button ----------
 const INFO = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.25"/><path d="M12 11v5.5"/><circle cx="12" cy="7.6" r="0.7" fill="currentColor"/></svg>';

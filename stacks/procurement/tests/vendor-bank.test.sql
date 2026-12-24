@@ -39,7 +39,7 @@ select t_ok(not t_allowed(enter_vendor_bank_details('V-COASTAL', 'Gulf Coast Sta
 select set_config('request.jwt.claim.sub', :'PIA', false);
 select t_ok(not t_allowed(enter_vendor_bank_details('V-COASTAL', 'Gulf Coast State Bank', 'checking', '000123456789', null)),
   'A whole account number is refused');
-select t_ok((enter_vendor_bank_details('V-COASTAL', 'Gulf Coast State Bank', 'checking', '000123456789', null)) ->> 'reason' like '%deliberately not stored%',
+select t_ok((enter_vendor_bank_details('V-COASTAL', 'Gulf Coast State Bank', 'checking', '000123456789', null)) ->> 'reason' like '%sealed bank form%',
   'and the reason says it is deliberate');
 reset role;
 do $$ begin

@@ -11,7 +11,7 @@ const STMT = { fund: null, tab: 'Balance sheet', from: null, to: null };   // wh
 const pages = {
   async 'General ledger'() {
     const last = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1), lastIso = `${last.getFullYear()}-${String(last.getMonth() + 1).padStart(2, '0')}-01`;
-    const [rows, R, periods, chk, P, blockers, closeRule] = await Promise.all([sel('ledger', '*', q => q.order('id', { ascending: false }).limit(300)), records(['account_code']),
+    const [periods, chk, P, blockers, closeRule] = await Promise.all([
       soft(sel('fiscal_periods', '*', q => q.order('month_start', { ascending: false })), null), soft(rpc('period_checklist', { p_month: lastIso }), null), peopleNames(),
       soft(rpc('period_blockers', { p_month: lastIso }), []), soft(sel('settings', 'key,value,basis,label', q => q.eq('key', 'month_close_blockers')), [])]);
     const inWay = Array.isArray(blockers) ? blockers : [];   // BF-08: what the district's own list says must be clear first
@@ -28,8 +28,8 @@ const pages = {
           <p style="padding:0 16px 12px">${c.closed ? '' : `<button class="primary" id="close">Review and close ${esc(monthName(c.month))}</button>`}</p>` : '') +
         table(periods, [{ h: 'Month', v: p => monthName(p.month_start) }, { h: 'Status', html: p => status(p.status) }, { h: 'Closed by', v: p => P[p.closed_by] || '' }, { h: 'When', v: p => when(p.closed_at) }, { h: 'Note', v: p => p.reopen_reason || p.note || '' },
           { h: '', html: p => p.status === 'Closed' ? `<button class="ghost sm" data-reopen="${p.month_start}">Reopen</button>` : '' }], { empty: 'No month has been closed yet.' })) : '') +
-      table(rows, [{ h: '#', k: 'id', num: true }, { h: 'When', v: r => when(r.created_at) }, { h: 'Account', v: r => R.$name(r.account) }, { h: 'FY', k: 'fiscal_year' },
-        { h: 'Kind', html: r => pill(r.kind, r.kind === 'expense' ? 'ok' : r.kind === 'encumbrance' ? 'warn' : '') }, { h: 'Amount', num: true, v: r => money(r.amount, true) }, { h: 'Source', k: 'source' }]);
+      '<div id="gllist"></div>';
+    (await import('../report-list.js')).reportList($('#gllist'), { source: 'ledger', screen: 'General ledger', sort: { k: 'id', desc: true }, columns: ['id', 'on_date', 'account', 'account_name', 'fiscal_year', 'kind', 'amount', 'source'], empty: 'Nothing is posted yet.' });
     bind('#close', 'click', () => { const waiting = +c.draft_runs > 0 || +c.transfers_waiting > 0, blocked = waiting || inWay.length > 0;
       decide(`Close ${monthName(c.month)}`, {
         facts: [['Draft payment runs', String(c.draft_runs)], ['Budget transfers waiting', String(c.transfers_waiting)], ['Invoices still open', String(c.invoices_open)], ['Ready but unpaid', String(c.ready_unpaid)], ['Orders not received', String(c.pos_not_received)], ['Ledger entries', String(c.ledger_entries)], ['Journal entries left as drafts', String(c.journal_drafts ?? 0)], ['Funds out of balance', String(c.funds_out_of_balance ?? 0)], ['Bank accounts not reconciled', String(c.bank_accounts_unreconciled ?? 0)]],
@@ -47,28 +47,23 @@ const pages = {
   },
 
   async Journal() {
-    const [entries, lines, accts, chk, ps, rules, P] = await Promise.all([
-      soft(sel('journal_entries', '*', q => q.order('id', { ascending: false }).limit(200)), []),
-      soft(sel('journal_lines', 'entry,account,fund,debit,credit,memo'), []),
-      soft(sel('records', 'id,key,name,data', q => q.eq('kind', 'account_code')), []),
-      soft(rpc('trial_balance_check', {}), []),
-      soft(rpc('period_status', {}), null),
-      soft(sel('posting_rules', 'event,line_no,side,account_rule,active,note', q => q.order('event').order('line_no')), []),
-      peopleNames()]);
-    const shut = ps && ps.closed ? ps : null;
-    const A = Object.fromEntries(accts.map(a => [a.id, a]));
-    const byEntry = lines.reduce((m, l) => ((m[l.entry] ??= []).push(l), m), {});
-    const sum = (ls, k) => (ls || []).reduce((a, l) => a + +l[k], 0);
+    // Drafts are read whole. Every entry ever posted is in the list, a page at a time (0604).
+    const [drafts, chk, ps, rules, P, count] = await Promise.all([
+      soft(sel('journal_entries', '*', q => q.eq('status', 'Draft').order('id', { ascending: false }).limit(500)), []),
+      soft(rpc('trial_balance_check', {}), []), soft(rpc('period_status', {}), null),
+      soft(sel('posting_rules', 'event,line_no,side,account_rule,active,note', q => q.order('event').order('line_no')), []), peopleNames(),
+      soft(rpc('run_report', { p_spec: { source: 'entries', group: ['status'], columns: [] } }), { rows: [] })]);
+    const shut = ps && ps.closed ? ps : null, ed = await import('../journal-editor.js'), n = st => num(count.rows.find(x => x.status === st)?.rows_ || 0);
+    const sum = (ls, k) => Math.round((ls || []).reduce((a, l) => a + +l[k], 0) * 100) / 100;
     const off = (chk || []).filter(f => +f.difference !== 0);
-    const drafts = entries.filter(e => e.status === 'Draft');
 
     main().innerHTML = head('Journal',
         `Every debit and credit the district has posted. Most of it is posted automatically by the rules below, from an approved invoice or a released payment; nothing is keyed twice. A posted entry is never edited — it is corrected by a reversing entry, and both stay here.`,
         '<button class="primary" id="newje">New entry</button>') +
-      kpis([{ label: 'Posted entries', value: toRows(entries.filter(e => e.status === 'Posted').length) },
+      kpis([{ label: 'Posted entries', value: toRows(n('Posted')) },
             { label: 'Drafts waiting to post', value: toRows(drafts.length), tone: drafts.length ? 'warn' : '' },
             { label: 'Funds in balance', value: toRows(`${(chk || []).length - off.length} of ${(chk || []).length}`), tone: off.length ? 'bad' : 'ok' },
-            { label: 'Reversed', value: toRows(entries.filter(e => e.status === 'Reversed').length) }]) +
+            { label: 'Reversed', value: toRows(n('Reversed')) }]) +
       (shut ? card('This month is closed', `<p style="padding:0 16px">${esc(day(shut.month))} is closed${shut.closed_by_name ? `, by ${esc(shut.closed_by_name)}` : ''}${shut.closed_at ? ` on ${esc(day(shut.closed_at))}` : ''}.
           Nothing new posts into it, and the budget ledger will not take a new row either. Reopen the month on ${link('general-ledger', 'the budget ledger screen')} if something has to go in.</p>
           <p class="muted small" style="padding:0 16px 12px">An invoice or payment that happens while a month is closed is still recorded: it is dated into the earliest open month and says so on its face, because the money moved whatever the calendar says.</p>`) : '') +
@@ -78,25 +73,11 @@ const pages = {
         { h: 'Difference', num: true, html: f => +f.difference === 0 ? pill('In balance', 'ok') : `<b>${money(f.difference, true)}</b>` }],
         { empty: 'Nothing has been posted yet.' }) +
         `<p class="muted small" style="padding:0 16px 12px">Every fund has to balance on its own, not just the ledger as a whole: a fund statement is per fund. Revenue and expenditure are not yet closed to fund balance — that is year-end close.</p>`) +
-      table(entries, [
-        { h: 'Entry', html: e => `<b>${esc(e.id)}</b>${e.reverses ? ` <span class="muted small">reverses ${esc(e.reverses)}</span>` : ''}${e.reversed_by ? ` <span class="muted small">reversed by ${esc(e.reversed_by)}</span>` : ''}` },
-        { h: 'Date', v: e => day(e.entry_date) },
-        { h: 'What', html: e => `${esc(e.description)}${e.source ? ` <span class="muted small">${esc(e.source)}</span>` : ''}`
-            + (/was already closed/.test(e.description) ? ` ${pill('Redated', 'warn')}` : '')
-            + (/Waiting:/.test(e.description) ? ` ${pill('Nowhere open to post', 'bad')}` : '') },
-        { h: 'Debits', num: true, v: e => money(sum(byEntry[e.id], 'debit'), true) },
-        { h: 'Status', html: e => status(e.status) },
-        { h: 'Posted by', v: e => P[e.posted_by] || (e.trace ? 'Automatically' : '') },
-        { h: '', html: e => (e.source ? `<button class="ghost sm" data-papers="${esc(e.id)}">Papers</button> ` : '') + (e.status === 'Draft' ? `<button class="ghost sm" data-post="${e.id}">Post</button>`
-            : e.status === 'Posted' ? `<button class="ghost sm" data-rev="${e.id}">Reverse</button>` : '') }],
-        { empty: 'No entries yet. Approving an invoice posts the first one.' }) +
-      card('Entry detail', (entries[0] ? `<p class="muted small" style="padding:8px 16px 0">${esc(entries[0].id)}, the most recent entry.</p>` +
-        table(byEntry[entries[0].id] || [], [
-          { h: 'Account', html: l => `<b>${esc(A[l.account]?.key || '')}</b> <span class="muted">${esc(A[l.account]?.name || '')}</span>` },
-          { h: 'Fund', k: 'fund' },
-          { h: 'Debit', num: true, v: l => +l.debit ? money(l.debit, true) : '' },
-          { h: 'Credit', num: true, v: l => +l.credit ? money(l.credit, true) : '' },
-          { h: 'Memo', k: 'memo' }]) : '<p class="muted" style="padding:12px 16px">Nothing posted yet.</p>')) +
+      (drafts.length ? card(`Drafts waiting to post (${drafts.length})`, table(drafts, [
+        { h: 'Entry', html: e => `<button class="linkbtn" data-je="${esc(e.id)}">${esc(e.id)}</button>` }, { h: 'Date', v: e => day(e.entry_date) },
+        { h: 'What', html: e => `${esc(e.description)}${/Waiting:/.test(e.description) ? ` ${pill('Nowhere open to post', 'bad')}` : ''}` }, { h: 'Written by', v: e => P[e.created_by] || 'The system' },
+        { h: '', html: e => `<button class="ghost sm" data-post="${esc(e.id)}">Post</button>` }]), drafts.length > 1 ? '<button class="ghost sm" id="poststack">Post a stack</button>' : '') : '') +
+      card('Every entry', '<div class="pad" id="jelist"></div>') +
       card('What posts automatically', table(rules, [
         { h: 'When this happens', k: 'event' },
         { h: 'Side', html: r => pill(r.side, r.side === 'debit' ? '' : 'warn') },
@@ -108,52 +89,8 @@ const pages = {
           ${esc(SOURCES.fasrgObjects.cite)} for the control object codes; checked ${SOURCES.fasrgObjects.verified}.
           Whether a combination of segments is allowed comes from ${esc(SOURCES.fasrgCombination.cite)}, which has not been checked — ${pill('Pause and confirm', 'warn')}</p>`);
 
-    // BF-08: entries that repeat every month. The system drafts them; someone else posts them, like any other entry.
-    const tpls = await soft(sel('journal_templates', '*', q => q.order('name')), []);
-    const thisMonth = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-01`;
-    main().insertAdjacentHTML('beforeend', card('Recurring entries',
-      `<p class="muted small pad">Entries that are the same every month. Drafting writes this month's as drafts; nothing is posted until someone other than the drafter posts each one. The month-end checklist counts any that have not been posted.</p>` +
-      table(tpls, [
-        { h: 'Entry', html: t => `<b>${esc(t.name)}</b>${t.description ? ` <span class="muted">${esc(t.description)}</span>` : ''}` },
-        { h: 'Day of month', num: true, k: 'day_of_month' },
-        { h: 'Lines', num: true, v: t => (t.lines || []).length },
-        { h: 'Amount', num: true, v: t => money((t.lines || []).reduce((n, l) => n + Number(l.debit || 0), 0), true) },
-        { h: 'Status', html: t => t.active ? pill('On', 'ok') : pill('Off') },
-        { h: '', html: t => `<button class="ghost sm" data-tpl="${esc(t.id)}" data-on="${t.active ? '' : '1'}">${t.active ? 'Switch off' : 'Switch on'}</button>` }],
-        { search: false, empty: 'No recurring entries yet.' }),
-      `<span><button class="ghost sm" id="drafttpl">Draft this month's</button> <button class="ghost sm" id="newtpl">New recurring entry</button></span>`));
-    bind('#drafttpl', 'click', () => act('draft_recurring_entries', { p_month: thisMonth },
-      r => Number(r.drafted) ? `${r.drafted} drafted. Someone else posts ${Number(r.drafted) === 1 ? 'it' : 'them'}.` : 'Nothing to draft: every recurring entry already has one for this month.'));
-    bind('[data-tpl]', 'click', (e, b) => act('set_journal_template_active', { p_template: b.dataset.tpl, p_active: !!b.dataset.on }, 'Saved'));
-    bind('#newtpl', 'click', () => formDialog('New recurring entry', [
-      { name: 'n', label: 'Name', required: true, full: true, placeholder: 'Monthly copier lease' },
-      { name: 'w', label: 'What it is for', full: true },
-      { name: 'day', label: 'Day of the month', type: 'number', min: 1, max: 31, step: 1, value: 1, required: true },
-      { name: 'a1', label: 'Debit this account', type: 'select', options: accts.map(a => ({ value: a.key, label: `${a.key} · ${a.name}` })) },
-      { name: 'a2', label: 'Credit this account', type: 'select', options: accts.map(a => ({ value: a.key, label: `${a.key} · ${a.name}` })) },
-      { name: 'm', label: 'Amount', type: 'number', step: '0.01', min: 0.01, required: true }],
-      'Save',
-      d => act('save_journal_template', { p_name: d.n, p_description: d.w, p_day_of_month: +d.day,
-                 p_lines: [{ account: d.a1, debit: +d.m }, { account: d.a2, credit: +d.m }] },
-               r => r.balanced ? `${d.n} saved.` : `${d.n} saved, but it does not balance yet: ${r.reason_unbalanced}`),
-      'Entries with more than two lines can be loaded from a file on Import. In a shorter month, day 31 means the last day.'));
-
-    bind('#newje', 'click', () => formDialog('New journal entry', [
-      { name: 'd', label: 'Date', type: 'date', required: true, value: new Date().toISOString().slice(0, 10) },
-      { name: 'w', label: 'What it is for', required: true, full: true, placeholder: 'Reclassify legal fees coded to supplies' },
-      { name: 'a1', label: 'Debit this account', type: 'select', options: accts.map(a => ({ value: a.key, label: `${a.key} · ${a.name}` })) },
-      { name: 'm1', label: 'Amount to debit', type: 'number', step: '0.01', min: 0.01, required: true },
-      { name: 'a2', label: 'Credit this account', type: 'select', options: accts.map(a => ({ value: a.key, label: `${a.key} · ${a.name}` })) },
-      { name: 'm2', label: 'Amount to credit', type: 'number', step: '0.01', min: 0.01, required: true }],
-      'Save draft',
-      d => act('create_journal_entry', { p_date: d.d, p_description: d.w,
-                 p_lines: [{ account: d.a1, debit: +d.m1 }, { account: d.a2, credit: +d.m2 }] },
-               r => r.balanced ? `${r.id} saved. Someone else posts it.` : `${r.id} saved, but it does not balance yet: ${r.reason_unbalanced}`),
-      'It saves as a draft. Someone other than you posts it, and every fund in it has to balance on its own.'));
-
-    bind('[data-papers]', 'click', (e, b) => entryPapers(b.dataset.papers));   // UX-08
-    bind('[data-post]', 'click', (e, b) => {
-      const je = entries.find(x => x.id === b.dataset.post), ls = byEntry[je.id] || [];
+    const list = (await import('../report-list.js')).reportList($('#jelist'), { source: 'entries', screen: 'Journal', sort: { k: 'entry_date', desc: true }, columns: ['id', 'entry_date', 'description', 'amount', 'status', 'source'], empty: 'No entries yet. Approving an invoice posts the first one.', open: { id: x => open(x.key_) } });
+    const askPost = (je, ls) => {
       const funds = [...new Set(ls.map(l => l.fund))];
       const bad = funds.filter(f => sum(ls.filter(l => l.fund === f), 'debit') !== sum(ls.filter(l => l.fund === f), 'credit'));
       decide(`Post ${je.id}`, {
@@ -173,11 +110,35 @@ const pages = {
           what: 'Writes it into the general ledger for good. It can be corrected later by a reversing entry.',
           when: 'the lines and the funds above are what you expect.',
           run: () => act('post_journal_entry', { p_entry: je.id }, `${je.id} posted`) }] });
-    });
+    };
+    const askReverse = je => reason(`Reverse ${je.id}`, 'Why it is being reversed', why => act('reverse_journal_entry', { p_entry: je.id, p_reason: why }, r => `${je.id} reversed by ${r.id}`));
+    const open = id => ed.openEntry(id, { post: askPost, reverse: askReverse });
+    bind('[data-je]', 'click', (e, b) => open(b.dataset.je));
+    bind('[data-post]', 'click', async (e, b) => askPost(drafts.find(x => x.id === b.dataset.post), await sel('journal_lines', 'account,fund,debit,credit', q => q.eq('entry', b.dataset.post))));
+    bind('#poststack', 'click', async () => { const t = await sel('journal_lines', 'entry,debit', q => q.in('entry', drafts.map(d => d.id))), amt = t.reduce((m, l) => { m[l.entry] = (m[l.entry] || 0) + +l.debit; return m; }, {});
+      (await import('../stack.js')).stack({ title: 'Post a stack of drafts', note: 'Each is checked by itself: it has to balance in every fund, its month has to be open, and you cannot post one you wrote.', rows: drafts, amount: d => amt[d.id], button: 'Post the ticked entries', cols: [{ h: 'What', html: d => `<b>${esc(d.description)}</b><div class="muted small">${esc(d.id)}</div>` }, { h: 'Date', v: d => day(d.entry_date) }, { h: 'Written by', v: d => P[d.created_by] || 'The system' }, { h: 'Amount', num: true, v: d => money(amt[d.id] || 0, true) }],
+        run: ids => rpc('post_journal_entries', { p_entries: ids }), said: x => `${x.done} posted.` }); });
 
-    bind('[data-rev]', 'click', (e, b) => reason(`Reverse ${b.dataset.rev}`, 'Why it is being reversed',
-      why => act('reverse_journal_entry', { p_entry: b.dataset.rev, p_reason: why },
-                 r => `${b.dataset.rev} reversed by ${r.id}`)));
+    // BF-08: entries that repeat every month. The system drafts them; someone else posts them, like any other entry.
+    const tpls = await soft(sel('journal_templates', '*', q => q.order('name')), []);
+    const thisMonth = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-01`;
+    main().insertAdjacentHTML('beforeend', card('Recurring entries',
+      `<p class="muted small pad">Entries that are the same every month. Drafting writes this month's as drafts; nothing is posted until someone other than the drafter posts each one. The month-end checklist counts any that have not been posted.</p>` +
+      table(tpls, [
+        { h: 'Entry', html: t => `<button class="linkbtn" data-tpled="${esc(t.id)}">${esc(t.name)}</button>${t.description ? ` <span class="muted">${esc(t.description)}</span>` : ''}` },
+        { h: 'Day of month', num: true, k: 'day_of_month' },
+        { h: 'Lines', num: true, v: t => (t.lines || []).length },
+        { h: 'Amount', num: true, v: t => money((t.lines || []).reduce((n, l) => n + Number(l.debit || 0), 0), true) },
+        { h: 'Status', html: t => t.active ? pill('On', 'ok') : pill('Off') },
+        { h: '', html: t => `<button class="ghost sm" data-tpl="${esc(t.id)}" data-on="${t.active ? '' : '1'}">${t.active ? 'Switch off' : 'Switch on'}</button>` }],
+        { search: false, empty: 'No recurring entries yet.' }),
+      `<span><button class="ghost sm" id="drafttpl">Draft this month's</button> <button class="ghost sm" id="newtpl">New recurring entry</button></span>`));
+    bind('#drafttpl', 'click', () => act('draft_recurring_entries', { p_month: thisMonth },
+      r => Number(r.drafted) ? `${r.drafted} drafted. Someone else posts ${Number(r.drafted) === 1 ? 'it' : 'them'}.` : 'Nothing to draft: every recurring entry already has one for this month.'));
+    bind('[data-tpl]', 'click', (e, b) => act('set_journal_template_active', { p_template: b.dataset.tpl, p_active: !!b.dataset.on }, 'Saved'));
+    bind('#newtpl', 'click', () => ed.entryEditor({ template: true }));
+    bind('[data-tpled]', 'click', (e, b) => { const t = tpls.find(x => x.id === b.dataset.tpled); ed.entryEditor({ template: true, start: { id: t.id, description: t.name, note: t.description, day: t.day_of_month, lines: t.lines } }); });
+    bind('#newje', 'click', () => ed.entryEditor());
   },
 
   // BF-05. The bank accounts, the depository contract behind each one, and which fund cash they hold.

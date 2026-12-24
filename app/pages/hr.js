@@ -588,7 +588,7 @@ const pages = {
       (mine.length ? card('To do', table(mine, [{ h: 'Item', k: 'label' }, { h: 'Due', v: i => day(i.due) },
         { h: '', html: i => i.owner === 'employee' ? `<button class="primary sm" data-mine="${i.id}">Done</button>` : '<span class="small muted">HR</span>' }])) : '') +
       `<div class="cols">` + card('How my pay is figured', list(pay.lines).length ? `<ol class="explain">${list(pay.lines).map(l => `<li>${esc(l)}</li>`).join('')}</ol>` : '<p class="muted">No approved pay rate yet.</p>') +
-      card('My paydays', next.length ? `<ul class="plain">${next.map(p => `<li>${day(p)}</li>`).join('')}</ul><p class="small muted">${pays.length} paydays on your calendar this year.</p>` : '<p class="muted">No calendar yet.</p>') + `</div>` +
+      card('My paydays', next.length ? `<ul class="plain">${next.map(p => `<li>${day(p)}</li>`).join('')}</ul><p class="small muted">${pays.length} paydays on your calendar this year.</p>` : '<p class="muted">No calendar yet.</p>') + `</div>` + '<div id="mynumbers"></div>' +
       (Tm.tracked ? card('My time', clockCard(Tm) + `<p><button class="ghost" id="pin">${Tm.has_pin ? 'Change my PIN' : 'Set my kiosk PIN'}</button></p>` +
         table(list(Tm.timesheets), [{ h: 'Week of', v: t => day(t.week_start) }, { h: 'Hours', num: true, v: t => hrs(t.hours) },
           { h: 'Overtime', num: true, v: t => +t.overtime_hours ? hrs(t.overtime_hours) : '' }, { h: '', html: t => pill(t.status, TIME_TONE[t.status] || '') },
@@ -611,6 +611,7 @@ const pages = {
       card('My credentials', table(list(d.credentials), [{ h: 'Credential', k: 'credential' }, { h: 'Number', v: c => c.number || '' }, { h: 'Expires', v: c => day(c.expires) },
         { h: '', html: c => credPill(c.status) }, { h: '', html: c => c.verified ? pill('Verified', 'ok') : pill('Not verified yet', 'warn') }], { empty: 'None on file.' })) +
       `<p class="small muted">Questions about your rate or calendar go to Human Resources; questions about deductions go to payroll in the Business Office. Cleared fingerprint check on file: ${d.clearance ? day(d.clearance) : 'not yet'}.</p>`;
+    import('../numbers.js').then(m => m.myNumbers(document.querySelector('#mynumbers'))).catch(() => {});
     bind('[data-mine]', 'click', (e, b) => act('complete_onboarding_item', { p_id: b.dataset.mine }, 'Checked off'));
     bind('[data-why]', 'click', (e, b) => explainAbsence(b.dataset.why));
     bind('[data-wd]', 'click', (e, b) => act('withdraw_absence', { p_id: b.dataset.wd }, 'Withdrawn'));

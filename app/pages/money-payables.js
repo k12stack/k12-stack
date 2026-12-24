@@ -1,10 +1,13 @@
 // Business and Finance: accounts payable and payment runs. Split from money.js so no screen file grows past the size budget (app/tests/budget.test.mjs).
-import { $, main, esc, money, num, day, when, sel, act, bind, status, pill, table, head, card, tabs, records, peopleNames, formDialog, decide, rpc, openDialog, explainBtn, kpis, byException, fileDocument, toast } from '../ui.js';
+import { $, main, esc, money, num, day, when, sel, act, bind, status, pill, table, head, card, tabs, records, peopleNames, formDialog, decide, rpc, openDialog, closeDialog, explainBtn, kpis, byException, fileDocument, toast } from '../ui.js';
 import { addPapers } from '../papers.js';
 import { SOURCES, fromSetting } from '../sources.js';
 import { LOOK, AP_OPEN, rules, amt, reason, soft } from './money.js';
 
 let apTab = 'Needs action', payYear = null;
+const CATS = ['Utilities', 'Refunds', 'Travel', 'Memberships', 'Legal services', 'Postage'];
+const bill = async (rows, id) => rows.find(r => r.id === id) || (await sel('invoices', '*', q => q.eq('id', id)))[0];
+const orderOf = async id => id ? (await sel('purchase_orders', 'id,vendor,amount,lined,status', q => q.eq('id', id)))[0] : null;
 
 // UX-06: unpaid invoices by age, counted from the invoice date; each bucket explains itself.
 const UNPAID = [...AP_OPEN, 'Ready to pay'];
@@ -15,11 +18,38 @@ const aging = rows => { const open = rows.filter(r => UNPAID.includes(r.status))
 const apCols = (R, acts) => [{ h: 'Id', k: 'id' }, { h: 'Vendor', html: r => `<b>${esc(R.$name(r.vendor))}</b><div class="muted small">Invoice ${esc(r.invoice_no)} · ${day(r.invoice_date)}</div>` },
   { h: 'PO', v: r => r.po || (r.category ? `Non-PO: ${r.category}` : '') }, { h: 'Amount', num: true, v: r => money(r.amount, true) },
   { h: 'Status', html: r => status(r.status) }, { h: 'Why', html: r => `<span class="small">${esc(r.note || '')}</span>` }, { h: '', html: acts }];
+// One form for both kinds of bill. Choosing the vendor narrows the orders to that vendor's; with no order it asks for the accounts.
+async function enterBill(R, after, was = {}) {
+  const [{ splitRows }, orders] = await Promise.all([import('../bill-split.js'), sel('purchase_orders', 'id,vendor,lined,amount,status', q => q.in('status', ['Issued', 'Received']).order('issued_at', { ascending: false }))]);
+  const today = new Date().toLocaleDateString('en-CA');
+  openDialog('Enter an invoice', `<p class="muted">Accounts Payable staff enter invoices. The match runs as soon as you save.</p><form id="ebf"><div class="grid2">
+    <label>Vendor<select name="v">${R.$list('vendor').map(v => `<option value="${esc(v.key)}" ${v.key === was.v ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select></label><label>Purchase order<select name="po"></select></label>
+    <label>Invoice number<input name="n" required></label><label>Invoice date<input name="dt" type="date" required value="${esc(was.dt || today)}"></label>
+    <label>Amount<input name="m" type="number" step="0.01" min="0.01" required></label><label>Sales tax billed<input name="tax" type="number" step="0.01" value="0"><small>Districts are exempt (Tax Code 151.309); tax billed is flagged.</small></label></div>
+    <div id="ebpo" class="grid2"><label class="full">If the order has lines<select name="whole"><option value="">Match the invoice line by line</option><option value="yes">Match its total only</option></select></label></div>
+    <div id="ebno"><label>Kind of bill<select name="c">${CATS.map(c => `<option>${esc(c)}</option>`).join('')}</select></label><b class="small">Paid from</b><div id="ebsplit"></div></div>
+    <div class="formactions"><button type="button" class="ghost" id="dlgcancel">Cancel</button><button type="button" class="ghost" data-next>Save and enter another</button><button class="primary">Enter and match</button></div></form>`, d => {
+    const f = d.querySelector('#ebf'), parts = splitRows(d.querySelector('#ebsplit'), R, { total: () => +f.m.value });
+    const mine = () => { const id = R.$list('vendor').find(v => v.key === f.v.value)?.id, os = orders.filter(o => o.vendor === id);
+      f.po.innerHTML = `<option value="">No purchase order</option>${os.map((o, i) => `<option value="${esc(o.id)}" ${i === 0 && os.length === 1 ? 'selected' : ''}>${esc(o.id)} · ${money(o.amount, true)} · ${esc(o.status)}</option>`).join('')}`; which(); };
+    const which = () => { const o = orders.find(x => x.id === f.po.value); d.querySelector('#ebno').hidden = !!o; d.querySelector('#ebpo').hidden = !o?.lined; };
+    f.v.addEventListener('change', mine); f.po.addEventListener('change', which); f.m.addEventListener('input', parts.say); mine();
+    d.querySelector('#dlgcancel').addEventListener('click', closeDialog);
+    const save = async another => { if (!f.reportValidity()) return; const o = orders.find(x => x.id === f.po.value), base = { p_vendor_key: f.v.value, p_invoice_no: f.n.value, p_invoice_date: f.dt.value, p_amount: +f.m.value, p_tax: +f.tax.value || 0 };
+      if (o?.lined && !f.whole.value) return (await import('../order-lines.js')).billLines(o.id, after, { no: f.n.value, date: f.dt.value, amount: +f.m.value, tax: +f.tax.value || 0 });
+      const a = o ? null : parts.read(); if (!o && !a) return;
+      try { const r = o ? await rpc('enter_invoice', { ...base, p_po: o.id, p_category: null, p_account_key: null }) : await rpc('enter_split_invoice', { ...base, p_category: f.c.value, p_accounts: a });
+        toast(`${r.id}: ${r.status}. ${r.note || ''}`, /Ready|receiving/.test(r.status) ? 'ok' : 'bad'); closeDialog(); await after(); if (another) await enterBill(R, after, { v: f.v.value, dt: f.dt.value }); } catch (e) { toast(e.message, 'bad'); } };
+    f.addEventListener('submit', e => { e.preventDefault(); save(false); }); d.querySelector('[data-next]').addEventListener('click', () => save(true));
+  });
+}
+
 const pages = {
   async 'Accounts payable'() {
-    const [rows, R, pos, S] = await Promise.all([sel('invoices', '*', q => q.order('received', { ascending: false })), records(LOOK), sel('purchase_orders', '*'), rules()]);
-    const T = ['Needs action', 'Ready to pay', 'Paid', 'All'];
-    const shown = rows.filter(r => apTab === 'All' || (apTab === 'Needs action' ? AP_OPEN.includes(r.status) : r.status === apTab));
+    // Only what is still open is read here. Everything ever billed is on the All bills tab, read a page at a time (0604).
+    const [rows, R, S] = await Promise.all([sel('invoices', '*', q => q.in('status', UNPAID).order('received', { ascending: false })), records(LOOK), rules()]);
+    const T = ['Needs action', 'Ready to pay', 'Every month', 'All bills'], ready = rows.filter(r => ['Ready for approval', 'Needs second approval'].includes(r.status));
+    const shown = rows.filter(r => r.status === apTab);
     const acts = r => ({
       'Ready for approval': `<button class="ghost sm" data-ap="${r.id}">Review</button>`,
       'Needs second approval': `<button class="ghost sm" data-ap="${r.id}">Review</button>`,
@@ -29,26 +59,37 @@ const pages = {
       'On hold': `<button class="ghost sm" data-rel="${r.id}">Release from hold</button>`,
     }[r.status] || '');
     main().innerHTML = head('Accounts payable', 'Three-way match (PO, receipt, invoice), duplicate detection, and approvals by limit. Invoices at or above the second-approval amount also need a chief.',
-        '<button class="primary" id="enter">Enter invoice</button>') + aging(rows) + tabs(T, apTab) +
+        `${ready.length > 1 ? `<button class="ghost" id="stack">Approve a stack (${ready.length})</button> ` : ''}<button class="primary" id="enter">Enter invoice</button>`) + aging(rows) + tabs(T, apTab) +
+      (apTab === 'All bills' || apTab === 'Every month' ? '<div id="aplist"></div>' : '') +
       (apTab === 'Needs action'   // UX-03: what needs a person expanded, everything settled collapsed below it
-        ? byException(rows, r => AP_OPEN.includes(r.status), apCols(R, acts), { settledLabel: 'invoices ready to pay or paid', empty: 'Nothing waiting. Enter an invoice to see the match run.', search: true })
-        : table(shown, apCols(R, acts), { empty: 'Nothing here.' }));
+        ? byException(rows, r => AP_OPEN.includes(r.status), apCols(R, acts), { settledLabel: 'invoices ready to pay', empty: 'Nothing waiting. Enter an invoice to see the match run.', search: true })
+        : apTab === 'Ready to pay' ? table(shown, apCols(R, acts), { empty: 'Nothing here.' }) : '');
     bind('.tabs button', 'click', (e, b) => { apTab = b.dataset.tab; pages['Accounts payable'](); });
-    const facts = r => { const days = amt(S.prompt_pay_days), due = days && r.received ? new Date(new Date(r.received).getTime() + days * 864e5) : null;
-      const left = due ? Math.ceil((due - Date.now()) / 864e5) : null, po = pos.find(p => p.id === r.po);
-      return { left, list: [['Invoice', `${esc(r.invoice_no)} · ${day(r.invoice_date)}`], ['Vendor', esc(R.$name(r.vendor))], ['Invoice amount', money(r.amount, true)],
+    const again = () => pages['Accounts payable']();
+    if (apTab === 'Every month') (await import('../repeating-bills.js')).repeating($('#aplist'), R, CATS).catch(e => toast(e.message, 'bad'));
+    if (apTab === 'All bills') (await import('../report-list.js')).reportList($('#aplist'), { source: 'invoices', screen: 'Accounts payable', sort: { k: 'received', desc: true }, columns: ['id', 'vendor', 'invoice_no', 'invoice_date', 'po', 'account', 'amount', 'status'],
+      show: [{ value: 'all', label: 'All' }, { value: 'open', label: 'Not paid', filters: [{ k: 'status', op: 'not', v: 'Paid' }] }, { value: 'paid', label: 'Paid', filters: [{ k: 'status', op: 'is', v: 'Paid' }] }], open: { id: x => look(x.key_) }, empty: 'No bills yet.' });
+    bind('#stack', 'click', async () => (await import('../stack.js')).stack({ title: 'Approve a stack of bills', note: 'Every bill here passed its match. Each is still checked by itself: you cannot approve one you entered, and one that was billed sales tax is left for you to open.', rows: ready, amount: r => r.pay_amount ?? r.amount, button: 'Approve the ticked bills', empty: 'Nothing is waiting for approval.',
+      cols: [{ h: 'Vendor', html: r => `<b>${esc(R.$name(r.vendor))}</b><div class="muted small">${esc(r.id)} · invoice ${esc(r.invoice_no)}</div>` }, { h: 'For', v: r => r.po || r.category || '' }, { h: 'Account', v: r => R.$name(r.account) }, { h: 'Date', v: r => day(r.invoice_date) }, { h: 'Amount', num: true, v: r => money(r.pay_amount ?? r.amount, true) }, { h: 'Match', html: r => `<span class="small">${esc(r.note || '')}</span>` }],
+      run: ids => rpc('approve_invoices', { p_invoices: ids }), said: x => `${x.done} approved.${x.second ? ` ${x.second} also need a second approver.` : ''}` }));
+    const look = async id => { const r = await bill(rows, id), f = await facts(r), parts = await soft(sel('invoice_accounts', 'account,amount', q => q.eq('invoice', id)), []);
+      openDialog(`${id}: ${R.$name(r.vendor)}`, `<p class="pad">${status(r.status)} <span class="small">${esc(r.note || '')}</span></p><dl class="facts">${[...f.list, ['Paid from', parts.length ? parts.map(x => `${esc(R.$key(x.account))} ${esc(R.$name(x.account))}: ${money(x.amount, true)}`).join('<br>') : esc(R.$name(r.account)) || 'Not coded yet'], ...(r.run ? [['Payment run', esc(r.run)]] : [])].map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join('')}</dl>`);
+      addPapers('invoice', id); };
+    const facts = async r => { const days = amt(S.prompt_pay_days), due = days && r.received ? new Date(new Date(r.received).getTime() + days * 864e5) : null;
+      const left = due ? Math.ceil((due - Date.now()) / 864e5) : null, po = await orderOf(r.po);
+      return { left, po, list: [['Invoice', `${esc(r.invoice_no)} · ${day(r.invoice_date)}`], ['Vendor', esc(R.$name(r.vendor))], ['Invoice amount', money(r.amount, true)],
         ['Purchase order', po ? `${esc(po.id)} · ${money(po.amount, true)}` : r.category ? `Non-PO: ${esc(r.category)}` : 'None'],
         ['Sales tax billed', +r.tax ? money(r.tax, true) : 'None'], ['Pay by', due ? `${day(due)} (${left >= 0 ? left + ' days left' : -left + ' days past'})` : 'Not set']] }; };
     const resolve = (r, how, ok) => act('resolve_invoice', { p_invoice: r.id, p_how: how, p_note: 'Resolved in the demo' }, x => x?.status ? `Now: ${x.status}` : ok);
     const hold = r => ({ label: 'Hold', what: 'Takes it out of the queue. Anyone who can resolve invoices can release it later.', when: 'a question has to be answered before anyone can decide.',
       run: () => reason(`${r.id}: put on hold`, 'What are you waiting for', why => act('resolve_invoice', { p_invoice: r.id, p_how: 'hold', p_note: why }, 'On hold')) });
-    bind('[data-rel]', 'click', (e, b) => { const r = rows.find(x => x.id === b.dataset.rel);
-      decide(`${r.id}: release from hold`, { facts: facts(r).list,
+    bind('[data-rel]', 'click', async (e, b) => { const r = await bill(rows, b.dataset.rel), f = await facts(r);
+      decide(`${r.id}: release from hold`, { facts: f.list,
         rec: { verdict: 'Release when the question is answered', tone: 'ok', summary: 'It goes back through the match and the approvals as if it had just been entered.', reasons: [{ ok: null, text: `Held because: ${r.note || 'no reason recorded'}` }] },
         basis: [SOURCES.gc2251021, SOURCES.ownwork],
         options: [{ label: 'Release from hold', primary: true, what: 'Runs the match again and puts it back in the queue.', when: 'you have what you were waiting for.', run: () => act('release_invoice_hold', { p_invoice: r.id }, x => x?.status ? `Now: ${x.status}` : 'Released') }] }); });
-    bind('[data-ap]', 'click', (e, b) => {
-      const r = rows.find(x => x.id === b.dataset.ap), f = facts(r), second = r.status === 'Needs second approval', tax = +r.tax > 0;
+    bind('[data-ap]', 'click', async (e, b) => {
+      const r = await bill(rows, b.dataset.ap), f = await facts(r), second = r.status === 'Needs second approval', tax = +r.tax > 0;
       decide(`${r.id}: ${second ? 'second approval' : 'approve for payment'}`, {
         facts: f.list,
         rec: tax ? { verdict: 'Do not approve yet', tone: 'bad', summary: 'Sales tax was billed. Ask the vendor for a corrected invoice or short-pay the tax under district procedure.', reasons: [{ ok: false, text: `${money(r.tax, true)} of sales tax is on this invoice. The district is exempt.` }] }
@@ -63,8 +104,8 @@ const pages = {
       addPapers('invoice', r.id);   // UX-08: the invoice as received, the quote, the contract
     });
     bind('[data-res]', 'click', async (e, b) => {
-      const r = rows.find(x => x.id === b.dataset.res), f = facts(r), dup = r.status === 'Possible duplicate';
-      if (!dup && pos.find(p => p.id === r.po)?.lined) {   // 0379: the order's price for what this bill covers, not for the whole order
+      const r = await bill(rows, b.dataset.res), f = await facts(r), dup = r.status === 'Possible duplicate';
+      if (!dup && f.po?.lined) {   // 0379: the order's price for what this bill covers, not for the whole order
         const c = await soft(rpc('invoice_exception_card', { p_invoice: r.id }), null);
         if (c) f.list.splice(4, 0, ['Order price for what is billed', money(c.po_amount, true)]);
       }
@@ -79,29 +120,19 @@ const pages = {
             { label: 'Accept the difference', what: 'Pays the invoice amount. The reason is recorded and it still needs approval.', when: 'the difference is real and justified, such as freight the purchase order left out.', run: () => resolve(r, 'accept_variance', 'Resolved') }, hold(r)],
       });
     });
-    bind('[data-code]', 'click', (e, b) => formDialog('Code a non-PO invoice', [
-      { name: 'c', label: 'Category', type: 'select', options: ['Utilities', 'Refunds', 'Travel', 'Memberships', 'Legal services', 'Postage'] },
-      { name: 'a', label: 'Account code', type: 'select', options: R.$list('account_code').map(a => ({ value: a.key, label: a.name })) }],
-      'Save coding', d => act('code_invoice', { p_invoice: b.dataset.code, p_category: d.c, p_account_key: d.a }, 'Coded')));
-    bind('#enter', 'click', () => formDialog('Enter an invoice', [
-      { name: 'v', label: 'Vendor', type: 'select', options: R.$list('vendor').map(v => ({ value: v.key, label: v.name })) },
-      { name: 'po', label: 'Purchase order', type: 'select', blank: '(non-PO invoice)', options: pos.filter(p => p.status !== 'Cancelled').map(p => ({ value: p.id, label: `${p.id} · ${R.$name(p.vendor)}` })) },
-      { name: 'whole', label: 'If the order has lines', type: 'select', options: [{ value: '', label: 'Match the invoice line by line' }, { value: 'yes', label: 'Match its total only' }] },
-      { name: 'n', label: 'Invoice number', required: true }, { name: 'dt', label: 'Invoice date', type: 'date', required: true, value: new Date().toISOString().slice(0, 10) },
-      { name: 'm', label: 'Amount', type: 'number', step: '0.01', required: true }, { name: 'tax', label: 'Sales tax billed', type: 'number', step: '0.01', value: '0', help: 'Districts are exempt (Tax Code 151.309); tax billed is flagged.' },
-      { name: 'c', label: 'Non-PO category', type: 'select', blank: '(PO invoice)', options: ['Utilities', 'Refunds', 'Travel', 'Memberships', 'Legal services', 'Postage'] },
-      { name: 'a', label: 'Non-PO account', type: 'select', blank: '(PO invoice)', options: R.$list('account_code').map(a => ({ value: a.key, label: a.name })) }],
-      'Enter and match', async d => pos.find(p => p.id === d.po)?.lined && !d.whole
-        ? (await import('../order-lines.js')).billLines(d.po, () => pages['Accounts payable'](), { no: d.n, date: d.dt, amount: +d.m, tax: +d.tax || 0 })
-        : act('enter_invoice', { p_vendor_key: d.v, p_invoice_no: d.n, p_invoice_date: d.dt, p_amount: +d.m, p_tax: +d.tax || 0, p_po: d.po || null, p_category: d.c || null, p_account_key: d.a || null },
-        r => `${r.id}: ${r.status}${r.note ? ' — ' + r.note : ''}`), 'Accounts Payable staff enter invoices. The match runs as soon as you save.'));
+    bind('[data-code]', 'click', async (e, b) => { const { splitRows } = await import('../bill-split.js'), r = await bill(rows, b.dataset.code);
+      openDialog(`${r.id}: code this bill`, `<p class="pad">${esc(R.$name(r.vendor))}, invoice ${esc(r.invoice_no)}, <b>${money(r.amount, true)}</b></p><form id="codef"><label>Kind<select name="c">${CATS.map(c => `<option>${esc(c)}</option>`).join('')}</select></label><div id="codes"></div><div class="formactions"><button type="button" class="ghost" id="dlgcancel">Cancel</button><button class="primary">Save coding</button></div></form>`, d => {
+        const parts = splitRows(d.querySelector('#codes'), R, { total: () => +r.amount });
+        d.querySelector('#dlgcancel').addEventListener('click', closeDialog);
+        d.querySelector('#codef').addEventListener('submit', e2 => { e2.preventDefault(); const a = parts.read(); if (a) act('code_split_invoice', { p_invoice: r.id, p_category: e2.target.c.value, p_accounts: a }, 'Coded'); }); }); });
+    bind('#enter', 'click', () => enterBill(R, again));
   },
 
   async 'Payment runs'() {
-    const [runs, inv, R, P, pays, BA] = await Promise.all([sel('payment_runs', '*', q => q.order('run_date', { ascending: false })), sel('invoices', 'id,vendor,invoice_no,pay_amount,amount,status'), records(['vendor']), peopleNames(),
-      soft(sel('payments', '*', q => q.order('created_at', { ascending: false }).limit(300)), []), soft(records(['bank_account']), { $name: () => '' })]);
+    const [files, runs, inv, R, P, pays, BA] = await Promise.all([soft(rpc('number_files_home', { p_side: 'finance' }), null), sel('payment_runs', '*', q => q.order('run_date', { ascending: false }).limit(200)), sel('invoices', 'id,vendor,invoice_no,pay_amount,amount,status', q => q.eq('status', 'Ready to pay')), records(['vendor']), peopleNames(),
+      soft(sel('payments', '*', q => q.eq('status', 'Voided').is('reissued_in', null).order('created_at', { ascending: false }).limit(300)), []), soft(records(['bank_account']), { $name: () => '' })]);
     const METHOD = { check: 'Check', ach: 'ACH', card: 'Card' }, invNo = Object.fromEntries(inv.map(i => [i.id, i.invoice_no]));
-    const ready = inv.filter(i => i.status === 'Ready to pay');
+    const ready = inv, waiting = pays.filter(p => invNo[p.invoice]);
     main().innerHTML = head('Payment runs', 'A run collects everything ready to pay. Release needs a second person: not whoever built the run, approved the invoices or created the vendor.',
         `<button class="primary" id="mk" ${ready.length ? '' : 'disabled'}>Build a run (${ready.length} ready)</button>`) +
       card('Ready to pay', table(ready, [{ h: 'Invoice', k: 'id' }, { h: 'Vendor', v: r => R.$name(r.vendor) }, { h: 'Number', k: 'invoice_no' }, { h: 'Pay', num: true, v: r => money(r.pay_amount ?? r.amount, true) }], { empty: 'Nothing is ready to pay. Approve invoices in Accounts payable.' })) +
@@ -110,20 +141,22 @@ const pages = {
         { h: '', html: r => r.status === 'Draft' ? `<button class="ghost sm" data-rel="${r.id}">Release</button>` : '' }],
         { settledLabel: 'released runs', empty: 'No run is waiting to be released.' })) +
       // BF-09: each payment, numbered from its bank account when its run was released.
-      card('Payments', byException(pays, p => p.status === 'Voided' && !p.reissued_in && inv.find(i => i.id === p.invoice)?.status === 'Ready to pay', [
-        { h: 'Number', html: p => `<b>${esc(String(p.number))}</b>`, num: true },
-        { h: 'Vendor', v: p => R.$name(p.vendor) }, { h: 'Invoice', html: p => `${esc(invNo[p.invoice] || '')} <span class="muted small">${esc(p.invoice)}</span>` },
-        { h: 'How', v: p => METHOD[p.method] || p.method }, { h: 'From', v: p => p.bank_account ? BA.$name(p.bank_account) : 'No bank account' },
-        { h: 'Paid', v: p => day(p.paid_on) }, { h: 'Amount', num: true, v: p => money(p.amount, true) },
-        { h: 'Status', html: p => p.status === 'Voided' ? `${pill('Voided', 'warn')} <span class="muted small">${esc(p.void_reason || '')}</span>` : status(p.status) },
-        { h: '', html: p => p.status === 'Issued' ? `${p.method === 'check' ? `<button class="ghost sm" data-check="${p.id}">Print</button> ` : ''}<button class="ghost sm" data-void="${p.id}">Void</button>`
-                          : !p.reissued_in && inv.find(i => i.id === p.invoice)?.status === 'Ready to pay' ? `<button class="ghost sm" data-reissue="${p.id}">Reissue</button>` : '' }],
-        { settledLabel: 'payments issued, or voided and settled', empty: 'Nothing to reissue. A voided payment whose invoice is waiting to be paid shows here.' }),
-        `<span class="muted small">Numbers run in order within each bank account. A voided number stays with the voided payment and is never used again.</span>`);
-    bind('[data-void]', 'click', (e, b) => {
-      const p = pays.find(x => x.id === b.dataset.void), run = runs.find(r => r.id === p.run);
+      (waiting.length ? card('Voided, waiting to be paid again', table(waiting, [{ h: 'Number', html: p => `<b>${esc(String(p.number))}</b>`, num: true }, { h: 'Vendor', v: p => R.$name(p.vendor) }, { h: 'Invoice', v: p => invNo[p.invoice] || p.invoice }, { h: 'Amount', num: true, v: p => money(p.amount, true) }, { h: 'Why', k: 'void_reason' },
+        { h: '', html: p => `<button class="ghost sm" data-reissue="${p.id}">Reissue</button>` }], { search: false })) : '') +
+      (files?.runs?.some(r => +r.deposits) ? card('Bank file for ACH payments', table(files.runs.filter(r => +r.deposits), [{ h: 'Run', k: 'id' }, { h: 'Date', v: r => day(r.date) }, { h: 'Vendors by ACH', num: true, v: r => num(r.deposits) }, { h: 'Amount', num: true, v: r => money(r.amount, true) },
+        { h: 'Made', v: r => r.made ? when(r.made) : 'Not yet' }, { h: '', html: r => `<button class="${r.made ? 'ghost' : 'primary'} sm" data-ach="${esc(r.id)}">${r.made ? 'Make again' : 'Make the bank file'}</button>` }], { search: false, download: false }) +
+        `<p class="small muted pad">${files.stop ? `${esc(files.stop)} ` : ''}You upload it to the bank yourself. ${files.chief ? '<button class="linkbtn" id="bankid">The district\'s bank details</button>' : ''}</p>`) : '') +
+      card('Payments', '<div class="pad" id="paylist"></div>', '<span class="muted small">Numbers run in order within each bank account. Bills paid together share one number. A voided number is never used again.</span>');
+    bind('[data-ach]', 'click', async (e, b) => (await import('../numbers.js')).makeFile('make_bank_file', { p_source: b.dataset.ach }, 'The bank file'));
+    bind('#bankid', 'click', async () => (await import('../numbers.js')).filingDialog(files.filing, files.mode));
+    const payment = async id => (await sel('payments', '*', q => q.eq('id', id)))[0];
+    (await import('../report-list.js')).reportList($('#paylist'), { source: 'payments', screen: 'Payment runs', sort: { k: 'number', desc: true }, columns: ['number', 'vendor', 'invoice_no', 'method', 'bank', 'paid_on', 'amount', 'status'], empty: 'Nothing has been paid yet.',
+      actions: p => p.status === 'Issued' ? `${p.method === 'Check' ? `<button class="ghost sm" data-check="${esc(p.key_)}">Print</button> ` : ''}<button class="ghost sm" data-void="${esc(p.key_)}">Void</button>` : '',
+      ready: box => { box.querySelectorAll('[data-void]').forEach(b => b.addEventListener('click', () => askVoid(b.dataset.void))); box.querySelectorAll('[data-check]').forEach(b => b.addEventListener('click', () => printCheck(b.dataset.check))); } });
+    const askVoid = async id => {
+      const p = await payment(id), run = runs.find(r => r.id === p.run), all = await sel('payments', 'id,invoice,amount', q => q.eq('run', p.run).eq('number', p.number)), total = all.reduce((t, x) => t + +x.amount, 0);
       decide(`Void payment ${p.number}`, {
-        facts: [['Vendor', esc(R.$name(p.vendor))], ['Invoice', esc(invNo[p.invoice] || p.invoice)], ['Amount', money(p.amount, true)], ['How', METHOD[p.method] || p.method],
+        facts: [['Vendor', esc(R.$name(p.vendor))], [all.length > 1 ? 'Bills it pays' : 'Invoice', esc(all.map(x => x.invoice).join(', '))], ['Amount', money(total, true)], ['How', METHOD[p.method] || p.method],
                 ['Paid', day(p.paid_on)], ['Released by', esc(P[run?.released_by] || '')]],
         rec: { verdict: 'Void only if the payment did not reach the vendor', tone: 'warn',
           summary: 'Voiding reverses the payment in the ledger, puts the invoice back as ready to pay, and reopens its purchase order if the payment closed it.',
@@ -133,18 +166,19 @@ const pages = {
         basis: [SOURCES.ownwork],
         options: [{ label: 'Void the payment', primary: true, what: 'Reverses the payment and keeps its number on the record. The invoice can be paid again.', when: 'the check was lost, stopped or returned, or the ACH came back.',
           run: () => formDialog(`Void payment ${p.number}`, [{ name: 'why', label: 'Why it is being voided', required: true, full: true, placeholder: 'Check lost in the mail' }], 'Void',
-            d => act('void_payment', { p_payment: p.id, p_reason: d.why }, r => `${p.id} voided. Invoice ${r.invoice} is ready to pay again.`),
+            d => act('void_payment', { p_payment: p.id, p_reason: d.why }, r => `Payment ${p.number} voided. ${(r.invoices || [r.invoice]).length > 1 ? `${r.invoices.length} bills are` : `Invoice ${r.invoice} is`} ready to pay again.`),
             'The reason stays on the payment and on the reversing entry.') }],
       });
-    });
+    };
     // BF-10a: a check to print on the district's stock. No signature and no MICR line: the routing and account numbers are not in the system.
-    bind('[data-check]', 'click', async (e, b) => { const c = await rpc('check_for', { p_payment: b.dataset.check }); if (!c) return;
+    const printCheck = async id => { const c = await rpc('check_for', { p_payment: id }).catch(e => toast(e.message, 'bad')); if (!c) return;
       openDialog(`Check ${c.number}`, `<div class="pad" id="chk"><div class="row"><b>${esc(c.district)}</b><span class="grow"></span><b>No. ${esc(c.number)}</b></div>
         <p class="muted small">${esc(c.bank || '')}</p><p>Date: ${day(c.date)}</p>
         <p>Pay to the order of <b>${esc(c.payee)}</b> <span class="grow"></span> <b>${money(c.amount, true)}</b></p><p>${esc(c.amount_words)}</p>
-        <p class="small">Memo: ${esc(c.memo)}</p><p class="muted small">Signature: signed by the district's authorized signer. The bank line is printed by the district's check stock or printer.</p></div>
+        <p class="small">Memo: ${esc(c.memo)}</p><p class="muted small">Signature: signed by the district's authorized signer. The bank line is printed by the district's check stock or printer.</p>
+        ${c.lines?.length > 1 ? `<h3 class="dh">What it pays</h3>${table(c.lines, [{ h: 'Invoice', k: 'invoice_no' }, { h: 'Date', v: x => day(x.date) }, { h: 'Amount', num: true, v: x => money(x.amount, true) }], { search: false, download: false, limit: 500 })}` : ''}</div>
         <p class="pad"><button class="primary" id="prt">Print</button></p>`);
-      bind('#prt', 'click', () => window.print()); });
+      bind('#prt', 'click', () => window.print()); };
     bind('[data-reissue]', 'click', (e, b) => act('reissue_payment', { p_payment: b.dataset.reissue }, r => r.run ? `Added to ${r.run}.` : 'It will go in the next run.'));
     bind('#mk', 'click', () => act('create_payment_run', {}, r => `${r.id || 'Run'} built`));
     bind('[data-rel]', 'click', async (e, b) => {
@@ -165,28 +199,41 @@ const pages = {
     });
   },
 
-  // BF-12: payments to vendors by calendar year. A worksheet only: no form, box, threshold or export until the IRS instructions are supplied.
+  // BF-12, 0607: what each vendor was paid in a calendar year, what the IRS's rules say about it, and the 1099 files.
   async 'Payments by year'() {
     const yrs = [0, 1, 2].map(n => new Date().getFullYear() - n); payYear = payYear || yrs[0];
-    const rows = await soft(rpc('vendor_payments_by_year', { p_year: payYear }), []);
-    main().innerHTML = head('Payments to vendors by calendar year', 'What the district paid each vendor in the calendar year: released payments that were not voided, by the date paid, with the tax classification from the vendor\'s W-9.') +
+    const { paged } = await import('../paged.js'), N = await import('../numbers.js');
+    let v; try { v = await rpc('vendor_tax_forms', { p_year: payYear }); } catch (e) { main().innerHTML = head('Payments by year', esc(e.message)); return; }
+    const S = v.states, order = ['Needs a tax number', 'Ready', 'Not reported', 'Left out', 'No limit loaded'].filter(k => S[k]), tone = { Ready: 'ok', 'Needs a tax number': 'warn' };
+    main().innerHTML = head('Payments to vendors by calendar year', 'Released payments that were not voided, by the date paid. Services, rents, legal and medical payments are counted toward a 1099; goods and card payments are not.',
+        v.limit ? '<button class="primary" id="nec">Make the 1099-NEC file</button> <button id="misc">1099-MISC file</button> <button class="ghost" id="objs">What counts</button>' : '') +
       tabs(yrs.map(String), String(payYear)) +
-      `<p class="pad">${pill('Pause and confirm', 'warn')} Which vendors and payments are reportable, and the form, box and threshold, are unverified. This screen does not decide them and exports nothing. Basis: ${esc(SOURCES.irs1099.cite)}.</p>` +
-      table(rows, [{ h: 'Vendor', html: r => `<b>${esc(r.vendor_name)}</b> <span class="muted">${esc(r.vendor_key)}</span>` },
-        { h: 'Tax classification', v: r => r.tax_classification || '' }, { h: 'Tax id', v: r => r.tax_id_last4 ? `ending ${r.tax_id_last4}` : '' },
-        { h: 'Payments', num: true, html: r => `<button class="linkbtn" data-pays="${esc(r.vendor)}">${num(r.payments)}</button>` },
-        { h: 'Paid', num: true, html: r => `<button class="linkbtn" data-pays="${esc(r.vendor)}">${money(r.total, true)}</button>` },
-        { h: 'By card', num: true, v: r => +r.card_total ? money(r.card_total, true) : '' },
-        { h: 'Look at', html: r => r.flags ? `<span class="small">${esc(r.flags)}</span>` : '' }],
-        { empty: `No payments were released in ${payYear}.` });
+      (v.limit ? `<p class="small muted">Reported from ${money(v.limit)} a year. Source: ${esc(v.source)}. Which object codes count is a starting list for your accountant to confirm.</p>` : `<div class="notice">The IRS amount for ${payYear} is not loaded here, so nothing is marked and no file is made. The totals are still right.</div>`) +
+      kpis([{ label: 'Paid to vendors', value: money(v.sums.paid) }, { label: '1099-NEC', value: money(v.sums.nec) }, { label: 'Rents and medical', value: money(+v.sums.rent + +v.sums.medical) }, { label: 'Need a tax number', value: num(S['Needs a tax number'] || 0), tone: S['Needs a tax number'] ? 'warn' : 'ok' }]) +
+      card('', '<div class="pad" id="vy"></div>') +
+      (v.files.length ? card('Files made', table(v.files, [{ h: 'File', k: 'name' }, { h: 'Forms', num: true, v: f => num(f.lines) }, { h: 'Total', num: true, v: f => money(f.total, true) }, { h: 'Made', v: f => `${f.by || ''}, ${when(f.at)}` }], { search: false, download: false })) : '');
     bind('.tabs button', 'click', (e, b) => { payYear = +b.dataset.tab; pages['Payments by year'](); });
-    bind('[data-pays]', 'click', async (e, b) => {
-      const ps = await sel('payments', 'id,number,paid_on,amount,method,invoice,run', q => q.eq('vendor', b.dataset.pays).eq('status', 'Issued').gte('paid_on', `${payYear}-01-01`).lte('paid_on', `${payYear}-12-31`).order('paid_on'));
-      openDialog(`${rows.find(r => r.vendor === b.dataset.pays)?.vendor_name || ''}: payments in ${payYear}`,
-        table(ps, [{ h: 'Number', k: 'number' }, { h: 'Paid', v: p => day(p.paid_on) }, { h: 'How', k: 'method' }, { h: 'Invoice', k: 'invoice' }, { h: 'Run', k: 'run' }, { h: 'Amount', num: true, v: p => money(p.amount, true) }], { search: false }));
-    });
+    paged($('#vy'), { placeholder: 'Find a vendor', show: [{ value: '', label: 'All' }, ...order.map(k => ({ value: k, label: `${k} (${num(S[k])})` }))], empty: `No payments were released in ${payYear}.`,
+      load: ({ q, offset, show }) => rpc('vendor_tax_forms', { p_year: payYear, p_state: show || null, p_q: q || null, p_offset: offset }),
+      cols: [{ h: 'Vendor', html: r => `<b>${esc(r.name)}</b> <span class="muted">${esc(r.vendor_key)}</span>${r.why ? `<div class="small muted">${esc(r.why)}</div>` : ''}` }, { h: 'W-9', html: r => `${esc(r.classification || 'Not recorded')}${r.tin ? `<div class="small muted">ending ${esc(r.tin)}</div>` : ''}` },
+        { h: 'Paid', num: true, html: r => `<button class="linkbtn" data-pays="${esc(r.vendor_key)}">${money(r.paid, true)}</button>` }, { h: '1099-NEC', num: true, v: r => +r.nec ? money(r.nec, true) : '' }, { h: '1099-MISC', num: true, v: r => +r.rent + +r.medical ? money(+r.rent + +r.medical, true) : '' },
+        { h: '', html: r => pill(r.state, tone[r.state] || '') }, { h: '', html: r => v.limit ? `${r.state === 'Needs a tax number' ? `<button class="primary sm" data-num="${esc(r.vendor_key)}">Tax ID and address</button> ` : ''}<button class="ghost sm" data-ch="${esc(r.vendor_key)}">${r.choice ? 'Change' : r.state === 'Not reported' ? 'Report it' : 'Leave out'}</button>` : '' }],
+      ready: (box, x) => { const each = (q, f) => box.querySelectorAll(q).forEach(b => b.addEventListener('click', () => f(x.rows.find(r => r.vendor_key === Object.values(b.dataset)[0]))));
+        each('[data-num]', r => N.numbersDialog('vendor', r.vendor_key, r.name));
+        each('[data-ch]', r => formDialog(`${r.name}: 1099 for ${payYear}`, [{ name: 'c', label: 'What to do', type: 'select', value: r.choice || (r.state === 'Not reported' ? 'Report' : 'Leave out'), options: [{ value: 'Report', label: 'Report it' }, { value: 'Leave out', label: 'Leave it out' }, { value: '', label: 'Follow the rules' }] }, { name: 'why', label: 'Why', full: true, value: r.choice ? r.why : '' }], 'Save',
+          f => act('choose_vendor_tax_form', { p_vendor_key: r.vendor_key, p_year: payYear, p_choice: f.c, p_reason: f.why }, 'Saved')));
+        each('[data-pays]', async r => { const R = await records(['vendor']), id = R.$list('vendor').find(k => k.key === r.vendor_key)?.id;
+          const ps = await sel('payments', 'id,number,paid_on,amount,method,invoice,run', q => q.eq('vendor', id).eq('status', 'Issued').gte('paid_on', `${payYear}-01-01`).lte('paid_on', `${payYear}-12-31`).order('paid_on'));
+          openDialog(`${r.name}: payments in ${payYear}`, table(ps, [{ h: 'Number', k: 'number' }, { h: 'Paid', v: p => day(p.paid_on) }, { h: 'How', k: 'method' }, { h: 'Invoice', k: 'invoice' }, { h: 'Run', k: 'run' }, { h: 'Amount', num: true, v: p => money(p.amount, true) }], { search: false })); }); } });
+    const file = (form, part = 1) => async () => { const r = await N.makeFile('make_1099_file', { p_year: payYear, p_form: form, p_part: part }, `The 1099-${form} file`);
+      if (r?.parts > part) { $('#dlg .dlgbody')?.insertAdjacentHTML('beforeend', `<p><button class="primary" id="nextpart">Make part ${part + 1} of ${r.parts}</button></p>`); $('#nextpart')?.addEventListener('click', file(form, part + 1)); } };
+    bind('#nec', 'click', file('NEC')); bind('#misc', 'click', file('MISC'));
+    bind('#objs', 'click', async () => { const BOX = { NEC: 'Services, 1099-NEC', LEGAL: 'Legal fees, 1099-NEC, corporations too', RENT: 'Rents, 1099-MISC', MEDICAL: 'Medical, 1099-MISC, corporations too' }, l = await rpc('tax_form_object_list');
+      openDialog('What counts toward a 1099', table(l.rows, [{ h: 'Object code', k: 'object' }, { h: 'Goes in', v: r => BOX[r.box] }, { h: '', html: r => r.ours ? pill('Your district\'s choice', '') : '<span class="small muted">Starting list</span>' }, { h: '', html: r => `<button class="ghost sm" data-off="${esc(r.object)}">Take off</button>` }], { search: false, download: false }) +
+        '<p class="pad"><button class="primary sm" id="addobj">Add an object code</button></p>');
+      bind('[data-off]', 'click', (e, b) => act('set_tax_form_object', { p_object: b.dataset.off, p_box: '' }, 'Taken off the list'));
+      bind('#addobj', 'click', () => formDialog('Add an object code', [{ name: 'o', label: 'Object code', required: true, placeholder: '6219' }, { name: 'b', label: 'Goes in', type: 'select', options: Object.entries(BOX).map(([value, label]) => ({ value, label })) }], 'Add', f => act('set_tax_form_object', { p_object: f.o.trim(), p_box: f.b }, 'Added'))); });
   },
-
 
   // BF-15: purchasing cards and travel. Rates are the district's settings; no policy is cited because DEE(LOCAL)
   // has not been supplied. The holder or traveler never approves their own; the server checks it.

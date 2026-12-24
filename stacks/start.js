@@ -1309,6 +1309,10 @@ export default {
     "say": "Add a pay group, then bring in people and their pay.",
     "kind": "pay_groups"
    },
+   "Bank and tax files": {
+    "say": "Files are made from released pay. Release a pay run first, then enter the district's own details here.",
+    "kind": "pay_groups"
+   },
    "Cards and travel": {
     "say": "No cards or trips yet. Issue a card, or ask for a trip, to begin.",
     "kind": null

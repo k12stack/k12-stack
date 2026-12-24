@@ -32,7 +32,7 @@ select t_ok(not t_allowed(save_vendor_compliance('V-COASTAL', 'w9', 'On file', n
 select set_config('request.jwt.claim.sub', :'PIA', false);
 select t_ok(not t_allowed(save_vendor_compliance('V-COASTAL', 'w9', 'On file', null, '123456789', 'Corporation', null)),
   'A whole tax id is refused');
-select t_ok((save_vendor_compliance('V-COASTAL', 'w9', 'On file', null, '123456789', 'Corporation', null)) ->> 'reason' like '%deliberately not stored%',
+select t_ok((save_vendor_compliance('V-COASTAL', 'w9', 'On file', null, '123456789', 'Corporation', null)) ->> 'reason' like '%sealed tax ID form%',
   'and the reason says it is deliberate');
 reset role;
 select t_ok((select tax_id_last4 from vendor_compliance where vendor = :'coastal' and kind = 'w9') is null, 'and nothing was saved');
