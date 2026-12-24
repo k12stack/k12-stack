@@ -1028,6 +1028,7 @@ ok(/Void only if the payment did not reach the vendor/.test(await page.locator('
 ok(/signed reconciliation/.test(await page.locator('#dlg').innerText()), 'and says a payment cleared on a signed reconciliation is corrected, not voided');
 await page.evaluate(() => document.querySelector('#dlg').close());
 await page.goto(base + '/#/business_office/vendors'); await settled();
+await page.waitForFunction(() => /Paid by/.test(document.querySelector('main').innerText), null, { timeout: 10000 }).catch(() => {});
 ok(/Paid by/.test(await page.locator('main').innerText()) && /ACH/.test(await page.locator('main').innerText()), 'Vendors shows how each vendor is paid');
 ok(/Papers missing/.test(await page.locator('main').innerText()) && await page.locator('main [data-open="missing"]').count() >= 5, 'and which vendors are missing paperwork the district requires');
 await page.click('main tr:has-text("V-BRIGHT") [data-open="missing"]'); await page.waitForSelector('#dlg[open]');
