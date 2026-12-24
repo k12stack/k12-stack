@@ -30,9 +30,15 @@ export async function lens({ page, base, ok, shot, calls }) {
     await tab(t, '\\w'); ok(!/Not recorded|undefined|\[object/.test(await text('#cpage')), `Families: ${t} draws`);
   }
   await page.goto(base + '/#/'); await page.waitForSelector('[data-role="student_high"]'); await page.click('[data-role="student_high"]'); await page.waitForSelector('.worktable');
-  ok(/#\/d\/demo\/student/.test(page.url()) && await page.locator('.cptabs a').count() === 3, 'Students: the demo\'s tenth grader opens on what is due, with a calendar and books beside it');
+  ok(/#\/d\/demo\/student/.test(page.url()) && await page.locator('.cptabs a').count() === 4, 'Students: the demo\'s tenth grader opens on what is due, with a calendar, books and their class notices beside it');
   await tab('Calendar', '\\w'); await shot('student-calendar');
   await tab('Books and devices', '\\w'); ok(/due/i.test(await text('#cpage')), 'Students: the library books they still have, and when each is due'); await shot('student-books');
+  await tab('Class notices', 'What we tell you'); await shot('student-notices');
+  await page.click('#cpage [data-act] >> nth=0'); await page.waitForSelector('#dlg form'); await page.selectOption('#dlg select[name=p_graded]', 'daily'); await page.click('#dlg form button.primary');
+  await page.waitForFunction(() => window.__calls.some(c => c.fn === 'save_class_notices'));
+  { const c = (await calls('save_class_notices')).pop().params; ok(c.p_as === 'student' && c.p_graded === 'daily' && c.p_quiet_from, 'Students: they choose what they are told, and the quiet hours go with it'); }
+  ok(/Not connected in this demo/.test(await text('#app')), 'Students: the demo says this browser can\'t be told anything');
+  await tab('Books and devices', '\\w');
   ok(!/\$\d/.test(await text('#cpage')), 'Students: a student under 18 is shown no amount of money');
   await ask(was ? 'start_demo' : 'end_demo', was ? { p_persona: was } : {});   // as the rest of the run found it
   await page.evaluate(() => { window.__signedIn = true; });

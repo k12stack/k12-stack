@@ -45,7 +45,7 @@ select t_ok(:n = 1 and pg_temp.counts(:'AVA') = '{"sent_back": 1, "due_tomorrow"
 update class_notices set read_at = now();
 update submissions set returned_at = pg_temp.at_(2, '18:00') where assignment = :'w1' and student = :'AVA';
 select class_notices_run(pg_temp.at_(2, '18:15')) as n \gset
-select t_ok(:n = 1 and (select body = 'There''s something new in your classes. Open K12 Stack.' and path = '/#/d/' || (select slug from organizations where id = current_org()) || '/student' from push_outbox), 'Once read, the next one goes to the browser she turned on');
+select t_ok(:n = 1 and (select body = 'There''s something new in your classes. Open K12 Stack.' from push_outbox), 'Once read, the next one goes to the browser she turned on');
 
 -- ===== A student's own choices =====
 set role authenticated; select who(:'SA');

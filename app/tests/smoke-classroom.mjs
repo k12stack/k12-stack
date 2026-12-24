@@ -147,6 +147,39 @@ export async function staff({ page, base, ok, shot, calls, settled }) {
   ok((await calls('set_drop_lowest')).length === 1 && (await last(calls, 'set_drop_lowest')).p_drop === 2, 'Only the category that changed is saved');
   await page.keyboard.press('Escape'); await page.evaluate(w => { window.__answers = { ...window.__answers, student_work: w }; }, C.student_work);
 
+  // A first draft with AI (0681): why it isn't there, then questions, feedback and a rubric that have to be read first
+  await page.evaluate(() => { window.__answers = { ...window.__answers, teacher_draft_ready: { allowed: true, on: false, why: 'Not connected in this demo.' } }; });
+  await go(`quizzes/new/${CLS}`); await page.click('#ai'); await page.waitForSelector('#dlg[open]');
+  ok(/Not connected in this demo/.test(await page.textContent('#dlg')) && await page.locator('#aiq').count() === 0, 'Without a model the teacher reads why, and nothing is asked');
+  await page.keyboard.press('Escape');
+  const asked = []; let answer;
+  await page.route('**/functions/v1/teacher-draft', route => { if (route.request().method() === 'POST') asked.push(route.request().postDataJSON());
+    return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: JSON.stringify(answer || {}) }); });
+  await page.evaluate(() => { window.__answers = { ...window.__answers, teacher_draft_ready: { allowed: true, on: true, why: '' } }; });
+  const saves = (await calls('save_quiz')).length;
+  answer = { allowed: true, by: 'ai', kind: 'quiz', draft: { questions: [{ id: 'q1', kind: 'choice', prompt: 'Which is greater?', points: 1, feedback: '', standards: [], files: [], choices: [{ id: 'c1', text: '3/8' }, { id: 'c2', text: '5/8' }], answer: 'c2', ai: true }] } };
+  await go(`quizzes/new/${CLS}`); await page.click('#ai'); await page.waitForSelector('#aiq'); await page.fill('#aiq input[name=topic]', 'Comparing fractions'); await shot('classroom-ai-ask'); await page.click('#aiq button.primary');
+  await page.waitForSelector('.qedit.ai'); await shot('classroom-ai-quiz');
+  ok(asked.length === 1 && asked[0].kind === 'quiz' && asked[0].ask.class === CLS && /Draft by AI/.test(await page.textContent('.qedit.ai')) && await page.locator('#airead:not([hidden])').count() === 1, 'Drafted questions open in the ordinary editor, marked, and ask to be read');
+  await page.fill('#qf input[name=t]', 'Warm up'); await page.click('#qf .formactions button.primary');
+  ok((await calls('save_quiz')).length === saves, 'They can\'t be posted before the teacher says they read them');
+  await page.check('#airead input'); await page.click('#qf .formactions button.primary'); await page.waitForFunction(n => window.__calls.filter(c => c.fn === 'save_quiz').length > n, saves);
+  p = await last(calls, 'save_quiz'); ok(p.p_settings.ai_drafted === true && p.p_items.at(-1).prompt === 'Which is greater?' && !('ai' in p.p_items.at(-1)), 'and then they save as ordinary questions, with a line in the record that AI drafted some');
+  answer = { allowed: true, by: 'ai', kind: 'feedback', draft: { feedback: 'You showed equal parts. Next, say why.' } };
+  await go(`grade-work/${WORK}/${C.student_work.student.id}`); await page.waitForSelector('#gf'); await page.fill('#gf textarea[name=fb]', 'good strips'); await page.click('#aifb'); await page.waitForSelector('#aifbsay .pill');
+  ok(await page.inputValue('#gf textarea[name=fb]') === 'You showed equal parts. Next, say why.' && JSON.stringify(Object.keys(asked.at(-1).ask)) === '["assignment","student","marks","words"]', 'Feedback is drafted from the marks and the teacher\'s words, and the work is not sent');
+  await page.click('#aifbsay [data-undo]'); ok(await page.inputValue('#gf textarea[name=fb]') === 'good strips', 'and the teacher\'s own words can be put back');
+  answer = { allowed: true, by: 'ai', kind: 'rubric', draft: { title: 'Comparing', criteria: [{ title: 'Equal parts', about: '', standard: null, levels: [{ points: 4, label: 'Masters', about: 'All' }, { points: 3, label: 'Meets', about: 'Most' }] }] } };
+  await page.click('#setup'); await page.click('#airub'); await page.waitForSelector('.rubedit');
+  ok(/Draft by AI/.test(await page.textContent('#dlg')) && await page.locator('#cform input[name=read][required]').count() === 1, 'A drafted rubric opens in the rubric editor and has to be read before it is saved');
+  await page.keyboard.press('Escape'); await page.unroute('**/functions/v1/teacher-draft');
+
+  // Work that waited for a signal shows both times (0680)
+  await page.evaluate(w => { w.work = { ...w.work, said_at: '2026-12-23T20:00:00Z', said_by: 'phone' }; window.__answers = { ...window.__answers, student_work: w }; }, structuredClone(C.student_work));
+  await go('grade-work'); await go(`grade-work/${WORK}/${C.student_work.student.id}`); await page.waitForSelector('#gf');
+  ok(/as said by the phone. It waited for a signal/.test(await page.textContent('main')), 'The teacher sees when the student pressed it, as said by the phone');
+  await page.evaluate(w => { window.__answers = { ...window.__answers, student_work: w }; }, C.student_work);
+
   // The same screens at the width of a phone
   await page.setViewportSize({ width: 390, height: 844 });
   for (const h of [`course-pages/${CLS}`, `grade-work/${WORK}/${C.student_work.student.id}`, `quizzes/${QUIZ}/edit`]) {
@@ -166,6 +199,17 @@ export async function portal({ page, base, ok, shot, calls }) {
   ok(/Not turned in yet/.test(await page.textContent('#saved')), 'What a student writes saves by itself, and says it isn\'t turned in yet');
   await page.click('#ti button.primary'); await page.waitForSelector('.okbox');
   ok((await last(calls, 'submit_work')).p_body === 'My answer' && /receipt abc123/.test(await page.textContent('.okbox')), 'Turning in work sends it to submit_work and gives a receipt');
+  // No signal: the words are kept, the page says so, and they go in once when there is one again (0680)
+  await open(`/class/${CLS}`, '.unit');
+  await page.evaluate(() => { const no = { noSignal: true }; window.__kept = window.__answers; window.__answers = { ...window.__answers, save_draft: no, submit_work: no, submit_work_later: no }; });
+  await open(`/work/${WORK}`, '#ti'); await page.fill('#ti textarea[name=body]', 'Written on the bus'); await page.click('#ti button.primary'); await page.waitForSelector('#kept');
+  ok(/Kept on this computer. Not turned in yet/.test(await page.textContent('#kept')) && /Written on the bus/.test(await page.textContent('#kept')), 'With no signal the work is kept, and the page says it is not turned in');
+  await page.waitForFunction(() => window.__calls.some(c => c.fn === 'submit_work_later')); await shot('student-kept');
+  const mark = (await last(calls, 'submit_work_later')).p_mark;
+  await page.evaluate(() => { window.__answers = { ...window.__kept, submit_work_later: { allowed: true, receipt: 'later1', submitted_at: new Date().toISOString() } }; });
+  await page.click('#kept [data-send]'); await page.waitForFunction(() => !document.querySelector('#kept'));
+  const sent = await last(calls, 'submit_work_later');
+  ok(sent.p_mark === mark && sent.p_said_at && sent.p_body === 'Written on the bus' && await page.evaluate(() => !Object.keys(localStorage).some(k => k.startsWith('k12.later.'))), 'It goes in with the same mark and the time it was pressed, and the copy here is gone');
   // Leaving right after typing still saves
   await open(`/class/${CLS}`, '.unit'); await open(`/work/${WORK}`, '#ti'); await page.fill('#ti textarea[name=body]', 'Typed and left'); await page.evaluate(c => { location.hash = `#/d/demo/student/class/${c}`; }, CLS);
   await page.waitForFunction(() => window.__calls.some(c => c.fn === 'save_draft' && c.params.p_body === 'Typed and left'));

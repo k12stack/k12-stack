@@ -43,7 +43,7 @@ Deno.serve(async (req: Request) => {
       // What the phone shows: the stack and the ask. It opens the App, where the words are.
       // R7: personal identifiers are filtered out of every notification before it leaves
       const s = screenDelivery({ title: m.title ?? "", body: m.body ?? "" });
-      const r = await send(m.sub, JSON.stringify({ title: s.value.title, body: s.value.body, tag: m.topic, url: m.path || "/me" }),
+      const r = await send(m.sub, JSON.stringify({ title: s.value.title, body: s.value.body, tag: m.topic, url: "/me" }),
         { publicKey: PUBLIC, privateKey: PRIVATE, subject: SUBJECT }, gated({ purpose: "delivery", screened: s }));
       if (r.ok) {
         sent++;

@@ -22,7 +22,7 @@ export const noSignal = e => (typeof navigator !== 'undefined' && navigator.onLi
 export const sendArgs = (r, anyway = false) => ({ p_assignment: r.assignment, p_mark: r.mark, p_said_at: r.pressed, p_said_by: 'browser', p_body: r.body ?? '', p_files: (r.files || []).map(id => ({ id })), p_links: r.links || [], p_note: r.note ?? '', p_seen: r.seen || null, p_anyway: anyway });
 
 /** Sends one that was pressed. Answers { state: 'in' | 'waiting' | 'no', reply, reason }. It stays here unless the school has it. */
-export async function sendKept(r, anyway = false, call = a => sb.rpc('submit_work_later', a), at = box()) {
+export async function sendKept(r, anyway = false, call = a => sb.rpc('submit_work_later', { ...a }), at = box()) {
   let got; try { got = await call(sendArgs(r, anyway)); } catch (e) { got = { error: e }; }
   if (got.error) return noSignal(got.error) ? { state: 'waiting' } : { state: 'no', reason: plainError(got.error) };
   if (got.data?.allowed === false) return { state: 'no', reply: got.data, reason: got.data.reason || 'It was not taken.' };

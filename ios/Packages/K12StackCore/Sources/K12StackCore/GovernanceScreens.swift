@@ -66,7 +66,7 @@ public enum GovernanceScreens {
         .preview_audience, .publish_agenda, .publish_board_packet, .raise_policy_finding, .record_item_review,
         .record_minutes_approval, .record_motion, .record_policy_action, .record_policy_review, .record_trustee_training,
         .reopen_agenda, .run_policy_audit, .save_agenda_item, .save_agenda_section, .save_board_meeting, .save_board_member,
-        .save_directive, .save_impact, .save_law_change, .save_mark, .save_message_version, .save_non_business_day,
+        .save_class_notices, .save_directive, .save_impact, .save_law_change, .save_mark, .save_message_version, .save_non_business_day,
         .save_obligation, .save_policy, .save_policy_revision, .save_priority, .save_recording, .save_training_requirement,
         .send_alert, .send_revision_to_board, .set_aside_law_change, .set_impact_policy, .set_minutes_status,
         .set_trustee_access, .strike_mark, .strike_motion, .strike_trustee_training, .submit_message, .verify_law_change,

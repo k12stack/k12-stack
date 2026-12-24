@@ -321,7 +321,7 @@ alter table push_subscriptions alter column person drop not null;
 alter table push_subscriptions add column student uuid references students(id) on delete cascade, add column guardian uuid references guardians(id) on delete cascade,
   add constraint push_subscriptions_one_owner check (num_nonnulls(person, student, guardian) = 1);
 create index on push_subscriptions (student); create index on push_subscriptions (guardian);
-alter table push_outbox add column path text check (path ~ '^/#/d/[a-z0-9-]{1,80}/(student|family)$');     -- where a press on it goes; empty is the App
+-- A press on a notice opens /me, as every notice does, and /me sends a student or a parent on to their own page (app/me/me.js)
 select pg_temp.swap('save_push_subscription(text,text,text,text)', 'do update set person = excluded.person,', 'do update set person = excluded.person, student = null, guardian = null,');
 
 -- One pass for one district. Everyone who is due a notice gets one, however many things happened.
@@ -380,8 +380,8 @@ begin
       else perform _queue_email('class_notice', null, g.email, g.full_name, 'News from school', _cn_outside('family'), _portal_link('family'), 'Open it') from guardians g where g.id = r.id and (g.auth_user_id is not null or o.kind <> 'district'); end if;
     end if;
     if coalesce(r.push, true) then
-      insert into push_outbox (subscription, topic, title, body, path)
-        select s.id, 'learning.class_notice', 'K12 Stack', _cn_outside(r.who), '/#/d/' || o.slug || '/' || r.who from push_subscriptions s where s.student = r.id or s.guardian = r.id;
+      insert into push_outbox (subscription, topic, title, body)
+        select s.id, 'learning.class_notice', 'K12 Stack', _cn_outside(r.who) from push_subscriptions s where s.student = r.id or s.guardian = r.id;
     end if;
   end loop;
   return n;
@@ -475,7 +475,8 @@ begin
   return _cn_screen('staff', current_person_id());
 end $$;
 select _register_provider('screen', 'learning.class_notices', 'learning', 'learning_class_notices_screen(jsonb)', 'learning/Class notices');
-insert into app_menu_screens (stack, screen, needs) values ('learning', 'Class notices', array['cap:learning.class.teach']::text[]);
+insert into app_menu_screens (stack, screen, needs) values
+  ('learning', 'Class notices', array['cap:learning.class.teach']::text[]);
 select _register_app_screen('learning', 'Class notices', 'Teaching and Learning', 'Class notices', 'bell', '_app_menu_may(text,text)', 19);
 
 select pg_temp.swap('student_app()', $x$jsonb_build_object('screen', 'Calendar', 'symbol', 'calendar'))$x$, $x$jsonb_build_object('screen', 'Calendar', 'symbol', 'calendar'), jsonb_build_object('screen', 'Class notices', 'symbol', 'bell'))$x$);
