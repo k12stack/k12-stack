@@ -8522,6 +8522,36 @@
           }
         }
       }
+    },
+    "Listen, %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escuchar, %@"
+          }
+        }
+      }
+    },
+    "What they wrote": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que escribió"
+          }
+        }
+      }
+    },
+    "The teacher drew on this page": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El maestro dibujó en esta página"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -245,7 +245,9 @@ select t_ok(not exists (
                            'goal_library', 'measure_library',
                            -- The law's own figure: the amount from which a payment is reported on a 1099, by year (0607), the
                            -- same for every district and written only by migrations.
-                           'information_return_limits')
+                           'information_return_limits',
+                           -- Law: the State's published minimum salaries (0571), the same for every district, written only by migrations.
+                           'state_minimum_salaries')
      and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname
                        and p.policyname = 'org_wall' and p.permissive = 'RESTRICTIVE')),
   'Every district table has the organization wall');

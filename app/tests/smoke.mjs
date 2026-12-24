@@ -1617,6 +1617,23 @@ await shot('board-report');
   await page.goto(base + '/#/business_office/sealed-bids?ref=SOL-DEMO-4'); await settled();
   ok(/Bids, lowest first/.test(await page.textContent('main')) && /88,750/.test(await page.textContent('main')), 'Sealed bids: once two people open them, they show lowest first');
   await shot('sealed-bids');
+  // Hiring at volume, contracts, pay plans, and every employee's My job (0570 to 0575)
+  await page.goto(base + '/#/hr/hiring-desk'); await settled();
+  ok(/Nadia Farrow/.test(await page.textContent('main')) && /34 to screen/.test(await page.textContent('main')), 'Hiring desk: the offer that waits and the applicants to screen are on it');
+  await shot('hiring-desk');
+  await page.goto(base + '/#/hr/contracts'); await settled();
+  ok(/Waiting for a signature/.test(await page.textContent('main')), 'Contracts: the season shows each stage'); await shot('contracts-season');
+  await page.goto(base + '/#/hr/pay-plans'); await settled();
+  ok(/Compared with now/.test(await page.textContent('main')), 'Pay plans: a plan says what it costs beside now'); await shot('pay-plans');
+  await page.goto(base + '/#/campus/my-job'); await settled(); await shot('my-job');
+  await page.click('main button:has-text("Sign my contract")'); await page.waitForSelector('#dlg form'); await page.click('#dlg form button.primary');
+  ok((await calls('answer_my_contract')).length === 0, 'My job: a contract is not signed without a name');
+  await page.fill('#dlg [name="p_name"]', 'Demo Teacher'); await page.click('#dlg form button.primary'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'answer_my_contract'));
+  ok((await last('answer_my_contract')).p_name === 'Demo Teacher', 'My job: it is signed with the name they typed'); await settled();
+  await page.evaluate(() => { window.__answers = { contract_paper: { allowed: true, title: 'Contract', blocks: [{ k: 'h1', x: 'Employment contract' }, { k: 'p', x: 'Demo wording only.' }], files: [] } }; });
+  await page.click('main button:has-text("Print my contract")'); await page.waitForSelector('#ppback');
+  ok(/Demo wording only/.test(await page.textContent('body')), 'My job: the contract opens as a paper to print');
+  await page.click('#ppback'); await page.waitForSelector('main button:has-text("Sign my job description")'); await page.evaluate(() => { window.__answers = undefined; });
 }
 
 // HR leave: approve a request from the queue; an absence explains how it was counted

@@ -163,6 +163,7 @@ public enum Classroom {
         case "not_graded": return "Not graded yet"
         case "draft": return "Started"
         case "not_started": return "Not started"
+        case "not_open": return "Not open yet"
         default: return state
         }
     }
@@ -189,6 +190,8 @@ public enum Classroom {
         public var dueAt: String?
         public var points: Double?
         public var isDraft: Bool
+        /// Only for the students the teacher chose. A student is never told.
+        public var onlySome: Bool
 
         init?(json: JSONValue?, title: String? = nil) {
             guard let json, let id = LearningScreens.id(json["id"]) else { return nil }
@@ -198,12 +201,14 @@ public enum Classroom {
             dueAt = LearningScreens.text(json["due_at"])
             points = LearningScreens.number(json["points"])
             isDraft = json["status"]?.string == "draft"
+            onlySome = LearningScreens.flag(json["only_some"])
         }
 
         /// "Quiz · Due Dec 26, 2026, 4:00 PM · 17 points".
         public var detailWords: String {
             var parts = [isQuiz ? "Quiz" : "Work", Classroom.dueWords(dueAt)]
             if let points { parts.append("\(LearningScreens.figure(points)) points") }
+            if onlySome { parts.append("Some students") }
             return parts.joined(separator: " · ")
         }
     }
@@ -222,6 +227,8 @@ public enum Classroom {
         public var work: WorkRef?
         public var materialID: String?
         public var materialSummary: String?
+        /// The step it waits for, for its teacher.
+        public var after: After?
 
         init?(json: JSONValue) {
             guard let id = LearningScreens.id(json["id"]) else { return nil }
@@ -239,6 +246,7 @@ public enum Classroom {
             materialSummary = LearningScreens.text(m?["summary"])
             files = Classroom.files(json["files"])
             links = Classroom.links(json["links"]) + Classroom.links(m?["links"])
+            after = After(json: json["after"])
         }
 
         /// What students see of it now.
@@ -267,6 +275,7 @@ public enum Classroom {
         public var published: Bool
         public var publishAt: String?
         public var items: [Item]
+        public var after: After?
 
         init?(json: JSONValue) {
             guard let id = LearningScreens.id(json["id"]) else { return nil }
@@ -277,6 +286,7 @@ public enum Classroom {
             published = LearningScreens.flag(json["published"])
             publishAt = LearningScreens.text(json["publish_at"])
             items = Classroom.many(json["items"]).compactMap { Item(json: $0) }
+            after = After(json: json["after"])
         }
 
         public var drafts: [Item] { items.filter { $0.work?.isDraft == true } }
@@ -784,8 +794,10 @@ public enum Classroom {
         public var name: String
         public var state: String
         public var score: Double?
+        /// The score after lateness, which is what the average uses.
+        public var counts: Double? = nil
 
-        public var detailWords: String { Classroom.stateWords(state) + (score.map { " · \(LearningScreens.figure($0))" } ?? "") }
+        public var detailWords: String { Classroom.stateWords(state) + ((counts ?? score).map { " · \(LearningScreens.figure($0))" } ?? "") }
     }
 
     public struct SavedComment: Sendable, Equatable, Identifiable, Hashable {
@@ -811,7 +823,8 @@ public enum Classroom {
             assignment = Assignment(json: json["assignment"])
             students = Classroom.many(json["students"]).compactMap { s in
                 guard let id = LearningScreens.id(s["id"]) else { return nil }
-                return DeskStudent(id: id, name: LearningScreens.text(s["name"]) ?? "Student", state: LearningScreens.text(s["state"]) ?? "not_started", score: LearningScreens.number(s["score"]))
+                return DeskStudent(id: id, name: LearningScreens.text(s["name"]) ?? "Student", state: LearningScreens.text(s["state"]) ?? "not_started", score: LearningScreens.number(s["score"]),
+                                   counts: LearningScreens.number(s["counts"]))
             }
             saved = Classroom.many(json["saved_comments"]).compactMap { c in
                 guard let id = LearningScreens.id(c["id"]), let body = LearningScreens.text(c["body"]) else { return nil }
@@ -844,6 +857,9 @@ public enum Classroom {
         public var page: Int?
         public var x: Double?
         public var y: Double?
+        /// The teacher's voice, when the comment has one, and how long it is.
+        public var audio: ClassFile? = nil
+        public var seconds: Int? = nil
     }
 
     public struct Try: Sendable, Equatable {
@@ -896,6 +912,16 @@ public enum Classroom {
         public var markNotes: [String: String]
         /// The mastery level shown for each TEKS.
         public var levels: [String: Int]
+        /// The score after lateness, what lateness took, and whether the teacher let it go.
+        public var counts: Double?
+        public var latePercent: Double
+        public var lateWaived: Bool
+        /// One of the lowest scores, left out of the average.
+        public var dropped: Bool
+        /// What the district's rule would take off this work, for its teacher. Zero when it came in on time.
+        public var lateOff: Double
+        /// What the teacher drew on the pages.
+        public var ink: [InkPage]
 
         public init(json: JSONValue) {
             allowed = json["allowed"]?.bool ?? true
@@ -912,7 +938,8 @@ public enum Classroom {
                 guard let id = LearningScreens.id(c["id"]) else { return nil }
                 return WorkComment(id: id, body: LearningScreens.text(c["body"]) ?? "", by: LearningScreens.plain(LearningScreens.text(c["by"])),
                                    file: LearningScreens.id(c["file"]), page: LearningScreens.number(c["page"]).map { Int($0) },
-                                   x: LearningScreens.number(c["x"]), y: LearningScreens.number(c["y"]))
+                                   x: LearningScreens.number(c["x"]), y: LearningScreens.number(c["y"]),
+                                   audio: c["audio"].flatMap { ClassFile(json: $0) }, seconds: LearningScreens.number(c["seconds"]).map { Int($0) })
             }
             assignment = Assignment(json: json["assignment"])
             let g = json["grade"]
@@ -931,7 +958,15 @@ public enum Classroom {
             var shown: [String: Int] = [:]
             for (standard, level) in g?["levels"]?.object ?? [:] { shown[standard] = LearningScreens.int(level) }
             levels = shown
+            counts = LearningScreens.number(g?["counts"])
+            latePercent = LearningScreens.number(g?["late_percent"]) ?? 0
+            lateWaived = LearningScreens.flag(g?["late_waived"])
+            dropped = LearningScreens.flag(g?["dropped"])
+            lateOff = LearningScreens.number(json["late_off"]) ?? 0
+            ink = Classroom.many(json["marks"]).compactMap { InkPage(json: $0) }
         }
+
+        public func strokes(on file: String, page: Int) -> [Stroke] { ink.first { $0.file == file && $0.page == page }?.strokes ?? [] }
 
         /// The comments on one file, or on the whole piece when file is nil.
         public func comments(on file: String?) -> [WorkComment] { comments.filter { $0.file == file } }
@@ -963,7 +998,8 @@ public enum Classroom {
         public var gradeWords: String {
             guard let score else { return "Not graded" }
             let of = assignment.points.map { " of \(LearningScreens.figure($0))" } ?? ""
-            return LearningScreens.figure(score) + of
+            let before = latePercent > 0 ? " (\(LearningScreens.figure(score)) before)" : ""
+            return LearningScreens.figure(counts ?? score) + of + Classroom.offWords(latePercent) + before + (dropped ? ". Left out of the average." : "")
         }
     }
 
@@ -982,6 +1018,12 @@ public enum Classroom {
             let byRubric = a.rubric.contains { $0.standard == t.id }
             fields.append(Field("t_" + t.id, "\(t.code) level", .choice((1...max(d.levels, 1)).map { Option(String($0), String($0)) }),
                                 help: byRubric ? "None takes it from the rubric." : t.statement, value: w.handLevel(t.id, of: d.levels).map { String($0) }))
+        }
+        let asksLate = a.points != nil && (w.lateOff > 0 || w.lateWaived)
+        if asksLate {
+            fields.append(Field("lw", "Take nothing off for lateness", .yesNo, required: true,
+                                help: w.lateOff > 0 ? "It came in late. The district's rule takes \(LearningScreens.figure(w.lateOff))% of the points off. Give the score the work earned." : "",
+                                value: w.lateWaived ? "Yes" : "No"))
         }
         fields.append(Field("fb", "Feedback", .longText, value: w.feedback))
         fields.append(Field("st", "Instead of a score", .choice([Option("missing", "Mark it missing"), Option("excused", "Excuse it (not counted)")]),
@@ -1004,15 +1046,17 @@ public enum Classroom {
             for t in a.teks {
                 if let l = LearningScreens.answer(v, "t_" + t.id), let n = Int(l) { levels[t.id] = .number(Double(n)) }
             }
+            let waive = v["lw"] == "Yes"
+            let late = asksLate && waive != w.lateWaived ? [waiveStep(a.id, w.studentID, waive)] : []
             return [Step(.grade_work, .object([
                 "p_assignment": .string(a.id), "p_student": .string(w.studentID), "p_score": score, "p_feedback": LearningScreens.opt(v, "fb"),
                 "p_levels": .object(levels), "p_excused": .bool(how == "excused"), "p_missing": .bool(how == "missing"),
                 "p_rubric": how == nil && !rows.isEmpty ? .object(rows) : .null,
-            ]))]
+            ]))] + late
         }, done: { r in
-            guard let got = LearningScreens.number(r["score"]) else { return "Saved \(w.name)." }
+            guard let got = LearningScreens.number(r["counts"]) ?? LearningScreens.number(r["score"]) else { return "Saved \(w.name)." }
             let of = a.points.map { " of \(LearningScreens.figure($0))" } ?? ""
-            return "Saved \(w.name): \(LearningScreens.figure(got))\(of)."
+            return "Saved \(w.name): \(LearningScreens.figure(got))\(of)\(offWords(LearningScreens.number(r["late_percent"])))."
         })
     }
 

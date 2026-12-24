@@ -157,9 +157,19 @@ public enum FamilyApp {
         public var gradeWords: String? {
             if work.excused { return "Excused" }
             if work.missing { return "Marked missing" }
-            guard let score = work.score else { return nil }
+            guard let score = work.counts ?? work.score else { return nil }
             guard let most = work.assignment.points, most > 0 else { return LearningScreens.figure(score) }
             return "\(LearningScreens.figure((score / most * 1000).rounded() / 10))%, \(LearningScreens.figure(score)) of \(LearningScreens.figure(most))"
+        }
+
+        /// What lateness took and whether the average leaves it out, said under the grade. Empty when neither.
+        public var gradeNotes: [String] {
+            var out: [String] = []
+            if work.latePercent > 0, let score = work.score {
+                out.append("The work earned \(LearningScreens.figure(score)). It came in late, and the district's rule takes \(LearningScreens.figure(work.latePercent))% of the points off.")
+            }
+            if work.dropped { out.append("This is one of the lowest scores, so it is left out of the average.") }
+            return out
         }
     }
 
@@ -238,7 +248,10 @@ public enum FamilyApp {
         public var mayStart: Bool
         public var whyNot: String?
         public var open: QuizTry?
+        /// After lateness, which is what counts.
         public var score: Double?
+        public var earned: Double?
+        public var latePercent: Double
         public var feedback: String?
         public var past: [QuizTry]
 
@@ -259,13 +272,20 @@ public enum FamilyApp {
             mayStart = json["may_start"]?.bool ?? false
             whyNot = LearningScreens.text(json["why_not"])
             open = QuizTry(json["open"])
-            score = json["grade"]?["score"]?.number
+            earned = json["grade"]?["score"]?.number
+            score = json["grade"]?["counts"]?.number ?? earned
+            latePercent = json["grade"]?["late_percent"]?.number ?? 0
             feedback = LearningScreens.text(json["grade"]?["feedback"])
             past = (json["attempts"]?.array ?? []).compactMap { QuizTry($0) }
         }
 
         public var headerWords: String {
             [Classroom.dueWords(dueAt), LearningScreens.count(questions, "question", "questions"), points.map { "\(LearningScreens.figure($0)) points" } ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")
+        }
+
+        public var lateWords: String? {
+            guard latePercent > 0, let earned else { return nil }
+            return "You earned \(LearningScreens.figure(earned)). You started late, and the district's rule takes \(LearningScreens.figure(latePercent))% of the points off."
         }
 
         /// What the student should know before the clock starts.

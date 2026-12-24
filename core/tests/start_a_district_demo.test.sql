@@ -91,7 +91,7 @@ select t_ok(not t_allowed(undo_load(:'bid', true)), 'once');
 select id as pid from import_batches where org_id = current_org() and kind = 'places' and status = 'Committed' order by created_at desc limit 1 \gset
 select setup_import('work_orders', '[{"old_number": "A-2", "title": "Leak", "opened_on": "12/01/2026", "location": "Oak Hill", "status": "open"}]', true) as r \gset
 select t_ok((undo_load(:'pid', true) ->> 'reason') like 'Something has been built on this load%', 'A load that something was built on stays');
-select t_ok(not exists (select 1 from import_kinds where no_undo is null and kind ~ '^(open_|opening|payroll|pay_|bank_state)' and kind not in ('payroll_people', 'pay_groups')), 'Money and pay are corrected with an entry, never taken back');
+select t_ok(not exists (select 1 from import_kinds where no_undo is null and kind ~ '^(open_|opening|payroll|pay_|bank_state)' and kind not in ('payroll_people', 'pay_groups', 'open_postings')), 'Money and pay are corrected with an entry, never taken back');
 
 -- ===== Work for a stack that is off =====
 select switch_hat(person_id) from account_hats where auth_user_id = auth.uid() and not active;

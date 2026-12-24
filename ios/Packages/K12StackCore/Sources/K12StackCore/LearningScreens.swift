@@ -222,6 +222,9 @@ public enum LearningScreens {
     public struct Category: Sendable, Equatable, Hashable {
         public var name: String
         public var weight: Double
+        public var id: String? = nil
+        /// How many of the lowest scores it leaves out.
+        public var drop: Int = 0
     }
 
     public struct Assignment: Sendable, Equatable, Identifiable, Hashable {
@@ -236,10 +239,15 @@ public enum LearningScreens {
         public var teks: [String]
         public var standards: [String]
         public var submissionType: String
+        /// Only for the students in `chosen`.
+        public var onlySome: Bool
+        public var chosen: [String]
 
         init?(json: JSONValue) {
             guard let id = LearningScreens.id(json["id"]) else { return nil }
             self.id = id
+            onlySome = LearningScreens.flag(json["only_some"])
+            chosen = LearningScreens.list(json["for"])
             title = LearningScreens.text(json["title"]) ?? "Assignment"
             category = LearningScreens.text(json["category"])
             points = LearningScreens.number(json["points"])
@@ -253,6 +261,7 @@ public enum LearningScreens {
         }
 
         public var isDraft: Bool { status == "draft" }
+        public func isFor(_ student: String) -> Bool { !onlySome || chosen.contains(student) }
 
         /// "Due Dec 1, 2026" or "No due date".
         public var dueWords: String { dueAt.map { "Due \(LearningScreens.day($0))" } ?? "No due date" }
@@ -263,6 +272,7 @@ public enum LearningScreens {
             let turnedIn = LearningScreens.turnedIn(submissionType)
             if !turnedIn.isEmpty { parts.append(turnedIn) }
             if isDraft { parts.append("Draft") }
+            if onlySome { parts.append("For \(LearningScreens.count(chosen.count, "student", "students"))") }
             return parts.joined(separator: " · ")
         }
     }
@@ -284,8 +294,16 @@ public enum LearningScreens {
         public var excused: Bool
         public var overdue: Bool
         public var override: Bool
+        /// The score after lateness, and what lateness took off.
+        public var counts: Double?
+        public var latePercent: Double
+        public var lateWaived: Bool
 
-        public init(state: String, score: Double? = nil, late: Bool = false, excused: Bool = false, overdue: Bool = false, override: Bool = false) {
+        public init(state: String, score: Double? = nil, late: Bool = false, excused: Bool = false, overdue: Bool = false, override: Bool = false,
+                    counts: Double? = nil, latePercent: Double = 0, lateWaived: Bool = false) {
+            self.counts = counts
+            self.latePercent = latePercent
+            self.lateWaived = lateWaived
             self.state = state
             self.score = score
             self.late = late
@@ -297,7 +315,9 @@ public enum LearningScreens {
         init(json: JSONValue) {
             self.init(state: LearningScreens.text(json["state"]) ?? "not_started", score: LearningScreens.number(json["score"]),
                       late: LearningScreens.flag(json["late"]), excused: LearningScreens.flag(json["excused"]),
-                      overdue: LearningScreens.flag(json["overdue"]), override: LearningScreens.flag(json["override"]))
+                      overdue: LearningScreens.flag(json["overdue"]), override: LearningScreens.flag(json["override"]),
+                      counts: LearningScreens.number(json["counts"]), latePercent: LearningScreens.number(json["late_percent"]) ?? 0,
+                      lateWaived: LearningScreens.flag(json["late_waived"]))
         }
     }
 
@@ -331,6 +351,10 @@ public enum LearningScreens {
         public var missing: Int
         public var work: [String: Work]
         public var mastery: [Mastery]
+        /// The letter beside the average, when the district has a scale.
+        public var letter: String?
+        /// The assignments left out of the average as the lowest scores.
+        public var dropped: Set<String>
 
         init?(json: JSONValue) {
             guard let id = LearningScreens.id(json["id"]) else { return nil }
@@ -339,6 +363,8 @@ public enum LearningScreens {
             localID = LearningScreens.text(json["local_id"])
             average = LearningScreens.number(json["average"])
             missing = LearningScreens.int(json["missing"])
+            letter = LearningScreens.text(json["letter"])
+            dropped = Set(LearningScreens.list(json["dropped"]))
             var w: [String: Work] = [:]
             for (key, value) in json["work"]?.object ?? [:] { w[key] = Work(json: value) }
             work = w
@@ -349,7 +375,7 @@ public enum LearningScreens {
         }
 
         /// "62.2%" or "No grades yet".
-        public var averageWords: String { average.map { "\(LearningScreens.figure($0))%" } ?? "No grades yet" }
+        public var averageWords: String { average.map { "\(LearningScreens.figure($0))%" + (letter.map { " \($0)" } ?? "") } ?? "No grades yet" }
     }
 
     /// What one cell of the gradebook says, and its tone ("bad", "warn" or "").
@@ -359,13 +385,13 @@ public enum LearningScreens {
     }
 
     /// The website's cell: the score as a percent with the points under it; otherwise what is happening, never a zero.
-    public static func cell(_ w: Work?, _ a: Assignment, passing: Double?) -> Cell {
-        guard let w else { return Cell(words: "Not assigned", tone: "") }
-        if w.state == "graded", let score = w.score {
-            let late = w.late ? " · late" : ""
+    public static func cell(_ w: Work?, _ a: Assignment, passing: Double?, leftOut: Bool = false) -> Cell {
+        guard let w else { return Cell(words: a.onlySome ? "Not for them" : "Not assigned", tone: "") }
+        if w.state == "graded", let score = w.counts ?? w.score {
+            let late = (w.late ? " · late" : "") + (w.latePercent > 0 ? ", \(figure(w.latePercent))% off" : "") + (leftOut ? " · left out of the average" : "")
             guard let points = a.points, points > 0 else { return Cell(words: figure(score) + late, tone: "") }
             let pct = (score / points * 1000).rounded() / 10
-            let tone = passing.map { pct < $0 } == true ? "bad" : ""
+            let tone = passing.map { pct < $0 } == true && !leftOut ? "bad" : ""
             return Cell(words: "\(figure(pct))% · \(figure(score)) of \(figure(points))\(late)", tone: tone)
         }
         if w.state == "graded" { return Cell(words: "Graded", tone: "") }
@@ -389,6 +415,7 @@ public enum LearningScreens {
         case "not_graded": return ("Not graded yet", "warn")
         case "draft": return ("Draft", "")
         case "not_started": return ("", "")
+        case "not_open": return ("Not open yet", "")
         default: return (state, "")
         }
     }
@@ -406,8 +433,16 @@ public enum LearningScreens {
         public var categories: [Category]
         public var assignments: [Assignment]
         public var students: [Student]
+        /// The district's letter scale, or nil when letters are off.
+        public var letters: String?
+        /// Percent of the points a day, and the most. Nil when the district takes nothing off.
+        public var latePerDay: Double?
+        public var lateMost: Double?
 
         public init(json: JSONValue) {
+            letters = LearningScreens.text(json["letters"])
+            latePerDay = LearningScreens.number(json["late_rule"]?["per_day"])
+            lateMost = LearningScreens.number(json["late_rule"]?["most"])
             allowed = json["allowed"]?.bool ?? true
             reason = LearningScreens.text(json["reason"])
             isTeacher = json["viewer"]?.string == "teacher"
@@ -420,7 +455,7 @@ public enum LearningScreens {
             windowDays = LearningScreens.int(json["window_days"])
             categories = (json["categories"]?.array ?? []).compactMap { row in
                 guard let name = LearningScreens.text(row["name"]) else { return nil }
-                return Category(name: name, weight: LearningScreens.number(row["weight"]) ?? 0)
+                return Category(name: name, weight: LearningScreens.number(row["weight"]) ?? 0, id: LearningScreens.id(row["id"]), drop: LearningScreens.int(row["drop"]))
             }
             assignments = (json["assignments"]?.array ?? []).compactMap { Assignment(json: $0) }
             students = (json["students"]?.array ?? []).compactMap { Student(json: $0) }
@@ -453,7 +488,17 @@ public enum LearningScreens {
             }
         }
 
-        public func cell(_ s: Student, _ a: Assignment) -> Cell { LearningScreens.cell(s.work[a.id], a, passing: passing) }
+        public func cell(_ s: Student, _ a: Assignment) -> Cell { LearningScreens.cell(s.work[a.id], a, passing: passing, leftOut: s.dropped.contains(a.id)) }
+
+        /// What the averages leave out, what lateness takes and what the letters mean, or "".
+        public var ruleWords: String {
+            var out: [String] = []
+            let drops = categories.filter { $0.drop > 0 }
+            if !drops.isEmpty { out.append("Left out of each average: the lowest \(drops.map { "\($0.drop) in \($0.name)" }.joined(separator: ", ")).") }
+            if let latePerDay { out.append("Late work turned in online loses \(LearningScreens.figure(latePerDay))% of the points a day, \(LearningScreens.figure(lateMost ?? 100))% at most, unless you take nothing off.") }
+            if let letters { out.append("Letters: \(letters).") }
+            return out.joined(separator: " ")
+        }
 
         public var footer: String {
             "Averages count only grades entered. \"Not graded yet\" and \"Turned in\" never count as zero. Grades reflect mastery and no minimum grade is required (TEC 28.0216). Below \(LearningScreens.figure(passing)) at the end of a grading period affects extracurricular eligibility (TEC 33.081)."
@@ -475,6 +520,11 @@ public enum LearningScreens {
             fields.append(Field("m_" + standard, "TEKS \(code) mastery", .choice((1...4).map { Option(String($0), levelWords($0)) }),
                                 help: "None means no evidence."))
         }
+        let wasWaived = w?.lateWaived == true
+        let asksLate = g.latePerDay != nil && (w?.late == true || wasWaived)
+        if asksLate {
+            fields.append(Field("lw", "Take nothing off for lateness", .yesNo, required: true, help: "Give the score the work earned. The district's late rule does the rest.", value: wasWaived ? "Yes" : "No"))
+        }
         fields.append(Field("fb", "Feedback", .longText))
         var intro = ""
         if let w {
@@ -494,13 +544,18 @@ public enum LearningScreens {
                         for standard in a.standards {
                             if let level = answer(v, "m_" + standard), let n = Int(level) { levels[standard] = .number(Double(n)) }
                         }
+                        let waive = v["lw"] == "Yes"
+                        let late = asksLate && waive != wasWaived ? [Classroom.waiveStep(a.id, s.id, waive)] : []
                         return [Step(.grade_work, .object([
                             "p_assignment": .string(a.id), "p_student": .string(s.id), "p_score": score,
                             "p_feedback": opt(v, "fb"), "p_levels": .object(levels),
                             "p_excused": .bool(state == "excused"), "p_missing": .bool(state == "missing"),
-                        ]))]
+                        ]))] + late
                     },
-                    done: { _ in "Saved." })
+                    done: { r in
+                        guard let off = number(r["late_percent"]), off > 0, let counts = number(r["counts"]) else { return "Saved." }
+                        return "Saved. It counts \(figure(counts))\(Classroom.offWords(off))."
+                    })
     }
 
     /// The website's New assignment dialog, through save_assignment. The website picks several TEKS from one list; the
@@ -519,7 +574,8 @@ public enum LearningScreens {
                         Field("s2", "Another TEKS", .choice(teks)),
                         Field("s3", "Another TEKS", .choice(teks)),
                         Field("i", "Instructions", .longText),
-                        Field("pub", "Post now?", .choice([Option("yes", "Post to students now"), Option("no", "Save as a draft")]), required: true, value: "yes"),
+                        Field("pub", "Post now?", .choice([Option("yes", "Post to students now"), Option("no", "Save as a draft"), Option("some", "Choose who gets it first")]), required: true,
+                              help: "To choose who gets it, it is saved as a draft: open it, press Who gets it, then post it.", value: "yes"),
                     ],
                     steps: { v in
                         guard let title = answer(v, "t"), let kind = answer(v, "k"), let pub = answer(v, "pub") else { return nil }

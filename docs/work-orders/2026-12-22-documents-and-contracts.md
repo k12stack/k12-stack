@@ -12,7 +12,7 @@ demo without the owner's word.
 
 | The owner's ask | Where it is answered |
 |---|---|
-| Process PDFs and Office documents, and scan | **Scan a document**, at the top of every website screen, on the App's to-do list and on Home in the iPhone app |
+| Process PDFs and Office documents, and scan | **Scan a document**, at the top of every website screen, on the App's to-do list and at the top of Home in the iPhone app (the second one on Home came off Dec 23) |
 | The app recognizes it and recommends an action | `recognize_document` (0310): 14 kinds, with why it thinks so. The person confirms the kind and every field |
 | Reimbursement, inventory, the PO | A receipt becomes an expense report line; a packing slip receives the order and adds stock; an invoice goes to its order |
 | Contracts against legal, local and procurement rules | **Contract review** (0311): 44 state, federal and good practice checks with their sources, the district's thresholds and board settings, and its own rules |

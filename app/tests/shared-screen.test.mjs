@@ -51,7 +51,7 @@ test('the phone draws the same screens, and may take every step they describe bu
   assert.deepEqual(phone, described);
   const calls = swift.match(/static let calls: Set<ServerCall> = \[([\s\S]*?)\n    \]/)[1], steps = (j, out = new Set()) => { if (Array.isArray(j)) j.forEach(x => steps(x, out)); else if (j && typeof j === 'object') { if (j.call && j.fields) out.add(j.call); Object.values(j).forEach(x => steps(x, out)); } return out; };
   for (const [k, j] of Object.entries(SCREENS)) for (const c of steps(j)) {
-    if (k.startsWith('business_office/')) assert.ok(!calls.includes(`.${c},`), `${c} stays on the website`);
+    if (k.startsWith('business_office/') || c === 'apply_pay_plan') assert.ok(!calls.includes(`.${c},`), `${c} stays on the website`);
     else assert.ok(calls.includes(`.${c},`), `${k}: the phone may call ${c}`);
   }
 });
