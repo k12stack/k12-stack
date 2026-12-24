@@ -35,7 +35,7 @@ select t_ok(not t_allowed(open_benefit_year(current_setting('my.y')::uuid)), 'A 
 select pg_temp.as_(:'DIR');
 select t_ok(open_benefit_year(current_setting('my.y')::uuid) ->> 'reason' ~ 'Spending account', 'A plan that costs people something needs a deduction code first');
 select save_benefit_plan(current_setting('my.fsa')::uuid, null, '{"kind":"Flexible spending","name":"Spending account","most_yearly":3000,"code":"FSA"}') ->> 'allowed' as fixed;
-select t_ok(open_benefit_year(current_setting('my.y')::uuid) ->> 'reason' ~ 'You changed these plans last', 'Whoever changed a price last does not open it');
+select t_ok(open_benefit_year(current_setting('my.y')::uuid) ->> 'reason' ~ 'You set up or changed some of these plans', 'Whoever changed a plan does not open it');
 select pg_temp.as_(:'CHRO');
 select t_ok(t_allowed(open_benefit_year(current_setting('my.y')::uuid)) and not t_allowed(open_benefit_year(current_setting('my.y')::uuid)), 'The chief opens it, once');
 select pg_temp.as_(:'SPEC');
@@ -71,14 +71,14 @@ select t_ok(t_allowed(check_benefits(:'tc', true, null, 'Birth certificate')), '
 select t_ok(look(format('select string_agg(code || '' '' || amount || '' '' || starts || coalesce('' '' || ends, ''''), '', '' order by code, starts) from person_deductions where person = %L', :'TINA')) = format('FSA 50.00 %s %s, MED 40.00 2026-01-01 %s, MED 200.00 %s %s, MED_D 250.00 %s %s, UNION 12.00 2026-01-01', :'y1', :'y2', :'y1'::date - 1, :'y1', :'y2', :'y1', :'y2'), 'Payroll ends the old deduction, starts the new ones by the check, and leaves her dues alone');
 select t_ok(look(format('select string_agg(what || '' '' || code, '', '' order by code) from benefit_pay_notes where person = %L', :'OTTO')) = 'No pay group DENTAL, No pay group MED, No pay group MED_D', 'Otto has no pay group, so Payroll is told');
 reset role;
-update payroll_people set pay_group = 'SEMI' where person = :'OTTO';
 insert into role_assignments (person_id, department_id, role) values (:'PRIN', 'payroll', 'Specialist');
 set role authenticated;
 select pg_temp.as_(:'PRIN');
 select look('select min(id) from benefit_pay_notes') as nid \gset
 select t_ok(shared_screen('business_office', 'Benefit deductions', null, null, true)::text ~ 'settle_benefit_note' and not shared_screen('business_office', 'Benefit deductions')::text ~ 'settle_benefit_note', 'Payroll settles it on the website; the phone shows it');
-select t_ok(t_allowed(settle_benefit_note(:'nid')) and not t_allowed(settle_benefit_note(:'nid')), 'With a pay group, settling it starts the deductions');
-select t_ok(look(format('select count(*) || '' '' || sum(amount) from person_deductions where person = %L', :'OTTO')) = '3 262.25' and look('select count(*) from benefit_pay_notes where done_at is null') = '0', 'Otto: half of 100, 24.50 and 400, and one settle covers all three');
+select t_ok(settle_benefit_note(:'nid') ->> 'reason' ~ 'still has no pay group', 'and not before there is a pay group');
+reset role; update payroll_people set pay_group = 'SEMI' where person = :'OTTO'; set role authenticated;
+select t_ok(look(format('select count(*) || '' '' || sum(amount) from person_deductions where person = %L', :'OTTO')) = '3 262.25' and look('select count(*) from benefit_pay_notes where done_at is null') = '0', 'With a pay group they start by themselves: half of 100, 24.50 and 400');
 
 -- ===== a new employee, and a life event =====
 select pg_temp.as_(:'NED');
@@ -110,9 +110,11 @@ insert into pay_runs (id, pay_group, pay_date, status) values ('PR-B1', 'SEMI', 
 insert into pay_run_lines (run, person, kind, code, amount, explanation) values ('PR-B1', :'TINA', 'earning', 'REG', 2000, ''), ('PR-B1', :'TINA', 'deduction', 'MED', 40, '');
 select payroll_on_benefits(max(id)) from events where name = 'people.benefits.accepted';
 select t_ok((select amount = 160 and checks = 1 from benefit_pay_notes where person = :'TINA' and code = 'MED' and what = 'Checks already paid'), 'A check that took too little is named, with the amount');
-
 select payroll_on_benefits(max(id)) from events where name = 'people.benefits.accepted';
 select t_ok((select count(*) = 1 from benefit_pay_notes where person = :'TINA' and code = 'MED' and done_at is null), 'and it is named once');
+update benefit_pay_notes set done_at = now() where person = :'TINA' and what = 'Checks already paid';
+select payroll_on_benefits(max(id)) from events where name = 'people.benefits.accepted'; select payroll_on_benefits(min(id)) from events where name = 'people.benefits.accepted' and payload::text ~ :'TINA';
+select t_ok((select count(*) = 0 from benefit_pay_notes where person = :'TINA' and done_at is null and code = 'MED') and (select count(*) = 2 from person_deductions where person = :'TINA' and code = 'MED' and amount = 200), 'Once settled it is not named again, and hearing an old event again changes nothing');
 -- a code Payroll did not have yet: added later, and the later choice still wins
 delete from person_deductions where code = 'FSA'; delete from deduction_codes where code = 'FSA'; delete from benefit_pay_notes;
 select payroll_on_benefits(max(id)) from events where name = 'people.benefits.accepted';
@@ -121,7 +123,7 @@ select pg_temp.as_(:'PRIN');
 select look('select id from benefit_pay_notes where what = ''No code''') as nc \gset
 select t_ok(not t_allowed(settle_benefit_note(:'nc')), 'A missing code is not settled until it is there');
 reset role; insert into deduction_codes (code, name, side) values ('FSA', 'Flexible spending', 'employee'); set role authenticated;
-select t_ok(t_allowed(settle_benefit_note(:'nc')) and look(format('select string_agg(amount || '' '' || starts || '' '' || ends, '', '' order by starts) from person_deductions where person = %L and code = ''FSA''', :'TINA')) = format('50.00 %s %s, 50.00 %s %s', :'y1', current_date - 4, current_date - 3, :'y2') and look(format('select count(*) from person_deductions where person = %L and code = ''MED'' and amount = 200', :'TINA')) = '2', 'Then every accepted choice is read again in order, for that code alone');
+select t_ok(t_allowed(settle_benefit_note(:'nc')) and look(format('select string_agg(amount || '' '' || starts || '' '' || ends, '', '' order by starts) from person_deductions where person = %L and code = ''FSA''', :'TINA')) = format('50.00 %s %s, 50.00 %s %s', :'y1', current_date - 4, current_date - 3, :'y2') and look(format('select count(*) from person_deductions where person = %L and code = ''MED'' and amount = 200', :'TINA')) = '2', 'Then the deduction is written for every choice that had it');
 
 -- ===== the next year, and those who do not answer =====
 set role authenticated;
@@ -147,4 +149,6 @@ select t_ok((people_benefit_choice_row('{"employee_id":"E-24","plan_year":"This 
 select t_ok((select status = 'Sent' and why = 'From a file' from benefit_choices where person = :'PRIN'), 'waiting for a second person');
 set role authenticated;
 select pg_temp.as_(:'SPEC');
+select t_ok(not t_allowed(accept_plain_benefits(current_setting('my.y')::uuid)) and not t_allowed(check_benefits(look(format('select id from benefit_choices where person = %L', :'PRIN'))::uuid, true)), 'who is not the one who loaded it');
+select pg_temp.as_(:'DIR');
 select t_ok(accept_plain_benefits(current_setting('my.y')::uuid) ->> 'say' ~ '^1 person', 'who accepts the file in one step');

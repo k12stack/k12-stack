@@ -34,35 +34,74 @@ do $$ declare t text; begin
   end loop;
 end $$;
 
--- What each accepted choice covered, from the day it started to the day before the next one, or the end of its year
-create function _benefit_spans(p_from date, p_to date, p_person uuid default null) returns table (person uuid, choice uuid, first_ date, last_ date) language sql stable security definer set search_path = public as $$
-  select q.person, q.id, q.starts, q.e from (select c.person, c.id, c.starts, least(y.ends, lead(c.starts) over (partition by c.person, c.year order by c.starts, c.decided_at, c.at) - 1) e from benefit_choices c join benefit_years y on y.id = c.year where c.org_id = current_org() and c.status = 'Accepted' and (p_person is null or c.person = p_person) and y.ends >= p_from and y.starts <= p_to) q
-   where q.e >= q.starts and q.e >= p_from and q.starts <= p_to $$;
+-- The employment record only says how things are today. A form is about months gone by, so each stretch of work is kept: when it began and ended, and as what.
+create table hr_job_spells (
+  id bigserial primary key, person uuid not null references people(id) on delete cascade deferrable, starts date not null, ends date, employment_type text not null, at timestamptz not null default clock_timestamp());
+comment on table hr_job_spells is 'Each stretch of employment, and whether it was full time (0618). Kept by a trigger on hr_employees.';
+select _org_table('hr_job_spells');
+create index hr_job_spells_person on hr_job_spells (person, starts);
+select _legal_hold_guard_on('hr_job_spells');
+create policy hr_reads on hr_job_spells for select to authenticated using ((select hr_staff()));
+create policy superintendent_reads on hr_job_spells for select to authenticated using ((select reads_all()));
+insert into hr_job_spells (org_id, person, starts, ends, employment_type) select org_id, person, hire_date, case when status = 'Terminated' then coalesce(last_day, hire_date) end, employment_type from hr_employees where status <> 'Terminated' or last_day >= hire_date;
+create function _hr_job_spell() returns trigger language plpgsql security definer set search_path = public as $$
+declare o hr_job_spells;
+begin
+  if current_setting('k12.cloning', true) = 'on' then return null; end if;   -- a demo copy brings its own rows
+  if tg_op = 'INSERT' or (old.status = 'Terminated' and new.status <> 'Terminated') then
+    if tg_op = 'UPDATE' then update hr_job_spells set ends = greatest(starts, new.hire_date - 1) where person = new.person and (ends is null or ends >= new.hire_date); end if;
+    if new.status <> 'Terminated' or new.last_day >= new.hire_date then insert into hr_job_spells (org_id, person, starts, ends, employment_type) values (new.org_id, new.person, new.hire_date, case when new.status = 'Terminated' then new.last_day end, new.employment_type); end if;
+    return null;
+  end if;
+  -- A corrected hire date moves the start of the stretch that began on the old one
+  if new.hire_date <> old.hire_date then update hr_job_spells set starts = new.hire_date where person = new.person and starts = old.hire_date and new.hire_date <= coalesce(ends, new.hire_date); end if;
+  select * into o from hr_job_spells where person = new.person order by starts desc, id desc limit 1;
+  if new.employment_type <> old.employment_type and new.status <> 'Terminated' and o.ends is null then
+    if o.starts >= current_date then update hr_job_spells set employment_type = new.employment_type where id = o.id;
+    else
+      update hr_job_spells set ends = current_date - 1 where id = o.id;
+      insert into hr_job_spells (org_id, person, starts, employment_type) values (new.org_id, new.person, current_date, new.employment_type) returning * into o;
+    end if;
+  end if;
+  if new.status = 'Terminated' and new.last_day is not null then
+    delete from hr_job_spells where person = new.person and starts > new.last_day and starts > new.hire_date;
+    update hr_job_spells set ends = greatest(starts, new.last_day) where id = (select id from hr_job_spells where person = new.person order by starts desc, id desc limit 1);
+  end if;
+  return null;
+end $$;
+create trigger hr_job_spell after insert or update of hire_date, employment_type, status, last_day on hr_employees for each row execute function _hr_job_spell();
 
 create function _health_months(p_year int, p_person uuid default null) returns table (person uuid, m int, here boolean, full_time boolean, waiting boolean, offered boolean, had boolean, self_insured boolean, share numeric, line14 text, line15 numeric, line16 text, fixed boolean, gap text)
 language sql stable security definer set search_path = public set jit = off as $$
-  with s as (select coalesce(z.harbor, 'None') as harbor, z.poverty_line, (select percent from affordable_shares where from_year <= p_year order by from_year desc limit 1) / 100 as pct from (select 1) o left join health_form_years z on z.org_id = current_org() and z.year = p_year),
+  with s as (select coalesce(z.harbor, 'None') as harbor, z.poverty_line from (select 1) o left join health_form_years z on z.org_id = current_org() and z.year = p_year),
     mo as materialized (select n as m, make_date(p_year, n, 1) as d1, (make_date(p_year, n, 1) + interval '1 month')::date - 1 as d2 from generate_series(1, 12) n),
-    h as materialized (select e.person, e.hire_date, e.first_hired, e.last_day, e.employment_type from hr_employees e where e.org_id = current_org() and (p_person is null or e.person = p_person) and e.hire_date <= make_date(p_year, 12, 31) and (e.last_day is null or e.last_day >= make_date(p_year, 1, 1)) and not (e.status = 'Terminated' and e.last_day is null)),
+    js as materialized (select j.person, j.starts, j.ends, j.employment_type, sum(j.new_) over (partition by j.person order by j.starts, j.id) as g from (select x.*, (lag(x.ends) over (partition by x.person order by x.starts, x.id) is distinct from x.starts - 1)::int as new_ from hr_job_spells x where x.org_id = current_org() and (p_person is null or x.person = p_person)) j),
+    -- One row for each time someone worked here, from the day they were hired to their last day, whatever changed in between
+    ep as materialized (select j.person, min(j.starts) as hire_date, case when bool_or(j.ends is null) then null else max(j.ends) end as last_day, row_number() over (partition by j.person order by min(j.starts)) as nth from js j group by j.person, j.g),
+    h as materialized (select q.person, mo.m, mo.d1, mo.d2, e.hire_date, e.last_day, e.nth = 1 and exists (select 1 from hr_employees x where x.person = q.person and x.first_hired < e.hire_date) as before_, coalesce((select 'Full time' from js where js.person = q.person and js.employment_type = 'Full time' and js.starts <= mo.d2 and coalesce(js.ends, mo.d2) >= mo.d1 limit 1), 'Other') as employment_type
+        from (select distinct person from ep where hire_date <= make_date(p_year, 12, 31) and coalesce(last_day, make_date(p_year, 1, 1)) >= make_date(p_year, 1, 1)) q cross join mo
+        left join lateral (select * from ep where ep.person = q.person and ep.hire_date <= mo.d2 and coalesce(ep.last_day, mo.d2) >= mo.d1 order by ep.hire_date desc limit 1) e on true),
     pl as materialized (select p.id, p.year, p.offered_to, p.minimum_value, p.self_insured, (select employee from benefit_prices b where b.plan = p.id and b.covers = 'Employee only') as self_, exists (select 1 from benefit_prices b where b.plan = p.id and b.covers in ('Employee and spouse', 'Employee and family')) as sp, exists (select 1 from benefit_prices b where b.plan = p.id and b.covers in ('Employee and children', 'Employee and family')) as ch
                        from benefit_plans p join benefit_years y on y.id = p.year where p.org_id = current_org() and p.kind = 'Medical' and p.taken_out_at is null and y.opened_at is not null),
     -- The plans offered in each month to each kind of employee, once
-    of_ as materialized (select mo.m, k.t as type_, y.id as year, y.cover_ends, min(p.self_) filter (where p.minimum_value) as share, bool_or(p.minimum_value and p.sp) as sp, bool_or(p.minimum_value and p.ch) as ch, bool_or(coalesce(p.minimum_value, false)) as mv
+    of_ as materialized (select mo.m, k.t as type_, y.id as year, y.cover_ends, (select percent from affordable_shares where from_year <= extract(year from y.starts) order by from_year desc limit 1) / 100 as pct, min(p.self_) filter (where p.minimum_value) as share, bool_or(p.minimum_value and p.sp) as sp, bool_or(p.minimum_value and p.ch) as ch, bool_or(coalesce(p.minimum_value, false)) as mv
                            from mo join benefit_years y on y.org_id = current_org() and y.opened_at is not null and y.starts <= mo.d1 and y.ends >= mo.d2 cross join (values ('Full time'), ('Everyone')) k(t) join pl p on p.year = y.id and (p.offered_to = 'Everyone' or k.t = 'Full time') group by 1, 2, 3, 4),
-    hrs as materialized (select t.person, extract(month from t.week_start + 6)::int as m, sum(t.regular_hours + t.overtime_hours) as hours, max(extract(dow from t.week_start + 6)) as dow from timesheets t where t.org_id = current_org() and (p_person is null or t.person = p_person) and t.week_start + 6 between make_date(p_year, 1, 1) and make_date(p_year, 12, 31) group by 1, 2),
-    sp as materialized (select z.person, z.first_, z.last_, p.self_insured from _benefit_spans(make_date(p_year, 1, 1), make_date(p_year, 12, 31), p_person) z join benefit_choice_lines l on l.choice = z.choice and l.kind = 'Medical' and l.plan is not null join pl p on p.id = l.plan),
-    rt as materialized (select distinct on (r.person) r.person, case when r.pay_type = 'Hourly' then 130 * r.hourly_rate else round(r.contract_amount / 12, 2) end as monthly from pay_rates r where r.org_id = current_org() and r.status = 'Approved' and (p_person is null or r.person = p_person) and r.effective <= make_date(p_year, 12, 31) order by r.person, r.effective desc, r.entered_at desc),
-    a as (select h.*, mo.m, mo.d1, mo.d2, h.hire_date <= mo.d2 and coalesce(h.last_day, mo.d2) >= mo.d1 as here, h.hire_date <= mo.d1 and coalesce(h.last_day, mo.d2) >= mo.d2 as whole,
-            h.employment_type = 'Full time' or coalesce(q.hours, 0) >= 30 * w.weeks as ft, o.year, o.share, o.sp, o.ch, coalesce(o.mv, false) as mv, coalesce(o.cover_ends, 'The last day worked') as cover_ends, case when y.id is not null then _benefit_start(y, h.hire_date) end as may_from
-            from h cross join mo left join hrs q on q.person = h.person and q.m = mo.m cross join lateral (select count(*) as weeks from generate_series(mo.d1, mo.d2, interval '1 day') g where extract(dow from g) = coalesce(q.dow, 6)) w left join of_ o on o.m = mo.m and o.type_ = case when h.employment_type = 'Full time' then 'Full time' else 'Everyone' end left join benefit_years y on y.id = o.year),
+    hrs as materialized (select t.person, extract(month from t.week_start + 6)::int as m, sum(t.regular_hours + t.overtime_hours) as hours, max(extract(dow from t.week_start + 6)) as dow from timesheets t where t.org_id = current_org() and t.status = 'Approved' and (p_person is null or t.person = p_person) and t.week_start + 6 between make_date(p_year, 1, 1) and make_date(p_year, 12, 31) group by 1, 2),
+    -- Days covered in each month. A change from one choice to the next in the middle of a month is still covered all month.
+    sp as materialized (select z.person, mo.m, sum(least(z.last_, mo.d2) - greatest(z.first_, mo.d1) + 1) = mo.d2 - mo.d1 + 1 as whole, bool_or(p.self_insured) as si from _benefit_spans(p_person) z join mo on z.first_ <= mo.d2 and z.last_ >= mo.d1 join benefit_choice_lines l on l.choice = z.choice and l.kind = 'Medical' and l.plan is not null join pl p on p.id = l.plan group by z.person, mo.m, mo.d1, mo.d2),
+    -- Every rate someone had, and when. A month uses the lowest one in it, or the one when the plan year or the job began if that was lower.
+    rt as materialized (select q.*, lead(q.effective) over (partition by q.person order by q.effective) - 1 as until from (select distinct on (r.person, r.effective) r.person, r.effective, case when r.pay_type = 'Hourly' then 130 * r.hourly_rate else round(r.contract_amount / 12, 2) end as monthly from pay_rates r where r.org_id = current_org() and r.status in ('Approved', 'Replaced') and (p_person is null or r.person = p_person) and r.effective <= make_date(p_year, 12, 31) order by r.person, r.effective, r.entered_at desc) q),
+    a as (select h.*, h.hire_date is not null as here, h.hire_date <= h.d1 and coalesce(h.last_day, h.d2) >= h.d2 as whole,
+            h.employment_type = 'Full time' or coalesce(q.hours, 0) >= 30 * w.weeks as ft, o.year, o.share, o.pct, y.starts as year_starts, o.sp, o.ch, coalesce(o.mv, false) as mv, coalesce(o.cover_ends, 'The last day worked') as cover_ends, case when y.id is not null then _benefit_start(y, h.hire_date) end as may_from
+            from h left join hrs q on q.person = h.person and q.m = h.m cross join lateral (select count(*) as weeks from generate_series(h.d1, h.d2, interval '1 day') g where extract(dow from g) = coalesce(q.dow, 6)) w left join of_ o on o.m = h.m and o.type_ = case when h.employment_type = 'Full time' then 'Full time' else 'Everyone' end left join benefit_years y on y.id = o.year),
     b as (select a.*, a.year is not null and a.here and a.may_from <= a.d1 and (coalesce(a.last_day, a.d2) >= a.d2 or a.cover_ends = 'The end of that month') as offer, a.here and (a.hire_date > a.d1 or coalesce(a.may_from > a.d1, false)) as wait_ from a),
-    c as (select b.*, exists (select 1 from sp where sp.person = b.person and sp.first_ <= b.d1 and sp.last_ >= b.d2) and b.here and (coalesce(b.last_day, b.d2) >= b.d2 or b.cover_ends = 'The end of that month') as had, coalesce((select bool_or(sp.self_insured) from sp where sp.person = b.person and sp.first_ <= b.d2 and sp.last_ >= b.d1), false) and b.here as si from b),
-    d as (select c.*, case when not c.offer then '1H' when not c.mv then '1F' when s.harbor = 'Poverty line' and c.ft and c.sp and c.ch and c.share * 12 <= s.pct * s.poverty_line then '1A' when c.sp and c.ch then '1E' when c.sp then '1D' when c.ch then '1C' else '1B' end as l14,
+    c as (select b.*, coalesce(sp.whole, false) and b.here and (coalesce(b.last_day, b.d2) >= b.d2 or b.cover_ends = 'The end of that month') as had, coalesce(sp.si, false) and b.here as si,
+            (select min(rt.monthly) from rt where rt.person = b.person and (rt.effective <= b.d2 and coalesce(rt.until, b.d2) >= b.d1 or greatest(b.year_starts, b.hire_date) between rt.effective and coalesce(rt.until, b.d2))) as monthly from b left join sp on sp.person = b.person and sp.m = b.m),
+    d as (select c.*, case when not c.offer then '1H' when not c.mv then '1F' when s.harbor = 'Poverty line' and c.ft and c.sp and c.ch and c.share * 12 <= c.pct * s.poverty_line then '1A' when c.sp and c.ch then '1E' when c.sp then '1D' when c.ch then '1C' else '1B' end as l14,
             case when c.had then '2C' when not c.here then '2A' when not c.ft then '2B' when not c.offer and c.last_day < c.d2 then '2B' when not c.offer and c.wait_ then '2D'
-                 when c.offer and c.mv and s.harbor = 'Poverty line' and c.share * 12 <= s.pct * s.poverty_line then '2G' when c.offer and c.mv and s.harbor = 'Rate of pay' and c.share <= s.pct * (select monthly from rt where rt.person = c.person) then '2H' end as l16 from c cross join s)
+                 when c.offer and c.mv and s.harbor = 'Poverty line' and c.share * 12 <= c.pct * s.poverty_line then '2G' when c.offer and c.mv and s.harbor = 'Rate of pay' and c.share <= c.pct * c.monthly then '2H' end as l16 from c cross join s)
   select d.person, d.m, d.here, d.here and d.ft, d.wait_ and not d.offer, d.offer and d.mv, d.had, d.si, d.share, coalesce(f.line14, d.l14), case when f.id is not null then f.line15 when d.l14 in ('1B', '1C', '1D', '1E') then d.share end, case when f.id is not null then f.line16 when d.l14 = '1A' and d.l16 = '2G' then null else d.l16 end, f.id is not null,
       case when f.id is not null or not d.here then null
-        when d.first_hired < d.hire_date and d.hire_date >= make_date(p_year, 1, 1) and d.m < extract(month from d.hire_date) then null
         when d.ft and d.whole and not d.wait_ and not d.offer then case when d.employment_type = 'Full time' then 'Full time, and no plan was offered' else 'Full time by the hours worked, and not offered a plan' end
         when d.offer and d.ft and not d.mv then 'Offered only a plan that doesn''t meet minimum value'
         when d.offer and d.mv and d.share is null then 'No plan has a price for the employee alone'
@@ -75,10 +114,11 @@ create function _health_people(p_year int, p_person uuid default null) returns t
     st as (select lpad(min(extract(month from y.starts))::text, 2, '0') as s from benefit_years y join benefit_plans q on q.year = y.id and q.kind = 'Medical' and q.taken_out_at is null where y.org_id = current_org() and y.opened_at is not null and y.starts <= make_date(p_year, 12, 31) and y.ends >= make_date(p_year, 1, 1))
   select p.person, (select jsonb_agg(case when p.si and not p.ft and not x.fixed then jsonb_build_object('l14', '1G') else jsonb_strip_nulls(jsonb_build_object('l14', x.line14, 'l15', x.line15, 'l16', x.line16, 'fixed', case when x.fixed then true end)) end order by x.m) from x where x.person = p.person),
     case when p.off_ or p.si then coalesce((select s from st), '00') else '00' end,
-    case when p.si then coalesce((select jsonb_agg(jsonb_build_object('name', f.name, 'born', f.born, 'months', (select jsonb_agg(z.m order by z.m) from generate_series(1, 12) z(m) where exists (select 1 from _benefit_spans(make_date(p_year, 1, 1), make_date(p_year, 12, 31), p.person) b join benefit_choice_lines l on l.choice = b.choice and l.kind = 'Medical' and f.id = any (l.family) where b.first_ < make_date(p_year, z.m, 1) + interval '1 month' and b.last_ >= make_date(p_year, z.m, 1)))) order by f.added_at)
-        from benefit_family f where f.person = p.person and exists (select 1 from _benefit_spans(make_date(p_year, 1, 1), make_date(p_year, 12, 31), p.person) b join benefit_choice_lines l on l.choice = b.choice and l.kind = 'Medical' and f.id = any (l.family))), '[]') else '[]'::jsonb end,
+    case when p.si then coalesce((select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('name', z.name, 'born', z.born, 'self', case when z.f is null then true end, 'months', z.months)) order by z.f is not null, z.added_at)
+        from (select v.f, coalesce(f.name, (select full_name from people where id = p.person)) as name, f.born, f.added_at, jsonb_agg(distinct mo.m order by mo.m) as months from _benefit_spans(p.person) b join benefit_choice_lines l on l.choice = b.choice and l.kind = 'Medical' join benefit_plans q on q.id = l.plan and q.self_insured
+                join generate_series(1, 12) mo(m) on b.first_ < make_date(p_year, mo.m, 1) + interval '1 month' and b.last_ >= make_date(p_year, mo.m, 1) cross join lateral unnest(null::uuid || l.family) v(f) left join benefit_family f on f.id = v.f group by v.f, f.name, f.born, f.added_at) z), '[]') else '[]'::jsonb end,
     (select jsonb_agg(jsonb_build_object('what', g.gap, 'months', g.ms)) from (select x.gap, string_agg(to_char(make_date(p_year, x.m, 1), 'Mon'), ', ' order by x.m) ms from x where x.person = p.person and x.gap is not null group by 1) g),
-    (select e.first_hired < e.hire_date and extract(year from e.hire_date) = p_year from hr_employees e where e.person = p.person)
+    (select e.first_hired < e.hire_date and extract(year from e.hire_date) = p_year and not exists (select 1 from hr_job_spells j where j.person = e.person and j.starts < e.hire_date) from hr_employees e where e.person = p.person)
     from p $$;
 
 create function save_health_form_year(p_year int, p_harbor text, p_poverty_line numeric default null) returns jsonb language plpgsql security definer set search_path = public as $$
@@ -169,7 +209,7 @@ begin
         _gc_sec('Set by hand', (select jsonb_agg(_gc_row(jsonb_build_object('id', f.id, 'title', format('%s to %s: %s', to_char(make_date(2000, f.m1, 1), 'Mon'), to_char(make_date(2000, f.m2, 1), 'Mon'), concat_ws(', ', f.line14, _cents(f.line15), f.line16)), 'detail', concat_ws(' · ', f.why, _time_name(f.by), _gc_day((f.at at time zone _tz())::date)))) order by f.at desc) from health_form_fixes f where f.person = who and f.year = y and f.ended_at is null), 'No month was set by hand.')) end);
   end if;
   if op then acts := jsonb_build_array(_gc_a('how', 'How the price was affordable', 'save_health_form_year', jsonb_build_object('p_year', y), jsonb_build_array(_gc_f('p_harbor', 'Safe harbor', 'choice', true, coalesce(s.harbor, 'None'), '{"options":[{"value":"None","label":"None"},{"value":"Poverty line","label":"The federal poverty line"},{"value":"Rate of pay","label":"Each person''s rate of pay"}],"help":"Your benefits adviser or counsel tells you which one."}'),
-        _gc_f('p_poverty_line', 'Federal poverty line for one person, a year', 'number', false, trim_scale(s.poverty_line)::text, '{"as":"number","help":"Only for the poverty line. Copy it from the Health and Human Services page."}')), jsonb_build_object('done', 'Saved.', 'intro', format('For %s, the lowest price for one person may be up to %s percent of the income you choose here.', y, (select trim_scale(percent) from affordable_shares where from_year <= y order by from_year desc limit 1)))));
+        _gc_f('p_poverty_line', 'Federal poverty line for one person, a year', 'number', false, trim_scale(s.poverty_line)::text, '{"as":"number","help":"Only for the poverty line. Copy it from the Health and Human Services page."}')), jsonb_build_object('done', 'Saved.', 'intro', format('For %s, a plan year that starts in it may charge one person up to %s percent of the income you choose here, for its lowest price.', y, (select trim_scale(percent) from affordable_shares where from_year <= y order by from_year desc limit 1)))));
     if ye then acts := jsonb_build_array(_gc_a('finish', case when s.finished_at is null then 'Finish the forms' else 'Finish them again after corrections' end, 'finish_health_forms', jsonb_build_object('p_year', y), '[]', '{"confirm":"Keep these figures as each person''s form? They see theirs on My benefits, and the file uses them.","done":"{say}","style":"primary"}')) || acts; end if; end if;
   with p as materialized (select * from _health_people(y)), z as materialized (select hm.m, count(*) filter (where hm.full_time and not hm.waiting) as ft, count(*) filter (where hm.full_time and not hm.waiting and hm.offered) as off_, count(*) filter (where hm.here) as all_ from _health_months(y) hm group by 1),
     g as (select g.*, u.full_name, u.employee_id, count(*) over () as total from p g join people u on u.id = g.person where g.gaps is not null or g.back), l as (select l.*, u.full_name, u.employee_id, count(*) over () as total from p l join people u on u.id = l.person where q = '' or lower(u.full_name) like '%' || q || '%' or lower(coalesce(u.employee_id, '')) = q)
@@ -235,5 +275,5 @@ begin
       (select string_agg(coalesce(_csv(covered -> (g - 1) ->> 'name'), '') || ',' || coalesce(covered -> (g - 1) ->> 'born', '') || ',' || coalesce((select string_agg(m, ' ') from jsonb_array_elements_text(covered -> (g - 1) -> 'months') m), ''), ',' order by g) from generate_series(1, w) g)), nl order by c ->> 'last', c ->> 'first', person) || nl into txt from hc_ where stop is null;
   return _log_file('1095-C', p_year::text, '1095-c-' || p_year || '.csv', txt, n, null, left_, p_again) || jsonb_build_object('note', 'Give this to the filing service your district uses, through its own secure upload. It makes the forms and files them with the IRS. Ten or more returns of any kind are filed electronically.');
 end $$;
-revoke all on function _benefit_spans(date, date, uuid), _health_months(int, uuid), _health_people(int, uuid), people_health_forms_screen(jsonb) from public, anon, authenticated;
+revoke all on function _hr_job_spell(), _health_months(int, uuid), _health_people(int, uuid), people_health_forms_screen(jsonb) from public, anon, authenticated;
 select _hand_functions_to_app();

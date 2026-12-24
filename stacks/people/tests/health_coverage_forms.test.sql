@@ -16,8 +16,12 @@ insert into timesheets (person, week_start, status, regular_hours) select :'OTTO
 insert into benefit_choices (id, person, year, why, starts, status, decided_at) values ('33333333-0000-0000-0000-000000000001', :'TINA', '11111111-0000-0000-0000-000000000001', 'Sign-up', :'j1', 'Accepted', now()), ('33333333-0000-0000-0000-000000000002', :'PRIN', '11111111-0000-0000-0000-000000000001', 'Sign-up', :'j1', 'Accepted', now());
 insert into benefit_family (id, person, name, relation, born) values ('44444444-0000-0000-0000-000000000001', :'TINA', 'Kit Teacher', 'Child', '2015-04-02');
 insert into benefit_choice_lines (choice, kind, plan, covers, family, employee, district) values ('33333333-0000-0000-0000-000000000001', 'Medical', '22222222-0000-0000-0000-000000000001', 'Employee and children', '{44444444-0000-0000-0000-000000000001}', 400, 500), ('33333333-0000-0000-0000-000000000002', 'Medical', '22222222-0000-0000-0000-000000000001', 'Employee only', '{}', 100, 400);
+-- A job that changes today doesn't change last year: the records say these people have always been what they are now
+select string_agg(employment_type || ' ' || coalesce(ends::text, 'now'), ', ' order by starts) = format('Full time %s, Part time now', current_date - 1) as kept from hr_job_spells where person = :'OTTO' \gset
+delete from hr_job_spells; insert into hr_job_spells (person, starts, ends, employment_type) select person, hire_date, last_day, employment_type from hr_employees;
 create function pg_temp.form(p uuid, y int) returns text language sql as $$ select string_agg(concat_ws(' ', x ->> 'l14', x ->> 'l15', x ->> 'l16'), ', ' order by n) from _health_people(y, p) h, jsonb_array_elements(h.months) with ordinality q(x, n) $$;
 
+select t_ok(:'kept', 'A change to part time today keeps the full-time stretch before it');
 -- ===== the codes, month by month =====
 select t_ok(pg_temp.form(:'TINA', :py) = repeat('1B 300.00 2C, ', 11) || '1B 300.00 2C', 'A plan that has not said it meets minimum value is not counted as the offer');
 update benefit_plans set minimum_value = true where name = 'Health HD';
@@ -34,7 +38,7 @@ select t_ok((select count(*) from _health_people(:py - 4)) = 0, 'No one worked h
 update benefit_plans set self_insured = true, offered_to = 'Everyone' where name = 'Health HD'; delete from timesheets where person = :'OTTO';
 insert into benefit_choices (id, person, year, why, starts, status, decided_at) values ('33333333-0000-0000-0000-000000000003', :'OTTO', '11111111-0000-0000-0000-000000000001', 'Sign-up', :'j1', 'Accepted', now());
 insert into benefit_choice_lines (choice, kind, plan, covers, employee, district) values ('33333333-0000-0000-0000-000000000003', 'Medical', '22222222-0000-0000-0000-000000000001', 'Employee only', 100, 400);
-select t_ok(pg_temp.form(:'OTTO', :py) = repeat('1G, ', 11) || '1G' and (select covered from _health_people(:py, :'TINA')) = '[{"name": "Kit Teacher", "born": "2015-04-02", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]}]', 'Self-insured: code 1G for him, and Tina''s form lists her child');
+select t_ok(pg_temp.form(:'OTTO', :py) = repeat('1G, ', 11) || '1G' and (select covered from _health_people(:py, :'TINA')) = '[{"name": "Tina Teacher", "self": true, "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]}, {"name": "Kit Teacher", "born": "2015-04-02", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]}]', 'Self-insured: code 1G for him, and Tina''s form lists her and her child');
 delete from benefit_choices where person = :'OTTO'; update benefit_plans set self_insured = false, offered_to = 'Full time' where name = 'Health HD';
 select t_ok(not exists (select 1 from _health_people(:py, :'OTTO')), 'Part time and not covered: no form');
 

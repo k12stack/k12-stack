@@ -75,12 +75,13 @@ begin
       perform _benefit_pick(id_, 'Health savings', case when x.n % 3 = 1 then (select p.id::text from benefit_plans p where p.year = y[k] and p.kind = 'Health savings') else 'none' end, null, null, 1200);
     end loop;
   end loop;
-  -- Their deductions, from the first check that is not paid yet, so no check already made looks wrong
+  -- Their deductions. The checks already made came from the old system's amounts, so Payroll settled those; only what changes from here on shows
   select coalesce(max(pay_date), today) into paid from pay_runs where org_id = t and status = 'Released';
   delete from person_deductions where org_id = t and code = 'DENTAL';
-  insert into person_deductions (org_id, person, code, amount, starts, ends)
-    select t, c.person, q.code, round(sum(q.m) * 12 / case g.frequency when 'monthly' then 12 when 'semimonthly' then 24 when 'biweekly' then 26 else 52 end, 2), paid + 1, s[3] - 1 from benefit_choices c join benefit_choice_lines l on l.choice = c.id join benefit_plans p on p.id = l.plan cross join lateral (values (p.code, l.employee), (p.district_code, l.district)) q(code, m)
-      join payroll_people w on w.person = c.person and w.org_id = t join pay_groups g on g.id = w.pay_group and g.org_id = t where c.org_id = t and c.year = y[2] and q.code is not null and q.m > 0 and c.person not in (omar) group by c.person, q.code, g.frequency;
+  perform pg_temp.bn_act('hr_director');
+  perform _publish_benefits(array(select distinct person from benefit_choices where org_id = t and status = 'Accepted'));
+  update benefit_pay_notes set done_at = now() where org_id = t and what = 'Checks already paid' and done_at is null;
+  delete from benefit_pay_notes where org_id = t and what = 'No pay group';   -- Dana's, below, is the one to try
 
   -- ---------- Sign-up for next year ----------
   for x in select c.person, c.id as had, row_number() over (order by c.person)::int as n from benefit_choices c where c.org_id = t and c.year = y[2] and c.person not in (teacher, jordan, hrdir) loop
