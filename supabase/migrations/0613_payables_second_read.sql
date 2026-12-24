@@ -14,9 +14,11 @@ end $$;
 -- first; then six digits in a row, or seven with spaces, dots or dashes between them, is too many for a note.
 create function _long_number(p text) returns boolean language sql immutable set search_path = public as $$
   select t ~ '\d{6,}' or regexp_replace(t, '(?<=\d)[ .-]+(?=\d)', '', 'g') ~ '\d{7,}'
-    from (select regexp_replace(regexp_replace(coalesce(p, ''), '(?<!\d)(?:(?:19|20)\d\d-[01]\d-[0-3]\d|[01]?\d[/-][0-3]?\d[/-](?:19|20)\d\d)(?!\d)', ' x ', 'g'),
-                                '(?<!\d)(?<!\d[ .-])(?:\+?1[ .-])?\(?\d{3}\)?[ .-]\d{3}[ .-]\d{4}(?![ .-]?\d)', ' x ', 'g') as t) z
+    from (select regexp_replace(regexp_replace(coalesce(p, ''), '(?<!\d)(?:(?:19|20)\d\d-[01]\d-[0-3]\d|[01]?\d[/.-][0-3]?\d[/.-](?:19|20)\d\d)(?!\d)', ' x ', 'g'),
+                                '(?<!\d)(?<!\d[ .-])(?:(?:\+?1[ .-]?)?\(\d{3}\)[ ./-]?|(?:(?:\+?1[ .-])?\d{3}[ ./-])?)\d{3}[ .-]\d{4}(?![ .-]?\d)', ' x ', 'g') as t) z
 $$;
+-- A bill's number as a person reads it: letters and digits, whatever the spaces, dashes and case.
+create function _bill_no(p text) returns text language sql immutable set search_path = public as $$ select upper(regexp_replace(coalesce(p, ''), '[^A-Za-z0-9]', '', 'g')) $$;
 -- The end of an account number to show. A very short account would be shown whole, so only its last two digits are.
 create function _account_end(p text) returns text language sql immutable set search_path = public as $$
   select case when length(p) < 7 then lpad(right(p, 2), 4, '0') else right(p, 4) end
@@ -60,7 +62,8 @@ create function _vendor_sealed(p_kind text, p_vendors uuid[] default null) retur
            case when n.status = 'Entered' then 'The full number waits for a second person to verify it.'
                 when p_kind = 'bank' and d.id is null then 'The vendor''s bank details changed and wait to be verified.'
                 when p_kind = 'bank' and (d.id is distinct from n.vendor_detail or d.last4 <> n.last4) then format('The vendor file has an account ending %s, and only its last four digits are on file. Enter and verify the full account.', d.last4)
-                when p_kind = 'tax' and w.tax_id_last4 <> n.last4 then format('The W-9 on file has a tax ID ending %s, and only its last four digits are on file. Enter and verify the full number.', w.tax_id_last4) end as why
+                when p_kind = 'tax' and w.tax_id_last4 <> n.last4 then format('The W-9 on file has a tax ID ending %s, and only its last four digits are on file. Enter and verify the full number.', w.tax_id_last4)
+                when p_kind = 'tax' and exists (select 1 from locked_numbers e where e.vendor = n.vendor and e.kind = 'tax' and e.status = 'Entered' and e.id > n.id) then 'A new tax number waits for a second person to verify it.' end as why
       from locked_numbers n left join vendor_bank_details d on p_kind = 'bank' and d.vendor = n.vendor and d.status = 'Verified'
       left join vendor_compliance w on p_kind = 'tax' and w.vendor = n.vendor and w.kind = 'w9'
      where n.kind = p_kind and n.vendor is not null and n.status in ('Entered', 'Verified') and (p_vendors is null or n.vendor = any (p_vendors))) z
@@ -174,8 +177,14 @@ begin
   later := n.person is not null and n.kind = 'bank' and n.effective > current_date
            and exists (select 1 from locked_numbers where org_id = n.org_id and person = n.person and kind = 'bank' and status = 'Verified');
   -- the one before it goes now, unless this one starts later; one that was waiting to start is replaced either way
-  for r in select id from locked_numbers where org_id = n.org_id and kind = n.kind and id <> n.id and coalesce(person, vendor) = coalesce(n.person, n.vendor)
+  for r in select * from locked_numbers where org_id = n.org_id and kind = n.kind and id <> n.id and coalesce(person, vendor) = coalesce(n.person, n.vendor)
               and (status = 'Scheduled' or status = 'Verified' and not later) loop
+    -- a deposit that was to start later no longer does: from that day their pay keeps going where it goes now, not to a check
+    if r.status = 'Scheduled' and n.person is not null and r.effective > current_date then
+      insert into deposit_elections (person, effective, bank_name, last4, entered_by)
+        select n.person, r.effective, x.bank_name, x.last4, n.entered_by from locked_numbers x
+         where x.id = case when later and n.effective > r.effective then (select v.id from locked_numbers v where v.org_id = n.org_id and v.person = n.person and v.kind = 'bank' and v.status = 'Verified') else n.id end;
+    end if;
     perform _wipe_number(r.id, 'Replaced');
   end loop;
   update locked_numbers set status = case when later then 'Scheduled' else 'Verified' end, verified_by = current_person_id(), verified_at = now(), how_confirmed = p_how where id = p_id;
@@ -243,7 +252,9 @@ create function _in_bank_file(p_item text) returns text language sql stable secu
   select i.file from number_file_items i join number_files f on f.id = i.file where i.item = p_item and i.returned is null and f.kind in ('Vendor payments', 'Direct deposit') order by i.id desc limit 1
 $$;
 create function _money_returned(p_item text, p_what text) returns void language sql security definer set search_path = public as $$
-  update number_file_items set returned = p_what, returned_by = current_person_id(), returned_at = now() where item = p_item and returned is null
+  -- a file that was never uploaded sent no one's money, so everything in it can go in the next one
+  update number_file_items set returned = p_what, returned_by = current_person_id(), returned_at = now()
+   where returned is null and (item = p_item or p_what = 'Never uploaded' and file = _in_bank_file(p_item))
 $$;
 
 -- p_again: empty puts in only what is not in a file yet; a reason makes the whole file over again.
@@ -445,7 +456,7 @@ select pg_temp.swap('vendor_tax_forms(integer, text, text, integer)', 'jsonb_bui
 select pg_temp.swap('enter_repeating_bills(date, jsonb)', $x$and i.repeats is distinct from b.id and i.status <> 'On hold' and i.invoice_date between m - 45 and z + 45
          and (i.amount = amt or (invoice_digits(i.invoice_no) <> '' and invoice_digits(i.invoice_no) = invoice_digits(no_)))) then$x$,
   $x$and i.status <> 'On hold'
-         and (i.repeats is distinct from b.id and i.invoice_date between m - 45 and z + 45 and i.amount = amt or (invoice_digits(i.invoice_no) <> '' and invoice_digits(i.invoice_no) = invoice_digits(no_)))) then$x$);
+         and (i.repeats is distinct from b.id and i.invoice_date between m - 45 and z + 45 and i.amount = amt or i.repeats is null and invoice_digits(i.invoice_no) <> '' and invoice_digits(i.invoice_no) = invoice_digits(no_) or _bill_no(i.invoice_no) = _bill_no(no_))) then$x$);
 -- One check for several bills counts once, at its whole amount.
 select pg_temp.swap('board_financial_report(date)', 'from payments p join records v on v.id = p.vendor where p.status = ''Issued'' and p.paid_on between m0 and m1 and p.amount >= th)',
   'from (select coalesce(y.paid_with, y.id) as id, min(y.vendor::text)::uuid as vendor, min(y.paid_on) as paid_on, sum(y.amount) as amount from payments y where y.status = ''Issued'' and y.paid_on between m0 and m1 group by 1) p join records v on v.id = p.vendor where p.amount >= th)');
@@ -462,6 +473,7 @@ select pg_temp.swap('enter_invoice_lines(text, text, date, numeric, text, jsonb)
 -- Another bill from this vendor with the same number that is not on hold itself.
 create function _same_bill(p_invoice text) returns text language sql stable security definer set search_path = public as $$
   select o.id from invoices i join invoices o on o.vendor = i.vendor and o.id <> i.id and o.status <> 'On hold' and invoice_digits(i.invoice_no) <> '' and invoice_digits(o.invoice_no) = invoice_digits(i.invoice_no)
+         and (o.amount = i.amount or _bill_no(o.invoice_no) = _bill_no(i.invoice_no))
    where i.id = p_invoice order by o.id limit 1
 $$;
 select pg_temp.swap('confirm_carried_invoice(text)', '  update invoices set status = ''Ready to pay'' where id = p_invoice;', '  if _same_bill(p_invoice) is not null then
@@ -482,6 +494,11 @@ select pg_temp.swap('release_retainage(text, numeric, text)', 'select * into c f
   held := retainage_held(p_cc);');
 select pg_temp.swap('reissue_payment(text)', 'select * into p from payments where id = p_payment;', 'select * into p from payments where id = p_payment for update;');
 select pg_temp.swap('reissue_payment(text)', 'order by run_date desc, id desc limit 1;', 'order by run_date desc, id desc limit 1 for update;');
+
+-- Making a file is work of the office itself. Someone it was handed to for a while has to work there too.
+select pg_temp.swap('_file_stop(text, text)', '  why := _numbers_stop();', '  if coalesce(person_rank(current_person_id(), p_dept), 0) = 0 and not chief_over(current_person_id(), p_dept) then
+    return refuse(p_action, ''Files that hold full numbers are made in the office that pays from them. Being given an approval for a while doesn''''t reach them.''); end if;
+  why := _numbers_stop();');
 
 -- ------------------------------------------------------------------ a paycheck that went out in a bank file
 -- Voiding it frees the pay for another run, so it asks first where the money is, as voiding a vendor's payment does. Without

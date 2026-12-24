@@ -29,7 +29,7 @@ In `made-up` mode a number that could be real is refused: a Social Security numb
 Made in the database from released pay or payments, handed to the browser once, and not kept. `number_files` keeps the totals, a hash, who made it and
 who was left out. `number_file_items` keeps which payments, paychecks and vendors each file held (0613), so a second file has only what is not in one
 yet, the whole file again is a separate choice with a reason, and a payment that is in one is not voided until someone says the money came back.
-Payroll's manager makes staff files and Accounts Payable's manager makes vendor files, and no other manager does. No file is sent anywhere by K12 Stack, and no number goes to an AI or any other outside service.
+The people who make staff files are Payroll's Manager, its Director and the CFO. Accounts Payable's Manager and the CFO make vendor files. No one else does, and handing someone an approval for a while does not reach a file unless they work in that office. No file is sent anywhere by K12 Stack, and no number goes to an AI or any other outside service.
 
 Read from the official source: the Nacha guide to a balanced ACH file, SSA's EFW2 for tax year 2026, IRS instructions for Form 941 (Rev. March 2026) and
 Forms 1099-MISC and 1099-NEC (Rev. December 2026), and TRS's formatting guide, payroll manual and published examples. Two were read from a copy, and

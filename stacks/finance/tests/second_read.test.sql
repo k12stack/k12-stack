@@ -298,3 +298,54 @@ select t_ok(pg_temp.why(confirm_carried_invoice(:'carried')) like '%has the same
 select resolve_invoice(:'typed'::jsonb ->> 'id', 'hold', 'Same as the one brought over') \g /dev/null
 select t_ok(t_allowed(confirm_carried_invoice(:'carried')), 'With the other on hold, it is');
 select t_ok(release_invoice_hold(:'typed'::jsonb ->> 'id') ->> 'status' = 'Possible duplicate', 'Taking that one off hold later says it may be a duplicate');
+
+-- ===== what the check of the fixed version found =====
+-- being handed an approval for a while
+reset role;
+insert into delegations (from_person, to_person, action, starts, ends) values (:'TESS', :'E1', 'finance.file.make', current_date - 1, current_date + 5);
+set role authenticated;
+select pg_temp.me(:'E1');
+select t_ok(pg_temp.why(make_bank_file('RUN-A')) like 'Files that hold full numbers are made in the office%', 'An approval handed to a teacher does not reach a file of whole numbers');
+
+-- a file that was never uploaded
+reset role;
+select pg_temp.paid('RUN-N', 'V-LONESTAR', 'N-1', 40) as n1, pg_temp.paid('RUN-N', 'V-COASTAL', 'N-2', 60) as n2 \gset
+select _in_bank_file(:'n1') is null as fresh \gset
+set role authenticated;
+select pg_temp.me(:'TESS');
+select make_bank_file('RUN-N') as f \gset
+reset role;
+insert into number_file_items (file, item, amount) select :'f'::jsonb ->> 'id', x, 1 from unnest(array[:'n1', :'n2']) x where t_allowed(:'f') and _in_bank_file(x) is null;
+select t_ok(_in_bank_file(:'n1') = _in_bank_file(:'n2'), 'Two payments are in one file');
+select _money_returned(:'n1', 'Never uploaded') \g /dev/null
+select t_ok(_in_bank_file(:'n1') is null and _in_bank_file(:'n2') is null, 'A file that was never uploaded sent neither of them, so both can go in the next one');
+
+-- a deposit that was to start later, replaced by one that starts now
+select _keep_number('person', :'E3', 'bank', null, jsonb_build_object('routing', '990000013', 'account', a), jsonb_build_object('bank_name', 'Demo Bank', 'account_type', 'checking', 'effective', e)) as id from (values ('5550007701', current_date - 30)) v(a, e) \gset e0_
+update locked_numbers set effective = current_date - 30 where id = :e0_id; select _number_verified(:e0_id, 'test') \g /dev/null
+select _keep_number('person', :'E3', 'bank', null, '{"routing":"990000013","account":"5550003333"}', '{"bank_name":"Later Bank","account_type":"checking"}') as id \gset e1_
+update locked_numbers set effective = current_date + 20 where id = :e1_id; select _number_verified(:e1_id, 'test') \g /dev/null
+select t_ok((select status from locked_numbers where id = :e1_id) = 'Scheduled', 'An account to start in 20 days waits');
+select _keep_number('person', :'E3', 'bank', null, '{"routing":"990000013","account":"5550004444"}', '{"bank_name":"Now Bank","account_type":"checking"}') as id \gset e2_
+update locked_numbers set effective = current_date where id = :e2_id; select _number_verified(:e2_id, 'test') \g /dev/null
+select t_ok((select array_agg(last4 order by d) from (select d, (select last4 from deposit_elections where person = :'E3' and effective <= current_date + d order by effective desc, entered_at desc, ctid desc limit 1) from unnest(array[5, 25]) d) x) = array['4444', '4444'],
+            'Replaced by one that starts today, pay keeps going there after the 20 days too, and never turns into a check');
+
+-- a new tax number ending in the same four digits
+select _keep_number('vendor', t_rec('vendor', 'V-LONESTAR'), 'tax', 'ein', '{"number":"123454321"}', '{}') as id \gset t1_
+update locked_numbers set status = 'Verified' where id = :t1_id;
+select _keep_number('vendor', t_rec('vendor', 'V-LONESTAR'), 'tax', 'ein', '{"number":"987654321"}', '{}') \g /dev/null
+select t_ok(not exists (select 1 from _vendor_sealed('tax', array[t_rec('vendor', 'V-LONESTAR')]) where why is null), 'While a new tax number waits, the old one is not filed, though both end in 4321');
+
+-- repeating bills whose numbers differ only by the month's name, and two bills brought over
+set role authenticated;
+select pg_temp.me(:'ANA');
+select save_repeating_bill('Water', 'V-GCPAPER', 'Utilities', '[{"account":"SUP","amount":310}]', 5) ->> 'id' as rw \gset
+select enter_repeating_bills((date_trunc('month', current_date) - interval '1 month')::date, jsonb_build_array(jsonb_build_object('id', :'rw', 'invoice_no', 'ACCT 55014 NOV'))) \g /dev/null
+select t_ok(enter_repeating_bills(current_date, jsonb_build_array(jsonb_build_object('id', :'rw', 'invoice_no', 'ACCT 55014 DEC'))) #>> '{bills,0,status}' <> 'Possible duplicate', 'The same account number with another month is not a duplicate');
+select pg_temp.me(:'RAY');
+select import_open_invoice('V-GCELEC', 'STMT 1001-A', current_date - 20, 50, 'SUP') ->> 'id' as sa, import_open_invoice('V-GCELEC', 'STMT 1001-B', current_date - 20, 840, 'SUP') ->> 'id' as sb \gset
+select pg_temp.me(:'TESS');
+select t_ok(t_allowed(confirm_carried_invoice(:'sa')) and t_allowed(confirm_carried_invoice(:'sb')), 'Two statements that differ by a letter and an amount are two bills');
+reset role;
+select t_ok(not exists (select 1 from unnest(array['Called (713)555-0100', '713/555-0100', '1(800)555-0100', '555-0100', 'Spoke on 12.20.2026 at 10']) x where _long_number(x)), 'Phone numbers and dates as people write them are not account numbers');

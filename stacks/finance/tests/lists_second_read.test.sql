@@ -22,6 +22,10 @@ select enter_invoice('V-COASTAL', 'SR-2', current_date, 25, 0, null, 'Legal serv
 select t_ok((select jsonb_object_agg(r ->> 'account', r ->> 'amount') from jsonb_array_elements(pg_temp.r('{"source":"invoices","q":"SR-","group":["account"],"columns":["amount"]}') -> 'rows') r) = '{"SUP":"60.00","LEGAL":"65.00"}', 'Bills added up by account give each account its own part');
 select t_ok(pg_temp.r('{"source":"invoices","q":"SR-","columns":["id","amount"],"filters":[{"k":"account","op":"is","v":"SUP"}],"sums":true}') #>> '{sums,amount}' = '60.00', 'Bills on one account show that account''s part');
 select t_ok(pg_temp.r('{"source":"invoices","q":"SR-","columns":["id","amount"],"sums":true}') #>> '{sums,amount}' = '125.00' and (pg_temp.r('{"source":"invoices","q":"SR-"}') ->> 'total')::int = 2, 'The plain list still counts each bill once');
+select current_setting('request.jwt.claim.sub') as me_ \gset
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000018', false) \g /dev/null
+select t_ok((select count(*) = 1 and bool_and(account is null) and sum(amount) = 100 from rep_invoice_accounts where id = :'b1'), 'Someone who can read bills but not how they are split sees that one with no account, not whole on its first');
+select set_config('request.jwt.claim.sub', :'me_', false) \g /dev/null
 select t_ok((select r ->> 'account' from jsonb_array_elements(pg_temp.r('{"source":"invoices","q":"SR-1"}') -> 'rows') r) = 'LEGAL, SUP', 'and names every account it is on');
 select t_ok((select sum(amount) from rep_invoices) = (select sum(amount) from rep_invoice_accounts) and (select sum(amount) from rep_orders) is not distinct from (select sum(amount) from rep_order_accounts)
   and (select sum(amount) from rep_requests) is not distinct from (select sum(amount) from rep_request_accounts), 'By account or not, the totals agree');
