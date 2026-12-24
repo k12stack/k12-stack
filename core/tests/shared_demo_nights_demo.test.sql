@@ -27,7 +27,8 @@ select t_ok(_demo_starts_over('2026-03-07 20:00-06') = '2026-03-08 03:00-05'::ti
 
 -- ===== When it can't =====
 select id as standing from organizations where shared \gset
-delete from ops.demo_resets;
+delete from ops.demo_resets; select setval('ops.demo_began', 0) \g /dev/null
+
 select pg_temp.as_(:'ANA'); select start_demo('wo_director') \g /dev/null
 select create_work_order('Loose handrail', 'By the gym', 'RBE', null, 'Medium', 'Teacher', 'Web form', null, 'Plumbing') \g /dev/null
 select pg_temp.as_(null);
@@ -50,15 +51,18 @@ drop trigger zz_fails on work_orders;
 -- out of time, as the live server's limit would stop it
 create function pg_temp.slow() returns trigger language plpgsql as $$ begin if current_setting('k12.cloning', true) = 'on' then perform pg_sleep(20); end if; return new; end $$;
 create trigger zz_slow before insert on work_orders for each row execute function pg_temp.slow();
-delete from ops.demo_resets; set statement_timeout = '5s';
+delete from ops.demo_resets; select setval('ops.demo_began', 0) \g /dev/null
+set statement_timeout = '5s';
 select ops.tend_demo() as did \gset
 reset statement_timeout; drop trigger zz_slow on work_orders;
 select t_ok(:'did' ~ '^failed' and (select id from organizations where shared) = :'standing', 'One that runs out of time leaves it standing too');
 -- A made-up person is missing from the original's copy
-delete from ops.demo_resets;
+delete from ops.demo_resets; select setval('ops.demo_began', 0) \g /dev/null
+
 insert into demo_personas (key, label, description, stack, person) select 'nobody', 'Nobody', 'Nobody', 'core', id from people where org_id = :'standing' limit 1;
 select t_ok(ops.tend_demo() = 'failed: The new demo has nobody for nobody', 'and so does one that a made-up person is missing from');
-delete from demo_personas where key = 'nobody'; delete from ops.demo_resets;
+delete from demo_personas where key = 'nobody'; delete from ops.demo_resets; select setval('ops.demo_began', 0) \g /dev/null
+
 select t_ok(ops.tend_demo() = 'started over: night', 'Put right, it starts over');
 
 -- ===== A person whom another visitor's work signed out =====
@@ -78,3 +82,33 @@ select ops.reset_demo() as cal \gset
 select t_ok((select max(due_at) from work_orders where org_id = :'cal') - (select max(due_at) from work_orders where org_id = :'TPL') = interval '7 days' and (select max(created_at) from work_orders where org_id = :'cal') <= now(),
             'Ten days on, what is due moves by a week, and nothing that has happened is in the future');
 
+-- ===== The server stops in the middle =====
+-- Everything a stopped start did is undone. A sequence keeps its number, so the next minute knows it was cut off.
+delete from ops.demo_resets; select setval('ops.demo_began', 0) \g /dev/null
+
+select id as standing from organizations where shared \gset
+update organizations set created_at = now() - interval '3 days' where shared;
+select setval('ops.demo_began', extract(epoch from now())::bigint) \g /dev/null
+select ops.tend_demo() as did \gset
+select t_ok(:'did' = 'the last one was cut off' and (select id from organizations where shared) = :'standing' and (select says ~ 'stopped partway' from ops.demo_resets order by id desc limit 1), 'A start that the server''s own stop cut off is written down, and yesterday''s demo stands');
+select t_ok(ops.tend_demo(now() + interval '1 hour') !~ 'started', 'It is not tried again that night');
+select t_ok(ops.tend_demo(now() + interval '21 hours') ~ 'started over: night', 'but the next');
+select ops.ask_demo_reset('button') \g /dev/null
+select setval('ops.demo_began', extract(epoch from now() + interval '1 day')::bigint) \g /dev/null
+select ops.tend_demo() as did \gset
+select t_ok(:'did' = 'the last one was cut off' and not exists (select 1 from ops.demo_resets where outcome = 'Asked'), 'A press of the button that was cut off doesn''t run by itself either');
+select setval('ops.demo_began', extract(epoch from now())::bigint) \g /dev/null
+delete from ops.demo_resets where outcome = 'Failed'; insert into ops.demo_resets (why, started_at, outcome) values ('night', now() + interval '1 second', 'Done');
+
+-- ===== A small server comes first =====
+update organizations set created_at = now() - interval '3 days' where shared;
+update organizations set expires_at = now() - interval '1 hour' where kind = 'sandbox' and not shared;
+select count(*) as ended from organizations where kind = 'sandbox' and not shared \gset
+select set_config('k12.test_rest', 'the server is slow', false) \g /dev/null
+select t_ok(ops.tend_demo((date_trunc('day', now() at time zone 'America/Chicago') + interval '1 day 3 hours 30 minutes') at time zone 'America/Chicago') = 'the server is slow' and ops.clear_demo_copy() = 'the server is slow', 'On a slow or busy server neither the night nor the deleting begins');
+select set_config('k12.test_rest', '', false), set_config('k12.test_door', 'just started', false) \g /dev/null
+select t_ok(ops.tend_demo() = 'the server has just started' and (select count(*) from organizations where kind = 'sandbox' and not shared) = :ended, 'nor in the first quarter hour after a restart');
+select set_config('k12.test_door', '', false) \g /dev/null
+select set_config('k12.test_rest', 'the server is slow', false) \g /dev/null
+select t_ok(ops.tend_demo((date_trunc('day', now() at time zone 'America/Chicago') + interval '1 day 5 hours') at time zone 'America/Chicago') = 'started over: night', 'At 5 AM it no longer waits for a server that is always slow');
+select set_config('k12.test_rest', '', false) \g /dev/null

@@ -122,6 +122,9 @@ begin
   if tpl.id is null then raise exception 'There is no demo on this server.'; end if;
   -- The free database plan stops taking writes at 500 MB, and a copy needs about 10
   if pg_database_size(current_database()) > 480 * 1024 * 1024::bigint and exists (select 1 from organizations where shared) then raise exception 'The database is nearly full.'; end if;
+  if to_regclass('pg_temp._demo_visitors') is not null then
+    insert into demo_sessions (auth_user_id, persona, started_at, org_id) select v.auth_user_id, v.persona, v.started_at, tpl.id from _demo_visitors v join demo_personas d on d.key = v.persona on conflict do nothing;
+  end if;
   o := ops.copy_demo(tpl.id);
   select id into was from organizations where shared;
   -- today's demo, and every private copy there was before 0730, ends here
@@ -139,15 +142,42 @@ begin
   return o;
 end $$;
 
--- Deletes ended copies table by table, each piece kept, for as long as it is given. The copy itself goes last, so what is left
--- half done is found again a minute later. Nobody can open an ended copy.
-create or replace function ops.clear_demo_copy(p_seconds numeric default 40) returns text language plpgsql security definer set search_path = public, pg_temp as $$
-declare o uuid; r record; fast boolean; t0 timestamptz := clock_timestamp();
+-- ------------------------------------------------------------------ a small server comes first
+-- On Dec 24 the live server, with half a gigabyte of memory and a small share of a processor, stopped answering while it deleted
+-- old copies one after another. So nothing here runs beside somebody's slow screen, on a server that is short of processor time,
+-- or in the first quarter hour after a restart, when it is busy enough. What waits is asked about again a minute later,
+-- and from 5 to 6 AM it is done on a slow server too.
+create or replace function ops.just_started() returns boolean language sql stable set search_path = pg_catalog as $$ select pg_postmaster_start_time() > now() - interval '15 minutes' $$;
+create or replace function ops.server_needs_rest() returns text language plpgsql volatile security definer set search_path = pg_catalog, ops, pg_temp as $$
+declare t0 timestamptz;
+begin
+  if ops.just_started() then return 'the server has just started'; end if;
+  if exists (select 1 from pg_stat_activity where datname = current_database() and backend_type = 'client backend' and state = 'active' and pid <> pg_backend_pid() and clock_timestamp() - query_start > interval '4 seconds') then return 'the server is busy'; end if;
+  t0 := clock_timestamp();      -- a hundredth of a second of work, or two; the live server at its slowest takes twenty times that
+  perform sum(sqrt(n)) from generate_series(1, 60000) n;
+  if clock_timestamp() - t0 > interval '250 milliseconds' then return 'the server is slow'; end if;
+  return null;
+end $$;
+-- When the last attempt to start over began. A sequence keeps its number when everything else is undone, so one that has no
+-- outcome beside it is one the server stopped in the middle of.
+create sequence ops.demo_began minvalue 0 start 0;
+
+-- Deletes ended copies table by table, each piece kept, for five seconds in a minute at most. The copy itself goes last, so what
+-- is left half done is found again a minute later. Nobody can open an ended copy.
+create or replace function ops.clear_demo_copy(p_seconds numeric default 5, p_anyway boolean default false) returns text language plpgsql security definer set search_path = public, pg_temp as $$
+declare o uuid; r record; fast boolean; rest text; t0 timestamptz := clock_timestamp();
 begin
   select id into o from organizations where kind = 'sandbox' and not shared and expires_at < now() - interval '2 minutes' order by expires_at limit 1 for update skip locked;
   if o is null then return 'nothing to clear'; end if;
+  if not p_anyway then rest := ops.server_needs_rest(); elsif ops.just_started() then rest := 'the server has just started'; end if;
+  if rest is not null then return rest; end if;
   perform set_config('k12.purging', o::text, true), set_config('k12.org', o::text, true);
   fast := ops.row_checks(false);
+  -- the slow way is a minute's work or more on a small server: only at night
+  if not fast and extract(hour from now() at time zone ops.demo_tz()) not between 1 and 5 then
+    perform set_config('k12.purging', '', true), set_config('k12.org', '', true);
+    return 'waiting for the night';
+  end if;
   if fast then
     for r in select c.oid::regclass as tbl from pg_class c join pg_attribute a on a.attrelid = c.oid and a.attname = 'org_id' and not a.attisdropped
               where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' order by c.oid desc loop
@@ -167,7 +197,7 @@ end $$;
 -- ------------------------------------------------------------------ the one job, every minute
 -- Is there no demo yet, did somebody press the button, is it 3 AM: then start over. Otherwise delete what has ended.
 create or replace function ops.tend_demo(p_now timestamptz default now()) returns text language plpgsql security definer set search_path = public, pg_temp as $$
-declare tpl uuid; open_ organizations; r ops.demo_resets; why_ text; tz text; h int; o uuid; t0 timestamptz := clock_timestamp(); err text; tries int;
+declare tpl uuid; open_ organizations; r ops.demo_resets; why_ text; tz text; h int; o uuid; t0 timestamptz := clock_timestamp(); err text; tries int; rest text; began timestamptz;
 begin
   if not pg_try_advisory_xact_lock(hashtext('ops.tend_demo')) then return 'still at it'; end if;
   select id into tpl from organizations where kind = 'demo' and status = 'Active' order by created_at limit 1;
@@ -175,16 +205,30 @@ begin
   tz := ops.demo_tz();
   h := extract(hour from p_now at time zone tz);
   select * into open_ from organizations where shared;
+  -- The server stopped, or was stopped, while the last one was under way. All of it was undone, so yesterday's demo stands.
+  select to_timestamp(last_value) into began from ops.demo_began where last_value > 0;
+  if began is not null and not exists (select 1 from ops.demo_resets where outcome <> 'Asked' and started_at >= began) then
+    update ops.demo_resets set outcome = 'Failed', started_at = began, finished_at = p_now, says = 'The database stopped partway through' where outcome = 'Asked';
+    if not found then insert into ops.demo_resets (why, asked_at, started_at, finished_at, outcome, says) values ('night', began, began, p_now, 'Failed', 'The database stopped partway through'); end if;
+    return 'the last one was cut off';
+  end if;
   select * into r from ops.demo_resets where outcome = 'Asked';
   -- after one that failed, twenty minutes' rest, and no more than five in a day
   select count(*) into tries from ops.demo_resets where outcome = 'Failed' and finished_at > p_now - interval '20 hours' and why <> 'button';
   if r.id is not null then why_ := r.why;
   elsif tries >= 5 or exists (select 1 from ops.demo_resets where outcome = 'Failed' and why <> 'button' and finished_at > p_now - interval '20 minutes') then why_ := null;
   elsif open_.id is null then why_ := 'first';
+  elsif exists (select 1 from ops.demo_resets where outcome = 'Failed' and says ~ '^The database stopped' and finished_at > p_now - interval '20 hours') then why_ := null;   -- not again tonight
   elsif (h between 3 and 5 and open_.created_at < date_trunc('day', p_now at time zone tz) at time zone tz + interval '2 hours')
      or open_.created_at < p_now - interval '40 hours' then why_ := 'night'; end if;     -- a night was missed: the server was asleep
-  if why_ is null then return ops.clear_demo_copy(); end if;
+  if why_ is null then return ops.clear_demo_copy(p_anyway => h = 5); end if;
 
+  -- A night waits for a quiet minute until 5 AM, and then for nothing but a server that has just started: one that is always slow
+  -- would never start over. The owner's button doesn't wait.
+  if why_ = 'night' and h between 3 and 4 then rest := ops.server_needs_rest(); elsif why_ <> 'button' and ops.just_started() then rest := 'the server has just started'; end if;
+  if rest is not null then return rest; end if;
+
+  perform setval('ops.demo_began', floor(extract(epoch from t0))::bigint);
   if r.id is null then insert into ops.demo_resets (why, asked_at) values (why_, p_now) returning * into r; end if;
   begin
     o := ops.reset_demo();
@@ -243,6 +287,8 @@ begin
     select id into o from organizations where shared and status = 'Active';
     if o is null then       -- a new server, before its first minute
       if not exists (select 1 from organizations where kind = 'demo' and status = 'Active') then return jsonb_build_object('allowed', false, 'reason', 'No such demo login.'); end if;
+      -- never in a visitor's own request where the job makes it
+      if exists (select 1 from pg_extension where extname = 'pg_cron') then return jsonb_build_object('allowed', false, 'reason', 'The demo is getting ready. Try again in a few minutes.'); end if;
       perform pg_advisory_xact_lock(hashtext('ops.tend_demo'));
       select id into o from organizations where shared and status = 'Active';
       if o is null then o := ops.reset_demo(); end if;
@@ -385,8 +431,10 @@ begin
   update organizations set seeded_at = null where id = tpl;
   perform set_config('k12.purging', tpl::text, true), set_config('k12.org', tpl::text, true);
   if not ops.row_checks(false) then raise exception 'This server''s role cannot empty the original. Build it again instead.'; end if;
-  -- who is working as whom is kept, for reset_demo to move to the new demo
-  update demo_sessions s set org_id = tpl from organizations g where g.id = s.org_id and g.kind = 'sandbox' and not g.practice;
+  -- who is working as whom is kept, for reset_demo to put back in the new demo: the first file clears it with the demo logins
+  create temp table if not exists _demo_visitors on commit drop as
+    select s.auth_user_id, s.persona, s.started_at from demo_sessions s join organizations g on g.id = s.org_id and (g.kind = 'demo' or g.kind = 'sandbox' and not g.practice);
+  delete from demo_sessions s using _demo_visitors v where v.auth_user_id = s.auth_user_id;
   delete from demo_personas;
   for r in select c.oid::regclass as tbl from pg_class c join pg_attribute a on a.attrelid = c.oid and a.attname = 'org_id' and not a.attisdropped
             where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and c.relname <> 'demo_sessions' loop
@@ -423,6 +471,7 @@ drop function if exists ops.clear_demo_copy();
 update organizations set spare = false where spare;
 alter table organizations drop column spare, drop column claimed_at, drop column copies_paused_until;
 
+revoke all on sequence ops.demo_began from public, anon, authenticated;
 grant usage on schema ops to k12_app;
 revoke all on all functions in schema ops from public, anon, authenticated, k12_app;
 grant execute on function ops.demo_state(), ops.press_demo_reset() to k12_app;

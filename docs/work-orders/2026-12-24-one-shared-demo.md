@@ -22,9 +22,16 @@
 - In a private copy a visitor could make K12 Stack send a real phone notification, or a text to a number they typed. The shared demo queues none.
 - Two sample files that found an order and an invoice by a number now find them by name.
 
+**Measured** on a full copy of the schema and samples, on a server limited to 512 MB of memory
+- Starting over: about 3 seconds with a free processor, 12 with a quarter of one, 94 with a twentieth. 29,475 rows.
+- Deleting an old copy: 0.3 seconds, 1 second, and in five-second pieces at a twentieth. The old one-statement way: 5 seconds with a free processor, about 115 on the live server.
+- Size: about 160 MB with the samples, 171 with today's demo, 181 while yesterday's waits to be deleted.
+- Stopped by force partway through a start: the demo that was open came back, and the next start worked.
+- Loading the samples from empty: about 15 seconds with a free processor.
+
 **At the merge**
-1. Apply 0721, 0730 and 0731. The first shared demo opens within a minute. Every private copy ends at once and is deleted over the next minutes, for good.
-2. Run Load demo district. It replaces the original's sample rows for good and keeps its settings.
+1. See that no old delete is running, then apply 0721, 0730 and 0731 together. The first shared demo opens within a minute. Every private copy ends at once and is deleted, for good, one at a time over the next half hour or more, at the pace the server allows.
+2. When the old copies are gone and screens are quick, run Load demo district. It replaces the original's sample rows for good and keeps its settings.
 3. Add the owner's sign-in to `ops.demo_keepers` on the server.
 4. Signed iPhone build. An older app keeps working: its Start over takes the visitor back to the list of people.
 

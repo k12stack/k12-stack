@@ -97,12 +97,12 @@ update organizations set seeded_at = now() - interval '22 days' where id = :'TPL
 
 -- ===== A file near the end fails =====
 create function public.no_vendor() returns trigger language plpgsql as $$ begin raise exception 'this file is broken'; end $$;
-create trigger zz_no before insert on vendor_changes for each row execute function no_vendor();
+create trigger zz_no before insert on vendor_requests for each row execute function no_vendor();
 select max(id) as was from audit_log \gset
 \set out `bash scripts/load-demo.sh --from-empty ':DBNAME' 2>&1 | tail -1`
 select t_ok(:'out' = 'A file failed, so nothing was changed.', 'A load with a broken file says so: ' || :'out');
 select t_ok(not exists (select * from pg_temp.rows_in(:'TPL') except select tbl, n + (tbl = 'settings')::int from before_) and (select id from organizations where shared) = :'demo1', 'and the original and today''s demo are as they were');
-drop trigger zz_no on vendor_changes;
+drop trigger zz_no on vendor_requests;
 
 -- ===== All of them load =====
 \set out `bash scripts/load-demo.sh --from-empty ':DBNAME' 2>&1 | tail -1`
