@@ -55,7 +55,7 @@ export const homesHtml = o => { const map = inUse(o.road_maps), book = inUse(o.a
 export const mapsHtml = o => card('Roads and addresses', `<p class="muted">The district's own copy of its roads and address points. Homes are placed and measured here, inside the district's database: no home and no address is sent to a map company.</p>
   <h3>Road map</h3>${table(o.road_maps || [], [{ h: 'Roads', html: x => fileLine(x, 'road') }, { h: 'Now', html: fileState }, { h: '', html: x => fileButtons(x, o.can_place, 'road') }], { empty: 'No road map yet.', search: false })}
   <h3>Address book</h3>${table(o.address_books || [], [{ h: 'Addresses', html: x => fileLine(x, 'book') }, { h: 'Now', html: fileState }, { h: '', html: x => fileButtons(x, o.can_place, 'book') }], { empty: 'No address book yet.', search: false })}
-  <p class="muted small">Someone in technology loads these from a computer in the district with the map loader (routing-worker/README.md in the repository): roads from OpenStreetMap, and address points from the county, the 9-1-1 district or the State. Loading changes nothing until a person puts it in use here.</p>`,
+  <p class="muted small">Someone in technology loads these from a computer in the district with the map loader (routing-worker/README.md in the repository): roads from OpenStreetMap, and address points from the county, the 9-1-1 district or the State. Nothing changes until a person puts one in use here.</p>`,
   o.can_load ? '<button id="roadloader">Get a setup code for the map loader</button>' : '');
 
 /** A turn-by-turn description, as the screen and the paper show it. */
