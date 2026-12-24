@@ -5,6 +5,8 @@ import { SOURCES, fromSetting } from '../sources.js';
 import { LOOK, rules, link, soft, reason, exact, CALLS, fy } from './money.js';
 import { todayIso, fiscalStart } from '../today.js';
 
+const days = n => `${n} ${+n === 1 ? 'day' : 'days'}`;
+
 let recStmt = null, depShown = null;   // which bank statement, and which deposit, each screen is showing
 const YE = { fy: null };   // which fiscal year the Year end screen is showing
 const STMT = { fund: null, tab: 'Balance sheet', from: null, to: null };   // what the Financial statements screen is showing
@@ -238,7 +240,7 @@ const pages = {
           { h: 'Receipt', k: 'id' },
           { h: 'Received', v: r => day(r.received_on) },
           { h: 'Held', num: true, html: r => r.past_district_rule
-              ? `${pill(r.days_held + ' days', 'warn')}` : `<span class="small muted">${r.days_held} days</span>` },
+              ? `${pill(days(r.days_held), 'warn')}` : `<span class="small muted">${days(r.days_held)}</span>` },
           { h: 'From', k: 'payer' },
           { h: 'How', k: 'method' },
           { h: 'Amount', num: true, v: r => money(r.amount, true) },
@@ -264,7 +266,7 @@ const pages = {
         table(clearing, [
           { h: 'Receipt', k: 'id' },
           { h: 'Received', v: r => day(r.received_on) },
-          { h: 'Parked', num: true, v: r => `${r.days_held} days` },
+          { h: 'Parked', num: true, v: r => days(r.days_held) },
           { h: 'From', k: 'payer' },
           { h: 'Amount', num: true, v: r => money(r.amount, true) },
           { h: 'Coded to', k: 'account' },
