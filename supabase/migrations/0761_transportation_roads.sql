@@ -170,13 +170,14 @@ declare had int; top int; places_ int;
 begin
   select count(*), max(greatest(a, b)) into had, top from tr_road_segments where map = p_map;
   if had = 0 then return 'No roads were loaded.'; end if;
+  if not exists (select 1 from tr_road_segments where map = p_map and open_to_all) then return 'No public road was loaded.'; end if;
   if p_expected is not null and p_expected <> had then return format('%s roads were sent and %s arrived. Start again.', p_expected, had); end if;
   if top > 2000000 then return 'The road file covers too large an area. Cut it to the district and the roads around it.'; end if;
   delete from tr_road_graph where map = p_map;
   insert into tr_road_graph (map, first, too, seg, miles, minutes, lat, lng)
   with way as materialized (
-    select a as f, b as t, n as s, miles, mph from tr_road_segments where map = p_map
-    union all select b, a, -n, miles, mph from tr_road_segments where map = p_map and not one_way),
+    select a as f, b as t, n as s, miles, mph from tr_road_segments where map = p_map and open_to_all            -- a private road is on the map and never on the way
+    union all select b, a, -n, miles, mph from tr_road_segments where map = p_map and open_to_all and not one_way),
   out_ as (select array_agg(t order by f, s) too, array_agg(s order by f, s) seg, array_agg(way.miles order by f, s) miles, array_agg((way.miles / mph * 60)::real order by f, s) minutes from way),
   cnt as (select p, count(way.f)::int c from generate_series(1, top + 1) p left join way on way.f = p group by p),
   fst as (select array_agg(x order by p) first from (select p, (1 + coalesce(sum(c) over (order by p rows between unbounded preceding and 1 preceding), 0))::int x from cnt) q),
@@ -290,7 +291,7 @@ end $$;
 -- ------------------------------------------------------------------ measuring homes, a campus at a time
 create or replace function _tr_measure(p_campus uuid, p_rider uuid default null, p_again boolean default false, p_seconds numeric default 5, out measured int, out left_ int, out problem text)
 language plpgsql security definer set search_path = public as $$
-declare m uuid := _tr_road_map(); cp record; c record; h record; r record; dist float8[]; s tr_road_segments; mi float8; x float8; t0 timestamptz := clock_timestamp(); cap constant float8 := 60; why text; road text;
+declare m uuid := _tr_road_map(); cp record; c record; h record; pv record; r record; dist float8[]; s tr_road_segments; mi float8; x float8; t0 timestamptz := clock_timestamp(); cap constant float8 := 60; why text; road text;
 begin
   measured := 0; left_ := 0;
   if m is null then problem := 'No road map is in use yet. One is loaded and put in use on the Map screen.'; return; end if;
@@ -312,8 +313,10 @@ begin
       mi := dist[s.a] + h.along;
       if not s.one_way then x := dist[s.b] + s.miles - h.along; if mi is null or x < mi then mi := x; end if; end if;
       if h.seg = c.seg and (h.along >= c.along or not s.one_way) then x := abs(h.along - c.along); if mi is null or x < mi then mi := x; end if; end if;
+      select * into pv from _tr_road_near(m, r.home_lat, r.home_lng, false);
       if mi is null then why := format('No way was found along public roads from the campus to the home within %s miles.', cap);
-      elsif h.off_miles > 0.1 then why := format('The home point is %s feet from the nearest public road on the map.', to_char(round(h.off_miles * 5280), 'FM999,990')); end if;
+      elsif h.off_miles > 0.1 then why := format('The home point is %s feet from the nearest public road on the map.', to_char(round(h.off_miles * 5280), 'FM999,990'));
+      elsif pv.seg <> h.seg and pv.off_miles < h.off_miles - 0.004 and not (select open_to_all from tr_road_segments where map = m and n = pv.seg) then why := 'The home is on a private road, and the distance runs to the public road nearest it.'; end if;
     end if;
     insert into tr_road_measures as y (rider, map, campus, campus_lat, campus_lng, landmark, miles, campus_road, campus_off_feet, home_off_feet, problem, measured_by, measured_at)
       values (r.id, m, p_campus, cp.lat, cp.lng, cp.landmark, round(mi::numeric, 2), road, round(c.off_miles * 5280), case when h.off_miles < 1000 then round(h.off_miles * 5280) end, why, current_person_id(), now())
