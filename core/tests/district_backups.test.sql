@@ -1,4 +1,4 @@
--- 0289 District backups: who may do what, two people for keys and destinations, and above all that one district's
+-- 0289 District backups: who may do what, two people for keys (places: backup_destinations.test.sql), and above all that one district's
 -- export never holds another district's rows (a release blocker if it fails).
 -- Run: core/tests/run.sh core/tests/district_backups.test.sql
 \set A    'a0000000-0000-0000-0000-000000000001'
@@ -63,28 +63,11 @@ select t_as(:'IVY');
 select t_ok((backup_overview() -> 'keys' -> 0 ->> 'can_approve')::boolean, 'Ivy sees it waiting for her');
 select t_ok(t_allowed(approve_backup_key(:'k1')), 'Ivy approves it');
 
--- ===== Destination: a second person approves, and a new access key needs it again =====
+-- ===== Where copies go: places, each approved by a second person, are tested in backup_destinations.test.sql (0725) =====
 select t_as(:'AVA');
-select t_ok(not t_allowed(save_backup_settings('weekly', 8, 'storage', 8, 'http://nas.local', 'k12-backups')), 'Storage must be https');
-select t_ok(not t_allowed(save_backup_settings('weekly', 8, 'storage', 8, 'https://nas.district.example/path', 'k12-backups')), 'and have no path');
-select t_ok(t_allowed(save_backup_settings('weekly', 8, 'storage', 8, 'https://nas.district.example', 'k12-backups', 'us-east-1', 'k12stack')),
-            'Ava points the district''s copy at its NAS');
-select t_ok(t_allowed(backup_storage_secret_save('v1:aXY=:Y2lwaGVy')), 'and saves its access key (already encrypted)');
-select t_ok(not t_allowed(approve_backup_storage()), 'She cannot approve her own destination');
-reset role;
-select t_ok(_backup_storage_target(:'A') is null, 'Nothing is sent there before approval');
-set role authenticated;
-select t_as(:'IVY');
-select t_ok(t_allowed(approve_backup_storage()), 'Ivy approves it');
-reset role;
-select t_ok(_backup_storage_target(:'A') ->> 'bucket' = 'k12-backups', 'Now the copy goes there');
-set role authenticated;
-select t_as(:'AVA');
-select t_ok(t_allowed(save_backup_settings('weekly', 8, 'storage', 8, 'https://other.example', 'k12-backups')), 'Changing the address');
-reset role;
-select t_ok(_backup_storage_target(:'A') is null, 'stops the copies until a second person approves again');
-set role authenticated;
-select t_ok(t_allowed(save_backup_settings('daily', 3, 'download', 8)), 'Ava goes back to downloads, daily, 3 copies');
+select t_ok(not t_allowed(save_backup_settings('weekly', 8, 'storage', 8, 'https://nas.district.example', 'k12-backups')),
+            'The old single storage setting is replaced by places');
+select t_ok(t_allowed(save_backup_settings('daily', 3, 'download', 8)), 'Ava sets daily backups, 3 kept on the server');
 select t_ok(not t_allowed(save_backup_settings('hourly', 3, 'download', 8)), 'An unknown schedule is refused');
 
 -- ===== Running =====

@@ -392,7 +392,10 @@ One line each; none is built or promised. Each becomes a work order only when th
   line or set-by; the demo marks its buses Regular as confirmed; the fleet table counts suggested types as settled; the
   to-do title has no year; bus passes and mileage entries can be replaced but not deleted. The worksheet reads a
   district of about 200 routes in about 2 seconds, most of it the per-route rider checks.
-- Backups and MFA (0288, 0289): passkeys as a second factor once Supabase Auth offers them; Storage files (documents, photos) in the district export and the full copy; a consistent snapshot for the district export; a people list the iPhone app can use to start an MFA reset; L6 step-up (fresh code on every `system.%` action, 20-minute sessions) from CLAUDE.md's authority table, using `_mfa_fresh`; a click-through list behind the MFA counts on Core › Security.
+- Where backups go (0725): SFTP and SharePoint document libraries as further kinds of place; stored files above 40 MB in a
+  district backup (stream them, or one file per bucket); a signed backup-computer installer for Windows; drop 0289's
+  backup_storage tables and its two old functions once every server has 0725; iPhone notification when a place's copy fails.
+- Backups and MFA (0288, 0289): passkeys as a second factor once Supabase Auth offers them; Storage files (documents, photos) in the full copy (the district export has its own folder since 0725); a consistent snapshot for the district export; a people list the iPhone app can use to start an MFA reset; L6 step-up (fresh code on every `system.%` action, 20-minute sessions) from CLAUDE.md's authority table, using `_mfa_fresh`; a click-through list behind the MFA counts on Core › Security.
 - Nightly full copy (2026-12-21): the hosted project's address is written into eight migrations' scheduled jobs and
   functions (`agdgpcvfdscmdfodtlsn.supabase.co/functions/v1/...`), so a restore onto a new project has to rewrite it
   (docs/runbooks/restore-full-backup.md, step 3); read it from one setting instead. A database role for the copy that

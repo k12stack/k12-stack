@@ -979,10 +979,11 @@ test('a second sign-in step is asked for on the phone, never skipped, and backup
   const views = code(read('ios/K12Stack/Views/SignInSecurityViews.swift'));
   assert.ok(/\.localOnly: true/.test(views) && /\.expirationDate:/.test(views), 'the setup key stays on this phone, briefly');
   assert.ok(!/Backend|ServerCall|URLSession/.test(views), 'the security screens reach the server only through the model');
-  // Backups on the phone: status, history and Run now. Keys, destination, approvals and downloads stay on the website.
+  // Backups on the phone: status, where copies go (read only), history and Run now. Keys, places, approvals and downloads stay on the website.
   const swiftAll = sourceSwift.map((f) => code(readFileSync(f, 'utf8'))).join('\n');
   for (const name of ['save_backup_settings', 'add_backup_key', 'approve_backup_key', 'retire_backup_key', 'approve_backup_storage',
-    'backup_download', 'backup_storage_secret_save', 'save_mfa_rules']) {
+    'backup_download', 'backup_storage_secret_save', 'save_mfa_rules', 'save_backup_destination', 'approve_backup_destination',
+    'set_backup_destination_enabled', 'remove_backup_destination', 'backup_destination_secret_save', 'new_backup_fetch_key', 'backup_oauth_begin']) {
     assert.ok(!new RegExp(`\\b${name}\\b`).test(swiftAll), `the phone must not call ${name}: it stays on the website`);
   }
   const routes = [...swiftAll.matchAll(/\.districtBackup\b([^)]*)/g)].map((m) => m[1]);

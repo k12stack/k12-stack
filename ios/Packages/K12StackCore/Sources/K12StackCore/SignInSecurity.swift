@@ -398,6 +398,8 @@ public struct BackupOverview: Sendable, Equatable {
         public var copyError: String?
         public var error: String?
         public var downloads: Int
+        public var copiesSent: Int
+        public var copiesFailed: Int
 
         public init?(json: JSONValue) {
             guard let id = json["id"]?.string, !id.isEmpty else { return nil }
@@ -414,6 +416,8 @@ public struct BackupOverview: Sendable, Equatable {
             copyError = SignInSecurity.filled(json["copy_error"]?.string)
             error = SignInSecurity.filled(json["error"]?.string)
             downloads = Int(json["downloads"]?.number ?? 0)
+            copiesSent = Int(json["copies_ok"]?.number ?? 0)
+            copiesFailed = Int(json["copies_failed"]?.number ?? 0)
         }
 
         public var statusWords: String {
@@ -443,12 +447,74 @@ public struct BackupOverview: Sendable, Equatable {
             return "\(BackupOverview.count(tables, "table")), \(BackupOverview.count(rows, "row")), \(BackupOverview.bytesWords(bytes))"
         }
 
-        /// The district's own storage, when the copy goes there.
+        /// The places this backup was copied to (0725).
         public var copyWords: String? {
-            if let copyError { return "Copy to the district's storage failed: \(copyError)" }
-            if copiedAt != nil { return "Copied to the district's storage" }
+            if copiesFailed > 0 {
+                let sent = copiesSent > 0 ? "Sent to \(BackupOverview.count(copiesSent, "place")), " : ""
+                return sent + "\(BackupOverview.count(copiesFailed, "copy", "copies")) failed" + (copyError.map { ": \($0)" } ?? "")
+            }
+            if copiesSent > 0 { return "Sent to \(BackupOverview.count(copiesSent, "place"))" }
+            if let copyError { return "Copy failed: \(copyError)" }
             return nil
         }
+    }
+
+    /// A place the district's copies go (0725): set up, approved and changed on the website only.
+    public struct Place: Sendable, Equatable, Identifiable, Hashable {
+        public var id: String
+        public var kind: String
+        public var label: String
+        public var state: String
+        public var automatic: Bool
+        public var keepCount: Int
+        public var lastCopyAt: Date?
+        public var lastError: String?
+
+        public init?(json: JSONValue) {
+            guard let id = json["id"]?.string, !id.isEmpty else { return nil }
+            self.id = id
+            kind = json["kind"]?.string ?? ""
+            label = SignInSecurity.filled(json["label"]?.string) ?? "Backup place"
+            state = json["state"]?.string ?? "waiting"
+            automatic = json["automatic"]?.bool ?? (kind != "backup_computer")
+            keepCount = Int(json["keep_count"]?.number ?? 8)
+            lastCopyAt = SignInSecurity.date(json["last_copy_at"]?.string)
+            lastError = SignInSecurity.filled(json["last_error"]?.string)
+        }
+
+        public var kindWords: String {
+            switch kind {
+            case "backup_computer": return "Backup computer (USB drive or network folder)"
+            case "s3": return "S3-compatible storage"
+            case "google_drive": return "Google Drive"
+            case "onedrive": return "OneDrive"
+            default: return kind
+            }
+        }
+
+        public var stateWords: String {
+            switch state {
+            case "needs_key": return "Needs its key, on the website"
+            case "needs_sign_in": return "Needs a sign-in, on the website"
+            case "needs_approval": return "Waiting for a second person"
+            case "paused": return "Paused"
+            case "failing": return "Last copy failed"
+            case "ok": return "Working"
+            default: return "Ready, no copy yet"
+            }
+        }
+
+        public var tone: String {
+            switch state {
+            case "ok": return "ok"
+            case "failing": return "bad"
+            case "needs_key", "needs_sign_in", "needs_approval": return "warn"
+            default: return ""
+            }
+        }
+
+        /// "Automatic after each backup" or how a backup computer gets it.
+        public var howWords: String { automatic ? "Automatic after each backup" : "Fetched by the backup computer when it is on" }
     }
 
     public var allowed: Bool
@@ -459,9 +525,8 @@ public struct BackupOverview: Sendable, Equatable {
     public var schedule: String
     public var runHourUTC: Int
     public var keepCount: Int
-    public var localCopy: String
-    public var storageApproved: Bool
-    public var hasStorage: Bool
+    public var places: [Place]
+    public var notIncluded: [String]
     public var keysApproved: Int
     public var keysWaiting: Int
     public var runs: [Run]
@@ -476,10 +541,8 @@ public struct BackupOverview: Sendable, Equatable {
         schedule = settings["schedule"]?.string ?? "weekly"
         runHourUTC = Int(settings["run_hour_utc"]?.number ?? 8)
         keepCount = Int(settings["keep_count"]?.number ?? 8)
-        localCopy = settings["local_copy"]?.string ?? "download"
-        let storage = settings["storage"] ?? .null
-        hasStorage = storage.object != nil
-        storageApproved = SignInSecurity.filled(storage["approved_by"]?.string) != nil
+        places = (json["destinations"]?.array ?? []).compactMap { Place(json: $0) }
+        notIncluded = (json["not_included"]?.array ?? []).compactMap { SignInSecurity.filled($0.string) }
         let keys = json["keys"]?.array ?? []
         keysApproved = keys.filter { SignInSecurity.filled($0["approved_by"]?.string) != nil }.count
         keysWaiting = keys.count - keysApproved
@@ -515,13 +578,16 @@ public struct BackupOverview: Sendable, Equatable {
         }
     }
 
-    /// Where the district's own copy goes.
+    /// Where the district's copies go, in one line.
     public var copyWords: String {
-        if localCopy == "storage" {
-            if !hasStorage { return "To the district's own storage, once it is set up on the website." }
-            return storageApproved ? "Sent to the district's own storage after each backup." : "To the district's own storage, once a second person approves it on the website."
-        }
-        return "A backup keeper downloads each copy from the website."
+        let working = places.filter { $0.state == "ok" || $0.state == "waiting" }.count
+        let failing = places.filter { $0.state == "failing" }.count
+        if places.isEmpty { return "No places set up yet. A backup keeper downloads each copy from the website." }
+        var words = "\(BackupOverview.count(working, "place")) working"
+        if failing > 0 { words += ", \(failing) with a failed copy" }
+        let waiting = places.count - working - failing
+        if waiting > 0 { words += ", \(waiting) not ready yet" }
+        return words + "."
     }
 
     /// "8 copies kept on the server".
@@ -542,7 +608,7 @@ public struct BackupOverview: Sendable, Equatable {
     }
 
     /// The one line that says what stays on the website.
-    public static let websiteOnly = "Backup keys, where copies go, approvals and downloads are on the website."
+    public static let websiteOnly = "Backup keys, adding or changing where copies go, approvals and downloads are on the website."
 
     /// The route of the district-backup service that queues and runs one now, as the person.
     public static let runNowRoute = "request"

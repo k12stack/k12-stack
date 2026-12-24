@@ -457,8 +457,31 @@ RPC.mfa_resets_list = [
     requested_by: 'Sam Ortiz (synthetic)', requested_at: '2026-12-02T16:00:00Z', status: 'done', decided_by: 'Jo Kim (synthetic)', decided_at: '2026-12-02T16:40:00Z', done_at: '2026-12-02T16:50:00Z', mine: false, can_decide: false }];
 const sha = 'a3f1c2d4e5b60718293a4b5c6d7e8f90112233445566778899aabbccddeeff00';
 RPC.backup_overview = { allowed: true, role: 'architect', can: { set_up: true, approve: true, download: true, run: true }, fresh: true,
-  settings: { schedule: 'weekly', run_hour_utc: 8, keep_count: 8, local_copy: 'storage', storage: { endpoint: 'https://nas.demo-isd.example:9000', bucket: 'k12-backups',
-    region: 'us-east-1', prefix: 'k12stack', has_secret: true, proposed_by: 'Sam Ortiz (synthetic)', approved_by: null, approved_at: null, can_approve: true } },
+  settings: { schedule: 'weekly', run_hour_utc: 8, keep_count: 8 },
+  last_good: '2026-12-20T08:21:00Z',
+  destinations: [
+    { id: 'd1', kind: 'backup_computer', label: 'Library server, USB drive', keep_count: 10, enabled: true, state: 'ok', automatic: false, settings: {},
+      proposed_by: 'Sam Ortiz (synthetic)', proposed_at: '2026-12-20T15:10:00Z', approved_by: 'Jo Kim (synthetic)', approved_at: '2026-12-20T16:05:00Z',
+      connected_by: null, connected_at: null, last_copy_at: '2026-12-20T09:02:00Z', last_error: null, last_error_at: null,
+      copies: [{ at: '2026-12-20T09:02:00Z', ok: true, bytes: 48213504, error: null }], can_approve: false },
+    { id: 'd2', kind: 'google_drive', label: 'District Google Drive', keep_count: 12, enabled: true, state: 'failing', automatic: true, settings: {},
+      proposed_by: 'Sam Ortiz (synthetic)', proposed_at: '2026-12-20T15:20:00Z', approved_by: 'Jo Kim (synthetic)', approved_at: '2026-12-20T16:06:00Z',
+      connected_by: 'Sam Ortiz (synthetic)', connected_at: '2026-12-20T15:21:00Z', last_copy_at: '2026-12-20T08:22:00Z',
+      last_error: 'The Google Drive sign-in has expired or was turned off. Sign in again in Core › Backups.', last_error_at: '2026-12-21T15:01:00Z',
+      copies: [{ at: '2026-12-21T15:01:00Z', ok: false, bytes: null, error: 'The Google Drive sign-in has expired or was turned off. Sign in again in Core › Backups.' },
+               { at: '2026-12-20T08:22:00Z', ok: true, bytes: 48213504, error: null }], can_approve: false },
+    { id: 'd3', kind: 's3', label: 'District NAS', keep_count: 8, enabled: true, state: 'needs_approval', automatic: true,
+      settings: { endpoint: 'https://nas.demo-isd.example:9000', bucket: 'k12-backups', region: 'us-east-1', prefix: 'k12stack' },
+      proposed_by: 'Sam Ortiz (synthetic)', proposed_at: '2026-12-21T14:30:00Z', approved_by: null, approved_at: null, connected_by: null, connected_at: null,
+      last_copy_at: null, last_error: null, last_error_at: null, copies: [], can_approve: true }],
+  methods: [
+    { kind: 'backup_computer', automatic: false, label: 'A computer in the district, to a USB drive or network folder', how: 'A small program on a district computer fetches each new copy.' },
+    { kind: 's3', automatic: true, label: 'S3-compatible storage the district owns', how: 'Sent automatically after each backup.' },
+    { kind: 'google_drive', automatic: true, label: 'The district\'s Google Drive', how: 'Sent automatically after each backup.' },
+    { kind: 'onedrive', automatic: true, label: 'The district\'s OneDrive', how: 'Sent automatically after each backup.' },
+    { kind: 'download', automatic: false, label: 'Download by hand', how: 'Someone who may download backups saves a copy whenever they choose.' }],
+  not_included: ['Passwords, authenticator apps and other sign-in secrets: people sign in again, and set up their second step again, after a restore.',
+    'Files kept outside the district\'s own folder, such as job applicants\' uploads, and sealed bids before they are opened.'],
   keys: [
     { id: 'k1', label: 'IT safe, sealed envelope', fingerprint: 'A1B2-C3D4-E5F6-0718', added_by: 'Sam Ortiz (synthetic)', added_at: '2026-12-20T15:00:00Z',
       approved_by: 'Jo Kim (synthetic)', approved_at: '2026-12-20T16:00:00Z', can_approve: false },
@@ -467,11 +490,11 @@ RPC.backup_overview = { allowed: true, role: 'architect', can: { set_up: true, a
   ready_to_run: true,
   backups: [
     { id: 'b2', kind: 'on_demand', status: 'failed', requested_at: '2026-12-21T15:00:00Z', requested_by: 'Sam Ortiz (synthetic)', finished_at: '2026-12-21T15:01:00Z', tables: null, rows: null,
-      bytes: null, sha256: null, copied_at: null, copy_error: null, error: 'The storage place did not answer.', downloads: 0 },
+      bytes: null, sha256: null, copied_at: null, copy_error: null, error: 'Stopped while reading the records.', copies_ok: 0, copies_failed: 0, downloads: 0 },
     { id: 'b1', kind: 'scheduled', status: 'ready', requested_at: '2026-12-20T08:17:00Z', requested_by: null, finished_at: '2026-12-20T08:21:00Z', tables: 412, rows: 186420,
-      bytes: 48213504, sha256: sha, copied_at: '2026-12-20T08:22:00Z', copy_error: null, error: null, downloads: 1 }],
+      bytes: 48213504, sha256: sha, copied_at: '2026-12-20T08:22:00Z', copy_error: null, error: null, copies_ok: 2, copies_failed: 0, downloads: 1 }],
   events: [
-    { at: '2026-12-21T15:01:00Z', action: 'failed', who: null, detail: 'The storage place did not answer.' },
+    { at: '2026-12-21T15:01:00Z', action: 'copy_failed', who: null, detail: 'District Google Drive: The Google Drive sign-in has expired or was turned off.' },
     { at: '2026-12-21T14:00:00Z', action: 'key_added', who: 'Sam Ortiz (synthetic)', detail: 'Superintendent office safe 9F8E-7D6C-5B4A-3928' },
     { at: '2026-12-20T08:22:00Z', action: 'downloaded', who: 'Jo Kim (synthetic)', detail: null }] };
 // Core › Overview's System Architects (0354), as the demo superintendent sees them while stepping in

@@ -80,11 +80,15 @@ async function Security(ctx) {
 // ======================================================================= Core › Backups
 const size = b => b == null ? '' : b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : b >= 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`;
 const SCHEDULE = { off: 'Off', daily: 'Every day', weekly: 'Every week, early Sunday' };
-const COPY = { download: 'A backup keeper downloads each copy', storage: 'Sent to the district\'s own storage' };
+const KIND = { backup_computer: 'Backup computer (USB drive or network folder)', s3: 'S3-compatible storage', google_drive: 'Google Drive', onedrive: 'OneDrive' };
+const PLACE = { needs_key: ['Needs its key', 'warn'], needs_sign_in: ['Needs a sign-in', 'warn'], needs_approval: ['Waiting for a second person', 'warn'],
+  paused: ['Paused', ''], failing: ['Last copy failed', 'bad'], ok: ['Working', 'ok'], waiting: ['Ready, no copy yet', ''] };
 const STATUS = { queued: ['Waiting to start', 'warn'], running: ['Running', 'warn'], ready: ['Ready', 'ok'], failed: ['Failed', 'bad'], deleted: ['Deleted', ''] };
 const ACTION = { copy_requested: 'Asked for a full copy', copy_approved: 'Full copy approved', copy_refused: 'Full copy refused', copy_downloaded: 'Full copy downloaded', requested: 'Asked for a backup', started: 'Started', ready: 'Finished', finished: 'Finished', failed: 'Failed', downloaded: 'Downloaded',
   copied: 'Copied to the district\'s storage', copy_failed: 'Copy to storage failed', deleted: 'Old copy deleted', settings: 'Settings saved',
-  storage_key: 'Storage access key saved', storage_approved: 'Storage place approved', key_added: 'Key added', key_approved: 'Key approved', key_retired: 'Key retired' };
+  storage_key: 'Storage access key saved', storage_approved: 'Storage place approved', key_added: 'Key added', key_approved: 'Key approved', key_retired: 'Key retired',
+  place_added: 'Place added', place_changed: 'Place changed', place_key: 'Key saved for a place', place_approved: 'Place approved', place_paused: 'Place paused',
+  place_resumed: 'Place resumed', place_removed: 'Place removed', place_sign_in_started: 'Sign-in started', place_signed_in: 'Signed in for the district' };
 // The hour is kept in UTC; show it in Central time as well (it moves an hour with daylight saving).
 const hourLabel = h => `${new Date(Date.UTC(2026, 0, 15, h)).toLocaleTimeString('en-US', { timeZone: 'America/Chicago', hour: 'numeric' })} Central (${String(h).padStart(2, '0')}:00 UTC)`;
 
@@ -104,39 +108,41 @@ async function Backups(ctx) {
   const redraw = () => Backups(ctx);
   let o;
   try { o = await rpc('backup_overview'); } catch (e) { return refused('Backups', 'Copies of the district\'s own records.', e); }
-  const can = o.can || {}, s = o.settings || {}, st = s.storage, keys = o.keys || [], list = o.backups || [];
+  const can = o.can || {}, s = o.settings || {}, keys = o.keys || [], list = o.backups || [], places = o.destinations || [];
   const approved = keys.filter(k => k.approved_at);
   const lastGood = list.find(b => b.status === 'ready');
   const kept = list.filter(b => b.status === 'ready').length;
-  const storageOn = s.local_copy === 'storage';
+  const failing = places.filter(d => d.state === 'failing');
+  const back = new URLSearchParams((location.hash.split('?')[1]) || '');
 
   main().innerHTML = head('Backups', 'A copy of the district\'s own records, sealed so that only the district can open it. Only the district can open these backups. K12 Stack keeps the public key only. The whole database is backed up separately by the hosting platform or the district\'s own server (docs/security.md, Backups).',
       can.run ? `<button class="primary" id="runnow" ${o.ready_to_run ? '' : 'disabled title="Add a backup key and have a second person approve it first"'}>Run a backup now</button>` : '') +
     (o.ready_to_run ? '' : `<div class="notice">Backups can't run yet. Add a backup key below, then have a second person approve it.</div>`) +
+    (back.get('signed_in') ? `<div class="notice ok">Signed in for the district. A second person approves the place before copies go there.</div>` : '') +
+    (back.get('sign_in_failed') ? `<div class="notice bad">The sign-in did not finish: ${esc(back.get('sign_in_failed'))}</div>` : '') +
+
     kpis([{ label: 'Last good backup', value: lastGood ? esc(when(lastGood.finished_at || lastGood.requested_at)) : 'None yet', tone: lastGood ? 'ok' : 'warn' },
           { label: 'Copies on the server', value: `<a href="#" id="tohist">${kept} of ${esc(num(s.keep_count))}</a>`, sub: 'older ones are deleted' },
+          { label: 'Places copies go', value: `${places.filter(d => ['ok', 'waiting'].includes(d.state)).length} working`, tone: failing.length ? 'bad' : places.length ? 'ok' : 'warn',
+            sub: failing.length ? `Last copy failed: ${failing.map(d => d.label).join(', ')}` : places.length ? `${places.length} set up` : 'none yet: download by hand' },
           { label: 'Backup keys approved', value: `${approved.length}`, sub: keys.length > approved.length ? `${keys.length - approved.length} waiting for a second person` : 'only these can open a backup' },
           { label: 'Schedule', value: esc(SCHEDULE[s.schedule] || s.schedule), sub: s.schedule === 'off' ? 'run by hand only' : esc(hourLabel(s.run_hour_utc ?? 8)) }]) +
     `<div class="cols">` +
     card('Settings', `<table class="tbl"><tbody>
         <tr><th>How often</th><td>${esc(SCHEDULE[s.schedule] || s.schedule)}</td></tr>
         <tr><th>Time</th><td>${esc(hourLabel(s.run_hour_utc ?? 8))}</td></tr>
-        <tr><th>Copies kept on the server</th><td>${esc(String(s.keep_count ?? 8))}</td></tr>
-        <tr><th>The district's own copy</th><td>${esc(COPY[s.local_copy] || s.local_copy)}</td></tr></tbody></table>
-      <p class="small muted">Run by hand at most four times a day. A backup leaves out sign-in secrets, which a restore sets up again, and fields sealed with the district's encryption key stay sealed: keep that key with the backup key.</p>
+        <tr><th>Copies kept on the server</th><td>${esc(String(s.keep_count ?? 8))}</td></tr></tbody></table>
+      <p class="small muted">Run by hand at most four times a day. Each place keeps its own number of copies, set below.</p>
       ${can.set_up ? '<div class="row"><button class="ghost" id="editset">Change settings</button></div>' : ''}`) +
-    card('The district\'s own storage', st ? `<table class="tbl"><tbody>
-        <tr><th>Address</th><td><code>${esc(st.endpoint)}</code></td></tr><tr><th>Bucket</th><td><code>${esc(st.bucket)}</code></td></tr>
-        <tr><th>Region</th><td>${esc(st.region || 'us-east-1')}</td></tr><tr><th>Folder</th><td>${esc(st.prefix || '(top of the bucket)')}</td></tr>
-        <tr><th>Access key</th><td>${st.has_secret ? pill('Saved, encrypted', 'ok') : pill('Not saved yet', 'warn')}</td></tr>
-        <tr><th>Set up by</th><td>${esc(st.proposed_by || '')}</td></tr>
-        <tr><th>Approved</th><td>${st.approved_by ? `${esc(st.approved_by)} · ${esc(when(st.approved_at))}` : pill('Waiting for a second person', 'warn')}</td></tr></tbody></table>
-      ${storageOn ? '' : '<p class="small muted">Saved, but not in use: settings say a backup keeper downloads each copy.</p>'}
-      <div class="row">${st.can_approve ? '<button class="primary" id="approvest">Approve this storage place</button>' : ''}
-        ${can.set_up ? `<button class="ghost" id="stkey">${st.has_secret ? 'Replace the access key' : 'Save the access key'}</button>` : ''}</div>
-      <p class="small muted">Copies go there only after a second person approves the place and its access key. The access key is encrypted before it is saved and is never shown again.</p>`
-      : `<p>${storageOn ? 'No storage place saved yet.' : 'Not used. Each copy is downloaded by a backup keeper.'} To send copies automatically to storage the district owns (an S3-compatible bucket on the district's own server or NAS, or a cloud account in the district's name), choose it in the settings.</p>`) +
+    card('What a backup holds', `<p>The district's records, its sign-in accounts (names, email addresses, when they last signed in) and the files in its own folder.</p>
+      <p><b>Not in a backup:</b></p><ul class="small">${(o.not_included || []).map(t => `<li>${esc(t)}</li>`).join('')}</ul>`) +
     `</div>` +
+    card('Where copies go', `<p>Every backup is sealed with the district's keys before it leaves the server, so a place only ever holds a file nobody can read without the district's private key. A district can use several places, and each one waits for a second person to approve it.</p>
+      ${places.length ? places.map(d => placeBlock(d, can)).join('') : '<p class="muted">No places yet. Until one is set up and approved, someone who may download backups saves each copy by hand.</p>'}
+      ${can.set_up ? '<div class="row"><button class="primary" id="addplace">Add a place</button></div>' : ''}
+      <p><b>The ways a district can choose</b></p>
+      <ul class="small">${(o.methods || []).map(m => `<li><b>${esc(m.label)}</b> ${m.automatic ? pill('Automatic', 'ok') : pill('By hand or on its own computer', '')}<br>${esc(m.how)}</li>`).join('')}</ul>
+      <p class="small muted">A web browser can't save to a USB drive on a schedule. To have copies land on a USB drive or network folder by themselves, use a backup computer: a small program on a district computer that fetches each new copy.</p>`) +
     card('Backup keys', `<p>Each backup is sealed to every approved key. Only someone with a key's private file can open it. A new key works only after a second person approves it.</p>
       ${table(keys, [
         { h: 'Key', html: k => `<b>${esc(k.label)}</b><div class="small"><code>${esc(k.fingerprint)}</code></div>` },
@@ -152,8 +158,7 @@ async function Backups(ctx) {
       { h: 'Size', num: true, v: b => size(b.bytes) },
       { h: 'Rows', num: true, html: b => b.rows == null ? '' : `${num(b.rows)}<div class="small muted">${num(b.tables)} tables</div>` },
       { h: 'Fingerprint (SHA-256)', html: b => b.sha256 ? `<code title="${esc(b.sha256)}">${esc(b.sha256.slice(0, 12))}…</code> ${copyBtn(b.sha256)}` : '' },
-      { h: 'District copy', html: b => b.copy_error ? `${pill('Copy failed', 'bad')}<div class="small">${esc(b.copy_error)}</div>`
-          : b.copied_at ? `Copied ${esc(when(b.copied_at))}` : b.downloads ? `Downloaded ${num(b.downloads)} ${b.downloads === 1 ? 'time' : 'times'}` : '' },
+      { h: 'Copies sent', html: b => `${b.copies_ok ? `${num(b.copies_ok)} sent` : ''}${b.copies_failed ? ` ${pill(`${num(b.copies_failed)} failed`, 'bad')}` : ''}${b.copy_error ? `<div class="small">${esc(b.copy_error)}</div>` : ''}${b.downloads ? `<div class="small muted">Downloaded ${num(b.downloads)} ${b.downloads === 1 ? 'time' : 'times'}</div>` : ''}` },
       { h: 'Problem', v: b => b.error || '' },
       { h: '', html: b => can.download && b.status === 'ready' ? `<button class="ghost sm" data-download="${esc(b.id)}">Download</button>` : '' }],
       { empty: 'No backups yet.' })) + `</div>` +
@@ -166,15 +171,41 @@ async function Backups(ctx) {
   bind('#tohist', 'click', () => document.getElementById('bkhistory')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   bind('#runnow', 'click', () => actWithCode(() => edge('?do=request', {}), 'Backup started. It shows in the list when it is done.', redraw));
   bind('#editset', 'click', () => settingsDialog(s, redraw));
-  bind('#stkey', 'click', () => formDialog('Access key for the district\'s storage', [
+  bind('#addplace', 'click', () => placeDialog(null, redraw));
+  bind('[data-place-edit]', 'click', (e, b) => placeDialog(places.find(d => d.id === b.dataset.placeEdit), redraw));
+  bind('[data-place-approve]', 'click', (e, b) => {
+    const d = places.find(x => x.id === b.dataset.placeApprove);
+    if (!confirm(`Approve "${d?.label}" (${KIND[d?.kind] || d?.kind}) as a place for the district's backup copies?`)) return;
+    actWithCode(() => rpc('approve_backup_destination', { p_id: d.id }), 'Place approved. The next backup goes there too.', redraw);
+  });
+  bind('[data-place-pause]', 'click', (e, b) => {
+    const d = places.find(x => x.id === b.dataset.placePause);
+    actWithCode(() => rpc('set_backup_destination_enabled', { p_id: d.id, p_enabled: !d.enabled }), d.enabled ? 'Paused.' : 'Resumed.', redraw);
+  });
+  bind('[data-place-remove]', 'click', (e, b) => {
+    const d = places.find(x => x.id === b.dataset.placeRemove);
+    if (!confirm(`Remove "${d?.label}"? Nothing more goes there and its key or sign-in is deleted. Copies already there stay where they are.`)) return;
+    actWithCode(() => rpc('remove_backup_destination', { p_id: d.id }), r => r?.note || 'Removed.', redraw);
+  });
+  bind('[data-place-key]', 'click', (e, b) => formDialog('Access key for the storage', [
       { name: 'id', label: 'Access key ID', required: true, full: true },
       { name: 'secret', label: 'Secret access key', type: 'password', required: true, full: true, help: 'Encrypted before it is saved. Nobody can see it again, not even you.' }],
-    'Save the access key', f => actWithCode(() => edge('?do=storage-key', { access_key_id: f.id.trim(), secret_access_key: f.secret.trim() }),
+    'Save the access key', f => actWithCode(() => edge('?do=place-key', { place: b.dataset.placeKey, access_key_id: f.id.trim(), secret_access_key: f.secret.trim() }),
       'Access key saved. A second person must approve it before copies go there.', redraw),
-    'Make a key that can only write to this bucket, so it can add copies but not read or delete them.'));
-  bind('#approvest', 'click', () => {
-    if (!confirm(`Approve ${st.endpoint}/${st.bucket} as the place for the district's backup copies?`)) return;
-    actWithCode(() => rpc('approve_backup_storage'), 'Storage place approved.', redraw);
+    'Make a key that can add, list and delete files in this bucket only (K12 Stack deletes only its own old copies). Nothing else.'));
+  bind('[data-place-signin]', 'click', async (e, b) => {
+    try { const r = await withCode(() => edge('?do=connect', { place: b.dataset.placeSignin })); location.assign(r.url); }
+    catch (err) { toast(err.message, 'bad'); }
+  });
+  bind('[data-place-fetchkey]', 'click', async (e, b) => {
+    const d = places.find(x => x.id === b.dataset.placeFetchkey);
+    if (d?.state !== 'needs_key' && !confirm('Make a new fetch key? The backup computer stops fetching until it has the new key and a second person approves it again.')) return;
+    try {
+      const r = await withCode(() => rpc('new_backup_fetch_key', { p_id: d.id }));
+      if (r?.allowed === false) throw new Error(r.reason);
+      fetchKeyDialog(r.fetch_key, d);
+      await redraw();
+    } catch (err) { toast(err.message, 'bad'); }
   });
   bind('#addkey', 'click', () => addKeyDialog('', redraw));
   bind('#makekey', 'click', () => formDialog('Make a backup key', [
@@ -209,34 +240,92 @@ async function Backups(ctx) {
 }
 
 function settingsDialog(s, redraw) {
-  const st = s.storage || {};
   openDialog('Backup settings', `<form class="grid2" id="bkset">
       <label>How often<select name="schedule">${opts(Object.keys(SCHEDULE), s.schedule || 'weekly', k => SCHEDULE[k])}</select></label>
       <label>Time<select name="hour">${opts([...Array(24).keys()].map(String), String(s.run_hour_utc ?? 8), h => hourLabel(+h))}</select></label>
-      <label>Copies kept on the server<input type="number" name="keep" min="1" max="60" value="${esc(String(s.keep_count ?? 8))}" required><small>1 to 60. Older copies are deleted.</small></label>
-      <label>The district's own copy<select name="copy">${opts(Object.keys(COPY), s.local_copy || 'download', k => COPY[k])}</select></label>
-      <fieldset class="full" id="stfields" style="border:1px solid var(--line);border-radius:8px;padding:12px">
-        <legend>The district's own storage (any S3-compatible bucket)</legend>
-        <div class="grid2">
-          <label>Address<input name="endpoint" value="${esc(st.endpoint || '')}" placeholder="https://s3.us-east-1.amazonaws.com"><small>Starts with https:// and has no path. A district NAS running MinIO works too.</small></label>
-          <label>Bucket<input name="bucket" value="${esc(st.bucket || '')}" placeholder="district-backups"></label>
-          <label>Region<input name="region" value="${esc(st.region || '')}" placeholder="us-east-1"></label>
-          <label>Folder (optional)<input name="prefix" value="${esc(st.prefix || '')}" placeholder="k12stack"></label>
-        </div>
-        <p class="small muted">A new or changed place waits for a second person to approve it, and needs its access key saved again.</p>
-      </fieldset>
+      <label>Copies kept on the server<input type="number" name="keep" min="1" max="60" value="${esc(String(s.keep_count ?? 8))}" required><small>1 to 60. Older copies are deleted. Each place keeps its own number.</small></label>
       <div class="full formactions"><button type="button" class="ghost" id="dlgcancel">Cancel</button><button class="primary">Save settings</button></div></form>`, d => {
-    const form = d.querySelector('#bkset'), fs = d.querySelector('#stfields'), f = n => form.elements.namedItem(n);
-    const show = () => { fs.hidden = f('copy').value !== 'storage' && !f('endpoint').value; };
-    show(); f('copy').addEventListener('change', show);
+    const form = d.querySelector('#bkset'), f = n => form.elements.namedItem(n);
     d.querySelector('#dlgcancel').addEventListener('click', closeDialog);
     form.addEventListener('submit', e => {
       e.preventDefault();
-      const v = n => f(n).value.trim() || null;
-      actWithCode(() => rpc('save_backup_settings', { p_schedule: f('schedule').value, p_keep_count: +f('keep').value, p_local_copy: f('copy').value,
-          p_run_hour_utc: +f('hour').value, p_endpoint: v('endpoint'), p_bucket: v('bucket'), p_region: v('region'), p_prefix: v('prefix') }),
-        r => r?.storage_needs_approval ? 'Saved. A second person must approve the new storage place, and its access key must be saved.' : 'Backup settings saved.', redraw);
+      actWithCode(() => rpc('save_backup_settings', { p_schedule: f('schedule').value, p_keep_count: +f('keep').value, p_local_copy: 'download',
+          p_run_hour_utc: +f('hour').value }), 'Backup settings saved.', redraw);
     });
+  });
+}
+
+// One place on the Backups page: what it is, whether it works, its last copies, and what this person may do with it.
+function placeBlock(d, can) {
+  const [label, tone] = PLACE[d.state] || [d.state, ''];
+  const where = d.kind === 's3' ? `<code>${esc(d.settings?.endpoint || '')}/${esc(d.settings?.bucket || '')}${d.settings?.prefix ? '/' + esc(d.settings.prefix) : ''}</code>` : esc(KIND[d.kind] || d.kind);
+  const next = { needs_key: d.kind === 'backup_computer' ? 'Make its fetch key, then set up the program on the district computer.' : 'Save its access key.',
+    needs_sign_in: `Sign in to the district's ${d.kind === 'onedrive' ? 'Microsoft' : 'Google'} account for it.`,
+    needs_approval: 'A second person who approves backups approves it here.' }[d.state];
+  const last = (d.copies || []).slice(0, 5);
+  return `<div class="card" style="margin:8px 0;padding:12px">
+    <div class="row" style="justify-content:space-between"><b>${esc(d.label)}</b>${pill(label, tone)}</div>
+    <div class="small">${where} · ${d.automatic ? 'automatic after each backup' : 'fetched by the backup computer when it is on'} · keeps ${esc(String(d.keep_count))} ${d.keep_count === 1 ? 'copy' : 'copies'}</div>
+    <div class="small muted">Set up by ${esc(d.proposed_by || '')}${d.connected_by ? ` · signed in by ${esc(d.connected_by)}` : ''}${d.approved_by ? ` · approved by ${esc(d.approved_by)} ${esc(when(d.approved_at))}` : ''}</div>
+    <div class="small">Last good copy: ${d.last_copy_at ? esc(when(d.last_copy_at)) : 'none yet'}${d.state === 'failing' ? `<br>${pill('Failed', 'bad')} ${esc(when(d.last_error_at))}: ${esc(d.last_error || '')}` : ''}</div>
+    ${next ? `<p class="small"><b>Next:</b> ${esc(next)}</p>` : ''}
+    ${last.length ? `<div class="small muted">Recent: ${last.map(c => `${c.ok ? '✓' : '✗'} ${esc(when(c.at))}`).join(' · ')}</div>` : ''}
+    <div class="row">
+      ${d.can_approve ? `<button class="primary sm" data-place-approve="${esc(d.id)}">Approve</button>` : ''}
+      ${can.set_up && d.kind === 's3' ? `<button class="ghost sm" data-place-key="${esc(d.id)}">${d.state === 'needs_key' ? 'Save the access key' : 'Replace the access key'}</button>` : ''}
+      ${can.set_up && (d.kind === 'google_drive' || d.kind === 'onedrive') ? `<button class="ghost sm" data-place-signin="${esc(d.id)}">${d.connected_at ? 'Sign in again' : 'Sign in'}</button>` : ''}
+      ${can.set_up && d.kind === 'backup_computer' ? `<button class="ghost sm" data-place-fetchkey="${esc(d.id)}">${d.state === 'needs_key' ? 'Make the fetch key' : 'New fetch key'}</button>` : ''}
+      ${can.set_up ? `<button class="ghost sm" data-place-edit="${esc(d.id)}">Change</button>
+        <button class="ghost sm" data-place-pause="${esc(d.id)}">${d.enabled ? 'Pause' : 'Resume'}</button>
+        <button class="ghost sm" data-place-remove="${esc(d.id)}">Remove</button>` : ''}
+    </div></div>`;
+}
+
+function placeDialog(d, redraw) {
+  const k = d?.kind || 'backup_computer', st = d?.settings || {};
+  openDialog(d ? `Change "${d.label}"` : 'Add a place for backup copies', `<form class="grid2" id="plform">
+      <label class="full">Kind<select name="kind" ${d ? 'disabled' : ''}>${opts(Object.keys(KIND), k, x => KIND[x])}</select></label>
+      <label>Name<input name="label" value="${esc(d?.label || '')}" required maxlength="80" placeholder="Library server, USB drive"></label>
+      <label>Copies kept there<input type="number" name="keep" min="1" max="400" value="${esc(String(d?.keep_count ?? 8))}" required><small>Older K12 Stack copies there are deleted. Other files are never touched.</small></label>
+      <fieldset class="full" id="s3f" style="border:1px solid var(--line);border-radius:8px;padding:12px"><legend>S3-compatible storage</legend><div class="grid2">
+        <label>Address<input name="endpoint" value="${esc(st.endpoint || '')}" placeholder="https://s3.us-east-1.amazonaws.com"><small>Starts with https:// and has no path. A NAS that speaks S3 works too.</small></label>
+        <label>Bucket<input name="bucket" value="${esc(st.bucket || '')}" placeholder="district-backups"></label>
+        <label>Region<input name="region" value="${esc(st.region || '')}" placeholder="us-east-1"></label>
+        <label>Folder (optional)<input name="prefix" value="${esc(st.prefix || '')}" placeholder="k12stack"></label></div></fieldset>
+      <p class="full small muted" id="plhelp"></p>
+      <div class="full formactions"><button type="button" class="ghost" id="dlgcancel">Cancel</button><button class="primary">${d ? 'Save' : 'Add the place'}</button></div></form>`, dlg => {
+    const form = dlg.querySelector('#plform'), f = n => form.elements.namedItem(n);
+    const help = { backup_computer: 'Next you make a fetch key and put it in a small program on a district computer (Windows or Mac). That computer saves each new copy to a USB drive or network folder whenever it is on.',
+      s3: 'Next you save an access key for the bucket. Amazon S3, Backblaze B2, Wasabi, Cloudflare R2, or a NAS such as Synology, QNAP or TrueNAS with S3 turned on.',
+      google_drive: 'Next you sign in to the district\'s Google account. K12 Stack can see only the files it puts there, in a folder named "K12 Stack backups".',
+      onedrive: 'Next you sign in to the district\'s Microsoft account. K12 Stack can see only its own app folder there (Apps › K12 Stack).' };
+    const show = () => { const kind = f('kind').value; dlg.querySelector('#s3f').hidden = kind !== 's3'; dlg.querySelector('#plhelp').textContent = help[kind] + ' A second person then approves it.'; };
+    show(); f('kind').addEventListener('change', show);
+    dlg.querySelector('#dlgcancel').addEventListener('click', closeDialog);
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const kind = f('kind').value, v = n => f(n).value.trim();
+      const settings = kind === 's3' ? { endpoint: v('endpoint'), bucket: v('bucket'), region: v('region') || undefined, prefix: v('prefix') || undefined } : {};
+      actWithCode(() => rpc('save_backup_destination', { p_id: d?.id || null, p_kind: kind, p_label: v('label'), p_settings: settings, p_keep_count: +f('keep').value }),
+        r => ({ needs_key: 'Saved. Next, its key.', needs_sign_in: 'Saved. Next, sign in for it.', needs_approval: 'Saved. A second person approves it next.' })[r?.state] || 'Saved.', redraw);
+    });
+  });
+}
+
+// The fetch key, shown once, with how to set up the backup computer.
+function fetchKeyDialog(key, d) {
+  openDialog('Fetch key for the backup computer', `<div class="notice"><b>Copy this key now. It is shown only once.</b> Whoever has it can download the district's sealed backups (which still open only with a backup key file).</div>
+    <p><code style="word-break:break-all">${esc(key)}</code> ${copyBtn(key)}</p>
+    <p><b>On the district computer</b> (it needs the USB drive or network folder attached):</p>
+    <ol class="small">
+      <li>Download <code>district-backup-agent.ps1</code> (Windows) or <code>district-backup-agent.sh</code> (Mac or Linux) from the K12 Stack scripts folder.</li>
+      <li>Run it once with this key and the folder to save to. It saves the key so only that computer's account can read it.</li>
+      <li>Schedule it (Task Scheduler on Windows, cron or launchd on a Mac) to run every few hours. Each time it fetches any new copy, checks its fingerprint, saves it, and keeps the newest ${esc(String(d?.keep_count ?? 8))}.</li>
+    </ol>
+    <p class="small muted">Full steps: docs/runbooks/district-backups.md. Then a second person approves "${esc(d?.label || '')}" here.</p>
+    <div class="formactions"><button class="primary" type="button" id="dlgcancel">Done</button></div>`, dlg => {
+    dlg.querySelector('#dlgcancel').addEventListener('click', closeDialog);
+    dlg.querySelectorAll('[data-copy]').forEach(x => x.addEventListener('click', async () => { try { await navigator.clipboard.writeText(x.dataset.copy); toast('Copied.', 'ok'); } catch { toast(x.dataset.copy); } }));
   });
 }
 
