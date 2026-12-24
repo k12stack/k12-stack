@@ -213,9 +213,9 @@ on conflict (topic) do update set label = excluded.label, subject = excluded.sub
 -- ===========================================================================
 -- 3. The parts every door uses
 -- ===========================================================================
-create function _picture_hash(p_kind text, p_secret text) returns text language sql immutable set search_path = public as $$
+create function _picture_hash(p_kind text, p_secret text) returns text language sql stable set search_path = public as $$
   -- A badge belongs to a district's copy of its records, a token to one district only
-  select encode(sha256(convert_to(concat_ws('|', 'picture', p_kind, case when p_kind <> 'badge' then current_setting('k12.org', true) end, p_secret), 'UTF8')), 'hex')
+  select encode(sha256(convert_to(concat_ws('|', 'picture', p_kind, case when p_kind <> 'badge' then current_org()::text end, p_secret), 'UTF8')), 'hex')
 $$;
 -- 160 random bits in letters and digits a scanner can type: no 0, O, 1 or I
 create function _picture_secret() returns text language sql volatile set search_path = public, extensions as $$
