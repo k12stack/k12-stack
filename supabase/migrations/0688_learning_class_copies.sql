@@ -365,6 +365,14 @@ select pg_temp.swap('submit_work(uuid,text,jsonb,jsonb,text)', $x$  if is_late a
 select pg_temp.swap('_work_detail(uuid,uuid,text)', $x$'viewer', p_viewer,$x$, $x$'viewer', p_viewer, 'copy', _copy_json(a, p_student, p_viewer),$x$);
 select pg_temp.swap('_work_detail(uuid,uuid,text)', $x$'links', s.links,$x$, $x$'links', _copy_links(s.links, p_viewer, s.state <> 'submitted'),$x$);
 select pg_temp.swap('_work_detail(uuid,uuid,text)', $x$'links', v.links,$x$, $x$'links', _copy_links(v.links, p_viewer),$x$);
+select pg_temp.swap('save_group_work(uuid,integer,text,jsonb,jsonb,text,boolean)', $x$'links', s.links,$x$, $x$'links', _copy_links(s.links, 'student', s.state <> 'submitted'),$x$);
+-- The family's page, on the website and the iPhone
+select pg_temp.swap('_fs_work_page(jsonb)', $x$  if w is not null and w <> 'null'::jsonb then
+    s := s || jsonb_build_array(_gc_sec('What was turned in'$x$, $x$  if d -> 'copy' ->> 'said' is not null then
+    s := s || jsonb_build_array(_gc_sec('The file they work in', jsonb_build_array(_gc_row(jsonb_build_object('id', 'copy', 'title', d -> 'copy' ->> 'name', 'body', d -> 'copy' ->> 'said', 'link', d -> 'copy' ->> 'url')))));
+  end if;
+  if w is not null and w <> 'null'::jsonb then
+    s := s || jsonb_build_array(_gc_sec('What was turned in'$x$);
 
 -- ===========================================================================
 -- 5. The server function's own steps. Never callable from a browser.
@@ -503,6 +511,9 @@ begin insert into connection_revocations (org_id, provider, token_enc) values (o
 create trigger connection_token_ended after delete on connection_tokens for each row when (old.provider = 'google_files') execute function _token_ended();
 -- Whoever leaves takes a half finished sign-in with them
 select pg_temp.swap('_finish_departure(uuid)', $x$    delete from connection_oauth_states where person = who;$x$, $x$    delete from connection_oauth_states where person = who; delete from copy_picks where person = who;$x$);
+
+-- Each person sees where they are signed in, beside Disconnect
+select pg_temp.swap('my_connections()', $x$'open', cardinality(_connection_reasons(k, '{}')) = 0, 'reasons'$x$, $x$'signed_in', exists (select 1 from connection_tokens t where t.person = current_person_id() and t.provider = k), 'open', cardinality(_connection_reasons(k, '{}')) = 0, 'reasons'$x$);
 
 create function file_sign_ins() returns jsonb language plpgsql stable security definer set search_path = public as $$
 begin

@@ -38,7 +38,7 @@ test('every word students and families read on the website has Spanish', () => {
 });
 
 // A teacher's classes, with the staff list on top. The other stacks' working screens are still in English.
-const CLASSROOM = ['app/pages/classroom.js', 'app/pages/quizzes.js', 'app/pages/learning.js', 'app/class-steps.js', 'app/easy-check.js', 'app/pages/easy-for-everyone.js', 'app/voice-note.js', 'app/work-ink.js'];
+const CLASSROOM = ['app/pages/classroom.js', 'app/pages/quizzes.js', 'app/pages/learning.js', 'app/class-steps.js', 'app/easy-check.js', 'app/pages/easy-for-everyone.js', 'app/voice-note.js', 'app/work-ink.js', 'app/class-copies.js'];
 test('every word a teacher reads in their classes on the website has Spanish', () => {
   const staff = speaker(WORDS, STAFF), toStaff = s => { const o = staff.say(s); return o === s ? staff.known('@' + s) ?? s : o; };
   const fill = [...FAMILY_FILL, 'Reading', '2 students', '1 assignment', '3'], same = alike(WORDS + STAFF), piece = /^(?:ai|draft\)|right\)|% off, late|gbout|Listen, \{\}|TEC §28\.022\(c\))$/;

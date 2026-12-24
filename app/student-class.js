@@ -9,6 +9,7 @@ import { drawInk, inkOf } from './work-ink.js';
 import { listenButton, bindListen } from './voice-note.js';
 import { keep, kept, drop, noSignal, newMark, sendKept, saidLine } from './work-keep.js';
 import { studentGroup, addedBy, clash, putAside, together } from './class-groups.js';
+import { studentCopy } from './class-copies.js';
 import { questionForm, questionMarked, wireQuestions, readAnswers, numbers } from './quiz-view.js';
 import { readButton } from './read-aloud.js';
 
@@ -57,7 +58,7 @@ async function workPage(x, id) {
   const again = () => workPage(x, id), online = a.submission_type === 'online', shared = !!w.group?.id, aside = putAside(w.put_aside);
   x.page(`<p><a href="${esc(x.home)}/class/${esc(a.class)}">${esc(a.class_name)}</a> · <a href="${esc(x.home)}">My classes</a></p><section class="hero"><h1>${esc(a.title)}</h1><p>${a.due_at ? `Due ${esc(when(a.due_at))}` : 'No due date'}${a.points != null ? ` · ${+a.points} points` : ''} ${stateWord(w.state)}</p></section>
     ${studentGroup(w)}${s.returned_note && w.can_turn_in ? `<div class="notice"><b>Your teacher sent this back:</b> <span data-own>${esc(s.returned_note)}</span></div>` : ''}
-    <section class="card" data-read><h2>What to do</h2>${readButton()}${asked(w)}</section>${result(w)}
+    <section class="card" data-read><h2>What to do</h2>${readButton()}${asked(w)}</section>${studentCopy(w)}${result(w)}
     ${w.can_turn_in ? `<section class="card"><h2>Your work</h2><form id="ti"><label>Write here, if you want to<textarea name="body" rows="8">${esc(s.body || '')}</textarea></label><div id="gat"></div>
       <label>A note to go with it<input name="note" maxlength="1000" value="${esc(s.note || '')}" placeholder="Anything your teacher should know about this work"></label><p class="small muted" id="saved" role="status">Your work saves by itself until you turn it in.</p>
       <div class="formactions"><button class="primary">Turn it in${shared ? ' for the group' : ''}</button></div></form><div id="met"></div></section>${aside ? `<section class="card"><details><summary>${esc(aside.said)}</summary><p class="small muted">Only you and your teacher see this. Add what you want to the group's work yourself.</p>${aside.body ? richText(aside.body) : ''}${fileList(aside.files)}${linkList(aside.links)}</details></section>` : ''}${handedIn({ ...w, work: { ...s, ...(list(w.history)[0] || {}) } }, 'What you turned in before')}` : handedIn(w)}
@@ -195,7 +196,7 @@ async function classPage(x, id) {
 // ---------------------------------------------------------------- what a family opens, in a dialog
 export async function familyWork(student, id) {
   const w = await rpc('family_work_detail', { p_student: student, p_assignment: id }), a = w.assignment, s = w.work || {};
-  openDialog(a.title, `<p class="small muted">${esc(a.class_name)} · ${a.due_at ? `Due ${esc(when(a.due_at))}` : 'No due date'} ${stateWord(w.state)}</p>${w.group?.id ? `<p class="small">Done in a group with ${n1(+w.group.others, 'other student')}.${s.submitted_at && w.group.turned_in_by ? ` Turned in by ${esc(w.group.turned_in_by)}.` : ''}</p>` : ''}${s.returned_note ? `<div class="notice"><b>The teacher sent this back:</b> <span data-own>${esc(s.returned_note)}</span></div>` : ''}<section class="card" data-read><h2>What to do</h2>${readButton()}${asked(w)}</section>${result(w)}${handedIn(w)}`, d => drawPages(d, w));
+  openDialog(a.title, `<p class="small muted">${esc(a.class_name)} · ${a.due_at ? `Due ${esc(when(a.due_at))}` : 'No due date'} ${stateWord(w.state)}</p>${w.group?.id ? `<p class="small">Done in a group with ${n1(+w.group.others, 'other student')}.${s.submitted_at && w.group.turned_in_by ? ` Turned in by ${esc(w.group.turned_in_by)}.` : ''}</p>` : ''}${s.returned_note ? `<div class="notice"><b>The teacher sent this back:</b> <span data-own>${esc(s.returned_note)}</span></div>` : ''}<section class="card" data-read><h2>What to do</h2>${readButton()}${asked(w)}</section>${studentCopy(w)}${result(w)}${handedIn(w)}`, d => drawPages(d, w));
 }
 export async function familyClass(student, id) {
   const p = await rpc('family_class_page', { p_student: student, p_class: id });

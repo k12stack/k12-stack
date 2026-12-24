@@ -144,12 +144,13 @@ function assignmentMenu(g, a) {
     ${list(a.teks).length ? `<p class="small">TEKS: ${list(a.teks).map(esc).join(', ')}</p>` : ''}
     <p class="formactions">${a.status === 'draft' ? '<button class="primary" id="pub">Post to students</button>' : ''}
       <a class="btn ghost" href="#/learning/${a.kind === 'quiz' ? 'quizzes' : 'grade-work'}/${esc(a.id)}">${a.kind === 'quiz' ? 'Open the quiz' : 'Grade the work'}</a>${a.kind === 'quiz' ? '' : '<button class="ghost" id="files">Files and rubric</button>'}
-      <button class="ghost" id="who4">Who gets it</button>${a.kind === 'quiz' ? '' : '<button class="ghost" id="groups4">Groups</button>'}
+      <button class="ghost" id="who4">Who gets it</button>${a.kind === 'quiz' ? '' : '<button class="ghost" id="groups4">Groups</button>'}${a.kind !== 'quiz' && a.submission_type === 'online' ? '<button class="ghost" id="copies4">A copy for each student</button>' : ''}
       ${!a.released ? '<button class="ghost" id="rel">Release grades to students and families</button>' : ''}</p>`, d => {
     d.querySelector('a.btn').addEventListener('click', closeDialog);
     d.querySelector('#files')?.addEventListener('click', async () => (await import('./classroom.js')).setUpWork(a.id));
     d.querySelector('#who4').addEventListener('click', async () => (await import('../class-steps.js')).whoGets({ id: a.id, title: a.title, class: g.class.id }));
     d.querySelector('#groups4')?.addEventListener('click', async () => (await import('../class-groups.js')).groupsDialog({ id: a.id, title: a.title }));
+    d.querySelector('#copies4')?.addEventListener('click', async () => (await import('../class-copies.js')).copiesDialog({ id: a.id, title: a.title }));
     d.querySelector('#pub')?.addEventListener('click', () => act('publish_assignment', { p_id: a.id }, 'Posted'));
     d.querySelector('#rel')?.addEventListener('click', () => act('release_grades', { p_assignment: a.id }, 'Released'));
   });

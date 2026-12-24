@@ -27,6 +27,7 @@ const CALLS = {
   my_quizzes: 'my_quizzes()', quiz_editor: `quiz_editor('${quiz}')`, quiz_results: `quiz_results('${quiz}')`, quiz_attempt: `quiz_attempt('${tries}')`,
   preview_quiz: `preview_quiz('${quiz}')`, my_question_banks: 'my_question_banks()', question_bank: `question_bank('${bank}')`,
   group_desk: `grading_desk('${poster}')`, group_student: `student_work('${poster}', '${inGroup}')`, assignment_groups_of: `assignment_groups_of('${poster}')`, suggest_groups: `suggest_groups('${poster}', 3)`,
+  class_copies_state: `class_copies_state('${poster}')`,
 };
 const ask = call => JSON.parse(run(`
 insert into auth.users (id) values ('${U}') on conflict do nothing;

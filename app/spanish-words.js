@@ -1539,4 +1539,27 @@ It could not be turned on.	No se pudo activar.
 This browser's notification service is not one K12 Stack sends to.	K12 Stack no envía avisos por el servicio de este navegador.
 The browser did not give a complete subscription. Try again.	El navegador no dio todos los datos para los avisos. Se puede intentar de nuevo.
 Ten devices are already turned on. Turn one off first.	Ya hay diez aparatos activados. Primero hay que apagar uno.
+# A copy of a Google or Microsoft file for each student (0688)
+The file they work in	El archivo en el que trabaja
+Your group's copy	La copia de tu grupo
+Your copy	Tu copia
+Open your copy	Abrir tu copia
+Work in this file.	Trabaja en este archivo.
+It goes in with your work when you turn it in.	Se entrega con tu trabajo cuando lo entregues.
+Your group works in this file together.	Tu grupo trabaja junto en este archivo.
+It goes in with your work when one of you turns it in.	Se entrega con su trabajo cuando uno de ustedes lo entregue.
+It went in with your work.	Se entregó con tu trabajo.
+You can read it, and change it again if you take your work back or your teacher sends it back.	Puedes leerlo, y volver a cambiarlo si recuperas tu trabajo o si tu maestro te lo devuelve.
+You can read this file.	Puedes leer este archivo.
+It is closed for changes.	Ya no se puede cambiar.
+Your copy opens for changes again in a few minutes.	Podrás volver a cambiar tu copia en unos minutos.
+Your copy opens when the work opens.	Tu copia se abre cuando se abra el trabajo.
+Your copy isn't ready yet.	Tu copia todavía no está lista.
+Look again in a few minutes.	Vuelve a mirar en unos minutos.
+Your copy can't be shared with you yet.	Todavía no se puede compartir tu copia contigo.
+Tell your teacher.	Díselo a tu maestro.
+{x} works in a Google file of their own.	{x} trabaja en su propio archivo de Google.
+{x} works in a Microsoft file of their own.	{x} trabaja en su propio archivo de Microsoft.
+It opens in {x}'s school account.	Se abre en la cuenta escolar de {x}.
+Ask {x} to show it to you.	Pídale a {x} que se lo muestre.
 `;

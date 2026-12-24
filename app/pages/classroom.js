@@ -12,10 +12,11 @@ import { draftRubric, draftFeedback, aiPill, AI_NOTE } from '../ai-draft.js';
 import { whoGets, stepDialog, stepNote } from '../class-steps.js';
 import { easyCheck } from '../easy-check.js';
 import { groupsDialog, deskGroup, gradeFor, addedBy } from '../class-groups.js';
+import { copiesDialog, deskCopy, comeBack } from '../class-copies.js';
 
 const list = v => Array.isArray(v) ? v : [];
 const strip = s => String(s || '').replace(/ \((demo|synthetic)\)/g, '');
-const at = n => location.hash.split('/')[2 + n] || '';            // #/learning/screen/<1>/<2>
+const at = n => (location.hash.split('?')[0].split('/')[2 + n]) || '';            // #/learning/screen/<1>/<2>
 const n1 = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 const dueLine = d => d ? `Due ${when(d)}` : 'No due date';
 const words = { graded: 'Graded', excused: 'Excused', missing: 'Missing', submitted: 'Turned in', submitted_late: 'Turned in late', returned: 'Sent back', not_graded: 'Not graded yet', draft: 'Started', not_started: 'Not started', not_open: 'Not open yet' };
@@ -185,6 +186,7 @@ async function bringCourse(c) {
 
 // ---------------------------------------------------------------- Grade work
 async function gradeWork() {
+  if (location.hash.includes('?')) comeBack(at(1));                                             // back from choosing a Google or Microsoft file
   if (at(1)) return desk(at(1), at(2));
   const r = await guard('Grade work', () => rpc('my_grading_queue')); if (!r) return;
   const all = list(r.work), wait = all.filter(w => +w.waiting), rest = all.filter(w => !+w.waiting);
@@ -212,10 +214,10 @@ async function desk(id, sid) {
   const first = cur.name.split(', ')[1] || cur.name, shared = !!w.group?.id;
   let spot = null;                                                  // where the comment being written points
   main().innerHTML = head(a.title, `<a href="#/learning/grade-work">Grade work</a> · ${esc(strip(a.class_name))} · ${esc(dueLine(a.due_at))}${a.points != null ? ` · ${+a.points} points` : ''}${teacher ? '' : ' · <b>read-only, logged</b>'}`,
-      teacher ? '<button class="ghost" id="scores">Enter a column of scores</button><button class="ghost" id="who4">Who gets it</button><button class="ghost" id="groups4">Groups</button><button class="ghost" id="setup">Files and rubric</button>' : '') +
+      teacher ? '<button class="ghost" id="scores">Enter a column of scores</button><button class="ghost" id="who4">Who gets it</button><button class="ghost" id="groups4">Groups</button>' + (a.submission_type === 'online' ? '<button class="ghost" id="copies4">A copy for each student</button>' : '') + '<button class="ghost" id="setup">Files and rubric</button>' : '') +
     `<div class="gatherbar desklist"><button class="ghost" id="prev" ${k ? '' : 'disabled'}>Previous</button><select id="who" aria-label="Student">${st.map(s => `<option value="${esc(s.id)}" ${s === cur ? 'selected' : ''}>${esc(s.name)}${a.group_work ? `, ${esc(s.group || 'no group yet')}` : ''} · ${esc(words[s.state] || s.state)}${s.score != null ? ` · ${+(s.counts ?? s.score)}` : ''}</option>`).join('')}</select>
       <button class="ghost" id="next" ${k < st.length - 1 ? '' : 'disabled'}>Next</button>${pill(words[w.state] || w.state, tone[w.state] || '')}<span class="small muted">${n1(st.filter(waits).length, 'student')} waiting</span></div>
-    <div class="desk"><div>${card(cur.name, `${deskGroup(w, first)}${sub.submitted_at ? `<p class="small muted">Turned in ${esc(when(sub.submitted_at))}${sub.late ? ' · <b class="bad">late</b>' : ''}${sub.attempt > 1 ? ` · try ${sub.attempt}` : ''}</p>${saidLine(sub)}` : '<p class="muted">Nothing turned in yet.</p>'}
+    <div class="desk"><div>${card(cur.name, `${deskGroup(w, first)}${deskCopy(w)}${sub.submitted_at ? `<p class="small muted">Turned in ${esc(when(sub.submitted_at))}${sub.late ? ' · <b class="bad">late</b>' : ''}${sub.attempt > 1 ? ` · try ${sub.attempt}` : ''}</p>${saidLine(sub)}` : '<p class="muted">Nothing turned in yet.</p>'}
         ${sub.state === 'returned' && sub.returned_note && w.state === 'returned' ? `<div class="notice"><b>Sent back:</b> ${esc(sub.returned_note)}</div>` : ''}
         ${sub.note ? `<div class="notice ok"><b>${w.group?.id ? 'The group says' : `${esc(first)} says`}:</b> ${esc(sub.note)}</div>` : ''}${sub.body ? richText(sub.body) : ''}${linkList(sub.links)}
         <div id="inkbar"></div>${list(sub.files).map(f => `<h3>${esc(f.name)} <button class="linkbtn small" data-file="${esc(f.id)}">Open</button>${addedBy(w, f.id)}</h3><div class="fpages" data-pages="${esc(f.id)}"></div>`).join('')}
@@ -255,7 +257,7 @@ async function desk(id, sid) {
       const cf = main().querySelector('#cf'); cf.where.value = f.id; main().querySelector('#spot').innerHTML = `On ${esc(f.name)}, page ${n}, where you pressed.`; list(sub.files).forEach(pins); cf.b.focus(); }); } });
   bind('#who', 'change', (e, s) => go({ id: s.value })); bind('[data-mate]', 'click', (e, b) => go({ id: b.dataset.mate })); bind('#prev', 'click', () => go(st[k - 1])); bind('#next', 'click', () => go(st[k + 1]));
   if (!teacher) return;
-  bind('#who4', 'click', () => whoGets({ id: a.id, title: a.title, class: a.class })); bind('#groups4', 'click', () => groupsDialog({ id: a.id, title: a.title }));
+  bind('#who4', 'click', () => whoGets({ id: a.id, title: a.title, class: a.class })); bind('#groups4', 'click', () => groupsDialog({ id: a.id, title: a.title })); bind('#copies4', 'click', () => copiesDialog({ id: a.id, title: a.title }));
   const voice = recorder(main().querySelector('#rec'), () => { const k = main().querySelector('#keepit'); if (k) k.hidden = !!voice.got(); main().querySelector('#cf').b.placeholder = voice.got() ? 'The main point in a line, for anyone who can\'t listen' : ''; });
   bind('#setup', 'click', () => setUpWork(a.id)); bind('#scores', 'click', () => scoreColumn(a, st));
   bind('[data-say]', 'click', (e, b) => { const t = main().querySelector('#cf').b; t.value = (t.value ? t.value + ' ' : '') + b.dataset.say; t.focus(); });

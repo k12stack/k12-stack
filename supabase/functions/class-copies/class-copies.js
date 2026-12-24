@@ -49,9 +49,10 @@ export function troubleOf(provider, status, body) {
   return new Trouble('other', status === 409);
 }
 
-export function signInAddress({ provider, client, redirect, challenge, state }) {
+/** pick: Google shows its file picker in the same step. Without it, a teacher whose copies are already there only signs in again. */
+export function signInAddress({ provider, client, redirect, challenge, state, pick = true }) {
   const q = { client_id: client.client_id, redirect_uri: redirect, response_type: 'code', scope: SCOPE[provider], state, code_challenge: challenge, code_challenge_method: 'S256' };
-  if (provider === GOOGLE) return 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ ...q, access_type: 'offline', prompt: 'consent', trigger_onepick: 'true', mimetypes: Object.keys(MIME).join(',') });
+  if (provider === GOOGLE) return 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ ...q, access_type: 'offline', prompt: 'consent', ...(pick ? { trigger_onepick: 'true', mimetypes: Object.keys(MIME).join(',') } : {}) });
   if (!TENANT.test(client.tenant_id || '')) throw new Trouble('setup', false);
   return `https://login.microsoftonline.com/${client.tenant_id}/oauth2/v2.0/authorize?` + new URLSearchParams({ ...q, response_mode: 'query', prompt: 'select_account' });
 }
@@ -80,7 +81,7 @@ export function classCopies(deps) {
   const origin = env('ALLOWED_ORIGIN');
   const cors = { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': 'authorization, content-type, apikey, x-client-info', 'Access-Control-Allow-Methods': 'POST, OPTIONS', Vary: 'Origin' };
   const reply = (status, body) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
-  const no = (why, status = 403) => reply(status, { allowed: false, error: why, reason: why });
+  const no = (words, status = 403, why = null) => reply(status, { allowed: false, error: words, reason: words, ...(why ? { why } : {}) });
 
   // ------------------------------------------------------------------ the outside call: the only way out of this file
   async function out(url, init, opts) {
@@ -241,7 +242,7 @@ export function classCopies(deps) {
     const st = await ask(service, 'oauth_state_take', { p_state: url.searchParams.get('state') ?? '' }).catch(() => null);
     let to = {}; try { to = JSON.parse(st?.return_to || '{}'); } catch { /* not ours */ }
     const back = q => new Response(null, { status: 302, headers: { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer',
-      Location: st?.allowed && to.from === 'phone' ? `k12stack://copies?${new URLSearchParams(q)}` : safeReturn(env('APP_URL'), `#/learning/copies?${new URLSearchParams({ ...(UUID.test(to.assignment || '') ? { a: to.assignment } : {}), ...q })}`) } });
+      Location: st?.allowed && to.from === 'phone' ? `k12stack://copies?${new URLSearchParams(q)}` : safeReturn(env('APP_URL'), `#/learning/grade-work${UUID.test(to.assignment || '') ? `/${to.assignment}` : ''}?${new URLSearchParams(q)}`) } });
     if (!st?.allowed || ![GOOGLE, MICROSOFT].includes(st.provider) || !UUID.test(to.assignment || '')) return back({ result: 'failed' });
     if (url.searchParams.get('error') || !url.searchParams.get('code')) return back({ result: 'closed' });
     try {
@@ -250,7 +251,7 @@ export function classCopies(deps) {
       const q = tokenRequest({ provider: st.provider, ...reg, code: url.searchParams.get('code'), verifier: await decrypt(st.verifier_enc, key()) });
       const r = await out(q.url, q.init, { purpose: 'credentials' }), t = await json(r);
       if (!r.ok || !t.access_token || !t.refresh_token) return back({ result: 'failed' });
-      if (st.provider === GOOGLE && (!ID.test(picked) || t.scope && !String(t.scope).split(' ').includes(SCOPE[GOOGLE]))) { await revoke(t.refresh_token).catch(() => {}); return back({ result: 'nofile' }); }
+      if (st.provider === GOOGLE && (!(to.again && !picked) && !ID.test(picked) || t.scope && !String(t.scope).split(' ').includes(SCOPE[GOOGLE]))) { await revoke(t.refresh_token).catch(() => {}); return back({ result: 'nofile' }); }
       const s = await sealed(t), handle = randomString(32);
       const kept = await ask(service, 'copy_pick_put', { p_org: st.org, p_person: st.person, p_provider: st.provider, p_assignment: to.assignment, p_handle: handle, p_picked: picked || null, p_access_enc: s.access, p_refresh_enc: s.refresh, p_expires_at: s.expires });
       return back(kept?.allowed ? { handle } : { result: 'failed' });
@@ -275,7 +276,7 @@ export function classCopies(deps) {
   }
 
   const WORDS = { sign_in: n => `Sign in to ${n} again.`, setup: n => `${n} is turned on, but its settings are not finished. Ask the System Architect.`, off: n => `${n} is turned off for the district.`, gone: n => `${n} can't find that file.`, not_allowed: n => `${n} doesn't let you copy that file.` };
-  const sorry = (e, provider) => no((WORDS[e.why] || (n => `${n} didn't answer. Try again in a minute.`))(NAMES[provider]), e.why === 'sign_in' ? 409 : 502);
+  const sorry = (e, provider) => no((WORDS[e.why] || (n => `${n} didn't answer. Try again in a minute.`))(NAMES[provider]), e.why === 'sign_in' ? 409 : 502, e.why);
 
   return async function handle(req) {
     const url = new URL(req.url), route = (url.pathname.match(/\/class-copies\/([a-z]+)$/) || [])[1] || url.searchParams.get('do') || '';
@@ -306,11 +307,14 @@ export function classCopies(deps) {
             // Student work goes in a school drive, never a personal one. Microsoft's own sign-in lets only the district's accounts in.
             const at = String((await call('GET', '/about?fields=user(emailAddress)')).body.user?.emailAddress || '').split('@')[1]?.toLowerCase();
             if (!k.domain || at !== k.domain) return await drop(k.domain ? `Use your school Google account, the one that ends in @${k.domain}.` : 'Your K12 Stack record has no school email address, so your Google account can\'t be checked. Ask the campus office.');
-            file = await steps[GOOGLE].file(call, k.picked);
+            if (k.picked) file = await steps[GOOGLE].file(call, k.picked);
           } catch (e) { await drop(''); throw e; }
         }
         await ask(service, 'oauth_tokens_put', { p_org: me.org, p_person: me.person, p_provider: provider, p_access_enc: k.access_enc, p_refresh_enc: k.refresh_enc, p_expires_at: k.expires_at });
-        if (!file) return reply(200, { allowed: true, assignment: k.assignment, provider, choose: true });
+        if (!file) {
+          const { copies } = await ask(db, 'class_copies_state', { p_assignment: k.assignment }) || {};
+          return reply(200, { allowed: true, assignment: k.assignment, provider, ...(copies ? { already: true } : { choose: true }) });
+        }
         const r = await ask(db, 'class_copies_start', { p_assignment: k.assignment, p_provider: provider, p_picked: file });
         return r?.allowed ? reply(200, { allowed: true, assignment: k.assignment, provider, already: r.already }) : no(r?.reason || 'Not allowed');
       }
@@ -325,9 +329,10 @@ export function classCopies(deps) {
       const may = await ask(db, 'class_copies_may', { p_assignment: assignment, p_provider: provider });
       if (!may?.allowed) return no(may?.reason || 'Not allowed');
       if (route === 'start') {
+        const { copies } = await ask(db, 'class_copies_state', { p_assignment: assignment }) || {}, again = !!(copies && copies.mine && copies.provider === provider);
         const reg = await registration(me.org, provider), { verifier, challenge } = await pkce(), state = `${me.org}.${randomString(32)}`;
-        const address = signInAddress({ provider, ...reg, challenge, state });
-        const r = await ask(db, 'oauth_state_put', { p_provider: provider, p_state: state, p_verifier_enc: await encrypt(verifier, key()), p_return_to: JSON.stringify({ assignment, from: b.from === 'phone' ? 'phone' : 'web' }) });
+        const address = signInAddress({ provider, ...reg, challenge, state, pick: !again });
+        const r = await ask(db, 'oauth_state_put', { p_provider: provider, p_state: state, p_verifier_enc: await encrypt(verifier, key()), p_return_to: JSON.stringify({ assignment, again, from: b.from === 'phone' ? 'phone' : 'web' }) });
         return r?.allowed ? reply(200, { allowed: true, url: address }) : no(r?.reason || 'Not allowed');
       }
       const call = caller(me.org, me.person, provider);

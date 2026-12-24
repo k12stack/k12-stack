@@ -26,7 +26,7 @@ function world({ provider = 'google_files', students = 3, env: more = {}, closed
     oauth_tokens_put: a => { w.token = { access_enc: a.p_access_enc, refresh_enc: a.p_refresh_enc || w.token?.refresh_enc, expires_at: a.p_expires_at }; return { allowed: true }; },
     oauth_tokens_get: () => w.token ? { allowed: true, ...w.token } : { allowed: false },
     class_copies_start: (a, who) => { if (who !== TCH) return { allowed: false, reason: 'no' }; if (!a.p_picked?.kind) return { allowed: false, reason: 'Choose a Doc, a Sheet, Slides, or a Word, Excel or PowerPoint file.' }; const already = !!w.set; if (!already) make(); return { allowed: true, already }; },
-    class_copies_state: (a, who) => who !== TCH ? { allowed: false, reason: 'no' } : { allowed: true, copies: w.set && { id: COPY, made: w.set.items.filter(i => i.state === 'made').length, left: w.set.items.filter(i => i.state !== 'made' || i.access !== i.want).length } },
+    class_copies_state: (a, who) => who !== TCH ? { allowed: false, reason: 'no' } : { allowed: true, copies: w.set && { id: COPY, mine: true, provider, made: w.set.items.filter(i => i.state === 'made').length, left: w.set.items.filter(i => i.state !== 'made' || i.access !== i.want).length } },
     class_copies_claim: a => {
       const s = w.set, base = { allowed: true, provider, person: TCH, source: 'src1', source_name: sourceName, copy: COPY, drive: s.drive, folder: s.folder };
       if (closed) return { allowed: false, why: 'off' };
@@ -88,14 +88,14 @@ test('happy path at Google: sign in, pick, a folder, a copy for each student, ea
   const w = world(), g = google(), h = w.handle(g), { address, to } = await signIn(w, h);
   assert.equal(address.origin + address.pathname, 'https://accounts.google.com/o/oauth2/v2/auth');
   assert.deepEqual([address.searchParams.get('scope'), address.searchParams.get('trigger_onepick'), address.searchParams.get('prompt'), address.searchParams.get('code_challenge_method'), address.searchParams.get('redirect_uri')], ['https://www.googleapis.com/auth/drive.file', 'true', 'consent', 'S256', BACK]);
-  assert.ok(to.startsWith(`https://app.example/#/learning/copies?a=${WORK}&handle=`), to);
+  assert.ok(to.startsWith(`https://app.example/#/learning/grade-work/${WORK}?handle=`), to);
   assert.equal(w.calls[0].body.redirect_uri, BACK); assert.ok(w.calls[0].body.code_verifier.length >= 43);
   assert.equal(w.set, null, 'nothing starts until the person is back');
   const r = await body(await w.post(h, 'finish', { handle: new URLSearchParams(to.split('?')[1]).get('handle') }));
   assert.deepEqual([r.allowed, r.already], [true, false]);
   assert.equal(await decrypt(w.token.access_enc, KEY), 'at-1'); assert.ok(!JSON.stringify(w.token).includes('at-1'), 'kept encrypted');
   const s = await body(await w.post(h, 'go', { assignment: WORK }));
-  assert.deepEqual(s.copies, { id: COPY, made: 3, left: 0 });
+  assert.deepEqual([s.copies.made, s.copies.left], [3, 0]);
   const copies = w.calls.filter(c => c.path.endsWith('/copy')), shares = w.calls.filter(c => c.path.endsWith('/permissions'));
   assert.deepEqual(copies.map(c => c.body.name).sort(), ['Story planner 01', 'Story planner 02', 'Story planner 03']);
   assert.ok(copies.every(c => c.path === '/drive/v3/files/src1/copy' && c.body.writersCanShare === false && c.body.parents[0] === 'f1'));
@@ -108,8 +108,9 @@ test('pressed twice, and two runs at once: one copy each', async () => {
   const w = world(), g = google(), h = w.handle(g); await w.signedIn(); w.make();
   await Promise.all([w.post(h, 'go', { assignment: WORK }), w.post(h, 'go', { assignment: WORK })]); await w.post(h, 'go', { assignment: WORK });
   assert.equal([...g.files.values()].filter(f => f.parents).length, 3);
-  const { to } = await signIn(w, h), handle = new URLSearchParams(to.split('?')[1]).get('handle');
-  assert.equal((await body(await w.post(h, 'finish', { handle }))).already, true, 'the same file again is the set that is there');
+  const { to, address } = await signIn(w, h, 'web', ''), handle = new URLSearchParams(to.split('?')[1]).get('handle');
+  assert.equal(address.searchParams.get('trigger_onepick'), null, 'signing in again asks for no file');
+  assert.equal((await body(await w.post(h, 'finish', { handle }))).already, true, 'and goes on with the set that is there');
   assert.equal((await w.post(h, 'finish', { handle })).status, 409, 'a way back works once');
 });
 
@@ -149,7 +150,7 @@ test('a sign-in that ran out is made new; one that was ended says so, and nothin
 test('a wrong, used or made up state gets nothing, and neither does a sign-in with no file', async () => {
   const w = world(), h = w.handle(google());
   for (const q of ['?code=c1', '?code=c1&state=made-up&picked_file_ids=src1', `?code=c1&state=${ORG}.x`]) {
-    const r = await h(new Request(`https://p.example.co/functions/v1/class-copies/callback${q}`)); assert.equal(r.status, 302); assert.equal(r.headers.get('location'), 'https://app.example/#/learning/copies?result=failed');
+    const r = await h(new Request(`https://p.example.co/functions/v1/class-copies/callback${q}`)); assert.equal(r.status, 302); assert.equal(r.headers.get('location'), 'https://app.example/#/learning/grade-work?result=failed');
   }
   assert.equal(w.calls.length, 0, 'the code was never sent on');
   const { address } = await signIn(w, h), again = await h(new Request(`https://p.example.co/functions/v1/class-copies/callback?code=c1&picked_file_ids=src1&state=${encodeURIComponent(address.searchParams.get('state'))}`));
@@ -157,7 +158,7 @@ test('a wrong, used or made up state gets nothing, and neither does a sign-in wi
   assert.match((await signIn(w, h, 'web', '')).to, /result=nofile/); assert.deepEqual(w.revoked, ['rt-1'], 'and that sign-in is ended');
   assert.match((await signIn(w, h, 'web', '&picked_file_ids=../../x')).to, /result=nofile/);
   w.states.set(`${ORG}.c`, { person: TCH, provider: 'canva', verifier_enc: 'x', return_to: 'https://evil.example' });
-  assert.equal((await h(new Request(`https://p.example.co/functions/v1/class-copies/callback?code=c&state=${ORG}.c`))).headers.get('location'), 'https://app.example/#/learning/copies?result=failed', 'a state of another connection isn\'t taken, nor where it says to go');
+  assert.equal((await h(new Request(`https://p.example.co/functions/v1/class-copies/callback?code=c&state=${ORG}.c`))).headers.get('location'), 'https://app.example/#/learning/grade-work?result=failed', 'a state of another connection isn\'t taken, nor where it says to go');
 });
 
 test('the way back is one exact address, and the browser can\'t name another', async () => {
