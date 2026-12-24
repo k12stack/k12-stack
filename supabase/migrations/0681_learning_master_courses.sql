@@ -34,7 +34,7 @@ select _org_table('master_courses');
 
 create table class_follows (
   class         uuid primary key references classes(id),     -- a class follows one master course at a time
-  master        uuid not null references master_courses(class),
+  master        uuid not null references classes(id),            -- the master course: a class that has a row in master_courses. A copy of a district maps classes
   started_at    timestamptz not null default now(),
   started_by    uuid references people(id),
   stopped_at    timestamptz,
@@ -50,7 +50,7 @@ create index on class_follows (master);
 create table followed_parts (
   id        uuid primary key default gen_random_uuid(),
   class     uuid not null references classes(id),
-  master    uuid not null references master_courses(class),
+  master    uuid not null references classes(id),
   kind      text not null,                                   -- unit, page, heading, material, work or quiz
   title     text not null,
   from_unit uuid references class_units(id) on delete set null,
