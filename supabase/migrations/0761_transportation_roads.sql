@@ -141,6 +141,9 @@ begin
   if not found then return jsonb_build_object('error', 'That road map is not being loaded. Start again.'); end if;
   if p_step = 'rows' then
     if jsonb_typeof(p_body -> 'rows') is distinct from 'array' or jsonb_array_length(p_body -> 'rows') not between 1 and 5000 then return jsonb_build_object('error', 'Send 1 to 5000 roads at a time.'); end if;
+    if (p_body #>> '{rows,-1,0}')::int > 200000 then                   -- a large county's roads and room to spare, about 60 MB: a whole state's never fill the database
+      delete from tr_road_maps where id = m.id;
+      return jsonb_build_object('error', 'That is more than 200,000 stretches of road. Cut the file to the district and a few miles around it.'); end if;
     n_ := _tr_road_rows(m.id, p_body -> 'rows');
     return jsonb_build_object('kept', n_);
   elsif p_step = 'finish' then

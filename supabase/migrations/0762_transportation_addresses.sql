@@ -76,7 +76,11 @@ begin
   if not found then return jsonb_build_object('error', 'That address book is not being loaded. Start again.'); end if;
   if p_step = 'rows' then
     if jsonb_typeof(p_body -> 'rows') is distinct from 'array' or jsonb_array_length(p_body -> 'rows') not between 1 and 5000 then return jsonb_build_object('error', 'Send 1 to 5000 streets at a time.'); end if;
-    return jsonb_build_object('kept', _tr_address_rows(f.id, p_body -> 'rows'));
+    strs := _tr_address_rows(f.id, p_body -> 'rows');
+    if (select sum(cardinality(numbers)) from tr_address_streets where file = f.id) > 750000 then                -- a large county's
+      delete from tr_address_files where id = f.id;
+      return jsonb_build_object('error', 'That is more than 750,000 addresses. Cut the file to the district and a few miles around it.'); end if;
+    return jsonb_build_object('kept', strs);
   elsif p_step = 'finish' then
     select count(*), coalesce(sum(cardinality(numbers)), 0) into strs, pts from tr_address_streets where file = f.id;
     if pts = 0 then return jsonb_build_object('error', 'No addresses were loaded.'); end if;

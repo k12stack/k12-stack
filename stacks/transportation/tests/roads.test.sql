@@ -40,6 +40,15 @@ select t_ok((select (num, key, city, zip) = (1204, 'N ELM ST', 'ROSEWOOD', '7700
 
 -- ------------------------------------------------------------------ loading
 select t_ok(tr_worker_roads(:'org', gen_random_uuid(), 'start', '{"source": "Made up"}') ->> 'error' is not null and tr_worker_roads(:'org', :'w', 'start', '{}') ->> 'error' is not null, 'An unknown worker, or a map with no source, is turned away');
+-- A free database holds 500 MB, so a statewide file is refused before it fills one, and what had arrived is deleted
+select tr_worker_roads(:'org', :'w', 'start', '{"source": "A whole state"}') ->> 'map' as big \gset
+select tr_worker_roads(:'org', :'w', 'rows', jsonb_build_object('map', :'big', 'rows', jsonb_build_array(jsonb_build_array(200001, 1, 2, 0.1, 'Far Road', 0, 1, 30, jsonb_build_array(31000000, -97000000, 31001000, -97000000))))) ->> 'error' as told \gset
+select t_ok(:'told' like '%200,000 stretches%' and not exists (select 1 from tr_road_maps where id = :'big'), 'A road file far larger than a county is refused, and its part-loaded map is deleted');
+select tr_worker_addresses(:'org', :'w', 'start', '{"source": "A whole state"}') ->> 'file' as bigf \gset
+insert into tr_address_streets (file, key, core, name, numbers, lats, lngs) select :'bigf', 'FAR RD', 'FAR', 'Far Rd', a, a, a from (select array_agg(g) a from generate_series(1, 750000) g) x;
+select tr_worker_addresses(:'org', :'w', 'rows', jsonb_build_object('file', :'bigf', 'rows', '[]'::jsonb)) ->> 'error' is not null as empty_told \gset
+select tr_worker_addresses(:'org', :'w', 'rows', jsonb_build_object('file', :'bigf', 'rows', jsonb_build_array(jsonb_build_array('Near Rd', null, null, jsonb_build_array(1), jsonb_build_array(31000000), jsonb_build_array(-97000000))))) ->> 'error' as told \gset
+select t_ok(:'empty_told'::boolean and :'told' like '%750,000 addresses%' and not exists (select 1 from tr_address_files where id = :'bigf'), 'and so is an address file');
 select tr_worker_roads(:'org', :'w', 'start', '{"source": "Made-up town", "made_on": "2026-12-01", "credit": "Made up"}') ->> 'map' as map \gset
 -- streets run east to west (Elm at 29.60, Oak at 29.61, Main at 29.62), 1st to 5th run north. Corner n = row * 5 + column + 1.
 -- Oak Street is one-way, west to east. 5th Street between Oak and Main is private.

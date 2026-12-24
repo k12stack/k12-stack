@@ -55,6 +55,27 @@ route's day of 52 parts 1.3. Placing and measuring stop themselves after five se
 - **Automatic route planning on real roads needs a server the district controls**, running OSRM, VROOM and the routing
   worker. Nothing else depends on it.
 
+## Space and disk use on Supabase's free plan
+The owner, 2026-12-24: remember the Supabase restrictions and work around them. The free plan holds 500 MB. Measured here:
+
+| | Space, with its indexes | Written once |
+|---|---|---|
+| The four migrations, empty | under 0.5 MB | 0.8 MB |
+| The demo's made-up roads, addresses, distances and one description | 1.6 MB for each copy of the demo | about the same |
+| The five new indexes on the slow screens, in the demo | 0.1 MB for each copy | about the same |
+| Those indexes at 100 buses and 8,000 riders | 1.7 MB | |
+| A large county's roads: 79,600 stretches | 25 MB. Real roads bend, so allow up to 40 | about 54 MB with the addresses |
+| 318,400 addresses | 3.6 MB | |
+
+- No scheduled job was added, and nothing keeps a log that grows. Distances and lookups are one row for each rider. A
+  description is about 0.1 MB, and a new version is kept only when the way changed.
+- The live database gets no Texas roads and no Texas addresses: the demo has only its small made-up grid.
+- A road file over 200,000 stretches or an address file over 750,000 addresses is refused as it loads, and what had
+  arrived is deleted. A map that was replaced stays until a newer one is loaded or a person removes it.
+- Placing and measuring homes run when a person presses the button, a campus at a time, about half a second each.
+- While every visitor has a private copy of the demo, each copy carries the 1.6 MB. The one shared demo (0730) keeps two
+  copies, so it is best merged first.
+
 ## Going live, each on the owner's yes
 1. Merge, and apply 0760 to 0763.
 2. Deploy the `routing-worker` function: the loader calls it. It was not deployed before this.
