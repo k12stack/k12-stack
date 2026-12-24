@@ -336,60 +336,19 @@ export default {
       "sort": 5,
       "defaultChief": "coo",
       "inCatalog": true,
-      "modules": [
-        "Riders",
-        "Stops and routes",
-        "Map",
-        "Drivers",
-        "Fleet",
-        "Trips",
-        "Special transportation",
-        "Incidents",
-        "State reports",
-        "My bus",
-        "What the rules ask"
-      ],
+      "modules": ["Riders", "Stops and routes", "Map", "Drivers", "Fleet", "Trips", "Special transportation", "Incidents", "State reports", "My bus", "What the rules ask"],
       "menus": {
-        "default": [
-          "Overview",
-          "Riders",
-          "Stops and routes",
-          "Map",
-          "Drivers",
-          "Fleet",
-          "Trips",
-          "Special transportation",
-          "Incidents",
-          "State reports",
-          "My bus",
-          "What the rules ask",
-          "Import",
-          "Settings"
-        ]
+        "default": ["Overview", "Riders", "Stops and routes", "Map", "Drivers", "Fleet", "Trips", "Special transportation", "Incidents", "State reports", "My bus", "What the rules ask", "Import", "Settings"]
       },
       "menuNeeds": {},
       "importKinds": ["places", "hand_over_answers", "transportation_vehicles", "transportation_stops", "transportation_runs", "transportation_drivers", "transportation_riders", "driver_credentials", "transportation_depots", "transportation_bell_times", "transportation_checklist"],
-      "settingsCategories": [
-        "Transportation"
-      ],
-      "folders": [
-        "stacks/transportation"
-      ],
-      "dbModules": [
-        "transportation"
-      ],
-      "pages": [
-        "app/pages/transportation.js"
-      ],
+      "settingsCategories": ["Transportation"],
+      "folders": ["stacks/transportation"],
+      "dbModules": ["transportation"],
+      "pages": ["app/pages/transportation.js"],
       "mounts": [],
-      "seeds": [
-        "demo_transportation.sql"
-      ],
-      "demoRoles": [
-        "Director of Transportation",
-        "Routing Specialist",
-        "Bus Driver"
-      ],
+      "seeds": ["demo_transportation.sql"],
+      "demoRoles": ["Director of Transportation", "Routing Specialist", "Bus Driver"],
       "tryThis": "As the Routing Specialist, assign a rider on Riders, then open their home and stop: it asks why. All of it is sample data."
     },
     {
@@ -402,67 +361,19 @@ export default {
       "sort": 6,
       "defaultChief": "coo",
       "inCatalog": true,
-      "modules": [
-        "Calendar",
-        "Doors",
-        "Drills",
-        "Plans",
-        "Committee",
-        "Audits and findings",
-        "People",
-        "Equipment",
-        "Threat teams",
-        "Events",
-        "Incidents",
-        "Evidence",
-        "Report a problem",
-        "What the rules ask"
-      ],
+      "modules": ["Calendar", "Doors", "Drills", "Plans", "Committee", "Audits and findings", "People", "Equipment", "Threat teams", "Events", "Incidents", "Evidence", "Report a problem", "What the rules ask"],
       "menus": {
-        "default": [
-          "Today",
-          "Calendar",
-          "Doors",
-          "Drills",
-          "Plans",
-          "Committee",
-          "Audits and findings",
-          "People",
-          "Equipment",
-          "Threat teams",
-          "Events",
-          "Incidents",
-          "Evidence",
-          "Report a problem",
-          "What the rules ask",
-          "Setup",
-          "Import",
-          "Settings"
-        ]
+        "default": ["Today", "Calendar", "Doors", "Drills", "Plans", "Committee", "Audits and findings", "People", "Equipment", "Threat teams", "Events", "Incidents", "Evidence", "Report a problem", "What the rules ask", "Setup", "Import", "Settings"]
       },
       "menuNeeds": {},
       "importKinds": ["places", "hand_over_answers", "safety_doors", "safety_campuses", "safety_equipment", "safety_drills"],
-      "settingsCategories": [
-        "Safety and Security"
-      ],
-      "folders": [
-        "stacks/safety"
-      ],
-      "dbModules": [
-        "safety"
-      ],
-      "pages": [
-        "app/pages/safety.js"
-      ],
+      "settingsCategories": ["Safety and Security"],
+      "folders": ["stacks/safety"],
+      "dbModules": ["safety"],
+      "pages": ["app/pages/safety.js"],
       "mounts": [],
-      "seeds": [
-        "demo_safety.sql"
-      ],
-      "demoRoles": [
-        "Director of Safety and Security",
-        "Principal, Riverbend Elementary",
-        "Safety Specialist"
-      ],
+      "seeds": ["demo_safety.sql"],
+      "demoRoles": ["Director of Safety and Security", "Principal, Riverbend Elementary", "Safety Specialist"],
       "tryThis": "As the Director of Safety and Security, open Doors at Founders High. The door that does not latch opened a work order in Maintenance and closes only after someone else re-checks it. All of it is sample data."
     },
     {
@@ -810,125 +721,35 @@ export default {
       "sort": 28,
       "defaultChief": "cao",
       "inCatalog": true,
-      "modules": [
-        "My appraisal",
-        "Command center",
-        "Visits",
-        "Calendar",
-        "Growth plan",
-        "Resources",
-        "Student growth",
-        "Calibration",
-        "Instruction",
-        "Frameworks",
-        "Assignments",
-        "Incentive allotment",
-        "Reports",
-        "Rules"
-      ],
+      "modules": ["My appraisal", "Command center", "Visits", "Calendar", "Growth plan", "Resources", "Student growth", "Calibration", "Instruction", "Frameworks", "Assignments", "Incentive allotment", "Reports", "Rules"],
       "menus": {
-        "default": [
-          "Overview",
-          "My appraisal",
-          "Command center",
-          "Visits",
-          "Calendar",
-          "Growth plan",
-          "Resources",
-          "Student growth",
-          "Calibration",
-          "Instruction",
-          "Frameworks",
-          "Assignments",
-          "Incentive allotment",
-          "Reports",
-          "Rules",
-          "Settings",
-          "Import"
-        ]
+        "default": ["Overview", "My appraisal", "Command center", "Visits", "Calendar", "Growth plan", "Resources", "Student growth", "Calibration", "Instruction", "Frameworks", "Assignments", "Incentive allotment", "Reports", "Rules", "Settings", "Import"]
       },
       "menuRoles": "elevate_roles",
       "menuNeeds": {
         "My appraisal": "role:employee",
-        "Command center": [
-          "role:appraiser",
-          "role:lead"
-        ],
-        "Visits": [
-          "role:appraiser",
-          "role:lead",
-          "role:coach",
-          "role:employee"
-        ],
-        "Calendar": [
-          "role:appraiser",
-          "role:lead",
-          "role:office"
-        ],
-        "Growth plan": [
-          "role:employee",
-          "role:coach",
-          "role:appraiser",
-          "role:lead"
-        ],
-        "Student growth": [
-          "role:office",
-          "role:appraiser",
-          "role:lead"
-        ],
-        "Calibration": [
-          "role:office",
-          "role:appraiser",
-          "role:lead"
-        ],
-        "Instruction": [
-          "role:instruction",
-          "role:lead",
-          "role:office"
-        ],
-        "Frameworks": [
-          "role:office",
-          "role:instruction"
-        ],
+        "Command center": ["role:appraiser", "role:lead"],
+        "Visits": ["role:appraiser", "role:lead", "role:coach", "role:employee"],
+        "Calendar": ["role:appraiser", "role:lead", "role:office"],
+        "Growth plan": ["role:employee", "role:coach", "role:appraiser", "role:lead"],
+        "Student growth": ["role:office", "role:appraiser", "role:lead"],
+        "Calibration": ["role:office", "role:appraiser", "role:lead"],
+        "Instruction": ["role:instruction", "role:lead", "role:office"],
+        "Frameworks": ["role:office", "role:instruction"],
         "Assignments": "role:office",
-        "Incentive allotment": [
-          "role:office",
-          "role:instruction"
-        ],
-        "Reports": [
-          "role:office",
-          "role:instruction"
-        ],
+        "Incentive allotment": ["role:office", "role:instruction"],
+        "Reports": ["role:office", "role:instruction"],
         "Settings": "role:office",
         "Import": "role:office"
       },
       "importKinds": ["places", "hand_over_answers", "elevate_resources", "elevate_descriptors", "elevate_cycles", "elevate_assignments", "elevate_measures", "elevate_orientations", "elevate_appraisers", "elevate_past_appraisals", "school_years", "school_calendar"],
-      "settingsCategories": [
-        "Elevate"
-      ],
-      "folders": [
-        "stacks/elevate"
-      ],
-      "dbModules": [
-        "elevate"
-      ],
-      "pages": [
-        "app/pages/elevate.js",
-        "app/pages/elevate-growth.js",
-        "app/pages/elevate-year.js"
-      ],
+      "settingsCategories": ["Elevate"],
+      "folders": ["stacks/elevate"],
+      "dbModules": ["elevate"],
+      "pages": ["app/pages/elevate.js", "app/pages/elevate-growth.js", "app/pages/elevate-year.js"],
       "mounts": [],
-      "seeds": [
-        "demo_elevate.sql",
-        "demo_elevate_screens.sql"
-      ],
-      "demoRoles": [
-        "Director of Educator Effectiveness",
-        "Principal",
-        "Teacher",
-        "Chief Academic Officer",
-        "Instructional Coach"
-      ],
+      "seeds": ["demo_elevate.sql", "demo_elevate_screens.sql"],
+      "demoRoles": ["Director of Educator Effectiveness", "Principal", "Teacher", "Chief Academic Officer", "Instructional Coach"],
       "tryThis": "As the Principal, open the command center and an appraisal to see the dates the rules set. As the Teacher, open My appraisal, then Growth plan. As the Director of Educator Effectiveness, open Calendar."
     },
     {
@@ -1028,61 +849,19 @@ export default {
       "sort": 40,
       "defaultChief": "cos",
       "inCatalog": true,
-      "modules": [
-        "Command center",
-        "Agendas",
-        "Meetings",
-        "Directives",
-        "Policies",
-        "Recordings",
-        "Closed sessions",
-        "Packets",
-        "Trustee questions",
-        "Training",
-        "Public page",
-        "Law changes",
-        "Policy audit",
-        "Workspace",
-        "Meeting briefing",
-        "Calendar",
-        "Closed papers",
-        "Grievances",
-        "Records",
-        "Legal holds",
-        "Limits to confirm"
-      ],
+      "modules": ["Command center", "Agendas", "Meetings", "Directives", "Policies", "Recordings", "Closed sessions", "Packets", "Trustee questions", "Training", "Public page", "Law changes", "Policy audit", "Workspace", "Meeting briefing", "Calendar", "Closed papers", "Grievances", "Records", "Legal holds", "Limits to confirm"],
       "menus": {
         "default": ["Command center", "Workspace", "Meeting briefing", "Agendas", "Meetings", "Directives", "Policies", "Recordings", "Closed sessions", "Closed papers", "Packets", "Trustee questions", "Grievances", "Training", "Public page", "Law changes", "Policy audit", "Calendar", "Records", "Legal holds", "Limits to confirm", "Settings", "Import"]
       },
       "menuNeeds": {},
       "importKinds": ["places", "hand_over_answers", "board_meetings", "governance_obligations", "board_members", "board_policies", "agenda_items"],
-      "settingsCategories": [
-        "Governance"
-      ],
-      "folders": [
-        "stacks/governance"
-      ],
-      "dbModules": [
-        "governance"
-      ],
-      "pages": [
-        "app/pages/governance.js",
-        "app/pages/governance-recordings.js",
-        "app/pages/governance-portal.js",
-        "app/pages/governance-watch.js",
-        "app/pages/governance-workspace.js",
-        "app/pages/governance-desk.js"
-      ],
+      "settingsCategories": ["Governance"],
+      "folders": ["stacks/governance"],
+      "dbModules": ["governance"],
+      "pages": ["app/pages/governance.js", "app/pages/governance-recordings.js", "app/pages/governance-portal.js", "app/pages/governance-watch.js", "app/pages/governance-workspace.js", "app/pages/governance-desk.js"],
       "mounts": [],
-      "seeds": [
-        "demo_governance.sql",
-        "demo_board_desk.sql",
-        "demo_counsel.sql"
-      ],
-      "demoRoles": [
-        "Board Secretary",
-        "Board Services Specialist"
-      ],
+      "seeds": ["demo_governance.sql", "demo_board_desk.sql", "demo_counsel.sql"],
+      "demoRoles": ["Board Secretary", "Board Services Specialist"],
       "tryThis": "As the Board Secretary, open the Workspace: each risk opens to its rule and records. Try to publish an agenda: it says what stands in the way. Open Packets and read a paper, Grievances to see who hears each one, and Records to see what is due."
     },
     {
@@ -1095,58 +874,19 @@ export default {
       "sort": 41,
       "defaultChief": "cos",
       "inCatalog": true,
-      "modules": [
-        "Overview",
-        "Requests",
-        "Discovery",
-        "Review",
-        "Release",
-        "Department work",
-        "Legal",
-        "Connectors"
-      ],
+      "modules": ["Overview", "Requests", "Discovery", "Review", "Release", "Department work", "Legal", "Connectors"],
       "menus": {
-        "default": [
-          "Overview",
-          "Requests",
-          "Discovery",
-          "Review",
-          "Release",
-          "Department work",
-          "Legal",
-          "Connectors",
-          "Settings",
-          "Import"
-        ]
+        "default": ["Overview", "Requests", "Discovery", "Review", "Release", "Department work", "Legal", "Connectors", "Settings", "Import"]
       },
       "menuNeeds": {},
       "importKinds": ["places", "hand_over_answers", "records_requests", "records_request_steps", "nonbusiness_days", "records_places"],
-      "settingsCategories": [
-        "Public Information"
-      ],
-      "folders": [
-        "stacks/public_information"
-      ],
-      "dbModules": [
-        "public_information"
-      ],
-      "pages": [
-        "app/pages/public-information.js",
-        "app/pages/public-information-discovery.js",
-        "app/pages/public-information-review.js",
-        "app/pages/public-information-release.js"
-      ],
+      "settingsCategories": ["Public Information"],
+      "folders": ["stacks/public_information"],
+      "dbModules": ["public_information"],
+      "pages": ["app/pages/public-information.js", "app/pages/public-information-discovery.js", "app/pages/public-information-review.js", "app/pages/public-information-release.js"],
       "mounts": [],
-      "seeds": [
-        "demo_public_information.sql",
-        "demo_records_release.sql"
-      ],
-      "demoRoles": [
-        "Public Information Officer",
-        "Records Specialist",
-        "District Counsel",
-        "Department Head"
-      ],
+      "seeds": ["demo_public_information.sql", "demo_records_release.sql"],
+      "demoRoles": ["Public Information Officer", "Records Specialist", "District Counsel", "Department Head"],
       "tryThis": "As the Public Information Officer, open Requests and enter a request that came by mail. Open it: the original cannot be edited, the legal hold is already on it, and every step you take is added to its history. Then open Discovery and Review, and Release to approve a set of records a colleague prepared."
     },
     {
@@ -1159,45 +899,19 @@ export default {
       "sort": 50,
       "defaultChief": "cco",
       "inCatalog": true,
-      "modules": [
-        "Compose",
-        "Messages",
-        "Alerts",
-        "Audiences"
-      ],
+      "modules": ["Compose", "Messages", "Alerts", "Audiences"],
       "menus": {
-        "default": [
-          "Overview",
-          "Compose",
-          "Messages",
-          "Alerts",
-          "Audiences",
-          "Settings",
-          "Import"
-        ]
+        "default": ["Overview", "Compose", "Messages", "Alerts", "Audiences", "Settings", "Import"]
       },
       "menuNeeds": {},
       "importKinds": ["places", "hand_over_answers", "comm_audiences", "alert_templates", "students", "student_families"],
-      "settingsCategories": [
-        "Communications"
-      ],
-      "folders": [
-        "stacks/communications"
-      ],
-      "dbModules": [
-        "communications"
-      ],
-      "pages": [
-        "app/pages/comms.js"
-      ],
+      "settingsCategories": ["Communications"],
+      "folders": ["stacks/communications"],
+      "dbModules": ["communications"],
+      "pages": ["app/pages/comms.js"],
       "mounts": [],
-      "seeds": [
-        "demo_comms.sql"
-      ],
-      "demoRoles": [
-        "Director of Communications",
-        "Communications Specialist"
-      ],
+      "seeds": ["demo_comms.sql"],
+      "demoRoles": ["Director of Communications", "Communications Specialist"],
       "tryThis": "As the Specialist, send the Riverbend picture day message. It waits for the Director, because you drafted it."
     },
     {
