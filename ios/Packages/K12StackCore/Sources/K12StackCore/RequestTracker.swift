@@ -257,6 +257,17 @@ public enum QuickAction: String, Sendable, CaseIterable, Identifiable {
         }
     }
 
+    /// The same request in few words, for the chips over the ask bar. Nil when it opens a screen instead.
+    public var chip: String? {
+        switch self {
+        case .timeOff: return "Time off or a sub"
+        case .fixRoom: return "Fix something"
+        case .techHelp: return "Tech help"
+        case .bus: return "Bus or trip"
+        case .leaveAndPay: return nil
+        }
+    }
+
     public var symbol: String {
         switch self {
         case .timeOff: return "calendar.badge.plus"

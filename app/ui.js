@@ -272,7 +272,8 @@ export function rec(r, label = 'Recommendation') {
 <div class="rechead"><div class="rectext"><span class="reclabel">${esc(label)}</span> <b>${esc(r.verdict)}</b><div class="recsum">${esc(r.summary || '')}</div></div></div></div>`;
 }
 /** A decision with its reasons on screen (app/decide.js, loaded the first time one is opened). */
-export const decide = async (...a) => (await import('./decide.js')).decide(...a);
+let deciding = null; export const decidesWith = fn => (deciding = fn);   // the screens that use it load it with them, so the window opens at once
+export const decide = (...a) => deciding ? deciding(...a) : import('./decide.js').then(m => m.decide(...a));
 if (typeof document !== 'undefined') document.addEventListener('click', e => {
   const b = e.target.closest?.('.infobtn'); if (!b) return;
   const w = document.getElementById(b.getAttribute('aria-controls')); if (!w) return;

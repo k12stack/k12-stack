@@ -1953,7 +1953,7 @@ await page.click('#dlgform button.primary'); await page.waitForFunction(() => wi
 ok(true, 'Pay rates: a second person approves a whole file, 200 at a time');
 
 // Private sandbox: the top bar says so, and Start over throws it away
-ok(/Your private sandbox/.test(await page.textContent('.topbar')), 'The top bar says this is your private sandbox');
+ok(/Your private demo/.test(await page.textContent('.topbar')), 'The top bar says this is your private demo');
 page.once('dialog', d => d.accept());
 await page.click('#resetbox');
 await page.waitForFunction(() => window.__calls.some(c => c.fn === 'reset_sandbox'));

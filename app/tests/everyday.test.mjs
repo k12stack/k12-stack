@@ -81,3 +81,13 @@ test('the short form sends only on Send, and only once', () => {
   const s = read('app/me/ask-form.js'); assert.equal((s.match(/p_op: 'submit'/g) || []).length, 1); assert.match(s, /if \(send\.disabled\) return;/); assert.match(s, /form\.addEventListener\('submit'/);
   assert.match(s, /stop \? '' : JSON\.stringify\(facts\)/, 'a request a check stopped can never be sent by pressing again');
 });
+
+test('a yes or no is never guessed from one word of a sentence', async () => {
+  const { pick, extract } = await import('../me/assistant.js');
+  const subs = [{ value: 'yes', label: 'Yes, find a sub' }, { value: 'no', label: 'No sub needed' }];
+  assert.equal(pick(subs, 'a sub is needed'), null); assert.equal(pick(subs, 'not sure'), null);
+  assert.equal(pick(subs, 'yes please').value, 'yes'); assert.equal(pick(subs, 'Sí').value, 'yes'); assert.equal(pick(subs, 'no thanks').value, 'no');
+  const proc = { facts: [{ key: 'needs_sub', kind: 'choice' }] };
+  assert.equal(extract(proc, 'I am sick tomorrow and a sub is needed', { needs_sub: subs }).needs_sub, undefined);
+  assert.equal(extract(proc, 'sick tomorrow, no sub needed', { needs_sub: subs }).needs_sub, 'no');
+});
