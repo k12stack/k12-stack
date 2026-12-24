@@ -298,8 +298,9 @@ end $do$;
 -- ------------------------------------------------------------------ what is owed to others, after a void
 -- What was already sent for a check that is then voided is money the payee holds for the district. It is listed as a credit
 -- against them, and comes off the next amount recorded for them.
-alter table payroll_liabilities add column id bigserial, add column credit_of bigint;
-create unique index payroll_liabilities_id on payroll_liabilities (id);
+alter table payroll_liabilities add column id bigserial primary key, add column credit_of bigint references payroll_liabilities(id) deferrable;
+create index payroll_liabilities_credit_of on payroll_liabilities (credit_of) where credit_of is not null;
+create index pay_runs_reissue_of on pay_runs (reissue_of) where reissue_of is not null;
 
 -- each payee's open amount in a run, by the funds that paid the people it was withheld from
 create function _payroll_payee_funds(p_run text, p_payee text) returns table (fund text, amount numeric) language sql stable security definer set search_path = public as $$
