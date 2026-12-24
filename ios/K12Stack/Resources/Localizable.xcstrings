@@ -2072,16 +2072,6 @@
         }
       }
     },
-    "Waiting on you: %lld": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pendiente para ti: %lld"
-          }
-        }
-      }
-    },
     "What each choice does": {
       "localizations": {
         "es": {
@@ -13068,6 +13058,256 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tu supervisor o quien administra K12 Stack en tu distrito puede cambiarlo."
+          }
+        }
+      }
+    },
+    "Quick actions": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acciones rápidas"
+          }
+        }
+      }
+    },
+    "Request time off or a sub": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pedir tiempo libre o un suplente"
+          }
+        }
+      }
+    },
+    "Fix something in my room": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arreglar algo en mi salón"
+          }
+        }
+      }
+    },
+    "Tech help": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayuda con la tecnología"
+          }
+        }
+      }
+    },
+    "Ask for a bus or trip": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pedir un autobús o un viaje"
+          }
+        }
+      }
+    },
+    "See my leave and pay": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver mis permisos y mi pago"
+          }
+        }
+      }
+    },
+    "Action needed by me": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Necesita algo de mí"
+          }
+        }
+      }
+    },
+    "Action needed by me: %lld": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Necesita algo de mí: %lld"
+          }
+        }
+      }
+    },
+    "Nothing needs you right now.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay nada pendiente para usted por ahora."
+          }
+        }
+      }
+    },
+    "Your to-dos didn't load. Pull down to try again.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus pendientes no cargaron. Desliza hacia abajo para intentar de nuevo."
+          }
+        }
+      }
+    },
+    "Waiting on someone else": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En manos de otra persona"
+          }
+        }
+      }
+    },
+    "Recently completed": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminado hace poco"
+          }
+        }
+      }
+    },
+    "These didn't load: %@. Pull down to try again.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esto no cargó: %@. Desliza hacia abajo para intentar de nuevo."
+          }
+        }
+      }
+    },
+    "The requests you sent didn't load. Pull down to try again.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las solicitudes que enviaste no cargaron. Desliza hacia abajo para intentar de nuevo."
+          }
+        }
+      }
+    },
+    "%@ has this now.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ lo tiene ahora."
+          }
+        }
+      }
+    },
+    "Sent %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviado el %@"
+          }
+        }
+      }
+    },
+    "Last update %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Último cambio el %@"
+          }
+        }
+      }
+    },
+    "Your turn": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Te toca"
+          }
+        }
+      }
+    },
+    "Stopped": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detenido"
+          }
+        }
+      }
+    },
+    "Every step is done.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todos los pasos están listos."
+          }
+        }
+      }
+    },
+    "Stopped at step %lld of %lld, %@.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se detuvo en el paso %1$lld de %2$lld, %3$@."
+          }
+        }
+      }
+    },
+    "Closed at step %lld of %lld, %@.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se cerró en el paso %1$lld de %2$lld, %3$@."
+          }
+        }
+      }
+    },
+    "Step %lld of %lld, %@. This is waiting on you.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paso %1$lld de %2$lld, %3$@. Esto te espera a ti."
+          }
+        }
+      }
+    },
+    "Step %lld of %lld, %@. %@ has this now.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paso %1$lld de %2$lld, %3$@. %4$@ lo tiene ahora."
+          }
+        }
+      }
+    },
+    "Step %lld of %lld, %@.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paso %1$lld de %2$lld, %3$@."
           }
         }
       }

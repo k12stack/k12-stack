@@ -1,7 +1,8 @@
 import K12StackCore
 import SwiftUI
 
-/// The one screen: what is waiting on you, and a place to ask. Everything on it comes from the server.
+/// The one screen: what to ask for, what needs you, where your own requests stand, and a place to ask. Everything on it
+/// comes from the server.
 struct HomeView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openURL) private var openURL
@@ -19,6 +20,7 @@ struct HomeView: View {
                     VStack(alignment: .leading, spacing: 14) {
                         greeting
                         offline
+                        QuickActionsSection()
                         PracticePane()
                         dashboard
                         secondStepSoon
@@ -26,6 +28,7 @@ struct HomeView: View {
                         workOrders
                         tickets
                         waiting
+                        RequestsSection()
                         OtherSystemsSection(links: model.otherSystems)
                         StacksSection(stacks: model.areas)
                         ForEach(model.entries) { entry in
@@ -366,12 +369,22 @@ struct HomeView: View {
         }
     }
 
-    /// What is waiting on the person, each thing on its own pane.
+    /// What needs the person, each thing on its own pane: their to-dos, and any request of theirs that came back to
+    /// them. What someone else has, and what finished lately, follow in RequestsSection.
     @ViewBuilder private var waiting: some View {
         let miles = model.mileage.due()
-        let count = model.work.count + (miles.isEmpty ? 0 : 1)
+        let mine = model.requestTracker?.needsMe(besides: model.work) ?? []
+        let count = model.work.count + mine.count + (miles.isEmpty ? 0 : 1)
         VStack(alignment: .leading, spacing: 8) {
-            SectionHeading(count > 0 ? "Waiting on you: \(count)" : model.checkingWork ? "Getting your to-dos" : "Nothing is waiting on you")
+            SectionHeading(count > 0 ? "Action needed by me: \(count)" : "Action needed by me")
+            if model.workFailed {
+                RequestsNote(text: "Your to-dos didn't load. Pull down to try again.")
+            } else if count == 0 {
+                Text(model.checkingWork ? "Getting your to-dos" : "Nothing needs you right now.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 4)
+            }
             if model.checkingWork, count > 0 {
                 Text("Checking for changes")
                     .font(.footnote)
@@ -434,6 +447,9 @@ struct HomeView: View {
                         .font(.footnote)
                 }
                 .padding(.horizontal, 4)
+            }
+            ForEach(mine) { item in
+                RequestCard(item: item)
             }
             // A signature waits in the list above (0299); what the person sent for signature, to remind or void, is here.
             SignaturesListLink()
