@@ -7,6 +7,7 @@ import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import manifest from '../../stacks/manifest.js';
+import { swiftShown } from './spanish-strings.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ios = join(root, 'ios');
@@ -139,7 +140,7 @@ const MAY_CALL = [
   'tr_my_run_stops', 'tr_run_riders',
   // Work orders for a whole district (0360) and the asbestos and pest registers (0361): the stack's own functions.
   'work_order_job', 'plan_work_order', 'reply_work_order', 'reopen_work_order', 'log_work_order_labor', 'remove_work_order_labor',
-  'set_person_trade', 'send_work_to_vendor', 'close_vendor_job', 'match_vendor_invoice', 'my_requests', 'work_orders_list',
+  'set_person_trade', 'send_work_to_vendor', 'close_vendor_job', 'match_vendor_invoice', 'my_requests', 'my_request_tracker', 'work_orders_list',
   'save_work_order_view', 'delete_work_order_view', 'stock_app', 'save_stock_place', 'move_parts', 'record_stock_count',
   'decide_stock_count', 'building_registers', 'save_asbestos_place', 'save_asbestos_plan', 'record_asbestos_check', 'save_building_person',
   'plan_pest_treatment', 'pest_sign_given', 'close_pest_treatment', 'record_building_notice',
@@ -931,13 +932,13 @@ test('a reply for an earlier sign-in is never shown, kept or announced under the
     const end = [next, nextPrivate].filter((n) => n > 0).reduce((a, b) => Math.min(a, b), model.length);
     return model.slice(at, end);
   };
-  for (const name of ['reload', 'loadAreas', 'loadWorkOrders', 'loadITTickets', 'loadSharing', 'loadArrivalNotices']) {
+  for (const name of ['reload', 'loadAreas', 'loadWorkOrders', 'loadITTickets', 'loadMyRequests', 'loadSharing', 'loadArrivalNotices']) {
     const b = body(name);
     assert.match(b, /let generation = signInGeneration/, `${name} notes which sign-in it was asked for`);
     assert.match(b, /stillSignedIn\(generation\)/, `${name} checks the sign-in before it shows what came back`);
   }
   const reset = body('forgetPersonOnScreen');
-  for (const field of ['signInGeneration += 1', 'work = []', 'offers = []', 'entries = []', 'workOrders = nil', 'itTickets = nil',
+  for (const field of ['signInGeneration += 1', 'work = []', 'offers = []', 'entries = []', 'workOrders = nil', 'itTickets = nil', 'requestTracker = nil',
                        'areas = []', 'sharing = nil', 'path = []', 'photoCache.removeAll()']) {
     assert.ok(reset.includes(field), `forgetPersonOnScreen clears ${field}`);
   }
@@ -1030,6 +1031,41 @@ test('the home screen lists Stacks, nested and closed, by the website\'s names',
   assert.match(section, /@State private var showing = false/, 'closed until the person opens it');
   assert.match(section, /NavigationLink\(value: Route\.screen\(screen\)\)/);
   for (const f of appSwift) assert.doesNotMatch(readFileSync(f, 'utf8'), /"Areas"/, f);
+});
+
+// Dec 24: Home starts with what staff ask for most, then who has to act next. The website's Home says the same.
+test('Home has quick actions, to-dos in three groups, and a list that fails without taking the rest with it', () => {
+  const home = code(read('ios/K12Stack/Views/HomeView.swift')), views = code(read('ios/K12Stack/Views/RequestTrackerViews.swift'));
+  const core = code(read('ios/Packages/K12StackCore/Sources/K12StackCore/RequestTracker.swift')), model = code(read('ios/K12Stack/App/AppModel.swift'));
+  assert.ok(home.indexOf('QuickActionsSection()') < home.indexOf('dashboard\n') && home.indexOf('waiting\n') < home.indexOf('RequestsSection()'), 'quick actions first, then what needs me, then the rest');
+  assert.match(home, /\.safeAreaInset\(edge: \.bottom\) \{ askBar \}/, 'the ask bar stays at the bottom');
+  // An action is there only because the server offered it, and it opens the same check card as asking does
+  for (const key of ['people.absence', 'facilities.request', 'technology.request', 'transportation.trip']) assert.ok(core.includes(`return "${key}"`), key);
+  assert.match(core, /offers\.first\(where: \{ \$0\.kind == \.process && \$0\.key == process \}\)/);
+  assert.match(views, /case let \.ask\(offer\):\s*Button \{\s*Task \{ await model\.open\(offer\) \}/);
+  assert.ok(!/Backend|ServerCall|URLSession|openURL/.test(views), 'the section reads the model and calls nothing itself');
+  // An older server hides the list, a signal lost keeps it, and any other failure says it did not load
+  const load = /func loadMyRequests\([\s\S]*?\n    \}/.exec(model)?.[0] ?? '';
+  assert.match(load, /isMissingFunction \{[\s\S]*requestTracker = nil\s*requestsFailed = false[\s\S]*Outbox\.isOffline\(error\)[\s\S]*requestsFailed = true/);
+  // The steps are a shape and a sentence, never a color alone
+  assert.match(views, /isAccessibilitySize/);
+  assert.match(views, /\.accessibilityElement\(children: \.ignore\)\s*\.accessibilityLabel\(spoken\(progress\)\)/);
+  // Every word of it is in Spanish
+  const strings = JSON.parse(read('ios/K12Stack/Resources/Localizable.xcstrings')).strings;
+  const have = new Set(Object.keys(strings).filter((k) => strings[k].localizations?.es?.stringUnit?.value).map((k) => k.replace(/%(?:@|lld)/g, '{}')));
+  const said = [...swiftShown(views), ...[...views.matchAll(/(?:title|text): "((?:[^"\\]|\\\(\w+\))+)"/g)].map((m) => m[1].replace(/\\\(\w+\)/g, '{}')),
+    ...[...core.matchAll(/case \.(?:timeOff|fixRoom|techHelp|bus|leaveAndPay|open|you|stopped|done|closed): return "([A-Z][^"]*)"/g)].map((m) => m[1])];
+  assert.ok(said.length >= 20, said.join(' | '));
+  assert.deepEqual(said.filter((w) => !have.has(w)), []);
+});
+
+test('everyday staff are sent to their district admin, not to a title they have never heard', () => {
+  for (const f of ['SignInView', 'SignInSecurityViews', 'OutsideViews', 'LearningScreensViews', 'TechnologyScreensViews', 'APISettingsViews']) {
+    const text = code(read(`ios/K12Stack/Views/${f}.swift`));
+    assert.match(text, /your district admin/, f);
+    assert.doesNotMatch(text, /[Aa]sk (?:your|the|your district's) System Architect/, f);
+  }
+  assert.doesNotMatch(code(read('ios/K12Stack/App/AppModel.swift')), /Ask your district's System Architect/);
 });
 
 // Start your district: the first question is asked before there is a district to ask, so the phone holds its answers

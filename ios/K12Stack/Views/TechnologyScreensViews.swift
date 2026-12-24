@@ -1761,7 +1761,7 @@ struct TechnologyTeamView: View {
                     } header: {
                         Text("Your access")
                     } footer: {
-                        Text("Your supervisor or the System Architect can change it.")
+                        Text("Your supervisor or your district admin can change it.")
                     }
                 } else {
                     Section {

@@ -209,6 +209,13 @@ final class AppModel {
     private(set) var workOrders: WorkOrderList?
     /// The person's IT tickets (Technology 0253), when the Technology department is theirs.
     private(set) var itTickets: ITTicketList?
+    /// Every request the person sent and the step it is on (my_request_tracker). Nil until it loads, and with an older
+    /// server that has no such list.
+    private(set) var requestTracker: RequestTracker?
+    /// The lists were asked for and didn't come. The screen says so, so a failure never reads as "nothing here" or
+    /// "not yours".
+    private(set) var requestsFailed = false
+    private(set) var workFailed = false
     /// The district's other systems, for this person (my_links, 0359).
     private(set) var otherSystems: [StaffHelp.SystemLink] = []
     /// Set while the phone has no signal and the app shows what the server sent last (Offline.swift).
@@ -431,7 +438,7 @@ final class AppModel {
             guard Self.hasPerson(who) else {
                 if !practice, openLens(who) { return }
                 await showSignIn(signedIn
-                    ? staffEnded ?? "You are signed in, but no staff record is linked to this account yet. Ask your district's System Architect, or try the demo below."
+                    ? staffEnded ?? "You are signed in, but no staff record is linked to this account yet. Ask your district admin, or try the demo below."
                     : nil)
                 return
             }
@@ -625,6 +632,9 @@ final class AppModel {
         entries = []
         workOrders = nil
         itTickets = nil
+        requestTracker = nil
+        requestsFailed = false
+        workFailed = false
         otherSystems = []
         areas = []
         sharing = nil
@@ -685,6 +695,7 @@ final class AppModel {
             // Signed out, or someone else signed in, while this was on its way: it isn't theirs to see.
             guard stillSignedIn(generation) else { return }
             work = WorkItem.list(from: reply)
+            workFailed = false
             keepCopy { $0.work = reply }
             // The person sees the list now, so nothing on it needs a notification later.
             await ApprovalNotifier.noticed(work, inBackground: false)
@@ -694,9 +705,13 @@ final class AppModel {
                 useCopy(copy)
             } else {
                 offlineWords = "You're offline."
+                workFailed = true
             }
             return
-        } catch {}
+        } catch {
+            guard stillSignedIn(generation) else { return }
+            workFailed = true
+        }
         guard stillSignedIn(generation) else { return }
         offlineWords = nil
         // The Stacks list doesn't wait on the rest: it is asked for now, beside the other lists, not after them.
@@ -712,10 +727,12 @@ final class AppModel {
         }
         let workOrdersLoaded = Task { await loadWorkOrders() }
         let ticketsLoaded = Task { await loadITTickets() }
+        let requestsLoaded = Task { await loadMyRequests() }
         let linksLoaded = Task { await loadOtherSystems() }
         await loadSharing()
         await workOrdersLoaded.value
         await ticketsLoaded.value
+        await requestsLoaded.value
         await linksLoaded.value
         await areasLoaded.value
         guard stillSignedIn(generation) else { return }
@@ -919,6 +936,29 @@ final class AppModel {
             otherSystems = found
         } catch {
             // Offline, or a server without them yet: keep what was shown.
+        }
+    }
+
+    // MARK: The requests the person sent
+
+    /// Where each request stands. It is one part of Home: whatever happens here, the rest of Home still loads.
+    func loadMyRequests() async {
+        let generation = signInGeneration
+        do {
+            let found = RequestTracker(json: try await backend.call(.my_request_tracker, .object([:])))
+            guard stillSignedIn(generation) else { return }
+            requestTracker = found.allowed ? found : nil
+            requestsFailed = false
+        } catch let error as ServerError where error.isMissingFunction {
+            // A server from before this list: there is nothing to show, and nothing went wrong.
+            guard stillSignedIn(generation) else { return }
+            requestTracker = nil
+            requestsFailed = false
+        } catch where Outbox.isOffline(error) {
+            // Offline: keep what was shown. The note at the top of Home says why.
+        } catch {
+            guard stillSignedIn(generation) else { return }
+            requestsFailed = true
         }
     }
 
