@@ -4,7 +4,7 @@
 // special programs, PEIMS and transcripts are not built. The parent-rights engine (0073) already defines portal
 // areas for several of them and only grades has data behind it, in Teaching and Learning.
 import { $, main, esc, day, when, sel, act, rpc, bind, toast, pill, status, table, kpis, head, card,
-         formDialog, closeDialog, openDialog } from '../ui.js';
+         formDialog, closeDialog, openDialog, problem } from '../ui.js';
 import { reveal } from './sis.js';
 
 const link = (page, html) => `<a href="#/student_records/${page}">${html}</a>`;
@@ -40,7 +40,7 @@ async function studentsPage() {
 const REG_TONE = { Registered: 'ok', 'Welcome sent': 'warn', 'Link expired': 'bad', 'Not invited yet': '' };
 async function familiesPage(only = null) {
   let r;
-  try { r = await rpc('family_registration_status'); } catch (e) { main().innerHTML = head('Families') + `<div class="notice">${esc(e.message)}</div>`; return; }
+  try { r = await rpc('family_registration_status'); } catch (e) { main().innerHTML = head('Families') + problem(e); return; }
   if (r.allowed === false) { main().innerHTML = head('Families') + `<div class="notice">${esc(r.reason)}</div>`; return; }
   const all = list(r.families);
   const fams = only ? all.filter(f => f.status === only) : all;

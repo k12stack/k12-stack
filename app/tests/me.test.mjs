@@ -102,7 +102,7 @@ test('choosing a role lands on the App, and choosing another stays one tap away'
   assert.equal([...app.matchAll(/location\.(?:replace\(|href = )'\/me'/g)].length, 2, 'the two ways to the App: back from a provider sign-in, and arriving signed in');
   // The App's wordmark opens the launcher by its own address (#/), which never sends anyone back to the App.
   assert.doesNotMatch(me, /href="\/"/, 'no link from the App to the bare address: that would bounce straight back');
-  assert.equal([...me.matchAll(/class="logo" href="\/#\/"/g)].length, 2);
+  assert.equal([...me.matchAll(/class="logo" href="\/#\/"/g)].length, 3, 'signed in, choosing a person, and the page that says it could not open');
   // The demo opens on its people (owner, 2026-12-22): app/front.js signs in as the role chosen and opens the App.
   assert.match(front, /if \(p\.person && p\.stack !== 'core'\) location\.href = '\/me'; else go\(p\.stack\);/, 'a role opens on its own to-dos');
   assert.match(readFileSync(new URL('app/district.js', root), 'utf8'), /href="\/me">Your to-dos</, 'and a district\'s own launcher links to the App');

@@ -380,6 +380,8 @@ public enum StaffHelp {
         public var name: String
         public var address: URL
         public var about: String
+        /// The demo district's systems are made up: an address ending in .example opens nothing, so nothing offers to open it.
+        public var isSample: Bool { address.host?.lowercased().hasSuffix(".example") ?? false }
 
         init?(json: JSONValue) {
             guard let id = json["id"]?.text, let name = CampusScreens.filled(json["name"]?.string),

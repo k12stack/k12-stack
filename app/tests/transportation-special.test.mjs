@@ -45,7 +45,7 @@ test('the incident form names up to three riders of the run and sends ids, never
   assert.ok(f.some(x => x.name === 'what' && /what happened/i.test(x.label)));
   const at = '2026-12-16T07:30';
   const p = incidentFrom({ kind: 'Student behavior', at, where: 'Back seats', what: 'Shouting', student_1: 's1', student_2: '', student_3: 's1' }, { run: 'r1' });
-  assert.deepEqual(p.students, ['s1']); assert.equal(p.run, 'r1'); assert.equal(p.at, new Date(at).toISOString());
+  assert.deepEqual(p.students, ['s1']); assert.equal(p.run, 'r1'); assert.equal(p.at, '2026-12-16T13:30:00.000Z', 'half past seven at the district, whatever clock this device keeps');
   assert.doesNotMatch(JSON.stringify(p), /Ava/);
   assert.equal(incidentFrom({ kind: 'Equipment', at, what: 'Door stuck' }, { vehicle: 'v1' }).vehicle, 'v1');
 });

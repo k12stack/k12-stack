@@ -1,6 +1,6 @@
 // Granular access: what each person can do in a stack. Starts from their job title's defaults (built from the org chart),
 // then allow or block single permissions for one person. Used by Core › Access and by each stack's Team screen.
-import { main, esc, sel, rpc, act, pill, table, head, card, formDialog, toast, peopleNames } from '../ui.js';
+import { main, esc, sel, rpc, act, pill, table, head, card, formDialog, toast, peopleNames, problem } from '../ui.js';
 import { todayIso } from '../today.js';
 
 const STACK_NAMES = { technology: 'Information Technology Stack', campus: 'Employee Stack', hr: 'Human Resource Stack' };
@@ -43,7 +43,7 @@ export async function accessPanel(el, { app, department = null, self = false, me
   picked[key] = who;
   let m;
   try { m = await rpc('capability_matrix', { p_person: who, p_app: app }); }
-  catch (e) { el.innerHTML = `<div class="notice">${esc(e.message)}</div>`; return; }
+  catch (e) { el.innerHTML = problem(e); return; }
   const roles = (m.roles || []).map(r => `${r.role} in ${r.department.replace(/^campus_/, 'campus ').replace(/_/g, ' ')}`).join(', ') || 'No job title in this stack';
   el.innerHTML = `<div class="accbar"><label>Person<select id="accwho">${ids.map(id => `<option value="${id}" ${id === who ? 'selected' : ''}>${esc(P[id] || id)}</option>`).join('')}</select></label>
       <div class="small muted">${esc(roles)}. Start from the job title's defaults, then allow or block single permissions. Sensitive ones need a reason. Every change is audited.</div>

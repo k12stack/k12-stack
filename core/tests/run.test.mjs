@@ -28,7 +28,7 @@ test('the workflow runs every part of the split, and a release waits for them', 
   const [, list, ] = yml.match(/part: \[([\d, ]+)\]/);
   const [, n] = yml.match(/SQL_TEST_SHARD: \$\{\{ matrix\.part \}\}\/(\d+)/);
   assert.deepEqual(list.split(',').map(Number), Array.from({ length: Number(n) }, (_, i) => i + 1));
-  assert.match(yml, /release:\n\s+needs: \[test, sql, screens\]/);
+  assert.match(yml, /release:\n\s+needs: \[test, sql, screens, contract, journeys\]/);
 });
 
 test('only the seed files at the very top of a demo test come from a template', () => {

@@ -1,5 +1,6 @@
 // Communications Stack (Wave 1, CM-02 to CM-06). Messages to an audience, approvals, delivery reports, family
 // languages and emergency alerts. Audiences come from the stacks that own the people; the server decides who may send.
+import { districtIso } from '../today.js';
 import { main, esc, day, sel, rpc, act, head, card, kpis, table, status, pill, bind, decide, formDialog, peopleNames, toast } from '../ui.js';
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
@@ -82,7 +83,7 @@ const pages = {
       document.querySelector('#dlg dl.facts')?.insertAdjacentHTML('afterend', table(d, [{ h: 'Recipient', v: x => P[x.recipient] || (x.kind === 'guardian' ? 'A family member' : '') },
         { h: 'Channel', k: 'channel' }, { h: 'Language', k: 'language' }, { h: 'Status', html: x => status(x.status) }, { h: 'Why', k: 'reason' }], { search: false })); });
     bind('[data-send]', 'click', (e, b) => formDialog('Send', [{ name: 'at', label: 'Send later (optional)', type: 'datetime-local' }], 'Send',
-      f => act('submit_message', { p_message: b.dataset.send, p_send_at: f.at ? new Date(f.at).toISOString() : null },
+      f => act('submit_message', { p_message: b.dataset.send, p_send_at: f.at ? districtIso(f.at) : null },
         r => r.status === 'Awaiting approval' ? `Waiting for approval: ${r.recipients} people` : r.status === 'Scheduled' ? 'Scheduled' : `Sent to ${r.recipients}`)));
     bind('[data-approve]', 'click', (e, b) => { const m = msgs.find(x => x.id === b.dataset.approve);
       decide(`Approve: ${m.title}`, { facts: [['To', esc(kindLabel(m.audience)) + (m.ref ? ' · ' + esc(m.ref) : '')], ['People', String(m.recipients ?? '')], ['Drafted by', esc(P[m.drafted_by] || '')]],

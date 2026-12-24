@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parts, sendFile, problemSheet, bigChoice } from '../loads.js';
-import { cleanRows } from '../app.js';
+import { cleanRows } from '../import-page.js';
 import { parseCSV } from '../../stacks/rentals/index.js';
 
 const rows = n => Array.from({ length: n }, (_, i) => ({ asset_tag: 'T' + (i + 1) }));

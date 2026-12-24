@@ -1,7 +1,7 @@
 // Information Technology Stack: tickets tied to time and supplies, devices, supplies that reorder themselves,
 // purchasing in stages (Director, Finance, IT purchaser) with a recommendation at every decision, the team map and access.
 import { main, esc, money, num, day, when, ago, sel, rpc, act, bind, pill, status, bar, table, kpis, head, card, tabs,
-  peopleNames, formDialog, openDialog, formData, toast, $, rec, stackOn } from '../ui.js';
+  peopleNames, formDialog, openDialog, formData, toast, $, rec, stackOn, share } from '../ui.js';
 import { saveSheet } from '../sheet.js';
 import { dueStatus, dueClass, dueWord, dueStyles } from '../due.js';
 import { accessPanel } from './access.js';
@@ -209,7 +209,7 @@ const pages = {
       `<div class="cols">` + card('Most urgent', table(open.filter(t => S[t.id] === 'Breached' || t.priority === 'Critical' || t.priority === 'High').slice(0, 8), [
         { h: 'Ticket', html: t => `<a href="#" data-t="${t.id}"><b>${esc(t.id)}</b> ${esc(t.title)}</a>` }, { h: 'Campus', v: t => campus(R.$name(t.location)) },
         { h: '', html: t => prio(t.priority) + ' ' + status(S[t.id] || '') }], { empty: 'Nothing urgent.' })) +
-      card('Open by campus', table(byCampus, [{ h: 'Campus', k: 'c' }, { h: 'Open', k: 'n', num: true }, { h: '', html: x => bar(x.n, open.length, 101) }])) + `</div>` +
+      card('Open by campus', table(byCampus, [{ h: 'Campus', k: 'c' }, { h: 'Open', k: 'n', num: true }, { h: 'Share', html: x => share(x.n, open.length, 101) }])) + `</div>` +
       card('Purchases in progress', D.reqs.filter(q => !['received', 'returned'].includes(D.stage(q))).length
         ? table(D.reqs.filter(q => !['received', 'returned'].includes(D.stage(q))), [{ h: 'Request', html: q => `<b>${esc(q.id)}</b> ${esc(q.title)}` },
           { h: 'Amount', num: true, v: q => money(q.amount, true) }, { h: 'Where it is', html: q => steps(STEP_LABELS, STEP_AT[D.stage(q)] ?? 0) }])

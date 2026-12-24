@@ -2,6 +2,7 @@
 // steps, and a step says which function to call and where each answer goes. The iPhone app builds the call with the same
 // rules (GovernanceScreens.swift). Nothing here touches the page, so app/tests/gov-steps.test.mjs checks it as it is.
 
+import { districtIso } from './today.js';
 const words = v => String(v ?? '').trim();
 /** Whether a field is asked, given the other answers. */
 export const asked = (f, values) => !f.when || words(values[f.when.field]) === words(f.when.is);
@@ -25,7 +26,7 @@ export function stepArgs(action, values) {
     else if (as === 'flag') { if (/^(yes|true)$/i.test(raw)) push(args, at, f.item); }
     else if (as === 'add') push(args, at, raw);
     else if (as === 'push') push(args, at, { ...(f.item || {}), [f.key || 'value']: raw });
-    else set(args, at, f.kind === 'datetime' ? new Date(raw).toISOString() : raw);
+    else set(args, at, f.kind === 'datetime' ? districtIso(raw) : raw);
   }
   return args;
 }

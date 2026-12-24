@@ -1,5 +1,5 @@
 // Core Stack: the framework every district configures. The System Architect sets structure and approves nothing.
-import { main, esc, money, when, rpc, sel, act, bind, toast, pill, status, table, kpis, head, card, opts, records, formDialog, $$, stackOn } from '../ui.js';
+import { main, esc, money, when, rpc, sel, act, bind, toast, pill, status, table, kpis, head, card, opts, records, formDialog, $$, stackOn, problem } from '../ui.js';
 import { todayIso } from '../today.js';
 
 const levelName = l => ['Trustee', 'Staff', 'Staff', 'Staff', 'Chief', 'Superintendent', 'System Architect'][l] ?? l;
@@ -10,7 +10,7 @@ const soft = async (p, d) => { try { return await p; } catch { return d; } };   
 // The links a district puts on its website: one directory page and one link per portal
 async function portalsPage() {
   let r;
-  try { r = await rpc('district_portal_links'); } catch (e) { main().innerHTML = head('Portals') + `<div class="notice">${esc(e.message)}</div>`; return; }
+  try { r = await rpc('district_portal_links'); } catch (e) { main().innerHTML = head('Portals') + problem(e); return; }
   if (r.allowed === false) { main().innerHTML = head('Portals') + `<div class="notice">${esc(r.reason)}</div>`; return; }
   const copy = t => `<button class="ghost sm" data-copy="${esc(t)}">Copy</button>`;
   main().innerHTML = head('Portals', 'Links for the district website. Each one opens a page with the district\'s name and colors. Links stay the same as long as the district\'s short name (slug) does.') +

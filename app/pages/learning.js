@@ -2,11 +2,12 @@
 // alerts, the principal's campus view, and the district's TEKS and course catalog.
 // The rule this stack keeps: work a teacher hasn't graded yet never counts against a student and never shows as a zero.
 // Every write is a server function that checks the person; this file only shows and asks.
+import { zone } from '../today.js';
 import '../learning-style.js';
 import { pickFile, callFunction, PROVIDERS, linkList } from '../cloud.js';
 import { parseCasePackage, parseCaseCsv } from '../teks.js';
 import { parseCSV } from '/stacks/rentals/index.js';
-import { main, esc, rpc, sel, act, pill, table, head, card, kpis, day, when, bind, formDialog, openDialog, closeDialog, toast, tabs } from '../ui.js';
+import { main, esc, rpc, sel, act, pill, table, head, card, kpis, day, when, bind, formDialog, openDialog, closeDialog, toast, tabs, problem } from '../ui.js';
 
 const list = v => Array.isArray(v) ? v : [];
 const strip = s => String(s || '').replace(/ \((demo|synthetic)\)/g, '');
@@ -15,7 +16,7 @@ const STATE = {
   returned: ['Returned', ''], not_graded: ['Not graded yet', 'warn'], draft: ['Draft', ''], not_started: ['', ''], not_open: ['Not open yet', ''],
 };
 const TURNED_IN = { online: 'Online', in_class: 'In class (paper)', none: 'Nothing to turn in' };
-const short = d => d ? new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
+const short = d => d ? new Date(d).toLocaleDateString('en-US', { timeZone: zone.tz, month: 'short', day: 'numeric' }) : '';
 let current = null;   // the class open in the gradebook
 
 // A cell: the score if graded; otherwise what is happening, never a zero
@@ -253,7 +254,7 @@ function teaDialog() {
         const text = await f.text();
         parsed = /\.json$/i.test(f.name) || /^\s*\{/.test(text) ? parseCasePackage(JSON.parse(text)) : parseCaseCsv(parseCSV(text));
         parsed.file = f.name;
-      } catch (err) { sum.innerHTML = `<div class="notice">${esc(err.message)}</div>`; return; }
+      } catch (err) { sum.innerHTML = problem(err); return; }
       const c = parsed.counts, doc = parsed.document;
       sum.innerHTML = `<p><b>${esc(doc.title || f.name)}</b>${doc.adoption_status ? ' · ' + esc(doc.adoption_status) : ''}${doc.starts ? ' · in effect from ' + esc(day(doc.starts)) : ''}</p>
         <p>${c.knowledge_skill} knowledge and skills statements · ${c.student_expectation} student expectations · ${c.breakout} breakouts

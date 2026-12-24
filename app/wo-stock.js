@@ -1,6 +1,6 @@
 // Parts in more than one place (0360): the warehouse, a campus stockroom, a truck. Staff move parts between them and count
 // them; a count that differs waits for a second person. Procurement owns the numbers, so each move and count is an event.
-import { main, rpc, act, bind, esc, money, num, day, when, pill, status, table, kpis, head, card, opts, formData, formDialog, openDialog, toast, records } from './ui.js';
+import { main, rpc, act, bind, esc, money, num, day, when, pill, status, table, kpis, head, card, opts, formData, formDialog, openDialog, toast, records, problem } from './ui.js';
 
 let place = '';
 const KIND = { Truck: 'Truck', Stockroom: 'Stockroom', Warehouse: 'Warehouse' };
@@ -28,7 +28,7 @@ async function boxes(title, from, key, word, more, send) {
     if (!l.length) return toast('Fill in at least one part.', 'bad'); send(f, l); }));
 }
 export async function stockScreen() {
-  let r, desk; try { [r, desk] = await Promise.all([rpc('stock_app', { p_place_key: place || null }), rpc('parts_desk')]); } catch (e) { main().innerHTML = head('Parts') + `<div class="notice">${esc(e.message)}</div>`; return; }
+  let r, desk; try { [r, desk] = await Promise.all([rpc('stock_app', { p_place_key: place || null }), rpc('parts_desk')]); } catch (e) { main().innerHTML = head('Parts') + problem(e); return; }
   main().innerHTML = stockHtml(r, place, desk);
   // With Purchasing off, Maintenance keeps its own parts list (0510)
   bind('#addpart', 'click', async () => { const R = await records(['location']); formDialog('Add a part', [{ name: 'k', label: 'Part number', required: true, placeholder: 'P-FILTER' }, { name: 'n', label: 'Name', required: true },

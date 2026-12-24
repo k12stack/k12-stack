@@ -65,7 +65,7 @@ const pages = {
         { h: '', html: a => `<button class="ghost sm" data-st="${esc(a.id)}">Statement</button>` }], { empty: 'No sub-accounts yet. Finance opens them.' }) +
       card('Waiting', table([...counts.filter(c => !c.confirmed_by).map(c => ({ kind: 'Second count', id: c.id, account: c.account, amount: c.first_count, who: c.counted_by, what: c.collected_for })),
           ...disb.filter(d => d.status === 'Requested').map(d => ({ kind: 'Spending', id: d.id, account: d.account, amount: d.amount, who: d.requested_by, what: `${R.$name(d.vendor)}: ${d.purpose}` }))],
-        [{ h: '', k: 'kind' }, { h: 'Id', k: 'id' }, { h: 'Sub-account', k: 'account' }, { h: 'Amount', num: true, v: x => money(x.amount, true) }, { h: 'By', v: x => P[x.who] || '' }, { h: 'For', k: 'what' },
+        [{ h: 'Kind', k: 'kind' }, { h: 'Id', k: 'id' }, { h: 'Sub-account', k: 'account' }, { h: 'Amount', num: true, v: x => money(x.amount, true) }, { h: 'By', v: x => P[x.who] || '' }, { h: 'For', k: 'what' },
          { h: '', html: x => x.kind === 'Second count' ? `<button class="ghost sm" data-cc="${esc(x.id)}">Count again</button>` : `<button class="ghost sm" data-dd="${esc(x.id)}">Decide</button>` }],
         { search: false, empty: 'Nothing waiting.' })) +
       `<p class="pad"><button class="ghost sm" id="open">Open a sub-account</button></p>`;

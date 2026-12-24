@@ -1,10 +1,11 @@
 // Journal entries of any size (0605): typed, copied from another entry, or pasted from a spreadsheet. The server decides what
 // balances and who may post; what is added up here only helps while typing.
+import { zone } from './today.js';
 import './lists-style.js';
 import { esc, money, day, when, rpc, sel, openDialog, closeDialog, table, toast, status, records, peopleNames, formDialog, redraw } from './ui.js';
 import { combo } from './pick.js';
 
-const today = () => new Date().toLocaleDateString('en-CA');
+const today = () => new Date().toLocaleDateString('en-CA', { timeZone: zone.tz });
 const num = x => { const t = String(x ?? '').replace(/[$,\s]/g, ''), neg = /^\(.*\)$/.test(t), n = +t.replace(/[()]/g, ''); return Number.isFinite(n) ? (neg ? -n : n) : NaN; };
 const cents = n => Math.round((+n || 0) * 100) / 100;
 

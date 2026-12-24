@@ -4,7 +4,7 @@ import { $, main, esc, money, big, num, day, when, sel, act, bind, toast, pill, 
 import { addPapers } from '../papers.js';
 import { SOURCES, fromSetting } from '../sources.js';
 import { LOOK, fy, rules, amt, reason, soft } from './money.js';
-import { todayIso } from '../today.js';
+import { todayIso, districtIso } from '../today.js';
 
 let reqTab = 'Open', poTab = 'Open';
 const lines = () => import('../order-lines.js');   // orders made of lines (0379), loaded when one is opened
@@ -148,7 +148,7 @@ const pages = {
         { h: '', html: r => `<button class="ghost sm" data-rcv="${r.id}">Receive</button> <button class="ghost sm" data-print="${r.id}">Print</button> <button class="ghost sm" data-chg="${r.id}">Change</button> ` + (r.lined ? '' : r.blanket ? `<button class="ghost sm" data-rel="${r.id}">Release</button>` : `<button class="ghost sm" data-blk="${r.id}">Make blanket</button>`) }], { empty: 'No order is waiting to be received.' }) +
       (changes.length || rels.length ? card('Change orders and releases', table([...changes.map(c => ({ ...c, what: 'Change order', amt: c.difference, when: c.approved_at, who: c.approved_by, note: c.reason })),
           ...rels.map(r => ({ ...r, what: 'Release', amt: r.amount, when: r.released_at, who: r.released_by, note: r.description }))].sort((a, b) => (b.when > a.when) - (b.when < a.when)),
-        [{ h: 'Id', k: 'id' }, { h: 'Order', k: 'po' }, { h: '', k: 'what' }, { h: 'Amount', num: true, v: x => (x.what === 'Change order' && +x.amt > 0 ? '+' : '') + money(x.amt, true) },
+        [{ h: 'Id', k: 'id' }, { h: 'Order', k: 'po' }, { h: 'What', k: 'what' }, { h: 'Amount', num: true, v: x => (x.what === 'Change order' && +x.amt > 0 ? '+' : '') + money(x.amt, true) },
          { h: 'Why', k: 'note' }, { h: 'By', v: x => P[x.who] || '' }, { h: 'When', v: x => day(x.when) }], { search: false })) : ''));
     bind('.tabs button', 'click', (e, b) => { poTab = b.dataset.tab; pages['Purchase orders'](); });
     if (poTab === 'All orders') (await import('../report-list.js')).reportList($('#polist'), { source: 'orders', screen: 'Purchase orders', sort: { k: 'issued', desc: true }, columns: ['id', 'title', 'vendor', 'issued', 'account', 'amount', 'status'], empty: 'No orders yet.',
@@ -256,9 +256,9 @@ const pages = {
     main().innerHTML = head('Contracts', 'Board-approved limits and terms. A requisition under a contract is checked against what is left, and stops if it would go over or the contract has ended.',
         '<button class="ghost" id="coop">Add a cooperative contract</button> <button class="primary" id="add">Add contract</button>') +
       table(rows, [{ h: 'Contract', html: c => `<b>${esc(c.key)}</b><div class="small">${esc(c.what)}</div>` }, { h: 'Vendor', k: 'vendor' }, { h: 'Method', html: c => esc(c.method) + (coopOf(c) ? `<div class="muted small">${esc(coopOf(c).cooperative)} ${esc(coopOf(c).coop_contract_no)}</div>` : '') },
-        { h: 'Board limit', num: true, v: c => money(c.nte) }, { h: 'Used', html: c => bar(c.used, c.nte) }, { h: 'Left', num: true, v: c => money(c.remaining) },
-        { h: 'Term', v: c => `${day(c.starts)} – ${day(c.ends)}` }, { h: 'Board action', k: 'board_action' }, { h: '', html: c => status(c.state) },
-        { h: '', html: c => sigButton({ title: `Contract ${c.key}: ${c.what}`, stack: 'procurement', kind: 'contract', id: c.key, ref: '#/business_office/contracts', why: 'The vendor and the district\'s authorized signer sign the contract.' }) }]);
+        { h: 'Board limit', num: true, v: c => money(c.nte) }, { h: 'Used', num: true, html: c => `${money(c.used)}${bar(c.used, c.nte)}` }, { h: 'Left', num: true, v: c => money(c.remaining) },
+        { h: 'Status', html: c => status(c.state) }, { h: 'Term', v: c => `${day(c.starts)} to ${day(c.ends)}` }, { h: 'Board action', k: 'board_action' },
+        { h: 'Signatures', html: c => sigButton({ title: `Contract ${c.key}: ${c.what}`, stack: 'procurement', kind: 'contract', id: c.key, ref: '#/business_office/contracts', why: 'The vendor and the district\'s authorized signer sign the contract.' }) }]);
     bind('#add', 'click', () => formDialog('Add a contract', [
       { name: 'k', label: 'Contract number', required: true }, { name: 'v', label: 'Vendor', type: 'select', options: R.$list('vendor').map(v => ({ value: v.key, label: v.name })) },
       { name: 'w', label: 'What it covers', required: true, full: true },
@@ -340,11 +340,11 @@ const pages = {
         const rv = rs.map(r => ({ value: R.$key(r.vendor), label: R.$name(r.vendor) }));
         on('#tl', () => formDialog(`${x.id}: timeline`, [{ name: 'a', label: 'First notice', type: 'date', value: x.first_notice_on || '' }, { name: 'b', label: 'Second notice', type: 'date', value: x.second_notice_on || '' },
           { name: 'c', label: 'Due', type: 'datetime-local', required: true }, { name: 'o', label: 'Opened', type: 'datetime-local' }], 'Save',
-          f => act('save_solicitation_timeline', { p_id: x.id, p_first_notice_on: f.a || null, p_second_notice_on: f.b || null, p_due_at: new Date(f.c).toISOString(), p_opened_at: f.o ? new Date(f.o).toISOString() : null },
+          f => act('save_solicitation_timeline', { p_id: x.id, p_first_notice_on: f.a || null, p_second_notice_on: f.b || null, p_due_at: districtIso(f.c), p_opened_at: f.o ? districtIso(f.o) : null },
             r => (r.notes || []).join(' ') || 'Saved')));
         on('#rsp', () => formDialog(`${x.id}: response`, [{ name: 'v', label: 'Vendor', type: 'select', options: vendors }, { name: 'a', label: 'Amount', type: 'number', step: '0.01' },
           { name: 'r', label: 'Received', type: 'datetime-local', required: true }, { name: 'n', label: 'Note', full: true }], 'Save',
-          f => act('record_solicitation_response', { p_id: x.id, p_vendor_key: f.v, p_amount: f.a ? +f.a : null, p_received_at: new Date(f.r).toISOString(), p_note: f.n || null }, r => r.late ? 'Saved. It came in after the deadline.' : 'Saved')));
+          f => act('record_solicitation_response', { p_id: x.id, p_vendor_key: f.v, p_amount: f.a ? +f.a : null, p_received_at: districtIso(f.r), p_note: f.n || null }, r => r.late ? 'Saved. It came in after the deadline.' : 'Saved')));
         on('#cmt', () => formDialog(`${x.id}: evaluation committee`, [{ name: 'p', label: 'Add an evaluator', type: 'select',
           options: Object.entries(P).map(([id, n]) => ({ value: id, label: n })).sort((a, b) => a.label.localeCompare(b.label)) }], 'Add',
           f => act('add_solicitation_evaluator', { p_id: x.id, p_person: f.p }, 'Added to the committee'), 'Evaluators read the responses and score them. Anyone with a department role can sit on it.'));

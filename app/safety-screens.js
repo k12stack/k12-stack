@@ -4,7 +4,7 @@
 // Nothing here says a district meets the law. A screen shows what is recorded and the rule that asks for it, with the
 // day that rule was read. A week with no inspection stays a week with no inspection; a reason can sit beside it.
 // No screen names a student. Door registers and reports carry the district's "Security confidential" mark.
-import { stackOn, esc, day, num, pill, table, card, kpis, head, tabs, checks } from './ui.js';
+import { stackOn, esc, day, num, pill, table, card, kpis, head, tabs, checks, notYours, whyNot } from './ui.js';
 
 export const SAMPLE = pill('Sample data', 'warn');
 export const TITLE = 'Safety and Security today';
@@ -67,8 +67,8 @@ const campusCard = c => {
 };
 
 export function todayHtml(t, { sample = false } = {}) {
-  if (!t) return head(TITLE, 'Your role has no campus or department duties here.') +
-    `<div class="empty">Nothing here is yours to see. Anyone on staff can still say that a door or lock does not work on ${go('report-a-problem', 'Report a problem')}.</div>`;
+  if (!t) return head(TITLE, whyNot('Your role has no campus or department duties here.')) +
+    `<div class="empty">Anyone on staff can still say that a door or lock does not work on ${go('report-a-problem', 'Report a problem')}.</div>`;
   const cs = t.campuses || [], dist = t.district;
   const overdue = sum(cs, c => c.calendar?.overdue) + Number(dist?.overdue || 0), soon = sum(cs, c => c.calendar?.due_soon) + Number(dist?.due_soon || 0);
   const notYet = cs.filter(c => c.doors?.doors && c.doors?.week?.state !== 'Inspected').length;
@@ -88,7 +88,7 @@ export function todayHtml(t, { sample = false } = {}) {
 
 // ------------------------------------------------------------------------------------------------ Calendar
 export function calendarHtml(c, { show = 'Open', campus = '', campuses = [], sample = false } = {}) {
-  if (!c) return head('Calendar', 'Your role has no duties on the calendar.') + '<div class="empty">Nothing here is yours to see.</div>';
+  if (!c) return head('Calendar') + notYours('Your role has no duties on the calendar.');
   const canDo = i => i.status === 'Open' && (i.campus ? true : c.can_complete_district);
   return head('Calendar', `Every duty the rules put on a date for the ${esc(c.year || '')} school year, with who owns it and what proves it was done.${label(sample)} ${NOT_A_FINDING}`,
       c.can_manage ? '<button id="ssbuild">Add what is missing for this year</button>' : '') +
@@ -191,7 +191,7 @@ export const walkResults = (walk, f, maintenance = false) => maintenance
   ? (walk.maintenance_items || []).map((it, i) => ({ item: it, ok: f['ok' + i] === 'Works', note: f['note' + i] || null }))
   : (walk.doors || []).map(d => { const ok = f['p_' + d.id] === 'Closed, latched and locked';
       return { door: d.id, ok, problem: ok ? null : f['p_' + d.id], note: f['n_' + d.id] || null }; });
-export const inspectionHtml = i => !i ? '<p class="muted">This inspection is not yours to open.</p>' :
+export const inspectionHtml = i => !i ? notYours('This inspection is not yours to open.') :
   `<p>${esc(i.kind || 'Inspection')} at ${esc(i.name || i.campus_name || 'the campus')}, ${esc(day(i.day))}${i.by ? ', by ' + esc(i.by) : ''}.${
     i.during_school_hours === false ? ' ' + pill('Not during school hours', 'bad') : ''}${i.note ? ' ' + esc(i.note) : ''}</p>` +
   table(i.results || [], [{ h: 'What', v: r => r.what || '' }, { h: 'Result', html: r => r.ok ? pill('No problem', 'ok') : pill(r.problem || 'Problem', 'bad') }, { h: 'Note', v: r => r.note || '' },
@@ -265,7 +265,7 @@ export const drillFields = f => ({ day: f.day, started_at: f.started_at || null,
 // ------------------------------------------------------------------------------------------------ Report a problem
 export function reportHtml(o) {
   const top = head('Report a problem', 'A door that will not latch, a lock that is broken, a gate left open. Say what and where. Do not name anyone.');
-  if (!o) return top + '<div class="empty">Your role cannot send a report here. Tell your principal instead.</div>';
+  if (!o) return top + notYours('Your role cannot send a report here. Tell your principal instead.');
   return top + card('', `<form class="grid2" id="ssreport">
     <label>Campus<select name="campus" required>${(o.campuses || []).length === 1 ? '' : '<option value="">Choose</option>'}${(o.campuses || []).map(c => `<option value="${esc(c.campus)}">${esc(c.name)}</option>`).join('')}</select></label>
     <label>What is wrong<select name="problem" required><option value="">Choose</option>${(o.problems || []).map(p => `<option>${esc(p)}</option>`).join('')}</select></label>
@@ -296,7 +296,7 @@ export function rulesHtml(r) {
 // ------------------------------------------------------------------------------------------------ Setup
 export const SETUP_TABS = ['Campuses', 'Counsel questions', 'Named access'];
 export function campusesHtml(x) {
-  if (!x) return '<div class="empty">Your role does not include campus profiles.</div>';
+  if (!x) return notYours('Your role does not include campus profiles.');
   return '<p class="muted small">A profile decides which duties the calendar makes for a campus: a railroad nearby adds the train derailment annex, a polling place adds its own, and the local fire authority can set the number of fire drills.</p>' +
     table(x.campuses || [], [
       { h: 'Campus', html: c => `<b>${esc(c.name || '')}</b><br><span class="muted small">${esc(c.principal || 'No principal named')}</span>` },
@@ -308,16 +308,16 @@ export function campusesHtml(x) {
     [x.rules?.rail, x.rules?.polling, x.rules?.fire].map(ruleLine).join('');
 }
 export function counselHtml(x) {
-  if (!x) return '<div class="empty">Your role does not include the counsel questions.</div>';
+  if (!x) return notYours('Your role does not include the counsel questions.');
   return `<p class="muted">${esc(x.note || '')} The settings below are changed on ${go('settings', 'Settings')}.</p>` +
     table(x.questions || [], [
-      { h: '', v: q => q.id || '' },
+      { h: 'Number', v: q => q.id || '' },
       { h: 'Question for the district\'s counsel', v: q => q.question || '' },
       { h: 'What the stack does until counsel answers', html: q => `${esc(q.default || '')}${(q.settings || []).map(s => `<br><span class="muted small">${esc(s.label || s.key || '')}: ${esc(typeof s.value === 'string' ? s.value : JSON.stringify(s.value ?? null))}</span>`).join('')}` },
       { h: 'Counsel', html: q => q.confirmed ? pill('Confirmed', 'ok') : pill('Not confirmed', 'warn') }], { search: false });
 }
 export function grantsHtml(x) {
-  if (!x) return '<div class="empty">Your role does not include named access.</div>';
+  if (!x) return notYours('Your role does not include named access.');
   return '<p class="muted small">A few records open only to people named here, for a reason and until a day: the threat process log, restricted plan annexes and reunification rosters. Being Safety and Security staff is not enough.</p>' +
     (x.can_manage ? '<p><button class="primary" id="ssgrant">Name a person</button></p>' : '') +
     table(x.grants || [], [

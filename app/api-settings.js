@@ -1,6 +1,6 @@
 // The K12 Stack API (0545, docs/design/api.md): an architect turns it on, a person makes a key of their own when they were let to,
 // and the head of each office answers for a key that reads their stack. Opened at #/api.
-import { $, esc, rpc, num, when, day, toast, bind, card, table, pill, head, openDialog, closeDialog } from './ui.js';
+import { $, esc, rpc, num, when, day, toast, bind, card, table, pill, head, openDialog, closeDialog, problem } from './ui.js';
 import { shell, asEither } from './setup.js';
 import { todayIso } from './today.js';
 
@@ -8,11 +8,10 @@ const say = e => toast(e.message, 'bad'), soon = n => todayIso(n), nice = x => x
 const MODE = { read: 'Read only', write: 'Read and write' };
 
 export async function apiRoute({ state }) {
-  document.title = 'API · K12 Stack';
   try { state.me = await rpc('whoami'); const me = state.me, arch = (me.hats || []).find(h => h.level >= 6);
     if (arch && me.person?.id !== arch.person) { await rpc('switch_hat', { p_person: arch.person }); state.me = await rpc('whoami'); }
     await page(state.me);
-  } catch (e) { shell(state.me, head('API') + `<div class="notice">${esc(e.message)}</div><p><a href="#/">Your stacks</a></p>`); }
+  } catch (e) { shell(state.me, head('API') + `${problem(e)}<p><a href="#/">Your stacks</a></p>`); }
 }
 async function page(me) {
   const a = await rpc('api_screen'), again = () => page(me).catch(say), go = (fn, p, ok) => rpc(fn, p).then(r => { closeDialog(); toast(ok, 'ok'); again(); return r; }).catch(say);
@@ -33,7 +32,7 @@ async function page(me) {
       card('People', table(a.people || [], [{ h: 'Name', html: p => `<b>${esc(p.name)}</b><div class="small muted">${esc(p.title || '')}</div>` }, { h: 'May', html: p => mode(p.mode, `data-person="${p.person}"`, 'Remove', p.name) }, { h: 'Until', v: p => day(p.ends_on) }], { empty: 'Nobody yet.', search: false }) +
         `<form id="addp" class="row"><label>Add someone<select name="p" required><option value="">Choose</option>${(a.staff || []).map(s => `<option value="${s.id}">${esc(s.name)}${s.title ? `, ${esc(s.title)}` : ''}</option>`).join('')}</select></label><label>May<select name="m"><option value="read">Read only</option><option value="write">Read and write</option></select></label><label>Until<input type="date" name="e" value="${soon(365)}" required></label><button class="ghost">Add</button></form><p class="small muted">Their key never reaches more than they can see, and stops when their access ends.</p>`) : '') +
     card('Keys', `${a.architect && a.district_on ? '<button class="primary" id="mkd">Make a district key</button> ' : ''}${canMine ? '<button class="primary" id="mkm">Make a key of your own</button>' : ''}${!live.length ? '<p class="muted">No keys.</p>' : ''}`) + live.map(keyRow).join('') +
-    (gone.length ? card('Ended or cancelled', table(gone, [{ h: 'Key', html: k => `${esc(k.name)} <span class="muted small">${esc(k.last4)}</span>` }, { h: '', v: k => k.cancelled_at ? `Cancelled ${day(k.cancelled_at)}` : `Ended ${day(k.ends_on)}` }], { search: false })) : ''));
+    (gone.length ? card('Ended or cancelled', table(gone, [{ h: 'Key', html: k => `${esc(k.name)} <span class="muted small">${esc(k.last4)}</span>` }, { h: 'What happened', v: k => k.cancelled_at ? `Cancelled ${day(k.cancelled_at)}` : `Ended ${day(k.ends_on)}` }], { search: false })) : ''));
   for (const id of ['#d_on', '#p_on']) $(id)?.addEventListener('change', () => go('set_api', { p_district: $('#d_on').checked, p_people: $('#p_on').checked }, 'Saved'));
   bind('[data-stack]', 'change', (e, x) => go('set_api_stack', { p_app: x.dataset.stack, p_mode: x.value || null }, 'Saved'));
   bind('[data-person]', 'change', (e, x) => go('set_api_person', { p_person: x.dataset.person, p_mode: x.value || null }, x.value ? 'Saved' : 'Removed, and their keys are cancelled'));

@@ -14,7 +14,7 @@ const t = k => say(k, lang);
 
 // ---------- the server ----------
 async function post(path, body) {
-  const r = await fetch(cfg.supabaseUrl + path, { method: 'POST', headers: { apikey: cfg.supabaseKey, 'content-type': 'application/json' }, body: JSON.stringify(body), credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer' });
+  const r = await fetch(cfg.supabaseUrl + path, { method: 'POST', headers: { apikey: cfg.supabaseKey, 'content-type': 'application/json' }, body: JSON.stringify(body), credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout?.(path.startsWith('/functions/') ? 90000 : 20000) });   // no screen waits for good
   return r;
 }
 async function ask(fn, args) {

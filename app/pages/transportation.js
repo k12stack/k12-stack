@@ -8,7 +8,7 @@
 // person confirmed; the system reminds and never files (app/transportation-reports.js).
 // Every screen reads a server function; the browser never reads a tr_ table. Design: docs/design/transportation.md.
 // A rider's home and stop are restricted: no list shows them. They open one rider at a time, with a reason that is kept.
-import { main, esc, stackOn, day, when, num, rpc, act, head, card, kpis, table, pill, bind, tabs, openDialog, closeDialog, formDialog, toast, checks, rec } from '../ui.js';
+import { main, esc, stackOn, day, when, num, rpc, act, head, card, kpis, table, pill, bind, tabs, openDialog, closeDialog, formDialog, toast, checks, rec, noAccess, whyNot } from '../ui.js';
 import { draw, corners, cornersText } from '../maps.js';
 import * as T from '../transportation-trips.js';   // field and activity trips (phase 8)
 import * as S from '../transportation-special.js'; // special transportation and incidents (phase 9)
@@ -108,7 +108,7 @@ function confirmForm(r, k) {
 }
 async function checkCard(r) {
   const k = await soft(rpc('tr_eligibility_check', { p_rider: r.id }), null);
-  if (!k) { toast('Your role does not include recording why a rider rides.', 'bad'); return; }
+  if (!k) { toast(whyNot('Your role does not include recording why a rider rides.'), 'bad'); return; }
   const e = k.estimate, c = k.record;
   openDialog(r.name || 'Rider', `<p class="muted">What the record shows, beside what was read. This card is a reading aid: it does not decide anything, and a person confirms.</p>
     ${checks(k.checks)}
@@ -214,7 +214,7 @@ async function openIncident(id) {
 const pages = {
   async Overview() {
     const o = await soft(rpc('tr_overview'), null);
-    if (!o) { main().innerHTML = head('Transportation overview', NOT_YOURS); return; }
+    if (!o) { noAccess('Transportation overview', NOT_YOURS); return; }
     main().innerHTML = head('Transportation overview', `Who rides, from which stop, on which run, on which bus, with which driver. ${o.sample ? SAMPLE + ' ' + esc(sampleNote) : ''}`) +
       kpis([
         { label: 'Riders with no run', value: go('riders', num(o.unassigned)), tone: o.unassigned ? 'warn' : 'ok', sub: `${num(o.assigned)} of ${num(o.riders)} riders have a run` },
@@ -233,7 +233,7 @@ const pages = {
 
   async Riders() {
     const [o, rt] = await Promise.all([soft(rpc('tr_riders'), null), soft(rpc('tr_routes'), {})]);
-    if (!o) { main().innerHTML = head('Riders', NOT_YOURS); return; }
+    if (!o) { noAccess('Riders', NOT_YOURS); return; }
     const sis = stackOn('student_records'), stackMayLoad = !sis && o.can_confirm;   // a Manager or above; the server decides
     const riders = o.riders || [], by = Object.fromEntries(riders.map(r => [r.id, r]));
     const runs = (rt.routes || []).filter(x => x.active).flatMap(x => (x.runs || []).filter(n => n.active).map(n => ({ ...n, route: x.name })));
@@ -262,7 +262,7 @@ const pages = {
       'Only what a ride needs. Never write a health need, an address or a family matter here.'));
     bind('[data-check]', 'click', (e, el) => checkCard(by[el.dataset.check]));
     bind('[data-cat]', 'click', async (e, el) => { const r = by[el.dataset.cat], k = await soft(rpc('tr_eligibility_check', { p_rider: r.id }), null);
-      if (k) recordForm(r, k); else toast('Your role does not include recording why a rider rides.', 'bad'); });
+      if (k) recordForm(r, k); else toast(whyNot('Your role does not include recording why a rider rides.'), 'bad'); });
     bind('[data-assign]', 'click', (e, el) => { const r = by[el.dataset.assign];
       const choices = runs.filter(n => n.campus === r.campus).flatMap(n => (n.stops || []).map(s => ({ value: n.id + '|' + s.stop, label: `${n.name} (${n.direction}): ${s.name}${s.at ? ' at ' + s.at : ''}` })));
       if (!choices.length) { toast('No run with stops serves this rider\'s campus yet. Add one on Stops and routes.', 'bad'); return; }
@@ -278,7 +278,7 @@ const pages = {
 
   async 'Stops and routes'() {
     const o = await soft(rpc('tr_routes'), null);
-    if (!o) { main().innerHTML = head('Stops and routes', NOT_YOURS); return; }
+    if (!o) { noAccess('Stops and routes', NOT_YOURS); return; }
     const tab = tabs(['In force', 'Scenarios'], srTab), retab = () => bind('.tabs button', 'click', (e, b) => { srTab = b.dataset.tab; pages['Stops and routes'](); });
     if (srTab === 'Scenarios') {                                   // the scenario code loads only when this tab is opened
       main().innerHTML = head('Stops and routes', 'A scenario is a proposed set of runs. It is compared, driven as a dry run, and published a campus or a tier at a time. Until then nothing here reaches a bus or a rider.') + tab + '<div id="scn"></div>';
@@ -365,7 +365,7 @@ const pages = {
       main().innerHTML = head('Map', 'Where each bus is now and how each run of the day stands. No rider and no stop is drawn here; a run\'s stops open one run at a time.') + tab + '<div id="trlivebox"></div>';
       retab(); const L = await import('../transportation-live.js'); await L.draw(document.querySelector('#trlivebox'), pages.Map); return; }
     const [o, hz] = await Promise.all([soft(rpc('tr_map'), null), soft(rpc('tr_hazards'), null)]);
-    if (!o) { main().innerHTML = head('Map', NOT_YOURS); return; }
+    if (!o) { noAccess('Map', NOT_YOURS); return; }
     const H = hz || {}, pols = H.policies || [], areas = H.areas || [], camps = H.campuses || [], W = H.can_write;
     const polBy = Object.fromEntries(pols.map(x => [x.id, x])), areaBy = Object.fromEntries(areas.map(x => [x.id, x])), campBy = Object.fromEntries(camps.map(x => [x.id, x]));
     const E = o.can_route, stops = o.stops || [], by = Object.fromEntries(stops.map(s => [s.id, s])), without = Number(o.stops_without_point || 0);
@@ -477,7 +477,7 @@ const pages = {
 
   async Drivers() {
     const o = await soft(rpc('tr_drivers'), null);
-    if (!o) { main().innerHTML = head('Drivers', NOT_YOURS); return; }
+    if (!o) { noAccess('Drivers', NOT_YOURS); return; }
     const hr = stackOn('hr'), E = o.can_drivers, by = Object.fromEntries((o.drivers || []).map(d => [d.id, d]));
     const cov = await soft(rpc('tr_coverage', { p_day: coverDay }), null);
     const req = (o.required || []).map(r => esc(r.name)).join(', ');
@@ -550,7 +550,7 @@ const pages = {
 
   async Fleet() {
     const o = await soft(rpc('tr_fleet'), null);
-    if (!o) { main().innerHTML = head('Fleet', NOT_YOURS); return; }
+    if (!o) { noAccess('Fleet', NOT_YOURS); return; }
     const E = o.can_fleet, vBy = Object.fromEntries((o.vehicles || []).map(v => [v.id, v])), dBy = Object.fromEntries((o.depots || []).map(d => [d.id, d]));
     main().innerHTML = head('Fleet', `The vehicles that carry students, and where they are kept. ${o.sample ? SAMPLE + ' ' + esc(sampleNote) : ''}`,
       E ? '<button id="addvehicle" class="primary">Add a vehicle</button> <button id="adddepot">Add a depot</button>' : '') +
@@ -643,7 +643,7 @@ const pages = {
 
   async 'Special transportation'() {
     const [o, rd, dr] = await Promise.all([soft(rpc('tr_special'), null), soft(rpc('tr_riders'), {}), soft(rpc('tr_drills'), {})]);
-    if (!o) { main().innerHTML = head('Special transportation', NOT_YOURS); return; }
+    if (!o) { noAccess('Special transportation', NOT_YOURS); return; }
     const byR = Object.fromEntries((o.riders || []).map(r => [r.rider, r])), allR = (rd.riders || []).filter(r => r.enrolled);
     main().innerHTML = head('Special transportation', esc(S.specialSays()), '<button id="addneed" class="primary">Record what a plan requires</button>') +
       card('Riders with needs from a plan', table(o.riders || [], [{ h: 'Rider', html: r => esc(r.name || 'Name not shared') + (r.sample ? ' ' + SAMPLE : '') }, { h: 'Campus', k: 'campus_name' }, { h: 'Since', v: r => day(r.since) },
@@ -697,7 +697,7 @@ const pages = {
 
   async 'What the rules ask'() {
     const o = await soft(rpc('tr_rules_overview'), null);
-    if (!o) { main().innerHTML = head('What the rules ask', NOT_YOURS); return; }
+    if (!o) { noAccess('What the rules ask', NOT_YOURS); return; }
     const list = t => (o.requirements || []).filter(r => r.topic === t).map(r => ({ ...r, where: R.citeText(r) }));
     main().innerHTML = head('What the rules ask', 'What Texas and federal sources ask of student transportation, as read at the source, with the ones that could not be read marked.') +
       `<p class="muted">This is a reading aid, not a finding. It never says the district meets a rule or that a rider counts for funding. No attorney has reviewed these readings and they are not legal advice. Pause and confirm with your board policy and counsel.</p>` +

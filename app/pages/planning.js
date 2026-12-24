@@ -1,8 +1,9 @@
 // Planning and Funding Stack, phase 2 (0214): priorities, plans, needs, goals, objectives, strategies, action steps,
 // planned funding and progress. Every screen reads a server function; the browser never reads a pf_ table.
 // Design: docs/design/planning-funding.md.
+import { zone } from '../today.js';
 import '../planning-style.js';
-import { main, esc, day, money, num, rpc, act, head, card, kpis, table, status, pill, bind, checks, openDialog, closeDialog, formDialog, toast, stackOn } from '../ui.js';
+import { main, esc, day, money, num, rpc, act, head, card, kpis, table, status, pill, bind, checks, openDialog, closeDialog, formDialog, toast, stackOn, noAccess } from '../ui.js';
 import { saveSheet } from '../sheet.js';
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
@@ -279,7 +280,7 @@ async function oneCommittee(id) {
 }
 
 const measureForm = o => formDialog('Record a measurement', [
-  { name: 'value', label: `Value${o.unit ? ' (' + o.unit + ')' : ''}`, type: 'number', step: 'any', required: true }, { name: 'on', label: 'Measured on', type: 'date', required: true, value: new Date().toLocaleDateString('en-CA') },
+  { name: 'value', label: `Value${o.unit ? ' (' + o.unit + ')' : ''}`, type: 'number', step: 'any', required: true }, { name: 'on', label: 'Measured on', type: 'date', required: true, value: new Date().toLocaleDateString('en-CA', { timeZone: zone.tz }) },
   { name: 'note', label: 'Where the number comes from', full: true }], 'Save',
   f => act('pf_record_measurement', { p_objective: o.id, p_on_date: f.on, p_value: Number(f.value), p_note: f.note || null }, r => `Recorded. ${r.standing?.label || ''}`),
   `${esc(o.statement)} Baseline ${esc(val(o.baseline, o.unit))}, target ${esc(val(o.target, o.unit))}. Measurements are added, never changed.`);
@@ -291,7 +292,7 @@ const planCols = [{ h: 'Plan', html: p => planLink(p.id, esc(p.title)) + (p.vers
 const pages = {
   async Overview() {
     const o = await soft(rpc('pf_overview'), null);
-    if (!o) { main().innerHTML = head('Planning and funding overview', NOT_YOURS); return; }
+    if (!o) { noAccess('Planning and funding overview', NOT_YOURS); return; }
     const st = o.by_standing || {}, bs = o.by_status || {}, behind = st.Behind || 0, notm = (st['Not measured'] || 0) + (st['Not measurable yet'] || 0);
     main().innerHTML = head('Planning and funding overview', `One record from a district priority to a measured outcome. ${o.sample ? SAMPLE + ' ' + esc(sampleNote) : ''}`,
       o.can_start ? `<a class="btn primary" href="#/planning_funding/plans">Start or open a plan</a>` : '') + CHAIN +
@@ -314,7 +315,7 @@ const pages = {
     const id = decodeURIComponent((location.hash.split('?plan=')[1] || '').split('&')[0]);
     if (id) return onePlan(id);
     const o = await soft(rpc('pf_plan_list'), null);
-    if (!o) { main().innerHTML = head('Plans', NOT_YOURS); return; }
+    if (!o) { noAccess('Plans', NOT_YOURS); return; }
     const units = o.units || [];
     main().innerHTML = head('Plans', 'District, campus and department improvement plans. You see the plans you lead or have work in, and every approved plan.',
       o.office || units.length ? '<button id="newplan" class="primary">Start a plan</button>' : '') +
@@ -331,7 +332,7 @@ const pages = {
 
   async Funding() {
     const o = await soft(rpc('pf_funding_overview'), null);
-    if (!o) { main().innerHTML = head('Funding', NOT_YOURS); return; }
+    if (!o) { noAccess('Funding', NOT_YOURS); return; }
     main().innerHTML = head('Funding', `Money planned behind each strategy. ${o.sample ? SAMPLE : ''}`, (o.lines || []).length ? '<button id="pfmoney" class="ghost">Download the planned money</button>' : '') +
       `<p class="muted">These are planned amounts entered in the plans. ${stackOn('business_office') ? 'Actual spending, encumbrances and balances stay in Business and Finance and are not connected to this screen yet.' : 'What was really spent is in your finance program. Download the planned money and send it to your budget office.'}</p>` +
       kpis([{ label: 'Planned in all', value: esc(money(o.planned)), sub: 'across the plans you can see' },
@@ -348,7 +349,7 @@ const pages = {
 
   async Progress() {
     const o = await soft(rpc('pf_progress_overview'), null);
-    if (!o) { main().innerHTML = head('Progress', NOT_YOURS); return; }
+    if (!o) { noAccess('Progress', NOT_YOURS); return; }
     const rows = o.objectives || [];
     main().innerHTML = head('Progress', `Every objective, where it started, where it is going and the latest measurement. An objective with no measurement in ${esc(o.stale_days)} days needs an update. ${o.sample ? SAMPLE : ''}`,
       rows.some(r => r.can_measure) ? '<button id="pfneed" class="ghost">Download the results we need</button>' : '') +
@@ -365,7 +366,7 @@ const pages = {
 
   async Reviews() {
     const o = await soft(rpc('pf_reviews_overview'), null);
-    if (!o) { main().innerHTML = head('Reviews', NOT_YOURS); return; }
+    if (!o) { noAccess('Reviews', NOT_YOURS); return; }
     const rows = o.reviews || [], wins = o.windows || [], due = rows.filter(r => r.status !== 'Filed'), mineDue = due.filter(r => r.can_write);
     main().innerHTML = head('Reviews', `Formative and summative reviews of each objective, on the dates the district sets. ${o.sample ? SAMPLE : ''}`,
       o.can_manage ? '<button id="addwin" class="primary">Add a review window</button>' : '') +
@@ -415,7 +416,7 @@ const pages = {
     const cid = decodeURIComponent(location.hash.split('?committee=')[1] || '');
     if (cid) return oneCommittee(cid);
     const o = await soft(rpc('pf_committees_overview'), null);
-    if (!o) { main().innerHTML = head('Committees', NOT_YOURS); return; }
+    if (!o) { noAccess('Committees', NOT_YOURS); return; }
     const units = o.units || [], rows = o.committees || [];
     main().innerHTML = head('Committees', `The district-level committee and each campus-level committee: who is on it, when it met and what it did. ${o.sample ? SAMPLE : ''}`,
       o.office || units.length ? '<button id="newcom" class="primary">Set up a committee</button>' : '') +
@@ -435,7 +436,7 @@ const pages = {
 
   async 'What the law asks'() {
     const o = await soft(rpc('pf_requirements_overview'), null);
-    if (!o) { main().innerHTML = head('What the law asks', NOT_YOURS); return; }
+    if (!o) { noAccess('What the law asks', NOT_YOURS); return; }
     const group = k => (o.requirements || []).filter(r => r.applies_to === k);
     const list = k => group(k).map(r => `<div class="pf-law"><span class="muted">${esc(r.cite)}</span><span><b>${esc(r.label)}</b><small>${esc(r.asks)}</small></span>
       <span>${r.plans ? go('plans', `${r.plans_addressing} of ${r.plans} plans point here`) : '<span class="muted">No plans yet</span>'}</span></div>`).join('');
@@ -448,7 +449,7 @@ const pages = {
 
   async Priorities() {
     const o = await soft(rpc('pf_priorities_overview'), null);
-    if (!o) { main().innerHTML = head('Priorities', NOT_YOURS); return; }
+    if (!o) { noAccess('Priorities', NOT_YOURS); return; }
     const rows = o.priorities || [];
     main().innerHTML = head('Priorities', 'The district\'s strategic priorities. A goal in any plan can serve one, so the money and the results under a priority add up.',
       o.can_manage ? '<button id="addpri" class="primary">Add a priority</button>' : '') +

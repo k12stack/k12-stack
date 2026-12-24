@@ -1,6 +1,6 @@
 // Capital assets: the depreciation schedule (0369) and one list over Finance's tags, Technology's devices and Maintenance's
 // equipment. Loaded from Capital assets, and the list also from Technology's Equipment and Maintenance's Assets.
-import { $, main, esc, money, num, day, rpc, sel, act, bind, pill, table, kpis, head, card, formDialog, openDialog, toast, toRows } from './ui.js';
+import { $, main, esc, money, num, day, rpc, sel, act, bind, pill, table, kpis, head, card, formDialog, openDialog, toast, toRows, problem } from './ui.js';
 
 export const VIEWS = ['Register', 'Depreciation', 'Every list'];
 export const viewLinks = on => `<div class="tabs" role="group" aria-label="Capital assets">${VIEWS.map((v, i) =>
@@ -62,7 +62,7 @@ export async function assetSearch(el, q = '', page = 0) {
   el.querySelector('#afp').addEventListener('click', () => go(q, page - 1));
   el.querySelector('#afn').addEventListener('click', () => go(q, page + 1));
 }
-export const findDialog = () => openDialog('Find it on every list', '<div id="afind"><p class="muted">Loading…</p></div>', d => assetSearch(d.querySelector('#afind')).catch(e => { d.querySelector('#afind').innerHTML = `<div class="notice">${esc(e.message)}</div>`; }));
+export const findDialog = () => openDialog('Find it on every list', '<div id="afind"><p class="muted">Loading…</p></div>', d => assetSearch(d.querySelector('#afind')).catch(e => { d.querySelector('#afind').innerHTML = problem(e); }));
 
 export async function everyList() {
   const m = await rpc('asset_mismatches');

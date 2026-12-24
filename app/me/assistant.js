@@ -7,6 +7,7 @@
 // the check card, and changes nothing below understand() and extract().
 import { rpc, esc, rec } from '../ui.js';
 import { canListen, listen, speak, hush, wordsOf } from './voice.js';
+import { placesFor, asksToGo } from './places.js';
 import { GEMMA, canRun, onPhone, allowed, load as loadModel, ready, ask, procOf } from './gemma.js';
 
 const low = s => String(s || '').toLowerCase();
@@ -93,13 +94,14 @@ export function settle(proc, args, text, choices = {}) {
 }
 
 const MIC = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>';
+const SCAN = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M7 12h10"/></svg>';
 /** Mount the bar. ctx: { go: [{label, words, run}] places this person can go, reload() after something was sent,
  *  voice: true only in the demo district (voice.js says why), model() after the model arrived on this device }. */
 export function mountAssistant(root, ctx) {
   let procs = null, flow = null, spoken = false, agreed = false, stop = null, offered = false, gave = false;
   const mic = !!ctx.voice && canListen();
   root.innerHTML = `<div class="me-reply" id="asst-reply" aria-live="polite" hidden></div>
-    <form class="me-ask" id="asst-form"><label class="sr" for="asst-in">Ask or say what you need</label>
+    <form class="me-ask" id="asst-form">${ctx.scan ? `<button type="button" class="ghost me-scan" id="scandoc" aria-label="Scan a document" title="Scan a document">${SCAN}<span>Scan a document</span></button>` : ''}<label class="sr" for="asst-in">Ask or say what you need</label>
       <input id="asst-in" type="text" autocomplete="off" placeholder="Say what you need">${mic ? `<button type="button" class="ghost me-mic" id="asst-mic" aria-label="Speak" aria-pressed="false" title="Speak">${MIC}</button>` : ''}<button type="submit" class="primary">Ask</button></form>`;
   const out = root.querySelector('#asst-reply'), input = root.querySelector('#asst-in');
   const show = (said, html) => { out.hidden = false; out.innerHTML = `${said ? `<div class="small muted">You: ${esc(said)}</div>` : ''}<div class="me-said">${html}</div>`;
@@ -111,7 +113,7 @@ export function mountAssistant(root, ctx) {
   const fact = k => flow.proc.facts.find(x => x.key === k);
   const buttons = list => `<div class="me-picks">${list.slice(0, 8).map(c => `<button type="button" class="ghost sm" data-say="${esc(c.label)}">${esc(c.label)}</button>`).join('')}</div>`;
 
-  async function load() { if (procs) return; try { const r = await rpc('my_processes'); procs = r.items || []; } catch { procs = []; } }
+  async function load() { if (procs) return; try { const r = await rpc('my_processes'); procs = r.items || []; } catch { /* asked again next time */ } }
   // The model on this device, for one sentence. It is asked only when it is already on the phone, and only when the
   // district's own check allows it (ai_check logs every answer). It never downloads here: that takes a press (get).
   async function model(list, t, choices) {
@@ -121,7 +123,7 @@ export function mountAssistant(root, ctx) {
   }
   // The offer to put the model on this device: once a visit, only where it can run and the district allows it
   async function offer() {
-    if (offered || !procs.length) return ''; offered = true;
+    if (offered || !procs?.length) return ''; offered = true;
     if (!(await canRun()) || await onPhone() || !(await allowed('download'))) return '';
     return `<p class="small">I can understand more of what you say with a small model that runs on this device. It is a one-time download of about ${GEMMA.megabytes} MB, so Wi-Fi is best. What you say stays on this device. The model is Gemma, from Google, under the <a href="${GEMMA.terms}" target="_blank" rel="noopener">Gemma terms of use</a>.</p>
       <div class="me-cardact"><button type="button" class="ghost" id="asst-gemma-get">Download the model</button></div>`;
@@ -188,6 +190,15 @@ export function mountAssistant(root, ctx) {
   async function handle(text) {
     const t = String(text || '').trim(); if (!t) return;
     input.value = ''; hush();
+    show(t, '<span role="status">One moment…</span>'); busy(true);
+    try { await answer(t); } catch (e) { show(t, `${esc(e.message)} <button type="button" class="ghost sm" data-say="${esc(t)}">Try again</button>`); } finally { busy(false); }
+  }
+  const busy = on => { const b = root.querySelector('#asst-form [type=submit]'); b.disabled = on; b.textContent = on ? 'Asking…' : 'Ask'; };
+  // Screens by name ("open work orders"): one that fits opens, several are offered
+  const goes = (t, list) => { if (list.length > 1) return show(t, `Which one?<div class="me-picks">${list.map(p => `<a class="btn ghost sm" href="/${esc(p.link)}">${esc(p.label)}</a>`).join('')}</div>`), true;
+    if (!list.length) return false; show(t, `Opening ${esc(list[0].label)}.`); ctx.open(list[0].link); return true; };
+  async function answer(t) {
+    if (!flow && asksToGo(t) && goes(t, placesFor(ctx.stacks?.() || [], t))) return;
     await load();
     if (flow) {
       if (/^(cancel|never ?mind|stop|forget it)\b/i.test(t)) { flow = null; return show(t, 'Okay, I dropped that. Nothing was sent.'); }
@@ -209,11 +220,13 @@ export function mountAssistant(root, ctx) {
         return next(t); }
     }
     if (!flow && asksCount(t) && await count(t)) return;
-    const proc = understand(procs, t); if (proc) return start(proc, t);
+    const proc = understand(procs || [], t); if (proc) return start(proc, t);
     const place = (ctx.go || []).find(g => g.words.some(w => has(t, w))); if (place) { const msg = await place.run(t); return show(t, esc(msg || `Opened ${place.label}.`)); }
+    if (goes(t, placesFor(ctx.stacks?.() || [], t))) return;
     // The words did not place it. The model on this device may: its answer is a guess, said as one, and checked like any other
-    const guess = procs.length ? await model(procs, t) : null; if (guess) return start(procOf(procs, guess.name), t, guess);
-    show(t, `I can take you to ${esc((ctx.go || []).map(g => g.label).join(', '))}${procs.length ? `, or walk you through: ${esc(procs.map(p => low(p.title)).join('; '))}` : ''}. Say what you need in your own words.${await offer()}`);
+    const guess = procs?.length ? await model(procs, t) : null; if (guess) return start(procOf(procs, guess.name), t, guess);
+    const tries = [...(procs || []).slice(0, 4).map(p => p.title), ...(ctx.stacks?.() || []).slice(0, 2).map(id => `Open ${ctx.name(id)}`), 'My to-dos'];
+    show(t, `I can't do that one yet. I can open any of your screens by name, tell you how many of something there are, or start one of these with you:${buttons(tries.map(label => ({ label })))}${await offer()}`);
   }
   // The microphone: the words land in the field as they are heard, then are asked exactly as if typed
   const micBtn = root.querySelector('#asst-mic');
@@ -235,6 +248,7 @@ export function mountAssistant(root, ctx) {
       <div class="me-cardact"><button type="button" class="primary" id="asst-mic-ok">Turn on the microphone</button></div>
       <p class="small muted">Nothing is recorded or kept by K12 Stack. A spoken question gets a spoken reply. A request is read back first, and sent only when you press Send it or say yes.</p>`);
   });
+  root.querySelector('#scandoc')?.addEventListener('click', ctx.scan);
   root.querySelector('#asst-form').addEventListener('submit', e => { e.preventDefault(); spoken = false; handle(input.value); });
   return { handle };
 }

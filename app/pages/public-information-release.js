@@ -1,7 +1,7 @@
 // Public Information Stack, Release (0371): the files that go out for a request, what a person marked to take out and why,
 // a second person's approval, the private link that carries them to the requestor, and the ledger. The marks are made on
 // the page itself (app/pir-kit.js); the record's words are read in this browser and sent nowhere.
-import { main, esc, day, when, num, rpc, act, head, card, kpis, table, pill, bind, formDialog, toast } from '../ui.js';
+import { main, esc, day, when, num, rpc, act, head, card, kpis, table, pill, bind, formDialog, toast, noAccess } from '../ui.js';
 import '../pir-style.js';
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
@@ -11,7 +11,7 @@ const qp = () => new URLSearchParams(location.hash.split('?')[1] || '');
 const here = (view, params) => { const s = new URLSearchParams(params).toString(); return `#/public_information/${view}${s ? '?' + s : ''}`; };
 const plural = (n, one, many) => `${num(n)} ${n === 1 ? one : many}`;
 const again = () => window.dispatchEvent(new HashChangeEvent('hashchange'));
-const noRole = () => { main().innerHTML = head('Release', 'Your role does not include the Public Information Office.'); };
+const noRole = () => { noAccess('Release', 'Your role does not include the Public Information Office.'); };
 const TREAT = { 'As it is': 'Goes out as it is', Pictures: 'Goes out as pictures, marked parts blacked out', Withheld: 'Withheld', Undecided: 'Not decided' };
 const TONE = { Draft: '', 'Waiting for approval': 'warn', Approved: 'ok', 'Pulled back': 'bad' };
 const why = (e, b) => { toast(e.message || String(e), 'bad'); if (b) b.disabled = false; };

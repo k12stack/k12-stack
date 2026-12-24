@@ -1,6 +1,7 @@
 // Network command center: health, a live map that draws itself from uplinks, alerts folded to their root cause,
 // UPS runtime, and a searchable list that scales to thousands of devices. Visible with "See network health".
-import { main, esc, money, num, day, ago, rpc, act, pill, tableFixed as table, openDialog, closeDialog, toast, rec } from '../ui.js';
+import { zone } from '../today.js';
+import { main, esc, money, num, day, ago, rpc, act, pill, tableFixed as table, openDialog, closeDialog, toast, rec, problem } from '../ui.js';
 
 export const campus = n => String(n || '').replace(' (demo)', '');
 const debounce = (fn, ms = 250) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
@@ -214,7 +215,7 @@ function bindSpark(root, id, vals, times, fmt) {
 const w = root.querySelector(`[data-spark="${id}"]`); if (!w) return; const svg = w.querySelector('svg'), tip = w.querySelector('.sparktip'), cross = w.querySelector('.cross');
 svg.addEventListener('pointermove', e => { const r = svg.getBoundingClientRect(); const i = Math.max(0, Math.min(vals.length - 1, Math.round(((e.clientX - r.left) / r.width) * (vals.length - 1))));
 const x = (i / (vals.length - 1)) * 300; cross.setAttribute('x1', x); cross.setAttribute('x2', x); cross.setAttribute('visibility', 'visible');
-tip.hidden = false; tip.style.left = ((i / (vals.length - 1)) * r.width) + 'px'; tip.textContent = `${fmt(vals[i])} · ${times[i] ? new Date(times[i]).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' }) : ''}`; });
+tip.hidden = false; tip.style.left = ((i / (vals.length - 1)) * r.width) + 'px'; tip.textContent = `${fmt(vals[i])} · ${times[i] ? new Date(times[i]).toLocaleTimeString('en-US', { timeZone: zone.tz, hour: 'numeric', minute: '2-digit', second: '2-digit' }) : ''}`; });
 svg.addEventListener('pointerleave', () => { tip.hidden = true; cross.setAttribute('visibility', 'hidden'); });
 }
 const meter = (p, tone = '') => `<div class="meter"><span class="${tone}" style="width:${Math.max(2, Math.min(100, p))}%"></span></div>`;
@@ -249,7 +250,7 @@ ${d.protects ? `<p class="small muted">Powers ${num(d.protects.length)} devices:
 ${d.lifecycle ? `<h3>Lifecycle</h3>${rec(d.lifecycle, 'Equipment')}<p class="small muted">Purchased ${day(n.purchased)} · warranty ${n.warranty_ends ? 'to ' + day(n.warranty_ends) : 'none'} · replacement ${money(n.replacement_cost)}</p>` : ''}
 ${(d.links || []).length ? `<h3>Links</h3>${table(d.links, [{ h: 'To', html: l => `<button class="linkbtn" data-goto="${esc(l.other_id)}">${esc(l.other)}</button><div class="small muted">${esc(l.port || '')} → ${esc(l.other_port || '')}</div>` },
 { h: 'Media', v: l => `${l.media}${l.carrier ? ' · ' + l.carrier : ''}` }, { h: 'Speed', v: l => gbps(l.speed) }, { h: 'Use', html: l => `${meter(l.util, utilTone(l.util))}<span class="small">${l.util}%</span>` }])}` : ''}
-<h3>Last 30 days</h3>${(d.events || []).length ? d.events.map(e => `<div class="ev"><b>${esc(e.kind)}</b>${e.upstream ? ` <small>upstream: ${esc(e.hostname)}</small>` : ''} · ${esc(e.message || '')}<br><small>${new Date(e.started_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}${e.ended_at ? ` · ${Math.max(1, Math.round((new Date(e.ended_at) - new Date(e.started_at)) / 60000))} min` : ' · ongoing'}</small></div>`).join('') : '<div class="empty">No outages in 30 days.</div>'}
+<h3>Last 30 days</h3>${(d.events || []).length ? d.events.map(e => `<div class="ev"><b>${esc(e.kind)}</b>${e.upstream ? ` <small>upstream: ${esc(e.hostname)}</small>` : ''} · ${esc(e.message || '')}<br><small>${new Date(e.started_at).toLocaleString('en-US', { timeZone: zone.tz, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}${e.ended_at ? ` · ${Math.max(1, Math.round((new Date(e.ended_at) - new Date(e.started_at)) / 60000))} min` : ' · ongoing'}</small></div>`).join('') : '<div class="empty">No outages in 30 days.</div>'}
 <div class="acts">${d.can_manage ? `<button class="ghost sm" data-maint="${n.status === 'Maintenance' ? 'off' : 'on'}">${n.status === 'Maintenance' ? 'Take out of maintenance' : 'Put in maintenance'}</button>` : ''}<button class="ghost sm" data-onmap="${esc(n.id)}">Show on the map</button></div></div>`;
 }
 function bindNode(root, d, reopen) {
@@ -264,7 +265,7 @@ let dr = document.getElementById('nocdrawer');
 if (!dr) return;
 dr.innerHTML = '<button class="x" aria-label="Close">×</button><p class="muted">Loading…</p>'; dr.classList.add('open'); dr.querySelector('.x').addEventListener('click', closeDrawer);
 try { const d = await rpc('net_node', { p_id: id }); dr.innerHTML = '<button class="x" aria-label="Close">×</button>' + nodeHtml(d); dr.querySelector('.x').addEventListener('click', closeDrawer); dr.querySelector('.x').focus(); bindNode(dr, d, openNode); S.map?.select(id, false); }
-catch (e) { dr.innerHTML = `<button class="x" aria-label="Close">×</button><div class="notice">${esc(e.message)}</div>`; dr.querySelector('.x').addEventListener('click', closeDrawer); }
+catch (e) { dr.innerHTML = `<button class="x" aria-label="Close">×</button>${problem(e)}`; dr.querySelector('.x').addEventListener('click', closeDrawer); }
 }
 function closeDrawer() { document.getElementById('nocdrawer')?.classList.remove('open'); }
 /** Used by the Equipment list: the same inspector in a dialog. */
@@ -394,7 +395,7 @@ body.innerHTML = `<section class="hud"><div class="noc-filter">
 <div id="dres"><p class="muted">Loading…</p></div></section>`;
 const draw = async () => {
 let r; try { r = await rpc('net_search', { p_q: v.q || null, p_site: v.site || null, p_kind: v.kind || null, p_status: v.status || null, p_limit: 50, p_offset: v.page * 50 }); }
-catch (e) { body.querySelector('#dres').innerHTML = `<div class="notice">${esc(e.message)}</div>`; return; }
+catch (e) { body.querySelector('#dres').innerHTML = problem(e); return; }
 const pages = Math.max(1, Math.ceil(r.total / 50));
 body.querySelector('#dres').innerHTML = `<div class="nchips">${[{ v: '', n: null }, ...r.facets.kind].map(f => `<button class="nchip ${f.v === v.kind ? 'on' : ''}" data-kind="${esc(f.v)}">${f.v || 'All kinds'}${f.n != null ? `<span>${num(f.n)}</span>` : ''}</button>`).join('')}</div>
 <div class="nchips">${[{ v: '', n: null }, { v: 'Problems', n: null }, ...r.facets.status].map(f => `<button class="nchip ${f.v === v.status ? 'on' : ''}" data-st="${esc(f.v)}">${f.v || 'Any status'}${f.n != null ? `<span>${num(f.n)}</span>` : ''}</button>`).join('')}</div>` +
@@ -421,7 +422,7 @@ const v = S.pow;
 body.innerHTML = `<div id="pres"><p class="muted">Loading…</p></div>`;
 const draw = async () => {
 let r; try { r = await rpc('net_ups_list', { p_q: v.q || null, p_site: v.site || null, p_verdict: v.verdict || null }); }
-catch (e) { body.querySelector('#pres').innerHTML = `<div class="notice">${esc(e.message)}</div>`; return; }
+catch (e) { body.querySelector('#pres').innerHTML = problem(e); return; }
 const s = r.summary;
 body.querySelector('#pres').innerHTML = `<section class="hud" style="margin-bottom:14px"><div class="tiles">
 <div class="tile"><div class="v">${num(s.total)}</div><div class="l">UPS units</div><div class="s">powering ${num(s.protected)} devices</div></div>
@@ -471,7 +472,7 @@ drawAlerts();
 const TV_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="13" rx="1.5"/><path d="M8 20.5h8M12 17v3.5"/></svg>';
 const THEME_BTN = '<button class="themebtn" type="button" data-theme-toggle aria-label="Switch between light and dark mode" title="Light or dark"><svg class="moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>';
 const batteryNodes = () => (S.ov?.incidents || []).filter(a => /battery/i.test(a.kind || '')).map(a => a.node);
-const clock = () => new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const clock = () => new Date().toLocaleTimeString([], { timeZone: zone.tz, hour: 'numeric', minute: '2-digit' });
 
 async function enterWall(fromKiosk = false) {
 const noc = document.getElementById('noc'); if (!noc || S.wall) return;
@@ -523,7 +524,7 @@ if (lbl) { lbl.hidden = false; lbl.textContent = `${si === 0 ? 'Data center' : c
 function drawWall() {
 const o = S.ov; if (!o || !S.wall) return;
 const c = o.counts, bad = c.down + c.unreachable, el = id => document.getElementById(id);
-el('wallsub').textContent = `${num(c.sites)} sites · ${num(c.total)} devices · updated ${new Date(S.lastAt || Date.now()).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
+el('wallsub').textContent = `${num(c.sites)} sites · ${num(c.total)} devices · updated ${new Date(S.lastAt || Date.now()).toLocaleTimeString([], { timeZone: zone.tz, hour: 'numeric', minute: '2-digit' })}`;
 el('wallhealth').className = `big ${o.health < 94 ? 'bad' : o.health < 98 ? 'warn' : ''}`; el('wallhealth').innerHTML = `<b>${(+o.health).toFixed(1)}</b><span>health</span>`;
 el('walldown').className = `big ${bad ? 'bad' : ''}`; el('walldown').innerHTML = `<b>${num(c.down)}</b><span>down${c.unreachable ? `, ${num(c.unreachable)} behind them` : ''}</span>`;
 el('wallnums').innerHTML = `<div><b>${num(c.up)}</b><span>devices up</span></div><div class="${c.degraded ? 'warn' : ''}"><b>${num(c.degraded)}</b><span>degraded</span></div>
@@ -537,7 +538,7 @@ el('wattn').innerHTML = items.length ? items.map(a => `<div class="wa ${esc(a.se
 // ---------------------------------------------------------------- discovery
 async function discoverTab(body) {
 body.innerHTML = '<p class="muted">Loading…</p>';
-let st; try { st = await rpc('net_discovery_state'); } catch (e) { body.innerHTML = `<div class="notice">${esc(e.message)}</div>`; return; }
+let st; try { st = await rpc('net_discovery_state'); } catch (e) { body.innerHTML = problem(e); return; }
 const cfg = st.config || {}, can = st.can_manage, lr = st.last_run;
 const age = t => t ? ago(t) : 'never';
 body.innerHTML = `<div class="disc">
@@ -557,7 +558,7 @@ ${can ? '<button class="primary" type="submit">Save ranges</button>' : '<p class
 ${st.collectors.length || st.pending_codes.length ? `<div>${st.collectors.map(c => `<div class="coll"><span class="devicon">${iconSvg('V')}</span><div class="grow"><b>${esc(c.name)}</b>
 <small>${pill(c.state, c.state === 'Online' ? 'ok' : c.state === 'Revoked' ? '' : 'warn')} ${c.host ? esc(c.host) + ' · ' : ''}${c.version ? 'v' + esc(c.version) + ' · ' : ''}last heard ${esc(age(c.last_seen))}</small></div>
 ${can && !c.revoked ? `<button class="ghost sm" data-revoke="${esc(c.id)}">Remove</button>` : ''}</div>`).join('')}
-${st.pending_codes.map(p => `<div class="coll"><span class="devicon">${iconSvg('V')}</span><div class="grow"><b>${esc(p.name)}</b><small>${pill('Waiting for setup', 'warn')} setup code expires ${new Date(p.expires_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</small></div></div>`).join('')}</div>`
+${st.pending_codes.map(p => `<div class="coll"><span class="devicon">${iconSvg('V')}</span><div class="grow"><b>${esc(p.name)}</b><small>${pill('Waiting for setup', 'warn')} setup code expires ${new Date(p.expires_at).toLocaleTimeString([], { timeZone: zone.tz, hour: 'numeric', minute: '2-digit' })}</small></div></div>`).join('')}</div>`
   : '<p class="muted">No collectors yet.</p>'}
 ${st.demo ? `<div class="notice" style="margin-top:10px">This is a demo district, so no collector can reach it. Run a sample discovery to see the review.${can ? ' <button class="primary sm" id="sample" type="button">Run a sample discovery</button>' : ''}</div>` : ''}</section>
 <section class="hud"><h2>Latest discovery</h2>${lr ? `<div class="runbar"><div><b>${num(lr.found)}</b><span>devices found</span></div><div><b>${num(lr.new_count)}</b><span>new</span></div>
@@ -571,8 +572,8 @@ f?.addEventListener('submit', async e => { e.preventDefault(); const v = new For
 body.querySelector('#addcoll')?.addEventListener('click', addCollector);
 body.querySelectorAll('[data-revoke]').forEach(b => b.addEventListener('click', async () => { if (!confirm('Remove this collector? It stops reporting at once. You can enroll it again with a new setup code.')) return;
   try { const r = await rpc('net_revoke_collector', { p_id: b.dataset.revoke }); if (r.allowed === false) return toast(r.reason, 'bad'); toast('Removed.', 'ok'); discoverTab(body); } catch (e) { toast(e.message, 'bad'); } }));
-body.querySelector('#sample')?.addEventListener('click', async e => { e.target.disabled = true; e.target.textContent = 'Scanning…';
-  try { const r = await rpc('net_demo_discover'); if (r.allowed === false) return toast(r.reason, 'bad'); toast(`Found ${r.new} new, ${r.changed} changed, ${r.missing} not answering.`, 'ok'); discoverTab(body); } catch (err) { toast(err.message, 'bad'); e.target.disabled = false; } });
+body.querySelector('#sample')?.addEventListener('click', async e => { const was = e.target.textContent, back = () => { e.target.disabled = false; e.target.textContent = was; }; e.target.disabled = true; e.target.textContent = 'Scanning…';
+  try { const r = await rpc('net_demo_discover'); if (r.allowed === false) { back(); return toast(r.reason, 'bad'); } toast(`Found ${r.new} new, ${r.changed} changed, ${r.missing} not answering.`, 'ok'); discoverTab(body); } catch (err) { toast(err.message, 'bad'); back(); } });
 if (lr) reviewList(body.querySelector('#review'), lr.id, can);
 else body.querySelector('#review').remove();
 }
@@ -580,7 +581,7 @@ async function addCollector() {
 const name = prompt('Name this collector (where it runs):', 'Data center collector'); if (!name) return;
 let r; try { r = await rpc('net_create_enrollment', { p_name: name }); } catch (e) { return toast(e.message, 'bad'); }
 if (r.allowed === false) return toast(r.reason, 'bad');
-const until = new Date(r.expires_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const until = new Date(r.expires_at).toLocaleTimeString([], { timeZone: zone.tz, hour: 'numeric', minute: '2-digit' });
 openDialog('One-time setup code', `<p>Give this code to the collector when you set it up. It works <b>once</b> and expires at <b>${esc(until)}</b>. It isn't shown again; if it expires, make a new one.</p>
 <div class="codebox">${esc(r.code)}</div>
 <p class="small">On a server inside the district that can reach your switches (Docker shown; the guide has the other way):</p>
@@ -596,7 +597,7 @@ docker run -d --name k12-collector --restart unless-stopped -v k12-collector:/da
 async function reviewList(box, run, can) {
 const v = S.rev || (S.rev = { change: null });
 const draw = async () => {
-  let r; try { r = await rpc('net_discovered_list', { p_run: run, p_change: v.change, p_decision: 'Pending', p_limit: 300, p_offset: 0 }); } catch (e) { box.innerHTML = `<div class="notice">${esc(e.message)}</div>`; return; }
+  let r; try { r = await rpc('net_discovered_list', { p_run: run, p_change: v.change, p_decision: 'Pending', p_limit: 300, p_offset: 0 }); } catch (e) { box.innerHTML = problem(e); return; }
   const cnt = r.counts || {};
   const desc = x => x.change === 'Changed' ? Object.entries(x.changes || {}).map(([k, [a, b]]) => `<span class="ch">${esc(k)}: ${esc(a)} → <b>${esc(b)}</b></span>`).join(' ')
     : x.change === 'Missing' ? '<span class="ch">Known device that didn’t answer</span>' : `<span class="ch">${x.parent ? `on ${esc(x.parent)}${x.parent_port ? ' port ' + esc(x.parent_port) : ''}` : 'uplink not found'}</span>`;
@@ -655,7 +656,7 @@ try {
 const first = await rpc('net_overview');
 if (first.demo) await rpc('net_tick').catch(() => null);
 [S.ov, S.topo] = await Promise.all([rpc('net_overview'), rpc('net_topology')]);
-} catch (e) { document.getElementById('nocbody').innerHTML = `<div class="notice">${esc(e.message)}</div>`; return; }
+} catch (e) { document.getElementById('nocbody').innerHTML = problem(e); return; }
 if (!S.ov.counts?.total && S.ov.allowed !== false) {
 document.getElementById('nocsub').textContent = 'No network gear yet';
 document.getElementById('nocbody').innerHTML = `<div class="empty"><p>No network gear is on file yet, so there is nothing to watch.</p><p>${S.ov.can_manage ? 'Open <b>Discover</b> above and set up the collector on your district network. It finds switches, access points and battery units, and nothing it reads leaves the district.' : 'Someone with <b>Manage network devices</b> sets up the collector under Discover.'}</p></div>`;

@@ -1,6 +1,6 @@
 // "Start your district": the practice district, the setup board, any file matched to our sheets, lists that leave the app, and
 // work for another program (docs/design/start-your-district.md). Loaded when #/setup is opened. The server decides who may do what.
-import { $, main, esc, rpc, sel, num, when, day, toast, bind, card, table, pill, head, openDialog, closeDialog, sb, plainError } from './ui.js';
+import { $, main, esc, rpc, sel, always, problem, num, when, day, toast, bind, card, table, pill, head, openDialog, closeDialog, sb, plainError } from './ui.js';
 import { logo, themeBtn } from './brand.js';
 import { TAKES, readTables, shapes, secretColumns, sendable, applyMap, holes, csv } from './setup-files.js';
 import { isPrivate } from './download.js';
@@ -26,16 +26,15 @@ export async function asEither(me, fn) {
 }
 
 export async function setupRoute({ state }) {
-  try { state.me = await rpc('whoami'); } catch { state.me = {}; }
+  state.me = await rpc('whoami');   // no answer is said by the router, with Try again
   const me = state.me, [, , a, b] = location.hash.split('/');
-  document.title = 'Set up your district · K12 Stack';
   try {
     if (a === 'new') return await starting(me);
     if (a === 'lists') return await lists(me, b);
     if (a === 'send') return await sending(me, b);
     if (a && b) return await loading(me, a, b);
     return await board(me);
-  } catch (e) { shell(me, head('Set up your district') + `<div class="notice">${esc(e.message)}</div>${nav}`); }
+  } catch (e) { shell(me, head('Set up your district') + `${problem(e)}${nav}`); }
 }
 
 // ---------- the switch from the demo ----------
@@ -156,8 +155,8 @@ async function loading(me, app, kind) {
       if (!ts.length) throw new Error('No table was found in that file. If it is a picture of a table, export it as a CSV or Excel file.');
       if (ts.length === 1) return await match(me, app, k, f, ts[0], practice, box);
       box.innerHTML = card('Which sheet?', `<p>This file has ${ts.length} sheets.</p><p>${ts.map((t, i) => `<button class="ghost" data-t="${i}">${esc(t.name)} (${num(t.rows.length)} rows)</button>`).join(' ')}</p>`);
-      bind('[data-t]', 'click', (ev, x) => match(me, app, k, f, ts[+x.dataset.t], practice, box).catch(err => { box.innerHTML = `<div class="notice">${esc(err.message)}</div>`; }), box);
-    } catch (err) { box.innerHTML = `<div class="notice">${esc(err.message)}</div>`; } };
+      bind('[data-t]', 'click', (ev, x) => match(me, app, k, f, ts[+x.dataset.t], practice, box).catch(err => { box.innerHTML = problem(err); }), box);
+    } catch (err) { box.innerHTML = problem(err); } };
 }
 async function match(me, app, k, file, t, practice, box) {
   const secret = secretColumns(t); let tab = t;
@@ -198,7 +197,7 @@ async function match(me, app, k, file, t, practice, box) {
       const r = await one(rows, commit);
       if (r.allowed && commit) { rpc('save_match', { p_kind: k.kind, p_headers: ask.p_headers, p_map: Object.fromEntries(Object.entries(keep).map(([c, x]) => [c, { ...x, from: x.from.map(h => sent[h]) }])) }).catch(() => {}); toast(`${num(r.rows)} rows loaded.`, 'ok'); location.hash = '#/setup'; return; }
       result(r, rows, false);
-    } catch (err) { out.innerHTML = `<div class="notice">${esc(err.message)}</div>`; }
+    } catch (err) { out.innerHTML = problem(err); }
   }
   async function one(rows, commit) { const { data, error } = await sb.rpc('setup_import', { p_kind: k.kind, p_rows: rows, p_commit: commit, p_filename: file.name }); if (error) throw new Error(plainError(error)); if (data.reason) throw new Error(data.reason); return data; }
   function result(r, rows, part) { const out = $('#out'), bad = {};
@@ -242,7 +241,7 @@ async function sending(me, app) {
 
 // ---------- on every stack's screens ----------
 const takesNow = {};   // does this person have a list of this stack to take out, asked once
-const takes = ctx => { const k = `${ctx.me?.org?.id} ${ctx.me?.person?.id} ${ctx.stack}`; if (!ctx.me?.person) return false; return takesNow[k] ??= rpc('my_exports', { p_app: ctx.stack }).then(l => Array.isArray(l) && l.length > 0).catch(() => { delete takesNow[k]; return false; }); };
+const takes = ctx => { const k = `${ctx.me?.org?.id} ${ctx.me?.person?.id} ${ctx.stack}`; if (!ctx.me?.person) return false; return takesNow[k] ??= always(() => rpc('my_exports', { p_app: ctx.stack }).then(l => Array.isArray(l) && l.length > 0).catch(() => { delete takesNow[k]; return false; })); };
 /** What an empty screen says in a district that is setting up, and where the lists of a private screen are taken out. */
 export async function onScreen(ctx, view, isDistrict) {
   const m = main(), page = m?.querySelector('.pagehead'); if (!page || view === 'Settings' || view === 'Import') return;
