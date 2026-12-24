@@ -5307,6 +5307,90 @@ export const SCREENS = {
    }
   ]
  },
+ "learning/Falling behind": {
+  "ref": null,
+  "pick": null,
+  "intro": "Students who may need a hand, from what the gradebook and the roll already say.",
+  "stack": "learning",
+  "tiles": [],
+  "screen": "Falling behind",
+  "search": null,
+  "allowed": true,
+  "private": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "dac2721c-2474-4e6e-8117-c052a57104db:d5000000-0000-0000-0000-000000000001",
+      "open": {
+       "ref": "dac2721c-2474-4e6e-8117-c052a57104db:d5000000-0000-0000-0000-000000000001",
+       "screen": "Falling behind"
+      },
+      "title": "Rivera, Mia",
+      "detail": "1 piece of work missing and 1 turned in late since Dec 3. Family last reached Dec 22, a message."
+     }
+    ],
+    "empty": "",
+    "table": {
+     "cols": [
+      "Student",
+      "Why",
+      "Missing or late lately",
+      "Average",
+      "Days absent this month",
+      "Last opened class work",
+      "Family last reached"
+     ],
+     "rows": [
+      [
+       "Rivera, Mia",
+       "1 piece of work missing and 1 turned in late since Dec 3",
+       "1 missing, 1 late",
+       "83.2",
+       "0",
+       "Dec 23",
+       "Dec 22, a message"
+      ]
+     ]
+    },
+    "title": "Math, Grade 3 (period 1)"
+   },
+   {
+    "rows": [],
+    "text": "Reading, Grade 3 (period 2)",
+    "title": "No one on the list"
+   },
+   {
+    "rows": [
+     {
+      "id": "dac2721c-2474-4e6e-8117-c052a57104db",
+      "open": {
+       "ref": "dac2721c-2474-4e6e-8117-c052a57104db",
+       "screen": "Falling behind"
+      },
+      "title": "Math, Grade 3 (period 1)",
+      "detail": "Everyone in it, on the list or not"
+     },
+     {
+      "id": "676d7064-28cd-48d6-9b20-d9e2bc42ece8",
+      "open": {
+       "ref": "676d7064-28cd-48d6-9b20-d9e2bc42ece8",
+       "screen": "Falling behind"
+      },
+      "title": "Reading, Grade 3 (period 2)",
+      "detail": "Everyone in it, on the list or not"
+     }
+    ],
+    "empty": "Nothing here.",
+    "title": "A whole class"
+   },
+   {
+    "rows": [],
+    "text": "A student is on this list for any of these: 2 or more pieces of work missing or late, of the work due in the last 21 days; an average below 70; scores in the last 21 days that average 10 or more points lower than the ones before; 3 or more days absent this month; no class work opened here in 10 school days. Your district sets these numbers. They are facts to start a conversation, not a prediction.",
+    "title": "How this list is made"
+   }
+  ]
+ },
  "learning/Family messages": {
   "ref": null,
   "note": null,

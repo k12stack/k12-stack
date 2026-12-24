@@ -8,10 +8,12 @@ The LMS in Texas terms: courses and classes, assignments aligned to the TEKS, th
 - Work for chosen students is never shown, missing or counted for anyone else, and work that is not open yet is never missing (0590).
 - `grades.score` is always the score the work earned. What lateness takes is beside it (`late_percent`), and `_counts` is what an average uses (0591).
 - A student's file is never changed by grading: a recording is a comment, and a drawing is kept beside the page (0592).
+- Falling behind says facts in words. No score, color, rank or prediction, and the list is never kept. The last day class work was opened is one date, off until a district turns it on, never a time, a page or a device (0598).
+- In group work every member holds a whole copy on their own rows, and `_group_share` changes the copies together. Read one student's own rows, as for any work. A file opens for whoever holds it in their copy (`_work_has`, 0599).
 - A connection works only when the System Architect turns it on and district policy lists it (`docs/security.md`, Connections).
 
 ## Data
-`academic_sessions`, `courses`, `classes`, `class_staff`, `class_enrollments`, `standards`, `grading_categories`, `assignments`, `assignment_overrides`, `submissions`, `grades`, `grade_history`, `assignment_students`, `class_item_progress`, `work_marks`, `grading_reminders`, `progress_notices`, `eligibility_reviews`, the library (`curriculum_items`, `curriculum_reviews`, `supplemental_agreements`, `development_requests`, `material_review_requests`, `materials_certifications`) and connections (`lms_connections`, `lti_*`, `connection_oauth_states`, `connection_tokens`). Students come from the Student Records Stack.
+`academic_sessions`, `courses`, `classes`, `class_staff`, `class_enrollments`, `standards`, `grading_categories`, `assignments`, `assignment_overrides`, `submissions`, `grades`, `grade_history`, `assignment_students`, `class_item_progress`, `work_marks`, `assignment_groups`, `assignment_group_members`, `class_last_opened`, `grading_reminders`, `progress_notices`, `eligibility_reviews`, the library (`curriculum_items`, `curriculum_reviews`, `supplemental_agreements`, `development_requests`, `material_review_requests`, `materials_certifications`) and connections (`lms_connections`, `lti_*`, `connection_oauth_states`, `connection_tokens`). Students come from the Student Records Stack.
 
 ## Events
 Publishes `learning.*` (assignment published, work submitted, grade entered, grades released, grading overdue, notices, eligibility, library and agreements) and `core.connection.changed`, `core.lti.deletion_requested`. The full list is in `docs/stack-map.md`.

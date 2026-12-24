@@ -16,12 +16,17 @@ const marked = id(`select student from work_marks where assignment = '${work}' l
 const step = id(`select id from class_items where class = '${cls}' and after_percent is not null limit 1`);
 const bank = id(`select id from question_banks where org_id = '${T}' limit 1`);
 const tries = id(`select id from quiz_attempts where assignment = '${quiz}' and waiting = 0 order by score desc limit 1`);
+// Group work (0599): a group that turned it in, and a student in one
+const poster = id(`select id from assignments where org_id = '${T}' and title = 'Fraction poster'`);
+const inGroup = id(`select student from submissions where assignment = '${poster}' and state = 'submitted' order by student limit 1`);
+const drafting = id(`select student from submissions where assignment = '${poster}' and state = 'draft' order by student limit 1`);
 const CALLS = {
   class_page: `class_page('${cls}')`, course_sources: `course_sources('${cls}')`, my_grading_queue: 'my_grading_queue()',
   grading_desk: `grading_desk('${work}')`, student_work: `student_work('${work}', '${kid}')`, my_rubrics: 'my_rubrics()',
   marked_work: `student_work('${work}', '${marked}')`, class_gradebook: `class_gradebook('${cls}')`, who_waits: `who_waits('${step}')`,
   my_quizzes: 'my_quizzes()', quiz_editor: `quiz_editor('${quiz}')`, quiz_results: `quiz_results('${quiz}')`, quiz_attempt: `quiz_attempt('${tries}')`,
   preview_quiz: `preview_quiz('${quiz}')`, my_question_banks: 'my_question_banks()', question_bank: `question_bank('${bank}')`,
+  group_desk: `grading_desk('${poster}')`, group_student: `student_work('${poster}', '${inGroup}')`, assignment_groups_of: `assignment_groups_of('${poster}')`, suggest_groups: `suggest_groups('${poster}', 3)`,
 };
 const ask = call => JSON.parse(run(`
 insert into auth.users (id) values ('${U}') on conflict do nothing;
@@ -46,6 +51,7 @@ const sentBack = id(`select student from submissions where assignment = '${work}
 const student = {
   class_page: askAs(sentBack, `class_page('${cls}')`), sent_back: askAs(sentBack, `my_work_detail('${work}')`), graded: askAs(kid, `my_work_detail('${work}')`), marked: askAs(marked, `my_work_detail('${work}')`),
   my_quiz: askAs(sentBack, `my_quiz('${quiz}')`), start_quiz: askAs(sentBack, `start_quiz('${quiz}')`), my_quiz_done: askAs(kid, `my_quiz('${quiz}')`), student_home: askAs(sentBack, 'student_home()'),
+  group_draft: askAs(drafting, `my_work_detail('${poster}')`),
 };
 const out = Object.fromEntries(Object.entries(CALLS).map(([fn, call]) => [fn, ask(call)]));
 writeFileSync(new URL('../app/tests/classroom-fixtures.js', import.meta.url),
