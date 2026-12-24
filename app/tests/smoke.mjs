@@ -2690,6 +2690,30 @@ await page.waitForFunction(() => /Which campus or building/.test(document.queryS
 await page.locator('#asst-mic').click(); await hearSay('cancel');
 await page.waitForFunction(() => /Nothing was sent/.test(document.querySelector('#asst-reply')?.innerText || ''));
 ok((await calls('process_step')).filter(c => c.params.p_op === 'submit').length === 1, 'App: a spoken cancel sends nothing');
+
+// The seven screens school staff open most, on a phone (390 by 844): nothing runs off the side, and what a thumb presses is 44 pixels
+await page.setViewportSize({ width: 390, height: 844 });
+{ const thumbs = sel => page.locator(sel).evaluateAll(els => els.filter(e => e.checkVisibility() && e.getBoundingClientRect().height > 0).map(e => [e.getBoundingClientRect(), e])
+    .filter(([r, e]) => r.height < 43.5 || (e.matches('.topbar button, .themebtn, .side-close') && r.width < 43.5)).map(([r, e]) => `${Math.round(r.width)}x${Math.round(r.height)} ${e.outerHTML.slice(0, 70)}`));
+  const phone = async (name, press) => {
+    const wide = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+    ok(wide[0] <= wide[1], `Phone: ${name} fits the screen (${wide.join(' of ')})`);
+    const low = await thumbs(press); ok(!low.length, `Phone: ${name}, every main button and menu link is at least 44 pixels${low.length ? ': ' + low.slice(0, 6).join(' | ') : ''}`);
+    const zoom = await page.locator('main input:not([type=checkbox]):not([type=radio]):not([type=hidden]), main select, main textarea').evaluateAll(els => els.filter(e => e.checkVisibility() && parseFloat(getComputedStyle(e).fontSize) < 16).map(e => e.outerHTML.slice(0, 60)));
+    ok(!zoom.length, `Phone: ${name}, no field makes an iPhone zoom in${zoom.length ? ': ' + zoom.slice(0, 4).join(' | ') : ''}`); };
+  await page.goto(base + '/app/me/index.html'); await page.waitForSelector('[data-persona]');
+  await page.locator('[data-persona="wo_director"]').click(); await page.waitForSelector('.me-todo');
+  await phone('/me', '.me-head button, .me-band select, .me-tabs button, .me-main button, .me-bar button, .me-work a, .me-help a');
+  { const bar = await page.locator('.me-bar').boundingBox(); await page.evaluate(() => { const t = document.querySelector('#toast'); t.textContent = 'Saved'; t.className = 'ok'; t.style.display = 'block'; });
+    const t = await page.locator('#toast').boundingBox(); ok(t.y + t.height <= bar.y + 1 && Math.abs(bar.y + bar.height - 844) <= 1, 'Phone: the ask bar stays at the bottom, and a message shows above it'); }
+  for (const [name, hash] of [['Requests', '#/campus/my-requests'], ['Work orders', '#/work_orders/work-orders'], ['IT tickets', '#/technology/tickets'], ['Attendance', '#/student_records/attendance'], ['My time and pay', '#/campus/my-hr'], ['Elevate', '#/elevate/overview']]) {
+    await page.goto(`${base}/${hash}`); await page.waitForSelector('#nav a'); await settled();
+    await phone(name, '.topbar button, .side a, .side button, .side select, .side summary, main button.primary, main a.primary, main .btn, main .tabs button, main .chip');
+    await shot('phone-' + name.toLowerCase().replace(/ /g, '-')); }
+  // The menu slides over the screen, with room beside it to tap
+  await page.click('#menu'); await page.waitForFunction(() => document.querySelector('.side').getBoundingClientRect().left === 0);
+  ok(await page.evaluate(() => innerWidth - document.querySelector('.side').getBoundingClientRect().right >= 44 && getComputedStyle(document.documentElement).scrollPaddingTop === '72px'), 'Phone: the menu leaves a strip of the screen beside it');
+  await page.evaluate(() => document.body.classList.remove('navopen')); }
 await page.setViewportSize({ width: 1280, height: 900 });
 
 { const found = Object.entries(access).sort((a, b) => b[1].length - a[1].length);
