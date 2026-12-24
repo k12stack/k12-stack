@@ -1,11 +1,11 @@
-// Business and Finance › Bank and tax files (0607, 0608): deposits, W-2s, TRS and 941, made from released pay. Each file goes to the
+// Business and Finance › Bank and tax files (0607, 0608, 0615): deposits, W-2s, TRS, 941 and the state's wage report, made from released pay. Each file goes to the
 // person who asked for it. Nothing is sent from here.
 import { main, esc, rpc, sel, bind, table, head, card, kpis, pill, day, when, toast, tabs, money, num, formDialog, openDialog } from '../ui.js';
 import { paged } from '../paged.js';
 import { makeFile, makeAgain, bankButtons, numbersDialog, filingDialog, filingFacts, step } from '../numbers.js';
 
-const TABS = ['Direct deposit', 'TRS', 'W-2', '941', 'Numbers', 'District details'];
-let tab = TABS[0], month = null, quarter = null, year = null, kind = 'bank';
+const TABS = ['Direct deposit', 'TRS', 'W-2', '941', 'State wages', 'Numbers', 'District details'];
+let tab = TABS[0], month = null, quarter = null, wages = null, year = null, kind = 'bank';
 const $ = n => money(n, true), soft = async (p, d) => { try { return await p ?? d; } catch { return d; } };
 const pad = n => String(n).padStart(2, '0'), box = () => document.querySelector('#files');
 const again = () => pages['Bank and tax files']();
@@ -66,6 +66,32 @@ const draw = {
       card('Tax owed for each pay day, for Schedule B', table(v.days, [{ h: 'Pay day', v: x => day(x.day) }, { h: 'Tax', num: true, v: x => $(x.amount) }], { search: false, empty: 'No released pay in this quarter.' }));
     bind('[data-q]', 'click', (e, b) => { quarter = b.dataset.q; draw['941'](); });
   },
+  async 'State wages'() {
+    const d = new Date(), q0 = Math.floor(d.getMonth() / 3), qs = [...Array(5)].map((_, i) => { const n = d.getFullYear() * 4 + q0 - i; return `${Math.floor(n / 4)} Q${n % 4 + 1}`; }); wages ||= qs[1];
+    const [y, q] = wages.split(' Q').map(Number), at = { p_year: y, p_quarter: q }, v = await rpc('wage_report', at), s = v.sums, w = v.filing;
+    if (v.allowed === false) throw new Error(v.reason);
+    const say = [v.open && 'This quarter is not over, so these are the figures so far.', +v.waiting && `${num(v.waiting)} pay ${+v.waiting === 1 ? 'run' : 'runs'} in it ${+v.waiting === 1 ? 'is' : 'are'} not released yet.`, v.before && 'The old system paid people earlier in this year. If it paid them in this quarter too, that pay is not here.',
+      v.changed && `Pay in this quarter changed after file ${v.changed.id} was made: it held ${num(v.changed.people)} people and ${$(v.changed.was)}. Correct the report on the state's own site.`].filter(Boolean);
+    box().innerHTML = tabs(qs, wages, 'data-q') + say.map(t => `<div class="notice">${esc(t)}</div>`).join('') +
+      kpis([{ label: 'People paid', value: num(s.people) }, { label: 'Wages paid', value: $(s.wages) }, { label: `Taxable, first ${$(v.base)} a year`, value: $(s.taxable) }, v.tax == null ? { label: 'Due', value: day(v.due) } : { label: `Tax, due ${day(v.due)}`, value: $(v.tax) }, { label: 'Missing something', value: num(v.gaps), tone: +v.gaps ? 'warn' : 'ok' }]) +
+      `<p class="formactions"><button class="primary" id="mk" ${v.open ? 'disabled' : ''}>Make the ${esc(wages)} file</button></p>` +
+      card('Each person', '<div class="pad" id="wp"></div>') +
+      card('On the job on the 12th', table([1, 2, 3].map(n => ({ m: new Date(y, q * 3 - 4 + n, 1).toLocaleDateString('en-US', { month: 'long' }), n: s[`m${n}`] })), [{ h: 'Month', k: 'm' }, { h: 'People', num: true, v: r => num(r.n) }], { search: false, download: false })) +
+      card('How the district files it', `<div class="pad">${w ? `<dl class="facts">${[['Employer account', w.account], ['The district', w.pays], ...(+w.rate ? [['Rate', `${+(w.rate * 100).toFixed(3)}%`]] : []), ['Layout', w.layout === 'TxUS' ? 'The state\'s new system, TxUS' : 'QuickFile'], ['County code', w.county], ['Work outside that county', num(w.outside_county)], ['Kind of employer', w.naics]].map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>` : '<p class="muted">Not set yet.</p>'}
+        ${v.chief ? `<p class="formactions"><button id="wf">${w ? 'Change' : 'Enter it'}</button></p>` : '<p class="small muted">The chief over Payroll sets this.</p>'}</div>`) +
+      made(last.files.filter(f => f.kind === 'State wages'), 'None yet.') +
+      `<p class="small muted">Wages count on the day they are paid, before anything is taken out, as the Texas Workforce Commission says.${+v.not_wages ? ` ${$(v.not_wages)} paid back to people, like mileage, is not wages.` : ''} The state's older layout does not say plainly which column holds the wages or how to write the quarter, so load the first file with someone who has done it before.</p>`;
+    bind('[data-q]', 'click', (e, b) => { wages = b.dataset.q; draw['State wages'](); });
+    bind('#mk', 'click', () => makeFile('make_wage_file', at, 'The state wage report'));
+    bind('#wf', 'click', () => wageFiling(w || {}));
+    paged(document.querySelector('#wp'), { placeholder: 'Find a person', show: [{ value: 'gaps', label: 'Missing something' }, { value: 'all', label: 'Everyone' }, { value: 'off', label: 'Left off' }], first: +v.gaps ? 'gaps' : 'all', empty: 'No one here.',
+      load: ({ q: find, offset, show }) => rpc('wage_report', { ...at, p_q: find || null, p_show: show, p_offset: offset }),
+      cols: [{ h: 'Person', html: r => `${esc(r.name)} <span class="muted small">${esc(r.employee_id || '')}</span>${r.gap ? `<div class="small">${pill('Missing', 'warn')} ${esc(r.gap)}</div>` : r.off_why ? `<div class="small">${pill('Left off')} ${esc(r.off_why)}</div>` : ''}` }, { h: 'Wages', num: true, v: r => $(r.wages) }, { h: 'Taxable', num: true, v: r => $(r.taxable) }, { h: 'On the 12th', v: r => [r.m1, r.m2, r.m3].map(x => x ? 'Yes' : 'No').join(', ') },
+        { h: '', html: r => `<button class="ghost sm" data-off="${esc(r.person)}">${r.off_why ? 'Put back' : 'Leave off'}</button>` }],
+      ready: (el, r) => el.querySelectorAll('[data-off]').forEach(b => b.addEventListener('click', () => { const x = r.rows.find(z => z.person === b.dataset.off), save = why => step(() => rpc('leave_off_wage_report', { p_person: x.person, ...at, p_reason: why }), why ? 'Left off, with the reason.' : 'Back on the report.').then(ok => ok && (document.querySelector('#dlg')?.close(), draw['State wages']()));
+        if (x.off_why) return save(null);
+        formDialog(`Leave ${x.name} off the state's report`, [{ name: 'why', label: 'The rule that leaves them off', required: true, full: true }], 'Leave them off', f => save(f.why), 'Most pay belongs on it. Ask counsel which work the state does not cover, like a trustee\'s. They stay off from this quarter on, until someone puts them back.'); })) });
+  },
   'Numbers'(o) {
     const K = { bank: 'Bank account', tax: 'Social Security number', facts: 'Name and address' };
     box().innerHTML = `<div class="tabs">${Object.entries(K).map(([k, l]) => `<button class="${k === kind ? 'on' : ''}" aria-pressed="${k === kind}" data-k="${k}">${l}</button>`).join('')}</div>` + card('Who still needs one', '<div class="pad" id="ms"></div>') +
@@ -81,6 +107,14 @@ const draw = {
   },
 };
 let last = null;
+
+function wageFiling(w) {
+  const o = (value, label = value) => ({ value, label });
+  formDialog('How the district files the state wage report', [{ name: 'account', label: 'State employer account', required: true, value: w.account || '', placeholder: 'Nine digits' }, { name: 'pays', label: 'For unemployment, the district', type: 'select', value: w.pays || 'Reimburses the state', options: [o('Reimburses the state'), o('Pays the tax')] },
+    { name: 'rate', label: 'Tax rate this year, percent', value: +w.rate ? +(w.rate * 100).toFixed(3) : '', help: 'Only if it pays the tax. It is on the rate notice.' }, { name: 'layout', label: 'Layout the state takes now', type: 'select', value: w.layout || 'QuickFile', options: [o('QuickFile'), o('TxUS', 'TxUS, once the state opens it')] },
+    { name: 'county', label: 'County code', required: true, value: w.county || '', maxlength: 3, help: 'Three digits, for the county where most staff work.' }, { name: 'outside_county', label: 'Staff who work outside that county', type: 'number', min: 0, value: w.outside_county ?? 0 }, { name: 'naics', label: 'Kind of employer', required: true, value: w.naics || '611110', maxlength: 6, help: '611110 is elementary and secondary schools.' }],
+    'Save', async f => { if (await step(() => rpc('save_wage_filing', { p: f }), 'Saved.')) { document.querySelector('#dlg')?.close(); draw['State wages'](); } }, 'Copy them from the state\'s letters. The district\'s name, EIN and address come from District details.');
+}
 
 function trsPerson(r, done) {
   return rpc('trs_person', { p_person: r.person }).then(v => { const t = v.details || {}, o = (value, label) => ({ value, label }), yn = b => b ? 'true' : 'false';
