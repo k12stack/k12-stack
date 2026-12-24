@@ -376,3 +376,72 @@ end $do$;
 -- checks voided before this, after what was withheld from them had been sent
 insert into payroll_liabilities (org_id, run, paycheck, code, payee, amount, credit_of)
   select l.org_id, l.run, l.paycheck, l.code, l.payee, -l.amount, l.id from payroll_liabilities l join paychecks c on c.id = l.paycheck where c.status = 'Voided' and l.status = 'Paid' and l.amount > 0;
+
+-- ------------------------------------------------------------------ pay earned and not yet paid
+-- Each contract in force up to the day counts for the days it covers: this year's after next year's checks have begun, the pay
+-- before a change during the year, and the pay waiting for its first payday. Back pay already paid is part of what was paid.
+create or replace function _summer_pay(p_as_of date) returns table (person uuid, account uuid, days int, of_days int, contract numeric, earned numeric, paid numeric, owed numeric, share numeric) language sql stable security definer set search_path = public set jit = off as $$
+  with c as materialized (select * from _payroll_contracts(p_as_of)),
+       now_ as (select distinct on (c.person) c.person, c.account, c.school_year from c where c.until_day is null or c.until_day > p_as_of order by c.person, c.pay_from desc),
+       -- a contract of an earlier year is over once the next one's checks have begun by that day
+       k as (select c.* from c join now_ n using (person) where c.school_year is not distinct from n.school_year or c.until_check is null or c.until_check > p_as_of),
+       s as (select k.person, sum(k.days)::int as days, sum(k.held_days)::int as of_days, sum(round(k.contract * k.held_days / nullif(k.of_days, 0), 2)) as contract, sum(k.earned) as earned, sum(k.paid) as paid, min(k.first_check) as since, min(k.pay_from) as from_, bool_or(k.first_one) as first_one from k group by 1),
+       bp as materialized (select l.person, x.pay_date, sum(l.amount) as amount from pay_adjustments j join pay_run_lines l on l.run = j.paid_run and l.person = j.person and l.inputs ->> 'adjustment' = j.id::text join pay_runs x on x.id = l.run
+               where j.back_pay_for is not null and x.status = 'Released' and x.pay_date <= p_as_of and not exists (select 1 from paychecks c where c.run = l.run and c.person = l.person and c.status = 'Voided') group by 1, 2),
+       last_ as materialized (select distinct on (c.person) c.person, c.run, c.gross from paychecks c where c.status = 'Issued' order by c.person, c.pay_date desc, c.number desc),
+       top as materialized (select l.person, sum(l.amount) / nullif(max(z.gross), 0) as rate from last_ z join pay_run_lines l on l.run = z.run and l.person = z.person and l.kind = 'employer' group by 1),
+       y as (select s.*, s.paid + coalesce((select sum(b.amount) from bp b where b.person = s.person and b.pay_date >= s.since), 0)
+                    + coalesce((select sum(o.amount) from payroll_ytd_opening o join payroll_people w on w.employee_id = o.employee_id where s.first_one and w.person = s.person and o.code = 'CONTRACT_PAID' and o.tax_year >= extract(year from s.since)), 0) as paid_ from s)
+  select y.person, n.account, y.days, y.of_days, y.contract, y.earned, y.paid_, y.earned - y.paid_, round(greatest(y.earned - y.paid_, 0) * coalesce(t.rate, 0), 2)
+    from y join now_ n on n.person = y.person left join top t on t.person = y.person where y.earned is not null $$;
+
+-- the same, by the accounts each person's pay is charged to on that day
+create function _summer_pay_split(p_as_of date) returns table (person uuid, account uuid, owed numeric, share numeric) language sql stable security definer set search_path = public set jit = off as $$
+  with s as materialized (select * from _summer_pay(p_as_of) x where x.owed > 0),
+       v as (select s.person, z.v -> 'splits' as splits from s join payroll_people p on p.person = s.person
+              cross join lateral (select t.v from jsonb_array_elements(coalesce(p.splits, '[]')) t(v) where (t.v ->> 'starts')::date <= p_as_of order by t.v ->> 'starts' desc limit 1) z where jsonb_array_length(coalesce(z.v -> 'splits', '[]')) > 0),
+       w as (select s.person, coalesce(r.id, s.account) as account, s.owed, s.share, i.n = count(*) over (partition by s.person) as last_, round(s.owed * (i.x ->> 'percent')::numeric / 100, 2) as o, round(s.share * (i.x ->> 'percent')::numeric / 100, 2) as h
+               from s join v on v.person = s.person cross join lateral jsonb_array_elements(v.splits) with ordinality i(x, n) left join records r on r.kind = 'account_code' and r.key = i.x ->> 'account')
+  select w.person, w.account, sum(case when w.last_ then w.owed - (select coalesce(sum(q.o), 0) from w q where q.person = w.person and not q.last_) else w.o end), sum(case when w.last_ then w.share - (select coalesce(sum(q.h), 0) from w q where q.person = w.person and not q.last_) else w.h end) from w group by 1, 2
+  union all select s.person, s.account, s.owed, s.share from s where not exists (select 1 from v where v.person = s.person) $$;
+
+do $do$
+declare f regprocedure := 'draft_summer_pay(date)';
+begin
+  perform pg_temp.swap('summer_pay_owed(date, text, integer)', 'count(*) as people from s left join records r on r.id = s.account where s.owed > 0 group by 1, 2, 3)', 'count(distinct s.person) as people from _summer_pay_split(p_as_of) s left join records r on r.id = s.account group by 1, 2, 3)');
+  perform pg_temp.swap('summer_pay_owed(date, text, integer)', 'e.source = ''summer_pay:'' || p_as_of and e.status <> ''Void''', 'e.source = ''summer_pay:'' || p_as_of and e.reverses is null and e.status in (''Draft'', ''Posted'')');
+  perform pg_temp.swap(f, '_summer_pay(p_as_of) s', '_summer_pay_split(p_as_of) s', 3);
+  -- a reversed entry leaves the day free to be drafted again, once the entry that took it back is out of the books too
+  perform pg_temp.swap(f, 'where source = src and status in (''Draft'', ''Posted'')) then', 'where source = src and reverses is null and status in (''Draft'', ''Posted'')) then');
+  perform pg_temp.swap(f, '  if exists (select 1 from _summer_pay_split(p_as_of) s left join', '  if exists (select 1 from journal_entries where source = ''summer_pay_back:'' || p_as_of and reverses is null and status in (''Draft'', ''Posted'')) then
+    return refuse(''finance.journal.enter'', format(''%s still takes back an entry that is no longer in the books. Reverse it, or remove the draft, and then draft this day again.'', (select min(id) from journal_entries where source = ''summer_pay_back:'' || p_as_of and reverses is null and status in (''Draft'', ''Posted''))), src); end if;
+  if exists (select 1 from _summer_pay_split(p_as_of) s left join');
+  perform pg_temp.swap('reverse_journal_entry(text, text)', '  return a || jsonb_build_object(''id'', je, ''reverses'', p_entry);', '  return a || jsonb_build_object(''id'', je, ''reverses'', p_entry, ''with'', _summer_twin(p_entry, trim(p_reason)));');
+end $do$;
+
+-- Pay earned and not yet paid is two entries, one for the day and one that takes it back the next day. Reversing one alone
+-- would leave the other in the books, so the pair goes together.
+create function _summer_twin(p_entry text, p_reason text) returns text language plpgsql security definer set search_path = public as $$
+declare e journal_entries; t journal_entries; je text;
+begin
+  select * into e from journal_entries where id = p_entry;
+  if coalesce(e.source, '') not like 'summer\_pay%:%' or e.reverses is not null then return null; end if;
+  select * into t from journal_entries where source = case when e.source like 'summer\_pay\_back:%' then replace(e.source, 'summer_pay_back:', 'summer_pay:') else replace(e.source, 'summer_pay:', 'summer_pay_back:') end
+     and reverses is null and status in ('Draft', 'Posted') order by created_at desc, id desc limit 1 for update;
+  if not found then return null; end if;
+  if t.status = 'Draft' then
+    perform write_audit('finance.journal.drop', 'Allowed', format('%s dropped before posting, with %s reversed: %s', t.id, p_entry, p_reason));
+    delete from journal_entries where id = t.id;
+    return t.id;
+  end if;
+  insert into journal_entries (entry_date, period, source, description, reverses, created_by, trace)
+    values (current_date, date_trunc('month', current_date)::date, t.source, format('Reverses %s, with %s: %s', t.id, p_entry, p_reason), t.id, current_person_id(), t.trace) returning id into je;
+  insert into journal_lines (entry, account, fund, debit, credit, memo)
+    select je, l.account, l.fund, l.credit, l.debit, format('Reversal of %s', t.id) from journal_lines l where l.entry = t.id;
+  update journal_entries set status = 'Posted', posted_by = current_person_id(), posted_at = now() where id = je;
+  update journal_entries set status = 'Reversed', reversed_by = je where id = t.id;
+  perform write_audit('finance.journal.reverse', 'Allowed', format('%s reversed by %s, with %s: %s', t.id, je, p_entry, p_reason));
+  return je;
+end $$;
+
+select _hand_functions_to_app();
