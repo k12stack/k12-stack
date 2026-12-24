@@ -68,7 +68,7 @@ const pages = {
     const again = () => pages['Accounts payable']();
     if (apTab === 'Every month') (await import('../repeating-bills.js')).repeating($('#aplist'), R, CATS).catch(e => toast(e.message, 'bad'));
     if (apTab === 'All bills') (await import('../report-list.js')).reportList($('#aplist'), { source: 'invoices', screen: 'Accounts payable', sort: { k: 'received', desc: true }, columns: ['id', 'vendor', 'invoice_no', 'invoice_date', 'po', 'account', 'amount', 'status'],
-      show: [{ value: 'all', label: 'All' }, { value: 'open', label: 'Not paid', filters: [{ k: 'status', op: 'not', v: 'Paid' }] }, { value: 'paid', label: 'Paid', filters: [{ k: 'status', op: 'is', v: 'Paid' }] }], open: { id: x => look(x.id) }, empty: 'No bills yet.' });
+      show: [{ value: 'all', label: 'All' }, { value: 'open', label: 'Not paid', filters: [{ k: 'status', op: 'not', v: 'Paid' }] }, { value: 'paid', label: 'Paid', filters: [{ k: 'status', op: 'is', v: 'Paid' }] }], open: { id: x => look(x.key_) }, empty: 'No bills yet.' });
     bind('#stack', 'click', async () => (await import('../stack.js')).stack({ title: 'Approve a stack of bills', note: 'Every bill here passed its match. Each is still checked by itself: you cannot approve one you entered, and one that was billed sales tax is left for you to open.', rows: ready, amount: r => r.pay_amount ?? r.amount, button: 'Approve the ticked bills', empty: 'Nothing is waiting for approval.',
       cols: [{ h: 'Vendor', html: r => `<b>${esc(R.$name(r.vendor))}</b><div class="muted small">${esc(r.id)} · invoice ${esc(r.invoice_no)}</div>` }, { h: 'For', v: r => r.po || r.category || '' }, { h: 'Account', v: r => R.$name(r.account) }, { h: 'Date', v: r => day(r.invoice_date) }, { h: 'Amount', num: true, v: r => money(r.pay_amount ?? r.amount, true) }, { h: 'Match', html: r => `<span class="small">${esc(r.note || '')}</span>` }],
       run: ids => rpc('approve_invoices', { p_invoices: ids }), said: x => `${x.done} approved.${x.second ? ` ${x.second} also need a second approver.` : ''}` }));
@@ -150,8 +150,8 @@ const pages = {
     bind('[data-ach]', 'click', async (e, b) => (await import('../numbers.js')).makeFile('make_bank_file', { p_source: b.dataset.ach }, 'The bank file'));
     bind('#bankid', 'click', async () => (await import('../numbers.js')).filingDialog(files.filing, files.mode));
     const payment = async id => (await sel('payments', '*', q => q.eq('id', id)))[0];
-    (await import('../report-list.js')).reportList($('#paylist'), { source: 'payments', screen: 'Payment runs', sort: { k: 'number', desc: true }, columns: ['number', 'vendor', 'invoice_no', 'method', 'paid_on', 'amount', 'status'], empty: 'Nothing has been paid yet.',
-      actions: p => p.status === 'Issued' ? `${p.method === 'Check' ? `<button class="ghost sm" data-check="${esc(p.id)}">Print</button> ` : ''}<button class="ghost sm" data-void="${esc(p.id)}">Void</button>` : '',
+    (await import('../report-list.js')).reportList($('#paylist'), { source: 'payments', screen: 'Payment runs', sort: { k: 'number', desc: true }, columns: ['number', 'vendor', 'invoice_no', 'method', 'bank', 'paid_on', 'amount', 'status'], empty: 'Nothing has been paid yet.',
+      actions: p => p.status === 'Issued' ? `${p.method === 'Check' ? `<button class="ghost sm" data-check="${esc(p.key_)}">Print</button> ` : ''}<button class="ghost sm" data-void="${esc(p.key_)}">Void</button>` : '',
       ready: box => { box.querySelectorAll('[data-void]').forEach(b => b.addEventListener('click', () => askVoid(b.dataset.void))); box.querySelectorAll('[data-check]').forEach(b => b.addEventListener('click', () => printCheck(b.dataset.check))); } });
     const askVoid = async id => {
       const p = await payment(id), run = runs.find(r => r.id === p.run), all = await sel('payments', 'id,invoice,amount', q => q.eq('run', p.run).eq('number', p.number)), total = all.reduce((t, x) => t + +x.amount, 0);

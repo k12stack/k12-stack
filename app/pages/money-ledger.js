@@ -60,10 +60,10 @@ const pages = {
     main().innerHTML = head('Journal',
         `Every debit and credit the district has posted. Most of it is posted automatically by the rules below, from an approved invoice or a released payment; nothing is keyed twice. A posted entry is never edited — it is corrected by a reversing entry, and both stay here.`,
         '<button class="primary" id="newje">New entry</button>') +
-      kpis([{ label: 'Posted entries', value: n('Posted') },
+      kpis([{ label: 'Posted entries', value: toRows(n('Posted')) },
             { label: 'Drafts waiting to post', value: toRows(drafts.length), tone: drafts.length ? 'warn' : '' },
             { label: 'Funds in balance', value: toRows(`${(chk || []).length - off.length} of ${(chk || []).length}`), tone: off.length ? 'bad' : 'ok' },
-            { label: 'Reversed', value: n('Reversed') }]) +
+            { label: 'Reversed', value: toRows(n('Reversed')) }]) +
       (shut ? card('This month is closed', `<p style="padding:0 16px">${esc(day(shut.month))} is closed${shut.closed_by_name ? `, by ${esc(shut.closed_by_name)}` : ''}${shut.closed_at ? ` on ${esc(day(shut.closed_at))}` : ''}.
           Nothing new posts into it, and the budget ledger will not take a new row either. Reopen the month on ${link('general-ledger', 'the budget ledger screen')} if something has to go in.</p>
           <p class="muted small" style="padding:0 16px 12px">An invoice or payment that happens while a month is closed is still recorded: it is dated into the earliest open month and says so on its face, because the money moved whatever the calendar says.</p>`) : '') +
@@ -89,7 +89,7 @@ const pages = {
           ${esc(SOURCES.fasrgObjects.cite)} for the control object codes; checked ${SOURCES.fasrgObjects.verified}.
           Whether a combination of segments is allowed comes from ${esc(SOURCES.fasrgCombination.cite)}, which has not been checked — ${pill('Pause and confirm', 'warn')}</p>`);
 
-    const list = (await import('../report-list.js')).reportList($('#jelist'), { source: 'entries', screen: 'Journal', sort: { k: 'entry_date', desc: true }, columns: ['id', 'entry_date', 'description', 'amount', 'status', 'source'], empty: 'No entries yet. Approving an invoice posts the first one.', open: { id: x => open(x.id) } });
+    const list = (await import('../report-list.js')).reportList($('#jelist'), { source: 'entries', screen: 'Journal', sort: { k: 'entry_date', desc: true }, columns: ['id', 'entry_date', 'description', 'amount', 'status', 'source'], empty: 'No entries yet. Approving an invoice posts the first one.', open: { id: x => open(x.key_) } });
     const askPost = (je, ls) => {
       const funds = [...new Set(ls.map(l => l.fund))];
       const bad = funds.filter(f => sum(ls.filter(l => l.fund === f), 'debit') !== sum(ls.filter(l => l.fund === f), 'credit'));

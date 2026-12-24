@@ -147,7 +147,7 @@ const pages = {
          { h: 'Why', k: 'note' }, { h: 'By', v: x => P[x.who] || '' }, { h: 'When', v: x => day(x.when) }], { search: false })) : ''));
     bind('.tabs button', 'click', (e, b) => { poTab = b.dataset.tab; pages['Purchase orders'](); });
     if (poTab === 'All orders') (await import('../report-list.js')).reportList($('#polist'), { source: 'orders', screen: 'Purchase orders', sort: { k: 'issued', desc: true }, columns: ['id', 'title', 'vendor', 'issued', 'account', 'amount', 'status'], empty: 'No orders yet.',
-      open: { id: async x => (await lines()).showLines(x.id, () => pages['Purchase orders']()) }, actions: x => `<button class="ghost sm" data-pr="${esc(x.id)}">Print</button>`, ready: box => box.querySelectorAll('[data-pr]').forEach(b => b.addEventListener('click', () => printOrder(b.dataset.pr))) });
+      open: { id: async x => (await lines()).showLines(x.key_, () => pages['Purchase orders']()) }, actions: x => `<button class="ghost sm" data-pr="${esc(x.key_)}">Print</button>`, ready: box => box.querySelectorAll('[data-pr]').forEach(b => b.addEventListener('click', () => printOrder(b.dataset.pr))) });
     bind('[data-print]', 'click', (e, b) => printOrder(b.dataset.print));
     bind('[data-blk]', 'click', (e, b) => formDialog(`${b.dataset.blk}: make a blanket order`, [{ name: 'e', label: 'Ends', type: 'date', required: true }], 'Make blanket',
       d => act('make_blanket_po', { p_po: b.dataset.blk, p_ends: d.e }, 'It is a blanket order now'), 'The whole amount stays encumbered. The department releases against it, never past the total.'));
@@ -185,7 +185,7 @@ const pages = {
         '<button class="primary" id="add">Add vendor</button>') + '<div id="vlist"></div>';
     (await import('../report-list.js')).reportList($('#vlist'), { source: 'vendors', screen: 'Vendors', sort: { k: 'name', desc: false }, empty: 'No vendors yet.',
       show: [{ value: 'all', label: 'All' }, { value: 'held', label: 'Payments held', filters: [{ k: 'bank', op: 'is', v: 'Held' }] }, { value: 'verify', label: 'Bank to verify', filters: [{ k: 'bank', op: 'is', v: 'Waiting to be verified' }] }, { value: 'papers', label: 'Papers missing', filters: [{ k: 'missing', op: 'from', v: '1' }] }],
-      open: { payment_method: x => paidBy(x.key), bank: x => bank(x.key), missing: x => papers(x.key), name: x => papers(x.key) } });
+      open: { payment_method: x => paidBy(x.key_), bank: x => bank(x.key_), missing: x => papers(x.key_), name: x => papers(x.key_) } });
     // BF-11: the vendor's file. Recording and verifying are two people; the law behind each item is not yet checked.
     const papers = async key => {
       const f = Object.fromEntries((await one('vendor_compliance', '*', key)).map(c => [c.kind, c]));
