@@ -1,9 +1,18 @@
 // What every request goes through on its way out (ui.js hands this to the Supabase client). No request waits for good,
 // one the server turned away before starting it is asked again a few times, and a failure says which kind it was, so a
 // screen never tells somebody their role is wrong when K12 Stack was only busy. Tested in app/tests/steady.test.mjs.
-const SECONDS = { rest: 20, long: 90, file: 180 };
-// Making or clearing a private copy of the demo district, and loading a whole sheet, take longer than a read
-const LONG = /\/rpc\/(start_demo|reset_sandbox|end_demo|start_practice|use_practice|create_organization|import_rows|setup_import|add_load_rows|load_sample)$/;
+const SECONDS = { rest: 20, long: 95, file: 180 };
+// Making or clearing a private copy of the demo district, loading a whole sheet, and the work of a whole office (a pay run, a
+// file, a year's sign-up) take longer than a read. The database gives each its own limit, and the wait here is longer than
+// that, so nobody is told to try again while a pay run is still being released. app/tests/steady.test.mjs reads the
+// migrations and fails when a function that may take longer is not here.
+const LONG = /\/rpc\/(start_demo|reset_sandbox|end_demo|start_practice|use_practice|create_organization|import_rows|setup_import|add_load_rows|load_sample|draft_pay_run|submit_pay_run|release_pay_run|pay_run_review|payroll_check_figures|draft_summer_pay|summer_pay_owed|trs_month|save_trs_people|form_941|w2_check|wage_report|vendor_tax_forms|run_report|approve_invoices|enter_repeating_bills|post_journal_entries|make_(?:1099|1095c|bank|trs|w2|wage)_file|plan_next_year|rehearse_next_year|start_next_year|undo_next_year|send_next_year_requests|publish_schedule|accept_plain_benefits|close_benefit_sign_up)$/;
+const LONGEST = /\/rpc\/(finish_health_forms|match_in_student_system|decide_class_lists)$/;
+/** How many seconds a request may take */
+export function limitFor(url, seconds = SECONDS) {
+  const at = String(url).split('?')[0];
+  return LONGEST.test(at) || /\/(storage|functions)\/v1\//.test(at) ? seconds.file : LONG.test(at) ? seconds.long : seconds.rest;
+}
 // The database's front door answers these before it runs anything (no connection, or rereading its catalog after a
 // release), so asking again can't do a thing twice
 const NEVER_RAN = new Set(['PGRST000', 'PGRST001', 'PGRST002', 'PGRST003']);
@@ -13,7 +22,7 @@ const code = text => { try { return JSON.parse(text).code; } catch { return null
 
 export function steady(send, { seconds = SECONDS, waits = WAITS, wait = pause } = {}) {
   return async (url, init = {}) => {
-    const at = String(url?.url || url), rest = at.includes('/rest/v1/'), limit = LONG.test(at.split('?')[0]) ? seconds.long : /\/(storage|functions)\/v1\//.test(at) ? seconds.file : seconds.rest;
+    const at = String(url?.url || url), rest = at.includes('/rest/v1/'), limit = limitFor(at, seconds);
     for (let n = 0; ; n++) {
       const stop = new AbortController(); let late = false;
       const timer = setTimeout(() => { late = true; stop.abort(); }, limit * 1000), gone = () => stop.abort();

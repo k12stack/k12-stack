@@ -113,7 +113,7 @@ const draw = {
       '<p class="small muted">Employees add their own under My HR. One person enters a number, another verifies it. No screen, report or download ever shows a whole number.</p>';
     bind('[data-k]', 'click', (e, b) => { kind = b.dataset.k; draw.Numbers(o); });
     paged(document.querySelector('#ms'), { placeholder: 'Find a person', empty: 'Everyone has one.', load: async ({ q, offset }) => { const r = await rpc('numbers_missing', { p_side: 'person', p_kind: kind, p_q: q || null, p_offset: offset }); if (r.allowed === false) throw new Error(r.reason); return r; },
-      cols: [{ h: 'Person', k: 'name' }, { h: 'Employee ID', k: 'code' }, { h: '', html: r => pill(r.state, 'warn') }, { h: '', html: r => `<button class="ghost sm" data-n="${esc(r.key)}" data-nm="${esc(r.name)}">Open</button>` }],
+      cols: [{ h: 'Person', k: 'name' }, { h: 'Employee ID', k: 'code' }, { h: 'Missing', html: r => pill(r.state, 'warn') }, { h: '', html: r => `<button class="ghost sm" data-n="${esc(r.key)}" data-nm="${esc(r.name)}">Open</button>` }],
       ready: el => el.querySelectorAll('[data-n]').forEach(b => b.addEventListener('click', () => numbersDialog('person', b.dataset.n, b.dataset.nm))) });
   },
   'District details'(o) {

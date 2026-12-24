@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { steady, errorKind, plainError, trouble, within } from '../steady.js';
+import { steady, errorKind, plainError, trouble, within, limitFor } from '../steady.js';
 
 const REST = 'https://x.supabase.co/rest/v1/rpc/', say = (status, body) => new Response(JSON.stringify(body), { status });
 const cache = { code: 'PGRST002', message: 'Could not query the database for the schema cache. Retrying.' };
@@ -58,4 +58,19 @@ test('no screen says a role may not look without knowing that the server said so
 });
 test('the client is given the steady fetch, once', () => {
   assert.match(read('ui.js'), /createClient\(cfg\.supabaseUrl, cfg\.supabaseKey, \{ global: \{ fetch: steady\(/);
+});
+
+test('the browser waits longer than the database does, so work that is still going is never called a failure', () => {
+  const dir = new URL('../../supabase/migrations/', import.meta.url), limits = {};
+  for (const f of readdirSync(dir).sort()) {
+    const sql = readFileSync(new URL(f, dir), 'utf8');
+    for (const m of sql.matchAll(/create (?:or replace )?function (?:public\.)?(\w+)\s*\(((?:(?!\bas \$)[\s\S])*)\bas \$/gi)) { const t = m[2].match(/statement_timeout\s*(?:=|to)\s*'(\d+)s'/i); if (t) limits[m[1]] = +t[1]; else if (!/^_/.test(m[1])) delete limits[m[1]]; }
+    for (const m of sql.matchAll(/alter function (?:public\.)?(\w+)\s*\([^;]*?statement_timeout\s*(?:=|to)\s*'(\d+)s'/gi)) limits[m[1]] = +m[2];
+  }
+  const app = [...readdirSync(new URL('../', import.meta.url), { recursive: true })].filter(f => /\.js$/.test(f) && !/^(vendor|tests)\//.test(f)).map(f => readFileSync(new URL('../' + f, import.meta.url), 'utf8')).join('\n')
+    + readdirSync(dir).sort().slice(-60).map(f => readFileSync(new URL(f, dir), 'utf8')).join('\n');   // a shared screen's buttons are named in the database
+  const asked = Object.entries(limits).filter(([n, t]) => t > 20 && !n.startsWith('class_lists_') /* asked by the server, not a browser */ && new RegExp(`'${n}'`).test(app));
+  assert.ok(asked.length > 20, `found ${asked.length}`);
+  // The most the browser waits for anything is three minutes, whatever the database allows
+  assert.deepEqual(asked.filter(([n, t]) => limitFor(REST + n) <= Math.min(t, 179)).map(([n, t]) => `${n} ${t}s`), []);
 });

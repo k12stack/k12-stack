@@ -2481,7 +2481,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "0bf0f950-97f9-4c64-9c2e-d4f11fe979a0",
+      "id": "5320291b-238b-47ae-9eb0-6880a3dd26d0",
       "tone": "ok",
       "facts": [
        [
@@ -2500,7 +2500,7 @@ export const SCREENS = {
        {
         "id": "add",
         "args": {
-         "p_id": "0bf0f950-97f9-4c64-9c2e-d4f11fe979a0"
+         "p_id": "5320291b-238b-47ae-9eb0-6880a3dd26d0"
         },
         "call": "add_raise_to_budget",
         "done": "{say}",
@@ -2900,7 +2900,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "e3df2732-0ecb-4405-9254-c369e982d8ad",
+      "id": "169825e5-496d-44a1-8ba6-bb3094f8541d",
       "tone": "warn",
       "title": "Lone Star School Supply (demo)",
       "detail": "shop.lonestarschool.example",
@@ -3776,7 +3776,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "a255fd4b-8859-4c6f-a740-088859e4d329",
+      "id": "4a0ee5d1-5814-4622-906f-c3dcf63417ab",
       "body": "We changed banks this month. Please call our office before the next payment.",
       "tone": "warn",
       "facts": [
@@ -3792,7 +3792,7 @@ export const SCREENS = {
        {
         "id": "done",
         "args": {
-         "p_id": "a255fd4b-8859-4c6f-a740-088859e4d329",
+         "p_id": "4a0ee5d1-5814-4622-906f-c3dcf63417ab",
          "p_done": true
         },
         "call": "settle_vendor_request",
@@ -3812,7 +3812,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "a255fd4b-8859-4c6f-a740-088859e4d329",
+         "p_id": "4a0ee5d1-5814-4622-906f-c3dcf63417ab",
          "p_done": false
         },
         "call": "settle_vendor_request",
@@ -3837,7 +3837,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "f46f0778-4ef7-473c-b109-ffe2a6e749eb",
+      "id": "8114d40e-ef55-4dce-902d-277f067838fa",
       "title": "Bayou Janitorial Products (demo)",
       "detail": "Theo Marsh (demo) · theo.marsh@bayoujanitorial.example",
       "status": "Not signed in yet",
@@ -3845,7 +3845,7 @@ export const SCREENS = {
        {
         "id": "again",
         "args": {
-         "p_id": "f46f0778-4ef7-473c-b109-ffe2a6e749eb"
+         "p_id": "8114d40e-ef55-4dce-902d-277f067838fa"
         },
         "call": "resend_vendor_invite",
         "done": "Sent.",
@@ -3855,7 +3855,7 @@ export const SCREENS = {
        {
         "id": "end",
         "args": {
-         "p_id": "f46f0778-4ef7-473c-b109-ffe2a6e749eb"
+         "p_id": "8114d40e-ef55-4dce-902d-277f067838fa"
         },
         "call": "end_vendor_access",
         "done": "Ended.",
@@ -3867,7 +3867,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "d19d670a-fdf5-4cf8-934d-c80233606021",
+      "id": "9dc5c588-fca5-4f76-97eb-e9a22fc75d32",
       "title": "Coastal HVAC Supply (demo)",
       "value": "Last in Dec 23, 2026",
       "detail": "Renata Solis (demo) · renata.solis@coastalhvac.example",
@@ -3875,7 +3875,7 @@ export const SCREENS = {
        {
         "id": "again",
         "args": {
-         "p_id": "d19d670a-fdf5-4cf8-934d-c80233606021"
+         "p_id": "9dc5c588-fca5-4f76-97eb-e9a22fc75d32"
         },
         "call": "resend_vendor_invite",
         "done": "Sent.",
@@ -3885,7 +3885,7 @@ export const SCREENS = {
        {
         "id": "end",
         "args": {
-         "p_id": "d19d670a-fdf5-4cf8-934d-c80233606021"
+         "p_id": "9dc5c588-fca5-4f76-97eb-e9a22fc75d32"
         },
         "call": "end_vendor_access",
         "done": "Ended.",
@@ -3923,9 +3923,9 @@ export const SCREENS = {
   "screen": "My benefits",
   "actions": [
    {
-    "id": "drop-7eee157d-612f-4392-82cb-0a4c0af5443e",
+    "id": "drop-d269f36e-773b-428a-856e-693c2c57f220",
     "args": {
-     "p_id": "775d834a-d016-4158-b1ab-6ce55df8639c"
+     "p_id": "60b6a373-f4e3-492b-8b68-dec366d34134"
     },
     "call": "drop_my_choices",
     "done": "Cleared.",
@@ -4016,10 +4016,10 @@ export const SCREENS = {
   "private": true,
   "sections": [
    {
-    "id": "choose-7eee157d-612f-4392-82cb-0a4c0af5443e",
+    "id": "choose-d269f36e-773b-428a-856e-693c2c57f220",
     "rows": [
      {
-      "id": "7eee157d-612f-4392-82cb-0a4c0af5443e:Medical",
+      "id": "d269f36e-773b-428a-856e-693c2c57f220:Medical",
       "tone": "warn",
       "facts": [
        [
@@ -4035,7 +4035,7 @@ export const SCREENS = {
         "id": "choose",
         "args": {
          "p_kind": "Medical",
-         "p_year": "7eee157d-612f-4392-82cb-0a4c0af5443e"
+         "p_year": "d269f36e-773b-428a-856e-693c2c57f220"
         },
         "call": "choose_my_benefit",
         "done": "Saved. Send your choices when you are finished.",
@@ -4047,39 +4047,39 @@ export const SCREENS = {
           "kind": "choice",
           "name": "pick",
           "label": "Medical",
-          "value": "a8ffc36c-ceca-4f2f-9a13-c28d6daca1e0|Employee and children",
+          "value": "9e0ea72b-ad16-4b1a-a25a-50e4773098a9|Employee and children",
           "options": [
            {
             "label": "Demo Health Copay, employee only: $190.00 a month",
-            "value": "cb986c98-5034-4e47-91c5-603d65c8c2a7|Employee only"
+            "value": "156c9df9-bf4e-4e6c-a99a-40a77e5febb8|Employee only"
            },
            {
             "label": "Demo Health Copay, employee and spouse: $995.00 a month",
-            "value": "cb986c98-5034-4e47-91c5-603d65c8c2a7|Employee and spouse"
+            "value": "156c9df9-bf4e-4e6c-a99a-40a77e5febb8|Employee and spouse"
            },
            {
             "label": "Demo Health Copay, employee and children: $535.00 a month",
-            "value": "cb986c98-5034-4e47-91c5-603d65c8c2a7|Employee and children"
+            "value": "156c9df9-bf4e-4e6c-a99a-40a77e5febb8|Employee and children"
            },
            {
             "label": "Demo Health Copay, employee and family: $1,390.00 a month",
-            "value": "cb986c98-5034-4e47-91c5-603d65c8c2a7|Employee and family"
+            "value": "156c9df9-bf4e-4e6c-a99a-40a77e5febb8|Employee and family"
            },
            {
             "label": "Demo Health High Deductible, employee only: $105.00 a month",
-            "value": "a8ffc36c-ceca-4f2f-9a13-c28d6daca1e0|Employee only"
+            "value": "9e0ea72b-ad16-4b1a-a25a-50e4773098a9|Employee only"
            },
            {
             "label": "Demo Health High Deductible, employee and spouse: $800.00 a month",
-            "value": "a8ffc36c-ceca-4f2f-9a13-c28d6daca1e0|Employee and spouse"
+            "value": "9e0ea72b-ad16-4b1a-a25a-50e4773098a9|Employee and spouse"
            },
            {
             "label": "Demo Health High Deductible, employee and children: $400.00 a month",
-            "value": "a8ffc36c-ceca-4f2f-9a13-c28d6daca1e0|Employee and children"
+            "value": "9e0ea72b-ad16-4b1a-a25a-50e4773098a9|Employee and children"
            },
            {
             "label": "Demo Health High Deductible, employee and family: $1,145.00 a month",
-            "value": "a8ffc36c-ceca-4f2f-9a13-c28d6daca1e0|Employee and family"
+            "value": "9e0ea72b-ad16-4b1a-a25a-50e4773098a9|Employee and family"
            },
            {
             "label": "No, thank you",
@@ -4091,9 +4091,9 @@ export const SCREENS = {
          {
           "as": "flag",
           "arg": "p_leave",
-          "item": "08d6ada9-8a23-49d0-831a-13acee89b275",
+          "item": "1c934aa2-f730-43f3-a763-9a6fe1c28455",
           "kind": "yesno",
-          "name": "leave_08d6ada98a2349d0831a13acee89b275",
+          "name": "leave_1c934aa2f73043f3a7639a6fe1c28455",
           "label": "Leave Robin out",
           "value": "No",
           "required": false
@@ -4103,7 +4103,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "7eee157d-612f-4392-82cb-0a4c0af5443e:Dental",
+      "id": "d269f36e-773b-428a-856e-693c2c57f220:Dental",
       "tone": "warn",
       "facts": [],
       "title": "Dental",
@@ -4114,7 +4114,7 @@ export const SCREENS = {
         "id": "choose",
         "args": {
          "p_kind": "Dental",
-         "p_year": "7eee157d-612f-4392-82cb-0a4c0af5443e"
+         "p_year": "d269f36e-773b-428a-856e-693c2c57f220"
         },
         "call": "choose_my_benefit",
         "done": "Saved. Send your choices when you are finished.",
@@ -4130,11 +4130,11 @@ export const SCREENS = {
           "options": [
            {
             "label": "Demo Dental, employee only: $24.50 a month",
-            "value": "d607d5c8-f7ff-4a01-8618-88ecc884a935|Employee only"
+            "value": "a85f947a-da8f-43d9-8805-6695d7e6cd11|Employee only"
            },
            {
             "label": "Demo Dental, employee and family: $71.00 a month",
-            "value": "d607d5c8-f7ff-4a01-8618-88ecc884a935|Employee and family"
+            "value": "a85f947a-da8f-43d9-8805-6695d7e6cd11|Employee and family"
            },
            {
             "label": "No, thank you",
@@ -4146,9 +4146,9 @@ export const SCREENS = {
          {
           "as": "flag",
           "arg": "p_leave",
-          "item": "08d6ada9-8a23-49d0-831a-13acee89b275",
+          "item": "1c934aa2-f730-43f3-a763-9a6fe1c28455",
           "kind": "yesno",
-          "name": "leave_08d6ada98a2349d0831a13acee89b275",
+          "name": "leave_1c934aa2f73043f3a7639a6fe1c28455",
           "label": "Leave Robin out",
           "value": "No",
           "required": false
@@ -4158,7 +4158,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "7eee157d-612f-4392-82cb-0a4c0af5443e:Vision",
+      "id": "d269f36e-773b-428a-856e-693c2c57f220:Vision",
       "tone": "warn",
       "facts": [],
       "title": "Vision",
@@ -4169,7 +4169,7 @@ export const SCREENS = {
         "id": "choose",
         "args": {
          "p_kind": "Vision",
-         "p_year": "7eee157d-612f-4392-82cb-0a4c0af5443e"
+         "p_year": "d269f36e-773b-428a-856e-693c2c57f220"
         },
         "call": "choose_my_benefit",
         "done": "Saved. Send your choices when you are finished.",
@@ -4185,11 +4185,11 @@ export const SCREENS = {
           "options": [
            {
             "label": "Demo Vision, employee only: $7.40 a month",
-            "value": "d21c0703-cdb4-4e3e-a2cd-92f87744bd30|Employee only"
+            "value": "4d7f9bc3-4f02-4884-b91c-8d44a0afdffa|Employee only"
            },
            {
             "label": "Demo Vision, employee and family: $19.60 a month",
-            "value": "d21c0703-cdb4-4e3e-a2cd-92f87744bd30|Employee and family"
+            "value": "4d7f9bc3-4f02-4884-b91c-8d44a0afdffa|Employee and family"
            },
            {
             "label": "No, thank you",
@@ -4201,9 +4201,9 @@ export const SCREENS = {
          {
           "as": "flag",
           "arg": "p_leave",
-          "item": "08d6ada9-8a23-49d0-831a-13acee89b275",
+          "item": "1c934aa2-f730-43f3-a763-9a6fe1c28455",
           "kind": "yesno",
-          "name": "leave_08d6ada98a2349d0831a13acee89b275",
+          "name": "leave_1c934aa2f73043f3a7639a6fe1c28455",
           "label": "Leave Robin out",
           "value": "No",
           "required": false
@@ -4213,7 +4213,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "7eee157d-612f-4392-82cb-0a4c0af5443e:Health savings",
+      "id": "d269f36e-773b-428a-856e-693c2c57f220:Health savings",
       "tone": "warn",
       "facts": [],
       "title": "Health savings",
@@ -4224,7 +4224,7 @@ export const SCREENS = {
         "id": "choose",
         "args": {
          "p_kind": "Health savings",
-         "p_year": "7eee157d-612f-4392-82cb-0a4c0af5443e"
+         "p_year": "d269f36e-773b-428a-856e-693c2c57f220"
         },
         "call": "choose_my_benefit",
         "done": "Saved. Send your choices when you are finished.",
@@ -4240,7 +4240,7 @@ export const SCREENS = {
           "options": [
            {
             "label": "Demo Savings Account",
-            "value": "718c4291-46ed-444d-b012-2133a330369e|"
+            "value": "5f5d367d-b097-4e5a-b991-1abece869904|"
            },
            {
             "label": "No, thank you",
@@ -4311,7 +4311,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "08d6ada9-8a23-49d0-831a-13acee89b275",
+      "id": "1c934aa2-f730-43f3-a763-9a6fe1c28455",
       "tone": "warn",
       "title": "Robin Teacher (synthetic)",
       "detail": "Child · born Jan 15, 2019",
@@ -4319,7 +4319,7 @@ export const SCREENS = {
        {
         "id": "edit",
         "args": {
-         "p_id": "08d6ada9-8a23-49d0-831a-13acee89b275"
+         "p_id": "1c934aa2-f730-43f3-a763-9a6fe1c28455"
         },
         "call": "save_my_family",
         "done": "{say}",
@@ -4365,7 +4365,7 @@ export const SCREENS = {
        {
         "id": "off",
         "args": {
-         "p_id": "08d6ada9-8a23-49d0-831a-13acee89b275"
+         "p_id": "1c934aa2-f730-43f3-a763-9a6fe1c28455"
         },
         "call": "take_off_my_family",
         "done": "Taken off.",
@@ -4384,7 +4384,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "cb986c98-5034-4e47-91c5-603d65c8c2a7",
+      "id": "156c9df9-bf4e-4e6c-a99a-40a77e5febb8",
       "body": "$30 for a doctor visit from the first day. A higher price each month.",
       "facts": [
        [
@@ -4408,7 +4408,7 @@ export const SCREENS = {
       "detail": "Medical · Practice Health (made up)"
      },
      {
-      "id": "a8ffc36c-ceca-4f2f-9a13-c28d6daca1e0",
+      "id": "9e0ea72b-ad16-4b1a-a25a-50e4773098a9",
       "body": "You pay the first $3,500 yourself, then 30 percent. The lowest price, and it works with a savings account.",
       "facts": [
        [
@@ -4432,7 +4432,7 @@ export const SCREENS = {
       "detail": "Medical · Practice Health (made up)"
      },
      {
-      "id": "d607d5c8-f7ff-4a01-8618-88ecc884a935",
+      "id": "a85f947a-da8f-43d9-8805-6695d7e6cd11",
       "body": "Two cleanings a year at no cost.",
       "facts": [
        [
@@ -4448,7 +4448,7 @@ export const SCREENS = {
       "detail": "Dental · Practice Dental (made up)"
      },
      {
-      "id": "d21c0703-cdb4-4e3e-a2cd-92f87744bd30",
+      "id": "4d7f9bc3-4f02-4884-b91c-8d44a0afdffa",
       "body": "An exam each year and $150 toward glasses.",
       "facts": [
        [
@@ -4464,7 +4464,7 @@ export const SCREENS = {
       "detail": "Vision · Practice Vision (made up)"
      },
      {
-      "id": "718c4291-46ed-444d-b012-2133a330369e",
+      "id": "5f5d367d-b097-4e5a-b991-1abece869904",
       "body": "Money you set aside before tax for care. It stays yours. Only with the high deductible plan.",
       "title": "Demo Savings Account",
       "detail": "Health savings · Demo Practice Bank"
@@ -4819,7 +4819,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "e404737c-d043-410c-978c-289fa50364fa",
+      "id": "1f22bf11-79c2-4ad6-b9ef-ca3dd5d050e8",
       "tone": "warn",
       "title": "Trash can liners, 55 gallon, case of 100",
       "value": "$63.50",
@@ -4828,7 +4828,7 @@ export const SCREENS = {
        {
         "id": "qty",
         "args": {
-         "p_id": "e404737c-d043-410c-978c-289fa50364fa"
+         "p_id": "1f22bf11-79c2-4ad6-b9ef-ca3dd5d050e8"
         },
         "call": "change_cart_line",
         "done": "Changed.",
@@ -4848,7 +4848,7 @@ export const SCREENS = {
        {
         "id": "out",
         "args": {
-         "p_id": "e404737c-d043-410c-978c-289fa50364fa",
+         "p_id": "1f22bf11-79c2-4ad6-b9ef-ca3dd5d050e8",
          "p_qty": 0
         },
         "call": "change_cart_line",
@@ -4859,7 +4859,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "688d64bc-47ad-43a1-86ca-04c55035c426",
+      "id": "7ccb6f35-93ee-419a-b38b-72570f712058",
       "tone": "warn",
       "title": "Air filter, 20 by 25 by 2, MERV 13",
       "value": "$235.20",
@@ -4868,7 +4868,7 @@ export const SCREENS = {
        {
         "id": "qty",
         "args": {
-         "p_id": "688d64bc-47ad-43a1-86ca-04c55035c426"
+         "p_id": "7ccb6f35-93ee-419a-b38b-72570f712058"
         },
         "call": "change_cart_line",
         "done": "Changed.",
@@ -4888,7 +4888,7 @@ export const SCREENS = {
        {
         "id": "out",
         "args": {
-         "p_id": "688d64bc-47ad-43a1-86ca-04c55035c426",
+         "p_id": "7ccb6f35-93ee-419a-b38b-72570f712058",
          "p_qty": 0
         },
         "call": "change_cart_line",
@@ -5567,7 +5567,7 @@ export const SCREENS = {
    {
     "id": "dates",
     "args": {
-     "p_id": "7eee157d-612f-4392-82cb-0a4c0af5443e"
+     "p_id": "d269f36e-773b-428a-856e-693c2c57f220"
     },
     "call": "save_benefit_year",
     "done": "Saved.",
@@ -5680,7 +5680,7 @@ export const SCREENS = {
    {
     "id": "plain",
     "args": {
-     "p_year": "7eee157d-612f-4392-82cb-0a4c0af5443e"
+     "p_year": "d269f36e-773b-428a-856e-693c2c57f220"
     },
     "call": "accept_plain_benefits",
     "done": "{say}",
@@ -5696,7 +5696,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "38a250f1-70cc-4e12-8f77-d564c740033f",
+      "id": "883db28a-7913-4255-ae91-bb47542d988c",
       "tone": "warn",
       "facts": [
        [
@@ -5728,7 +5728,7 @@ export const SCREENS = {
        {
         "id": "yes",
         "args": {
-         "p_id": "38a250f1-70cc-4e12-8f77-d564c740033f",
+         "p_id": "883db28a-7913-4255-ae91-bb47542d988c",
          "p_yes": true
         },
         "call": "check_benefits",
@@ -5757,7 +5757,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "38a250f1-70cc-4e12-8f77-d564c740033f",
+         "p_id": "883db28a-7913-4255-ae91-bb47542d988c",
          "p_yes": false
         },
         "call": "check_benefits",
@@ -5776,7 +5776,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "2d199cbd-4b9c-4745-8e5b-01b8be3178a8",
+      "id": "03e39256-294a-458d-9bd5-b95aca0c33a4",
       "tone": "warn",
       "facts": [
        [
@@ -5803,7 +5803,7 @@ export const SCREENS = {
        {
         "id": "yes",
         "args": {
-         "p_id": "2d199cbd-4b9c-4745-8e5b-01b8be3178a8",
+         "p_id": "03e39256-294a-458d-9bd5-b95aca0c33a4",
          "p_yes": true
         },
         "call": "check_benefits",
@@ -5815,7 +5815,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "2d199cbd-4b9c-4745-8e5b-01b8be3178a8",
+         "p_id": "03e39256-294a-458d-9bd5-b95aca0c33a4",
          "p_yes": false
         },
         "call": "check_benefits",
@@ -5834,7 +5834,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "2fe47e8f-d679-4603-8acf-0a8e21cd6604",
+      "id": "b1f6c907-7ce4-4cf8-b0f9-357c48b45e8f",
       "tone": "warn",
       "facts": [
        [
@@ -5861,7 +5861,7 @@ export const SCREENS = {
        {
         "id": "yes",
         "args": {
-         "p_id": "2fe47e8f-d679-4603-8acf-0a8e21cd6604",
+         "p_id": "b1f6c907-7ce4-4cf8-b0f9-357c48b45e8f",
          "p_yes": true
         },
         "call": "check_benefits",
@@ -5873,7 +5873,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "2fe47e8f-d679-4603-8acf-0a8e21cd6604",
+         "p_id": "b1f6c907-7ce4-4cf8-b0f9-357c48b45e8f",
          "p_yes": false
         },
         "call": "check_benefits",
@@ -5892,7 +5892,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "bf1157a5-39b1-48c4-8404-b03b7c5a10a7",
+      "id": "67aeed67-a4f0-4281-be8f-89baecf68023",
       "tone": "warn",
       "facts": [
        [
@@ -5919,7 +5919,7 @@ export const SCREENS = {
        {
         "id": "yes",
         "args": {
-         "p_id": "bf1157a5-39b1-48c4-8404-b03b7c5a10a7",
+         "p_id": "67aeed67-a4f0-4281-be8f-89baecf68023",
          "p_yes": true
         },
         "call": "check_benefits",
@@ -5931,7 +5931,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "bf1157a5-39b1-48c4-8404-b03b7c5a10a7",
+         "p_id": "67aeed67-a4f0-4281-be8f-89baecf68023",
          "p_yes": false
         },
         "call": "check_benefits",
@@ -5950,7 +5950,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "f0d72900-4251-41d1-b442-63238b0a02a1",
+      "id": "ab4a850d-cdfc-467c-9631-ac1e860e4646",
       "tone": "warn",
       "facts": [
        [
@@ -5977,7 +5977,7 @@ export const SCREENS = {
        {
         "id": "yes",
         "args": {
-         "p_id": "f0d72900-4251-41d1-b442-63238b0a02a1",
+         "p_id": "ab4a850d-cdfc-467c-9631-ac1e860e4646",
          "p_yes": true
         },
         "call": "check_benefits",
@@ -5989,7 +5989,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "f0d72900-4251-41d1-b442-63238b0a02a1",
+         "p_id": "ab4a850d-cdfc-467c-9631-ac1e860e4646",
          "p_yes": false
         },
         "call": "check_benefits",
@@ -6008,7 +6008,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "13d8e997-85ef-49d8-a2b2-206b8304d09e",
+      "id": "76f4a6e0-dcbd-4e79-91e0-bbf2f0699c80",
       "tone": "warn",
       "facts": [
        [
@@ -6035,7 +6035,7 @@ export const SCREENS = {
        {
         "id": "yes",
         "args": {
-         "p_id": "13d8e997-85ef-49d8-a2b2-206b8304d09e",
+         "p_id": "76f4a6e0-dcbd-4e79-91e0-bbf2f0699c80",
          "p_yes": true
         },
         "call": "check_benefits",
@@ -6047,7 +6047,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "13d8e997-85ef-49d8-a2b2-206b8304d09e",
+         "p_id": "76f4a6e0-dcbd-4e79-91e0-bbf2f0699c80",
          "p_yes": false
         },
         "call": "check_benefits",
@@ -6066,7 +6066,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "05b08f06-f6b6-440f-af90-dcf3d40969d9",
+      "id": "aefb3f47-d1ec-42c4-9aee-232ef3e647a2",
       "tone": "warn",
       "facts": [
        [
@@ -6093,7 +6093,7 @@ export const SCREENS = {
        {
         "id": "yes",
         "args": {
-         "p_id": "05b08f06-f6b6-440f-af90-dcf3d40969d9",
+         "p_id": "aefb3f47-d1ec-42c4-9aee-232ef3e647a2",
          "p_yes": true
         },
         "call": "check_benefits",
@@ -6105,7 +6105,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "05b08f06-f6b6-440f-af90-dcf3d40969d9",
+         "p_id": "aefb3f47-d1ec-42c4-9aee-232ef3e647a2",
          "p_yes": false
         },
         "call": "check_benefits",
@@ -6124,7 +6124,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "e163ed56-738f-4afe-80f3-714872ee3e57",
+      "id": "db9e81c6-de63-47fa-a9f3-5f442f250e2e",
       "tone": "warn",
       "facts": [
        [
@@ -6151,7 +6151,7 @@ export const SCREENS = {
        {
         "id": "yes",
         "args": {
-         "p_id": "e163ed56-738f-4afe-80f3-714872ee3e57",
+         "p_id": "db9e81c6-de63-47fa-a9f3-5f442f250e2e",
          "p_yes": true
         },
         "call": "check_benefits",
@@ -6163,7 +6163,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "e163ed56-738f-4afe-80f3-714872ee3e57",
+         "p_id": "db9e81c6-de63-47fa-a9f3-5f442f250e2e",
          "p_yes": false
         },
         "call": "check_benefits",
@@ -6182,7 +6182,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "1b6ab12b-d990-41c4-9635-c82b4c63dc4b",
+      "id": "35b732de-ae42-4d05-8bf6-ce400522199b",
       "tone": "warn",
       "facts": [
        [
@@ -6209,7 +6209,7 @@ export const SCREENS = {
        {
         "id": "yes",
         "args": {
-         "p_id": "1b6ab12b-d990-41c4-9635-c82b4c63dc4b",
+         "p_id": "35b732de-ae42-4d05-8bf6-ce400522199b",
          "p_yes": true
         },
         "call": "check_benefits",
@@ -6221,7 +6221,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "1b6ab12b-d990-41c4-9635-c82b4c63dc4b",
+         "p_id": "35b732de-ae42-4d05-8bf6-ce400522199b",
          "p_yes": false
         },
         "call": "check_benefits",
@@ -6240,7 +6240,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "b45d8c04-70fd-4b31-bd0b-c864fb7686fe",
+      "id": "a5cf87a7-4323-47b2-91fd-aa1778b78c9b",
       "tone": "warn",
       "facts": [
        [
@@ -6267,7 +6267,7 @@ export const SCREENS = {
        {
         "id": "yes",
         "args": {
-         "p_id": "b45d8c04-70fd-4b31-bd0b-c864fb7686fe",
+         "p_id": "a5cf87a7-4323-47b2-91fd-aa1778b78c9b",
          "p_yes": true
         },
         "call": "check_benefits",
@@ -6279,7 +6279,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "b45d8c04-70fd-4b31-bd0b-c864fb7686fe",
+         "p_id": "a5cf87a7-4323-47b2-91fd-aa1778b78c9b",
          "p_yes": false
         },
         "call": "check_benefits",
@@ -6298,7 +6298,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "69153360-291f-4e93-9148-8fde5308c80e",
+      "id": "9f518fa3-742d-42c2-9d52-4e129b2b33be",
       "tone": "warn",
       "facts": [
        [
@@ -6325,7 +6325,7 @@ export const SCREENS = {
        {
         "id": "yes",
         "args": {
-         "p_id": "69153360-291f-4e93-9148-8fde5308c80e",
+         "p_id": "9f518fa3-742d-42c2-9d52-4e129b2b33be",
          "p_yes": true
         },
         "call": "check_benefits",
@@ -6337,7 +6337,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "69153360-291f-4e93-9148-8fde5308c80e",
+         "p_id": "9f518fa3-742d-42c2-9d52-4e129b2b33be",
          "p_yes": false
         },
         "call": "check_benefits",
@@ -6429,7 +6429,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "cb986c98-5034-4e47-91c5-603d65c8c2a7",
+      "id": "156c9df9-bf4e-4e6c-a99a-40a77e5febb8",
       "body": "$30 for a doctor visit from the first day. A higher price each month.",
       "facts": [
        [
@@ -6459,7 +6459,7 @@ export const SCREENS = {
       "actions": []
      },
      {
-      "id": "a8ffc36c-ceca-4f2f-9a13-c28d6daca1e0",
+      "id": "9e0ea72b-ad16-4b1a-a25a-50e4773098a9",
       "body": "You pay the first $3,500 yourself, then 30 percent. The lowest price, and it works with a savings account.",
       "facts": [
        [
@@ -6489,7 +6489,7 @@ export const SCREENS = {
       "actions": []
      },
      {
-      "id": "d607d5c8-f7ff-4a01-8618-88ecc884a935",
+      "id": "a85f947a-da8f-43d9-8805-6695d7e6cd11",
       "body": "Two cleanings a year at no cost.",
       "facts": [
        [
@@ -6507,7 +6507,7 @@ export const SCREENS = {
       "actions": []
      },
      {
-      "id": "d21c0703-cdb4-4e3e-a2cd-92f87744bd30",
+      "id": "4d7f9bc3-4f02-4884-b91c-8d44a0afdffa",
       "body": "An exam each year and $150 toward glasses.",
       "facts": [
        [
@@ -6525,7 +6525,7 @@ export const SCREENS = {
       "actions": []
      },
      {
-      "id": "718c4291-46ed-444d-b012-2133a330369e",
+      "id": "5f5d367d-b097-4e5a-b991-1abece869904",
       "body": "Money you set aside before tax for care. It stays yours. Only with the high deductible plan.",
       "facts": [
        [
@@ -6545,16 +6545,16 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "7eee157d-612f-4392-82cb-0a4c0af5443e",
+      "id": "d269f36e-773b-428a-856e-693c2c57f220",
       "tone": "ok",
       "title": "February 2027 to January 2028",
       "detail": "Feb 1, 2027 to Jan 31, 2028, sign-up Dec 18, 2026 to Jan 8, 2027",
       "status": "Sign-up is open"
      },
      {
-      "id": "bc008a41-d2cc-484d-942f-b49525653638",
+      "id": "71ba5a7f-9333-4f53-bcd5-6b259aaeba14",
       "open": {
-       "ref": "bc008a41-d2cc-484d-942f-b49525653638"
+       "ref": "71ba5a7f-9333-4f53-bcd5-6b259aaeba14"
       },
       "tone": "ok",
       "title": "February 2026 to January 2027",
@@ -6562,9 +6562,9 @@ export const SCREENS = {
       "status": "This year"
      },
      {
-      "id": "74cef251-bbed-4cbd-bc2b-95af0b969759",
+      "id": "57f4be1e-fdcc-4fdd-9587-4cc8f9eb6dc4",
       "open": {
-       "ref": "74cef251-bbed-4cbd-bc2b-95af0b969759"
+       "ref": "57f4be1e-fdcc-4fdd-9587-4cc8f9eb6dc4"
       },
       "tone": "ok",
       "title": "February 2025 to January 2026",
@@ -8416,7 +8416,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "8e34a6fb-102c-4435-bacb-90bffcf072e3",
+      "id": "e069fe24-f9c6-4b7b-971c-3a70d90394ce",
       "facts": [
        [
         "More pay",
@@ -8446,7 +8446,7 @@ export const SCREENS = {
        {
         "id": "choose",
         "args": {
-         "p_id": "8e34a6fb-102c-4435-bacb-90bffcf072e3"
+         "p_id": "e069fe24-f9c6-4b7b-971c-3a70d90394ce"
         },
         "call": "choose_raise_option",
         "done": "{say}",
@@ -8457,7 +8457,7 @@ export const SCREENS = {
        {
         "id": "edit",
         "args": {
-         "p_id": "8e34a6fb-102c-4435-bacb-90bffcf072e3",
+         "p_id": "e069fe24-f9c6-4b7b-971c-3a70d90394ce",
          "p_school_year": "2027-2028"
         },
         "call": "save_raise_option",
@@ -8516,7 +8516,7 @@ export const SCREENS = {
        {
         "id": "out",
         "args": {
-         "p_id": "8e34a6fb-102c-4435-bacb-90bffcf072e3"
+         "p_id": "e069fe24-f9c6-4b7b-971c-3a70d90394ce"
         },
         "call": "take_out_raise_option",
         "done": "Taken out.",
@@ -8527,7 +8527,7 @@ export const SCREENS = {
        {
         "id": "share",
         "args": {
-         "p_id": "8e34a6fb-102c-4435-bacb-90bffcf072e3"
+         "p_id": "e069fe24-f9c6-4b7b-971c-3a70d90394ce"
         },
         "call": "share_raise_option",
         "done": "Sent to Finance.",
@@ -8538,7 +8538,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "0e732132-2a5e-4046-aa2e-e81974335756",
+      "id": "78f69510-e865-4b68-8d77-fb5aa1e67aad",
       "facts": [
        [
         "More pay",
@@ -8569,7 +8569,7 @@ export const SCREENS = {
        {
         "id": "choose",
         "args": {
-         "p_id": "0e732132-2a5e-4046-aa2e-e81974335756"
+         "p_id": "78f69510-e865-4b68-8d77-fb5aa1e67aad"
         },
         "call": "choose_raise_option",
         "done": "{say}",
@@ -8580,7 +8580,7 @@ export const SCREENS = {
        {
         "id": "edit",
         "args": {
-         "p_id": "0e732132-2a5e-4046-aa2e-e81974335756",
+         "p_id": "78f69510-e865-4b68-8d77-fb5aa1e67aad",
          "p_school_year": "2027-2028"
         },
         "call": "save_raise_option",
@@ -8639,7 +8639,7 @@ export const SCREENS = {
        {
         "id": "out",
         "args": {
-         "p_id": "0e732132-2a5e-4046-aa2e-e81974335756"
+         "p_id": "78f69510-e865-4b68-8d77-fb5aa1e67aad"
         },
         "call": "take_out_raise_option",
         "done": "Taken out.",
@@ -8650,7 +8650,7 @@ export const SCREENS = {
        {
         "id": "share",
         "args": {
-         "p_id": "0e732132-2a5e-4046-aa2e-e81974335756"
+         "p_id": "78f69510-e865-4b68-8d77-fb5aa1e67aad"
         },
         "call": "share_raise_option",
         "done": "Sent to Finance.",
@@ -8661,7 +8661,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "402edb45-50c3-4ed7-84af-e096235ca86a",
+      "id": "c247373e-3b7a-49f3-a509-e25699cd25f2",
       "facts": [
        [
         "More pay",
@@ -8691,7 +8691,7 @@ export const SCREENS = {
        {
         "id": "choose",
         "args": {
-         "p_id": "402edb45-50c3-4ed7-84af-e096235ca86a"
+         "p_id": "c247373e-3b7a-49f3-a509-e25699cd25f2"
         },
         "call": "choose_raise_option",
         "done": "{say}",
@@ -8702,7 +8702,7 @@ export const SCREENS = {
        {
         "id": "edit",
         "args": {
-         "p_id": "402edb45-50c3-4ed7-84af-e096235ca86a",
+         "p_id": "c247373e-3b7a-49f3-a509-e25699cd25f2",
          "p_school_year": "2027-2028"
         },
         "call": "save_raise_option",
@@ -8761,7 +8761,7 @@ export const SCREENS = {
        {
         "id": "out",
         "args": {
-         "p_id": "402edb45-50c3-4ed7-84af-e096235ca86a"
+         "p_id": "c247373e-3b7a-49f3-a509-e25699cd25f2"
         },
         "call": "take_out_raise_option",
         "done": "Taken out.",
@@ -8772,7 +8772,7 @@ export const SCREENS = {
        {
         "id": "share",
         "args": {
-         "p_id": "402edb45-50c3-4ed7-84af-e096235ca86a"
+         "p_id": "c247373e-3b7a-49f3-a509-e25699cd25f2"
         },
         "call": "share_raise_option",
         "done": "Sent to Finance.",
@@ -9182,9 +9182,9 @@ export const SCREENS = {
       "status": "Not sent"
      },
      {
-      "id": "8a355ab8-15f2-4f9b-8b35-72fefce216ea",
+      "id": "ceaae238-6269-4b99-9688-b62f78bcd030",
       "open": {
-       "ref": "8a355ab8-15f2-4f9b-8b35-72fefce216ea:d9b63bb2-4351-40ad-98b1-1e48800df83b",
+       "ref": "ceaae238-6269-4b99-9688-b62f78bcd030:d9b63bb2-4351-40ad-98b1-1e48800df83b",
        "screen": "Class lists and grades"
       },
       "title": "Story and number time, Kindergarten (demo)",
@@ -9437,7 +9437,7 @@ export const SCREENS = {
       "id": "de680000-0000-0000-0000-000000000005",
       "tone": "warn",
       "title": "Waiting too long for a grade: 2.",
-      "detail": "Sun, Dec 20, 9:09 AM",
+      "detail": "Sun, Dec 20, 10:24 AM",
       "status": "New"
      }
     ],
@@ -9561,7 +9561,7 @@ export const SCREENS = {
        },
        {
         "label": "Story and number time, Kindergarten",
-        "value": "f5b6fd7b-84c3-415a-a220-f49b8e22945c"
+        "value": "9aae5806-e704-4e0a-9e9f-54bda6f6ff39"
        }
       ],
       "required": true
@@ -9576,9 +9576,9 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "d01eb2fa-7130-4838-9adc-c6ab1dce6b6a",
+      "id": "1133f22e-0600-4490-85b2-46607fec3eef",
       "open": {
-       "ref": "d01eb2fa-7130-4838-9adc-c6ab1dce6b6a",
+       "ref": "1133f22e-0600-4490-85b2-46607fec3eef",
        "screen": "District tests"
       },
       "title": "Fall math check, Grade 3 (demo)",
@@ -9587,9 +9587,9 @@ export const SCREENS = {
       "status": "Closed"
      },
      {
-      "id": "cd1fdf08-3400-4924-ac47-641c2acfacaf",
+      "id": "3c2d7204-a8de-4172-af2d-8c3e88273502",
       "open": {
-       "ref": "cd1fdf08-3400-4924-ac47-641c2acfacaf",
+       "ref": "3c2d7204-a8de-4172-af2d-8c3e88273502",
        "screen": "District tests"
       },
       "tone": "warn",
@@ -9629,7 +9629,7 @@ export const SCREENS = {
     },
     {
      "label": "Story and number time, Kindergarten (demo)",
-     "value": "8a355ab8-15f2-4f9b-8b35-72fefce216ea"
+     "value": "ceaae238-6269-4b99-9688-b62f78bcd030"
     }
    ]
   },
@@ -9741,9 +9741,9 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "8a355ab8-15f2-4f9b-8b35-72fefce216ea:d5100000-0000-0000-0000-000000000068",
+      "id": "ceaae238-6269-4b99-9688-b62f78bcd030:d5100000-0000-0000-0000-000000000068",
       "open": {
-       "ref": "8a355ab8-15f2-4f9b-8b35-72fefce216ea:d5100000-0000-0000-0000-000000000068",
+       "ref": "ceaae238-6269-4b99-9688-b62f78bcd030:d5100000-0000-0000-0000-000000000068",
        "screen": "Falling behind"
       },
       "title": "Ellis, Tariq",
@@ -9801,9 +9801,9 @@ export const SCREENS = {
       "detail": "Everyone in it, on the list or not"
      },
      {
-      "id": "8a355ab8-15f2-4f9b-8b35-72fefce216ea",
+      "id": "ceaae238-6269-4b99-9688-b62f78bcd030",
       "open": {
-       "ref": "8a355ab8-15f2-4f9b-8b35-72fefce216ea",
+       "ref": "ceaae238-6269-4b99-9688-b62f78bcd030",
        "screen": "Falling behind"
       },
       "title": "Story and number time, Kindergarten (demo)",
@@ -9928,14 +9928,14 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "1eea8e1b-d658-4468-9ab6-5090ae31dac2",
+      "id": "91c7383c-abb2-4b5f-8941-fb5f8032b659",
       "open": {
-       "ref": "1eea8e1b-d658-4468-9ab6-5090ae31dac2",
+       "ref": "91c7383c-abb2-4b5f-8941-fb5f8032b659",
        "screen": "Family messages"
       },
       "tone": "warn",
       "title": "Maya Meyer",
-      "detail": "About Abel Meyer · Dec 24, 2026, 6:09 AM",
+      "detail": "About Abel Meyer · Dec 24, 2026, 7:24 AM",
       "status": "1 new"
      },
      {
@@ -9981,7 +9981,7 @@ export const SCREENS = {
     },
     {
      "label": "Story and number time, Kindergarten (demo)",
-     "value": "8a355ab8-15f2-4f9b-8b35-72fefce216ea"
+     "value": "ceaae238-6269-4b99-9688-b62f78bcd030"
     }
    ]
   },
@@ -10103,7 +10103,7 @@ export const SCREENS = {
        },
        {
         "label": "Story and number time, Kindergarten",
-        "value": "f5b6fd7b-84c3-415a-a220-f49b8e22945c"
+        "value": "9aae5806-e704-4e0a-9e9f-54bda6f6ff39"
        }
       ],
       "required": true
@@ -10118,14 +10118,14 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "63d9c359-f5fa-4fee-a080-b866384f1bb3",
+      "id": "6ff315ca-b119-4fa6-8975-a1804b4ba91c",
       "open": {
-       "ref": "63d9c359-f5fa-4fee-a080-b866384f1bb3",
+       "ref": "6ff315ca-b119-4fa6-8975-a1804b4ba91c",
        "screen": "Master courses"
       },
       "title": "Math, Grade 3: district master (demo)",
       "value": "2 classes",
-      "detail": "Math, Grade 3 · Last sent Dec 24, 2026, 9:09 AM"
+      "detail": "Math, Grade 3 · Last sent Dec 24, 2026, 10:24 AM"
      }
     ],
     "empty": "No master course yet.",
@@ -10898,10 +10898,10 @@ export const SCREENS = {
   ]
  },
  "learning/Picture sign-in": {
-  "ref": "8a355ab8-15f2-4f9b-8b35-72fefce216ea",
+  "ref": "ceaae238-6269-4b99-9688-b62f78bcd030",
   "note": "Open all day today.",
   "pick": {
-   "ref": "8a355ab8-15f2-4f9b-8b35-72fefce216ea",
+   "ref": "ceaae238-6269-4b99-9688-b62f78bcd030",
    "label": "Class",
    "options": [
     {
@@ -10914,7 +10914,7 @@ export const SCREENS = {
     },
     {
      "label": "Story and number time, Kindergarten (demo)",
-     "value": "8a355ab8-15f2-4f9b-8b35-72fefce216ea"
+     "value": "ceaae238-6269-4b99-9688-b62f78bcd030"
     }
    ]
   },
@@ -10936,7 +10936,7 @@ export const SCREENS = {
    {
     "id": "open",
     "args": {
-     "p_class": "8a355ab8-15f2-4f9b-8b35-72fefce216ea"
+     "p_class": "ceaae238-6269-4b99-9688-b62f78bcd030"
     },
     "call": "open_picture_device",
     "kind": "picture_open",
@@ -10949,7 +10949,7 @@ export const SCREENS = {
    {
     "id": "print",
     "args": {
-     "p_class": "8a355ab8-15f2-4f9b-8b35-72fefce216ea"
+     "p_class": "ceaae238-6269-4b99-9688-b62f78bcd030"
     },
     "call": "picture_badge_sheet",
     "kind": "print",
@@ -10960,7 +10960,7 @@ export const SCREENS = {
     "id": "how",
     "args": {
      "p_open": true,
-     "p_class": "8a355ab8-15f2-4f9b-8b35-72fefce216ea"
+     "p_class": "ceaae238-6269-4b99-9688-b62f78bcd030"
     },
     "call": "save_picture_class",
     "done": "Saved.",
@@ -11013,7 +11013,7 @@ export const SCREENS = {
     "args": {
      "p_tap": true,
      "p_open": false,
-     "p_class": "8a355ab8-15f2-4f9b-8b35-72fefce216ea",
+     "p_class": "ceaae238-6269-4b99-9688-b62f78bcd030",
      "p_password": false
     },
     "call": "save_picture_class",
@@ -11037,7 +11037,7 @@ export const SCREENS = {
        {
         "id": "show",
         "args": {
-         "p_class": "8a355ab8-15f2-4f9b-8b35-72fefce216ea",
+         "p_class": "ceaae238-6269-4b99-9688-b62f78bcd030",
          "p_student": "d5100000-0000-0000-0000-000000000066"
         },
         "call": "picture_badge_sheet",
@@ -11048,7 +11048,7 @@ export const SCREENS = {
        {
         "id": "new",
         "args": {
-         "p_class": "8a355ab8-15f2-4f9b-8b35-72fefce216ea",
+         "p_class": "ceaae238-6269-4b99-9688-b62f78bcd030",
          "p_student": "d5100000-0000-0000-0000-000000000066"
         },
         "call": "new_picture_badge",
@@ -11059,7 +11059,7 @@ export const SCREENS = {
        {
         "id": "icon",
         "args": {
-         "p_class": "8a355ab8-15f2-4f9b-8b35-72fefce216ea",
+         "p_class": "ceaae238-6269-4b99-9688-b62f78bcd030",
          "p_student": "d5100000-0000-0000-0000-000000000066"
         },
         "call": "set_child_picture",
@@ -11139,7 +11139,7 @@ export const SCREENS = {
         "id": "voice",
         "args": {
          "p_ok": false,
-         "p_class": "8a355ab8-15f2-4f9b-8b35-72fefce216ea",
+         "p_class": "ceaae238-6269-4b99-9688-b62f78bcd030",
          "p_student": "d5100000-0000-0000-0000-000000000066"
         },
         "call": "set_child_voice",
@@ -11150,7 +11150,7 @@ export const SCREENS = {
        {
         "id": "stop",
         "args": {
-         "p_class": "8a355ab8-15f2-4f9b-8b35-72fefce216ea",
+         "p_class": "ceaae238-6269-4b99-9688-b62f78bcd030",
          "p_student": "d5100000-0000-0000-0000-000000000066"
         },
         "call": "stop_picture_badge",
@@ -11171,7 +11171,7 @@ export const SCREENS = {
        {
         "id": "show",
         "args": {
-         "p_class": "8a355ab8-15f2-4f9b-8b35-72fefce216ea",
+         "p_class": "ceaae238-6269-4b99-9688-b62f78bcd030",
          "p_student": "d5100000-0000-0000-0000-000000000068"
         },
         "call": "picture_badge_sheet",
@@ -11182,7 +11182,7 @@ export const SCREENS = {
        {
         "id": "new",
         "args": {
-         "p_class": "8a355ab8-15f2-4f9b-8b35-72fefce216ea",
+         "p_class": "ceaae238-6269-4b99-9688-b62f78bcd030",
          "p_student": "d5100000-0000-0000-0000-000000000068"
         },
         "call": "new_picture_badge",
@@ -11193,7 +11193,7 @@ export const SCREENS = {
        {
         "id": "icon",
         "args": {
-         "p_class": "8a355ab8-15f2-4f9b-8b35-72fefce216ea",
+         "p_class": "ceaae238-6269-4b99-9688-b62f78bcd030",
          "p_student": "d5100000-0000-0000-0000-000000000068"
         },
         "call": "set_child_picture",
@@ -11273,7 +11273,7 @@ export const SCREENS = {
         "id": "voice",
         "args": {
          "p_ok": false,
-         "p_class": "8a355ab8-15f2-4f9b-8b35-72fefce216ea",
+         "p_class": "ceaae238-6269-4b99-9688-b62f78bcd030",
          "p_student": "d5100000-0000-0000-0000-000000000068"
         },
         "call": "set_child_voice",
@@ -11284,7 +11284,7 @@ export const SCREENS = {
        {
         "id": "stop",
         "args": {
-         "p_class": "8a355ab8-15f2-4f9b-8b35-72fefce216ea",
+         "p_class": "ceaae238-6269-4b99-9688-b62f78bcd030",
          "p_student": "d5100000-0000-0000-0000-000000000068"
         },
         "call": "stop_picture_badge",
@@ -11305,7 +11305,7 @@ export const SCREENS = {
        {
         "id": "show",
         "args": {
-         "p_class": "8a355ab8-15f2-4f9b-8b35-72fefce216ea",
+         "p_class": "ceaae238-6269-4b99-9688-b62f78bcd030",
          "p_student": "d5100000-0000-0000-0000-000000000067"
         },
         "call": "picture_badge_sheet",
@@ -11316,7 +11316,7 @@ export const SCREENS = {
        {
         "id": "new",
         "args": {
-         "p_class": "8a355ab8-15f2-4f9b-8b35-72fefce216ea",
+         "p_class": "ceaae238-6269-4b99-9688-b62f78bcd030",
          "p_student": "d5100000-0000-0000-0000-000000000067"
         },
         "call": "new_picture_badge",
@@ -11327,7 +11327,7 @@ export const SCREENS = {
        {
         "id": "icon",
         "args": {
-         "p_class": "8a355ab8-15f2-4f9b-8b35-72fefce216ea",
+         "p_class": "ceaae238-6269-4b99-9688-b62f78bcd030",
          "p_student": "d5100000-0000-0000-0000-000000000067"
         },
         "call": "set_child_picture",
@@ -11407,7 +11407,7 @@ export const SCREENS = {
         "id": "voice",
         "args": {
          "p_ok": false,
-         "p_class": "8a355ab8-15f2-4f9b-8b35-72fefce216ea",
+         "p_class": "ceaae238-6269-4b99-9688-b62f78bcd030",
          "p_student": "d5100000-0000-0000-0000-000000000067"
         },
         "call": "set_child_voice",
@@ -11418,7 +11418,7 @@ export const SCREENS = {
        {
         "id": "stop",
         "args": {
-         "p_class": "8a355ab8-15f2-4f9b-8b35-72fefce216ea",
+         "p_class": "ceaae238-6269-4b99-9688-b62f78bcd030",
          "p_student": "d5100000-0000-0000-0000-000000000067"
         },
         "call": "stop_picture_badge",
@@ -11439,7 +11439,7 @@ export const SCREENS = {
        {
         "id": "show",
         "args": {
-         "p_class": "8a355ab8-15f2-4f9b-8b35-72fefce216ea",
+         "p_class": "ceaae238-6269-4b99-9688-b62f78bcd030",
          "p_student": "d5100000-0000-0000-0000-000000000061"
         },
         "call": "picture_badge_sheet",
@@ -11450,7 +11450,7 @@ export const SCREENS = {
        {
         "id": "new",
         "args": {
-         "p_class": "8a355ab8-15f2-4f9b-8b35-72fefce216ea",
+         "p_class": "ceaae238-6269-4b99-9688-b62f78bcd030",
          "p_student": "d5100000-0000-0000-0000-000000000061"
         },
         "call": "new_picture_badge",
@@ -11461,7 +11461,7 @@ export const SCREENS = {
        {
         "id": "icon",
         "args": {
-         "p_class": "8a355ab8-15f2-4f9b-8b35-72fefce216ea",
+         "p_class": "ceaae238-6269-4b99-9688-b62f78bcd030",
          "p_student": "d5100000-0000-0000-0000-000000000061"
         },
         "call": "set_child_picture",
@@ -11541,7 +11541,7 @@ export const SCREENS = {
         "id": "voice",
         "args": {
          "p_ok": false,
-         "p_class": "8a355ab8-15f2-4f9b-8b35-72fefce216ea",
+         "p_class": "ceaae238-6269-4b99-9688-b62f78bcd030",
          "p_student": "d5100000-0000-0000-0000-000000000061"
         },
         "call": "set_child_voice",
@@ -11552,7 +11552,7 @@ export const SCREENS = {
        {
         "id": "stop",
         "args": {
-         "p_class": "8a355ab8-15f2-4f9b-8b35-72fefce216ea",
+         "p_class": "ceaae238-6269-4b99-9688-b62f78bcd030",
          "p_student": "d5100000-0000-0000-0000-000000000061"
         },
         "call": "stop_picture_badge",
@@ -11573,7 +11573,7 @@ export const SCREENS = {
        {
         "id": "show",
         "args": {
-         "p_class": "8a355ab8-15f2-4f9b-8b35-72fefce216ea",
+         "p_class": "ceaae238-6269-4b99-9688-b62f78bcd030",
          "p_student": "d5100000-0000-0000-0000-000000000069"
         },
         "call": "picture_badge_sheet",
@@ -11584,7 +11584,7 @@ export const SCREENS = {
        {
         "id": "new",
         "args": {
-         "p_class": "8a355ab8-15f2-4f9b-8b35-72fefce216ea",
+         "p_class": "ceaae238-6269-4b99-9688-b62f78bcd030",
          "p_student": "d5100000-0000-0000-0000-000000000069"
         },
         "call": "new_picture_badge",
@@ -11595,7 +11595,7 @@ export const SCREENS = {
        {
         "id": "icon",
         "args": {
-         "p_class": "8a355ab8-15f2-4f9b-8b35-72fefce216ea",
+         "p_class": "ceaae238-6269-4b99-9688-b62f78bcd030",
          "p_student": "d5100000-0000-0000-0000-000000000069"
         },
         "call": "set_child_picture",
@@ -11675,7 +11675,7 @@ export const SCREENS = {
         "id": "voice",
         "args": {
          "p_ok": false,
-         "p_class": "8a355ab8-15f2-4f9b-8b35-72fefce216ea",
+         "p_class": "ceaae238-6269-4b99-9688-b62f78bcd030",
          "p_student": "d5100000-0000-0000-0000-000000000069"
         },
         "call": "set_child_voice",
@@ -11686,7 +11686,7 @@ export const SCREENS = {
        {
         "id": "stop",
         "args": {
-         "p_class": "8a355ab8-15f2-4f9b-8b35-72fefce216ea",
+         "p_class": "ceaae238-6269-4b99-9688-b62f78bcd030",
          "p_student": "d5100000-0000-0000-0000-000000000069"
         },
         "call": "stop_picture_badge",
@@ -11707,7 +11707,7 @@ export const SCREENS = {
        {
         "id": "show",
         "args": {
-         "p_class": "8a355ab8-15f2-4f9b-8b35-72fefce216ea",
+         "p_class": "ceaae238-6269-4b99-9688-b62f78bcd030",
          "p_student": "d5100000-0000-0000-0000-000000000065"
         },
         "call": "picture_badge_sheet",
@@ -11718,7 +11718,7 @@ export const SCREENS = {
        {
         "id": "new",
         "args": {
-         "p_class": "8a355ab8-15f2-4f9b-8b35-72fefce216ea",
+         "p_class": "ceaae238-6269-4b99-9688-b62f78bcd030",
          "p_student": "d5100000-0000-0000-0000-000000000065"
         },
         "call": "new_picture_badge",
@@ -11729,7 +11729,7 @@ export const SCREENS = {
        {
         "id": "icon",
         "args": {
-         "p_class": "8a355ab8-15f2-4f9b-8b35-72fefce216ea",
+         "p_class": "ceaae238-6269-4b99-9688-b62f78bcd030",
          "p_student": "d5100000-0000-0000-0000-000000000065"
         },
         "call": "set_child_picture",
@@ -11809,7 +11809,7 @@ export const SCREENS = {
         "id": "voice",
         "args": {
          "p_ok": false,
-         "p_class": "8a355ab8-15f2-4f9b-8b35-72fefce216ea",
+         "p_class": "ceaae238-6269-4b99-9688-b62f78bcd030",
          "p_student": "d5100000-0000-0000-0000-000000000065"
         },
         "call": "set_child_voice",
@@ -11820,7 +11820,7 @@ export const SCREENS = {
        {
         "id": "stop",
         "args": {
-         "p_class": "8a355ab8-15f2-4f9b-8b35-72fefce216ea",
+         "p_class": "ceaae238-6269-4b99-9688-b62f78bcd030",
          "p_student": "d5100000-0000-0000-0000-000000000065"
         },
         "call": "stop_picture_badge",
@@ -11840,32 +11840,32 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "362ce331-5824-44f2-b9f6-c1f75d924d0d",
+      "id": "44150200-c8c0-4e8d-8810-5889457620d2",
       "open": {
-       "ref": "362ce331-5824-44f2-b9f6-c1f75d924d0d",
-       "screen": "Quizzes"
-      },
-      "title": "Count the apples",
-      "value": "0 of 6 in",
-      "detail": "Quiz"
-     },
-     {
-      "id": "daa25811-aded-45a5-b9cd-f61b5c3be7fd",
-      "open": {
-       "ref": "daa25811-aded-45a5-b9cd-f61b5c3be7fd/d5100000-0000-0000-0000-000000000066",
+       "ref": "44150200-c8c0-4e8d-8810-5889457620d2/d5100000-0000-0000-0000-000000000066",
        "screen": "Grade work"
       },
       "title": "Draw your favorite animal",
       "value": "2 of 6 in"
      },
      {
-      "id": "0c990114-4f9f-423d-bd42-3554d3b7c780",
+      "id": "5520da8b-d0bd-4580-abae-a107c08df6c5",
       "open": {
-       "ref": "0c990114-4f9f-423d-bd42-3554d3b7c780/d5100000-0000-0000-0000-000000000061",
+       "ref": "5520da8b-d0bd-4580-abae-a107c08df6c5/d5100000-0000-0000-0000-000000000061",
        "screen": "Grade work"
       },
       "title": "Tell us about your day",
       "value": "0 of 6 in"
+     },
+     {
+      "id": "3d5826fb-6d64-47d4-8dbd-ceccaf6f7392",
+      "open": {
+       "ref": "3d5826fb-6d64-47d4-8dbd-ceccaf6f7392",
+       "screen": "Quizzes"
+      },
+      "title": "Count the apples",
+      "value": "0 of 6 in",
+      "detail": "Quiz"
      }
     ],
     "empty": "Nothing is due or opens today. Children see work on the day it opens and the day it is due.",
@@ -21077,7 +21077,7 @@ export const SCREENS = {
       "id": "c64fcc9a9-bf61-4880-886c-83eaecac53fb",
       "tone": "ok",
       "title": "Oak Park Middle (demo)",
-      "value": "78 of 100",
+      "value": "73 of 100",
       "detail": "0 inspections failing · 0 pieces of equipment past their life",
       "status": "From Maintenance, today"
      },
@@ -28029,12 +28029,12 @@ export const SCREENS = {
   ]
  },
  "learning/Master courses#": {
-  "ref": "63d9c359-f5fa-4fee-a080-b866384f1bb3",
+  "ref": "6ff315ca-b119-4fa6-8975-a1804b4ba91c",
   "back": {
    "label": "All master courses",
    "screen": "Master courses"
   },
-  "intro": "Math, Grade 3 · Last sent Dec 24, 2026, 9:09 AM",
+  "intro": "Math, Grade 3 · Last sent Dec 24, 2026, 10:24 AM",
   "stack": "learning",
   "tiles": [
    {
@@ -28053,7 +28053,7 @@ export const SCREENS = {
    {
     "id": "send",
     "args": {
-     "p_master": "63d9c359-f5fa-4fee-a080-b866384f1bb3"
+     "p_master": "6ff315ca-b119-4fa6-8975-a1804b4ba91c"
     },
     "call": "send_master_changes",
     "done": "{say}",
@@ -28065,7 +28065,7 @@ export const SCREENS = {
    {
     "id": "add",
     "args": {
-     "p_master": "63d9c359-f5fa-4fee-a080-b866384f1bb3"
+     "p_master": "6ff315ca-b119-4fa6-8975-a1804b4ba91c"
     },
     "call": "add_master_followers",
     "done": "{say}",
@@ -28086,7 +28086,7 @@ export const SCREENS = {
    {
     "id": "away",
     "args": {
-     "p_master": "63d9c359-f5fa-4fee-a080-b866384f1bb3"
+     "p_master": "6ff315ca-b119-4fa6-8975-a1804b4ba91c"
     },
     "call": "put_away_master_course",
     "done": "Put away.",
@@ -28104,7 +28104,7 @@ export const SCREENS = {
      {
       "id": "page",
       "open": {
-       "ref": "63d9c359-f5fa-4fee-a080-b866384f1bb3",
+       "ref": "6ff315ca-b119-4fa6-8975-a1804b4ba91c",
        "screen": "Course pages"
       },
       "title": "Open the course page",
@@ -28117,7 +28117,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "b81e3781-1e52-4bbc-baac-96412e355c3f",
+      "id": "62ff9aac-f2f8-4aee-9c3f-223420802cbe",
       "tone": "ok",
       "title": "How long did it take?",
       "detail": "Page · new to 2 classes",
@@ -28130,14 +28130,14 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "9f1bb022-2a61-4795-8bcc-6bc92951e14c",
+      "id": "a3bc3be1-765f-4a84-93b2-b7b23ca5a6e6",
       "title": "Math, Grade 3 (period 2) (demo)",
       "detail": "Cypress Creek Elementary (demo) · Wren Castellano (synthetic)",
       "actions": [
        {
         "id": "stop",
         "args": {
-         "p_class": "9f1bb022-2a61-4795-8bcc-6bc92951e14c"
+         "p_class": "a3bc3be1-765f-4a84-93b2-b7b23ca5a6e6"
         },
         "call": "stop_following",
         "done": "It stopped following.",
@@ -28174,7 +28174,7 @@ export const SCREENS = {
   ]
  },
  "learning/District tests#": {
-  "ref": "d01eb2fa-7130-4838-9adc-c6ab1dce6b6a",
+  "ref": "1133f22e-0600-4490-85b2-46607fec3eef",
   "back": {
    "label": "All district tests",
    "screen": "District tests"
@@ -28203,7 +28203,7 @@ export const SCREENS = {
    {
     "id": "release",
     "args": {
-     "p_test": "d01eb2fa-7130-4838-9adc-c6ab1dce6b6a"
+     "p_test": "1133f22e-0600-4490-85b2-46607fec3eef"
     },
     "call": "release_district_results",
     "done": "{say}",
@@ -28215,7 +28215,7 @@ export const SCREENS = {
    {
     "id": "days",
     "args": {
-     "p_test": "d01eb2fa-7130-4838-9adc-c6ab1dce6b6a"
+     "p_test": "1133f22e-0600-4490-85b2-46607fec3eef"
     },
     "call": "save_district_test_days",
     "done": "Saved.",
@@ -28297,7 +28297,7 @@ export const SCREENS = {
      {
       "id": "questions",
       "open": {
-       "ref": "04d00508-8104-42b5-bcf3-437c6091997d|edit",
+       "ref": "c5663af3-6b92-4f84-a764-33cfabee9d82|edit",
        "screen": "Quizzes"
       },
       "title": "Questions and rules",
@@ -28336,7 +28336,7 @@ export const SCREENS = {
      {
       "id": "course",
       "args": {
-       "p_test": "d01eb2fa-7130-4838-9adc-c6ab1dce6b6a"
+       "p_test": "1133f22e-0600-4490-85b2-46607fec3eef"
       },
       "call": "change_district_test_places",
       "done": "Added.",
@@ -28398,7 +28398,7 @@ export const SCREENS = {
          },
          {
           "label": "Story and number time, Kindergarten",
-          "value": "f5b6fd7b-84c3-415a-a220-f49b8e22945c"
+          "value": "9aae5806-e704-4e0a-9e9f-54bda6f6ff39"
          },
          {
           "label": "U.S. History",
@@ -28419,7 +28419,7 @@ export const SCREENS = {
      {
       "id": "campus",
       "args": {
-       "p_test": "d01eb2fa-7130-4838-9adc-c6ab1dce6b6a"
+       "p_test": "1133f22e-0600-4490-85b2-46607fec3eef"
       },
       "call": "change_district_test_places",
       "done": "Added.",
@@ -28459,7 +28459,7 @@ export const SCREENS = {
      {
       "id": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a",
       "open": {
-       "ref": "d01eb2fa-7130-4838-9adc-c6ab1dce6b6a|3283ff05-984b-4b2c-88f0-7b6ea8765e6a",
+       "ref": "1133f22e-0600-4490-85b2-46607fec3eef|3283ff05-984b-4b2c-88f0-7b6ea8765e6a",
        "screen": "District tests"
       },
       "title": "Cypress Creek Elementary (demo)",
@@ -28469,7 +28469,7 @@ export const SCREENS = {
      {
       "id": "03c57036-50b7-4809-885e-6fb75251d2f3",
       "open": {
-       "ref": "d01eb2fa-7130-4838-9adc-c6ab1dce6b6a|03c57036-50b7-4809-885e-6fb75251d2f3",
+       "ref": "1133f22e-0600-4490-85b2-46607fec3eef|03c57036-50b7-4809-885e-6fb75251d2f3",
        "screen": "District tests"
       },
       "title": "Riverbend Elementary (demo)",
@@ -29517,7 +29517,7 @@ export const SCREENS = {
         "id": "get-grades",
         "args": {
          "p_part": "grades",
-         "p_send": "899353e1-8603-4653-bc2b-2d28d0db27a2"
+         "p_send": "86277f1a-5b52-4d14-baa0-6dacb2c0eba1"
         },
         "call": "grade_file",
         "done": "The file is ready.",
@@ -29530,7 +29530,7 @@ export const SCREENS = {
     ],
     "empty": "No file yet.",
     "title": "The file for the student system",
-    "footer": "Made Dec 19, 9:09 AM. It holds student numbers and grades. Load it, then delete it. Each time someone gets it is logged."
+    "footer": "Made Dec 19, 10:24 AM. It holds student numbers and grades. Load it, then delete it. Each time someone gets it is logged."
    },
    {
     "rows": [
@@ -29637,9 +29637,9 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "899353e1-8603-4653-bc2b-2d28d0db27a2",
+      "id": "86277f1a-5b52-4d14-baa0-6dacb2c0eba1",
       "tone": "ok",
-      "title": "Dec 19, 9:09 AM",
+      "title": "Dec 19, 10:24 AM",
       "detail": "11 averages for a file. From Demo Teacher.",
       "status": "File made"
      }
@@ -29666,7 +29666,7 @@ export const SCREENS = {
     },
     {
      "label": "Story and number time, Kindergarten (demo)",
-     "value": "8a355ab8-15f2-4f9b-8b35-72fefce216ea"
+     "value": "ceaae238-6269-4b99-9688-b62f78bcd030"
     }
    ]
   },
@@ -29700,7 +29700,7 @@ export const SCREENS = {
        {
         "id": "words",
         "args": {
-         "p_id": "39c15049-6d72-4cc9-ba7c-875ab7d00551"
+         "p_id": "14a23ff9-fa34-4a32-b8f0-95a1ace15250"
         },
         "call": "save_file_words",
         "done": "Saved. Students and families get these words too.",
@@ -29748,7 +29748,7 @@ export const SCREENS = {
        {
         "id": "fix",
         "args": {
-         "p_id": "f201edc6-85d1-4b24-81f3-0faf8f72b2fc",
+         "p_id": "ef03fb1f-06dd-461a-936e-0df34b2ad31c",
          "p_kind": "page"
         },
         "call": "fix_class_words",
@@ -29769,7 +29769,7 @@ export const SCREENS = {
        {
         "id": "fix",
         "args": {
-         "p_id": "f201edc6-85d1-4b24-81f3-0faf8f72b2fc",
+         "p_id": "ef03fb1f-06dd-461a-936e-0df34b2ad31c",
          "p_kind": "page"
         },
         "call": "fix_class_words",
@@ -32800,7 +32800,7 @@ export const VENDOR = {
     {
      "rows": [
       {
-       "id": "a255fd4b-8859-4c6f-a740-088859e4d329",
+       "id": "4a0ee5d1-5814-4622-906f-c3dcf63417ab",
        "body": "We changed banks this month. Please call our office before the next payment.",
        "tone": "warn",
        "facts": [],
@@ -32809,7 +32809,7 @@ export const VENDOR = {
        "status": "Waiting"
       },
       {
-       "id": "7bbaf7e9-47e1-43ca-a2b0-73c5b04d8c65",
+       "id": "c53ed572-6f25-41a9-831d-126a8ae45498",
        "body": "Which address do you want on our invoices?",
        "tone": "ok",
        "facts": [
@@ -32913,7 +32913,7 @@ export const BIDDER = {
     {
      "label": "Bids due",
      "value": "Jan 3, 2027, 2:00 PM",
-     "detail": "By the district's clock. It is now Dec 24, 2026, 9:09 AM"
+     "detail": "By the district's clock. It is now Dec 24, 2026, 10:24 AM"
     },
     {
      "label": "Questions until",
@@ -34194,9 +34194,9 @@ export const FAMILY = {
        "status": "Grades"
       },
       {
-       "id": "18776419-cc1d-4519-977c-6e0b07a5e7dd",
+       "id": "ec9d4c62-f7e0-4b0d-8b02-21ece6381004",
        "open": {
-        "ref": "18776419-cc1d-4519-977c-6e0b07a5e7dd",
+        "ref": "ec9d4c62-f7e0-4b0d-8b02-21ece6381004",
         "screen": "Work"
        },
        "title": "Fraction poster",
@@ -34455,9 +34455,9 @@ export const FAMILY = {
        "status": "Grades"
       },
       {
-       "id": "18776419-cc1d-4519-977c-6e0b07a5e7dd",
+       "id": "ec9d4c62-f7e0-4b0d-8b02-21ece6381004",
        "open": {
-        "ref": "18776419-cc1d-4519-977c-6e0b07a5e7dd",
+        "ref": "ec9d4c62-f7e0-4b0d-8b02-21ece6381004",
         "screen": "Work"
        },
        "title": "Fraction poster",
