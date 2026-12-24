@@ -13,12 +13,13 @@ begin
     update submission_versions set said_at = s.submitted_at - interval '2 hours 10 minutes', said_by = 'phone' where submission = s.id and attempt = 1;
   end if;
   insert into class_notices (id, student, guardian, counts, made_at, changed_at, read_at)
-  select v.id::uuid, v.student::uuid, v.guardian::uuid, v.counts::jsonb, now() - v.ago::interval, now() - v.ago::interval, case when v.seen then now() - v.ago::interval + interval '1 hour' end
+  select v.id::uuid, v.student::uuid, v.guardian::uuid, v.counts::jsonb, at_, at_, case when v.seen then at_ + interval '1 hour' end
     from (values
-      ('de680000-0000-0000-0000-000000000001', 'd5000000-0000-0000-0000-000000000006', null, '{"due_tomorrow": 1}', '18 hours', false),
-      ('de680000-0000-0000-0000-000000000002', 'd5000000-0000-0000-0000-000000000006', null, '{"sent_back": 1}', '5 days', true),
-      ('de680000-0000-0000-0000-000000000003', null, 'd6000000-0000-0000-0000-000000000001', '{"missing": 1, "grade_in": 3}', '4 days', false),
-      ('de680000-0000-0000-0000-000000000004', null, 'd6000000-0000-0000-0000-000000000001', '{"grade_in": 2}', '11 days', true)) v(id, student, guardian, counts, ago, seen)
+      ('de680000-0000-0000-0000-000000000001', 'd5000000-0000-0000-0000-000000000006', null, '{"due_tomorrow": 1}', 1, false),
+      ('de680000-0000-0000-0000-000000000002', 'd5000000-0000-0000-0000-000000000006', null, '{"sent_back": 1}', 5, true),
+      ('de680000-0000-0000-0000-000000000003', null, 'd6000000-0000-0000-0000-000000000001', '{"missing": 1, "grade_in": 3}', 4, false),
+      ('de680000-0000-0000-0000-000000000004', null, 'd6000000-0000-0000-0000-000000000001', '{"grade_in": 2}', 11, true)) v(id, student, guardian, counts, days, seen),
+      lateral (select ((_access_today() - v.days)::timestamp + time '16:15') at time zone _tz() as at_) z     -- in the afternoon, never in quiet hours
    where (v.student is null or exists (select 1 from students where id = v.student::uuid and org_id = t)) and (v.guardian is null or exists (select 1 from guardians where id = v.guardian::uuid and org_id = t))
   on conflict (id) do nothing;
   if not exists (select 1 from notifications where org_id = t and topic = 'learning.class_notice') then

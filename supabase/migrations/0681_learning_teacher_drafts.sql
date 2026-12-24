@@ -35,14 +35,15 @@ begin
   return jsonb_build_object('allowed', true, 'on', true);
 end $$;
 
--- The names of everyone in a class taken out of a teacher's words, before the shared filter looks for the rest
-create function _draft_no_names(p_text text, p_class uuid) returns text
+-- The names of everyone in a class taken out of a teacher's words, before the shared filter looks for the rest. A first name alone is
+-- matched as it is spelled, since "will" and "grace" are words too; a full name, and the name of the student the feedback is for, any way.
+create function _draft_no_names(p_text text, p_class uuid, p_student uuid default null) returns text
 language plpgsql stable security definer set search_path = public as $$
 declare r record; out_ text := p_text;
 begin
-  for r in select w.n from (select distinct trim(x.n) n from class_enrollments e join students s on s.id = e.student, lateral (select unnest(array[s.first_name || ' ' || s.last_name, s.last_name || ', ' || s.first_name, s.first_name, s.last_name]) n) x where e.class = p_class) w
+  for r in select w.n, w.loose from (select trim(x.n) n, bool_or(s.id = p_student or x.n ~ ' ') loose from class_enrollments e join students s on s.id = e.student, lateral (select unnest(array[s.first_name || ' ' || s.last_name, s.last_name || ', ' || s.first_name, s.first_name, s.last_name]) n) x where e.class = p_class group by trim(x.n)) w
             where length(w.n) > 1 order by length(w.n) desc loop
-    out_ := regexp_replace(out_, '\m' || regexp_replace(r.n, '([^[:alnum:][:space:]])', '\\\1', 'g') || '\M', 'the student', 'g');
+    out_ := regexp_replace(out_, '\m' || regexp_replace(r.n, '([^[:alnum:][:space:]])', '\\\1', 'g') || '\M', 'the student', case when r.loose then 'gi' else 'g' end);
   end loop;
   return out_;
 end $$;
@@ -88,7 +89,7 @@ begin
       from jsonb_array_elements(coalesce(a.rubric, '[]')) with ordinality z(r, o), jsonb_array_elements(r -> 'levels') l where l ->> 'points' is not null and p_ask -> 'marks' ->> (r ->> 'id') ~ '^[0-9]{1,4}(\.[0-9]{1,2})?$' and (l ->> 'points')::numeric = (p_ask -> 'marks' ->> (r ->> 'id'))::numeric;
     typed := left(trim(coalesce(p_ask ->> 'words', '')), 2000);
     if rows_ = '[]' and typed = '' then return jsonb_build_object('allowed', false, 'reason', 'Mark the rubric or type a few words first. The draft is made from those, not from the student''s work.'); end if;
-    out_ := jsonb_build_object('kind', 'feedback', 'grade', array_to_string(co.grade_levels, ', '), 'course', co.title, 'title', _draft_no_names(a.title, c.id), 'marks', rows_, 'words', _draft_no_names(typed, c.id));
+    out_ := jsonb_build_object('kind', 'feedback', 'grade', array_to_string(co.grade_levels, ', '), 'course', co.title, 'title', _draft_no_names(a.title, c.id), 'marks', rows_, 'words', _draft_no_names(typed, c.id, (p_ask ->> 'student')::uuid));
     cats := '{student_pii}';                                      -- about one student, though it names nobody: the district's rule on student information decides
   end if;
   chk := ai_check(p_vendor, p_model, 'drafting', 'teacher.' || p_kind, cats);
@@ -99,7 +100,7 @@ end $$;
 -- A quiz that began as a draft by a model says so in its record, once its teacher has read and saved it
 select pg_temp.swap('save_quiz(uuid,text,jsonb,jsonb,text,text,numeric,date,boolean,uuid)', $x$update assignments set kind = 'quiz' where id = aid;$x$, $x$update assignments set kind = 'quiz', ai_drafted = ai_drafted or coalesce((p_settings ->> 'ai_drafted')::boolean, false) where id = aid;$x$);
 
-revoke all on function _draft_no_names(text, uuid) from public, anon, authenticated;
+revoke all on function _draft_no_names(text, uuid, uuid) from public, anon, authenticated;
 revoke all on function teacher_draft_ready(), teacher_draft_input(text, jsonb, text, text) from public, anon;
 grant execute on function teacher_draft_ready(), teacher_draft_input(text, jsonb, text, text) to authenticated;
 select _hand_functions_to_app();

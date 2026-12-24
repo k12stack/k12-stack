@@ -22,7 +22,7 @@ select save_class_item(:'cls', 'page', 'What a river is', null, 'A river runs to
 select who(:'SA'); select submit_work(:'w1', 'SECRET WORDS OF AVA');
 select who(:'TCH');
 select jsonb_build_object('class', :'cls', 'topic', 'Rivers', 'count', 4, 'teks', jsonb_build_array(:'s1'), 'kinds', '["choice", "essay", "hack"]'::jsonb) as quiz \gset
-select jsonb_build_object('assignment', :'w1', 'student', :'AVA', 'marks', jsonb_build_object(:'r1', 2), 'words', 'Ava, nice start. Ava Sample should add a map.') as fb \gset
+select jsonb_build_object('assignment', :'w1', 'student', :'AVA', 'marks', jsonb_build_object(:'r1', 2), 'words', 'Ava, nice start. ava sample should add a map. AVA, try.') as fb \gset
 
 -- ===== Off until it is on, and why =====
 select t_ok(not (teacher_draft_ready() ->> 'on')::boolean and teacher_draft_ready() ->> 'why' ~ 'has not turned on', 'It starts off, and the teacher is told so');
@@ -43,8 +43,8 @@ select t_ok(not t_allowed(pg_temp.ask('quiz', jsonb_build_object('class', :'cls'
 select t_ok(pg_temp.ask('rubric', jsonb_build_object('assignment', :'w1')) -> 'input' ->> 'instructions' = 'Write about rivers' and pg_temp.ask('rubric', jsonb_build_object('assignment', :'w1'))::text !~ 'SECRET|Ava', 'A rubric: the directions, and no work');
 select t_ok(pg_temp.ask('feedback', :'fb') ->> 'reason' ~ 'district-hosted', 'Feedback is about a student: the district''s rule on student information decides, and it starts strict');
 select teacher_draft_input('feedback', :'fb', 'District', 'local-1') as f \gset
-select t_ok(t_allowed(:'f') and :'f'::jsonb -> 'input' -> 'marks' = '[{"row": "Ideas", "level": "Meets", "means": "Clear"}]' and :'f'::jsonb -> 'input' ->> 'words' = 'the student, nice start. the student should add a map.', 'On the district''s own model it gets the marks and the teacher''s words');
-select t_ok(:'f'::text !~ 'SECRET|Ava|Sample|points' and :'f'::jsonb -> 'input' ->> 'title' = 'Essay for the student', 'and not the work, a name or a point');
+select t_ok(t_allowed(:'f') and :'f'::jsonb -> 'input' -> 'marks' = '[{"row": "Ideas", "level": "Meets", "means": "Clear"}]' and :'f'::jsonb -> 'input' ->> 'words' = 'the student, nice start. the student should add a map. the student, try.', 'On the district''s own model it gets the marks and the teacher''s words');
+select t_ok(:'f'::text !~ 'SECRET|points' and :'f' !~* 'ava|sample' and :'f'::jsonb -> 'input' ->> 'title' = 'Essay for the student', 'and not the work, a name or a point');
 select t_ok(not t_allowed(teacher_draft_input('feedback', :'fb'::jsonb - 'marks' - 'words', 'District', 'local-1')) and not t_allowed(teacher_draft_input('feedback', :'fb'::jsonb || '{"student": "x"}', 'District', 'local-1')), 'With nothing marked or typed there is nothing to draft from');
 
 -- ===== Teachers only =====
