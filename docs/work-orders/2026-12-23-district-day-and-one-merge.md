@@ -14,7 +14,7 @@ today's date did the same. Eight tests failed every evening because they asked f
 
 ## The one change
 Joins #322 (hiring, contracts, pay plans, service records, everyday grading) with #323 (business office at size, files, locked numbers).
-Nothing in either was left out. 22 database files add 34 tables, 15 settings and 5 phone screens, and remove no table, column or row.
+Nothing in either was left out. 22 database files add 34 tables, 15 settings and 10 screens, and remove no table, column or row.
 
 ## The demo
 Three new files are enough: `demo_everyday_grading.sql demo_hr_group.sql demo_office_files.sql`. The Load demo district job can now load only the files it is
