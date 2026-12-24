@@ -260,7 +260,8 @@ export function mountAssistant(root, ctx) {
   list.addEventListener('click', e => take(hits[e.target.closest('[data-i]')?.dataset.i]));
   // The chips show under the field once it is in use on a phone, and always at a desk (me.css)
   const away = () => { shut(); root.classList.remove('on'); };
-  root.addEventListener('focusin', () => root.classList.add('on'));
+  // Only the field opens them: a press on the microphone or Scan must not move the bar out from under the finger
+  input.addEventListener('focus', () => root.classList.add('on'));
   root.addEventListener('focusout', e => { if (e.relatedTarget && !root.contains(e.relatedTarget)) away(); });
   document.addEventListener('pointerdown', e => { if (!root.contains(e.target)) away(); });
   // The quick requests under the field. The server's list decides which there are
