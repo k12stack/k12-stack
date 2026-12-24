@@ -4,6 +4,7 @@
 // Texas), the same for every district; each rate's publisher, document, dates and last check are in payroll_rate_sources
 // and shown here. Withholding orders still wait for P-06 and show "Pause and confirm". Releasing real money is off
 // outside a demo (decision 0003, G1).
+import { zone } from '../today.js';
 import { main, esc, day, sel, rpc, act, head, card, kpis, table, status, pill, bind, decide, formDialog, openDialog, toast, peopleNames, money, stackOn } from '../ui.js';
 
 const toastBad = m => { toast(m, 'bad'); return null; };
@@ -177,7 +178,7 @@ const pages = {
     const manage = async p => { if (!p) return; const id = p.person, P = { [id]: p.name }, own = q => q.eq('person', id);
       const [pd, dep, orders] = await Promise.all([soft(sel('person_deductions', 'person,code,amount,percent,starts,ends', own), []), soft(sel('deposit_elections', 'person,effective,bank_name,last4', q => own(q).order('effective', { ascending: false })), []),
         soft(sel('withholding_orders', 'person,kind,payee,amount,percent,starts,ends', own), [])]);
-      const today = new Date().toLocaleDateString('en-CA'), mine = pd.filter(d => d.person === id), bank = dep.find(d => d.person === id), ord = orders.filter(o => o.person === id);
+      const today = new Date().toLocaleDateString('en-CA', { timeZone: zone.tz }), mine = pd.filter(d => d.person === id), bank = dep.find(d => d.person === id), ord = orders.filter(o => o.person === id);
       const trs = on => () => act('set_trs_membership', { p_person: id, p_member: on }, 'Recorded');
       decide(P[id] || p.employee_id, {
         facts: [['Pay group', esc(p.pay_group || 'None yet')], ['TRS member', flag(p.trs_eligible)],
@@ -220,7 +221,7 @@ function bindChecks(box) {
       { name: 'back', label: 'If it was in a bank file, where is the money?', type: 'select', full: true, options: [{ value: '', label: 'It was not in a bank file' }, { value: 'Came back', label: 'The bank sent it back' }, { value: 'Never uploaded', label: 'The file was never uploaded' }], help: 'If the person has the money, don\'t void it. They would be paid again.' }], 'Void it',
       f => act('void_paycheck', { p_paycheck: b.dataset.void, p_reason: f.reason, p_returned: f.back || null }, 'Voided'),
       'MONEY. Reverses its entry, and what it paid waits for a run again. The reason stays on the record. Not whoever released it.'));
-  each('[data-reissue]', b => formDialog(`Reissue paycheck ${b.dataset.reissue}`, [{ name: 'd', label: 'Pay date', type: 'date', required: true, value: new Date().toLocaleDateString('en-CA') }], 'Draft the run',
+  each('[data-reissue]', b => formDialog(`Reissue paycheck ${b.dataset.reissue}`, [{ name: 'd', label: 'Pay date', type: 'date', required: true, value: new Date().toLocaleDateString('en-CA', { timeZone: zone.tz }) }], 'Draft the run',
       async f => { const r = await act('reissue_paycheck', { p_paycheck: b.dataset.reissue, p_pay_date: f.d }, x => `${x.id} drafted`); if (r?.allowed) openRun(r.id); },
       'Drafts a run for this person alone. Someone else approves and releases it.'));
 }
@@ -248,7 +249,7 @@ function totalsDialog() {
 
 // Two dates, starting with this month or this quarter
 function periodDialog(title, go, run, quarter) {
-  const t = new Date(), m = quarter ? t.getMonth() - t.getMonth() % 3 : t.getMonth(), iso = d => d.toLocaleDateString('en-CA');
+  const t = new Date(), m = quarter ? t.getMonth() - t.getMonth() % 3 : t.getMonth(), iso = d => d.toLocaleDateString('en-CA', { timeZone: zone.tz });
   formDialog(title, [{ name: 'from', label: 'From', type: 'date', required: true, value: iso(new Date(t.getFullYear(), m, 1)) }, { name: 'to', label: 'To', type: 'date', required: true, value: iso(new Date(t.getFullYear(), m + (quarter ? 3 : 1), 0)) }],
     go, run, 'Released runs only, with voided paychecks left out.');
 }

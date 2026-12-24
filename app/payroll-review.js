@@ -2,10 +2,10 @@
 // what was withheld for others, and the figures that must agree. Opened from the Payroll screens, so it loads only then.
 import { esc, day, rpc, act, table, pill, formDialog, openDialog, money, num, toast, card } from './ui.js';
 import { paged } from './paged.js';
-import { fiscalYear, fiscalEnd } from './today.js';
+import { fiscalYear, fiscalEnd, zone } from './today.js';
 
 const $ = n => money(n, true), signed = n => +n === 0 ? '' : `${+n > 0 ? '+' : ''}${$(n)}`;
-const today = () => new Date().toLocaleDateString('en-CA');
+const today = () => new Date().toLocaleDateString('en-CA', { timeZone: zone.tz });
 const bad = e => { toast(e.message, 'bad'); return null; };
 const on = (root, s, f) => root.querySelectorAll(s).forEach(b => b.addEventListener('click', () => f(b)));
 const WHAT = { blocked: ['Blocks', 'bad'], new: ['New', 'warn'], missing: ['Not in this run', 'warn'], gross: ['Pay changed', 'warn'], net: ['Net changed', ''], same: ['Same as last', 'ok'] };
@@ -16,7 +16,7 @@ export async function review(host, list, run, openPerson) {
   let v; try { v = await rpc('pay_run_review', { p_run: run, p_limit: 1 }); } catch (e) { host.innerHTML = `<p class="muted">${esc(e.message)}</p>`; return null; }
   const c = v.counts;
   host.innerHTML = `<h3 class="dh">This run and the last one${v.prior ? ` (${esc(v.prior.id)}, ${day(v.prior.pay_date)})` : ''}</h3>
-    ${table(v.totals, [{ h: '', k: 'name' }, { h: 'This run', num: true, v: t => $(t.now) }, { h: 'Last run', num: true, v: t => v.prior ? $(t.last) : '' }, { h: 'Change', num: true, v: t => v.prior ? signed(t.change) : '' }], { search: false, download: false })}
+    ${table(v.totals, [{ h: 'Total', k: 'name' }, { h: 'This run', num: true, v: t => $(t.now) }, { h: 'Last run', num: true, v: t => v.prior ? $(t.last) : '' }, { h: 'Change', num: true, v: t => v.prior ? signed(t.change) : '' }], { search: false, download: false })}
     ${v.whole_run.length ? `<h3 class="dh">About the whole run</h3><ul class="plain">${v.whole_run.map(e => `<li>${e.blocking ? pill('Blocks', 'bad') : pill('Note')} ${esc(e.message)}</li>`).join('')}</ul>` : ''}`;
   list.innerHTML = '<h3 class="dh">People</h3><div data-prp></div>';
   paged(list.querySelector('[data-prp]'), {
@@ -40,7 +40,7 @@ export async function person(run, id, back) {
   const sum = (k, f) => v.lines.filter(l => k.includes(l.kind)).reduce((a, l) => a + +l[f], 0), net = f => sum(['earning'], f) - sum(['tax', 'deduction'], f);
   openDialog(`${v.name}, ${v.run}`, `<dl class="facts"><div><dt>Net now</dt><dd><b>${$(net('now'))}</b></dd></div><div><dt>Last check</dt><dd>${v.last ? `${$(v.last.net)} on ${day(v.last.pay_date)} (${esc(v.last.run)})` : 'None yet'}</dd></div></dl>
     ${v.exceptions.length ? `<ul class="plain">${v.exceptions.map(e => `<li>${e.blocking ? pill('Blocks', 'bad') : pill('Note')} ${esc(e.message)}</li>`).join('')}</ul>` : ''}
-    ${table(v.lines, [{ h: '', v: l => KIND[l.kind] }, { h: 'Line', k: 'name' }, { h: 'Hours', num: true, v: l => l.hours == null ? '' : +l.hours }, { h: 'Now', num: true, v: l => $(l.now) }, { h: 'Last', num: true, v: l => $(l.last) },
+    ${table(v.lines, [{ h: 'Kind', v: l => KIND[l.kind] }, { h: 'Line', k: 'name' }, { h: 'Hours', num: true, v: l => l.hours == null ? '' : +l.hours }, { h: 'Now', num: true, v: l => $(l.now) }, { h: 'Last', num: true, v: l => $(l.last) },
       { h: 'Change', num: true, v: l => signed(l.change) }, { h: 'Where it came from', html: l => `<span class="small">${esc(l.why || 'Not in this run.')}</span>` }], { search: false, download: false, empty: 'Nothing for this person in this run.' })}
     <p class="formactions"><button type="button" class="ghost" data-back>Back to the run</button>${v.may_rebuild ? ` <button type="button" class="primary" data-again>Build this person again</button>` : ''}</p>
     ${v.may_rebuild ? '<p class="small muted">Use it after HR or Payroll fixes something for this person. Nobody else\'s check is touched.</p>' : ''}`, d => {
@@ -110,7 +110,7 @@ export async function checkFigures(from, to) {
   const off = v.ties.filter(t => +t.difference !== 0), year = +String(to).slice(0, 4);
   openDialog(`Check figures, ${day(from)} to ${day(to)}`, `<p>${off.length ? `${pill(`${off.length} do not agree`, 'bad')} Find the difference before filing anything.` : `${pill('Everything agrees', 'ok')} ${num(v.runs)} ${+v.runs === 1 ? 'run' : 'runs'}, ${num(v.people)} people.`}</p>
     ${table(v.ties, [{ h: '', html: t => `<b>${esc(t.name)}</b><div class="small muted">${esc(t.why)}</div>` }, { h: 'Payroll', num: true, v: t => $(t.payroll) }, { h: 'Books or list', num: true, v: t => $(t.books) }, { h: 'Difference', num: true, html: t => +t.difference === 0 ? pill('Agrees', 'ok') : `<b>${$(t.difference)}</b>` }], { search: false, download: false })}
-    <h3 class="dh">Federal, for a quarterly return</h3>${table(v.federal, [{ h: '', k: 'name' }, { h: 'Wages', num: true, v: f => $(f.wage) }, { h: 'Tax', num: true, v: f => $(f.tax) }, { h: 'Wages times the rate', num: true, v: f => f.expected == null ? '' : $(f.expected) }], { search: false, download: false })}
+    <h3 class="dh">Federal, for a quarterly return</h3>${table(v.federal, [{ h: 'Tax', k: 'name' }, { h: 'Wages', num: true, v: f => $(f.wage) }, { h: 'Tax', num: true, v: f => $(f.tax) }, { h: 'Wages times the rate', num: true, v: f => f.expected == null ? '' : $(f.expected) }], { search: false, download: false })}
     <h3 class="dh">TRS</h3><dl class="facts">${[['TRS pay', v.trs.wage], ['Member', v.trs.member], ['Member, TRS-Care', v.trs.member_care], ['District', v.trs.employer], ['District, TRS-Care', v.trs.employer_care]].map(([k, n]) => `<div><dt>${k}</dt><dd>${$(n)}</dd></div>`).join('')}</dl>
     <p class="small muted">${esc(v.note)}${v.before ? ' Pay from before K12 Stack is not in these figures.' : ''}</p>
     <h3 class="dh">Each person in ${year}, for the W-2</h3><div data-w2></div>`, d =>

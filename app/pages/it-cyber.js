@@ -1,7 +1,7 @@
 // Cybersecurity compliance: every Texas and federal requirement that applies to the district, checked against the
 // district's own records. The live view is recomputed on every visit; "Run audit" saves a dated record for the board.
-import { main, esc, num, day, rpc, act, bind, head, kpis, tableFixed as table, formDialog, openDialog, $ } from '../ui.js';
-import { todayIso } from '../today.js';
+import { main, esc, num, day, rpc, act, bind, head, kpis, tableFixed as table, formDialog, openDialog, $, problem } from '../ui.js';
+import { todayIso, zone, districtIso, nowBox } from '../today.js';
 
 const ST = {
   'Not met': { k: 'bad', rank: 0, label: 'Not met' },
@@ -25,10 +25,10 @@ const rf = { q: '', cat: '', st: '', kind: '' };
 
 const chip = s => `<span class="cy-st cy-${(ST[s] || ST['N/A']).k}">${esc((ST[s] || {}).label || s)}</span>`;
 const daysTo = d => Math.round((new Date(String(d).slice(0, 10) + 'T12:00:00') - new Date(new Date().toDateString() + ' 12:00')) / 864e5);
-const stamp = t => t ? new Date(t).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+const stamp = t => t ? new Date(t).toLocaleString('en-US', { timeZone: zone.tz, month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
 const hoursBetween = (a, b) => Math.round((new Date(b) - new Date(a)) / 36e5);
-const localNow = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
-const toIso = v => v ? new Date(v).toISOString() : null;
+const localNow = () => nowBox();
+const toIso = v => v ? districtIso(v) : null;
 function addBizDays(t, n) { const d = new Date(t); let k = 0; while (k < n) { d.setDate(d.getDate() + 1); if (d.getDay() % 6) k++; } return d; }
 
 // Section box: title is text (escaped), extra is trusted HTML for the right side of the header
@@ -146,7 +146,7 @@ async function cyberPage() {
   try { C = await rpc('cyber_overview'); }
   catch (e) {
     main().innerHTML = head('Cybersecurity compliance', 'Texas and federal cybersecurity requirements, checked against the district\'s records.') +
-      box('', `<div class="notice">${esc(e.message)}</div><p class="cy-help">The Director of Technology and the Network Administrator have this by default; anyone else can be granted "See cybersecurity compliance" in Team.</p>`);
+      box('', `${problem(e)}<p class="cy-help">The Director of Technology and the Network Administrator have this by default; anyone else can be granted "See cybersecurity compliance" in Team.</p>`);
     return;
   }
   const L = C.live, R = L.results;
@@ -157,7 +157,7 @@ async function cyberPage() {
     `<nav class="cy-tabs" role="tablist">${TABS.map(t => `<button role="tab" aria-selected="${t === tab}" class="${t === tab ? 'on' : ''}" data-tab="${esc(t)}">${esc(t)}${t === 'Overview' && notMet ? `<span>${notMet}</span>` : ''}</button>`).join('')}</nav>
     <div id="cybody"></div><div id="cyprint" aria-hidden="true"></div>`;
   bind('[data-tab]', 'click', (e, b) => { tab = b.dataset.tab; cyberPage(); });
-  bind('#runaudit', 'click', async (e, b) => { b.disabled = true; b.textContent = 'Running…'; await act('cyber_run_audit', {}, r => `Audit saved: ${r.required_met} of ${r.required_total} legal requirements met.`); });
+  bind('#runaudit', 'click', () => act('cyber_run_audit', {}, r => `Audit saved: ${r.required_met} of ${r.required_total} legal requirements met.`));
   bind('#board', 'click', () => boardSummary(C));
   const body = $('#cybody');
   ({ Overview: overview, Requirements: requirements, Incidents: incidents, Training: training, 'Apps and privacy': apps, Safeguards: safeguards, 'Audit history': history })[tab](body, C);

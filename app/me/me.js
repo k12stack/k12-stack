@@ -1,7 +1,7 @@
 // The App (docs/design/app.md): one screen for a person's work. It is only an interface. Every row it shows is the
 // answer of a server function a stack or Core already gives, and every action opens the stack's own screen. It keeps
 // no records and decides nothing. The functions it may call are listed in app/tests/me.test.mjs.
-import { sb, $, esc, rpc, sel, toast, day, money, rec, openDialog, closeDialog } from '../ui.js';
+import { sb, $, esc, rpc, sel, toast, day, money, rec, openDialog, closeDialog, problem, onAgain, SKELETON, madeUpHost } from '../ui.js';
 import { providerButtons, wireProviders } from '../signin.js';
 import { bellButton, wireBell } from '../notifications.js';
 import { logo, themeBtn, settingsBtn } from '../brand.js';
@@ -24,7 +24,9 @@ const hasPerson = me => !!(me && me.person && (me.person.level ?? 0) < 6);
 
 // The to-do list is asked for as the page opens, beside who this is and not after it. Each answer is checked on the
 // server by itself, so neither needs the other to be right.
-const askWork = () => rpc('my_work').catch(e => ({ items: [], count: 0, problem: e.message }));
+const askWork = () => rpc('my_work').catch(e => ({ items: [], count: 0, problem: e.message, again: e.kind !== 'denied' }));
+onAgain(() => (state.me?.person ? shell() : boot()));
+const nameTab = t => { document.title = `${t} · K12 Stack`; };
 
 async function boot() {
   if (!sb) { $('#app').innerHTML = '<div class="me-signin"><div class="notice dark">Not connected. Set <code>SUPABASE_URL</code> and <code>SUPABASE_PUBLISHABLE_KEY</code>, then redeploy.</div></div>'; return; }
@@ -41,10 +43,12 @@ async function boot() {
     session = data.session;
   }
   const uid = session.user.id, list = state.personas.length && !was ? null : demoPeople(sel, state);
-  const who = rpc('whoami').catch(e => ({ failed: e.message }));
+  const who = rpc('whoami').catch(e => ({ failed: e }));
   await list;
   const me = await who; state.uid = uid;
-  if (was && me.failed) return answer({ items: [], problem: me.failed });   // no answer just now: what is on screen stays, and says so
+  if (was && me.failed) return answer({ items: [], problem: me.failed.message });   // no answer just now: what is on screen stays, and says so
+  // No answer is not "nobody": the person stays who they are, and the page says so
+  if (me.failed) { nameTab('Your work'); $('#app').innerHTML = `<div class="me-wrap"><header class="me-head"><a class="logo" href="/#/" aria-label="K12 Stack: all stacks">${logo()}</a></header><main class="me-main" id="main"><h1>Your work</h1>${problem(me.failed)}<p class="muted">Your place is kept.</p></main></div>`; return; }
   state.me = me;
   if (state.me.architect_until) { location.replace('/#/core'); return; }   // working as System Architect (0354)
   // Your own district: the App is for your work, so use the hat that is not the System Architect
@@ -70,6 +74,7 @@ async function whyNot() { try { return (await rpc('check_sign_in'))?.staff_ended
 
 // ---------- sign-in: the demo's own providers, or one of the demo district's people ----------
 async function signIn(problem = null, ended = null) {
+  nameTab('Sign in to your work');
   const people = roleGroups(state.personas).flatMap(g => g.list).filter(p => (p.person || LENS[p.key]) && p.stack !== 'core');   // each person once
   // The Orbit (docs/design/app.md, Look and motion): a core with four tilted rings, on true black in both themes
   $('#app').innerHTML = `<div class="me-wrap"><main class="me-signin" data-theme="dark"><div>
@@ -105,6 +110,7 @@ let drawn = 0;   // which drawing of the page is the latest, so a slow answer ne
 async function shell(ask = null) {
   const mine = ++drawn;
   const me = state.me, file = state.side === 'file';
+  nameTab(file ? 'My employee file' : state.tab === 'dash' ? 'My dashboard' : 'My to-dos');
   // "Working as": the demo district's people, or your own hats. Choosing one is the server's switch, not the App's.
   const hats = isDistrict(me) ? (me.hats || []).filter(h => h.level < 6).map(h => ({ v: 'hat:' + h.person, t: h.label, on: h.person === me.person.id }))
     : demoRoles().map(p => ({ v: 'persona:' + p.key, t: p.role_label || p.label, on: p === roleOf(demoRoles.all, state.personas, me.persona) }));
@@ -118,7 +124,7 @@ async function shell(ask = null) {
       : `<div class="me-band"><label for="actas">Working as</label>${hats.length > 1
           ? `<select id="actas">${hats.map(h => `<option value="${esc(h.v)}" ${h.on ? 'selected' : ''}>${esc(strip(h.t))}</option>`).join('')}</select>`
           : `<b id="actas">${esc(title)}</b>`}</div>`}
-    <main class="me-main" id="main"><p class="loading">Loading…</p></main>
+    <main class="me-main" id="main"></main>
     <div class="me-bar" id="asst"></div></div>`;
   document.querySelectorAll('[data-side]').forEach(b => b.addEventListener('click', () => { state.side = b.dataset.side; keep.set('k12.me.side', state.side); shell(); }));
   $('select#actas')?.addEventListener('change', async e => {
@@ -128,13 +134,13 @@ async function shell(ask = null) {
     await boot();
   });
   // My role shows its tabs at once and fills the list in when it comes. The bell waits for the list, which matters more.
-  const filled = file ? employeeFile() : roleSide(ask || askWork(), () => mine === drawn);
-  if (file) await filled;
-  if (mine !== drawn) return;
+  const current = () => mine === drawn, filled = file ? employeeFile(current) : roleSide(ask || askWork(), current);
+  // The buttons work from the first moment; they never wait for an answer that may be slow or not come
   $('#settings')?.addEventListener('click', async () => (await import('../settings.js')).openSettings({ me: state.me, label: title, signOut }));
   assistant(me);
+  if (file) wireBell();
   await filled;
-  if (mine === drawn) await wireBell();
+  if (!file && current()) await wireBell();
 }
 // A link into a stack is a step in this person's work: the demo keeps the same person (app/app.js, boot)
 if (typeof document !== 'undefined') document.addEventListener('click', e => { if (e.target.closest?.('#main a[href^="/#/"]')) keep.set('k12.from', 'app'); }, true);
@@ -146,7 +152,9 @@ function assistant(me) {
   if (bar.person === me.person.id) return $('#asst').replaceWith(bar.el);
   bar = { person: me.person.id, el: $('#asst') };
   // Voice is for the demo district only: the browser's own speech recognition may send audio away (voice.js, decision D3)
-  mountAssistant(bar.el, { voice: !state.me.signed_in, model: () => modelRow($('#model')), reload: () => { if (state.side === 'role' && state.tab === 'todo') shell(); }, go: [
+  mountAssistant(bar.el, { voice: !state.me.signed_in, stacks: () => myStacks(state.me), name: id => STACK_NAMES[id].replace(/ Stack$/, ''), open: link => { keep.set('k12.from', 'app'); location.href = '/' + link; },
+    scan: async () => (await import('../doc-scan.js')).scanDocument({ demo: !isDistrict(state.me) }),   // 0310
+    model: () => modelRow($('#model')), reload: () => { if (state.side === 'role' && state.tab === 'todo') shell(); }, go: [
     { label: 'your to-dos', words: ['to-do', 'to-dos', 'todo', 'todos', 'tasks', 'due', 'waiting on me'], run: to('role', 'todo') },
     { label: 'your dashboard', words: ['dashboard', 'measures', 'numbers', 'how many'], run: to('role', 'dash') },
     { label: 'your employee file', words: ['employee file', 'pay stub', 'pay stubs', 'paystub', 'leave balance', 'my pay', 'paid'], run: to('file') }] });
@@ -193,7 +201,7 @@ const helpRow = () => `<h2 class="me-helphead">Help and people</h2><nav class="m
 async function links(at) {
   let l = []; try { l = await rpc('my_links'); } catch { return; }   // a server without them yet shows none
   l = (Array.isArray(l) ? l : []).filter(x => /^https:\/\//i.test(x.address)); if (!l.length || !at) return;
-  at.innerHTML = `<h2 class="me-helphead">Other systems</h2><nav class="me-help" aria-label="Other systems">${l.map(x => `<a href="${esc(x.address)}" target="_blank" rel="noopener noreferrer" title="${esc([x.about, x.host].filter(Boolean).join(' · '))}">${esc(x.name)}<span class="sr"> (opens another site)</span></a>`).join('')}</nav>`;
+  at.innerHTML = `<h2 class="me-helphead">Other systems</h2><nav class="me-help" aria-label="Other systems">${l.map(x => `<a href="${esc(x.address)}" target="_blank" rel="noopener noreferrer" data-name="${esc(x.name)}" title="${esc([x.about, madeUpHost(x.address) ? '' : x.host].filter(Boolean).join(' · '))}">${esc(x.name)}${madeUpHost(x.address) ? '<small class="me-sample">Sample</small>' : '<span class="sr"> (opens another site)</span>'}</a>`).join('')}</nav>`;
 }
 // w is null while the first answer is on its way; early says this one is the last answer, shown until the new one comes
 function toDos(w, early = false) {
@@ -204,16 +212,14 @@ function toDos(w, early = false) {
   const row = i => { const where = STACK_NAMES[appOf(i.link)] || (i.stack === 'core' ? 'Core' : ''), st = dueStatus(i.due, { timeZone: w?.time_zone });
     const body = `<b>${esc(strip(i.title))}</b><span>${esc([where, i.due ? 'Due ' + day(i.due) : ''].filter(Boolean).join(' · '))}</span>${i.detail ? `<span>${esc(strip(i.detail))}</span>` : ''}${dueWord(st, i.due)}`;
     return `<a class="me-todo ${dueClass(st)}" href="${i.link ? '/' + esc(i.link) : '#'}" data-source="${esc(i.source)}" data-key="${esc(i.key)}">${body}</a>`; };
-  $('#pane').innerHTML = `${w?.problem ? `<div class="notice">${esc(w.problem)}</div>` : ''}
+  $('#pane').innerHTML = `${w?.problem ? problem({ message: w.problem, kind: w.again === false ? 'denied' : 'busy' }) : ''}
     <p id="checking" class="small muted" role="status"${early && w ? '' : ' hidden'}>${early && w ? 'Checking for changes…' : ''}</p>
     ${(w?.unavailable || []).length ? `<div class="notice">Not shown right now: ${esc(w.unavailable.map(u => u.label).join('; '))}.</div>` : ''}
     <div class="me-list">${items.length ? items.map(row).join('') : !w ? '<p class="loading" role="status">Getting your to-dos…</p>' : w.problem ? '' : '<p class="me-empty">Nothing is waiting on you.</p>'}</div>
-    <p class="me-scan"><button type="button" class="primary" id="scandoc">Scan a document</button></p>
     <p class="small muted">A to-do leaves this list when the work is done in its stack. Open one to finish it. A signature you need to give is here too.</p>${helpRow()}<div id="links"></div>${workRow()}
     <p class="small"><a id="sentdocs" href="/#/signatures">Documents you sent or signed</a></p><div id="phone"></div><div id="model"></div>`;
   $('#sentdocs')?.addEventListener('click', () => keep.set('k12.from', 'app'));
   phoneRow($('#phone')); modelRow($('#model'));
-  $('#scandoc').addEventListener('click', async () => (await import('../doc-scan.js')).scanDocument({ demo: !isDistrict(state.me) }));   // 0310
   document.querySelectorAll('.me-list a.me-todo').forEach(a => a.addEventListener('click', e => { e.preventDefault();
     card(items.find(i => i.source === a.dataset.source && String(i.key) === a.dataset.key)); }));
 }
@@ -236,13 +242,15 @@ async function card(i) {
 }
 
 // ---------- My employee file: the Employee Stack's own answer, my_day() ----------
-async function employeeFile() {
-  let d; try { d = await rpc('my_day'); } catch (e) { d = { problem: e.message }; }
+async function employeeFile(current) {
+  $('#main').innerHTML = `<div class="me-tabs"><h1 class="me-tab" id="filename">${esc(strip(state.me.person.name || 'My employee file'))}</h1>${tools()}</div><div id="pane">${SKELETON}<p class="loading" role="status">Getting your file…</p></div>`;
+  let d; try { d = await rpc('my_day'); } catch (e) { d = { problem: e }; }
+  if (!current()) return;
   const open = (label, view) => `<a href="/#/campus/${view}">${esc(label)}</a>`;
-  if (d.problem) { $('#main').innerHTML = `<div class="me-tabs"><h1 class="me-tab">My employee file</h1>${tools()}</div><div class="notice">${esc(d.problem)}</div>`; return; }
+  if (d.problem) { $('#pane').innerHTML = problem(d.problem); return; }
   const stubs = d.stubs || [], bal = d.leave?.balances || [], abs = (d.absences || []).slice(0, 4), tr = (d.training || []).filter(t => t.status !== 'Complete');
-  $('#main').innerHTML = `<div class="me-tabs"><h1 class="me-tab">${esc(strip(d.person?.name || 'My employee file'))}</h1>${tools()}</div>
-    <div class="me-cols">
+  if (d.person?.name) $('#filename').textContent = strip(d.person.name);
+  $('#pane').innerHTML = `<div class="me-cols">
       <section class="me-sec"><h2>Pay stubs</h2><p class="small muted">${d.calendar?.next_pay ? 'Next pay date: ' + esc(day(d.calendar.next_pay)) : 'Your pay dates come from your work calendar.'}</p>
         ${stubs.length ? stubs.slice(0, 3).map(s => `<div class="me-row"><span><b>${esc(day(s.pay_date))}</b> · net ${esc(money(s.net, true))}</span>${open('View', 'my-day')}</div>`).join('') : '<p class="me-empty">No pay stubs yet.</p>'}</section>
       <section class="me-sec"><h2>Leave and absences</h2><p class="small muted">Leave you have left${d.leave?.school_year ? ', ' + esc(d.leave.school_year) : ''}</p>

@@ -3,14 +3,14 @@
 // person verifies it there. A person writes what it means; legal review is recorded by someone else. The policy audit is a
 // word search and says so: every result is "possible" until a person records counsel's answer. No model is used.
 import '../gov-style.js';
-import { main, esc, day, num, rpc, act, head, card, kpis, table, pill, bind, formDialog } from '../ui.js';
+import { main, esc, day, num, rpc, act, head, card, kpis, table, pill, bind, formDialog, noAccess } from '../ui.js';
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
 const SAMPLE = pill('Sample data', 'warn');
 const qp = () => new URLSearchParams(location.hash.split('?')[1] || '');
 const here = (view, params) => { const s = new URLSearchParams(params).toString(); return `#/governance/${view}${s ? '?' + s : ''}`; };
 const plural = (n, one, many) => `${num(n)} ${n === 1 ? one : many}`;
-const noRole = title => { main().innerHTML = head(title, 'Your role does not include Board Services.'); };
+const noRole = title => { noAccess(title, 'Your role does not include Board Services.'); };
 const list = s => (s || '').split(/[,\n]/).map(x => x.trim()).filter(Boolean);
 const KINDS = ['Proposed legislation', 'Enacted law', 'Adopted rule', 'Agency guidance', 'Court decision', 'Model policy update'];
 // What a kind is, in the words a reader needs before acting on it

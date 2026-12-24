@@ -1,5 +1,6 @@
 // The public bond dashboard (#/public/<district>): totals only, off unless the district turns it on. Loaded when it is opened,
 // so it is not part of what every visitor downloads first.
+import { zone } from './today.js';
 import { $, esc, rpc, table, card, kpis, big } from './ui.js';
 
 export async function publicDashboard() {
@@ -7,12 +8,12 @@ export async function publicDashboard() {
   let d;
   // #/public/<district>: that district's page. #/public alone: the visitor's own district, or the demo
   const of = location.hash.match(/^#\/public\/([a-z0-9-]+)/)?.[1];
-  try { d = await rpc('public_bond_dashboard', of ? { p_org: of } : {}); } catch (e) { d = { enabled: false, error: e.message }; }
+  try { d = await rpc('public_bond_dashboard', of ? { p_org: of } : {}); } catch (e) { if (e.kind === 'busy') throw e; d = { enabled: false, error: e.message }; }
   if (!d.enabled) { $('#app').innerHTML = `<div class="pubwrap"><h1>Bond program dashboard</h1><div class="notice">This district hasn’t published its bond dashboard.</div></div>`; return; }
   const sum = k => d.propositions.reduce((a, p) => a + +p[k], 0);
   const PH = ['Planning', 'Design', 'Procurement', 'Construction', 'Closeout', 'Complete'];
   $('#app').innerHTML = `<header class="pubhead"><div class="pubwrap"><div class="eyebrow">${esc(d.district || '')} · Public bond dashboard</div>
-      <h1>Where the bond money is going</h1><p>Updated ${new Date(d.as_of).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })} from the district’s project records. Totals only.</p></div></header>
+      <h1>Where the bond money is going</h1><p>Updated ${new Date(d.as_of).toLocaleString('en-US', { timeZone: zone.tz, dateStyle: 'medium', timeStyle: 'short' })} from the district’s project records. Totals only.</p></div></header>
     <div class="pubwrap">${kpis([{ label: 'Approved by voters', value: big(sum('authorized')) }, { label: 'Bonds sold', value: big(sum('sold')) }, { label: 'Budgeted to projects', value: big(sum('budgeted')) },
         { label: 'Under contract', value: big(sum('committed')) }, { label: 'Spent', value: big(sum('spent')), tone: 'ok' }, { label: 'Projects', value: d.projects.length }])}
       ${card('By proposition', table(d.propositions, [{ h: 'Proposition', html: p => `<b>${esc(p.name)}</b>` }, { h: 'Approved by voters', num: true, v: p => big(p.authorized) },

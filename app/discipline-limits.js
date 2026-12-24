@@ -1,11 +1,11 @@
 // Discipline limits (0367): removals waiting for an answer, reminders, and the limits themselves. Shown on Student Records ›
 // Discipline and loaded with it. The check itself is on the server, when an action is decided.
-import { $, esc, day, when, rpc, bind, pill, table, card, formDialog } from './ui.js';
+import { $, esc, day, when, rpc, bind, pill, table, card, formDialog, problem } from './ui.js';
 import { list, today, days, send, limitsCard, bindLimits, UNVERIFIED } from './student-limits.js';
 
 export async function disciplineLimits(box, openIncident) {
   if (!box) return;
-  let d; try { d = await rpc('discipline_limits'); } catch (e) { box.innerHTML = `<div class="notice">${esc(e.message)}</div>`; return; }
+  let d; try { d = await rpc('discipline_limits'); } catch (e) { box.innerHTML = problem(e); return; }
   if (!d?.allowed) { box.innerHTML = ''; return; }
   const again = () => disciplineLimits($('#dlimits') || box, openIncident), inc = x => `<button class="ghost sm" data-opn="${x.incident}" aria-label="Open the incident for ${esc(x.student)}">Open incident</button>`;
   box.innerHTML = (d.bounded ? '' : `<div class="notice">No longest removal is confirmed. The limits in Tex. Educ. Code ch. 37: ${UNVERIFIED}. ${d.long_check ? `Until one is, a removal of more than ${esc(d.watch_days)} days for one incident waits for Student Services. That is the district's choice, not the law.` : 'The district turned off the check on long removals, so nothing stops one.'}</div>`) +

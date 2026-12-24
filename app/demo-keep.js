@@ -12,7 +12,7 @@ export const madeUp = me => !!(me && me.signed_in === false && !me.email && me.p
 export const forget = () => { try { localStorage.removeItem(ME); } catch { /* storage is off */ } };
 // These change who a demo visitor is, or where, so what was kept of the last person is no longer true (rpc in app/ui.js)
 const MOVES = new Set(['start_demo', 'end_demo', 'reset_sandbox', 'start_practice', 'use_practice', 'switch_hat']);
-export const moved = fn => { if (MOVES.has(fn)) forget(); };
+export const moves = fn => MOVES.has(fn), moved = fn => { if (moves(fn)) forget(); };
 export const last = () => { const k = read(ME); return k?.uid && madeUp(k.me) ? k : null; };
 export function keep(uid, me, work) {
   if (!uid || !madeUp(me)) return forget();

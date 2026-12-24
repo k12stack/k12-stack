@@ -2,7 +2,7 @@
 // not the folder: who is responsible, for which campus, by when, with what filed against it and who reviewed it. Screens
 // read server functions only. "Accepted" is a reviewer's decision about documentation. Nothing here says compliant.
 import '../planning-style.js';
-import { main, esc, day, money, rpc, sb, act, head, card, kpis, table, status, pill, bind, openDialog, closeDialog, formDialog, fileDocument, toast, stackOn } from '../ui.js';
+import { main, esc, day, money, rpc, sb, act, head, card, kpis, table, status, pill, bind, openDialog, closeDialog, formDialog, fileDocument, toast, stackOn, noAccess } from '../ui.js';
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
 const go = (v, n) => `<a href="#/planning_funding/${v}">${n}</a>`;
@@ -145,7 +145,7 @@ async function oneGrant(id) {
 const pages = {
   async Compliance() {
     const o = await soft(rpc('fp_overview'), null);
-    if (!o || (!o.office && !o.total)) { main().innerHTML = head('Grant compliance', NOT_YOURS); return; }
+    if (!o || (!o.office && !o.total)) { noAccess('Grant compliance', NOT_YOURS); return; }
     const pct = (a, n) => n ? `<div class="pf-meter"><span style="width:${Math.round(100 * a / n)}%"></span></div><span class="muted small">${a} of ${n} accepted</span>` : '';
     main().innerHTML = head('Grant compliance', `Each requirement, who is responsible, what is on file and who reviewed it. ${o.sample ? SAMPLE + ' These grants, names and files are made up for the demo.' : ''}`,
         o.can_manage ? '<a class="btn primary" href="#/planning_funding/grants">Grants</a>' : '') +
@@ -162,7 +162,7 @@ const pages = {
   async Grants() {
     const id = q('grant'); if (id) return oneGrant(id);
     const o = await soft(rpc('fp_grant_list'), null);
-    if (!o || (!o.can_manage && !(o.grants || []).length)) { main().innerHTML = head('Grants', NOT_YOURS); return; }
+    if (!o || (!o.can_manage && !(o.grants || []).length)) { noAccess('Grants', NOT_YOURS); return; }
     main().innerHTML = head('Grants', `The compliance record of each grant. The award, its budget and its spending are kept in ${stackOn('business_office') ? 'Business and Finance' : 'your finance program'}.`, o.can_manage ? '<button id="new" class="primary">Add a grant</button>' : '') +
       ((o.awards || []).length ? card('Awards with no grant record yet', table(o.awards, [{ h: 'Award, from Business and Finance', html: a => `<b>${esc(a.id)}</b> ${esc(a.name)}<div class="muted small">${[a.agency, a.award_number].filter(Boolean).map(esc).join(' · ')}</div>` },
         { h: 'Period', html: a => `${day(a.period_start)} to ${day(a.period_end)}` }, { h: 'Amount', num: true, v: a => money(a.amount) }, { h: '', html: a => `<button class="primary" data-start="${esc(a.id)}">Start the grant record</button>` }], { search: false })) : '') +
@@ -182,7 +182,7 @@ const pages = {
   async Evidence() {
     const id = q('requirement'); if (id) return oneRequirement(id);
     const o = await soft(rpc('fp_my_evidence'), null);
-    if (!o) { main().innerHTML = head('Evidence', NOT_YOURS); return; }
+    if (!o) { noAccess('Evidence', NOT_YOURS); return; }
     const mine = o.mine || [], open = mine.filter(r => ['Assigned', 'In progress', 'Returned'].includes(r.status));
     main().innerHTML = head('Evidence', `What is assigned to you or to the campus you lead, and what waits for your review. ${o.sample ? SAMPLE : ''}`) +
       ((o.to_review || []).length ? card('Waiting for your review', table(o.to_review, reqCols([{ h: 'Grant', k: 'grant_name' }]), { search: false })) : '') +
@@ -192,7 +192,7 @@ const pages = {
 
   async 'Requirement library'() {
     const o = await soft(rpc('fp_library_overview'), null);
-    if (!o) { main().innerHTML = head('Requirement library', NOT_YOURS); return; }
+    if (!o) { noAccess('Requirement library', NOT_YOURS); return; }
     const items = o.items || [], topics = [...new Set(items.map(i => i.topic))], t0 = items[0];
     main().innerHTML = head('Requirement library', 'The published compliance items K12 Stack holds, each with its source, its standing and the day it was read. A district cannot change them; it adds requirements of its own on a grant.') +
       (t0 ? `<p class="small"><b>${esc(t0.template_name)}</b>, ${esc(t0.version)}. ${pill(t0.standing, 'warn')} ${items.length} items. The guide calls them a selection, not a full list, and says agency or audit staff decide whether documentation is enough.

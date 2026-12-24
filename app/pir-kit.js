@@ -10,7 +10,7 @@
 //      box must be black. If any of the three fails there is no copy.
 import { openPdf, sha256 } from './sigkit.js';
 import { buildPicturePdf, cleanJpeg, checkPicturePdf } from './picture-pdf.js';
-import { sb, rpc } from './ui.js';
+import { sb, rpc, whyNot } from './ui.js';
 
 export { openPdf, sha256 };
 export const BUCKET = 'public-records', MOST = 52428800;
@@ -39,7 +39,7 @@ export async function pagesOf(doc) {
 export async function store(request, bytes, made = false) {
   if (bytes.length > MOST) throw new Error('This file is over 50 MB. Split the record into smaller files.');
   const hash = await sha256(bytes.slice(0).buffer), path = await rpc('pir_file_path', { p_request: request, p_sha256: hash });
-  if (!path) throw new Error('Your role does not prepare records to go out.');
+  if (!path) throw new Error(whyNot('Your role does not prepare records to go out.'));
   const { error } = await sb.storage.from(BUCKET).upload(path, new Blob([bytes], { type: 'application/pdf' }), { contentType: 'application/pdf', upsert: false, madeHere: made });
   if (error && !/exists|Duplicate/i.test(error.message)) throw new Error('The file could not be stored. Try again.');
   return { sha256: hash, bytes: bytes.length };

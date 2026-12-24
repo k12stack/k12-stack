@@ -56,5 +56,5 @@ export async function noticeFirst(stack, view, again, person) {
 // all: the stack's whole menu. view: the screen the address names (a slug). shown: the screen they got
 export function sayWhy(all, view, shown) {
   const slug = v => v.toLowerCase().replace(/[^a-z0-9]+/g, '-'), name = view && slug(shown) !== view && (all || []).find(v => slug(v) === view);
-  if (name) main()?.insertAdjacentHTML('afterbegin', `<div class="notice">${esc(name)} opens for people whose role here uses it, so this is ${esc(shown)}. If your work needs ${esc(name)}, ask your System Architect.</div>`);
+  if (name && main()?.querySelector('h1')?.textContent.trim().toLowerCase() !== name.toLowerCase()) main()?.insertAdjacentHTML('afterbegin', `<div class="notice">${esc(name)} opens for people whose role here uses it, so this is ${esc(shown)}. If your work needs ${esc(name)}, ask your System Architect.</div>`);
 }

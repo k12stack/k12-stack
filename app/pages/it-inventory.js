@@ -1,6 +1,6 @@
 // IT inventory: equipment (devices and network gear in one list), supplies with a recommended action for each,
 // and replacement plans that turn age, warranty, repairs and criticality into a year-by-year spend.
-import { main, esc, money, big, num, day, sel, rpc, act, bind, pill, table, tableFixed, kpis, head, card, formDialog, openDialog, toast, $, rec, stackOn } from '../ui.js';
+import { main, esc, money, big, num, day, sel, rpc, act, bind, pill, table, tableFixed, kpis, head, card, formDialog, openDialog, toast, $, rec, stackOn, problem } from '../ui.js';
 import '../it-style.js';
 
 const campus = n => String(n || '').replace(' (demo)', '');
@@ -28,7 +28,7 @@ async function equipmentPage() {
 async function drawEquipment(C) {
   let d;
   try { d = await rpc('equipment_search', { p_q: eq.q || null, p_category: eq.category || null, p_site: eq.site || null, p_flag: eq.flag || null, p_sort: eq.sort, p_limit: PAGE, p_offset: eq.page * PAGE }); }
-  catch (e) { $('#eqbody').innerHTML = `<div class="notice">${esc(e.message)}</div>`; return; }
+  catch (e) { $('#eqbody').innerHTML = problem(e); return; }
   const s = d.summary, pages = Math.max(1, Math.ceil(d.total / PAGE));
   const flagCount = Object.fromEntries((d.facets.flag || []).map(f => [f.v, f.n]));
   $('#eqbody').innerHTML = kpis([
@@ -230,8 +230,9 @@ async function replacementPage() {
         <p class="small muted">The plan schedules every item that is past its life or comes due within the plan, in priority order, into the first year with budget left. Whatever doesn't fit is shown as unfunded.</p>` : '') +
       (plans.length ? `<div class="planlist">${plans.map(p => planCard(p, C)).join('')}</div>` : '<div class="empty">No plans yet. Build one from a yearly budget.</div>'));
   $('#newplan')?.addEventListener('submit', async e => { e.preventDefault(); const v = Object.fromEntries(new FormData(e.target));
-    const b = e.target.querySelector('button'); b.disabled = true; b.textContent = 'Building…';
-    await act('create_replacement_plan', { p_name: v.n, p_annual_budget: +v.b, p_years: +v.y, p_strategy: v.s }, r => `${r.plan} built. Check the recommendation before adopting it.`); });
+    const b = e.target.querySelector('button'), was = b.textContent; b.disabled = true; b.textContent = 'Building…';
+    await act('create_replacement_plan', { p_name: v.n, p_annual_budget: +v.b, p_years: +v.y, p_strategy: v.s }, r => `${r.plan} built. Check the recommendation before adopting it.`);
+    if (b.isConnected) { b.disabled = false; b.textContent = was; } });
   bind('[data-lines]', 'click', (e, b) => planLines(b.dataset.lines));
   bind('[data-archive]', 'click', (e, b) => act('archive_replacement_plan', { p_plan: b.dataset.archive }, 'Plan archived'));
   bind('[data-adopt]', 'click', (e, b) => b.dataset.v === 'Underfunded'

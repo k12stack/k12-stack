@@ -4,7 +4,7 @@ import { sigStrip, sigButton } from '../sigsend.js';
 import { main, $, esc, stackOn, money, big, day, when, pct, sel, act, rpc, bind, toast, pill, status, bar, table, kpis, head, card, tabs,
          peopleNames, formDialog, openDialog, formData } from '../ui.js';
 import { saveCsv } from '../csv.js';
-import { todayIso } from '../today.js';
+import { todayIso, zone } from '../today.js';
 
 export const CO_REASONS = ['Owner request', 'Unforeseen condition', 'Design error or omission', 'Code or regulatory', 'Value engineering', 'Allowance reconciliation'];
 const daysTo = d => d ? Math.round((new Date(d + 'T12:00') - new Date()) / 864e5) : null;
@@ -84,7 +84,7 @@ export async function newPayApp(ccs, ccId = null) {
 export function bindPayAppActions() {
   bind('[data-pac]', 'click', (e, b) => act('certify_pay_app', { p_id: b.dataset.pac }, 'Certified'));
   bind('[data-paa]', 'click', (e, b) => act('approve_pay_app', { p_id: b.dataset.paa }, r => r?.invoice ? `Approved; ${r.invoice} sent to Accounts Payable` : 'Approved. Send it to your finance office to pay, then record the payment here.'));
-  bind('[data-pay]', 'click', (e, b) => formDialog(`Record the payment of ${b.dataset.pay}`, [{ name: 'r', label: 'Check or payment number', required: true }, { name: 'd', label: 'Paid on', type: 'date', required: true, value: new Date().toLocaleDateString('en-CA') }],
+  bind('[data-pay]', 'click', (e, b) => formDialog(`Record the payment of ${b.dataset.pay}`, [{ name: 'r', label: 'Check or payment number', required: true }, { name: 'd', label: 'Paid on', type: 'date', required: true, value: new Date().toLocaleDateString('en-CA', { timeZone: zone.tz }) }],
     'Mark it paid', f => act('record_pay_app_paid', { p_id: b.dataset.pay, p_reference: f.r, p_paid_on: f.d, p_amount: null }, 'Marked paid. The money now counts as spent on the project.'),
     `Your finance office paid ${money(b.dataset.due, true)}. Record it once the payment has gone out.`));
   bind('[data-par]', 'click', (e, b) => formDialog(`Return ${b.dataset.par}`, [{ name: 'why', label: 'What to fix', required: true, full: true }], 'Return',

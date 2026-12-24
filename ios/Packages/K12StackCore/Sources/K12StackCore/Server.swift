@@ -1336,6 +1336,35 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case take_back_position_request
     case take_back_resignation
     case verify_service_years
+    // Raise options, benefits sign-up and the 1095-C (0616 to 0618)
+    case save_raise_option
+    case set_raise_for_plan
+    case take_out_raise_option
+    case choose_raise_option
+    case share_raise_option
+    case save_benefit_year
+    case save_benefit_plan
+    case take_out_benefit_plan
+    case open_benefit_year
+    case close_benefit_sign_up
+    case check_benefits
+    case accept_plain_benefits
+    case save_my_family
+    case take_off_my_family
+    case start_my_life_event
+    case drop_my_choices
+    case choose_my_benefit
+    case send_my_benefits
+    case save_health_form_year
+    case fix_health_months
+    case undo_health_fixes
+    case finish_health_forms
+    case health_form_paper
+    // Shop (0620)
+    case add_to_cart
+    case buy_again
+    case change_cart_line
+    case send_cart
     case shared_screen
     case start_enrollment_outlook
     case change_enrollment_figure

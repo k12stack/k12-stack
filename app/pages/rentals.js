@@ -2,7 +2,7 @@
 import { sigButton } from '../sigsend.js';
 import { main, esc, stackOn, money, day, when, rangeStart, rangeEnd, hours, sel, act, rpc, bind, toast, pill, status, table, kpis, head, card, tabs,
          records, formDialog, openDialog, formData, $ } from '../ui.js';
-import { todayIso } from '../today.js';
+import { todayIso, zone, districtIso } from '../today.js';
 
 const LAYOUTS = ['As is', 'Banquet', 'Theater', 'Classroom', 'Reception', 'Boardroom'];
 let reqTab = 'Requested';
@@ -15,7 +15,7 @@ async function lookups() {
   return { venues, orgs, R, V, O, vname, gear };
 }
 const slot = r => { const a = rangeStart(r.during), b = rangeEnd(r.during);
-  return a ? `${when(a)}–${new Date(b).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}` : ''; };
+  return a ? `${when(a)}–${new Date(b).toLocaleTimeString('en-US', { timeZone: zone.tz, hour: 'numeric', minute: '2-digit' })}` : ''; };
 
 function bookingForm(L, { staff }) {
   const tomorrow = todayIso(staff ? 2 : 15);
@@ -30,7 +30,7 @@ function bookingForm(L, { staff }) {
     { name: 'tb', label: 'Tables', type: 'number', value: '0', min: 0 }, { name: 'ch', label: 'Chairs', type: 'number', value: '0', min: 0 },
     ...L.gear.map(g => ({ name: 'eq_' + g.id, label: `${g.name}, ${money(g.rate, true)} ${g.unit === 'hour' ? 'an hour' : 'an event'}`, type: 'number', value: '0', min: 0 }))],
     'Request', async f => {
-      const starts = new Date(`${f.d}T${f.s}`), ends = new Date(starts.getTime() + +f.h * 36e5);
+      const starts = new Date(districtIso(`${f.d}T${f.s}`)), ends = new Date(starts.getTime() + +f.h * 36e5);
       try {
         const r = await rpc('request_reservation', { p_venue: f.v, p_event_name: f.e, p_starts: starts.toISOString(), p_ends: ends.toISOString(), p_attendance: +f.a,
           p_layout: f.lay, p_tables: +f.tb || 0, p_chairs: +f.ch || 0, p_equipment: Object.fromEntries(L.gear.filter(g => +f['eq_' + g.id] > 0).map(g => [g.id, +f['eq_' + g.id]])), p_repeat: f.r, p_count: +f.n, ...(staff ? { p_org: f.org } : {}) });
@@ -96,7 +96,7 @@ const pages = {
     main().innerHTML = head('Calendar', 'Approved and requested bookings, and district blackout dates, by day.') +
       (days.length ? days.map(d => card(new Date(d + 'T12:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }),
         `<ul class="agenda">${items.filter(x => x.at.startsWith(d)).map(x => x.r
-          ? `<li><span class="t">${new Date(rangeStart(x.r.during)).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</span><b>${esc(x.r.event_name)}</b> · ${esc(L.vname(x.r.venue))} · ${esc(strip(L.O[x.r.org]?.name))} ${status(x.r.status)}</li>`
+          ? `<li><span class="t">${new Date(rangeStart(x.r.during)).toLocaleTimeString('en-US', { timeZone: zone.tz, hour: 'numeric', minute: '2-digit' })}</span><b>${esc(x.r.event_name)}</b> · ${esc(L.vname(x.r.venue))} · ${esc(strip(L.O[x.r.org]?.name))} ${status(x.r.status)}</li>`
           : `<li class="blk"><span class="t">All day</span><b>Blackout:</b> ${esc(x.b.reason)} ${x.b.venue ? '· ' + esc(L.vname(x.b.venue)) : x.b.location ? '· ' + esc(strip(L.R.$name(x.b.location))) : '· District-wide'}</li>`).join('')}</ul>`)).join('')
         : '<div class="empty">Nothing on the calendar.</div>');
   },
@@ -163,7 +163,7 @@ const pages = {
     bind('#add', 'click', () => formDialog('Add a blackout', [
       { name: 's', label: 'From', type: 'date', required: true }, { name: 'e', label: 'Through', type: 'date', required: true }, { name: 'r', label: 'Reason', required: true, placeholder: 'STAAR testing' },
       { name: 'l', label: 'Campus', type: 'select', blank: 'District-wide', options: L.R.$list('location').map(l => ({ value: l.key, label: l.name })) }],
-      'Save', f => act('save_blackout', { p_starts: new Date(f.s + 'T00:00').toISOString(), p_ends: new Date(new Date(f.e + 'T00:00').getTime() + 864e5).toISOString(), p_reason: f.r, p_location_key: f.l || null }, 'Blackout saved')));
+      'Save', f => act('save_blackout', { p_starts: districtIso(f.s + 'T00:00'), p_ends: new Date(Date.parse(districtIso(f.e + 'T00:00')) + 864e5).toISOString(), p_reason: f.r, p_location_key: f.l || null }, 'Blackout saved')));
   },
 
   // ---------- game tickets (0280): comps for a named holder, scanned once at the gate; the phone adds Apple Wallet ----------
@@ -177,13 +177,13 @@ const pages = {
       { name: 'kind', label: 'Kind', type: 'select', options: kinds, value: e.kind || 'Athletics' },
       { name: 'campus', label: 'Campus', type: 'select', options: L.campuses || [], value: e.campus || '' },
       { name: 'venue', label: 'Where on campus', required: true, value: e.venue || '', placeholder: 'Stadium, home side' },
-      { name: 'd', label: 'Date', type: 'date', required: true, value: e.starts_at ? new Date(e.starts_at).toLocaleDateString('en-CA') : '' },
+      { name: 'd', label: 'Date', type: 'date', required: true, value: e.starts_at ? new Date(e.starts_at).toLocaleDateString('en-CA', { timeZone: zone.tz }) : '' },
       { name: 't', label: 'Starts', type: 'time', required: true, value: e.starts_at ? new Date(e.starts_at).toTimeString().slice(0, 5) : '19:00' },
       { name: 'price', label: 'Gate price', type: 'number', value: e.price ?? '0', min: 0 },
       { name: 'capacity', label: 'Seats', type: 'number', required: true, value: e.capacity || '', min: 1 },
       ...(e.id ? [{ name: 'status', label: 'Status', type: 'select', options: ['Open', 'Closed', 'Cancelled'], value: e.status }] : []),
       { name: 'note', label: 'Note on the pass', value: e.note || '', placeholder: 'Clear bag rule at every gate.' }],
-      'Save', f => act('ticket_event_save', { p_fields: { ...f, id: e.id || '', starts_at: new Date(`${f.d}T${f.t}`).toISOString() } }, 'Event saved'),
+      'Save', f => act('ticket_event_save', { p_fields: { ...f, id: e.id || '', starts_at: districtIso(`${f.d}T${f.t}`) } }, 'Event saved'),
       'Tickets here are handed out at no charge. Selling tickets waits until the district chooses its payment account.');
     main().innerHTML = head('Game tickets', 'Tickets for district events. Each one lets one person in once; the phone app adds it to Apple Wallet.',
         (L.can_manage ? '<button class="primary" id="new">New event</button> ' : '') + '<button class="ghost" id="scan">Check a code</button>') +
@@ -223,7 +223,7 @@ const pages = {
         <button class="ghost sm" data-q="${v.id}">Price a date</button></div>`).join('')}</div>`;
     bind('#new', 'click', () => bookingForm(L, { staff: false }));
     bind('[data-q]', 'click', (e, b) => formDialog('Price a booking', [{ name: 'd', label: 'Date', type: 'date', required: true }, { name: 's', label: 'Start', type: 'time', value: '18:00' }, { name: 'h', label: 'Hours', type: 'number', value: '2' }],
-      'Get a quote', async f => { const a = new Date(`${f.d}T${f.s}`), z = new Date(a.getTime() + +f.h * 36e5);
+      'Get a quote', async f => { const a = new Date(districtIso(`${f.d}T${f.s}`)), z = new Date(a.getTime() + +f.h * 36e5);
         try { const q = await rpc('rental_quote', { p_venue: b.dataset.q, p_org: me.renter_org.id, p_during: `[${a.toISOString()},${z.toISOString()})` });
           openDialog('Quote', table(Object.entries({ Rent: q.rent, Equipment: q.equipment, Layout: q.layout, Custodial: q.custodial, Deposit: q.deposit, Total: q.total }).map(([k, v]) => ({ k, v })),
             [{ h: '', k: 'k' }, { h: '', num: true, v: r => money(r.v, true) }]) + `<p class="muted">${q.hours} hours at ${money(q.hourly)}/hour (${esc(q.rate_class)}).</p>`); }

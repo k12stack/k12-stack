@@ -1,5 +1,131 @@
 // Recorded by scripts/shared-screen-fixtures.mjs from the demo district. Do not edit by hand.
 export const SCREENS = {
+ "business_office/Benefit deductions": {
+  "ref": null,
+  "intro": "Deductions for benefits start, change and end by themselves when Human Resources accepts what someone chose.",
+  "stack": "business_office",
+  "tiles": [
+   {
+    "tone": "warn",
+    "label": "To settle",
+    "value": "3"
+   },
+   {
+    "label": "People with benefits",
+    "value": "17"
+   },
+   {
+    "label": "From employees' pay, a month",
+    "value": "$5,545"
+   },
+   {
+    "label": "The district's part, a month",
+    "value": "$6,575"
+   }
+  ],
+  "screen": "Benefit deductions",
+  "allowed": true,
+  "private": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": 57,
+      "title": "Omar Haddad (synthetic)",
+      "value": "$3.70",
+      "detail": "VISION: 1 check paid since Dec 15, 2026 took too little. Enter an adjustment for the rest.",
+      "actions": [
+       {
+        "id": "done",
+        "args": {
+         "p_id": 57
+        },
+        "call": "settle_benefit_note",
+        "done": "Settled.",
+        "label": "Settle it",
+        "fields": [],
+        "confirm": "Is the adjustment entered, or is there nothing to correct?"
+       }
+      ]
+     },
+     {
+      "id": 58,
+      "title": "Dana Whitfield (synthetic)",
+      "value": "$95.00",
+      "detail": "HEALTH starts Feb 1, 2025. They have no pay group yet.",
+      "actions": [
+       {
+        "id": "done",
+        "args": {
+         "p_id": 58
+        },
+        "call": "settle_benefit_note",
+        "done": "Settled. The deductions are in place.",
+        "label": "Settle it",
+        "fields": []
+       }
+      ]
+     },
+     {
+      "id": 59,
+      "title": "Dana Whitfield (synthetic)",
+      "value": "$375.00",
+      "detail": "HEALTH_D starts Feb 1, 2025. They have no pay group yet.",
+      "actions": [
+       {
+        "id": "done",
+        "args": {
+         "p_id": 59
+        },
+        "call": "settle_benefit_note",
+        "done": "Settled. The deductions are in place.",
+        "label": "Settle it",
+        "fields": []
+       }
+      ]
+     }
+    ],
+    "empty": "Nothing to settle. Every accepted choice is in the deductions.",
+    "title": "To settle by hand"
+   },
+   {
+    "rows": [
+     {
+      "id": "HEALTH_D",
+      "title": "Health plan, the district's part",
+      "value": "$6,575 a month",
+      "detail": "HEALTH_D · 17 people · the district pays it"
+     },
+     {
+      "id": "HEALTH",
+      "title": "Health plan",
+      "value": "$4,575 a month",
+      "detail": "HEALTH · 17 people"
+     },
+     {
+      "id": "HSA",
+      "title": "Health savings account",
+      "value": "$600 a month",
+      "detail": "HSA · 5 people"
+     },
+     {
+      "id": "DENTAL",
+      "title": "Dental plan",
+      "value": "$319 a month",
+      "detail": "DENTAL · 13 people"
+     },
+     {
+      "id": "VISION",
+      "title": "Vision plan",
+      "value": "$52 a month",
+      "detail": "VISION · 7 people"
+     }
+    ],
+    "empty": "No benefit deductions are running today.",
+    "title": "By deduction code"
+   }
+  ]
+ },
  "business_office/Cash flow": {
   "ref": null,
   "note": null,
@@ -2090,7 +2216,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "b7a232a5-07be-44d9-afe5-6021bce39b70",
+      "id": "fad80f75-b37d-434d-acc2-ba317f9e91b9",
       "tone": "bad",
       "facts": [
        [
@@ -2114,7 +2240,7 @@ export const SCREENS = {
        {
         "id": "drop",
         "args": {
-         "p_id": "b7a232a5-07be-44d9-afe5-6021bce39b70"
+         "p_id": "fad80f75-b37d-434d-acc2-ba317f9e91b9"
         },
         "call": "remove_forecast_raise",
         "done": "Taken out.",
@@ -2124,7 +2250,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "e318abfe-2d83-41a1-8c17-edd7f6414b93",
+      "id": "789a5cec-eca2-4b85-8999-ca85a8b707a2",
       "tone": "bad",
       "facts": [
        [
@@ -2148,7 +2274,7 @@ export const SCREENS = {
        {
         "id": "drop",
         "args": {
-         "p_id": "e318abfe-2d83-41a1-8c17-edd7f6414b93"
+         "p_id": "789a5cec-eca2-4b85-8999-ca85a8b707a2"
         },
         "call": "remove_forecast_raise",
         "done": "Taken out.",
@@ -2158,7 +2284,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "1ed37671-0ad2-47d4-9ce7-fb8b275a5195",
+      "id": "f9d3d9c6-3e5a-4e24-9e93-5ea780974b84",
       "tone": "bad",
       "facts": [
        [
@@ -2186,7 +2312,7 @@ export const SCREENS = {
        {
         "id": "drop",
         "args": {
-         "p_id": "1ed37671-0ad2-47d4-9ce7-fb8b275a5195"
+         "p_id": "f9d3d9c6-3e5a-4e24-9e93-5ea780974b84"
         },
         "call": "remove_forecast_raise",
         "done": "Taken out.",
@@ -2276,7 +2402,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "c3edd48b-e837-49b7-b33e-6a09b5f44563",
+      "id": "ddfc42fa-2f61-4ee7-bb51-da62f8e61a70",
       "tone": "warn",
       "facts": [
        [
@@ -2309,13 +2435,13 @@ export const SCREENS = {
        ]
       ],
       "title": "January workshop",
-      "detail": "Proposed by Demo AP Manager, Dec 24, 2026",
+      "detail": "Proposed by Demo AP Manager, Dec 23, 2026",
       "status": "Waiting",
       "actions": [
        {
         "id": "back",
         "args": {
-         "p_id": "c3edd48b-e837-49b7-b33e-6a09b5f44563",
+         "p_id": "ddfc42fa-2f61-4ee7-bb51-da62f8e61a70",
          "p_seal": false
         },
         "call": "decide_forecast_version",
@@ -2351,6 +2477,51 @@ export const SCREENS = {
     ],
     "empty": "Nothing here.",
     "title": "Where it starts"
+   },
+   {
+    "rows": [
+     {
+      "id": "02e53a07-63fd-455b-b2d9-6b5f4b3e2b91",
+      "tone": "ok",
+      "facts": [
+       [
+        "More pay",
+        "$26,545"
+       ],
+       [
+        "District's share on it",
+        "$2,920"
+       ]
+      ],
+      "title": "3 percent",
+      "value": "$29,465",
+      "detail": "12 people, sent Dec 24, 2026 for FY 2028",
+      "actions": [
+       {
+        "id": "add",
+        "args": {
+         "p_id": "02e53a07-63fd-455b-b2d9-6b5f4b3e2b91"
+        },
+        "call": "add_raise_to_budget",
+        "done": "{say}",
+        "label": "Add it to next year's budget",
+        "style": "primary",
+        "fields": [
+         {
+          "arg": "p_share_account",
+          "help": "The share goes on the benefit account beside each salary account. Name one here for the rest, or leave it empty.",
+          "kind": "text",
+          "name": "p_share_account",
+          "label": "Account for any of the district's share that has none",
+          "required": false
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "title": "Raises Human Resources sent",
+    "footer": "Totals by account. No one's name or pay comes with them."
    }
   ]
  },
@@ -2376,7 +2547,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "902b0243-636b-4ad3-ab5c-0175a465e12c",
+      "id": "67de5f33-f974-4e2b-859a-09ce0bca0cd0",
       "facts": [
        [
         "Why",
@@ -2396,7 +2567,7 @@ export const SCREENS = {
        ],
        [
         "Asked for by",
-        "Maya Ellison, Dec 24, 2026"
+        "Maya Ellison, Dec 23, 2026"
        ],
        [
         "A year",
@@ -2410,7 +2581,7 @@ export const SCREENS = {
        {
         "id": "ok",
         "args": {
-         "p_id": "902b0243-636b-4ad3-ab5c-0175a465e12c",
+         "p_id": "67de5f33-f974-4e2b-859a-09ce0bca0cd0",
          "p_ok": true
         },
         "call": "fund_position",
@@ -2437,7 +2608,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "902b0243-636b-4ad3-ab5c-0175a465e12c",
+         "p_id": "67de5f33-f974-4e2b-859a-09ce0bca0cd0",
          "p_ok": false
         },
         "call": "fund_position",
@@ -2467,6 +2638,281 @@ export const SCREENS = {
    }
   ]
  },
+ "business_office/Price lists": {
+  "ref": null,
+  "note": "Load a whole list from a file in Import, under Vendor prices.",
+  "intro": "The prices your vendors agreed to. Staff find them in Shop.",
+  "sites": [],
+  "stack": "business_office",
+  "screen": "Price lists",
+  "actions": [
+   {
+    "id": "add",
+    "args": {},
+    "call": "save_vendor_price",
+    "done": "Saved.",
+    "label": "Add one item",
+    "style": "primary",
+    "fields": [
+     {
+      "arg": "p_vendor_key",
+      "kind": "choice",
+      "name": "p_vendor_key",
+      "label": "Vendor",
+      "options": [
+       {
+        "label": "Bayou Janitorial Products (demo)",
+        "value": "V-CLEANCO"
+       },
+       {
+        "label": "Brazos Design Group (demo)",
+        "value": "V-ARCH"
+       },
+       {
+        "label": "Brightline Electrical (demo)",
+        "value": "V-BRIGHT"
+       },
+       {
+        "label": "Coastal HVAC Supply (demo)",
+        "value": "V-COASTAL"
+       },
+       {
+        "label": "Gulf Coast Builders (demo)",
+        "value": "V-BUILDCO"
+       },
+       {
+        "label": "Gulf Coast Print Supply (demo)",
+        "value": "V-PRINT"
+       },
+       {
+        "label": "Lone Star School Supply (demo)",
+        "value": "V-LONESTAR"
+       },
+       {
+        "label": "Lone Star Technology Supply (demo)",
+        "value": "V-TECH"
+       },
+       {
+        "label": "Prairie Roofing (demo)",
+        "value": "V-ROOF"
+       },
+       {
+        "label": "Texas Gridline Energy (demo)",
+        "value": "V-POWER"
+       }
+      ],
+      "required": true
+     },
+     {
+      "arg": "p_item_no",
+      "kind": "text",
+      "name": "p_item_no",
+      "label": "The vendor's item number",
+      "required": true
+     },
+     {
+      "arg": "p_description",
+      "kind": "text",
+      "name": "p_description",
+      "label": "What it is",
+      "required": true
+     },
+     {
+      "as": "number",
+      "arg": "p_price",
+      "kind": "number",
+      "name": "p_price",
+      "label": "Price of one",
+      "required": true
+     },
+     {
+      "arg": "p_unit",
+      "kind": "text",
+      "name": "p_unit",
+      "label": "Sold by",
+      "value": "each",
+      "required": false
+     },
+     {
+      "arg": "p_category",
+      "help": "Picks the account by itself.",
+      "kind": "choice",
+      "name": "p_category",
+      "label": "Category",
+      "options": [
+       "Classroom supplies",
+       "Contracted repairs",
+       "Custodial supplies",
+       "HVAC parts",
+       "Maintenance supplies"
+      ],
+      "required": false
+     },
+     {
+      "arg": "p_contract",
+      "kind": "text",
+      "name": "p_contract",
+      "label": "Contract or bid it comes from",
+      "required": false
+     },
+     {
+      "arg": "p_good_through",
+      "kind": "date",
+      "name": "p_good_through",
+      "label": "Price good through",
+      "required": false
+     }
+    ]
+   },
+   {
+    "id": "site",
+    "args": {},
+    "call": "save_vendor_site",
+    "done": "Saved. Enter the shared word next.",
+    "intro": "For vendors that offer connected shopping, also called cXML punchout. It stays off until you open it.",
+    "label": "Set up a vendor's own site",
+    "fields": [
+     {
+      "arg": "p_vendor_key",
+      "kind": "choice",
+      "name": "p_vendor_key",
+      "label": "Vendor",
+      "options": [
+       {
+        "label": "Bayou Janitorial Products (demo)",
+        "value": "V-CLEANCO"
+       },
+       {
+        "label": "Brazos Design Group (demo)",
+        "value": "V-ARCH"
+       },
+       {
+        "label": "Brightline Electrical (demo)",
+        "value": "V-BRIGHT"
+       },
+       {
+        "label": "Coastal HVAC Supply (demo)",
+        "value": "V-COASTAL"
+       },
+       {
+        "label": "Gulf Coast Builders (demo)",
+        "value": "V-BUILDCO"
+       },
+       {
+        "label": "Gulf Coast Print Supply (demo)",
+        "value": "V-PRINT"
+       },
+       {
+        "label": "Lone Star School Supply (demo)",
+        "value": "V-LONESTAR"
+       },
+       {
+        "label": "Lone Star Technology Supply (demo)",
+        "value": "V-TECH"
+       },
+       {
+        "label": "Prairie Roofing (demo)",
+        "value": "V-ROOF"
+       },
+       {
+        "label": "Texas Gridline Energy (demo)",
+        "value": "V-POWER"
+       }
+      ],
+      "required": true
+     },
+     {
+      "arg": "p_address",
+      "kind": "url",
+      "name": "p_address",
+      "label": "Address the vendor gave you",
+      "required": true
+     },
+     {
+      "arg": "p_from_id",
+      "kind": "text",
+      "name": "p_from_id",
+      "label": "Your number with them",
+      "required": true
+     },
+     {
+      "arg": "p_to_id",
+      "kind": "text",
+      "name": "p_to_id",
+      "label": "Their number",
+      "required": true
+     },
+     {
+      "arg": "p_id_kind",
+      "kind": "choice",
+      "name": "p_id_kind",
+      "label": "What kind of numbers",
+      "value": "DUNS",
+      "options": [
+       "DUNS",
+       "NetworkID",
+       "DistrictID"
+      ],
+      "required": true
+     }
+    ]
+   }
+  ],
+  "allowed": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "V-CLEANCO",
+      "open": {
+       "ref": "V-CLEANCO",
+       "screen": "Price lists"
+      },
+      "title": "Bayou Janitorial Products (demo)",
+      "detail": "4 items · changed Dec 24, 2026",
+      "status": "First ends Jun 30, 2027"
+     },
+     {
+      "id": "V-COASTAL",
+      "open": {
+       "ref": "V-COASTAL",
+       "screen": "Price lists"
+      },
+      "title": "Coastal HVAC Supply (demo)",
+      "detail": "4 items · changed Dec 24, 2026",
+      "status": "First ends Jun 30, 2027"
+     },
+     {
+      "id": "V-LONESTAR",
+      "open": {
+       "ref": "V-LONESTAR",
+       "screen": "Price lists"
+      },
+      "tone": "warn",
+      "title": "Lone Star School Supply (demo)",
+      "detail": "8 items · changed Dec 24, 2026",
+      "status": "First ends Jan 14, 2027"
+     }
+    ],
+    "empty": "No price list yet. Load one in Import.",
+    "title": "Vendors with a price list"
+   },
+   {
+    "rows": [
+     {
+      "id": "9b2e3e43-d24f-4d89-b1f8-706c4904149c",
+      "tone": "warn",
+      "title": "Lone Star School Supply (demo)",
+      "detail": "shop.lonestarschool.example",
+      "status": "Needs the shared word",
+      "actions": []
+     }
+    ],
+    "empty": "None set up.",
+    "title": "Vendors' own sites"
+   }
+  ]
+ },
  "business_office/Sealed bids": {
   "ref": null,
   "note": null,
@@ -2485,7 +2931,7 @@ export const SCREENS = {
       },
       "tone": "warn",
       "title": "Roof repair at Riverbend Elementary (demo)",
-      "detail": "SOL-DEMO-3 · Was due Dec 23, 2026, 2:00 PM",
+      "detail": "SOL-DEMO-3 · Was due Dec 22, 2026, 2:00 PM",
       "status": "Sealed"
      }
     ],
@@ -2501,7 +2947,7 @@ export const SCREENS = {
       },
       "tone": "warn",
       "title": "Stadium lighting at Founders High (demo)",
-      "detail": "SOL-DEMO-2 · Due Jan 4, 2027, 2:00 PM",
+      "detail": "SOL-DEMO-2 · Due Jan 3, 2027, 2:00 PM",
       "status": "A question needs an answer"
      }
     ],
@@ -2517,7 +2963,7 @@ export const SCREENS = {
       },
       "title": "Playground shade at three campuses (demo)",
       "value": "4 bids",
-      "detail": "SOL-DEMO-4 · Opened Dec 24, 2026, 7:55 AM",
+      "detail": "SOL-DEMO-4 · Opened Dec 23, 2026, 4:17 PM",
       "status": "Not awarded yet"
      }
     ],
@@ -2527,22 +2973,22 @@ export const SCREENS = {
   ]
  },
  "business_office/Similar districts": {
-  "ref": "6c9b1fa1-87f9-4a3d-8691-36a679171e83",
+  "ref": "e730499c-89a2-4501-89bc-64ce3c7333fb",
   "pick": {
-   "ref": "6c9b1fa1-87f9-4a3d-8691-36a679171e83",
+   "ref": "e730499c-89a2-4501-89bc-64ce3c7333fb",
    "label": "Compare with",
    "options": [
     {
      "label": "About our size",
-     "value": "6c9b1fa1-87f9-4a3d-8691-36a679171e83"
+     "value": "e730499c-89a2-4501-89bc-64ce3c7333fb"
     },
     {
      "label": "Our region",
-     "value": "904e6cd7-c4a4-4fd5-a278-57aa4bfb74a5"
+     "value": "4c1261ae-6476-4139-bac4-6bb8e414ba57"
     },
     {
      "label": "Growing suburbs",
-     "value": "0fd56484-f2a9-40f6-87b2-6a3da12167b5"
+     "value": "39f25f51-c3a0-4356-aa97-88e7edc92494"
     }
    ]
   },
@@ -2692,7 +3138,7 @@ export const SCREENS = {
    {
     "id": "drop",
     "args": {
-     "p_id": "6c9b1fa1-87f9-4a3d-8691-36a679171e83"
+     "p_id": "e730499c-89a2-4501-89bc-64ce3c7333fb"
     },
     "call": "remove_peer_group",
     "done": "Taken out.",
@@ -3222,6 +3668,812 @@ export const SCREENS = {
    }
   ]
  },
+ "business_office/Vendor sign-ins": {
+  "ref": null,
+  "note": null,
+  "intro": "Who can sign in for each vendor, and what they asked you to change.",
+  "stack": "business_office",
+  "tiles": [
+   {
+    "label": "Vendors with a sign-in",
+    "value": "2"
+   },
+   {
+    "label": "Signed in at least once",
+    "value": "1",
+    "detail": "of 2"
+   },
+   {
+    "tone": "warn",
+    "label": "Requests waiting",
+    "value": "1"
+   }
+  ],
+  "screen": "Vendor sign-ins",
+  "search": {
+   "q": null,
+   "prompt": "Find a vendor or a person"
+  },
+  "actions": [
+   {
+    "id": "invite",
+    "args": {},
+    "call": "invite_vendor_person",
+    "done": "Invited. The email is on its way.",
+    "intro": "Check the address against a paper you already have, not an email that asked for access.",
+    "label": "Invite a person",
+    "style": "primary",
+    "fields": [
+     {
+      "arg": "p_vendor_key",
+      "kind": "choice",
+      "name": "p_vendor_key",
+      "label": "Vendor",
+      "options": [
+       {
+        "label": "Bayou Janitorial Products (demo)",
+        "value": "V-CLEANCO"
+       },
+       {
+        "label": "Brazos Design Group (demo)",
+        "value": "V-ARCH"
+       },
+       {
+        "label": "Brightline Electrical (demo)",
+        "value": "V-BRIGHT"
+       },
+       {
+        "label": "Coastal HVAC Supply (demo)",
+        "value": "V-COASTAL"
+       },
+       {
+        "label": "Gulf Coast Builders (demo)",
+        "value": "V-BUILDCO"
+       },
+       {
+        "label": "Gulf Coast Print Supply (demo)",
+        "value": "V-PRINT"
+       },
+       {
+        "label": "Lone Star School Supply (demo)",
+        "value": "V-LONESTAR"
+       },
+       {
+        "label": "Lone Star Technology Supply (demo)",
+        "value": "V-TECH"
+       },
+       {
+        "label": "Prairie Roofing (demo)",
+        "value": "V-ROOF"
+       },
+       {
+        "label": "Texas Gridline Energy (demo)",
+        "value": "V-POWER"
+       }
+      ],
+      "required": true
+     },
+     {
+      "arg": "p_name",
+      "kind": "text",
+      "name": "p_name",
+      "label": "Their name",
+      "required": true
+     },
+     {
+      "arg": "p_email",
+      "kind": "text",
+      "name": "p_email",
+      "label": "Their own work email",
+      "required": true
+     }
+    ]
+   }
+  ],
+  "allowed": true,
+  "private": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "bd3d1978-ea17-46a5-84ef-d2c76c9ec6bb",
+      "body": "We changed banks this month. Please call our office before the next payment.",
+      "tone": "warn",
+      "facts": [
+       [
+        "Before you change it",
+        "Call the number you already have for this vendor, not one in this request."
+       ]
+      ],
+      "title": "Coastal HVAC Supply (demo): Bank account",
+      "detail": "Renata Solis (demo) · Dec 23, 2026",
+      "status": "Call first",
+      "actions": [
+       {
+        "id": "done",
+        "args": {
+         "p_id": "bd3d1978-ea17-46a5-84ef-d2c76c9ec6bb",
+         "p_done": true
+        },
+        "call": "settle_vendor_request",
+        "done": "Answered.",
+        "label": "It is done",
+        "style": "primary",
+        "fields": [
+         {
+          "arg": "p_answer",
+          "kind": "long",
+          "name": "p_answer",
+          "label": "Who you called, and how you knew it was them",
+          "required": true
+         }
+        ]
+       },
+       {
+        "id": "no",
+        "args": {
+         "p_id": "bd3d1978-ea17-46a5-84ef-d2c76c9ec6bb",
+         "p_done": false
+        },
+        "call": "settle_vendor_request",
+        "done": "Answered.",
+        "label": "Not changing it",
+        "fields": [
+         {
+          "arg": "p_answer",
+          "kind": "long",
+          "name": "p_answer",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "empty": "No request is waiting.",
+    "title": "Asked for"
+   },
+   {
+    "rows": [
+     {
+      "id": "96669b83-0c4b-4b7a-a3cc-c5495017eff2",
+      "title": "Bayou Janitorial Products (demo)",
+      "detail": "Theo Marsh (demo) · theo.marsh@bayoujanitorial.example",
+      "status": "Not signed in yet",
+      "actions": [
+       {
+        "id": "again",
+        "args": {
+         "p_id": "96669b83-0c4b-4b7a-a3cc-c5495017eff2"
+        },
+        "call": "resend_vendor_invite",
+        "done": "Sent.",
+        "label": "Send the email again",
+        "fields": []
+       },
+       {
+        "id": "end",
+        "args": {
+         "p_id": "96669b83-0c4b-4b7a-a3cc-c5495017eff2"
+        },
+        "call": "end_vendor_access",
+        "done": "Ended.",
+        "label": "End their access",
+        "style": "destructive",
+        "fields": [],
+        "confirm": "End this person's sign-in now?"
+       }
+      ]
+     },
+     {
+      "id": "1dcc4cde-8fa5-44e9-9874-4e70d7e87594",
+      "title": "Coastal HVAC Supply (demo)",
+      "value": "Last in Dec 23, 2026",
+      "detail": "Renata Solis (demo) · renata.solis@coastalhvac.example",
+      "actions": [
+       {
+        "id": "again",
+        "args": {
+         "p_id": "1dcc4cde-8fa5-44e9-9874-4e70d7e87594"
+        },
+        "call": "resend_vendor_invite",
+        "done": "Sent.",
+        "label": "Send the email again",
+        "fields": []
+       },
+       {
+        "id": "end",
+        "args": {
+         "p_id": "1dcc4cde-8fa5-44e9-9874-4e70d7e87594"
+        },
+        "call": "end_vendor_access",
+        "done": "Ended.",
+        "label": "End their access",
+        "style": "destructive",
+        "fields": [],
+        "confirm": "End this person's sign-in now?"
+       }
+      ]
+     }
+    ],
+    "empty": "No one yet.",
+    "title": "People who can sign in"
+   }
+  ]
+ },
+ "campus/My benefits": {
+  "ref": null,
+  "intro": "Your health plan and other benefits: what you have, and what you can change now.",
+  "stack": "campus",
+  "tiles": [
+   {
+    "label": "From my pay each month",
+    "value": "$406.90"
+   },
+   {
+    "label": "The district pays each month",
+    "value": "$425.00"
+   },
+   {
+    "label": "Family covered",
+    "value": "1"
+   }
+  ],
+  "screen": "My benefits",
+  "actions": [
+   {
+    "id": "drop-3f0d97cf-a17e-45fe-bbf4-6814ef2e3162",
+    "args": {
+     "p_id": "82615aa0-3a41-4fe9-80eb-a54a727a3076"
+    },
+    "call": "drop_my_choices",
+    "done": "Cleared.",
+    "label": "Start over",
+    "style": "destructive",
+    "fields": [],
+    "confirm": "Clear these choices? What you have today stays."
+   },
+   {
+    "id": "family",
+    "args": {
+     "p_id": null
+    },
+    "call": "save_my_family",
+    "done": "Added.",
+    "intro": "Their name and birth date only. Human Resources will ask to see a paper, like a birth or marriage certificate.",
+    "label": "Add someone in my family",
+    "fields": [
+     {
+      "arg": "p_name",
+      "kind": "text",
+      "name": "p_name",
+      "label": "Name",
+      "required": true
+     },
+     {
+      "arg": "p_relation",
+      "kind": "choice",
+      "name": "p_relation",
+      "label": "They are my",
+      "options": [
+       {
+        "label": "Spouse",
+        "value": "Spouse"
+       },
+       {
+        "label": "Child",
+        "value": "Child"
+       }
+      ],
+      "required": true
+     },
+     {
+      "arg": "p_born",
+      "kind": "date",
+      "name": "p_born",
+      "label": "Birth date",
+      "required": true
+     }
+    ]
+   },
+   {
+    "id": "event",
+    "args": {},
+    "call": "start_my_life_event",
+    "done": "Now change what you need below, then send it.",
+    "intro": "This lets you change your benefits outside sign-up. Human Resources checks a paper about it.",
+    "label": "Something changed in my life",
+    "fields": [
+     {
+      "arg": "p_event",
+      "kind": "choice",
+      "name": "p_event",
+      "label": "What changed",
+      "options": [
+       "Marriage",
+       "Divorce",
+       "Birth or adoption",
+       "My family lost other coverage",
+       "My family gained other coverage",
+       "A death in my family",
+       "My hours changed",
+       "Something else"
+      ],
+      "required": true
+     },
+     {
+      "arg": "p_on",
+      "kind": "date",
+      "name": "p_on",
+      "label": "The day it happened",
+      "required": true
+     }
+    ]
+   }
+  ],
+  "allowed": true,
+  "private": true,
+  "sections": [
+   {
+    "id": "choose-3f0d97cf-a17e-45fe-bbf4-6814ef2e3162",
+    "rows": [
+     {
+      "id": "3f0d97cf-a17e-45fe-bbf4-6814ef2e3162:Medical",
+      "tone": "warn",
+      "facts": [
+       [
+        "Covers",
+        "Robin Teacher (synthetic)"
+       ]
+      ],
+      "title": "Medical",
+      "value": "$400.00 a month",
+      "detail": "Demo Health High Deductible, employee and children",
+      "actions": [
+       {
+        "id": "choose",
+        "args": {
+         "p_kind": "Medical",
+         "p_year": "3f0d97cf-a17e-45fe-bbf4-6814ef2e3162"
+        },
+        "call": "choose_my_benefit",
+        "done": "Saved. Send your choices when you are finished.",
+        "label": "Change",
+        "fields": [
+         {
+          "as": "pair",
+          "arg": "p_plan,p_covers",
+          "kind": "choice",
+          "name": "pick",
+          "label": "Medical",
+          "value": "c50d9844-b849-4da9-8980-5ecf04bdcb81|Employee and children",
+          "options": [
+           {
+            "label": "Demo Health Copay, employee only: $190.00 a month",
+            "value": "54dd6cf7-0c94-4535-ad96-c0c6bc5ade2e|Employee only"
+           },
+           {
+            "label": "Demo Health Copay, employee and spouse: $995.00 a month",
+            "value": "54dd6cf7-0c94-4535-ad96-c0c6bc5ade2e|Employee and spouse"
+           },
+           {
+            "label": "Demo Health Copay, employee and children: $535.00 a month",
+            "value": "54dd6cf7-0c94-4535-ad96-c0c6bc5ade2e|Employee and children"
+           },
+           {
+            "label": "Demo Health Copay, employee and family: $1,390.00 a month",
+            "value": "54dd6cf7-0c94-4535-ad96-c0c6bc5ade2e|Employee and family"
+           },
+           {
+            "label": "Demo Health High Deductible, employee only: $105.00 a month",
+            "value": "c50d9844-b849-4da9-8980-5ecf04bdcb81|Employee only"
+           },
+           {
+            "label": "Demo Health High Deductible, employee and spouse: $800.00 a month",
+            "value": "c50d9844-b849-4da9-8980-5ecf04bdcb81|Employee and spouse"
+           },
+           {
+            "label": "Demo Health High Deductible, employee and children: $400.00 a month",
+            "value": "c50d9844-b849-4da9-8980-5ecf04bdcb81|Employee and children"
+           },
+           {
+            "label": "Demo Health High Deductible, employee and family: $1,145.00 a month",
+            "value": "c50d9844-b849-4da9-8980-5ecf04bdcb81|Employee and family"
+           },
+           {
+            "label": "No, thank you",
+            "value": "none|"
+           }
+          ],
+          "required": true
+         },
+         {
+          "as": "flag",
+          "arg": "p_leave",
+          "item": "a9ccb35e-834d-40f9-bac8-c9f24a2e0429",
+          "kind": "yesno",
+          "name": "leave_a9ccb35e834d40f9bac8c9f24a2e0429",
+          "label": "Leave Robin out",
+          "value": "No",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "3f0d97cf-a17e-45fe-bbf4-6814ef2e3162:Dental",
+      "tone": "warn",
+      "facts": [],
+      "title": "Dental",
+      "detail": "Not chosen yet",
+      "status": "To choose",
+      "actions": [
+       {
+        "id": "choose",
+        "args": {
+         "p_kind": "Dental",
+         "p_year": "3f0d97cf-a17e-45fe-bbf4-6814ef2e3162"
+        },
+        "call": "choose_my_benefit",
+        "done": "Saved. Send your choices when you are finished.",
+        "label": "Choose",
+        "style": "primary",
+        "fields": [
+         {
+          "as": "pair",
+          "arg": "p_plan,p_covers",
+          "kind": "choice",
+          "name": "pick",
+          "label": "Dental",
+          "options": [
+           {
+            "label": "Demo Dental, employee only: $24.50 a month",
+            "value": "1c1bb3ea-3284-455a-ad08-e46a1905c4a5|Employee only"
+           },
+           {
+            "label": "Demo Dental, employee and family: $71.00 a month",
+            "value": "1c1bb3ea-3284-455a-ad08-e46a1905c4a5|Employee and family"
+           },
+           {
+            "label": "No, thank you",
+            "value": "none|"
+           }
+          ],
+          "required": true
+         },
+         {
+          "as": "flag",
+          "arg": "p_leave",
+          "item": "a9ccb35e-834d-40f9-bac8-c9f24a2e0429",
+          "kind": "yesno",
+          "name": "leave_a9ccb35e834d40f9bac8c9f24a2e0429",
+          "label": "Leave Robin out",
+          "value": "No",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "3f0d97cf-a17e-45fe-bbf4-6814ef2e3162:Vision",
+      "tone": "warn",
+      "facts": [],
+      "title": "Vision",
+      "detail": "Not chosen yet",
+      "status": "To choose",
+      "actions": [
+       {
+        "id": "choose",
+        "args": {
+         "p_kind": "Vision",
+         "p_year": "3f0d97cf-a17e-45fe-bbf4-6814ef2e3162"
+        },
+        "call": "choose_my_benefit",
+        "done": "Saved. Send your choices when you are finished.",
+        "label": "Choose",
+        "style": "primary",
+        "fields": [
+         {
+          "as": "pair",
+          "arg": "p_plan,p_covers",
+          "kind": "choice",
+          "name": "pick",
+          "label": "Vision",
+          "options": [
+           {
+            "label": "Demo Vision, employee only: $7.40 a month",
+            "value": "cc73ee55-3f78-4a6b-973a-d2a00bb21d13|Employee only"
+           },
+           {
+            "label": "Demo Vision, employee and family: $19.60 a month",
+            "value": "cc73ee55-3f78-4a6b-973a-d2a00bb21d13|Employee and family"
+           },
+           {
+            "label": "No, thank you",
+            "value": "none|"
+           }
+          ],
+          "required": true
+         },
+         {
+          "as": "flag",
+          "arg": "p_leave",
+          "item": "a9ccb35e-834d-40f9-bac8-c9f24a2e0429",
+          "kind": "yesno",
+          "name": "leave_a9ccb35e834d40f9bac8c9f24a2e0429",
+          "label": "Leave Robin out",
+          "value": "No",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "3f0d97cf-a17e-45fe-bbf4-6814ef2e3162:Health savings",
+      "tone": "warn",
+      "facts": [],
+      "title": "Health savings",
+      "detail": "Not chosen yet",
+      "status": "To choose",
+      "actions": [
+       {
+        "id": "choose",
+        "args": {
+         "p_kind": "Health savings",
+         "p_year": "3f0d97cf-a17e-45fe-bbf4-6814ef2e3162"
+        },
+        "call": "choose_my_benefit",
+        "done": "Saved. Send your choices when you are finished.",
+        "label": "Choose",
+        "style": "primary",
+        "fields": [
+         {
+          "as": "pair",
+          "arg": "p_plan,p_covers",
+          "kind": "choice",
+          "name": "pick",
+          "label": "Health savings",
+          "options": [
+           {
+            "label": "Demo Savings Account",
+            "value": "ff5f9189-4951-4e85-b292-ab79367a3dc9|"
+           },
+           {
+            "label": "No, thank you",
+            "value": "none|"
+           }
+          ],
+          "required": true
+         },
+         {
+          "as": "number",
+          "arg": "p_yearly",
+          "help": "Up to $4,400.",
+          "kind": "number",
+          "name": "p_yearly",
+          "label": "How much for the year",
+          "required": false
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "title": "Choose for February 2027 to January 2028",
+    "footer": "It starts Feb 1, 2027. Send it by Jan 8, 2027. $400.00 a month comes from your pay."
+   },
+   {
+    "rows": [
+     {
+      "id": 173,
+      "facts": [
+       [
+        "Covers",
+        "Robin Teacher (synthetic)"
+       ],
+       [
+        "The district pays",
+        "$425.00 a month"
+       ]
+      ],
+      "title": "Medical",
+      "value": "$375.00 a month",
+      "detail": "Demo Health High Deductible, employee and children"
+     },
+     {
+      "id": 174,
+      "facts": [],
+      "title": "Dental",
+      "value": "$24.50 a month",
+      "detail": "Demo Dental, employee only"
+     },
+     {
+      "id": 175,
+      "facts": [],
+      "title": "Vision",
+      "value": "$7.40 a month",
+      "detail": "Demo Vision, employee only"
+     },
+     {
+      "id": 176,
+      "facts": [],
+      "title": "Health savings",
+      "detail": "No, thank you"
+     }
+    ],
+    "empty": "Nothing through the district today.",
+    "title": "What I have now"
+   },
+   {
+    "rows": [
+     {
+      "id": "a9ccb35e-834d-40f9-bac8-c9f24a2e0429",
+      "tone": "warn",
+      "title": "Robin Teacher (synthetic)",
+      "detail": "Child · born Jan 15, 2019",
+      "actions": [
+       {
+        "id": "edit",
+        "args": {
+         "p_id": "a9ccb35e-834d-40f9-bac8-c9f24a2e0429"
+        },
+        "call": "save_my_family",
+        "done": "{say}",
+        "intro": "They are covered, so Human Resources looks at a paper before this changes.",
+        "label": "Correct it",
+        "fields": [
+         {
+          "arg": "p_name",
+          "kind": "text",
+          "name": "p_name",
+          "label": "Name",
+          "value": "Robin Teacher (synthetic)",
+          "required": true
+         },
+         {
+          "arg": "p_relation",
+          "kind": "choice",
+          "name": "p_relation",
+          "label": "They are my",
+          "value": "Child",
+          "options": [
+           {
+            "label": "Spouse",
+            "value": "Spouse"
+           },
+           {
+            "label": "Child",
+            "value": "Child"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_born",
+          "kind": "date",
+          "name": "p_born",
+          "label": "Birth date",
+          "value": "2019-01-15",
+          "required": true
+         }
+        ]
+       },
+       {
+        "id": "off",
+        "args": {
+         "p_id": "a9ccb35e-834d-40f9-bac8-c9f24a2e0429"
+        },
+        "call": "take_off_my_family",
+        "done": "Taken off.",
+        "label": "Take off the list",
+        "style": "destructive",
+        "fields": [],
+        "confirm": "Take them off your list?"
+       }
+      ]
+     }
+    ],
+    "empty": "No one yet. Add your spouse and children here if you want to cover them.",
+    "title": "My family",
+    "footer": "Only you, Human Resources and the superintendent see this list. Never put a Social Security number on it."
+   },
+   {
+    "rows": [
+     {
+      "id": "54dd6cf7-0c94-4535-ad96-c0c6bc5ade2e",
+      "body": "$30 for a doctor visit from the first day. A higher price each month.",
+      "facts": [
+       [
+        "Employee only",
+        "$190.00 a month. The district pays $375.00"
+       ],
+       [
+        "Employee and spouse",
+        "$995.00 a month. The district pays $425.00"
+       ],
+       [
+        "Employee and children",
+        "$535.00 a month. The district pays $425.00"
+       ],
+       [
+        "Employee and family",
+        "$1,390.00 a month. The district pays $425.00"
+       ]
+      ],
+      "title": "Demo Health Copay",
+      "detail": "Medical · Practice Health (made up)"
+     },
+     {
+      "id": "c50d9844-b849-4da9-8980-5ecf04bdcb81",
+      "body": "You pay the first $3,500 yourself, then 30 percent. The lowest price, and it works with a savings account.",
+      "facts": [
+       [
+        "Employee only",
+        "$105.00 a month. The district pays $390.00"
+       ],
+       [
+        "Employee and spouse",
+        "$800.00 a month. The district pays $440.00"
+       ],
+       [
+        "Employee and children",
+        "$400.00 a month. The district pays $440.00"
+       ],
+       [
+        "Employee and family",
+        "$1,145.00 a month. The district pays $440.00"
+       ]
+      ],
+      "title": "Demo Health High Deductible",
+      "detail": "Medical · Practice Health (made up)"
+     },
+     {
+      "id": "1c1bb3ea-3284-455a-ad08-e46a1905c4a5",
+      "body": "Two cleanings a year at no cost.",
+      "facts": [
+       [
+        "Employee only",
+        "$24.50 a month"
+       ],
+       [
+        "Employee and family",
+        "$71.00 a month"
+       ]
+      ],
+      "title": "Demo Dental",
+      "detail": "Dental · Practice Dental (made up)"
+     },
+     {
+      "id": "cc73ee55-3f78-4a6b-973a-d2a00bb21d13",
+      "body": "An exam each year and $150 toward glasses.",
+      "facts": [
+       [
+        "Employee only",
+        "$7.40 a month"
+       ],
+       [
+        "Employee and family",
+        "$19.60 a month"
+       ]
+      ],
+      "title": "Demo Vision",
+      "detail": "Vision · Practice Vision (made up)"
+     },
+     {
+      "id": "ff5f9189-4951-4e85-b292-ab79367a3dc9",
+      "body": "Money you set aside before tax for care. It stays yours. Only with the high deductible plan.",
+      "title": "Demo Savings Account",
+      "detail": "Health savings · Demo Practice Bank"
+     }
+    ],
+    "title": "About the plans"
+   }
+  ]
+ },
  "campus/My job": {
   "ref": null,
   "intro": "Your contract, your job description, your years of service and your place on the pay plan.",
@@ -3238,7 +4490,7 @@ export const SCREENS = {
    },
    {
     "label": "First hired here",
-    "value": "Dec 3, 2026"
+    "value": "Dec 2, 2026"
    },
    {
     "label": "Pay plan",
@@ -3251,7 +4503,7 @@ export const SCREENS = {
    {
     "id": "sign",
     "args": {
-     "p_id": "e13dd7b6-cfc2-4a02-9810-c2d93683d40b"
+     "p_id": "1c29f3d2-aac2-4db6-baa4-ee58b59aa016"
     },
     "call": "answer_my_contract",
     "done": "Signed. Human Resources has it.",
@@ -3271,7 +4523,7 @@ export const SCREENS = {
    {
     "id": "print-contract_paper",
     "args": {
-     "p_id": "e13dd7b6-cfc2-4a02-9810-c2d93683d40b"
+     "p_id": "1c29f3d2-aac2-4db6-baa4-ee58b59aa016"
     },
     "call": "contract_paper",
     "kind": "print",
@@ -3281,7 +4533,7 @@ export const SCREENS = {
    {
     "id": "decline",
     "args": {
-     "p_id": "e13dd7b6-cfc2-4a02-9810-c2d93683d40b"
+     "p_id": "1c29f3d2-aac2-4db6-baa4-ee58b59aa016"
     },
     "call": "answer_my_contract",
     "done": "Human Resources has your answer.",
@@ -3301,7 +4553,7 @@ export const SCREENS = {
    {
     "id": "jd",
     "args": {
-     "p_version": "1b65a1d5-c50e-48a0-894c-da09f4d191b6"
+     "p_version": "90ff04cc-ef01-477e-96d2-309f3e8f24c9"
     },
     "call": "sign_my_job_description",
     "done": "Signed.",
@@ -3378,10 +4630,10 @@ export const SCREENS = {
     "read": true,
     "rows": [
      {
-      "id": "e13dd7b6-cfc2-4a02-9810-c2d93683d40b",
+      "id": "1c29f3d2-aac2-4db6-baa4-ee58b59aa016",
       "body": "Demo wording only. A real district uses its own contract, read by its counsel.\n\nDemo ISD (synthetic) employs Demo Teacher as Teacher, Grade 3 at Riverbend Elementary (demo) from Jun 27, 2027 to Jun 26, 2028, on a probationary contract.",
       "title": "Probationary contract",
-      "detail": "Signed contracts are due Mar 24, 2027"
+      "detail": "Signed contracts are due Mar 23, 2027"
      }
     ],
     "title": "My contract for 2027-2028"
@@ -3421,28 +4673,28 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "56d91007-01ec-46ad-a5b6-a17aa0531e52",
+      "id": "312e9871-f670-4a9e-87a7-2aaf59526bdd",
       "tone": "warn",
       "title": "2025-2026, Lakeside Charter Schools (synthetic)",
       "detail": "Teacher, Grade 2 · 100% of the day · 180 days",
       "status": "Being checked"
      },
      {
-      "id": "512e04af-652b-43ef-8bb9-98ad59ab75b1",
+      "id": "a62fe880-05a0-462d-b4e6-a60f8c7d53cd",
       "tone": "warn",
       "title": "2024-2025, Lakeside Charter Schools (synthetic)",
       "detail": "Teacher, Grade 2 · 100% of the day · 180 days",
       "status": "Being checked"
      },
      {
-      "id": "05bc005a-469f-438b-9c3d-df71f427d65e",
+      "id": "3e5eef39-12df-471e-8ce1-e5f2cd184347",
       "tone": "warn",
       "title": "2023-2024, Lakeside Charter Schools (synthetic)",
       "detail": "Teacher, Grade 2 · 100% of the day · 180 days",
       "status": "Being checked"
      },
      {
-      "id": "e9262b1a-1bec-4671-a145-74887296259c",
+      "id": "16bd2c81-080c-4217-a625-6d8aa76ba6b5",
       "tone": "warn",
       "title": "2022-2023, Lakeside Charter Schools (synthetic)",
       "detail": "Teacher, Grade 2 · 100% of the day · 180 days",
@@ -3455,6 +4707,432 @@ export const SCREENS = {
    }
   ]
  },
+ "campus/Shop": {
+  "ref": null,
+  "intro": "Find it, add it, send it once. Each vendor gets its own request, with the prices filled in.",
+  "sites": [],
+  "stack": "campus",
+  "tiles": [
+   {
+    "label": "In your cart",
+    "value": "$298.70",
+    "detail": "2 lines"
+   },
+   {
+    "label": "Vendors with prices on file",
+    "value": "3"
+   }
+  ],
+  "screen": "Shop",
+  "search": {
+   "q": null,
+   "prompt": "What do you need"
+  },
+  "actions": [
+   {
+    "id": "send",
+    "args": {},
+    "call": "send_cart",
+    "done": "{say}",
+    "label": "Send the cart",
+    "style": "primary",
+    "fields": [
+     {
+      "arg": "p_title",
+      "help": "Your approver reads this first.",
+      "kind": "text",
+      "name": "p_title",
+      "label": "What is it for",
+      "required": true
+     },
+     {
+      "arg": "p_department",
+      "kind": "choice",
+      "name": "p_department",
+      "label": "Department",
+      "value": "maintenance",
+      "options": [
+       {
+        "label": "Maintenance",
+        "value": "maintenance"
+       },
+       {
+        "label": "Accounts Payable",
+        "value": "accounts_payable"
+       },
+       {
+        "label": "Board Services and Governance",
+        "value": "board_services"
+       },
+       {
+        "label": "Campus Services",
+        "value": "campus_services"
+       },
+       {
+        "label": "Communications",
+        "value": "communications"
+       },
+       {
+        "label": "Construction and Capital Projects",
+        "value": "construction"
+       },
+       {
+        "label": "Curriculum and Instruction",
+        "value": "curriculum_instruction"
+       },
+       {
+        "label": "Educator Effectiveness",
+        "value": "educator_effectiveness"
+       },
+       {
+        "label": "Energy Management",
+        "value": "energy"
+       },
+       {
+        "label": "Facility Rentals",
+        "value": "facility_rentals"
+       },
+       {
+        "label": "Federal Programs",
+        "value": "federal_programs"
+       },
+       {
+        "label": "Human Resources",
+        "value": "human_resources"
+       },
+       {
+        "label": "Information Technology",
+        "value": "technology"
+       },
+       {
+        "label": "Payroll",
+        "value": "payroll"
+       }
+      ],
+      "required": true
+     }
+    ]
+   }
+  ],
+  "allowed": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "421fd9df-e68e-4949-8de9-a234737c26e8",
+      "tone": "warn",
+      "title": "Trash can liners, 55 gallon, case of 100",
+      "value": "$63.50",
+      "detail": "Bayou Janitorial Products (demo) · item LNR-55 · 2 case at $31.75",
+      "actions": [
+       {
+        "id": "qty",
+        "args": {
+         "p_id": "421fd9df-e68e-4949-8de9-a234737c26e8"
+        },
+        "call": "change_cart_line",
+        "done": "Changed.",
+        "label": "Change",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_qty",
+          "kind": "number",
+          "name": "p_qty",
+          "label": "How many. Zero takes it out",
+          "value": "2",
+          "required": true
+         }
+        ]
+       },
+       {
+        "id": "out",
+        "args": {
+         "p_id": "421fd9df-e68e-4949-8de9-a234737c26e8",
+         "p_qty": 0
+        },
+        "call": "change_cart_line",
+        "done": "Taken out.",
+        "label": "Take out",
+        "fields": []
+       }
+      ]
+     },
+     {
+      "id": "7d58dc64-59cc-4adb-943f-3589d0abdcb0",
+      "tone": "warn",
+      "title": "Air filter, 20 by 25 by 2, MERV 13",
+      "value": "$235.20",
+      "detail": "Coastal HVAC Supply (demo) · item FLT-2025 · 24 each at $9.80",
+      "actions": [
+       {
+        "id": "qty",
+        "args": {
+         "p_id": "7d58dc64-59cc-4adb-943f-3589d0abdcb0"
+        },
+        "call": "change_cart_line",
+        "done": "Changed.",
+        "label": "Change",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_qty",
+          "kind": "number",
+          "name": "p_qty",
+          "label": "How many. Zero takes it out",
+          "value": "24",
+          "required": true
+         }
+        ]
+       },
+       {
+        "id": "out",
+        "args": {
+         "p_id": "7d58dc64-59cc-4adb-943f-3589d0abdcb0",
+         "p_qty": 0
+        },
+        "call": "change_cart_line",
+        "done": "Taken out.",
+        "label": "Take out",
+        "fields": []
+       }
+      ]
+     }
+    ],
+    "title": "Your cart"
+   },
+   {
+    "rows": [
+     {
+      "id": 10,
+      "title": "Shop vacuum, 16 gallon",
+      "value": "$189.00",
+      "detail": "Lone Star School Supply (demo) · last time 2 each, Dec 23, 2026",
+      "actions": [
+       {
+        "id": "again",
+        "args": {
+         "p_line": 10
+        },
+        "call": "buy_again",
+        "done": "{say}",
+        "label": "Add",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_qty",
+          "kind": "number",
+          "name": "p_qty",
+          "label": "How many",
+          "value": "2",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": 11,
+      "title": "Vacuum filter",
+      "value": "$14.50",
+      "detail": "Lone Star School Supply (demo) · last time 10 each, Dec 23, 2026",
+      "actions": [
+       {
+        "id": "again",
+        "args": {
+         "p_line": 11
+        },
+        "call": "buy_again",
+        "done": "{say}",
+        "label": "Add",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_qty",
+          "kind": "number",
+          "name": "p_qty",
+          "label": "How many",
+          "value": "10",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": 4,
+      "title": "Circulating pump, 1/6 hp",
+      "value": "$385.00",
+      "detail": "Bayou Janitorial Products (demo) · last time 4 each, Dec 23, 2026",
+      "actions": [
+       {
+        "id": "again",
+        "args": {
+         "p_line": 4
+        },
+        "call": "buy_again",
+        "done": "{say}",
+        "label": "Add",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_qty",
+          "kind": "number",
+          "name": "p_qty",
+          "label": "How many",
+          "value": "4",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": 7,
+      "title": "Entry mat, 4 x 10 ft",
+      "value": "$145.00",
+      "detail": "Bayou Janitorial Products (demo) · last time 16 each, Dec 23, 2026",
+      "actions": [
+       {
+        "id": "again",
+        "args": {
+         "p_line": 7
+        },
+        "call": "buy_again",
+        "done": "{say}",
+        "label": "Add",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_qty",
+          "kind": "number",
+          "name": "p_qty",
+          "label": "How many",
+          "value": "16",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": 5,
+      "title": "Floor finish, 5 gallon",
+      "value": "$62.50",
+      "detail": "Bayou Janitorial Products (demo) · last time 20 pail, Dec 23, 2026",
+      "actions": [
+       {
+        "id": "again",
+        "args": {
+         "p_line": 5
+        },
+        "call": "buy_again",
+        "done": "{say}",
+        "label": "Add",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_qty",
+          "kind": "number",
+          "name": "p_qty",
+          "label": "How many",
+          "value": "20",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": 6,
+      "title": "Mop heads, 24 oz",
+      "value": "$41.25",
+      "detail": "Bayou Janitorial Products (demo) · last time 12 box, Dec 23, 2026",
+      "actions": [
+       {
+        "id": "again",
+        "args": {
+         "p_line": 6
+        },
+        "call": "buy_again",
+        "done": "{say}",
+        "label": "Add",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_qty",
+          "kind": "number",
+          "name": "p_qty",
+          "label": "How many",
+          "value": "12",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": 9,
+      "title": "Scrub brush, 20 inch",
+      "value": "$94.00",
+      "detail": "Bayou Janitorial Products (demo) · last time 6 each, Dec 23, 2026",
+      "actions": [
+       {
+        "id": "again",
+        "args": {
+         "p_line": 9
+        },
+        "call": "buy_again",
+        "done": "{say}",
+        "label": "Add",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_qty",
+          "kind": "number",
+          "name": "p_qty",
+          "label": "How many",
+          "value": "6",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": 8,
+      "title": "Walk-behind floor scrubber",
+      "value": "$7,100.00",
+      "detail": "Bayou Janitorial Products (demo) · last time 3 each, Dec 23, 2026",
+      "actions": [
+       {
+        "id": "again",
+        "args": {
+         "p_line": 8
+        },
+        "call": "buy_again",
+        "done": "{say}",
+        "label": "Add",
+        "fields": [
+         {
+          "as": "number",
+          "arg": "p_qty",
+          "kind": "number",
+          "name": "p_qty",
+          "label": "How many",
+          "value": "3",
+          "required": true
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "empty": "What you buy shows here, ready to buy again.",
+    "title": "Buy again"
+   }
+  ]
+ },
  "campus/Staffing": {
   "ref": null,
   "intro": "Who you want back next year, and the positions you have asked for.",
@@ -3463,7 +5141,7 @@ export const SCREENS = {
    {
     "label": "Left to recommend",
     "value": "0",
-    "detail": "Due Jan 14, 2027"
+    "detail": "Due Jan 13, 2027"
    },
    {
     "label": "Recommended",
@@ -3500,39 +5178,39 @@ export const SCREENS = {
       "name": "campus",
       "none": "Not at a campus",
       "label": "Campus",
-      "value": "3574e67e-8a35-4569-8629-4615a9dea134",
+      "value": "03c57036-50b7-4809-885e-6fb75251d2f3",
       "options": [
        {
         "label": "Central warehouse (demo)",
-        "value": "15e44b6f-14f5-4aa4-a255-5db594b9c40e"
+        "value": "1c0962e5-88b2-4ba8-88df-13351043088f"
        },
        {
         "label": "Cypress Creek Elementary (demo)",
-        "value": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5c"
+        "value": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a"
        },
        {
         "label": "Founders High (demo)",
-        "value": "7e178653-ae03-47d3-9ce7-6e2834f61be2"
+        "value": "99fec84f-2cb4-4784-8138-863c17516717"
        },
        {
         "label": "Lakeview Middle (demo)",
-        "value": "d64ca12d-bcd2-4841-8921-5f8c99981185"
+        "value": "c4338554-2c0d-4107-8969-d8a1cc5107d3"
        },
        {
         "label": "Oak Park Middle (demo)",
-        "value": "e73dcba4-127f-4c7e-84b4-ec6ecfcfe60b"
+        "value": "64fcc9a9-bf61-4880-886c-83eaecac53fb"
        },
        {
         "label": "Pecan Grove Elementary (demo)",
-        "value": "23495541-0b36-43fb-99fd-7945b05e6900"
+        "value": "62748a1d-f082-4455-9524-eb3210312f08"
        },
        {
         "label": "Riverbend Elementary (demo)",
-        "value": "3574e67e-8a35-4569-8629-4615a9dea134"
+        "value": "03c57036-50b7-4809-885e-6fb75251d2f3"
        },
        {
         "label": "Technology depot (demo)",
-        "value": "41523efc-df5e-4864-8a18-a2361c29c68f"
+        "value": "b527896b-c5ed-40f4-992c-8a635b64566c"
        }
       ],
       "required": false
@@ -3654,12 +5332,12 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "e13dd7b6-cfc2-4a02-9810-c2d93683d40b",
+      "id": "1c29f3d2-aac2-4db6-baa4-ee58b59aa016",
       "tone": "ok",
       "facts": [
        [
         "Human Resources agreed",
-        "Dec 24, 2026"
+        "Dec 23, 2026"
        ]
       ],
       "title": "Demo Teacher",
@@ -3667,12 +5345,12 @@ export const SCREENS = {
       "status": "Renew"
      },
      {
-      "id": "9f4495fe-945c-45d3-b60b-0c8178ac171b",
+      "id": "59035513-6ee0-4687-b918-fa2e6f6ab387",
       "tone": "ok",
       "facts": [
        [
         "Human Resources agreed",
-        "Dec 24, 2026"
+        "Dec 23, 2026"
        ]
       ],
       "title": "Jordan Patel (synthetic)",
@@ -3680,16 +5358,16 @@ export const SCREENS = {
       "status": "Renew"
      },
      {
-      "id": "435d6ae0-494b-46c8-a4b6-70f0af112312",
+      "id": "17cee61a-134d-4360-9b03-04d4091e213c",
       "tone": "ok",
       "facts": [
        [
         "Human Resources agreed",
-        "Dec 24, 2026"
+        "Dec 23, 2026"
        ],
        [
         "Signed",
-        "Dec 23, 2026, 6:00 AM"
+        "Dec 22, 2026, 6:00 AM"
        ]
       ],
       "title": "Sam Rivera (synthetic)",
@@ -3703,7 +5381,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "902b0243-636b-4ad3-ab5c-0175a465e12c",
+      "id": "67de5f33-f974-4e2b-859a-09ce0bca0cd0",
       "tone": "warn",
       "facts": [
        [
@@ -3724,7 +5402,7 @@ export const SCREENS = {
        ],
        [
         "Asked for by",
-        "Maya Ellison, Dec 24, 2026"
+        "Maya Ellison, Dec 23, 2026"
        ],
        [
         "A year",
@@ -3732,13 +5410,13 @@ export const SCREENS = {
        ]
       ],
       "title": "2 of Teacher, Grade 4",
-      "detail": "Riverbend Elementary (demo) · Asked Dec 24, 2026",
+      "detail": "Riverbend Elementary (demo) · Asked Dec 23, 2026",
       "status": "Waiting on the business office",
       "actions": [
        {
         "id": "back",
         "args": {
-         "p_id": "902b0243-636b-4ad3-ab5c-0175a465e12c"
+         "p_id": "67de5f33-f974-4e2b-859a-09ce0bca0cd0"
         },
         "call": "take_back_position_request",
         "done": "Taken back.",
@@ -3754,16 +5432,1159 @@ export const SCREENS = {
    }
   ]
  },
+ "hr/Benefits": {
+  "ref": null,
+  "intro": "February 2027 to January 2028: what each plan costs, and what employees chose.",
+  "stack": "hr",
+  "tiles": [
+   {
+    "label": "Answered",
+    "value": "15 of 27"
+   },
+   {
+    "tone": "warn",
+    "label": "To check",
+    "value": "11"
+   },
+   {
+    "label": "The district pays, a month",
+    "value": "$1,935"
+   },
+   {
+    "label": "Sign-up",
+    "value": "Ends Jan 8, 2027"
+   }
+  ],
+  "screen": "Benefits",
+  "actions": [
+   {
+    "id": "year",
+    "args": {
+     "p_id": null
+    },
+    "call": "save_benefit_year",
+    "done": "Added.",
+    "intro": "Last year's plans come along at the same prices, so you only change what is different.",
+    "label": "Start another plan year",
+    "fields": [
+     {
+      "arg": "p_name",
+      "help": "Like 2026-2027.",
+      "kind": "text",
+      "name": "p_name",
+      "label": "Name",
+      "required": true
+     },
+     {
+      "arg": "p_starts",
+      "kind": "date",
+      "name": "p_starts",
+      "label": "Benefits start",
+      "required": true
+     },
+     {
+      "arg": "p_ends",
+      "kind": "date",
+      "name": "p_ends",
+      "label": "Benefits end",
+      "required": true
+     },
+     {
+      "arg": "p_from",
+      "kind": "date",
+      "name": "p_from",
+      "label": "Sign-up opens",
+      "required": true
+     },
+     {
+      "arg": "p_to",
+      "kind": "date",
+      "name": "p_to",
+      "label": "Sign-up ends",
+      "required": true
+     },
+     {
+      "as": "int",
+      "arg": "p_days",
+      "help": "Your plan papers give the number.",
+      "kind": "number",
+      "name": "p_days",
+      "label": "Days to choose when hired, or after a life event",
+      "required": true
+     },
+     {
+      "arg": "p_new_hire",
+      "kind": "choice",
+      "name": "p_new_hire",
+      "label": "A new employee's benefits start",
+      "value": "The first of the next month",
+      "options": [
+       "The first of the next month",
+       "The day they start"
+      ],
+      "required": true
+     },
+     {
+      "arg": "p_cover_ends",
+      "kind": "choice",
+      "name": "p_cover_ends",
+      "label": "When someone leaves, coverage lasts until",
+      "value": "The end of that month",
+      "options": [
+       "The end of that month",
+       "The last day worked"
+      ],
+      "required": true
+     },
+     {
+      "arg": "p_no_answer",
+      "kind": "choice",
+      "name": "p_no_answer",
+      "label": "Someone who doesn't answer",
+      "value": "Keep what they have",
+      "options": [
+       {
+        "label": "Keeps what they have",
+        "value": "Keep what they have"
+       },
+       {
+        "label": "Goes without",
+        "value": "No coverage"
+       }
+      ],
+      "required": true
+     },
+     {
+      "arg": "p_words",
+      "help": "Your counsel or benefits adviser gives you these. They say the person agrees to the deductions and that what they told you is true.",
+      "kind": "long",
+      "name": "p_words",
+      "label": "What people agree to when they send it",
+      "required": false
+     }
+    ]
+   },
+   {
+    "id": "dates",
+    "args": {
+     "p_id": "3f0d97cf-a17e-45fe-bbf4-6814ef2e3162"
+    },
+    "call": "save_benefit_year",
+    "done": "Saved.",
+    "label": "Change when sign-up ends",
+    "fields": [
+     {
+      "arg": "p_name",
+      "help": "Like 2026-2027.",
+      "kind": "text",
+      "name": "p_name",
+      "label": "Name",
+      "value": "February 2027 to January 2028",
+      "required": true
+     },
+     {
+      "arg": "p_starts",
+      "kind": "date",
+      "name": "p_starts",
+      "label": "Benefits start",
+      "value": "2027-02-01",
+      "required": true
+     },
+     {
+      "arg": "p_ends",
+      "kind": "date",
+      "name": "p_ends",
+      "label": "Benefits end",
+      "value": "2028-01-31",
+      "required": true
+     },
+     {
+      "arg": "p_from",
+      "kind": "date",
+      "name": "p_from",
+      "label": "Sign-up opens",
+      "value": "2026-12-18",
+      "required": true
+     },
+     {
+      "arg": "p_to",
+      "kind": "date",
+      "name": "p_to",
+      "label": "Sign-up ends",
+      "value": "2027-01-08",
+      "required": true
+     },
+     {
+      "as": "int",
+      "arg": "p_days",
+      "help": "Your plan papers give the number.",
+      "kind": "number",
+      "name": "p_days",
+      "label": "Days to choose when hired, or after a life event",
+      "value": "31",
+      "required": true
+     },
+     {
+      "arg": "p_new_hire",
+      "kind": "choice",
+      "name": "p_new_hire",
+      "label": "A new employee's benefits start",
+      "value": "The day they start",
+      "options": [
+       "The first of the next month",
+       "The day they start"
+      ],
+      "required": true
+     },
+     {
+      "arg": "p_cover_ends",
+      "kind": "choice",
+      "name": "p_cover_ends",
+      "label": "When someone leaves, coverage lasts until",
+      "value": "The end of that month",
+      "options": [
+       "The end of that month",
+       "The last day worked"
+      ],
+      "required": true
+     },
+     {
+      "arg": "p_no_answer",
+      "kind": "choice",
+      "name": "p_no_answer",
+      "label": "Someone who doesn't answer",
+      "value": "Keep what they have",
+      "options": [
+       {
+        "label": "Keeps what they have",
+        "value": "Keep what they have"
+       },
+       {
+        "label": "Goes without",
+        "value": "No coverage"
+       }
+      ],
+      "required": true
+     },
+     {
+      "arg": "p_words",
+      "help": "Your counsel or benefits adviser gives you these. They say the person agrees to the deductions and that what they told you is true.",
+      "kind": "long",
+      "name": "p_words",
+      "label": "What people agree to when they send it",
+      "value": "I choose these benefits and agree that my part of the cost comes out of my pay each check. What I said about my family is true. (Demo wording only; a district's counsel writes its own.)",
+      "required": false
+     }
+    ]
+   },
+   {
+    "id": "plain",
+    "args": {
+     "p_year": "3f0d97cf-a17e-45fe-bbf4-6814ef2e3162"
+    },
+    "call": "accept_plain_benefits",
+    "done": "{say}",
+    "label": "Accept the 10 that need no paper",
+    "style": "primary",
+    "fields": [],
+    "confirm": "Accept them all? Their deductions start by themselves. Life events and new family members stay for you to look at."
+   }
+  ],
+  "allowed": true,
+  "private": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "2414585e-ca49-4173-827d-58f8d63fa123",
+      "tone": "warn",
+      "facts": [
+       [
+        "Medical",
+        "Demo Health High Deductible, employee and children: Min Kim (synthetic), Jae Kim (synthetic)"
+       ],
+       [
+        "Dental",
+        "Demo Dental, employee only"
+       ],
+       [
+        "Vision",
+        "Demo Vision, employee only"
+       ],
+       [
+        "Health savings",
+        "No, thank you"
+       ],
+       [
+        "No paper seen yet for",
+        "Jae Kim (synthetic)"
+       ]
+      ],
+      "title": "Grace Kim",
+      "value": "$406.90 a month",
+      "detail": "Birth or adoption, Dec 18, 2026 · starts Dec 18, 2026 · February 2026 to January 2027 · sent Dec 24, 2026",
+      "status": "Paper needed",
+      "actions": [
+       {
+        "id": "yes",
+        "args": {
+         "p_id": "2414585e-ca49-4173-827d-58f8d63fa123",
+         "p_yes": true
+        },
+        "call": "check_benefits",
+        "done": "Accepted. Payroll's deductions follow.",
+        "label": "Accept",
+        "style": "primary",
+        "fields": [
+         {
+          "arg": "p_seen",
+          "help": "Like a birth certificate. Leave its number out, and don't keep a copy here.",
+          "kind": "text",
+          "name": "p_seen",
+          "label": "What paper did you see?",
+          "required": true
+         },
+         {
+          "arg": "p_starts",
+          "kind": "date",
+          "name": "p_starts",
+          "label": "Starts",
+          "value": "2026-12-18",
+          "required": true
+         }
+        ]
+       },
+       {
+        "id": "no",
+        "args": {
+         "p_id": "2414585e-ca49-4173-827d-58f8d63fa123",
+         "p_yes": false
+        },
+        "call": "check_benefits",
+        "done": "Sent back.",
+        "label": "Send it back",
+        "fields": [
+         {
+          "arg": "p_why",
+          "kind": "long",
+          "name": "p_why",
+          "label": "What to fix or bring",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "385b8d65-70a4-4e39-858f-04e9bdc003db",
+      "tone": "warn",
+      "facts": [
+       [
+        "Medical",
+        "Demo Health Copay, employee only"
+       ],
+       [
+        "Dental",
+        "Demo Dental, employee only"
+       ],
+       [
+        "Vision",
+        "Demo Vision, employee only"
+       ],
+       [
+        "Health savings",
+        "No, thank you"
+       ]
+      ],
+      "title": "Ray Thompson",
+      "value": "$221.90 a month",
+      "detail": "Sign-up · starts Feb 1, 2027 · sent Dec 18, 2026",
+      "actions": [
+       {
+        "id": "yes",
+        "args": {
+         "p_id": "385b8d65-70a4-4e39-858f-04e9bdc003db",
+         "p_yes": true
+        },
+        "call": "check_benefits",
+        "done": "Accepted. Payroll's deductions follow.",
+        "label": "Accept",
+        "style": "primary",
+        "fields": []
+       },
+       {
+        "id": "no",
+        "args": {
+         "p_id": "385b8d65-70a4-4e39-858f-04e9bdc003db",
+         "p_yes": false
+        },
+        "call": "check_benefits",
+        "done": "Sent back.",
+        "label": "Send it back",
+        "fields": [
+         {
+          "arg": "p_why",
+          "kind": "long",
+          "name": "p_why",
+          "label": "What to fix or bring",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "294c2887-8834-4c91-b7ee-d628d13d1a8e",
+      "tone": "warn",
+      "facts": [
+       [
+        "Medical",
+        "Demo Health Copay, employee only"
+       ],
+       [
+        "Dental",
+        "No, thank you"
+       ],
+       [
+        "Vision",
+        "No, thank you"
+       ],
+       [
+        "Health savings",
+        "No, thank you"
+       ]
+      ],
+      "title": "Dana Whitfield",
+      "value": "$190.00 a month",
+      "detail": "Sign-up · starts Feb 1, 2027 · sent Dec 19, 2026",
+      "actions": [
+       {
+        "id": "yes",
+        "args": {
+         "p_id": "294c2887-8834-4c91-b7ee-d628d13d1a8e",
+         "p_yes": true
+        },
+        "call": "check_benefits",
+        "done": "Accepted. Payroll's deductions follow.",
+        "label": "Accept",
+        "style": "primary",
+        "fields": []
+       },
+       {
+        "id": "no",
+        "args": {
+         "p_id": "294c2887-8834-4c91-b7ee-d628d13d1a8e",
+         "p_yes": false
+        },
+        "call": "check_benefits",
+        "done": "Sent back.",
+        "label": "Send it back",
+        "fields": [
+         {
+          "arg": "p_why",
+          "kind": "long",
+          "name": "p_why",
+          "label": "What to fix or bring",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "0c7acdf1-617b-4307-b2e4-354009169c63",
+      "tone": "warn",
+      "facts": [
+       [
+        "Medical",
+        "Demo Health Copay, employee only"
+       ],
+       [
+        "Dental",
+        "Demo Dental, employee only"
+       ],
+       [
+        "Vision",
+        "Demo Vision, employee only"
+       ],
+       [
+        "Health savings",
+        "No, thank you"
+       ]
+      ],
+      "title": "Rosa Mendez",
+      "value": "$221.90 a month",
+      "detail": "Sign-up · starts Feb 1, 2027 · sent Dec 20, 2026",
+      "actions": [
+       {
+        "id": "yes",
+        "args": {
+         "p_id": "0c7acdf1-617b-4307-b2e4-354009169c63",
+         "p_yes": true
+        },
+        "call": "check_benefits",
+        "done": "Accepted. Payroll's deductions follow.",
+        "label": "Accept",
+        "style": "primary",
+        "fields": []
+       },
+       {
+        "id": "no",
+        "args": {
+         "p_id": "0c7acdf1-617b-4307-b2e4-354009169c63",
+         "p_yes": false
+        },
+        "call": "check_benefits",
+        "done": "Sent back.",
+        "label": "Send it back",
+        "fields": [
+         {
+          "arg": "p_why",
+          "kind": "long",
+          "name": "p_why",
+          "label": "What to fix or bring",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "cdc8a223-b497-4482-a20a-0b276a71a487",
+      "tone": "warn",
+      "facts": [
+       [
+        "Medical",
+        "Demo Health High Deductible, employee only"
+       ],
+       [
+        "Health savings",
+        "Demo Savings Account, $1,200 a year"
+       ],
+       [
+        "Dental",
+        "No, thank you"
+       ],
+       [
+        "Vision",
+        "No, thank you"
+       ]
+      ],
+      "title": "Aaron Fisher",
+      "value": "$205.00 a month",
+      "detail": "Sign-up · starts Feb 1, 2027 · sent Dec 20, 2026",
+      "actions": [
+       {
+        "id": "yes",
+        "args": {
+         "p_id": "cdc8a223-b497-4482-a20a-0b276a71a487",
+         "p_yes": true
+        },
+        "call": "check_benefits",
+        "done": "Accepted. Payroll's deductions follow.",
+        "label": "Accept",
+        "style": "primary",
+        "fields": []
+       },
+       {
+        "id": "no",
+        "args": {
+         "p_id": "cdc8a223-b497-4482-a20a-0b276a71a487",
+         "p_yes": false
+        },
+        "call": "check_benefits",
+        "done": "Sent back.",
+        "label": "Send it back",
+        "fields": [
+         {
+          "arg": "p_why",
+          "kind": "long",
+          "name": "p_why",
+          "label": "What to fix or bring",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "d178a940-946b-4b91-afb8-6e17fc9b98d7",
+      "tone": "warn",
+      "facts": [
+       [
+        "Medical",
+        "Demo Health Copay, employee only"
+       ],
+       [
+        "Dental",
+        "Demo Dental, employee only"
+       ],
+       [
+        "Vision",
+        "Demo Vision, employee only"
+       ],
+       [
+        "Health savings",
+        "No, thank you"
+       ]
+      ],
+      "title": "Hannah Lee",
+      "value": "$221.90 a month",
+      "detail": "Sign-up · starts Feb 1, 2027 · sent Dec 21, 2026",
+      "actions": [
+       {
+        "id": "yes",
+        "args": {
+         "p_id": "d178a940-946b-4b91-afb8-6e17fc9b98d7",
+         "p_yes": true
+        },
+        "call": "check_benefits",
+        "done": "Accepted. Payroll's deductions follow.",
+        "label": "Accept",
+        "style": "primary",
+        "fields": []
+       },
+       {
+        "id": "no",
+        "args": {
+         "p_id": "d178a940-946b-4b91-afb8-6e17fc9b98d7",
+         "p_yes": false
+        },
+        "call": "check_benefits",
+        "done": "Sent back.",
+        "label": "Send it back",
+        "fields": [
+         {
+          "arg": "p_why",
+          "kind": "long",
+          "name": "p_why",
+          "label": "What to fix or bring",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "8bb3afa7-db99-4b53-9226-020ea2f3cc8c",
+      "tone": "warn",
+      "facts": [
+       [
+        "Medical",
+        "Demo Health High Deductible, employee only"
+       ],
+       [
+        "Dental",
+        "No, thank you"
+       ],
+       [
+        "Vision",
+        "No, thank you"
+       ],
+       [
+        "Health savings",
+        "No, thank you"
+       ]
+      ],
+      "title": "Tyrell Brooks",
+      "value": "$105.00 a month",
+      "detail": "Sign-up · starts Feb 1, 2027 · sent Dec 21, 2026",
+      "actions": [
+       {
+        "id": "yes",
+        "args": {
+         "p_id": "8bb3afa7-db99-4b53-9226-020ea2f3cc8c",
+         "p_yes": true
+        },
+        "call": "check_benefits",
+        "done": "Accepted. Payroll's deductions follow.",
+        "label": "Accept",
+        "style": "primary",
+        "fields": []
+       },
+       {
+        "id": "no",
+        "args": {
+         "p_id": "8bb3afa7-db99-4b53-9226-020ea2f3cc8c",
+         "p_yes": false
+        },
+        "call": "check_benefits",
+        "done": "Sent back.",
+        "label": "Send it back",
+        "fields": [
+         {
+          "arg": "p_why",
+          "kind": "long",
+          "name": "p_why",
+          "label": "What to fix or bring",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "7adf91b0-0f8b-4ec0-9ad7-89f361b0cbc9",
+      "tone": "warn",
+      "facts": [
+       [
+        "Medical",
+        "Demo Health Copay, employee and children: Min Kim (synthetic)"
+       ],
+       [
+        "Dental",
+        "Demo Dental, employee only"
+       ],
+       [
+        "Vision",
+        "Demo Vision, employee only"
+       ],
+       [
+        "Health savings",
+        "No, thank you"
+       ]
+      ],
+      "title": "Grace Kim",
+      "value": "$566.90 a month",
+      "detail": "Sign-up · starts Feb 1, 2027 · sent Dec 22, 2026",
+      "actions": [
+       {
+        "id": "yes",
+        "args": {
+         "p_id": "7adf91b0-0f8b-4ec0-9ad7-89f361b0cbc9",
+         "p_yes": true
+        },
+        "call": "check_benefits",
+        "done": "Accepted. Payroll's deductions follow.",
+        "label": "Accept",
+        "style": "primary",
+        "fields": []
+       },
+       {
+        "id": "no",
+        "args": {
+         "p_id": "7adf91b0-0f8b-4ec0-9ad7-89f361b0cbc9",
+         "p_yes": false
+        },
+        "call": "check_benefits",
+        "done": "Sent back.",
+        "label": "Send it back",
+        "fields": [
+         {
+          "arg": "p_why",
+          "kind": "long",
+          "name": "p_why",
+          "label": "What to fix or bring",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "9f208101-ea61-459c-9efe-9133c295fd6d",
+      "tone": "warn",
+      "facts": [
+       [
+        "Medical",
+        "Demo Health High Deductible, employee and spouse: Mateo Ortiz (synthetic)"
+       ],
+       [
+        "Dental",
+        "No, thank you"
+       ],
+       [
+        "Vision",
+        "No, thank you"
+       ],
+       [
+        "Health savings",
+        "No, thank you"
+       ]
+      ],
+      "title": "Lena Ortiz",
+      "value": "$800.00 a month",
+      "detail": "Sign-up · starts Feb 1, 2027 · sent Dec 22, 2026",
+      "actions": [
+       {
+        "id": "yes",
+        "args": {
+         "p_id": "9f208101-ea61-459c-9efe-9133c295fd6d",
+         "p_yes": true
+        },
+        "call": "check_benefits",
+        "done": "Accepted. Payroll's deductions follow.",
+        "label": "Accept",
+        "style": "primary",
+        "fields": []
+       },
+       {
+        "id": "no",
+        "args": {
+         "p_id": "9f208101-ea61-459c-9efe-9133c295fd6d",
+         "p_yes": false
+        },
+        "call": "check_benefits",
+        "done": "Sent back.",
+        "label": "Send it back",
+        "fields": [
+         {
+          "arg": "p_why",
+          "kind": "long",
+          "name": "p_why",
+          "label": "What to fix or bring",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "9452580e-1f74-4279-8462-33a45b8d6f37",
+      "tone": "warn",
+      "facts": [
+       [
+        "Medical",
+        "Demo Health High Deductible, employee only"
+       ],
+       [
+        "Dental",
+        "Demo Dental, employee only"
+       ],
+       [
+        "Vision",
+        "Demo Vision, employee only"
+       ],
+       [
+        "Health savings",
+        "Demo Savings Account, $1,200 a year"
+       ]
+      ],
+      "title": "Demo HR Specialist",
+      "value": "$236.90 a month",
+      "detail": "Sign-up · starts Feb 1, 2027 · sent Dec 23, 2026",
+      "actions": [
+       {
+        "id": "yes",
+        "args": {
+         "p_id": "9452580e-1f74-4279-8462-33a45b8d6f37",
+         "p_yes": true
+        },
+        "call": "check_benefits",
+        "done": "Accepted. Payroll's deductions follow.",
+        "label": "Accept",
+        "style": "primary",
+        "fields": []
+       },
+       {
+        "id": "no",
+        "args": {
+         "p_id": "9452580e-1f74-4279-8462-33a45b8d6f37",
+         "p_yes": false
+        },
+        "call": "check_benefits",
+        "done": "Sent back.",
+        "label": "Send it back",
+        "fields": [
+         {
+          "arg": "p_why",
+          "kind": "long",
+          "name": "p_why",
+          "label": "What to fix or bring",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "ebc5cdfa-2646-4a29-adaa-a814461e4e47",
+      "tone": "warn",
+      "facts": [
+       [
+        "Medical",
+        "Demo Health High Deductible, employee only"
+       ],
+       [
+        "Dental",
+        "Demo Dental, employee only"
+       ],
+       [
+        "Vision",
+        "Demo Vision, employee only"
+       ],
+       [
+        "Health savings",
+        "No, thank you"
+       ]
+      ],
+      "title": "Demo HR Chief",
+      "value": "$136.90 a month",
+      "detail": "Sign-up · starts Feb 1, 2027 · sent Dec 24, 2026",
+      "actions": [
+       {
+        "id": "yes",
+        "args": {
+         "p_id": "ebc5cdfa-2646-4a29-adaa-a814461e4e47",
+         "p_yes": true
+        },
+        "call": "check_benefits",
+        "done": "Accepted. Payroll's deductions follow.",
+        "label": "Accept",
+        "style": "primary",
+        "fields": []
+       },
+       {
+        "id": "no",
+        "args": {
+         "p_id": "ebc5cdfa-2646-4a29-adaa-a814461e4e47",
+         "p_yes": false
+        },
+        "call": "check_benefits",
+        "done": "Sent back.",
+        "label": "Send it back",
+        "fields": [
+         {
+          "arg": "p_why",
+          "kind": "long",
+          "name": "p_why",
+          "label": "What to fix or bring",
+          "required": true
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "empty": "Nothing is waiting.",
+    "title": "To check"
+   },
+   {
+    "rows": [
+     {
+      "id": "d2000000-0000-0000-0000-000000000005",
+      "title": "Bettye Morales",
+      "detail": "Not started · hired Nov 14, 2022"
+     },
+     {
+      "id": "d2000000-0000-0000-0000-000000000001",
+      "title": "Carmen Ruiz",
+      "detail": "Not started · hired Dec 25, 2016"
+     },
+     {
+      "id": "d1000000-0000-0000-0000-000000000013",
+      "title": "David Chen",
+      "detail": "Not started · hired Feb 13, 2017"
+     },
+     {
+      "id": "d0000000-0000-0000-0000-00000000000f",
+      "title": "Demo HR Director",
+      "detail": "Not started · hired Oct 10, 2021"
+     },
+     {
+      "id": "d0000000-0000-0000-0000-000000000013",
+      "title": "Demo Instructional Aide",
+      "detail": "Not started · hired Jul 6, 2025"
+     },
+     {
+      "id": "d0000000-0000-0000-0000-000000000012",
+      "title": "Demo Teacher",
+      "detail": "Started, not sent · hired Dec 2, 2026"
+     },
+     {
+      "id": "d1000000-0000-0000-0000-000000000011",
+      "title": "Elena Vasquez",
+      "detail": "Not started · hired Jan 13, 2027"
+     },
+     {
+      "id": "d1000000-0000-0000-0000-000000000004",
+      "title": "Jordan Patel",
+      "detail": "Not started · hired Jun 2, 2023"
+     },
+     {
+      "id": "d1000000-0000-0000-0000-000000000002",
+      "title": "Marcus Webb",
+      "detail": "Not started · hired Nov 14, 2022"
+     },
+     {
+      "id": "d1000000-0000-0000-0000-000000000001",
+      "title": "Maya Ellison",
+      "detail": "Not started · hired May 28, 2020"
+     },
+     {
+      "id": "d1000000-0000-0000-0000-000000000008",
+      "title": "Omar Haddad",
+      "detail": "Not started · hired May 2, 2025"
+     },
+     {
+      "id": "d1000000-0000-0000-0000-000000000003",
+      "title": "Renee Castillo",
+      "detail": "Not started · hired Jun 28, 2018"
+     }
+    ],
+    "empty": "Everyone has answered.",
+    "title": "Haven't answered",
+    "footer": "It is on each person's My day until they send it."
+   },
+   {
+    "rows": [
+     {
+      "id": "54dd6cf7-0c94-4535-ad96-c0c6bc5ade2e",
+      "body": "$30 for a doctor visit from the first day. A higher price each month.",
+      "facts": [
+       [
+        "Employee only",
+        "$190.00 from pay, $375.00 from the district"
+       ],
+       [
+        "Employee and spouse",
+        "$995.00 from pay, $425.00 from the district"
+       ],
+       [
+        "Employee and children",
+        "$535.00 from pay, $425.00 from the district"
+       ],
+       [
+        "Employee and family",
+        "$1,390.00 from pay, $425.00 from the district"
+       ],
+       [
+        "For the 1095-C",
+        "meets minimum value"
+       ]
+      ],
+      "title": "Demo Health Copay",
+      "value": "1 person",
+      "detail": "Medical · Practice Health (made up) · full time only · code HEALTH",
+      "actions": []
+     },
+     {
+      "id": "c50d9844-b849-4da9-8980-5ecf04bdcb81",
+      "body": "You pay the first $3,500 yourself, then 30 percent. The lowest price, and it works with a savings account.",
+      "facts": [
+       [
+        "Employee only",
+        "$105.00 from pay, $390.00 from the district"
+       ],
+       [
+        "Employee and spouse",
+        "$800.00 from pay, $440.00 from the district"
+       ],
+       [
+        "Employee and children",
+        "$400.00 from pay, $440.00 from the district"
+       ],
+       [
+        "Employee and family",
+        "$1,145.00 from pay, $440.00 from the district"
+       ],
+       [
+        "For the 1095-C",
+        "meets minimum value"
+       ]
+      ],
+      "title": "Demo Health High Deductible",
+      "value": "4 people",
+      "detail": "Medical · Practice Health (made up) · full time only · code HEALTH",
+      "actions": []
+     },
+     {
+      "id": "1c1bb3ea-3284-455a-ad08-e46a1905c4a5",
+      "body": "Two cleanings a year at no cost.",
+      "facts": [
+       [
+        "Employee only",
+        "$24.50 from pay"
+       ],
+       [
+        "Employee and family",
+        "$71.00 from pay"
+       ]
+      ],
+      "title": "Demo Dental",
+      "value": "3 people",
+      "detail": "Dental · Practice Dental (made up) · everyone · code DENTAL",
+      "actions": []
+     },
+     {
+      "id": "cc73ee55-3f78-4a6b-973a-d2a00bb21d13",
+      "body": "An exam each year and $150 toward glasses.",
+      "facts": [
+       [
+        "Employee only",
+        "$7.40 from pay"
+       ],
+       [
+        "Employee and family",
+        "$19.60 from pay"
+       ]
+      ],
+      "title": "Demo Vision",
+      "value": "1 person",
+      "detail": "Vision · Practice Vision (made up) · everyone · code VISION",
+      "actions": []
+     },
+     {
+      "id": "ff5f9189-4951-4e85-b292-ab79367a3dc9",
+      "body": "Money you set aside before tax for care. It stays yours. Only with the high deductible plan.",
+      "facts": [
+       [
+        "Most a person can set aside",
+        "$4,400 a year"
+       ]
+      ],
+      "title": "Demo Savings Account",
+      "value": "3 people",
+      "detail": "Health savings · Demo Practice Bank · full time only · code HSA",
+      "actions": []
+     }
+    ],
+    "empty": "No plans yet. Add the medical plan first.",
+    "title": "Plans for February 2027 to January 2028"
+   },
+   {
+    "rows": [
+     {
+      "id": "3f0d97cf-a17e-45fe-bbf4-6814ef2e3162",
+      "tone": "ok",
+      "title": "February 2027 to January 2028",
+      "detail": "Feb 1, 2027 to Jan 31, 2028, sign-up Dec 18, 2026 to Jan 8, 2027",
+      "status": "Sign-up is open"
+     },
+     {
+      "id": "4830eed1-6925-41bf-aad7-25417e2b745d",
+      "open": {
+       "ref": "4830eed1-6925-41bf-aad7-25417e2b745d"
+      },
+      "tone": "ok",
+      "title": "February 2026 to January 2027",
+      "detail": "Feb 1, 2026 to Jan 31, 2027, sign-up Dec 18, 2025 to Jan 12, 2026",
+      "status": "This year"
+     },
+     {
+      "id": "df60195c-299a-42e5-b73b-65ee956ba79f",
+      "open": {
+       "ref": "df60195c-299a-42e5-b73b-65ee956ba79f"
+      },
+      "tone": "ok",
+      "title": "February 2025 to January 2026",
+      "detail": "Feb 1, 2025 to Jan 31, 2026, sign-up Dec 18, 2024 to Jan 12, 2025"
+     }
+    ],
+    "title": "Plan years"
+   }
+  ]
+ },
  "hr/Contracts": {
-  "ref": "d5576b2a-8a3c-4101-9bfa-d32b4bc85ba9",
+  "ref": "4f42fb46-4fca-4946-be80-1e61049ba2d8",
   "note": null,
   "pick": {
-   "ref": "d5576b2a-8a3c-4101-9bfa-d32b4bc85ba9",
+   "ref": "4f42fb46-4fca-4946-be80-1e61049ba2d8",
    "label": "Season",
    "options": [
     {
      "label": "2027-2028",
-     "value": "d5576b2a-8a3c-4101-9bfa-d32b4bc85ba9"
+     "value": "4f42fb46-4fca-4946-be80-1e61049ba2d8"
     }
    ]
   },
@@ -3772,16 +6593,16 @@ export const SCREENS = {
   "tiles": [
    {
     "open": {
-     "ref": "d5576b2a-8a3c-4101-9bfa-d32b4bc85ba9|To recommend",
+     "ref": "4f42fb46-4fca-4946-be80-1e61049ba2d8|To recommend",
      "screen": "Contracts"
     },
     "label": "To recommend",
     "value": "4",
-    "detail": "Due Jan 14, 2027"
+    "detail": "Due Jan 13, 2027"
    },
    {
     "open": {
-     "ref": "d5576b2a-8a3c-4101-9bfa-d32b4bc85ba9|To review",
+     "ref": "4f42fb46-4fca-4946-be80-1e61049ba2d8|To review",
      "screen": "Contracts"
     },
     "label": "To review",
@@ -3789,16 +6610,16 @@ export const SCREENS = {
    },
    {
     "open": {
-     "ref": "d5576b2a-8a3c-4101-9bfa-d32b4bc85ba9|Waiting for a signature",
+     "ref": "4f42fb46-4fca-4946-be80-1e61049ba2d8|Waiting for a signature",
      "screen": "Contracts"
     },
     "label": "Waiting for a signature",
     "value": "2",
-    "detail": "Due Mar 24, 2027"
+    "detail": "Due Mar 23, 2027"
    },
    {
     "open": {
-     "ref": "d5576b2a-8a3c-4101-9bfa-d32b4bc85ba9|Signed",
+     "ref": "4f42fb46-4fca-4946-be80-1e61049ba2d8|Signed",
      "screen": "Contracts"
     },
     "label": "Signed",
@@ -3814,7 +6635,7 @@ export const SCREENS = {
    {
     "id": "review",
     "args": {
-     "p_season": "d5576b2a-8a3c-4101-9bfa-d32b4bc85ba9"
+     "p_season": "4f42fb46-4fca-4946-be80-1e61049ba2d8"
     },
     "call": "review_contracts",
     "done": "{say}",
@@ -3826,7 +6647,7 @@ export const SCREENS = {
    {
     "id": "words",
     "args": {
-     "p_season": "d5576b2a-8a3c-4101-9bfa-d32b4bc85ba9"
+     "p_season": "4f42fb46-4fca-4946-be80-1e61049ba2d8"
     },
     "call": "save_contract_words",
     "done": "Saved.",
@@ -3870,7 +6691,7 @@ export const SCREENS = {
    {
     "id": "days",
     "args": {
-     "p_season": "d5576b2a-8a3c-4101-9bfa-d32b4bc85ba9"
+     "p_season": "4f42fb46-4fca-4946-be80-1e61049ba2d8"
     },
     "call": "change_contract_season",
     "done": "{say}",
@@ -3881,7 +6702,7 @@ export const SCREENS = {
       "kind": "date",
       "name": "p_recommend_by",
       "label": "Recommendations are due",
-      "value": "2027-01-14",
+      "value": "2027-01-13",
       "required": true
      },
      {
@@ -3890,7 +6711,7 @@ export const SCREENS = {
       "kind": "date",
       "name": "p_notice_by",
       "label": "Last day to give notice of nonrenewal",
-      "value": "2027-03-09",
+      "value": "2027-03-08",
       "required": false
      },
      {
@@ -3898,7 +6719,7 @@ export const SCREENS = {
       "kind": "date",
       "name": "p_sign_by",
       "label": "Signed contracts are due",
-      "value": "2027-03-24",
+      "value": "2027-03-23",
       "required": false
      },
      {
@@ -3907,7 +6728,7 @@ export const SCREENS = {
       "kind": "date",
       "name": "p_resign_free_until",
       "label": "Last day to resign without the district's consent",
-      "value": "2027-04-23",
+      "value": "2027-04-22",
       "required": false
      }
     ]
@@ -3915,7 +6736,7 @@ export const SCREENS = {
    {
     "id": "close",
     "args": {
-     "p_season": "d5576b2a-8a3c-4101-9bfa-d32b4bc85ba9"
+     "p_season": "4f42fb46-4fca-4946-be80-1e61049ba2d8"
     },
     "call": "close_contract_season",
     "done": "Closed.",
@@ -3978,7 +6799,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "5a29aa1d-4176-4071-bca1-80b87ec7f454",
+      "id": "da0640a7-ef32-433c-8334-d1479f0dc39d",
       "facts": [
        [
         "Supervisor",
@@ -3986,7 +6807,7 @@ export const SCREENS = {
        ],
        [
         "Recommended by",
-        "Renee Castillo, Dec 24, 2026"
+        "Renee Castillo, Dec 23, 2026"
        ],
        [
         "New contract",
@@ -3999,7 +6820,7 @@ export const SCREENS = {
        {
         "id": "ok",
         "args": {
-         "p_id": "5a29aa1d-4176-4071-bca1-80b87ec7f454"
+         "p_id": "da0640a7-ef32-433c-8334-d1479f0dc39d"
         },
         "call": "review_contracts",
         "done": "Ready for the Board.",
@@ -4009,7 +6830,7 @@ export const SCREENS = {
        {
         "id": "back",
         "args": {
-         "p_id": "5a29aa1d-4176-4071-bca1-80b87ec7f454"
+         "p_id": "da0640a7-ef32-433c-8334-d1479f0dc39d"
         },
         "call": "review_contracts",
         "done": "Sent back to the supervisor.",
@@ -4029,6 +6850,374 @@ export const SCREENS = {
     ],
     "empty": "Nobody here now.",
     "title": "To review"
+   }
+  ]
+ },
+ "hr/Health coverage forms": {
+  "ref": null,
+  "note": "2026 isn't over. This is where it stands today.",
+  "intro": "What each full-time employee was offered in 2026, for Form 1095-C.",
+  "stack": "hr",
+  "tiles": [
+   {
+    "label": "Forms",
+    "value": "28"
+   },
+   {
+    "tone": "warn",
+    "label": "To look at",
+    "value": "6"
+   },
+   {
+    "label": "Lowest month, full time and offered",
+    "value": "100%"
+   },
+   {
+    "label": "Give them to employees by",
+    "value": "Mar 2, 2027"
+   }
+  ],
+  "screen": "Health coverage forms",
+  "search": {
+   "q": null,
+   "prompt": "Find an employee by name or ID"
+  },
+  "actions": [
+   {
+    "id": "how",
+    "args": {
+     "p_year": 2026
+    },
+    "call": "save_health_form_year",
+    "done": "Saved.",
+    "intro": "For 2026, a plan year that starts in it may charge one person up to 9.96 percent of the income you choose here, for its lowest price.",
+    "label": "How the price was affordable",
+    "fields": [
+     {
+      "arg": "p_harbor",
+      "help": "Your benefits adviser or counsel tells you which one.",
+      "kind": "choice",
+      "name": "p_harbor",
+      "label": "Safe harbor",
+      "value": "Rate of pay",
+      "options": [
+       {
+        "label": "None",
+        "value": "None"
+       },
+       {
+        "label": "The federal poverty line",
+        "value": "Poverty line"
+       },
+       {
+        "label": "Each person's rate of pay",
+        "value": "Rate of pay"
+       }
+      ],
+      "required": true
+     },
+     {
+      "as": "number",
+      "arg": "p_poverty_line",
+      "help": "Only for the poverty line. Copy it from the Health and Human Services page.",
+      "kind": "number",
+      "name": "p_poverty_line",
+      "label": "Federal poverty line for one person, a year",
+      "required": false
+     }
+    ]
+   }
+  ],
+  "allowed": true,
+  "private": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "e5000000-0000-0000-0000-000000000002",
+      "open": {
+       "ref": "2026:e5000000-0000-0000-0000-000000000002"
+      },
+      "tone": "warn",
+      "title": "Dale Pruitt (synthetic)",
+      "detail": "Turned it down, and no safe harbor covers the price (Jan, Feb, Mar, Apr, May, Jun, Jul, Aug, Sep, Oct, Nov)"
+     },
+     {
+      "id": "d0000000-0000-0000-0000-000000000013",
+      "open": {
+       "ref": "2026:d0000000-0000-0000-0000-000000000013"
+      },
+      "tone": "warn",
+      "title": "Demo Instructional Aide",
+      "detail": "Turned it down, and no safe harbor covers the price (Jan, Feb, Mar, Apr, May, Jun, Jul)"
+     },
+     {
+      "id": "e5000000-0000-0000-0000-000000000003",
+      "open": {
+       "ref": "2026:e5000000-0000-0000-0000-000000000003"
+      },
+      "tone": "warn",
+      "title": "Iris Fontaine (synthetic)",
+      "detail": "Turned it down, and no safe harbor covers the price (Jan, Feb, Mar, Apr, May, Jun, Jul)"
+     },
+     {
+      "id": "d1000000-0000-0000-0000-000000000002",
+      "open": {
+       "ref": "2026:d1000000-0000-0000-0000-000000000002"
+      },
+      "tone": "warn",
+      "title": "Marcus Webb (synthetic)",
+      "detail": "Turned it down, and no safe harbor covers the price (Jan, Feb, Mar, Apr, May, Jun)"
+     },
+     {
+      "id": "e5000000-0000-0000-0000-000000000001",
+      "open": {
+       "ref": "2026:e5000000-0000-0000-0000-000000000001"
+      },
+      "tone": "warn",
+      "title": "Nina Calder (synthetic)",
+      "detail": "Turned it down, and no safe harbor covers the price (Jan, Feb, Mar, Apr, May, Jun, Jul, Aug, Sep, Oct, Nov, Dec)"
+     },
+     {
+      "id": "d1000000-0000-0000-0000-000000000003",
+      "open": {
+       "ref": "2026:d1000000-0000-0000-0000-000000000003"
+      },
+      "tone": "warn",
+      "title": "Renee Castillo (synthetic)",
+      "detail": "Turned it down, and no safe harbor covers the price (Jan, Feb, Mar, Apr, May, Jun)"
+     }
+    ],
+    "empty": "Nothing. Every month adds up.",
+    "title": "To look at"
+   },
+   {
+    "rows": [
+     {
+      "id": "d1000000-0000-0000-0000-000000000014",
+      "open": {
+       "ref": "2026:d1000000-0000-0000-0000-000000000014"
+      },
+      "title": "Aaron Fisher (synthetic)",
+      "value": "1E, 1H",
+      "detail": "DEMO-1114"
+     },
+     {
+      "id": "d2000000-0000-0000-0000-000000000005",
+      "open": {
+       "ref": "2026:d2000000-0000-0000-0000-000000000005"
+      },
+      "title": "Bettye Morales (synthetic)",
+      "value": "1E"
+     },
+     {
+      "id": "d2000000-0000-0000-0000-000000000001",
+      "open": {
+       "ref": "2026:d2000000-0000-0000-0000-000000000001"
+      },
+      "title": "Carmen Ruiz (synthetic)",
+      "value": "1E"
+     },
+     {
+      "id": "e5000000-0000-0000-0000-000000000002",
+      "open": {
+       "ref": "2026:e5000000-0000-0000-0000-000000000002"
+      },
+      "title": "Dale Pruitt (synthetic)",
+      "value": "1E, 1H",
+      "detail": "DEMO-2402"
+     },
+     {
+      "id": "d2000000-0000-0000-0000-000000000002",
+      "open": {
+       "ref": "2026:d2000000-0000-0000-0000-000000000002"
+      },
+      "title": "Dana Whitfield (synthetic)",
+      "value": "1E"
+     },
+     {
+      "id": "d1000000-0000-0000-0000-000000000013",
+      "open": {
+       "ref": "2026:d1000000-0000-0000-0000-000000000013"
+      },
+      "title": "David Chen (synthetic)",
+      "value": "1E",
+      "detail": "DEMO-1113"
+     },
+     {
+      "id": "d0000000-0000-0000-0000-00000000000e",
+      "open": {
+       "ref": "2026:d0000000-0000-0000-0000-00000000000e"
+      },
+      "title": "Demo HR Chief",
+      "value": "1E",
+      "detail": "DEMO-0014"
+     },
+     {
+      "id": "d0000000-0000-0000-0000-000000000011",
+      "open": {
+       "ref": "2026:d0000000-0000-0000-0000-000000000011"
+      },
+      "title": "Demo HR Clerk",
+      "value": "1E",
+      "detail": "DEMO-0017"
+     },
+     {
+      "id": "d0000000-0000-0000-0000-00000000000f",
+      "open": {
+       "ref": "2026:d0000000-0000-0000-0000-00000000000f"
+      },
+      "title": "Demo HR Director",
+      "value": "1E",
+      "detail": "DEMO-0015"
+     },
+     {
+      "id": "d0000000-0000-0000-0000-000000000010",
+      "open": {
+       "ref": "2026:d0000000-0000-0000-0000-000000000010"
+      },
+      "title": "Demo HR Specialist",
+      "value": "1E",
+      "detail": "DEMO-0016"
+     },
+     {
+      "id": "d0000000-0000-0000-0000-000000000013",
+      "open": {
+       "ref": "2026:d0000000-0000-0000-0000-000000000013"
+      },
+      "title": "Demo Instructional Aide",
+      "value": "1E",
+      "detail": "DEMO-0019"
+     },
+     {
+      "id": "d2000000-0000-0000-0000-000000000003",
+      "open": {
+       "ref": "2026:d2000000-0000-0000-0000-000000000003"
+      },
+      "title": "Gloria Pham (synthetic)",
+      "value": "1E"
+     },
+     {
+      "id": "d1000000-0000-0000-0000-000000000007",
+      "open": {
+       "ref": "2026:d1000000-0000-0000-0000-000000000007"
+      },
+      "title": "Grace Kim (synthetic)",
+      "value": "1E",
+      "detail": "DEMO-1107"
+     },
+     {
+      "id": "d1000000-0000-0000-0000-000000000012",
+      "open": {
+       "ref": "2026:d1000000-0000-0000-0000-000000000012"
+      },
+      "title": "Hannah Lee (synthetic)",
+      "value": "1E",
+      "detail": "DEMO-1112"
+     }
+    ],
+    "empty": "No one yet.",
+    "title": "Everyone with a form"
+   },
+   {
+    "rows": [],
+    "empty": "",
+    "table": {
+     "cols": [
+      "Month",
+      "Full time",
+      "Offered",
+      "All employees"
+     ],
+     "rows": [
+      [
+       "Jan",
+       "27",
+       "27",
+       "27"
+      ],
+      [
+       "Feb",
+       "27",
+       "27",
+       "27"
+      ],
+      [
+       "Mar",
+       "27",
+       "27",
+       "27"
+      ],
+      [
+       "Apr",
+       "27",
+       "27",
+       "27"
+      ],
+      [
+       "May",
+       "27",
+       "27",
+       "27"
+      ],
+      [
+       "Jun",
+       "27",
+       "27",
+       "27"
+      ],
+      [
+       "Jul",
+       "27",
+       "27",
+       "27"
+      ],
+      [
+       "Aug",
+       "26",
+       "26",
+       "27"
+      ],
+      [
+       "Sep",
+       "27",
+       "27",
+       "27"
+      ],
+      [
+       "Oct",
+       "27",
+       "27",
+       "27"
+      ],
+      [
+       "Nov",
+       "27",
+       "27",
+       "27"
+      ],
+      [
+       "Dec",
+       "26",
+       "26",
+       "27"
+      ]
+     ]
+    },
+    "title": "For Form 1094-C",
+    "footer": "Full time leaves out people in a waiting period. Someone hired by the hour counts as full time in a month with 30 hours a week on their timesheets. A district that measures hours over a longer stretch sets those months by hand."
+   },
+   {
+    "rows": [
+     {
+      "id": 2025,
+      "open": {
+       "ref": "2025"
+      },
+      "title": "2025"
+     }
+    ],
+    "title": "Other years"
    }
   ]
  },
@@ -4068,7 +7257,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "5e5cf016-61ab-404e-9f26-e17647fa2d7e",
+      "id": "36c7b1a3-448e-4aaf-acff-84d4aa1ac648",
       "facts": [
        [
         "Why",
@@ -4076,7 +7265,7 @@ export const SCREENS = {
        ],
        [
         "Starts",
-        "Jan 7, 2027"
+        "Jan 6, 2027"
        ]
       ],
       "title": "Nadia Farrow (synthetic)",
@@ -4086,7 +7275,7 @@ export const SCREENS = {
        {
         "id": "ok",
         "args": {
-         "p_id": "5e5cf016-61ab-404e-9f26-e17647fa2d7e",
+         "p_id": "36c7b1a3-448e-4aaf-acff-84d4aa1ac648",
          "p_ok": true
         },
         "call": "answer_offer_request",
@@ -4098,7 +7287,7 @@ export const SCREENS = {
        {
         "id": "no",
         "args": {
-         "p_id": "5e5cf016-61ab-404e-9f26-e17647fa2d7e",
+         "p_id": "36c7b1a3-448e-4aaf-acff-84d4aa1ac648",
          "p_ok": false
         },
         "call": "answer_offer_request",
@@ -4124,7 +7313,85 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "902b0243-636b-4ad3-ab5c-0175a465e12c",
+      "id": "a887b341-95e5-40a4-a756-7c0bfc457dc9",
+      "tone": "warn",
+      "facts": [
+       [
+        "Why",
+        "Three students' plans call for a second adult in the room (demo)."
+       ],
+       [
+        "Share of a full job",
+        "1"
+       ],
+       [
+        "Pay grade",
+        "Paraprofessional 2"
+       ],
+       [
+        "Needed by",
+        "Jan 22, 2027"
+       ],
+       [
+        "Asked for by",
+        "Renee Castillo, Dec 23, 2026"
+       ],
+       [
+        "Account",
+        "INSTR 199-11-6399.00-999 Instructional supplies (demo)"
+       ],
+       [
+        "Business office",
+        "Demo AP Manager, Dec 23, 2026, Salary savings from two open positions (demo)"
+       ]
+      ],
+      "title": "Instructional Aide, Special Education",
+      "detail": "Founders High (demo) · Asked Dec 23, 2026",
+      "status": "Waiting on Human Resources",
+      "actions": [
+       {
+        "id": "ok",
+        "args": {
+         "p_id": "a887b341-95e5-40a4-a756-7c0bfc457dc9",
+         "p_ok": true
+        },
+        "call": "decide_position",
+        "done": "{say}",
+        "label": "Approve it",
+        "fields": [
+         {
+          "arg": "p_code",
+          "kind": "text",
+          "name": "p_code",
+          "label": "Position number",
+          "required": true
+         }
+        ]
+       },
+       {
+        "id": "no",
+        "args": {
+         "p_id": "a887b341-95e5-40a4-a756-7c0bfc457dc9",
+         "p_ok": false
+        },
+        "call": "decide_position",
+        "done": "Saved.",
+        "label": "Don't approve it",
+        "style": "destructive",
+        "fields": [
+         {
+          "arg": "p_why",
+          "kind": "text",
+          "name": "p_why",
+          "label": "Why",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "67de5f33-f974-4e2b-859a-09ce0bca0cd0",
       "tone": "warn",
       "facts": [
        [
@@ -4145,7 +7412,7 @@ export const SCREENS = {
        ],
        [
         "Asked for by",
-        "Maya Ellison, Dec 24, 2026"
+        "Maya Ellison, Dec 23, 2026"
        ],
        [
         "A year",
@@ -4154,86 +7421,8 @@ export const SCREENS = {
       ],
       "title": "2 of Teacher, Grade 4",
       "value": "$127,800",
-      "detail": "Riverbend Elementary (demo) · Asked Dec 24, 2026",
+      "detail": "Riverbend Elementary (demo) · Asked Dec 23, 2026",
       "status": "Waiting on the business office"
-     },
-     {
-      "id": "0456e369-dd4d-4979-9647-fe6c8c8e17c4",
-      "tone": "warn",
-      "facts": [
-       [
-        "Why",
-        "Three students' plans call for a second adult in the room (demo)."
-       ],
-       [
-        "Share of a full job",
-        "1"
-       ],
-       [
-        "Pay grade",
-        "Paraprofessional 2"
-       ],
-       [
-        "Needed by",
-        "Jan 23, 2027"
-       ],
-       [
-        "Asked for by",
-        "Renee Castillo, Dec 24, 2026"
-       ],
-       [
-        "Account",
-        "INSTR 199-11-6399.00-999 Instructional supplies (demo)"
-       ],
-       [
-        "Business office",
-        "Demo AP Manager, Dec 24, 2026, Salary savings from two open positions (demo)"
-       ]
-      ],
-      "title": "Instructional Aide, Special Education",
-      "detail": "Founders High (demo) · Asked Dec 24, 2026",
-      "status": "Waiting on Human Resources",
-      "actions": [
-       {
-        "id": "ok",
-        "args": {
-         "p_id": "0456e369-dd4d-4979-9647-fe6c8c8e17c4",
-         "p_ok": true
-        },
-        "call": "decide_position",
-        "done": "{say}",
-        "label": "Approve it",
-        "fields": [
-         {
-          "arg": "p_code",
-          "kind": "text",
-          "name": "p_code",
-          "label": "Position number",
-          "required": true
-         }
-        ]
-       },
-       {
-        "id": "no",
-        "args": {
-         "p_id": "0456e369-dd4d-4979-9647-fe6c8c8e17c4",
-         "p_ok": false
-        },
-        "call": "decide_position",
-        "done": "Saved.",
-        "label": "Don't approve it",
-        "style": "destructive",
-        "fields": [
-         {
-          "arg": "p_why",
-          "kind": "text",
-          "name": "p_why",
-          "label": "Why",
-          "required": true
-         }
-        ]
-       }
-      ]
      }
     ],
     "empty": "Nothing here.",
@@ -4242,9 +7431,9 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "2894dde4-f352-41ea-bdd7-d4b9f9ca0373",
+      "id": "be251521-174c-472c-873b-b888f9958ba2",
       "open": {
-       "ref": "2894dde4-f352-41ea-bdd7-d4b9f9ca0373",
+       "ref": "be251521-174c-472c-873b-b888f9958ba2",
        "screen": "Hiring desk"
       },
       "tone": "warn",
@@ -4254,9 +7443,9 @@ export const SCREENS = {
       "status": "1 to screen"
      },
      {
-      "id": "2e21d373-59cc-4ede-bc35-656c3d5edd05",
+      "id": "321c460d-41f5-457b-8b16-6d9b1b5c72c9",
       "open": {
-       "ref": "2e21d373-59cc-4ede-bc35-656c3d5edd05",
+       "ref": "321c460d-41f5-457b-8b16-6d9b1b5c72c9",
        "screen": "Hiring desk"
       },
       "tone": "warn",
@@ -4266,9 +7455,9 @@ export const SCREENS = {
       "status": "2 to screen"
      },
      {
-      "id": "9b1abfa3-0024-4604-9b47-f1d39eca676c",
+      "id": "e5259513-366f-49bd-bdd8-e5ea983cb843",
       "open": {
-       "ref": "9b1abfa3-0024-4604-9b47-f1d39eca676c",
+       "ref": "e5259513-366f-49bd-bdd8-e5ea983cb843",
        "screen": "Hiring desk"
       },
       "tone": "warn",
@@ -4278,9 +7467,9 @@ export const SCREENS = {
       "status": "1 to screen"
      },
      {
-      "id": "fc4fa861-c1bd-48df-8681-d6f2a2001216",
+      "id": "1a09a48f-9f5e-4b32-ac71-ee09c2c7490a",
       "open": {
-       "ref": "fc4fa861-c1bd-48df-8681-d6f2a2001216",
+       "ref": "1a09a48f-9f5e-4b32-ac71-ee09c2c7490a",
        "screen": "Hiring desk"
       },
       "tone": "warn",
@@ -4289,9 +7478,9 @@ export const SCREENS = {
       "detail": "J-2026-0003 · Lakeview Middle (demo) · Open 42 days"
      },
      {
-      "id": "54affe56-dd64-4cc2-b5f2-cf517207b15a",
+      "id": "0eceb9cd-782c-48d5-8faa-e6014bc2e543",
       "open": {
-       "ref": "54affe56-dd64-4cc2-b5f2-cf517207b15a",
+       "ref": "0eceb9cd-782c-48d5-8faa-e6014bc2e543",
        "screen": "Hiring desk"
       },
       "tone": "warn",
@@ -4301,9 +7490,9 @@ export const SCREENS = {
       "status": "Nobody yet"
      },
      {
-      "id": "2739669e-336c-4d34-8924-28b559440435",
+      "id": "1cff576e-bb7f-44dd-a98b-d28770d92501",
       "open": {
-       "ref": "2739669e-336c-4d34-8924-28b559440435",
+       "ref": "1cff576e-bb7f-44dd-a98b-d28770d92501",
        "screen": "Hiring desk"
       },
       "tone": "warn",
@@ -4551,9 +7740,9 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "5b91e8db-e4c5-45c2-b2e0-a1b2b131e765",
+      "id": "d4030080-9f4b-4f72-a504-fd506ed8c985",
       "open": {
-       "ref": "5b91e8db-e4c5-45c2-b2e0-a1b2b131e765",
+       "ref": "d4030080-9f4b-4f72-a504-fd506ed8c985",
        "screen": "Job descriptions"
       },
       "tone": "warn",
@@ -4563,9 +7752,9 @@ export const SCREENS = {
       "status": "Draft"
      },
      {
-      "id": "e121411b-8da5-4254-af59-24d60c78c6ad",
+      "id": "4c2d65e3-1f63-4c9b-a4d9-40e9c91b45d9",
       "open": {
-       "ref": "e121411b-8da5-4254-af59-24d60c78c6ad",
+       "ref": "4c2d65e3-1f63-4c9b-a4d9-40e9c91b45d9",
        "screen": "Job descriptions"
       },
       "tone": "ok",
@@ -4575,9 +7764,9 @@ export const SCREENS = {
       "status": "Approved"
      },
      {
-      "id": "1b6d0a85-3bd2-456c-9398-d5c66ef6e019",
+      "id": "56f6d6c0-af92-4c00-b621-47826e3a67e7",
       "open": {
-       "ref": "1b6d0a85-3bd2-456c-9398-d5c66ef6e019",
+       "ref": "56f6d6c0-af92-4c00-b621-47826e3a67e7",
        "screen": "Job descriptions"
       },
       "tone": "ok",
@@ -4587,9 +7776,9 @@ export const SCREENS = {
       "status": "Approved"
      },
      {
-      "id": "6f47b223-978e-45ff-b90e-7a497d89d5f8",
+      "id": "4da30d2a-bdf4-4695-a496-078a15783e9a",
       "open": {
-       "ref": "6f47b223-978e-45ff-b90e-7a497d89d5f8",
+       "ref": "4da30d2a-bdf4-4695-a496-078a15783e9a",
        "screen": "Job descriptions"
       },
       "tone": "warn",
@@ -4599,9 +7788,9 @@ export const SCREENS = {
       "status": "Draft"
      },
      {
-      "id": "b46f4fe6-8610-4b21-80d2-bd7fcf07565d",
+      "id": "37dd8f8a-7fdc-49b7-b295-9f27d0da0b97",
       "open": {
-       "ref": "b46f4fe6-8610-4b21-80d2-bd7fcf07565d",
+       "ref": "37dd8f8a-7fdc-49b7-b295-9f27d0da0b97",
        "screen": "Job descriptions"
       },
       "tone": "ok",
@@ -4611,9 +7800,9 @@ export const SCREENS = {
       "status": "Approved"
      },
      {
-      "id": "4c3855d4-d2a6-4f97-95fb-9f5cfb8a7add",
+      "id": "66e66012-c0af-4686-9081-f3f80b8cb705",
       "open": {
-       "ref": "4c3855d4-d2a6-4f97-95fb-9f5cfb8a7add",
+       "ref": "66e66012-c0af-4686-9081-f3f80b8cb705",
        "screen": "Job descriptions"
       },
       "tone": "ok",
@@ -4629,23 +7818,23 @@ export const SCREENS = {
   ]
  },
  "hr/Pay plans": {
-  "ref": "b57d0df6-560b-49d7-9f7f-43de1ce7f65b",
+  "ref": "61edea78-66c3-4308-a6e0-5eac5997b19f",
   "note": null,
   "pick": {
-   "ref": "b57d0df6-560b-49d7-9f7f-43de1ce7f65b",
+   "ref": "61edea78-66c3-4308-a6e0-5eac5997b19f",
    "label": "Plan",
    "options": [
     {
      "label": "Operations and support, 2027-2028 (draft)",
-     "value": "b57d0df6-560b-49d7-9f7f-43de1ce7f65b"
+     "value": "61edea78-66c3-4308-a6e0-5eac5997b19f"
     },
     {
      "label": "Teachers, librarians, counselors and nurses, 2027-2028 (draft)",
-     "value": "2992e004-42ef-4d5b-98a5-29f9f92cfc4c"
+     "value": "4759765f-8cdb-445c-974a-aa2d130faf39"
     },
     {
      "label": "Teachers, librarians, counselors and nurses, 2026-2027 (approved)",
-     "value": "3d564335-e361-4eb3-8e44-75fa5a582892"
+     "value": "12bde83f-392d-4b18-b087-ff12cd632249"
     }
    ]
   },
@@ -4680,7 +7869,7 @@ export const SCREENS = {
    {
     "id": "edit",
     "args": {
-     "p_id": "b57d0df6-560b-49d7-9f7f-43de1ce7f65b"
+     "p_id": "61edea78-66c3-4308-a6e0-5eac5997b19f"
     },
     "call": "save_pay_plan",
     "done": "Saved.",
@@ -4794,7 +7983,7 @@ export const SCREENS = {
    {
     "id": "line",
     "args": {
-     "p_plan": "b57d0df6-560b-49d7-9f7f-43de1ce7f65b"
+     "p_plan": "61edea78-66c3-4308-a6e0-5eac5997b19f"
     },
     "call": "save_pay_plan_line",
     "done": "Saved.",
@@ -4838,7 +8027,7 @@ export const SCREENS = {
    {
     "id": "stipend",
     "args": {
-     "p_plan": "b57d0df6-560b-49d7-9f7f-43de1ce7f65b"
+     "p_plan": "61edea78-66c3-4308-a6e0-5eac5997b19f"
     },
     "call": "save_pay_stipend",
     "done": "Saved.",
@@ -4872,7 +8061,7 @@ export const SCREENS = {
    {
     "id": "place",
     "args": {
-     "p_plan": "b57d0df6-560b-49d7-9f7f-43de1ce7f65b"
+     "p_plan": "61edea78-66c3-4308-a6e0-5eac5997b19f"
     },
     "call": "place_people",
     "done": "{say}",
@@ -4883,7 +8072,7 @@ export const SCREENS = {
    {
     "id": "submit",
     "args": {
-     "p_plan": "b57d0df6-560b-49d7-9f7f-43de1ce7f65b"
+     "p_plan": "61edea78-66c3-4308-a6e0-5eac5997b19f"
     },
     "call": "submit_pay_plan",
     "done": "Sent.",
@@ -4894,7 +8083,7 @@ export const SCREENS = {
    {
     "id": "copy",
     "args": {
-     "p_plan": "b57d0df6-560b-49d7-9f7f-43de1ce7f65b"
+     "p_plan": "61edea78-66c3-4308-a6e0-5eac5997b19f"
     },
     "call": "copy_pay_plan",
     "done": "Copied as a draft.",
@@ -4931,7 +8120,7 @@ export const SCREENS = {
    {
     "id": "away",
     "args": {
-     "p_plan": "b57d0df6-560b-49d7-9f7f-43de1ce7f65b"
+     "p_plan": "61edea78-66c3-4308-a6e0-5eac5997b19f"
     },
     "call": "put_away_pay_plan",
     "done": "Put away.",
@@ -5136,6 +8325,635 @@ export const SCREENS = {
    }
   ]
  },
+ "hr/Raise options": {
+  "ref": null,
+  "note": null,
+  "intro": "Compare ways to raise pay for 2027-2028 before anyone chooses one.",
+  "stack": "hr",
+  "tiles": [
+   {
+    "label": "People on this year's plans",
+    "value": "12"
+   },
+   {
+    "label": "Not on an adopted plan",
+    "value": "15",
+    "detail": "No option counts them"
+   },
+   {
+    "label": "Lowest cost",
+    "value": "$5,606"
+   },
+   {
+    "label": "Highest cost",
+    "value": "$29,465"
+   }
+  ],
+  "screen": "Raise options",
+  "actions": [
+   {
+    "id": "new",
+    "args": {
+     "p_id": null,
+     "p_school_year": "2027-2028"
+    },
+    "call": "save_raise_option",
+    "done": "Added.",
+    "label": "Add an option",
+    "style": "primary",
+    "fields": [
+     {
+      "arg": "p_name",
+      "help": "Short, like 3 percent, or Steps only.",
+      "kind": "text",
+      "name": "p_name",
+      "label": "Name",
+      "required": true
+     },
+     {
+      "as": "number",
+      "arg": "p_percent",
+      "kind": "number",
+      "name": "p_percent",
+      "label": "Raise, percent",
+      "value": "0",
+      "required": false
+     },
+     {
+      "as": "number",
+      "arg": "p_flat_year",
+      "help": "For pay set by the year.",
+      "kind": "number",
+      "name": "p_flat_year",
+      "label": "And a flat amount a year",
+      "value": "0",
+      "required": false
+     },
+     {
+      "as": "bool",
+      "arg": "p_step",
+      "kind": "yesno",
+      "name": "p_step",
+      "label": "Does everyone move up a step?",
+      "value": "Yes",
+      "required": false
+     },
+     {
+      "as": "number",
+      "arg": "p_share",
+      "help": "Retirement, Medicare and workers' compensation that follow pay. Ask Payroll. Leave it empty to count pay alone.",
+      "kind": "number",
+      "name": "p_share",
+      "label": "District's share on the extra pay, percent",
+      "required": false
+     }
+    ]
+   }
+  ],
+  "allowed": true,
+  "private": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "33a6143d-d714-4106-8c48-d4fabe30ce6d",
+      "facts": [
+       [
+        "More pay",
+        "$5,050"
+       ],
+       [
+        "District's share on it",
+        "$556, at 11 percent"
+       ],
+       [
+        "Smallest raise",
+        "$420"
+       ],
+       [
+        "Largest raise",
+        "$430"
+       ],
+       [
+        "Teachers, librarians, counselors and nurses",
+        "a step up, costs $5,050"
+       ]
+      ],
+      "title": "Steps only",
+      "value": "$5,606",
+      "detail": "0.7% more pay · average $421",
+      "actions": [
+       {
+        "id": "choose",
+        "args": {
+         "p_id": "33a6143d-d714-4106-8c48-d4fabe30ce6d"
+        },
+        "call": "choose_raise_option",
+        "done": "{say}",
+        "label": "Make next year's plans",
+        "fields": [],
+        "confirm": "Start draft pay plans for 2027-2028 with this raise and place everyone on them? Nobody's pay changes until the Board adopts them."
+       },
+       {
+        "id": "edit",
+        "args": {
+         "p_id": "33a6143d-d714-4106-8c48-d4fabe30ce6d",
+         "p_school_year": "2027-2028"
+        },
+        "call": "save_raise_option",
+        "done": "Saved.",
+        "label": "Change it for everyone",
+        "fields": [
+         {
+          "arg": "p_name",
+          "help": "Short, like 3 percent, or Steps only.",
+          "kind": "text",
+          "name": "p_name",
+          "label": "Name",
+          "value": "Steps only",
+          "required": true
+         },
+         {
+          "as": "number",
+          "arg": "p_percent",
+          "kind": "number",
+          "name": "p_percent",
+          "label": "Raise, percent",
+          "value": "0",
+          "required": false
+         },
+         {
+          "as": "number",
+          "arg": "p_flat_year",
+          "help": "For pay set by the year.",
+          "kind": "number",
+          "name": "p_flat_year",
+          "label": "And a flat amount a year",
+          "value": "0",
+          "required": false
+         },
+         {
+          "as": "bool",
+          "arg": "p_step",
+          "kind": "yesno",
+          "name": "p_step",
+          "label": "Does everyone move up a step?",
+          "value": "Yes",
+          "required": false
+         },
+         {
+          "as": "number",
+          "arg": "p_share",
+          "help": "Retirement, Medicare and workers' compensation that follow pay. Ask Payroll. Leave it empty to count pay alone.",
+          "kind": "number",
+          "name": "p_share",
+          "label": "District's share on the extra pay, percent",
+          "value": "11",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "out",
+        "args": {
+         "p_id": "33a6143d-d714-4106-8c48-d4fabe30ce6d"
+        },
+        "call": "take_out_raise_option",
+        "done": "Taken out.",
+        "label": "Take it out",
+        "style": "destructive",
+        "fields": []
+       },
+       {
+        "id": "share",
+        "args": {
+         "p_id": "33a6143d-d714-4106-8c48-d4fabe30ce6d"
+        },
+        "call": "share_raise_option",
+        "done": "Sent to Finance.",
+        "label": "Send the cost to Finance",
+        "fields": [],
+        "confirm": "Finance gets the total for each account, and no names. Send it?"
+       }
+      ]
+     },
+     {
+      "id": "ec3bd4cb-0157-4058-94b8-01f293eaf56a",
+      "facts": [
+       [
+        "More pay",
+        "$26,545"
+       ],
+       [
+        "District's share on it",
+        "$2,920, at 11 percent"
+       ],
+       [
+        "Smallest raise",
+        "$2,188"
+       ],
+       [
+        "Largest raise",
+        "$2,276"
+       ],
+       [
+        "Teachers, librarians, counselors and nurses",
+        "3 percent, a step up, costs $26,545"
+       ]
+      ],
+      "title": "3 percent",
+      "value": "$29,465",
+      "detail": "3.7% more pay · average $2,212",
+      "status": "Sent to Finance",
+      "actions": [
+       {
+        "id": "choose",
+        "args": {
+         "p_id": "ec3bd4cb-0157-4058-94b8-01f293eaf56a"
+        },
+        "call": "choose_raise_option",
+        "done": "{say}",
+        "label": "Make next year's plans",
+        "fields": [],
+        "confirm": "Start draft pay plans for 2027-2028 with this raise and place everyone on them? Nobody's pay changes until the Board adopts them."
+       },
+       {
+        "id": "edit",
+        "args": {
+         "p_id": "ec3bd4cb-0157-4058-94b8-01f293eaf56a",
+         "p_school_year": "2027-2028"
+        },
+        "call": "save_raise_option",
+        "done": "Saved.",
+        "label": "Change it for everyone",
+        "fields": [
+         {
+          "arg": "p_name",
+          "help": "Short, like 3 percent, or Steps only.",
+          "kind": "text",
+          "name": "p_name",
+          "label": "Name",
+          "value": "3 percent",
+          "required": true
+         },
+         {
+          "as": "number",
+          "arg": "p_percent",
+          "kind": "number",
+          "name": "p_percent",
+          "label": "Raise, percent",
+          "value": "3",
+          "required": false
+         },
+         {
+          "as": "number",
+          "arg": "p_flat_year",
+          "help": "For pay set by the year.",
+          "kind": "number",
+          "name": "p_flat_year",
+          "label": "And a flat amount a year",
+          "value": "0",
+          "required": false
+         },
+         {
+          "as": "bool",
+          "arg": "p_step",
+          "kind": "yesno",
+          "name": "p_step",
+          "label": "Does everyone move up a step?",
+          "value": "Yes",
+          "required": false
+         },
+         {
+          "as": "number",
+          "arg": "p_share",
+          "help": "Retirement, Medicare and workers' compensation that follow pay. Ask Payroll. Leave it empty to count pay alone.",
+          "kind": "number",
+          "name": "p_share",
+          "label": "District's share on the extra pay, percent",
+          "value": "11",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "out",
+        "args": {
+         "p_id": "ec3bd4cb-0157-4058-94b8-01f293eaf56a"
+        },
+        "call": "take_out_raise_option",
+        "done": "Taken out.",
+        "label": "Take it out",
+        "style": "destructive",
+        "fields": []
+       },
+       {
+        "id": "share",
+        "args": {
+         "p_id": "ec3bd4cb-0157-4058-94b8-01f293eaf56a"
+        },
+        "call": "share_raise_option",
+        "done": "Sent to Finance.",
+        "label": "Send it to Finance again",
+        "fields": [],
+        "confirm": "Finance gets the total for each account, and no names. Send it?"
+       }
+      ]
+     },
+     {
+      "id": "868fdb96-9c2f-424b-8474-d138bda81e4a",
+      "facts": [
+       [
+        "More pay",
+        "$23,050"
+       ],
+       [
+        "District's share on it",
+        "$2,536, at 11 percent"
+       ],
+       [
+        "Smallest raise",
+        "$1,920"
+       ],
+       [
+        "Largest raise",
+        "$1,930"
+       ],
+       [
+        "Teachers, librarians, counselors and nurses",
+        "$1,500 each, a step up, costs $23,050"
+       ]
+      ],
+      "title": "$1,500 each",
+      "value": "$25,586",
+      "detail": "3.2% more pay · average $1,921",
+      "actions": [
+       {
+        "id": "choose",
+        "args": {
+         "p_id": "868fdb96-9c2f-424b-8474-d138bda81e4a"
+        },
+        "call": "choose_raise_option",
+        "done": "{say}",
+        "label": "Make next year's plans",
+        "fields": [],
+        "confirm": "Start draft pay plans for 2027-2028 with this raise and place everyone on them? Nobody's pay changes until the Board adopts them."
+       },
+       {
+        "id": "edit",
+        "args": {
+         "p_id": "868fdb96-9c2f-424b-8474-d138bda81e4a",
+         "p_school_year": "2027-2028"
+        },
+        "call": "save_raise_option",
+        "done": "Saved.",
+        "label": "Change it for everyone",
+        "fields": [
+         {
+          "arg": "p_name",
+          "help": "Short, like 3 percent, or Steps only.",
+          "kind": "text",
+          "name": "p_name",
+          "label": "Name",
+          "value": "$1,500 each",
+          "required": true
+         },
+         {
+          "as": "number",
+          "arg": "p_percent",
+          "kind": "number",
+          "name": "p_percent",
+          "label": "Raise, percent",
+          "value": "0",
+          "required": false
+         },
+         {
+          "as": "number",
+          "arg": "p_flat_year",
+          "help": "For pay set by the year.",
+          "kind": "number",
+          "name": "p_flat_year",
+          "label": "And a flat amount a year",
+          "value": "1500",
+          "required": false
+         },
+         {
+          "as": "bool",
+          "arg": "p_step",
+          "kind": "yesno",
+          "name": "p_step",
+          "label": "Does everyone move up a step?",
+          "value": "Yes",
+          "required": false
+         },
+         {
+          "as": "number",
+          "arg": "p_share",
+          "help": "Retirement, Medicare and workers' compensation that follow pay. Ask Payroll. Leave it empty to count pay alone.",
+          "kind": "number",
+          "name": "p_share",
+          "label": "District's share on the extra pay, percent",
+          "value": "11",
+          "required": false
+         }
+        ]
+       },
+       {
+        "id": "out",
+        "args": {
+         "p_id": "868fdb96-9c2f-424b-8474-d138bda81e4a"
+        },
+        "call": "take_out_raise_option",
+        "done": "Taken out.",
+        "label": "Take it out",
+        "style": "destructive",
+        "fields": []
+       },
+       {
+        "id": "share",
+        "args": {
+         "p_id": "868fdb96-9c2f-424b-8474-d138bda81e4a"
+        },
+        "call": "share_raise_option",
+        "done": "Sent to Finance.",
+        "label": "Send the cost to Finance",
+        "fields": [],
+        "confirm": "Finance gets the total for each account, and no names. Send it?"
+       }
+      ]
+     }
+    ],
+    "empty": "No option yet. Add two or three and they show side by side.",
+    "table": {
+     "cols": [
+      "Each option",
+      "Steps only",
+      "3 percent",
+      "$1,500 each"
+     ],
+     "rows": [
+      [
+       "More pay",
+       "$5,050",
+       "$26,545",
+       "$23,050"
+      ],
+      [
+       "District's share on it",
+       "$556",
+       "$2,920",
+       "$2,536"
+      ],
+      [
+       "In all",
+       "$5,606",
+       "$29,465",
+       "$25,586"
+      ],
+      [
+       "Pay goes up",
+       "0.7%",
+       "3.7%",
+       "3.2%"
+      ],
+      [
+       "Average raise",
+       "$421",
+       "$2,212",
+       "$1,921"
+      ],
+      [
+       "Smallest raise",
+       "$420",
+       "$2,188",
+       "$1,920"
+      ],
+      [
+       "Largest raise",
+       "$430",
+       "$2,276",
+       "$1,930"
+      ],
+      [
+       "Under the State's minimum",
+       "0",
+       "0",
+       "0"
+      ]
+     ]
+    },
+    "title": "Side by side",
+    "footer": "Pay for a full year, before benefits, for people on this year's adopted plans. A person whose year is too short to count keeps their step in the plan itself."
+   },
+   {
+    "rows": [
+     {
+      "id": "12bde83f-392d-4b18-b087-ff12cd632249:0",
+      "facts": [
+       [
+        "Steps only",
+        "$58,920"
+       ],
+       [
+        "3 percent",
+        "$60,688"
+       ],
+       [
+        "$1,500 each",
+        "$60,420"
+       ]
+      ],
+      "title": "Teacher scale, step 0",
+      "value": "$58,500",
+      "detail": "now"
+     },
+     {
+      "id": "12bde83f-392d-4b18-b087-ff12cd632249:5",
+      "facts": [
+       [
+        "Steps only",
+        "$61,020"
+       ],
+       [
+        "3 percent",
+        "$62,851"
+       ],
+       [
+        "$1,500 each",
+        "$62,520"
+       ]
+      ],
+      "title": "Teacher scale, step 5",
+      "value": "$60,600",
+      "detail": "now"
+     },
+     {
+      "id": "12bde83f-392d-4b18-b087-ff12cd632249:10",
+      "facts": [
+       [
+        "Steps only",
+        "$63,285"
+       ],
+       [
+        "3 percent",
+        "$65,184"
+       ],
+       [
+        "$1,500 each",
+        "$64,785"
+       ]
+      ],
+      "title": "Teacher scale, step 10",
+      "value": "$62,700",
+      "detail": "now"
+     },
+     {
+      "id": "12bde83f-392d-4b18-b087-ff12cd632249:15",
+      "facts": [
+       [
+        "Steps only",
+        "$66,660"
+       ],
+       [
+        "3 percent",
+        "$68,660"
+       ],
+       [
+        "$1,500 each",
+        "$68,160"
+       ]
+      ],
+      "title": "Teacher scale, step 15",
+      "value": "$65,925",
+      "detail": "now"
+     },
+     {
+      "id": "12bde83f-392d-4b18-b087-ff12cd632249:20",
+      "facts": [
+       [
+        "Steps only",
+        "$70,785"
+       ],
+       [
+        "3 percent",
+        "$72,909"
+       ],
+       [
+        "$1,500 each",
+        "$72,285"
+       ]
+      ],
+      "title": "Teacher scale, step 20",
+      "value": "$69,900",
+      "detail": "now"
+     }
+    ],
+    "empty": "These plans have no steps.",
+    "title": "What a person would earn",
+    "footer": "The pay grade with the most people on each plan. Next year they are a step further on, unless the option holds steps."
+   }
+  ]
+ },
  "hr/Service records": {
   "ref": null,
   "intro": "Where each person has worked, and how many years count for pay.",
@@ -5208,25 +9026,25 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "297d72f1-2fb6-40f1-b3b9-37fdb5e94b29",
+      "id": "24926798-422a-4ff4-8e29-f68e92f7112c",
       "open": {
        "ref": "d1000000-0000-0000-0000-000000000005",
        "screen": "Service records"
       },
       "tone": "warn",
       "title": "Lena Ortiz (synthetic)",
-      "detail": "Asked Old Mill Schools (synthetic) · Nov 20, 2026 · records@oldmill.example · Two years, she says. Called on the second week.",
-      "status": "34 days",
+      "detail": "Asked Old Mill Schools (synthetic) · Nov 19, 2026 · records@oldmill.example · Two years, she says. Called on the second week.",
+      "status": "35 days",
       "actions": [
        {
         "id": "done",
         "args": {
-         "p_id": "297d72f1-2fb6-40f1-b3b9-37fdb5e94b29",
+         "p_id": "24926798-422a-4ff4-8e29-f68e92f7112c",
          "p_way": "Ask for it",
          "p_note": "Two years, she says. Called on the second week.",
          "p_person": "d1000000-0000-0000-0000-000000000005",
          "p_contact": "records@oldmill.example",
-         "p_asked_on": "2026-11-20",
+         "p_asked_on": "2026-11-19",
          "p_district": "Old Mill Schools (synthetic)"
         },
         "call": "save_service_request",
@@ -5246,24 +9064,24 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "f7a91e7b-1d19-4955-95cc-75fc78d9e872",
+      "id": "b4925c40-9bfc-4702-a9ae-71715365134d",
       "open": {
        "ref": "e5000000-0000-0000-0000-000000000001",
        "screen": "Service records"
       },
       "title": "Nina Calder (synthetic)",
-      "detail": "Cypress Bend ISD (synthetic) asked for it · Dec 21, 2026 · hr@cypressbend.example",
-      "status": "3 days",
+      "detail": "Cypress Bend ISD (synthetic) asked for it · Dec 20, 2026 · hr@cypressbend.example",
+      "status": "4 days",
       "actions": [
        {
         "id": "done",
         "args": {
-         "p_id": "f7a91e7b-1d19-4955-95cc-75fc78d9e872",
+         "p_id": "b4925c40-9bfc-4702-a9ae-71715365134d",
          "p_way": "Send it",
          "p_note": null,
          "p_person": "e5000000-0000-0000-0000-000000000001",
          "p_contact": "hr@cypressbend.example",
-         "p_asked_on": "2026-12-21",
+         "p_asked_on": "2026-12-20",
          "p_district": "Cypress Bend ISD (synthetic)"
         },
         "call": "save_service_request",
@@ -5296,7 +9114,7 @@ export const SCREENS = {
       },
       "tone": "bad",
       "title": "Rosa Mendez (synthetic)",
-      "value": "149.3 hours",
+      "value": "140.6 hours",
       "detail": "Retired May 31, 2018 · 8.5 hours last month",
       "status": "Over the hours"
      }
@@ -5308,27 +9126,27 @@ export const SCREENS = {
   ]
  },
  "learning/Class lists and grades": {
-  "ref": "period:d4bbca0c-5d23-40dd-809e-3040dc233cf6",
+  "ref": "period:d9b63bb2-4351-40ad-98b1-1e48800df83b",
   "note": "Not connected in this demo. The preview and the file work on made-up data.",
   "pick": {
-   "ref": "period:d4bbca0c-5d23-40dd-809e-3040dc233cf6",
+   "ref": "period:d9b63bb2-4351-40ad-98b1-1e48800df83b",
    "label": "Grading period",
    "options": [
     {
      "label": "Six weeks 4",
-     "value": "period:d4bbca0c-5d23-40dd-809e-3040dc233cf6"
+     "value": "period:d9b63bb2-4351-40ad-98b1-1e48800df83b"
     },
     {
      "label": "Six weeks 3",
-     "value": "period:f0063fec-161f-4e54-b7b4-c6b6a0f8f865"
+     "value": "period:d61d3e83-db5c-41a7-bfbb-cd95f44f2f31"
     },
     {
      "label": "Six weeks 2",
-     "value": "period:a312dcf6-57e5-407d-9f5f-ceed059698c6"
+     "value": "period:2a50dfc4-1f55-4a41-a082-b2340b14091a"
     },
     {
      "label": "Six weeks 1",
-     "value": "period:6c1d1354-6877-43fd-b606-914a9702333d"
+     "value": "period:7d09b4e5-9b91-4ad1-b7ce-c80f669eda34"
     }
    ]
   },
@@ -5344,9 +9162,9 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "a1bd50a1-cb29-415f-8dd4-58e989c80b48",
+      "id": "ce02dea9-01ba-4fd3-acac-eb25836e1beb",
       "open": {
-       "ref": "a1bd50a1-cb29-415f-8dd4-58e989c80b48:d4bbca0c-5d23-40dd-809e-3040dc233cf6",
+       "ref": "ce02dea9-01ba-4fd3-acac-eb25836e1beb:d9b63bb2-4351-40ad-98b1-1e48800df83b",
        "screen": "Class lists and grades"
       },
       "title": "Math, Grade 3 (period 1)",
@@ -5354,9 +9172,9 @@ export const SCREENS = {
       "status": "Not sent"
      },
      {
-      "id": "b47d93a8-38fb-49e1-8e55-8f21be55b27f",
+      "id": "9a00619e-f533-460f-9107-fad57d34f8f0",
       "open": {
-       "ref": "b47d93a8-38fb-49e1-8e55-8f21be55b27f:d4bbca0c-5d23-40dd-809e-3040dc233cf6",
+       "ref": "9a00619e-f533-460f-9107-fad57d34f8f0:d9b63bb2-4351-40ad-98b1-1e48800df83b",
        "screen": "Class lists and grades"
       },
       "title": "Reading, Grade 3 (period 2)",
@@ -5364,9 +9182,9 @@ export const SCREENS = {
       "status": "Not sent"
      },
      {
-      "id": "5dacbc01-9ad8-4186-a14c-a3f0d5477950",
+      "id": "176989be-cb3f-4e40-8b79-772d19eb1d43",
       "open": {
-       "ref": "5dacbc01-9ad8-4186-a14c-a3f0d5477950:d4bbca0c-5d23-40dd-809e-3040dc233cf6",
+       "ref": "176989be-cb3f-4e40-8b79-772d19eb1d43:d9b63bb2-4351-40ad-98b1-1e48800df83b",
        "screen": "Class lists and grades"
       },
       "title": "Story and number time, Kindergarten (demo)",
@@ -5381,7 +9199,7 @@ export const SCREENS = {
      {
       "id": "all",
       "args": {
-       "p_period": "d4bbca0c-5d23-40dd-809e-3040dc233cf6"
+       "p_period": "d9b63bb2-4351-40ad-98b1-1e48800df83b"
       },
       "call": "send_grades",
       "done": "{said}",
@@ -5619,7 +9437,7 @@ export const SCREENS = {
       "id": "de680000-0000-0000-0000-000000000005",
       "tone": "warn",
       "title": "Waiting too long for a grade: 2.",
-      "detail": "Sun, Dec 20, 7:55 AM",
+      "detail": "Sun, Dec 20, 10:35 AM",
       "status": "New"
      }
     ],
@@ -5691,59 +9509,59 @@ export const SCREENS = {
       "options": [
        {
         "label": "Algebra II",
-        "value": "2bc457d1-ee40-4431-941a-56fd0f367fbc"
+        "value": "67ba56ce-2ac1-4ca3-81d4-d5f305d359a4"
        },
        {
         "label": "Art I",
-        "value": "7a3fd2b7-034a-4d26-bcd8-93de82bda3c9"
+        "value": "f395202c-bc65-4546-b6e9-92946418ecd4"
        },
        {
         "label": "Biology",
-        "value": "660e8bb4-952b-45f8-9d2c-f37f9e701773"
+        "value": "04ed9506-894c-41ea-9391-215e848420eb"
        },
        {
         "label": "Chemistry",
-        "value": "5f5a2a70-65ba-4419-876d-67e3a3ffd95c"
+        "value": "1afaf98a-f816-444c-91bb-6714138ec004"
        },
        {
         "label": "English III",
-        "value": "df82e4f1-9eb1-4040-b000-378a551c7ef3"
+        "value": "ea702b58-36ab-4e37-a23a-7cccbfb67a6c"
        },
        {
         "label": "English, Grade 6",
-        "value": "862f7f3c-674b-4971-80fa-7667ff18b3d0"
+        "value": "34fcea2e-84a0-4e6b-844e-691748869c73"
        },
        {
         "label": "Health",
-        "value": "31fc2fa3-705e-438c-8aa2-8c8d0b4acb2c"
+        "value": "4555b6b0-52bd-4380-9900-e22b69ae26cf"
        },
        {
         "label": "Kindergarten",
-        "value": "3571658b-d3f3-4bd5-9659-8c4dc6e943dd"
+        "value": "f05d2d51-fef3-4c99-932e-09be55d985d8"
        },
        {
         "label": "Math, Grade 3",
-        "value": "79cb1e84-faec-415b-844b-b586d5357387"
+        "value": "99d19007-f491-456e-ac3c-ced760f25504"
        },
        {
         "label": "Math, Grade 7",
-        "value": "23dbe732-2aed-4f68-8545-d75dd8da8e46"
+        "value": "2066b13f-8eec-4c60-8d9a-4e138bd0bc77"
        },
        {
         "label": "Reading, Grade 3",
-        "value": "678ea19e-5fe2-4641-8396-c554eef2f6e9"
+        "value": "aedf6c72-4a60-4a66-987b-51528acd423f"
        },
        {
         "label": "Spanish II",
-        "value": "ebe23a14-a852-453c-a800-14106d8992dc"
+        "value": "b0aac78e-1bf4-4393-9ea8-99e1d5b659ca"
        },
        {
         "label": "Speech",
-        "value": "1dd2bb8d-c190-42c9-ba49-c2aef991f4b1"
+        "value": "3fe62b09-8496-4b75-923b-87653d18b947"
        },
        {
         "label": "Story and number time, Kindergarten",
-        "value": "11893c8b-d3bd-480d-86cb-777d58f41cb0"
+        "value": "82da83a6-c85e-4a4b-a97f-407a7bf90277"
        }
       ],
       "required": true
@@ -5758,9 +9576,9 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "9af4285c-5398-41a9-8f95-5b219cb0dcf6",
+      "id": "c31241b9-5447-402d-a458-e2a265cda096",
       "open": {
-       "ref": "9af4285c-5398-41a9-8f95-5b219cb0dcf6",
+       "ref": "c31241b9-5447-402d-a458-e2a265cda096",
        "screen": "District tests"
       },
       "title": "Fall math check, Grade 3 (demo)",
@@ -5769,9 +9587,9 @@ export const SCREENS = {
       "status": "Closed"
      },
      {
-      "id": "27dd21f7-a072-4e30-a15e-8c1f45f2bcf3",
+      "id": "b6920cd6-e6de-48ec-b089-5a803be3fc57",
       "open": {
-       "ref": "27dd21f7-a072-4e30-a15e-8c1f45f2bcf3",
+       "ref": "b6920cd6-e6de-48ec-b089-5a803be3fc57",
        "screen": "District tests"
       },
       "tone": "warn",
@@ -5786,10 +9604,10 @@ export const SCREENS = {
   ]
  },
  "learning/Easy for everyone": {
-  "ref": "a1bd50a1-cb29-415f-8dd4-58e989c80b48",
+  "ref": "ce02dea9-01ba-4fd3-acac-eb25836e1beb",
   "look": [
    {
-    "id": "05bfd2ef-59e5-400b-a130-730b9eff7517",
+    "id": "94cbc20d-0bec-465f-bb3d-fca8aa83b984",
     "ext": "pdf",
     "url": "/app/samples/class-fractions-worksheet.pdf",
     "name": "Comparing fractions.pdf",
@@ -5798,20 +9616,20 @@ export const SCREENS = {
   ],
   "note": "This finds only what a machine can tell. It can't say whether the words are good, or that a page works for everyone.",
   "pick": {
-   "ref": "a1bd50a1-cb29-415f-8dd4-58e989c80b48",
+   "ref": "ce02dea9-01ba-4fd3-acac-eb25836e1beb",
    "label": "Class",
    "options": [
     {
      "label": "Math, Grade 3 (period 1)",
-     "value": "a1bd50a1-cb29-415f-8dd4-58e989c80b48"
+     "value": "ce02dea9-01ba-4fd3-acac-eb25836e1beb"
     },
     {
      "label": "Reading, Grade 3 (period 2)",
-     "value": "b47d93a8-38fb-49e1-8e55-8f21be55b27f"
+     "value": "9a00619e-f533-460f-9107-fad57d34f8f0"
     },
     {
      "label": "Story and number time, Kindergarten (demo)",
-     "value": "5dacbc01-9ad8-4186-a14c-a3f0d5477950"
+     "value": "176989be-cb3f-4e40-8b79-772d19eb1d43"
     }
    ]
   },
@@ -5868,18 +9686,18 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "a1bd50a1-cb29-415f-8dd4-58e989c80b48:d5000000-0000-0000-0000-000000000001",
+      "id": "ce02dea9-01ba-4fd3-acac-eb25836e1beb:d5000000-0000-0000-0000-000000000001",
       "open": {
-       "ref": "a1bd50a1-cb29-415f-8dd4-58e989c80b48:d5000000-0000-0000-0000-000000000001",
+       "ref": "ce02dea9-01ba-4fd3-acac-eb25836e1beb:d5000000-0000-0000-0000-000000000001",
        "screen": "Falling behind"
       },
       "title": "Rivera, Mia",
-      "detail": "1 piece of work missing and 1 turned in late since Dec 4. Family last reached Dec 23, a message."
+      "detail": "1 piece of work missing and 1 turned in late since Dec 4. Family last reached Dec 22, a message."
      },
      {
-      "id": "a1bd50a1-cb29-415f-8dd4-58e989c80b48:d5100000-0000-0000-0000-000000000089",
+      "id": "ce02dea9-01ba-4fd3-acac-eb25836e1beb:d5100000-0000-0000-0000-000000000089",
       "open": {
-       "ref": "a1bd50a1-cb29-415f-8dd4-58e989c80b48:d5100000-0000-0000-0000-000000000089",
+       "ref": "ce02dea9-01ba-4fd3-acac-eb25836e1beb:d5100000-0000-0000-0000-000000000089",
        "screen": "Falling behind"
       },
       "title": "Wright, Hugo",
@@ -5905,7 +9723,7 @@ export const SCREENS = {
        "83.2",
        "0",
        "Dec 24",
-       "Dec 23, a message"
+       "Dec 22, a message"
       ],
       [
        "Wright, Hugo",
@@ -5913,7 +9731,7 @@ export const SCREENS = {
        "2 missing",
        "80.4",
        "0",
-       "Dec 24",
+       "Dec 23",
        "Nothing on record"
       ]
      ]
@@ -5923,9 +9741,9 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "5dacbc01-9ad8-4186-a14c-a3f0d5477950:d5100000-0000-0000-0000-000000000068",
+      "id": "176989be-cb3f-4e40-8b79-772d19eb1d43:d5100000-0000-0000-0000-000000000068",
       "open": {
-       "ref": "5dacbc01-9ad8-4186-a14c-a3f0d5477950:d5100000-0000-0000-0000-000000000068",
+       "ref": "176989be-cb3f-4e40-8b79-772d19eb1d43:d5100000-0000-0000-0000-000000000068",
        "screen": "Falling behind"
       },
       "title": "Ellis, Tariq",
@@ -5965,27 +9783,27 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "a1bd50a1-cb29-415f-8dd4-58e989c80b48",
+      "id": "ce02dea9-01ba-4fd3-acac-eb25836e1beb",
       "open": {
-       "ref": "a1bd50a1-cb29-415f-8dd4-58e989c80b48",
+       "ref": "ce02dea9-01ba-4fd3-acac-eb25836e1beb",
        "screen": "Falling behind"
       },
       "title": "Math, Grade 3 (period 1)",
       "detail": "Everyone in it, on the list or not"
      },
      {
-      "id": "b47d93a8-38fb-49e1-8e55-8f21be55b27f",
+      "id": "9a00619e-f533-460f-9107-fad57d34f8f0",
       "open": {
-       "ref": "b47d93a8-38fb-49e1-8e55-8f21be55b27f",
+       "ref": "9a00619e-f533-460f-9107-fad57d34f8f0",
        "screen": "Falling behind"
       },
       "title": "Reading, Grade 3 (period 2)",
       "detail": "Everyone in it, on the list or not"
      },
      {
-      "id": "5dacbc01-9ad8-4186-a14c-a3f0d5477950",
+      "id": "176989be-cb3f-4e40-8b79-772d19eb1d43",
       "open": {
-       "ref": "5dacbc01-9ad8-4186-a14c-a3f0d5477950",
+       "ref": "176989be-cb3f-4e40-8b79-772d19eb1d43",
        "screen": "Falling behind"
       },
       "title": "Story and number time, Kindergarten (demo)",
@@ -6110,35 +9928,35 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "9885cecc-ddee-47a1-8de8-f2c73128409e",
+      "id": "6391510b-e71e-4297-b235-e633890cbbe4",
       "open": {
-       "ref": "9885cecc-ddee-47a1-8de8-f2c73128409e",
+       "ref": "6391510b-e71e-4297-b235-e633890cbbe4",
        "screen": "Family messages"
       },
       "tone": "warn",
       "title": "Maya Meyer",
-      "detail": "About Abel Meyer · Dec 24, 2026, 4:55 AM",
+      "detail": "About Abel Meyer · Dec 24, 2026, 7:35 AM",
       "status": "1 new"
      },
      {
-      "id": "d58622e8-ce40-4259-b2fb-5ca4a109b270",
+      "id": "027d96d3-d004-4443-a459-e1a40f9f347c",
       "open": {
-       "ref": "d58622e8-ce40-4259-b2fb-5ca4a109b270",
+       "ref": "027d96d3-d004-4443-a459-e1a40f9f347c",
        "screen": "Family messages"
       },
       "tone": "warn",
       "title": "Elena Bennett",
-      "detail": "About Rhys Bennett · Dec 24, 2026, 2:55 AM",
+      "detail": "About Rhys Bennett · Dec 23, 2026, 11:17 AM",
       "status": "1 new"
      },
      {
-      "id": "aec94d03-7a27-4845-afb0-4d6e8318971e",
+      "id": "03b7df28-c59e-42fa-85e4-d42ac12eb9b5",
       "open": {
-       "ref": "aec94d03-7a27-4845-afb0-4d6e8318971e",
+       "ref": "03b7df28-c59e-42fa-85e4-d42ac12eb9b5",
        "screen": "Family messages"
       },
       "title": "Maria Rivera",
-      "detail": "About Mia Rivera · Dec 23, 2026, 11:55 AM"
+      "detail": "About Mia Rivera · Dec 22, 2026, 8:17 PM"
      }
     ],
     "empty": "No family has written to you yet.",
@@ -6147,23 +9965,23 @@ export const SCREENS = {
   ]
  },
  "learning/Live class": {
-  "ref": "a1bd50a1-cb29-415f-8dd4-58e989c80b48",
+  "ref": "ce02dea9-01ba-4fd3-acac-eb25836e1beb",
   "note": "Not connected in this demo.",
   "pick": {
-   "ref": "a1bd50a1-cb29-415f-8dd4-58e989c80b48",
+   "ref": "ce02dea9-01ba-4fd3-acac-eb25836e1beb",
    "label": "Class",
    "options": [
     {
      "label": "Math, Grade 3 (period 1)",
-     "value": "a1bd50a1-cb29-415f-8dd4-58e989c80b48"
+     "value": "ce02dea9-01ba-4fd3-acac-eb25836e1beb"
     },
     {
      "label": "Reading, Grade 3 (period 2)",
-     "value": "b47d93a8-38fb-49e1-8e55-8f21be55b27f"
+     "value": "9a00619e-f533-460f-9107-fad57d34f8f0"
     },
     {
      "label": "Story and number time, Kindergarten (demo)",
-     "value": "5dacbc01-9ad8-4186-a14c-a3f0d5477950"
+     "value": "176989be-cb3f-4e40-8b79-772d19eb1d43"
     }
    ]
   },
@@ -6233,59 +10051,59 @@ export const SCREENS = {
       "options": [
        {
         "label": "Algebra II",
-        "value": "2bc457d1-ee40-4431-941a-56fd0f367fbc"
+        "value": "67ba56ce-2ac1-4ca3-81d4-d5f305d359a4"
        },
        {
         "label": "Art I",
-        "value": "7a3fd2b7-034a-4d26-bcd8-93de82bda3c9"
+        "value": "f395202c-bc65-4546-b6e9-92946418ecd4"
        },
        {
         "label": "Biology",
-        "value": "660e8bb4-952b-45f8-9d2c-f37f9e701773"
+        "value": "04ed9506-894c-41ea-9391-215e848420eb"
        },
        {
         "label": "Chemistry",
-        "value": "5f5a2a70-65ba-4419-876d-67e3a3ffd95c"
+        "value": "1afaf98a-f816-444c-91bb-6714138ec004"
        },
        {
         "label": "English III",
-        "value": "df82e4f1-9eb1-4040-b000-378a551c7ef3"
+        "value": "ea702b58-36ab-4e37-a23a-7cccbfb67a6c"
        },
        {
         "label": "English, Grade 6",
-        "value": "862f7f3c-674b-4971-80fa-7667ff18b3d0"
+        "value": "34fcea2e-84a0-4e6b-844e-691748869c73"
        },
        {
         "label": "Health",
-        "value": "31fc2fa3-705e-438c-8aa2-8c8d0b4acb2c"
+        "value": "4555b6b0-52bd-4380-9900-e22b69ae26cf"
        },
        {
         "label": "Kindergarten",
-        "value": "3571658b-d3f3-4bd5-9659-8c4dc6e943dd"
+        "value": "f05d2d51-fef3-4c99-932e-09be55d985d8"
        },
        {
         "label": "Math, Grade 3",
-        "value": "79cb1e84-faec-415b-844b-b586d5357387"
+        "value": "99d19007-f491-456e-ac3c-ced760f25504"
        },
        {
         "label": "Math, Grade 7",
-        "value": "23dbe732-2aed-4f68-8545-d75dd8da8e46"
+        "value": "2066b13f-8eec-4c60-8d9a-4e138bd0bc77"
        },
        {
         "label": "Reading, Grade 3",
-        "value": "678ea19e-5fe2-4641-8396-c554eef2f6e9"
+        "value": "aedf6c72-4a60-4a66-987b-51528acd423f"
        },
        {
         "label": "Spanish II",
-        "value": "ebe23a14-a852-453c-a800-14106d8992dc"
+        "value": "b0aac78e-1bf4-4393-9ea8-99e1d5b659ca"
        },
        {
         "label": "Speech",
-        "value": "1dd2bb8d-c190-42c9-ba49-c2aef991f4b1"
+        "value": "3fe62b09-8496-4b75-923b-87653d18b947"
        },
        {
         "label": "Story and number time, Kindergarten",
-        "value": "11893c8b-d3bd-480d-86cb-777d58f41cb0"
+        "value": "82da83a6-c85e-4a4b-a97f-407a7bf90277"
        }
       ],
       "required": true
@@ -6300,14 +10118,14 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "acc23910-6547-4203-aff0-662462b8d966",
+      "id": "a5a63ae7-83a1-4650-9f7f-02fc2caf3885",
       "open": {
-       "ref": "acc23910-6547-4203-aff0-662462b8d966",
+       "ref": "a5a63ae7-83a1-4650-9f7f-02fc2caf3885",
        "screen": "Master courses"
       },
       "title": "Math, Grade 3: district master (demo)",
       "value": "2 classes",
-      "detail": "Math, Grade 3 · Last sent Dec 24, 2026, 7:55 AM"
+      "detail": "Math, Grade 3 · Last sent Dec 24, 2026, 10:35 AM"
      }
     ],
     "empty": "No master course yet.",
@@ -6424,32 +10242,32 @@ export const SCREENS = {
           "label": "Contract",
           "options": [
            {
-            "label": "Architect, Lakeview Middle addition, to Nov 23, 2028",
-            "value": "e642273f-c154-433a-ab59-e4f634272818"
+            "label": "Architect, Lakeview Middle addition, to Nov 22, 2028",
+            "value": "01937219-82bd-4a80-849a-a22c5d767714"
            },
            {
-            "label": "CMAR GMP, Riverbend renovation, to Aug 15, 2028",
-            "value": "9ff7dff9-44f0-42d0-8c15-0bd626a8461d"
+            "label": "CMAR GMP, Riverbend renovation, to Aug 14, 2028",
+            "value": "4812dec2-40e0-4aab-b35e-9f5f06df97d0"
            },
            {
-            "label": "Classroom and office supplies, to Jan 28, 2028",
-            "value": "877a7894-4bb3-4a87-b9d7-785f8e63db9b"
+            "label": "Classroom and office supplies, to Jan 27, 2028",
+            "value": "6c193edd-1d2e-4814-9290-d51da1400658"
            },
            {
-            "label": "Custodial chemicals and paper, to Jun 6, 2028",
-            "value": "f6d4e776-8496-4bd6-b459-b4cc3c061417"
+            "label": "Custodial chemicals and paper, to Jun 5, 2028",
+            "value": "6159e67b-556d-49e3-b910-39f9587b0031"
            },
            {
-            "label": "Electrical services, on call, to Jan 28, 2027",
-            "value": "b4d35d42-414a-4777-9665-108ab7c12f8b"
+            "label": "Electrical services, on call, to Jan 27, 2027",
+            "value": "2390a4dd-860d-4395-a069-1e15688ef3a8"
            },
            {
-            "label": "HVAC parts and filters, to Feb 27, 2028",
-            "value": "da15e2d4-7f29-40c9-9f16-27bfe92f7e4b"
+            "label": "HVAC parts and filters, to Feb 26, 2028",
+            "value": "ea1e8148-d5fe-4492-a8e7-c4894c8baf38"
            },
            {
-            "label": "Technology accessories and peripherals (DIR) (demo), to Jul 9, 2027",
-            "value": "f0c69a63-619f-4e0e-9f4d-792dd167cf96"
+            "label": "Technology accessories and peripherals (DIR) (demo), to Jul 8, 2027",
+            "value": "f3231783-c71f-40b5-8e25-1a81fd593465"
            }
           ],
           "required": false
@@ -6482,9 +10300,9 @@ export const SCREENS = {
          {
           "as": "flag",
           "arg": "p_campuses",
-          "item": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5c",
+          "item": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a",
           "kind": "yesno",
-          "name": "campus_74931ceb-c4a5-455c-bf0b-c46b18bf8b5c",
+          "name": "campus_3283ff05-984b-4b2c-88f0-7b6ea8765e6a",
           "label": "Cypress Creek Elementary (demo)",
           "value": "No",
           "required": false
@@ -6492,9 +10310,9 @@ export const SCREENS = {
          {
           "as": "flag",
           "arg": "p_campuses",
-          "item": "7e178653-ae03-47d3-9ce7-6e2834f61be2",
+          "item": "99fec84f-2cb4-4784-8138-863c17516717",
           "kind": "yesno",
-          "name": "campus_7e178653-ae03-47d3-9ce7-6e2834f61be2",
+          "name": "campus_99fec84f-2cb4-4784-8138-863c17516717",
           "label": "Founders High (demo)",
           "value": "No",
           "required": false
@@ -6502,9 +10320,9 @@ export const SCREENS = {
          {
           "as": "flag",
           "arg": "p_campuses",
-          "item": "d64ca12d-bcd2-4841-8921-5f8c99981185",
+          "item": "c4338554-2c0d-4107-8969-d8a1cc5107d3",
           "kind": "yesno",
-          "name": "campus_d64ca12d-bcd2-4841-8921-5f8c99981185",
+          "name": "campus_c4338554-2c0d-4107-8969-d8a1cc5107d3",
           "label": "Lakeview Middle (demo)",
           "value": "No",
           "required": false
@@ -6512,9 +10330,9 @@ export const SCREENS = {
          {
           "as": "flag",
           "arg": "p_campuses",
-          "item": "3574e67e-8a35-4569-8629-4615a9dea134",
+          "item": "03c57036-50b7-4809-885e-6fb75251d2f3",
           "kind": "yesno",
-          "name": "campus_3574e67e-8a35-4569-8629-4615a9dea134",
+          "name": "campus_03c57036-50b7-4809-885e-6fb75251d2f3",
           "label": "Riverbend Elementary (demo)",
           "value": "No",
           "required": false
@@ -6566,7 +10384,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "09af2c44-219f-4368-a7a6-2248c47bcf7e",
+      "id": "a813afeb-6c3c-4bac-9468-acdb20f6589a",
       "tone": "warn",
       "facts": [
        [
@@ -6613,7 +10431,7 @@ export const SCREENS = {
        {
         "id": "approve",
         "args": {
-         "p_id": "09af2c44-219f-4368-a7a6-2248c47bcf7e",
+         "p_id": "a813afeb-6c3c-4bac-9468-acdb20f6589a",
          "p_campuses": []
         },
         "call": "approve_lti_tool",
@@ -6641,32 +10459,32 @@ export const SCREENS = {
           "label": "Contract",
           "options": [
            {
-            "label": "Architect, Lakeview Middle addition, to Nov 23, 2028",
-            "value": "e642273f-c154-433a-ab59-e4f634272818"
+            "label": "Architect, Lakeview Middle addition, to Nov 22, 2028",
+            "value": "01937219-82bd-4a80-849a-a22c5d767714"
            },
            {
-            "label": "CMAR GMP, Riverbend renovation, to Aug 15, 2028",
-            "value": "9ff7dff9-44f0-42d0-8c15-0bd626a8461d"
+            "label": "CMAR GMP, Riverbend renovation, to Aug 14, 2028",
+            "value": "4812dec2-40e0-4aab-b35e-9f5f06df97d0"
            },
            {
-            "label": "Classroom and office supplies, to Jan 28, 2028",
-            "value": "877a7894-4bb3-4a87-b9d7-785f8e63db9b"
+            "label": "Classroom and office supplies, to Jan 27, 2028",
+            "value": "6c193edd-1d2e-4814-9290-d51da1400658"
            },
            {
-            "label": "Custodial chemicals and paper, to Jun 6, 2028",
-            "value": "f6d4e776-8496-4bd6-b459-b4cc3c061417"
+            "label": "Custodial chemicals and paper, to Jun 5, 2028",
+            "value": "6159e67b-556d-49e3-b910-39f9587b0031"
            },
            {
-            "label": "Electrical services, on call, to Jan 28, 2027",
-            "value": "b4d35d42-414a-4777-9665-108ab7c12f8b"
+            "label": "Electrical services, on call, to Jan 27, 2027",
+            "value": "2390a4dd-860d-4395-a069-1e15688ef3a8"
            },
            {
-            "label": "HVAC parts and filters, to Feb 27, 2028",
-            "value": "da15e2d4-7f29-40c9-9f16-27bfe92f7e4b"
+            "label": "HVAC parts and filters, to Feb 26, 2028",
+            "value": "ea1e8148-d5fe-4492-a8e7-c4894c8baf38"
            },
            {
-            "label": "Technology accessories and peripherals (DIR) (demo), to Jul 9, 2027",
-            "value": "f0c69a63-619f-4e0e-9f4d-792dd167cf96"
+            "label": "Technology accessories and peripherals (DIR) (demo), to Jul 8, 2027",
+            "value": "f3231783-c71f-40b5-8e25-1a81fd593465"
            }
           ],
           "required": false
@@ -6701,9 +10519,9 @@ export const SCREENS = {
          {
           "as": "flag",
           "arg": "p_campuses",
-          "item": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5c",
+          "item": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a",
           "kind": "yesno",
-          "name": "campus_74931ceb-c4a5-455c-bf0b-c46b18bf8b5c",
+          "name": "campus_3283ff05-984b-4b2c-88f0-7b6ea8765e6a",
           "label": "Cypress Creek Elementary (demo)",
           "value": "No",
           "required": false
@@ -6711,9 +10529,9 @@ export const SCREENS = {
          {
           "as": "flag",
           "arg": "p_campuses",
-          "item": "7e178653-ae03-47d3-9ce7-6e2834f61be2",
+          "item": "99fec84f-2cb4-4784-8138-863c17516717",
           "kind": "yesno",
-          "name": "campus_7e178653-ae03-47d3-9ce7-6e2834f61be2",
+          "name": "campus_99fec84f-2cb4-4784-8138-863c17516717",
           "label": "Founders High (demo)",
           "value": "No",
           "required": false
@@ -6721,9 +10539,9 @@ export const SCREENS = {
          {
           "as": "flag",
           "arg": "p_campuses",
-          "item": "d64ca12d-bcd2-4841-8921-5f8c99981185",
+          "item": "c4338554-2c0d-4107-8969-d8a1cc5107d3",
           "kind": "yesno",
-          "name": "campus_d64ca12d-bcd2-4841-8921-5f8c99981185",
+          "name": "campus_c4338554-2c0d-4107-8969-d8a1cc5107d3",
           "label": "Lakeview Middle (demo)",
           "value": "No",
           "required": false
@@ -6731,9 +10549,9 @@ export const SCREENS = {
          {
           "as": "flag",
           "arg": "p_campuses",
-          "item": "3574e67e-8a35-4569-8629-4615a9dea134",
+          "item": "03c57036-50b7-4809-885e-6fb75251d2f3",
           "kind": "yesno",
-          "name": "campus_3574e67e-8a35-4569-8629-4615a9dea134",
+          "name": "campus_03c57036-50b7-4809-885e-6fb75251d2f3",
           "label": "Riverbend Elementary (demo)",
           "value": "No",
           "required": false
@@ -6744,7 +10562,7 @@ export const SCREENS = {
        {
         "id": "stop",
         "args": {
-         "p_id": "09af2c44-219f-4368-a7a6-2248c47bcf7e"
+         "p_id": "a813afeb-6c3c-4bac-9468-acdb20f6589a"
         },
         "call": "stop_lti_tool",
         "done": "Stopped.",
@@ -6756,7 +10574,7 @@ export const SCREENS = {
        {
         "id": "delete",
         "args": {
-         "p_tool": "09af2c44-219f-4368-a7a6-2248c47bcf7e"
+         "p_tool": "a813afeb-6c3c-4bac-9468-acdb20f6589a"
         },
         "call": "request_lti_deletion",
         "done": "Written down. Due {due_on}.",
@@ -6860,32 +10678,32 @@ export const SCREENS = {
           "label": "Contract",
           "options": [
            {
-            "label": "Architect, Lakeview Middle addition, to Nov 23, 2028",
-            "value": "e642273f-c154-433a-ab59-e4f634272818"
+            "label": "Architect, Lakeview Middle addition, to Nov 22, 2028",
+            "value": "01937219-82bd-4a80-849a-a22c5d767714"
            },
            {
-            "label": "CMAR GMP, Riverbend renovation, to Aug 15, 2028",
-            "value": "9ff7dff9-44f0-42d0-8c15-0bd626a8461d"
+            "label": "CMAR GMP, Riverbend renovation, to Aug 14, 2028",
+            "value": "4812dec2-40e0-4aab-b35e-9f5f06df97d0"
            },
            {
-            "label": "Classroom and office supplies, to Jan 28, 2028",
-            "value": "877a7894-4bb3-4a87-b9d7-785f8e63db9b"
+            "label": "Classroom and office supplies, to Jan 27, 2028",
+            "value": "6c193edd-1d2e-4814-9290-d51da1400658"
            },
            {
-            "label": "Custodial chemicals and paper, to Jun 6, 2028",
-            "value": "f6d4e776-8496-4bd6-b459-b4cc3c061417"
+            "label": "Custodial chemicals and paper, to Jun 5, 2028",
+            "value": "6159e67b-556d-49e3-b910-39f9587b0031"
            },
            {
-            "label": "Electrical services, on call, to Jan 28, 2027",
-            "value": "b4d35d42-414a-4777-9665-108ab7c12f8b"
+            "label": "Electrical services, on call, to Jan 27, 2027",
+            "value": "2390a4dd-860d-4395-a069-1e15688ef3a8"
            },
            {
-            "label": "HVAC parts and filters, to Feb 27, 2028",
-            "value": "da15e2d4-7f29-40c9-9f16-27bfe92f7e4b"
+            "label": "HVAC parts and filters, to Feb 26, 2028",
+            "value": "ea1e8148-d5fe-4492-a8e7-c4894c8baf38"
            },
            {
-            "label": "Technology accessories and peripherals (DIR) (demo), to Jul 9, 2027",
-            "value": "f0c69a63-619f-4e0e-9f4d-792dd167cf96"
+            "label": "Technology accessories and peripherals (DIR) (demo), to Jul 8, 2027",
+            "value": "f3231783-c71f-40b5-8e25-1a81fd593465"
            }
           ],
           "required": false
@@ -6920,9 +10738,9 @@ export const SCREENS = {
          {
           "as": "flag",
           "arg": "p_campuses",
-          "item": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5c",
+          "item": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a",
           "kind": "yesno",
-          "name": "campus_74931ceb-c4a5-455c-bf0b-c46b18bf8b5c",
+          "name": "campus_3283ff05-984b-4b2c-88f0-7b6ea8765e6a",
           "label": "Cypress Creek Elementary (demo)",
           "value": "No",
           "required": false
@@ -6930,9 +10748,9 @@ export const SCREENS = {
          {
           "as": "flag",
           "arg": "p_campuses",
-          "item": "7e178653-ae03-47d3-9ce7-6e2834f61be2",
+          "item": "99fec84f-2cb4-4784-8138-863c17516717",
           "kind": "yesno",
-          "name": "campus_7e178653-ae03-47d3-9ce7-6e2834f61be2",
+          "name": "campus_99fec84f-2cb4-4784-8138-863c17516717",
           "label": "Founders High (demo)",
           "value": "No",
           "required": false
@@ -6940,9 +10758,9 @@ export const SCREENS = {
          {
           "as": "flag",
           "arg": "p_campuses",
-          "item": "d64ca12d-bcd2-4841-8921-5f8c99981185",
+          "item": "c4338554-2c0d-4107-8969-d8a1cc5107d3",
           "kind": "yesno",
-          "name": "campus_d64ca12d-bcd2-4841-8921-5f8c99981185",
+          "name": "campus_c4338554-2c0d-4107-8969-d8a1cc5107d3",
           "label": "Lakeview Middle (demo)",
           "value": "No",
           "required": false
@@ -6950,9 +10768,9 @@ export const SCREENS = {
          {
           "as": "flag",
           "arg": "p_campuses",
-          "item": "3574e67e-8a35-4569-8629-4615a9dea134",
+          "item": "03c57036-50b7-4809-885e-6fb75251d2f3",
           "kind": "yesno",
-          "name": "campus_3574e67e-8a35-4569-8629-4615a9dea134",
+          "name": "campus_03c57036-50b7-4809-885e-6fb75251d2f3",
           "label": "Riverbend Elementary (demo)",
           "value": "No",
           "required": false
@@ -7080,23 +10898,23 @@ export const SCREENS = {
   ]
  },
  "learning/Picture sign-in": {
-  "ref": "5dacbc01-9ad8-4186-a14c-a3f0d5477950",
+  "ref": "176989be-cb3f-4e40-8b79-772d19eb1d43",
   "note": "Open all day today.",
   "pick": {
-   "ref": "5dacbc01-9ad8-4186-a14c-a3f0d5477950",
+   "ref": "176989be-cb3f-4e40-8b79-772d19eb1d43",
    "label": "Class",
    "options": [
     {
      "label": "Math, Grade 3 (period 1)",
-     "value": "a1bd50a1-cb29-415f-8dd4-58e989c80b48"
+     "value": "ce02dea9-01ba-4fd3-acac-eb25836e1beb"
     },
     {
      "label": "Reading, Grade 3 (period 2)",
-     "value": "b47d93a8-38fb-49e1-8e55-8f21be55b27f"
+     "value": "9a00619e-f533-460f-9107-fad57d34f8f0"
     },
     {
      "label": "Story and number time, Kindergarten (demo)",
-     "value": "5dacbc01-9ad8-4186-a14c-a3f0d5477950"
+     "value": "176989be-cb3f-4e40-8b79-772d19eb1d43"
     }
    ]
   },
@@ -7118,7 +10936,7 @@ export const SCREENS = {
    {
     "id": "open",
     "args": {
-     "p_class": "5dacbc01-9ad8-4186-a14c-a3f0d5477950"
+     "p_class": "176989be-cb3f-4e40-8b79-772d19eb1d43"
     },
     "call": "open_picture_device",
     "kind": "picture_open",
@@ -7131,7 +10949,7 @@ export const SCREENS = {
    {
     "id": "print",
     "args": {
-     "p_class": "5dacbc01-9ad8-4186-a14c-a3f0d5477950"
+     "p_class": "176989be-cb3f-4e40-8b79-772d19eb1d43"
     },
     "call": "picture_badge_sheet",
     "kind": "print",
@@ -7142,7 +10960,7 @@ export const SCREENS = {
     "id": "how",
     "args": {
      "p_open": true,
-     "p_class": "5dacbc01-9ad8-4186-a14c-a3f0d5477950"
+     "p_class": "176989be-cb3f-4e40-8b79-772d19eb1d43"
     },
     "call": "save_picture_class",
     "done": "Saved.",
@@ -7195,7 +11013,7 @@ export const SCREENS = {
     "args": {
      "p_tap": true,
      "p_open": false,
-     "p_class": "5dacbc01-9ad8-4186-a14c-a3f0d5477950",
+     "p_class": "176989be-cb3f-4e40-8b79-772d19eb1d43",
      "p_password": false
     },
     "call": "save_picture_class",
@@ -7219,7 +11037,7 @@ export const SCREENS = {
        {
         "id": "show",
         "args": {
-         "p_class": "5dacbc01-9ad8-4186-a14c-a3f0d5477950",
+         "p_class": "176989be-cb3f-4e40-8b79-772d19eb1d43",
          "p_student": "d5100000-0000-0000-0000-000000000066"
         },
         "call": "picture_badge_sheet",
@@ -7230,7 +11048,7 @@ export const SCREENS = {
        {
         "id": "new",
         "args": {
-         "p_class": "5dacbc01-9ad8-4186-a14c-a3f0d5477950",
+         "p_class": "176989be-cb3f-4e40-8b79-772d19eb1d43",
          "p_student": "d5100000-0000-0000-0000-000000000066"
         },
         "call": "new_picture_badge",
@@ -7241,7 +11059,7 @@ export const SCREENS = {
        {
         "id": "icon",
         "args": {
-         "p_class": "5dacbc01-9ad8-4186-a14c-a3f0d5477950",
+         "p_class": "176989be-cb3f-4e40-8b79-772d19eb1d43",
          "p_student": "d5100000-0000-0000-0000-000000000066"
         },
         "call": "set_child_picture",
@@ -7321,7 +11139,7 @@ export const SCREENS = {
         "id": "voice",
         "args": {
          "p_ok": false,
-         "p_class": "5dacbc01-9ad8-4186-a14c-a3f0d5477950",
+         "p_class": "176989be-cb3f-4e40-8b79-772d19eb1d43",
          "p_student": "d5100000-0000-0000-0000-000000000066"
         },
         "call": "set_child_voice",
@@ -7332,7 +11150,7 @@ export const SCREENS = {
        {
         "id": "stop",
         "args": {
-         "p_class": "5dacbc01-9ad8-4186-a14c-a3f0d5477950",
+         "p_class": "176989be-cb3f-4e40-8b79-772d19eb1d43",
          "p_student": "d5100000-0000-0000-0000-000000000066"
         },
         "call": "stop_picture_badge",
@@ -7353,7 +11171,7 @@ export const SCREENS = {
        {
         "id": "show",
         "args": {
-         "p_class": "5dacbc01-9ad8-4186-a14c-a3f0d5477950",
+         "p_class": "176989be-cb3f-4e40-8b79-772d19eb1d43",
          "p_student": "d5100000-0000-0000-0000-000000000068"
         },
         "call": "picture_badge_sheet",
@@ -7364,7 +11182,7 @@ export const SCREENS = {
        {
         "id": "new",
         "args": {
-         "p_class": "5dacbc01-9ad8-4186-a14c-a3f0d5477950",
+         "p_class": "176989be-cb3f-4e40-8b79-772d19eb1d43",
          "p_student": "d5100000-0000-0000-0000-000000000068"
         },
         "call": "new_picture_badge",
@@ -7375,7 +11193,7 @@ export const SCREENS = {
        {
         "id": "icon",
         "args": {
-         "p_class": "5dacbc01-9ad8-4186-a14c-a3f0d5477950",
+         "p_class": "176989be-cb3f-4e40-8b79-772d19eb1d43",
          "p_student": "d5100000-0000-0000-0000-000000000068"
         },
         "call": "set_child_picture",
@@ -7455,7 +11273,7 @@ export const SCREENS = {
         "id": "voice",
         "args": {
          "p_ok": false,
-         "p_class": "5dacbc01-9ad8-4186-a14c-a3f0d5477950",
+         "p_class": "176989be-cb3f-4e40-8b79-772d19eb1d43",
          "p_student": "d5100000-0000-0000-0000-000000000068"
         },
         "call": "set_child_voice",
@@ -7466,7 +11284,7 @@ export const SCREENS = {
        {
         "id": "stop",
         "args": {
-         "p_class": "5dacbc01-9ad8-4186-a14c-a3f0d5477950",
+         "p_class": "176989be-cb3f-4e40-8b79-772d19eb1d43",
          "p_student": "d5100000-0000-0000-0000-000000000068"
         },
         "call": "stop_picture_badge",
@@ -7487,7 +11305,7 @@ export const SCREENS = {
        {
         "id": "show",
         "args": {
-         "p_class": "5dacbc01-9ad8-4186-a14c-a3f0d5477950",
+         "p_class": "176989be-cb3f-4e40-8b79-772d19eb1d43",
          "p_student": "d5100000-0000-0000-0000-000000000067"
         },
         "call": "picture_badge_sheet",
@@ -7498,7 +11316,7 @@ export const SCREENS = {
        {
         "id": "new",
         "args": {
-         "p_class": "5dacbc01-9ad8-4186-a14c-a3f0d5477950",
+         "p_class": "176989be-cb3f-4e40-8b79-772d19eb1d43",
          "p_student": "d5100000-0000-0000-0000-000000000067"
         },
         "call": "new_picture_badge",
@@ -7509,7 +11327,7 @@ export const SCREENS = {
        {
         "id": "icon",
         "args": {
-         "p_class": "5dacbc01-9ad8-4186-a14c-a3f0d5477950",
+         "p_class": "176989be-cb3f-4e40-8b79-772d19eb1d43",
          "p_student": "d5100000-0000-0000-0000-000000000067"
         },
         "call": "set_child_picture",
@@ -7589,7 +11407,7 @@ export const SCREENS = {
         "id": "voice",
         "args": {
          "p_ok": false,
-         "p_class": "5dacbc01-9ad8-4186-a14c-a3f0d5477950",
+         "p_class": "176989be-cb3f-4e40-8b79-772d19eb1d43",
          "p_student": "d5100000-0000-0000-0000-000000000067"
         },
         "call": "set_child_voice",
@@ -7600,7 +11418,7 @@ export const SCREENS = {
        {
         "id": "stop",
         "args": {
-         "p_class": "5dacbc01-9ad8-4186-a14c-a3f0d5477950",
+         "p_class": "176989be-cb3f-4e40-8b79-772d19eb1d43",
          "p_student": "d5100000-0000-0000-0000-000000000067"
         },
         "call": "stop_picture_badge",
@@ -7621,7 +11439,7 @@ export const SCREENS = {
        {
         "id": "show",
         "args": {
-         "p_class": "5dacbc01-9ad8-4186-a14c-a3f0d5477950",
+         "p_class": "176989be-cb3f-4e40-8b79-772d19eb1d43",
          "p_student": "d5100000-0000-0000-0000-000000000061"
         },
         "call": "picture_badge_sheet",
@@ -7632,7 +11450,7 @@ export const SCREENS = {
        {
         "id": "new",
         "args": {
-         "p_class": "5dacbc01-9ad8-4186-a14c-a3f0d5477950",
+         "p_class": "176989be-cb3f-4e40-8b79-772d19eb1d43",
          "p_student": "d5100000-0000-0000-0000-000000000061"
         },
         "call": "new_picture_badge",
@@ -7643,7 +11461,7 @@ export const SCREENS = {
        {
         "id": "icon",
         "args": {
-         "p_class": "5dacbc01-9ad8-4186-a14c-a3f0d5477950",
+         "p_class": "176989be-cb3f-4e40-8b79-772d19eb1d43",
          "p_student": "d5100000-0000-0000-0000-000000000061"
         },
         "call": "set_child_picture",
@@ -7723,7 +11541,7 @@ export const SCREENS = {
         "id": "voice",
         "args": {
          "p_ok": false,
-         "p_class": "5dacbc01-9ad8-4186-a14c-a3f0d5477950",
+         "p_class": "176989be-cb3f-4e40-8b79-772d19eb1d43",
          "p_student": "d5100000-0000-0000-0000-000000000061"
         },
         "call": "set_child_voice",
@@ -7734,7 +11552,7 @@ export const SCREENS = {
        {
         "id": "stop",
         "args": {
-         "p_class": "5dacbc01-9ad8-4186-a14c-a3f0d5477950",
+         "p_class": "176989be-cb3f-4e40-8b79-772d19eb1d43",
          "p_student": "d5100000-0000-0000-0000-000000000061"
         },
         "call": "stop_picture_badge",
@@ -7755,7 +11573,7 @@ export const SCREENS = {
        {
         "id": "show",
         "args": {
-         "p_class": "5dacbc01-9ad8-4186-a14c-a3f0d5477950",
+         "p_class": "176989be-cb3f-4e40-8b79-772d19eb1d43",
          "p_student": "d5100000-0000-0000-0000-000000000069"
         },
         "call": "picture_badge_sheet",
@@ -7766,7 +11584,7 @@ export const SCREENS = {
        {
         "id": "new",
         "args": {
-         "p_class": "5dacbc01-9ad8-4186-a14c-a3f0d5477950",
+         "p_class": "176989be-cb3f-4e40-8b79-772d19eb1d43",
          "p_student": "d5100000-0000-0000-0000-000000000069"
         },
         "call": "new_picture_badge",
@@ -7777,7 +11595,7 @@ export const SCREENS = {
        {
         "id": "icon",
         "args": {
-         "p_class": "5dacbc01-9ad8-4186-a14c-a3f0d5477950",
+         "p_class": "176989be-cb3f-4e40-8b79-772d19eb1d43",
          "p_student": "d5100000-0000-0000-0000-000000000069"
         },
         "call": "set_child_picture",
@@ -7857,7 +11675,7 @@ export const SCREENS = {
         "id": "voice",
         "args": {
          "p_ok": false,
-         "p_class": "5dacbc01-9ad8-4186-a14c-a3f0d5477950",
+         "p_class": "176989be-cb3f-4e40-8b79-772d19eb1d43",
          "p_student": "d5100000-0000-0000-0000-000000000069"
         },
         "call": "set_child_voice",
@@ -7868,7 +11686,7 @@ export const SCREENS = {
        {
         "id": "stop",
         "args": {
-         "p_class": "5dacbc01-9ad8-4186-a14c-a3f0d5477950",
+         "p_class": "176989be-cb3f-4e40-8b79-772d19eb1d43",
          "p_student": "d5100000-0000-0000-0000-000000000069"
         },
         "call": "stop_picture_badge",
@@ -7889,7 +11707,7 @@ export const SCREENS = {
        {
         "id": "show",
         "args": {
-         "p_class": "5dacbc01-9ad8-4186-a14c-a3f0d5477950",
+         "p_class": "176989be-cb3f-4e40-8b79-772d19eb1d43",
          "p_student": "d5100000-0000-0000-0000-000000000065"
         },
         "call": "picture_badge_sheet",
@@ -7900,7 +11718,7 @@ export const SCREENS = {
        {
         "id": "new",
         "args": {
-         "p_class": "5dacbc01-9ad8-4186-a14c-a3f0d5477950",
+         "p_class": "176989be-cb3f-4e40-8b79-772d19eb1d43",
          "p_student": "d5100000-0000-0000-0000-000000000065"
         },
         "call": "new_picture_badge",
@@ -7911,7 +11729,7 @@ export const SCREENS = {
        {
         "id": "icon",
         "args": {
-         "p_class": "5dacbc01-9ad8-4186-a14c-a3f0d5477950",
+         "p_class": "176989be-cb3f-4e40-8b79-772d19eb1d43",
          "p_student": "d5100000-0000-0000-0000-000000000065"
         },
         "call": "set_child_picture",
@@ -7991,7 +11809,7 @@ export const SCREENS = {
         "id": "voice",
         "args": {
          "p_ok": false,
-         "p_class": "5dacbc01-9ad8-4186-a14c-a3f0d5477950",
+         "p_class": "176989be-cb3f-4e40-8b79-772d19eb1d43",
          "p_student": "d5100000-0000-0000-0000-000000000065"
         },
         "call": "set_child_voice",
@@ -8002,7 +11820,7 @@ export const SCREENS = {
        {
         "id": "stop",
         "args": {
-         "p_class": "5dacbc01-9ad8-4186-a14c-a3f0d5477950",
+         "p_class": "176989be-cb3f-4e40-8b79-772d19eb1d43",
          "p_student": "d5100000-0000-0000-0000-000000000065"
         },
         "call": "stop_picture_badge",
@@ -8022,9 +11840,9 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "d1d17a59-6378-4e05-9602-bfead0baa8f9",
+      "id": "5fa2cb09-92a2-4af5-9172-61f802f4c712",
       "open": {
-       "ref": "d1d17a59-6378-4e05-9602-bfead0baa8f9",
+       "ref": "5fa2cb09-92a2-4af5-9172-61f802f4c712",
        "screen": "Quizzes"
       },
       "title": "Count the apples",
@@ -8032,18 +11850,18 @@ export const SCREENS = {
       "detail": "Quiz"
      },
      {
-      "id": "ac4ab40b-c208-4c16-9084-8cc487c26d71",
+      "id": "8cfb2cad-ac1c-4f04-8ff4-fdaf30baccdd",
       "open": {
-       "ref": "ac4ab40b-c208-4c16-9084-8cc487c26d71/d5100000-0000-0000-0000-000000000066",
+       "ref": "8cfb2cad-ac1c-4f04-8ff4-fdaf30baccdd/d5100000-0000-0000-0000-000000000066",
        "screen": "Grade work"
       },
       "title": "Draw your favorite animal",
       "value": "2 of 6 in"
      },
      {
-      "id": "93bcc9fe-5bcc-4579-b563-4890894c3ed1",
+      "id": "fd0a1c63-44c4-4887-99f7-5b704a58c21a",
       "open": {
-       "ref": "93bcc9fe-5bcc-4579-b563-4890894c3ed1/d5100000-0000-0000-0000-000000000061",
+       "ref": "fd0a1c63-44c4-4887-99f7-5b704a58c21a/d5100000-0000-0000-0000-000000000061",
        "screen": "Grade work"
       },
       "title": "Tell us about your day",
@@ -8139,35 +11957,35 @@ export const SCREENS = {
       "options": [
        {
         "label": "Central warehouse (demo)",
-        "value": "15e44b6f-14f5-4aa4-a255-5db594b9c40e"
+        "value": "1c0962e5-88b2-4ba8-88df-13351043088f"
        },
        {
         "label": "Cypress Creek Elementary (demo)",
-        "value": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5c"
+        "value": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a"
        },
        {
         "label": "Founders High (demo)",
-        "value": "7e178653-ae03-47d3-9ce7-6e2834f61be2"
+        "value": "99fec84f-2cb4-4784-8138-863c17516717"
        },
        {
         "label": "Lakeview Middle (demo)",
-        "value": "d64ca12d-bcd2-4841-8921-5f8c99981185"
+        "value": "c4338554-2c0d-4107-8969-d8a1cc5107d3"
        },
        {
         "label": "Oak Park Middle (demo)",
-        "value": "e73dcba4-127f-4c7e-84b4-ec6ecfcfe60b"
+        "value": "64fcc9a9-bf61-4880-886c-83eaecac53fb"
        },
        {
         "label": "Pecan Grove Elementary (demo)",
-        "value": "23495541-0b36-43fb-99fd-7945b05e6900"
+        "value": "62748a1d-f082-4455-9524-eb3210312f08"
        },
        {
         "label": "Riverbend Elementary (demo)",
-        "value": "3574e67e-8a35-4569-8629-4615a9dea134"
+        "value": "03c57036-50b7-4809-885e-6fb75251d2f3"
        },
        {
         "label": "Technology depot (demo)",
-        "value": "41523efc-df5e-4864-8a18-a2361c29c68f"
+        "value": "b527896b-c5ed-40f4-992c-8a635b64566c"
        }
       ],
       "required": true
@@ -8242,15 +12060,15 @@ export const SCREENS = {
       "options": [
        {
         "label": "Classroom addition, $410.00 for each square foot",
-        "value": "b76f0530-3987-4706-b07e-6c9960077116"
+        "value": "096de08c-2805-44d7-a069-ccde9d1afbef"
        },
        {
         "label": "Fire alarm replacement, $5.75 for each square foot",
-        "value": "ceec8864-e76d-451f-a71d-169382a16195"
+        "value": "b0e99897-30dd-40b5-8a66-b41970dfe62f"
        },
        {
         "label": "Roof replacement, $24.50 for each square foot",
-        "value": "baaa1c46-4543-49f1-846e-15457224db86"
+        "value": "01301f30-8fd4-4240-92b8-a71f5e71863a"
        }
       ],
       "required": false
@@ -9628,39 +13446,39 @@ export const SCREENS = {
           "kind": "choice",
           "name": "p_location",
           "label": "Building",
-          "value": "d64ca12d-bcd2-4841-8921-5f8c99981185",
+          "value": "c4338554-2c0d-4107-8969-d8a1cc5107d3",
           "options": [
            {
             "label": "Central warehouse (demo)",
-            "value": "15e44b6f-14f5-4aa4-a255-5db594b9c40e"
+            "value": "1c0962e5-88b2-4ba8-88df-13351043088f"
            },
            {
             "label": "Cypress Creek Elementary (demo)",
-            "value": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5c"
+            "value": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a"
            },
            {
             "label": "Founders High (demo)",
-            "value": "7e178653-ae03-47d3-9ce7-6e2834f61be2"
+            "value": "99fec84f-2cb4-4784-8138-863c17516717"
            },
            {
             "label": "Lakeview Middle (demo)",
-            "value": "d64ca12d-bcd2-4841-8921-5f8c99981185"
+            "value": "c4338554-2c0d-4107-8969-d8a1cc5107d3"
            },
            {
             "label": "Oak Park Middle (demo)",
-            "value": "e73dcba4-127f-4c7e-84b4-ec6ecfcfe60b"
+            "value": "64fcc9a9-bf61-4880-886c-83eaecac53fb"
            },
            {
             "label": "Pecan Grove Elementary (demo)",
-            "value": "23495541-0b36-43fb-99fd-7945b05e6900"
+            "value": "62748a1d-f082-4455-9524-eb3210312f08"
            },
            {
             "label": "Riverbend Elementary (demo)",
-            "value": "3574e67e-8a35-4569-8629-4615a9dea134"
+            "value": "03c57036-50b7-4809-885e-6fb75251d2f3"
            },
            {
             "label": "Technology depot (demo)",
-            "value": "41523efc-df5e-4864-8a18-a2361c29c68f"
+            "value": "b527896b-c5ed-40f4-992c-8a635b64566c"
            }
           ],
           "required": true
@@ -9736,15 +13554,15 @@ export const SCREENS = {
           "options": [
            {
             "label": "Classroom addition, $410.00 for each square foot",
-            "value": "b76f0530-3987-4706-b07e-6c9960077116"
+            "value": "096de08c-2805-44d7-a069-ccde9d1afbef"
            },
            {
             "label": "Fire alarm replacement, $5.75 for each square foot",
-            "value": "ceec8864-e76d-451f-a71d-169382a16195"
+            "value": "b0e99897-30dd-40b5-8a66-b41970dfe62f"
            },
            {
             "label": "Roof replacement, $24.50 for each square foot",
-            "value": "baaa1c46-4543-49f1-846e-15457224db86"
+            "value": "01301f30-8fd4-4240-92b8-a71f5e71863a"
            }
           ],
           "required": false
@@ -9842,39 +13660,39 @@ export const SCREENS = {
           "kind": "choice",
           "name": "p_location",
           "label": "Building",
-          "value": "7e178653-ae03-47d3-9ce7-6e2834f61be2",
+          "value": "99fec84f-2cb4-4784-8138-863c17516717",
           "options": [
            {
             "label": "Central warehouse (demo)",
-            "value": "15e44b6f-14f5-4aa4-a255-5db594b9c40e"
+            "value": "1c0962e5-88b2-4ba8-88df-13351043088f"
            },
            {
             "label": "Cypress Creek Elementary (demo)",
-            "value": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5c"
+            "value": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a"
            },
            {
             "label": "Founders High (demo)",
-            "value": "7e178653-ae03-47d3-9ce7-6e2834f61be2"
+            "value": "99fec84f-2cb4-4784-8138-863c17516717"
            },
            {
             "label": "Lakeview Middle (demo)",
-            "value": "d64ca12d-bcd2-4841-8921-5f8c99981185"
+            "value": "c4338554-2c0d-4107-8969-d8a1cc5107d3"
            },
            {
             "label": "Oak Park Middle (demo)",
-            "value": "e73dcba4-127f-4c7e-84b4-ec6ecfcfe60b"
+            "value": "64fcc9a9-bf61-4880-886c-83eaecac53fb"
            },
            {
             "label": "Pecan Grove Elementary (demo)",
-            "value": "23495541-0b36-43fb-99fd-7945b05e6900"
+            "value": "62748a1d-f082-4455-9524-eb3210312f08"
            },
            {
             "label": "Riverbend Elementary (demo)",
-            "value": "3574e67e-8a35-4569-8629-4615a9dea134"
+            "value": "03c57036-50b7-4809-885e-6fb75251d2f3"
            },
            {
             "label": "Technology depot (demo)",
-            "value": "41523efc-df5e-4864-8a18-a2361c29c68f"
+            "value": "b527896b-c5ed-40f4-992c-8a635b64566c"
            }
           ],
           "required": true
@@ -9950,15 +13768,15 @@ export const SCREENS = {
           "options": [
            {
             "label": "Classroom addition, $410.00 for each square foot",
-            "value": "b76f0530-3987-4706-b07e-6c9960077116"
+            "value": "096de08c-2805-44d7-a069-ccde9d1afbef"
            },
            {
             "label": "Fire alarm replacement, $5.75 for each square foot",
-            "value": "ceec8864-e76d-451f-a71d-169382a16195"
+            "value": "b0e99897-30dd-40b5-8a66-b41970dfe62f"
            },
            {
             "label": "Roof replacement, $24.50 for each square foot",
-            "value": "baaa1c46-4543-49f1-846e-15457224db86"
+            "value": "01301f30-8fd4-4240-92b8-a71f5e71863a"
            }
           ],
           "required": false
@@ -10057,39 +13875,39 @@ export const SCREENS = {
           "kind": "choice",
           "name": "p_location",
           "label": "Building",
-          "value": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5c",
+          "value": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a",
           "options": [
            {
             "label": "Central warehouse (demo)",
-            "value": "15e44b6f-14f5-4aa4-a255-5db594b9c40e"
+            "value": "1c0962e5-88b2-4ba8-88df-13351043088f"
            },
            {
             "label": "Cypress Creek Elementary (demo)",
-            "value": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5c"
+            "value": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a"
            },
            {
             "label": "Founders High (demo)",
-            "value": "7e178653-ae03-47d3-9ce7-6e2834f61be2"
+            "value": "99fec84f-2cb4-4784-8138-863c17516717"
            },
            {
             "label": "Lakeview Middle (demo)",
-            "value": "d64ca12d-bcd2-4841-8921-5f8c99981185"
+            "value": "c4338554-2c0d-4107-8969-d8a1cc5107d3"
            },
            {
             "label": "Oak Park Middle (demo)",
-            "value": "e73dcba4-127f-4c7e-84b4-ec6ecfcfe60b"
+            "value": "64fcc9a9-bf61-4880-886c-83eaecac53fb"
            },
            {
             "label": "Pecan Grove Elementary (demo)",
-            "value": "23495541-0b36-43fb-99fd-7945b05e6900"
+            "value": "62748a1d-f082-4455-9524-eb3210312f08"
            },
            {
             "label": "Riverbend Elementary (demo)",
-            "value": "3574e67e-8a35-4569-8629-4615a9dea134"
+            "value": "03c57036-50b7-4809-885e-6fb75251d2f3"
            },
            {
             "label": "Technology depot (demo)",
-            "value": "41523efc-df5e-4864-8a18-a2361c29c68f"
+            "value": "b527896b-c5ed-40f4-992c-8a635b64566c"
            }
           ],
           "required": true
@@ -10166,15 +13984,15 @@ export const SCREENS = {
           "options": [
            {
             "label": "Classroom addition, $410.00 for each square foot",
-            "value": "b76f0530-3987-4706-b07e-6c9960077116"
+            "value": "096de08c-2805-44d7-a069-ccde9d1afbef"
            },
            {
             "label": "Fire alarm replacement, $5.75 for each square foot",
-            "value": "ceec8864-e76d-451f-a71d-169382a16195"
+            "value": "b0e99897-30dd-40b5-8a66-b41970dfe62f"
            },
            {
             "label": "Roof replacement, $24.50 for each square foot",
-            "value": "baaa1c46-4543-49f1-846e-15457224db86"
+            "value": "01301f30-8fd4-4240-92b8-a71f5e71863a"
            }
           ],
           "required": false
@@ -10272,39 +14090,39 @@ export const SCREENS = {
           "kind": "choice",
           "name": "p_location",
           "label": "Building",
-          "value": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5c",
+          "value": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a",
           "options": [
            {
             "label": "Central warehouse (demo)",
-            "value": "15e44b6f-14f5-4aa4-a255-5db594b9c40e"
+            "value": "1c0962e5-88b2-4ba8-88df-13351043088f"
            },
            {
             "label": "Cypress Creek Elementary (demo)",
-            "value": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5c"
+            "value": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a"
            },
            {
             "label": "Founders High (demo)",
-            "value": "7e178653-ae03-47d3-9ce7-6e2834f61be2"
+            "value": "99fec84f-2cb4-4784-8138-863c17516717"
            },
            {
             "label": "Lakeview Middle (demo)",
-            "value": "d64ca12d-bcd2-4841-8921-5f8c99981185"
+            "value": "c4338554-2c0d-4107-8969-d8a1cc5107d3"
            },
            {
             "label": "Oak Park Middle (demo)",
-            "value": "e73dcba4-127f-4c7e-84b4-ec6ecfcfe60b"
+            "value": "64fcc9a9-bf61-4880-886c-83eaecac53fb"
            },
            {
             "label": "Pecan Grove Elementary (demo)",
-            "value": "23495541-0b36-43fb-99fd-7945b05e6900"
+            "value": "62748a1d-f082-4455-9524-eb3210312f08"
            },
            {
             "label": "Riverbend Elementary (demo)",
-            "value": "3574e67e-8a35-4569-8629-4615a9dea134"
+            "value": "03c57036-50b7-4809-885e-6fb75251d2f3"
            },
            {
             "label": "Technology depot (demo)",
-            "value": "41523efc-df5e-4864-8a18-a2361c29c68f"
+            "value": "b527896b-c5ed-40f4-992c-8a635b64566c"
            }
           ],
           "required": true
@@ -10380,15 +14198,15 @@ export const SCREENS = {
           "options": [
            {
             "label": "Classroom addition, $410.00 for each square foot",
-            "value": "b76f0530-3987-4706-b07e-6c9960077116"
+            "value": "096de08c-2805-44d7-a069-ccde9d1afbef"
            },
            {
             "label": "Fire alarm replacement, $5.75 for each square foot",
-            "value": "ceec8864-e76d-451f-a71d-169382a16195"
+            "value": "b0e99897-30dd-40b5-8a66-b41970dfe62f"
            },
            {
             "label": "Roof replacement, $24.50 for each square foot",
-            "value": "baaa1c46-4543-49f1-846e-15457224db86"
+            "value": "01301f30-8fd4-4240-92b8-a71f5e71863a"
            }
           ],
           "required": false
@@ -10487,39 +14305,39 @@ export const SCREENS = {
           "kind": "choice",
           "name": "p_location",
           "label": "Building",
-          "value": "23495541-0b36-43fb-99fd-7945b05e6900",
+          "value": "62748a1d-f082-4455-9524-eb3210312f08",
           "options": [
            {
             "label": "Central warehouse (demo)",
-            "value": "15e44b6f-14f5-4aa4-a255-5db594b9c40e"
+            "value": "1c0962e5-88b2-4ba8-88df-13351043088f"
            },
            {
             "label": "Cypress Creek Elementary (demo)",
-            "value": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5c"
+            "value": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a"
            },
            {
             "label": "Founders High (demo)",
-            "value": "7e178653-ae03-47d3-9ce7-6e2834f61be2"
+            "value": "99fec84f-2cb4-4784-8138-863c17516717"
            },
            {
             "label": "Lakeview Middle (demo)",
-            "value": "d64ca12d-bcd2-4841-8921-5f8c99981185"
+            "value": "c4338554-2c0d-4107-8969-d8a1cc5107d3"
            },
            {
             "label": "Oak Park Middle (demo)",
-            "value": "e73dcba4-127f-4c7e-84b4-ec6ecfcfe60b"
+            "value": "64fcc9a9-bf61-4880-886c-83eaecac53fb"
            },
            {
             "label": "Pecan Grove Elementary (demo)",
-            "value": "23495541-0b36-43fb-99fd-7945b05e6900"
+            "value": "62748a1d-f082-4455-9524-eb3210312f08"
            },
            {
             "label": "Riverbend Elementary (demo)",
-            "value": "3574e67e-8a35-4569-8629-4615a9dea134"
+            "value": "03c57036-50b7-4809-885e-6fb75251d2f3"
            },
            {
             "label": "Technology depot (demo)",
-            "value": "41523efc-df5e-4864-8a18-a2361c29c68f"
+            "value": "b527896b-c5ed-40f4-992c-8a635b64566c"
            }
           ],
           "required": true
@@ -10596,15 +14414,15 @@ export const SCREENS = {
           "options": [
            {
             "label": "Classroom addition, $410.00 for each square foot",
-            "value": "b76f0530-3987-4706-b07e-6c9960077116"
+            "value": "096de08c-2805-44d7-a069-ccde9d1afbef"
            },
            {
             "label": "Fire alarm replacement, $5.75 for each square foot",
-            "value": "ceec8864-e76d-451f-a71d-169382a16195"
+            "value": "b0e99897-30dd-40b5-8a66-b41970dfe62f"
            },
            {
             "label": "Roof replacement, $24.50 for each square foot",
-            "value": "baaa1c46-4543-49f1-846e-15457224db86"
+            "value": "01301f30-8fd4-4240-92b8-a71f5e71863a"
            }
           ],
           "required": false
@@ -10702,39 +14520,39 @@ export const SCREENS = {
           "kind": "choice",
           "name": "p_location",
           "label": "Building",
-          "value": "3574e67e-8a35-4569-8629-4615a9dea134",
+          "value": "03c57036-50b7-4809-885e-6fb75251d2f3",
           "options": [
            {
             "label": "Central warehouse (demo)",
-            "value": "15e44b6f-14f5-4aa4-a255-5db594b9c40e"
+            "value": "1c0962e5-88b2-4ba8-88df-13351043088f"
            },
            {
             "label": "Cypress Creek Elementary (demo)",
-            "value": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5c"
+            "value": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a"
            },
            {
             "label": "Founders High (demo)",
-            "value": "7e178653-ae03-47d3-9ce7-6e2834f61be2"
+            "value": "99fec84f-2cb4-4784-8138-863c17516717"
            },
            {
             "label": "Lakeview Middle (demo)",
-            "value": "d64ca12d-bcd2-4841-8921-5f8c99981185"
+            "value": "c4338554-2c0d-4107-8969-d8a1cc5107d3"
            },
            {
             "label": "Oak Park Middle (demo)",
-            "value": "e73dcba4-127f-4c7e-84b4-ec6ecfcfe60b"
+            "value": "64fcc9a9-bf61-4880-886c-83eaecac53fb"
            },
            {
             "label": "Pecan Grove Elementary (demo)",
-            "value": "23495541-0b36-43fb-99fd-7945b05e6900"
+            "value": "62748a1d-f082-4455-9524-eb3210312f08"
            },
            {
             "label": "Riverbend Elementary (demo)",
-            "value": "3574e67e-8a35-4569-8629-4615a9dea134"
+            "value": "03c57036-50b7-4809-885e-6fb75251d2f3"
            },
            {
             "label": "Technology depot (demo)",
-            "value": "41523efc-df5e-4864-8a18-a2361c29c68f"
+            "value": "b527896b-c5ed-40f4-992c-8a635b64566c"
            }
           ],
           "required": true
@@ -10810,15 +14628,15 @@ export const SCREENS = {
           "options": [
            {
             "label": "Classroom addition, $410.00 for each square foot",
-            "value": "b76f0530-3987-4706-b07e-6c9960077116"
+            "value": "096de08c-2805-44d7-a069-ccde9d1afbef"
            },
            {
             "label": "Fire alarm replacement, $5.75 for each square foot",
-            "value": "ceec8864-e76d-451f-a71d-169382a16195"
+            "value": "b0e99897-30dd-40b5-8a66-b41970dfe62f"
            },
            {
             "label": "Roof replacement, $24.50 for each square foot",
-            "value": "baaa1c46-4543-49f1-846e-15457224db86"
+            "value": "01301f30-8fd4-4240-92b8-a71f5e71863a"
            }
           ],
           "required": false
@@ -10913,7 +14731,7 @@ export const SCREENS = {
        ],
        [
         "Confirmed",
-        "Demo Construction Director, Dec 24, 2026, 7:55 AM"
+        "Demo Construction Director, Dec 23, 2026, 4:17 PM"
        ]
       ],
       "title": "Replace Gym roof, modified bitumen",
@@ -10934,39 +14752,39 @@ export const SCREENS = {
           "kind": "choice",
           "name": "p_location",
           "label": "Building",
-          "value": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5c",
+          "value": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a",
           "options": [
            {
             "label": "Central warehouse (demo)",
-            "value": "15e44b6f-14f5-4aa4-a255-5db594b9c40e"
+            "value": "1c0962e5-88b2-4ba8-88df-13351043088f"
            },
            {
             "label": "Cypress Creek Elementary (demo)",
-            "value": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5c"
+            "value": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a"
            },
            {
             "label": "Founders High (demo)",
-            "value": "7e178653-ae03-47d3-9ce7-6e2834f61be2"
+            "value": "99fec84f-2cb4-4784-8138-863c17516717"
            },
            {
             "label": "Lakeview Middle (demo)",
-            "value": "d64ca12d-bcd2-4841-8921-5f8c99981185"
+            "value": "c4338554-2c0d-4107-8969-d8a1cc5107d3"
            },
            {
             "label": "Oak Park Middle (demo)",
-            "value": "e73dcba4-127f-4c7e-84b4-ec6ecfcfe60b"
+            "value": "64fcc9a9-bf61-4880-886c-83eaecac53fb"
            },
            {
             "label": "Pecan Grove Elementary (demo)",
-            "value": "23495541-0b36-43fb-99fd-7945b05e6900"
+            "value": "62748a1d-f082-4455-9524-eb3210312f08"
            },
            {
             "label": "Riverbend Elementary (demo)",
-            "value": "3574e67e-8a35-4569-8629-4615a9dea134"
+            "value": "03c57036-50b7-4809-885e-6fb75251d2f3"
            },
            {
             "label": "Technology depot (demo)",
-            "value": "41523efc-df5e-4864-8a18-a2361c29c68f"
+            "value": "b527896b-c5ed-40f4-992c-8a635b64566c"
            }
           ],
           "required": true
@@ -11043,15 +14861,15 @@ export const SCREENS = {
           "options": [
            {
             "label": "Classroom addition, $410.00 for each square foot",
-            "value": "b76f0530-3987-4706-b07e-6c9960077116"
+            "value": "096de08c-2805-44d7-a069-ccde9d1afbef"
            },
            {
             "label": "Fire alarm replacement, $5.75 for each square foot",
-            "value": "ceec8864-e76d-451f-a71d-169382a16195"
+            "value": "b0e99897-30dd-40b5-8a66-b41970dfe62f"
            },
            {
             "label": "Roof replacement, $24.50 for each square foot",
-            "value": "baaa1c46-4543-49f1-846e-15457224db86"
+            "value": "01301f30-8fd4-4240-92b8-a71f5e71863a"
            }
           ],
           "required": false
@@ -11190,7 +15008,7 @@ export const SCREENS = {
        ],
        [
         "Confirmed",
-        "Demo Construction Director, Dec 24, 2026, 7:55 AM"
+        "Demo Construction Director, Dec 23, 2026, 4:17 PM"
        ]
       ],
       "title": "Secure front entry (synthetic)",
@@ -11211,39 +15029,39 @@ export const SCREENS = {
           "kind": "choice",
           "name": "p_location",
           "label": "Building",
-          "value": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5c",
+          "value": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a",
           "options": [
            {
             "label": "Central warehouse (demo)",
-            "value": "15e44b6f-14f5-4aa4-a255-5db594b9c40e"
+            "value": "1c0962e5-88b2-4ba8-88df-13351043088f"
            },
            {
             "label": "Cypress Creek Elementary (demo)",
-            "value": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5c"
+            "value": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a"
            },
            {
             "label": "Founders High (demo)",
-            "value": "7e178653-ae03-47d3-9ce7-6e2834f61be2"
+            "value": "99fec84f-2cb4-4784-8138-863c17516717"
            },
            {
             "label": "Lakeview Middle (demo)",
-            "value": "d64ca12d-bcd2-4841-8921-5f8c99981185"
+            "value": "c4338554-2c0d-4107-8969-d8a1cc5107d3"
            },
            {
             "label": "Oak Park Middle (demo)",
-            "value": "e73dcba4-127f-4c7e-84b4-ec6ecfcfe60b"
+            "value": "64fcc9a9-bf61-4880-886c-83eaecac53fb"
            },
            {
             "label": "Pecan Grove Elementary (demo)",
-            "value": "23495541-0b36-43fb-99fd-7945b05e6900"
+            "value": "62748a1d-f082-4455-9524-eb3210312f08"
            },
            {
             "label": "Riverbend Elementary (demo)",
-            "value": "3574e67e-8a35-4569-8629-4615a9dea134"
+            "value": "03c57036-50b7-4809-885e-6fb75251d2f3"
            },
            {
             "label": "Technology depot (demo)",
-            "value": "41523efc-df5e-4864-8a18-a2361c29c68f"
+            "value": "b527896b-c5ed-40f4-992c-8a635b64566c"
            }
           ],
           "required": true
@@ -11321,15 +15139,15 @@ export const SCREENS = {
           "options": [
            {
             "label": "Classroom addition, $410.00 for each square foot",
-            "value": "b76f0530-3987-4706-b07e-6c9960077116"
+            "value": "096de08c-2805-44d7-a069-ccde9d1afbef"
            },
            {
             "label": "Fire alarm replacement, $5.75 for each square foot",
-            "value": "ceec8864-e76d-451f-a71d-169382a16195"
+            "value": "b0e99897-30dd-40b5-8a66-b41970dfe62f"
            },
            {
             "label": "Roof replacement, $24.50 for each square foot",
-            "value": "baaa1c46-4543-49f1-846e-15457224db86"
+            "value": "01301f30-8fd4-4240-92b8-a71f5e71863a"
            }
           ],
           "required": false
@@ -11468,7 +15286,7 @@ export const SCREENS = {
        ],
        [
         "Confirmed",
-        "Demo Construction Director, Dec 24, 2026, 7:55 AM"
+        "Demo Construction Director, Dec 23, 2026, 4:17 PM"
        ]
       ],
       "title": "Replace the fire alarm in the main building (synthetic)",
@@ -11489,39 +15307,39 @@ export const SCREENS = {
           "kind": "choice",
           "name": "p_location",
           "label": "Building",
-          "value": "7e178653-ae03-47d3-9ce7-6e2834f61be2",
+          "value": "99fec84f-2cb4-4784-8138-863c17516717",
           "options": [
            {
             "label": "Central warehouse (demo)",
-            "value": "15e44b6f-14f5-4aa4-a255-5db594b9c40e"
+            "value": "1c0962e5-88b2-4ba8-88df-13351043088f"
            },
            {
             "label": "Cypress Creek Elementary (demo)",
-            "value": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5c"
+            "value": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a"
            },
            {
             "label": "Founders High (demo)",
-            "value": "7e178653-ae03-47d3-9ce7-6e2834f61be2"
+            "value": "99fec84f-2cb4-4784-8138-863c17516717"
            },
            {
             "label": "Lakeview Middle (demo)",
-            "value": "d64ca12d-bcd2-4841-8921-5f8c99981185"
+            "value": "c4338554-2c0d-4107-8969-d8a1cc5107d3"
            },
            {
             "label": "Oak Park Middle (demo)",
-            "value": "e73dcba4-127f-4c7e-84b4-ec6ecfcfe60b"
+            "value": "64fcc9a9-bf61-4880-886c-83eaecac53fb"
            },
            {
             "label": "Pecan Grove Elementary (demo)",
-            "value": "23495541-0b36-43fb-99fd-7945b05e6900"
+            "value": "62748a1d-f082-4455-9524-eb3210312f08"
            },
            {
             "label": "Riverbend Elementary (demo)",
-            "value": "3574e67e-8a35-4569-8629-4615a9dea134"
+            "value": "03c57036-50b7-4809-885e-6fb75251d2f3"
            },
            {
             "label": "Technology depot (demo)",
-            "value": "41523efc-df5e-4864-8a18-a2361c29c68f"
+            "value": "b527896b-c5ed-40f4-992c-8a635b64566c"
            }
           ],
           "required": true
@@ -11595,19 +15413,19 @@ export const SCREENS = {
           "name": "p_unit",
           "none": "None",
           "label": "Or a unit cost",
-          "value": "ceec8864-e76d-451f-a71d-169382a16195",
+          "value": "b0e99897-30dd-40b5-8a66-b41970dfe62f",
           "options": [
            {
             "label": "Classroom addition, $410.00 for each square foot",
-            "value": "b76f0530-3987-4706-b07e-6c9960077116"
+            "value": "096de08c-2805-44d7-a069-ccde9d1afbef"
            },
            {
             "label": "Fire alarm replacement, $5.75 for each square foot",
-            "value": "ceec8864-e76d-451f-a71d-169382a16195"
+            "value": "b0e99897-30dd-40b5-8a66-b41970dfe62f"
            },
            {
             "label": "Roof replacement, $24.50 for each square foot",
-            "value": "baaa1c46-4543-49f1-846e-15457224db86"
+            "value": "01301f30-8fd4-4240-92b8-a71f5e71863a"
            }
           ],
           "required": false
@@ -11743,7 +15561,7 @@ export const SCREENS = {
        ],
        [
         "Confirmed",
-        "Demo Construction Director, Dec 24, 2026, 7:55 AM"
+        "Demo Construction Director, Dec 23, 2026, 4:17 PM"
        ]
       ],
       "title": "Track resurfaced (synthetic)",
@@ -11764,39 +15582,39 @@ export const SCREENS = {
           "kind": "choice",
           "name": "p_location",
           "label": "Building",
-          "value": "7e178653-ae03-47d3-9ce7-6e2834f61be2",
+          "value": "99fec84f-2cb4-4784-8138-863c17516717",
           "options": [
            {
             "label": "Central warehouse (demo)",
-            "value": "15e44b6f-14f5-4aa4-a255-5db594b9c40e"
+            "value": "1c0962e5-88b2-4ba8-88df-13351043088f"
            },
            {
             "label": "Cypress Creek Elementary (demo)",
-            "value": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5c"
+            "value": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a"
            },
            {
             "label": "Founders High (demo)",
-            "value": "7e178653-ae03-47d3-9ce7-6e2834f61be2"
+            "value": "99fec84f-2cb4-4784-8138-863c17516717"
            },
            {
             "label": "Lakeview Middle (demo)",
-            "value": "d64ca12d-bcd2-4841-8921-5f8c99981185"
+            "value": "c4338554-2c0d-4107-8969-d8a1cc5107d3"
            },
            {
             "label": "Oak Park Middle (demo)",
-            "value": "e73dcba4-127f-4c7e-84b4-ec6ecfcfe60b"
+            "value": "64fcc9a9-bf61-4880-886c-83eaecac53fb"
            },
            {
             "label": "Pecan Grove Elementary (demo)",
-            "value": "23495541-0b36-43fb-99fd-7945b05e6900"
+            "value": "62748a1d-f082-4455-9524-eb3210312f08"
            },
            {
             "label": "Riverbend Elementary (demo)",
-            "value": "3574e67e-8a35-4569-8629-4615a9dea134"
+            "value": "03c57036-50b7-4809-885e-6fb75251d2f3"
            },
            {
             "label": "Technology depot (demo)",
-            "value": "41523efc-df5e-4864-8a18-a2361c29c68f"
+            "value": "b527896b-c5ed-40f4-992c-8a635b64566c"
            }
           ],
           "required": true
@@ -11873,15 +15691,15 @@ export const SCREENS = {
           "options": [
            {
             "label": "Classroom addition, $410.00 for each square foot",
-            "value": "b76f0530-3987-4706-b07e-6c9960077116"
+            "value": "096de08c-2805-44d7-a069-ccde9d1afbef"
            },
            {
             "label": "Fire alarm replacement, $5.75 for each square foot",
-            "value": "ceec8864-e76d-451f-a71d-169382a16195"
+            "value": "b0e99897-30dd-40b5-8a66-b41970dfe62f"
            },
            {
             "label": "Roof replacement, $24.50 for each square foot",
-            "value": "baaa1c46-4543-49f1-846e-15457224db86"
+            "value": "01301f30-8fd4-4240-92b8-a71f5e71863a"
            }
           ],
           "required": false
@@ -12016,7 +15834,7 @@ export const SCREENS = {
        ],
        [
         "Confirmed",
-        "Demo Construction Director, Dec 24, 2026, 7:55 AM"
+        "Demo Construction Director, Dec 23, 2026, 4:17 PM"
        ]
       ],
       "title": "Band hall sound panels (synthetic)",
@@ -12037,39 +15855,39 @@ export const SCREENS = {
           "kind": "choice",
           "name": "p_location",
           "label": "Building",
-          "value": "d64ca12d-bcd2-4841-8921-5f8c99981185",
+          "value": "c4338554-2c0d-4107-8969-d8a1cc5107d3",
           "options": [
            {
             "label": "Central warehouse (demo)",
-            "value": "15e44b6f-14f5-4aa4-a255-5db594b9c40e"
+            "value": "1c0962e5-88b2-4ba8-88df-13351043088f"
            },
            {
             "label": "Cypress Creek Elementary (demo)",
-            "value": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5c"
+            "value": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a"
            },
            {
             "label": "Founders High (demo)",
-            "value": "7e178653-ae03-47d3-9ce7-6e2834f61be2"
+            "value": "99fec84f-2cb4-4784-8138-863c17516717"
            },
            {
             "label": "Lakeview Middle (demo)",
-            "value": "d64ca12d-bcd2-4841-8921-5f8c99981185"
+            "value": "c4338554-2c0d-4107-8969-d8a1cc5107d3"
            },
            {
             "label": "Oak Park Middle (demo)",
-            "value": "e73dcba4-127f-4c7e-84b4-ec6ecfcfe60b"
+            "value": "64fcc9a9-bf61-4880-886c-83eaecac53fb"
            },
            {
             "label": "Pecan Grove Elementary (demo)",
-            "value": "23495541-0b36-43fb-99fd-7945b05e6900"
+            "value": "62748a1d-f082-4455-9524-eb3210312f08"
            },
            {
             "label": "Riverbend Elementary (demo)",
-            "value": "3574e67e-8a35-4569-8629-4615a9dea134"
+            "value": "03c57036-50b7-4809-885e-6fb75251d2f3"
            },
            {
             "label": "Technology depot (demo)",
-            "value": "41523efc-df5e-4864-8a18-a2361c29c68f"
+            "value": "b527896b-c5ed-40f4-992c-8a635b64566c"
            }
           ],
           "required": true
@@ -12146,15 +15964,15 @@ export const SCREENS = {
           "options": [
            {
             "label": "Classroom addition, $410.00 for each square foot",
-            "value": "b76f0530-3987-4706-b07e-6c9960077116"
+            "value": "096de08c-2805-44d7-a069-ccde9d1afbef"
            },
            {
             "label": "Fire alarm replacement, $5.75 for each square foot",
-            "value": "ceec8864-e76d-451f-a71d-169382a16195"
+            "value": "b0e99897-30dd-40b5-8a66-b41970dfe62f"
            },
            {
             "label": "Roof replacement, $24.50 for each square foot",
-            "value": "baaa1c46-4543-49f1-846e-15457224db86"
+            "value": "01301f30-8fd4-4240-92b8-a71f5e71863a"
            }
           ],
           "required": false
@@ -12289,7 +16107,7 @@ export const SCREENS = {
        ],
        [
         "Confirmed",
-        "Demo Construction Director, Dec 24, 2026, 7:55 AM"
+        "Demo Construction Director, Dec 23, 2026, 4:17 PM"
        ]
       ],
       "title": "Replace Boiler B-1",
@@ -12310,39 +16128,39 @@ export const SCREENS = {
           "kind": "choice",
           "name": "p_location",
           "label": "Building",
-          "value": "d64ca12d-bcd2-4841-8921-5f8c99981185",
+          "value": "c4338554-2c0d-4107-8969-d8a1cc5107d3",
           "options": [
            {
             "label": "Central warehouse (demo)",
-            "value": "15e44b6f-14f5-4aa4-a255-5db594b9c40e"
+            "value": "1c0962e5-88b2-4ba8-88df-13351043088f"
            },
            {
             "label": "Cypress Creek Elementary (demo)",
-            "value": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5c"
+            "value": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a"
            },
            {
             "label": "Founders High (demo)",
-            "value": "7e178653-ae03-47d3-9ce7-6e2834f61be2"
+            "value": "99fec84f-2cb4-4784-8138-863c17516717"
            },
            {
             "label": "Lakeview Middle (demo)",
-            "value": "d64ca12d-bcd2-4841-8921-5f8c99981185"
+            "value": "c4338554-2c0d-4107-8969-d8a1cc5107d3"
            },
            {
             "label": "Oak Park Middle (demo)",
-            "value": "e73dcba4-127f-4c7e-84b4-ec6ecfcfe60b"
+            "value": "64fcc9a9-bf61-4880-886c-83eaecac53fb"
            },
            {
             "label": "Pecan Grove Elementary (demo)",
-            "value": "23495541-0b36-43fb-99fd-7945b05e6900"
+            "value": "62748a1d-f082-4455-9524-eb3210312f08"
            },
            {
             "label": "Riverbend Elementary (demo)",
-            "value": "3574e67e-8a35-4569-8629-4615a9dea134"
+            "value": "03c57036-50b7-4809-885e-6fb75251d2f3"
            },
            {
             "label": "Technology depot (demo)",
-            "value": "41523efc-df5e-4864-8a18-a2361c29c68f"
+            "value": "b527896b-c5ed-40f4-992c-8a635b64566c"
            }
           ],
           "required": true
@@ -12419,15 +16237,15 @@ export const SCREENS = {
           "options": [
            {
             "label": "Classroom addition, $410.00 for each square foot",
-            "value": "b76f0530-3987-4706-b07e-6c9960077116"
+            "value": "096de08c-2805-44d7-a069-ccde9d1afbef"
            },
            {
             "label": "Fire alarm replacement, $5.75 for each square foot",
-            "value": "ceec8864-e76d-451f-a71d-169382a16195"
+            "value": "b0e99897-30dd-40b5-8a66-b41970dfe62f"
            },
            {
             "label": "Roof replacement, $24.50 for each square foot",
-            "value": "baaa1c46-4543-49f1-846e-15457224db86"
+            "value": "01301f30-8fd4-4240-92b8-a71f5e71863a"
            }
           ],
           "required": false
@@ -12562,7 +16380,7 @@ export const SCREENS = {
        ],
        [
         "Confirmed",
-        "Demo Construction Director, Dec 24, 2026, 7:55 AM"
+        "Demo Construction Director, Dec 23, 2026, 4:17 PM"
        ]
       ],
       "title": "Replace Chiller CH-1, 300 ton",
@@ -12583,39 +16401,39 @@ export const SCREENS = {
           "kind": "choice",
           "name": "p_location",
           "label": "Building",
-          "value": "d64ca12d-bcd2-4841-8921-5f8c99981185",
+          "value": "c4338554-2c0d-4107-8969-d8a1cc5107d3",
           "options": [
            {
             "label": "Central warehouse (demo)",
-            "value": "15e44b6f-14f5-4aa4-a255-5db594b9c40e"
+            "value": "1c0962e5-88b2-4ba8-88df-13351043088f"
            },
            {
             "label": "Cypress Creek Elementary (demo)",
-            "value": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5c"
+            "value": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a"
            },
            {
             "label": "Founders High (demo)",
-            "value": "7e178653-ae03-47d3-9ce7-6e2834f61be2"
+            "value": "99fec84f-2cb4-4784-8138-863c17516717"
            },
            {
             "label": "Lakeview Middle (demo)",
-            "value": "d64ca12d-bcd2-4841-8921-5f8c99981185"
+            "value": "c4338554-2c0d-4107-8969-d8a1cc5107d3"
            },
            {
             "label": "Oak Park Middle (demo)",
-            "value": "e73dcba4-127f-4c7e-84b4-ec6ecfcfe60b"
+            "value": "64fcc9a9-bf61-4880-886c-83eaecac53fb"
            },
            {
             "label": "Pecan Grove Elementary (demo)",
-            "value": "23495541-0b36-43fb-99fd-7945b05e6900"
+            "value": "62748a1d-f082-4455-9524-eb3210312f08"
            },
            {
             "label": "Riverbend Elementary (demo)",
-            "value": "3574e67e-8a35-4569-8629-4615a9dea134"
+            "value": "03c57036-50b7-4809-885e-6fb75251d2f3"
            },
            {
             "label": "Technology depot (demo)",
-            "value": "41523efc-df5e-4864-8a18-a2361c29c68f"
+            "value": "b527896b-c5ed-40f4-992c-8a635b64566c"
            }
           ],
           "required": true
@@ -12692,15 +16510,15 @@ export const SCREENS = {
           "options": [
            {
             "label": "Classroom addition, $410.00 for each square foot",
-            "value": "b76f0530-3987-4706-b07e-6c9960077116"
+            "value": "096de08c-2805-44d7-a069-ccde9d1afbef"
            },
            {
             "label": "Fire alarm replacement, $5.75 for each square foot",
-            "value": "ceec8864-e76d-451f-a71d-169382a16195"
+            "value": "b0e99897-30dd-40b5-8a66-b41970dfe62f"
            },
            {
             "label": "Roof replacement, $24.50 for each square foot",
-            "value": "baaa1c46-4543-49f1-846e-15457224db86"
+            "value": "01301f30-8fd4-4240-92b8-a71f5e71863a"
            }
           ],
           "required": false
@@ -12839,7 +16657,7 @@ export const SCREENS = {
        ],
        [
         "Confirmed",
-        "Demo Construction Director, Dec 24, 2026, 7:55 AM"
+        "Demo Construction Director, Dec 23, 2026, 4:17 PM"
        ]
       ],
       "title": "Science rooms brought up to date (synthetic)",
@@ -12860,39 +16678,39 @@ export const SCREENS = {
           "kind": "choice",
           "name": "p_location",
           "label": "Building",
-          "value": "d64ca12d-bcd2-4841-8921-5f8c99981185",
+          "value": "c4338554-2c0d-4107-8969-d8a1cc5107d3",
           "options": [
            {
             "label": "Central warehouse (demo)",
-            "value": "15e44b6f-14f5-4aa4-a255-5db594b9c40e"
+            "value": "1c0962e5-88b2-4ba8-88df-13351043088f"
            },
            {
             "label": "Cypress Creek Elementary (demo)",
-            "value": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5c"
+            "value": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a"
            },
            {
             "label": "Founders High (demo)",
-            "value": "7e178653-ae03-47d3-9ce7-6e2834f61be2"
+            "value": "99fec84f-2cb4-4784-8138-863c17516717"
            },
            {
             "label": "Lakeview Middle (demo)",
-            "value": "d64ca12d-bcd2-4841-8921-5f8c99981185"
+            "value": "c4338554-2c0d-4107-8969-d8a1cc5107d3"
            },
            {
             "label": "Oak Park Middle (demo)",
-            "value": "e73dcba4-127f-4c7e-84b4-ec6ecfcfe60b"
+            "value": "64fcc9a9-bf61-4880-886c-83eaecac53fb"
            },
            {
             "label": "Pecan Grove Elementary (demo)",
-            "value": "23495541-0b36-43fb-99fd-7945b05e6900"
+            "value": "62748a1d-f082-4455-9524-eb3210312f08"
            },
            {
             "label": "Riverbend Elementary (demo)",
-            "value": "3574e67e-8a35-4569-8629-4615a9dea134"
+            "value": "03c57036-50b7-4809-885e-6fb75251d2f3"
            },
            {
             "label": "Technology depot (demo)",
-            "value": "41523efc-df5e-4864-8a18-a2361c29c68f"
+            "value": "b527896b-c5ed-40f4-992c-8a635b64566c"
            }
           ],
           "required": true
@@ -12970,15 +16788,15 @@ export const SCREENS = {
           "options": [
            {
             "label": "Classroom addition, $410.00 for each square foot",
-            "value": "b76f0530-3987-4706-b07e-6c9960077116"
+            "value": "096de08c-2805-44d7-a069-ccde9d1afbef"
            },
            {
             "label": "Fire alarm replacement, $5.75 for each square foot",
-            "value": "ceec8864-e76d-451f-a71d-169382a16195"
+            "value": "b0e99897-30dd-40b5-8a66-b41970dfe62f"
            },
            {
             "label": "Roof replacement, $24.50 for each square foot",
-            "value": "baaa1c46-4543-49f1-846e-15457224db86"
+            "value": "01301f30-8fd4-4240-92b8-a71f5e71863a"
            }
           ],
           "required": false
@@ -13117,7 +16935,7 @@ export const SCREENS = {
        ],
        [
         "Confirmed",
-        "Demo Construction Director, Dec 24, 2026, 7:55 AM"
+        "Demo Construction Director, Dec 23, 2026, 4:17 PM"
        ]
       ],
       "title": "Roof over the gym and cafeteria (synthetic)",
@@ -13138,39 +16956,39 @@ export const SCREENS = {
           "kind": "choice",
           "name": "p_location",
           "label": "Building",
-          "value": "e73dcba4-127f-4c7e-84b4-ec6ecfcfe60b",
+          "value": "64fcc9a9-bf61-4880-886c-83eaecac53fb",
           "options": [
            {
             "label": "Central warehouse (demo)",
-            "value": "15e44b6f-14f5-4aa4-a255-5db594b9c40e"
+            "value": "1c0962e5-88b2-4ba8-88df-13351043088f"
            },
            {
             "label": "Cypress Creek Elementary (demo)",
-            "value": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5c"
+            "value": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a"
            },
            {
             "label": "Founders High (demo)",
-            "value": "7e178653-ae03-47d3-9ce7-6e2834f61be2"
+            "value": "99fec84f-2cb4-4784-8138-863c17516717"
            },
            {
             "label": "Lakeview Middle (demo)",
-            "value": "d64ca12d-bcd2-4841-8921-5f8c99981185"
+            "value": "c4338554-2c0d-4107-8969-d8a1cc5107d3"
            },
            {
             "label": "Oak Park Middle (demo)",
-            "value": "e73dcba4-127f-4c7e-84b4-ec6ecfcfe60b"
+            "value": "64fcc9a9-bf61-4880-886c-83eaecac53fb"
            },
            {
             "label": "Pecan Grove Elementary (demo)",
-            "value": "23495541-0b36-43fb-99fd-7945b05e6900"
+            "value": "62748a1d-f082-4455-9524-eb3210312f08"
            },
            {
             "label": "Riverbend Elementary (demo)",
-            "value": "3574e67e-8a35-4569-8629-4615a9dea134"
+            "value": "03c57036-50b7-4809-885e-6fb75251d2f3"
            },
            {
             "label": "Technology depot (demo)",
-            "value": "41523efc-df5e-4864-8a18-a2361c29c68f"
+            "value": "b527896b-c5ed-40f4-992c-8a635b64566c"
            }
           ],
           "required": true
@@ -13244,19 +17062,19 @@ export const SCREENS = {
           "name": "p_unit",
           "none": "None",
           "label": "Or a unit cost",
-          "value": "baaa1c46-4543-49f1-846e-15457224db86",
+          "value": "01301f30-8fd4-4240-92b8-a71f5e71863a",
           "options": [
            {
             "label": "Classroom addition, $410.00 for each square foot",
-            "value": "b76f0530-3987-4706-b07e-6c9960077116"
+            "value": "096de08c-2805-44d7-a069-ccde9d1afbef"
            },
            {
             "label": "Fire alarm replacement, $5.75 for each square foot",
-            "value": "ceec8864-e76d-451f-a71d-169382a16195"
+            "value": "b0e99897-30dd-40b5-8a66-b41970dfe62f"
            },
            {
             "label": "Roof replacement, $24.50 for each square foot",
-            "value": "baaa1c46-4543-49f1-846e-15457224db86"
+            "value": "01301f30-8fd4-4240-92b8-a71f5e71863a"
            }
           ],
           "required": false
@@ -13396,7 +17214,7 @@ export const SCREENS = {
        ],
        [
         "Confirmed",
-        "Demo Construction Director, Dec 24, 2026, 7:55 AM"
+        "Demo Construction Director, Dec 23, 2026, 4:17 PM"
        ]
       ],
       "title": "Six classrooms to take the place of portables (synthetic)",
@@ -13417,39 +17235,39 @@ export const SCREENS = {
           "kind": "choice",
           "name": "p_location",
           "label": "Building",
-          "value": "23495541-0b36-43fb-99fd-7945b05e6900",
+          "value": "62748a1d-f082-4455-9524-eb3210312f08",
           "options": [
            {
             "label": "Central warehouse (demo)",
-            "value": "15e44b6f-14f5-4aa4-a255-5db594b9c40e"
+            "value": "1c0962e5-88b2-4ba8-88df-13351043088f"
            },
            {
             "label": "Cypress Creek Elementary (demo)",
-            "value": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5c"
+            "value": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a"
            },
            {
             "label": "Founders High (demo)",
-            "value": "7e178653-ae03-47d3-9ce7-6e2834f61be2"
+            "value": "99fec84f-2cb4-4784-8138-863c17516717"
            },
            {
             "label": "Lakeview Middle (demo)",
-            "value": "d64ca12d-bcd2-4841-8921-5f8c99981185"
+            "value": "c4338554-2c0d-4107-8969-d8a1cc5107d3"
            },
            {
             "label": "Oak Park Middle (demo)",
-            "value": "e73dcba4-127f-4c7e-84b4-ec6ecfcfe60b"
+            "value": "64fcc9a9-bf61-4880-886c-83eaecac53fb"
            },
            {
             "label": "Pecan Grove Elementary (demo)",
-            "value": "23495541-0b36-43fb-99fd-7945b05e6900"
+            "value": "62748a1d-f082-4455-9524-eb3210312f08"
            },
            {
             "label": "Riverbend Elementary (demo)",
-            "value": "3574e67e-8a35-4569-8629-4615a9dea134"
+            "value": "03c57036-50b7-4809-885e-6fb75251d2f3"
            },
            {
             "label": "Technology depot (demo)",
-            "value": "41523efc-df5e-4864-8a18-a2361c29c68f"
+            "value": "b527896b-c5ed-40f4-992c-8a635b64566c"
            }
           ],
           "required": true
@@ -13523,19 +17341,19 @@ export const SCREENS = {
           "name": "p_unit",
           "none": "None",
           "label": "Or a unit cost",
-          "value": "b76f0530-3987-4706-b07e-6c9960077116",
+          "value": "096de08c-2805-44d7-a069-ccde9d1afbef",
           "options": [
            {
             "label": "Classroom addition, $410.00 for each square foot",
-            "value": "b76f0530-3987-4706-b07e-6c9960077116"
+            "value": "096de08c-2805-44d7-a069-ccde9d1afbef"
            },
            {
             "label": "Fire alarm replacement, $5.75 for each square foot",
-            "value": "ceec8864-e76d-451f-a71d-169382a16195"
+            "value": "b0e99897-30dd-40b5-8a66-b41970dfe62f"
            },
            {
             "label": "Roof replacement, $24.50 for each square foot",
-            "value": "baaa1c46-4543-49f1-846e-15457224db86"
+            "value": "01301f30-8fd4-4240-92b8-a71f5e71863a"
            }
           ],
           "required": false
@@ -13675,7 +17493,7 @@ export const SCREENS = {
        ],
        [
         "Confirmed",
-        "Demo Construction Director, Dec 24, 2026, 7:55 AM"
+        "Demo Construction Director, Dec 23, 2026, 4:17 PM"
        ]
       ],
       "title": "Bus and parent drives kept apart (synthetic)",
@@ -13696,39 +17514,39 @@ export const SCREENS = {
           "kind": "choice",
           "name": "p_location",
           "label": "Building",
-          "value": "3574e67e-8a35-4569-8629-4615a9dea134",
+          "value": "03c57036-50b7-4809-885e-6fb75251d2f3",
           "options": [
            {
             "label": "Central warehouse (demo)",
-            "value": "15e44b6f-14f5-4aa4-a255-5db594b9c40e"
+            "value": "1c0962e5-88b2-4ba8-88df-13351043088f"
            },
            {
             "label": "Cypress Creek Elementary (demo)",
-            "value": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5c"
+            "value": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a"
            },
            {
             "label": "Founders High (demo)",
-            "value": "7e178653-ae03-47d3-9ce7-6e2834f61be2"
+            "value": "99fec84f-2cb4-4784-8138-863c17516717"
            },
            {
             "label": "Lakeview Middle (demo)",
-            "value": "d64ca12d-bcd2-4841-8921-5f8c99981185"
+            "value": "c4338554-2c0d-4107-8969-d8a1cc5107d3"
            },
            {
             "label": "Oak Park Middle (demo)",
-            "value": "e73dcba4-127f-4c7e-84b4-ec6ecfcfe60b"
+            "value": "64fcc9a9-bf61-4880-886c-83eaecac53fb"
            },
            {
             "label": "Pecan Grove Elementary (demo)",
-            "value": "23495541-0b36-43fb-99fd-7945b05e6900"
+            "value": "62748a1d-f082-4455-9524-eb3210312f08"
            },
            {
             "label": "Riverbend Elementary (demo)",
-            "value": "3574e67e-8a35-4569-8629-4615a9dea134"
+            "value": "03c57036-50b7-4809-885e-6fb75251d2f3"
            },
            {
             "label": "Technology depot (demo)",
-            "value": "41523efc-df5e-4864-8a18-a2361c29c68f"
+            "value": "b527896b-c5ed-40f4-992c-8a635b64566c"
            }
           ],
           "required": true
@@ -13806,15 +17624,15 @@ export const SCREENS = {
           "options": [
            {
             "label": "Classroom addition, $410.00 for each square foot",
-            "value": "b76f0530-3987-4706-b07e-6c9960077116"
+            "value": "096de08c-2805-44d7-a069-ccde9d1afbef"
            },
            {
             "label": "Fire alarm replacement, $5.75 for each square foot",
-            "value": "ceec8864-e76d-451f-a71d-169382a16195"
+            "value": "b0e99897-30dd-40b5-8a66-b41970dfe62f"
            },
            {
             "label": "Roof replacement, $24.50 for each square foot",
-            "value": "baaa1c46-4543-49f1-846e-15457224db86"
+            "value": "01301f30-8fd4-4240-92b8-a71f5e71863a"
            }
           ],
           "required": false
@@ -13943,19 +17761,19 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "b76f0530-3987-4706-b07e-6c9960077116",
+      "id": "096de08c-2805-44d7-a069-ccde9d1afbef",
       "title": "Classroom addition",
       "value": "$410.00",
       "detail": "For each square foot, 2026, Architect's estimate for Lakeview (synthetic)"
      },
      {
-      "id": "ceec8864-e76d-451f-a71d-169382a16195",
+      "id": "b0e99897-30dd-40b5-8a66-b41970dfe62f",
       "title": "Fire alarm replacement",
       "value": "$5.75",
       "detail": "For each square foot, 2026, District estimate (synthetic)"
      },
      {
-      "id": "baaa1c46-4543-49f1-846e-15457224db86",
+      "id": "01301f30-8fd4-4240-92b8-a71f5e71863a",
       "title": "Roof replacement",
       "value": "$24.50",
       "detail": "For each square foot, 2025, Bid opened for Cypress Creek (synthetic)"
@@ -13990,7 +17808,7 @@ export const SCREENS = {
     }
    ]
   },
-  "intro": "District-wide camera upgrade: closeout, done Dec 4, 2026. What the building still owes the district.",
+  "intro": "District-wide camera upgrade: closeout, done Dec 3, 2026. What the building still owes the district.",
   "stack": "projects",
   "tiles": [
    {
@@ -14117,39 +17935,39 @@ export const SCREENS = {
       "name": "p_location",
       "none": "The project's building",
       "label": "Building",
-      "value": "7e178653-ae03-47d3-9ce7-6e2834f61be2",
+      "value": "99fec84f-2cb4-4784-8138-863c17516717",
       "options": [
        {
         "label": "Central warehouse (demo)",
-        "value": "15e44b6f-14f5-4aa4-a255-5db594b9c40e"
+        "value": "1c0962e5-88b2-4ba8-88df-13351043088f"
        },
        {
         "label": "Cypress Creek Elementary (demo)",
-        "value": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5c"
+        "value": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a"
        },
        {
         "label": "Founders High (demo)",
-        "value": "7e178653-ae03-47d3-9ce7-6e2834f61be2"
+        "value": "99fec84f-2cb4-4784-8138-863c17516717"
        },
        {
         "label": "Lakeview Middle (demo)",
-        "value": "d64ca12d-bcd2-4841-8921-5f8c99981185"
+        "value": "c4338554-2c0d-4107-8969-d8a1cc5107d3"
        },
        {
         "label": "Oak Park Middle (demo)",
-        "value": "e73dcba4-127f-4c7e-84b4-ec6ecfcfe60b"
+        "value": "64fcc9a9-bf61-4880-886c-83eaecac53fb"
        },
        {
         "label": "Pecan Grove Elementary (demo)",
-        "value": "23495541-0b36-43fb-99fd-7945b05e6900"
+        "value": "62748a1d-f082-4455-9524-eb3210312f08"
        },
        {
         "label": "Riverbend Elementary (demo)",
-        "value": "3574e67e-8a35-4569-8629-4615a9dea134"
+        "value": "03c57036-50b7-4809-885e-6fb75251d2f3"
        },
        {
         "label": "Technology depot (demo)",
-        "value": "41523efc-df5e-4864-8a18-a2361c29c68f"
+        "value": "b527896b-c5ed-40f4-992c-8a635b64566c"
        }
       ],
       "required": false
@@ -14240,18 +18058,18 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "3abf4a3c-9ab2-42f2-8092-72d08273de6b",
+      "id": "6a004325-bd18-47c0-9cef-7db6f3db7f89",
       "body": "Every piece Maintenance will look after. Load it on this screen.",
       "tone": "warn",
       "facts": [],
       "title": "Equipment list for Maintenance",
-      "detail": "Equipment · The district · Due Jan 3, 2027",
+      "detail": "Equipment · The district · Due Jan 2, 2027",
       "status": "Waiting",
       "actions": [
        {
         "id": "ok",
         "args": {
-         "p_id": "3abf4a3c-9ab2-42f2-8092-72d08273de6b",
+         "p_id": "6a004325-bd18-47c0-9cef-7db6f3db7f89",
          "p_how": "Accepted"
         },
         "call": "decide_closeout_item",
@@ -14271,7 +18089,7 @@ export const SCREENS = {
        {
         "id": "file",
         "args": {
-         "p_ref": "3abf4a3c-9ab2-42f2-8092-72d08273de6b",
+         "p_ref": "6a004325-bd18-47c0-9cef-7db6f3db7f89",
          "p_about": "closeout"
         },
         "call": "add_project_file",
@@ -14292,7 +18110,7 @@ export const SCREENS = {
        {
         "id": "skip",
         "args": {
-         "p_id": "3abf4a3c-9ab2-42f2-8092-72d08273de6b",
+         "p_id": "6a004325-bd18-47c0-9cef-7db6f3db7f89",
          "p_how": "Not needed"
         },
         "call": "decide_closeout_item",
@@ -14311,18 +18129,18 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "a688ea60-3ade-4110-9e4a-0688eed9cd86",
+      "id": "dbc7e7c6-66ce-4a1e-b899-9d110c54cbf9",
       "body": "From the city or county.",
       "tone": "warn",
       "facts": [],
       "title": "Certificate of occupancy or final inspection",
-      "detail": "Inspection · The district · Due Jan 3, 2027",
+      "detail": "Inspection · The district · Due Jan 2, 2027",
       "status": "Waiting",
       "actions": [
        {
         "id": "ok",
         "args": {
-         "p_id": "a688ea60-3ade-4110-9e4a-0688eed9cd86",
+         "p_id": "dbc7e7c6-66ce-4a1e-b899-9d110c54cbf9",
          "p_how": "Accepted"
         },
         "call": "decide_closeout_item",
@@ -14342,7 +18160,7 @@ export const SCREENS = {
        {
         "id": "file",
         "args": {
-         "p_ref": "a688ea60-3ade-4110-9e4a-0688eed9cd86",
+         "p_ref": "dbc7e7c6-66ce-4a1e-b899-9d110c54cbf9",
          "p_about": "closeout"
         },
         "call": "add_project_file",
@@ -14363,7 +18181,7 @@ export const SCREENS = {
        {
         "id": "skip",
         "args": {
-         "p_id": "a688ea60-3ade-4110-9e4a-0688eed9cd86",
+         "p_id": "dbc7e7c6-66ce-4a1e-b899-9d110c54cbf9",
          "p_how": "Not needed"
         },
         "call": "decide_closeout_item",
@@ -14382,18 +18200,18 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "02f89672-ee0e-4314-8b28-fb737a2d10bb",
+      "id": "ba1ceaba-7426-48b7-9fc7-feb371d81b56",
       "body": "What the contract asks the contractor to leave.",
       "tone": "warn",
       "facts": [],
       "title": "Spare parts and extra materials",
-      "detail": "Papers · The district · Due Jan 3, 2027",
+      "detail": "Papers · The district · Due Jan 2, 2027",
       "status": "Waiting",
       "actions": [
        {
         "id": "ok",
         "args": {
-         "p_id": "02f89672-ee0e-4314-8b28-fb737a2d10bb",
+         "p_id": "ba1ceaba-7426-48b7-9fc7-feb371d81b56",
          "p_how": "Accepted"
         },
         "call": "decide_closeout_item",
@@ -14413,7 +18231,7 @@ export const SCREENS = {
        {
         "id": "file",
         "args": {
-         "p_ref": "02f89672-ee0e-4314-8b28-fb737a2d10bb",
+         "p_ref": "ba1ceaba-7426-48b7-9fc7-feb371d81b56",
          "p_about": "closeout"
         },
         "call": "add_project_file",
@@ -14434,7 +18252,7 @@ export const SCREENS = {
        {
         "id": "skip",
         "args": {
-         "p_id": "02f89672-ee0e-4314-8b28-fb737a2d10bb",
+         "p_id": "ba1ceaba-7426-48b7-9fc7-feb371d81b56",
          "p_how": "Not needed"
         },
         "call": "decide_closeout_item",
@@ -14453,18 +18271,18 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "ca030a79-69dd-473c-a12c-2627f5075f92",
+      "id": "c7723ba6-7b65-4b06-92e7-00e6c520d055",
       "body": "From every subcontractor and supplier.",
       "tone": "warn",
       "facts": [],
       "title": "Subcontractors' lien releases",
-      "detail": "Payment · The district · Due Jan 3, 2027",
+      "detail": "Payment · The district · Due Jan 2, 2027",
       "status": "Waiting",
       "actions": [
        {
         "id": "ok",
         "args": {
-         "p_id": "ca030a79-69dd-473c-a12c-2627f5075f92",
+         "p_id": "c7723ba6-7b65-4b06-92e7-00e6c520d055",
          "p_how": "Accepted"
         },
         "call": "decide_closeout_item",
@@ -14484,7 +18302,7 @@ export const SCREENS = {
        {
         "id": "file",
         "args": {
-         "p_ref": "ca030a79-69dd-473c-a12c-2627f5075f92",
+         "p_ref": "c7723ba6-7b65-4b06-92e7-00e6c520d055",
          "p_about": "closeout"
         },
         "call": "add_project_file",
@@ -14505,7 +18323,7 @@ export const SCREENS = {
        {
         "id": "skip",
         "args": {
-         "p_id": "ca030a79-69dd-473c-a12c-2627f5075f92",
+         "p_id": "c7723ba6-7b65-4b06-92e7-00e6c520d055",
          "p_how": "Not needed"
         },
         "call": "decide_closeout_item",
@@ -14524,18 +18342,18 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "949681b7-5e4b-4fde-947d-cc5a0eac30aa",
+      "id": "b32bfedc-7516-4af3-a238-cfb50c01e612",
       "body": "Before retainage is let go.",
       "tone": "warn",
       "facts": [],
       "title": "The surety's consent to final payment",
-      "detail": "Payment · The district · Due Jan 3, 2027",
+      "detail": "Payment · The district · Due Jan 2, 2027",
       "status": "Waiting",
       "actions": [
        {
         "id": "ok",
         "args": {
-         "p_id": "949681b7-5e4b-4fde-947d-cc5a0eac30aa",
+         "p_id": "b32bfedc-7516-4af3-a238-cfb50c01e612",
          "p_how": "Accepted"
         },
         "call": "decide_closeout_item",
@@ -14555,7 +18373,7 @@ export const SCREENS = {
        {
         "id": "file",
         "args": {
-         "p_ref": "949681b7-5e4b-4fde-947d-cc5a0eac30aa",
+         "p_ref": "b32bfedc-7516-4af3-a238-cfb50c01e612",
          "p_about": "closeout"
         },
         "call": "add_project_file",
@@ -14576,7 +18394,7 @@ export const SCREENS = {
        {
         "id": "skip",
         "args": {
-         "p_id": "949681b7-5e4b-4fde-947d-cc5a0eac30aa",
+         "p_id": "b32bfedc-7516-4af3-a238-cfb50c01e612",
          "p_how": "Not needed"
         },
         "call": "decide_closeout_item",
@@ -14595,18 +18413,18 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "05883501-c688-4e55-a5aa-2493a83e6742",
+      "id": "1f74d286-de2b-4ea1-b711-c59c51d0d00f",
       "body": "From each maker.",
       "tone": "warn",
       "facts": [],
       "title": "Equipment warranties",
-      "detail": "Warranty · The district · Due Jan 3, 2027",
+      "detail": "Warranty · The district · Due Jan 2, 2027",
       "status": "Waiting",
       "actions": [
        {
         "id": "ok",
         "args": {
-         "p_id": "05883501-c688-4e55-a5aa-2493a83e6742",
+         "p_id": "1f74d286-de2b-4ea1-b711-c59c51d0d00f",
          "p_how": "Accepted"
         },
         "call": "decide_closeout_item",
@@ -14640,7 +18458,7 @@ export const SCREENS = {
        {
         "id": "file",
         "args": {
-         "p_ref": "05883501-c688-4e55-a5aa-2493a83e6742",
+         "p_ref": "1f74d286-de2b-4ea1-b711-c59c51d0d00f",
          "p_about": "closeout"
         },
         "call": "add_project_file",
@@ -14661,7 +18479,7 @@ export const SCREENS = {
        {
         "id": "skip",
         "args": {
-         "p_id": "05883501-c688-4e55-a5aa-2493a83e6742",
+         "p_id": "1f74d286-de2b-4ea1-b711-c59c51d0d00f",
          "p_how": "Not needed"
         },
         "call": "decide_closeout_item",
@@ -14686,7 +18504,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "097745e3-20b0-4dc2-b942-09e315ac895c",
+      "id": "26164e51-4999-4dc0-8c4a-3df1986ee377",
       "body": "One set for each system.",
       "tone": "warn",
       "facts": [
@@ -14696,13 +18514,13 @@ export const SCREENS = {
        ]
       ],
       "title": "Operation and maintenance manuals",
-      "detail": "Papers · The district · Due Jan 3, 2027",
+      "detail": "Papers · The district · Due Jan 2, 2027",
       "status": "Received",
       "actions": [
        {
         "id": "ok",
         "args": {
-         "p_id": "097745e3-20b0-4dc2-b942-09e315ac895c",
+         "p_id": "26164e51-4999-4dc0-8c4a-3df1986ee377",
          "p_how": "Accepted"
         },
         "call": "decide_closeout_item",
@@ -14722,7 +18540,7 @@ export const SCREENS = {
        {
         "id": "file",
         "args": {
-         "p_ref": "097745e3-20b0-4dc2-b942-09e315ac895c",
+         "p_ref": "26164e51-4999-4dc0-8c4a-3df1986ee377",
          "p_about": "closeout"
         },
         "call": "add_project_file",
@@ -14743,7 +18561,7 @@ export const SCREENS = {
        {
         "id": "back",
         "args": {
-         "p_id": "097745e3-20b0-4dc2-b942-09e315ac895c",
+         "p_id": "26164e51-4999-4dc0-8c4a-3df1986ee377",
          "p_how": "Waiting"
         },
         "call": "decide_closeout_item",
@@ -14762,7 +18580,7 @@ export const SCREENS = {
        {
         "id": "skip",
         "args": {
-         "p_id": "097745e3-20b0-4dc2-b942-09e315ac895c",
+         "p_id": "26164e51-4999-4dc0-8c4a-3df1986ee377",
          "p_how": "Not needed"
         },
         "call": "decide_closeout_item",
@@ -14787,10 +18605,10 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "wbd768bfe-0bf9-4905-bdb0-adb6ec9015fd",
+      "id": "wc96a8976-e2c8-4cff-8ed0-cc727a18bd6b",
       "tone": "bad",
       "title": "General warranty",
-      "detail": "From Feb 7, 2026 to Feb 7, 2027",
+      "detail": "From Feb 6, 2026 to Feb 6, 2027",
       "status": "Ends soon"
      }
     ],
@@ -14801,7 +18619,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "d4087a2e-3071-455e-92bc-a3e9aee77386",
+      "id": "90dbcd3f-9768-4b75-8af8-5ec15349968d",
       "tone": "warn",
       "facts": [
        [
@@ -14810,7 +18628,7 @@ export const SCREENS = {
        ],
        [
         "Went in",
-        "Feb 7, 2026"
+        "Feb 6, 2026"
        ],
        [
         "Should last",
@@ -14822,7 +18640,7 @@ export const SCREENS = {
        ],
        [
         "Warranty ends",
-        "Feb 7, 2027"
+        "Feb 6, 2027"
        ]
       ],
       "title": "CAM-SRV-1 Camera recorder, main (synthetic)",
@@ -14830,7 +18648,7 @@ export const SCREENS = {
       "status": "Ready to hand over"
      },
      {
-      "id": "22abde5c-3fb6-4bfd-93b6-17a82558888a",
+      "id": "f32db66b-dd34-4611-ab14-9c4152ca053b",
       "tone": "warn",
       "facts": [
        [
@@ -14839,7 +18657,7 @@ export const SCREENS = {
        ],
        [
         "Went in",
-        "Feb 7, 2026"
+        "Feb 6, 2026"
        ],
        [
         "Should last",
@@ -14851,7 +18669,7 @@ export const SCREENS = {
        ],
        [
         "Warranty ends",
-        "Feb 7, 2027"
+        "Feb 6, 2027"
        ]
       ],
       "title": "CAM-SW-1 Camera network switch (synthetic)",
@@ -14859,7 +18677,7 @@ export const SCREENS = {
       "status": "Ready to hand over"
      },
      {
-      "id": "aca36cff-afbf-4b9a-b818-24bd9c30c4b6",
+      "id": "0d972a1b-e5b5-4cdb-bc20-f5df9249b8fe",
       "tone": "bad",
       "facts": [
        [
@@ -14876,7 +18694,7 @@ export const SCREENS = {
        ],
        [
         "Warranty ends",
-        "Feb 7, 2027"
+        "Feb 6, 2027"
        ]
       ],
       "title": "CAM-UPS-1 Battery backup for the recorder (synthetic)",
@@ -14890,7 +18708,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "6f914587-c34f-4ad4-9ca8-1899a467cab2",
+      "id": "fdb5eb8e-d391-4a34-bd0a-4178acb63afa",
       "body": "The drawings as the building was built.",
       "tone": "ok",
       "facts": [
@@ -14900,13 +18718,13 @@ export const SCREENS = {
        ]
       ],
       "title": "Record drawings",
-      "detail": "Drawings · The district · Due Jan 3, 2027",
+      "detail": "Drawings · The district · Due Jan 2, 2027",
       "status": "Accepted",
       "actions": [
        {
         "id": "undo",
         "args": {
-         "p_id": "6f914587-c34f-4ad4-9ca8-1899a467cab2",
+         "p_id": "fdb5eb8e-d391-4a34-bd0a-4178acb63afa",
          "p_how": "Waiting"
         },
         "call": "decide_closeout_item",
@@ -14925,7 +18743,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "d57168f4-d151-477c-a7b1-c985650c237f",
+      "id": "6d410867-0ab6-4656-963b-9c7361f812f8",
       "body": "Signed by the firm that tested them.",
       "facts": [
        [
@@ -14938,13 +18756,13 @@ export const SCREENS = {
        ]
       ],
       "title": "Fire alarm and sprinkler tests",
-      "detail": "Inspection · The district · Due Jan 3, 2027",
+      "detail": "Inspection · The district · Due Jan 2, 2027",
       "status": "Not needed",
       "actions": [
        {
         "id": "undo",
         "args": {
-         "p_id": "d57168f4-d151-477c-a7b1-c985650c237f",
+         "p_id": "6d410867-0ab6-4656-963b-9c7361f812f8",
          "p_how": "Waiting"
         },
         "call": "decide_closeout_item",
@@ -14963,7 +18781,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "be54adbf-ebae-4cf4-afd9-351129809585",
+      "id": "75b4309c-e9b9-4799-a3a6-9bb9d876caf7",
       "body": "What was put in, with colors and models.",
       "facts": [
        [
@@ -14976,13 +18794,13 @@ export const SCREENS = {
        ]
       ],
       "title": "Approved submittals and finish schedule",
-      "detail": "Papers · The district · Due Jan 3, 2027",
+      "detail": "Papers · The district · Due Jan 2, 2027",
       "status": "Not needed",
       "actions": [
        {
         "id": "undo",
         "args": {
-         "p_id": "be54adbf-ebae-4cf4-afd9-351129809585",
+         "p_id": "75b4309c-e9b9-4799-a3a6-9bb9d876caf7",
          "p_how": "Waiting"
         },
         "call": "decide_closeout_item",
@@ -15001,7 +18819,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "85dea649-5373-4d0f-99cb-166424a2bcfc",
+      "id": "dd2196ee-f399-4ddf-a8c2-e2d933193f00",
       "body": "Counted and signed for.",
       "tone": "ok",
       "facts": [
@@ -15011,13 +18829,13 @@ export const SCREENS = {
        ]
       ],
       "title": "Keys and access cards",
-      "detail": "Papers · The district · Due Jan 3, 2027",
+      "detail": "Papers · The district · Due Jan 2, 2027",
       "status": "Accepted",
       "actions": [
        {
         "id": "undo",
         "args": {
-         "p_id": "85dea649-5373-4d0f-99cb-166424a2bcfc",
+         "p_id": "dd2196ee-f399-4ddf-a8c2-e2d933193f00",
          "p_how": "Waiting"
         },
         "call": "decide_closeout_item",
@@ -15036,7 +18854,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "d21c027f-36cf-4097-82da-6b44db899a86",
+      "id": "967aecab-e6b6-4b41-96ac-e7a4d3bd5429",
       "body": "Heating and cooling, signed by the firm that tested it.",
       "facts": [
        [
@@ -15049,13 +18867,13 @@ export const SCREENS = {
        ]
       ],
       "title": "Test and balance report",
-      "detail": "Papers · The district · Due Jan 3, 2027",
+      "detail": "Papers · The district · Due Jan 2, 2027",
       "status": "Not needed",
       "actions": [
        {
         "id": "undo",
         "args": {
-         "p_id": "d21c027f-36cf-4097-82da-6b44db899a86",
+         "p_id": "967aecab-e6b6-4b41-96ac-e7a4d3bd5429",
          "p_how": "Waiting"
         },
         "call": "decide_closeout_item",
@@ -15074,7 +18892,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "e73e3d67-63be-4157-bbf7-0756d66c5a9e",
+      "id": "b2a90981-b476-4102-b548-821f971f7f37",
       "body": "Who came, the day, and the recording if there is one.",
       "tone": "ok",
       "facts": [
@@ -15084,13 +18902,13 @@ export const SCREENS = {
        ]
       ],
       "title": "Train the building's staff",
-      "detail": "Training · The district · Due Jan 3, 2027",
+      "detail": "Training · The district · Due Jan 2, 2027",
       "status": "Accepted",
       "actions": [
        {
         "id": "undo",
         "args": {
-         "p_id": "e73e3d67-63be-4157-bbf7-0756d66c5a9e",
+         "p_id": "b2a90981-b476-4102-b548-821f971f7f37",
          "p_how": "Waiting"
         },
         "call": "decide_closeout_item",
@@ -15109,7 +18927,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "bd768bfe-0bf9-4905-bdb0-adb6ec9015fd",
+      "id": "c96a8976-e2c8-4cff-8ed0-cc727a18bd6b",
       "body": "From the contractor, for all the work.",
       "tone": "ok",
       "facts": [
@@ -15119,13 +18937,13 @@ export const SCREENS = {
        ]
       ],
       "title": "General warranty",
-      "detail": "Warranty · The district · Due Jan 3, 2027",
+      "detail": "Warranty · The district · Due Jan 2, 2027",
       "status": "Accepted",
       "actions": [
        {
         "id": "undo",
         "args": {
-         "p_id": "bd768bfe-0bf9-4905-bdb0-adb6ec9015fd",
+         "p_id": "c96a8976-e2c8-4cff-8ed0-cc727a18bd6b",
          "p_how": "Waiting"
         },
         "call": "decide_closeout_item",
@@ -15144,7 +18962,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "083af9d3-0378-460b-8cf2-dff56b6135d3",
+      "id": "a3efb632-6a2a-4001-8572-9859c110aaae",
       "body": "From the maker, when there is roof work.",
       "facts": [
        [
@@ -15157,13 +18975,13 @@ export const SCREENS = {
        ]
       ],
       "title": "Roof warranty",
-      "detail": "Warranty · The district · Due Jan 3, 2027",
+      "detail": "Warranty · The district · Due Jan 2, 2027",
       "status": "Not needed",
       "actions": [
        {
         "id": "undo",
         "args": {
-         "p_id": "083af9d3-0378-460b-8cf2-dff56b6135d3",
+         "p_id": "a3efb632-6a2a-4001-8572-9859c110aaae",
          "p_how": "Waiting"
         },
         "call": "decide_closeout_item",
@@ -15242,30 +19060,30 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "bc71d39f-a8f5-4b90-9450-f1ee3a7e1dd8",
+      "id": "6a0e77f2-ff33-40aa-b3b4-66a7b5b617e4",
       "tone": "ok",
       "facts": [
        [
         "Invited",
-        "Demo Construction Director, Dec 24, 2026"
+        "Demo Construction Director, Dec 23, 2026"
        ],
        [
         "First signed in",
-        "Dec 4, 2026, 7:55 AM"
+        "Dec 3, 2026, 4:17 PM"
        ],
        [
         "Accepted the terms",
-        "Dec 4, 2026, 7:55 AM"
+        "Dec 3, 2026, 4:17 PM"
        ]
       ],
       "title": "Marisol Trent (demo)",
       "detail": "marisol.trent@gulfcoastbuilders.example",
-      "status": "Through Aug 21, 2027",
+      "status": "Through Aug 20, 2027",
       "actions": [
        {
         "id": "until",
         "args": {
-         "p_id": "bc71d39f-a8f5-4b90-9450-f1ee3a7e1dd8"
+         "p_id": "6a0e77f2-ff33-40aa-b3b4-66a7b5b617e4"
         },
         "call": "change_contractor_access",
         "done": "Saved.",
@@ -15276,7 +19094,7 @@ export const SCREENS = {
           "kind": "date",
           "name": "p_ends_on",
           "label": "Last day",
-          "value": "2027-08-21",
+          "value": "2027-08-20",
           "required": true
          }
         ]
@@ -15284,7 +19102,7 @@ export const SCREENS = {
        {
         "id": "again",
         "args": {
-         "p_id": "bc71d39f-a8f5-4b90-9450-f1ee3a7e1dd8"
+         "p_id": "6a0e77f2-ff33-40aa-b3b4-66a7b5b617e4"
         },
         "call": "resend_contractor_invite",
         "done": "Sent.",
@@ -15295,7 +19113,7 @@ export const SCREENS = {
        {
         "id": "end",
         "args": {
-         "p_id": "bc71d39f-a8f5-4b90-9450-f1ee3a7e1dd8",
+         "p_id": "6a0e77f2-ff33-40aa-b3b4-66a7b5b617e4",
          "p_end": true
         },
         "call": "change_contractor_access",
@@ -15308,12 +19126,12 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "0986f772-df56-4f02-ad2c-bb517bcb31fd",
+      "id": "9e1852d4-2fce-4194-87ad-07c45deede7e",
       "tone": "warn",
       "facts": [
        [
         "Invited",
-        "Demo Construction Director, Dec 24, 2026"
+        "Demo Construction Director, Dec 23, 2026"
        ]
       ],
       "title": "Owen Pike (demo)",
@@ -15323,7 +19141,7 @@ export const SCREENS = {
        {
         "id": "until",
         "args": {
-         "p_id": "0986f772-df56-4f02-ad2c-bb517bcb31fd"
+         "p_id": "9e1852d4-2fce-4194-87ad-07c45deede7e"
         },
         "call": "change_contractor_access",
         "done": "Saved.",
@@ -15334,7 +19152,7 @@ export const SCREENS = {
           "kind": "date",
           "name": "p_ends_on",
           "label": "Last day",
-          "value": "2027-04-23",
+          "value": "2027-04-22",
           "required": true
          }
         ]
@@ -15342,7 +19160,7 @@ export const SCREENS = {
        {
         "id": "again",
         "args": {
-         "p_id": "0986f772-df56-4f02-ad2c-bb517bcb31fd"
+         "p_id": "9e1852d4-2fce-4194-87ad-07c45deede7e"
         },
         "call": "resend_contractor_invite",
         "done": "Sent.",
@@ -15353,7 +19171,7 @@ export const SCREENS = {
        {
         "id": "end",
         "args": {
-         "p_id": "0986f772-df56-4f02-ad2c-bb517bcb31fd",
+         "p_id": "9e1852d4-2fce-4194-87ad-07c45deede7e",
          "p_end": true
         },
         "call": "change_contractor_access",
@@ -15399,7 +19217,7 @@ export const SCREENS = {
         "kind": "date",
         "name": "p_ends_on",
         "label": "Last day",
-        "value": "2028-06-16",
+        "value": "2028-06-15",
         "required": true
        }
       ],
@@ -15616,7 +19434,7 @@ export const SCREENS = {
    {
     "label": "People on site",
     "value": "24",
-    "detail": "On Dec 23, 2026"
+    "detail": "On Dec 22, 2026"
    },
    {
     "label": "Hours worked, 30 days",
@@ -15812,7 +19630,7 @@ export const SCREENS = {
         "detail": "Equipment"
        }
       ],
-      "title": "Dec 23, 2026",
+      "title": "Dec 22, 2026",
       "detail": "Gulf Coast Builders (demo) · 24 people · Rain in the morning",
       "status": "Not signed yet",
       "actions": [
@@ -15820,7 +19638,7 @@ export const SCREENS = {
         "id": "edit",
         "args": {
          "p_cc": "CC-100",
-         "p_day": "2026-12-23",
+         "p_day": "2026-12-22",
          "p_project": "CP-DEMO1"
         },
         "call": "save_field_report",
@@ -15968,7 +19786,7 @@ export const SCREENS = {
        ],
        [
         "Signed",
-        "Demo Construction Director, Dec 24, 2026, 7:55 AM"
+        "Demo Construction Director, Dec 23, 2026, 4:17 PM"
        ]
       ],
       "lines": [
@@ -16008,7 +19826,7 @@ export const SCREENS = {
         "detail": "Delivery"
        }
       ],
-      "title": "Dec 22, 2026",
+      "title": "Dec 21, 2026",
       "detail": "Gulf Coast Builders (demo) · 23 people · Cloudy",
       "status": "Signed",
       "actions": [
@@ -16047,7 +19865,7 @@ export const SCREENS = {
        ],
        [
         "Signed",
-        "Demo Construction Director, Dec 24, 2026, 7:55 AM"
+        "Demo Construction Director, Dec 23, 2026, 4:17 PM"
        ]
       ],
       "lines": [
@@ -16082,7 +19900,7 @@ export const SCREENS = {
         "detail": "Equipment"
        }
       ],
-      "title": "Dec 21, 2026",
+      "title": "Dec 18, 2026",
       "detail": "Gulf Coast Builders (demo) · 25 people · Clear",
       "status": "Signed",
       "actions": [
@@ -16121,7 +19939,7 @@ export const SCREENS = {
        ],
        [
         "Signed",
-        "Demo Construction Director, Dec 24, 2026, 7:55 AM"
+        "Demo Construction Director, Dec 23, 2026, 4:17 PM"
        ]
       ],
       "lines": [
@@ -16156,7 +19974,7 @@ export const SCREENS = {
         "detail": "Equipment"
        }
       ],
-      "title": "Dec 18, 2026",
+      "title": "Dec 17, 2026",
       "detail": "Gulf Coast Builders (demo) · 24 people · Clear and cold",
       "status": "Signed",
       "actions": [
@@ -16207,7 +20025,7 @@ export const SCREENS = {
        ],
        [
         "Signed",
-        "Demo Construction Director, Dec 24, 2026, 7:55 AM"
+        "Demo Construction Director, Dec 23, 2026, 4:17 PM"
        ]
       ],
       "lines": [
@@ -16247,7 +20065,7 @@ export const SCREENS = {
         "detail": "Delivery"
        }
       ],
-      "title": "Dec 17, 2026",
+      "title": "Dec 16, 2026",
       "detail": "Gulf Coast Builders (demo) · 23 people · Rain in the morning",
       "status": "3 hours lost",
       "actions": [
@@ -16286,7 +20104,7 @@ export const SCREENS = {
        ],
        [
         "Signed",
-        "Demo Construction Director, Dec 24, 2026, 7:55 AM"
+        "Demo Construction Director, Dec 23, 2026, 4:17 PM"
        ]
       ],
       "lines": [
@@ -16321,7 +20139,7 @@ export const SCREENS = {
         "detail": "Equipment"
        }
       ],
-      "title": "Dec 16, 2026",
+      "title": "Dec 15, 2026",
       "detail": "Gulf Coast Builders (demo) · 25 people · Cloudy",
       "status": "Signed",
       "actions": [
@@ -16360,7 +20178,7 @@ export const SCREENS = {
        ],
        [
         "Signed",
-        "Demo Construction Director, Dec 24, 2026, 7:55 AM"
+        "Demo Construction Director, Dec 23, 2026, 4:17 PM"
        ]
       ],
       "lines": [
@@ -16400,7 +20218,7 @@ export const SCREENS = {
         "detail": "Delivery"
        }
       ],
-      "title": "Dec 14, 2026",
+      "title": "Dec 11, 2026",
       "detail": "Gulf Coast Builders (demo) · 23 people · Clear and cold",
       "status": "Signed",
       "actions": [
@@ -16447,7 +20265,7 @@ export const SCREENS = {
        ],
        [
         "Signed",
-        "Demo Construction Director, Dec 24, 2026, 7:55 AM"
+        "Demo Construction Director, Dec 23, 2026, 4:17 PM"
        ]
       ],
       "lines": [
@@ -16482,7 +20300,7 @@ export const SCREENS = {
         "detail": "Equipment"
        }
       ],
-      "title": "Dec 11, 2026",
+      "title": "Dec 10, 2026",
       "detail": "Gulf Coast Builders (demo) · 25 people · Rain in the morning",
       "status": "3 hours lost",
       "actions": [
@@ -16525,7 +20343,7 @@ export const SCREENS = {
        ],
        [
         "Signed",
-        "Demo Construction Director, Dec 24, 2026, 7:55 AM"
+        "Demo Construction Director, Dec 23, 2026, 4:17 PM"
        ]
       ],
       "lines": [
@@ -16560,7 +20378,7 @@ export const SCREENS = {
         "detail": "Equipment"
        }
       ],
-      "title": "Dec 10, 2026",
+      "title": "Dec 9, 2026",
       "detail": "Gulf Coast Builders (demo) · 24 people · Cloudy",
       "status": "Signed",
       "actions": [
@@ -16591,8 +20409,13 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "m2026-12-15CC-100",
-      "title": "Dec 15, 2026",
+      "id": "m2026-12-23CC-100",
+      "title": "Dec 23, 2026",
+      "detail": "Gulf Coast Builders (demo)"
+     },
+     {
+      "id": "m2026-12-14CC-100",
+      "title": "Dec 14, 2026",
       "detail": "Gulf Coast Builders (demo)"
      }
     ],
@@ -16635,7 +20458,7 @@ export const SCREENS = {
    },
    {
     "label": "Newest issue",
-    "value": "Dec 4, 2026"
+    "value": "Dec 3, 2026"
    },
    {
     "label": "Open questions and items pinned",
@@ -16795,12 +20618,12 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "1a5b78f8-5d2b-4b50-8e48-69e63507f417",
+      "id": "c762c722-72a7-44e1-88fd-f018483eeda7",
       "open": {
-       "ref": "sheet:1a5b78f8-5d2b-4b50-8e48-69e63507f417"
+       "ref": "sheet:c762c722-72a7-44e1-88fd-f018483eeda7"
       },
       "title": "C-100 Site and paving plan",
-      "detail": "Issued for construction, Aug 26, 2026"
+      "detail": "Issued for construction, Aug 25, 2026"
      }
     ],
     "empty": "Nothing here.",
@@ -16809,13 +20632,13 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "4a3f0627-c529-48d5-9b43-9409fab80c28",
+      "id": "7c0c2175-4f01-49ab-9021-7c50684695a2",
       "open": {
-       "ref": "sheet:4a3f0627-c529-48d5-9b43-9409fab80c28"
+       "ref": "sheet:7c0c2175-4f01-49ab-9021-7c50684695a2"
       },
       "tone": "warn",
       "title": "A-101 First floor plan, east wing",
-      "detail": "Addendum 2, Dec 4, 2026",
+      "detail": "Addendum 2, Dec 3, 2026",
       "status": "2 open pins"
      }
     ],
@@ -16825,12 +20648,12 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "c721c864-4f74-44e4-96a4-549ffc3e392c",
+      "id": "c918b646-5e87-44df-9ad3-89788920e2d6",
       "open": {
-       "ref": "sheet:c721c864-4f74-44e4-96a4-549ffc3e392c"
+       "ref": "sheet:c918b646-5e87-44df-9ad3-89788920e2d6"
       },
       "title": "E-101 First floor power plan",
-      "detail": "Issued for construction, Aug 26, 2026"
+      "detail": "Issued for construction, Aug 25, 2026"
      }
     ],
     "empty": "Nothing here.",
@@ -16839,14 +20662,14 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "55cb7817-1517-4163-bc9d-9689df0114ac",
+      "id": "3d6eb71c-1ec0-4c8c-a515-ce71cd567832",
       "link": "https://k12stack.org",
       "title": "East wing model (demo)",
       "actions": [
        {
         "id": "drop",
         "args": {
-         "p_id": "55cb7817-1517-4163-bc9d-9689df0114ac"
+         "p_id": "3d6eb71c-1ec0-4c8c-a515-ce71cd567832"
         },
         "call": "remove_model_link",
         "done": "Taken out.",
@@ -16876,11 +20699,11 @@ export const SCREENS = {
    },
    {
     "label": "Last taken to the Board",
-    "value": "Nov 19, 2025"
+    "value": "Nov 18, 2025"
    },
    {
     "label": "Five years from then",
-    "value": "Nov 19, 2030",
+    "value": "Nov 18, 2030",
     "detail": "How long the copy of the rule says a plan lasts"
    }
   ],
@@ -16941,27 +20764,27 @@ export const SCREENS = {
       "options": [
        {
         "label": "Cypress Creek Elementary (demo)",
-        "value": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5c"
+        "value": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a"
        },
        {
         "label": "Founders High (demo)",
-        "value": "7e178653-ae03-47d3-9ce7-6e2834f61be2"
+        "value": "99fec84f-2cb4-4784-8138-863c17516717"
        },
        {
         "label": "Lakeview Middle (demo)",
-        "value": "d64ca12d-bcd2-4841-8921-5f8c99981185"
+        "value": "c4338554-2c0d-4107-8969-d8a1cc5107d3"
        },
        {
         "label": "Oak Park Middle (demo)",
-        "value": "e73dcba4-127f-4c7e-84b4-ec6ecfcfe60b"
+        "value": "64fcc9a9-bf61-4880-886c-83eaecac53fb"
        },
        {
         "label": "Pecan Grove Elementary (demo)",
-        "value": "23495541-0b36-43fb-99fd-7945b05e6900"
+        "value": "62748a1d-f082-4455-9524-eb3210312f08"
        },
        {
         "label": "Riverbend Elementary (demo)",
-        "value": "3574e67e-8a35-4569-8629-4615a9dea134"
+        "value": "03c57036-50b7-4809-885e-6fb75251d2f3"
        }
       ],
       "required": false
@@ -17038,27 +20861,27 @@ export const SCREENS = {
       "options": [
        {
         "label": "Cypress Creek Elementary (demo)",
-        "value": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5c"
+        "value": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a"
        },
        {
         "label": "Founders High (demo)",
-        "value": "7e178653-ae03-47d3-9ce7-6e2834f61be2"
+        "value": "99fec84f-2cb4-4784-8138-863c17516717"
        },
        {
         "label": "Lakeview Middle (demo)",
-        "value": "d64ca12d-bcd2-4841-8921-5f8c99981185"
+        "value": "c4338554-2c0d-4107-8969-d8a1cc5107d3"
        },
        {
         "label": "Oak Park Middle (demo)",
-        "value": "e73dcba4-127f-4c7e-84b4-ec6ecfcfe60b"
+        "value": "64fcc9a9-bf61-4880-886c-83eaecac53fb"
        },
        {
         "label": "Pecan Grove Elementary (demo)",
-        "value": "23495541-0b36-43fb-99fd-7945b05e6900"
+        "value": "62748a1d-f082-4455-9524-eb3210312f08"
        },
        {
         "label": "Riverbend Elementary (demo)",
-        "value": "3574e67e-8a35-4569-8629-4615a9dea134"
+        "value": "03c57036-50b7-4809-885e-6fb75251d2f3"
        }
       ],
       "required": false
@@ -17088,27 +20911,27 @@ export const SCREENS = {
       "options": [
        {
         "label": "Cypress Creek Elementary (demo)",
-        "value": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5c"
+        "value": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a"
        },
        {
         "label": "Founders High (demo)",
-        "value": "7e178653-ae03-47d3-9ce7-6e2834f61be2"
+        "value": "99fec84f-2cb4-4784-8138-863c17516717"
        },
        {
         "label": "Lakeview Middle (demo)",
-        "value": "d64ca12d-bcd2-4841-8921-5f8c99981185"
+        "value": "c4338554-2c0d-4107-8969-d8a1cc5107d3"
        },
        {
         "label": "Oak Park Middle (demo)",
-        "value": "e73dcba4-127f-4c7e-84b4-ec6ecfcfe60b"
+        "value": "64fcc9a9-bf61-4880-886c-83eaecac53fb"
        },
        {
         "label": "Pecan Grove Elementary (demo)",
-        "value": "23495541-0b36-43fb-99fd-7945b05e6900"
+        "value": "62748a1d-f082-4455-9524-eb3210312f08"
        },
        {
         "label": "Riverbend Elementary (demo)",
-        "value": "3574e67e-8a35-4569-8629-4615a9dea134"
+        "value": "03c57036-50b7-4809-885e-6fb75251d2f3"
        }
       ],
       "required": true
@@ -17193,15 +21016,15 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "3caf2fc1-28c2-44ef-ad7b-ac40e0d1a16f",
+      "id": "5735e08d-ce07-487f-ac59-76970b4d9967",
       "body": "Every elementary campus teaches prekindergarten to grade 5, with dual language at two. Career and technical programs are at the high school, with health science to be added in two years. Made up for the demo.",
       "title": "The whole district",
-      "detail": "As of Sep 25, 2026",
+      "detail": "As of Sep 24, 2026",
       "actions": [
        {
         "id": "drop",
         "args": {
-         "p_id": "3caf2fc1-28c2-44ef-ad7b-ac40e0d1a16f"
+         "p_id": "5735e08d-ce07-487f-ac59-76970b4d9967"
         },
         "call": "remove_facility_plan_part",
         "done": "Taken out.",
@@ -17219,7 +21042,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "cd64ca12d-bcd2-4841-8921-5f8c99981185",
+      "id": "cc4338554-2c0d-4107-8969-d8a1cc5107d3",
       "tone": "bad",
       "title": "Lakeview Middle (demo)",
       "value": "34 of 100",
@@ -17227,39 +21050,39 @@ export const SCREENS = {
       "status": "From Maintenance, today"
      },
      {
-      "id": "c7e178653-ae03-47d3-9ce7-6e2834f61be2",
+      "id": "c99fec84f-2cb4-4784-8138-863c17516717",
       "tone": "bad",
       "title": "Founders High (demo)",
-      "value": "47 of 100",
+      "value": "42 of 100",
       "detail": "1 inspection failing · 0 pieces of equipment past their life",
       "status": "From Maintenance, today"
      },
      {
-      "id": "c74931ceb-c4a5-455c-bf0b-c46b18bf8b5c",
-      "tone": "warn",
+      "id": "c3283ff05-984b-4b2c-88f0-7b6ea8765e6a",
+      "tone": "bad",
       "title": "Cypress Creek Elementary (demo)",
-      "value": "51 of 100",
+      "value": "46 of 100",
       "detail": "0 inspections failing · 1 piece of equipment past its life",
       "status": "From Maintenance, today"
      },
      {
-      "id": "c3574e67e-8a35-4569-8629-4615a9dea134",
+      "id": "c03c57036-50b7-4809-885e-6fb75251d2f3",
       "tone": "warn",
       "title": "Riverbend Elementary (demo)",
-      "value": "55 of 100",
+      "value": "50 of 100",
       "detail": "0 inspections failing · 0 pieces of equipment past their life",
       "status": "From Maintenance, today"
      },
      {
-      "id": "ce73dcba4-127f-4c7e-84b4-ec6ecfcfe60b",
+      "id": "c64fcc9a9-bf61-4880-886c-83eaecac53fb",
       "tone": "ok",
       "title": "Oak Park Middle (demo)",
-      "value": "78 of 100",
+      "value": "73 of 100",
       "detail": "0 inspections failing · 0 pieces of equipment past their life",
       "status": "From Maintenance, today"
      },
      {
-      "id": "c23495541-0b36-43fb-99fd-7945b05e6900",
+      "id": "c62748a1d-f082-4455-9524-eb3210312f08",
       "tone": "ok",
       "title": "Pecan Grove Elementary (demo)",
       "value": "82 of 100",
@@ -17278,15 +21101,15 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "1737d586-c523-4ecb-88a5-751dfb207567",
+      "id": "bc25fce0-7d94-4925-b6a0-9f3fbd1ad57d",
       "body": "Riverbend sits on 12 acres with one shared drive. Drainage is good. The north lot floods in a hard rain. Made up for the demo.",
       "title": "Riverbend Elementary (demo)",
-      "detail": "As of Aug 26, 2026",
+      "detail": "As of Aug 25, 2026",
       "actions": [
        {
         "id": "drop",
         "args": {
-         "p_id": "1737d586-c523-4ecb-88a5-751dfb207567"
+         "p_id": "bc25fce0-7d94-4925-b6a0-9f3fbd1ad57d"
         },
         "call": "remove_facility_plan_part",
         "done": "Taken out.",
@@ -17309,7 +21132,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "k23495541-0b36-43fb-99fd-7945b05e6900",
+      "id": "k62748a1d-f082-4455-9524-eb3210312f08",
       "tone": "bad",
       "title": "Pecan Grove Elementary (demo)",
       "value": "431 of 420",
@@ -17317,7 +21140,7 @@ export const SCREENS = {
       "status": "103% full"
      },
      {
-      "id": "k74931ceb-c4a5-455c-bf0b-c46b18bf8b5c",
+      "id": "k3283ff05-984b-4b2c-88f0-7b6ea8765e6a",
       "tone": "warn",
       "title": "Cypress Creek Elementary (demo)",
       "value": "459 of 480",
@@ -17325,7 +21148,7 @@ export const SCREENS = {
       "status": "96% full"
      },
      {
-      "id": "k3574e67e-8a35-4569-8629-4615a9dea134",
+      "id": "k03c57036-50b7-4809-885e-6fb75251d2f3",
       "tone": "ok",
       "title": "Riverbend Elementary (demo)",
       "value": "499 of 560",
@@ -17333,7 +21156,7 @@ export const SCREENS = {
       "status": "89% full"
      },
      {
-      "id": "k7e178653-ae03-47d3-9ce7-6e2834f61be2",
+      "id": "k99fec84f-2cb4-4784-8138-863c17516717",
       "tone": "ok",
       "title": "Founders High (demo)",
       "value": "936 of 1100",
@@ -17341,7 +21164,7 @@ export const SCREENS = {
       "status": "85% full"
      },
      {
-      "id": "kd64ca12d-bcd2-4841-8921-5f8c99981185",
+      "id": "kc4338554-2c0d-4107-8969-d8a1cc5107d3",
       "tone": "ok",
       "title": "Lakeview Middle (demo)",
       "value": "349 of 420",
@@ -17349,7 +21172,7 @@ export const SCREENS = {
       "status": "83% full"
      },
      {
-      "id": "ke73dcba4-127f-4c7e-84b4-ec6ecfcfe60b",
+      "id": "k64fcc9a9-bf61-4880-886c-83eaecac53fb",
       "tone": "ok",
       "title": "Oak Park Middle (demo)",
       "value": "311 of 400",
@@ -17440,7 +21263,7 @@ export const SCREENS = {
    },
    {
     "label": "Next to order",
-    "value": "Dec 29, 2026"
+    "value": "Dec 28, 2026"
    }
   ],
   "screen": "Materials",
@@ -17561,7 +21384,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "1cb099a7-0b4d-4313-b9ef-0476b7baf92a",
+      "id": "686693f1-7038-4085-94c9-634832ffbd52",
       "tone": "bad",
       "facts": [
        [
@@ -17570,11 +21393,11 @@ export const SCREENS = {
        ],
        [
         "Ordered",
-        "Nov 4, 2026"
+        "Nov 3, 2026"
        ],
        [
         "Expected",
-        "Mar 8, 2027"
+        "Mar 7, 2027"
        ],
        [
         "Note",
@@ -17582,13 +21405,13 @@ export const SCREENS = {
        ]
       ],
       "title": "Packaged rooftop units",
-      "detail": "Gulf Coast Builders (demo) · Needed Feb 22, 2027 · SUB-104, submitted",
+      "detail": "Gulf Coast Builders (demo) · Needed Feb 21, 2027 · SUB-104, submitted",
       "status": "Comes after it is needed",
       "actions": [
        {
         "id": "edit",
         "args": {
-         "p_id": "1cb099a7-0b4d-4313-b9ef-0476b7baf92a",
+         "p_id": "686693f1-7038-4085-94c9-634832ffbd52",
          "p_project": "CP-DEMO1"
         },
         "call": "save_site_material",
@@ -17658,7 +21481,7 @@ export const SCREENS = {
           "kind": "date",
           "name": "p_needed_on",
           "label": "Needed on site",
-          "value": "2027-02-22",
+          "value": "2027-02-21",
           "required": false
          },
          {
@@ -17675,7 +21498,7 @@ export const SCREENS = {
           "kind": "date",
           "name": "p_ordered_on",
           "label": "Ordered",
-          "value": "2026-11-04",
+          "value": "2026-11-03",
           "required": false
          },
          {
@@ -17683,7 +21506,7 @@ export const SCREENS = {
           "kind": "date",
           "name": "p_expected_on",
           "label": "Expected",
-          "value": "2027-03-08",
+          "value": "2027-03-07",
           "required": false
          },
          {
@@ -17706,12 +21529,12 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "285750d6-9997-4855-b363-7c3e57f8758c",
+      "id": "e3e5246e-abd5-4107-a904-49b4895cb4fc",
       "tone": "warn",
       "facts": [
        [
         "Order by",
-        "Dec 29, 2026"
+        "Dec 28, 2026"
        ],
        [
         "Weeks from order to delivery",
@@ -17719,13 +21542,13 @@ export const SCREENS = {
        ]
       ],
       "title": "Door hardware for the secure vestibule",
-      "detail": "Gulf Coast Builders (demo) · Needed Mar 9, 2027 · SUB-103, submitted",
+      "detail": "Gulf Coast Builders (demo) · Needed Mar 8, 2027 · SUB-103, submitted",
       "status": "Order within two weeks",
       "actions": [
        {
         "id": "edit",
         "args": {
-         "p_id": "285750d6-9997-4855-b363-7c3e57f8758c",
+         "p_id": "e3e5246e-abd5-4107-a904-49b4895cb4fc",
          "p_project": "CP-DEMO1"
         },
         "call": "save_site_material",
@@ -17795,7 +21618,7 @@ export const SCREENS = {
           "kind": "date",
           "name": "p_needed_on",
           "label": "Needed on site",
-          "value": "2027-03-09",
+          "value": "2027-03-08",
           "required": false
          },
          {
@@ -17840,7 +21663,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "3e5d0c5d-7073-42dc-ad4b-05ddcb27f17b",
+      "id": "fc78604c-644a-4570-9784-210703143aa5",
       "tone": "",
       "facts": [
        [
@@ -17849,21 +21672,21 @@ export const SCREENS = {
        ],
        [
         "Ordered",
-        "Dec 14, 2026"
+        "Dec 13, 2026"
        ],
        [
         "Expected",
-        "Jan 17, 2027"
+        "Jan 16, 2027"
        ]
       ],
       "title": "Luxury vinyl tile",
-      "detail": "Gulf Coast Builders (demo) · Needed Feb 2, 2027 · SUB-105, approved",
+      "detail": "Gulf Coast Builders (demo) · Needed Feb 1, 2027 · SUB-105, approved",
       "status": "Ordered",
       "actions": [
        {
         "id": "edit",
         "args": {
-         "p_id": "3e5d0c5d-7073-42dc-ad4b-05ddcb27f17b",
+         "p_id": "fc78604c-644a-4570-9784-210703143aa5",
          "p_project": "CP-DEMO1"
         },
         "call": "save_site_material",
@@ -17933,7 +21756,7 @@ export const SCREENS = {
           "kind": "date",
           "name": "p_needed_on",
           "label": "Needed on site",
-          "value": "2027-02-02",
+          "value": "2027-02-01",
           "required": false
          },
          {
@@ -17950,7 +21773,7 @@ export const SCREENS = {
           "kind": "date",
           "name": "p_ordered_on",
           "label": "Ordered",
-          "value": "2026-12-14",
+          "value": "2026-12-13",
           "required": false
          },
          {
@@ -17958,7 +21781,7 @@ export const SCREENS = {
           "kind": "date",
           "name": "p_expected_on",
           "label": "Expected",
-          "value": "2027-01-17",
+          "value": "2027-01-16",
           "required": false
          },
          {
@@ -17980,7 +21803,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "266ba649-8c41-4acf-b682-26d52885df2a",
+      "id": "900536ca-41b9-46e2-9f34-6d46b06146a6",
       "tone": "ok",
       "facts": [
        [
@@ -17989,25 +21812,25 @@ export const SCREENS = {
        ],
        [
         "Ordered",
-        "Aug 16, 2026"
+        "Aug 15, 2026"
        ],
        [
         "Expected",
-        "Nov 20, 2026"
+        "Nov 19, 2026"
        ],
        [
         "Delivered",
-        "Nov 19, 2026"
+        "Nov 18, 2026"
        ]
       ],
       "title": "Structural steel",
-      "detail": "Gulf Coast Builders (demo) · Needed Nov 24, 2026 · SUB-101, approved as noted",
+      "detail": "Gulf Coast Builders (demo) · Needed Nov 23, 2026 · SUB-101, approved as noted",
       "status": "Delivered",
       "actions": [
        {
         "id": "edit",
         "args": {
-         "p_id": "266ba649-8c41-4acf-b682-26d52885df2a",
+         "p_id": "900536ca-41b9-46e2-9f34-6d46b06146a6",
          "p_project": "CP-DEMO1"
         },
         "call": "save_site_material",
@@ -18077,7 +21900,7 @@ export const SCREENS = {
           "kind": "date",
           "name": "p_needed_on",
           "label": "Needed on site",
-          "value": "2026-11-24",
+          "value": "2026-11-23",
           "required": false
          },
          {
@@ -18094,7 +21917,7 @@ export const SCREENS = {
           "kind": "date",
           "name": "p_ordered_on",
           "label": "Ordered",
-          "value": "2026-08-16",
+          "value": "2026-08-15",
           "required": false
          },
          {
@@ -18102,7 +21925,7 @@ export const SCREENS = {
           "kind": "date",
           "name": "p_expected_on",
           "label": "Expected",
-          "value": "2026-11-20",
+          "value": "2026-11-19",
           "required": false
          },
          {
@@ -18110,7 +21933,7 @@ export const SCREENS = {
           "kind": "date",
           "name": "p_delivered_on",
           "label": "Delivered",
-          "value": "2026-11-19",
+          "value": "2026-11-18",
           "required": false
          },
          {
@@ -18262,7 +22085,7 @@ export const SCREENS = {
     ],
     "empty": "Nothing is left to spend.",
     "title": "District-wide camera upgrade",
-    "footer": "Closeout · Done Dec 4, 2026"
+    "footer": "Closeout · Done Dec 3, 2026"
    },
    {
     "rows": [
@@ -18559,7 +22382,7 @@ export const SCREENS = {
     ],
     "empty": "Nothing is left to spend.",
     "title": "Cypress Creek roof replacement",
-    "footer": "Procurement · Done Aug 31, 2027"
+    "footer": "Procurement · Done Aug 30, 2027"
    },
    {
     "rows": [
@@ -18914,7 +22737,7 @@ export const SCREENS = {
     ],
     "empty": "Nothing is left to spend.",
     "title": "Riverbend Elementary renovation",
-    "footer": "Construction · Done Jun 16, 2028"
+    "footer": "Construction · Done Jun 15, 2028"
    },
    {
     "rows": [
@@ -19269,7 +23092,7 @@ export const SCREENS = {
     ],
     "empty": "Nothing is left to spend.",
     "title": "Lakeview Middle classroom addition",
-    "footer": "Design · Done Mar 3, 2029"
+    "footer": "Design · Done Mar 2, 2029"
    }
   ]
  },
@@ -19298,151 +23121,151 @@ export const SCREENS = {
    ]
   },
   "chart": {
-   "to": "2028-07-25",
+   "to": "2028-07-24",
    "bars": [
     {
-     "to": "2026-06-07",
-     "was": "2026-06-07",
+     "to": "2026-06-06",
+     "was": "2026-06-06",
      "done": 100,
-     "from": "2026-06-07",
+     "from": "2026-06-06",
      "tone": "ok",
      "label": "Notice to proceed",
      "point": true
     },
     {
-     "to": "2026-07-22",
-     "was": "2026-07-22",
+     "to": "2026-07-21",
+     "was": "2026-07-21",
      "done": 100,
-     "from": "2026-06-14",
+     "from": "2026-06-13",
      "tone": "ok",
      "label": "Remove hazardous materials, wing A",
      "point": false
     },
     {
-     "to": "2026-08-31",
-     "was": "2026-08-31",
+     "to": "2026-08-30",
+     "was": "2026-08-30",
      "done": 100,
-     "from": "2026-07-17",
+     "from": "2026-07-16",
      "tone": "ok",
      "label": "Demolition, wing A",
      "point": false
     },
     {
-     "to": "2026-10-05",
-     "was": "2026-10-05",
+     "to": "2026-10-04",
+     "was": "2026-10-04",
      "done": 100,
-     "from": "2026-08-26",
+     "from": "2026-08-25",
      "tone": "ok",
      "label": "Underslab plumbing",
      "point": false
     },
     {
-     "to": "2026-11-19",
-     "was": "2026-11-19",
+     "to": "2026-11-18",
+     "was": "2026-11-18",
      "done": 100,
-     "from": "2026-09-25",
+     "from": "2026-09-24",
      "tone": "ok",
      "label": "Metal studs and framing",
      "point": false
     },
     {
-     "to": "2027-01-13",
-     "was": "2026-12-20",
+     "to": "2027-01-12",
+     "was": "2026-12-19",
      "done": 0,
-     "from": "2027-01-13",
+     "from": "2027-01-12",
      "tone": "warn",
      "label": "Rooftop air handlers delivered",
      "point": true
     },
     {
-     "to": "2027-02-01",
-     "was": "2027-01-08",
+     "to": "2027-01-31",
+     "was": "2027-01-07",
      "done": 52,
-     "from": "2026-11-04",
+     "from": "2026-11-03",
      "tone": "warn",
      "label": "Ductwork and overhead rough-in",
      "point": false
     },
     {
-     "to": "2027-02-10",
-     "was": "2027-01-17",
+     "to": "2027-02-09",
+     "was": "2027-01-16",
      "done": 0,
-     "from": "2027-02-10",
+     "from": "2027-02-09",
      "tone": "warn",
      "label": "Electrical gear energized",
      "point": true
     },
     {
-     "to": "2027-03-20",
-     "was": "2027-02-24",
+     "to": "2027-03-19",
+     "was": "2027-02-23",
      "done": 0,
-     "from": "2027-01-22",
+     "from": "2027-01-21",
      "tone": "warn",
      "label": "Drywall and paint, wing A",
      "point": false
     },
     {
-     "to": "2027-04-19",
-     "was": "2027-03-26",
+     "to": "2027-04-18",
+     "was": "2027-03-25",
      "done": 0,
-     "from": "2027-03-08",
+     "from": "2027-03-07",
      "tone": "warn",
      "label": "Flooring and casework, wing A",
      "point": false
     },
     {
-     "to": "2027-04-27",
-     "was": "2027-04-03",
+     "to": "2027-04-26",
+     "was": "2027-04-02",
      "done": 0,
-     "from": "2027-04-27",
+     "from": "2027-04-26",
      "tone": "warn",
      "label": "Students move into wing A",
      "point": true
     },
     {
-     "to": "2027-06-16",
-     "was": "2027-05-23",
+     "to": "2027-06-15",
+     "was": "2027-05-22",
      "done": 0,
-     "from": "2027-05-02",
+     "from": "2027-05-01",
      "tone": "warn",
      "label": "Demolition, wing B",
      "point": false
     },
     {
-     "to": "2027-09-29",
-     "was": "2027-09-05",
+     "to": "2027-09-28",
+     "was": "2027-09-04",
      "done": 0,
-     "from": "2027-06-11",
+     "from": "2027-06-10",
      "tone": "warn",
      "label": "Framing and rough-in, wing B",
      "point": false
     },
     {
-     "to": "2028-01-27",
-     "was": "2028-01-03",
+     "to": "2028-01-26",
+     "was": "2028-01-02",
      "done": 0,
-     "from": "2027-09-24",
+     "from": "2027-09-23",
      "tone": "warn",
      "label": "Finishes, wing B",
      "point": false
     }
    ],
-   "from": "2026-06-07",
+   "from": "2026-06-06",
    "kind": "timeline",
    "title": "Key dates and the work around them",
    "today": "2026-12-24"
   },
-  "intro": "Riverbend schedule, update 2 (synthetic).xml, as of Dec 20, 2026, from Microsoft Project. 20 tasks.",
+  "intro": "Riverbend schedule, update 2 (synthetic).xml, as of Dec 19, 2026, from Microsoft Project. 20 tasks.",
   "stack": "projects",
   "tiles": [
    {
     "tone": "bad",
     "label": "The schedule finishes",
-    "value": "Jul 25, 2028"
+    "value": "Jul 24, 2028"
    },
    {
     "label": "Completion on the project",
-    "value": "Jun 16, 2028",
+    "value": "Jun 15, 2028",
     "detail": "39 days past it"
    },
    {
@@ -19453,7 +23276,7 @@ export const SCREENS = {
    },
    {
     "label": "Next key date",
-    "value": "Jan 13, 2027",
+    "value": "Jan 12, 2027",
     "detail": "Rooftop air handlers delivered"
    }
   ],
@@ -19495,7 +23318,7 @@ export const SCREENS = {
       "facts": [
        [
         "First date",
-        "Jun 7, 2026"
+        "Jun 6, 2026"
        ],
        [
         "Moved",
@@ -19507,7 +23330,7 @@ export const SCREENS = {
        ]
       ],
       "title": "Notice to proceed",
-      "value": "Jun 7, 2026",
+      "value": "Jun 6, 2026",
       "detail": "1.1 · 100% done",
       "status": "Done",
       "actions": [
@@ -19538,7 +23361,7 @@ export const SCREENS = {
       "facts": [
        [
         "First date",
-        "Dec 20, 2026"
+        "Dec 19, 2026"
        ],
        [
         "Moved",
@@ -19550,7 +23373,7 @@ export const SCREENS = {
        ]
       ],
       "title": "Rooftop air handlers delivered",
-      "value": "Jan 13, 2027",
+      "value": "Jan 12, 2027",
       "detail": "1.6 · 0% done",
       "status": "24 days later",
       "actions": [
@@ -19581,7 +23404,7 @@ export const SCREENS = {
       "facts": [
        [
         "First date",
-        "Jan 17, 2027"
+        "Jan 16, 2027"
        ],
        [
         "Moved",
@@ -19593,7 +23416,7 @@ export const SCREENS = {
        ]
       ],
       "title": "Electrical gear energized",
-      "value": "Feb 10, 2027",
+      "value": "Feb 9, 2027",
       "detail": "1.8 · 0% done",
       "status": "24 days later",
       "actions": [
@@ -19624,7 +23447,7 @@ export const SCREENS = {
       "facts": [
        [
         "First date",
-        "Apr 3, 2027"
+        "Apr 2, 2027"
        ],
        [
         "Moved",
@@ -19636,7 +23459,7 @@ export const SCREENS = {
        ]
       ],
       "title": "Students move into wing A",
-      "value": "Apr 27, 2027",
+      "value": "Apr 26, 2027",
       "detail": "1.11 · 0% done · The bell schedule and buses change this day",
       "status": "24 days later",
       "actions": [
@@ -19660,7 +23483,7 @@ export const SCREENS = {
       "facts": [
        [
         "First date",
-        "Jan 18, 2028"
+        "Jan 17, 2028"
        ],
        [
         "Moved",
@@ -19672,7 +23495,7 @@ export const SCREENS = {
        ]
       ],
       "title": "Fire marshal's inspection",
-      "value": "Feb 11, 2028",
+      "value": "Feb 10, 2028",
       "detail": "2.5 · 0% done",
       "status": "24 days later",
       "actions": [
@@ -19703,7 +23526,7 @@ export const SCREENS = {
       "facts": [
        [
         "First date",
-        "Jun 1, 2028"
+        "May 31, 2028"
        ],
        [
         "Moved",
@@ -19715,7 +23538,7 @@ export const SCREENS = {
        ]
       ],
       "title": "Substantial completion",
-      "value": "Jun 25, 2028",
+      "value": "Jun 24, 2028",
       "detail": "2.6 · 0% done",
       "status": "24 days later",
       "actions": [
@@ -19746,7 +23569,7 @@ export const SCREENS = {
       "facts": [
        [
         "First date",
-        "Jul 1, 2028"
+        "Jun 30, 2028"
        ],
        [
         "Moved",
@@ -19754,7 +23577,7 @@ export const SCREENS = {
        ]
       ],
       "title": "Final completion",
-      "value": "Jul 25, 2028",
+      "value": "Jul 24, 2028",
       "detail": "2.7 · 0% done",
       "status": "24 days later",
       "actions": [
@@ -19796,7 +23619,7 @@ export const SCREENS = {
       "facts": [
        [
         "First date",
-        "Dec 20, 2026"
+        "Dec 19, 2026"
        ],
        [
         "Moved",
@@ -19808,7 +23631,7 @@ export const SCREENS = {
        ]
       ],
       "title": "Rooftop air handlers delivered",
-      "value": "Jan 13, 2027",
+      "value": "Jan 12, 2027",
       "detail": "1.6 · 0% done",
       "status": "24 days later",
       "actions": [
@@ -19839,7 +23662,7 @@ export const SCREENS = {
       "facts": [
        [
         "First date",
-        "Jan 8, 2027"
+        "Jan 7, 2027"
        ],
        [
         "Moved",
@@ -19851,8 +23674,8 @@ export const SCREENS = {
        ]
       ],
       "title": "Ductwork and overhead rough-in",
-      "value": "Feb 1, 2027",
-      "detail": "1.7 · Starts Nov 4, 2026 · 52% done",
+      "value": "Jan 31, 2027",
+      "detail": "1.7 · Starts Nov 3, 2026 · 52% done",
       "status": "24 days later",
       "actions": [
        {
@@ -19882,7 +23705,7 @@ export const SCREENS = {
       "facts": [
        [
         "First date",
-        "Jan 17, 2027"
+        "Jan 16, 2027"
        ],
        [
         "Moved",
@@ -19894,7 +23717,7 @@ export const SCREENS = {
        ]
       ],
       "title": "Electrical gear energized",
-      "value": "Feb 10, 2027",
+      "value": "Feb 9, 2027",
       "detail": "1.8 · 0% done",
       "status": "24 days later",
       "actions": [
@@ -19925,7 +23748,7 @@ export const SCREENS = {
       "facts": [
        [
         "First date",
-        "Feb 24, 2027"
+        "Feb 23, 2027"
        ],
        [
         "Moved",
@@ -19937,8 +23760,8 @@ export const SCREENS = {
        ]
       ],
       "title": "Drywall and paint, wing A",
-      "value": "Mar 20, 2027",
-      "detail": "1.9 · Starts Jan 22, 2027 · 0% done",
+      "value": "Mar 19, 2027",
+      "detail": "1.9 · Starts Jan 21, 2027 · 0% done",
       "status": "24 days later",
       "actions": [
        {
@@ -19968,7 +23791,7 @@ export const SCREENS = {
       "facts": [
        [
         "First date",
-        "Mar 26, 2027"
+        "Mar 25, 2027"
        ],
        [
         "Moved",
@@ -19980,8 +23803,8 @@ export const SCREENS = {
        ]
       ],
       "title": "Flooring and casework, wing A",
-      "value": "Apr 19, 2027",
-      "detail": "1.10 · Starts Mar 8, 2027 · 0% done",
+      "value": "Apr 18, 2027",
+      "detail": "1.10 · Starts Mar 7, 2027 · 0% done",
       "status": "24 days later",
       "actions": [
        {
@@ -20011,7 +23834,7 @@ export const SCREENS = {
       "facts": [
        [
         "First date",
-        "Apr 3, 2027"
+        "Apr 2, 2027"
        ],
        [
         "Moved",
@@ -20023,7 +23846,7 @@ export const SCREENS = {
        ]
       ],
       "title": "Students move into wing A",
-      "value": "Apr 27, 2027",
+      "value": "Apr 26, 2027",
       "detail": "1.11 · 0% done · The bell schedule and buses change this day",
       "status": "24 days later",
       "actions": [
@@ -20047,7 +23870,7 @@ export const SCREENS = {
       "facts": [
        [
         "First date",
-        "May 23, 2027"
+        "May 22, 2027"
        ],
        [
         "Moved",
@@ -20059,8 +23882,8 @@ export const SCREENS = {
        ]
       ],
       "title": "Demolition, wing B",
-      "value": "Jun 16, 2027",
-      "detail": "2.1 · Starts May 2, 2027 · 0% done",
+      "value": "Jun 15, 2027",
+      "detail": "2.1 · Starts May 1, 2027 · 0% done",
       "status": "24 days later",
       "actions": [
        {
@@ -20090,7 +23913,7 @@ export const SCREENS = {
       "facts": [
        [
         "First date",
-        "Sep 5, 2027"
+        "Sep 4, 2027"
        ],
        [
         "Moved",
@@ -20102,8 +23925,8 @@ export const SCREENS = {
        ]
       ],
       "title": "Framing and rough-in, wing B",
-      "value": "Sep 29, 2027",
-      "detail": "2.2 · Starts Jun 11, 2027 · 0% done",
+      "value": "Sep 28, 2027",
+      "detail": "2.2 · Starts Jun 10, 2027 · 0% done",
       "status": "24 days later",
       "actions": [
        {
@@ -20133,7 +23956,7 @@ export const SCREENS = {
       "facts": [
        [
         "First date",
-        "Oct 20, 2027"
+        "Oct 19, 2027"
        ],
        [
         "Moved",
@@ -20141,8 +23964,8 @@ export const SCREENS = {
        ]
       ],
       "title": "Kitchen equipment set",
-      "value": "Nov 13, 2027",
-      "detail": "2.3 · Starts Oct 14, 2027 · 0% done",
+      "value": "Nov 12, 2027",
+      "detail": "2.3 · Starts Oct 13, 2027 · 0% done",
       "status": "24 days later",
       "actions": [
        {
@@ -20172,7 +23995,7 @@ export const SCREENS = {
       "facts": [
        [
         "First date",
-        "Jan 3, 2028"
+        "Jan 2, 2028"
        ],
        [
         "Moved",
@@ -20184,8 +24007,8 @@ export const SCREENS = {
        ]
       ],
       "title": "Finishes, wing B",
-      "value": "Jan 27, 2028",
-      "detail": "2.4 · Starts Sep 24, 2027 · 0% done",
+      "value": "Jan 26, 2028",
+      "detail": "2.4 · Starts Sep 23, 2027 · 0% done",
       "status": "24 days later",
       "actions": [
        {
@@ -20215,7 +24038,7 @@ export const SCREENS = {
       "facts": [
        [
         "First date",
-        "Jan 18, 2028"
+        "Jan 17, 2028"
        ],
        [
         "Moved",
@@ -20227,7 +24050,7 @@ export const SCREENS = {
        ]
       ],
       "title": "Fire marshal's inspection",
-      "value": "Feb 11, 2028",
+      "value": "Feb 10, 2028",
       "detail": "2.5 · 0% done",
       "status": "24 days later",
       "actions": [
@@ -20258,7 +24081,7 @@ export const SCREENS = {
       "facts": [
        [
         "First date",
-        "Jun 1, 2028"
+        "May 31, 2028"
        ],
        [
         "Moved",
@@ -20270,7 +24093,7 @@ export const SCREENS = {
        ]
       ],
       "title": "Substantial completion",
-      "value": "Jun 25, 2028",
+      "value": "Jun 24, 2028",
       "detail": "2.6 · 0% done",
       "status": "24 days later",
       "actions": [
@@ -20301,7 +24124,7 @@ export const SCREENS = {
       "facts": [
        [
         "First date",
-        "Jul 1, 2028"
+        "Jun 30, 2028"
        ],
        [
         "Moved",
@@ -20309,7 +24132,7 @@ export const SCREENS = {
        ]
       ],
       "title": "Final completion",
-      "value": "Jul 25, 2028",
+      "value": "Jul 24, 2028",
       "detail": "2.7 · 0% done",
       "status": "24 days later",
       "actions": [
@@ -20347,7 +24170,7 @@ export const SCREENS = {
       "facts": [
        [
         "First date",
-        "Dec 20, 2026"
+        "Dec 19, 2026"
        ],
        [
         "Moved",
@@ -20359,7 +24182,7 @@ export const SCREENS = {
        ]
       ],
       "title": "Rooftop air handlers delivered",
-      "value": "Jan 13, 2027",
+      "value": "Jan 12, 2027",
       "detail": "1.6 · 0% done",
       "status": "24 days later",
       "actions": [
@@ -20390,7 +24213,7 @@ export const SCREENS = {
       "facts": [
        [
         "First date",
-        "Feb 24, 2027"
+        "Feb 23, 2027"
        ],
        [
         "Moved",
@@ -20402,8 +24225,8 @@ export const SCREENS = {
        ]
       ],
       "title": "Drywall and paint, wing A",
-      "value": "Mar 20, 2027",
-      "detail": "1.9 · Starts Jan 22, 2027 · 0% done",
+      "value": "Mar 19, 2027",
+      "detail": "1.9 · Starts Jan 21, 2027 · 0% done",
       "status": "24 days later",
       "actions": [
        {
@@ -20434,17 +24257,17 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "8adc8f44-ba29-48c4-b341-ac331131630a",
+      "id": "893ba54b-5ff5-41e4-86f7-252969f4d542",
       "title": "Riverbend schedule, update 2 (synthetic).xml",
-      "value": "Finishes Jul 25, 2028",
-      "detail": "As of Dec 20, 2026 · Microsoft Project · Demo Project Manager",
+      "value": "Finishes Jul 24, 2028",
+      "detail": "As of Dec 19, 2026 · Microsoft Project · Demo Project Manager",
       "status": "Newest"
      },
      {
-      "id": "6a1cc672-4bf5-4284-a1ec-31cfed7d65f3",
+      "id": "8ab4bc9e-898d-4092-bbbb-3e9a5c61a77b",
       "title": "Riverbend schedule, first (synthetic).xml",
-      "value": "Finishes Jul 1, 2028",
-      "detail": "As of Nov 9, 2026 · Microsoft Project · Demo Project Manager"
+      "value": "Finishes Jun 30, 2028",
+      "detail": "As of Nov 8, 2026 · Microsoft Project · Demo Project Manager"
      }
     ],
     "empty": "Nothing here.",
@@ -20486,7 +24309,7 @@ export const SCREENS = {
    {
     "tone": "bad",
     "label": "Late",
-    "value": "1"
+    "value": "2"
    },
    {
     "tone": "warn",
@@ -20608,11 +24431,11 @@ export const SCREENS = {
        ],
        [
         "Found by",
-        "Demo Construction Director, Dec 18, 2026"
+        "Demo Construction Director, Dec 17, 2026"
        ],
        [
         "Fixed by",
-        "Demo Project Manager, Dec 24, 2026"
+        "Demo Project Manager, Dec 23, 2026"
        ]
       ],
       "title": "Outlet cover is missing",
@@ -20703,11 +24526,11 @@ export const SCREENS = {
        ],
        [
         "Found by",
-        "Demo Construction Director, Dec 18, 2026"
+        "Demo Construction Director, Dec 17, 2026"
        ],
        [
         "Fixed by",
-        "Demo Project Manager, Dec 24, 2026"
+        "Demo Project Manager, Dec 23, 2026"
        ]
       ],
       "title": "Ceiling tile is chipped",
@@ -20804,12 +24627,12 @@ export const SCREENS = {
        ],
        [
         "Found by",
-        "Demo Construction Director, Dec 18, 2026"
+        "Demo Construction Director, Dec 17, 2026"
        ]
       ],
       "title": "Extension cord across the open corridor",
       "detail": "Issue · East corridor by the library · Gulf Coast Builders (demo)",
-      "status": "Due Dec 24, 2026",
+      "status": "Late, due Dec 23, 2026",
       "actions": [
        {
         "id": "fix",
@@ -20877,12 +24700,12 @@ export const SCREENS = {
       "facts": [
        [
         "Found by",
-        "Demo Construction Director, Dec 18, 2026"
+        "Demo Construction Director, Dec 17, 2026"
        ]
       ],
       "title": "Door does not latch",
       "detail": "Punch item · Room 106 · Gulf Coast Builders (demo)",
-      "status": "Late, due Dec 22, 2026",
+      "status": "Late, due Dec 21, 2026",
       "actions": [
        {
         "id": "fix",
@@ -20949,12 +24772,12 @@ export const SCREENS = {
       "facts": [
        [
         "Found by",
-        "Demo Construction Director, Dec 18, 2026"
+        "Demo Construction Director, Dec 17, 2026"
        ]
       ],
       "title": "Handrail bracket is loose",
       "detail": "Issue · Bus loop ramp · Gulf Coast Builders (demo)",
-      "status": "Due Dec 29, 2026",
+      "status": "Due Dec 28, 2026",
       "actions": [
        {
         "id": "fix",
@@ -21021,12 +24844,12 @@ export const SCREENS = {
       "facts": [
        [
         "Found by",
-        "Demo Construction Director, Dec 18, 2026"
+        "Demo Construction Director, Dec 17, 2026"
        ]
       ],
       "title": "Paint is thin above the chalk rail",
       "detail": "Punch item · Room 104, north wall · Gulf Coast Builders (demo)",
-      "status": "Due Dec 30, 2026",
+      "status": "Due Dec 29, 2026",
       "actions": [
        {
         "id": "fix",
@@ -21093,12 +24916,12 @@ export const SCREENS = {
       "facts": [
        [
         "Found by",
-        "Demo Construction Director, Dec 24, 2026"
+        "Demo Construction Director, Dec 23, 2026"
        ]
       ],
       "title": "Patch the wall at the old thermostat",
       "detail": "Punch item · Sheet A-101, Issued for construction · Gulf Coast Builders (demo)",
-      "status": "Due Dec 31, 2026",
+      "status": "Due Dec 30, 2026",
       "actions": [
        {
         "id": "fix",
@@ -21165,12 +24988,12 @@ export const SCREENS = {
       "facts": [
        [
         "Found by",
-        "Demo Construction Director, Dec 18, 2026"
+        "Demo Construction Director, Dec 17, 2026"
        ]
       ],
       "title": "Threshold sits high at the door",
       "detail": "Punch item · Main entry · Gulf Coast Builders (demo)",
-      "status": "Due Jan 2, 2027",
+      "status": "Due Jan 1, 2027",
       "actions": [
        {
         "id": "fix",
@@ -21252,15 +25075,15 @@ export const SCREENS = {
        ],
        [
         "Found by",
-        "Demo Construction Director, Dec 18, 2026"
+        "Demo Construction Director, Dec 17, 2026"
        ],
        [
         "Fixed by",
-        "Demo Project Manager, Dec 24, 2026"
+        "Demo Project Manager, Dec 23, 2026"
        ],
        [
         "Closed by",
-        "Demo Construction Director, Dec 22, 2026"
+        "Demo Construction Director, Dec 21, 2026"
        ]
       ],
       "title": "Material is stacked in front of the fire extinguisher",
@@ -21278,15 +25101,15 @@ export const SCREENS = {
        ],
        [
         "Found by",
-        "Demo Construction Director, Dec 18, 2026"
+        "Demo Construction Director, Dec 17, 2026"
        ],
        [
         "Fixed by",
-        "Demo Project Manager, Dec 24, 2026"
+        "Demo Project Manager, Dec 23, 2026"
        ],
        [
         "Closed by",
-        "Demo Construction Director, Dec 22, 2026"
+        "Demo Construction Director, Dec 21, 2026"
        ]
       ],
       "title": "Caulk is missing at the window",
@@ -21409,16 +25232,16 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "0eea1de3-8701-4090-8f63-b7c2b18f7a8b",
+      "id": "6cf0391b-a653-41e9-b08f-9b4a26cdce07",
       "tone": "bad",
       "title": "Send the revised schedule for the west wing",
-      "detail": "Gulf Coast Builders · Weekly site meeting, Dec 17, 2026",
-      "status": "Late, due Dec 23, 2026",
+      "detail": "Gulf Coast Builders · Weekly site meeting, Dec 16, 2026",
+      "status": "Late, due Dec 22, 2026",
       "actions": [
        {
         "id": "done",
         "args": {
-         "p_id": "0eea1de3-8701-4090-8f63-b7c2b18f7a8b"
+         "p_id": "6cf0391b-a653-41e9-b08f-9b4a26cdce07"
         },
         "call": "finish_site_action",
         "done": "Done.",
@@ -21428,15 +25251,15 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "e7bf7949-8a27-473f-9d4a-d2a6dc8b428b",
+      "id": "58f391d6-1e0a-46bd-a0aa-8f141a4d73f7",
       "title": "Confirm the move dates with the campus",
-      "detail": "Demo Project Manager · Weekly site meeting, Dec 17, 2026",
-      "status": "Due Dec 27, 2026",
+      "detail": "Demo Project Manager · Weekly site meeting, Dec 16, 2026",
+      "status": "Due Dec 26, 2026",
       "actions": [
        {
         "id": "done",
         "args": {
-         "p_id": "e7bf7949-8a27-473f-9d4a-d2a6dc8b428b"
+         "p_id": "58f391d6-1e0a-46bd-a0aa-8f141a4d73f7"
         },
         "call": "finish_site_action",
         "done": "Done.",
@@ -21464,7 +25287,7 @@ export const SCREENS = {
        ]
       ],
       "title": "Above-ceiling walk",
-      "detail": "Dec 26, 2026 · 1:30 PM · East wing",
+      "detail": "Dec 25, 2026 · 1:30 PM · East wing",
       "status": "Coming up",
       "actions": [
        {
@@ -21545,7 +25368,7 @@ export const SCREENS = {
           "kind": "date",
           "name": "p_held_on",
           "label": "Day",
-          "value": "2026-12-26",
+          "value": "2026-12-25",
           "required": true
          },
          {
@@ -21629,17 +25452,17 @@ export const SCREENS = {
       "lines": [
        {
         "title": "Confirm the move dates with the campus",
-        "value": "Due Dec 27, 2026",
+        "value": "Due Dec 26, 2026",
         "detail": "Demo Project Manager"
        },
        {
         "title": "Send the revised schedule for the west wing",
-        "value": "Due Dec 23, 2026",
+        "value": "Due Dec 22, 2026",
         "detail": "Gulf Coast Builders"
        }
       ],
       "title": "Weekly site meeting",
-      "detail": "Dec 17, 2026 · 9:00 AM · Site trailer",
+      "detail": "Dec 16, 2026 · 9:00 AM · Site trailer",
       "actions": [
        {
         "id": "act",
@@ -21719,7 +25542,7 @@ export const SCREENS = {
           "kind": "date",
           "name": "p_held_on",
           "label": "Day",
-          "value": "2026-12-17",
+          "value": "2026-12-16",
           "required": true
          },
          {
@@ -21799,34 +25622,34 @@ export const SCREENS = {
    "key": "AM-100Elementary",
    "areas": [
     {
-     "id": "1b2f3507-cb5d-4960-9082-7bc6e66df5aa",
+     "id": "b3c5e87b-440e-424e-82c3-4327e498464e",
      "name": "Cypress Creek Elementary (demo)",
+     "color": 1,
+     "shape": [
+      [
+       30.966,
+       -97.06
+      ],
+      [
+       30.966,
+       -97.018
+      ],
+      [
+       31.002,
+       -97.018
+      ],
+      [
+       31.002,
+       -97.06
+      ]
+     ]
+    },
+    {
+     "id": "e238620e-ba95-4895-8ecf-7a49225a7931",
+     "name": "Pecan Grove Elementary (demo)",
      "color": 2,
      "shape": [
       [
-       30.966,
-       -97.06
-      ],
-      [
-       30.966,
-       -97.018
-      ],
-      [
-       31.002,
-       -97.018
-      ],
-      [
-       31.002,
-       -97.06
-      ]
-     ]
-    },
-    {
-     "id": "69c85ba5-87aa-4cc1-85cd-90c1a7d0f551",
-     "name": "Pecan Grove Elementary (demo)",
-     "color": 0,
-     "shape": [
-      [
        30.93,
        -97.06
       ],
@@ -21845,9 +25668,9 @@ export const SCREENS = {
      ]
     },
     {
-     "id": "510c0183-ce0e-4d7c-8a22-ed729c1d309a",
+     "id": "22741da7-7a8f-48aa-a9d9-f84eb6607dfa",
      "name": "Riverbend Elementary (demo)",
-     "color": 1,
+     "color": 0,
      "shape": [
       [
        30.93,
@@ -21871,19 +25694,19 @@ export const SCREENS = {
    "tiles": {},
    "campuses": [
     {
-     "id": "3574e67e-8a35-4569-8629-4615a9dea134",
+     "id": "03c57036-50b7-4809-885e-6fb75251d2f3",
      "lat": 30.97,
      "lng": -97.002,
      "name": "Riverbend Elementary (demo)"
     },
     {
-     "id": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5c",
+     "id": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a",
      "lat": 30.99,
      "lng": -97.03,
      "name": "Cypress Creek Elementary (demo)"
     },
     {
-     "id": "23495541-0b36-43fb-99fd-7945b05e6900",
+     "id": "62748a1d-f082-4455-9524-eb3210312f08",
      "lat": 30.952,
      "lng": -97.04,
      "name": "Pecan Grove Elementary (demo)"
@@ -21921,7 +25744,7 @@ export const SCREENS = {
     }
    ]
   },
-  "intro": "Areas in use (synthetic), from fall 2025. Adopted Aug 11, 2025.",
+  "intro": "Areas in use (synthetic), from fall 2025. Adopted Aug 10, 2025.",
   "stack": "student_records",
   "tiles": [
    {
@@ -21996,7 +25819,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "23495541-0b36-43fb-99fd-7945b05e6900",
+      "id": "62748a1d-f082-4455-9524-eb3210312f08",
       "tone": "bad",
       "facts": [
        [
@@ -22010,7 +25833,7 @@ export const SCREENS = {
       "status": "131% full"
      },
      {
-      "id": "3574e67e-8a35-4569-8629-4615a9dea134",
+      "id": "03c57036-50b7-4809-885e-6fb75251d2f3",
       "tone": "ok",
       "facts": [
        [
@@ -22024,7 +25847,7 @@ export const SCREENS = {
       "status": "86% full"
      },
      {
-      "id": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5c",
+      "id": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a",
       "tone": "ok",
       "facts": [
        [
@@ -22045,25 +25868,25 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5ce73dcba4-127f-4c7e-84b4-ec6ecfcfe60b",
+      "id": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a64fcc9a9-bf61-4880-886c-83eaecac53fb",
       "title": "Cypress Creek Elementary (demo) to Oak Park Middle (demo)",
       "value": "100%",
       "detail": "320 students"
      },
      {
-      "id": "23495541-0b36-43fb-99fd-7945b05e6900d64ca12d-bcd2-4841-8921-5f8c99981185",
+      "id": "62748a1d-f082-4455-9524-eb3210312f08c4338554-2c0d-4107-8969-d8a1cc5107d3",
       "title": "Pecan Grove Elementary (demo) to Lakeview Middle (demo)",
       "value": "100%",
       "detail": "550 students"
      },
      {
-      "id": "3574e67e-8a35-4569-8629-4615a9dea134e73dcba4-127f-4c7e-84b4-ec6ecfcfe60b",
+      "id": "03c57036-50b7-4809-885e-6fb75251d2f364fcc9a9-bf61-4880-886c-83eaecac53fb",
       "title": "Riverbend Elementary (demo) to Oak Park Middle (demo)",
       "value": "50%",
       "detail": "240 students"
      },
      {
-      "id": "3574e67e-8a35-4569-8629-4615a9dea134d64ca12d-bcd2-4841-8921-5f8c99981185",
+      "id": "03c57036-50b7-4809-885e-6fb75251d2f3c4338554-2c0d-4107-8969-d8a1cc5107d3",
       "title": "Riverbend Elementary (demo) to Lakeview Middle (demo)",
       "value": "50%",
       "detail": "240 students"
@@ -22075,17 +25898,17 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "1b2f3507-cb5d-4960-9082-7bc6e66df5aa",
+      "id": "b3c5e87b-440e-424e-82c3-4327e498464e",
       "title": "Cypress Creek Elementary (demo)",
       "detail": "Elementary · 4 corners"
      },
      {
-      "id": "69c85ba5-87aa-4cc1-85cd-90c1a7d0f551",
+      "id": "e238620e-ba95-4895-8ecf-7a49225a7931",
       "title": "Pecan Grove Elementary (demo)",
       "detail": "Elementary · 4 corners"
      },
      {
-      "id": "510c0183-ce0e-4d7c-8a22-ed729c1d309a",
+      "id": "22741da7-7a8f-48aa-a9d9-f84eb6607dfa",
       "title": "Riverbend Elementary (demo)",
       "detail": "Elementary · 4 corners"
      }
@@ -22199,7 +26022,7 @@ export const SCREENS = {
    },
    {
     "label": "Shared with Finance",
-    "value": "Dec 24, 2026"
+    "value": "Dec 23, 2026"
    }
   ],
   "screen": "Enrollment outlook",
@@ -23172,7 +26995,7 @@ export const SCREENS = {
        ],
        [
         "On",
-        "Dec 24, 2026, 7:55 AM"
+        "Dec 23, 2026, 4:17 PM"
        ]
       ],
       "title": "Kindergarten, 2028-29",
@@ -23347,11 +27170,11 @@ export const SCREENS = {
       "kind": "choice",
       "name": "p_campus",
       "label": "Campus",
-      "value": "3574e67e-8a35-4569-8629-4615a9dea134",
+      "value": "03c57036-50b7-4809-885e-6fb75251d2f3",
       "options": [
        {
         "label": "Riverbend Elementary (demo)",
-        "value": "3574e67e-8a35-4569-8629-4615a9dea134"
+        "value": "03c57036-50b7-4809-885e-6fb75251d2f3"
        }
       ],
       "required": true
@@ -23400,21 +27223,21 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "c28a326b-7802-4532-b79e-38a18ed2c3ac",
+      "id": "2704d8ad-1c6e-4ac6-b934-2018c3ed9166",
       "body": "Buses run on their usual times.",
       "title": "Classes start again",
-      "detail": "Wed, Jan 6 · Every campus"
+      "detail": "Tue, Jan 5 · Every campus"
      },
      {
-      "id": "3c6609b2-b460-47ca-a274-e4ffb1ba30ab",
+      "id": "c65ced06-d296-4b08-9617-c65cc36057f1",
       "body": "Bring a favorite book. Dinner is at 5:30 PM.",
       "title": "Family reading night",
-      "detail": "Wed, Jan 13 · 6:00 PM · Library · Riverbend Elementary (demo)",
+      "detail": "Tue, Jan 12 · 6:00 PM · Library · Riverbend Elementary (demo)",
       "actions": [
        {
         "id": "edit",
         "args": {
-         "p_id": "3c6609b2-b460-47ca-a274-e4ffb1ba30ab"
+         "p_id": "c65ced06-d296-4b08-9617-c65cc36057f1"
         },
         "call": "save_school_event",
         "done": "Saved.",
@@ -23433,11 +27256,11 @@ export const SCREENS = {
           "kind": "choice",
           "name": "p_campus",
           "label": "Campus",
-          "value": "3574e67e-8a35-4569-8629-4615a9dea134",
+          "value": "03c57036-50b7-4809-885e-6fb75251d2f3",
           "options": [
            {
             "label": "Riverbend Elementary (demo)",
-            "value": "3574e67e-8a35-4569-8629-4615a9dea134"
+            "value": "03c57036-50b7-4809-885e-6fb75251d2f3"
            }
           ],
           "required": true
@@ -23447,7 +27270,7 @@ export const SCREENS = {
           "kind": "date",
           "name": "p_starts_on",
           "label": "Day",
-          "value": "2027-01-13",
+          "value": "2027-01-12",
           "required": true
          },
          {
@@ -23486,7 +27309,7 @@ export const SCREENS = {
        {
         "id": "off",
         "args": {
-         "p_id": "3c6609b2-b460-47ca-a274-e4ffb1ba30ab"
+         "p_id": "c65ced06-d296-4b08-9617-c65cc36057f1"
         },
         "call": "cancel_school_event",
         "done": "Cancelled.",
@@ -23498,15 +27321,15 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "5c5957c0-a329-4141-80ba-a28e707e04e4",
+      "id": "1a239c0a-e480-4161-b4ac-7b3f0cad9a19",
       "body": "Order forms go home the week before.",
       "title": "Picture day",
-      "detail": "Wed, Jan 20 · Gym · Riverbend Elementary (demo)",
+      "detail": "Tue, Jan 19 · Gym · Riverbend Elementary (demo)",
       "actions": [
        {
         "id": "edit",
         "args": {
-         "p_id": "5c5957c0-a329-4141-80ba-a28e707e04e4"
+         "p_id": "1a239c0a-e480-4161-b4ac-7b3f0cad9a19"
         },
         "call": "save_school_event",
         "done": "Saved.",
@@ -23525,11 +27348,11 @@ export const SCREENS = {
           "kind": "choice",
           "name": "p_campus",
           "label": "Campus",
-          "value": "3574e67e-8a35-4569-8629-4615a9dea134",
+          "value": "03c57036-50b7-4809-885e-6fb75251d2f3",
           "options": [
            {
             "label": "Riverbend Elementary (demo)",
-            "value": "3574e67e-8a35-4569-8629-4615a9dea134"
+            "value": "03c57036-50b7-4809-885e-6fb75251d2f3"
            }
           ],
           "required": true
@@ -23539,7 +27362,7 @@ export const SCREENS = {
           "kind": "date",
           "name": "p_starts_on",
           "label": "Day",
-          "value": "2027-01-20",
+          "value": "2027-01-19",
           "required": true
          },
          {
@@ -23577,7 +27400,7 @@ export const SCREENS = {
        {
         "id": "off",
         "args": {
-         "p_id": "5c5957c0-a329-4141-80ba-a28e707e04e4"
+         "p_id": "1a239c0a-e480-4161-b4ac-7b3f0cad9a19"
         },
         "call": "cancel_school_event",
         "done": "Cancelled.",
@@ -23589,14 +27412,14 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "70516970-e38a-4b11-9745-5cc0b3b24a2c",
+      "id": "abcbd79c-89cf-4023-a585-7b78fcb80cae",
       "title": "Grade 3 science museum trip",
-      "detail": "Wed, Jan 27 · 8:15 AM · Leaves from the front door · Riverbend Elementary (demo)",
+      "detail": "Tue, Jan 26 · 8:15 AM · Leaves from the front door · Riverbend Elementary (demo)",
       "actions": [
        {
         "id": "edit",
         "args": {
-         "p_id": "70516970-e38a-4b11-9745-5cc0b3b24a2c"
+         "p_id": "abcbd79c-89cf-4023-a585-7b78fcb80cae"
         },
         "call": "save_school_event",
         "done": "Saved.",
@@ -23615,11 +27438,11 @@ export const SCREENS = {
           "kind": "choice",
           "name": "p_campus",
           "label": "Campus",
-          "value": "3574e67e-8a35-4569-8629-4615a9dea134",
+          "value": "03c57036-50b7-4809-885e-6fb75251d2f3",
           "options": [
            {
             "label": "Riverbend Elementary (demo)",
-            "value": "3574e67e-8a35-4569-8629-4615a9dea134"
+            "value": "03c57036-50b7-4809-885e-6fb75251d2f3"
            }
           ],
           "required": true
@@ -23629,7 +27452,7 @@ export const SCREENS = {
           "kind": "date",
           "name": "p_starts_on",
           "label": "Day",
-          "value": "2027-01-27",
+          "value": "2027-01-26",
           "required": true
          },
          {
@@ -23667,7 +27490,7 @@ export const SCREENS = {
        {
         "id": "off",
         "args": {
-         "p_id": "70516970-e38a-4b11-9745-5cc0b3b24a2c"
+         "p_id": "abcbd79c-89cf-4023-a585-7b78fcb80cae"
         },
         "call": "cancel_school_event",
         "done": "Cancelled.",
@@ -23679,14 +27502,14 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "05c40361-e836-4725-a883-9d646711f798",
+      "id": "8e53fc6d-4688-4f2e-a047-a9b1792b3b18",
       "title": "Spring music program",
-      "detail": "Wed, Feb 24 · 6:30 PM · Cafeteria · Riverbend Elementary (demo)",
+      "detail": "Tue, Feb 23 · 6:30 PM · Cafeteria · Riverbend Elementary (demo)",
       "actions": [
        {
         "id": "edit",
         "args": {
-         "p_id": "05c40361-e836-4725-a883-9d646711f798"
+         "p_id": "8e53fc6d-4688-4f2e-a047-a9b1792b3b18"
         },
         "call": "save_school_event",
         "done": "Saved.",
@@ -23705,11 +27528,11 @@ export const SCREENS = {
           "kind": "choice",
           "name": "p_campus",
           "label": "Campus",
-          "value": "3574e67e-8a35-4569-8629-4615a9dea134",
+          "value": "03c57036-50b7-4809-885e-6fb75251d2f3",
           "options": [
            {
             "label": "Riverbend Elementary (demo)",
-            "value": "3574e67e-8a35-4569-8629-4615a9dea134"
+            "value": "03c57036-50b7-4809-885e-6fb75251d2f3"
            }
           ],
           "required": true
@@ -23719,7 +27542,7 @@ export const SCREENS = {
           "kind": "date",
           "name": "p_starts_on",
           "label": "Day",
-          "value": "2027-02-24",
+          "value": "2027-02-23",
           "required": true
          },
          {
@@ -23757,7 +27580,7 @@ export const SCREENS = {
        {
         "id": "off",
         "args": {
-         "p_id": "05c40361-e836-4725-a883-9d646711f798"
+         "p_id": "8e53fc6d-4688-4f2e-a047-a9b1792b3b18"
         },
         "call": "cancel_school_event",
         "done": "Cancelled.",
@@ -23775,9 +27598,9 @@ export const SCREENS = {
   ]
  },
  "projects/Drawings#": {
-  "ref": "sheet:4a3f0627-c529-48d5-9b43-9409fab80c28",
+  "ref": "sheet:7c0c2175-4f01-49ab-9021-7c50684695a2",
   "note": null,
-  "intro": "Riverbend Elementary renovation · Architectural · Addendum 2, Dec 4, 2026",
+  "intro": "Riverbend Elementary renovation · Architectural · Addendum 2, Dec 3, 2026",
   "stack": "projects",
   "tiles": [],
   "title": "A-101 First floor plan, east wing",
@@ -23786,7 +27609,7 @@ export const SCREENS = {
    {
     "id": "share",
     "args": {
-     "p_id": "4a3f0627-c529-48d5-9b43-9409fab80c28",
+     "p_id": "7c0c2175-4f01-49ab-9021-7c50684695a2",
      "p_shared": false
     },
     "call": "share_drawing_sheet",
@@ -23797,11 +27620,11 @@ export const SCREENS = {
   ],
   "allowed": true,
   "drawing": {
-   "id": "4a3f0627-c529-48d5-9b43-9409fab80c28",
+   "id": "7c0c2175-4f01-49ab-9021-7c50684695a2",
    "pin": {
     "id": "pin",
     "args": {
-     "p_sheet": "4a3f0627-c529-48d5-9b43-9409fab80c28"
+     "p_sheet": "7c0c2175-4f01-49ab-9021-7c50684695a2"
     },
     "call": "add_drawing_mark",
     "done": "Pinned.",
@@ -23851,7 +27674,7 @@ export const SCREENS = {
    "draw": {
     "id": "draw",
     "args": {
-     "p_sheet": "4a3f0627-c529-48d5-9b43-9409fab80c28"
+     "p_sheet": "7c0c2175-4f01-49ab-9021-7c50684695a2"
     },
     "call": "add_drawing_mark",
     "done": "Kept.",
@@ -23870,7 +27693,7 @@ export const SCREENS = {
    "marks": [
     {
      "by": "Demo Construction Director",
-     "id": "76bb7c10-9cbb-4b41-bfaa-f720b8e201a2",
+     "id": "58e84d8c-0974-4ee3-89cb-b9061e062de3",
      "kind": "pin",
      "note": "Patch the wall at the old thermostat",
      "page": 1,
@@ -23886,7 +27709,7 @@ export const SCREENS = {
     },
     {
      "by": "Demo Construction Director",
-     "id": "76a3249b-af55-4e47-b46c-ae5c432e4b32",
+     "id": "802fb257-a13d-4c54-8424-ff3da91085f8",
      "kind": "pin",
      "note": "Which way does the vestibule door swing?",
      "page": 1,
@@ -23907,7 +27730,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "76bb7c10-9cbb-4b41-bfaa-f720b8e201a2",
+      "id": "58e84d8c-0974-4ee3-89cb-b9061e062de3",
       "tone": "bad",
       "title": "Patch the wall at the old thermostat",
       "detail": "FI-109 · Demo Construction Director",
@@ -23916,7 +27739,7 @@ export const SCREENS = {
        {
         "id": "off",
         "args": {
-         "p_id": "76bb7c10-9cbb-4b41-bfaa-f720b8e201a2"
+         "p_id": "58e84d8c-0974-4ee3-89cb-b9061e062de3"
         },
         "call": "remove_drawing_mark",
         "done": "Taken off.",
@@ -23927,7 +27750,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "76a3249b-af55-4e47-b46c-ae5c432e4b32",
+      "id": "802fb257-a13d-4c54-8424-ff3da91085f8",
       "tone": "warn",
       "title": "Which way does the vestibule door swing?",
       "detail": "RFI-105 · Demo Construction Director",
@@ -23936,7 +27759,7 @@ export const SCREENS = {
        {
         "id": "off",
         "args": {
-         "p_id": "76a3249b-af55-4e47-b46c-ae5c432e4b32"
+         "p_id": "802fb257-a13d-4c54-8424-ff3da91085f8"
         },
         "call": "remove_drawing_mark",
         "done": "Taken off.",
@@ -23953,19 +27776,19 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "4a3f0627-c529-48d5-9b43-9409fab80c28",
+      "id": "7c0c2175-4f01-49ab-9021-7c50684695a2",
       "tone": "ok",
       "title": "Addendum 2",
-      "detail": "Dec 4, 2026",
+      "detail": "Dec 3, 2026",
       "status": "Newest"
      },
      {
-      "id": "bebf6cf7-85df-4405-bbe8-6c45139c9586",
+      "id": "4fdbbe9a-1274-41b7-99fa-6f53ea1e69e5",
       "open": {
-       "ref": "sheet:bebf6cf7-85df-4405-bbe8-6c45139c9586"
+       "ref": "sheet:4fdbbe9a-1274-41b7-99fa-6f53ea1e69e5"
       },
       "title": "Issued for construction",
-      "detail": "Aug 26, 2026",
+      "detail": "Aug 25, 2026",
       "status": "Older"
      }
     ],
@@ -23982,7 +27805,7 @@ export const SCREENS = {
   "tiles": [
    {
     "label": "Bids due",
-    "value": "Dec 23, 2026, 2:00 PM"
+    "value": "Dec 22, 2026, 2:00 PM"
    },
    {
     "label": "Firms with the package",
@@ -23991,7 +27814,7 @@ export const SCREENS = {
    {
     "label": "Bids",
     "value": "4",
-    "detail": "Opened Dec 24, 2026, 7:55 AM"
+    "detail": "Opened Dec 23, 2026, 4:17 PM"
    }
   ],
   "title": "Playground shade at three campuses (demo)",
@@ -24002,7 +27825,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "ec7c9997-042c-4ad9-a2bc-de1833e6fac3",
+      "id": "7a9f6906-f026-4ad2-911c-628a5ca177e5",
       "body": "Fabric is guaranteed for ten years.",
       "tone": "warn",
       "facts": [
@@ -24023,13 +27846,13 @@ export const SCREENS = {
       ],
       "title": "Canopy Works (demo)",
       "value": "$88,750.00",
-      "detail": "Signed by Ines Calder (demo) · Sent Dec 20, 2026, 7:55 AM",
+      "detail": "Signed by Ines Calder (demo) · Sent Dec 19, 2026, 4:17 PM",
       "status": "Match to a vendor",
       "actions": [
        {
         "id": "match",
         "args": {
-         "p_firm": "1fb80ca3-f479-469c-9cf6-6270690e9cdc"
+         "p_firm": "59c841bc-125e-4a3c-93e8-562f89f1a831"
         },
         "call": "match_bid_firm",
         "done": "Matched. The bid is on the procurement.",
@@ -24089,7 +27912,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "9bf96d4d-0871-440a-b28a-a31a31182c85",
+      "id": "116e4c2f-274e-4353-8e58-45a38a05f8d9",
       "tone": "warn",
       "facts": [
        [
@@ -24113,10 +27936,10 @@ export const SCREENS = {
       ],
       "title": "Gulf Coast Builders (demo)",
       "value": "$94,300.00",
-      "detail": "Signed by Marisol Trent (demo) · Sent Dec 20, 2026, 7:55 AM"
+      "detail": "Signed by Marisol Trent (demo) · Sent Dec 19, 2026, 4:17 PM"
      },
      {
-      "id": "17c31e4f-8130-4a59-90e4-50ddb33438eb",
+      "id": "97429d56-6697-4fa2-9669-992ed6e8bf15",
       "body": "Ninety days from order to finish.",
       "tone": "warn",
       "facts": [
@@ -24141,10 +27964,10 @@ export const SCREENS = {
       ],
       "title": "Prairie Roofing (demo)",
       "value": "$97,600.00",
-      "detail": "Signed by Lee Abbott (demo) · Sent Dec 21, 2026, 7:55 AM"
+      "detail": "Signed by Lee Abbott (demo) · Sent Dec 20, 2026, 4:17 PM"
      },
      {
-      "id": "68dce110-ea72-4cd1-9f78-032ab70d8f53",
+      "id": "1e2f811f-80ee-4b51-93f3-b3f578cd5a98",
       "tone": "warn",
       "facts": [
        [
@@ -24168,7 +27991,7 @@ export const SCREENS = {
       ],
       "title": "Brightline Electrical (demo)",
       "value": "$101,875.00",
-      "detail": "Signed by Dana Whitlock (demo) · Sent Dec 21, 2026, 7:55 AM"
+      "detail": "Signed by Dana Whitlock (demo) · Sent Dec 20, 2026, 4:17 PM"
      }
     ],
     "empty": "No bids came in.",
@@ -24189,7 +28012,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "3080acbc-38ce-421d-860c-6e7ed289aae8",
+      "id": "99237fe7-1545-4b9a-9b1e-69d5b0c999bc",
       "files": [
        {
         "path": "sample/c-100.pdf",
@@ -24197,7 +28020,7 @@ export const SCREENS = {
        }
       ],
       "title": "Bid form and site plan",
-      "detail": "Package · Dec 24, 2026, 7:55 AM · Taken by 4 firms"
+      "detail": "Package · Dec 23, 2026, 4:17 PM · Taken by 4 firms"
      }
     ],
     "empty": "Add the package. Firms cannot bid without one.",
@@ -24206,12 +28029,12 @@ export const SCREENS = {
   ]
  },
  "learning/Master courses#": {
-  "ref": "acc23910-6547-4203-aff0-662462b8d966",
+  "ref": "a5a63ae7-83a1-4650-9f7f-02fc2caf3885",
   "back": {
    "label": "All master courses",
    "screen": "Master courses"
   },
-  "intro": "Math, Grade 3 · Last sent Dec 24, 2026, 7:55 AM",
+  "intro": "Math, Grade 3 · Last sent Dec 24, 2026, 10:35 AM",
   "stack": "learning",
   "tiles": [
    {
@@ -24230,7 +28053,7 @@ export const SCREENS = {
    {
     "id": "send",
     "args": {
-     "p_master": "acc23910-6547-4203-aff0-662462b8d966"
+     "p_master": "a5a63ae7-83a1-4650-9f7f-02fc2caf3885"
     },
     "call": "send_master_changes",
     "done": "{say}",
@@ -24242,7 +28065,7 @@ export const SCREENS = {
    {
     "id": "add",
     "args": {
-     "p_master": "acc23910-6547-4203-aff0-662462b8d966"
+     "p_master": "a5a63ae7-83a1-4650-9f7f-02fc2caf3885"
     },
     "call": "add_master_followers",
     "done": "{say}",
@@ -24263,7 +28086,7 @@ export const SCREENS = {
    {
     "id": "away",
     "args": {
-     "p_master": "acc23910-6547-4203-aff0-662462b8d966"
+     "p_master": "a5a63ae7-83a1-4650-9f7f-02fc2caf3885"
     },
     "call": "put_away_master_course",
     "done": "Put away.",
@@ -24281,7 +28104,7 @@ export const SCREENS = {
      {
       "id": "page",
       "open": {
-       "ref": "acc23910-6547-4203-aff0-662462b8d966",
+       "ref": "a5a63ae7-83a1-4650-9f7f-02fc2caf3885",
        "screen": "Course pages"
       },
       "title": "Open the course page",
@@ -24294,7 +28117,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "dad522ca-8d59-4ea4-9406-6fba3ad199fe",
+      "id": "97669246-500f-4e71-95ad-11d54d102d03",
       "tone": "ok",
       "title": "How long did it take?",
       "detail": "Page · new to 2 classes",
@@ -24307,14 +28130,14 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "150c1d37-fb58-413f-8405-e7aa0cc2af00",
+      "id": "e9809512-b6a4-48ab-adc5-9f4407152177",
       "title": "Math, Grade 3 (period 2) (demo)",
       "detail": "Cypress Creek Elementary (demo) · Wren Castellano (synthetic)",
       "actions": [
        {
         "id": "stop",
         "args": {
-         "p_class": "150c1d37-fb58-413f-8405-e7aa0cc2af00"
+         "p_class": "e9809512-b6a4-48ab-adc5-9f4407152177"
         },
         "call": "stop_following",
         "done": "It stopped following.",
@@ -24326,14 +28149,14 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "a1bd50a1-cb29-415f-8dd4-58e989c80b48",
+      "id": "ce02dea9-01ba-4fd3-acac-eb25836e1beb",
       "title": "Math, Grade 3 (period 1)",
       "detail": "Riverbend Elementary (demo) · Demo Teacher",
       "actions": [
        {
         "id": "stop",
         "args": {
-         "p_class": "a1bd50a1-cb29-415f-8dd4-58e989c80b48"
+         "p_class": "ce02dea9-01ba-4fd3-acac-eb25836e1beb"
         },
         "call": "stop_following",
         "done": "It stopped following.",
@@ -24351,7 +28174,7 @@ export const SCREENS = {
   ]
  },
  "learning/District tests#": {
-  "ref": "9af4285c-5398-41a9-8f95-5b219cb0dcf6",
+  "ref": "c31241b9-5447-402d-a458-e2a265cda096",
   "back": {
    "label": "All district tests",
    "screen": "District tests"
@@ -24380,7 +28203,7 @@ export const SCREENS = {
    {
     "id": "release",
     "args": {
-     "p_test": "9af4285c-5398-41a9-8f95-5b219cb0dcf6"
+     "p_test": "c31241b9-5447-402d-a458-e2a265cda096"
     },
     "call": "release_district_results",
     "done": "{say}",
@@ -24392,7 +28215,7 @@ export const SCREENS = {
    {
     "id": "days",
     "args": {
-     "p_test": "9af4285c-5398-41a9-8f95-5b219cb0dcf6"
+     "p_test": "c31241b9-5447-402d-a458-e2a265cda096"
     },
     "call": "save_district_test_days",
     "done": "Saved.",
@@ -24474,7 +28297,7 @@ export const SCREENS = {
      {
       "id": "questions",
       "open": {
-       "ref": "59a1f9e9-471a-4800-b862-acc73bc8e39b|edit",
+       "ref": "7f9fe395-e701-47c4-a121-658f2a8b4c9c|edit",
        "screen": "Quizzes"
       },
       "title": "Questions and rules",
@@ -24502,7 +28325,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "79cb1e84-faec-415b-844b-b586d5357387",
+      "id": "99d19007-f491-456e-ac3c-ced760f25504",
       "title": "Math, Grade 3",
       "detail": "DEMO-MATH3"
      }
@@ -24513,7 +28336,7 @@ export const SCREENS = {
      {
       "id": "course",
       "args": {
-       "p_test": "9af4285c-5398-41a9-8f95-5b219cb0dcf6"
+       "p_test": "c31241b9-5447-402d-a458-e2a265cda096"
       },
       "call": "change_district_test_places",
       "done": "Added.",
@@ -24527,59 +28350,59 @@ export const SCREENS = {
         "options": [
          {
           "label": "Algebra II",
-          "value": "2bc457d1-ee40-4431-941a-56fd0f367fbc"
+          "value": "67ba56ce-2ac1-4ca3-81d4-d5f305d359a4"
          },
          {
           "label": "Art I",
-          "value": "7a3fd2b7-034a-4d26-bcd8-93de82bda3c9"
+          "value": "f395202c-bc65-4546-b6e9-92946418ecd4"
          },
          {
           "label": "Biology",
-          "value": "660e8bb4-952b-45f8-9d2c-f37f9e701773"
+          "value": "04ed9506-894c-41ea-9391-215e848420eb"
          },
          {
           "label": "Chemistry",
-          "value": "5f5a2a70-65ba-4419-876d-67e3a3ffd95c"
+          "value": "1afaf98a-f816-444c-91bb-6714138ec004"
          },
          {
           "label": "English III",
-          "value": "df82e4f1-9eb1-4040-b000-378a551c7ef3"
+          "value": "ea702b58-36ab-4e37-a23a-7cccbfb67a6c"
          },
          {
           "label": "English, Grade 6",
-          "value": "862f7f3c-674b-4971-80fa-7667ff18b3d0"
+          "value": "34fcea2e-84a0-4e6b-844e-691748869c73"
          },
          {
           "label": "Health",
-          "value": "31fc2fa3-705e-438c-8aa2-8c8d0b4acb2c"
+          "value": "4555b6b0-52bd-4380-9900-e22b69ae26cf"
          },
          {
           "label": "Kindergarten",
-          "value": "3571658b-d3f3-4bd5-9659-8c4dc6e943dd"
+          "value": "f05d2d51-fef3-4c99-932e-09be55d985d8"
          },
          {
           "label": "Math, Grade 7",
-          "value": "23dbe732-2aed-4f68-8545-d75dd8da8e46"
+          "value": "2066b13f-8eec-4c60-8d9a-4e138bd0bc77"
          },
          {
           "label": "Reading, Grade 3",
-          "value": "678ea19e-5fe2-4641-8396-c554eef2f6e9"
+          "value": "aedf6c72-4a60-4a66-987b-51528acd423f"
          },
          {
           "label": "Spanish II",
-          "value": "ebe23a14-a852-453c-a800-14106d8992dc"
+          "value": "b0aac78e-1bf4-4393-9ea8-99e1d5b659ca"
          },
          {
           "label": "Speech",
-          "value": "1dd2bb8d-c190-42c9-ba49-c2aef991f4b1"
+          "value": "3fe62b09-8496-4b75-923b-87653d18b947"
          },
          {
           "label": "Story and number time, Kindergarten",
-          "value": "11893c8b-d3bd-480d-86cb-777d58f41cb0"
+          "value": "82da83a6-c85e-4a4b-a97f-407a7bf90277"
          },
          {
           "label": "U.S. History",
-          "value": "8ab5e458-2007-4ad4-9e80-cd63919af680"
+          "value": "5fcea57f-d2c8-4a8e-9810-e648ea03be92"
          }
         ],
         "required": true
@@ -24596,7 +28419,7 @@ export const SCREENS = {
      {
       "id": "campus",
       "args": {
-       "p_test": "9af4285c-5398-41a9-8f95-5b219cb0dcf6"
+       "p_test": "c31241b9-5447-402d-a458-e2a265cda096"
       },
       "call": "change_district_test_places",
       "done": "Added.",
@@ -24610,19 +28433,19 @@ export const SCREENS = {
         "options": [
          {
           "label": "Cypress Creek Elementary",
-          "value": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5c"
+          "value": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a"
          },
          {
           "label": "Founders High",
-          "value": "7e178653-ae03-47d3-9ce7-6e2834f61be2"
+          "value": "99fec84f-2cb4-4784-8138-863c17516717"
          },
          {
           "label": "Lakeview Middle",
-          "value": "d64ca12d-bcd2-4841-8921-5f8c99981185"
+          "value": "c4338554-2c0d-4107-8969-d8a1cc5107d3"
          },
          {
           "label": "Riverbend Elementary",
-          "value": "3574e67e-8a35-4569-8629-4615a9dea134"
+          "value": "03c57036-50b7-4809-885e-6fb75251d2f3"
          }
         ],
         "required": true
@@ -24634,9 +28457,9 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5c",
+      "id": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a",
       "open": {
-       "ref": "9af4285c-5398-41a9-8f95-5b219cb0dcf6|74931ceb-c4a5-455c-bf0b-c46b18bf8b5c",
+       "ref": "c31241b9-5447-402d-a458-e2a265cda096|3283ff05-984b-4b2c-88f0-7b6ea8765e6a",
        "screen": "District tests"
       },
       "title": "Cypress Creek Elementary (demo)",
@@ -24644,9 +28467,9 @@ export const SCREENS = {
       "detail": "7 of 8 turned in · 1 class"
      },
      {
-      "id": "3574e67e-8a35-4569-8629-4615a9dea134",
+      "id": "03c57036-50b7-4809-885e-6fb75251d2f3",
       "open": {
-       "ref": "9af4285c-5398-41a9-8f95-5b219cb0dcf6|3574e67e-8a35-4569-8629-4615a9dea134",
+       "ref": "c31241b9-5447-402d-a458-e2a265cda096|03c57036-50b7-4809-885e-6fb75251d2f3",
        "screen": "District tests"
       },
       "title": "Riverbend Elementary (demo)",
@@ -24780,35 +28603,35 @@ export const SCREENS = {
       "options": [
        {
         "label": "Central warehouse (demo)",
-        "value": "15e44b6f-14f5-4aa4-a255-5db594b9c40e"
+        "value": "1c0962e5-88b2-4ba8-88df-13351043088f"
        },
        {
         "label": "Cypress Creek Elementary (demo)",
-        "value": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5c"
+        "value": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a"
        },
        {
         "label": "Founders High (demo)",
-        "value": "7e178653-ae03-47d3-9ce7-6e2834f61be2"
+        "value": "99fec84f-2cb4-4784-8138-863c17516717"
        },
        {
         "label": "Lakeview Middle (demo)",
-        "value": "d64ca12d-bcd2-4841-8921-5f8c99981185"
+        "value": "c4338554-2c0d-4107-8969-d8a1cc5107d3"
        },
        {
         "label": "Oak Park Middle (demo)",
-        "value": "e73dcba4-127f-4c7e-84b4-ec6ecfcfe60b"
+        "value": "64fcc9a9-bf61-4880-886c-83eaecac53fb"
        },
        {
         "label": "Pecan Grove Elementary (demo)",
-        "value": "23495541-0b36-43fb-99fd-7945b05e6900"
+        "value": "62748a1d-f082-4455-9524-eb3210312f08"
        },
        {
         "label": "Riverbend Elementary (demo)",
-        "value": "3574e67e-8a35-4569-8629-4615a9dea134"
+        "value": "03c57036-50b7-4809-885e-6fb75251d2f3"
        },
        {
         "label": "Technology depot (demo)",
-        "value": "41523efc-df5e-4864-8a18-a2361c29c68f"
+        "value": "b527896b-c5ed-40f4-992c-8a635b64566c"
        }
       ],
       "required": true
@@ -24839,34 +28662,34 @@ export const SCREENS = {
    },
    "areas": [
     {
-     "id": "9ba2c020-e68d-46e8-b70b-984c32aba9c7",
+     "id": "fe11ac71-148e-4fae-8c46-89492a2f16b9",
      "name": "Cypress Creek Elementary (demo)",
+     "color": 1,
+     "shape": [
+      [
+       30.954,
+       -97.06
+      ],
+      [
+       30.954,
+       -97.018
+      ],
+      [
+       31.002,
+       -97.018
+      ],
+      [
+       31.002,
+       -97.06
+      ]
+     ]
+    },
+    {
+     "id": "3687e304-a912-401f-b437-ae58b697f620",
+     "name": "Pecan Grove Elementary (demo)",
      "color": 2,
      "shape": [
       [
-       30.954,
-       -97.06
-      ],
-      [
-       30.954,
-       -97.018
-      ],
-      [
-       31.002,
-       -97.018
-      ],
-      [
-       31.002,
-       -97.06
-      ]
-     ]
-    },
-    {
-     "id": "ec75c30c-facf-4cad-ba47-670bd61ac353",
-     "name": "Pecan Grove Elementary (demo)",
-     "color": 0,
-     "shape": [
-      [
        30.93,
        -97.06
       ],
@@ -24885,9 +28708,9 @@ export const SCREENS = {
      ]
     },
     {
-     "id": "d5a8f634-5e06-4264-a16b-1eb81bfe5182",
+     "id": "9ee1fc25-59f1-43db-988c-b348854a926d",
      "name": "Riverbend Elementary (demo)",
-     "color": 1,
+     "color": 0,
      "shape": [
       [
        30.93,
@@ -24911,19 +28734,19 @@ export const SCREENS = {
    "tiles": {},
    "campuses": [
     {
-     "id": "3574e67e-8a35-4569-8629-4615a9dea134",
+     "id": "03c57036-50b7-4809-885e-6fb75251d2f3",
      "lat": 30.97,
      "lng": -97.002,
      "name": "Riverbend Elementary (demo)"
     },
     {
-     "id": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5c",
+     "id": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a",
      "lat": 30.99,
      "lng": -97.03,
      "name": "Cypress Creek Elementary (demo)"
     },
     {
-     "id": "23495541-0b36-43fb-99fd-7945b05e6900",
+     "id": "62748a1d-f082-4455-9524-eb3210312f08",
      "lat": 30.952,
      "lng": -97.04,
      "name": "Pecan Grove Elementary (demo)"
@@ -25076,35 +28899,35 @@ export const SCREENS = {
       "options": [
        {
         "label": "Central warehouse (demo)",
-        "value": "15e44b6f-14f5-4aa4-a255-5db594b9c40e"
+        "value": "1c0962e5-88b2-4ba8-88df-13351043088f"
        },
        {
         "label": "Cypress Creek Elementary (demo)",
-        "value": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5c"
+        "value": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a"
        },
        {
         "label": "Founders High (demo)",
-        "value": "7e178653-ae03-47d3-9ce7-6e2834f61be2"
+        "value": "99fec84f-2cb4-4784-8138-863c17516717"
        },
        {
         "label": "Lakeview Middle (demo)",
-        "value": "d64ca12d-bcd2-4841-8921-5f8c99981185"
+        "value": "c4338554-2c0d-4107-8969-d8a1cc5107d3"
        },
        {
         "label": "Oak Park Middle (demo)",
-        "value": "e73dcba4-127f-4c7e-84b4-ec6ecfcfe60b"
+        "value": "64fcc9a9-bf61-4880-886c-83eaecac53fb"
        },
        {
         "label": "Pecan Grove Elementary (demo)",
-        "value": "23495541-0b36-43fb-99fd-7945b05e6900"
+        "value": "62748a1d-f082-4455-9524-eb3210312f08"
        },
        {
         "label": "Riverbend Elementary (demo)",
-        "value": "3574e67e-8a35-4569-8629-4615a9dea134"
+        "value": "03c57036-50b7-4809-885e-6fb75251d2f3"
        },
        {
         "label": "Technology depot (demo)",
-        "value": "41523efc-df5e-4864-8a18-a2361c29c68f"
+        "value": "b527896b-c5ed-40f4-992c-8a635b64566c"
        }
       ],
       "required": true
@@ -25187,7 +29010,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5c",
+      "id": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a",
       "tone": "warn",
       "facts": [
        [
@@ -25205,7 +29028,7 @@ export const SCREENS = {
       "status": "100% full"
      },
      {
-      "id": "23495541-0b36-43fb-99fd-7945b05e6900",
+      "id": "62748a1d-f082-4455-9524-eb3210312f08",
       "tone": "warn",
       "facts": [
        [
@@ -25223,7 +29046,7 @@ export const SCREENS = {
       "status": "93% full"
      },
      {
-      "id": "3574e67e-8a35-4569-8629-4615a9dea134",
+      "id": "03c57036-50b7-4809-885e-6fb75251d2f3",
       "tone": "ok",
       "facts": [
        [
@@ -25260,31 +29083,31 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5ce73dcba4-127f-4c7e-84b4-ec6ecfcfe60b",
+      "id": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a64fcc9a9-bf61-4880-886c-83eaecac53fb",
       "title": "Cypress Creek Elementary (demo) to Oak Park Middle (demo)",
       "value": "67%",
       "detail": "320 students"
      },
      {
-      "id": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5cd64ca12d-bcd2-4841-8921-5f8c99981185",
+      "id": "3283ff05-984b-4b2c-88f0-7b6ea8765e6ac4338554-2c0d-4107-8969-d8a1cc5107d3",
       "title": "Cypress Creek Elementary (demo) to Lakeview Middle (demo)",
       "value": "31%",
       "detail": "150 students"
      },
      {
-      "id": "23495541-0b36-43fb-99fd-7945b05e6900d64ca12d-bcd2-4841-8921-5f8c99981185",
+      "id": "62748a1d-f082-4455-9524-eb3210312f08c4338554-2c0d-4107-8969-d8a1cc5107d3",
       "title": "Pecan Grove Elementary (demo) to Lakeview Middle (demo)",
       "value": "100%",
       "detail": "390 students"
      },
      {
-      "id": "3574e67e-8a35-4569-8629-4615a9dea134e73dcba4-127f-4c7e-84b4-ec6ecfcfe60b",
+      "id": "03c57036-50b7-4809-885e-6fb75251d2f364fcc9a9-bf61-4880-886c-83eaecac53fb",
       "title": "Riverbend Elementary (demo) to Oak Park Middle (demo)",
       "value": "50%",
       "detail": "240 students"
      },
      {
-      "id": "3574e67e-8a35-4569-8629-4615a9dea134d64ca12d-bcd2-4841-8921-5f8c99981185",
+      "id": "03c57036-50b7-4809-885e-6fb75251d2f3c4338554-2c0d-4107-8969-d8a1cc5107d3",
       "title": "Riverbend Elementary (demo) to Lakeview Middle (demo)",
       "value": "50%",
       "detail": "240 students"
@@ -25296,14 +29119,14 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "9ba2c020-e68d-46e8-b70b-984c32aba9c7",
+      "id": "fe11ac71-148e-4fae-8c46-89492a2f16b9",
       "title": "Cypress Creek Elementary (demo)",
       "detail": "Elementary · 4 corners",
       "actions": [
        {
         "id": "edit",
         "args": {
-         "p_id": "9ba2c020-e68d-46e8-b70b-984c32aba9c7",
+         "p_id": "fe11ac71-148e-4fae-8c46-89492a2f16b9",
          "p_map": "AM-101"
         },
         "call": "save_attendance_area",
@@ -25315,39 +29138,39 @@ export const SCREENS = {
           "kind": "choice",
           "name": "p_campus",
           "label": "Campus",
-          "value": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5c",
+          "value": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a",
           "options": [
            {
             "label": "Central warehouse (demo)",
-            "value": "15e44b6f-14f5-4aa4-a255-5db594b9c40e"
+            "value": "1c0962e5-88b2-4ba8-88df-13351043088f"
            },
            {
             "label": "Cypress Creek Elementary (demo)",
-            "value": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5c"
+            "value": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a"
            },
            {
             "label": "Founders High (demo)",
-            "value": "7e178653-ae03-47d3-9ce7-6e2834f61be2"
+            "value": "99fec84f-2cb4-4784-8138-863c17516717"
            },
            {
             "label": "Lakeview Middle (demo)",
-            "value": "d64ca12d-bcd2-4841-8921-5f8c99981185"
+            "value": "c4338554-2c0d-4107-8969-d8a1cc5107d3"
            },
            {
             "label": "Oak Park Middle (demo)",
-            "value": "e73dcba4-127f-4c7e-84b4-ec6ecfcfe60b"
+            "value": "64fcc9a9-bf61-4880-886c-83eaecac53fb"
            },
            {
             "label": "Pecan Grove Elementary (demo)",
-            "value": "23495541-0b36-43fb-99fd-7945b05e6900"
+            "value": "62748a1d-f082-4455-9524-eb3210312f08"
            },
            {
             "label": "Riverbend Elementary (demo)",
-            "value": "3574e67e-8a35-4569-8629-4615a9dea134"
+            "value": "03c57036-50b7-4809-885e-6fb75251d2f3"
            },
            {
             "label": "Technology depot (demo)",
-            "value": "41523efc-df5e-4864-8a18-a2361c29c68f"
+            "value": "b527896b-c5ed-40f4-992c-8a635b64566c"
            }
           ],
           "required": true
@@ -25388,7 +29211,7 @@ export const SCREENS = {
        {
         "id": "drop",
         "args": {
-         "p_id": "9ba2c020-e68d-46e8-b70b-984c32aba9c7",
+         "p_id": "fe11ac71-148e-4fae-8c46-89492a2f16b9",
          "p_map": "AM-101"
         },
         "call": "remove_attendance_area",
@@ -25401,14 +29224,14 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "ec75c30c-facf-4cad-ba47-670bd61ac353",
+      "id": "3687e304-a912-401f-b437-ae58b697f620",
       "title": "Pecan Grove Elementary (demo)",
       "detail": "Elementary · 4 corners",
       "actions": [
        {
         "id": "edit",
         "args": {
-         "p_id": "ec75c30c-facf-4cad-ba47-670bd61ac353",
+         "p_id": "3687e304-a912-401f-b437-ae58b697f620",
          "p_map": "AM-101"
         },
         "call": "save_attendance_area",
@@ -25420,39 +29243,39 @@ export const SCREENS = {
           "kind": "choice",
           "name": "p_campus",
           "label": "Campus",
-          "value": "23495541-0b36-43fb-99fd-7945b05e6900",
+          "value": "62748a1d-f082-4455-9524-eb3210312f08",
           "options": [
            {
             "label": "Central warehouse (demo)",
-            "value": "15e44b6f-14f5-4aa4-a255-5db594b9c40e"
+            "value": "1c0962e5-88b2-4ba8-88df-13351043088f"
            },
            {
             "label": "Cypress Creek Elementary (demo)",
-            "value": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5c"
+            "value": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a"
            },
            {
             "label": "Founders High (demo)",
-            "value": "7e178653-ae03-47d3-9ce7-6e2834f61be2"
+            "value": "99fec84f-2cb4-4784-8138-863c17516717"
            },
            {
             "label": "Lakeview Middle (demo)",
-            "value": "d64ca12d-bcd2-4841-8921-5f8c99981185"
+            "value": "c4338554-2c0d-4107-8969-d8a1cc5107d3"
            },
            {
             "label": "Oak Park Middle (demo)",
-            "value": "e73dcba4-127f-4c7e-84b4-ec6ecfcfe60b"
+            "value": "64fcc9a9-bf61-4880-886c-83eaecac53fb"
            },
            {
             "label": "Pecan Grove Elementary (demo)",
-            "value": "23495541-0b36-43fb-99fd-7945b05e6900"
+            "value": "62748a1d-f082-4455-9524-eb3210312f08"
            },
            {
             "label": "Riverbend Elementary (demo)",
-            "value": "3574e67e-8a35-4569-8629-4615a9dea134"
+            "value": "03c57036-50b7-4809-885e-6fb75251d2f3"
            },
            {
             "label": "Technology depot (demo)",
-            "value": "41523efc-df5e-4864-8a18-a2361c29c68f"
+            "value": "b527896b-c5ed-40f4-992c-8a635b64566c"
            }
           ],
           "required": true
@@ -25493,7 +29316,7 @@ export const SCREENS = {
        {
         "id": "drop",
         "args": {
-         "p_id": "ec75c30c-facf-4cad-ba47-670bd61ac353",
+         "p_id": "3687e304-a912-401f-b437-ae58b697f620",
          "p_map": "AM-101"
         },
         "call": "remove_attendance_area",
@@ -25506,14 +29329,14 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "d5a8f634-5e06-4264-a16b-1eb81bfe5182",
+      "id": "9ee1fc25-59f1-43db-988c-b348854a926d",
       "title": "Riverbend Elementary (demo)",
       "detail": "Elementary · 4 corners",
       "actions": [
        {
         "id": "edit",
         "args": {
-         "p_id": "d5a8f634-5e06-4264-a16b-1eb81bfe5182",
+         "p_id": "9ee1fc25-59f1-43db-988c-b348854a926d",
          "p_map": "AM-101"
         },
         "call": "save_attendance_area",
@@ -25525,39 +29348,39 @@ export const SCREENS = {
           "kind": "choice",
           "name": "p_campus",
           "label": "Campus",
-          "value": "3574e67e-8a35-4569-8629-4615a9dea134",
+          "value": "03c57036-50b7-4809-885e-6fb75251d2f3",
           "options": [
            {
             "label": "Central warehouse (demo)",
-            "value": "15e44b6f-14f5-4aa4-a255-5db594b9c40e"
+            "value": "1c0962e5-88b2-4ba8-88df-13351043088f"
            },
            {
             "label": "Cypress Creek Elementary (demo)",
-            "value": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5c"
+            "value": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a"
            },
            {
             "label": "Founders High (demo)",
-            "value": "7e178653-ae03-47d3-9ce7-6e2834f61be2"
+            "value": "99fec84f-2cb4-4784-8138-863c17516717"
            },
            {
             "label": "Lakeview Middle (demo)",
-            "value": "d64ca12d-bcd2-4841-8921-5f8c99981185"
+            "value": "c4338554-2c0d-4107-8969-d8a1cc5107d3"
            },
            {
             "label": "Oak Park Middle (demo)",
-            "value": "e73dcba4-127f-4c7e-84b4-ec6ecfcfe60b"
+            "value": "64fcc9a9-bf61-4880-886c-83eaecac53fb"
            },
            {
             "label": "Pecan Grove Elementary (demo)",
-            "value": "23495541-0b36-43fb-99fd-7945b05e6900"
+            "value": "62748a1d-f082-4455-9524-eb3210312f08"
            },
            {
             "label": "Riverbend Elementary (demo)",
-            "value": "3574e67e-8a35-4569-8629-4615a9dea134"
+            "value": "03c57036-50b7-4809-885e-6fb75251d2f3"
            },
            {
             "label": "Technology depot (demo)",
-            "value": "41523efc-df5e-4864-8a18-a2361c29c68f"
+            "value": "b527896b-c5ed-40f4-992c-8a635b64566c"
            }
           ],
           "required": true
@@ -25598,7 +29421,7 @@ export const SCREENS = {
        {
         "id": "drop",
         "args": {
-         "p_id": "d5a8f634-5e06-4264-a16b-1eb81bfe5182",
+         "p_id": "9ee1fc25-59f1-43db-988c-b348854a926d",
          "p_map": "AM-101"
         },
         "call": "remove_attendance_area",
@@ -25617,31 +29440,31 @@ export const SCREENS = {
   ]
  },
  "learning/Class lists and grades#": {
-  "ref": "a1bd50a1-cb29-415f-8dd4-58e989c80b48:f0063fec-161f-4e54-b7b4-c6b6a0f8f865",
+  "ref": "ce02dea9-01ba-4fd3-acac-eb25836e1beb:d61d3e83-db5c-41a7-bfbb-cd95f44f2f31",
   "back": {
    "label": "Class lists and grades",
    "screen": "Class lists and grades"
   },
   "note": "Not connected in this demo. The file still works, on made-up grades.",
   "pick": {
-   "ref": "a1bd50a1-cb29-415f-8dd4-58e989c80b48:f0063fec-161f-4e54-b7b4-c6b6a0f8f865",
+   "ref": "ce02dea9-01ba-4fd3-acac-eb25836e1beb:d61d3e83-db5c-41a7-bfbb-cd95f44f2f31",
    "label": "Grading period",
    "options": [
     {
      "label": "Six weeks 1",
-     "value": "a1bd50a1-cb29-415f-8dd4-58e989c80b48:6c1d1354-6877-43fd-b606-914a9702333d"
+     "value": "ce02dea9-01ba-4fd3-acac-eb25836e1beb:7d09b4e5-9b91-4ad1-b7ce-c80f669eda34"
     },
     {
      "label": "Six weeks 2",
-     "value": "a1bd50a1-cb29-415f-8dd4-58e989c80b48:a312dcf6-57e5-407d-9f5f-ceed059698c6"
+     "value": "ce02dea9-01ba-4fd3-acac-eb25836e1beb:2a50dfc4-1f55-4a41-a082-b2340b14091a"
     },
     {
      "label": "Six weeks 3",
-     "value": "a1bd50a1-cb29-415f-8dd4-58e989c80b48:f0063fec-161f-4e54-b7b4-c6b6a0f8f865"
+     "value": "ce02dea9-01ba-4fd3-acac-eb25836e1beb:d61d3e83-db5c-41a7-bfbb-cd95f44f2f31"
     },
     {
      "label": "Six weeks 4",
-     "value": "a1bd50a1-cb29-415f-8dd4-58e989c80b48:d4bbca0c-5d23-40dd-809e-3040dc233cf6"
+     "value": "ce02dea9-01ba-4fd3-acac-eb25836e1beb:d9b63bb2-4351-40ad-98b1-1e48800df83b"
     }
    ]
   },
@@ -25670,8 +29493,8 @@ export const SCREENS = {
     "id": "send",
     "args": {
      "p_mark": "1b308634443499241414638c06fad7f5",
-     "p_class": "a1bd50a1-cb29-415f-8dd4-58e989c80b48",
-     "p_period": "f0063fec-161f-4e54-b7b4-c6b6a0f8f865"
+     "p_class": "ce02dea9-01ba-4fd3-acac-eb25836e1beb",
+     "p_period": "d61d3e83-db5c-41a7-bfbb-cd95f44f2f31"
     },
     "call": "send_grades",
     "done": "{said}",
@@ -25694,7 +29517,7 @@ export const SCREENS = {
         "id": "get-grades",
         "args": {
          "p_part": "grades",
-         "p_send": "a6ff08ed-0de7-4bfc-a60a-e6fe3535d260"
+         "p_send": "e0ca6a6b-4d82-47d8-a8c1-30ba9464c06a"
         },
         "call": "grade_file",
         "done": "The file is ready.",
@@ -25707,7 +29530,7 @@ export const SCREENS = {
     ],
     "empty": "No file yet.",
     "title": "The file for the student system",
-    "footer": "Made Dec 19, 7:55 AM. It holds student numbers and grades. Load it, then delete it. Each time someone gets it is logged."
+    "footer": "Made Dec 19, 10:35 AM. It holds student numbers and grades. Load it, then delete it. Each time someone gets it is logged."
    },
    {
     "rows": [
@@ -25814,9 +29637,9 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "a6ff08ed-0de7-4bfc-a60a-e6fe3535d260",
+      "id": "e0ca6a6b-4d82-47d8-a8c1-30ba9464c06a",
       "tone": "ok",
-      "title": "Dec 19, 7:55 AM",
+      "title": "Dec 19, 10:35 AM",
       "detail": "11 averages for a file. From Demo Teacher.",
       "status": "File made"
      }
@@ -25827,23 +29650,23 @@ export const SCREENS = {
   ]
  },
  "learning/Easy for everyone#": {
-  "ref": "b47d93a8-38fb-49e1-8e55-8f21be55b27f",
+  "ref": "9a00619e-f533-460f-9107-fad57d34f8f0",
   "note": "This finds only what a machine can tell. It can't say whether the words are good, or that a page works for everyone.",
   "pick": {
-   "ref": "b47d93a8-38fb-49e1-8e55-8f21be55b27f",
+   "ref": "9a00619e-f533-460f-9107-fad57d34f8f0",
    "label": "Class",
    "options": [
     {
      "label": "Math, Grade 3 (period 1)",
-     "value": "a1bd50a1-cb29-415f-8dd4-58e989c80b48"
+     "value": "ce02dea9-01ba-4fd3-acac-eb25836e1beb"
     },
     {
      "label": "Reading, Grade 3 (period 2)",
-     "value": "b47d93a8-38fb-49e1-8e55-8f21be55b27f"
+     "value": "9a00619e-f533-460f-9107-fad57d34f8f0"
     },
     {
      "label": "Story and number time, Kindergarten (demo)",
-     "value": "5dacbc01-9ad8-4186-a14c-a3f0d5477950"
+     "value": "176989be-cb3f-4e40-8b79-772d19eb1d43"
     }
    ]
   },
@@ -25877,7 +29700,7 @@ export const SCREENS = {
        {
         "id": "words",
         "args": {
-         "p_id": "dd10a35d-6558-48e0-a66c-9236437d5e51"
+         "p_id": "0b00f8bf-60da-4abf-9583-a0e938d45f87"
         },
         "call": "save_file_words",
         "done": "Saved. Students and families get these words too.",
@@ -25925,7 +29748,7 @@ export const SCREENS = {
        {
         "id": "fix",
         "args": {
-         "p_id": "c58c4953-c3e8-4317-8a35-df893c6ff197",
+         "p_id": "bb002580-4ecf-44f6-8a8c-a17a3d4a7493",
          "p_kind": "page"
         },
         "call": "fix_class_words",
@@ -25946,7 +29769,7 @@ export const SCREENS = {
        {
         "id": "fix",
         "args": {
-         "p_id": "c58c4953-c3e8-4317-8a35-df893c6ff197",
+         "p_id": "bb002580-4ecf-44f6-8a8c-a17a3d4a7493",
          "p_kind": "page"
         },
         "call": "fix_class_words",
@@ -25973,7 +29796,7 @@ export const CONTRACTOR = {
    {
     "cc": "CC-100",
     "firm": "Gulf Coast Builders (demo)",
-    "ends_on": "2027-08-21",
+    "ends_on": "2027-08-20",
     "project": "Riverbend Elementary renovation"
    }
   ],
@@ -25984,7 +29807,7 @@ export const CONTRACTOR = {
   "Contract": {
    "ref": null,
    "tab": "Contract",
-   "intro": "Riverbend Elementary renovation for Demo ISD. Your access lasts through Aug 21, 2027.",
+   "intro": "Riverbend Elementary renovation for Demo ISD. Your access lasts through Aug 20, 2027.",
    "tiles": [
     {
      "label": "Contract",
@@ -26024,7 +29847,7 @@ export const CONTRACTOR = {
       {
        "id": "MT-101",
        "title": "Above-ceiling walk",
-       "detail": "Dec 26, 2026 · 1:30 PM · East wing"
+       "detail": "Dec 25, 2026 · 1:30 PM · East wing"
       },
       {
        "id": "MT-100",
@@ -26032,17 +29855,17 @@ export const CONTRACTOR = {
        "lines": [
         {
          "title": "Send the revised schedule for the west wing",
-         "value": "Due Dec 23, 2026",
+         "value": "Due Dec 22, 2026",
          "detail": "Gulf Coast Builders"
         },
         {
          "title": "Confirm the move dates with the campus",
-         "value": "Due Dec 27, 2026",
+         "value": "Due Dec 26, 2026",
          "detail": "Demo Project Manager"
         }
        ],
        "title": "Weekly site meeting",
-       "detail": "Dec 17, 2026 · 9:00 AM · Site trailer"
+       "detail": "Dec 16, 2026 · 9:00 AM · Site trailer"
       }
      ],
      "empty": "None yet.",
@@ -26266,12 +30089,12 @@ export const CONTRACTOR = {
         ],
         [
          "Sent",
-         "Dec 17, 2026, 6:00 PM"
+         "Dec 17, 2026, 12:00 AM"
         ]
        ],
        "title": "Pay application 3",
        "value": "$3,800,000.00",
-       "detail": "Progress · Through Dec 14, 2026",
+       "detail": "Progress · Through Dec 13, 2026",
        "status": "Approved, waiting to be paid"
       },
       {
@@ -26288,12 +30111,12 @@ export const CONTRACTOR = {
         ],
         [
          "Sent",
-         "Nov 17, 2026, 6:00 PM"
+         "Nov 17, 2026, 12:00 AM"
         ]
        ],
        "title": "Pay application 2",
        "value": "$4,085,000.00",
-       "detail": "Progress · Through Nov 14, 2026",
+       "detail": "Progress · Through Nov 13, 2026",
        "status": "Paid"
       },
       {
@@ -26310,12 +30133,12 @@ export const CONTRACTOR = {
         ],
         [
          "Sent",
-         "Oct 18, 2026, 7:00 PM"
+         "Oct 18, 2026, 12:00 AM"
         ]
        ],
        "title": "Pay application 1",
        "value": "$3,693,600.00",
-       "detail": "Progress · Through Oct 15, 2026",
+       "detail": "Progress · Through Oct 14, 2026",
        "status": "Paid"
       }
      ],
@@ -26386,11 +30209,11 @@ export const CONTRACTOR = {
        "facts": [
         [
          "Due",
-         "Dec 31, 2026"
+         "Dec 30, 2026"
         ]
        ],
        "title": "Which way does the vestibule door swing?",
-       "detail": "RFI-105 · Asked Dec 24, 2026",
+       "detail": "RFI-105 · Asked Dec 23, 2026",
        "status": "With the architect",
        "actions": [
         {
@@ -26424,11 +30247,11 @@ export const CONTRACTOR = {
        "facts": [
         [
          "Due",
-         "Dec 30, 2026"
+         "Dec 29, 2026"
         ]
        ],
        "title": "Rooftop unit curb heights",
-       "detail": "RFI-104 · Asked Dec 14, 2026",
+       "detail": "RFI-104 · Asked Dec 13, 2026",
        "status": "With the architect",
        "actions": [
         {
@@ -26462,11 +30285,11 @@ export const CONTRACTOR = {
        "facts": [
         [
          "Due",
-         "Dec 28, 2026"
+         "Dec 27, 2026"
         ]
        ],
        "title": "Door hardware at secure vestibule",
-       "detail": "RFI-103 · Asked Dec 10, 2026",
+       "detail": "RFI-103 · Asked Dec 9, 2026",
        "status": "With the district",
        "actions": [
         {
@@ -26500,11 +30323,11 @@ export const CONTRACTOR = {
        "facts": [
         [
          "Due",
-         "Dec 18, 2026"
+         "Dec 17, 2026"
         ]
        ],
        "title": "Corridor flooring transition",
-       "detail": "RFI-102 · Asked Dec 6, 2026",
+       "detail": "RFI-102 · Asked Dec 5, 2026",
        "status": "With the architect",
        "actions": [
         {
@@ -26542,11 +30365,11 @@ export const CONTRACTOR = {
         ],
         [
          "Due",
-         "Dec 12, 2026"
+         "Dec 11, 2026"
         ]
        ],
        "title": "Storm drain conflict with existing water line",
-       "detail": "RFI-101 · Asked Dec 2, 2026",
+       "detail": "RFI-101 · Asked Dec 1, 2026",
        "status": "Answered"
       },
       {
@@ -26560,11 +30383,11 @@ export const CONTRACTOR = {
         ],
         [
          "Due",
-         "Dec 4, 2026"
+         "Dec 3, 2026"
         ]
        ],
        "title": "Footing depth at grid C-4",
-       "detail": "RFI-100 · Asked Nov 28, 2026",
+       "detail": "RFI-100 · Asked Nov 27, 2026",
        "status": "Closed"
       }
      ],
@@ -26947,7 +30770,7 @@ export const CONTRACTOR = {
          "detail": "Equipment"
         }
        ],
-       "title": "Dec 23, 2026",
+       "title": "Dec 22, 2026",
        "detail": "Gulf Coast Builders (demo) · 24 people · Rain in the morning",
        "status": "Not signed yet",
        "actions": []
@@ -26967,7 +30790,7 @@ export const CONTRACTOR = {
         ],
         [
          "Signed",
-         "Demo Construction Director, Dec 24, 2026, 7:55 AM"
+         "Demo Construction Director, Dec 23, 2026, 4:17 PM"
         ]
        ],
        "lines": [
@@ -27007,7 +30830,7 @@ export const CONTRACTOR = {
          "detail": "Delivery"
         }
        ],
-       "title": "Dec 22, 2026",
+       "title": "Dec 21, 2026",
        "detail": "Gulf Coast Builders (demo) · 23 people · Cloudy",
        "status": "Signed",
        "actions": []
@@ -27027,7 +30850,7 @@ export const CONTRACTOR = {
         ],
         [
          "Signed",
-         "Demo Construction Director, Dec 24, 2026, 7:55 AM"
+         "Demo Construction Director, Dec 23, 2026, 4:17 PM"
         ]
        ],
        "lines": [
@@ -27062,7 +30885,7 @@ export const CONTRACTOR = {
          "detail": "Equipment"
         }
        ],
-       "title": "Dec 21, 2026",
+       "title": "Dec 18, 2026",
        "detail": "Gulf Coast Builders (demo) · 25 people · Clear",
        "status": "Signed",
        "actions": []
@@ -27082,7 +30905,7 @@ export const CONTRACTOR = {
         ],
         [
          "Signed",
-         "Demo Construction Director, Dec 24, 2026, 7:55 AM"
+         "Demo Construction Director, Dec 23, 2026, 4:17 PM"
         ]
        ],
        "lines": [
@@ -27117,7 +30940,7 @@ export const CONTRACTOR = {
          "detail": "Equipment"
         }
        ],
-       "title": "Dec 18, 2026",
+       "title": "Dec 17, 2026",
        "detail": "Gulf Coast Builders (demo) · 24 people · Clear and cold",
        "status": "Signed",
        "actions": []
@@ -27149,7 +30972,7 @@ export const CONTRACTOR = {
         ],
         [
          "Signed",
-         "Demo Construction Director, Dec 24, 2026, 7:55 AM"
+         "Demo Construction Director, Dec 23, 2026, 4:17 PM"
         ]
        ],
        "lines": [
@@ -27189,7 +31012,7 @@ export const CONTRACTOR = {
          "detail": "Delivery"
         }
        ],
-       "title": "Dec 17, 2026",
+       "title": "Dec 16, 2026",
        "detail": "Gulf Coast Builders (demo) · 23 people · Rain in the morning",
        "status": "3 hours lost",
        "actions": []
@@ -27209,7 +31032,7 @@ export const CONTRACTOR = {
         ],
         [
          "Signed",
-         "Demo Construction Director, Dec 24, 2026, 7:55 AM"
+         "Demo Construction Director, Dec 23, 2026, 4:17 PM"
         ]
        ],
        "lines": [
@@ -27244,7 +31067,7 @@ export const CONTRACTOR = {
          "detail": "Equipment"
         }
        ],
-       "title": "Dec 16, 2026",
+       "title": "Dec 15, 2026",
        "detail": "Gulf Coast Builders (demo) · 25 people · Cloudy",
        "status": "Signed",
        "actions": []
@@ -27264,7 +31087,7 @@ export const CONTRACTOR = {
         ],
         [
          "Signed",
-         "Demo Construction Director, Dec 24, 2026, 7:55 AM"
+         "Demo Construction Director, Dec 23, 2026, 4:17 PM"
         ]
        ],
        "lines": [
@@ -27304,7 +31127,7 @@ export const CONTRACTOR = {
          "detail": "Delivery"
         }
        ],
-       "title": "Dec 14, 2026",
+       "title": "Dec 11, 2026",
        "detail": "Gulf Coast Builders (demo) · 23 people · Clear and cold",
        "status": "Signed",
        "actions": []
@@ -27332,7 +31155,7 @@ export const CONTRACTOR = {
         ],
         [
          "Signed",
-         "Demo Construction Director, Dec 24, 2026, 7:55 AM"
+         "Demo Construction Director, Dec 23, 2026, 4:17 PM"
         ]
        ],
        "lines": [
@@ -27367,7 +31190,7 @@ export const CONTRACTOR = {
          "detail": "Equipment"
         }
        ],
-       "title": "Dec 11, 2026",
+       "title": "Dec 10, 2026",
        "detail": "Gulf Coast Builders (demo) · 25 people · Rain in the morning",
        "status": "3 hours lost",
        "actions": []
@@ -27391,7 +31214,7 @@ export const CONTRACTOR = {
         ],
         [
          "Signed",
-         "Demo Construction Director, Dec 24, 2026, 7:55 AM"
+         "Demo Construction Director, Dec 23, 2026, 4:17 PM"
         ]
        ],
        "lines": [
@@ -27426,7 +31249,7 @@ export const CONTRACTOR = {
          "detail": "Equipment"
         }
        ],
-       "title": "Dec 10, 2026",
+       "title": "Dec 9, 2026",
        "detail": "Gulf Coast Builders (demo) · 24 people · Cloudy",
        "status": "Signed",
        "actions": []
@@ -27457,12 +31280,12 @@ export const CONTRACTOR = {
         ],
         [
          "Found by",
-         "Demo Construction Director, Dec 18, 2026"
+         "Demo Construction Director, Dec 17, 2026"
         ]
        ],
        "title": "Extension cord across the open corridor",
        "detail": "Issue · East corridor by the library · Gulf Coast Builders (demo)",
-       "status": "Due Dec 24, 2026",
+       "status": "Late, due Dec 23, 2026",
        "actions": [
         {
          "id": "fix",
@@ -27515,12 +31338,12 @@ export const CONTRACTOR = {
        "facts": [
         [
          "Found by",
-         "Demo Construction Director, Dec 18, 2026"
+         "Demo Construction Director, Dec 17, 2026"
         ]
        ],
        "title": "Door does not latch",
        "detail": "Punch item · Room 106 · Gulf Coast Builders (demo)",
-       "status": "Late, due Dec 22, 2026",
+       "status": "Late, due Dec 21, 2026",
        "actions": [
         {
          "id": "fix",
@@ -27572,12 +31395,12 @@ export const CONTRACTOR = {
        "facts": [
         [
          "Found by",
-         "Demo Construction Director, Dec 18, 2026"
+         "Demo Construction Director, Dec 17, 2026"
         ]
        ],
        "title": "Handrail bracket is loose",
        "detail": "Issue · Bus loop ramp · Gulf Coast Builders (demo)",
-       "status": "Due Dec 29, 2026",
+       "status": "Due Dec 28, 2026",
        "actions": [
         {
          "id": "fix",
@@ -27629,12 +31452,12 @@ export const CONTRACTOR = {
        "facts": [
         [
          "Found by",
-         "Demo Construction Director, Dec 18, 2026"
+         "Demo Construction Director, Dec 17, 2026"
         ]
        ],
        "title": "Paint is thin above the chalk rail",
        "detail": "Punch item · Room 104, north wall · Gulf Coast Builders (demo)",
-       "status": "Due Dec 30, 2026",
+       "status": "Due Dec 29, 2026",
        "actions": [
         {
          "id": "fix",
@@ -27686,12 +31509,12 @@ export const CONTRACTOR = {
        "facts": [
         [
          "Found by",
-         "Demo Construction Director, Dec 24, 2026"
+         "Demo Construction Director, Dec 23, 2026"
         ]
        ],
        "title": "Patch the wall at the old thermostat",
        "detail": "Punch item · Sheet A-101, Issued for construction · Gulf Coast Builders (demo)",
-       "status": "Due Dec 31, 2026",
+       "status": "Due Dec 30, 2026",
        "actions": [
         {
          "id": "fix",
@@ -27743,12 +31566,12 @@ export const CONTRACTOR = {
        "facts": [
         [
          "Found by",
-         "Demo Construction Director, Dec 18, 2026"
+         "Demo Construction Director, Dec 17, 2026"
         ]
        ],
        "title": "Threshold sits high at the door",
        "detail": "Punch item · Main entry · Gulf Coast Builders (demo)",
-       "status": "Due Jan 2, 2027",
+       "status": "Due Jan 1, 2027",
        "actions": [
         {
          "id": "fix",
@@ -27811,11 +31634,11 @@ export const CONTRACTOR = {
         ],
         [
          "Found by",
-         "Demo Construction Director, Dec 18, 2026"
+         "Demo Construction Director, Dec 17, 2026"
         ],
         [
          "Fixed by",
-         "Demo Project Manager, Dec 24, 2026"
+         "Demo Project Manager, Dec 23, 2026"
         ]
        ],
        "title": "Ceiling tile is chipped",
@@ -27833,11 +31656,11 @@ export const CONTRACTOR = {
         ],
         [
          "Found by",
-         "Demo Construction Director, Dec 18, 2026"
+         "Demo Construction Director, Dec 17, 2026"
         ],
         [
          "Fixed by",
-         "Demo Project Manager, Dec 24, 2026"
+         "Demo Project Manager, Dec 23, 2026"
         ]
        ],
        "title": "Outlet cover is missing",
@@ -27859,15 +31682,15 @@ export const CONTRACTOR = {
         ],
         [
          "Found by",
-         "Demo Construction Director, Dec 18, 2026"
+         "Demo Construction Director, Dec 17, 2026"
         ],
         [
          "Fixed by",
-         "Demo Project Manager, Dec 24, 2026"
+         "Demo Project Manager, Dec 23, 2026"
         ],
         [
          "Closed by",
-         "Demo Construction Director, Dec 22, 2026"
+         "Demo Construction Director, Dec 21, 2026"
         ]
        ],
        "title": "Material is stacked in front of the fire extinguisher",
@@ -27885,15 +31708,15 @@ export const CONTRACTOR = {
         ],
         [
          "Found by",
-         "Demo Construction Director, Dec 18, 2026"
+         "Demo Construction Director, Dec 17, 2026"
         ],
         [
          "Fixed by",
-         "Demo Project Manager, Dec 24, 2026"
+         "Demo Project Manager, Dec 23, 2026"
         ],
         [
          "Closed by",
-         "Demo Construction Director, Dec 22, 2026"
+         "Demo Construction Director, Dec 21, 2026"
         ]
        ],
        "title": "Caulk is missing at the window",
@@ -27918,28 +31741,28 @@ export const CONTRACTOR = {
     {
      "rows": [
       {
-       "id": "1a5b78f8-5d2b-4b50-8e48-69e63507f417",
+       "id": "c762c722-72a7-44e1-88fd-f018483eeda7",
        "open": {
-        "ref": "sheet:1a5b78f8-5d2b-4b50-8e48-69e63507f417"
+        "ref": "sheet:c762c722-72a7-44e1-88fd-f018483eeda7"
        },
        "title": "C-100 Site and paving plan",
-       "detail": "Civil · Issued for construction, Aug 26, 2026"
+       "detail": "Civil · Issued for construction, Aug 25, 2026"
       },
       {
-       "id": "4a3f0627-c529-48d5-9b43-9409fab80c28",
+       "id": "7c0c2175-4f01-49ab-9021-7c50684695a2",
        "open": {
-        "ref": "sheet:4a3f0627-c529-48d5-9b43-9409fab80c28"
+        "ref": "sheet:7c0c2175-4f01-49ab-9021-7c50684695a2"
        },
        "title": "A-101 First floor plan, east wing",
-       "detail": "Architectural · Addendum 2, Dec 4, 2026"
+       "detail": "Architectural · Addendum 2, Dec 3, 2026"
       },
       {
-       "id": "c721c864-4f74-44e4-96a4-549ffc3e392c",
+       "id": "c918b646-5e87-44df-9ad3-89788920e2d6",
        "open": {
-        "ref": "sheet:c721c864-4f74-44e4-96a4-549ffc3e392c"
+        "ref": "sheet:c918b646-5e87-44df-9ad3-89788920e2d6"
        },
        "title": "E-101 First floor power plan",
-       "detail": "Electrical · Issued for construction, Aug 26, 2026"
+       "detail": "Electrical · Issued for construction, Aug 25, 2026"
       }
      ],
      "empty": "No sheets are shared yet.",
@@ -28037,7 +31860,7 @@ export const CONTRACTOR = {
     {
      "rows": [
       {
-       "id": "12b1fada-67c8-4b34-b194-d03a0951c3f8",
+       "id": "4c1e0761-078b-4543-92d9-9f4e8d73ad25",
        "tone": "ok",
        "title": "Bayou Electric (demo)",
        "value": "$608,000.00",
@@ -28045,13 +31868,13 @@ export const CONTRACTOR = {
        "status": "Certified small business"
       },
       {
-       "id": "96170649-e7ef-419e-9026-4bab4c0b2b41",
+       "id": "bd8f6e9b-22d7-40c3-a96c-58c4b05b5904",
        "title": "Coastal Mechanical (demo)",
        "value": "$1,121,000.00",
        "detail": "November 2026 · Heating and cooling"
       },
       {
-       "id": "e56d6f27-0f32-4123-97a4-3bce229a1a0b",
+       "id": "bf42ef84-7b51-4ae3-a048-ec3192649ac8",
        "tone": "ok",
        "title": "Lone Pine Drywall (demo)",
        "value": "$675,000.00",
@@ -28059,7 +31882,7 @@ export const CONTRACTOR = {
        "status": "Certified small business"
       },
       {
-       "id": "41503a48-550b-43b2-9a29-ae590e2c6ab6",
+       "id": "4f2ad358-2d98-45d4-bf20-ec3faaecf4c6",
        "tone": "ok",
        "title": "Prairie Concrete (demo)",
        "value": "$513,000.00",
@@ -28067,7 +31890,7 @@ export const CONTRACTOR = {
        "status": "Certified small business"
       },
       {
-       "id": "fa67e649-d88c-40c3-865a-781e9a51d319",
+       "id": "78ca4709-6b6d-4e0d-b3fa-d58602343cdd",
        "tone": "ok",
        "title": "Bayou Electric (demo)",
        "value": "$672,000.00",
@@ -28075,13 +31898,13 @@ export const CONTRACTOR = {
        "status": "Certified small business"
       },
       {
-       "id": "f2204a12-0eac-41db-a89d-df8d0758bbb1",
+       "id": "8793b897-a61a-46bd-846a-120ba9a1eeab",
        "title": "Coastal Mechanical (demo)",
        "value": "$1,239,000.00",
        "detail": "October 2026 · Heating and cooling"
       },
       {
-       "id": "6e0185a0-a4f4-4f94-8ac0-8ace9968d327",
+       "id": "de70b7a4-fd63-4ad6-9a3c-14bfaf44e98d",
        "tone": "ok",
        "title": "Lone Pine Drywall (demo)",
        "value": "$746,000.00",
@@ -28089,7 +31912,7 @@ export const CONTRACTOR = {
        "status": "Certified small business"
       },
       {
-       "id": "72135fa4-d0b4-45be-b7cb-2b0a6bc788fc",
+       "id": "b9558086-9b59-4f9d-b1d7-de82f2ad328d",
        "tone": "ok",
        "title": "Prairie Concrete (demo)",
        "value": "$567,000.00",
@@ -28097,7 +31920,7 @@ export const CONTRACTOR = {
        "status": "Certified small business"
       },
       {
-       "id": "948173d2-702a-4939-8eb2-ace7ae863400",
+       "id": "6ab154d9-2477-4604-b5ac-3d798f6e9251",
        "tone": "ok",
        "title": "Bayou Electric (demo)",
        "value": "$736,000.00",
@@ -28105,13 +31928,13 @@ export const CONTRACTOR = {
        "status": "Certified small business"
       },
       {
-       "id": "70c6b52e-214e-48bf-adb9-201ff0a9a11c",
+       "id": "76a9a4e6-0808-4b2f-ad73-52aa3b038100",
        "title": "Coastal Mechanical (demo)",
        "value": "$1,357,000.00",
        "detail": "September 2026 · Heating and cooling"
       },
       {
-       "id": "e622cb1b-370f-4367-9ac0-bf0de7675ddc",
+       "id": "9e5bca22-59e3-4b81-b946-0a20d59ec6db",
        "tone": "ok",
        "title": "Lone Pine Drywall (demo)",
        "value": "$817,000.00",
@@ -28119,7 +31942,7 @@ export const CONTRACTOR = {
        "status": "Certified small business"
       },
       {
-       "id": "760fda14-e604-41f7-ab9b-22eb7d0e23f1",
+       "id": "e80da1ab-2e89-45cf-8c82-d85662dc0172",
        "tone": "ok",
        "title": "Prairie Concrete (demo)",
        "value": "$621,000.00",
@@ -28143,19 +31966,19 @@ export const CONTRACTOR = {
     {
      "rows": [
       {
-       "id": "4334a1d9-ffff-4ffd-947a-cdda34c3d3f8",
+       "id": "7167f988-a59c-45da-bd4f-d157a24c272c",
        "body": "What was put in, with colors and models.",
        "tone": "warn",
        "facts": [],
        "title": "Approved submittals and finish schedule",
-       "detail": "Papers · Due Jul 16, 2028",
+       "detail": "Papers · Due Jul 15, 2028",
        "status": "Waiting",
        "actions": [
         {
          "id": "file",
          "args": {
           "p_cc": "CC-100",
-          "p_ref": "4334a1d9-ffff-4ffd-947a-cdda34c3d3f8",
+          "p_ref": "7167f988-a59c-45da-bd4f-d157a24c272c",
           "p_about": "closeout",
           "p_district": "demo"
          },
@@ -28176,19 +31999,19 @@ export const CONTRACTOR = {
        ]
       },
       {
-       "id": "ac182e61-e564-4d01-8cd3-b34e942dbdb5",
+       "id": "14ed4cc9-9d11-4516-8ec5-2bea1ca2bd6e",
        "body": "From the city or county.",
        "tone": "warn",
        "facts": [],
        "title": "Certificate of occupancy or final inspection",
-       "detail": "Inspection · Due Jul 16, 2028",
+       "detail": "Inspection · Due Jul 15, 2028",
        "status": "Waiting",
        "actions": [
         {
          "id": "file",
          "args": {
           "p_cc": "CC-100",
-          "p_ref": "ac182e61-e564-4d01-8cd3-b34e942dbdb5",
+          "p_ref": "14ed4cc9-9d11-4516-8ec5-2bea1ca2bd6e",
           "p_about": "closeout",
           "p_district": "demo"
          },
@@ -28209,19 +32032,19 @@ export const CONTRACTOR = {
        ]
       },
       {
-       "id": "050314d0-d8ed-4b78-8fa0-e125ccc2ef72",
+       "id": "6e789d35-3099-4df1-a7f0-15c200691721",
        "body": "Every piece Maintenance will look after. Load it on this screen.",
        "tone": "warn",
        "facts": [],
        "title": "Equipment list for Maintenance",
-       "detail": "Equipment · Due Jul 16, 2028",
+       "detail": "Equipment · Due Jul 15, 2028",
        "status": "Waiting",
        "actions": [
         {
          "id": "file",
          "args": {
           "p_cc": "CC-100",
-          "p_ref": "050314d0-d8ed-4b78-8fa0-e125ccc2ef72",
+          "p_ref": "6e789d35-3099-4df1-a7f0-15c200691721",
           "p_about": "closeout",
           "p_district": "demo"
          },
@@ -28242,19 +32065,19 @@ export const CONTRACTOR = {
        ]
       },
       {
-       "id": "fe93102b-73c0-4dc0-a2e8-4dfda59b8841",
+       "id": "6e9df438-9c8d-4f44-ac19-5d18e051e5df",
        "body": "From each maker.",
        "tone": "warn",
        "facts": [],
        "title": "Equipment warranties",
-       "detail": "Warranty · Due Jul 16, 2028",
+       "detail": "Warranty · Due Jul 15, 2028",
        "status": "Waiting",
        "actions": [
         {
          "id": "file",
          "args": {
           "p_cc": "CC-100",
-          "p_ref": "fe93102b-73c0-4dc0-a2e8-4dfda59b8841",
+          "p_ref": "6e9df438-9c8d-4f44-ac19-5d18e051e5df",
           "p_about": "closeout",
           "p_district": "demo"
          },
@@ -28275,19 +32098,19 @@ export const CONTRACTOR = {
        ]
       },
       {
-       "id": "26ff0c69-443e-4c52-9507-d7c294c0af8e",
+       "id": "bb2207d3-c2d6-4e8a-a988-f422566b25a8",
        "body": "Signed by the firm that tested them.",
        "tone": "warn",
        "facts": [],
        "title": "Fire alarm and sprinkler tests",
-       "detail": "Inspection · Due Jul 16, 2028",
+       "detail": "Inspection · Due Jul 15, 2028",
        "status": "Waiting",
        "actions": [
         {
          "id": "file",
          "args": {
           "p_cc": "CC-100",
-          "p_ref": "26ff0c69-443e-4c52-9507-d7c294c0af8e",
+          "p_ref": "bb2207d3-c2d6-4e8a-a988-f422566b25a8",
           "p_about": "closeout",
           "p_district": "demo"
          },
@@ -28308,19 +32131,19 @@ export const CONTRACTOR = {
        ]
       },
       {
-       "id": "01da71a0-6cb6-4d2b-bb13-b88f0b44b609",
+       "id": "f4bd4a73-e4ae-4f60-b2a1-5e253ad34965",
        "body": "From the contractor, for all the work.",
        "tone": "warn",
        "facts": [],
        "title": "General warranty",
-       "detail": "Warranty · Due Jul 16, 2028",
+       "detail": "Warranty · Due Jul 15, 2028",
        "status": "Waiting",
        "actions": [
         {
          "id": "file",
          "args": {
           "p_cc": "CC-100",
-          "p_ref": "01da71a0-6cb6-4d2b-bb13-b88f0b44b609",
+          "p_ref": "f4bd4a73-e4ae-4f60-b2a1-5e253ad34965",
           "p_about": "closeout",
           "p_district": "demo"
          },
@@ -28341,19 +32164,19 @@ export const CONTRACTOR = {
        ]
       },
       {
-       "id": "58396095-c13c-4eef-9635-ef2c65adc948",
+       "id": "08d32e88-5f6e-417f-bc56-2c6a4709d5d8",
        "body": "Counted and signed for.",
        "tone": "warn",
        "facts": [],
        "title": "Keys and access cards",
-       "detail": "Papers · Due Jul 16, 2028",
+       "detail": "Papers · Due Jul 15, 2028",
        "status": "Waiting",
        "actions": [
         {
          "id": "file",
          "args": {
           "p_cc": "CC-100",
-          "p_ref": "58396095-c13c-4eef-9635-ef2c65adc948",
+          "p_ref": "08d32e88-5f6e-417f-bc56-2c6a4709d5d8",
           "p_about": "closeout",
           "p_district": "demo"
          },
@@ -28374,19 +32197,19 @@ export const CONTRACTOR = {
        ]
       },
       {
-       "id": "a49def95-95e5-402c-9f55-19f3d5cb5df1",
+       "id": "bf2b2ddb-93fc-406a-9718-78eaf4f479ca",
        "body": "One set for each system.",
        "tone": "warn",
        "facts": [],
        "title": "Operation and maintenance manuals",
-       "detail": "Papers · Due Jul 16, 2028",
+       "detail": "Papers · Due Jul 15, 2028",
        "status": "Waiting",
        "actions": [
         {
          "id": "file",
          "args": {
           "p_cc": "CC-100",
-          "p_ref": "a49def95-95e5-402c-9f55-19f3d5cb5df1",
+          "p_ref": "bf2b2ddb-93fc-406a-9718-78eaf4f479ca",
           "p_about": "closeout",
           "p_district": "demo"
          },
@@ -28407,19 +32230,19 @@ export const CONTRACTOR = {
        ]
       },
       {
-       "id": "9ecc8608-1fbb-42df-88e8-87e1cab0baa7",
+       "id": "05fd0298-e9c5-431f-aa01-4b83cc0ec2ce",
        "body": "The drawings as the building was built.",
        "tone": "warn",
        "facts": [],
        "title": "Record drawings",
-       "detail": "Drawings · Due Jul 16, 2028",
+       "detail": "Drawings · Due Jul 15, 2028",
        "status": "Waiting",
        "actions": [
         {
          "id": "file",
          "args": {
           "p_cc": "CC-100",
-          "p_ref": "9ecc8608-1fbb-42df-88e8-87e1cab0baa7",
+          "p_ref": "05fd0298-e9c5-431f-aa01-4b83cc0ec2ce",
           "p_about": "closeout",
           "p_district": "demo"
          },
@@ -28440,19 +32263,19 @@ export const CONTRACTOR = {
        ]
       },
       {
-       "id": "e3da8255-4945-4bbd-9a4b-ad9a39ae1d16",
+       "id": "4776c551-2cbc-48fd-bb81-9bbe94bccb06",
        "body": "From the maker, when there is roof work.",
        "tone": "warn",
        "facts": [],
        "title": "Roof warranty",
-       "detail": "Warranty · Due Jul 16, 2028",
+       "detail": "Warranty · Due Jul 15, 2028",
        "status": "Waiting",
        "actions": [
         {
          "id": "file",
          "args": {
           "p_cc": "CC-100",
-          "p_ref": "e3da8255-4945-4bbd-9a4b-ad9a39ae1d16",
+          "p_ref": "4776c551-2cbc-48fd-bb81-9bbe94bccb06",
           "p_about": "closeout",
           "p_district": "demo"
          },
@@ -28473,19 +32296,19 @@ export const CONTRACTOR = {
        ]
       },
       {
-       "id": "9d42282f-0bd9-4c6e-8394-b9096ef3446d",
+       "id": "42d37e91-c702-4fd6-af25-a0a9c779382d",
        "body": "What the contract asks the contractor to leave.",
        "tone": "warn",
        "facts": [],
        "title": "Spare parts and extra materials",
-       "detail": "Papers · Due Jul 16, 2028",
+       "detail": "Papers · Due Jul 15, 2028",
        "status": "Waiting",
        "actions": [
         {
          "id": "file",
          "args": {
           "p_cc": "CC-100",
-          "p_ref": "9d42282f-0bd9-4c6e-8394-b9096ef3446d",
+          "p_ref": "42d37e91-c702-4fd6-af25-a0a9c779382d",
           "p_about": "closeout",
           "p_district": "demo"
          },
@@ -28506,19 +32329,19 @@ export const CONTRACTOR = {
        ]
       },
       {
-       "id": "363e412f-ea52-49b4-86ab-8c355067aca7",
+       "id": "6af1cfac-6531-49dd-b563-9ca98ed12c75",
        "body": "From every subcontractor and supplier.",
        "tone": "warn",
        "facts": [],
        "title": "Subcontractors' lien releases",
-       "detail": "Payment · Due Jul 16, 2028",
+       "detail": "Payment · Due Jul 15, 2028",
        "status": "Waiting",
        "actions": [
         {
          "id": "file",
          "args": {
           "p_cc": "CC-100",
-          "p_ref": "363e412f-ea52-49b4-86ab-8c355067aca7",
+          "p_ref": "6af1cfac-6531-49dd-b563-9ca98ed12c75",
           "p_about": "closeout",
           "p_district": "demo"
          },
@@ -28539,19 +32362,19 @@ export const CONTRACTOR = {
        ]
       },
       {
-       "id": "d57f8f15-807e-4581-997c-781654f48e79",
+       "id": "6b907748-9444-4d37-abe9-f3682f65cff2",
        "body": "Heating and cooling, signed by the firm that tested it.",
        "tone": "warn",
        "facts": [],
        "title": "Test and balance report",
-       "detail": "Papers · Due Jul 16, 2028",
+       "detail": "Papers · Due Jul 15, 2028",
        "status": "Waiting",
        "actions": [
         {
          "id": "file",
          "args": {
           "p_cc": "CC-100",
-          "p_ref": "d57f8f15-807e-4581-997c-781654f48e79",
+          "p_ref": "6b907748-9444-4d37-abe9-f3682f65cff2",
           "p_about": "closeout",
           "p_district": "demo"
          },
@@ -28572,19 +32395,19 @@ export const CONTRACTOR = {
        ]
       },
       {
-       "id": "9a3b22e5-2d2d-447b-8393-40a50248017e",
+       "id": "ac7e2b4d-dc83-431f-87b7-c62d6ae9fe6f",
        "body": "Before retainage is let go.",
        "tone": "warn",
        "facts": [],
        "title": "The surety's consent to final payment",
-       "detail": "Payment · Due Jul 16, 2028",
+       "detail": "Payment · Due Jul 15, 2028",
        "status": "Waiting",
        "actions": [
         {
          "id": "file",
          "args": {
           "p_cc": "CC-100",
-          "p_ref": "9a3b22e5-2d2d-447b-8393-40a50248017e",
+          "p_ref": "ac7e2b4d-dc83-431f-87b7-c62d6ae9fe6f",
           "p_about": "closeout",
           "p_district": "demo"
          },
@@ -28612,6 +32435,401 @@ export const CONTRACTOR = {
   }
  }
 };
+export const VENDOR = {
+ "home": {
+  "name": "Renata Solis (demo)",
+  "found": true,
+  "terms": null,
+  "vendor": true,
+  "vendors": [
+   {
+    "id": "f30d3489-c8d5-4fbe-9120-3ad9a7c7b6e1",
+    "name": "Coastal HVAC Supply (demo)"
+   }
+  ],
+  "terms_due": false
+ },
+ "tabs": {
+  "Orders": {
+   "intro": "Purchase orders the district has sent you. Ship nothing without one.",
+   "title": "Orders",
+   "actions": [
+    {
+     "id": "invoice",
+     "args": {
+      "p_vendor": "f30d3489-c8d5-4fbe-9120-3ad9a7c7b6e1",
+      "p_district": "demo"
+     },
+     "call": "vendor_send_invoice",
+     "done": "{say}",
+     "kind": "attach",
+     "label": "Send an invoice",
+     "style": "primary",
+     "accept": ".pdf,image/*",
+     "fields": [
+      {
+       "arg": "p_invoice_no",
+       "kind": "text",
+       "name": "p_invoice_no",
+       "label": "Invoice number",
+       "required": true
+      },
+      {
+       "arg": "p_invoice_date",
+       "kind": "date",
+       "name": "p_invoice_date",
+       "label": "Invoice date",
+       "required": true
+      },
+      {
+       "as": "number",
+       "arg": "p_amount",
+       "kind": "number",
+       "name": "p_amount",
+       "label": "Total",
+       "required": true
+      },
+      {
+       "arg": "p_po",
+       "kind": "choice",
+       "name": "p_po",
+       "none": "No order number",
+       "label": "Order it is for",
+       "options": [
+        {
+         "label": "PO-2303, $3,800.00",
+         "value": "PO-2303"
+        },
+        {
+         "label": "PO-2304, $41,000.00",
+         "value": "PO-2304"
+        },
+        {
+         "label": "PO-2301, $5,120.00",
+         "value": "PO-2301"
+        }
+       ],
+       "required": false
+      }
+     ],
+     "file_label": "The invoice, a PDF or a photo"
+    }
+   ],
+   "allowed": true,
+   "sections": [
+    {
+     "rows": [
+      {
+       "id": "PO-2303",
+       "facts": [
+        [
+         "Billed so far",
+         "$3,800.00"
+        ],
+        [
+         "Left on it",
+         "$0.00"
+        ]
+       ],
+       "title": "PO-2303",
+       "value": "$3,800.00",
+       "detail": "Dec 23, 2026",
+       "status": "Open"
+      },
+      {
+       "id": "PO-2304",
+       "facts": [
+        [
+         "Billed so far",
+         "$0.00"
+        ],
+        [
+         "Left on it",
+         "$41,000.00"
+        ]
+       ],
+       "title": "PO-2304",
+       "value": "$41,000.00",
+       "detail": "Dec 23, 2026",
+       "status": "Open"
+      },
+      {
+       "id": "PO-2301",
+       "tone": "ok",
+       "facts": [
+        [
+         "Billed so far",
+         "$5,480.00"
+        ],
+        [
+         "Left on it",
+         "$0.00"
+        ]
+       ],
+       "title": "PO-2301",
+       "value": "$5,120.00",
+       "detail": "Dec 23, 2026",
+       "status": "Received"
+      },
+      {
+       "id": "PO-2300",
+       "facts": [
+        [
+         "Billed so far",
+         "$2,500.00"
+        ]
+       ],
+       "title": "PO-2300",
+       "value": "$2,500.00",
+       "detail": "Dec 23, 2026",
+       "status": "Closed"
+      }
+     ],
+     "empty": "No order yet.",
+     "title": "Purchase orders"
+    }
+   ]
+  },
+  "Invoices and payments": {
+   "intro": "Every invoice the district has from you, and when each one was paid.",
+   "tiles": [
+    {
+     "label": "Waiting to be paid",
+     "value": "$11,780"
+    },
+    {
+     "label": "Paid this year",
+     "value": "$3,680"
+    }
+   ],
+   "title": "Invoices and payments",
+   "actions": [
+    {
+     "id": "invoice",
+     "args": {
+      "p_vendor": "f30d3489-c8d5-4fbe-9120-3ad9a7c7b6e1",
+      "p_district": "demo"
+     },
+     "call": "vendor_send_invoice",
+     "done": "{say}",
+     "kind": "attach",
+     "label": "Send an invoice",
+     "style": "primary",
+     "accept": ".pdf,image/*",
+     "fields": [
+      {
+       "arg": "p_invoice_no",
+       "kind": "text",
+       "name": "p_invoice_no",
+       "label": "Invoice number",
+       "required": true
+      },
+      {
+       "arg": "p_invoice_date",
+       "kind": "date",
+       "name": "p_invoice_date",
+       "label": "Invoice date",
+       "required": true
+      },
+      {
+       "as": "number",
+       "arg": "p_amount",
+       "kind": "number",
+       "name": "p_amount",
+       "label": "Total",
+       "required": true
+      },
+      {
+       "arg": "p_po",
+       "kind": "choice",
+       "name": "p_po",
+       "none": "No order number",
+       "label": "Order it is for",
+       "options": [
+        {
+         "label": "PO-2303, $3,800.00",
+         "value": "PO-2303"
+        },
+        {
+         "label": "PO-2304, $41,000.00",
+         "value": "PO-2304"
+        },
+        {
+         "label": "PO-2301, $5,120.00",
+         "value": "PO-2301"
+        }
+       ],
+       "required": false
+      }
+     ],
+     "file_label": "The invoice, a PDF or a photo"
+    }
+   ],
+   "allowed": true,
+   "sections": [
+    {
+     "rows": [
+      {
+       "id": "IN-1",
+       "tone": "warn",
+       "title": "Invoice CH-20418",
+       "value": "$1,140.00",
+       "detail": "Dec 23, 2026 · PO-2303 · sent Dec 23, 2026",
+       "status": "With Accounts Payable"
+      }
+     ],
+     "empty": "Nothing is waiting to be entered.",
+     "title": "Sent, not entered yet"
+    },
+    {
+     "rows": [
+      {
+       "id": "AP-7104",
+       "tone": "warn",
+       "title": "Invoice CH88213",
+       "value": "$2,500.00",
+       "detail": "Dec 22, 2026 · PO-2300",
+       "status": "The district has a question about it"
+      },
+      {
+       "id": "AP-7103",
+       "title": "Invoice CH-88401",
+       "value": "$3,800.00",
+       "detail": "Dec 21, 2026 · PO-2303",
+       "status": "Waiting for the school to say it arrived"
+      },
+      {
+       "id": "AP-7101",
+       "tone": "warn",
+       "title": "Invoice CH-88347",
+       "value": "$5,480.00",
+       "detail": "Dec 19, 2026 · PO-2301",
+       "status": "The district has a question about it"
+      },
+      {
+       "id": "AP-7100",
+       "tone": "ok",
+       "title": "Invoice CH-88213",
+       "value": "$2,500.00",
+       "detail": "Dec 17, 2026 · PO-2300 · deposit, Dec 23, 2026",
+       "status": "Paid"
+      },
+      {
+       "id": "AP-DEMO-OLD2",
+       "tone": "ok",
+       "title": "Invoice OLD-4402",
+       "value": "$1,180.00",
+       "detail": "Apr 26, 2026 · check 910402, May 16, 2026",
+       "status": "Paid"
+      }
+     ],
+     "empty": "No invoice yet.",
+     "title": "Invoices"
+    }
+   ]
+  },
+  "Your details": {
+   "intro": "What the district has on file for you, and anything you have asked it to change.",
+   "title": "Your details",
+   "actions": [
+    {
+     "id": "ask",
+     "args": {
+      "p_vendor": "f30d3489-c8d5-4fbe-9120-3ad9a7c7b6e1",
+      "p_district": "demo"
+     },
+     "call": "vendor_ask",
+     "done": "{say}",
+     "label": "Ask for a change",
+     "style": "primary",
+     "fields": [
+      {
+       "arg": "p_kind",
+       "kind": "choice",
+       "name": "p_kind",
+       "label": "What is it about",
+       "options": [
+        "Contact or address",
+        "Bank account",
+        "W-9",
+        "A question"
+       ],
+       "required": true
+      },
+      {
+       "arg": "p_words",
+       "help": "Never put a bank account or tax number here. For those, the district calls you at the number it already has.",
+       "kind": "long",
+       "name": "p_words",
+       "label": "Say what changed",
+       "required": true
+      }
+     ]
+    }
+   ],
+   "allowed": true,
+   "sections": [
+    {
+     "rows": [
+      {
+       "id": "file",
+       "facts": [
+        [
+         "Paid by",
+         "Deposit"
+        ],
+        [
+         "Bank account",
+         "Ends in 7731"
+        ],
+        [
+         "Payment notices go to",
+         "ap@coastalhvac.example"
+        ],
+        [
+         "W-9",
+         "On file"
+        ]
+       ],
+       "title": "Coastal HVAC Supply (demo)",
+       "detail": "V-COASTAL"
+      }
+     ],
+     "title": "On file"
+    },
+    {
+     "rows": [
+      {
+       "id": "bd3d1978-ea17-46a5-84ef-d2c76c9ec6bb",
+       "body": "We changed banks this month. Please call our office before the next payment.",
+       "tone": "warn",
+       "facts": [],
+       "title": "Bank account",
+       "detail": "Sent Dec 23, 2026",
+       "status": "Waiting"
+      },
+      {
+       "id": "e6d5e9a3-2c40-4f0f-9afa-6c429c87f165",
+       "body": "Which address do you want on our invoices?",
+       "tone": "ok",
+       "facts": [
+        [
+         "Answer",
+         "The one at the top of each order."
+        ]
+       ],
+       "title": "A question",
+       "detail": "Sent Dec 4, 2026",
+       "status": "Done"
+      }
+     ],
+     "empty": "Nothing yet.",
+     "title": "What you asked"
+    }
+   ]
+  }
+ }
+};
 export const BIDDER = {
  "home": {
   "firm": "Brightline Electrical (demo)",
@@ -28626,7 +32844,7 @@ export const BIDDER = {
   "bids": [
    {
     "id": "SOL-DEMO-2",
-    "due": "Jan 4, 2027, 2:00 PM",
+    "due": "Jan 3, 2027, 2:00 PM",
     "title": "Stadium lighting at Founders High (demo)",
     "method": "Invitation for bids",
     "summary": "New LED lights on the four existing poles at the stadium, with controls and one year of service."
@@ -28653,7 +32871,7 @@ export const BIDDER = {
        },
        "tone": "ok",
        "title": "Stadium lighting at Founders High (demo)",
-       "detail": "SOL-DEMO-2 · Invitation for bids · Due Jan 4, 2027, 2:00 PM"
+       "detail": "SOL-DEMO-2 · Invitation for bids · Due Jan 3, 2027, 2:00 PM"
       }
      ],
      "empty": "Nothing is out for bid right now.",
@@ -28671,13 +32889,13 @@ export const BIDDER = {
     {
      "rows": [
       {
-       "id": "68dce110-ea72-4cd1-9f78-032ab70d8f53",
+       "id": "1e2f811f-80ee-4b51-93f3-b3f578cd5a98",
        "open": {
         "ref": "SOL-DEMO-4"
        },
        "tone": "ok",
        "title": "Playground shade at three campuses (demo)",
-       "detail": "SOL-DEMO-4 · Sent Dec 21, 2026, 7:55 AM · Receipt Z1G4T8MC5Q",
+       "detail": "SOL-DEMO-4 · Sent Dec 20, 2026, 4:17 PM · Receipt Z1G4T8MC5Q",
        "status": "Opened"
       }
      ],
@@ -28694,12 +32912,12 @@ export const BIDDER = {
    "tiles": [
     {
      "label": "Bids due",
-     "value": "Jan 4, 2027, 2:00 PM",
-     "detail": "By the district's clock. It is now Dec 24, 2026, 7:55 AM"
+     "value": "Jan 3, 2027, 2:00 PM",
+     "detail": "By the district's clock. It is now Dec 24, 2026, 10:35 AM"
     },
     {
      "label": "Questions until",
-     "value": "Dec 30, 2026, 5:00 PM"
+     "value": "Dec 29, 2026, 5:00 PM"
     },
     {
      "label": "Your bid",
@@ -28759,7 +32977,7 @@ export const BIDDER = {
     {
      "rows": [
       {
-       "id": "ee547a10-6d60-493c-a3a9-8d090e634d5f",
+       "id": "f0a0bbca-e19a-43fa-900f-f6ad8c621934",
        "tone": "warn",
        "files": [
         {
@@ -28768,13 +32986,13 @@ export const BIDDER = {
         }
        ],
        "title": "Bid form and electrical plan",
-       "detail": "Package · Dec 24, 2026, 7:55 AM"
+       "detail": "Package · Dec 23, 2026, 4:17 PM"
       },
       {
-       "id": "1cd2dd50-99d0-4ef1-91a7-147a1145986b",
+       "id": "c5663cf8-b91f-4af3-87e9-008f529193c9",
        "tone": "warn",
        "title": "Addendum 1, pole footings",
-       "detail": "Addendum · Dec 24, 2026, 7:55 AM",
+       "detail": "Addendum · Dec 23, 2026, 4:17 PM",
        "status": "Not taken yet"
       }
      ],
@@ -28784,14 +33002,14 @@ export const BIDDER = {
     {
      "rows": [
       {
-       "id": "9f19d53b-03cc-4d4e-bafd-6487218842c5",
+       "id": "93625b8d-faa8-47ae-b8cb-8022794a5a2e",
        "body": "No. An engineer checked them in October. The letter is in the addendum.",
        "tone": "ok",
        "title": "Do the existing poles need a new footing?",
        "status": "Answered"
       },
       {
-       "id": "f00018dd-5745-4023-bc0c-01922bf3b459",
+       "id": "0a6efa08-12ed-4f3d-bd85-1af44c15974a",
        "tone": "warn",
        "title": "Can the work start before the last home game?",
        "detail": "Your question",
@@ -29034,14 +33252,24 @@ export const FAMILY = {
     {
      "rows": [
       {
-       "id": "21e88841-c241-433c-9bc0-f292c96db415",
+       "id": "missing",
+       "open": {
+        "screen": "Grades"
+       },
+       "tone": "warn",
+       "title": "One assignment is missing",
+       "detail": "See which under Grades",
+       "status": "Needs you"
+      },
+      {
+       "id": "4c4b87e2-1f08-4d0c-8b1d-5296f8c8a38f",
        "open": {
         "screen": "Fees and lunch"
        },
        "tone": "warn",
        "title": "Pay for: Kindergarten art kit",
        "value": "$8",
-       "detail": "Was due Tue, Dec 22",
+       "detail": "Was due Mon, Dec 21",
        "status": "Past due"
       }
      ],
@@ -29057,38 +33285,32 @@ export const FAMILY = {
        "status": "No school"
       },
       {
-       "id": "b24dd011-cc31-4f46-a65e-7de1553461d7",
-       "title": "Varsity football vs. Riverside",
-       "detail": "Thu, Dec 24, 7:00 PM · Stadium, home side",
-       "status": "Athletics"
-      },
-      {
-       "id": "6497b833-b195-423b-b935-f591cf1e18f0",
+       "id": "b7613f3d-e4ae-4e6c-8e9c-bda67466ecfe",
        "open": {
-        "ref": "6497b833-b195-423b-b935-f591cf1e18f0",
+        "ref": "b7613f3d-e4ae-4e6c-8e9c-bda67466ecfe",
         "screen": "Work"
        },
        "title": "Project check-in",
-       "detail": "Kindergarten (period AM) · Due Tue, Dec 29, 10:00 AM",
+       "detail": "Kindergarten (period AM) · Due Mon, Dec 28, 4:00 PM",
        "status": "Turned in"
       },
       {
-       "id": "gp-c2a13e12-3446-436c-b2b2-b8e0b80cd4c0",
+       "id": "gp-9621cb28-6f03-4041-b0e0-feb6ceca3910",
        "title": "Second nine weeks ends",
        "detail": "Wed, Dec 30",
        "status": "Grades"
       },
       {
-       "id": "c0896f30-411f-4518-891b-39db6816cc48",
+       "id": "3b208b7e-9130-4ea2-801d-3e866711f711",
        "title": "Winter band concert",
-       "detail": "Thu, Dec 31, 6:30 PM · Auditorium",
+       "detail": "Wed, Dec 30, 6:30 PM · Auditorium",
        "status": "Fine arts"
       },
       {
-       "id": "c28a326b-7802-4532-b79e-38a18ed2c3ac",
+       "id": "2704d8ad-1c6e-4ac6-b934-2018c3ed9166",
        "body": "Buses run on their usual times.",
        "title": "Classes start again",
-       "detail": "Wed, Jan 6",
+       "detail": "Tue, Jan 5",
        "status": "Event"
       }
      ],
@@ -29109,9 +33331,9 @@ export const FAMILY = {
     {
      "rows": [
       {
-       "id": "bc449d82-386b-49ab-842a-d9bbe8926f78",
+       "id": "84c7f37f-9fe6-4403-8bba-46133d87105c",
        "open": {
-        "ref": "bc449d82-386b-49ab-842a-d9bbe8926f78",
+        "ref": "84c7f37f-9fe6-4403-8bba-46133d87105c",
         "screen": "Class"
        },
        "title": "Kindergarten (period AM)",
@@ -29126,14 +33348,14 @@ export const FAMILY = {
     {
      "rows": [
       {
-       "id": "f9fedd87-32de-45b2-85b2-6c746bf06316",
+       "id": "befb94d9-fe02-4cc6-b514-2edd80c2eee3",
        "open": {
-        "ref": "f9fedd87-32de-45b2-85b2-6c746bf06316",
+        "ref": "befb94d9-fe02-4cc6-b514-2edd80c2eee3",
         "screen": "Work"
        },
        "tone": "bad",
        "title": "Practice set 2",
-       "detail": "Kindergarten (period AM) · Due Sun, Dec 20, 10:00 AM",
+       "detail": "Kindergarten (period AM) · Due Sat, Dec 19, 4:00 PM",
        "status": "Missing"
       }
      ],
@@ -29190,13 +33412,13 @@ export const FAMILY = {
     {
      "rows": [
       {
-       "id": "bbb7f3bb-c6ac-4971-9a08-d22d7e3a9acf",
+       "id": "8a88cd14-6fea-4766-803c-b523d371eb5a",
        "open": {
-        "ref": "bbb7f3bb-c6ac-4971-9a08-d22d7e3a9acf",
+        "ref": "8a88cd14-6fea-4766-803c-b523d371eb5a",
         "screen": "Messages"
        },
        "title": "Lena Ortiz (synthetic)",
-       "detail": "Wed, Dec 16, 7:55 AM"
+       "detail": "Tue, Dec 15, 4:17 PM"
       }
      ],
      "empty": "No messages yet.",
@@ -29268,31 +33490,25 @@ export const FAMILY = {
        "status": "No school"
       },
       {
-       "id": "b24dd011-cc31-4f46-a65e-7de1553461d7",
-       "title": "Varsity football vs. Riverside",
-       "detail": "Thu, Dec 24, 7:00 PM · Stadium, home side",
-       "status": "Athletics"
-      },
-      {
-       "id": "6497b833-b195-423b-b935-f591cf1e18f0",
+       "id": "b7613f3d-e4ae-4e6c-8e9c-bda67466ecfe",
        "open": {
-        "ref": "6497b833-b195-423b-b935-f591cf1e18f0",
+        "ref": "b7613f3d-e4ae-4e6c-8e9c-bda67466ecfe",
         "screen": "Work"
        },
        "title": "Project check-in",
-       "detail": "Kindergarten (period AM) · Due Tue, Dec 29, 10:00 AM",
+       "detail": "Kindergarten (period AM) · Due Mon, Dec 28, 4:00 PM",
        "status": "Turned in"
       },
       {
-       "id": "gp-c2a13e12-3446-436c-b2b2-b8e0b80cd4c0",
+       "id": "gp-9621cb28-6f03-4041-b0e0-feb6ceca3910",
        "title": "Second nine weeks ends",
        "detail": "Wed, Dec 30",
        "status": "Grades"
       },
       {
-       "id": "c0896f30-411f-4518-891b-39db6816cc48",
+       "id": "3b208b7e-9130-4ea2-801d-3e866711f711",
        "title": "Winter band concert",
-       "detail": "Thu, Dec 31, 6:30 PM · Auditorium",
+       "detail": "Wed, Dec 30, 6:30 PM · Auditorium",
        "status": "Fine arts"
       }
      ],
@@ -29313,7 +33529,7 @@ export const FAMILY = {
     {
      "label": "Lunch account",
      "value": "$3.25",
-     "detail": "As of Thu, Dec 24, 7:55 AM"
+     "detail": "As of Wed, Dec 23, 4:17 PM"
     }
    ],
    "screen": "Fees and lunch",
@@ -29350,11 +33566,11 @@ export const FAMILY = {
     {
      "rows": [
       {
-       "id": "21e88841-c241-433c-9bc0-f292c96db415",
+       "id": "4c4b87e2-1f08-4d0c-8b1d-5296f8c8a38f",
        "tone": "warn",
        "title": "Kindergarten art kit",
        "value": "$8",
-       "detail": "Fee · Due Tue, Dec 22",
+       "detail": "Fee · Due Mon, Dec 21",
        "status": "Past due",
        "actions": [
         {
@@ -29362,7 +33578,7 @@ export const FAMILY = {
          "args": {
           "p_mark": "{new}",
           "p_charges": [
-           "21e88841-c241-433c-9bc0-f292c96db415"
+           "4c4b87e2-1f08-4d0c-8b1d-5296f8c8a38f"
           ],
           "p_student": "d5000000-0000-0000-0000-000000000002"
          },
@@ -29380,7 +33596,7 @@ export const FAMILY = {
     {
      "rows": [
       {
-       "id": "7bd8131e-8250-486f-bd9d-873c61a17567",
+       "id": "b1641137-ac55-4f61-89e3-7fe2c5cc0d97",
        "facts": [
         [
          "Balance after",
@@ -29389,7 +33605,7 @@ export const FAMILY = {
        ],
        "title": "Balance from the lunch system",
        "value": "$3.25",
-       "detail": "Thu, Dec 24, 7:55 AM"
+       "detail": "Wed, Dec 23, 4:17 PM"
       }
      ],
      "empty": "Nothing here yet.",
@@ -29484,7 +33700,7 @@ export const FAMILY = {
       {
        "id": "n1",
        "tone": "ok",
-       "title": "Sat, Dec 12",
+       "title": "Fri, Dec 11",
        "status": "Accepted"
       }
      ],
@@ -29504,7 +33720,7 @@ export const FAMILY = {
     {
      "rows": [
       {
-       "id": "254933b0-857d-40bd-8d7c-854d3adf40e8",
+       "id": "eaad28d4-64bb-4074-89d3-3405516c87aa",
        "title": "Kindergarten",
        "value": "83",
        "detail": "Lena Ortiz (synthetic)"
@@ -29666,19 +33882,19 @@ export const FAMILY = {
        "options": [
         {
          "label": "Cypress Creek Elementary",
-         "value": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5c"
+         "value": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a"
         },
         {
          "label": "Founders High",
-         "value": "7e178653-ae03-47d3-9ce7-6e2834f61be2"
+         "value": "99fec84f-2cb4-4784-8138-863c17516717"
         },
         {
          "label": "Lakeview Middle",
-         "value": "d64ca12d-bcd2-4841-8921-5f8c99981185"
+         "value": "c4338554-2c0d-4107-8969-d8a1cc5107d3"
         },
         {
          "label": "Riverbend Elementary",
-         "value": "3574e67e-8a35-4569-8629-4615a9dea134"
+         "value": "03c57036-50b7-4809-885e-6fb75251d2f3"
         }
        ],
        "required": true
@@ -29910,23 +34126,33 @@ export const FAMILY = {
     {
      "rows": [
       {
+       "id": "missing",
+       "open": {
+        "screen": "Grades"
+       },
+       "tone": "warn",
+       "title": "2 assignments are missing",
+       "detail": "See which under Grades",
+       "status": "Needs you"
+      },
+      {
        "id": "f7600000-0000-0000-0000-000000000001",
        "open": {
         "screen": "Forms"
        },
        "tone": "warn",
        "title": "Answer: Grade 3 science museum trip",
-       "detail": "Riverbend Elementary · By Sat, Jan 2",
+       "detail": "Riverbend Elementary · By Fri, Jan 1",
        "status": "Needs you"
       },
       {
-       "id": "aab891e0-08f3-4485-b3f5-e37e810ab566",
+       "id": "70ebfae5-593b-4d38-b61e-06792d292b5d",
        "open": {
         "screen": "Books and devices"
        },
        "tone": "warn",
        "title": "Bring back: Library book: Rivers of the Gulf Coast (demo)",
-       "detail": "Was due Tue, Dec 15",
+       "detail": "Was due Mon, Dec 14",
        "status": "Past due"
       }
      ],
@@ -29942,25 +34168,39 @@ export const FAMILY = {
        "status": "No school"
       },
       {
-       "id": "b24dd011-cc31-4f46-a65e-7de1553461d7",
-       "title": "Varsity football vs. Riverside",
-       "detail": "Thu, Dec 24, 7:00 PM · Stadium, home side",
-       "status": "Athletics"
-      },
-      {
-       "id": "31bfe508-1843-412d-9650-e7961208e55c",
+       "id": "7c969f37-7843-49ae-8243-26c9e47100ee",
        "open": {
-        "ref": "31bfe508-1843-412d-9650-e7961208e55c",
+        "ref": "7c969f37-7843-49ae-8243-26c9e47100ee",
         "screen": "Work"
        },
        "title": "Fractions check",
-       "detail": "Math, Grade 3 (period 1) · Due Sun, Dec 27, 4:00 PM",
+       "detail": "Math, Grade 3 (period 1) · Due Sat, Dec 26, 4:00 PM",
        "status": "Not started"
       },
       {
-       "id": "3147e6ef-10f6-45c8-aba7-656330eac1ff",
+       "id": "61337ad3-6676-4abf-8b2c-41e0020b0f5c",
        "open": {
-        "ref": "3147e6ef-10f6-45c8-aba7-656330eac1ff",
+        "ref": "61337ad3-6676-4abf-8b2c-41e0020b0f5c",
+        "screen": "Work"
+       },
+       "title": "Project check-in",
+       "detail": "Math, Grade 3 (period 1) · Due Mon, Dec 28, 4:00 PM",
+       "status": "Turned in"
+      },
+      {
+       "id": "caab43bb-701e-446e-8d31-710a54e95838",
+       "open": {
+        "ref": "caab43bb-701e-446e-8d31-710a54e95838",
+        "screen": "Work"
+       },
+       "title": "Project check-in",
+       "detail": "Reading, Grade 3 (period 2) · Due Mon, Dec 28, 4:00 PM",
+       "status": "Turned in"
+      },
+      {
+       "id": "26df129a-cb5b-4771-b737-0f05d49a0429",
+       "open": {
+        "ref": "26df129a-cb5b-4771-b737-0f05d49a0429",
         "screen": "Work"
        },
        "title": "Extra practice: number lines",
@@ -29968,40 +34208,26 @@ export const FAMILY = {
        "status": "Not started"
       },
       {
-       "id": "fef149d4-5256-4a2d-8772-1b4c7169336a",
-       "open": {
-        "ref": "fef149d4-5256-4a2d-8772-1b4c7169336a",
-        "screen": "Work"
-       },
-       "title": "Project check-in",
-       "detail": "Math, Grade 3 (period 1) · Due Tue, Dec 29, 10:00 AM",
-       "status": "Turned in"
-      },
-      {
-       "id": "fedf63e8-8fee-4d91-8fe3-51a1dfd87e42",
-       "open": {
-        "ref": "fedf63e8-8fee-4d91-8fe3-51a1dfd87e42",
-        "screen": "Work"
-       },
-       "title": "Project check-in",
-       "detail": "Reading, Grade 3 (period 2) · Due Tue, Dec 29, 10:00 AM",
-       "status": "Turned in"
-      },
-      {
-       "id": "gp-c2a13e12-3446-436c-b2b2-b8e0b80cd4c0",
+       "id": "gp-9621cb28-6f03-4041-b0e0-feb6ceca3910",
        "title": "Second nine weeks ends",
        "detail": "Wed, Dec 30",
        "status": "Grades"
       },
       {
-       "id": "c697c8b6-5060-4577-a690-2b7075e6d7f2",
+       "id": "3feb817a-7f1f-42a0-a30e-18f1bb17cd8e",
        "open": {
-        "ref": "c697c8b6-5060-4577-a690-2b7075e6d7f2",
+        "ref": "3feb817a-7f1f-42a0-a30e-18f1bb17cd8e",
         "screen": "Work"
        },
        "title": "Fraction poster",
        "detail": "Math, Grade 3 (period 1) · Due Wed, Dec 30, 4:00 PM",
        "status": "Turned in"
+      },
+      {
+       "id": "3b208b7e-9130-4ea2-801d-3e866711f711",
+       "title": "Winter band concert",
+       "detail": "Wed, Dec 30, 6:30 PM · Auditorium",
+       "status": "Fine arts"
       }
      ],
      "empty": "Nothing on the calendar.",
@@ -30021,9 +34247,9 @@ export const FAMILY = {
     {
      "rows": [
       {
-       "id": "a1bd50a1-cb29-415f-8dd4-58e989c80b48",
+       "id": "ce02dea9-01ba-4fd3-acac-eb25836e1beb",
        "open": {
-        "ref": "a1bd50a1-cb29-415f-8dd4-58e989c80b48",
+        "ref": "ce02dea9-01ba-4fd3-acac-eb25836e1beb",
         "screen": "Class"
        },
        "title": "Math, Grade 3 (period 1)",
@@ -30031,9 +34257,9 @@ export const FAMILY = {
        "detail": "Demo Teacher · 4 pieces waiting to be graded"
       },
       {
-       "id": "b47d93a8-38fb-49e1-8e55-8f21be55b27f",
+       "id": "9a00619e-f533-460f-9107-fad57d34f8f0",
        "open": {
-        "ref": "b47d93a8-38fb-49e1-8e55-8f21be55b27f",
+        "ref": "9a00619e-f533-460f-9107-fad57d34f8f0",
         "screen": "Class"
        },
        "title": "Reading, Grade 3 (period 2)",
@@ -30048,25 +34274,25 @@ export const FAMILY = {
     {
      "rows": [
       {
-       "id": "efcea713-2e16-49ab-ae61-abdbf5ed9a1d",
+       "id": "2958de49-5709-463e-8372-97bfe30f571e",
        "open": {
-        "ref": "efcea713-2e16-49ab-ae61-abdbf5ed9a1d",
+        "ref": "2958de49-5709-463e-8372-97bfe30f571e",
         "screen": "Work"
        },
        "tone": "bad",
        "title": "Practice set 2",
-       "detail": "Math, Grade 3 (period 1) · Due Sun, Dec 20, 10:00 AM",
+       "detail": "Math, Grade 3 (period 1) · Due Sat, Dec 19, 4:00 PM",
        "status": "Missing"
       },
       {
-       "id": "8cf38909-65b6-4987-8e77-20802a971775",
+       "id": "fb52b65f-83f8-448e-ac5f-f3f2038a7cac",
        "open": {
-        "ref": "8cf38909-65b6-4987-8e77-20802a971775",
+        "ref": "fb52b65f-83f8-448e-ac5f-f3f2038a7cac",
         "screen": "Work"
        },
        "tone": "bad",
        "title": "Practice set 2",
-       "detail": "Reading, Grade 3 (period 2) · Due Sun, Dec 20, 10:00 AM",
+       "detail": "Reading, Grade 3 (period 2) · Due Sat, Dec 19, 4:00 PM",
        "status": "Missing"
       }
      ],
@@ -30123,14 +34349,14 @@ export const FAMILY = {
     {
      "rows": [
       {
-       "id": "aec94d03-7a27-4845-afb0-4d6e8318971e",
+       "id": "03b7df28-c59e-42fa-85e4-d42ac12eb9b5",
        "open": {
-        "ref": "aec94d03-7a27-4845-afb0-4d6e8318971e",
+        "ref": "03b7df28-c59e-42fa-85e4-d42ac12eb9b5",
         "screen": "Messages"
        },
        "tone": "warn",
        "title": "Demo Teacher",
-       "detail": "Wed, Dec 23, 11:55 AM",
+       "detail": "Tue, Dec 22, 8:17 PM",
        "status": "1 new"
       }
      ],
@@ -30203,25 +34429,19 @@ export const FAMILY = {
        "status": "No school"
       },
       {
-       "id": "b24dd011-cc31-4f46-a65e-7de1553461d7",
-       "title": "Varsity football vs. Riverside",
-       "detail": "Thu, Dec 24, 7:00 PM · Stadium, home side",
-       "status": "Athletics"
-      },
-      {
-       "id": "31bfe508-1843-412d-9650-e7961208e55c",
+       "id": "7c969f37-7843-49ae-8243-26c9e47100ee",
        "open": {
-        "ref": "31bfe508-1843-412d-9650-e7961208e55c",
+        "ref": "7c969f37-7843-49ae-8243-26c9e47100ee",
         "screen": "Work"
        },
        "title": "Fractions check",
-       "detail": "Math, Grade 3 (period 1) · Due Sun, Dec 27, 4:00 PM",
+       "detail": "Math, Grade 3 (period 1) · Due Sat, Dec 26, 4:00 PM",
        "status": "Not started"
       },
       {
-       "id": "3147e6ef-10f6-45c8-aba7-656330eac1ff",
+       "id": "26df129a-cb5b-4771-b737-0f05d49a0429",
        "open": {
-        "ref": "3147e6ef-10f6-45c8-aba7-656330eac1ff",
+        "ref": "26df129a-cb5b-4771-b737-0f05d49a0429",
         "screen": "Work"
        },
        "title": "Extra practice: number lines",
@@ -30229,35 +34449,35 @@ export const FAMILY = {
        "status": "Not started"
       },
       {
-       "id": "fef149d4-5256-4a2d-8772-1b4c7169336a",
+       "id": "caab43bb-701e-446e-8d31-710a54e95838",
        "open": {
-        "ref": "fef149d4-5256-4a2d-8772-1b4c7169336a",
+        "ref": "caab43bb-701e-446e-8d31-710a54e95838",
         "screen": "Work"
        },
        "title": "Project check-in",
-       "detail": "Math, Grade 3 (period 1) · Due Tue, Dec 29, 10:00 AM",
+       "detail": "Reading, Grade 3 (period 2) · Due Mon, Dec 28, 4:00 PM",
        "status": "Turned in"
       },
       {
-       "id": "fedf63e8-8fee-4d91-8fe3-51a1dfd87e42",
+       "id": "61337ad3-6676-4abf-8b2c-41e0020b0f5c",
        "open": {
-        "ref": "fedf63e8-8fee-4d91-8fe3-51a1dfd87e42",
+        "ref": "61337ad3-6676-4abf-8b2c-41e0020b0f5c",
         "screen": "Work"
        },
        "title": "Project check-in",
-       "detail": "Reading, Grade 3 (period 2) · Due Tue, Dec 29, 10:00 AM",
+       "detail": "Math, Grade 3 (period 1) · Due Mon, Dec 28, 4:00 PM",
        "status": "Turned in"
       },
       {
-       "id": "gp-c2a13e12-3446-436c-b2b2-b8e0b80cd4c0",
+       "id": "gp-9621cb28-6f03-4041-b0e0-feb6ceca3910",
        "title": "Second nine weeks ends",
        "detail": "Wed, Dec 30",
        "status": "Grades"
       },
       {
-       "id": "c697c8b6-5060-4577-a690-2b7075e6d7f2",
+       "id": "3feb817a-7f1f-42a0-a30e-18f1bb17cd8e",
        "open": {
-        "ref": "c697c8b6-5060-4577-a690-2b7075e6d7f2",
+        "ref": "3feb817a-7f1f-42a0-a30e-18f1bb17cd8e",
         "screen": "Work"
        },
        "title": "Fraction poster",
@@ -30265,9 +34485,9 @@ export const FAMILY = {
        "status": "Turned in"
       },
       {
-       "id": "c0896f30-411f-4518-891b-39db6816cc48",
+       "id": "3b208b7e-9130-4ea2-801d-3e866711f711",
        "title": "Winter band concert",
-       "detail": "Thu, Dec 31, 6:30 PM · Auditorium",
+       "detail": "Wed, Dec 30, 6:30 PM · Auditorium",
        "status": "Fine arts"
       }
      ],
@@ -30288,7 +34508,7 @@ export const FAMILY = {
     {
      "label": "Lunch account",
      "value": "$18.50",
-     "detail": "As of Thu, Dec 24, 7:55 AM"
+     "detail": "As of Wed, Dec 23, 4:17 PM"
     }
    ],
    "screen": "Fees and lunch",
@@ -30298,8 +34518,8 @@ export const FAMILY = {
      "args": {
       "p_mark": "{new}",
       "p_charges": [
-       "3a3ca592-5ba3-4caf-8582-dd00dbd0add2",
-       "f4714eb4-0ab0-4e2c-998d-a6502d8ec385"
+       "ec59282c-11ba-4486-b361-68ed03ff3ab8",
+       "f7de1b72-51ce-4c9b-856c-4668f59090e9"
       ],
       "p_student": "d5000000-0000-0000-0000-000000000001"
      },
@@ -30341,17 +34561,17 @@ export const FAMILY = {
     {
      "rows": [
       {
-       "id": "f4714eb4-0ab0-4e2c-998d-a6502d8ec385",
+       "id": "f7de1b72-51ce-4c9b-856c-4668f59090e9",
        "title": "Science museum trip",
        "value": "$12",
-       "detail": "Fee · Due Fri, Jan 1",
+       "detail": "Fee · Due Thu, Dec 31",
        "actions": [
         {
          "id": "pay",
          "args": {
           "p_mark": "{new}",
           "p_charges": [
-           "f4714eb4-0ab0-4e2c-998d-a6502d8ec385"
+           "f7de1b72-51ce-4c9b-856c-4668f59090e9"
           ],
           "p_student": "d5000000-0000-0000-0000-000000000001"
          },
@@ -30363,17 +34583,17 @@ export const FAMILY = {
        ]
       },
       {
-       "id": "3a3ca592-5ba3-4caf-8582-dd00dbd0add2",
+       "id": "ec59282c-11ba-4486-b361-68ed03ff3ab8",
        "title": "Library book, late",
        "value": "$4.50",
-       "detail": "Fine · Due Tue, Jan 5",
+       "detail": "Fine · Due Mon, Jan 4",
        "actions": [
         {
          "id": "pay",
          "args": {
           "p_mark": "{new}",
           "p_charges": [
-           "3a3ca592-5ba3-4caf-8582-dd00dbd0add2"
+           "ec59282c-11ba-4486-b361-68ed03ff3ab8"
           ],
           "p_student": "d5000000-0000-0000-0000-000000000001"
          },
@@ -30391,7 +34611,7 @@ export const FAMILY = {
     {
      "rows": [
       {
-       "id": "25384977-ab9e-408d-956b-455c572e4efe",
+       "id": "6a832116-51f9-4ac8-8b09-18ac89983fb5",
        "facts": [
         [
          "Balance after",
@@ -30400,7 +34620,7 @@ export const FAMILY = {
        ],
        "title": "Balance from the lunch system",
        "value": "$18.50",
-       "detail": "Thu, Dec 24, 7:55 AM"
+       "detail": "Wed, Dec 23, 4:17 PM"
       }
      ],
      "empty": "Nothing here yet.",
@@ -30410,11 +34630,11 @@ export const FAMILY = {
     {
      "rows": [
       {
-       "id": "568c6efb-55f7-4d2a-b93b-54c6b107d713",
+       "id": "99c74034-57b8-4c37-bfdc-a4bbc2d8986e",
        "tone": "ok",
        "title": "Recorder for music",
        "value": "$6",
-       "detail": "Tue, Nov 10 · Check at the campus",
+       "detail": "Mon, Nov 9 · Check at the campus",
        "status": "Paid"
       }
      ],
@@ -30436,7 +34656,7 @@ export const FAMILY = {
        "id": "i2",
        "tone": "warn",
        "title": "Library book: Rivers of the Gulf Coast (demo)",
-       "value": "Due Dec 15",
+       "value": "Due Dec 14",
        "detail": "Book · LB-2204",
        "status": "Past due"
       },
@@ -30528,7 +34748,7 @@ export const FAMILY = {
       {
        "id": "n2",
        "tone": "ok",
-       "title": "Fri, Dec 18",
+       "title": "Thu, Dec 17",
        "status": "Accepted"
       }
      ],
@@ -30548,13 +34768,13 @@ export const FAMILY = {
     {
      "rows": [
       {
-       "id": "457f3859-954a-47b3-87f0-9cfc5fd2bf22",
+       "id": "31d83ba6-50f3-4a89-a76d-7e14e0361b44",
        "title": "Math, Grade 3",
        "value": "83",
        "detail": "Demo Teacher"
       },
       {
-       "id": "4991dcce-abf8-4309-8f9d-994bbbe39cd9",
+       "id": "db73d7a1-aecc-47a5-ad1f-ed79dbc29cc0",
        "title": "Reading, Grade 3",
        "value": "83",
        "detail": "Demo Teacher"
@@ -30598,7 +34818,7 @@ export const FAMILY = {
        "tone": "warn",
        "facts": [],
        "title": "Grade 3 science museum trip",
-       "detail": "Riverbend Elementary · Answer by Sat, Jan 2",
+       "detail": "Riverbend Elementary · Answer by Fri, Jan 1",
        "status": "Needs you",
        "actions": [
         {
@@ -30769,7 +34989,7 @@ export const FAMILY = {
     {
      "rows": [
       {
-       "id": "c07c1f44-29b0-4290-bc3b-2001b0a4a9dc",
+       "id": "aace8de6-0730-4d5b-b5a9-f5a6d014bd82",
        "body": "Objective, materials, steps and checks for understanding. (Synthetic demo text.)",
        "link": "https://drive.demo.example/regrouping-with-base-ten-blocks",
        "title": "Regrouping with base-ten blocks",
@@ -30826,19 +35046,19 @@ export const FAMILY = {
        "options": [
         {
          "label": "Cypress Creek Elementary",
-         "value": "74931ceb-c4a5-455c-bf0b-c46b18bf8b5c"
+         "value": "3283ff05-984b-4b2c-88f0-7b6ea8765e6a"
         },
         {
          "label": "Founders High",
-         "value": "7e178653-ae03-47d3-9ce7-6e2834f61be2"
+         "value": "99fec84f-2cb4-4784-8138-863c17516717"
         },
         {
          "label": "Lakeview Middle",
-         "value": "d64ca12d-bcd2-4841-8921-5f8c99981185"
+         "value": "c4338554-2c0d-4107-8969-d8a1cc5107d3"
         },
         {
          "label": "Riverbend Elementary",
-         "value": "3574e67e-8a35-4569-8629-4615a9dea134"
+         "value": "03c57036-50b7-4809-885e-6fb75251d2f3"
         }
        ],
        "required": true
@@ -31427,12 +35647,12 @@ export const FAMILY = {
    ]
   },
   "d5000000-0000-0000-0000-000000000002/Class": {
-   "ref": "bc449d82-386b-49ab-842a-d9bbe8926f78",
+   "ref": "84c7f37f-9fe6-4403-8bba-46133d87105c",
    "back": {
     "label": "Grades",
     "screen": "Grades"
    },
-   "note": "The school keeps the last day a student opened this class here, now December 22. It never keeps what was opened or for how long. Teachers and campus leaders can see the day. It is deleted when the term ends.",
+   "note": "The school keeps the last day a student opened this class here, now December 21. It never keeps what was opened or for how long. Teachers and campus leaders can see the day. It is deleted when the term ends.",
    "intro": "Taught by Lena Ortiz (synthetic). 1 piece of work is missing.",
    "tiles": [
     {
@@ -31453,58 +35673,58 @@ export const FAMILY = {
     {
      "rows": [
       {
-       "id": "6497b833-b195-423b-b935-f591cf1e18f0",
+       "id": "b7613f3d-e4ae-4e6c-8e9c-bda67466ecfe",
        "open": {
-        "ref": "6497b833-b195-423b-b935-f591cf1e18f0",
+        "ref": "b7613f3d-e4ae-4e6c-8e9c-bda67466ecfe",
         "screen": "Work"
        },
        "title": "Project check-in",
-       "detail": "Due Tue, Dec 29, 10:00 AM",
+       "detail": "Due Mon, Dec 28, 4:00 PM",
        "status": "Turned in"
       },
       {
-       "id": "f9fedd87-32de-45b2-85b2-6c746bf06316",
+       "id": "befb94d9-fe02-4cc6-b514-2edd80c2eee3",
        "open": {
-        "ref": "f9fedd87-32de-45b2-85b2-6c746bf06316",
+        "ref": "befb94d9-fe02-4cc6-b514-2edd80c2eee3",
         "screen": "Work"
        },
        "tone": "bad",
        "title": "Practice set 2",
-       "detail": "Due Sun, Dec 20, 10:00 AM",
+       "detail": "Due Sat, Dec 19, 4:00 PM",
        "status": "Missing"
       },
       {
-       "id": "b6e4fd42-1dca-4929-b8b6-64b52bc91391",
+       "id": "d0318d86-273a-4a54-bc1a-036f02607a5f",
        "open": {
-        "ref": "b6e4fd42-1dca-4929-b8b6-64b52bc91391",
+        "ref": "d0318d86-273a-4a54-bc1a-036f02607a5f",
         "screen": "Work"
        },
        "title": "Paper quiz",
-       "detail": "Due Tue, Dec 15, 10:00 AM",
+       "detail": "Due Mon, Dec 14, 4:00 PM",
        "status": "Not graded yet"
       },
       {
-       "id": "109cd1e2-2f95-4089-9587-cc332e223329",
+       "id": "b4165166-8e24-49dc-80a9-63e56a54360e",
        "open": {
-        "ref": "109cd1e2-2f95-4089-9587-cc332e223329",
+        "ref": "b4165166-8e24-49dc-80a9-63e56a54360e",
         "screen": "Work"
        },
        "tone": "ok",
        "title": "Unit quiz",
        "value": "41 of 50",
-       "detail": "Due Sat, Dec 12, 10:00 AM",
+       "detail": "Due Fri, Dec 11, 4:00 PM",
        "status": "Graded"
       },
       {
-       "id": "1de5e289-d422-4367-a94a-a3b8c5f0245c",
+       "id": "ee42681e-7b3f-4a09-988b-db3a45f91e99",
        "open": {
-        "ref": "1de5e289-d422-4367-a94a-a3b8c5f0245c",
+        "ref": "ee42681e-7b3f-4a09-988b-db3a45f91e99",
         "screen": "Work"
        },
        "tone": "ok",
        "title": "Practice set 1",
        "value": "17 of 20",
-       "detail": "Due Fri, Dec 4, 10:00 AM",
+       "detail": "Due Thu, Dec 3, 4:00 PM",
        "status": "Graded"
       }
      ],
@@ -31514,12 +35734,12 @@ export const FAMILY = {
    ]
   },
   "d5000000-0000-0000-0000-000000000002/Work": {
-   "ref": "6497b833-b195-423b-b935-f591cf1e18f0",
+   "ref": "b7613f3d-e4ae-4e6c-8e9c-bda67466ecfe",
    "back": {
     "label": "Grades",
     "screen": "Grades"
    },
-   "intro": "Kindergarten (period AM). Due Tue, Dec 29, 10:00 AM.",
+   "intro": "Kindergarten (period AM). Due Mon, Dec 28, 4:00 PM.",
    "tiles": [
     {
      "label": "Where it stands",
@@ -31555,7 +35775,7 @@ export const FAMILY = {
        "id": "work",
        "body": "Demo work turned in early (synthetic).",
        "facts": [],
-       "title": "Turned in Tue, Dec 22, 7:55 AM"
+       "title": "Turned in Mon, Dec 21, 4:17 PM"
       }
      ],
      "title": "What was turned in"
@@ -31617,34 +35837,34 @@ export const STUDENT = {
     {
      "rows": [
       {
-       "id": "b76f0374-f5c6-4e22-ac2e-4b560233172e",
+       "id": "085cc872-3696-42be-b828-a749bc9dceff",
        "open": {
-        "ref": "b76f0374-f5c6-4e22-ac2e-4b560233172e",
+        "ref": "085cc872-3696-42be-b828-a749bc9dceff",
         "screen": "Work"
        },
        "tone": "bad",
        "title": "Practice set 2",
-       "detail": "Biology (period 4) · Due Sun, Dec 20, 10:00 AM",
+       "detail": "Biology (period 4) · Due Sat, Dec 19, 4:00 PM",
        "status": "Missing"
       },
       {
-       "id": "c0b9a2b4-39af-4be9-afe9-6db7068052de",
+       "id": "45059d27-3328-4600-b4be-d9734dfce2e2",
        "open": {
-        "ref": "c0b9a2b4-39af-4be9-afe9-6db7068052de",
+        "ref": "45059d27-3328-4600-b4be-d9734dfce2e2",
         "screen": "Work"
        },
        "title": "Project check-in",
-       "detail": "U.S. History (period 1) · Due Tue, Dec 29, 10:00 AM",
+       "detail": "U.S. History (period 1) · Due Mon, Dec 28, 4:00 PM",
        "status": "Not started"
       },
       {
-       "id": "5237aad6-d5bd-4d4c-a080-8c47aa71e291",
+       "id": "25408b21-e9c1-4497-8795-7d840ab53a8d",
        "open": {
-        "ref": "5237aad6-d5bd-4d4c-a080-8c47aa71e291",
+        "ref": "25408b21-e9c1-4497-8795-7d840ab53a8d",
         "screen": "Work"
        },
        "title": "Cells: quick check",
-       "detail": "Biology (period 4) · Due Wed, Dec 30, 4:00 PM",
+       "detail": "Biology (period 4) · Due Tue, Dec 29, 4:00 PM",
        "status": "Not started"
       }
      ],
@@ -31654,22 +35874,22 @@ export const STUDENT = {
     {
      "rows": [
       {
-       "id": "00acf9ad-6863-4998-a771-4474ef5ae5a3",
+       "id": "68f9ba12-d60f-4bc3-a73c-22470b31ff23",
        "open": {
         "screen": "Books and devices"
        },
        "tone": "warn",
        "title": "Library book: Rivers of the Gulf Coast (demo)",
-       "detail": "Due Mon, Dec 21",
+       "detail": "Due Sun, Dec 20",
        "status": "Past due"
       },
       {
-       "id": "21e06d73-cb0d-499b-9f68-a62b21d9c9fd",
+       "id": "19785ec8-36a3-45c1-b3f5-2b7b1a271010",
        "open": {
         "screen": "Books and devices"
        },
        "title": "Biology, student book (demo)",
-       "detail": "Due Tue, Dec 29"
+       "detail": "Due Mon, Dec 28"
       }
      ],
      "empty": "Nothing here.",
@@ -31678,63 +35898,63 @@ export const STUDENT = {
     {
      "rows": [
       {
-       "id": "98789277-2224-4a5b-a0b2-b93bc6f087cb",
+       "id": "4763c3e2-05d3-4ffe-af02-a9ad47284d39",
        "open": {
-        "ref": "98789277-2224-4a5b-a0b2-b93bc6f087cb",
+        "ref": "4763c3e2-05d3-4ffe-af02-a9ad47284d39",
         "screen": "Work"
        },
        "tone": "ok",
        "title": "Practice set 2",
        "value": "18 of 20",
-       "detail": "U.S. History (period 1) · Due Sun, Dec 20, 10:00 AM",
+       "detail": "U.S. History (period 1) · Due Sat, Dec 19, 4:00 PM",
        "status": "Graded"
       },
       {
-       "id": "fbac1e81-363f-42fe-a10c-a80e98fbb2c2",
+       "id": "de2471e1-a503-4ab9-b835-525557091ec0",
        "open": {
-        "ref": "fbac1e81-363f-42fe-a10c-a80e98fbb2c2",
-        "screen": "Work"
-       },
-       "tone": "ok",
-       "title": "Unit quiz",
-       "value": "42 of 50",
-       "detail": "U.S. History (period 1) · Due Sat, Dec 12, 10:00 AM",
-       "status": "Graded"
-      },
-      {
-       "id": "1424976c-9ac5-4e19-99d3-12f2d3b23d49",
-       "open": {
-        "ref": "1424976c-9ac5-4e19-99d3-12f2d3b23d49",
+        "ref": "de2471e1-a503-4ab9-b835-525557091ec0",
         "screen": "Work"
        },
        "tone": "ok",
        "title": "Unit quiz",
        "value": "22 of 50",
-       "detail": "Biology (period 4) · Due Sat, Dec 12, 10:00 AM",
+       "detail": "Biology (period 4) · Due Fri, Dec 11, 4:00 PM",
        "status": "Graded"
       },
       {
-       "id": "da09dcec-022c-4df4-b148-51727e23b739",
+       "id": "a5329914-f482-4698-901e-167800fbd879",
        "open": {
-        "ref": "da09dcec-022c-4df4-b148-51727e23b739",
+        "ref": "a5329914-f482-4698-901e-167800fbd879",
         "screen": "Work"
        },
        "tone": "ok",
-       "title": "Practice set 1",
-       "value": "18 of 20",
-       "detail": "U.S. History (period 1) · Due Fri, Dec 4, 10:00 AM",
+       "title": "Unit quiz",
+       "value": "42 of 50",
+       "detail": "U.S. History (period 1) · Due Fri, Dec 11, 4:00 PM",
        "status": "Graded"
       },
       {
-       "id": "6b41d615-be4b-4e08-b659-d688a7373db4",
+       "id": "cbf55a7a-307a-422e-936f-5c17b8db9458",
        "open": {
-        "ref": "6b41d615-be4b-4e08-b659-d688a7373db4",
+        "ref": "cbf55a7a-307a-422e-936f-5c17b8db9458",
         "screen": "Work"
        },
        "tone": "ok",
        "title": "Practice set 1",
        "value": "10 of 20",
-       "detail": "Biology (period 4) · Due Fri, Dec 4, 10:00 AM",
+       "detail": "Biology (period 4) · Due Thu, Dec 3, 4:00 PM",
+       "status": "Graded"
+      },
+      {
+       "id": "60e76e42-c848-491c-abdb-4074f29dff0e",
+       "open": {
+        "ref": "60e76e42-c848-491c-abdb-4074f29dff0e",
+        "screen": "Work"
+       },
+       "tone": "ok",
+       "title": "Practice set 1",
+       "value": "18 of 20",
+       "detail": "U.S. History (period 1) · Due Thu, Dec 3, 4:00 PM",
        "status": "Graded"
       }
      ],
@@ -31750,28 +35970,22 @@ export const STUDENT = {
        "status": "No school"
       },
       {
-       "id": "b24dd011-cc31-4f46-a65e-7de1553461d7",
-       "title": "Varsity football vs. Riverside",
-       "detail": "Thu, Dec 24, 7:00 PM · Stadium, home side",
-       "status": "Athletics"
-      },
-      {
-       "id": "gp-c2a13e12-3446-436c-b2b2-b8e0b80cd4c0",
+       "id": "gp-9621cb28-6f03-4041-b0e0-feb6ceca3910",
        "title": "Second nine weeks ends",
        "detail": "Wed, Dec 30",
        "status": "Grades"
       },
       {
-       "id": "c0896f30-411f-4518-891b-39db6816cc48",
+       "id": "3b208b7e-9130-4ea2-801d-3e866711f711",
        "title": "Winter band concert",
-       "detail": "Thu, Dec 31, 6:30 PM · Auditorium",
+       "detail": "Wed, Dec 30, 6:30 PM · Auditorium",
        "status": "Fine arts"
       },
       {
-       "id": "c28a326b-7802-4532-b79e-38a18ed2c3ac",
+       "id": "2704d8ad-1c6e-4ac6-b934-2018c3ed9166",
        "body": "Buses run on their usual times.",
        "title": "Classes start again",
-       "detail": "Wed, Jan 6",
+       "detail": "Tue, Jan 5",
        "status": "Event"
       }
      ],
@@ -31790,9 +36004,9 @@ export const STUDENT = {
     {
      "rows": [
       {
-       "id": "32233bfc-f102-43ba-bb0b-29ff55e9ec46",
+       "id": "745bdebf-c632-4a1a-8249-7cb39c19aba2",
        "open": {
-        "ref": "32233bfc-f102-43ba-bb0b-29ff55e9ec46",
+        "ref": "745bdebf-c632-4a1a-8249-7cb39c19aba2",
         "screen": "Class"
        },
        "title": "U.S. History (period 1)",
@@ -31800,9 +36014,9 @@ export const STUDENT = {
        "detail": "David Chen (synthetic) · 1 piece waiting to be graded"
       },
       {
-       "id": "5413a4ea-9099-4a89-9851-11fabac3a3c6",
+       "id": "d32f786e-887b-4856-ac4c-88c7a2b0b7c2",
        "open": {
-        "ref": "5413a4ea-9099-4a89-9851-11fabac3a3c6",
+        "ref": "d32f786e-887b-4856-ac4c-88c7a2b0b7c2",
         "screen": "Class"
        },
        "tone": "bad",
@@ -31879,51 +36093,45 @@ export const STUDENT = {
        "status": "No school"
       },
       {
-       "id": "b24dd011-cc31-4f46-a65e-7de1553461d7",
-       "title": "Varsity football vs. Riverside",
-       "detail": "Thu, Dec 24, 7:00 PM · Stadium, home side",
-       "status": "Athletics"
-      },
-      {
-       "id": "8e50445c-3483-4280-a269-10bd5b2a9935",
+       "id": "ec29cace-7598-459e-a4a3-95793cca0592",
        "open": {
-        "ref": "8e50445c-3483-4280-a269-10bd5b2a9935",
+        "ref": "ec29cace-7598-459e-a4a3-95793cca0592",
         "screen": "Work"
        },
        "title": "Project check-in",
-       "detail": "Biology (period 4) · Due Tue, Dec 29, 10:00 AM",
+       "detail": "Biology (period 4) · Due Mon, Dec 28, 4:00 PM",
        "status": "Turned in"
       },
       {
-       "id": "c0b9a2b4-39af-4be9-afe9-6db7068052de",
+       "id": "45059d27-3328-4600-b4be-d9734dfce2e2",
        "open": {
-        "ref": "c0b9a2b4-39af-4be9-afe9-6db7068052de",
+        "ref": "45059d27-3328-4600-b4be-d9734dfce2e2",
         "screen": "Work"
        },
        "title": "Project check-in",
-       "detail": "U.S. History (period 1) · Due Tue, Dec 29, 10:00 AM",
+       "detail": "U.S. History (period 1) · Due Mon, Dec 28, 4:00 PM",
        "status": "Not started"
       },
       {
-       "id": "gp-c2a13e12-3446-436c-b2b2-b8e0b80cd4c0",
+       "id": "25408b21-e9c1-4497-8795-7d840ab53a8d",
+       "open": {
+        "ref": "25408b21-e9c1-4497-8795-7d840ab53a8d",
+        "screen": "Work"
+       },
+       "title": "Cells: quick check",
+       "detail": "Biology (period 4) · Due Tue, Dec 29, 4:00 PM",
+       "status": "Not started"
+      },
+      {
+       "id": "gp-9621cb28-6f03-4041-b0e0-feb6ceca3910",
        "title": "Second nine weeks ends",
        "detail": "Wed, Dec 30",
        "status": "Grades"
       },
       {
-       "id": "5237aad6-d5bd-4d4c-a080-8c47aa71e291",
-       "open": {
-        "ref": "5237aad6-d5bd-4d4c-a080-8c47aa71e291",
-        "screen": "Work"
-       },
-       "title": "Cells: quick check",
-       "detail": "Biology (period 4) · Due Wed, Dec 30, 4:00 PM",
-       "status": "Not started"
-      },
-      {
-       "id": "c0896f30-411f-4518-891b-39db6816cc48",
+       "id": "3b208b7e-9130-4ea2-801d-3e866711f711",
        "title": "Winter band concert",
-       "detail": "Thu, Dec 31, 6:30 PM · Auditorium",
+       "detail": "Wed, Dec 30, 6:30 PM · Auditorium",
        "status": "Fine arts"
       }
      ],
@@ -32291,14 +36499,14 @@ export const STUDENT = {
        "id": "i1",
        "tone": "warn",
        "title": "Library book: Rivers of the Gulf Coast (demo)",
-       "value": "Due Dec 21",
+       "value": "Due Dec 20",
        "detail": "Book · LB-2204",
        "status": "Past due"
       },
       {
        "id": "i2",
        "title": "Biology, student book (demo)",
-       "value": "Due Dec 29",
+       "value": "Due Dec 28",
        "detail": "Book · BK-0901-0001"
       }
      ],
@@ -32308,7 +36516,7 @@ export const STUDENT = {
    ]
   },
   "Class": {
-   "ref": "32233bfc-f102-43ba-bb0b-29ff55e9ec46",
+   "ref": "745bdebf-c632-4a1a-8249-7cb39c19aba2",
    "back": {
     "label": "Classes",
     "screen": "Classes"
@@ -32333,59 +36541,59 @@ export const STUDENT = {
     {
      "rows": [
       {
-       "id": "c0b9a2b4-39af-4be9-afe9-6db7068052de",
+       "id": "45059d27-3328-4600-b4be-d9734dfce2e2",
        "open": {
-        "ref": "c0b9a2b4-39af-4be9-afe9-6db7068052de",
+        "ref": "45059d27-3328-4600-b4be-d9734dfce2e2",
         "screen": "Work"
        },
        "title": "Project check-in",
-       "detail": "Due Tue, Dec 29, 10:00 AM",
+       "detail": "Due Mon, Dec 28, 4:00 PM",
        "status": "Not started"
       },
       {
-       "id": "98789277-2224-4a5b-a0b2-b93bc6f087cb",
+       "id": "4763c3e2-05d3-4ffe-af02-a9ad47284d39",
        "open": {
-        "ref": "98789277-2224-4a5b-a0b2-b93bc6f087cb",
+        "ref": "4763c3e2-05d3-4ffe-af02-a9ad47284d39",
         "screen": "Work"
        },
        "tone": "ok",
        "title": "Practice set 2",
        "value": "18 of 20",
-       "detail": "Due Sun, Dec 20, 10:00 AM",
+       "detail": "Due Sat, Dec 19, 4:00 PM",
        "status": "Graded"
       },
       {
-       "id": "76bf7d8b-89db-49ad-b295-4f8377514024",
+       "id": "703b25f7-585c-4e3b-8618-0041036c38a5",
        "open": {
-        "ref": "76bf7d8b-89db-49ad-b295-4f8377514024",
+        "ref": "703b25f7-585c-4e3b-8618-0041036c38a5",
         "screen": "Work"
        },
        "title": "Paper quiz",
-       "detail": "Due Tue, Dec 15, 10:00 AM",
+       "detail": "Due Mon, Dec 14, 4:00 PM",
        "status": "Not graded yet"
       },
       {
-       "id": "fbac1e81-363f-42fe-a10c-a80e98fbb2c2",
+       "id": "a5329914-f482-4698-901e-167800fbd879",
        "open": {
-        "ref": "fbac1e81-363f-42fe-a10c-a80e98fbb2c2",
+        "ref": "a5329914-f482-4698-901e-167800fbd879",
         "screen": "Work"
        },
        "tone": "ok",
        "title": "Unit quiz",
        "value": "42 of 50",
-       "detail": "Due Sat, Dec 12, 10:00 AM",
+       "detail": "Due Fri, Dec 11, 4:00 PM",
        "status": "Graded"
       },
       {
-       "id": "da09dcec-022c-4df4-b148-51727e23b739",
+       "id": "60e76e42-c848-491c-abdb-4074f29dff0e",
        "open": {
-        "ref": "da09dcec-022c-4df4-b148-51727e23b739",
+        "ref": "60e76e42-c848-491c-abdb-4074f29dff0e",
         "screen": "Work"
        },
        "tone": "ok",
        "title": "Practice set 1",
        "value": "18 of 20",
-       "detail": "Due Fri, Dec 4, 10:00 AM",
+       "detail": "Due Thu, Dec 3, 4:00 PM",
        "status": "Graded"
       }
      ],
@@ -32395,12 +36603,12 @@ export const STUDENT = {
    ]
   },
   "Work": {
-   "ref": "b76f0374-f5c6-4e22-ac2e-4b560233172e",
+   "ref": "085cc872-3696-42be-b828-a749bc9dceff",
    "back": {
     "label": "To do",
     "screen": "To do"
    },
-   "intro": "Biology (period 4). Due Sun, Dec 20, 10:00 AM.",
+   "intro": "Biology (period 4). Due Sat, Dec 19, 4:00 PM.",
    "tiles": [
     {
      "tone": "bad",

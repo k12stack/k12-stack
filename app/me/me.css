@@ -61,13 +61,13 @@ a.me-todo:hover { background: var(--hover); }
 a.me-todo b { color: var(--brand); }
 .me-todo span { display: block; font-size: 13px; line-height: 18px; color: var(--ink-secondary); }
 /* Scan a document (0310) stays in reach at the bottom of the list, above the assistant. */
-.me-scan { position: sticky; bottom: 84px; z-index: 1; margin: 12px 0; text-align: right; pointer-events: none; }
-.me-scan button { min-height: 44px; pointer-events: auto; }
 .me-bar { position: sticky; bottom: 0; z-index: 2; border-top: 1px solid var(--line); background: var(--canvas); padding: 8px 16px 10px; }
 .me-bar > * { max-width: 1152px; margin-left: auto; margin-right: auto; }
 .me-ask { display: flex; gap: 8px; }
 .me-ask input { flex: 1; min-width: 0; height: 48px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); color: var(--ink); font: inherit; font-size: 16px; }
 .me-ask button { min-height: 48px; }
+/* Scan sits in the bar beside the question, so it is always one tap away and never on top of a to-do */
+.me-scan { flex: none; gap: 8px; } .me-scan svg { flex: none; } @media (max-width: 700px) { .me-scan { padding: 0 12px; } .me-scan span { display: none; } }
 .me-mic { min-width: 48px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
 .me-mic.on { background: var(--brand); color: var(--on-brand); border-color: var(--brand); }
 .me-reply { max-height: 60vh; overflow: auto; margin-bottom: 8px; padding: 12px 14px; border-radius: 10px; background: var(--surface-subtle); font-size: 16px; line-height: 24px; }
@@ -115,4 +115,5 @@ a.me-todo b { color: var(--brand); }
 .me-workhead, .me-helphead { margin: 24px 0 8px; font-size: 18px; line-height: 24px; font-weight: 600; letter-spacing: 0; }
 .me-work, .me-help { display: flex; flex-wrap: wrap; gap: 8px; }
 .me-work a, .me-help a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: 6px; color: var(--ink); font-weight: 600; text-decoration: none; }
+.me-sample { margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--surface-subtle); color: var(--ink-secondary); font-size: 12px; font-weight: 600; }
 .me-work a:hover, .me-help a:hover { background: var(--hover); }

@@ -2,7 +2,7 @@
 // Upload a PDF, name who signs and in what order, place the fields, send. Signers open a link (no account) and type or
 // draw; when the last one signs, the sealed copy with its certificate is filed once in documents. The server decides
 // everything; this screen only shows it. A stack can open a draft for one of its records with newSignatureDraft().
-import { sb, main, esc, rpc, sel, act, head, card, kpis, table, pill, status, bind, toast, openDialog, closeDialog, formDialog, decide, when, day } from '../ui.js';
+import { sb, main, esc, rpc, sel, act, head, card, kpis, table, pill, status, bind, toast, openDialog, closeDialog, formDialog, decide, when, day, problem } from '../ui.js';
 import { KINDS, SIZE, COLORS, openPdf, pageSizes, renderPages, place, fieldLabel, sha256 } from '../sigkit.js';
 
 const BUCKET = 'signature-files';
@@ -33,7 +33,7 @@ async function pdfBytes(e) {
 // ---------------------------------------------------------------- the list
 async function listPage() {
   let r;
-  try { r = await rpc('signature_envelopes'); } catch (e) { main().innerHTML = head('Signatures') + `<div class="notice">${esc(e.message)}</div>`; return; }
+  try { r = await rpc('signature_envelopes'); } catch (e) { main().innerHTML = head('Signatures') + problem(e); return; }
   const all = r.envelopes || [];
   const show = param('f') || 'All';
   const groups = { 'Waiting on you': x => x.my_turn, 'Out for signature': x => x.status === 'Sent', Completed: x => x.status === 'Completed',
@@ -68,7 +68,7 @@ async function listPage() {
 // ---------------------------------------------------------------- one envelope
 async function envelopePage(id) {
   let e;
-  try { e = await rpc('signature_envelope', { p_id: id }); } catch (x) { main().innerHTML = head('Signatures') + `<div class="notice">${esc(x.message)}</div><p><a href="${base()}">Back to Signatures</a></p>`; return; }
+  try { e = await rpc('signature_envelope', { p_id: id }); } catch (x) { main().innerHTML = head('Signatures') + `${problem(x)}<p><a href="${base()}">Back to Signatures</a></p>`; return; }
   if (e.status === 'Draft' && e.mine) return draftPage(e);
   const signers = e.recipients.filter(r => r.role === 'Signer');
   const color = Object.fromEntries(signers.map((r, i) => [r.id, COLORS[i % COLORS.length]]));
@@ -121,7 +121,7 @@ async function envelopePage(id) {
       el.innerHTML = f.kind === 'Signature' && who?.signature_png ? `<img alt="" src="${who.signature_png}">` : esc(f.value && f.kind !== 'Initials' ? (f.kind === 'Checkbox' ? '✓' : f.value) : `${fieldLabel(f)} · ${who?.name || ''}`);
       p.layer.appendChild(el);
     }
-  } catch (x) { document.getElementById('doc').innerHTML = `<div class="notice">${esc(x.message)}</div>`; }
+  } catch (x) { document.getElementById('doc').innerHTML = problem(x); }
 }
 
 // ---------------------------------------------------------------- the draft: document, recipients, fields, send
@@ -221,7 +221,7 @@ async function draftPage(e) {
   palette();
   if (!e.file.path) return;
   let pages;
-  try { pages = await renderPages(await openPdf(await pdfBytes(e)), document.getElementById('doc')); } catch (x) { document.getElementById('doc').innerHTML = `<div class="notice">${esc(x.message)}</div>`; return; }
+  try { pages = await renderPages(await openPdf(await pdfBytes(e)), document.getElementById('doc')); } catch (x) { document.getElementById('doc').innerHTML = problem(x); return; }
   let saveTimer = null;
   const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(async () => {
     try { await rpc('signature_fields_save', { p_envelope: e.id, p_list: fields.map(f => ({ recipient: f.recipient, kind: f.kind, page: f.page, x: f.x, y: f.y, w: f.w, h: f.h, required: f.required, label: f.label })) }); }

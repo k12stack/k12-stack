@@ -42,7 +42,7 @@ test('choosing another person, leaving and starting over forget it', () => {
     K.keep('u1', visitor, work); K.moved(fn); assert.equal(K.last(), null, fn);
   }
   K.keep('u1', visitor, work); K.moved('my_work'); assert.ok(K.last(), 'reading the list forgets nothing');
-  assert.match(src('ui.js'), /export async function rpc\(fn, params = \{\}\) \{\n  moved\(fn\);/, 'every call goes through rpc(), which says so before it asks');
+  assert.match(src('ui.js'), /export async function rpc\(fn, params = \{\}\) \{\n  const at = load\.drawing; moved\(fn\);/, 'every call goes through rpc(), which says so before it asks');
 });
 
 test('storage that is off or full keeps nothing and breaks nothing', () => {

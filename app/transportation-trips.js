@@ -2,6 +2,7 @@
 // the forms it asks with. The server decides everything (tr_trips, tr_trip, tr_request_trip, tr_assign_trip,
 // tr_decide_trip, tr_cancel_trip, tr_complete_trip, tr_save_trip_rate); this only words it and gathers what a person types.
 // A trip carries ids, counts and money. No student is named on it, and nothing here asks for one.
+import { zone } from './today.js';
 import { esc, num, day, when, pill, stackOn } from './ui.js';
 
 export const STATUS_TONE = { Requested: 'warn', Approved: 'ok', Denied: 'bad', Cancelled: '', Completed: 'ok' };
@@ -11,7 +12,7 @@ export const statusPill = s => pill(s === 'Requested' ? 'Waiting' : s, STATUS_TO
 export const money = v => v == null || v === '' || Number.isNaN(Number(v)) ? ''
   : '$' + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-const clock = d => new Date(d).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+const clock = d => new Date(d).toLocaleTimeString('en-US', { timeZone: zone.tz, hour: 'numeric', minute: '2-digit' });
 const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
 // When a trip goes: "Thu, Jan 7, 9:00 AM to 2:00 PM", or both days in full when it comes back another day.
 export const tripWhen = t => !t?.leaves_at ? '' : sameDay(t.leaves_at, t.returns_at)

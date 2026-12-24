@@ -411,7 +411,7 @@ One line each; none is built or promised. Each becomes a work order only when th
   each month on whether the page helps or adds stress.
 - Office files (0606 to 0610), left for later: a Roth 457(b) on the W-2 (box 12 EE needs a record the file does not make); one paycheck split between
   accounts; TRS's adjustment records (25, 45, 27), a break in a new member's first 90 days, school nutrition's method and a surcharge shared with another
-  district; the Texas workforce wage report and new-hire report; copies of W-2s and 1099s for the people themselves; a bank's reply file (returns and changes).
+  district; the new-hire report; copies of W-2s and 1099s for the people themselves; a bank's reply file (returns and changes).
 - Office at size (0600 to 0610), left for later: Grants takes 5 seconds and Year end 4 at 6,000 accounts; the phone's order and budget lists are built whole
   on the server before they are cut to 200; the phone's adjustment form still lists everyone paid.
 - Accounts Payable: the demo's payables differ from its approved invoices by $33,793.81 at month end; cause not looked into (main has it too).
@@ -421,3 +421,5 @@ One line each; none is built or promised. Each becomes a work order only when th
 - Bank files (0613): the record of what each file held (number_file_items) keeps the live ids, so in a visitor's practice copy a second file does not know what an older sample file held. Sample files only.
 - Timed jobs that go through every district (found Dec 24): `comm_send_due`, `sub_sweep_all`, `elevate_digest_all`, `governance_morning_all`, `energy_detect_all`, `pir_sweep_all`, `federal_reminder_sweep`, `submit_tracked_mileage_all`, `purge_staff_locations_all`, `sync_auto_apply`, `close_sis_access_reviews` and `report_check_all` list the districts as k12_app, which sees none before one is chosen, so on their timers they do nothing. The classroom's three are fixed (0680, 0684, 0686: the listing function runs as the timer). The others wait for the owner: fixing them starts messages, digests and reminders that have never gone out.
 - Payroll: days docked while someone was on a salary stay open after they move to hourly pay (0612); nothing says so. Decide whether the last salaried check takes them or a person settles it.
+- Benefits and the 1095-C (0617, 0618), left for later: spreading a year's premium over fewer checks for people paid ten months; files to an insurance carrier; measuring hours over a period for people whose hours vary; the W-2 pay method for the 1095-C; taking deductions on 24 of 26 checks.
+- Vendors (0619, 0620), left for later: a vendor sending its own new price list for Purchasing to accept; a vendor saying an order is on its way; sending the order itself to the vendor's system (cXML OrderRequest); a quote asked for and answered on the vendor's page; one trip to a vendor's website with a real vendor.

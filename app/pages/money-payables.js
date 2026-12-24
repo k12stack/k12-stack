@@ -1,4 +1,5 @@
 // Business and Finance: accounts payable and payment runs. Split from money.js so no screen file grows past the size budget (app/tests/budget.test.mjs).
+import { zone, todayIso } from '../today.js';
 import { $, main, esc, money, num, day, when, sel, act, bind, status, pill, table, head, card, tabs, records, peopleNames, formDialog, decide, rpc, openDialog, closeDialog, explainBtn, kpis, byException, fileDocument, toast } from '../ui.js';
 import { addPapers } from '../papers.js';
 import { SOURCES, fromSetting } from '../sources.js';
@@ -21,7 +22,7 @@ const apCols = (R, acts) => [{ h: 'Id', k: 'id' }, { h: 'Vendor', html: r => `<b
 // One form for both kinds of bill. Choosing the vendor narrows the orders to that vendor's; with no order it asks for the accounts.
 async function enterBill(R, after, was = {}) {
   const [{ splitRows }, orders] = await Promise.all([import('../bill-split.js'), sel('purchase_orders', 'id,vendor,lined,amount,status', q => q.in('status', ['Issued', 'Received']).order('issued_at', { ascending: false }))]);
-  const today = new Date().toLocaleDateString('en-CA');
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: zone.tz });
   openDialog('Enter an invoice', `<p class="muted">Accounts Payable staff enter invoices. The match runs as soon as you save.</p><form id="ebf"><div class="grid2">
     <label>Vendor<select name="v">${R.$list('vendor').map(v => `<option value="${esc(v.key)}" ${v.key === was.v ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select></label><label>Purchase order<select name="po"></select></label>
     <label>Invoice number<input name="n" required></label><label>Invoice date<input name="dt" type="date" required value="${esc(was.dt || today)}"></label>
@@ -47,7 +48,8 @@ async function enterBill(R, after, was = {}) {
 const pages = {
   async 'Accounts payable'() {
     // Only what is still open is read here. Everything ever billed is on the All bills tab, read a page at a time (0604).
-    const [rows, R, S] = await Promise.all([sel('invoices', '*', q => q.in('status', UNPAID).order('received', { ascending: false })), records(LOOK), rules()]);
+    const [rows, R, S, inbox] = await Promise.all([sel('invoices', '*', q => q.in('status', UNPAID).order('received', { ascending: false })), records(LOOK), rules(), soft(rpc('inbox_invoices'), [])]);
+    const plain = (inbox || []).filter(x => !x.look), odd = (inbox || []).filter(x => x.look);
     const T = ['Needs action', 'Ready to pay', 'Every month', 'All bills'], ready = rows.filter(r => ['Ready for approval', 'Needs second approval'].includes(r.status));
     const shown = rows.filter(r => r.status === apTab);
     const acts = r => ({
@@ -59,7 +61,7 @@ const pages = {
       'On hold': `<button class="ghost sm" data-rel="${r.id}">Release from hold</button>`,
     }[r.status] || '');
     main().innerHTML = head('Accounts payable', 'Three-way match (PO, receipt, invoice), duplicate detection, and approvals by limit. Invoices at or above the second-approval amount also need a chief.',
-        `${ready.length > 1 ? `<button class="ghost" id="stack">Approve a stack (${ready.length})</button> ` : ''}<button class="primary" id="enter">Enter invoice</button>`) + aging(rows) + tabs(T, apTab) +
+        `${plain.length ? `<button class="ghost" id="inbox">Enter from the inbox (${plain.length})</button> ` : ''}${ready.length > 1 ? `<button class="ghost" id="stack">Approve a stack (${ready.length})</button> ` : ''}<button class="primary" id="enter">Enter invoice</button>`) + aging(rows) + tabs(T, apTab) +
       (apTab === 'All bills' || apTab === 'Every month' ? '<div id="aplist"></div>' : '') +
       (apTab === 'Needs action'   // UX-03: what needs a person expanded, everything settled collapsed below it
         ? byException(rows, r => AP_OPEN.includes(r.status), apCols(R, acts), { settledLabel: 'invoices ready to pay', empty: 'Nothing waiting. Enter an invoice to see the match run.', search: true })
@@ -69,6 +71,10 @@ const pages = {
     if (apTab === 'Every month') (await import('../repeating-bills.js')).repeating($('#aplist'), R, CATS).catch(e => toast(e.message, 'bad'));
     if (apTab === 'All bills') (await import('../report-list.js')).reportList($('#aplist'), { source: 'invoices', screen: 'Accounts payable', sort: { k: 'received', desc: true }, columns: ['id', 'vendor', 'invoice_no', 'invoice_date', 'po', 'account', 'amount', 'status'],
       show: [{ value: 'all', label: 'All' }, { value: 'open', label: 'Not paid', filters: [{ k: 'status', op: 'not', v: 'Paid' }] }, { value: 'paid', label: 'Paid', filters: [{ k: 'status', op: 'is', v: 'Paid' }] }], open: { id: x => look(x.key_) }, empty: 'No bills yet.' });
+    bind('#inbox', 'click', async () => (await import('../stack.js')).stack({ title: 'Enter bills from the inbox', note: `Vendors and staff sent these. Each has its paper, names an open order, and fits what is left on it. Look at the paper before you tick it.${odd.length ? ` ${odd.length} more ${odd.length === 1 ? 'needs' : 'need'} a look by itself, on your to-do list.` : ''}`, rows: plain, amount: r => r.amount, button: 'Enter the ticked bills',
+      cols: [{ h: 'Vendor', html: r => `<b>${esc(r.vendor)}</b><div class="muted small">Invoice ${esc(r.invoice_no)}, from ${esc(r.from)}</div>` }, { h: 'Order', k: 'po' }, { h: 'Date', v: r => day(r.invoice_date) }, { h: 'Amount', num: true, v: r => money(r.amount, true) }, { h: 'Paper', html: r => `<button type="button" class="ghost sm" data-paper="${esc(r.id)}">Open</button>` }],
+      run: ids => rpc('enter_inbox_invoices', { p_ids: ids }), said: x => `${x.done} entered. ${x.fit ?? 0} ${x.fit === 1 ? 'agrees' : 'agree'} with the order and can be approved.${x.done > (x.fit ?? 0) ? ' The rest are under Needs action.' : ''}`,
+      ready: (d, by) => d.querySelectorAll('[data-paper]').forEach(b => b.addEventListener('click', async () => (await import('../shared-screen.js')).openFile({ path: by[b.dataset.paper].path }))) }));
     bind('#stack', 'click', async () => (await import('../stack.js')).stack({ title: 'Approve a stack of bills', note: 'Every bill here passed its match. Each is still checked by itself: you cannot approve one you entered, and one that was billed sales tax is left for you to open.', rows: ready, amount: r => r.pay_amount ?? r.amount, button: 'Approve the ticked bills', empty: 'Nothing is waiting for approval.',
       cols: [{ h: 'Vendor', html: r => `<b>${esc(R.$name(r.vendor))}</b><div class="muted small">${esc(r.id)} · invoice ${esc(r.invoice_no)}</div>` }, { h: 'For', v: r => r.po || r.category || '' }, { h: 'Account', v: r => R.$name(r.account) }, { h: 'Date', v: r => day(r.invoice_date) }, { h: 'Amount', num: true, v: r => money(r.pay_amount ?? r.amount, true) }, { h: 'Match', html: r => `<span class="small">${esc(r.note || '')}</span>` }],
       run: ids => rpc('approve_invoices', { p_invoices: ids }), said: x => `${x.done} approved.${x.second ? ` ${x.second} also need a second approver.` : ''}` }));
@@ -203,7 +209,7 @@ const pages = {
 
   // BF-12, 0607: what each vendor was paid in a calendar year, what the IRS's rules say about it, and the 1099 files.
   async 'Payments by year'() {
-    const yrs = [0, 1, 2].map(n => new Date().getFullYear() - n); payYear = payYear || yrs[0];
+    const yrs = [0, 1, 2].map(n => +todayIso().slice(0, 4) - n); payYear = payYear || yrs[0];
     const { paged } = await import('../paged.js'), N = await import('../numbers.js');
     let v; try { v = await rpc('vendor_tax_forms', { p_year: payYear }); } catch (e) { main().innerHTML = head('Payments by year', esc(e.message)); return; }
     const S = v.states, order = ['Needs a tax number', 'Ready', 'Not reported', 'Left out', 'No limit loaded'].filter(k => S[k]), tone = { Ready: 'ok', 'Needs a tax number': 'warn' };

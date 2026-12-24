@@ -66,6 +66,8 @@
 \i supabase/seed/demo_young_children.sql
 \i supabase/seed/demo_outside_tools.sql
 \i supabase/seed/demo_district_tests.sql
+\i supabase/seed/demo_benefits.sql
+\i supabase/seed/demo_vendors.sql
 \set TPL 'a0000000-0000-0000-0000-000000000001'
 select t_ok((select count(*) from energy_budgets where org_id = :'TPL') > 0 and (select count(*) from legal_holds where org_id = :'TPL' and matter_type = 'public_information_request') > 0,
             'The demo district has monthly budgets and public information holds, the rows that stopped the copy');
@@ -127,9 +129,11 @@ select t_ok(not exists (select 1 from energy_budgets where org_id in (:'box6', :
         and (select min(month) from energy_budgets where org_id = :'box45') = (select (min(month) + interval '1 month')::date from energy_budgets where org_id = :'TPL')
         and (select min(month) from energy_budgets where org_id = :'box200') = (select (min(month) + interval '6 months')::date from energy_budgets where org_id = :'TPL'),
             'A budget month stays the first of a month and moves by whole months: none after 6 days, one after 45, six after 200');
-select t_ok((select min(received_at) from pir_requests where org_id = :'box6') = (select min(received_at) from pir_requests where org_id = :'TPL')
-        and (select min(received_at) from pir_requests where org_id = :'box200') = (select min(received_at) + interval '196 days' from pir_requests where org_id = :'TPL'),
+select t_ok((select max(lower(during)) from reservations where org_id = :'box6') = (select max(lower(during)) from reservations where org_id = :'TPL')
+        and (select max(lower(during)) from reservations where org_id = :'box200') = (select max(lower(during)) + interval '196 days' from reservations where org_id = :'TPL'),
             'Every other date moves by the whole weeks that have fully passed since seeding (0185): none after 6 days, 28 weeks after 200');
+select t_ok((select min(received_at) from pir_requests where org_id = :'box6') = (select min(received_at) from pir_requests where org_id = :'TPL')
+        and (select max(received_at) from pir_requests where org_id = :'box200') <= now(), 'and a request that was received is never received in the future (0720)');
 select t_ok(not exists (select 1 from pir_events where org_id = :'box6' and at > now()) and not exists (select 1 from pir_requests where org_id = :'box6' and received_at > now()),
             'Six days after seeding, nothing in the sandbox has happened in the future');
 select t_ok((select count(*) from legal_holds where org_id = :'TPL') = (select count(*) from legal_holds where org_id = :'box200')
@@ -248,6 +252,8 @@ create temp table effects_box as select id from court_order_effects where org_id
 \i supabase/seed/demo_young_children.sql
 \i supabase/seed/demo_outside_tools.sql
 \i supabase/seed/demo_district_tests.sql
+\i supabase/seed/demo_benefits.sql
+\i supabase/seed/demo_vendors.sql
 create function pg_temp.cross_org() returns table(child text, col text, parent text, n bigint) language plpgsql as $$
 declare f record; k bigint;
 begin

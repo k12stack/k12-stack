@@ -1,11 +1,11 @@
 // The demo and practice districts take our made-up files only (0548). Loaded for a visitor (a temporary demo sign-in), never
 // for a district. A file of theirs is stopped on this device, before any screen reads it, and one of ours is offered instead.
 // The server refuses the same files, whatever a browser sends. An input marked data-local is read here and never sent.
-import { esc, sel } from './ui.js';
+import { esc, sel, always } from './ui.js';
 
 export const NOT_YOURS = 'The demo takes our made-up files only, so nobody\'s real records end up here. Your file stayed on your device.';
 const hash = async f => [...new Uint8Array(await crypto.subtle.digest('SHA-256', await f.arrayBuffer()))].map(b => b.toString(16).padStart(2, '0')).join('');
-let list; const ours = () => list ||= sel('made_up_files', 'sha256,file').catch(() => { list = null; return []; });
+let list; const ours = () => list ||= always(() => sel('made_up_files', 'sha256,file')).catch(() => { list = null; return []; });
 const inPath = p => /([0-9a-f]{64})\.[a-z0-9]+$/.exec(p || '')?.[1];
 const sample = async sha => (await ours()).find(x => x.sha256 === sha)?.file;
 const TYPE = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg' };

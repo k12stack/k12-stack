@@ -84,10 +84,50 @@ jobs:
       - name: Screen tests
         run: npm run test:app
 
+  # What the screens and the iPhone app ask the database for, against what the migrations make (scripts/contract.mjs): every
+  # function by name, parameter and grant, every table by column, grant and row level security. Always runs, because a
+  # screen can ask for something new without a migration in the same change.
+  contract:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: The app and the database agree
+        run: node scripts/contract.mjs --build --list
+
+  # The demo as its people use it (app/tests/journeys.mjs): eleven people, every link on their menus, desk and phone, light
+  # and dark, and what happens when the server is busy, refuses or never answers.
+  journeys:
+    runs-on: ubuntu-latest
+    env:
+      TZ: America/Chicago
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Chromium for Playwright
+        run: npm install --no-save playwright@1 && npx playwright install --with-deps chromium
+      - name: Every person's own menu
+        run: npm run test:journeys
+
   # Fast-forwards release to the commit that just passed on main. Vercel's production branch is release, so a red main
   # never reaches production. A non-fast-forward (someone pushed to release by hand) fails loudly instead of overwriting.
   release:
-    needs: [test, sql, screens]
+    needs: [test, sql, screens, contract, journeys]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -104,6 +144,13 @@ jobs:
           git fetch origin release || true
           if git rev-parse --verify -q origin/release >/dev/null; then
             git merge-base --is-ancestor origin/release "$GITHUB_SHA" || { echo "release has commits main doesn't; fix by hand"; exit 1; }
+          fi
+          # A release that brings database files waits for them: its screens ask for what only those files make. On Dec 24 the
+          # screens went first, and the demo refused every request for 75 seconds. Apply migrations moves release when it is done.
+          if git rev-parse --verify -q origin/release >/dev/null && ! git diff --quiet origin/release "$GITHUB_SHA" -- supabase/migrations; then
+            git diff --name-only origin/release "$GITHUB_SHA" -- supabase/migrations
+            echo "::notice::These database files go first. Run Apply migrations with apply on; it moves release when none is left."
+            exit 0
           fi
           git push origin "$GITHUB_SHA:refs/heads/release"
           echo "release is now $GITHUB_SHA"

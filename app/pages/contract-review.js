@@ -74,7 +74,7 @@ async function one(id) {
   bind('#back', 'click', () => formDialog('Take it back', [], 'Take it back', () => act('withdraw_contract_review', { p_id: id }, 'Taken back'), 'It leaves Purchasing\'s list. The record that it was sent in stays.'));
   bind('#copy', 'click', () => scan(id));
   bind('#file', 'click', async () => { try { window.open(await fileUrl(x.file.path), '_blank', 'noopener'); } catch (e) { toast(e.message, 'bad'); } });
-  bind('#sign', 'click', (e, b) => { b.disabled = true; sign(x).catch(err => { toast(err.message, 'bad'); b.disabled = false; }); });
+  bind('#sign', 'click', () => sign(x).catch(err => toast(err.message, 'bad')));
 }
 
 /** Where to read a stored file for the next two minutes. The demo's own papers are served with the app. */

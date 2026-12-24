@@ -1,7 +1,7 @@
 // The App's Dashboard (docs/design/goal-dashboards.md): the person's goals, and the measures under each. The App
 // computes no number: my_measures(), my_measure() and goals_board() answer (Core 0380). Which measures show is the
 // person's own choice, kept in Core. A goal or a target is the district's, set by its Director, chief or superintendent.
-import { $, esc, rpc, toast, day, openDialog, closeDialog } from '../ui.js';
+import { $, esc, rpc, toast, day, openDialog, closeDialog, problem } from '../ui.js';
 
 const strip = s => String(s || '').replace(/ \(synthetic\)| \(demo\)/g, '');
 const ICON = {
@@ -36,7 +36,7 @@ export async function dashboard(state, shell) {
   if (state.goals) return goalsView(state, shell);
   // The thank-yous are extra: if they fail to load, the Dashboard still opens.
   const thanks = state.edit ? null : rpc('my_thanks').catch(() => null);
-  let m; try { m = await rpc('my_measures'); } catch (e) { $('#pane').innerHTML = `<div class="notice">${esc(e.message)}</div>`; return; }
+  let m; try { m = await rpc('my_measures'); } catch (e) { $('#pane').innerHTML = problem(e); return; }
   if (m.allowed === false) { $('#pane').innerHTML = `<div class="notice">${esc(m.reason)}</div>`; return; }
   const all = Array.isArray(m.items) ? m.items : [], shown = all.filter(x => x.shown), max = Number(m.max) || 12, groups = byGoal(m), about = all.find(x => x.id === m.focus?.id)?.label;
   const th = await thanks, got = th?.allowed && Array.isArray(th.received) ? th.received : [], team = th?.allowed && Array.isArray(th.people) ? th.people : [];
@@ -122,7 +122,7 @@ async function detail(id, state, shell) {
 
 // ---------- Goals and targets: read by all staff; set by the Director of the department, its chief or the superintendent ----------
 async function goalsView(state, shell) {
-  let b; try { b = await rpc('goals_board'); } catch (e) { $('#pane').innerHTML = `<div class="notice">${esc(e.message)}</div>`; return; }
+  let b; try { b = await rpc('goals_board'); } catch (e) { $('#pane').innerHTML = problem(e); return; }
   if (b.allowed === false) { $('#pane').innerHTML = `<div class="notice">${esc(b.reason)}</div>`; return; }
   const goals = [...b.goals].sort((x, y) => (y.can_set ? 1 : 0) - (x.can_set ? 1 : 0)), any = goals.some(g => g.can_set);
   $('#pane').innerHTML = `<div class="me-row me-dashhead"><h2 class="me-gh">Goals and targets</h2><button type="button" class="ghost sm" id="back">Back to my Dashboard</button></div>

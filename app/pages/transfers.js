@@ -1,9 +1,10 @@
 // Student Records: transfers between the district's campuses, and athletic teams with their checklist (0374). Loaded with
 // the stack. A family's reason opens only for the people who decide, and each opening is logged by the server.
-import { main, esc, day, rpc, bind, toast, pill, status, table, kpis, head, card, formDialog, openDialog, closeDialog } from '../ui.js';
+import { zone } from '../today.js';
+import { main, esc, day, rpc, bind, toast, pill, status, table, kpis, head, card, formDialog, openDialog, closeDialog, whyNot } from '../ui.js';
 import { list, load, pick, send } from './sis.js';
 
-const today = () => new Date().toLocaleDateString('en-CA');
+const today = () => new Date().toLocaleDateString('en-CA', { timeZone: zone.tz });
 export const room = r => !r || r.seats == null ? 'Not entered' : `${r.left} of ${r.seats} left`;
 const settingsLink = '<a href="#/student_records/settings">Settings, Enrollment</a>';
 
@@ -38,7 +39,7 @@ async function transfersPage() {
 
 async function openTransfer(id, again) {
   let d; try { d = await rpc('transfer_detail', { p_id: id }); } catch (e) { return toast(e.message, 'bad'); }
-  if (!d?.allowed) return toast(d?.reason || 'That request isn’t yours to open.', 'bad');
+  if (!d?.allowed) return toast(d?.reason || whyNot('That request isn’t yours to open.'), 'bad');
   openDialog(`${d.student}: ${d.from} to ${d.to}`, `<p>${status(d.status)} <span class="small muted">Grade ${esc(d.grade || '?')}, ${esc(d.year)} · Seats: ${esc(room(d.room))}</span></p>
     ${d.check_orders ? '<div class="notice">A court order is on file for this student. Read it on Students before you decide.</div>' : ''}
     <h3>What the family wrote</h3><p>${esc(d.reason || 'Nothing on file.')}</p><p class="small muted">${esc([d.asked_by && `From ${d.asked_by}`, d.entered_by && `entered by ${d.entered_by}`].filter(Boolean).join(', '))}. Opening this was logged.</p>
@@ -79,7 +80,7 @@ async function athleticsPage() {
 
 async function teamPage(id) {
   let t; try { t = await rpc('athletic_team', { p_team: id }); } catch (e) { t = { reason: e.message }; }
-  if (!t?.allowed) { openTeam = null; toast(t?.reason || 'That team isn’t yours to open.', 'bad'); return athleticsPage(); }
+  if (!t?.allowed) { openTeam = null; toast(t?.reason || whyNot('That team isn’t yours to open.'), 'bad'); return athleticsPage(); }
   const rows = list(t.roster), again = () => teamPage(id), items = rows[0]?.items || [];
   const cell = (r, k) => { const i = r.items.find(x => x.item === k) || {}; const p = pill(i.state || 'Missing', STATE[i.state] || 'bad') + (i.dated ? `<div class="small muted">${esc(day(i.dated))}${i.ends ? ` to ${esc(day(i.ends))}` : ''}</div>` : '');
     return t.can_manage ? `${p} <button class="ghost sm" data-rec="${esc(r.student)}|${esc(k)}" aria-label="Record ${esc(i.label)} for ${esc(r.name)}">Record</button>` : p; };

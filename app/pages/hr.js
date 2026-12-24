@@ -2,10 +2,10 @@
 // explainer, credentials, clearances, onboarding, leave and absences, and timekeeping with a kiosk. HR sets the rate, the calendar and the leave;
 // payroll in the Business and Finance Stack pays it and docks unpaid days. Every write is a server function that
 // checks who you are (supabase/migrations/0016_hr.sql, 0019_hr_leave.sql).
-import { main, esc, money, num, day, when as at, sel, rpc, act, bind, pill, status, table, kpis, head, card, tabs, records, formDialog, openDialog, closeDialog, toast, stackOn } from '../ui.js';
+import { main, esc, money, num, day, when as at, sel, rpc, act, bind, pill, status, table, kpis, head, card, tabs, records, formDialog, openDialog, closeDialog, toast, stackOn, problem } from '../ui.js';
 import { loadLeaving, lastDays, leavingCards, bindLeaving, leavingForm } from '../hr-leaving.js';
 import { explainWeek, flagsCell, weekApproved, clockCard, bindClock, myTimeMore, bindMyTime, addPunch, kioskPage } from '../time-screens.js';
-import { todayIso } from '../today.js';
+import { todayIso, zone, districtIso } from '../today.js';
 // What to say about payroll: it is told only when it is on here. Otherwise the person's own payroll office has to be.
 const told = (yes, no = 'Tell your payroll office.') => stackOn('business_office') ? yes : no;
 
@@ -20,11 +20,11 @@ const days = n => { const v = +n || 0; return `${Number.isInteger(v) ? v : v.toF
 const charged = c => Object.entries(c || {}).map(([k, v]) => `${k} ${+v}`).join(' · ');
 const TIME_TONE = { Open: '', Submitted: 'warn', Approved: 'ok', Returned: 'bad' };
 const hrs = n => (+n || 0).toFixed(2).replace(/\.?0+$/, '');
-const clockTime = t => new Date(t).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const clockTime = t => new Date(t).toLocaleString('en-US', { timeZone: zone.tz, weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* ignore */ } } };
 const when = a => a.starts === a.ends ? day(a.starts) : `${day(a.starts)} to ${day(a.ends)}`;
 const CERT_TONE = { 'Not allowed': 'bad', Allowed: 'ok', Check: 'warn' };
-const stamp = t => t ? new Date(t).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+const stamp = t => t ? new Date(t).toLocaleString('en-US', { timeZone: zone.tz, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
 const CONTRACTS = ['Probationary', 'Term', 'Continuing', 'Non-Chapter 21', 'At-will'];
 const SUBJECTS = ['Elementary, all subjects', 'Reading and language arts', 'Mathematics', 'Science', 'Social studies', 'Other'];
 const EXCEPTIONS = ['School district teaching permit (TEC 21.055)', 'Commissioner waiver (TEC 7.056)'];
@@ -47,7 +47,7 @@ const personOpts = P => P.$list().map(p => ({ value: p.id, label: `${strip(p.ful
 // The explainer: how a pay rate was figured, in the words the employee reads
 async function explain(id) {
   let r;
-  try { r = await rpc('pay_explainer', { p_id: id || null }); } catch (e) { return openDialog('How this pay was figured', `<div class="notice">${esc(e.message)}</div>`); }
+  try { r = await rpc('pay_explainer', { p_id: id || null }); } catch (e) { return openDialog('How this pay was figured', problem(e)); }
   const lines = list(r?.lines);
   openDialog(`How ${esc(strip(r?.person || 'this'))} pay was figured`, lines.length
     ? `<ol class="explain">${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ol><p class="small muted">HR sets the rate and the calendar. Payroll in the Business Office pays it and takes out deductions.</p>`
@@ -57,7 +57,7 @@ async function explain(id) {
 // How an absence was counted and charged, and why any pay was docked
 async function explainAbsence(id) {
   let r;
-  try { r = await rpc('leave_explainer', { p_id: id }); } catch (e) { return openDialog('How this absence was counted', `<div class="notice">${esc(e.message)}</div>`); }
+  try { r = await rpc('leave_explainer', { p_id: id }); } catch (e) { return openDialog('How this absence was counted', problem(e)); }
   if (r?.allowed === false) return openDialog('How this absence was counted', `<div class="notice">${esc(r.reason)}</div>`);
   const lines = list(r?.lines);
   openDialog('How this absence was counted', lines.length ? `<ol class="explain">${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ol>
@@ -498,17 +498,17 @@ const pages = {
         options: [{ value: '', label: 'No, or not known yet' }, { value: '1', label: 'Yes: start the 48-hour report' }] },
       { name: 'w', label: 'When the campus first learned of it', type: 'datetime-local', help: 'Blank means now. A principal tells the superintendent within 48 hours.' }],
       'Open', f => act('open_investigation', { p_subject: f.p, p_allegation: f.a, p_title: f.t, p_summary: f.s, p_complainant: f.c || null, p_involves_student: !!f.k,
-        p_student_harm: !!f.h, p_aware_at: f.h && f.w ? new Date(f.w).toISOString() : null },
+        p_student_harm: !!f.h, p_aware_at: f.h && f.w ? districtIso(f.w) : null },
         r => r.report_due_at ? `Opened ${r.case_no}. Report to ${r.report_to} by ${stamp(r.report_due_at)}.` : `Opened ${r.case_no}. Assign an investigator next.`),
       'If you answer yes, the superintendent gets the report task now (TEC 22A.051, 22A.052). If child abuse or neglect is suspected, the report under Family Code 261.101 is also required.'));
     bind('[data-harm]', 'click', (e, b) => formDialog('Evidence of harm to a student', [
       { name: 'w', label: 'When the campus first learned of it', type: 'datetime-local', help: 'Blank means now.' }],
-      'Start the 48-hour report', f => act('flag_misconduct_evidence', { p_id: b.dataset.harm, p_aware_at: f.w ? new Date(f.w).toISOString() : null },
+      'Start the 48-hour report', f => act('flag_misconduct_evidence', { p_id: b.dataset.harm, p_aware_at: f.w ? districtIso(f.w) : null },
         r => `Report to ${r.report_to} by ${stamp(r.report_due_at)}. The superintendent has the task.`),
       'Use this when there is evidence of abuse, a romantic or sexual relationship, inappropriate communication, or a failure to keep boundaries with a student or minor. The report is due 48 hours after the district learned of it and doesn’t wait for the finding (TEC 22A.051(d)(2), 22A.052(e)).'));
     bind('[data-filed]', 'click', (e, b) => formDialog('Record the filing', [
       { name: 'w', label: 'When it was filed', type: 'datetime-local', help: 'Blank means now.' }, { name: 'n', label: 'Confirmation or reference from the filing', required: true, full: true }],
-      'Record', f => act('record_misconduct_report', { p_id: b.dataset.filed, p_reported_at: f.w ? new Date(f.w).toISOString() : null, p_note: f.n }, r => r.late ? 'Recorded. It was filed after the deadline.' : 'Recorded.'),
+      'Record', f => act('record_misconduct_report', { p_id: b.dataset.filed, p_reported_at: f.w ? districtIso(f.w) : null, p_note: f.n }, r => r.late ? 'Recorded. It was filed after the deadline.' : 'Recorded.'),
       'The superintendent files through the Texas Education Agency’s reporting portal. Record it here once it is filed.'));
     bind('[data-assign]', 'click', (e, b) => formDialog('Assign an investigator', [{ name: 'i', label: 'Investigator', type: 'select', options: personOpts(P), full: true },
       { name: 'd', label: 'Due', type: 'date' }], 'Assign', f => act('assign_investigation', { p_id: b.dataset.assign, p_investigator: f.i, p_due: f.d || null }, 'Assigned. They have a task.')));
@@ -568,7 +568,7 @@ const pages = {
 
   async 'My HR'() {
     let d = {};
-    try { d = await rpc('my_hr') || {}; } catch (e) { main().innerHTML = head('My HR') + `<div class="notice">${esc(e.message)}</div>`; return; }
+    try { d = await rpc('my_hr') || {}; } catch (e) { main().innerHTML = head('My HR') + problem(e); return; }
     const cal = d.calendar || null, pay = d.pay || {};
     const pays = list(cal?.pay_dates), next = pays.filter(p => p >= todayIso()).slice(0, 6);
     const mine = list(d.onboarding).filter(i => !i.done);

@@ -54,7 +54,7 @@ process.on('uncaughtException', async e => {
 const ok = (cond, msg) => { if (!cond) { console.error('FAIL - ' + msg); process.exitCode = 1; } else { checks++; console.log('ok - ' + msg); } };
 // Every screen and dialog that is pictured is also read for accessibility
 const shot = async name => { await a11y(page, name, access); if (SHOTS) await page.screenshot({ path: join(SHOTS, name + '.png'), fullPage: true }); };
-const settled = () => page.waitForFunction(() => document.querySelector('main h1') && !/Loading/.test(document.querySelector('main').textContent));
+const settled = () => page.waitForFunction(() => document.querySelector('main h1') && !document.querySelector('main .skel') && !/Loading/.test(document.querySelector('main').textContent));
 const calls = fn => page.evaluate(f => window.__calls.filter(c => c.fn === f), fn);
 
 // The Stackverse against the catalog. The launcher in app/stacks.js is hand-written and the catalog
@@ -934,6 +934,8 @@ await page.goto(base + '/#/business_office/bank-and-tax-files'); await settled()
   ok(/Box 1, wages/.test(await file('W-2')) && /AccuWage/.test(await page.innerText('main')), 'Bank and tax files: W-2 totals show before the file is made');
   ok(/Schedule B/.test(await file('941')), 'Bank and tax files: the Form 941 lines and the tax owed each pay day');
   ok(/Who still needs one/.test(await file('Numbers')) && !/\b\d{9}\b/.test(await page.innerText('main')), 'Bank and tax files: who still needs a number, and never a whole number');
+  ok(/Wages paid/.test(await file('State wages')) && /How the district files it/.test(await page.innerText('main')) && await page.locator('#wp [data-off]').count() > 0, 'Bank and tax files: the state wage report shows each person, and how the district files it');
+  ok(/28/.test(await file('1095-C')) && /No verified Social Security number/.test(await page.innerText('main')) && !(await page.isDisabled('#mk')), 'Bank and tax files: the 1095-C file says how many forms, and who has no number');
   if (SHOTS) await shot('bank-and-tax-files'); }
 
 // Business Office: enter an invoice through the dialog
@@ -1253,7 +1255,7 @@ await page.evaluate(() => document.querySelector('#dlg').close());
 await shot('year-end');
 
 // BF-08: recurring entries live on the Journal screen and only ever draft.
-await page.goto(base + '/#/business_office/journal'); await settled();
+await page.goto(base + '/#/business_office/journal'); await settled(); await page.waitForSelector('#newtpl').catch(() => {});   // its own list comes after the rest
 ok(/Recurring entries/.test(await page.locator('main').innerText()), 'The Journal screen has a section for entries that repeat every month');
 ok(/nothing is posted until someone other than the drafter posts/.test(await page.locator('main').innerText()), 'and says drafting posts nothing');
 await page.click('#drafttpl');
@@ -1611,6 +1613,24 @@ await shot('board-report');
   await page.click('.cptabs a:text-is("Closeout")'); await page.waitForFunction(() => /still owes the district/.test(document.querySelector('#cpage')?.textContent || ''));
   ok(!/Accept it|Hand the equipment/.test(await page.textContent('#cpage')) && await page.locator('#cpage [data-act]').count() >= 1, 'Contractors: it can send what it owes and decide none of it');
   await shot('contractor');
+  // Vendors, agreed prices and a cart (0619, 0620)
+  await page.goto(base + '/#/d/demo/vendor'); await page.waitForSelector('.cptabs');
+  ok(/Coastal HVAC Supply/.test(await page.textContent('.hero h1')) && /PO-2304/.test(await page.textContent('#vpage')), 'Vendors: a firm\'s page opens on its own orders'); await shot('vendor');
+  await page.click('.cptabs a:text-is("Invoices and payments")'); await page.waitForFunction(() => /With Accounts Payable/.test(document.querySelector('#vpage')?.textContent || ''));
+  ok(/CH-20418/.test(await page.textContent('#vpage')) && await page.locator('#vpage .cphead [data-act]').count() === 1, 'Vendors: it sees where each invoice is, and can send one');
+  await page.goto(base + '/#/campus/shop'); await settled();
+  ok(/Air filter/.test(await page.textContent('main')) && /Send the cart/.test(await page.textContent('main')), 'Shop: a cart with agreed prices, ready to send'); await shot('shop');
+  await page.locator('main button:text-is("Send the cart")').first().click(); await page.waitForSelector('#dlg form [name="p_title"]'); await page.fill('#dlg [name="p_title"]', 'Spring filters');
+  ok(!!(await page.inputValue('#dlg [name="p_department"]')), 'Shop: the person\'s own department is filled in');
+  await page.click('#dlg form button.primary'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'send_cart')); await settled();
+  await page.goto(base + '/#/business_office/accounts-payable'); await page.waitForSelector('#inbox'); await page.click('#inbox'); await page.waitForSelector('#dlg [data-pick]');
+  ok(await page.locator('#dlg [data-pick]').count() === 1 && /1 more needs a look/.test(await page.textContent('#dlg')), 'Accounts payable: bills that agree with their order are entered in a stack, and the odd one is named');
+  await page.click('#dlg [data-all]'); await page.click('#dlg [data-go]'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'enter_inbox_invoices')); await settled();
+  await page.goto(base + '/#/business_office/purchase-orders'); await page.waitForSelector('#rcvstack'); ok(true, 'Purchase orders: orders that came in whole are received in a stack');
+  await page.goto(base + '/#/business_office/price-lists'); await settled();
+  ok(/Lone Star School Supply/.test(await page.textContent('main')) && /Vendors' own sites/.test(await page.textContent('main')), 'Price lists: each vendor\'s list, and its own site switched off'); await shot('price-lists');
+  await page.goto(base + '/#/business_office/vendor-sign-ins'); await settled();
+  ok(/Call first/.test(await page.textContent('main')) && /Renata Solis/.test(await page.textContent('main')), 'Vendor sign-ins: a change of bank says to call first'); await shot('vendor-sign-ins');
   await page.goto(base + '/#/d/demo/bids'); await page.waitForFunction(() => /Stadium lighting/.test(document.querySelector('#cpage')?.textContent || ''));
   ok(/Brightline Electrical/.test(await page.textContent('.hero h1')) && /Stadium lighting/.test(await page.textContent('#cpage')), 'Bids: a firm sees what is out for bid');
   await page.goto(base + '/#/d/demo/bids?ref=SOL-DEMO-2'); await page.waitForFunction(() => /What to send/.test(document.querySelector('#cpage')?.textContent || ''));
@@ -1627,6 +1647,19 @@ await shot('board-report');
   ok(/Waiting for a signature/.test(await page.textContent('main')), 'Contracts: the season shows each stage'); await shot('contracts-season');
   await page.goto(base + '/#/hr/pay-plans'); await settled();
   ok(/Compared with now/.test(await page.textContent('main')), 'Pay plans: a plan says what it costs beside now'); await shot('pay-plans');
+  // Raise options, benefits and the 1095-C (0616 to 0618)
+  await page.goto(base + '/#/hr/raise-options'); await settled();
+  ok(/Side by side/.test(await page.textContent('main')) && /3 percent/.test(await page.textContent('main')) && /What a person would earn/.test(await page.textContent('main')), 'Raise options: three ways to raise pay side by side'); await shot('raise-options');
+  await page.goto(base + '/#/hr/benefits'); await settled();
+  ok(/Paper needed/.test(await page.textContent('main')), 'Benefits: a new baby comes first, with the paper still to see'); await shot('benefits');
+  await page.goto(base + '/#/hr/health-coverage-forms'); await settled();
+  ok(/For Form 1094-C/.test(await page.textContent('main')) && /Turned it down/.test(await page.textContent('main')), '1095-C: the months that do not add up are named'); await shot('health-coverage-forms');
+  await page.goto(base + '/#/business_office/benefit-deductions'); await settled();
+  ok(/took too little/.test(await page.textContent('main')) && /no pay group yet/.test(await page.textContent('main')), 'Benefit deductions: what Payroll settles by hand is listed'); await shot('benefit-deductions');
+  await page.goto(base + '/#/campus/my-benefits'); await settled(); await shot('my-benefits');
+  ok(/Robin Teacher/.test(await page.textContent('main')) && /Not chosen yet/.test(await page.textContent('main')), 'My benefits: what is chosen, who it covers and what is left');
+  await page.locator('main button:text-is("Choose")').first().click(); await page.waitForSelector('#dlg form [name="pick"]'); await page.selectOption('#dlg [name="pick"]', 'none|'); await page.click('#dlg form button.primary'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'choose_my_benefit'));
+  ok((await last('choose_my_benefit')).p_plan === 'none' && (await last('choose_my_benefit')).p_kind === 'Dental', 'My benefits: turning a plan down is one choice on the list'); await settled();
   await page.goto(base + '/#/campus/my-job'); await settled(); await shot('my-job');
   await page.click('main button:has-text("Sign my contract")'); await page.waitForSelector('#dlg form'); await page.click('#dlg form button.primary');
   ok((await calls('answer_my_contract')).length === 0, 'My job: a contract is not signed without a name');
@@ -2120,7 +2153,7 @@ await page.evaluate(() => { window.__answers = undefined; });
 
 // District portals: the links a district puts on its website
 await page.goto(base + '/#/d/demo'); await page.waitForSelector('.portalcard');
-ok(await page.locator('.portalcard').count() === 15 && /Demo ISD/.test(await page.textContent('.hero h1')), 'A district\'s portal page lists its open portals under its own name');
+ok(await page.locator('.portalcard').count() === 16 && /Demo ISD/.test(await page.textContent('.hero h1')), 'A district\'s portal page lists its open portals under its own name');
 ok(/Teachers/.test(await page.textContent('.portalgrid')), 'including the teacher portal, open because Teaching and Learning is on (0097)');
 ok(await page.locator('.portalcard h2').allTextContents().then(x => x.slice(0, 3).join(',') === 'Students,Teachers,Family portal'),
    'and the three portals a family or a teacher uses lead the directory as one set (0097)');
@@ -2427,7 +2460,7 @@ await page.selectOption('#role', { label: 'AP Manager' }).catch(() => {}); await
 await page.goto(base + '/#/business_office/overview'); await settled();
 const scanned = async file => {
   await page.evaluate(() => document.querySelector('#dlg').close());
-  await page.click('#scandoc'); await page.waitForSelector('#dlg #docfile', { state: 'attached' });
+  await page.click('#scandoc'); await page.waitForSelector('#dlg[open] #docfile', { state: 'attached' });
   await page.setInputFiles('#docfile', join(root, 'app/samples', file));
   await page.waitForSelector('#dlg .doccard', { timeout: 60000 }).catch(() => {});
   return { sent: (await calls('recognize_document')).at(-1)?.params, card: await page.locator('#dlg').innerText() };

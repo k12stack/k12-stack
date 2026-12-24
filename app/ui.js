@@ -1,10 +1,13 @@
 // Shared screen helpers. Every write is a server function that checks who is signed in; this file only shows and asks.
+import { zone } from './today.js';
 import { createClient } from './vendor/supabase-js-2.45.4.mjs';
 import { allRows, LONG_READS } from './all-rows.js';
-import { moved } from './demo-keep.js';
+import { moved, moves } from './demo-keep.js';
+import { steady, plainError, trouble } from './steady.js';
+export { plainError, trouble, within } from './steady.js';
 
 const cfg = (typeof window !== 'undefined' && window.K12_CONFIG) || {};
-export const sb = cfg.supabaseUrl && cfg.supabaseKey ? createClient(cfg.supabaseUrl, cfg.supabaseKey) : null;
+export const sb = cfg.supabaseUrl && cfg.supabaseKey ? createClient(cfg.supabaseUrl, cfg.supabaseKey, { global: { fetch: steady((...a) => fetch(...a)) } }) : null;
 // A visitor to the demo uses our made-up files, never their own (0548, demo-files.js)
 export let visitor = false; let guarded;
 // Words a student typed without a signal stay in this browser for that sign-in alone (work-keep.js). They go at sign out, and when somebody else signs in.
@@ -21,8 +24,8 @@ export const big = n => { const v = Number(n || 0); const a = Math.abs(v);
   return a >= 1e9 ? `$${(v / 1e9).toFixed(1)}B` : a >= 1e6 ? `$${(v / 1e6).toFixed(1)}M` : a >= 1e4 ? `$${Math.round(v / 1e3)}K` : money(v); };
 export const num = n => n == null ? '' : Number(n).toLocaleString('en-US');
 export const pct = (a, b) => (+b ? Math.round((+a / +b) * 100) : 0);
-export const day = d => d ? new Date(String(d).length === 10 ? d + 'T12:00:00' : d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
-export const when = d => d ? new Date(d).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+export const day = d => !d ? '' : String(d).length === 10 ? new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : new Date(d).toLocaleDateString('en-US', { timeZone: zone.tz, month: 'short', day: 'numeric', year: 'numeric' });
+export const when = d => d ? new Date(d).toLocaleString('en-US', { timeZone: zone.tz, weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
 export const ago = d => { if (!d) return ''; const h = (Date.now() - new Date(d)) / 36e5;
   return h < 1 ? `${Math.max(1, Math.round(h * 60))} min ago` : h < 48 ? `${Math.round(h)} h ago` : `${Math.round(h / 24)} days ago`; };
 // Start and end of a Postgres range like ["2026-12-09 18:00:00+00","2026-12-09 21:00:00+00")
@@ -37,26 +40,56 @@ export const hours = r => { const a = rangeStart(r), b = rangeEnd(r); return a &
 export const district = { apps: null, who: null };   // who: the person signed in, so what was read for one is never kept for the next
 export const stackOn = id => !district.apps || district.apps.includes(id);
 
-// ---------- data ----------
-// The database's own errors in plain words; a stack's own (P0001...) as written. Tested in app/tests/errors.test.mjs.
-export function plainError(e) {
-  const c = String(e?.code || ''), m = String(e?.message || '');
-  if (c === '57014' || /statement timeout|canceling statement/i.test(m)) return 'K12 Stack took too long to answer. Try again in a moment.';
-  if (c === '42501' || /permission denied/i.test(m)) return "You don't have access to that in K12 Stack.";
-  return !c || c.startsWith('P0') ? m : "Something went wrong in K12 Stack. Try again in a moment. If it keeps happening, tell your district's K12 Stack team.";
+// ---------- which screen is being drawn ----------
+// Every change of screen gets the next number. What a screen asked for while it was being drawn is dropped if somebody has
+// moved on by the time it is answered, so a slow answer never draws an old screen over the new one. Anything asked for
+// after a screen is up (a button, a form) is always answered.
+const load = { n: 0, drawing: 0, missed: null, denied: false };
+export const begin = () => { load.missed = null; load.denied = false; return (load.drawing = ++load.n); };
+export const latest = n => n === load.n;
+export const drawn = n => { if (latest(n)) load.drawing = 0; };
+/** Something asked for once and kept for later screens: answered even if the screen that asked is gone. */
+export const always = ask => { const was = load.drawing; load.drawing = 0; try { return ask(); } finally { load.drawing = was; } };
+const NEVER = new Promise(() => {});
+/** What this screen could not read, if anything ('busy', 'missing' or 'broken'; a refusal is an answer, not a miss) */
+export const missed = () => load.missed;
+const unanswered = () => load.missed && (load.missed.kind === 'busy' || !load.denied) ? load.missed : null;
+function answer(at, fn, error, status) {
+  if (at && !latest(at) && !moves(fn)) return NEVER;
+  if (!error) return null;
+  const e = trouble(error, status);
+  if (e.kind === 'denied') load.denied = true;
+  else if (e.kind !== 'said' && load.missed?.kind !== 'busy') load.missed = e;
+  throw e;
 }
+
+// ---------- data ----------
+// A failure is thrown in plain words with its kind (steady.js): 'denied' is the only one that is about the person's role.
 export async function rpc(fn, params = {}) {
-  moved(fn);
-  const { data, error } = LONG_READS.has(fn) ? await allRows(() => sb.rpc(fn, params)) : await sb.rpc(fn, params);
-  if (error) throw new Error(plainError(error));
-  if (data && data.allowed === false) throw new Error(data.reason || data.note || data.status || 'Not allowed');
+  const at = load.drawing; moved(fn);
+  const { data, error, status } = LONG_READS.has(fn) ? await allRows(() => sb.rpc(fn, params)) : await sb.rpc(fn, params);
+  await answer(at, fn, error, status);
+  if (data && data.allowed === false) { load.denied = true; throw Object.assign(new Error(data.reason || data.note || data.status || 'Not allowed'), { kind: 'denied' }); }
   return data;
 }
 export async function sel(table, cols = '*', build = q => q) {
-  const { data, error } = await allRows(() => build(sb.from(table).select(cols)));
-  if (error) throw new Error(plainError(error));
+  const at = load.drawing, { data, error, status } = await allRows(() => build(sb.from(table).select(cols)));
+  await answer(at, table, error, status);
   return data || [];
 }
+/** What went wrong, where the content would have been. Trying again is offered for anything but a refusal. */
+export const problem = e => `<div class="notice problem" role="alert"><p>${esc(e?.message || String(e))}</p>${['denied', 'said'].includes(e?.kind) ? '' : '<button type="button" class="ghost sm" data-retry>Try again</button>'}</div>`;
+/** A screen this person's role doesn't open. Said only when the server answered; when it didn't, the screen says that. */
+export function noAccess(title, why, more = '') { const e = unanswered(); main().innerHTML = e ? head(title) + problem(e) : head(title, why) + more; }
+/** The same for one part of a screen: a refusal reads as before, no answer says so and offers to try again. */
+export const notYours = why => unanswered() ? problem(unanswered()) : `<div class="empty">${esc(why)}</div>`;
+/** The same as a message, for a button */
+export const whyNot = why => unanswered()?.message || why;
+// A button's step that failed with nobody watching for it: said, never silent
+if (typeof window !== 'undefined') window.addEventListener('unhandledrejection', e => { if (e.reason?.kind) { e.preventDefault(); toast(e.reason.message, 'bad'); } });
+let retry = () => location.reload();
+export const onAgain = fn => (retry = fn);
+if (typeof document !== 'undefined') document.addEventListener('click', e => { const b = e.target.closest?.('[data-retry]'); if (b) { b.disabled = true; b.textContent = 'Trying again…'; retry(); } });
 // Records (vendors, accounts, locations, items, assets, contracts) by id, for names in tables
 let kept = {};   // names are asked for once a minute, and again after anything is saved
 export async function records(kinds) {
@@ -95,6 +128,9 @@ export const status = s => pill(s, tone(s));
 export const bar = (part, whole, warnAt = 90) => { const p = Math.min(100, pct(part, whole));
   return `<div class="bar" title="${p}%"><span style="width:${p}%" class="${p >= warnAt ? 'hot' : ''}"></span></div>`; };
 
+/** The same with its number beside it, for a column that has nothing else to say how much */
+export const share = (part, whole, warnAt = 90) => `<span class="barpct">${pct(part, whole)}%</span>${bar(part, whole, warnAt)}`;
+
 // A table of records. Past 8 rows it gets a search box, up to three filters (columns with a short list of values) and
 // shows the first `limit` rows with a button for the rest, so the same screen works for a district of 40 staff or 4,000.
 // Pass { search: false } where the screen already searches (or pages on the server).
@@ -116,6 +152,10 @@ export function table(rows, cols, { empty = 'Nothing here yet.', rowAttr = null,
       .slice(0, 3);
   }
   const fcols = new Set(filters.map(f => f.i));
+  // A column nobody named: one that holds a mark on every row says Status, one with buttons says so to a screen reader, so a
+  // value never reads as part of the column before it (live audit, Dec 24)
+  const naming = cols.map((c, i) => c.h || (html.some(r => /class="pill/.test(r[i])) && !html.some(r => /<(button|input|a|select)\b/.test(r[i])) ? 'Status' : ''));
+  const unnamed = i => html.some(r => /<(button|a)\b/.test(r[i])) ? '<span class="tsr">Actions</span>' : '';
   const id = 'tb' + (++tableSeq), get = download && dl.on ? '<button type="button" class="ghost sm" data-tdl>Download</button>' : '';
   const bar = tools ? `<div class="tbar" role="search">
     <label class="tq"><span class="tsr">Search this list</span><input type="search" data-tq placeholder="Search ${rows.length} rows" aria-controls="${id}"></label>
@@ -126,7 +166,7 @@ export function table(rows, cols, { empty = 'Nothing here yet.', rowAttr = null,
   const body = rows.map((r, n) => `<tr ${rowAttr ? rowAttr(r) : ''}${tools ? ` data-ts="${esc(text[n].join(' ').toLowerCase())}"` : ''}${tools && n >= limit ? ' hidden' : ''}>${
     cols.map((c, i) => `<td class="${c.num ? 'num' : ''}"${fcols.has(i) ? ` data-f="${esc(text[n][i])}"` : ''}>${html[n][i]}</td>`).join('')}</tr>`).join('');
   const grid = `<div class="tablewrap ${cls}" tabindex="0" role="region" aria-label="Table: ${esc(cols.filter(c => c.h).slice(0, 3).map(c => c.h).join(', ')) || 'list'}"><table id="${id}"><thead><tr>${
-    cols.map(c => c.h ? `<th scope="col" class="${c.num ? 'num' : ''}"${rows.length > 2 ? ' tabindex="0"' : ''}>${esc(c.h)}</th>` : `<td class="${c.num ? 'num' : ''}"></td>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
+    cols.map((c, i) => naming[i] ? `<th scope="col" class="${c.num ? 'num' : ''}"${rows.length > 2 ? ' tabindex="0"' : ''}>${esc(naming[i])}</th>` : `<td class="${c.num ? 'num' : ''}">${unnamed(i)}</td>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
   if (!tools) return get ? `${grid}<p class="formactions">${get}</p>` : grid;
   return `<div class="tbox" data-tbox data-limit="${limit}">${bar}${grid}<div class="empty" data-tnone hidden>No rows match. Clear the search or a filter.</div>${
     rows.length > limit ? `<button type="button" class="btn tmore" data-tmore>Show all ${rows.length}</button>` : ''}</div>`;
@@ -144,8 +184,16 @@ export const card = (title, body, extra = '') => `<section class="card">${title 
 export const opts = (list, val, label = x => x, value = x => x) => list.map(x => `<option value="${esc(value(x))}" ${value(x) === val ? 'selected' : ''}>${esc(label(x))}</option>`).join('');
 export const formData = f => Object.fromEntries(new FormData(f).entries());
 export function bind(selector, ev, fn, root = document) {
-  root.querySelectorAll(selector).forEach(el => el.addEventListener(ev, e => { if (ev !== 'change' && ev !== 'input') e.preventDefault(); fn(e, el); }));
+  root.querySelectorAll(selector).forEach(el => el.addEventListener(ev, e => { if (ev !== 'change' && ev !== 'input') e.preventDefault(); if (ev !== 'click') fn(e, el); else if (!pressed.has(el)) working(el, fn(e, el)); }));
 }
+/** What was pressed says so while its answer is on the way (a form that needs its lists first), and a second press waits for
+    the first. It ends with the answer, with the reason there is none (every request has a limit), or when a window opens. */
+export function working(el, going) {
+  if (typeof going?.then !== 'function') return going;
+  pressed.add(el); el.setAttribute?.('aria-busy', 'true');
+  return going.finally(() => rested(el));
+}
+const pressed = new Set(), rested = el => { pressed.delete(el); el.removeAttribute?.('aria-busy'); };
 export function tabs(list, current, attr = 'data-tab') {
   return `<div class="tabs">${list.map(t => `<button class="${t === current ? 'on' : ''}" aria-pressed="${t === current}" ${attr}="${esc(t)}">${esc(t)}</button>`).join('')}</div>`;
 }
@@ -153,6 +201,7 @@ export function tabs(list, current, attr = 'data-tab') {
 // ---------- dialog (forms and detail views) ----------
 export function openDialog(title, body, onReady) {
   const d = $('#dlg');
+  pressed.forEach(rested);
   d.innerHTML = `<div class="dlghead"><h2 id="dlgtitle">${esc(title)}</h2><button class="x" aria-label="Close">×</button></div><div class="dlgbody">${body}</div>`;
   d.querySelector('.x').addEventListener('click', closeDialog);
   d.setAttribute('aria-labelledby', 'dlgtitle');
@@ -241,7 +290,7 @@ export async function fileDocument(file, { title, kind, links = [] }) {
   const path = await rpc('document_upload_path', { p_sha256: hash, p_ext: (file.name.split('.').pop() || '').slice(0, 5) });
   if (!path) throw new Error('This file could not be stored: only district staff can file documents.');
   const { error } = await sb.storage.from('district-documents').upload(path, file, { contentType: file.type || 'application/octet-stream', upsert: false });
-  if (error && !/exists|Duplicate/i.test(error.message)) throw new Error(plainError(error));   // the same file twice is the same document
+  if (error && !/exists|Duplicate/i.test(error.message)) throw trouble(error);   // the same file twice is the same document
   return rpc('file_document', { p_title: title, p_kind: kind, p_sha256: hash, p_storage_path: path, p_links: links });
 }
 
@@ -259,12 +308,13 @@ const LOADING = {
   projects: ['Unrolling the blueprints'],
 };
 let loadTimer = null, loadSpin = null;
-/** Put the loading line in #main; it appears after 250 ms and changes every 1.6 s until the screen replaces it. */
+export const SKELETON = '<div class="skel" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>';
+/** Put the shape of a screen in #main at once, with a loading line under it that appears after 250 ms and changes every 1.6 s until the screen replaces it. */
 export function loading(stack) {
   clearTimeout(loadTimer); clearInterval(loadSpin);
   const lines = [...(LOADING[stack] || []), ...LOADING._].sort(() => Math.random() - 0.5);
   const m = $('#main'); if (!m) return;
-  m.innerHTML = '<div class="loadline" role="status" aria-live="polite"></div>';
+  m.innerHTML = SKELETON + '<div class="loadline" role="status" aria-live="polite"></div>';
   const el = m.querySelector('.loadline');
   let i = 0;
   const show = () => { if (!el.isConnected) { clearInterval(loadSpin); return; } el.textContent = lines[i++ % lines.length] + '…'; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); };
@@ -287,6 +337,14 @@ if (typeof document !== 'undefined') document.addEventListener('click', e => {
   const k = a.closest('.kpis'), t = [...document.querySelectorAll('#main table')].find(x => !k || (k.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING));
   t?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
+
+// The demo's other systems have made-up addresses (.example never leads anywhere), so a link to one says so and stays here
+export const madeUpHost = u => { try { return /\.example$/i.test(new URL(u).hostname); } catch { return false; } };
+if (typeof document !== 'undefined') document.addEventListener('click', e => {
+  const a = e.target.closest?.('a[href^="http"]'); if (!a || !madeUpHost(a.href)) return;
+  e.preventDefault(); const name = a.dataset.name || a.textContent.trim();
+  openDialog(name, `<p>In your district this opens <b>${esc(name)}</b>${a.title ? `: ${esc(a.title.split(' · ')[0].replace(/^./, c => c.toLowerCase()))}` : ''}. The demo district is made up, so there is no page behind it.</p><p class="muted small">Technology keeps this list, and chooses who sees each link.</p>`);
+}, true);
 
 export function closeDialog() { const d = $('#dlg'); if (d && d.open) d.close(); }
 /** A form in a dialog. fields: [{name,label,type,options,value,required,step,full,help}] */

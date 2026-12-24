@@ -50,4 +50,14 @@
   *, *::before, *::after { transition-duration: .001ms !important; animation-duration: .001ms !important; }
 }
 
-
+/* ---------- team map ---------- */
+.mapwrap { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(220px, 1fr); gap: 16px; align-items: start; }
+.teammap { width: 100%; height: auto; display: block; }
+.teammap .mapbg { fill: var(--surface-subtle); stroke: var(--line); }
+.mapcampus rect { fill: var(--surface); stroke: var(--line-strong); }
+.mapcampus text { font-size: 12px; fill: var(--ink-secondary); }
+.mapperson circle { fill: var(--brand); stroke: var(--surface); stroke-width: 3; }
+.mapperson text { font-size: 11px; font-weight: 700; fill: var(--on-brand); }
+.maplist { display: grid; gap: 10px; }
+.mapper { border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+@media (max-width: 760px) { .mapwrap { grid-template-columns: 1fr; } }

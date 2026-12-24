@@ -4,7 +4,7 @@ import './lists-style.js';
 import { esc, money, num, table, openDialog, closeDialog, toast, redraw } from './ui.js';
 
 /** cols are table columns; amount: row => number; run: async ids => { done, left: [{ id, reason }] }; said: result => words. */
-export function stack({ title, note = '', rows, cols, amount = null, button, run, said, after = redraw, empty = 'Nothing is waiting.' }) {
+export function stack({ title, note = '', rows, cols, amount = null, button, run, said, after = redraw, empty = 'Nothing is waiting.', ready = null }) {
   if (!rows.length) return toast(empty, 'bad');
   const by = Object.fromEntries(rows.map(r => [r.id, r]));
   openDialog(title, `${note ? `<p class="muted">${note}</p>` : ''}<p class="formactions"><button type="button" class="ghost sm" data-all>Tick all ${num(rows.length)}</button> <button type="button" class="ghost sm" data-none>Clear</button></p>
@@ -12,7 +12,7 @@ export function stack({ title, note = '', rows, cols, amount = null, button, run
     <div class="formactions"><b data-sum aria-live="polite"></b><button type="button" class="ghost" id="dlgcancel">Cancel</button><button type="button" class="primary" data-go disabled>${esc(button)}</button></div>`, d => {
     const boxes = [...d.querySelectorAll('[data-pick]')], go = d.querySelector('[data-go]'), ids = () => boxes.filter(b => b.checked).map(b => b.dataset.pick);
     const say = () => { const c = ids(); go.disabled = !c.length; d.querySelector('[data-sum]').textContent = c.length ? `${num(c.length)} chosen${amount ? `, ${money(c.reduce((t, i) => t + (+amount(by[i]) || 0), 0), true)}` : ''}` : ''; };
-    boxes.forEach(b => b.addEventListener('change', say));
+    boxes.forEach(b => b.addEventListener('change', say)); ready?.(d, by);
     d.querySelector('[data-all]').addEventListener('click', () => { boxes.forEach(b => { b.checked = true; }); say(); });
     d.querySelector('[data-none]').addEventListener('click', () => { boxes.forEach(b => { b.checked = false; }); say(); });
     d.querySelector('#dlgcancel').addEventListener('click', closeDialog);
