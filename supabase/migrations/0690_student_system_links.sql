@@ -1103,7 +1103,7 @@ $x$);
 select _register_provider('screen', 'learning.student_links', 'learning', 'learning_student_links_screen(jsonb)', 'learning/Class lists and grades');
 select _register_provider('todo', 'learning.grades_out', 'learning', 'learning_grades_todo(jsonb)', 'Grades to look over');
 insert into app_menu_screens (stack, screen, needs) values ('learning', 'Class lists and grades', array['cap:learning.class.teach', 'cap:learning.schedule.manage', 'cap:learning.content.manage']::text[]);
-select _register_app_screen('learning', 'Class lists and grades', 'Teaching and Learning', 'Class lists and grades', 'arrow.left.arrow.right', '_app_menu_may(text,text)', 28);
+select _register_app_screen('learning', 'Class lists and grades', 'Teaching and Learning', 'Class lists and grades', 'arrow.left.arrow.right', '_app_menu_may(text,text)', 45);
 select _register_app_screen('core', 'Student system', 'Core', 'Student system', 'arrow.left.arrow.right', '_core_lists_may()', 70);
 
 -- ===========================================================================

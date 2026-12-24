@@ -390,6 +390,21 @@ final class GovernanceScreensTests: XCTestCase {
         XCTAssertEqual(try GovernanceScreens.arguments(made.actions[1], ["p_name": "Demo Teacher"])["p_name"], .string("Demo Teacher"))
     }
 
+    func testAFileTheServerWritesIsKeptOnlyWhileItIsOpen() throws {
+        let made = GovernanceScreens.Screen(json: json(#"""
+        {"allowed": true, "sections": [{"title": "The file for the student system", "rows": [{"id": "grades", "title": "The averages", "actions": [
+          {"id": "get-grades", "kind": "savefile", "label": "Get the file", "call": "grade_file", "args": {"p_send": "g1", "p_part": "grades"}, "fields": [], "done": "The file is ready."}]}]}]}
+        """#))
+        let step = try XCTUnwrap(made.sections.first?.rows.first?.actions.first)
+        XCTAssertTrue(step.kind == .savefile && step.givesPaper && step.runsAtOnce)
+        XCTAssertEqual(try GovernanceScreens.arguments(step, [:])["p_part"]?.string, "grades")
+        let file = try XCTUnwrap(GovernanceScreens.Action.written(json(#"{"allowed": true, "name": "grades-math-2026-12-24.csv", "text": "Student number,Average\r\nS-1,88.5\r\n"}"#)))
+        XCTAssertEqual(file.name, "grades-math-2026-12-24.csv")
+        XCTAssertEqual(file.words, "Student number,Average\r\nS-1,88.5\r\n")
+        XCTAssertEqual(GovernanceScreens.Action.written(json(#"{"name": "../../else", "text": "x"}"#))?.name, "file.csv")
+        XCTAssertNil(GovernanceScreens.Action.written(json(#"{"allowed": true}"#)))
+    }
+
     func testACaptionFileIsReadIntoCaptions() {
         let vtt = Captions.parse("WEBVTT\n\n00:00:05.000 --> 00:00:09.500\n<v Elena Whitfield>The meeting is called to order.\n\nNOTE a note\n\n00:01:02.000 --> 00:01:04.000\nA quorum is present &amp; ready.")
         XCTAssertEqual(vtt.format, "WebVTT")

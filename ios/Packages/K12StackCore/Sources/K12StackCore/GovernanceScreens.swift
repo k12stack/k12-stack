@@ -122,6 +122,9 @@ public enum GovernanceScreens {
         // Master courses (0681)
         .create_master_course, .add_master_followers, .follow_master_course, .stop_following, .send_master_changes,
         .take_district_version, .put_away_master_course,
+        // Class lists from the student system, grades back to it, and how students sign in (0690)
+        .ask_class_lists, .decide_class_lists, .match_in_student_system, .try_sample_class_lists, .send_grades, .decide_grade_send,
+        .grade_file, .save_student_system, .save_student_sign_in,
     ]
 
     /// The screens of 0362 to 0364 and 0375 a to-do can open by its website link, with the record it names.
@@ -163,7 +166,7 @@ public enum GovernanceScreens {
         "projects": ["Daily reports", "Site items", "Drawings", "Site meetings", "Materials", "Contractors", "Schedule", "Closeout",
                      "Project cash", "Capital plan", "Facility plan"],
         "student_records": ["Enrollment outlook", "Attendance areas", "School events", "Fees and lunch"],
-        "learning": ["Family messages", "District tests", "Master courses", "Easy for everyone", "Falling behind", "Class notices"],
+        "learning": ["Family messages", "District tests", "Master courses", "Easy for everyone", "Falling behind", "Class notices", "Class lists and grades"],
         "hr": ["Hiring desk", "Job descriptions", "Contracts", "Pay plans", "Service records"],
         "campus": ["My job", "Staffing"],
     ]
@@ -377,6 +380,8 @@ public enum GovernanceScreens {
             case erase
             /// A text file read on the phone, such as a project schedule, and sent whole to the call that reads it (0471).
             case textfile
+            /// A file the server writes as words (0690), kept on the phone only while it is open, to save or send.
+            case savefile
         }
 
         /// What a file is for, so the server can say where it goes.
@@ -492,7 +497,13 @@ public enum GovernanceScreens {
         }
 
         /// Whether taking the step opens a paper.
-        public var givesPaper: Bool { kind == .paper || kind == .print }
+        public var givesPaper: Bool { kind == .paper || kind == .print || kind == .savefile }
+        /// A written file's name and words. The name keeps letters, numbers, dots and dashes, so it can't lead anywhere else.
+        public static func written(_ reply: JSONValue) -> (name: String, words: String)? {
+            guard let words = reply["text"]?.string, let given = reply["name"]?.string else { return nil }
+            let name = String(given.map { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == ".") ? $0 : "-" }.prefix(120))
+            return (name.hasSuffix(".csv") && !name.hasPrefix(".") ? name : "file.csv", words)
+        }
         public var destructive: Bool { style == "destructive" }
         public var primary: Bool { style == "primary" }
     }

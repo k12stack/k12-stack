@@ -297,7 +297,7 @@ final class ServerTests: XCTestCase {
             "backup_overview",
             "reply_it_ticket", "close_my_ticket", "find_guides", "guides_for_request", "read_guide", "mark_guide", "guide_desk", "save_guide",
             "decide_guides", "retire_guide", "staff_directory", "save_staff_contact", "leave_out_of_directory", "my_links", "links_kept", "save_link",
-            "public_board_screen", "public_districts", "public_portals", "acknowledge_hold", "add_grievance_file", "add_hold_custodians",
+            "public_board_screen", "public_districts", "public_portals", "student_sign_in_ways", "acknowledge_hold", "add_grievance_file", "add_hold_custodians",
             "add_my_grievance_file", "approve_destruction", "approve_legal_change", "ask_trustee_question", "assign_grievance", "assign_legal_role",
             "board_paper", "cancel_destruction", "classify_records", "confirm_copy_destroyed", "decide_district_grievance", "end_legal_role",
             "enter_grievance", "enter_grievance_appeal", "execute_destruction", "extend_hold_scope", "file_closed_paper", "file_public_grievance",
@@ -306,6 +306,8 @@ final class ServerTests: XCTestCase {
             "review_hold", "send_grievance_back", "set_grievance_hearing", "set_grievance_named", "set_policy_public", "step_aside_from_grievance",
             "trustee_closed_paper", "trustee_paper", "withdraw_trustee_question", "board_file_path", "my_grievance_file_path", "link_trustee_account",
             "district_copies_overview", "reporting_copy_overview", "log_list_download", "asset_find",
+            "ask_class_lists", "decide_class_lists", "match_in_student_system", "try_sample_class_lists", "send_grades", "decide_grade_send",
+            "grade_file", "save_student_system", "save_student_sign_in",
         ])
     }
 
@@ -328,7 +330,7 @@ final class ServerTests: XCTestCase {
         XCTAssertEqual(made.url?.path, "/rest/v1/rpc/public_board_screen")
         XCTAssertNil(made.value(forHTTPHeaderField: "Authorization"))
         XCTAssertNil(requests.publicRPC(.governance_app_screen, args: .null))
-        XCTAssertEqual(ServerCall.allCases.filter(\.isPublic), [.public_board_screen, .public_districts, .public_portals])
+        XCTAssertEqual(ServerCall.allCases.filter(\.isPublic), [.public_board_screen, .public_districts, .public_portals, .student_sign_in_ways])
     }
 
     func testSomeoneWithNoStaffAccountSignsInWithACodeEmailedToThem() throws {

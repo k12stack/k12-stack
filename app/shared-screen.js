@@ -94,7 +94,11 @@ async function run(a, values, file, after, attach) {
   let args = buildArgs(a, values);
   if (a.kind === 'attach' && file) args = await attach(file, a, args);
   if (a.kind === 'textfile' && file) args = { ...args, [a.text_arg || 'p_text']: await file.text(), [a.name_arg || 'p_file']: file.name };
-  const r = await rpc(a.call, args); closeDialog(); toast(fill(a.done, r, values, a.fields) || 'Done.', 'ok'); await after(); return r;
+  const r = await rpc(a.call, args); if (a.kind === 'savefile') keepFile(r.name, r.text); closeDialog(); toast(fill(a.done, r, values, a.fields) || 'Done.', 'ok'); await after(); return r;
+}
+/** A file the server wrote as words (0690), saved to this computer. */
+function keepFile(name, text) {
+  const l = document.createElement('a'); l.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); l.download = String(name || 'file.csv').replace(/[^\w.-]+/g, '-'); l.click(); setTimeout(() => URL.revokeObjectURL(l.href), 1000);
 }
 const going = new Set();
 export function step(asked_, after, attach = fileAsStaff) {

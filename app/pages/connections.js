@@ -1,8 +1,9 @@
 // Connections (0080): Core › Connections for the System Architect, and in Teaching and Learning: Class tools (LTI),
 // Rosters (OneRoster import) and Connections (what is open, and the Claude connector).
-import { main, esc, rpc, act, pill, table, head, card, day, when, bind, formDialog, openDialog, toast } from '../ui.js';
+import { main, esc, rpc, act, pill, table, head, card, day, when, bind, formDialog, openDialog, closeDialog, toast } from '../ui.js';
 import { parseCSV } from '/stacks/rentals/index.js';
-import { openTool, functionUrl } from '../cloud.js';
+import { openTool, functionUrl, callFunction } from '../cloud.js';
+import { drawScreen, sharedPage } from '../shared-screen.js';
 
 const list = v => Array.isArray(v) ? v : [];
 const strip = s => String(s || '').replace(/ \((demo|synthetic)\)/g, '');
@@ -46,6 +47,7 @@ export async function connectionsCore() {
         { h: '', html: t => s.architect ? `<button class="ghost sm" data-del="${esc(t.id)}">Ask to delete student data</button> <button class="ghost sm" data-tool="${esc(t.id)}" data-st="${t.status === 'active' ? 'disabled' : 'active'}">${t.status === 'active' ? 'Disable' : 'Enable'}</button>` : '' }],
         { empty: 'No tools registered.' }) + (s.architect ? '<p><button class="primary" id="newtool">Register a tool</button></p>' : '')) +
     '<p class="small muted">TEC §32.153(d): a tool that receives student information needs a district contract that bars other uses. TEC §32.156: the operator deletes it within 60 days of the district\'s request unless the contract says otherwise. Scores never enter the gradebook until a teacher accepts them.</p>';
+  studentSystem(s.architect);
   bind('[data-edit]', 'click', (e, b) => { const c = cs.find(x => x.kind === b.dataset.edit);
     formDialog(NAMES[c.kind], [{ name: 'on', label: 'Status', type: 'select', options: [{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }], value: c.status },
       ...list(c.fields).map(f => ({ name: f, label: f.replace(/_/g, ' '), full: true, value: Array.isArray(c.config[f]) ? c.config[f].join(', ') : (c.config[f] || ''),
@@ -69,6 +71,21 @@ export async function connectionsCore() {
     { name: 'd', label: 'Days the contract allows', type: 'number', value: 60, min: 1 }, { name: 'n', label: 'Note', type: 'textarea', full: true }],
     'Record the request', f => act('request_lti_deletion', { p_tool: b.dataset.del, p_days: +f.d || 60, p_note: f.n || null }, r => `Recorded. Due ${day(r.due_on)}.`),
     'TEC §32.156: 60 days unless the contract says otherwise. Send the request to the maker, then record their confirmation.'));
+}
+
+/** The student system's link and how students sign in (0690): the same answer the phone draws under Core. The id and secret go straight to the
+ *  server function, which keeps them encrypted; they never pass through a screen that can show them again. */
+async function studentSystem(architect) {
+  const box = document.createElement('section'); box.id = 'student-system'; main().append(box);
+  let j; try { j = await rpc('core_app_screen', { p_screen: 'Student system' }); } catch { return box.remove(); }
+  if (!box.isConnected) return;
+  drawScreen(box, j, { redraw: connectionsCore, href: () => '#/core/connections', title: 'Student system', heading: (x, top) => `<h2>Student system</h2><p class="muted">${esc(x.intro)}</p>${top}`, extras: architect ? {
+    after: () => '<p><button type="button" class="ghost" data-keys>Enter the id and secret</button></p>',
+    wire: () => box.querySelector('[data-keys]')?.addEventListener('click', () => formDialog('The student system\'s id and secret', [
+      { name: 'i', label: 'Id', required: true, full: true }, { name: 's', label: 'Secret', type: 'password', required: true, full: true }], 'Save',
+      async f => { try { await callFunction('oneroster-pull', '/student-system-keys', { client_id: f.i, client_secret: f.s }); closeDialog(); toast('Saved. It is kept encrypted and never shown again.', 'ok'); connectionsCore(); }
+        catch (err) { toast(/Not connected|database|fetch/i.test(err.message) ? 'Not connected in this demo.' : err.message, 'bad'); } },
+      'From the student system\'s own settings. It is used only at the token address saved here.')) } : {} });
 }
 
 // ---------------------------------------------------------------- Teaching and Learning › Class tools
@@ -115,7 +132,7 @@ export async function rosters() {
         <button class="ghost" id="prev">Preview</button> <button class="primary" id="load" ${roster.previewed ? '' : 'disabled'}>Load</button>` : ''}`) +
     (roster?.report ? card(roster.report.dry_run ? 'Preview: nothing has changed yet' : 'Loaded', `<p>${Object.entries(roster.report.loaded || {}).map(([k, v]) => `${esc(k.replace(/_/g, ' '))}: <b>${esc(v)}</b>`).join(' · ')}</p>
       ${table(list(roster.report.problems), [{ h: 'File', v: p => p.file }, { h: 'Row', v: p => p.id }, { h: 'Problem', v: p => p.problem }], { empty: 'No problems.' })}`) : '') +
-    '<p class="small muted">For a nightly feed from the SIS (OneRoster REST), the System Architect sets it up in Core › Integrations.</p>';
+    '<p class="small muted">Lists that load themselves each night, and grades going back, are under <a href="#/learning/class-lists-and-grades">Class lists and grades</a>.</p>';
   bind('#orf', 'change', async (e, el) => {
     const files = {};
     for (const f of el.files) if (OR_FILES.includes(f.name)) files[f.name] = parseCSV(await f.text());
@@ -139,4 +156,4 @@ export async function connectionsLearning() {
         <p class="small">Claude can read the TEKS for your courses, search the library, see your classes as counts, and save drafts to your library or gradebook. Drafts stay private until you review them. It never sees student names, and nothing it does is published, graded or sent. Every call is logged.</p>`) : '');
 }
 
-export default { 'Class tools': classTools, Rosters: rosters, Connections: connectionsLearning };
+export default { 'Class tools': classTools, Rosters: rosters, Connections: connectionsLearning, 'Class lists and grades': sharedPage('learning', 'Class lists and grades') };

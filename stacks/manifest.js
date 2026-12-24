@@ -745,9 +745,9 @@ export default {
       "sort": 26,
       "defaultChief": "cao",
       "inCatalog": true,
-      "modules": ["My classes", "Course pages", "Master courses", "Easy for everyone", "Family messages", "Class notices", "Gradebook", "Grade work", "Quizzes", "District tests", "Rubrics", "Grading alerts", "Falling behind", "Progress notices", "Eligibility", "Library", "TEKS coverage", "Class tools", "Rosters", "Connections", "Campus"],
+      "modules": ["My classes", "Course pages", "Master courses", "Easy for everyone", "Family messages", "Class notices", "Gradebook", "Grade work", "Quizzes", "District tests", "Rubrics", "Grading alerts", "Falling behind", "Progress notices", "Class lists and grades", "Eligibility", "Library", "TEKS coverage", "Class tools", "Rosters", "Connections", "Campus"],
       "menus": {
-        "default": ["My classes", "Course pages", "Master courses", "Easy for everyone", "Family messages", "Class notices", "Gradebook", "Grade work", "Quizzes", "District tests", "Rubrics", "Grading alerts", "Falling behind", "Progress notices", "Library", "Campus", "Notice tracker", "Eligibility", "TEKS coverage", "Material reviews", "Class tools", "Rosters", "Connections", "TEKS", "Courses", "Settings", "Import"]
+        "default": ["My classes", "Course pages", "Master courses", "Easy for everyone", "Family messages", "Class notices", "Gradebook", "Grade work", "Quizzes", "District tests", "Rubrics", "Grading alerts", "Falling behind", "Progress notices", "Class lists and grades", "Library", "Campus", "Notice tracker", "Eligibility", "TEKS coverage", "Material reviews", "Class tools", "Rosters", "Connections", "TEKS", "Courses", "Settings", "Import"]
       },
       "menuNeeds": {
         "Campus": "learning.campus.view",
@@ -768,6 +768,7 @@ export default {
         "Family messages": ["learning.class.teach", "learning.campus.view"],
         "Easy for everyone": ["learning.class.teach", "learning.campus.view", "learning.content.manage"],
         "Falling behind": ["learning.class.teach", "learning.campus.view"],
+        "Class lists and grades": ["learning.class.teach", "learning.schedule.manage", "learning.content.manage"],
         "Class notices": "learning.class.teach",
         "Grade work": "learning.class.teach",
         "Quizzes": ["learning.class.teach", "learning.content.manage"],
@@ -783,7 +784,7 @@ export default {
       "dbModules": ["learning"],
       "pages": ["app/pages/learning.js", "app/pages/connections.js", "app/pages/classroom.js", "app/pages/quizzes.js", "app/pages/family-messages.js", "app/pages/district-curriculum.js", "app/pages/easy-for-everyone.js", "app/pages/falling-behind.js", "app/pages/class-notices.js"],
       "mounts": [],
-      "seeds": ["demo_learning.sql", "demo_classroom.sql", "demo_everyday_grading.sql", "demo_district_tests.sql", "demo_accessible_spanish.sql", "demo_groups_and_behind.sql", "demo_class_notices.sql"],
+      "seeds": ["demo_learning.sql", "demo_classroom.sql", "demo_everyday_grading.sql", "demo_district_tests.sql", "demo_accessible_spanish.sql", "demo_groups_and_behind.sql", "demo_class_notices.sql", "demo_student_system.sql"],
       "demoRoles": ["Teacher", "Principal", "Academic chief"],
       "tryThis": "As the Teacher, open Grading alerts: work waiting more than a week shows up before a parent asks."
     },

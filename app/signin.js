@@ -31,14 +31,16 @@ export async function enabledProviders() {
   return enabled;
 }
 
-// The buttons. The first enabled provider is the primary one.
-export async function providerButtons() {
-  const on = await enabledProviders();
+// The buttons. The first enabled provider is the primary one. ways: the ones a district's students use (0690, student_sign_in_ways),
+// which can hold the district's own service; without it, every one this server knows.
+export async function providerButtons(ways = null) {
+  const known = await enabledProviders(), list = ways ? ways.filter(w => w.id !== 'email').map(w => ({ ...PROVIDERS.find(p => p.id === w.id), id: w.id, label: w.label, provider: w.provider, custom: /^custom:/.test(w.provider) })) : PROVIDERS;
+  const on = ways ? Object.fromEntries(list.map(p => [p.id, p.custom || known[p.id]])) : known;
   let first = true;
-  return PROVIDERS.map(p => {
-    if (!on[p.id]) return `<button class="ghost big" type="button" disabled data-provider="${p.id}" title="The district has not connected ${esc(p.label)} yet">Continue with ${esc(p.label)} (not connected in this demo)</button>`;
+  return list.map(p => {
+    if (!on[p.id]) return `<button class="ghost big" type="button" disabled data-provider="${esc(p.id)}" title="The district has not connected ${esc(p.label)} yet">Continue with ${esc(p.label)} (not connected in this demo)</button>`;
     const cls = first ? 'primary big' : 'big'; first = false;
-    return `<button class="${cls}" type="button" data-provider="${p.id}">Continue with ${esc(p.label)}</button>`;
+    return `<button class="${cls}" type="button" data-provider="${esc(p.id)}" data-via="${esc(p.provider || p.id)}">Continue with ${esc(p.label)}</button>`;
   }).join('');
 }
 
@@ -47,8 +49,8 @@ export function wireProviders(root, before) {
   root.querySelectorAll('button[data-provider]:not([disabled])').forEach(b => b.addEventListener('click', async () => {
     const p = PROVIDERS.find(x => x.id === b.dataset.provider);
     before?.();
-    const { error } = await sb.auth.signInWithOAuth({ provider: p.provider || p.id,
-      options: { redirectTo: location.origin + '/', ...(p.scopes ? { scopes: p.scopes } : {}) } });
+    const { error } = await sb.auth.signInWithOAuth({ provider: b.dataset.via,
+      options: { redirectTo: location.origin + '/', ...(p?.scopes ? { scopes: p.scopes } : {}) } });
     if (error) toast(error.message, 'bad');
   }));
 }
