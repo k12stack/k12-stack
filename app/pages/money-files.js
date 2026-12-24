@@ -2,7 +2,7 @@
 // person who asked for it. Nothing is sent from here.
 import { main, esc, rpc, sel, bind, table, head, card, kpis, pill, day, when, toast, tabs, money, num, formDialog, openDialog } from '../ui.js';
 import { paged } from '../paged.js';
-import { makeFile, numbersDialog, filingDialog, filingFacts, step } from '../numbers.js';
+import { makeFile, makeAgain, bankButtons, numbersDialog, filingDialog, filingFacts, step } from '../numbers.js';
 
 const TABS = ['Direct deposit', 'TRS', 'W-2', '941', 'Numbers', 'District details'];
 let tab = TABS[0], month = null, quarter = null, year = null, kind = 'bank';
@@ -16,12 +16,13 @@ const made = (list, empty) => card('Files made', table(list, FILES, { search: fa
 const draw = {
   'Direct deposit'(o) {
     box().innerHTML = card('Released pay runs', table(o.runs, [{ h: 'Run', html: r => `<b>${esc(r.id)}</b> <span class="muted small">${esc(r.group || '')}</span>` }, { h: 'Pay date', v: r => day(r.date) }, { h: 'By deposit', num: true, v: r => num(r.deposits) }, { h: 'Amount', num: true, v: r => $(r.amount) },
-        { h: 'By check', num: true, v: r => num(r.checks) }, { h: 'Bank file', html: r => r.made ? `${pill('Made', 'ok')} <span class="small muted">${when(r.made)}</span>` : +r.deposits ? pill('Not made', 'warn') : '' },
-        { h: '', html: r => +r.deposits ? `<button class="${r.made ? 'ghost' : 'primary'} sm" data-bank="${esc(r.id)}">${r.made ? 'Make again' : 'Make the bank file'}</button>` : '' }],
+        { h: 'By check', num: true, v: r => num(r.checks) }, { h: 'Bank file', html: r => r.made ? `${+r.unsent ? pill(`${num(r.unsent)} not in it`, 'warn') : pill('Made', 'ok')} <span class="small muted">${when(r.made)}</span>` : +r.deposits ? pill('Not made', 'warn') : '' },
+        { h: '', html: r => bankButtons(r, 'bank') }],
         { search: false, download: false, empty: 'No released runs yet. Release a pay run and its deposits show here.' }) +
         `<p class="small muted pad">Pay goes by deposit once a person's bank account is verified. Everyone else gets a numbered check.${+o.untested ? ` <button class="linkbtn" id="test">Test ${num(o.untested)} new ${+o.untested === 1 ? 'account' : 'accounts'} with a zero-dollar file</button>, at least three banking days before the first pay.` : ''}</p>`) +
       made(o.files.filter(f => /deposit/i.test(f.kind)), 'None yet.');
     bind('[data-bank]', 'click', (e, b) => makeFile('make_bank_file', { p_source: b.dataset.bank }, 'The bank file'));
+    bind('[data-bankall]', 'click', (e, b) => makeAgain('make_bank_file', { p_source: b.dataset.bankall }, 'the bank file'));
     bind('#test', 'click', () => makeFile('make_bank_file', { p_source: 'test' }, 'The test file'));
   },
   async 'TRS'() {

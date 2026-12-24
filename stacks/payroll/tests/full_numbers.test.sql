@@ -103,7 +103,10 @@ set role authenticated;
 
 -- ===== the same number twice =====
 select t_ok(t_allowed(save_number_for('person', :'E2', 'tax', '{"number":"666123456"}')), 'Eli''s is typed wrong, as Eva''s');
-select t_ok(numbers_for('person', :'E2')::text like '%also on file for Eva Salas%', 'One Social Security number on two people is pointed out');
+select t_ok(numbers_for('person', :'E2')::text !~ 'also on file', 'Whoever typed it is not told whose number it is');
+select pg_temp.me(:'PAM');
+select t_ok(numbers_for('person', :'E2')::text like '%also on file for Eva Salas%', 'One Social Security number on two people is pointed out to the person who verifies it');
+select pg_temp.me(:'PAT');
 
 -- ===== guessing =====
 select t_ok((check_number('person', :'E1', 'tax', '{"number":"666123456"}') ->> 'matches')::boolean, 'Checking a number answers yes or no');

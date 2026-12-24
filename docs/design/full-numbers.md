@@ -15,14 +15,21 @@ In `made-up` mode a number that could be real is refused: a Social Security numb
   table. Screens get the last four, the bank's name and the state of it.
 - Sealed with AES-256. The key is a vault secret, `k12_numbers_key`, on the server, mixed with the district's id so one district's key opens nothing of
   another's. The demo and its practice copies share one made-up key.
-- `_open_numbers` is the only reader of a whole number. It is closed to signed-in users and called only by the functions that make a file.
+- `_open_numbers` and `_open_rows` (0613) are the only readers of a whole number. They are closed to signed-in users and called only by the functions that make a file.
 - No one looks a number up. A person types it again and is told yes or no. Five misses in an hour close that for them.
-- The person who entered it can't verify it. A new number takes over when it is verified, and the old one is wiped then. A legal hold keeps it, sealed.
+- The person who entered it can't verify it. A new number takes over when it is verified, or on its start date if that is later, and the old one is
+  wiped then. A legal hold keeps it, sealed.
+- A number is used only while it matches the vendor file, the W-9 or the newest deposit election, and no payment hold is on (0613). A change typed on an
+  older four-digit form stops the sealed number until the full one is entered and verified.
+- Whose number it also is, is told only to the person about to verify it. The same person can enter one five times a day. Notes and reasons refuse a
+  whole number, however it is spaced. An account under seven digits shows only its last two.
 - Entering, verifying, checking and making a file each ask for a fresh authenticator code.
 
 ## Files
 Made in the database from released pay or payments, handed to the browser once, and not kept. `number_files` keeps the totals, a hash, who made it and
-who was left out. No file is sent anywhere by K12 Stack, and no number goes to an AI or any other outside service. A file made twice needs a reason.
+who was left out. `number_file_items` keeps which payments, paychecks and vendors each file held (0613), so a second file has only what is not in one
+yet, the whole file again is a separate choice with a reason, and a payment that is in one is not voided until someone says the money came back.
+Payroll's manager makes staff files and Accounts Payable's manager makes vendor files, and no other manager does. No file is sent anywhere by K12 Stack, and no number goes to an AI or any other outside service.
 
 Read from the official source: the Nacha guide to a balanced ACH file, SSA's EFW2 for tax year 2026, IRS instructions for Form 941 (Rev. March 2026) and
 Forms 1099-MISC and 1099-NEC (Rev. December 2026), and TRS's formatting guide, payroll manual and published examples. Two were read from a copy, and
