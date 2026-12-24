@@ -34,13 +34,17 @@ create or replace function _payroll_run_stale(p_run text) returns text language 
        reg as materialized (select person, max((inputs ->> 'check_no')::int) as n from pay_run_lines where run = p_run and code = 'REG' and inputs ? 'check_no' group by 1),
        bad as (
          select distinct w.person from w where not exists (select 1 from pay_hours h where h.timesheet = w.ts and h.status = 'Approved' and h.paid_run is null)
+         -- a week reopened and approved again with other hours is another amount
+         union select a.person from (select person, sum(hours * rate) as v from pay_run_lines where run = p_run and jsonb_typeof(inputs -> 'weeks') = 'array' group by 1) a
+                join (select t.person, sum(h.regular_hours * h.regular_rate + h.overtime_hours * h.overtime_rate) as v from (select distinct person, ts from w) t join pay_hours h on h.timesheet = t.ts and h.status = 'Approved' and h.paid_run is null
+                        join payroll_people p on p.person = t.person where p.pay_type = 'Hourly' or h.beyond_salary group by 1) b on b.person = a.person where abs(a.v - b.v) > 0.01
          union select l.person from pay_run_lines l where l.run = p_run and l.inputs ? 'item'
                 and not exists (select 1 from pay_items i where i.source = l.inputs ->> 'item' and i.part = (l.inputs ->> 'part')::int and i.status = 'Approved' and i.paid_run is null and i.amount = l.amount)
          union select l.person from pay_run_lines l join payroll_people w on w.person = l.person join pay_runs x on x.id = l.run
                 where l.run = p_run and l.code = 'REG' and l.inputs ? 'check_no' and w.final_pay is not null and w.ends <= x.pay_date
          union select l.person from pay_run_lines l join pay_runs x on x.id = l.run where l.run = p_run and l.code = 'REG' and l.inputs ? 'final'
                 group by l.person, x.pay_date having sum(l.amount) is distinct from (_payroll_final_due(l.person, x.pay_date) ->> 'due')::numeric
-         union select l.person from pay_run_lines l where l.run = p_run and l.code = 'DOCK' and not exists (select 1 from pay_docks d where d.source = l.inputs ->> 'source' and d.status = 'Open' and d.paid_run is null)
+         union select l.person from pay_run_lines l where l.run = p_run and l.code = 'DOCK' and not exists (select 1 from pay_docks d where d.source = l.inputs ->> 'source' and d.status = 'Open' and d.paid_run is null and d.amount = -l.amount)
          union select l.person from pay_run_lines l where l.run = p_run and l.inputs ? 'adjustment'
                 and not exists (select 1 from pay_adjustments j where j.id = (l.inputs ->> 'adjustment')::uuid and j.status = 'Approved' and j.paid_run is null and j.amount = l.amount)
          -- the regular check it holds must still be the next one of the contract

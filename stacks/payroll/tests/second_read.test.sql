@@ -101,6 +101,17 @@ select id as ck from paychecks where run = :'r1' and person = :'ANN' \gset
 select t_ok(t_allowed(pg_temp.void(:'ck')) and not t_allowed(pg_temp.rel(:'a')), '1h. A check voided since a run was built makes that run out of date');
 rollback;
 
+begin;
+select pg_temp.week(:'W1', :'HAL', '2026-10-05', 40, 20);
+set local role authenticated;
+select pg_temp.run('2026-10-31') as a \gset
+reset role;
+select _publish('people.timesheet.reopened', jsonb_build_object('timesheet', :'W1', 'person', :'HAL'), null);
+select pg_temp.week(:'W1', :'HAL', '2026-10-05', 30, 20);
+set local role authenticated;
+select t_ok(not t_allowed(pg_temp.rel(:'a')), '1i. A week approved again with fewer hours is not paid at the old number');
+rollback;
+
 -- ===== 2. An hourly rate approved early =====
 begin;
 select _publish('people.pay_rate.approved', jsonb_build_object('person', :'HAL', 'employee_id', 'E-3', 'pay_type', 'Hourly', 'hourly_rate', 21, 'first_check', current_date + 200, 'effective', current_date + 180, 'account', :'inst'), null);
