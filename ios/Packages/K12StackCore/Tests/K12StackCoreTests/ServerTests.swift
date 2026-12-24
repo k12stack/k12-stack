@@ -193,6 +193,7 @@ final class ServerTests: XCTestCase {
             "add_work_comment", "remove_work_comment", "forget_saved_comment", "enter_scores", "set_assignment_files",
             "set_assignment_students", "set_next_step", "who_waits", "let_student_on", "waive_late", "set_drop_lowest", "voice_comment_path", "add_voice_comment",
             "save_work_marks", "family_work_detail", "mark_item_done",
+            "set_assignment_groups", "assignment_groups_of", "suggest_groups", "save_group_work", "grade_group",
             "set_assignment_rubric", "my_rubrics", "save_rubric", "retire_rubric", "learning_file_path",
             "add_learning_file", "my_quizzes", "quiz_results", "quiz_attempt", "score_quiz_answer", "allow_quiz_try",
             "set_extra_time", "preview_quiz", "check_quiz_preview", "quiz_editor", "save_quiz", "my_question_banks",

@@ -370,6 +370,7 @@ private struct LEAssignmentView: View {
     let assignmentID: String
     let title: String
     @State private var who: CLWho?
+    @State private var groups: CLGroups?
     @State private var turn = 0
 
     var body: some View {
@@ -386,6 +387,7 @@ private struct LEAssignmentView: View {
                 if g.isTeacher {
                     Section {
                         Button("Who gets it") { who = CLWho(id: a.id, title: a.title, classID: classID) }
+                        if !a.isQuiz { Button("Groups") { groups = CLGroups(id: a.id, title: a.title) } }
                         if a.isDraft { Button("Post to students") { ask(SafetyAction(LearningScreens.publishForm(a))) } }
                         if !a.released { Button("Release grades to students and families") { ask(SafetyAction(LearningScreens.releaseForm(a))) } }
                     }
@@ -405,7 +407,7 @@ private struct LEAssignmentView: View {
                 } header: {
                     Text("Students")
                 } footer: {
-                    Text(g.isTeacher ? "Tap a student to grade. \(LearningScreens.neverZero)" : "Read-only and logged.")
+                    Text(g.isTeacher ? "Tap a student to grade. \(a.groupWork ? "A score given here is for that student alone. Grade the whole group in Grade work. " : "")\(LearningScreens.neverZero)" : "Read-only and logged.")
                 }
             }
         }
@@ -414,6 +416,14 @@ private struct LEAssignmentView: View {
             NavigationStack {
                 CLWhoView(assignment: w.id, title: w.title, classID: w.classID) { _ in
                     who = nil
+                    turn += 1
+                }
+            }
+        }
+        .sheet(item: $groups) { g in
+            NavigationStack {
+                CLGroupsView(assignment: g.id, title: g.title) { _ in
+                    groups = nil
                     turn += 1
                 }
             }

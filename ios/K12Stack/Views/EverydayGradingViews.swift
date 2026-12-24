@@ -263,7 +263,7 @@ struct CLVoiceView: View {
             }
         }
         .glassList()
-        .navigationTitle("Voice comment for \(work.name)")
+        .navigationTitle("Voice comment for \(work.groupName ?? work.name)")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
         .privacySensitive()
@@ -508,6 +508,12 @@ struct FamilyMarkedWorkView: View {
                 LEClosed(text: w.reason ?? "This work isn't open to you.")
             } else {
                 Section { LERow(title: w.assignment.title, detail: w.assignment.headerWords, more: w.gradeWords) }
+                if let group = w.group, group.isShared {
+                    Section {
+                        Text(group.others == 1 ? "Done in a group with 1 other student." : "Done in a group with \(group.others) other students.")
+                        if w.work.submittedAt != nil, let by = group.turnedInBy { Text(by == "someone in the group" ? "Turned in by someone in the group." : "Turned in by \(by).").font(.footnote).foregroundStyle(.secondary) }
+                    }
+                }
                 if w.work.body != nil { Section("What they wrote") { CLRichText(text: w.work.body) } }
                 ForEach(w.work.files) { file in
                     Section { CLPages(file: file, pins: clPins(w.comments, on: file.id), press: nil, ink: w.ink) }

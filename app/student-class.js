@@ -65,13 +65,13 @@ async function workPage(x, id) {
   const root = $('#app'); if (aside) bindFiles(root, list(aside.files)); drawPages(root, w.can_turn_in ? { ...w, work: { ...s, ...(list(w.history)[0] || {}) } } : w);
   root.querySelector('#takeback')?.addEventListener('click', async () => { try { await rpc('unsubmit_work', { p_assignment: id }); toast('You have it back. Turn it in again when it is ready.', 'ok'); again(); } catch (e) { toast(e.message, 'bad'); } });
   const f = root.querySelector('#ti'); if (!f) return;
-  let timer = null, sending = false, going = Promise.resolve(), stopped = false, edits = w.group?.edits ?? 0;
+  let timer = null, sending = false, going = Promise.resolve(), stopped = false, meets = 0, edits = w.group?.edits ?? 0;
   const args = () => ({ p_assignment: id, p_body: f.body.value, p_files: got.files.map(y => ({ id: y.id })), p_links: got.links, p_note: f.note.value });
   const said = () => new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
   let start = s;                                                     // the work as it came, to tell what this person added
   const gathered = (files, links) => gather(f.querySelector('#gat'), { files, links }, { assignment: id }, { onChange: soon, note: `Up to ${w.file_mb || 25} MB each. A photo of your paper is fine.` });
   // Someone in the group saved first: their work comes in, files added here are kept with it, and the words typed here stay on the screen
-  const met = r => { const box = root.querySelector('#met'), words = f.body.value.trim() !== (r.work.body || '').trim() ? f.body.value : ''; clearTimeout(timer); timer = null; edits = r.work.edits; box.innerHTML = clash(r, words);
+  const met = r => { const box = root.querySelector('#met'), words = f.body.value.trim() !== (r.work.body || '').trim() ? f.body.value : ''; clearTimeout(timer); timer = null; meets++; edits = r.work.edits; root.querySelector('#gfresh')?.parentElement.remove(); box.innerHTML = clash(r, words);
     if (r.turned_in) { stopped = true; f.hidden = true; box.querySelector('#seeit').addEventListener('click', again); }
     else { const files = together(r.work.files, got.files, start.files, 'id'), links = together(r.work.links, got.links, start.links, 'url'), more = files.length + links.length > list(r.work.files).length + list(r.work.links).length;
       f.body.value = r.work.body || ''; f.note.value = r.work.note || ''; start = r.work; got = gathered(files, links); if (more) soon(); }
@@ -83,10 +83,10 @@ async function workPage(x, id) {
   const soon = () => { clearTimeout(timer); timer = setTimeout(save, 1500); };
   onLeave(f, () => { if (timer) save(true); });
   let got = gathered(s.files, s.links);
-  root.querySelector('#gfresh')?.addEventListener('click', async () => { if (timer) await save(); if (!stopped && !root.querySelector('#clash')) again(); });
+  root.querySelector('#gfresh')?.addEventListener('click', async () => { const n = meets; if (timer) await save(); if (!stopped && meets === n) again(); });
   f.addEventListener('input', e => { if (e.target.name) soon(); });
   f.addEventListener('submit', async e => { e.preventDefault(); if (got.busy) return toast('A file is still uploading. Wait a moment.', 'bad');
-    const b = f.querySelector('button.primary'); clearTimeout(timer); timer = null; b.disabled = true; await going; if (stopped) return; sending = true;
+    const b = f.querySelector('button.primary'); clearTimeout(timer); timer = null; const n = meets; b.disabled = true; await going; if (stopped) return; if (meets !== n) { b.disabled = false; return; } sending = true;
     try { const r = await rpc(shared ? 'save_group_work' : 'submit_work', { ...args(), ...(shared ? { p_edits: edits, p_turn_in: true } : {}) });
       if (r.changed) { sending = false; b.disabled = false; return met(r); }
       f.innerHTML = `<div class="okbox"><b>Turned in${shared ? ' for the group' : ''}${r.late ? ', late' : ''}.</b><p>${esc(when(r.submitted_at))} · receipt ${esc(r.receipt)}</p>${list(r.files).length || list(r.links).length ? `<p class="small">With it: ${esc([...list(r.files), ...list(r.links)].join(', '))}</p>` : ''}<p><button type="button" class="ghost" id="ok">See it</button></p></div>`; f.querySelector('#ok').addEventListener('click', again); f.querySelector('#ok').focus(); }
