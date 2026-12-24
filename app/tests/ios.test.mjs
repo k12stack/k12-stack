@@ -282,7 +282,7 @@ const MAY_CALL = [
   'my_numbers', 'save_my_number',
   // Board papers, policy, grievances, records and legal holds (0362 to 0364). The first three are a district's public
   // pages; the last three name the place a file goes to, and join a trustee's sign-in to the address on file.
-  'public_board_screen', 'public_districts', 'public_portals', 'student_sign_in_ways', 'ask_class_lists', 'decide_class_lists', 'match_in_student_system', 'try_sample_class_lists', 'send_grades', 'decide_grade_send', 'grade_file', 'save_student_system', 'save_student_sign_in', 'acknowledge_hold', 'add_grievance_file', 'add_hold_custodians',
+  'public_board_screen', 'public_districts', 'public_portals', 'public_student_sign_in', 'ask_class_lists', 'decide_class_lists', 'match_in_student_system', 'try_sample_class_lists', 'send_grades', 'decide_grade_send', 'grade_file', 'save_student_system', 'save_student_sign_in', 'acknowledge_hold', 'add_grievance_file', 'add_hold_custodians',
   'add_my_grievance_file', 'approve_destruction', 'approve_legal_change', 'ask_trustee_question', 'assign_grievance', 'assign_legal_role',
   'board_paper', 'cancel_destruction', 'classify_records', 'confirm_copy_destroyed', 'decide_district_grievance', 'end_legal_role',
   'enter_grievance', 'enter_grievance_appeal', 'execute_destruction', 'extend_hold_scope', 'file_closed_paper', 'file_public_grievance',

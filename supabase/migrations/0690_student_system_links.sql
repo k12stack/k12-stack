@@ -140,6 +140,7 @@ create index on grade_sends (class, period);
 create index on grade_send_rows (student);
 create index on student_system_ids (student) where student is not null;
 create index on roster_pulls (org_id, asked_at desc);
+create index on classes (org_id, source_id) where source_id is not null;
 select _legal_hold_guard_on(t) from unnest(array['roster_changes', 'grade_sends', 'grade_send_rows']) t;
 -- Nobody reads these tables: server functions only
 revoke all on roster_pulls, roster_rows, roster_changes, student_system_ids, grade_sends, grade_send_rows from public, anon, authenticated;
@@ -327,7 +328,7 @@ create function _roster_date(p text) returns date language plpgsql immutable set
 begin return left(p, 10)::date; exception when others then return null; end $$;
 
 -- Who and what each row is here
-create function _roster_match(p_pull uuid) returns void language plpgsql security definer set search_path = public as $$
+create function _roster_match(p_pull uuid) returns void language plpgsql security definer set search_path = public set jit = off set enable_nestloop = off as $$
 begin
   update roster_rows set here = null, problem = null where pull = p_pull;
   -- a campus, by what a person said, its key, or its name
@@ -341,13 +342,12 @@ begin
       (select s.id from academic_sessions s where s.name = r.data ->> 'title' and s.kind = _roster_kind(r.data ->> 'type') and s.source_id is null limit 1)) where r.pull = p_pull and r.kind = 'session';
   update roster_rows r set here = (select c.id from courses c where c.code = coalesce(r.data ->> 'courseCode', r.source_id)) where r.pull = p_pull and r.kind = 'course';
   -- a class, by the student system's own id, or the same course, campus, term and section with no id yet
-  update roster_rows r set here = coalesce((select c.id from classes c where c.source_id = r.source_id and c.status <> 'district' order by c.status limit 1),
-      (select c.id from classes c join roster_rows co on co.pull = p_pull and co.kind = 'course' and co.source_id = r.data ->> 'courseSourcedId' and co.here = c.course
-         join roster_rows o on o.pull = p_pull and o.kind = 'org' and o.source_id = r.data ->> 'schoolSourcedId' and o.here = c.campus
-         join roster_rows s on s.pull = p_pull and s.kind = 'session' and s.source_id = split_part(r.data ->> 'termSourcedIds', ',', 1) and s.here = c.session
-        where c.source_id is null and c.status = 'active' and c.section = r.data ->> 'classCode'
-          and not exists (select 1 from roster_rows z where z.pull = p_pull and z.kind = 'class' and z.source_id <> r.source_id and z.data ->> 'classCode' = r.data ->> 'classCode' and z.data ->> 'courseSourcedId' = r.data ->> 'courseSourcedId'
-                            and z.data ->> 'schoolSourcedId' = r.data ->> 'schoolSourcedId' and z.data ->> 'termSourcedIds' = r.data ->> 'termSourcedIds'))) where r.pull = p_pull and r.kind = 'class';
+  update roster_rows r set here = c.id from (select distinct on (source_id) id, source_id from classes where source_id is not null and status <> 'district' order by source_id, status, id) c where r.pull = p_pull and r.kind = 'class' and c.source_id = r.source_id;
+  with k as materialized (select r.source_id, r.data ->> 'classCode' section, co.here course, o.here campus, s.here session, count(*) over (partition by co.here, o.here, s.here, r.data ->> 'classCode') n, r.here from roster_rows r
+      join roster_rows co on co.pull = p_pull and co.kind = 'course' and co.source_id = r.data ->> 'courseSourcedId' and co.here is not null join roster_rows o on o.pull = p_pull and o.kind = 'org' and o.source_id = r.data ->> 'schoolSourcedId' and o.here is not null
+      join roster_rows s on s.pull = p_pull and s.kind = 'session' and s.source_id = split_part(r.data ->> 'termSourcedIds', ',', 1) and s.here is not null where r.pull = p_pull and r.kind = 'class')
+  update roster_rows r set here = c.id from k join classes c on c.course = k.course and c.campus = k.campus and c.session = k.session and c.section = k.section and c.source_id is null and c.status = 'active'
+   where k.n = 1 and k.here is null and r.pull = p_pull and r.kind = 'class' and r.source_id = k.source_id;
   update roster_rows r set problem = 'no_place' where r.pull = p_pull and r.kind = 'class' and (
       not exists (select 1 from roster_rows o where o.pull = p_pull and o.kind = 'org' and o.source_id = r.data ->> 'schoolSourcedId' and o.here is not null)
       or not exists (select 1 from roster_rows o where o.pull = p_pull and o.kind = 'course' and o.source_id = r.data ->> 'courseSourcedId')
@@ -355,10 +355,12 @@ begin
   -- a student, by what a person said, or the district's student number. Never by name alone.
   update roster_rows r set here = s.id, problem = case when s.id is null then 'no_match' when s.status <> 'enrolled' then 'not_enrolled'
         when _plain_name(s.last_name) <> _plain_name(r.data ->> 'familyName') and _plain_name(s.first_name) <> _plain_name(r.data ->> 'givenName') then 'other_name' end
-    from roster_rows q left join lateral (select x.* from students x where x.local_id in (q.data ->> 'identifier', q.data ->> 'username') order by (x.local_id = q.data ->> 'identifier') desc nulls last limit 1) s on true
-   where r.pull = p_pull and r.kind = 'user' and r.data ->> 'role' = 'student' and q.pull = p_pull and q.kind = 'user' and q.source_id = r.source_id;
+    from (select q.source_id, coalesce(a.id, b.id) id, coalesce(a.status, b.status) status, coalesce(a.first_name, b.first_name) first_name, coalesce(a.last_name, b.last_name) last_name
+            from roster_rows q left join students a on a.local_id = q.data ->> 'identifier' left join students b on b.local_id = q.data ->> 'username' where q.pull = p_pull and q.kind = 'user') s
+   where r.pull = p_pull and r.kind = 'user' and r.data ->> 'role' = 'student' and s.source_id = r.source_id;
   update roster_rows r set here = i.person, problem = case when i.person is null then 'no_match' end
-    from (select q.source_id, (select p.id from people p where p.active and lower(p.email) = lower(q.data ->> 'email') limit 1) person from roster_rows q where q.pull = p_pull and q.kind = 'user' and coalesce(q.data ->> 'role', '') <> 'student') i
+    from (select distinct on (q.source_id) q.source_id, p.id person from roster_rows q left join people p on p.active and lower(p.email) = lower(q.data ->> 'email')
+           where q.pull = p_pull and q.kind = 'user' and coalesce(q.data ->> 'role', '') <> 'student' order by q.source_id, p.level desc nulls last, p.id) i
    where r.pull = p_pull and r.kind = 'user' and r.source_id = i.source_id and r.data ->> 'role' in ('teacher', 'aide', 'administrator', 'proctor');
   -- what a person decided comes last, and stays
   update roster_rows r set here = coalesce(i.student, i.person), problem = case when i.left_out then 'left_out' when i.student is not null and (select status from students where id = i.student) <> 'enrolled' then 'not_enrolled' end
@@ -369,7 +371,7 @@ create function _roster_kind(p text) returns text language sql immutable set sea
 $$;
 
 -- What the list would change, written down. Reads only; the change itself is _roster_apply.
-create function _roster_compare(p_pull uuid) returns void language plpgsql security definer set search_path = public as $$
+create function _roster_compare(p_pull uuid) returns void language plpgsql security definer set search_path = public set jit = off set enable_nestloop = off as $$
 declare d date := _access_today(); have int; ends int; th int; tends int; lim numeric := coalesce((_setting('lms_roster_end_limit') #>> '{}')::numeric, 10);
 begin
   perform _roster_match(p_pull);
@@ -423,7 +425,7 @@ begin
          jsonb_strip_nulls(jsonb_build_object('who', case when r.data ->> 'role' = 'student' then 'student' else 'staff' end, 'why', r.problem, 'number', case when r.data ->> 'role' = 'student' then coalesce(r.data ->> 'identifier', r.data ->> 'username') end, 'email', r.data ->> 'email', 'grade', split_part(r.data ->> 'grades', ',', 1),
            'first', r.data ->> 'givenName', 'last', r.data ->> 'familyName', 'campus', (select o.here from roster_rows o where o.pull = p_pull and o.kind = 'org' and o.source_id = coalesce(r.data ->> 'primaryOrgSourcedId', split_part(r.data ->> 'orgSourcedIds', ',', 1)))))
     from roster_rows r where r.pull = p_pull and r.kind = 'user' and r.problem in ('no_match', 'other_name', 'not_enrolled')
-     and exists (select 1 from roster_rows e join roster_rows c on c.pull = p_pull and c.kind = 'class' and c.problem is null and c.source_id = e.data ->> 'classSourcedId' where e.pull = p_pull and e.kind = 'enrollment' and e.data ->> 'userSourcedId' = r.source_id);
+     and r.source_id in (select e.data ->> 'userSourcedId' from roster_rows e join roster_rows c on c.pull = p_pull and c.kind = 'class' and c.problem is null and c.source_id = e.data ->> 'classSourcedId' where e.pull = p_pull and e.kind = 'enrollment');
   insert into roster_changes (pull, what, student, source_id, said)
   select p_pull, 'name_differs', s.id, r.source_id, trim(concat_ws(' ', r.data ->> 'givenName', r.data ->> 'familyName')) from roster_rows r join students s on s.id = r.here
    where r.pull = p_pull and r.kind = 'user' and r.problem is null and r.data ->> 'role' = 'student' and (_plain_name(s.last_name) <> _plain_name(r.data ->> 'familyName') or _plain_name(s.first_name) <> _plain_name(r.data ->> 'givenName'))
@@ -431,8 +433,9 @@ begin
   insert into roster_changes (pull, what, source_id, said, detail) select p_pull, 'unmatched', r.source_id, r.data ->> 'name', '{"who":"campus"}' from roster_rows r where r.pull = p_pull and r.kind = 'org' and r.problem = 'no_campus';
   insert into roster_changes (pull, what, class_source, class_name) select p_pull, 'skipped', r.source_id, coalesce(r.data ->> 'title', r.source_id) from roster_rows r where r.pull = p_pull and r.kind = 'class' and r.problem = 'no_place';
   -- out of one section and into another of the same course is a move, not an ending
-  update roster_changes c set moved = true where c.pull = p_pull and c.what in ('place_ended', 'place_added', 'place_back')
-     and exists (select 1 from roster_changes o where o.pull = p_pull and o.student = c.student and o.course = c.course and o.id <> c.id and (o.what = 'place_ended') <> (c.what = 'place_ended') and o.what in ('place_ended', 'place_added', 'place_back'));
+  update roster_changes c set moved = true
+    from (select o.id, bool_or(o.what = 'place_ended') over w and bool_or(o.what <> 'place_ended') over w both_ from roster_changes o where o.pull = p_pull and o.what in ('place_ended', 'place_added', 'place_back') window w as (partition by o.student, o.course)) m
+   where m.both_ and c.id = m.id;
   ends := (select count(*) from roster_changes where pull = p_pull and what = 'place_ended' and not moved);
   tends := (select count(*) from roster_changes where pull = p_pull and what = 'teacher_ended');
   update roster_pulls p set counts = (select coalesce(jsonb_object_agg(what, n), '{}') from (select what, count(*) n from roster_changes where pull = p_pull group by what) x)
@@ -444,7 +447,7 @@ begin
 end $$;
 
 -- Does what was written down. Everything or nothing: an error leaves the lists as they were.
-create function _roster_apply(p_pull uuid) returns void language plpgsql security definer set search_path = public as $$
+create function _roster_apply(p_pull uuid) returns void language plpgsql security definer set search_path = public set jit = off set enable_nestloop = off as $$
 declare d date := _access_today();
 begin
   -- terms, courses and classes first, so there is somewhere to put people
@@ -577,6 +580,12 @@ select pg_temp.swap('oneroster_import(jsonb,boolean)', $x$        else users_m :
           insert into student_system_ids (kind, source_id, student) values ('student', r ->> 'sourcedId', st) on conflict (org_id, kind, source_id) do update set student = excluded.student, last_seen = current_date where student_system_ids.decided_by is null;
         end if;$x$);
 
+
+-- A large district's list takes longer than a screen's answer may (0181)
+alter function class_lists_done(uuid, uuid, text) set statement_timeout = '600s';
+alter function class_lists_rows(uuid, uuid, text, jsonb) set statement_timeout = '120s';
+alter function decide_class_lists(uuid, boolean, text) set statement_timeout = '300s';
+alter function match_in_student_system(uuid, text, text, text, text, uuid, boolean) set statement_timeout = '120s';
 
 -- ===========================================================================
 -- 4. Grades going back: what would be sent
@@ -857,7 +866,7 @@ select pg_temp.swap('student_app()', $x$'reason', 'This sign-in isn''t linked to
   $x$'reason', coalesce(_student_way_refusal(), 'This sign-in isn''t linked to a student account. Use your school email, or ask your campus office.'))$x$);
 
 -- The buttons a student is shown, before anyone signs in: a district's name for its own service and nothing else about it
-create function student_sign_in_ways(p_district text) returns jsonb language plpgsql security definer set search_path = public as $$
+create function public_student_sign_in(p_district text) returns jsonb language plpgsql security definer set search_path = public as $$
 declare o record; w student_sign_in;
 begin
   select * into o from _hire_orgs(p_district) limit 1;
@@ -1122,12 +1131,12 @@ select _register_app_screen('core', 'Connections', 'Core', 'Connections', 'arrow
 do $$ declare f regprocedure; svc text[] := array['student_system_keys_put', 'student_links_due', 'class_lists_start', 'class_lists_rows', 'class_lists_done', 'grades_start', 'grades_done'];
   open_ text[] := array['save_student_system', 'student_system_state', 'student_system_may_key', 'ask_class_lists', 'decide_class_lists', 'match_in_student_system', 'send_grades', 'decide_grade_send', 'grade_file', 'try_sample_class_lists', 'save_student_sign_in'];
 begin
-  for f in select oid::regprocedure from pg_proc where pronamespace = 'public'::regnamespace and proname = any (svc || open_ || array['student_sign_in_ways', '_link', '_link_name', '_link_sample', '_own_student_system', '_link_shut', '_rosters_office', '_links_waiting', '_links_kick', 'student_links_run_all', '_roster_keep', '_roster_take', '_roster_date',
+  for f in select oid::regprocedure from pg_proc where pronamespace = 'public'::regnamespace and proname = any (svc || open_ || array['public_student_sign_in', '_link', '_link_name', '_link_sample', '_own_student_system', '_link_shut', '_rosters_office', '_links_waiting', '_links_kick', 'student_links_run_all', '_roster_keep', '_roster_take', '_roster_date',
       '_roster_match', '_roster_kind', '_roster_compare', '_roster_apply', '_roster_decide', '_links_tell', '_class_periods', '_period_items', '_send_lines', '_each_score', '_send_mark', '_sends_office', '_grades_way', '_share_grades_out', '_send_one', '_or_id', '_log_grades_out', '_cell_text', '_csv_file', '_student_way_name', '_student_way_refusal',
       '_change_words', '_pull_section', '_pull_page', '_send_page', '_decide_acts', '_send_row', '_file_section', '_student_links_screen', 'learning_student_links_screen', 'learning_grades_todo', '_student_system_core']) loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     if split_part(f::text, '(', 1) = any (open_) then execute format('grant execute on function %s to authenticated', f); end if;
-    if split_part(f::text, '(', 1) = 'student_sign_in_ways' then execute format('grant execute on function %s to anon, authenticated', f); end if;
+    if split_part(f::text, '(', 1) = 'public_student_sign_in' then execute format('grant execute on function %s to anon, authenticated', f); end if;
     if split_part(f::text, '(', 1) = any (svc) and exists (select 1 from pg_roles where rolname = 'service_role') then execute format('grant execute on function %s to service_role', f); end if;
   end loop;
 end $$;

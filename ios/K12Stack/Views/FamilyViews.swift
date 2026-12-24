@@ -319,7 +319,7 @@ struct FamilySignInView: View {
     private func loadWays() async {
         ways = nil
         guard !chosen.isEmpty else { return }
-        let reply = try? await Backend.shared.publicPage(.student_sign_in_ways, .object(["p_district": .string(chosen)]))
+        let reply = try? await Backend.shared.publicPage(.public_student_sign_in, .object(["p_district": .string(chosen)]))
         guard !Task.isCancelled, let reply else { return }
         ways = FamilyApp.signInWays(reply)
     }
