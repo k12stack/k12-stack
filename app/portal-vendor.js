@@ -18,7 +18,8 @@ export async function vendorPortal(d, tools) {
   let h;
   try {
     h = await rpc('vendor_home', { p_district });
-    if (!h.vendor && !visitor) { const l = await rpc('link_vendor_account', { p_district }); if (l.linked) h = await rpc('vendor_home', { p_district }); }
+    // Asked every time: the district may have invited them for another vendor since
+    if (!visitor && (await rpc('link_vendor_account', { p_district })).linked) h = await rpc('vendor_home', { p_district });
   } catch (e) { return stop(e.message || 'Something went wrong.'); }
   if (moved()) return;
   if (!h.vendor && visitor) return door('Sign in with the email address the district invited.');

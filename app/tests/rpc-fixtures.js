@@ -84,7 +84,7 @@ export const RPC = {
   // Buying in stacks (0621)
   inbox_invoices: [{ id: 'IN-1', vendor: 'Coastal HVAC Supply (demo)', invoice_no: 'CH-20418', invoice_date: '2026-12-23', amount: 1140, po: 'PO-2304', from: 'Renata Solis (demo) at the vendor', sent: '2026-12-23', look: null, path: 'sample/sample-invoice.pdf' },
     { id: 'IN-2', vendor: 'Bayou Janitorial Products (demo)', invoice_no: 'BJ-7', invoice_date: '2026-12-22', amount: 80, po: null, from: 'Demo HVAC Technician', sent: '2026-12-22', look: 'It names no order.', path: null }],
-  enter_inbox_invoices: { allowed: true, done: 1, left: [] }, approve_requisitions: { allowed: true, done: 2, left: [] }, receive_orders: { allowed: true, done: 2, left: [] },
+  enter_inbox_invoices: { allowed: true, done: 1, fit: 1, left: [] }, approve_requisitions: { allowed: true, done: 2, left: [] }, receive_orders: { allowed: true, done: 2, left: [] },
   stack_parts: ['staff', 'manager', 'head', 'chief', 'cabinet', 'counsel', 'lawyer', 'supervisor', 'hearer', 'custodian', 'shopper', 'work:accounts_payable', 'work:purchasing', 'work:payroll'],
   record_notice: { needs_ack: false },
   comm_overview: { awaiting: 1, scheduled: 0, sent_30: 1, failed_30: 1, alerts_ready: 1, can_alert: true, approval_over: 25, texts: 'Pause and confirm: the texting rules (C-01) are not supplied, so messages go by email and in the app.' },

@@ -10,7 +10,7 @@ create function vs_ven(p text) returns void language sql security definer as $$ 
 create function vs_look(p text) returns text language plpgsql security definer set search_path = public as $$ declare r text; begin perform set_config('k12.org', 'a0000000-0000-0000-0000-000000000001', true); execute 'select (' || p || ')::text' into r; return r; end $$;
 grant execute on function vs_as(text), vs_ven(text), vs_look(text) to authenticated;
 select vendor as v1, (select key from records where id = vendor) as k1 from purchase_orders where org_id = 'a0000000-0000-0000-0000-000000000001' and status = 'Issued' group by 1 order by count(*) desc, 1 limit 1 \gset
-select id as v2 from records where org_id = 'a0000000-0000-0000-0000-000000000001' and kind = 'vendor' and id <> :'v1' order by key limit 1 \gset
+select id as v2, key as k2 from records where org_id = 'a0000000-0000-0000-0000-000000000001' and kind = 'vendor' and id <> :'v1' order by key limit 1 \gset
 select id as po from purchase_orders where vendor = :'v1' and status = 'Issued' order by id limit 1 \gset
 select slug as d from organizations where id = 'a0000000-0000-0000-0000-000000000001' \gset
 grant select, insert on storage.objects to authenticated;   -- as on Supabase; the policies decide which rows
@@ -74,10 +74,24 @@ select t_ok(vendor_screen(:'d', :'v1', 'Invoices and payments')::text ~ 'Which s
 select t_ok(vendor_ask(:'d', :'v1', 'Bank account', 'New account 123456789 please') ->> 'reason' ~ 'Leave account' and t_allowed(vendor_ask(:'d', :'v1', 'Bank account', 'We changed banks. Please call us.')), 'An account number is never typed here');
 select vs_as('bo_ap_manager');
 select t_ok(shared_screen('business_office', 'Vendor sign-ins', null, null, true)::text ~ 'Call the number you already have', 'Accounts Payable is told to call first');
-select vs_look('select id from vendor_requests') as rq \gset
+select vs_look('select id from vendor_requests limit 1') as rq \gset
 select t_ok(not t_allowed(settle_vendor_request(:'rq', true)) and not t_allowed(settle_vendor_request(:'rq', true, 'Changed to 123456789')) and t_allowed(settle_vendor_request(:'rq', true, 'Called Ana at the number on the 2025 contract.')) and not t_allowed(settle_vendor_request(:'rq', false, 'Again')), 'and says who was called, once');
 
+-- ===== a second vendor, and what staff write to each other =====
+select vs_as('bo_ap_manager');
+select t_allowed(invite_vendor_person(:'k2', 'Ana Vendor', 'ana@firstvendor.example')) as second;
+select vs_ven('v1');
+select t_ok((link_vendor_account(:'d') ->> 'linked')::boolean and (vendor_home(:'d') ->> 'terms_due')::boolean and jsonb_array_length(vendor_home(:'d') -> 'vendors') = 2, 'Invited for a second vendor, she sees both and reads the terms again');
+select t_ok(t_allowed(accept_vendor_terms(:'d')) and t_allowed(vendor_screen(:'d', :'v2')) and not (link_vendor_account(:'d') ->> 'linked')::boolean, 'and opens it');
+select t_ok(vendor_ask(:'d', :'v1', 'Contact or address', 'routing 111000025 account 123456789012') ->> 'reason' ~ 'Leave account' and t_allowed(vendor_ask(:'d', :'v1', 'Contact or address', 'New address: 12 Bay Road, Demo, TX 77001-2345. Call 555-010-0144.')), 'A long number is left out of every kind of request, and an address goes through');
+reset role;
+select set_config('k12.org', 'a0000000-0000-0000-0000-000000000001', false);
+insert into invoice_inbox (vendor, invoice_no, invoice_date, amount, sent_by, status, reason, decided_at) values (:'v1', 'EMP-1', current_date, 5, (select id from people where org_id = 'a0000000-0000-0000-0000-000000000001' and level between 1 and 5 limit 1), 'Sent back', 'Private words between staff', now());
+set role authenticated;
+select vs_ven('v1');
+select t_ok(vendor_screen(:'d', :'v1', 'Invoices and payments')::text !~ 'Private words', 'What staff wrote to each other stays with them');
+
 -- ===== it ends =====
-select t_ok(t_allowed(end_vendor_access(vs_look('select id from vendor_people')::uuid)), 'Access ends');
+select t_ok(t_allowed(end_vendor_access(vs_look(format('select id from vendor_people where vendor = %L', :'v1'))::uuid)) and t_allowed(end_vendor_access(vs_look(format('select id from vendor_people where vendor = %L', :'v2'))::uuid)), 'Access ends');
 select vs_ven('v1');
 select t_ok((vendor_home(:'d') ->> 'vendor')::boolean is false and not t_allowed(vendor_screen(:'d', :'v1')) and not vendor_file_ok(:'path', false), 'at once, files and all');

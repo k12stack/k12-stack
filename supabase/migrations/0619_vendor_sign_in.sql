@@ -122,18 +122,18 @@ begin
   perform set_config('k12.org', o.id::text, true);
   -- Never says whether an address is on file
   if auth_user_for_email(em) is distinct from auth.uid() then return jsonb_build_object('allowed', true, 'linked', false); end if;
-  update vendor_people k set auth_user_id = auth.uid(), first_in = coalesce(first_in, now()), last_in = now() where k.org_id = o.id and k.email = em and (k.auth_user_id is null or k.auth_user_id = auth.uid()) and k.ended_at is null;
+  update vendor_people k set auth_user_id = auth.uid(), first_in = coalesce(first_in, now()), last_in = now() where k.org_id = o.id and k.email = em and k.auth_user_id is null and k.ended_at is null;
   get diagnostics n = row_count;
   if n > 0 then perform write_audit('finance.vendor.sign_in', 'Allowed', format('%s signed in for the first time or for another vendor', em)); end if;
   return jsonb_build_object('allowed', true, 'linked', n > 0);
 end $$;
 create function vendor_home(p_district text) returns jsonb language plpgsql security definer set search_path = public as $$
-declare k vendor_people; h text;
+declare k vendor_people; due boolean;
 begin
   select * into k from _vendor_for(p_district) limit 1;
   if k.id is null then return jsonb_build_object('found', true, 'vendor', false); end if;
-  h := _vendor_hash();
-  return jsonb_build_object('found', true, 'vendor', true, 'name', k.name, 'terms_due', k.terms_hash is distinct from h, 'terms', case when k.terms_hash is distinct from h then _setting('vendor_terms') #>> '{}' end,
+  select bool_or(z.terms_hash is distinct from _vendor_hash()) into due from _vendor_for(p_district) z;   -- one invited for a second vendor reads them for that one too
+  return jsonb_build_object('found', true, 'vendor', true, 'name', k.name, 'terms_due', due, 'terms', case when due then _setting('vendor_terms') #>> '{}' end,
     'vendors', (select jsonb_agg(jsonb_build_object('id', z.vendor, 'name', r.name) order by r.name) from _vendor_for(p_district) z join records r on r.id = z.vendor));
 end $$;
 create function accept_vendor_terms(p_district text) returns jsonb language plpgsql security definer set search_path = public as $$
@@ -189,6 +189,7 @@ begin
     if po.id is null then return jsonb_build_object('allowed', false, 'reason', 'That order is not one of yours. Choose it from the list, or leave it empty.'); end if;
     if po.status in ('Closed', 'Cancelled') then return jsonb_build_object('allowed', false, 'reason', 'That order is closed. Ask the district before you bill against it.'); end if;
   end if;
+  perform pg_advisory_xact_lock(hashtextextended('vendor_invoice:' || p_vendor::text, 0));   -- two presses at once are taken one after the other
   if exists (select 1 from invoice_inbox where org_id = current_org() and vendor = p_vendor and lower(trim(invoice_no)) = lower(trim(p_invoice_no)) and status <> 'Sent back') or exists (select 1 from invoices where org_id = current_org() and vendor = p_vendor and lower(trim(invoice_no)) = lower(trim(p_invoice_no))) then
     return jsonb_build_object('allowed', false, 'reason', 'The district has that invoice number from you already. Look for it on the list below.'); end if;
   if (select count(*) from invoice_inbox where org_id = current_org() and sent_by_vendor = k.id and sent_at > now() - interval '1 day') >= 50 then return jsonb_build_object('allowed', false, 'reason', 'That is fifty invoices today. Send the rest tomorrow, or call the district.'); end if;
@@ -215,7 +216,7 @@ begin
   if k.id is null then return _vendor_no(); end if;
   if coalesce(p_kind, '') not in ('Contact or address', 'Bank account', 'W-9', 'A question') then return jsonb_build_object('allowed', false, 'reason', 'Choose what this is about.'); end if;
   if length(trim(coalesce(p_words, ''))) not between 3 and 1000 then return jsonb_build_object('allowed', false, 'reason', 'Say what changed, in under 1,000 letters.'); end if;
-  if _long_number(p_words) and p_kind <> 'Contact or address' then return jsonb_build_object('allowed', false, 'reason', 'Leave account and tax numbers out. The district calls you at the number it already has.'); end if;
+  if _long_number(regexp_replace(p_words, '\m[A-Z]{2},? +\d{5}-\d{4}\M', 'zip', 'g')) then   -- a ZIP code with its four extra digits, after a state, is an address return jsonb_build_object('allowed', false, 'reason', 'Leave account and tax numbers out. The district calls you at the number it already has.'); end if;
   if (select count(*) from vendor_requests where org_id = current_org() and vendor = p_vendor and settled_at is null) >= 10 then return jsonb_build_object('allowed', false, 'reason', 'Ten requests are waiting already. The district answers those first.'); end if;
   insert into vendor_requests (vendor, person, kind, words) values (p_vendor, k.id, p_kind, trim(p_words));
   return jsonb_build_object('allowed', true, 'say', case when p_kind in ('Bank account', 'W-9') then 'Sent. Someone will call you at the number the district already has.' else 'Sent.' end);
@@ -231,11 +232,12 @@ begin
   update vendor_people set last_in = now() where id = k.id and coalesce(last_in, '-infinity') < now() - interval '1 hour';
   select coalesce(jsonb_agg(jsonb_build_object('value', id, 'label', id || ', ' || money_text(amount)) order by issued_at desc), '[]') into ords from purchase_orders where org_id = current_org() and vendor = p_vendor and status not in ('Closed', 'Cancelled');
   send := _gc_a('invoice', 'Send an invoice', 'vendor_send_invoice', jsonb_build_object('p_district', p_district, 'p_vendor', p_vendor), jsonb_build_array(_gc_f('p_invoice_no', 'Invoice number', 'text', true), _gc_f('p_invoice_date', 'Invoice date', 'date', true), _gc_f('p_amount', 'Total', 'number', true, null, '{"as":"number"}'),
-    _gc_f('p_po', 'Order it is for', 'choice', false, null, jsonb_build_object('options', ords, 'none', 'No order number'))), '{"kind":"attach","file_label":"The invoice, a PDF or a photo","accept":".pdf,image/*","done":"{say}","style":"primary"}');
+    _gc_f('p_po', 'Order it is for', 'choice', false, null, jsonb_build_object('options', ords, 'none', 'No order number'))), '{"kind":"attach","file_label":"The invoice, a PDF or a photo","accept":".pdf,image/*","done":"{say}","style":"primary"}'::jsonb
+    || case when coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) then '{"disabled":"Files are not taken in the demo."}' else '{}' end::jsonb);
   if p_tab = 'Invoices and payments' then
     j := jsonb_build_object('title', 'Invoices and payments', 'intro', 'Every invoice the district has from you, and when each one was paid.', 'actions', jsonb_build_array(send),
       'tiles', (select jsonb_build_array(_gc_tile('Waiting to be paid', _sc_money(coalesce(sum(coalesce(pay_amount, amount)) filter (where status not in ('Paid', 'Voided')), 0))), _gc_tile('Paid this year', _sc_money(coalesce((select sum(p.amount) from payments p where p.org_id = current_org() and p.vendor = p_vendor and p.status = 'Issued' and extract(year from p.paid_on) = extract(year from _gov_today())), 0)))) from invoices where org_id = current_org() and vendor = p_vendor),
-      'sections', jsonb_build_array(_gc_sec('Sent, not entered yet', (select jsonb_agg(_gc_row(jsonb_build_object('id', x.id, 'title', 'Invoice ' || x.invoice_no, 'value', _cents(x.amount), 'detail', concat_ws(' · ', _gc_day(x.invoice_date), x.po, 'sent ' || _gc_day((x.sent_at at time zone _tz())::date)), 'status', case when x.status = 'Sent back' then 'Sent back' else 'With Accounts Payable' end, 'tone', 'warn', 'body', x.reason)) order by x.sent_at desc)
+      'sections', jsonb_build_array(_gc_sec('Sent, not entered yet', (select jsonb_agg(_gc_row(jsonb_build_object('id', x.id, 'title', 'Invoice ' || x.invoice_no, 'value', _cents(x.amount), 'detail', concat_ws(' · ', _gc_day(x.invoice_date), x.po, 'sent ' || _gc_day((x.sent_at at time zone _tz())::date)), 'status', case when x.status = 'Sent back' then 'Sent back' else 'With Accounts Payable' end, 'tone', 'warn', 'body', case when x.sent_by_vendor is not null then x.reason end)) order by x.sent_at desc)
           from invoice_inbox x where x.org_id = current_org() and x.vendor = p_vendor and (x.status = 'Waiting on Accounts Payable' or (x.status = 'Sent back' and x.decided_at > now() - interval '60 days'))), 'Nothing is waiting to be entered.'),
         _gc_sec('Invoices', (select jsonb_agg(_gc_row(jsonb_build_object('id', q.id, 'title', 'Invoice ' || q.invoice_no, 'value', _cents(coalesce(q.pay_amount, q.amount)), 'detail', concat_ws(' · ', _gc_day(q.invoice_date), q.po, q.paid), 'status', _vendor_status(q.status), 'tone', case when q.status = 'Paid' then 'ok' when _vendor_status(q.status) like 'The district has%' then 'warn' end)) order by q.invoice_date desc, q.id desc)
           from (select i.*, (select string_agg(case when p.method = 'check' then format('check %s, %s', p.number, _gc_day(p.paid_on)) else format('deposit, %s', _gc_day(p.paid_on)) end, '; ' order by p.paid_on) from payments p where p.invoice = i.id and p.status = 'Issued') as paid from invoices i where i.org_id = current_org() and i.vendor = p_vendor order by i.invoice_date desc, i.id desc limit 100) q), 'No invoice yet.')));

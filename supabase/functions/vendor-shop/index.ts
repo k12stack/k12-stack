@@ -11,7 +11,7 @@
 //   SUPABASE_SERVICE_ROLE_KEY are provided by Supabase. The shared word is never logged or returned.
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { encrypt, decrypt } from '../canva/canva.js';
-import { outboundFetch, screenDelivery } from '../_shared/outbound.js';
+import { outboundFetch, screen } from '../_shared/outbound.js';
 import { setupRequest, setupResponse, orderMessage, fromForm } from './cxml.js';
 
 const env = (k: string) => Deno.env.get(k) ?? '';
@@ -54,8 +54,13 @@ Deno.serve(async (req) => {
       if (!v?.allowed) return reply(403, { error: v?.reason ?? 'Not allowed' });
       const { data: d } = await service.rpc('vendor_visit_details', { p_org: v.org, p_visit: v.visit });
       if (!d) return reply(409, { error: 'Shopping on that vendor\'s site is not open.' });
-      const screened = screenDelivery(setupRequest({ ...d, secret: await decrypt(d.secret_enc, env('TOKEN_ENCRYPTION_KEY')), visit: v.visit, returnUrl: `${env('SUPABASE_URL')}/functions/v1/vendor-shop/return?d=${v.org}&visit=${v.visit}` }));
-      const r = await outboundFetch(d.address, { method: 'POST', headers: { 'Content-Type': 'text/xml; charset=utf-8' }, body: screened.value as string, redirect: 'error', signal: AbortSignal.timeout(20_000) }, { purpose: 'service', screened });
+      // Six things go out, none about a person: the two numbers, their kind, the shared word, the trip's id and the way back. They are not run
+      // through the text screen, which reads long digits as a card and would change them. Purchasing's own typing is screened: a number that
+      // reads as a Social Security number or an email stops the call.
+      const typed = `${d.from_id} ${d.to_id}`, screened = screen({ destination: 'external', value: typed, only: ['ssn', 'email', 'birth_date'] });
+      if (screened.value !== typed) return reply(409, { error: 'One of the numbers for this vendor looks like a person\'s own. Ask Purchasing to check it.' });
+      const body = setupRequest({ ...d, secret: await decrypt(d.secret_enc, env('TOKEN_ENCRYPTION_KEY')), visit: v.visit, returnUrl: `${env('SUPABASE_URL')}/functions/v1/vendor-shop/return?d=${v.org}&visit=${v.visit}` });
+      const r = await outboundFetch(d.address, { method: 'POST', headers: { 'Content-Type': 'text/xml; charset=utf-8' }, body, redirect: 'error', signal: AbortSignal.timeout(20_000) }, { purpose: 'service', screened });
       if (!r.ok) return reply(502, { error: `The vendor's site answered ${r.status}. Try again, or tell Purchasing.` });
       const said = setupResponse(await r.text());
       return said.ok ? reply(200, { url: said.url }) : reply(502, { error: said.reason });

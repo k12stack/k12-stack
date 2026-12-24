@@ -37,6 +37,7 @@ select t_ok((select count(*) from cart_lines) = 0 and not t_allowed(change_cart_
 select t_allowed(save_vendor_price('V-LONESTAR', 'M-2', 'Dry erase markers, 12', 10, 'box', :'cat')) as up;
 select sh_as('pur_requester');
 select t_ok(sh_shop() -> 'tiles' -> 0 ->> 'value' = '$198.00', 'It shows today''s price, not the one on the day it was added');
+select t_ok(sh_shop()::text ~ 'Was \$9.25' and send_cart('Office restock', :'dept') ->> 'reason' ~ 'Dry erase markers, 12 is now \$10.00 box' and sh_look('select count(*) from requisitions where title = ''Office restock''') = '0', 'A change since it was added is named once, before anything is sent');
 select send_cart('Office restock', :'dept') as sent \gset
 select t_ok(t_allowed(:'sent'::jsonb) and jsonb_array_length(:'sent'::jsonb -> 'sent') = 2 and sh_look('select count(*) from cart_lines') = '0', 'One press sends one request to each vendor');
 select t_ok(sh_look('select string_agg(amount::text, '','' order by amount) from requisitions where title = ''Office restock''') = '41.00,157.00', 'with the prices filled in');

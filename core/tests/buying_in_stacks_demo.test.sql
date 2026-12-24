@@ -24,17 +24,26 @@ select bs_as('pur_requester');
 select receive_orders(array(select bs_look(format('select id from purchase_orders where requisition = %L', id)) from made where n <= 3)) as r \gset
 select t_ok((:'r'::jsonb ->> 'done')::int = 3 and bs_look('select count(*) from purchase_orders p join requisitions r on r.id = p.requisition where r.title like ''Stack %'' and p.status = ''Received''') = '3', 'The department receives all three at once');
 
+-- ===== a chief sees the split note too =====
+reset role;
+update settings set value = '90' where org_id = 'a0000000-0000-0000-0000-000000000001' and key = 'purchase_split_days';
+set role authenticated;
+insert into made select 10 + g, submit_requisition_lines('Big ' || g, 'maintenance', 'V-CLEANCO', '[{"description":"Floor machine","qty":"1","unit_price":"24000"}]', 'Custodial supplies') ->> 'id' from generate_series(1, 2) g;
+select bs_as('wo_chief');
+select approve_requisitions(array(select id from made where n > 10)) as r \gset
+select t_ok((:'r'::jsonb ->> 'done')::int = 0 and (:'r'::jsonb -> 'left')::text ~ 'other recent orders', 'Two large ones to one vendor are left for the chief to open');
+
 -- ===== the inbox =====
 reset role;
 select set_config('k12.org', 'a0000000-0000-0000-0000-000000000001', false);
 insert into documents (id, title, kind, sha256) select md5('bsd' || g)::uuid, 'Bill ' || g, 'invoice', md5('x' || g) || md5('y' || g) from generate_series(1, 4) g;
 insert into invoice_inbox (vendor, invoice_no, invoice_date, amount, po, sent_by, document)
-  select q.vendor, 'BS-' || m.n, _gov_today(), case when m.n = 3 then 900 else q.amount end, o.id, q.requested_by, case when m.n <> 2 then md5('bsd' || m.n)::uuid end from made m join requisitions q on q.id = m.id join purchase_orders o on o.requisition = q.id;
+  select q.vendor, 'BS-' || m.n, _gov_today(), case when m.n = 3 then 900 else q.amount end, o.id, q.requested_by, case when m.n <> 2 then md5('bsd' || m.n)::uuid end from made m join requisitions q on q.id = m.id and m.n < 10 join purchase_orders o on o.requisition = q.id;
 set role authenticated;
 select bs_as('pur_requester');
 select t_ok(inbox_invoices() = '[]'::jsonb and not t_allowed(enter_inbox_invoices(array[bs_look('select id from invoice_inbox where invoice_no = ''BS-1''')])), 'The inbox is Accounts Payable''s');
 select bs_as('bo_ap_clerk');
 select t_ok(jsonb_array_length(inbox_invoices()) >= 3 and (select count(*) from jsonb_array_elements(inbox_invoices()) x where x ->> 'invoice_no' like 'BS-%' and x ->> 'look' is null) = 1, 'It says which need a look');
 select enter_inbox_invoices(string_to_array(bs_look('select string_agg(id, '','') from invoice_inbox where invoice_no like ''BS-%'''), ',')) as r \gset
-select t_ok((:'r'::jsonb ->> 'done')::int = 1 and (:'r'::jsonb -> 'left')::text ~ 'No paper' and (:'r'::jsonb -> 'left')::text ~ 'more than what is left', 'The one that agrees with its order is entered; one with no paper and one that bills too much are left');
+select t_ok((:'r'::jsonb ->> 'done')::int = 1 and (:'r'::jsonb ->> 'fit')::int = 1 and (:'r'::jsonb -> 'left')::text ~ 'No paper' and (:'r'::jsonb -> 'left')::text ~ 'more than what is left', 'The one that agrees with its order is entered; one with no paper and one that bills too much are left');
 select t_ok(bs_look('select status from invoices where invoice_no = ''BS-1''') = 'Ready for approval', 'and it is matched and ready to approve');

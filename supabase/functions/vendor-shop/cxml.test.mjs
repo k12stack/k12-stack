@@ -34,3 +34,10 @@ test('either form field is read', () => {
   const g = new FormData(); g.set('cxml-urlencoded', cart); assert.equal(orderMessage(fromForm(g)).items.length, 2);
   const h = new FormData(); h.set('cxml-base64', '%%'); assert.equal(orderMessage(fromForm(h)), null);
 });
+test('a price for a hundred becomes the price of one, and a cart too long to hold is refused whole', () => {
+  const by = q => orderMessage(cart.replace('<Description xml:lang="en">', q + '<Description xml:lang="en">')).items[0].price;
+  assert.equal(by('<PriceBasisQuantity quantity="100" conversionFactor="1"><UnitOfMeasure>EA</UnitOfMeasure></PriceBasisQuantity>'), '10.2375');
+  assert.equal(by('<PriceBasisQuantity quantity="x"/>'), null);
+  const item = /<ItemIn[\s\S]*?<\/ItemIn>/.exec(cart)[0];
+  assert.equal(orderMessage(cart.replace(item, item.repeat(201))), null);
+});

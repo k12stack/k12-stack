@@ -30,16 +30,21 @@ export function setupResponse(xml) {
 }
 
 const figure = (s, places) => { const t = unesc(s).replace(/,/g, ''); return /^\d{1,7}(\.\d+)?$/.test(t) ? String(+(+t).toFixed(places)) : null; };
-/** The cart that came back: { visit, currency, items: [{ item_no, description, qty, unit, price }] } */
+// Some vendors price by the hundred: the price of one is what goes on a line. A basis that isn't a plain number leaves the price empty.
+const each = (price, body) => { if (!/<PriceBasisQuantity[\s>]/.test(body)) return price;
+  const by = +(/<PriceBasisQuantity\s[^>]*?\bquantity\s*=\s*["']([\d.]+)["']/.exec(body)?.[1] ?? NaN), times = +(attr(body, 'PriceBasisQuantity', 'conversionFactor') || 1);
+  return price != null && by > 0 && times > 0 ? String(+(price * times / by).toFixed(4)) : null; };
+
+/** The cart that came back, or null for one this cannot hold (over 200 lines): { visit, dollars, items: [{ item_no, description, qty, unit, price }] } */
 export function orderMessage(xml) {
   if (!readable(xml)) return null;
   const m = inside(xml, 'PunchOutOrderMessage'); if (!m) return null;
   const items = [], currencies = new Set();
   for (const [, head, body] of m.matchAll(/<ItemIn\s([^>]*)>([\s\S]*?)<\/ItemIn>/g)) {
-    if (items.length >= 200) break;
+    if (items.length >= 200) return null;
     const price = inside(body, 'UnitPrice'); currencies.add(attr(price, 'Money', 'currency') || 'USD');
     items.push({ item_no: unesc(inside(body, 'SupplierPartID')).slice(0, 60), description: unesc(inside(body, 'Description').replace(/<ShortName>[\s\S]*?<\/ShortName>/, '')).slice(0, 230) || unesc(inside(body, 'ShortName')).slice(0, 230),
-      qty: figure(/quantity\s*=\s*["']([^"']*)["']/.exec(head)?.[1], 2), unit: unesc(inside(body, 'UnitOfMeasure')).slice(0, 20), price: figure(inside(price, 'Money'), 4) });
+      qty: figure(/quantity\s*=\s*["']([^"']*)["']/.exec(head)?.[1], 2), unit: unesc(inside(body, 'UnitOfMeasure')).slice(0, 20), price: each(figure(inside(price, 'Money'), 4), body) });
   }
   return { visit: unesc(inside(m, 'BuyerCookie')), dollars: [...currencies].every(c => c === 'USD'), items };
 }

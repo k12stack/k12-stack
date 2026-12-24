@@ -1,6 +1,15 @@
 -- 0621: the three longest runs of one-at-a-time presses in buying, done in a stack (docs/work-orders/2026-12-24-vendors.md): approving
 -- requests, receiving orders that came in whole, and entering the invoices that wait in the inbox. As 0605 does for bills and journal
 -- drafts: each one goes through the same function it always has, with every check, and the ones that need a look are left with the reason.
+create or replace function pg_temp.swap(p_fn regprocedure, p_from text, p_to text, p_times int default 1) returns void language plpgsql as $$
+declare def text := replace(pg_get_functiondef(p_fn), E'\r', ''); n int;
+begin
+  n := (length(def) - length(replace(def, p_from, ''))) / length(p_from);
+  if n <> p_times then raise exception '0621: % changed (found % of "%"); update this migration', p_fn, n, left(p_from, 60); end if;
+  execute replace(def, p_from, p_to);
+end $$;
+-- A chief may approve for a department without holding a role in it, and was not told about other orders to the same vendor (0379)
+select pg_temp.swap('purchase_split_note(text)', 'person_rank(me, q.department) >= 1 or', 'person_rank(me, q.department) >= 1 or chief_over(me, q.department) or');
 create function approve_requisitions(p_reqs text[]) returns jsonb language plpgsql security definer set search_path = public as $$
 declare x text; r jsonb; n int := 0; left_ jsonb := '[]'; stop text := _stack_of(p_reqs);
 begin
@@ -41,7 +50,7 @@ begin
       'path', (select d.storage_path from documents d where d.id = x.document)) order by x.sent_at), '[]') from (select * from invoice_inbox where org_id = current_org() and status = 'Waiting on Accounts Payable' and sent_by is distinct from current_person_id() order by sent_at limit 500) x join records v on v.id = x.vendor);
 end $$;
 create function enter_inbox_invoices(p_ids text[]) returns jsonb language plpgsql security definer set search_path = public as $$
-declare i text; x invoice_inbox; r jsonb; n int := 0; left_ jsonb := '[]'; stop text := _stack_of(p_ids); why text;
+declare i text; x invoice_inbox; r jsonb; n int := 0; fit int := 0; left_ jsonb := '[]'; stop text := _stack_of(p_ids); why text;
 begin
   if stop is not null then return jsonb_build_object('allowed', false, 'reason', stop); end if;
   if not coalesce(finance_staff(), false) then return refuse('finance.invoice.enter', 'Only Accounts Payable enters an invoice. Send it to them instead.'); end if;
@@ -50,8 +59,8 @@ begin
     why := case when x.id is null then 'That invoice is not in the inbox. Open the list again.' when x.sent_by = current_person_id() then 'You sent this one, so someone else enters it.' else _inbox_look(x) || ' Open it by itself.' end;
     if why is not null then left_ := left_ || jsonb_build_object('id', i, 'name', coalesce(x.invoice_no, i), 'reason', why); continue; end if;
     r := enter_inbox_invoice(i);
-    if coalesce((r ->> 'allowed')::boolean, false) then n := n + 1; else left_ := left_ || jsonb_build_object('id', i, 'name', x.invoice_no, 'reason', r ->> 'reason'); end if;
+    if coalesce((r ->> 'allowed')::boolean, false) then n := n + 1; if r ->> 'status' in ('Ready for approval', 'Needs second approval') then fit := fit + 1; end if; else left_ := left_ || jsonb_build_object('id', i, 'name', x.invoice_no, 'reason', r ->> 'reason'); end if;
   end loop;
-  return jsonb_build_object('allowed', n > 0, 'reason', case when n = 0 then left_ -> 0 ->> 'reason' end, 'done', n, 'left', left_);
+  return jsonb_build_object('allowed', n > 0, 'reason', case when n = 0 then left_ -> 0 ->> 'reason' end, 'done', n, 'fit', fit, 'left', left_);
 end $$;
 select _hand_functions_to_app();

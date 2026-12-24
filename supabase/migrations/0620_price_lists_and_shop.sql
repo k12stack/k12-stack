@@ -45,7 +45,8 @@ revoke select on vendor_sites from authenticated;
 grant select (id, org_id, vendor, address, from_id, to_id, id_kind, open, set_by, set_at) on vendor_sites to authenticated;   -- never the shared word, even encrypted
 
 create function _shopper() returns uuid language sql stable security definer set search_path = public as $$
-  select p.id from people p where p.id = current_person_id() and coalesce(current_level(), -1) between 1 and 5 and person_rank(p.id) >= 1 $$;
+  select p.id from people p where p.id = current_person_id() and coalesce(current_level(), -1) between 1 and 5 and person_rank(p.id) >= 1
+     and exists (select 1 from org_stacks where org_id = current_org() and stack_id = 'procurement') $$;
 create function _no_shop() returns jsonb language sql stable security definer set search_path = public as $$ select refuse('procurement.requisition.submit', 'You need a department role to request a purchase. Ask whoever staffs your department to add you.') $$;
 
 -- ---------------------------------------------------------------- price lists
@@ -121,7 +122,10 @@ begin
   perform 1 from cart_lines where person = me for update;
   select string_agg(c.description, ', ') into gone from cart_lines c join vendor_prices p on p.id = c.price where c.person = me and (p.ended_at is not null or p.good_through < _gov_today());
   if gone is not null then return jsonb_build_object('allowed', false, 'reason', format('The price has ended for %s. Take it out, or search for the new one.', left(gone, 200))); end if;
-  update cart_lines c set unit_cost = p.price, unit = p.unit from vendor_prices p where p.id = c.price and c.person = me and (c.unit_cost, c.unit) is distinct from (p.price, p.unit);
+-- An agreed price, unit or item that changed since it was added is shown once before anything is sent
+  with z as (update cart_lines c set unit_cost = p.price, unit = p.unit, description = p.description, category = p.category, how = 'Price list' from vendor_prices p where p.id = c.price and c.person = me and (c.unit_cost, c.unit, c.description) is distinct from (p.price, p.unit, p.description) returning c.description, c.unit_cost, c.unit)
+    select string_agg(format('%s is now %s %s', description, _cents(unit_cost), unit), '; ') into gone from z;
+  if gone is not null then return jsonb_build_object('allowed', false, 'changed', true, 'reason', format('Purchasing changed something since you added it: %s. Read your cart, then send it again.', left(gone, 300))); end if;
   for g in select v.key, v.name, v.id, jsonb_agg(jsonb_build_object('description', left(concat_ws(', item ', c.description, c.item_no), 300), 'qty', trim_scale(c.qty)::text, 'unit', c.unit, 'unit_price', trim_scale(c.unit_cost)::text) order by c.added_at) as lines, case when count(distinct c.category) = 1 and count(c.category) = count(*) then min(c.category) end as category, array_agg(c.id) as ids
              from cart_lines c join records v on v.id = c.vendor where c.person = me group by v.id, v.key, v.name order by v.name loop
     n := n + 1;
@@ -199,6 +203,7 @@ begin
   select * into v from vendor_visits where org_id = p_org and id = p_visit and back_at is null and started_at > now() - interval '8 hours' for update;
   if v.id is null then return jsonb_build_object('allowed', false, 'reason', 'That trip is over, or its cart came back already.'); end if;
   select * into s from vendor_sites where id = v.site;
+  if not s.open or not _vendor_sites_on() then return jsonb_build_object('allowed', false, 'reason', 'Shopping on that vendor''s site was turned off.'); end if;
   if jsonb_typeof(coalesce(p_items, 'null')) <> 'array' or jsonb_array_length(p_items) > 200 then return jsonb_build_object('allowed', false, 'reason', 'The vendor sent a cart this page cannot read.'); end if;
   for x in select * from jsonb_array_elements(p_items) loop
     -- What a vendor's page sent is only ever text and figures on a line the person reads before they send it
@@ -231,8 +236,8 @@ begin
     -- Read by the website alone: leaving for a vendor's site needs a browser
     'sites', (select coalesce(jsonb_agg(jsonb_build_object('id', s.id, 'name', v.name) order by v.name), '[]') from vendor_sites s join records v on v.id = s.vendor where s.org_id = current_org() and s.open and s.secret_enc is not null and _vendor_sites_on()),
     'sections', case when q = '' then '[]'::jsonb else jsonb_build_array(_gc_sec(case when hits > 40 then 'The 40 lowest prices of ' || hits else 'What we have a price for' end, found_, 'No price on file for that. Try fewer words, or send a request with your own lines from Requisitions.')) end
-      || case when n > 0 then jsonb_build_array(_gc_sec('Your cart', (select jsonb_agg(_gc_row(jsonb_build_object('id', c.id, 'title', c.description, 'detail', concat_ws(' · ', v.name, 'item ' || c.item_no, format('%s %s at %s', trim_scale(c.qty), c.unit, _cents(coalesce(p.price, c.unit_cost))), case when c.how = 'Bought before' then 'price from last time' when c.how <> 'Price list' then 'from the vendor''s site' end),
-              'value', _cents(round(c.qty * coalesce(p.price, c.unit_cost), 2)), 'status', case when p.ended_at is not null or p.good_through < _gov_today() then 'Price has ended' end, 'tone', 'warn',
+      || case when n > 0 then jsonb_build_array(_gc_sec('Your cart', (select jsonb_agg(_gc_row(jsonb_build_object('id', c.id, 'title', c.description, 'detail', concat_ws(' · ', v.name, 'item ' || c.item_no, format('%s %s at %s', trim_scale(c.qty), coalesce(p.unit, c.unit), _cents(coalesce(p.price, c.unit_cost))), case when c.how = 'Bought before' then 'price from last time' when c.how <> 'Price list' then 'from the vendor''s site' end),
+              'value', _cents(round(c.qty * coalesce(p.price, c.unit_cost), 2)), 'status', case when p.ended_at is not null or p.good_through < _gov_today() then 'Price has ended' when p.description <> c.description or p.unit <> c.unit then 'Now ' || left(p.description, 40) || ', by the ' || p.unit when p.price <> c.unit_cost then 'Was ' || _cents(c.unit_cost) end, 'tone', 'warn',
               'actions', jsonb_build_array(_gc_a('qty', 'Change', 'change_cart_line', jsonb_build_object('p_id', c.id), jsonb_build_array(_gc_f('p_qty', 'How many. Zero takes it out', 'number', true, trim_scale(c.qty)::text, '{"as":"number"}')), '{"done":"Changed."}'), _gc_a('out', 'Take out', 'change_cart_line', jsonb_build_object('p_id', c.id, 'p_qty', 0), '[]', '{"done":"Taken out."}')))) order by v.name, c.added_at)
               from cart_lines c join records v on v.id = c.vendor left join vendor_prices p on p.id = c.price where c.person = me), null)) else '[]'::jsonb end
       || jsonb_build_array(_gc_sec('Buy again', (select jsonb_agg(_gc_row(jsonb_build_object('id', b.id, 'title', b.description, 'detail', concat_ws(' · ', b.name, format('last time %s %s, %s', trim_scale(b.qty), coalesce(b.unit, 'each'), _gc_day((b.created_at at time zone _tz())::date))), 'value', _cents(b.unit_cost),
