@@ -52,7 +52,7 @@ export async function person(run, id, back) {
 export async function backPay() {
   const v = await rpc('back_pay_owed').catch(bad); if (!v) return;
   const owed = v.people.filter(p => +p.owed > 0), over = v.people.filter(p => +p.owed < 0);
-  openDialog('Back pay', `<p class="muted">When HR approves a raise that started earlier, this is the difference on every check already paid. Nobody types an amount.</p>
+  openDialog('Back pay', `<p class="muted">When HR approves a raise that started earlier, this is the difference on every check already paid. When a rate changes during the year, it is also what the earlier pay earned and never paid. Nobody types an amount.</p>
     ${table(owed, [{ h: '', html: p => v.may_add ? `<input type="checkbox" checked data-bp="${esc(p.person)}" aria-label="${esc(p.name)}">` : '' }, { h: 'Person', k: 'name' }, { h: 'How it was worked out', html: p => `<span class="small">${esc(p.words)}${+p.already ? `, and ${$(p.already)} was already added` : ''}</span>` },
       { h: 'Owed', num: true, v: p => $(p.owed) }], { search: false, download: false, empty: 'Nobody is owed back pay.' })}
     ${over.length ? `<h3 class="dh">Paid too much</h3>${table(over, [{ h: 'Person', k: 'name' }, { h: 'How it was worked out', k: 'words' }, { h: 'Over by', num: true, v: p => $(-p.owed) }], { search: false, download: false })}<p class="small muted">Shown only. Taking pay back is the district's decision.</p>` : ''}
@@ -65,8 +65,9 @@ export async function owedCard() {
   const v = await rpc('payroll_owed').catch(() => null); if (!v) return '';
   return card('What payroll owes to others', table(v.open, [
       { h: '', html: o => v.may_record ? `<input type="checkbox" data-ow="${esc(o.run)}" data-payee="${esc(o.payee)}" aria-label="${esc(`${o.payee}, ${o.run}`)}">` : '' },
-      { h: 'Pay to', html: o => `<b>${esc(o.payee)}</b><div class="small muted">${o.codes.map(c => `${esc(c.code)} ${$(c.amount)}`).join(', ')}</div>` }, { h: 'Run', html: o => `<a href="#/business_office/pay-runs" data-run="${esc(o.run)}">${esc(o.run)}</a>` },
+      { h: 'Pay to', html: o => `<b>${esc(o.payee)}</b>${+o.amount < 0 ? ` ${pill('Credit', 'warn')}` : ''}<div class="small muted">${o.codes.map(c => `${esc(c.code)} ${$(c.amount)}`).join(', ')}</div>` }, { h: 'Run', html: o => `<a href="#/business_office/pay-runs" data-run="${esc(o.run)}">${esc(o.run)}</a>` },
       { h: 'Pay date', v: o => day(o.pay_date) }, { h: 'Amount', num: true, v: o => $(o.amount) }], { search: false, download: false, empty: 'Nothing is owed. Taxes, TRS and deductions show up here when a run is released.' }) +
+    (v.open.some(o => +o.amount < 0) ? '<p class="small muted pad">A credit is money already sent for a check that was voided since. Tick it with the next run for the same payee, and it comes off what you send.</p>' : '') +
     (v.open.length && v.may_record ? '<p class="formactions pad"><button type="button" class="primary" data-owrec>Record a payment</button></p>' : '') +
     (v.paid.length ? `<h3 class="dh pad">Recorded</h3>${table(v.paid, [{ h: 'Payment', html: m => `<b>${esc(m.id)}</b> ${esc(m.payee)}<div class="small muted">${esc(m.runs.join(', '))}</div>` }, { h: 'Paid on', v: m => day(m.paid_on) }, { h: 'How', v: m => `${m.method} ${m.reference}` },
       { h: 'Amount', num: true, v: m => $(m.amount) }, { h: 'Entry', k: 'entry' }, { h: 'By', k: 'by' }, { h: '', html: m => m.status === 'Undone' ? `${pill('Undone', 'warn')} <span class="small">${esc(m.undone_reason)}</span>` : v.may_record ? `<button type="button" class="ghost sm" data-owundo="${esc(m.id)}">Undo</button>` : '' }], { search: false, download: false })}` : '') +

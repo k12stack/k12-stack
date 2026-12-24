@@ -227,8 +227,9 @@ function bindChecks(box) {
 async function draftDialog() {
   const groups = await soft(sel('pay_groups', 'id,name'), []);
   formDialog('Draft a pay run', [{ name: 'g', label: 'Pay group', type: 'select', options: groups.map(g => ({ value: g.id, label: g.name })) },
-    { name: 'd', label: 'Pay date', type: 'date', required: true }], 'Draft',
-    async f => { const r = await act('draft_pay_run', { p_group: f.g, p_pay_date: f.d }, x => `${x.id}: ${x.blocking} blocking of ${x.exceptions} exceptions`); if (r?.allowed) openRun(r.id); });
+    { name: 'd', label: 'Pay date', type: 'date', required: true },
+    { name: 'k', label: 'What it pays', type: 'select', options: [{ value: 'regular', label: 'The regular payday' }, { value: 'off_cycle', label: 'Off-cycle: only what is approved and waiting' }], full: true, help: 'Off-cycle pays adjustments, approved hours, extra duty and last checks. It never pays a regular check, or takes a set deduction, a second time.' }], 'Draft',
+    async f => { const r = await act('draft_pay_run', { p_group: f.g, p_pay_date: f.d, p_kind: f.k }, x => `${x.id}: ${x.blocking} blocking of ${x.exceptions} exceptions`); if (r?.allowed) openRun(r.id); });
 }
 
 // PY-10: what was paid between two dates, by code. A worksheet on the screen; no report file is produced.

@@ -160,7 +160,7 @@ create or replace function _payroll_set_pay(p_person uuid, p_pay jsonb) returns 
 -- Every salaried contract payroll knows for a person, in order: the ones replaced, the one in effect, the one waiting. Each is
 -- earned from its first day until the day the next one takes over, and paid by the regular checks between their first paydays.
 create function _payroll_contracts(p_as_of date, p_only_past boolean default false) returns table (person uuid, src int, trace bigint, account uuid, contract numeric, school_year text, first_check date, pay_from date, until_day date, until_check date,
-    of_days int, held_days int, days int, earned numeric, paid numeric, checks int, last_no int, first_one boolean) language sql stable security definer set search_path = public set jit = off as $$
+    of_days int, held_days int, days int, earned numeric, paid numeric, checks int, last_no int, first_one boolean) language sql stable security definer set search_path = public set jit = off set enable_nestloop = off as $$
   with who as (select w.person from payroll_people w where w.status = 'Active' and (not p_only_past or exists (select 1 from payroll_past_pay b where b.person = w.person))),
        src as (select b.person, 0 as src, b.id as ord, b.pay from payroll_past_pay b join who using (person)
                union all select w.person, 1, w.trace, jsonb_build_object('pay_type', w.pay_type, 'contract_amount', w.contract_amount, 'calendar', w.calendar, 'school_year', w.school_year, 'first_check', w.first_check, 'pay_from', w.pay_from, 'account', w.account, 'trace', w.trace)
@@ -275,7 +275,7 @@ begin
   -- a person with only a contribution the district pays still gets it posted, to their own account, and the run releases
   perform pg_temp.swap('_payroll_journal(text, uuid, boolean)', '  e as (select person, acct, sum(amount) as amount from l where kind = ''earning'' group by person, acct),',
     '  e as (select person, acct, sum(amount) as amount from l where kind = ''earning'' group by person, acct
-        union all select distinct person, acct, 0::numeric from l where kind = ''employer'' and not exists (select 1 from l x where x.person = l.person and x.kind = ''earning'')),');
+        union all select person, (array_agg(acct))[1], 0::numeric from l group by person having bool_or(kind = ''employer'') and not bool_or(kind = ''earning'')),');
   perform pg_temp.swap('release_pay_run(text)', 'select l.person, sum(amount) filter (where kind = ''earning'') gross,', 'select l.person, coalesce(sum(amount) filter (where kind = ''earning''), 0) gross,');
   perform pg_temp.swap('release_pay_run(text)', 'sum(amount) filter (where kind = ''earning'') - coalesce(', 'coalesce(sum(amount) filter (where kind = ''earning''), 0) - coalesce(');
   -- a retiree's surcharge on a voided check was never owed, so the check that takes its place carries it
