@@ -13,7 +13,7 @@ import { draw, corners, cornersText } from '../maps.js';
 import * as T from '../transportation-trips.js';   // field and activity trips (phase 8)
 import * as S from '../transportation-special.js'; // special transportation and incidents (phase 9)
 import * as R from '../transportation-reports.js'; // State report worksheets, cost and due dates (phase 10)
-import * as W from '../transportation-roads.js';   // homes and distance, road maps and turn by turn (0761 to 0763)
+import * as RD from '../transportation-roads.js';   // homes and distance, road maps and turn by turn (0761 to 0763)
 import * as F from '../transportation-fleet.js';   // drivers, coverage, inspections and readings (phase 7)   // small; the map library itself loads only when a map is drawn
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
@@ -244,14 +244,14 @@ const pages = {
   },
 
   async Riders() {
-    const hm = await soft(rpc('tr_homes'), null), at = W.campusFor(hm, riderCampus);
+    const hm = await soft(rpc('tr_homes'), null), at = RD.campusFor(hm, riderCampus);
     const tab = tabs(['Riders', 'Homes and distance'], riderTab), retab = () => bind('.tabs button', 'click', (e, b) => { riderTab = b.dataset.tab; pages.Riders(); });
     if (hm && riderTab === 'Homes and distance') {
       main().innerHTML = head('Riders', `Where riders live and how far that is from the campus, by the district's own roads. ${hm.road_maps?.some(x => x.sample) ? SAMPLE + ' ' + esc(sampleNote) : ''}`) + tab + '<div id="trhomes"></div>';
-      retab(); await W.homes(document.querySelector('#trhomes'), pages.Riders, checkCard1); return; }
+      retab(); await RD.homes(document.querySelector('#trhomes'), pages.Riders, checkCard1); return; }
     const [o, rt] = await Promise.all([soft(rpc('tr_riders', at ? { p_campus: at } : {}), null), soft(rpc('tr_routes'), {})]);
     if (!o) { noAccess('Riders', NOT_YOURS); return; }
-    const big = Number(hm?.riders || 0) > W.BIG;
+    const big = Number(hm?.riders || 0) > RD.BIG;
     const sis = stackOn('student_records'), stackMayLoad = !sis && o.can_confirm;   // a Manager or above; the server decides
     const riders = o.riders || [], by = Object.fromEntries(riders.map(r => [r.id, r]));
     const runs = (rt.routes || []).filter(x => x.active).flatMap(x => (x.runs || []).filter(n => n.active).map(n => ({ ...n, route: x.name })));
@@ -305,7 +305,7 @@ const pages = {
       retab(); const S = await import('../transportation-scenarios.js'); await S.draw(document.querySelector('#scn'), pages['Stops and routes']); return; }
     if (srTab === 'Turn by turn') {
       main().innerHTML = head('Stops and routes', `The way each bus drives its day on the district's road map, written turn by turn with the miles. ${o.sample ? SAMPLE + ' ' + esc(sampleNote) : ''}`) + tab + '<div id="trturns"></div>';
-      retab(); await W.turns(document.querySelector('#trturns'), pages['Stops and routes'], way); return; }
+      retab(); await RD.turns(document.querySelector('#trturns'), pages['Stops and routes'], way); return; }
     const E = o.can_route, routes = o.routes || [], stops = o.stops || [], tiers = o.tiers || [];
     const runBy = Object.fromEntries(routes.flatMap(r => (r.runs || []).map(n => [n.id, { ...n, route: r.id }])));
     const routeBy = Object.fromEntries(routes.map(r => [r.id, r])), stopBy = Object.fromEntries(stops.map(s => [s.id, s])), tierBy = Object.fromEntries(tiers.map(t => [t.id, t]));
@@ -351,7 +351,7 @@ const pages = {
       f => act('tr_save_stop', { p_id: s?.id || null, p_name: f.name, p_description: blank(f.description), p_lat: blank(f.lat), p_lng: blank(f.lng), p_active: f.active === 'Yes' }));
       const dl = document.querySelector('#dlg'), form = dl?.querySelector('#dlgform'); if (!form) return;      // an address or a corner fills the point in
       form.insertAdjacentHTML('beforebegin', '<p class="findplace"><label>Find the point by an address or a corner <input id="trfind" placeholder="Elm St and 3rd St"></label> <button type="button" id="trfindgo">Find it</button></p>');
-      const find = () => W.findPlace(dl.querySelector('#trfind').value, p => { form.elements.lat.value = p.lat; form.elements.lng.value = p.lng; });
+      const find = () => RD.findPlace(dl.querySelector('#trfind').value, p => { form.elements.lat.value = p.lat; form.elements.lng.value = p.lng; });
       bind('#trfindgo', 'click', find, dl); dl.querySelector('#trfind').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); find(); } }); };
     const tierForm = t => openDialog(t ? 'Edit tier' : 'Add a tier', `<form class="grid2" id="trtier">
       <label>Name<input name="name" value="${esc(t?.name ?? '')}" required></label><label>Note<input name="note" value="${esc(t?.note ?? '')}"></label>
@@ -431,7 +431,7 @@ const pages = {
         { h: '', html: h => h.can_undo ? `<button data-undo="${h.id}">Undo</button>` : '' }], { empty: 'No changes yet.', search: false }) +
         '<p class="muted small">Every move of a stop and every change to a run\'s stops is kept here, with who made it. Undo puts it back as it was, and the undo is kept too. A change is undone only while the stop or run is still as that change left it.</p>');
 
-    retab(); W.maps(document.querySelector('#trmaps'));
+    retab(); RD.maps(document.querySelector('#trmaps'));
     let map = null, pin = null;   // pin: where the dragged pin sits now, not saved until the person says so
     const say = t => { const n = document.querySelector('#trmapnote'); if (n && t) n.textContent = t; };
     const typed = s => formDialog(`Move ${s.name}`, [
@@ -671,7 +671,7 @@ const pages = {
 
   async 'Special transportation'() {
     const [o, hm, dr] = await Promise.all([soft(rpc('tr_special'), null), soft(rpc('tr_homes'), null), soft(rpc('tr_drills'), {})]);
-    const big = Number(hm?.riders || 0) > W.BIG, rd = big ? {} : await soft(rpc('tr_riders'), {});
+    const big = Number(hm?.riders || 0) > RD.BIG, rd = big ? {} : await soft(rpc('tr_riders'), {});
     if (!o) { noAccess('Special transportation', NOT_YOURS); return; }
     const byR = Object.fromEntries((o.riders || []).map(r => [r.rider, r])), enrolled = x => (x.riders || []).filter(r => r.enrolled), allR = enrolled(rd);
     main().innerHTML = head('Special transportation', esc(S.specialSays()), '<button id="addneed" class="primary">Record what a plan requires</button>') +

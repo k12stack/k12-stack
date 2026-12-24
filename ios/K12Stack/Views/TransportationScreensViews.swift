@@ -2352,7 +2352,11 @@ private struct TRSpecialList: View {
             drills = TRDrills(json: (try? await done) ?? .null)
             homes = TRHomes(json: (try? await Backend.shared.call(.tr_homes, .object([:]))) ?? .null)
             // A district with thousands of riders picks the campus first, so the whole list is never read at once.
-            riders = homes?.isLarge == true ? [] : await enrolled(campus: nil)
+            if homes?.isLarge == true {
+                riders = []
+            } else {
+                riders = await enrolled(campus: nil)
+            }
             problem = nil
         } catch {
             problem = Assistant.message(error)
