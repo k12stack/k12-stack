@@ -1780,4 +1780,15 @@ KINDS = [
     col("covers", False, "Employee only | Employee and spouse | Employee and children | Employee and family", "Blank means Employee only.", "Employee and children"),
     col("yearly", False, "number", "For a savings or spending account: the amount for the year.", ""),
     col("starts", False, "date YYYY-MM-DD", "Blank means the first day of the plan year.", "2026-09-01")]},
+ {"kind": "vendor_prices", "title": "Vendor prices", "who": "Purchasing (Specialist and above)",
+  "description": "A vendor's price list, one row for each item. Load Vendors first. A row for an item already on file replaces its price.",
+  "columns": [
+    col("vendor", True, "text", "The vendor's number here.", "V-1042"),
+    col("item_number", True, "text", "The vendor's own item number.", "PPR-8511"),
+    col("description", True, "text", "People find it by these words.", "Copy paper, 8.5 by 11, white, case of 10"),
+    col("price", True, "number", "The price of one, in dollars.", "38.50"),
+    col("unit", False, "text", "Blank means each.", "case"),
+    col("category", False, "text", "One of your coding rules, so the account fills in by itself.", "Office supplies"),
+    col("contract", False, "text", "The contract or bid it comes from.", "RFP 26-014"),
+    col("good_through", False, "date YYYY-MM-DD", "Blank means until you change it.", "2027-06-30")]},
 ]

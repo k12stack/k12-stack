@@ -10014,5 +10014,69 @@
     "example": "2026-09-01"
    }
   ]
+ },
+ {
+  "kind": "vendor_prices",
+  "title": "Vendor prices",
+  "who": "Purchasing (Specialist and above)",
+  "description": "A vendor's price list, one row for each item. Load Vendors first. A row for an item already on file replaces its price.",
+  "columns": [
+   {
+    "name": "vendor",
+    "required": true,
+    "type": "text",
+    "help": "The vendor's number here.",
+    "example": "V-1042"
+   },
+   {
+    "name": "item_number",
+    "required": true,
+    "type": "text",
+    "help": "The vendor's own item number.",
+    "example": "PPR-8511"
+   },
+   {
+    "name": "description",
+    "required": true,
+    "type": "text",
+    "help": "People find it by these words.",
+    "example": "Copy paper, 8.5 by 11, white, case of 10"
+   },
+   {
+    "name": "price",
+    "required": true,
+    "type": "number",
+    "help": "The price of one, in dollars.",
+    "example": "38.50"
+   },
+   {
+    "name": "unit",
+    "required": false,
+    "type": "text",
+    "help": "Blank means each.",
+    "example": "case"
+   },
+   {
+    "name": "category",
+    "required": false,
+    "type": "text",
+    "help": "One of your coding rules, so the account fills in by itself.",
+    "example": "Office supplies"
+   },
+   {
+    "name": "contract",
+    "required": false,
+    "type": "text",
+    "help": "The contract or bid it comes from.",
+    "example": "RFP 26-014"
+   },
+   {
+    "name": "good_through",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "Blank means until you change it.",
+    "example": "2027-06-30"
+   }
+  ]
  }
 ]
