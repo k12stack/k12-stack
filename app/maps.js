@@ -51,6 +51,7 @@ export function geo(data) {
   const campuses = (data?.campuses || []).filter(placed);
   // attendance areas (0480): the campus's name and a colour by campus, never a count and never a student
   const zones = (data?.zones || []).filter(z => Array.isArray(z.shape) && z.shape.length >= 3).map(z => ({ ...z, ring: z.shape.map(p => [Number(p[1]), Number(p[0])]) }));
+  const lines = data?.road ? runs.flatMap(r => r.line) : [];   // a way along roads can run past every place on it
   const buses = (data?.buses || []).filter(placed);   // the Live buses tab (0243): where each bus last reported, and its number
   return {
     areas: collection(areas.map(a => ({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [[...a.ring, a.ring[0]]] },
@@ -64,7 +65,7 @@ export function geo(data) {
       properties: { id: r.id, name: r.name, route: r.route } }))),
     buses: collection(buses.map(b => ({ type: 'Feature', geometry: { type: 'Point', coordinates: at(b) },
       properties: { id: b.vehicle, name: String(b.bus ?? ''), late: b.late === true } }))),
-    points: [...depots.map(at), ...stops.map(at), ...campuses.map(at), ...areas.flatMap(a => a.ring), ...zones.flatMap(z => z.ring), ...buses.map(at)],
+    points: [...depots.map(at), ...stops.map(at), ...campuses.map(at), ...areas.flatMap(a => a.ring), ...zones.flatMap(z => z.ring), ...buses.map(at), ...lines],
   };
 }
 
@@ -165,6 +166,7 @@ const views = {};       // where each map was last left, so saving a change does
 // Draws a map into el. data is what tr_map returns (depots, stops, runs, tiles); the Map screen adds areas and campuses
 // from tr_hazards, and they are drawn where they are there.
 // opt: key (the view is remembered under it; with none it is not), selected (a stop id), onPick(stopId),
+// road (the lines follow roads, so they are drawn whole and not dashed),
 // onDrag({lat, lng}), onNote(text), onCredit(text: what the map file asks to be credited with), and mark ({lat, lng}): one more place to show, which the map opens on. A mark is
 // the only way anything but a depot, a stop or a run reaches a map, and the screen that passes one answers for it.
 // Returns { ok: true, select, move, cancel, show, remove } or { ok: false, note } when no map can be drawn.
@@ -220,7 +222,7 @@ export async function draw(el, data, opt = {}) {
     map.addSource('depots', { type: 'geojson', data: g.depots });
     map.addSource('stops', { type: 'geojson', data: g.stops });
     map.addLayer({ id: 'runs', type: 'line', source: 'runs', layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': C.muted, 'line-width': 2, 'line-dasharray': [2, 2] } });
+      paint: opt.road ? { 'line-color': C.brand, 'line-width': 3 } : { 'line-color': C.muted, 'line-width': 2, 'line-dasharray': [2, 2] } });
     map.addLayer({ id: 'depots', type: 'circle', source: 'depots', paint: { 'circle-radius': 7, 'circle-color': C.ink, 'circle-stroke-color': C.surface, 'circle-stroke-width': 2 } });
     map.addLayer({ id: 'stop-on', type: 'circle', source: 'stops', filter: on(), paint: { 'circle-radius': 12, 'circle-color': C.brand, 'circle-opacity': 0.25 } });
     map.addLayer({ id: 'stops', type: 'circle', source: 'stops', paint: { 'circle-radius': 6, 'circle-color': C.brand, 'circle-stroke-color': C.surface, 'circle-stroke-width': 2 } });

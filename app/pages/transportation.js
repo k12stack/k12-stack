@@ -13,6 +13,7 @@ import { draw, corners, cornersText } from '../maps.js';
 import * as T from '../transportation-trips.js';   // field and activity trips (phase 8)
 import * as S from '../transportation-special.js'; // special transportation and incidents (phase 9)
 import * as R from '../transportation-reports.js'; // State report worksheets, cost and due dates (phase 10)
+import * as W from '../transportation-roads.js';   // homes and distance, road maps and turn by turn (0761 to 0763)
 import * as F from '../transportation-fleet.js';   // drivers, coverage, inspections and readings (phase 7)   // small; the map library itself loads only when a map is drawn
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
@@ -28,6 +29,7 @@ const belts = v => v === true ? pill('Yes', 'ok') : v === false ? pill('No') : p
 const options = (list, label = x => x.name) => list.map(x => ({ value: x.id, label: label(x) }));
 const MAPBOX = 'border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface-subtle)';
 let mapStop = null;   // the stop picked on the Map screen, kept while the screen redraws after a save
+let riderTab = 'Riders', riderCampus = null;   // Riders: the list or homes and distance, and the campus it is open on. A large district opens one campus at a time
 let srTab = 'In force';   // Stops and routes: what is in force, or the scenarios (phase 5). Kept while the screen redraws
 let coverDay = null;       // the day the Drivers screen shows coverage for; today when null
 // The inspection dialog, from Fleet (office staff) and My bus (the driver): every item passed or failed, and the odometer.
@@ -77,7 +79,7 @@ async function reveal(r, can) {
           { name: 'lat', label: 'Latitude', type: 'number', step: 'any', value: x.home_lat, help: 'Decimal degrees. Leave both blank to clear the point.' },
           { name: 'lng', label: 'Longitude', type: 'number', step: 'any', value: x.home_lng }], 'Save',
           g => act('tr_set_home_point', { p_rider: r.id, p_lat: blank(g.lat), p_lng: blank(g.lng), p_source: 'Entered by a person' }, 'Home point saved'),
-          'The point is entered by a person. This system does not look an address up on a map yet.'));
+          'A point a person enters is never replaced by an address lookup.'));
       });
     } catch (e) { toast(e.message, 'bad'); }
   }, 'A rider\'s home, stop and pickup adults are restricted. They are not shown in any list.');
@@ -85,18 +87,19 @@ async function reveal(r, can) {
 
 // ---------- the eligibility check card (0240) ----------
 // Recording: the estimate is never typed. Choosing "Built-in estimate" sends no distance, and the server works it out.
+const worked = how => ['Built-in estimate', 'Measured on the road map'].includes(how);   // the server works these out
 function recordForm(r, k) {
   const c = k.record || {}, areas = (k.areas || []).map(a => ({ value: a.id, label: a.counts ? a.name : `${a.name} (cannot be confirmed today)` }));
   formDialog('Record the category', [
     { name: 'category', label: 'Category', type: 'select', options: k.categories || [], value: c.category, required: true },
     { name: 'how', label: 'How it was measured', type: 'select', blank: 'Not measured', options: k.measures || [], value: c.measured_how,
-      help: 'With Built-in estimate, leave the distance blank: it is worked out from the points on the map, and an estimate is never enough to confirm.' },
-    { name: 'distance', label: 'Distance in miles', type: 'number', step: '0.01', min: 0, value: c.measured_how === 'Built-in estimate' ? '' : c.distance,
+      help: 'With Measured on the road map or Built-in estimate, leave the distance blank: it is worked out from the points on the map. An estimate is never enough to confirm.' },
+    { name: 'distance', label: 'Distance in miles', type: 'number', step: '0.01', min: 0, value: worked(c.measured_how) ? '' : c.distance,
       help: 'Along the shortest route on public roads, as a person measured it. Leave blank if it was not measured.' },
     { name: 'area', label: 'Hazardous area', type: 'select', blank: 'None', options: areas, value: c.area?.id,
       help: areas.length ? 'Only with the Hazardous area category: the area in the board\'s adopted policy.' : 'No area is on record yet. Areas are entered on the Map screen, from the board\'s adopted policy.' },
     { name: 'note', label: 'Note', type: 'textarea', value: c.note, full: true }], 'Record',
-    f => act('tr_record_eligibility', { p_rider: r.id, p_category: f.category, p_distance: f.how === 'Built-in estimate' ? null : blank(f.distance), p_measured_how: blank(f.how),
+    f => act('tr_record_eligibility', { p_rider: r.id, p_category: f.category, p_distance: worked(f.how) ? null : blank(f.distance), p_measured_how: blank(f.how),
       p_note: blank(f.note), p_area: blank(f.area) }, 'Recorded. It waits for a Manager or above to confirm.'),
     'Recording replaces the current answer and keeps the earlier ones.');
 }
@@ -112,6 +115,7 @@ async function checkCard(r) {
   const e = k.estimate, c = k.record;
   openDialog(r.name || 'Rider', `<p class="muted">What the record shows, beside what was read. This card is a reading aid: it does not decide anything, and a person confirms.</p>
     ${checks(k.checks)}
+    ${k.road?.can_measure && !k.road.miles ? '<p><button id="trmeasure">Measure this home on the road map</button></p>' : ''}
     ${e ? `<p>Built-in estimate: <b>${esc(e.miles)} miles</b>, from a straight line of ${esc(e.straight_miles)} miles times ${esc(e.factor)}. It is an estimate, not a measured road distance, and is never enough to confirm.</p>`
         : k.estimate_note ? `<p class="muted">${esc(k.estimate_note)}</p>` : ''}
     ${(k.rules || []).map(rule).join('')}
@@ -120,9 +124,12 @@ async function checkCard(r) {
       k.can_confirm && c?.state === 'Pause and confirm' ? '<button id="trconf">Confirm</button>' : ''}<button class="primary" id="trclose">Close</button></div>`, d => {
     d.querySelector('#trclose').addEventListener('click', closeDialog);
     d.querySelector('#trrec')?.addEventListener('click', () => recordForm(r, k));
+    d.querySelector('#trmeasure')?.addEventListener('click', async () => { try { await rpc('tr_measure_homes', { p_campus: k.campus, p_rider: r.id }); checkCard(r); } catch (er) { toast(er.message, 'bad'); } });
     d.querySelector('#trconf')?.addEventListener('click', () => confirmForm(r, k));
   });
 }
+
+const checkCard1 = r => checkCard({ id: r.rider, name: r.name });   // from Who to look at, which has no more than that
 
 // ---------- trips ----------
 async function openTrip(id) {
@@ -154,6 +161,11 @@ async function openTrip(id) {
         `${T.riders(t)}. Leave a row's vehicle as None to leave it out. An approved trip takes no change that would stop it.`); });
   });
 }
+
+// The way a description drives, on a map in its window. The window closing takes the map with it.
+const way = (box, data, note, dl) => soft(rpc('tr_map'), {}).then(m => draw(box, { ...data, road: true, tiles: m.tiles, stops: [], depots: m.depots }, { road: true, onNote: note }))
+  .then(m => { if (m.ok && (!dl.open || !box.isConnected)) { m.remove(); return; } if (m.ok) dl.addEventListener('close', () => m.remove(), { once: true }); else { box.remove(); note(m.note); } })
+  .catch(() => { box.remove(); note('The map did not load. The turns below are whole without it.'); });
 
 // ---------- special transportation and incidents (phase 9, 0246) ----------
 const facts = list => `<dl class="facts">${list.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
@@ -228,12 +240,18 @@ const pages = {
         { label: 'Routes to cover today', value: go('drivers', num(o.routes_to_cover ?? 0)), tone: o.routes_to_cover ? 'bad' : 'ok', sub: `${num(o.drivers_not_ready ?? 0)} drivers not ready to drive` },
         { label: 'Failed inspections today', value: go('fleet', num(o.inspections_failed_today ?? 0)), tone: o.inspections_failed_today ? 'bad' : 'ok', sub: 'each opens a repair in Work Order' }]) +
       (o.runs_over ? card('More riders than seats', `<p>${num(o.runs_over)} run${o.runs_over === 1 ? ' has' : 's have'} more riders assigned than the vehicle has seats. ${go('stops-and-routes', 'Open stops and routes')}</p>${rule(o.capacity_rule)}`) : '') +
-      card('What this does not do yet', `<p class="muted">Routes are built by hand. The map draws straight lines between stops, not roads. Distance is a person's measurement or a built-in estimate from a straight line, not a road distance. State report worksheets are for a person to check, and nothing is filed from here. Categories say "Pause and confirm" until a Manager or above confirms them, and nothing here decides state funding.</p>`);
+      card('What this does not do yet', `<p class="muted">Routes are built by hand. The Map draws straight lines between stops; the way a bus drives is on Turn by turn, under Stops and routes. Distance is a person's measurement, the district's road map once one is in use, or an estimate from a straight line. The road map does not know every turn that is not allowed, or traffic. State report worksheets are for a person to check, and nothing is filed from here. Categories say "Pause and confirm" until a Manager or above confirms them, and nothing here decides state funding.</p>`);
   },
 
   async Riders() {
-    const [o, rt] = await Promise.all([soft(rpc('tr_riders'), null), soft(rpc('tr_routes'), {})]);
+    const hm = await soft(rpc('tr_homes'), null), at = W.campusFor(hm, riderCampus);
+    const tab = tabs(['Riders', 'Homes and distance'], riderTab), retab = () => bind('.tabs button', 'click', (e, b) => { riderTab = b.dataset.tab; pages.Riders(); });
+    if (hm && riderTab === 'Homes and distance') {
+      main().innerHTML = head('Riders', `Where riders live and how far that is from the campus, by the district's own roads. ${hm.road_maps?.some(x => x.sample) ? SAMPLE + ' ' + esc(sampleNote) : ''}`) + tab + '<div id="trhomes"></div>';
+      retab(); await W.homes(document.querySelector('#trhomes'), pages.Riders, checkCard1); return; }
+    const [o, rt] = await Promise.all([soft(rpc('tr_riders', at ? { p_campus: at } : {}), null), soft(rpc('tr_routes'), {})]);
     if (!o) { noAccess('Riders', NOT_YOURS); return; }
+    const big = Number(hm?.riders || 0) > W.BIG;
     const sis = stackOn('student_records'), stackMayLoad = !sis && o.can_confirm;   // a Manager or above; the server decides
     const riders = o.riders || [], by = Object.fromEntries(riders.map(r => [r.id, r]));
     const runs = (rt.routes || []).filter(x => x.active).flatMap(x => (x.runs || []).filter(n => n.active).map(n => ({ ...n, route: x.name })));
@@ -244,7 +262,8 @@ const pages = {
       o.can_reveal ? `<button data-reveal="${r.id}">Home and stop</button>` : '',
       o.can_route && r.review ? `<button data-clear="${r.id}">Checked</button>` : ''].join(' ');
     main().innerHTML = head('Riders', `${sis ? 'Each rider is a student in Student Records. Names are read from there when this screen opens; nothing is copied.' : 'Who rides, from the list you load from your student system: number, name, grade and campus, and nothing else about a student.'} ${o.sample ? SAMPLE + ' ' + esc(sampleNote) : ''}`,
-      !sis ? (stackMayLoad ? '<button class="primary" id="addrider">Add a rider</button>' : '') : o.can_route ? '<button id="sync">Bring in enrolled students</button>' : '') +
+      !sis ? (stackMayLoad ? '<button class="primary" id="addrider">Add a rider</button>' : '') : o.can_route ? '<button id="sync">Bring in enrolled students</button>' : '') + (hm ? tab : '') +
+      ((hm?.campuses || []).length > 1 ? `<p><label>Campus <select id="trcampus">${big ? '' : '<option value="">All campuses</option>'}${hm.campuses.map(c => `<option value="${esc(c.id)}" ${c.id === at ? 'selected' : ''}>${esc(c.name)} (${num(c.riders)})</option>`).join('')}</select></label>${big ? ' <span class="small muted">A district this size opens one campus at a time.</span>' : ''}</p>` : '') +
       (o.share_on || !sis ? '' : card('Names are not shared', `<p>${esc(o.share_note || '')} Student Records turns the share on. Until then this list shows riders without names, and no new student becomes a rider by this button.</p>`)) +
       card('Riders', table(riders, [
         { h: 'Rider', html: r => `${r.name ? esc(r.name) : '<span class="muted">Name not shared</span>'}${r.enrolled ? '' : ' ' + pill('No longer enrolled', 'warn')}${
@@ -255,6 +274,7 @@ const pages = {
         { h: 'Home point', html: r => r.has_home ? pill('On file') : '<span class="muted">None</span>' },
         { h: '', html: acts }], { empty: sis ? 'No riders yet. A student becomes a rider when Student Records enrolls them, once the share is on.' : 'No riders yet. Load Bus riders from your student system on Import, or press Add a rider.' })) +
       card('About the category', `<p class="muted">The category is a person's answer: what it rests on, the measurement and how it was made. It says "Pause and confirm" until a Manager or above confirms it. A built-in estimate is never enough to confirm. Check opens what the record shows for one rider, beside what was read, and is where a Manager or above confirms. Plan-required transportation is recorded on Special transportation. School of origin is not recorded here yet. ${READING}</p>`);
+    retab(); bind('#trcampus', 'change', (e, el) => { riderCampus = el.value || null; pages.Riders(); });
     bind('#sync', 'click', () => act('tr_sync_riders', {}, r => `${r.added} added, ${r.ended} ended`));
     bind('#addrider', 'click', () => formDialog('Add a rider', [{ name: 'n', label: 'Student number', required: true, full: true }, { name: 'f', label: 'First name', required: true }, { name: 'l', label: 'Last name', required: true },
       { name: 'g', label: 'Grade' }, { name: 'c', label: 'Campus', type: 'select', options: (o.campuses || []).map(c => c.name), required: true }],
@@ -279,10 +299,13 @@ const pages = {
   async 'Stops and routes'() {
     const o = await soft(rpc('tr_routes'), null);
     if (!o) { noAccess('Stops and routes', NOT_YOURS); return; }
-    const tab = tabs(['In force', 'Scenarios'], srTab), retab = () => bind('.tabs button', 'click', (e, b) => { srTab = b.dataset.tab; pages['Stops and routes'](); });
+    const tab = tabs(['In force', 'Turn by turn', 'Scenarios'], srTab), retab = () => bind('.tabs button', 'click', (e, b) => { srTab = b.dataset.tab; pages['Stops and routes'](); });
     if (srTab === 'Scenarios') {                                   // the scenario code loads only when this tab is opened
       main().innerHTML = head('Stops and routes', 'A scenario is a proposed set of runs. It is compared, driven as a dry run, and published a campus or a tier at a time. Until then nothing here reaches a bus or a rider.') + tab + '<div id="scn"></div>';
       retab(); const S = await import('../transportation-scenarios.js'); await S.draw(document.querySelector('#scn'), pages['Stops and routes']); return; }
+    if (srTab === 'Turn by turn') {
+      main().innerHTML = head('Stops and routes', `The way each bus drives its day on the district's road map, written turn by turn with the miles. ${o.sample ? SAMPLE + ' ' + esc(sampleNote) : ''}`) + tab + '<div id="trturns"></div>';
+      retab(); await W.turns(document.querySelector('#trturns'), pages['Stops and routes'], way); return; }
     const E = o.can_route, routes = o.routes || [], stops = o.stops || [], tiers = o.tiers || [];
     const runBy = Object.fromEntries(routes.flatMap(r => (r.runs || []).map(n => [n.id, { ...n, route: r.id }])));
     const routeBy = Object.fromEntries(routes.map(r => [r.id, r])), stopBy = Object.fromEntries(stops.map(s => [s.id, s])), tierBy = Object.fromEntries(tiers.map(t => [t.id, t]));
@@ -320,12 +343,16 @@ const pages = {
       { name: 'tier', label: 'Tier', type: 'select', blank: 'None', options: options(tiers), value: n?.tier, help: 'The campus has to be in the tier.' },
       { name: 'active', label: 'In use', type: 'select', options: ['Yes', 'No'], value: n && !n.active ? 'No' : 'Yes' }], 'Save',
       f => act('tr_save_run', { p_id: n?.id || null, p_route: routeId, p_name: f.name, p_direction: f.direction, p_tier: blank(f.tier), p_campus: f.campus, p_active: f.active === 'Yes' }));
-    const stopForm = s => formDialog(s ? 'Edit stop' : 'Add a stop', [
+    const stopForm = s => { formDialog(s ? 'Edit stop' : 'Add a stop', [
       { name: 'name', label: 'Name', value: s?.name, required: true, help: 'What drivers and the office call it. Never a student\'s name.' },
       { name: 'description', label: 'Where the bus stops', value: s?.description },
       { name: 'lat', label: 'Latitude', type: 'number', step: 'any', value: s?.lat, help: 'Decimal degrees.' }, { name: 'lng', label: 'Longitude', type: 'number', step: 'any', value: s?.lng },
       { name: 'active', label: 'In use', type: 'select', options: ['Yes', 'No'], value: s && !s.active ? 'No' : 'Yes' }], 'Save',
       f => act('tr_save_stop', { p_id: s?.id || null, p_name: f.name, p_description: blank(f.description), p_lat: blank(f.lat), p_lng: blank(f.lng), p_active: f.active === 'Yes' }));
+      const dl = document.querySelector('#dlg'), form = dl?.querySelector('#dlgform'); if (!form) return;      // an address or a corner fills the point in
+      form.insertAdjacentHTML('beforebegin', '<p class="findplace"><label>Find the point by an address or a corner <input id="trfind" placeholder="Elm St and 3rd St"></label> <button type="button" id="trfindgo">Find it</button></p>');
+      const find = () => W.findPlace(dl.querySelector('#trfind').value, p => { form.elements.lat.value = p.lat; form.elements.lng.value = p.lng; });
+      bind('#trfindgo', 'click', find, dl); dl.querySelector('#trfind').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); find(); } }); };
     const tierForm = t => openDialog(t ? 'Edit tier' : 'Add a tier', `<form class="grid2" id="trtier">
       <label>Name<input name="name" value="${esc(t?.name ?? '')}" required></label><label>Note<input name="note" value="${esc(t?.note ?? '')}"></label>
       <label>Morning bell<input name="morning" type="time" value="${esc(t?.morning_bell ?? '')}"></label><label>Afternoon bell<input name="afternoon" type="time" value="${esc(t?.afternoon_bell ?? '')}"></label>
@@ -399,11 +426,12 @@ const pages = {
         ${table(camps, [{ h: 'Campus', k: 'name' }, { h: 'Point', html: point }, { h: 'Landmark', html: x => x.landmark ? esc(x.landmark) : '<span class="muted">None set</span>' },
           { h: 'From', html: x => x.source ? `${esc(x.source === 'Transportation' ? 'Set by Transportation' : 'The campus\'s own record')}${x.set_by ? `<div class="muted small">${esc(x.set_by)}, ${esc(day(x.set_at))}</div>` : ''}` : pill('No point', 'warn') },
           { h: '', html: x => H.can_route ? `<button data-camp="${x.id}">Set</button>` : '' }], { empty: 'No campus is on record.', search: false })}`) : '') +
+      '<div id="trmaps"></div>' +
       card('Recent changes', table(o.history || [], [{ h: 'Change', html: h => `${esc(h.label)}${h.undone ? ' ' + pill('Undone') : ''}` }, { h: 'By', k: 'by' }, { h: 'When', v: h => when(h.at) },
         { h: '', html: h => h.can_undo ? `<button data-undo="${h.id}">Undo</button>` : '' }], { empty: 'No changes yet.', search: false }) +
         '<p class="muted small">Every move of a stop and every change to a run\'s stops is kept here, with who made it. Undo puts it back as it was, and the undo is kept too. A change is undone only while the stop or run is still as that change left it.</p>');
 
-    retab();
+    retab(); W.maps(document.querySelector('#trmaps'));
     let map = null, pin = null;   // pin: where the dragged pin sits now, not saved until the person says so
     const say = t => { const n = document.querySelector('#trmapnote'); if (n && t) n.textContent = t; };
     const typed = s => formDialog(`Move ${s.name}`, [
@@ -642,9 +670,10 @@ const pages = {
   },
 
   async 'Special transportation'() {
-    const [o, rd, dr] = await Promise.all([soft(rpc('tr_special'), null), soft(rpc('tr_riders'), {}), soft(rpc('tr_drills'), {})]);
+    const [o, hm, dr] = await Promise.all([soft(rpc('tr_special'), null), soft(rpc('tr_homes'), null), soft(rpc('tr_drills'), {})]);
+    const big = Number(hm?.riders || 0) > W.BIG, rd = big ? {} : await soft(rpc('tr_riders'), {});
     if (!o) { noAccess('Special transportation', NOT_YOURS); return; }
-    const byR = Object.fromEntries((o.riders || []).map(r => [r.rider, r])), allR = (rd.riders || []).filter(r => r.enrolled);
+    const byR = Object.fromEntries((o.riders || []).map(r => [r.rider, r])), enrolled = x => (x.riders || []).filter(r => r.enrolled), allR = enrolled(rd);
     main().innerHTML = head('Special transportation', esc(S.specialSays()), '<button id="addneed" class="primary">Record what a plan requires</button>') +
       card('Riders with needs from a plan', table(o.riders || [], [{ h: 'Rider', html: r => esc(r.name || 'Name not shared') + (r.sample ? ' ' + SAMPLE : '') }, { h: 'Campus', k: 'campus_name' }, { h: 'Since', v: r => day(r.since) },
         { h: 'Runs today', v: r => (r.runs || []).join(', ') || 'Not on a run' }, { h: '', html: r => `<button data-need="${r.rider}">Open</button>` }],
@@ -656,11 +685,14 @@ const pages = {
         { h: 'Riders', v: x => num(x.riders), num: true }, { h: 'By', k: 'by' }, { h: 'Note', html: x => esc(x.note || '') + (x.sample ? ' ' + SAMPLE : '') }], { empty: 'No drill recorded in the last year.' }) +
         ((dr.runs_without || []).length ? `<p>${pill(`${dr.runs_without.length} run${dr.runs_without.length === 1 ? '' : 's'} with no drill this year`, 'warn')} ${esc(dr.runs_without.join(', '))}</p>` : '') +
         '<p><button id="adddrill">Record a drill</button></p>');
+    const pickRider = list => formDialog('Which rider?', [{ name: 'rider', label: 'Rider', type: 'select', required: true, full: true,
+      options: list.map(r => ({ value: r.id, label: `${r.name || 'Name not shared'}, ${r.campus_name || ''}` })) }], 'Next',
+      f => { const r = list.find(x => x.id === f.rider); needForm({ rider: r.id, name: r.name }, o, null); });
     bind('#addneed', 'click', () => {
+      if (big) { formDialog('Which campus?', [{ name: 'campus', label: 'Campus', type: 'select', required: true, full: true, options: options(hm.campuses) }], 'Next',
+        async f => { const list = enrolled(await soft(rpc('tr_riders', { p_campus: f.campus }), {})); if (list.length) pickRider(list); else toast('No enrolled rider is listed at that campus.', 'bad'); }); return; }
       if (!allR.length) { toast(stackOn('student_records') ? 'No enrolled rider is listed yet. Riders come from Student Records.' : 'No rider is listed yet. Load Bus riders on Import.', 'bad'); return; }
-      formDialog('Which rider?', [{ name: 'rider', label: 'Rider', type: 'select', required: true, full: true,
-        options: allR.map(r => ({ value: r.id, label: `${r.name || 'Name not shared'}, ${r.campus_name || ''}` })) }], 'Next',
-        f => { const r = allR.find(x => x.id === f.rider); needForm({ rider: r.id, name: r.name }, o, null); });
+      pickRider(allR);
     });
     bind('[data-need]', 'click', (e, el) => openNeed(byR[el.dataset.need], o));
     bind('[data-aide]', 'click', (e, el) => formDialog(`Aide on ${el.dataset.name}`, [

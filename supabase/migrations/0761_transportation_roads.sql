@@ -432,7 +432,7 @@ do $do$ begin
   end if;
 
   if not has_e then$x$);
-  perform pg_temp.swap('tr_eligibility_check(uuid)', $x$'estimate', est, 'estimate_note', note,$x$, $x$'estimate', est, 'estimate_note', note,
+  perform pg_temp.swap('tr_eligibility_check(uuid)', $x$'estimate', est, 'estimate_note', note,$x$, $x$'estimate', est, 'estimate_note', note, 'campus', r.campus,
     'road', case when _tr_road_map() is not null then jsonb_build_object('miles', mn.miles, 'why_not', mn.why, 'close', mn.close_, 'campus_road', (mn.x).campus_road, 'campus_off_feet', (mn.x).campus_off_feet, 'home_off_feet', (mn.x).home_off_feet,
                    'measured_at', (mn.x).measured_at, 'can_measure', r.home_lat is not null and cp.lat is not null) end,$x$);
   perform pg_temp.swap('tr_eligibility_check(uuid)', $x$jsonb_build_array('Measured on a map by a person', 'Driven and read from the odometer', 'Built-in estimate')$x$,

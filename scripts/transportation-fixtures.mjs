@@ -31,6 +31,12 @@ const CALLS = [
   ['tr_rider_reveal', 'transportation_specialist', "tr_rider_reveal((select (r ->> 'id')::uuid from jsonb_array_elements(tr_riders() -> 'riders') r where r -> 'to_school' ->> 'run' is not null order by r ->> 'name' limit 1), 'Recording what the screen reads for the screen checks')"],
   // Scenarios (0241): the list, the sample scenario, how it stands beside what is in force, and the check card of the stage that moves riders.
   ['tr_scenarios', 'transportation_director', 'tr_scenarios()'],
+  // Homes and distance, road maps, and turn by turn (0761 to 0763): counts, who to look at and why, and a route's description. No home's point is in any of them.
+  ['tr_homes', 'transportation_specialist', 'tr_homes()'],
+  ['tr_homes_to_look', 'transportation_specialist', "tr_homes_to_look((select (c ->> 'id')::uuid from jsonb_array_elements(tr_homes() -> 'campuses') c where (c ->> 'measured')::int > 0 order by c ->> 'name' limit 1))"],
+  ['tr_directions_list', 'transportation_specialist', 'tr_directions_list()'],
+  ['tr_directions', 'transportation_specialist', "tr_directions((select (r ->> 'route')::uuid from jsonb_array_elements(tr_directions_list() -> 'routes') r where r ->> 'state' <> 'None yet' limit 1))"],
+  ['tr_find_place', 'transportation_specialist', "tr_find_place('Sample Oak St and Sample 26th St')"],
   ['tr_scenario', 'transportation_director', "tr_scenario((select (s ->> 'id')::uuid from jsonb_array_elements(tr_scenarios() -> 'scenarios') s order by s ->> 'name' limit 1))"],
   ['tr_routing', 'transportation_director', "tr_routing((select (s ->> 'id')::uuid from jsonb_array_elements(tr_scenarios() -> 'scenarios') s order by s ->> 'name' limit 1))"],
   ['tr_scenario_compare', 'transportation_director', "tr_scenario_compare((select (s ->> 'id')::uuid from jsonb_array_elements(tr_scenarios() -> 'scenarios') s order by s ->> 'name' limit 1))"],

@@ -29,6 +29,7 @@
 \i supabase/seed/demo_signatures.sql
 \i supabase/seed/demo_signature_todos.sql
 \i supabase/seed/demo_transportation.sql
+\i supabase/seed/demo_transportation_roads.sql
 \i supabase/seed/demo_safety.sql
 \i supabase/seed/demo_cleanliness.sql
 \i supabase/seed/demo_procedures.sql
@@ -216,6 +217,7 @@ create temp table effects_box as select id from court_order_effects where org_id
 \i supabase/seed/demo_signatures.sql
 \i supabase/seed/demo_signature_todos.sql
 \i supabase/seed/demo_transportation.sql
+\i supabase/seed/demo_transportation_roads.sql
 \i supabase/seed/demo_safety.sql
 \i supabase/seed/demo_cleanliness.sql
 \i supabase/seed/demo_procedures.sql
