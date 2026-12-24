@@ -255,7 +255,10 @@ final class PictureClassModel {
         let (answer, json) = await ask(.public_picture_quiz, PictureClass.session(session, item: item.id))
         if await over(answer) { return }
         let read = PictureClass.Question.list(json)
-        guard answer.allowed, !read.isEmpty else { return show(saying: answer.reason) }
+        guard answer.allowed, !read.isEmpty else {
+            if json["done"]?.bool == true, today?.items.indices.contains(index) == true { today?.items[index].finish() }
+            return show(saying: answer.reason)
+        }
         questions = read
         answers = [:]
         asked = 0

@@ -22,6 +22,7 @@ const csp = { 'content-security-policy': CSP };
 const server = createServer(async (req, res) => {
   let p = decodeURIComponent(req.url.split('?')[0]);
   if (p === '/') p = '/app/index.html';
+  if (p === '/class') p = '/app/class/index.html';   // as vercel.json has it
   if (p === '/app/config.js') { res.writeHead(200, { 'content-type': 'text/javascript', ...csp }); return res.end('window.K12_CONFIG={supabaseUrl:"http://mock",supabaseKey:"mock"};'); }
   try { const body = await readFile(join(root, p)); res.writeHead(200, { 'content-type': types[extname(p)] || 'application/octet-stream', ...csp }); res.end(body); }
   catch { res.writeHead(404); res.end('not found'); }
@@ -2203,6 +2204,7 @@ await page.click('main td.gbc.edit >> nth=0'); await page.waitForSelector('#dlgf
 ok(await page.locator('#dlgform select[name=st] option[value=missing]').count() === 1, 'A cell opens the grade dialog with score, missing and excused');
 await page.keyboard.press('Escape');
 await classroom.staff({ page, base, ok, shot, calls, settled });
+await classroom.children({ page, base, ok, shot, settled });
 await studentRecord.staff({ page, base, ok, shot, calls, settled });
 await staffCourses.staff({ page, base, ok, shot, calls, settled });
 await page.goto(base + '/#/learning/campus'); await settled();

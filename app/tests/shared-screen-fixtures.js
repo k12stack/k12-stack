@@ -7069,7 +7069,7 @@ export const SCREENS = {
      {
       "id": "cf361169-6e38-4044-be9f-24611ad81e2b",
       "open": {
-       "ref": "cf361169-6e38-4044-be9f-24611ad81e2b",
+       "ref": "cf361169-6e38-4044-be9f-24611ad81e2b/d5100000-0000-0000-0000-000000000066",
        "screen": "Grade work"
       },
       "title": "Draw your favorite animal",
@@ -7078,7 +7078,7 @@ export const SCREENS = {
      {
       "id": "1be65b96-9f09-451d-bd70-2da33cf3eafd",
       "open": {
-       "ref": "1be65b96-9f09-451d-bd70-2da33cf3eafd",
+       "ref": "1be65b96-9f09-451d-bd70-2da33cf3eafd/d5100000-0000-0000-0000-000000000066",
        "screen": "Grade work"
       },
       "title": "Tell us about your day",
