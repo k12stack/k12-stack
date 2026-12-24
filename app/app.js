@@ -1,6 +1,7 @@
 // K12 Stack demo app. No build step: plain ES modules.
 // Opens on the demo's people: choose a role and work as that person (app/front.js). The server decides everything.
 import { sb, $, main, esc, rpc, sel, toast, bind, onRerender, closeDialog, table, pill, head, card, loading, district, visitor } from './ui.js';
+import { fiscal } from './today.js';
 import { bellButton, wireBell } from './notifications.js';
 import { CORE, GROUPS, OPERATIONS, STACK_NAMES, MENUS, MENU_NEEDS, IMPORT_KINDS, ALIASES } from './stacks.js';
 import { logo, themeBtn, settingsBtn } from './brand.js';
@@ -230,7 +231,7 @@ function renderShell(stack, menu) {
 let lastScreen = '';
 async function render() {
   document.body.classList.remove('navopen'); $('#menu')?.setAttribute('aria-expanded', 'false');
-  district.apps = isDistrict(state.me) ? state.me.apps || [] : null;
+  district.apps = isDistrict(state.me) ? state.me.apps || [] : null; district.who = state.me.person?.id; fiscal.month = state.me.fiscal_start || 7; district.who = state.me.person?.id; fiscal.month = state.me.fiscal_start || 7;
   const ctx = { me: state.me, stack: route().stack, menu: state.menu || [] };
   loading(ctx.stack);   // whimsy while the screen loads; the screen replaces it
   if (await ntk?.noticeFirst(ctx.stack, state.view, render, state.me.person?.level > 0)) return;   // the notice before a protected record

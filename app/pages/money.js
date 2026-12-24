@@ -2,9 +2,11 @@
 // (money-purchasing.js, money-payables.js, money-ledger.js). The server decides who may do what.
 import { $, main, esc, money, big, num, day, when, pct, sel, act, rpc, bind, pill, status, bar, table, kpis, head, card, records, peopleNames, formDialog, decide, explainBtn, toRows } from '../ui.js';
 import { SOURCES } from '../sources.js';
+import { fiscalYear, fiscalStart, fiscalEnd } from '../today.js';
 
 export const LOOK = ['vendor', 'account_code', 'contract', 'location', 'item'];
-export const fy = () => { const d = new Date(); return d.getMonth() >= 6 ? d.getFullYear() + 1 : d.getFullYear(); };   // FY ends June 30
+export const fy = () => fiscalYear();   // the district's own fiscal year, by the year it ends in
+const fyMonths = () => [fiscalStart(fy()), fiscalEnd(fy())].map(d => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'long' })).join(' to ');
 export const AP_OPEN = ['Needs coding', 'Waiting on receiving', 'Match exception', 'Possible duplicate', 'Ready for approval', 'Needs second approval', 'On hold'];
 export const CAPITAL = 'Construction pay application';   // paid through AP from bond funds, not the operating budget
 const RULES = ['board_threshold', 'competitive_threshold', 'ap_second_approval', 'ap_match_tolerance', 'prompt_pay_days'];
@@ -64,7 +66,7 @@ const pages = {
     const apOpen = inv.filter(i => AP_OPEN.includes(i.status));
     const ready = inv.filter(i => i.status === 'Ready to pay');
     const pending = reqs.filter(r => r.status === 'Pending approval'), stopped = reqs.filter(r => /Stopped|Held/.test(r.status));
-    main().innerHTML = head('Business and Finance overview', `Fiscal year ${fy() - 1}–${String(fy()).slice(2)} (July to June). Purchasing (Purchasing department) and the operating budget, payables and cash going out (Accounts Payable).`) +
+    main().innerHTML = head('Business and Finance overview', `Fiscal year ${fy() - 1}–${String(fy()).slice(2)} (${fyMonths()}). Purchasing (Purchasing department) and the operating budget, payables and cash going out (Accounts Payable).`) +
       setupCard(sc) + needsMe(mine || [], chief) +
       kpis([{ label: 'Requisitions waiting for approval', value: link('requisitions', pending.length), sub: money(sum(pending)), tone: pending.length ? 'warn' : '' },
             { label: 'Stopped or held by a check', value: link('requisitions', stopped.length), sub: 'contract, threshold or budget', tone: stopped.length ? 'bad' : '' },
@@ -244,7 +246,7 @@ const pages = {
         The sub-object is local option code 1, which the state leaves optional. ${link('chart-of-accounts', 'See the whole chart of accounts')}.</p>
         <p class="muted small" style="padding:0 16px 12px">${esc(SOURCES.fasrgCode.cite)}. Checked ${SOURCES.fasrgCode.verified}. Organization 999 and program intent 99 are the undistributed codes. ${esc(SOURCES.fasrgObjects.text)}</p>`) ;
     (await import('../report-list.js')).reportList($('#budlist'), { source: 'budget', screen: 'Budget', sort: { k: 'account', desc: false }, columns: ['account', 'account_name', 'code', 'budget', 'encumbered', 'spent', 'available', 'percent_used'], empty: 'No budget is set yet.',
-      show: [fy(), fy() + 1, fy() - 1].map(y => ({ value: String(y), label: `Fiscal year ${y}`, filters: [{ k: 'fiscal_year', op: 'is', v: String(y) }] })) });
+      show: [['this_year', fy()], ['next_year', fy() + 1], ['last_year', fy() - 1]].map(([v, y]) => ({ value: v, label: `Fiscal year ${y}`, filters: [{ k: 'fiscal_year', op: 'is', v }] })) });
     bind('#amend', 'click', () => formDialog('Prepare a budget amendment', [
       { name: 'y', label: 'Fiscal year (the year it ends)', type: 'number', required: true, value: fy() },
       { name: 'k', label: 'Kind', type: 'select', options: ['Amendment', 'Supplementary emergency budget'] },

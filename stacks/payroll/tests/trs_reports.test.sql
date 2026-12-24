@@ -36,7 +36,7 @@ select save_trs_people('[{"employee_id":"T-1","position_code":"2","employment_ty
   {"employee_id":"T-4","position_code":"02","employment_type":"F","contract_from":"2026-08-01","contract_to":"2027-06-30","state_minimum":3396,"hours_week":40},{"employee_id":"T-5","position_code":"02","employment_type":"F","contract_from":"2026-08-01","contract_to":"2027-06-30","state_minimum":3396,"first_day":"2026-08-20","hours_week":40},
   {"employee_id":"T-7","position_code":"04","employment_type":"F","retired_on":"2015-06-30","care_enrolled":true,"over_limit":true,"hours_week":40},{"employee_id":"T-9","position_code":"02"},{"employee_id":"T-6","position_code":"44"},{"employee_id":"P-2","position_code":"03"}]') as s \gset
 select t_ok((:'s'::jsonb ->> 'done')::int = 6 and jsonb_array_length(:'s'::jsonb -> 'left') = 3, 'A pasted list goes in; the rows that can''t be used say why, and no one sets their own');
-select draft_pay_run('MON', '2026-10-30') ->> 'id' as r1 \gset
+select draft_pay_run('MON', '2026-10-15') ->> 'id' as r1 \gset
 reset role;
 select t_ok(pg_temp.amt(:'r1', 1, 'TRS') = 247.50 and pg_temp.amt(:'r1', 1, 'TRS_ER') = 56.60 and pg_temp.amt(:'r1', 1, 'TRS_SM') = 14.03 and pg_temp.amt(:'r1', 1, 'TRS_GRANT') = 0, 'TRS example 1: 3,000 with a 2,830 minimum owes 56.60 and 14.03');
 select t_ok(pg_temp.amt(:'r1', 2, 'TRS_ER') = 67.92 and pg_temp.amt(:'r1', 2, 'TRS_SM') = 49.83 and pg_temp.amt(:'r1', 2, 'TRS_GRANT') = 165 and pg_temp.amt(:'r1', 2, 'TRS_GRANT_CARE') = 25, 'TRS example 2: half paid by a grant');

@@ -3,7 +3,7 @@ import { $, main, esc, money, num, day, when, sel, act, rpc, bind, toast, pill, 
 import { entryPapers } from '../papers.js';
 import { SOURCES, fromSetting } from '../sources.js';
 import { LOOK, rules, link, soft, reason, exact, CALLS, fy } from './money.js';
-import { todayIso } from '../today.js';
+import { todayIso, fiscalStart } from '../today.js';
 
 let recStmt = null, depShown = null;   // which bank statement, and which deposit, each screen is showing
 const YE = { fy: null };   // which fiscal year the Year end screen is showing
@@ -488,7 +488,7 @@ const pages = {
     const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const T = ['Balance sheet', 'Revenues and expenditures', 'Budget to actual'];
     const EXHIBIT = { [T[0]]: 'C-1', [T[1]]: 'C-2', [T[2]]: 'G-1' };   // the annual report exhibit each one feeds (FASRG v20 Module 1, 1.5.1.3)
-    STMT.to ??= iso(new Date()); STMT.from ??= `${fy() - 1}-07-01`;
+    STMT.to ??= iso(new Date()); STMT.from ??= fiscalStart(fy());
     const funds = await soft(rpc('trial_balance_check', {}), []);
     STMT.fund ??= funds[0]?.fund || null;
     const f = STMT.fund, bad = funds.find(x => x.fund === f && Number(x.difference) !== 0);
@@ -517,7 +517,7 @@ const pages = {
           { h: 'Function', html: r => `<b>${esc(r.function_code)}</b>` },
           { h: 'Budget', num: true, html: r => link('budget', money(r.budget, true)) },
           { h: 'Encumbered', num: true, html: r => link('general-ledger', money(r.encumbered, true)) },
-          { h: 'Actual', num: true, html: r => `<button class="linkbtn" data-lines="fn:${esc(r.function_code)}" data-from="${fy() - 1}-07-01" data-name="Function ${esc(r.function_code)}">${money(r.actual, true)}</button>` },
+          { h: 'Actual', num: true, html: r => `<button class="linkbtn" data-lines="fn:${esc(r.function_code)}" data-from="${fiscalStart(fy())}" data-name="Function ${esc(r.function_code)}">${money(r.actual, true)}</button>` },
           { h: 'Remaining', num: true, html: r => `<b>${money(r.remaining, true)}</b>` }], { search: false, limit: 500, empty: 'No budgeted functions in this fund.' }) +
           `<p class="muted small pad">Budget and encumbrances come from the budget ledger. Actual comes from the journal, so it agrees with the statement of revenues and expenditures.</p>`);
     main().innerHTML = head('Financial statements', `What the journal adds up to for one fund. Every amount opens the entries behind it. Drafts are not included; a reversed entry and its reversal both are, which is what leaves nothing.`,

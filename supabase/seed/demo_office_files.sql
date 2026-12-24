@@ -38,7 +38,7 @@ begin
         update locked_numbers set entered_by = spec, status = case when i = 7 then 'Entered' else 'Verified' end, verified_by = case when i = 7 then null else mgr end, verified_at = case when i = 7 then null else now() end, how_confirmed = case when i = 7 then null else 'Typed again and it matched.' end where id = n;
       end if;
       if i not in (3, 5) then
-        n := _keep_number('person', p.person, 'bank', null, jsonb_build_object('routing', case when i % 3 = 0 then '990000026' else '990000013' end, 'account', '5500' || lpad((i * 1117)::text, 6, '0')), jsonb_build_object('bank_name', case when i % 3 = 0 then 'Demo Credit Union' else 'Demo Community Bank' end, 'account_type', case when i % 4 = 0 then 'savings' else 'checking' end));
+        n := _keep_number('person', p.person, 'bank', null, jsonb_build_object('routing', case when i % 3 = 0 then '990000026' else '990000013' end, 'account', '5500' || coalesce((select '00' || e.last4 from deposit_elections e where e.org_id = t and e.person = p.person order by e.effective desc, e.entered_at desc limit 1), lpad((i * 1117)::text, 6, '0'))), jsonb_build_object('bank_name', case when i % 3 = 0 then 'Demo Credit Union' else 'Demo Community Bank' end, 'account_type', case when i % 4 = 0 then 'savings' else 'checking' end));
         update locked_numbers set entered_by = p.person, effective = date '2026-07-01', status = case when i = 8 then 'Entered' else 'Verified' end, verified_by = case when i = 8 then null else spec end, verified_at = case when i = 8 then null else now() end, how_confirmed = case when i = 8 then null else 'Called them on the number in their file.' end where id = n;
       end if;
     end loop;
