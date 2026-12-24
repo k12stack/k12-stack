@@ -1,5 +1,5 @@
 -- fixture: none
--- Group work (0599): who is with whom, one piece of work the whole group holds, files that open for them and nobody else, one grade and a
+-- Group work (0685): who is with whom, one piece of work the whole group holds, files that open for them and nobody else, one grade and a
 -- different one for one student, moving, joining late and being absent, and what families see.
 \i stacks/learning/tests/classroom_setup.sql
 reset role;
@@ -81,6 +81,8 @@ reset role; select t_ok((select count(*) from submissions where assignment = :'w
 
 -- ===== Turned in by one, for all =====
 select who(:'SB');
+select submit_work_later(:'w1', 'mark-group-kept-0001', now(), 'phone', 'Bo wrote over everybody') as r \gset
+select t_ok(not (:'r'::jsonb ->> 'allowed')::boolean and :'r'::jsonb ->> 'why' = 'group' and my_work_detail(:'w1') -> 'work' ->> 'body' not like '%over everybody%', 'Work a phone kept without a signal is not sent for a group, and nothing is written over');
 select t_ok(t_allowed(save_group_work(:'w1', 3, p_turn_in => true)), 'Bo turns it in');
 select who(:'SA');
 select my_work_detail(:'w1') as m \gset

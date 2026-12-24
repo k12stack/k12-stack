@@ -1,7 +1,7 @@
 @testable import K12StackCore
 import XCTest
 
-/// The app's own words in Spanish (0597), from the same list as the website and held to the same cases.
+/// The app's own words in Spanish (0683), from the same list as the website and held to the same cases.
 final class SchoolSpanishTests: XCTestCase {
     private func json(_ s: String) -> JSONValue { (try? JSONValue.parse(Data(s.utf8))) ?? .null }
 

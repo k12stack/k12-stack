@@ -1,5 +1,5 @@
 -- fixture: none
--- Class work sent late from a phone or a browser, grades sent late from a teacher's phone (0680): once however often it is
+-- Class work sent late from a phone or a browser, grades sent late from a teacher's phone (0686): once however often it is
 -- sent, never over somebody else's work, the time the phone says beside the server's, and who may keep what.
 \i stacks/learning/tests/classroom_setup.sql
 reset role;

@@ -6,7 +6,7 @@ import { richText } from './rich-text.js';
 import { fileList, bindFiles } from './class-files.js';
 
 export const KINDS = { choice: 'One answer', multi: 'Several answers', true_false: 'True or false', blank: 'Fill in the blanks', number: 'A number', match: 'Match', order: 'Put in order', essay: 'Written answer', passage: 'Something to read first' };
-/** Each question's number on the page. Something to read (0594) has none. */
+/** Each question's number on the page. Something to read (0680) has none. */
 export const numbers = qs => { let n = 0; return qs.map(q => q.kind === 'passage' ? null : ++n); };
 const list = v => Array.isArray(v) ? v : [];
 const blanks = q => Math.max(0, ...[...String(q.prompt || '').matchAll(/\[\[(\d{1,2})\]\]/g)].map(m => +m[1])) || 1;

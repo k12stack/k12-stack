@@ -1,5 +1,5 @@
 -- fixture: none
--- Something to read in front of several questions (0594): it has no points, no number and no answer, it stays with its
+-- Something to read in front of several questions (0680): it has no points, no number and no answer, it stays with its
 -- questions when they are mixed, and it never waits for a mark. Synthetic.
 \i stacks/learning/tests/classroom_setup.sql
 reset role;

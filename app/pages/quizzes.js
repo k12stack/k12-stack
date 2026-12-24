@@ -20,7 +20,7 @@ let teksList = null;
 const teks = async () => (teksList ||= (await sel('standards', 'id,code,statement,active', q => q.order('code')).catch(() => [])).filter(s => s.active));
 
 async function quizzes() {
-  // A described screen opens a quiz by its number: ?ref=<quiz>, or <quiz>|edit for its questions (0594)
+  // A described screen opens a quiz by its number: ?ref=<quiz>, or <quiz>|edit for its questions (0680)
   const ref = new URLSearchParams(location.hash.split('?')[1] || '').get('ref'); if (ref && /^[0-9a-f-]{36}(\|edit)?$/.test(ref)) return location.replace(`#/learning/quizzes/${ref.replace('|', '/')}`);
   if (at(1) === 'banks') return at(2) ? bank(at(2)) : banks();
   if (at(1) === 'new') return editor(null, at(2));
@@ -143,9 +143,9 @@ const kindPicker = (bank = false) => '<label>Add a question<select id="kind"><op
 
 async function editor(id, cls) {
   const std = await teks(), q = id ? await guard('Quiz', () => rpc('quiz_editor', { p_assignment: id })) : { class: cls, title: '', settings: { attempts: 1, keep: 'highest', show: 'score' }, items: [], status: 'draft', begun: 0 }; if (!q) return;
-  if (q.district?.role === 'copy') return go(id);      // a class's copy of a district test (0594) is read, not changed
+  if (q.district?.role === 'copy') return go(id);      // a class's copy of a district test (0680) is read, not changed
   const [bk, gb] = await Promise.all([rpc('my_question_banks').catch(() => ({})), rpc('class_gradebook', { p_class: q.class }).catch(() => ({}))]), s = q.settings || {}, qs = list(q.items);
-  // What the district writes for every class has no category, days or posting of its own here: a district test (0594), a master course (0595)
+  // What the district writes for every class has no category, days or posting of its own here: a district test (0680), a master course (0681)
   const tie = q.district || (gb.class?.master ? { role: 'master', class: q.class } : null), whole = !!tie, back = tie?.role === 'test' ? `#/learning/district-tests?ref=${tie.test}` : `#/learning/course-pages/${q.class}`;
   main().innerHTML = head(id ? `Edit ${q.title}` : 'New quiz', whole ? `<a href="${esc(back)}">Back to the ${tie.role === 'test' ? 'district test' : 'master course'}</a>` : `<a href="#/learning/quizzes">Quizzes</a>${gb.class ? ` · ${esc(strip(gb.class.name || gb.class.course))}` : ''}`, id ? '<button class="ghost" id="try">Try it yourself</button>' : '') +
     (+q.begun ? `<div class="notice">${n1(+q.begun, 'student')} started this quiz. You can still fix words, answers and points, and every try is marked again. Questions can't be added or taken out.</div>` : '') + (whole && +tie.classes ? `<div class="notice">${n1(+tie.classes, 'class has', 'classes have')} this test. What you save here changes every copy.</div>` : '') +

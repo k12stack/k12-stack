@@ -236,7 +236,7 @@ struct SafetyFormView: View {
         var last: JSONValue = .null
         do {
             for step in steps {
-                // A grade or a comment on work kept on this phone waits for a signal (0680). Everything else needs one
+                // A grade or a comment on work kept on this phone waits for a signal (0686). Everything else needs one
                 let reply = try await SchoolStore.shared.callOrKeep(step.call, step.args)
                 if let refused = SafetyScreens.refusal(reply) {
                     problem = refused

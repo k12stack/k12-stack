@@ -1,4 +1,4 @@
-// "Notify this browser" under a student's or a parent's Class notices (0680). It uses the App's own worker and keys (me/push.js); the
+// "Notify this browser" under a student's or a parent's Class notices (0686). It uses the App's own worker and keys (me/push.js); the
 // notice says only that there is something new. Signing out turns this browser off, so a shared computer stops telling the last person.
 import { rpc, toast } from './ui.js';
 import { worker, publicKey, supported, iPhoneTab, bytes, b64u } from './me/push.js';

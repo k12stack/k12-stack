@@ -92,6 +92,8 @@ begin
   select * into a from assignments where id = p_assignment;
   if a.kind = 'quiz' then return jsonb_build_object('allowed', false, 'why', 'quiz', 'reason', 'A quiz needs a signal from start to end.'); end if;
   if a.id is null or not _enrolled(a.class, me) or not _visible(a) then return jsonb_build_object('allowed', false, 'why', 'closed', 'reason', 'This assignment isn''t open to you any more.'); end if;
+  -- Someone in the group may have changed the work since: group work goes in with a signal, by save_group_work, so nobody writes over anybody
+  if _group_of(a.id, me) is not null then return jsonb_build_object('allowed', false, 'why', 'group', 'reason', 'Group work is turned in with a signal, so nobody writes over anybody. Your words are still here.'); end if;
   select * into s from submissions where assignment = a.id and student = me for update;
   st := _work_state(a.id, me);
   -- The first try got here and its answer was lost on the way back: that is this work, not somebody else's

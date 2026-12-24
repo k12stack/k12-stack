@@ -1,4 +1,4 @@
-// A teacher's first draft with AI (0681): quiz questions, a rubric's rows, or feedback from the rubric's marks. The server says whether
+// A teacher's first draft with AI (0687): quiz questions, a rubric's rows, or feedback from the rubric's marks. The server says whether
 // the help is there and why it isn't, and decides what the model may see (supabase/functions/teacher-draft). What comes back opens in
 // the ordinary editor, marked as a draft by AI. Nothing is saved until the teacher reads it and saves it. No student ever sees a button.
 import { esc, rpc, openDialog, closeDialog, toast } from './ui.js';

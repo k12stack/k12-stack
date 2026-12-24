@@ -31,9 +31,9 @@ const sourceSwift = swift.filter((f) => !f.includes('/Tests/'));
 // the web App's stack screens call to do the work: the phone does the work itself instead of opening the web.
 // Each of them checks the person's role and access on the server; the phone holds no rule.
 const MAY_CALL = [
-  // District tests (0594): the curriculum office writes one test and gives it to every class; each step checks the office again
+  // District tests (0680): the curriculum office writes one test and gives it to every class; each step checks the office again
   'create_district_test', 'save_district_test_days', 'change_district_test_places', 'give_district_test', 'take_back_district_test', 'release_district_results', 'put_away_district_test', 'set_district_test_category',
-  // Master courses (0595): built once by the curriculum office, followed by classes; a teacher may follow, stop, and take a version back
+  // Master courses (0681): built once by the curriculum office, followed by classes; a teacher may follow, stop, and take a version back
   'create_master_course', 'add_master_followers', 'follow_master_course', 'stop_following', 'send_master_changes', 'take_district_version', 'put_away_master_course',
   // Students and families (0550 to 0553): who is asking, their screens as the server describes them, and each step on those screens.
   // Payments are practice only and no card is asked for (0552). A student's own work and quizzes are the website's functions (0400, 0402).
@@ -225,7 +225,7 @@ const MAY_CALL = [
   // Everyday grading (0590 to 0592): chosen students, next steps, lateness, lowest scores, voice comments and drawings
   'set_assignment_students', 'set_next_step', 'who_waits', 'let_student_on', 'waive_late', 'set_drop_lowest', 'voice_comment_path',
   'add_voice_comment', 'save_work_marks', 'family_work_detail', 'mark_item_done',
-  // Group work (0599)
+  // Group work (0685)
   'set_assignment_groups', 'assignment_groups_of', 'suggest_groups', 'save_group_work', 'grade_group',
   'release_grades', 'draft_progress_notices', 'update_progress_notice', 'record_handwritten_notice', 'exempt_progress_notice', 'draft_twelve_week_notices',
   'decide_eligibility', 'fork_curriculum_item', 'use_curriculum_item', 'submit_curriculum_item', 'decide_curriculum_item', 'finish_development_request',

@@ -1,6 +1,6 @@
 import Foundation
 
-/// A teacher's first draft with AI (0681), as on the website: quiz questions, a rubric's rows, or feedback from the rubric's
+/// A teacher's first draft with AI (0687), as on the website: quiz questions, a rubric's rows, or feedback from the rubric's
 /// marks. The server says whether the help is there and decides what the model may see (the teacher-draft service). What comes
 /// back opens in the ordinary form, marked as a draft by AI. Nothing is saved until the teacher reads it and saves it.
 public enum TeacherDrafts {

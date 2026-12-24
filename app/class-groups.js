@@ -1,4 +1,4 @@
-// Group work (0599): putting students in groups, who is with whom, and what a student sees when a groupmate changed the work first.
+// Group work (0685): putting students in groups, who is with whom, and what a student sees when a groupmate changed the work first.
 // Shared by the gradebook, Grade work and the student's page. The iPhone app has the same (GroupWork.swift, GroupWorkViews.swift).
 import { esc, rpc, act, toast, opts, openDialog, closeDialog, when } from './ui.js';
 

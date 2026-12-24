@@ -8,12 +8,12 @@ The LMS in Texas terms: courses and classes, assignments aligned to the TEKS, th
 - Work for chosen students is never shown, missing or counted for anyone else, and work that is not open yet is never missing (0590).
 - `grades.score` is always the score the work earned. What lateness takes is beside it (`late_percent`), and `_counts` is what an average uses (0591).
 - A student's file is never changed by grading: a recording is a comment, and a drawing is kept beside the page (0592).
-- A class with status `district` has no campus, term, students or staff. Only `learning.content.manage` opens it. The office writes district tests and master courses in it with the screens teachers use (0594, 0595).
-- A class's copy of a district test is an ordinary quiz whose questions, rules and days its teacher can't change until the office takes it back. Students see no result before the office releases it (0594).
-- District results are counts, never student names, and a group with fewer than 5 marked papers is hidden on views wider than a teacher's own classes (0594).
-- Sending a master course never changes work a student started or a thing the teacher changed (0595).
-- Falling behind says facts in words. No score, color, rank or prediction, and the list is never kept. The last day class work was opened is one date, off until a district turns it on, never a time, a page or a device (0598).
-- In group work every member holds a whole copy on their own rows, and `_group_share` changes the copies together. Read one student's own rows, as for any work. A file opens for whoever holds it in their copy (`_work_has`, 0599).
+- A class with status `district` has no campus, term, students or staff. Only `learning.content.manage` opens it. The office writes district tests and master courses in it with the screens teachers use (0680, 0681).
+- A class's copy of a district test is an ordinary quiz whose questions, rules and days its teacher can't change until the office takes it back. Students see no result before the office releases it (0680).
+- District results are counts, never student names, and a group with fewer than 5 marked papers is hidden on views wider than a teacher's own classes (0680).
+- Sending a master course never changes work a student started or a thing the teacher changed (0681).
+- Falling behind says facts in words. No score, color, rank or prediction, and the list is never kept. The last day class work was opened is one date, off until a district turns it on, never a time, a page or a device (0684).
+- In group work every member holds a whole copy on their own rows, and `_group_share` changes the copies together. Read one student's own rows, as for any work. A file opens for whoever holds it in their copy (`_work_has`, 0685).
 - A connection works only when the System Architect turns it on and district policy lists it (`docs/security.md`, Connections).
 
 ## Data

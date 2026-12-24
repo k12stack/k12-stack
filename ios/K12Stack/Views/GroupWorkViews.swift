@@ -1,7 +1,7 @@
 import K12StackCore
 import SwiftUI
 
-// Group work on the phone (0599): putting students in groups, who shares a piece of work on the grading desk, and what a
+// Group work on the phone (0685): putting students in groups, who shares a piece of work on the grading desk, and what a
 // student sees of their group. The website's same screens are in app/class-groups.js. Students see each other as a first name
 // and a last initial, which is all the server sends them, and nothing here lets one student write to another.
 

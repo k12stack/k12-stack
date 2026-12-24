@@ -1,5 +1,5 @@
--- The demo's class that is easy for everyone, the page with things left to add (0596), and Spanish between a family and a
--- teacher (0597): demo_accessible_spanish.sql.
+-- The demo's class that is easy for everyone, the page with things left to add (0682), and Spanish between a family and a
+-- teacher (0683): demo_accessible_spanish.sql.
 \i supabase/seed/demo.sql
 \i supabase/seed/demo_hiring.sql
 \i supabase/seed/demo_campus.sql
@@ -22,7 +22,7 @@ select t_ok((select to_fix from class_items where title = 'La montaña del cuent
 select t_ok((select count(*) from quizzes where read_aloud_off) = 1 and (select count(*) from class_read_aloud) = 1, 'one quiz isn''t read aloud, and one student always has it');
 select t_ok((select status from assignments where title like 'Reading check: The Lost Kite%') = 'draft', 'and that quiz is a draft, so no one''s average moves');
 select t_ok((select every(m.sha256 is not null) from learning_files f left join made_up_files m on m.sha256 = f.sha256), 'every file is one of our made-up papers');
--- Spanish between a family and a teacher (0597)
+-- Spanish between a family and a teacher (0683)
 select t_ok((select count(*) from family_messages where mark like 'seed-es-%') = 2, 'one conversation in two languages, once however often it loads');
 select t_ok((select count(*) from guardians where org_id = current_org() and language = 'es') = 1, 'one made-up parent picked Spanish');
 select t_ok((select _family_thread_rows(t.id, 'family') #>> '{0,translate}' is null and _family_thread_rows(t.id, 'family') #> '{1,translate}' = '{"from":"en","to":"es","web":false}'::jsonb

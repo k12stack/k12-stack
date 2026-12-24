@@ -1,6 +1,6 @@
 import Foundation
 
-/// The app's own words for students and families in Spanish (0597). Screens the server describes, and the short lines this
+/// The app's own words for students and families in Spanish (0683). Screens the server describes, and the short lines this
 /// package builds, are written in English; this puts the Spanish in their place from the word list the website uses too
 /// (app/spanish-words.js, copied here as SchoolSpanishWords by scripts/spanish-words.mjs). It follows app/spanish.js step by
 /// step, and both answer the same list of cases. What isn't on the list stays in English, so a missing word is plain to see

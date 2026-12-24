@@ -1,4 +1,4 @@
--- Demo district: one district test and one master course (0594, 0595). A made-up fall math check given to Grade 3 at two
+-- Demo district: one district test and one master course (0680, 0681). A made-up fall math check given to Grade 3 at two
 -- campuses, taken and mostly marked, with a second test still being written; and a made-up master course that both classes
 -- follow, where Demo Teacher rewrote one page. Cypress Creek gets a teacher, a class and eight made-up students for it.
 -- Synthetic only; never run in a real district. Run last: it adds a class to a campus other parts of the demo

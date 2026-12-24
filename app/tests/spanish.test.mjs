@@ -1,4 +1,4 @@
-// The website in Spanish (0597): every word a student or a family reads has Spanish, the phone's list is made from the same
+// The website in Spanish (0683): every word a student or a family reads has Spanish, the phone's list is made from the same
 // one, and nobody's own words are changed. What the words mean still has to be read by a person who speaks Spanish natively.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

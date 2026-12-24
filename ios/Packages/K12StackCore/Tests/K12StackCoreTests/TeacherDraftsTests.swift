@@ -1,7 +1,7 @@
 import XCTest
 @testable import K12StackCore
 
-/// A teacher's first draft with AI (0681): what is asked for, what comes back, and that it has to be read before it is saved.
+/// A teacher's first draft with AI (0687): what is asked for, what comes back, and that it has to be read before it is saved.
 final class TeacherDraftsTests: XCTestCase {
     func testTheServerSaysWhyTheHelpIsNotThere() {
         XCTAssertEqual(TeacherDrafts.Ready(json: json(#"{"allowed": true, "on": false, "why": "Not connected in this demo."}"#)).why, "Not connected in this demo.")

@@ -136,15 +136,15 @@ private struct GCOpenLink<Content: View>: View {
             // The pages with the teacher's drawing on them, which a described screen can't show (0593).
             NavigationLink { FamilyMarkedWorkView(student: student, assignment: work) } label: { label() }
         } else if stack == "learning", target == "Quizzes", let quiz = open.ref {
-            // One quiz, from District tests (0594) or Falling behind (0598): a class's results, or the questions the office writes.
+            // One quiz, from District tests (0680) or Falling behind (0684): a class's results, or the questions the office writes.
             NavigationLink {
                 if quiz.hasSuffix("|edit") { QZOpenEditorView(id: String(quiz.dropLast(5))) } else { QZResultsView(id: quiz, title: "Quiz") }
             } label: { label() }
         } else if stack == "learning", target == "Course pages", let page = open.ref {
-            // A master course's page, or the page of a class that follows one (0595).
+            // A master course's page, or the page of a class that follows one (0681).
             NavigationLink { LearningCoursePagesView(start: page) } label: { label() }
         } else if stack == "learning", target == "Grade work", let ref = open.ref, let work = ref.split(separator: "/").first, let who = ref.split(separator: "/").last {
-            // A student's work opens on the grading desk (0598): "work/student".
+            // A student's work opens on the grading desk (0684): "work/student".
             NavigationLink { CLStudentWorkView(assignment: String(work), start: String(who)) } label: { label() }
         } else if GovernanceScreens.draws(stack, target) {
             NavigationLink {
@@ -417,7 +417,7 @@ struct GovernanceScreenView: View {
             GCRowView(row: row)
             if let words = row.body {
                 Text(words).textSelection(.enabled)
-                // Families and students can have it read to them, by a voice on this phone (0596).
+                // Families and students can have it read to them, by a voice on this phone (0682).
                 if FamilyApp.Kind(rawValue: stack) != nil { AloudButton(lines: words.components(separatedBy: "\n")) }
                 if let other = row.translate { MessageTranslation(words: words, reading: other) }
             }
@@ -471,7 +471,7 @@ struct GovernanceScreenView: View {
         }
     }
 
-    /// PDFs nobody has opened yet are opened here, a few at a time, to see whether they have words (0596). True when the
+    /// PDFs nobody has opened yet are opened here, a few at a time, to see whether they have words (0682). True when the
     /// list should be read again.
     private func lookOver(_ reply: JSONValue) async -> Bool {
         guard stack == "learning", screen == "Easy for everyone" else { return false }

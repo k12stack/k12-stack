@@ -43,7 +43,7 @@ public enum Classroom {
         public var bytes: Double
         /// A made-up file of the demo district, kept with the website: "/app/samples/class-work-explain.jpg".
         public var sample: String?
-        /// What the teacher wrote about it: what a picture shows, or what a recording says (0596).
+        /// What the teacher wrote about it: what a picture shows, or what a recording says (0682).
         public var words: String?
 
         public init(id: String, name: String, ext: String, path: String = "", bytes: Double = 0, sample: String? = nil, words: String? = nil) {
@@ -340,7 +340,7 @@ public enum Classroom {
         public var units: [Unit]
         public var updates: [Update]
         public var otherWork: [WorkRef]
-        /// A master course the curriculum office builds, that classes follow (0595).
+        /// A master course the curriculum office builds, that classes follow (0681).
         public var isMaster: Bool
 
         public init(json: JSONValue) {
@@ -771,7 +771,7 @@ public enum Classroom {
         public var title: String
         public var instructions: String?
         public var isQuiz: Bool
-        /// Done in groups that share one piece of work (0599).
+        /// Done in groups that share one piece of work (0685).
         public var groupWork: Bool
         public var dueAt: String?
         public var points: Double?
@@ -890,7 +890,7 @@ public enum Classroom {
         public var body: String?
         public var files: [ClassFile]
         public var links: [ClassLink]
-        /// Set when it waited for a signal: when the phone or the browser says it was pressed (0680).
+        /// Set when it waited for a signal: when the phone or the browser says it was pressed (0686).
         public var saidAt: String?
         public var saidBy: String?
 

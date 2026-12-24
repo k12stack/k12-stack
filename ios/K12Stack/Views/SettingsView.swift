@@ -13,7 +13,7 @@ struct SettingsView: View {
     /// Setting up an authenticator app, pushed from Sign-in security (or from Set up now on the home screen).
     @State private var settingUp = false
     @State private var startingOver = false
-    /// Signing out with grades or comments that wait for a signal (0680).
+    /// Signing out with grades or comments that wait for a signal (0686).
     @State private var leavingWork = false
     @State private var securityReload = 0
     @State private var doors = SetupDoors()

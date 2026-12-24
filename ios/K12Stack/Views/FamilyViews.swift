@@ -5,7 +5,7 @@ import SwiftUI
 // Students and families on the phone (0550 to 0553): the same screens as the website's family and student pages, described
 // by the server and drawn by GovernanceScreenView. A parent sees only the children the campus has linked to them, one at a
 // time; a student sees only their own record. The server checks every screen and every step again. Nothing here is given to Siri,
-// Spotlight or a widget, or shown in the app switcher. A student's phone keeps what is due for when there is no signal (0680,
+// Spotlight or a widget, or shown in the app switcher. A student's phone keeps what is due for when there is no signal (0686,
 // SchoolStore.swift); nothing about a child is kept on a parent's phone.
 
 // MARK: - Their home
@@ -154,7 +154,7 @@ struct FamilyRootView: View {
             guard asked == model.lens else { return }   // someone else is signed in by now
             home = reply
             problem = nil
-            // A parent who picked Spanish on the website finds it here too, until they pick on this phone (0597)
+            // A parent who picked Spanish on the website finds it here too, until they pick on this phone (0683)
             if reply.language == .spanish, !LocalSettings.languageChosen, model.language != .spanish { model.setLanguage(.spanish) }
             LocalSettings.schoolSeenAt = Date()
             if kind == .student, reply.allowed { await kept.takeSchool(whoami: model.schoolWho, home: json) }

@@ -86,7 +86,7 @@ public enum FamilyApp {
         public var reason: String?
         public var name: String
         public var district: String
-        /// The language a parent keeps on their record (0597); nil for a student.
+        /// The language a parent keeps on their record (0683); nil for a student.
         public var language: AppLanguage?
         public var children: [Child]
         /// The screens that are about no one child, or a student's own screens.
@@ -255,7 +255,7 @@ public enum FamilyApp {
         public var keepsLast: Bool
         public var needsCode: Bool
         public var mayStart: Bool
-        /// False when the teacher turned reading aloud off because the quiz tests reading (0596).
+        /// False when the teacher turned reading aloud off because the quiz tests reading (0682).
         public var readAloud: Bool
         public var whyNot: String?
         public var open: QuizTry?

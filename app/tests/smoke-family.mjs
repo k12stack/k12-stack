@@ -47,7 +47,7 @@ export async function lens({ page, base, ok, shot, calls }) {
   await spanish({ page, base, ok });
 }
 
-// Español (0597): one press on a family's page, and the whole page is in Spanish. In a window of its own, because the choice opens the page
+// Español (0683): one press on a family's page, and the whole page is in Spanish. In a window of its own, because the choice opens the page
 // again and the rest of the run goes on from where the other window is.
 async function spanish({ page, base, ok }) {
   const es = await (await page.context().browser().newContext({ viewport: { width: 1360, height: 900 } })).newPage(), wrong = [];

@@ -1,4 +1,4 @@
-// A family message in the reader's own language (0597). The district turns this on (family_translate_in_browser), and it shows only in
+// A family message in the reader's own language (0683). The district turns this on (family_translate_in_browser), and it shows only in
 // a browser that has a translator of its own (Translator, in Chrome and Edge on a computer). The words are worked on in that
 // browser: nothing is sent to K12 Stack, to the district or to an outside service, and nothing is kept. What was sent always
 // stays above, and the other words say a computer made them. The iPhone app does the same on the phone (MessageTranslateView).

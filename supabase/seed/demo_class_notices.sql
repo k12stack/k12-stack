@@ -1,4 +1,4 @@
--- Demo district: class work sent later, and class notices (0680). One piece of work that waited on a phone for a signal, and what
+-- Demo district: class work sent later, and class notices (0686). One piece of work that waited on a phone for a signal, and what
 -- a student, a parent and a teacher were told lately. Synthetic only; never run in a real district. Run after
 -- demo_everyday_grading.sql and demo_family.sql's people are in place (demo_students.sql). Safe to run again.
 do $seed$

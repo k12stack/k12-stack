@@ -36,7 +36,7 @@ const MARKS = '<small>A line that starts with # is a heading, - is a list, **two
 
 // ---------------------------------------------------------------- Course pages
 async function coursePages() {
-  // Master courses (0595) opens one class's page: ?ref=<class>
+  // Master courses (0681) opens one class's page: ?ref=<class>
   const ref = new URLSearchParams(location.hash.split('?')[1] || '').get('ref'); if (ref && /^[0-9a-f-]{36}$/.test(ref)) return location.replace(`#/learning/course-pages/${ref}`);
   const mine = await guard('Course pages', () => rpc('my_classes')); if (!mine) return;
   const all = [...list(mine.teaching), ...list(mine.campus).filter(c => !list(mine.teaching).some(t => t.id === c.id))];

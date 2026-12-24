@@ -2,7 +2,7 @@ import K12StackCore
 import SwiftUI
 import Translation
 
-// A family message in the reader's own language (0597): a parent reads a teacher's message in Spanish, and a teacher reads the
+// A family message in the reader's own language (0683): a parent reads a teacher's message in Spanish, and a teacher reads the
 // parent's in English. Apple's translation works on this phone, so the words go nowhere. What was sent always stays above, and
 // the other words say a computer made them. The website offers the same only when the district turns it on
 // (app/message-translate.js).

@@ -1,4 +1,4 @@
-// Easy for everyone (0596): reading aloud with a voice on the device only, the advice beside Save, and the words kept with a file.
+// Easy for everyone (0682): reading aloud with a voice on the device only, the advice beside Save, and the words kept with a file.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

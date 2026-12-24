@@ -101,7 +101,7 @@ public enum GovernanceScreens {
         .add_student_charge, .close_student_charge, .save_school_event, .cancel_school_event, .send_registration, .start_registration,
         .report_absence, .acknowledge_progress_notice, .send_family_form, .request_material_review, .invite_family,
         .change_family_access, .cancel_family_invitation, .ask_transfer, .answer_transfer, .withdraw_transfer,
-        // What a teacher adds so a class works for everyone (0596)
+        // What a teacher adds so a class works for everyone (0682)
         .save_file_words, .fix_class_words,
         // Human Resource (0570 to 0575). Making pay rates from a pay plan stays on the website, with the other money steps.
         .answer_my_contract, .answer_offer_request, .answer_resignation, .approve_job_description,
@@ -116,10 +116,10 @@ public enum GovernanceScreens {
         .screen_application, .send_contracts, .send_resignation, .service_record_paper, .set_retiree,
         .sign_my_job_description, .submit_pay_plan, .take_back_position_request, .take_back_resignation,
         .verify_service_years,
-        // District tests (0594)
+        // District tests (0680)
         .create_district_test, .save_district_test_days, .change_district_test_places, .give_district_test, .take_back_district_test,
         .release_district_results, .put_away_district_test, .set_district_test_category, .publish_assignment,
-        // Master courses (0595)
+        // Master courses (0681)
         .create_master_course, .add_master_followers, .follow_master_course, .stop_following, .send_master_changes,
         .take_district_version, .put_away_master_course,
     ]
@@ -514,7 +514,7 @@ public enum GovernanceScreens {
         public var actions: [Action]
         /// The photos and files on the record, each opened on the phone.
         public var files: [RecordFile] = []
-        /// A message whose reader has another language (0597): the phone offers to translate it, on the phone.
+        /// A message whose reader has another language (0683): the phone offers to translate it, on the phone.
         public var translate: OtherLanguage? = nil
 
         /// Whether opening the record shows anything more than its row.

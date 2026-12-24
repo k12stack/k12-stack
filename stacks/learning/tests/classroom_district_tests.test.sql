@@ -1,5 +1,5 @@
 -- fixture: none
--- District tests (0594): one test written once, given to every class of a course, taken as any quiz, its results counted by
+-- District tests (0680): one test written once, given to every class of a course, taken as any quiz, its results counted by
 -- campus, class, TEKS and question, and who may see each. Synthetic.
 \i stacks/learning/tests/classroom_setup.sql
 reset role;

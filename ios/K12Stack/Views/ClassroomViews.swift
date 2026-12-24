@@ -15,7 +15,7 @@ import SwiftUI
 /// The words of a page, with their headings, lists and links.
 struct CLRichText: View {
     let text: String?
-    /// The line being read aloud (0596).
+    /// The line being read aloud (0682).
     var reading: Int? = nil
 
     var body: some View {
@@ -90,7 +90,7 @@ struct CLFiles: View {
                     }
                     .disabled(opening != nil)
                     .accessibilityHint("Opens the file")
-                    // What the teacher wrote about a picture, a recording or a page, for everyone (0596).
+                    // What the teacher wrote about a picture, a recording or a page, for everyone (0682).
                     if let words = file.words { Text(words).font(.footnote).textSelection(.enabled) }
                 }
                 ForEach(links, id: \.self) { link in
@@ -263,7 +263,7 @@ struct CLGather: View {
     @Binding var files: [Classroom.ClassFile]
     @Binding var links: [Classroom.ClassLink]
     @Binding var busy: Bool
-    /// Set for a student's own work: files on this phone only, waiting for a signal (0680).
+    /// Set for a student's own work: files on this phone only, waiting for a signal (0686).
     var waiting: Binding<[ClassOffline.LocalFile]>? = nil
     @State private var document: PickedDocument?
     @State private var address = ""
@@ -353,7 +353,7 @@ struct CLCompose: Identifiable {
     var files: [Classroom.ClassFile] = []
     var links: [Classroom.ClassLink] = []
     var submit: String = "Save"
-    /// The field that holds the words students read, so they can be looked over (0596).
+    /// The field that holds the words students read, so they can be looked over (0682).
     var words: String? = nil
     let steps: ([String: String], [Classroom.ClassFile], [Classroom.ClassLink]) -> [SafetyScreens.Step]?
     var done: (JSONValue) -> String = { _ in "Saved." }
@@ -752,7 +752,7 @@ struct LearningGradeWorkView: View {
     }
 }
 
-/// Work kept on this phone, and what waits to be sent, at the top of Grade work whether or not there is a signal (0680).
+/// Work kept on this phone, and what waits to be sent, at the top of Grade work whether or not there is a signal (0686).
 private struct CLKeptSections: View {
     @State private var kept = SchoolStore.shared
 
@@ -1177,7 +1177,7 @@ private struct CLDraftAsk: Identifiable {
     let title: String
 }
 
-/// The grade form, with a button that drafts the feedback from the rubric's marks and the teacher's words (0681).
+/// The grade form, with a button that drafts the feedback from the rubric's marks and the teacher's words (0687).
 @MainActor private func gradeAction(_ d: Classroom.Desk, _ w: Classroom.StudentWork) -> SafetyAction {
     var action = SafetyAction(Classroom.gradeForm(d, w))
     let assignment = d.assignment.id, student = w.studentID, rows = w.assignment.rubric.map(\.id)
@@ -1188,7 +1188,7 @@ private struct CLDraftAsk: Identifiable {
     return action
 }
 
-/// A rubric AI drafts from one assignment's directions (0681). It opens in the rubric editor, and nothing is saved until the
+/// A rubric AI drafts from one assignment's directions (0687). It opens in the rubric editor, and nothing is saved until the
 /// teacher reads it and saves it there.
 private struct CLDraftRubricView: View {
     let ask: CLDraftAsk

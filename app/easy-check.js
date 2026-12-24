@@ -1,4 +1,4 @@
-// Advice beside Save, for what a teacher is writing (0596): a picture with no words, a link called "here", a heading out of
+// Advice beside Save, for what a teacher is writing (0682): a picture with no words, a link called "here", a heading out of
 // order. The server reads the words and the files and answers with what a machine can tell (check_class_words), so the
 // website and the iPhone say the same. It never stops a save and never says a page passes.
 import { esc, rpc, toast } from './ui.js';

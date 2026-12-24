@@ -15,7 +15,7 @@ public enum Quizzes {
 
     public enum Kind: String, Sendable, CaseIterable, Identifiable {
         case choice, multi, true_false, blank, number, match, order, essay
-        /// Something to read in front of several questions (0594). It has no points and no answer.
+        /// Something to read in front of several questions (0680). It has no points and no answer.
         case passage
         public var id: String { rawValue }
 
@@ -161,7 +161,7 @@ public enum Quizzes {
         public var students: Int
         public var toMark: Int
         public var average: Double?
-        /// The class's copy of a district test (0594).
+        /// The class's copy of a district test (0680).
         public var district: Bool = false
 
         /// "8 questions · 17 points · 25 minutes".
@@ -181,7 +181,7 @@ public enum Quizzes {
         }
     }
 
-    /// What ties a quiz to the district (0594, 0595): the test the office writes for every class, a class's own copy of
+    /// What ties a quiz to the district (0680, 0681): the test the office writes for every class, a class's own copy of
     /// one, or a quiz in a master course. Nil for a teacher's own quiz.
     public struct DistrictTie: Sendable, Equatable {
         public enum Role: String, Sendable, Equatable {
@@ -544,7 +544,7 @@ public enum Quizzes {
         public var options: [Choice]
         public var draw: Draw?
         public var from: String?
-        /// A question AI drafted (0681), until the quiz is saved. It is a mark on the screen and is never sent as part of the question.
+        /// A question AI drafted (0687), until the quiz is saved. It is a mark on the screen and is never sent as part of the question.
         public var ai = false
 
         public init(kind: Kind, id: String) {
@@ -727,7 +727,7 @@ public enum Quizzes {
         public var code: String
         public var mixQuestions: Bool
         public var mixChoices: Bool
-        /// This quiz tests reading, so its questions aren't read aloud (0596). A student the teacher gave it to still has it.
+        /// This quiz tests reading, so its questions aren't read aloud (0682). A student the teacher gave it to still has it.
         public var readAloudOff = false
         private var knewReadAloud = false
         public var items: [Draft]

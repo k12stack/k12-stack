@@ -15,7 +15,7 @@ struct StudentWorkView: View {
     @State private var working = false
     /// Goes up when the work is read again on purpose, so the boxes start from what is there now.
     @State private var turn = 0
-    /// When what is shown is the copy kept on this phone, because there is no signal (0680).
+    /// When what is shown is the copy kept on this phone, because there is no signal (0686).
     @State private var keptAt: Date?
     @State private var kept = SchoolStore.shared
 
@@ -640,7 +640,7 @@ struct StudentQuizView: View {
             } else {
                 Section {
                     CLRichText(text: k.shownPrompt)
-                    // Unless the teacher turned it off because the quiz tests reading (0596).
+                    // Unless the teacher turned it off because the quiz tests reading (0682).
                     if quiz?.readAloud ?? true { AloudButton(lines: SchoolReading.lines(k.shownPrompt) + k.choices.map(\.text)) }
                     CLFiles(files: k.files)
                     QZAnswer(question: k, answer: Binding(get: { answers[k.id] }, set: { given in

@@ -1,7 +1,7 @@
 import XCTest
 @testable import K12StackCore
 
-/// Group work on the phone (0599), read from the server's answers, with every call compared whole. The website's
+/// Group work on the phone (0685), read from the server's answers, with every call compared whole. The website's
 /// app/tests/class-groups.test.mjs holds the same rules.
 final class GroupWorkTests: XCTestCase {
     private func step(_ call: ServerCall, _ args: String) -> Classroom.Step { Classroom.Step(call, json(args)) }

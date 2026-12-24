@@ -1,6 +1,6 @@
 import Foundation
 
-// What helps someone who listens, can't hear, or reads on a small screen (0596). The server reads what a teacher writes and
+// What helps someone who listens, can't hear, or reads on a small screen (0682). The server reads what a teacher writes and
 // answers with what a machine can tell (check_class_words), in the same words the website shows. It is advice beside Save and
 // never stops one. The words for a picture, a recording or a PDF are kept with the file, and everyone gets them.
 
@@ -72,7 +72,7 @@ public enum EasyForEveryone {
     public static func hasWords(_ text: String) -> Bool { text.unicodeScalars.filter { !CharacterSet.whitespacesAndNewlines.contains($0) }.count >= 20 }
 }
 
-/// Reading a page, directions, a question or a comment out loud (0596): what to read, and in which language.
+/// Reading a page, directions, a question or a comment out loud (0682): what to read, and in which language.
 public enum SchoolReading {
     private static let es: Set<String> = ["el", "la", "los", "las", "de", "del", "que", "qué", "y", "en", "un", "una", "por", "para", "con", "se", "tu", "su", "es", "son", "está", "al", "como", "cómo", "más",
                                           "lee", "escribe", "cada", "tus", "sus", "muy", "pero", "este", "esta"]

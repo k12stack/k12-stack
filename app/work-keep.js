@@ -1,4 +1,4 @@
-// What a student writes on the website while there is no signal (0680). The words, the note and the names of files already sent are
+// What a student writes on the website while there is no signal (0686). The words, the note and the names of files already sent are
 // kept in this browser, for this sign-in alone, until the school has them. They go when they are sent, and at sign out. A photo or a
 // file is not kept: a browser gives no safe place for one, and the iPhone app does. This is not a website that opens without a signal:
 // it is a page already open that doesn't lose what is on it. Quizzes are never kept: their clock and their key are the server's.

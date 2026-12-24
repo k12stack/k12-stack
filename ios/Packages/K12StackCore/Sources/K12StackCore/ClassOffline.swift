@@ -1,6 +1,6 @@
 import Foundation
 
-// Class work without a signal (0680). What the website keeps in app/work-keep.js, the phone keeps here, and more: a phone has a
+// Class work without a signal (0686). What the website keeps in app/work-keep.js, the phone keeps here, and more: a phone has a
 // place that is locked with it, so photos and files wait too.
 //
 //   * A student: what is due, with its directions and small files, to read; and what they wrote and the photos they added, until

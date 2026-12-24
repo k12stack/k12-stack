@@ -1,4 +1,4 @@
--- The demo's class work sent later and class notices (demo_class_notices.sql, 0680), and AI drafts, which no demo connects (0681).
+-- The demo's class work sent later and class notices (demo_class_notices.sql, 0686), and AI drafts, which no demo connects (0687).
 \i supabase/seed/demo.sql
 \i supabase/seed/demo_it.sql
 \i supabase/seed/demo_hiring.sql

@@ -29,7 +29,7 @@ struct K12StackApp: App {
                     ReleaseReminder.onOpen = { [model] link in model.open(link) }
                     // Back in signal: what was saved offline goes out, and the lists are read fresh.
                     Connectivity.shared.onBackOnline = { [model] in
-                        // Class work kept on this phone goes in too, a student's or a teacher's (0680)
+                        // Class work kept on this phone goes in too, a student's or a teacher's (0686)
                         guard model.phase == .ready || model.phase == .family else { return }
                         Task {
                             await SchoolStore.shared.sendAll()

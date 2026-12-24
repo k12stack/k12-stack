@@ -1,4 +1,4 @@
--- The demo's group work and Falling behind (demo_groups_and_behind.sql, 0598 and 0599).
+-- The demo's group work and Falling behind (demo_groups_and_behind.sql, 0684 and 0685).
 \i supabase/seed/demo.sql
 \i supabase/seed/demo_hiring.sql
 \i supabase/seed/demo_campus.sql

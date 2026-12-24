@@ -1,4 +1,4 @@
-// Teaching and Learning: Easy for everyone (0596). What a machine can find in a class that would stop someone who listens, or
+// Teaching and Learning: Easy for everyone (0682). What a machine can find in a class that would stop someone who listens, or
 // can't hear, or reads on a phone: a teacher's own classes, and counts by campus. The server describes it once for both apps.
 import { sharedPage } from '../shared-screen.js';
 import { lookAtPdf } from '../easy-check.js';

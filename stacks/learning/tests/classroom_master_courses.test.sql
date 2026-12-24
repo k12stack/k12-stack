@@ -1,5 +1,5 @@
 -- fixture: none
--- Master courses (0595): built once by the curriculum office, followed by classes; new things arrive as drafts, a teacher's
+-- Master courses (0681): built once by the curriculum office, followed by classes; new things arrive as drafts, a teacher's
 -- own change stays, started work never moves, and who may do each. Synthetic.
 \i stacks/learning/tests/classroom_setup.sql
 reset role;

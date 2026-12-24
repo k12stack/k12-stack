@@ -745,7 +745,7 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case voice_comment_path
     case add_voice_comment
     case save_work_marks
-    // Group work (0599)
+    // Group work (0685)
     case set_assignment_groups
     case assignment_groups_of
     case suggest_groups
@@ -764,7 +764,7 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case score_quiz_answer
     case allow_quiz_try
     case set_extra_time
-    // Easy for everyone (0596): the words for a file, the check beside Save, and reading a quiz aloud
+    // Easy for everyone (0682): the words for a file, the check beside Save, and reading a quiz aloud
     case set_read_aloud
     case set_family_language
     case check_class_words
@@ -788,7 +788,7 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case grade_work
     case save_assignment
     case publish_assignment
-    // District tests: one test the curriculum office gives every class (0594)
+    // District tests: one test the curriculum office gives every class (0680)
     case create_district_test
     case save_district_test_days
     case change_district_test_places
@@ -797,7 +797,7 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case release_district_results
     case put_away_district_test
     case set_district_test_category
-    // Master courses: built once, followed by classes (0595)
+    // Master courses: built once, followed by classes (0681)
     case create_master_course
     case add_master_followers
     case follow_master_course
@@ -1104,14 +1104,14 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case save_draft
     case submit_work
     case unsubmit_work
-    // Class work without a signal, and each person's notices about classes (0680)
+    // Class work without a signal, and each person's notices about classes (0686)
     case submit_work_later
     case my_work_to_take
     case grading_to_take
     case grade_work_later
     case add_work_comment_later
     case save_class_notices
-    // Whether a teacher's drafting help is on, and why it isn't (0681)
+    // Whether a teacher's drafting help is on, and why it isn't (0687)
     case teacher_draft_ready
     case my_quiz
     case start_quiz

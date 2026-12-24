@@ -12,7 +12,7 @@ if (typeof document !== 'undefined' && document.head && !document.querySelector(
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 const plain = s => String(s ?? '').replace(/ \((demo|synthetic)\)/g, '');
 const query = () => new URLSearchParams(location.hash.split('?')[1] || '');
-// A file's button, with the words its teacher wrote beside it (0596)
+// A file's button, with the words its teacher wrote beside it (0682)
 const fileButton = (f, n) => `<button type="button" class="ghost sm" data-file="${n}">${esc(plain(f.title))}</button>${f.words ? `<p class="small ssbody">${esc(f.words)}</p>` : ''}`;
 const more = r => (r.files?.length || r.facts?.length || r.lines?.length || r.body || r.actions?.length || r.link || r.markup);
 let seq = 0;
@@ -84,7 +84,7 @@ export function drawScreen(root, j, { redraw, go = () => {}, href, extras = {}, 
   const sheet = root.querySelector('[data-drawing]'), areas = root.querySelector('[data-areas]');   // found now: a page opened meanwhile has its own
   if (j.drawing) import('./shared-drawing.js').then(m => sheet.isConnected && m.drawDrawing(sheet, j.drawing, { getFile, step: a => step(a, redraw, attach) }));
   if (areas) import('./shared-map.js').then(m => areas.isConnected && m.drawMap(areas, j.map, { step: a => step(a, redraw, attach) }));
-  if (root.querySelector('[data-translate]')) import('./message-translate.js').then(m => m.offerTranslation(root));   // a message in the reader's language, inside this browser (0597)
+  if (root.querySelector('[data-translate]')) import('./message-translate.js').then(m => m.offerTranslation(root));   // a message in the reader's language, inside this browser (0683)
   bind('[data-pick]', 'change', (e, s) => go('ref', s.value), root); bind('[data-search]', 'change', (e, s) => go('q', s.value.trim()), root);
   if (extras.wire) extras.wire(j, { redraw, step: a => step(a, redraw, attach), record, go });
 }

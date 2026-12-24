@@ -2,7 +2,7 @@ import Foundation
 import XCTest
 @testable import K12StackCore
 
-/// Class work without a signal (0680): what is kept, whose it is, that it is sent once, and that nobody's grade is written over.
+/// Class work without a signal (0686): what is kept, whose it is, that it is sent once, and that nobody's grade is written over.
 final class ClassOfflineTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 1_798_000_000.75)
 

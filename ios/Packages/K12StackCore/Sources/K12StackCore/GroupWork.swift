@@ -1,6 +1,6 @@
 import Foundation
 
-// Group work on the phone (0599): putting students in groups, who shares a piece of work, a grade for the group or for one
+// Group work on the phone (0685): putting students in groups, who shares a piece of work, a grade for the group or for one
 // student, and what a student sees when a groupmate changed the work first. The website has the same in
 // app/class-groups.js, over the same server functions. Every member keeps a whole copy of the group's work and the server
 // changes the copies together, so the phone only ever reads and saves one student's own. Students see each other as a first

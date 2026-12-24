@@ -16,7 +16,7 @@ const marked = id(`select student from work_marks where assignment = '${work}' l
 const step = id(`select id from class_items where class = '${cls}' and after_percent is not null limit 1`);
 const bank = id(`select id from question_banks where org_id = '${T}' limit 1`);
 const tries = id(`select id from quiz_attempts where assignment = '${quiz}' and waiting = 0 order by score desc limit 1`);
-// Group work (0599): a group that turned it in, and a student in one
+// Group work (0685): a group that turned it in, and a student in one
 const poster = id(`select id from assignments where org_id = '${T}' and title = 'Fraction poster'`);
 const inGroup = id(`select student from submissions where assignment = '${poster}' and state = 'submitted' order by student limit 1`);
 const drafting = id(`select student from submissions where assignment = '${poster}' and state = 'draft' order by student limit 1`);

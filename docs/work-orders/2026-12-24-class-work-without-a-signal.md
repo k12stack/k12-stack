@@ -11,21 +11,21 @@ and the iPhone.
 - A student, a family and a teacher had no notice about class work, and no way to choose one.
 - A teacher had no help with a first draft of a quiz, a rubric or feedback.
 
-## Built (0680 and 0681)
-- **A student's phone (0680).** Keeps what is due with its directions, the class pages they opened and small files. What they write and the photos they add stay on
+## Built (0686 and 0687)
+- **A student's phone (0686).** Keeps what is due with its directions, the class pages they opened and small files. What they write and the photos they add stay on
   the phone and go in when the signal is back. The screen says "Kept on this phone. Not turned in yet." and then "Turned in". Each piece carries its own mark, so sending it
   twice turns it in once.
-- **When it can't go in (0680).** If it was turned in, graded, closed or changed somewhere else, the phone says which, shows both, and keeps its copy until the student chooses.
-- **Two times (0680).** The teacher sees when the school had it, and when the student pressed it, "as said by the phone". The school's time decides lateness.
-- **A teacher's phone (0680).** Keeps the work turned in for up to six assignments. Scores and comments wait. If someone else changed the grade meanwhile, the phone
+- **When it can't go in (0686).** If it was turned in, graded, closed or changed somewhere else, the phone says which, shows both, and keeps its copy until the student chooses.
+- **Two times (0686).** The teacher sees when the school had it, and when the student pressed it, "as said by the phone". The school's time decides lateness.
+- **A teacher's phone (0686).** Keeps the work turned in for up to six assignments. Scores and comments wait. If someone else changed the grade meanwhile, the phone
   shows both and sends nothing until the teacher chooses.
 - **Quizzes are never kept.** Their clock and their right answers stay with the school, and the screen says so.
-- **Class notices (0680).** One screen, the same on the website and the iPhone, for students, families and teachers: what to be told, how often, by email or not, and
+- **Class notices (0686).** One screen, the same on the website and the iPhone, for students, families and teachers: what to be told, how often, by email or not, and
   quiet hours. Everything that waits is one notice. It names no one and gives no grade, title or number outside the app.
-- **First drafts with AI (0681).** For teachers only, and off. Quiz questions from a topic, TEKS, one of their own pages or pasted words. A rubric from an assignment's directions.
+- **First drafts with AI (0687).** For teachers only, and off. Quiz questions from a topic, TEKS, one of their own pages or pasted words. A rubric from an assignment's directions.
   Feedback from the rubric marks and the teacher's words. Each opens in the ordinary editor, marked "Draft by AI", and questions and rubrics can't be saved before the
   teacher ticks that they read them. It never gives a score: points are the editor's own, and a sentence with a score in it is taken out.
-- **What the model never sees (0681).** A student's work. The screen says so. Names of the class come out of a teacher's words first, then the shared filter looks for the rest.
+- **What the model never sees (0687).** A student's work. The screen says so. Names of the class come out of a teacher's words first, then the shared filter looks for the rest.
 - Website: `app/work-keep.js`, `app/class-push.js`, `app/pages/class-notices.js`, `app/ai-draft.js`. iPhone: `ClassOffline.swift`, `SchoolStore.swift`, `TeacherDrafts.swift`.
   Service: `supabase/functions/teacher-draft`. Sample rows: `supabase/seed/demo_class_notices.sql`.
 

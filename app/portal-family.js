@@ -16,7 +16,7 @@ const VISITOR = `You are looking at a made-up person in your own copy of the dem
 // The hash is this page's address, so the link moves the keyboard itself
 if (typeof document !== 'undefined') document.addEventListener('click', e => { if (!e.target.closest?.('[data-skip]')) return; e.preventDefault(); (document.querySelector('#cpage') || document.querySelector('.hero ~ *'))?.focus(); });
 
-// A signed-in parent's choice of language is kept on their own record too, so the school's emails and their phone follow it (0597)
+// A signed-in parent's choice of language is kept on their own record too, so the school's emails and their phone follow it (0683)
 let parentHere = false;
 if (typeof document !== 'undefined') document.addEventListener('k12:lang', e => { if (parentHere && /^#\/d\/[^/]+\/family/.test(location.hash)) e.detail.wait.push(rpc('set_family_language', { p_language: e.detail.lang })); });
 

@@ -471,7 +471,7 @@ final class AppModel {
         return true
     }
 
-    /// Who the student is, as the server last said, kept with their work so it opens without a signal (0680).
+    /// Who the student is, as the server last said, kept with their work so it opens without a signal (0686).
     private(set) var schoolWho: JSONValue = .null
 
     /// A student with no signal: the work kept on this phone opens. False when there is none.
@@ -929,7 +929,7 @@ final class AppModel {
         let changed = new != language
         LocalSettings.language = new
         language = new
-        // A parent's choice is kept on their own record too, so the school's emails and the website follow it (0597)
+        // A parent's choice is kept on their own record too, so the school's emails and the website follow it (0683)
         if changed, lens?.kind == .family {
             Task { _ = try? await backend.call(.set_family_language, FamilyApp.languageArgs(new)) }
         }

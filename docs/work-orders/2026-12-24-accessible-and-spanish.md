@@ -13,7 +13,7 @@ a family can use the website and the iPhone in Spanish and write with a teacher 
 - The iPhone had Spanish for its own words. The website had none, and words from the server were in English on both.
 - A family and a teacher who don't share a language had no help in Family messages.
 
-## Built: easy for everyone (0596)
+## Built: easy for everyone (0682)
 - **Words kept with a file.** What a picture shows, what a recording says, what a scanned page says. Students and families get them beside the file on both
   apps, and a screen reader says them. A picture can be marked as decoration. A copied course brings them along.
 - **Advice beside Save.** On pages, updates, welcome words, files for an assignment and quizzes. It finds a picture, recording, video or scanned PDF with no words, a link
@@ -29,7 +29,7 @@ a family can use the website and the iPhone in Spanish and write with a teacher 
 - **A draft conformance report**, `docs/accessibility-report-draft.md`, with a test script. It claims only what a machine checked, and it is not to be sent.
 - The family and student pages have a link to skip past the row of pages at the top.
 
-## Built: Spanish (0597)
+## Built: Spanish (0683)
 - **One list for both apps.** `app/spanish-words.js` holds what students, families and visitors read; `app/spanish-staff.js` holds what a teacher reads in Teaching and
   Learning. `scripts/spanish-words.mjs` copies both into the phone (`SchoolSpanishWords.swift`). The website reads them in `app/spanish.js`, the phone in
   `SchoolSpanish.swift`, and both are held to the same cases (`app/tests/spanish-cases.json`). The server still writes English and no English answer changed.

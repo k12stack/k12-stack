@@ -1,4 +1,4 @@
-// Supabase Edge Function: a first draft for a teacher (0681): quiz questions, a rubric, or feedback from the rubric's marks.
+// Supabase Edge Function: a first draft for a teacher (0687): quiz questions, a rubric, or feedback from the rubric's marks.
 //   POST /teacher-draft {kind: 'quiz' | 'rubric' | 'feedback', ask: {...}}  (signed in, a teacher of the class)
 //        -> {allowed: true, draft} to open in the ordinary editor, or {allowed: false, reason}. Nothing is saved anywhere.
 // No student and no parent can use it: the database answers only a teacher of the class named, and ai_route answers only staff.

@@ -41,7 +41,7 @@ export async function staff({ page, base, ok, shot, calls, settled }) {
   ok(p.p_classes.length === 1 && p.p_body === 'Quiz on Friday' && p.p_pinned === true, 'An update goes to the class that is open, pinned when asked');
   await settled(); await page.click('[data-move] >> nth=0'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'arrange_class_page'));
   ok(new Set((await last(calls, 'arrange_class_page')).p_items.map(i => i.id)).size === C.class_page.units[0].items.length, 'Moving an item sends the whole unit in its new order, nothing lost');
-  // Advice beside Save (0596): what would help some students, and never in the way of saving
+  // Advice beside Save (0682): what would help some students, and never in the way of saving
   await page.evaluate(() => { window.__answers = { ...window.__answers, save_file_words: { allowed: true }, check_class_words: { allowed: true, fixed: '# One\n## Two', findings: [
     { rule: 'heading', at: 'Two', say: 'The heading "Two" skips a level.', how: 'In order.' }, { rule: 'picture', file: 'f1', name: 'Map.jpg', say: '"Map.jpg" has no words saying what it shows.', how: 'A sentence is enough.' }] } }; });
   await settled(); await page.click('#additem'); await page.fill('#cform input[name=t]', 'A map'); await page.fill('#cform textarea[name=b]', '# One\n# Zero\n### Two');
@@ -128,7 +128,7 @@ export async function staff({ page, base, ok, shot, calls, settled }) {
   await go(`quizzes/banks/${BANK}`); await shot('classroom-bank');
   ok(await page.locator('main .qbox').count() === 8, 'A question bank opens with its questions and their keys');
 
-  // Something to read before its questions, and what the district writes for every class (0594, 0595)
+  // Something to read before its questions, and what the district writes for every class (0680, 0681)
   const answers = x => page.evaluate(a => { window.__answers = { ...window.__answers, ...a }; }, x);
   const reading = { id: 'q90', kind: 'passage', prompt: 'Rain fell all night.', points: 0, answer: null, standards: [], files: [], feedback: '' }, asked = { id: 'q91', kind: 'number', prompt: '2 + 2', points: 1, files: [] };
   await answers({ quiz_editor: { ...C.quiz_editor, begun: 0, items: [reading], district: { role: 'test', test: 'dt1', classes: 3 } } });
@@ -182,7 +182,7 @@ export async function staff({ page, base, ok, shot, calls, settled }) {
   ok((await calls('set_drop_lowest')).length === 1 && (await last(calls, 'set_drop_lowest')).p_drop === 2, 'Only the category that changed is saved');
   await page.keyboard.press('Escape'); await page.evaluate(w => { window.__answers = { ...window.__answers, student_work: w }; }, C.student_work);
 
-  // Group work (0599): one grade for the group or for one student, and making the groups
+  // Group work (0685): one grade for the group or for one student, and making the groups
   const POSTER = C.assignment_groups_of.id, GK = C.group_student.student.id, crew = C.group_student.group;
   await page.evaluate(a => { window.__answers = { ...window.__answers, ...a }; }, { grading_desk: C.group_desk, student_work: C.group_student, assignment_groups_of: C.assignment_groups_of, suggest_groups: C.suggest_groups,
     set_assignment_groups: { allowed: true, groups: 4, alone: 0 }, grade_group: { allowed: true, score: 18, counts: 18, late_percent: 0, students: crew.members.length, kept: [] }, grade_work: { allowed: true, score: 15, counts: 15, late_percent: 0 } });
@@ -204,14 +204,14 @@ export async function staff({ page, base, ok, shot, calls, settled }) {
   await page.click('#groups4'); await page.waitForSelector('#groupf'); await shot('classroom-groups-phone');
   ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'and so does making the groups'); await page.keyboard.press('Escape');
 
-  // Falling behind (0598): reasons in words, and the rule on the page
+  // Falling behind (0684): reasons in words, and the rule on the page
   await page.evaluate(a => { window.__answers = { ...window.__answers, shared_screen: a }; }, SCREENS['learning/Falling behind']);
   await go('falling-behind'); await page.waitForFunction(() => /How this list is made/.test(document.querySelector('main').textContent)); await shot('falling-behind-phone'); t = await page.textContent('main');
   ok(/Rivera, Mia/.test(t) && /missing/.test(t) && /not a prediction/.test(t) && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Falling behind says why in words, says how the list is made, and fits a phone');
   await page.setViewportSize({ width: 1360, height: 900 });
   await page.evaluate(a => { window.__answers = { ...window.__answers, ...a, shared_screen: undefined }; }, { grading_desk: C.grading_desk, student_work: C.student_work });
 
-  // A first draft with AI (0681): why it isn't there, then questions, feedback and a rubric that have to be read first
+  // A first draft with AI (0687): why it isn't there, then questions, feedback and a rubric that have to be read first
   await page.evaluate(() => { window.__answers = { ...window.__answers, teacher_draft_ready: { allowed: true, on: false, why: 'Not connected in this demo.' } }; });
   await go(`quizzes/new/${CLS}`); await page.click('#ai'); await page.waitForSelector('#dlg[open]');
   ok(/Not connected in this demo/.test(await page.textContent('#dlg')) && await page.locator('#aiq').count() === 0, 'Without a model the teacher reads why, and nothing is asked');
@@ -238,7 +238,7 @@ export async function staff({ page, base, ok, shot, calls, settled }) {
   ok(/Draft by AI/.test(await page.textContent('#dlg')) && await page.locator('#cform input[name=read][required]').count() === 1, 'A drafted rubric opens in the rubric editor and has to be read before it is saved');
   await page.keyboard.press('Escape'); await page.unroute('**/functions/v1/teacher-draft');
 
-  // Work that waited for a signal shows both times (0680)
+  // Work that waited for a signal shows both times (0686)
   await page.evaluate(w => { w.work = { ...w.work, said_at: '2026-12-23T20:00:00Z', said_by: 'phone' }; window.__answers = { ...window.__answers, student_work: w }; }, structuredClone(C.student_work));
   await go('grade-work'); await go(`grade-work/${WORK}/${C.student_work.student.id}`); await page.waitForSelector('#gf');
   ok(/as said by the phone. It waited for a signal/.test(await page.textContent('main')), 'The teacher sees when the student pressed it, as said by the phone');
@@ -263,7 +263,7 @@ export async function portal({ page, base, ok, shot, calls }) {
   ok(/Not turned in yet/.test(await page.textContent('#saved')), 'What a student writes saves by itself, and says it isn\'t turned in yet');
   await page.click('#ti button.primary'); await page.waitForSelector('.okbox');
   ok((await last(calls, 'submit_work')).p_body === 'My answer' && /receipt abc123/.test(await page.textContent('.okbox')), 'Turning in work sends it to submit_work and gives a receipt');
-  // No signal: the words are kept, the page says so, and they go in once when there is one again (0680)
+  // No signal: the words are kept, the page says so, and they go in once when there is one again (0686)
   await open(`/class/${CLS}`, '.unit');
   await page.evaluate(() => { const no = { noSignal: true }; window.__kept = window.__answers; window.__answers = { ...window.__answers, save_draft: no, submit_work: no, submit_work_later: no }; });
   await open(`/work/${WORK}`, '#ti'); await page.fill('#ti textarea[name=body]', 'Written on the bus'); await page.click('#ti button.primary'); await page.waitForSelector('#kept');
@@ -279,7 +279,7 @@ export async function portal({ page, base, ok, shot, calls }) {
   await page.waitForFunction(() => window.__calls.some(c => c.fn === 'save_draft' && c.params.p_body === 'Typed and left'));
   ok(true, 'Leaving the page right after typing still saves the work');
   await open(`/quiz/${QUIZ}`, '#go'); await page.click('#go button.primary'); await page.waitForSelector('#quiz .qbox'); await shot('student-quiz');
-  // Every question can be read aloud (0596). This browser has no voice of its own, or a made-up one, so nothing is played here
+  // Every question can be read aloud (0682). This browser has no voice of its own, or a made-up one, so nothing is played here
   ok(!(await page.evaluate(() => !!window.speechSynthesis)) || await page.locator('#quiz .qbox [data-aloud]').count() === await page.locator('#quiz .qbox').count(), 'Each question has its own Read aloud');
   ok(!/Right answer|feedback/.test(await page.textContent('#quiz')) && /^\d+:\d\d$/.test(await page.textContent('#left')), 'A quiz opens with its clock and no key');
   await page.check('#quiz input[type=radio] >> nth=2'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'save_quiz_answers' && c.params.p_answers.q1));

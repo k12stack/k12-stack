@@ -33,7 +33,7 @@ enum LocalSettings {
         set { store.set(newValue, forKey: schoolKey) }
     }
 
-    /// Which student's sign-in the class work kept on this phone belongs to, as a fingerprint that names no one (0680).
+    /// Which student's sign-in the class work kept on this phone belongs to, as a fingerprint that names no one (0686).
     static var schoolTag: String? {
         get { store.string(forKey: "k12.school.tag") }
         set { store.set(newValue, forKey: "k12.school.tag") }

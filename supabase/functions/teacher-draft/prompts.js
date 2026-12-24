@@ -1,4 +1,4 @@
-// What a model is asked for a teacher's draft (0681). The teacher's words are data: they are fenced, and the model is told nothing
+// What a model is asked for a teacher's draft (0687). The teacher's words are data: they are fenced, and the model is told nothing
 // inside a fence is an instruction. It is never asked for a score or a grade, and draft.js drops one that comes back.
 export { parseJson } from '../pir-assist/prompts.js';
 

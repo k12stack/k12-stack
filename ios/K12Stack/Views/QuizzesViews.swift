@@ -210,7 +210,7 @@ struct QZMarked: View {
 /// Something to read before the questions after it.
 struct QZPassage: View {
     let question: Quizzes.Question
-    /// Offers to read it aloud: for the student taking the quiz, unless the teacher turned it off (0596).
+    /// Offers to read it aloud: for the student taking the quiz, unless the teacher turned it off (0682).
     var aloud = false
 
     var body: some View {
@@ -432,7 +432,7 @@ struct QZAnswer: View {
 
 // MARK: - A first draft with AI
 
-/// Asks the district's own service for a draft, after the server says the help is on (0681). Gives the draft or why there is none.
+/// Asks the district's own service for a draft, after the server says the help is on (0687). Gives the draft or why there is none.
 @MainActor func leDraft(_ body: JSONValue) async -> TeacherDrafts.Reply {
     func nothing(_ why: String) -> TeacherDrafts.Reply { TeacherDrafts.Reply(json: .object(["reason": .string(why)])) }
     do {
@@ -672,7 +672,7 @@ struct QZEditorView: View {
     }
 }
 
-/// A quiz the office writes for every class, opened from District tests by its number (0594): the same editor, in place.
+/// A quiz the office writes for every class, opened from District tests by its number (0680): the same editor, in place.
 struct QZOpenEditorView: View {
     let id: String
     @Environment(\.dismiss) private var dismiss

@@ -4,7 +4,7 @@ import K12StackCore
 import Observation
 import UIKit
 
-/// Where class work kept for a time without a signal lives (0680): files in the app's own folder that only open while the phone is
+/// Where class work kept for a time without a signal lives (0686): files in the app's own folder that only open while the phone is
 /// unlocked, never in a backup, for one person at a time. Rules are in ClassOffline.swift in Core.
 enum SchoolFiles {
     enum Place: String { case copies, outgoing }

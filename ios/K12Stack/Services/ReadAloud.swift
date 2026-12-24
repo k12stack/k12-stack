@@ -35,7 +35,7 @@ final class ReadAloud {
         speak(text, in: language)
     }
 
-    /// Reads lines one after another, each in its own language, and says which one it is on (0596). Ends when they are
+    /// Reads lines one after another, each in its own language, and says which one it is on (0682). Ends when they are
     /// read, when something else is read, or when it is stopped.
     func read(_ lines: [String], in languages: [AppLanguage], on line: (Int) -> Void) async {
         stop()

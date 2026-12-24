@@ -1,5 +1,5 @@
 -- fixture: none
--- Who is falling behind (0598): the reasons and only in words, who may see whom, the log, the day class work was last opened, and what
+-- Who is falling behind (0684): the reasons and only in words, who may see whom, the log, the day class work was last opened, and what
 -- a student and a family see.
 \i stacks/learning/tests/classroom_setup.sql
 reset role;

@@ -1,5 +1,5 @@
 -- fixture: none
--- A teacher's first draft with AI (0681): off until the district says so and has its own key, for a class's own teachers and nobody
+-- A teacher's first draft with AI (0687): off until the district says so and has its own key, for a class's own teachers and nobody
 -- else, never with a student's work in it, and never kept by asking.
 \i stacks/learning/tests/classroom_setup.sql
 reset role;

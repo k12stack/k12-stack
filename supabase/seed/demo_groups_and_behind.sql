@@ -1,4 +1,4 @@
--- Demo district: group work and Falling behind in the Grade 3 classes (0598, 0599). A fraction poster made in groups, with one
+-- Demo district: group work and Falling behind in the Grade 3 classes (0684, 0685). A fraction poster made in groups, with one
 -- group's work turned in and waiting for its grade, one started, one not, and one student in no group yet; an earlier piece of group
 -- work with one grade for each group and one student with a score of their own; and the last day each student opened class work. Made up; never run in a real district. Run after demo_everyday_grading.sql. Safe to run again.
 insert into auth.users (id) values ('ee000000-0000-0000-0000-0000000000ad') on conflict do nothing;

@@ -7,7 +7,7 @@ public struct RecordFile: Sendable, Equatable, Identifiable, Hashable {
     public var path: String?
     public var datedOn: String?
     public var note: String?
-    /// What a teacher wrote about a class's file (0596).
+    /// What a teacher wrote about a class's file (0682).
     public var words: String?
     public var id: String { (path ?? "") + "|" + title }
 

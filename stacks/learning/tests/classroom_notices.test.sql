@@ -1,5 +1,5 @@
 -- fixture: none
--- Notices about classes (0680): who is told what, one at a time, never in quiet hours, by each person's own choice, and never a
+-- Notices about classes (0686): who is told what, one at a time, never in quiet hours, by each person's own choice, and never a
 -- name, a grade or an amount in what leaves the district.
 \i stacks/learning/tests/classroom_setup.sql
 reset role;

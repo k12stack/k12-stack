@@ -1,4 +1,4 @@
--- The demo's district test and master course (demo_district_tests.sql, 0594 and 0595), and that a visitor's own copy of the
+-- The demo's district test and master course (demo_district_tests.sql, 0680 and 0681), and that a visitor's own copy of the
 -- demo reads the same: what a teacher changed is still the one thing that teacher changed.
 \i supabase/seed/demo.sql
 \i supabase/seed/demo_hiring.sql

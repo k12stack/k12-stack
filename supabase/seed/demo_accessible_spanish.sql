@@ -1,5 +1,5 @@
--- Demo district: a class that is easy for everyone, and one with things left to add (0596); Spanish between a family and a
--- teacher (0597). All in the Grade 3 reading class. Synthetic only; never run in a real district. Run after
+-- Demo district: a class that is easy for everyone, and one with things left to add (0682); Spanish between a family and a
+-- teacher (0683). All in the Grade 3 reading class. Synthetic only; never run in a real district. Run after
 -- demo_everyday_grading.sql. Safe to run again.
 insert into auth.users (id) values ('ee000000-0000-0000-0000-0000000000ad') on conflict do nothing;
 delete from demo_sessions where auth_user_id = 'ee000000-0000-0000-0000-0000000000ad';
@@ -39,7 +39,7 @@ begin
   select e.student into kid from class_enrollments e join students s on s.id = e.student where e.class = r3 and (e.ends_on is null or e.ends_on >= current_date) order by s.last_name, s.first_name offset 3 limit 1;
   if kid is not null then perform set_read_aloud(r3, kid, true); end if;
 
-  -- A parent who reads and writes Spanish, and a teacher who reads English (0597). Each can ask for the other's words in their own
+  -- A parent who reads and writes Spanish, and a teacher who reads English (0683). Each can ask for the other's words in their own
   -- language. Stored the way the app stores them; the times are in the past.
   select s.id, g.id into kid, parent from class_enrollments e join students s on s.id = e.student and s.status = 'enrolled' and s.first_name <> 'Mia' join student_guardians sg on sg.student = s.id and sg.active and sg.identity_verified join guardians g on g.id = sg.guardian
    where e.class = r3 and (e.ends_on is null or e.ends_on >= current_date) and not exists (select 1 from family_threads f where f.student = s.id) order by s.last_name, s.first_name offset 4 limit 1;

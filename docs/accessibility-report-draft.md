@@ -44,7 +44,7 @@ No line in this report says "Supports". That word waits for a person's test.
 
 | Criterion | Level | Remarks |
 |---|---|---|
-| 1.1.1 Non-text content | Partly supported | Checked by machine for pictures, drawings and buttons that belong to K12 Stack. A picture a teacher adds has words only when the teacher writes them; the teacher is told when they are missing (0596). Files a district loads are only as readable as they were made |
+| 1.1.1 Non-text content | Partly supported | Checked by machine for pictures, drawings and buttons that belong to K12 Stack. A picture a teacher adds has words only when the teacher writes them; the teacher is told when they are missing (0682). Files a district loads are only as readable as they were made |
 | 1.2.1 Audio only and video only | Partly supported | A teacher's voice comment has one line of words, not all of them. A recording or video a teacher adds has words only when the teacher writes them |
 | 1.2.2 Captions (recorded) | Not supported | K12 Stack doesn't add captions. The teacher is asked for the words; a video's own captions show if it has them. Board recordings can carry captions the district loads |
 | 1.2.3 Audio description or media alternative | Not supported | None is made or asked for |

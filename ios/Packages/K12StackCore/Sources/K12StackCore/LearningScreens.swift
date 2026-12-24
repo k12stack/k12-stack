@@ -105,7 +105,7 @@ public enum LearningScreens {
         public var students: Int
         public var toGrade: Int
         public var teacher: String?
-        /// A master course the curriculum office builds (0595), not a class with students.
+        /// A master course the curriculum office builds (0681), not a class with students.
         public var isMaster: Bool
 
         public init(id: String, name: String, campus: String = "", period: String? = nil, students: Int = 0, toGrade: Int = 0, teacher: String? = nil,
@@ -246,7 +246,7 @@ public enum LearningScreens {
         /// Only for the students in `chosen`.
         public var onlySome: Bool
         public var chosen: [String]
-        /// Done in groups that share one piece of work (0599).
+        /// Done in groups that share one piece of work (0685).
         public var groupWork: Bool
         public var isQuiz: Bool
 

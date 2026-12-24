@@ -380,7 +380,7 @@ select pg_temp.swap('save_quiz(uuid,text,jsonb,jsonb,text,text,numeric,date,bool
     if _district_lock(a.id) is not null then return jsonb_build_object('allowed', false, 'reason', _district_lock(a.id)); end if;$x$);
 select pg_temp.swap('save_quiz(uuid,text,jsonb,jsonb,text,text,numeric,date,boolean,uuid)', $x$begun := exists (select 1 from quiz_attempts where assignment = a.id);$x$,
   $x$begun := exists (select 1 from quiz_attempts where assignment = a.id) or exists (select 1 from district_tests d join district_test_copies c on c.test = d.id join quiz_attempts x on x.assignment = c.assignment where d.assignment = a.id);$x$);
-select pg_temp.swap('save_quiz(uuid,text,jsonb,jsonb,text,text,numeric,date,boolean,uuid)', $x$  return jsonb_build_object('allowed', true, 'id', aid, 'points'$x$, $x$  perform _district_sync(aid, begun and old.items is distinct from items_);      -- a district test's copies (0594)
+select pg_temp.swap('save_quiz(uuid,text,jsonb,jsonb,text,text,numeric,date,boolean,uuid)', $x$  return jsonb_build_object('allowed', true, 'id', aid, 'points'$x$, $x$  perform _district_sync(aid, begun and old.items is distinct from items_);      -- a district test's copies (0680)
   return jsonb_build_object('allowed', true, 'id', aid, 'points'$x$);
 select pg_temp.swap('save_quiz(uuid,text,jsonb,jsonb,text,text,numeric,date,boolean,uuid)', $x$(select count(*) from quiz_attempts where assignment = aid and submitted_at is not null)$x$,
   $x$(select count(*) from quiz_attempts where submitted_at is not null and (assignment = aid or assignment in (select c.assignment from district_tests d join district_test_copies c on c.test = d.id where d.assignment = aid)))$x$);

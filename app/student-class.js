@@ -148,7 +148,7 @@ function takeQuiz(x, id, q, t) {
   const qs = list(t.questions), num = numbers(qs); let left = t.seconds_left ?? null, dirty = new Set(), timer = null, tick = null, done = false;
   x.page(`<section class="hero"><h1>${esc(q.title)}</h1></section><div class="qclock"><span>${left != null ? '<b id="left"></b> left' : 'No time limit'}</span><span class="small muted" id="qsave" role="status">Your answers save as you go.</span></div>
     <form id="quiz">${qs.map((k, i) => questionForm(k, num[i], t.answers?.[k.id])).join('')}<p id="empty" class="notice" hidden></p><div class="formactions"><button class="primary">Turn it in</button></div></form>`);
-  // Each question can be read aloud, unless the teacher turned it off because the quiz tests reading (0596)
+  // Each question can be read aloud, unless the teacher turned it off because the quiz tests reading (0682)
   if (q.read_aloud !== false) $('#quiz').querySelectorAll('.qbox').forEach(b => { b.dataset.read = ''; b.querySelector('.qprompt')?.insertAdjacentHTML('beforebegin', readButton()); });
   const f = $('#quiz'), say = m => { const s = $('#qsave'); if (s) s.textContent = m; }, live = () => f.isConnected && !done;
   const ended = () => { done = true; clearInterval(tick); clearTimeout(timer); };

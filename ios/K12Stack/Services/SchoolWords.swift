@@ -1,7 +1,7 @@
 import Foundation
 import K12StackCore
 
-/// The app's own words, in the language the person picked (0597): a line this app builds, or the server's reason for a no. The
+/// The app's own words, in the language the person picked (0683): a line this app builds, or the server's reason for a no. The
 /// words written straight into a screen come from Localizable.xcstrings instead. What a person wrote never goes through here.
 func schoolWords(_ words: String) -> String {
     LocalSettings.language == .spanish ? SchoolSpanish.say(words) : words

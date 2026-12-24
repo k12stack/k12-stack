@@ -1,5 +1,5 @@
 -- fixture: none
--- Spanish for families, and messages read from the other side of it (0597).
+-- Spanish for families, and messages read from the other side of it (0683).
 \i stacks/learning/tests/classroom_setup.sql
 -- The class began yesterday, so this holds at any hour of the day
 select set_config('k12.sis_key', 'test-key-that-is-32-characters-long!!', false);

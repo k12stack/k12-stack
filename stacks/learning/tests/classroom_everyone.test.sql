@@ -1,5 +1,5 @@
 -- fixture: none
--- Easy for everyone (0596): the words kept with a file, the check beside Save, what is left in a class and by campus, and reading
+-- Easy for everyone (0682): the words kept with a file, the check beside Save, what is left in a class and by campus, and reading
 -- a quiz aloud. Who may see and change each.
 \i stacks/learning/tests/classroom_setup.sql
 create function pg_temp.rules(j jsonb) returns text language sql as $$ select coalesce(string_agg(x ->> 'rule', ',' order by o), '') from jsonb_array_elements(j -> 'findings') with ordinality z(x, o) $$;

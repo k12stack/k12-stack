@@ -26,7 +26,7 @@ export async function fileAddress(f, save = false) {
   return data.signedUrl;
 }
 
-// What the teacher wrote about a picture, a recording or a page (0596): read by everyone, and by a screen reader right after the file's name
+// What the teacher wrote about a picture, a recording or a page (0682): read by everyone, and by a screen reader right after the file's name
 const says = f => !f.words ? '' : f.words.length > 200 ? `<details class="fwords"><summary>What it says</summary><p data-own>${esc(f.words)}</p></details>` : `<p class="fwords small" data-own>${esc(f.words)}</p>`;
 export const fileList = (files, { remove = false } = {}) => (files || []).length ? `<ul class="cfiles">${files.map(f => `<li><button type="button" class="linkbtn" data-file="${esc(f.id)}">${esc(f.name)}</button>
   <span class="small muted">${ICON[f.ext] || esc(f.ext || '')} · ${size(f.bytes)}</span>${remove ? ` <button type="button" class="linkbtn small" data-nofile="${esc(f.id)}" aria-label="Remove ${esc(f.name)}">Remove</button>` : ''}${says(f)}</li>`).join('')}</ul>` : '';

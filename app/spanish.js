@@ -1,4 +1,4 @@
-// The website in Spanish (0597). app/theme.js loads this only when someone has picked Español, so nobody else pays for it.
+// The website in Spanish (0683). app/theme.js loads this only when someone has picked Español, so nobody else pays for it.
 // Every page is still written in English. This file watches what is drawn and puts the Spanish in its place, from the word
 // list the iPhone app uses too (app/spanish-words.js and app/spanish-staff.js). What it can't find stays in English, so a
 // missing word is plain to see and never a guess. What a person wrote is never touched: a teacher's directions, a message, a

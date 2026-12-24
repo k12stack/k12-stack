@@ -1,7 +1,7 @@
 -- Master courses: one course's pages, units, assignments, quizzes and rubrics that classes follow (2026-12-24).
 -- Work order: docs/work-orders/2026-12-24-district-tests-and-master-courses.md
 --
--- A master course is a class page with no campus, no term and no students (status 'district', 0594), so the curriculum office
+-- A master course is a class page with no campus, no term and no students (status 'district', 0680), so the curriculum office
 -- builds it with the screens teachers use: Course pages, the gradebook's New assignment, Quizzes, Rubrics and Bring in a course.
 -- What is on its page is what classes get. Nothing moves until the office presses Send the changes, which says first what
 -- will change and in how many classes.
