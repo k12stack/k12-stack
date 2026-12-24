@@ -140,9 +140,8 @@ async function Backups(ctx) {
     card('Where copies go', `<p>Every backup is sealed with the district's keys before it leaves the server, so a place only ever holds a file nobody can read without the district's private key. A district can use several places, and each one waits for a second person to approve it.</p>
       ${places.length ? places.map(d => placeBlock(d, can)).join('') : '<p class="muted">No places yet. Until one is set up and approved, someone who may download backups saves each copy by hand.</p>'}
       ${can.set_up ? '<div class="row"><button class="primary" id="addplace">Add a place</button></div>' : ''}
-      <table class="tbl"><thead><tr><th>Way</th><th>Automatic or by hand</th><th>How it works</th></tr></thead><tbody>
-        ${(o.methods || []).map(m => `<tr><td>${esc(m.label)}</td><td>${m.automatic ? pill('Automatic', 'ok') : pill('By hand or on its own computer', '')}</td><td class="small">${esc(m.how)}</td></tr>`).join('')}
-      </tbody></table>
+      <p><b>The ways a district can choose</b></p>
+      <ul class="small">${(o.methods || []).map(m => `<li><b>${esc(m.label)}</b> ${m.automatic ? pill('Automatic', 'ok') : pill('By hand or on its own computer', '')}<br>${esc(m.how)}</li>`).join('')}</ul>
       <p class="small muted">A web browser can't save to a USB drive on a schedule. To have copies land on a USB drive or network folder by themselves, use a backup computer: a small program on a district computer that fetches each new copy.</p>`) +
     card('Backup keys', `<p>Each backup is sealed to every approved key. Only someone with a key's private file can open it. A new key works only after a second person approves it.</p>
       ${table(keys, [
