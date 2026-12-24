@@ -174,7 +174,7 @@ create function _rosters_office() returns boolean language sql stable security d
 $$;
 
 -- The System Architect turns it on. No id or secret comes here: those go to the server function, which keeps them encrypted.
-create function save_student_system(p_on boolean, p_name text, p_version text default '1.1', p_base_url text default null, p_token_url text default null, p_lists boolean default false, p_grades text default 'off')
+create function save_student_system(p_on boolean, p_name text, p_version text default '1.1', p_base_url text default null, p_token_url text default null, p_lists boolean default false, p_grades text default 'off', p_category text default null)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare was jsonb := (_link()).config; b text := nullif(rtrim(trim(p_base_url), '/'), ''); t text := nullif(trim(p_token_url), ''); u text;
 begin
@@ -184,6 +184,7 @@ begin
   if length(coalesce(trim(p_name), '')) not between 2 and 60 then return jsonb_build_object('allowed', false, 'reason', 'Name the student system, in up to 60 letters.'); end if;
   if p_version not in ('1.1', '1.2') then return jsonb_build_object('allowed', false, 'reason', 'The OneRoster version is 1.1 or 1.2. Ask the student system''s maker which one it speaks.'); end if;
   if coalesce(p_grades, 'off') not in ('off', 'file', 'link') then return jsonb_build_object('allowed', false, 'reason', 'Grades are off, go in a file, or go over the link.'); end if;
+  if coalesce(trim(p_category), '') !~ '^[A-Za-z0-9._:-]{0,100}$' then return jsonb_build_object('allowed', false, 'reason', 'A category''s id has letters, numbers, dots and dashes only.'); end if;
   foreach u in array array_remove(array[b, t], null) loop
     if u !~ '^https://[A-Za-z0-9.-]+\.[A-Za-z]{2,}(:[0-9]{2,5})?(/[A-Za-z0-9._~/%-]*)?$' or length(u) > 300 then
       return jsonb_build_object('allowed', false, 'reason', 'Each address starts with https:// and has no user name, password, question mark or space in it.');
@@ -193,7 +194,7 @@ begin
     return jsonb_build_object('allowed', false, 'reason', 'Class lists and grades over the link need both addresses: the OneRoster address and the token address.');
   end if;
   insert into lms_connections (kind, status, config, secret_names, set_by)
-  values ('student_system', case when p_on then 'on' else 'off' end, jsonb_strip_nulls(jsonb_build_object('name', trim(p_name), 'version', p_version, 'base_url', b, 'token_url', t, 'lists', coalesce(p_lists, false), 'grades', coalesce(p_grades, 'off'))),
+  values ('student_system', case when p_on then 'on' else 'off' end, jsonb_strip_nulls(jsonb_build_object('name', trim(p_name), 'version', p_version, 'base_url', b, 'token_url', t, 'lists', coalesce(p_lists, false), 'grades', coalesce(p_grades, 'off'), 'category', nullif(trim(p_category), ''))),
           array['TOKEN_ENCRYPTION_KEY', 'KICK_SECRET'], current_person_id())
   on conflict (org_id, kind) do update set status = excluded.status, config = excluded.config, set_by = excluded.set_by, set_at = now();
   -- A saved id and secret are never sent to an address they were not entered for
@@ -659,14 +660,15 @@ begin
     return jsonb_build_object('allowed', false, 'reason', case when k.source_id is null then k.name || ' didn''t come from the student system, so there is nowhere there to put its grades.' else pe.name || ' isn''t a grading period the student system gave us.' end); end if;
   if p_mark is not null and p_mark <> _send_mark(p_class, p_period) then return jsonb_build_object('allowed', false, 'reason', 'A grade changed since you opened this. Look again, then send.'); end if;
   if exists (select 1 from grade_sends where class = p_class and period = p_period and status = 'Sending') then return jsonb_build_object('allowed', false, 'reason', k.name || ' is being sent right now.'); end if;
+  st := case when ask then 'Waiting for the office' when w = 'link' then 'Ready' else 'File ready' end;
+  if not exists (select 1 from _send_lines(p_class, p_period) l where l.average is not null and (w = 'file' or l.source_id is not null) and (w = 'file' or coalesce(p_all, false) or each or l.state in ('Not sent', 'Changed', 'Not taken'))) then
+    return jsonb_build_object('allowed', false, 'nothing', true, 'reason', 'There is nothing new to send for ' || k.name || '.'); end if;
   -- A newer one takes the place of one that hasn't gone
   update grade_sends set status = 'Not sent', finished_at = now(), reason = 'A newer one took its place.' where class = p_class and period = p_period and status in ('Waiting for the office', 'Ready');
-  st := case when ask then 'Waiting for the office' when w = 'link' then 'Ready' else 'File ready' end;
   insert into grade_sends (class, period, way, status, destination, sent_by) values (p_class, p_period, w, st, _link_name(), current_person_id()) returning id into sid;
   insert into grade_send_rows (send, student, item, score, letter) select sid, l.student, 'average', l.average, l.letter from _send_lines(p_class, p_period) l
    where l.average is not null and (w = 'file' or l.source_id is not null) and (w = 'file' or coalesce(p_all, false) or each or l.state in ('Not sent', 'Changed', 'Not taken'));
   get diagnostics n = row_count;
-  if n = 0 then delete from grade_sends where id = sid; return jsonb_build_object('allowed', false, 'nothing', true, 'reason', 'There is nothing new to send for ' || k.name || '.'); end if;
   if each then
     insert into grade_send_rows (send, student, item, score, points) select sid, i.student, i.assignment::text, i.earned, i.points from _period_items(p_class, p_period) i
      where i.earned is not null and exists (select 1 from grade_send_rows r where r.send = sid and r.student = i.student and r.item = 'average');
@@ -808,3 +810,318 @@ begin
   perform write_audit('learning.grades.file', 'Allowed', format('%s, %s sends', p_part, cardinality(ids)));
   return jsonb_build_object('allowed', true, 'name', nm, 'text', out);
 end $$;
+
+-- ===========================================================================
+-- 6. One sign-in for students
+-- ===========================================================================
+-- A student could already sign in with Google, Microsoft or an emailed code when their school email matches (0550), and Clever and ClassLink buttons were
+-- written (0150). Missing: the phone never showed those two, a district could not name its own sign-in service, and staff rules (0143) don't
+-- reach students. Off, nothing changes. On, students use only the ways listed. The youngest age for a student's own sign-in (0550) always applies.
+create table student_sign_in (
+  id           uuid primary key default gen_random_uuid(),
+  on_          boolean not null default false,
+  ways         text[] not null default '{}' check (ways <@ array['google', 'azure', 'clever', 'classlink', 'own', 'email']),
+  own_name     text,
+  own_provider text check (own_provider ~ '^custom:[a-z0-9][a-z0-9-]{1,39}$' and own_provider not in ('custom:clever', 'custom:classlink')),
+  saved_by     uuid references people(id),
+  saved_at     timestamptz not null default now(),
+  check (not on_ or cardinality(ways) > 0),
+  check (not ('own' = any (ways)) or (own_name is not null and own_provider is not null))
+);
+select _org_table('student_sign_in');
+create unique index student_sign_in_one on student_sign_in (org_id);
+revoke all on student_sign_in from public, anon, authenticated;
+
+create function _student_way_name(p text) returns text language sql stable security definer set search_path = public as $$
+  select case p when 'own' then (select own_name from student_sign_in) when 'email' then 'a code sent to your school email' else _provider_name(p) end
+$$;
+-- Why this sign-in isn't one of the district's ways for students, or null. The account says every service it is joined to; amr says how this session began.
+create function _student_way_refusal() returns text language plpgsql stable security definer set search_path = public as $$
+declare w student_sign_in; have text[]; a jsonb := auth.jwt() -> 'amr';
+begin
+  select * into w from student_sign_in where on_; if w.id is null then return null; end if;
+  if jsonb_typeof(a) = 'array' and exists (select 1 from jsonb_array_elements(a) m where m ->> 'method' in ('otp', 'magiclink', 'email/signup')) and not exists (select 1 from jsonb_array_elements(a) m where m ->> 'method' = 'oauth') then have := array['email'];
+  else have := array(select regexp_replace(x, '^custom:', '') from jsonb_array_elements_text(case when jsonb_typeof(auth.jwt() #> '{app_metadata,providers}') = 'array' then auth.jwt() #> '{app_metadata,providers}' else jsonb_build_array(coalesce(auth.jwt() #>> '{app_metadata,provider}', '')) end) x);
+    -- A code by email is only a way in when this session began with one
+    if jsonb_typeof(a) = 'array' and exists (select 1 from jsonb_array_elements(a) m where m ->> 'method' = 'oauth') then have := array_remove(have, 'email'); end if;
+  end if;
+  if exists (select 1 from unnest(w.ways) y where case when y = 'own' then regexp_replace(w.own_provider, '^custom:', '') else y end = any (have)) then return null; end if;
+  return 'Your district''s students sign in with ' || (select string_agg(_student_way_name(y), ' or ' order by o) from unnest(w.ways) with ordinality z(y, o)) || '. Sign out, then use that.';
+end $$;
+select pg_temp.swap('current_student_id()', $x$(select id from students where auth_user_id = auth.uid())$x$, $x$(select id from students where auth_user_id = auth.uid() and _student_way_refusal() is null)$x$);
+select pg_temp.swap('link_student_account(text)', $x$  select * into s from students where lower(email) = em$x$, $x$  if _student_way_refusal() is not null then return jsonb_build_object('allowed', true, 'linked', false, 'reason', _student_way_refusal()); end if;
+  select * into s from students where lower(email) = em$x$);
+select pg_temp.swap('student_home()', $x$    'reason', 'This sign-in isn''t linked to a student account. Use your school email, or ask your campus office.')$x$,
+  $x$    'reason', coalesce(_student_way_refusal(), 'This sign-in isn''t linked to a student account. Use your school email, or ask your campus office.'))$x$);
+select pg_temp.swap('student_app()', $x$'reason', 'This sign-in isn''t linked to a student account. Use your school email, or ask your campus office.')$x$,
+  $x$'reason', coalesce(_student_way_refusal(), 'This sign-in isn''t linked to a student account. Use your school email, or ask your campus office.'))$x$);
+
+-- The buttons a student is shown, before anyone signs in: a district's name for its own service and nothing else about it
+create function student_sign_in_ways(p_district text) returns jsonb language plpgsql security definer set search_path = public as $$
+declare o record; w student_sign_in;
+begin
+  select * into o from _hire_orgs(p_district) limit 1;
+  if o.id is null then return jsonb_build_object('allowed', false, 'reason', 'No such district.'); end if;
+  perform set_config('k12.org', o.id::text, true);
+  select * into w from student_sign_in where on_;
+  return jsonb_build_object('allowed', true, 'on', w.id is not null, 'ways', coalesce((select jsonb_agg(jsonb_build_object('id', y, 'label', case y when 'email' then 'Email' else _student_way_name(y) end,
+      'provider', case y when 'own' then w.own_provider when 'clever' then 'custom:clever' when 'classlink' then 'custom:classlink' else y end) order by n) from unnest(w.ways) with ordinality z(y, n)), '[]'));
+end $$;
+create function save_student_sign_in(p_on boolean, p_google boolean default false, p_microsoft boolean default false, p_clever boolean default false, p_classlink boolean default false, p_email boolean default true, p_own_name text default null, p_own_provider text default null)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare a jsonb; w text[]; pr text := nullif(lower(trim(p_own_provider)), ''); nm text := nullif(trim(p_own_name), '');
+begin
+  a := authorize('system.sign_in.configure'); if not (a ->> 'allowed')::boolean then return a; end if;
+  if _link_sample() and coalesce(p_on, false) then return jsonb_build_object('allowed', false, 'reason', 'Not connected in this demo.'); end if;
+  if pr is not null and pr !~ '^custom:' then pr := 'custom:' || pr; end if;
+  if (nm is null) <> (pr is null) then return jsonb_build_object('allowed', false, 'reason', 'The district''s own sign-in service needs both a name for the button and its short name.'); end if;
+  if pr is not null and (pr !~ '^custom:[a-z0-9][a-z0-9-]{1,39}$' or pr in ('custom:clever', 'custom:classlink') or length(nm) > 40) then return jsonb_build_object('allowed', false, 'reason', 'The short name has small letters, numbers and dashes, like our-schools. The button''s name has up to 40 letters.'); end if;
+  w := array_remove(array[case when pr is not null then 'own' end, case when p_google then 'google' end, case when p_microsoft then 'azure' end, case when p_clever then 'clever' end, case when p_classlink then 'classlink' end, case when p_email then 'email' end], null);
+  if coalesce(p_on, false) and cardinality(w) = 0 then return jsonb_build_object('allowed', false, 'reason', 'Choose at least one way for students to sign in.'); end if;
+  insert into student_sign_in (on_, ways, own_name, own_provider, saved_by) values (coalesce(p_on, false), w, nm, pr, current_person_id())
+  on conflict (org_id) do update set on_ = excluded.on_, ways = excluded.ways, own_name = excluded.own_name, own_provider = excluded.own_provider, saved_by = excluded.saved_by, saved_at = now();
+  return jsonb_build_object('allowed', true);
+end $$;
+
+-- ===========================================================================
+-- 7. The screens, for the website and the phone
+-- ===========================================================================
+-- In the demo there is no student system, so the list is made from the demo's own classes with a few made-up changes in it
+create function try_sample_class_lists() returns jsonb language plpgsql security definer set search_path = public as $$
+declare p uuid; k record; lone record;
+begin
+  if not _link_sample() then return jsonb_build_object('allowed', false, 'reason', 'Made-up lists are only for the demo.'); end if;
+  if not _rosters_office() then return refuse('learning.lists.ask', 'Curriculum and Instruction staff who also build schedules load class lists.', null); end if;
+  insert into roster_pulls (how, asked_by, status, started_at) values ('sample', current_person_id(), 'Reading', now()) returning id into p;
+  perform _roster_take(p, 'org', (select jsonb_agg(jsonb_build_object('sourcedId', 'org-' || l.key, 'type', 'school', 'identifier', l.key, 'name', l.name)) from records l where l.id in (select campus from classes where status = 'active')));
+  perform _roster_take(p, 'session', (select jsonb_agg(jsonb_build_object('sourcedId', coalesce(s.source_id, 'term-' || s.id), 'title', s.name, 'type', case s.kind when 'school_year' then 'schoolYear' when 'grading_period' then 'gradingPeriod' else s.kind end, 'startDate', s.starts_on, 'endDate', s.ends_on,
+      'parentSourcedId', (select coalesce(x.source_id, 'term-' || x.id) from academic_sessions x where x.id = s.parent))) from academic_sessions s));
+  perform _roster_take(p, 'course', (select jsonb_agg(jsonb_build_object('sourcedId', 'course-' || co.code, 'title', co.title, 'courseCode', co.code)) from courses co where co.id in (select course from classes where status = 'active')));
+  perform _roster_take(p, 'class', (select jsonb_agg(jsonb_build_object('sourcedId', coalesce(c.source_id, 'class-' || co.code || '-' || l.key || '-' || c.section), 'title', c.name, 'classCode', c.section, 'periods', c.period, 'courseSourcedId', 'course-' || co.code, 'schoolSourcedId', 'org-' || l.key, 'termSourcedIds', coalesce(s.source_id, 'term-' || s.id)))
+      from classes c join courses co on co.id = c.course join records l on l.id = c.campus join academic_sessions s on s.id = c.session where c.status = 'active'));
+  perform _roster_take(p, 'user', (select jsonb_agg(jsonb_build_object('sourcedId', 'stu-' || st.local_id, 'role', 'student', 'identifier', st.local_id, 'givenName', st.first_name, 'familyName', st.last_name)) from students st where st.id in (select student from class_enrollments where ends_on is null or ends_on >= current_date)));
+  perform _roster_take(p, 'user', (select jsonb_agg(jsonb_build_object('sourcedId', 'staff-' || pe.id, 'role', 'teacher', 'email', pe.email, 'givenName', pe.full_name)) from people pe where pe.active and pe.email is not null and pe.id in (select person from class_staff where role = 'teacher' and (ends_on is null or ends_on >= current_date))));
+  perform _roster_take(p, 'enrollment', (select jsonb_agg(jsonb_build_object('sourcedId', 'enr-' || e.id, 'role', 'student', 'classSourcedId', coalesce(c.source_id, 'class-' || co.code || '-' || l.key || '-' || c.section), 'userSourcedId', 'stu-' || st.local_id, 'beginDate', e.starts_on))
+      from class_enrollments e join classes c on c.id = e.class and c.status = 'active' join courses co on co.id = c.course join records l on l.id = c.campus join students st on st.id = e.student where e.ends_on is null or e.ends_on >= current_date));
+  perform _roster_take(p, 'enrollment', (select jsonb_agg(jsonb_build_object('sourcedId', 'enr-t-' || e.id, 'role', 'teacher', 'classSourcedId', coalesce(c.source_id, 'class-' || co.code || '-' || l.key || '-' || c.section), 'userSourcedId', 'staff-' || e.person))
+      from class_staff e join people pe on pe.id = e.person and pe.active and pe.email is not null join classes c on c.id = e.class and c.status = 'active' join courses co on co.id = c.course join records l on l.id = c.campus where e.role = 'teacher' and (e.ends_on is null or e.ends_on >= current_date)));
+  -- A new class, one student who left a class, one the district doesn't know, and one whose name is spelled another way
+  select r.source_id, r.data into k from roster_rows r where r.pull = p and r.kind = 'class' order by r.source_id limit 1;
+  perform _roster_take(p, 'class', jsonb_build_array(k.data || jsonb_build_object('sourcedId', 'class-new-made-up', 'title', 'Reading club (made up)', 'classCode', '99')));
+  select e.source_id, e.data into lone from roster_rows e where e.pull = p and e.kind = 'enrollment' and e.data ->> 'role' = 'student' order by e.source_id limit 1;
+  delete from roster_rows where pull = p and kind = 'enrollment' and source_id = lone.source_id;
+  perform _roster_take(p, 'enrollment', jsonb_build_array(jsonb_build_object('sourcedId', 'enr-new-1', 'role', 'student', 'classSourcedId', 'class-new-made-up', 'userSourcedId', lone.data ->> 'userSourcedId'), jsonb_build_object('sourcedId', 'enr-new-2', 'role', 'student', 'classSourcedId', 'class-new-made-up', 'userSourcedId', 'stu-made-up')));
+  perform _roster_take(p, 'user', '[{"sourcedId":"stu-made-up","role":"student","identifier":"MADE-UP-1","givenName":"Sample","familyName":"Newcomer (made up)","grades":"03"}]');
+  update roster_rows set data = data || jsonb_build_object('familyName', (data ->> 'familyName') || ' (made up)') where pull = p and kind = 'user' and source_id = (select min(u.source_id) from roster_rows u where u.pull = p and u.kind = 'user' and u.data ->> 'role' = 'student' and u.source_id <> 'stu-made-up' and u.source_id <> lone.data ->> 'userSourcedId');
+  perform _roster_decide(p);
+  return jsonb_build_object('allowed', true, 'said', 'A made-up list is ready to look at.');
+end $$;
+
+create function _change_words(c roster_changes) returns text language sql immutable set search_path = public as $$
+  select case c.what when 'class_added' then 'New class' when 'class_changed' then case when c.detail ->> 'was' is not null then 'Was called ' || (c.detail ->> 'was') else 'Its period changed' end when 'class_gone' then 'The student system no longer lists it. Everyone''s place ends. The class and its work stay.'
+    when 'place_added' then case when c.moved then 'Moves into ' else 'Joins ' end || c.class_name when 'place_back' then 'Back in ' || c.class_name when 'place_ended' then case when c.moved then 'Moves out of ' else 'Leaves ' end || c.class_name || '. Their work and grades stay.'
+    when 'teacher_added' then 'Teaches ' || c.class_name when 'teacher_ended' then 'No longer teaches ' || c.class_name
+    when 'name_differs' then 'The student system says ' || c.said || '. The number is the same, so they are matched. Nothing here is renamed.'
+    when 'unmatched' then case c.detail ->> 'who' when 'campus' then 'No campus here has this name or number. Its classes are left out.' when 'staff' then concat_ws(' ', 'No one on staff here has', coalesce(c.detail ->> 'email', 'this email') || '.', 'They are left out until Human Resource adds them, or you say who it is.')
+      else concat_ws(' ', 'No student here has number', coalesce(c.detail ->> 'number', 'at all') || '.', 'Add them on Import and the next list matches them, or say who it is.') end
+    when 'held' then coalesce(case c.detail ->> 'why' when 'other_name' then 'The number is a student here with another name. Nothing changes for them until you say.' when 'not_enrolled' then 'This student is not enrolled here now. Nothing changes for them until you say, or they are enrolled.' end, c.said)
+    when 'skipped' then 'Left out: its campus, course or term isn''t in the list.' end
+$$;
+create function _pull_section(p_pull uuid, p_what text[], p_moved boolean, p_title text, p_waits boolean) returns jsonb language sql stable security definer set search_path = public as $$
+  with c as (select c, row_number() over (order by c.class_name nulls last, coalesce(st.last_name, pe.full_name, c.said), c.id) o, count(*) over () n,
+      case when c.what in ('class_added', 'class_changed', 'class_gone', 'skipped') or (c.what = 'held' and c.source_id is null) then c.class_name when c.what = 'name_differs' or c.student is not null then st.last_name || ', ' || st.first_name when pe.id is not null then pe.full_name else coalesce(nullif(c.said, ''), c.source_id) end title
+      from roster_changes c left join students st on st.id = c.student left join people pe on pe.id = c.person where c.pull = p_pull and c.what = any (p_what) and (p_moved is null or c.moved = p_moved))
+  select case when exists (select 1 from c) then _gc_sec(format('%s (%s)', p_title, (select max(n) from c)), (select jsonb_agg(_gc_row(jsonb_build_object('id', (c.c).id, 'title', c.title, 'detail', _change_words(c.c),
+      'actions', case when p_waits and (c.c).source_id is not null and (c.c).what in ('unmatched', 'held') then jsonb_build_array(
+        case (c.c).detail ->> 'who' when 'campus' then _gc_a('match', 'Say which', 'match_in_student_system', jsonb_build_object('p_pull', p_pull, 'p_source_id', (c.c).source_id, 'p_who', 'campus'),
+               jsonb_build_array(_gc_f('p_campus', 'Campus', 'choice', true, null, jsonb_build_object('options', (select jsonb_agg(jsonb_build_object('value', u.location, 'label', u.name) order by u.name) from org_units u where u.kind = 'campus' and u.location is not null)))), '{"submit":"Save","done":"{said}"}')
+             when 'staff' then _gc_a('match', 'Say who', 'match_in_student_system', jsonb_build_object('p_pull', p_pull, 'p_source_id', (c.c).source_id, 'p_who', 'staff'), jsonb_build_array(_gc_f('p_email', 'Their work email here', 'email', true)), '{"submit":"Save","done":"{said}"}')
+             else _gc_a('match', 'Say who', 'match_in_student_system', jsonb_build_object('p_pull', p_pull, 'p_source_id', (c.c).source_id, 'p_who', 'student'), jsonb_build_array(_gc_f('p_number', 'Their student number here', 'text', true)), '{"submit":"Save","done":"{said}"}') end,
+        _gc_a('leave', 'Leave out', 'match_in_student_system', jsonb_build_object('p_pull', p_pull, 'p_source_id', (c.c).source_id, 'p_who', coalesce((c.c).detail ->> 'who', 'student'), 'p_leave_out', true), '[]', '{"done":"{said}","confirm":"Leave this one out of every list from now on? You can say who it is later."}')) end)) order by o)
+     from c where o <= 200), null, jsonb_strip_nulls(jsonb_build_object('footer', case when (select max(n) from c) > 200 then 'The first 200 are shown.' end))) end
+$$;
+create function _pull_page(p_pull uuid) returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare p roster_pulls; waits boolean; c jsonb;
+begin
+  select * into p from roster_pulls where id = p_pull; if p.id is null then return null; end if;
+  waits := p.status in ('Waiting', 'Stopped'); c := p.counts;
+  return jsonb_build_object('title', case when p.how = 'sample' then 'A made-up class list' else 'Class list from ' || _link_name() end, 'private', true, 'back', jsonb_build_object('label', 'Class lists and grades', 'screen', 'Class lists and grades'),
+    'intro', format('Read %s.', to_char(p.asked_at at time zone _tz(), 'FMMonth FMDD, FMHH12:MI AM')), 'note', p.reason,
+    'tiles', jsonb_build_array(_gc_tile('Join a class', (coalesce((c ->> 'place_added')::int, 0) + coalesce((c ->> 'place_back')::int, 0))::text), _gc_tile('Move section', coalesce(c ->> 'moved', '0')), _gc_tile('Leave a class', coalesce(c ->> 'really_ended', '0'), case when (c ->> 'over')::boolean then 'bad' end, coalesce(c ->> 'end_share', '0') || '% of places. The district stops at ' || coalesce(c ->> 'limit', '10') || '%.'),
+      _gc_tile('Need a person', (coalesce((c ->> 'unmatched')::int, 0) + coalesce((c ->> 'held')::int, 0))::text, case when coalesce((c ->> 'unmatched')::int, 0) + coalesce((c ->> 'held')::int, 0) > 0 then 'warn' end)),
+    'actions', case when waits then jsonb_build_array(
+        _gc_a('accept', 'Accept this list', 'decide_class_lists', jsonb_build_object('p_pull', p.id, 'p_accept', true, 'p_mark', p.mark), '[]', jsonb_build_object('style', 'primary', 'done', '{said}', 'confirm', format('Make these changes? %s will leave a class. No student, class, work or grade is deleted.', _n_words(coalesce((c ->> 'really_ended')::int, 0), 'student', 'students')))),
+        _gc_a('aside', 'Put it aside', 'decide_class_lists', jsonb_build_object('p_pull', p.id, 'p_accept', false), '[]', '{"done":"{said}"}')) else '[]'::jsonb end,
+    'sections', coalesce((select jsonb_agg(x order by o) from (values (1, _pull_section(p.id, '{unmatched,held}', null, 'Need a person', waits or p.status = 'Loaded')), (2, _pull_section(p.id, '{place_ended}', false, 'Leave a class', waits)), (3, _pull_section(p.id, '{class_gone}', null, 'Classes no longer listed', waits)), (4, _pull_section(p.id, '{place_ended,place_added,place_back}', true, 'Move to another section', waits)),
+        (5, _pull_section(p.id, '{place_added,place_back}', false, 'Join a class', waits)), (6, _pull_section(p.id, '{class_added,class_changed}', null, 'Classes added or changed', waits)), (7, _pull_section(p.id, '{teacher_added,teacher_ended}', null, 'Teachers', waits)), (8, _pull_section(p.id, '{name_differs}', null, 'Names that don''t match', waits)), (9, _pull_section(p.id, '{skipped}', null, 'Left out', waits))) v(o, x) where x is not null),
+      jsonb_build_array(_gc_sec('Changes', '[]', 'Nothing in this list is different from what is here.'))));
+end $$;
+
+-- One class and period: what would go, and what went
+create function _send_page(p_class uuid, p_period uuid) returns jsonb language plpgsql security definer set search_path = public as $$
+declare k classes; pe record; mine boolean := _teaches(p_class); office boolean := _sends_office(p_class); way text := _grades_way(); shut text := _link_shut(_grades_way()); g grade_sends; rows_ jsonb; new_ int; changed int; held_ int; wait_ int; got int; acts jsonb := '[]'; secs jsonb; to_ text := _link_name(); mk text; oneroster boolean;
+begin
+  select * into k from classes where id = p_class and status = 'active'; if k.id is null or not (mine or office) then return null; end if;
+  select * into pe from _class_periods(p_class) x where x.id = p_period; if pe.id is null then return null; end if;
+  if not mine then perform write_audit('learning.grades.view', 'Allowed', format('class %s, period %s, before sending', p_class, p_period)); end if;
+  select * into g from grade_sends where class = p_class and period = p_period order by asked_at desc limit 1;
+  select jsonb_agg(_gc_row(jsonb_build_object('id', l.student, 'title', l.name, 'value', coalesce(concat_ws(' ', trim_scale(l.average), l.letter), 'None'), 'status', l.state, 'tone', case l.state when 'Sent' then 'ok' when 'Changed' then 'warn' when 'Not taken' then 'bad' when 'No grade now' then 'warn' end,
+      'detail', concat_ws(' ', case when l.pieces > 0 then 'From ' || _n_words(l.pieces, 'piece', 'pieces') || ' of work.' else 'No graded work that counts in this period.' end, case when l.held > 0 then l.held || ' not released yet, so left out.' end, case when l.waiting > 0 then l.waiting || ' waiting to be graded, so left out.' end,
+        case when l.state = 'Changed' then 'It was ' || trim_scale(l.was) || ' when sent.' when l.state = 'No grade now' then 'It was ' || trim_scale(l.was) || ' when sent. Fix it in ' || to_ || '.' end, l.why, case when way = 'link' and l.source_id is null then 'Not matched to anyone in ' || to_ || ', so this one can''t go.' end))) order by l.name),
+      count(*) filter (where l.state in ('Not sent', 'Not taken') and (way = 'file' or l.source_id is not null)), count(*) filter (where l.state = 'Changed' and (way = 'file' or l.source_id is not null)), coalesce(sum(l.held), 0), coalesce(sum(l.waiting), 0), count(*) filter (where l.state = 'Sent')
+    into rows_, new_, changed, held_, wait_, got from _send_lines(p_class, p_period) l;
+  if mine then
+    mk := _send_mark(p_class, p_period);
+    acts := acts || jsonb_build_array(_gc_a('send', case when way = 'link' then 'Send grades' else 'Make the file' end, 'send_grades', jsonb_build_object('p_class', p_class, 'p_period', p_period, 'p_mark', mk), '[]', jsonb_strip_nulls(jsonb_build_object('style', 'primary', 'done', '{said}',
+      'disabled', coalesce(shut, case when g.status = 'Sending' then 'On its way now.' when way = 'link' and new_ + changed = 0 then 'Nothing new to send.' when way = 'file' and new_ + changed + got = 0 then 'No averages yet.' end),
+      'confirm', case when way = 'link' then format('Send %s to %s? Each goes with the student''s number and no name.%s', _n_words(new_ + changed, 'average', 'averages'), to_, case when held_ + wait_ > 0 then ' Work not graded or not released is left out.' else '' end) end))));
+    if way = 'link' and shut is null and got > 0 then acts := acts || jsonb_build_array(_gc_a('again', 'Send all again', 'send_grades', jsonb_build_object('p_class', p_class, 'p_period', p_period, 'p_mark', mk, 'p_all', true), '[]', jsonb_build_object('done', '{said}', 'confirm', format('Send every average again, also the ones %s already took?', to_)))); end if;
+  end if;
+  if office and g.status = 'Waiting for the office' and g.sent_by <> current_person_id() then acts := acts || _decide_acts(g.id); end if;
+  secs := jsonb_build_array(_gc_sec(case when way = 'link' then 'What would be sent' else 'What goes in the file' end, rows_, 'No one is in this class today.', jsonb_build_object('footer', concat_ws(' ', 'The average families see for the work due in this period, by the same rules: late points, lowest scores left out and letters.', case when coalesce((_setting('lms_missing_as_zero') #>> '{}')::boolean, false) then 'Your district counts missing work as 0. Work turned in and not graded never counts.' else 'Work with no score never counts as a zero.' end,
+     case when _each_score() then 'Your district also sends each score that counts, with the title and points.' end, case when way = 'link' then 'Sent with the student system''s own id for each student, never a name or an email.' else 'The file has student numbers and no names.' end))));
+  if g.id is not null and g.way = 'file' and g.status in ('File ready', 'File made') then
+    oneroster := k.source_id is not null and pe.source_id is not null;
+    secs := jsonb_build_array(_file_section(jsonb_build_object('p_send', g.id), format('Made %s', to_char(g.asked_at at time zone _tz(), 'FMMon FMDD, FMHH12:MI AM')), oneroster)) || secs; end if;
+  return jsonb_build_object('title', k.name || ', ' || pe.name, 'private', true, 'back', jsonb_build_object('label', 'Class lists and grades', 'screen', 'Class lists and grades'),
+    'intro', format('%s to %s.', to_char(pe.starts_on, 'FMMonth FMDD'), to_char(pe.ends_on, 'FMMonth FMDD')), 'note', concat_ws(' ', case when not mine then 'You are reading this for the campus office. It is logged.' end, case when _link_sample() and way = 'file' then 'Not connected in this demo. The file still works, on made-up grades.' end, shut),
+    'pick', jsonb_build_object('label', 'Grading period', 'ref', p_class || ':' || p_period, 'options', (select jsonb_agg(jsonb_build_object('value', p_class || ':' || x.id, 'label', x.name) order by x.starts_on) from _class_periods(p_class) x where x.starts_on <= _access_today() or x.id = p_period)),
+    'actions', acts, 'tiles', jsonb_build_array(_gc_tile('Not sent', new_::text), _gc_tile('Changed since', changed::text, case when changed > 0 then 'warn' end), _gc_tile('Sent', got::text, case when got > 0 then 'ok' end)),
+    'sections', secs || jsonb_build_array(_gc_sec('Earlier', (select jsonb_agg(_send_row(s) order by s.asked_at desc) from (select * from grade_sends where class = p_class and period = p_period order by asked_at desc limit 10) s), 'Nothing has been sent for this period.')));
+end $$;
+create function _decide_acts(p_send uuid) returns jsonb language sql immutable set search_path = public as $$
+  select jsonb_build_array(_gc_a('approve', 'Approve', 'decide_grade_send', jsonb_build_object('p_send', p_send, 'p_approve', true), '[]', '{"style":"primary","done":"{said}","confirm":"Approve these grades to go to the student system?"}'),
+    _gc_a('back', 'Send back', 'decide_grade_send', jsonb_build_object('p_send', p_send, 'p_approve', false), jsonb_build_array(_gc_f('p_note', 'What should the teacher fix?', 'long', true)), '{"submit":"Send back","done":"{said}"}'))
+$$;
+create function _send_row(s grade_sends) returns jsonb language sql stable security definer set search_path = public as $$
+  select _gc_row(jsonb_build_object('id', s.id, 'title', to_char(s.asked_at at time zone _tz(), 'FMMon FMDD, FMHH12:MI AM'), 'status', s.status, 'tone', case when s.status in ('Sent', 'File ready', 'File made') then 'ok' when s.status in ('Sent in part', 'Not sent', 'Turned down') then 'bad' else 'warn' end,
+    'detail', concat_ws(' ', (select case when s.way = 'file' then _n_words(count(*), 'average', 'averages') || ' for a file.' when s.status in ('Sent', 'Sent in part', 'Not sent') then format('%s of %s taken by %s.', count(*) filter (where status = 'Accepted'), count(*), s.destination) else _n_words(count(*), 'average', 'averages') || ' for ' || s.destination || '.' end from grade_send_rows where send = s.id and item = 'average'),
+      'From ' || (select full_name from people where id = s.sent_by) || '.', case when s.decided_by is not null then case when s.status = 'Turned down' then 'Sent back by ' else 'Approved by ' end || (select full_name from people where id = s.decided_by) || '.' end, s.note, s.reason)))
+$$;
+create function _file_section(p_args jsonb, p_detail text, p_oneroster boolean) returns jsonb language sql stable security definer set search_path = public as $$
+  select _gc_sec('The file for the student system', (select jsonb_agg(_gc_row(jsonb_build_object('id', x.part, 'title', x.title, 'detail', x.detail, 'actions', jsonb_build_array(_gc_a('get-' || x.part, 'Get the file', 'grade_file', p_args || jsonb_build_object('p_part', x.part), '[]', '{"kind":"savefile","done":"The file is ready."}')))) order by o)
+      from (values (1, 'grades', 'The averages', 'Student number, class, grading period and average. Most student systems can load this.', true), (2, 'scores', 'Each score', 'Every score that counts, with its title and points.', _each_score()),
+        (3, 'results', 'OneRoster results.csv', 'The averages, in OneRoster''s own form. It goes with the three files below.', p_oneroster), (4, 'lineItems', 'OneRoster lineItems.csv', 'What each average is for.', p_oneroster), (5, 'categories', 'OneRoster categories.csv', 'One category for them.', p_oneroster), (6, 'manifest', 'OneRoster manifest.csv', 'Says which files are in the set.', p_oneroster)) x(o, part, title, detail, on_) where x.on_), 'No file yet.',
+    jsonb_build_object('footer', p_detail || '. It holds student numbers and grades. Load it, then delete it. Each time someone gets it is logged.'))
+$$;
+
+create function _student_links_screen(p_args jsonb) returns jsonb language plpgsql security definer set search_path = public as $$
+declare me uuid := current_person_id(); r text := p_args ->> 'ref'; mine uuid[]; office boolean; sched boolean; scope uuid[]; per uuid; pers jsonb; secs jsonb := '[]'; acts jsonb := '[]'; tiles jsonb := '[]'; way text := _grades_way(); gshut text := _link_shut(_grades_way()); lshut text := _link_shut('lists'); x record; last_ roster_pulls; wait_ jsonb; note text; own boolean;
+begin
+  if me is null then return null; end if;
+  mine := array(select c.id from classes c where c.status = 'active' and c.id in (select _classes_of(me)));
+  office := _rosters_office(); sched := has_capability(me, 'learning.schedule.manage'); scope := case when sched then campus_scope(me) else '{}' end;
+  if cardinality(mine) = 0 and not sched and not office then return null; end if;
+  if not record_notice_pass('student') then return jsonb_build_object('intro', 'Class lists from the student system, and grades back to it.', 'note', 'Open the student records notice first. It shows when you open Students or Gradebook.', 'sections', '[]'::jsonb, 'empty', 'Nothing is shown until then.'); end if;
+  if r ~ '^pull:[0-9a-f-]{36}$' then return case when office then _pull_page(substr(r, 6)::uuid) end; end if;
+  if r ~ '^[0-9a-f-]{36}:[0-9a-f-]{36}$' then return _send_page(split_part(r, ':', 1)::uuid, split_part(r, ':', 2)::uuid); end if;
+  if r is not null and r !~ '^period:[0-9a-f-]{36}$' then return null; end if;
+  own := _own_student_system() and not _link_sample();
+
+  -- The grading periods of these classes, the running one first
+  if cardinality(mine) > 0 or sched then
+    with p as (select distinct z.id, z.name, z.starts_on, z.ends_on from classes c, _class_periods(c.id) z where c.status = 'active' and (c.id = any (mine) or c.campus = any (scope)) and z.starts_on <= _access_today() and z.ends_on > _access_today() - 400)
+    select jsonb_agg(jsonb_build_object('value', 'period:' || id, 'label', name) order by starts_on desc, name), coalesce((array_agg(id) filter (where r = 'period:' || id))[1], (array_agg(id order by starts_on desc))[1]) into pers, per from p;
+  end if;
+  if per is not null and not own then
+    if cardinality(mine) > 0 then
+      select jsonb_agg(_gc_row(jsonb_build_object('id', c.id, 'title', c.name, 'open', jsonb_build_object('screen', 'Class lists and grades', 'ref', c.id || ':' || per), 'detail', format('%s of %s have an average.', t.has, t.n), 'status', case when t.has = 0 then 'No averages yet' when t.changed > 0 then t.changed || ' changed since sent' when t.new_ > 0 and t.sent > 0 then t.new_ || ' not sent' when t.new_ > 0 then 'Not sent' else 'Sent' end,
+          'tone', case when t.has = 0 then null when t.changed > 0 then 'warn' when t.new_ = 0 then 'ok' end)) order by c.name) as rows_, coalesce(sum(t.new_ + t.changed), 0) as todo into x
+        from classes c cross join lateral (select count(*) n, count(average) has, count(*) filter (where state = 'Changed') changed, count(*) filter (where state in ('Not sent', 'Not taken')) new_, count(*) filter (where state = 'Sent') sent from _send_lines(c.id, per)) t
+       where c.id = any (mine) and exists (select 1 from _class_periods(c.id) z where z.id = per);
+      secs := secs || jsonb_build_array(_gc_sec('Your classes', x.rows_, 'None of your classes has this period.', jsonb_build_object('footer', 'Open a class to see every average before it goes.', 'actions', case when x.rows_ is not null and cardinality(mine) > 1 then jsonb_build_array(_gc_a('all', case when way = 'link' then 'Send all my classes' else 'Make the file for all my classes' end, 'send_grades', jsonb_build_object('p_period', per), '[]',
+          jsonb_strip_nulls(jsonb_build_object('done', '{said}', 'disabled', gshut, 'confirm', case when way = 'link' then format('Send the new and changed averages of all your classes to %s?', _link_name()) else 'Make the files with every average of all your classes?' end)))) else '[]'::jsonb end)));
+    end if;
+    if sched then
+      select jsonb_agg(_gc_row(jsonb_build_object('id', g.id, 'title', c.name, 'detail', format('%s from %s, %s.', _n_words((select count(*) from grade_send_rows z where z.send = g.id and z.item = 'average'), 'average', 'averages'), p.full_name, s.name), 'open', jsonb_build_object('screen', 'Class lists and grades', 'ref', g.class || ':' || g.period), 'actions', case when g.sent_by <> me then _decide_acts(g.id) end)) order by g.asked_at)
+        into wait_ from grade_sends g join classes c on c.id = g.class join people p on p.id = g.sent_by join academic_sessions s on s.id = g.period where g.status = 'Waiting for the office' and c.campus = any (scope);
+      if wait_ is not null or coalesce((_setting('lms_grades_approval') #>> '{}')::boolean, false) then secs := secs || jsonb_build_array(_gc_sec('Waiting for you to look over', wait_, 'Nothing is waiting.')); end if;
+      if way = 'file' then
+        for x in select c.campus, max(l.name) as name, count(distinct g.class) n, bool_and(c.source_id is not null and s.source_id is not null) orr from grade_sends g join classes c on c.id = g.class join records l on l.id = c.campus join academic_sessions s on s.id = g.period
+                  where g.period = per and g.way = 'file' and g.status in ('File ready', 'File made') and c.campus = any (scope) group by c.campus order by 2 loop
+          secs := secs || jsonb_build_array(_file_section(jsonb_build_object('p_campus', x.campus, 'p_period', per), format('%s, %s', x.name, _n_words(x.n, 'class', 'classes')), x.orr));
+        end loop;
+      end if;
+    end if;
+  end if;
+  if office then
+    select * into last_ from roster_pulls order by asked_at desc limit 1;
+    if not own then
+      if _link_sample() then acts := acts || jsonb_build_array(_gc_a('sample', 'Try it with a made-up list', 'try_sample_class_lists', '{}', '[]', '{"style":"primary","done":"{said}"}'));
+      else acts := acts || jsonb_build_array(_gc_a('ask', 'Read the lists now', 'ask_class_lists', '{}', '[]', jsonb_strip_nulls(jsonb_build_object('done', 'Asked. It takes a few minutes.', 'disabled', coalesce(lshut, case when last_.status in ('Asked', 'Reading') then 'Being read now.' end)))));
+      end if;
+      secs := secs || jsonb_build_array(_gc_sec('Class lists from the student system', (select jsonb_agg(_gc_row(jsonb_build_object('id', p.id, 'title', to_char(p.asked_at at time zone _tz(), 'FMMon FMDD, FMHH12:MI AM'), 'status', case p.status when 'Waiting' then 'Waiting for you' else p.status end, 'tone', case p.status when 'Loaded' then 'ok' when 'Waiting' then 'warn' when 'Stopped' then 'bad' when 'Failed' then 'bad' end,
+              'open', case when p.counts ? 'classes' then jsonb_build_object('screen', 'Class lists and grades', 'ref', 'pull:' || p.id) end,
+              'detail', concat_ws(' ', case p.how when 'night' then 'By itself, at night.' when 'sample' then 'Made up.' else 'Asked for by ' || coalesce((select full_name from people where id = p.asked_by), 'someone') || '.' end, case when p.counts ? 'classes' then format('%s join, %s leave, %s move.', coalesce((p.counts ->> 'place_added')::int, 0) + coalesce((p.counts ->> 'place_back')::int, 0) - coalesce((p.counts ->> 'moved')::int, 0), coalesce(p.counts ->> 'really_ended', '0'), coalesce(p.counts ->> 'moved', '0')) end, p.reason))) order by p.asked_at desc)
+          from (select * from roster_pulls order by asked_at desc limit 15) p), 'No list has been read yet.', jsonb_build_object('footer', concat_ws(' ', 'Lists are read each night. The first one waits for you, and so does any that would take more than', trim_scale(coalesce((_setting('lms_roster_end_limit') #>> '{}')::numeric, 10)) || '% of students out of their classes. A place ends. No student, class or work is ever deleted.', 'Files you choose yourself are still under Rosters.'))));
+    end if;
+  end if;
+  note := case when own then _link_shut('lists') when _link_sample() then 'Not connected in this demo. The preview and the file work on made-up data.' else nullif(concat_ws(' ', case when cardinality(mine) > 0 or sched then gshut end, case when office and lshut is distinct from gshut then lshut end), '') end;
+  return jsonb_build_object('intro', 'Class lists from the student system, and grades back to it.', 'private', true, 'note', note, 'pick', case when jsonb_array_length(coalesce(pers, '[]')) > 0 and not own then jsonb_build_object('label', 'Grading period', 'ref', 'period:' || per, 'options', pers) end,
+    'actions', acts, 'tiles', tiles, 'sections', secs, 'empty', case when own then 'There is nothing to do here.' else 'No grading period has started yet.' end);
+end $$;
+create function learning_student_links_screen(p_args jsonb) returns jsonb language sql security definer set search_path = public as $$ select _student_links_screen(p_args) $$;
+
+-- Grades waiting for the campus office, on their list of things to do
+create function learning_grades_todo(p_args jsonb) returns table(key text, title text, detail text, due date, link text) language plpgsql stable security definer set search_path = public as $$
+declare me uuid := current_person_id(); n int;
+begin
+  if me is null or not has_capability(me, 'learning.schedule.manage') then return; end if;
+  select count(*) into n from grade_sends g join classes c on c.id = g.class where g.status = 'Waiting for the office' and g.sent_by <> me and c.campus = any (campus_scope(me));
+  if n > 0 then return query select 'grades-out', 'Look over grades before they go', format('%s for the student system.', _n_words(n, 'class is waiting', 'classes are waiting')), null::date, '#/learning/class-lists-and-grades'; end if;
+end $$;
+
+-- Core: the link's settings and the students' sign-in, for the System Architect
+create function _student_system_core() returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare c lms_connections := _link(); arch boolean := coalesce(current_level(), 0) = 6; s student_sign_in; sample boolean := _link_sample(); has_ boolean := exists (select 1 from connection_tokens where provider = 'student_system'); pol jsonb := legal_value('ai.connectors') -> 'student_system'; age text := coalesce((_setting('student_account_min_age') #>> '{}'), '13');
+begin
+  select * into s from student_sign_in;
+  return jsonb_build_object('intro', 'The link to a student system the district keeps outside K12 Stack, and how students sign in.', 'note', case when sample then 'Not connected in this demo.' when _own_student_system() then _link_shut('lists') end,
+    'sections', jsonb_build_array(
+      _gc_sec('The student system', jsonb_build_array(
+        _gc_row(jsonb_build_object('id', 'on', 'title', coalesce(c.config ->> 'name', 'Not set'), 'status', case when c.status = 'on' then 'On' else 'Off' end, 'tone', case when c.status = 'on' then 'ok' end, 'detail', concat_ws(' ', case when c.config ->> 'version' is not null then 'OneRoster ' || (c.config ->> 'version') || '.' end, c.config ->> 'base_url'))),
+        _gc_row(jsonb_build_object('id', 'lists', 'title', 'Class lists each night', 'status', case when _link_shut('lists') is null then 'Open' else 'Shut' end, 'tone', case when _link_shut('lists') is null then 'ok' end, 'detail', _link_shut('lists'))),
+        _gc_row(jsonb_build_object('id', 'grades', 'title', 'Grades going back', 'status', case when sample or _link_shut(_grades_way()) is null then case when _grades_way() = 'link' then 'Over the link' else 'In a file' end else 'Shut' end, 'detail', _link_shut(_grades_way()))),
+        _gc_row(jsonb_build_object('id', 'keys', 'title', 'Id and secret', 'status', case when has_ then 'Saved' else 'Not saved' end, 'detail', 'Entered on the website, under Core, Connections. Kept encrypted and never shown again.')),
+        _gc_row(jsonb_build_object('id', 'policy', 'title', 'District policy', 'status', case when pol is null then 'Not listed' else 'Listed' end, 'detail', case when pol is null then 'The Chief of Staff lists student_system under Legal settings, ai.connectors. Grades need the kinds grades and student_ids.' else 'May get: ' || coalesce((select string_agg(replace(d, '_', ' '), ', ') from jsonb_array_elements_text(coalesce(pol -> 'data', '[]')) d), 'nothing named') || '.' end))),
+        null, jsonb_build_object('footer', 'What leaves: the student system''s own id or the student''s number, and the average. No name, no email.', 'actions', case when arch then jsonb_build_array(_gc_a('set', 'Change the link', 'save_student_system', '{}', jsonb_build_array(
+            _gc_f('p_on', 'Turn it on', 'yesno', true, case when c.status = 'on' then 'Yes' else 'No' end, '{"as":"bool"}'), _gc_f('p_name', 'Name of the student system', 'text', true, c.config ->> 'name'),
+            _gc_f('p_version', 'OneRoster version', 'choice', true, coalesce(c.config ->> 'version', '1.1'), '{"options":["1.1","1.2"],"help":"Its maker says which one."}'), _gc_f('p_base_url', 'OneRoster address', 'url', false, c.config ->> 'base_url', '{"help":"From the student system. It may end in /ims/oneroster/v1p1."}'), _gc_f('p_token_url', 'Token address', 'url', false, c.config ->> 'token_url'),
+            _gc_f('p_lists', 'Read class lists each night', 'yesno', true, case when (c.config ->> 'lists')::boolean then 'Yes' else 'No' end, '{"as":"bool"}'), _gc_f('p_grades', 'Grades going back', 'choice', true, coalesce(c.config ->> 'grades', 'off'), '{"options":[{"value":"off","label":"Off"},{"value":"file","label":"In a file the office loads"},{"value":"link","label":"Over the link"}]}'),
+            _gc_f('p_category', 'Category for the averages', 'text', false, c.config ->> 'category', '{"help":"The student system''s own id for a category. Leave it empty and one is made."}')), '{"submit":"Save","done":"Saved.","intro":"Changing an address clears the saved id and secret."}')) else '[]'::jsonb end)),
+      _gc_sec('How students sign in', (select jsonb_agg(_gc_row(jsonb_build_object('id', w, 'title', case w when 'own' then s.own_name when 'email' then 'A code by email' else _provider_name(w) end, 'detail', case when w = 'own' then 'The district''s own service, ' || s.own_provider end, 'status', case when s.on_ then 'On' else 'Off' end, 'tone', case when s.on_ then 'ok' end)) order by o) from unnest(s.ways) with ordinality z(w, o)),
+        'Students use any way that is turned on, with their school email.', jsonb_build_object('footer', format('Whatever the way, a student under %s has no sign-in of their own. Student Services sets that age. The school email in the student''s record has to match.', age), 'actions', case when arch then jsonb_build_array(_gc_a('ways', 'Choose the ways', 'save_student_sign_in', '{}', jsonb_build_array(
+            _gc_f('p_on', 'Use only these ways', 'yesno', true, case when s.on_ then 'Yes' else 'No' end, '{"as":"bool"}'), _gc_f('p_google', 'Google', 'yesno', true, case when 'google' = any (s.ways) then 'Yes' else 'No' end, '{"as":"bool"}'), _gc_f('p_microsoft', 'Microsoft', 'yesno', true, case when 'azure' = any (s.ways) then 'Yes' else 'No' end, '{"as":"bool"}'),
+            _gc_f('p_clever', 'Clever', 'yesno', true, case when 'clever' = any (s.ways) then 'Yes' else 'No' end, '{"as":"bool"}'), _gc_f('p_classlink', 'ClassLink', 'yesno', true, case when 'classlink' = any (s.ways) then 'Yes' else 'No' end, '{"as":"bool"}'), _gc_f('p_email', 'A code by email', 'yesno', true, case when s.id is null or 'email' = any (s.ways) then 'Yes' else 'No' end, '{"as":"bool"}'),
+            _gc_f('p_own_name', 'The district''s own sign-in: name on the button', 'text', false, s.own_name), _gc_f('p_own_provider', 'Its short name in the sign-in settings', 'text', false, s.own_provider, '{"help":"Whoever runs this server gives it, like custom:our-schools."}')), '{"submit":"Save","done":"Saved."}')) else '[]'::jsonb end))));
+end $$;
+select pg_temp.swap('core_app_screen(text,text,text)', $x$'Approval paths', 'Stacks')$x$, $x$'Approval paths', 'Stacks', 'Student system')$x$);
+select pg_temp.swap('core_app_screen(text,text,text)', $x$  o := case p_screen
+$x$, $x$  o := case p_screen when 'Student system' then _student_system_core()
+$x$);
+
+select _register_provider('screen', 'learning.student_links', 'learning', 'learning_student_links_screen(jsonb)', 'learning/Class lists and grades');
+select _register_provider('todo', 'learning.grades_out', 'learning', 'learning_grades_todo(jsonb)', 'Grades to look over');
+insert into app_menu_screens (stack, screen, needs) values ('learning', 'Class lists and grades', array['cap:learning.class.teach', 'cap:learning.schedule.manage', 'cap:learning.content.manage']::text[]);
+select _register_app_screen('learning', 'Class lists and grades', 'Teaching and Learning', 'Class lists and grades', 'arrow.left.arrow.right', '_app_menu_may(text,text)', 28);
+select _register_app_screen('core', 'Student system', 'Core', 'Student system', 'arrow.left.arrow.right', '_core_lists_may()', 70);
+
+-- ===========================================================================
+-- 8. Who may call what
+-- ===========================================================================
+do $$ declare f regprocedure; svc text[] := array['student_system_keys_put', 'student_links_due', 'class_lists_start', 'class_lists_rows', 'class_lists_done', 'grades_start', 'grades_done'];
+  open_ text[] := array['save_student_system', 'student_system_state', 'student_system_may_key', 'ask_class_lists', 'decide_class_lists', 'match_in_student_system', 'send_grades', 'decide_grade_send', 'grade_file', 'try_sample_class_lists', 'save_student_sign_in'];
+begin
+  for f in select oid::regprocedure from pg_proc where pronamespace = 'public'::regnamespace and proname = any (svc || open_ || array['student_sign_in_ways', '_link', '_link_name', '_link_sample', '_own_student_system', '_link_shut', '_rosters_office', '_links_waiting', '_links_kick', 'student_links_run_all', '_roster_keep', '_roster_take', '_roster_date',
+      '_roster_match', '_roster_kind', '_roster_compare', '_roster_apply', '_roster_decide', '_links_tell', '_class_periods', '_period_items', '_send_lines', '_each_score', '_send_mark', '_sends_office', '_grades_way', '_share_grades_out', '_send_one', '_or_id', '_log_grades_out', '_cell_text', '_csv_file', '_student_way_name', '_student_way_refusal',
+      '_change_words', '_pull_section', '_pull_page', '_send_page', '_decide_acts', '_send_row', '_file_section', '_student_links_screen', 'learning_student_links_screen', 'learning_grades_todo', '_student_system_core']) loop
+    execute format('revoke all on function %s from public, anon, authenticated', f);
+    if split_part(f::text, '(', 1) = any (open_) then execute format('grant execute on function %s to authenticated', f); end if;
+    if split_part(f::text, '(', 1) = 'student_sign_in_ways' then execute format('grant execute on function %s to anon, authenticated', f); end if;
+    if split_part(f::text, '(', 1) = any (svc) and exists (select 1 from pg_roles where rolname = 'service_role') then execute format('grant execute on function %s to service_role', f); end if;
+  end loop;
+end $$;
+do $$ begin
+  if exists (select 1 from pg_namespace where nspname = 'cron') then perform cron.schedule('student-system-links', '*/15 * * * *', 'select public.student_links_run_all()'); end if;
+end $$;
+select _hand_functions_to_app();
