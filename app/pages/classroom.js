@@ -8,6 +8,7 @@ import { fileList, linkList, bindFiles, gather, showPages } from '../class-files
 import { inkTools, drawInk, inkOf } from '../work-ink.js';
 import { recorder, sendVoice, listenButton, bindListen } from '../voice-note.js';
 import { saidLine } from '../work-keep.js';
+import { draftRubric, draftFeedback, aiPill, AI_NOTE } from '../ai-draft.js';
 import { whoGets, stepDialog, stepNote } from '../class-steps.js';
 
 const list = v => Array.isArray(v) ? v : [];
@@ -215,6 +216,7 @@ async function desk(id, sid) {
           ${+w.late_off || g.late_waived ? `<label class="check"><input type="checkbox" name="lw" ${g.late_waived ? 'checked' : ''}> Take nothing off for lateness</label><p class="small muted">${+w.late_off ? `This came in late. The district's rule takes ${+w.late_off}% of the points off, which is ${Math.round(w.late_off * a.points) / 100} of ${+a.points}. Give the score the work earned.` : ''}</p>` : ''}
           ${list(a.teks).map(t => `<label title="${esc(t.statement)}">${esc(t.code)} level<select name="t_${esc(t.id)}" data-was="${esc(g.levels?.[t.id] ?? '')}"><option value="">${rub.some(c => c.standard === t.id) ? 'From the rubric' : 'No evidence'}</option>${Array.from({ length: +d.levels || 4 }, (_, i) => `<option ${handLevel(t.id) === i + 1 ? 'selected' : ''}>${i + 1}</option>`).join('')}</select></label>`).join('')}
           <label>Feedback<textarea name="fb" rows="4">${esc(g.feedback || '')}</textarea></label>
+          <p class="small"><button type="button" class="ghost sm" id="aifb">Draft feedback with AI</button> <span class="muted">From your rubric marks and your words. The student's work is not sent.</span></p><p class="small" id="aifbsay" role="status"></p>
           <label>Or<select name="st"><option value="">Use the score</option><option value="missing" ${g.missing ? 'selected' : ''}>Mark it missing</option><option value="excused" ${g.excused ? 'selected' : ''}>Excuse it (not counted)</option></select></label>
           <div class="formactions">${sub.attempt ? '<button type="button" class="ghost" id="back">Send it back</button>' : ''}<button class="primary">Save${st.some(s => s !== cur && waits(s)) ? ' and next' : ''}</button></div>
           <p class="small muted">${d.release === 'manual' ? 'Students and families see grades when you release them.' : 'The student and family see it as soon as you save.'}</p></form>`)
@@ -267,6 +269,8 @@ async function desk(id, sid) {
     if (r && gf.lw && gf.lw.checked !== !!g.late_waived) r = await rpc('waive_late', { p_assignment: a.id, p_student: cur.id, p_waive: gf.lw.checked }).then(x => ({ ...r, ...x }), x => { toast(`The grade is saved. ${x.message}`, 'bad'); });
     if (!r) return; toast(`Saved ${cur.name}${r.score != null ? `: ${+(r.counts ?? r.score)} of ${+a.points}${+r.late_percent ? `, after ${+r.late_percent}% off for lateness` : ''}` : ''}`, 'ok');
     const nx = [...st.slice(k + 1), ...st.slice(0, k)].find(waits); if (nx) go(nx); else desk(id, cur.id); });
+  bind('#aifb', 'click', (e, b) => { const gf = main().querySelector('#gf'), marks = {}; rub.forEach(c => { const v = gf.querySelector(`input[name="r_${CSS.escape(c.id)}"]:checked`)?.value; if (v != null) marks[c.id] = +v; });
+    draftFeedback(a.id, cur.id, marks, gf.fb, main().querySelector('#aifbsay'), b); });
   bind('#back', 'click', () => dialogForm(`Send it back to ${cur.name}`, `<label class="full">What to fix<textarea name="n" rows="4" required></textarea><small>The student and family see this.</small></label><label>New due date, if you want one<input type="date" name="d"></label>`, 'Send it back',
     f => act('return_work', { p_assignment: a.id, p_student: cur.id, p_note: f.n.value, p_due_date: f.d.value || null }, 'Sent back')));
 }
@@ -283,12 +287,12 @@ function scoreColumn(a, st) {
 export async function setUpWork(id) {
   let d, r; try { [d, r] = await Promise.all([rpc('grading_desk', { p_assignment: id }), rpc('my_rubrics')]); } catch (e) { return toast(e.message, 'bad'); }
   const a = d.assignment, rub = list(r.rubrics), now = list(a.rubric).length; let got;
-  dialogForm(`Files and rubric: ${a.title}`, `<div class="full"><h3>Hand out with it</h3><div id="gat"></div></div><label class="full">Rubric<select name="r">${now ? '<option value="keep" selected>Keep the one it has</option>' : ''}<option value="">No rubric</option>${opts(rub, '', x => `${x.title} (${+x.points} points)`, x => x.id)}</select><small>The assignment keeps its own copy, so changing the rubric later never changes a grade. <a href="#/learning/rubrics">Make a rubric</a></small></label>`, 'Save', async f => {
+  dialogForm(`Files and rubric: ${a.title}`, `<div class="full"><h3>Hand out with it</h3><div id="gat"></div></div><label class="full">Rubric<select name="r">${now ? '<option value="keep" selected>Keep the one it has</option>' : ''}<option value="">No rubric</option>${opts(rub, '', x => `${x.title} (${+x.points} points)`, x => x.id)}</select><small>The assignment keeps its own copy, so changing the rubric later never changes a grade. <a href="#/learning/rubrics">Make a rubric</a></small></label><p class="full"><button type="button" class="ghost sm" id="airub">Draft a rubric with AI</button> <span class="small muted">From this assignment's directions. It opens in the rubric editor for you to read, and this window closes, so save your files first. Once the rubric is saved, choose it here.</span></p><p class="full small" id="airubsay" role="status"></p>`, 'Save', async f => {
     if (got.busy) return toast('A file is still uploading.', 'bad');
     try { await rpc('set_assignment_files', { p_assignment: id, p_files: got.files.map(x => ({ id: x.id })), p_links: got.links }); } catch (e) { return toast(e.message, 'bad'); }
     if (f.r.value === 'keep' || (!f.r.value && !now)) return act('grading_desk', { p_assignment: id }, 'Saved');
     return act('set_assignment_rubric', { p_assignment: id, p_rubric: f.r.value || null }, 'Saved');
-  }, f => { got = gather(f.querySelector('#gat'), a, { class: a.class }); });
+  }, f => { got = gather(f.querySelector('#gat'), a, { class: a.class }); f.querySelector('#airub').addEventListener('click', e => draftRubric(id, rubricForm, e.currentTarget, f.querySelector('#airubsay'))); });
 }
 
 // ---------------------------------------------------------------- Rubrics
@@ -310,7 +314,7 @@ async function rubricForm(x) {
   const rows = x ? structuredClone(list(x.criteria)) : [{ title: '', about: '', levels: [{ points: 4, label: 'Masters' }, { points: 3, label: 'Meets' }, { points: 2, label: 'Approaching' }, { points: 1, label: 'Beginning' }] }];
   const read = f => f.querySelectorAll('.rubedit').forEach((box, i) => { rows[i] = { id: rows[i].id, title: box.querySelector('[data-t]').value, about: box.querySelector('[data-a]').value, standard: box.querySelector('[data-k]').value || null,
     levels: [...box.querySelectorAll('.lv')].map(l => { const [p, n, a] = l.querySelectorAll('input'); return { points: p.value, label: n.value, about: a.value }; }) }; });
-  dialogForm(x?.id ? 'Edit the rubric' : 'New rubric', `<label class="full">Name<input name="t" required maxlength="200" value="${esc(x?.title || '')}"></label><div class="full" id="rows"></div><p class="full"><button type="button" class="ghost" id="addrow">Add a row</button></p>
+  dialogForm(x?.id ? 'Edit the rubric' : 'New rubric', `${x?.ai ? `<div class="notice full"><p>${aiPill()} ${esc(AI_NOTE)} Nothing is saved yet.</p><label class="check"><input type="checkbox" name="read" required> I read every row</label></div>` : ''}<label class="full">Name<input name="t" required maxlength="200" value="${esc(x?.title || '')}"></label><div class="full" id="rows"></div><p class="full"><button type="button" class="ghost" id="addrow">Add a row</button></p>
     <label class="check full"><input type="checkbox" name="s" ${x?.shared ? 'checked' : ''}> Every teacher in the district may use and copy it</label>`, 'Save', f => { read(f); return act('save_rubric', { p_title: f.t.value, p_criteria: rows, p_shared: f.s.checked, p_id: x?.id || null }, 'Saved'); }, f => {
     const draw = () => { f.querySelector('#rows').innerHTML = rows.map((c, i) => `<section class="qedit rubedit"><div class="grid2"><label>Row ${i + 1}: what you look at<input data-t maxlength="160" value="${esc(c.title)}"></label><label>TEKS it shows<select data-k><option value="">None</option>${opts(teks, c.standard, s => `${s.code} · ${s.statement.slice(0, 60)}`, s => s.id)}</select></label>
         <label class="full">More about it<input data-a maxlength="600" value="${esc(c.about || '')}"></label></div>${c.levels.map((l, j) => `<div class="lv"><input type="number" min="0" step="0.5" aria-label="Points, row ${i + 1} level ${j + 1}" value="${esc(l.points)}"><input aria-label="Name of level ${j + 1}, row ${i + 1}" value="${esc(l.label)}"><input aria-label="What level ${j + 1} looks like, row ${i + 1}" placeholder="What it looks like" value="${esc(l.about || '')}"><button type="button" class="linkbtn small" data-nolv="${i}|${j}" aria-label="Remove level ${j + 1} of row ${i + 1}">Remove</button></div>`).join('')}

@@ -1,4 +1,4 @@
--- Demo district: class work sent later, and class notices (0680, 0681). One piece of work that waited on a phone for a signal, and what
+-- Demo district: class work sent later, and class notices (0680). One piece of work that waited on a phone for a signal, and what
 -- a student, a parent and a teacher were told lately. Synthetic only; never run in a real district. Run after
 -- demo_everyday_grading.sql and demo_family.sql's people are in place (demo_students.sql). Safe to run again.
 do $seed$
@@ -26,7 +26,5 @@ begin
       select p.id, 'learning.class_notice', 'News from your classes', 'Waiting too long for a grade: 2.', '#/learning/grade-work', '{inapp}', now() - interval '4 days' from people p where p.org_id = t and p.id = 'd0000000-0000-0000-0000-000000000012' returning id into b;
     if b is not null then insert into class_notices (id, person, counts, made_at, changed_at, notification) values ('de680000-0000-0000-0000-000000000005', 'd0000000-0000-0000-0000-000000000012', '{"waiting": 2}', now() - interval '4 days', now() - interval '4 days', b) on conflict (id) do nothing; end if;
   end if;
-  -- Turned on, so a visitor sees where the buttons are. No model is connected to the demo, and the screens say so
-  update settings set value = 'true' where org_id = t and key = 'lms_teacher_drafts';
   perform set_config('k12.org', '', true);
 end $seed$;

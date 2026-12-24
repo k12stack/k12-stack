@@ -2029,6 +2029,8 @@ begin
     ('take_back_position_request(p_id uuid)'),
     ('take_back_resignation()'),
     ('take_in_hand_overs(p_app text)'),
+    ('teacher_draft_input(p_kind text, p_ask jsonb, p_vendor text, p_model text)'),
+    ('teacher_draft_ready()'),
     ('teacher_home()'),
     ('team_locations(p_app text)'),
     ('team_time_app()'),
