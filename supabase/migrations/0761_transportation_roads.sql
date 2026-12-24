@@ -315,8 +315,8 @@ begin
       if h.seg = c.seg and (h.along >= c.along or not s.one_way) then x := abs(h.along - c.along); if mi is null or x < mi then mi := x; end if; end if;
       select * into pv from _tr_road_near(m, r.home_lat, r.home_lng, false);
       if mi is null then why := format('No way was found along public roads from the campus to the home within %s miles.', cap);
-      elsif h.off_miles > 0.1 then why := format('The home point is %s feet from the nearest public road on the map.', to_char(round(h.off_miles * 5280), 'FM999,990'));
-      elsif pv.seg <> h.seg and pv.off_miles < h.off_miles - 0.004 and not (select open_to_all from tr_road_segments where map = m and n = pv.seg) then why := 'The home is on a private road, and the distance runs to the public road nearest it.'; end if;
+      elsif pv.seg <> h.seg and pv.off_miles < h.off_miles - 0.004 and not (select open_to_all from tr_road_segments where map = m and n = pv.seg) then why := 'The home is on a private road, and the distance runs to the public road nearest it.';
+      elsif h.off_miles > 0.1 then why := format('The home point is %s feet from the nearest public road on the map.', to_char(round(h.off_miles * 5280), 'FM999,990')); end if;
     end if;
     insert into tr_road_measures as y (rider, map, campus, campus_lat, campus_lng, landmark, miles, campus_road, campus_off_feet, home_off_feet, problem, measured_by, measured_at)
       values (r.id, m, p_campus, cp.lat, cp.lng, cp.landmark, round(mi::numeric, 2), road, round(c.off_miles * 5280), case when h.off_miles < 1000 then round(h.off_miles * 5280) end, why, current_person_id(), now())
