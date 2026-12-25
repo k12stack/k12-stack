@@ -130,6 +130,6 @@ test('Settings has Change user in the demo, and never for a district\'s own acco
   assert.match(settings, /demo \? `<p><button type="button" class="primary" id="changeuser">/);
   assert.match(settings, /location\.href = '\/#\/'/, 'the list of people by its own address, which never sends a returning visitor to the App');
   for (const f of ['app/app.js', 'app/me/me.js']) { const src = readFileSync(new URL(f, root), 'utf8'); assert.ok(src.includes('${settingsBtn}') && src.includes('.openSettings({'), f); }
-  // Leaving the demo from a stack ends the demo login only: signing out would throw away the visitor's private copy
+  // Leaving the demo from a stack ends the demo login only: signing out would end the visitor's session for no reason
   assert.match(readFileSync(new URL('app/app.js', root), 'utf8'), /signOut: demo \? leaveDemo : signOut/);
 });

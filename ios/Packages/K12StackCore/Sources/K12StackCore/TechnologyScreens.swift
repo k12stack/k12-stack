@@ -2374,6 +2374,6 @@ public enum TechnologyScreens {
             }
         }
 
-        public static let intro = "What the system does on its own, and where it stops for a person. Counts are from your copy of the district."
+        public static let intro = "What the system does on its own, and where it stops for a person. Counts are from this district."
     }
 }

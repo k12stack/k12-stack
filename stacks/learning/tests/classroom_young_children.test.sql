@@ -46,13 +46,16 @@ select t_ok(picture_badge_sheet(:'cls') ::text ~ '"name": "Ava"' and picture_bad
 select pg_temp.set_to('lms_picture_names', 'false');
 
 -- Work: one due today, one next week, one draft, and a quiz of taps
+-- Due at the end of the district's own day, so none of it is late whatever the hour the tests run (work is due at 4:00 PM otherwise)
+select pg_temp.set_to('lms_default_due_time', '"23:59"');
+\set today '(now() at time zone ''America/Chicago'')::date'
 select put_file('cat.png', 'cat', 100, null, :'cls') as pic \gset
 select put_file('later.png', 'later', 100, null, :'cls') as pic2 \gset
 select save_file_words(:'pic', 'A cat on a mat');
-select save_assignment(:'cls', 'Draw a cat', '**Draw** a cat.', null, null, null, current_date, '{}', true) ->> 'id' as w1 \gset
-select save_assignment(:'cls', 'Next week', 'Secret for later', null, null, null, current_date + 7, '{}', true) ->> 'id' as w2 \gset
+select save_assignment(:'cls', 'Draw a cat', '**Draw** a cat.', null, null, null, :today, '{}', true) ->> 'id' as w1 \gset
+select save_assignment(:'cls', 'Next week', 'Secret for later', null, null, null, :today + 7, '{}', true) ->> 'id' as w2 \gset
 select set_assignment_files(:'w1', ids(:'pic'), '[]'), set_assignment_files(:'w2', ids(:'pic2'), '[]');
-select save_assignment(:'cls', 'Not posted', 'Draft words', null, null, null, current_date, '{}', false) ->> 'id' as w3 \gset
+select save_assignment(:'cls', 'Not posted', 'Draft words', null, null, null, :today, '{}', false) ->> 'id' as w3 \gset
 select save_quiz(:'cls', 'Which is a cat', '[{"kind":"choice","prompt":"Tap the cat","points":1,"choices":[{"id":"a","text":"Cat"},{"id":"b","text":"Dog"}],"answer":"a"},{"kind":"true_false","prompt":"A cat says meow","points":1,"answer":true}]', '{}', 'Tap one', null, null, current_date, true) ->> 'id' as q1 \gset
 select save_quiz(:'cls', 'Write about it', '[{"kind":"essay","prompt":"Tell me more","points":1}]', '{}', null, null, null, current_date, true) ->> 'id' as q2 \gset
 reset role;

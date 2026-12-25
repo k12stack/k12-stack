@@ -7,11 +7,10 @@
 # enabled, and zero classes, students or demo logins) and to the finance ledger (0091-0094 applied, and no journal
 # entries, bank accounts or bank statement).
 #
-# The seed files are written to be run again safely: each guards on what it already loaded, so this adds what is
-# missing and leaves what is there alone. It does not drop or truncate anything. One exception worth knowing: rows
-# that a seed creates as a side effect of a server function -- the journal entries that only exist because
-# approve_invoice and release_payment_run fired the posting rules -- are not back-filled on a second run. For those
-# the demo district has to be rebuilt from empty.
+# It loads from empty (scripts/load-demo.sh --from-empty): the original demo district is emptied, every seed file is loaded
+# again, and the demo everybody shares starts over from it, in one transaction. If a file fails, nothing has changed. Adding
+# only what was missing left a later file's dates weeks ahead of the rest, and journal entries that a first load makes were
+# never back-filled (0730). What visitors did that day goes with it, as it does every night. It keeps the district's settings.
 #
 # SAFETY. The seeds carry synthetic people, students and guardians and they turn demo logins on, so this must never
 # touch a real district. Two gates, both checked against the database itself and neither skippable by an input:
@@ -24,13 +23,9 @@ on:
   workflow_dispatch:
     inputs:
       confirm:
-        description: Type "load the demo" to confirm (synthetic data; turns demo logins on)
+        description: Type "load the demo" to confirm (synthetic data, from empty; the shared demo starts over)
         type: string
         required: true
-      files:
-        description: Only these files, like "demo_forms.sql demo_goals.sql". Blank loads all of them
-        type: string
-        required: false
 permissions:
   contents: read
 concurrency:
@@ -75,9 +70,8 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.PRODUCTION_DB_URL }}
           PGTZ: America/Chicago        # the seeds date work relative to today; the screens expect district time
-          FILES: ${{ inputs.files }}
         run: |
-          set -f; bash scripts/load-demo.sh "$DATABASE_URL" $FILES
+          bash scripts/load-demo.sh --from-empty "$DATABASE_URL"
       - name: What is there now
         env:
           DATABASE_URL: ${{ secrets.PRODUCTION_DB_URL }}
@@ -89,4 +83,5 @@ jobs:
             union all select 'journal entries', count(*) from journal_entries
             union all select 'bank accounts', count(*) from records where kind = 'bank_account'
             union all select 'bank statement lines', count(*) from bank_lines
-            union all select 'demo logins', count(*) from demo_personas"
+            union all select 'demo logins', count(*) from demo_personas
+            union all select 'demos open', count(*) from organizations where shared"

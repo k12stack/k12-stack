@@ -126,7 +126,7 @@ select set_config('k12.org', 'a0000000-0000-0000-0000-000000000001', false); sel
 select t_ok(start_demo('board_secretary') ->> 'sandbox' is not null, 'A visitor opens the demo');
 select set_config('k12.org', '', false);
 select trustee_home('demo') as h \gset
-select t_ok((:'h'::jsonb ->> 'trustee')::boolean and :'h'::jsonb -> 'member' ->> 'office' = 'President', 'and sees the trustee portal as its President, in their own copy');
+select t_ok((:'h'::jsonb ->> 'trustee')::boolean and :'h'::jsonb -> 'member' ->> 'office' = 'President', 'and sees the trustee portal as its President, in today''s demo');
 select t_ok((select count(*) from jsonb_array_elements(:'h'::jsonb -> 'meetings') m where m -> 'packet' ->> 'id' is not null) = 1, 'with a packet to open');
 select (select m -> 'packet' ->> 'id' from jsonb_array_elements(:'h'::jsonb -> 'meetings') m where m -> 'packet' ->> 'id' is not null) as spk \gset
 select t_ok((trustee_paper('demo', :'spk', ((trustee_packet('demo', :'spk') -> 'items' -> 0 -> 'documents' -> 0) ->> 'id')::uuid) ->> 'allowed')::boolean, 'and its papers open in the copy too');
@@ -135,4 +135,4 @@ select t_ok(:'pt'::jsonb -> 'sections' -> 0 -> 'rows' @> jsonb_build_array(jsonb
 select t_ok((select count(*) from jsonb_array_elements(:'pk1'::jsonb -> 'sections' -> 0 -> 'rows') r, jsonb_array_elements(r -> 'actions') a where a ->> 'call' = 'trustee_paper' and a ->> 'kind' = 'paper') >= 2, 'and the packet with a button to open each paper');
 insert into auth.users (id, is_anonymous) values ('e0000000-0000-0000-0000-0000000000a9', true);
 select set_config('request.jwt.claims', '{"sub": "e0000000-0000-0000-0000-0000000000a9", "role": "authenticated", "is_anonymous": true}', false), set_config('k12.org', '', false);
-select t_ok(not (trustee_home(:'slug') ->> 'trustee')::boolean, 'Someone with no copy of their own is no trustee');
+select t_ok(not (trustee_home(:'slug') ->> 'trustee')::boolean, 'Someone who is not trying the demo is no trustee');

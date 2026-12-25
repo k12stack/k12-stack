@@ -76,13 +76,17 @@ export async function everydayJourneys({ run, ok, fits, base }) {
     await page.setViewportSize(PHONE); await become(page, 'campus_custodian'); await page.waitForSelector('.quick-act');
     ok(await page.locator('.five a').count() === 5, 'Custodian: the same five choices');
     await page.locator('.quick-act', { hasText: 'Fix something' }).click(); await page.waitForSelector('#askform');
-    ok(await page.locator('#askform > label').count() <= 5 && await page.locator('#askform input[type=file]').getAttribute('accept') === 'image/*', 'Custodian: a repair is a few questions and a photo');
+    ok(await page.locator('#askform > label').count() <= 5 && /Photos are off in the demo/.test(await page.innerText('#ask-photo-off')) && await page.locator('#askform input[type=file]').count() === 0, 'Custodian: a repair is a few questions, and the shared demo says photos are off');
     await check(page, 'Custodian, the repair form on a phone');
     await page.fill('#askform input[name=title]', 'Gym lights are out'); await page.selectOption('#askform select[name=location_key]', 'RBE'); await page.fill('#askform input[name=room]', 'Gym');
-    await page.setInputFiles('#ask-photo', { name: 'lights.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') });
-    await page.evaluate(() => { window.__answers = { ...window.__answers, work_order_photo_path: { allowed: true, bucket: 'work-order-photos', path: 'o/WO-1050/x.jpg' }, add_work_order_photo: { allowed: true, id: 'P-1' } }; });
-    await page.click('#ask-send'); await page.waitForFunction(() => /Your photo is with it/.test(document.querySelector('#ask-photo-said')?.innerText || ''));
-    ok((await page.evaluate(() => window.__uploads)).some(u => u.bucket === 'work-order-photos') && (await asked(page, 'submit')).length === 1, 'Custodian: the request goes once, and the photo with it'); await page.click('#ask-done');
+    await page.click('#ask-send'); await page.waitForSelector('.me-sent'); ok((await asked(page, 'submit')).length === 1, 'Custodian: the request goes once'); await page.click('#ask-done');
+    { // In a district of their own a photo goes with it
+      await page.evaluate(() => { window.__answers = { ...window.__answers, work_order_photo_path: { allowed: true, bucket: 'work-order-photos', path: 'o/WO-1050/x.jpg' }, add_work_order_photo: { allowed: true, id: 'P-1' } }; });
+      await page.evaluate(async () => { const { askForm } = await import('/app/me/ask-form.js'); await askForm({ key: 'facilities.request', title: 'Repair', facts: [{ key: 'title', label: 'What is wrong', kind: 'text' }] }, { photo: 'on' }); });
+      await page.fill('#askform input[name=title]', 'Gym lights are out'); ok(await page.locator('#askform input[type=file]').getAttribute('accept') === 'image/*', 'Custodian: in their own district a photo may go with it');
+      await page.setInputFiles('#ask-photo', { name: 'lights.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') });
+      await page.click('#ask-send'); await page.waitForFunction(() => /Your photo is with it/.test(document.querySelector('#ask-photo-said')?.innerText || ''));
+      ok((await page.evaluate(() => window.__uploads)).some(u => u.bucket === 'work-order-photos'), 'Custodian: and it is there when the request is'); await page.click('#ask-done'); }
     await both(page, 'Custodian, Today');
   });
 

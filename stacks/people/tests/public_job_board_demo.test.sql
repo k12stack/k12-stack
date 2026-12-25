@@ -64,9 +64,12 @@ select set_config('k12.org', '', false);
 insert into auth.users (id, is_anonymous) values (:'VISITOR', true);
 set role authenticated;
 select set_config('request.jwt.claims', json_build_object('sub', :'VISITOR', 'is_anonymous', true)::text, false);
-select t_ok((careers_job('demo', 'J-2026-0002') ->> 'needs_sandbox')::boolean, 'A demo visitor is sent to their own private copy first');
+select start_demo('hr_director') as opened \gset
+select t_ok((:'opened'::jsonb ->> 'shared')::boolean, 'A visitor opens the demo everybody shares');
 select set_config('k12.org', '', false);
-select t_ok(t_allowed(start_demo('hr_director')), 'which opens');
+select t_ok(not (careers_job('demo', 'J-2026-0002') ->> 'needs_sandbox')::boolean, 'where the sample posting takes the made-up application');
+select set_config('k12.org', '', false);
+select t_ok(t_allowed(start_demo('hr_director')), 'They can choose the person again');
 select set_config('k12.org', '', false);
 create temp table t_job as select careers_job('demo', 'J-2026-0002') r;
 select t_ok((r ->> 'can_apply')::boolean and (r ->> 'sample')::boolean and r -> 'sample_application' -> 'profile' ->> 'full_name' = 'Sam Sample (synthetic)',
