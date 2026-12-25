@@ -509,7 +509,7 @@ Grading timeliness by teacher. Work waiting more than {n} days for a grade is ov
 Teachers with overdue grading	Maestros con calificaciones atrasadas
 Assignments overdue	Trabajos atrasados
 Overdue assignments	Trabajos atrasados
-No teachers to show. You see the campuses you work at or lead. If you should see one, ask the academic chief or your System Architect to add you to it.	No hay maestros para mostrar. Ves las escuelas donde trabajas o que diriges. Si deberías ver una, pide al jefe académico o a tu Arquitecto del Sistema que te agregue.
+No teachers to show. You see the campuses you work at or lead. If you should see one, ask the Curriculum and Instruction office or your district admin to add you.	No hay maestros para mostrar. Ves las escuelas donde trabajas o que diriges. Si deberías ver una, pide a la oficina de Currículo e Instrucción o al administrador del distrito que te agregue.
 The window is a district setting (Settings › Teaching and Learning). Texas sets no statewide deadline for entering grades.	El plazo es una opción del distrito (Configuración › Enseñanza y Aprendizaje). Texas no fija un plazo estatal para poner calificaciones.
 Overdue grading at your campus	Calificaciones atrasadas en tu plantel
 {x}: overdue grading	{x}: calificaciones atrasadas
@@ -555,6 +555,7 @@ All	Todos
 Mine	Míos
 Library	Biblioteca
 District Approved materials, what your campus shares, and your own. Fork anything to make it yours; lineage is kept.	Materiales aprobados por el distrito, lo que comparte tu plantel y los tuyos. Haz tu propia versión de cualquiera; se guarda de dónde viene.
+District Approved materials, what your campus shares, and your own. Copy anything to make it yours. Each copy says where it came from.	Materiales aprobados por el distrito, lo que comparte tu plantel y los tuyos. Copia cualquiera para hacer tu propia versión. Cada copia dice de dónde viene.
 New material	Nuevo material
 Ask for materials	Pedir materiales
 Offer an agreement	Ofrecer un acuerdo
@@ -607,9 +608,13 @@ SBOE approved (IMRA)	Aprobado por SBOE (IMRA)
 parents can review it (TEC §26.006)	los padres pueden revisarlo (TEC §26.006)
 not shown to parents	no se muestra a los padres
 Forked from {x}	Versión de {x}
+Copied from {x}	Copiado de {x}
 {n} fork[s]	{n} [versión|versiones]
+{n} copy	{n} copia
+{n} copies	{n} copias
 Who	Quién
 Fork	Hacer mi versión
+Make my own copy	Hacer mi propia copia
 Class to use it in	Clase donde se usa
 Use in class	Usar en clase
 Share with my campus	Compartir con mi plantel
@@ -621,6 +626,7 @@ Paste a {x} link	Pegar un enlace de {x}
 by	por
 History	Historial
 Forked into your library	Tu versión está en tu biblioteca
+Copied into your library	Copiado en tu biblioteca
 Draft assignment created in the gradebook	Borrador del trabajo creado en el libro de calificaciones
 Sent to your campus leader	Enviado al líder de tu plantel
 Sent to Curriculum and Instruction	Enviado a Currículo e Instrucción

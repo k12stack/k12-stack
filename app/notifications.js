@@ -1,7 +1,7 @@
 // The bell in every stack's top bar and "My notifications" (Wave 1, CM-01). The count clicks through to the list.
 // Everything is the signed-in person's own: my_notifications(), mark_notification_read(), save_notification_prefs().
 import { zone } from './today.js';
-import { $, esc, rpc, act, toast, openDialog, closeDialog, pill } from './ui.js';
+import { $, esc, rpc, act, toast, openDialog, closeDialog, pill, loadWords } from './ui.js';
 
 const BELL = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
 const CH = { inapp: 'In the app', email: 'Email', sms: 'Text' };
@@ -21,13 +21,13 @@ const stillOpen = () => $('#dlg')?.open && $('#dlgtitle')?.textContent === 'My n
 async function showNotifications() {
   openDialog('My notifications', '<p class="pad muted" role="status">Getting your notifications…</p>');
   let n; try { n = await rpc('my_notifications', { p_limit: 50 }); }
-  catch (e) { if (stillOpen()) openDialog('My notifications', `<div class="pad notice problem" role="alert"><p>${esc(e.message)}</p><button type="button" class="ghost sm" id="nagain">Try again</button></div>`, d => d.querySelector('#nagain').addEventListener('click', showNotifications)); return; }
+  catch (e) { if (stillOpen()) openDialog('My notifications', `<div class="pad notice problem" role="alert"><p>${esc(loadWords(e))}</p><button type="button" class="ghost sm" id="nagain">Try again</button></div>`, d => d.querySelector('#nagain').addEventListener('click', showNotifications)); return; }
   if (!stillOpen()) return;
   const items = Array.isArray(n?.items) ? n.items : [];
   openDialog('My notifications', `
     ${items.length ? `<ul class="notes">${items.map(i => `<li class="${i.read_at ? '' : 'unread'}"><div><b>${esc(i.title)}</b> ${i.read_at ? '' : pill('New', 'warn')}</div>
         <div class="small">${esc(i.body)}</div><div class="small muted">${esc(new Date(i.created_at).toLocaleString('en-US', { timeZone: zone.tz }))}${i.link ? ` · <a href="${esc(i.link)}" data-close>Open</a>` : ''}</div></li>`).join('')}</ul>`
-      : '<p class="pad muted">Nothing yet. When a stack has something for you, it shows here.</p>'}
+      : '<p class="pad muted">Nothing yet. When something needs you, it shows here.</p>'}
     <div class="formactions"><button type="button" class="ghost" id="nprefs">My choices</button>${n?.unread ? '<button type="button" class="primary" id="nread">Mark all read</button>' : ''}</div>`, d => {
     d.querySelectorAll('[data-close]').forEach(a => a.addEventListener('click', closeDialog));
     d.querySelector('#nread')?.addEventListener('click', () => act('mark_notification_read', {}, 'Marked read'));

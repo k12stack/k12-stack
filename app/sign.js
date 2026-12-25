@@ -2,7 +2,7 @@
 // Everything a signer may do is decided by the database from the link (public_signature_*, migration 0204); this page
 // only shows it. The PDF comes from the signatures function, which asks the database what the link may open.
 import { zone } from './today.js';
-import { sb, esc, rpc, toast, openDialog, closeDialog, day, problem } from './ui.js';
+import { sb, esc, rpc, toast, openDialog, closeDialog, day, problem, within, trouble } from './ui.js';
 import { openPdf, renderPages, place, adopt, fieldLabel, sha256 } from './sigkit.js';
 import { providerButtons, wireProviders } from './signin.js';
 
@@ -11,12 +11,14 @@ const fileUrl = token => `${cfg.supabaseUrl}/functions/v1/signatures?do=file&t=$
 const stamp = d => d ? new Date(d).toLocaleString('en-US', { timeZone: zone.tz, month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
 
 async function fetchPdf(token, v) {
-  if (v.file?.sample) { const r = await fetch(`/app/samples/${v.file.sample}`); if (!r.ok) throw new Error('The demo paper could not be loaded.'); return r.arrayBuffer(); }
+  const slow = 'The document took too long to open. Try again in a moment.';
+  if (v.file?.sample) { const r = await within(fetch(`/app/samples/${v.file.sample}`), 60, slow); if (!r.ok) throw new Error('The demo paper could not be loaded.'); return r.arrayBuffer(); }
   // a staff signer's link opens only for them, so the request carries their sign-in when there is one
   const { data } = await sb.auth.getSession(), access = data?.session?.access_token;
-  const r = await fetch(fileUrl(token), { headers: { apikey: cfg.supabaseKey || '', ...(access ? { Authorization: `Bearer ${access}` } : {}) } });
-  if (!r.ok) { let m = 'The document could not be opened.'; try { m = (await r.json()).error || m; } catch { /* not json */ } throw new Error(m); }
-  return r.arrayBuffer();
+  const r = await within(fetch(fileUrl(token), { headers: { apikey: cfg.supabaseKey || '', ...(access ? { Authorization: `Bearer ${access}` } : {}) } }).catch(e => { throw trouble(e); }), 120, slow);
+  if (r.status >= 500) throw trouble({ code: 'none', message: '' }, r.status);
+  if (!r.ok) { let m = 'We couldn\'t open the document. Ask the person who sent it for a new link.'; try { m = (await r.json()).error || m; } catch { /* not json */ } throw new Error(m); }
+  return within(r.arrayBuffer(), 120, slow);
 }
 
 function download(buf, name) {
@@ -40,8 +42,8 @@ export async function signRoute(token, { logo, themeBtn }) {
   const shell = inner => `<div class="signwrap"><header class="acchead"><span class="logo">${logo()}</span>${themeBtn}</header>${inner}
     <p class="small muted acfoot">This page came from a signing request sent to you. It never asks for a password. If you didn't expect it, don't sign, and contact the district.</p></div>`;
   let v;
-  try { const { data, error } = await sb.rpc('public_signature_open', { p_token: token }); if (error) throw error; v = data; }
-  catch (e) { app.innerHTML = shell(`<h1>This link doesn't work</h1>${problem(e)}`); return; }
+  try { const { data, error } = await sb.rpc('public_signature_open', { p_token: token }); if (error) throw trouble(error); v = data; }
+  catch (e) { app.innerHTML = shell(`<h1>${['said', 'denied'].includes(e.kind) ? "This link doesn't work" : 'Signature request'}</h1>${problem(e, '')}`); return; }
   const top = `<div class="eyebrow">${esc(v.district || 'Signature request')}</div><h1>${esc(v.title || 'Signature request')}</h1>`;
   if (!v.allowed) { app.innerHTML = shell(`${top}<div class="notice">${esc(v.reason)}</div>`); return; }
   const again = () => signRoute(token, { logo, themeBtn });
@@ -180,10 +182,10 @@ export async function verifyRoute(slug, { logo, themeBtn }) {
   const app = document.getElementById('app');
   app.innerHTML = `<div class="signwrap"><header class="acchead"><span class="logo">${logo()}</span>${themeBtn}</header>
     <div class="eyebrow">Verify a signed document</div><h1>Is this the file the district sealed?</h1>
-    <p class="lead">Choose a PDF. Your browser computes its fingerprint (SHA-256) and asks the district whether it sealed a file with that fingerprint. <b>The file never leaves your device.</b></p>
+    <p class="lead">Choose a PDF. Your browser works out the file's fingerprint, a long code only that exact file gives, and asks the district if it sealed a file with the same one. <b>The file never leaves your device.</b></p>
     <label class="sigdrop" id="drop"><input type="file" data-local accept="application/pdf,.pdf" id="pick"><span>Drop a PDF here, or choose one</span></label>
     <div id="out" aria-live="polite"></div>
-    <p class="small muted acfoot">A match means the file is exactly the one sealed when everyone signed: not a byte has changed. Electronic signatures: Tex. Bus. &amp; Com. Code ch. 322. Not legal advice.</p></div>`;
+    <p class="small muted acfoot">A match means the file is exactly the one sealed when everyone signed: nothing in it has changed. Electronic signatures: Tex. Bus. &amp; Com. Code ch. 322. Not legal advice.</p></div>`;
   const out = document.getElementById('out');
   const check = async file => {
     if (!file) return;
@@ -193,8 +195,8 @@ export async function verifyRoute(slug, { logo, themeBtn }) {
     const fp = `<p class="small muted">Fingerprint <code>${esc(hash)}</code></p>`;
     if (r.found && r.match === 'sealed') out.innerHTML = `<div class="okbox"><b>Match.</b> This is the signed copy of “${esc(r.title)}” that ${esc(r.district)} sealed on ${esc(day(r.sealed_at))}.</div>
       <ul class="plain">${(r.signers || []).map(s => `<li>${esc(s.name)} signed ${esc(stamp(s.signed_at))}</li>`).join('')}</ul>
-      <p class="small">${r.chain_ok ? 'The audit trail behind it checks out.' : '<b>Warning:</b> the audit trail behind it did not check out. Contact the district.'}</p>
-      ${r.digital_seal ? `<p class="small">It carries the district's digital seal (${esc(r.seal_subject)}, certificate SHA-256 <code>${esc(r.seal_fingerprint)}</code>). Your PDF reader checks it too.</p>` : ''}${fp}`;
+      <p class="small">${r.chain_ok ? 'Its signing history checks out.' : '<b>Warning:</b> its signing history didn\'t check out. Contact the district.'}</p>
+      ${r.digital_seal ? `<p class="small">It carries the district's digital seal (${esc(r.seal_subject)}, certificate <code>${esc(r.seal_fingerprint)}</code>). Your PDF reader checks it too.</p>` : ''}${fp}`;
     else if (r.found) out.innerHTML = `<div class="notice">${esc(r.says)} (“${esc(r.title)}”, ${esc(String(r.status).toLowerCase())})</div>${fp}`;
     else out.innerHTML = `<div class="notice bad"><b>No match.</b> ${esc(r.reason)}</div>${fp}`;
   };

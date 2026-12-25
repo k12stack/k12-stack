@@ -53,7 +53,7 @@ const files = (d = '') => readdirSync(new URL('../' + d, import.meta.url), { wit
 test('no screen says a role may not look without knowing that the server said so', () => {
   const bad = [];
   for (const f of files()) read(f).split('\n').forEach((l, i) => { if (/^\s*(\/\/|\*)/.test(l) || /^const NOT_YOURS/.test(l)) return;
-    if (/[Yy]our role does not include|not yours to (see|open|make)/.test(l) && !/noAccess\(|notYours\(|whyNot\(/.test(l)) bad.push(`${f}:${i + 1}`); });
+    if (/[Yy]our role does not include|not yours to (see|open|make)|belongsTo\(/.test(l) && !/^export (const|function) (belongsTo|noAccess|problem)|^\s*import |^export \{/.test(l) && !['steady.js'].includes(f) && !/noAccess\(|notYours\(|whyNot\(|gone \? /.test(l)) bad.push(`${f}:${i + 1}`); });
   assert.deepEqual(bad, [], 'use noAccess, notYours or whyNot (ui.js)');
 });
 test('the client is given the steady fetch, once', () => {

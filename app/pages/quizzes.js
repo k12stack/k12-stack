@@ -5,6 +5,7 @@ import { zone } from '../today.js';
 import '../class-style.js';
 import { easyCheck } from '../easy-check.js';
 import { main, esc, rpc, sel, act, pill, table, head, card, kpis, day, when, bind, openDialog, closeDialog, toast, opts, problem } from '../ui.js';
+import { unlessRefused } from '../parts.js';
 import { KINDS, questionForm, questionMarked, wireQuestions, readAnswers, answerWords, shownPrompt, numbers } from '../quiz-view.js';
 import { gather } from '../class-files.js';
 import { richText, plainWords } from '../rich-text.js';
@@ -19,7 +20,7 @@ const go = h => { location.hash = `#/learning/quizzes${h ? '/' + h : ''}`; };
 const guard = async (title, work) => { try { return await work(); } catch (e) { main().innerHTML = head(title) + problem(e); return null; } };
 const SHOW = { score: 'Their score', answers: 'Their score, and the right answers when no tries are left', answers_after_due: 'Their score now, the right answers after the due date when no tries are left' };
 let teksList = null;
-const teks = async () => (teksList ||= (await sel('standards', 'id,code,statement,active', q => q.order('code')).catch(() => [])).filter(s => s.active));
+const teks = async () => (teksList ||= (await unlessRefused(sel('standards', 'id,code,statement,active', q => q.order('code')), [])).filter(s => s.active));
 
 async function quizzes() {
   // A described screen opens a quiz by its number: ?ref=<quiz>, or <quiz>|edit for its questions (0680)
@@ -28,7 +29,7 @@ async function quizzes() {
   if (at(1) === 'new') return editor(null, at(2));
   if (at(1)) return at(2) === 'edit' ? editor(at(1)) : results(at(1));
   const r = await guard('Quizzes', () => rpc('my_quizzes')); if (!r) return;
-  const mine = await rpc('my_classes').catch(() => ({})), all = list(r.quizzes), teaching = list(mine.teaching);
+  const mine = await guard('Quizzes', () => unlessRefused(rpc('my_classes'), {})); if (!mine) return; const all = list(r.quizzes), teaching = list(mine.teaching);
   main().innerHTML = head('Quizzes', 'The answer key does the marking. Written answers wait for you, and nothing counts until every answer is marked.', `<a class="btn ghost" href="#/learning/quizzes/banks">Question banks</a>${teaching.length ? '<button class="primary" id="new">New quiz</button>' : ''}`) +
     (all.length ? table(all, [{ h: 'Quiz', html: q => `<a href="#/learning/quizzes/${esc(q.id)}${q.status === 'draft' && !q.district ? '/edit' : ''}"><b>${esc(q.title)}</b></a>${q.district ? ' ' + pill('District test') : ''}<div class="small muted">${n1(+q.questions, 'question')} · ${+q.points} points${q.minutes ? ` · ${q.minutes} minutes` : ''}</div>` }, { h: 'Class', v: q => strip(q.class_name) },
       { h: 'Due', v: q => day(q.due_at) }, { h: 'Turned in', html: q => q.status === 'draft' ? pill('Draft') : `${q.done} of ${q.students}` }, { h: 'To mark', num: true, html: q => +q.to_mark ? `<a href="#/learning/quizzes/${esc(q.id)}"><b>${q.to_mark}</b></a>` : '0' }, { h: 'Average', num: true, v: q => q.average != null ? `${+q.average}%` : '' }])
@@ -146,7 +147,7 @@ const kindPicker = (bank = false) => '<label>Add a question<select id="kind"><op
 async function editor(id, cls) {
   const std = await teks(), q = id ? await guard('Quiz', () => rpc('quiz_editor', { p_assignment: id })) : { class: cls, title: '', settings: { attempts: 1, keep: 'highest', show: 'score' }, items: [], status: 'draft', begun: 0 }; if (!q) return;
   if (q.district?.role === 'copy') return go(id);      // a class's copy of a district test (0680) is read, not changed
-  const [bk, gb] = await Promise.all([rpc('my_question_banks').catch(() => ({})), rpc('class_gradebook', { p_class: q.class }).catch(() => ({}))]), s = q.settings || {}, qs = list(q.items);
+  const [bk, gb] = await Promise.all([unlessRefused(rpc('my_question_banks'), {}), unlessRefused(rpc('class_gradebook', { p_class: q.class }), {})]), s = q.settings || {}, qs = list(q.items);
   // What the district writes for every class has no category, days or posting of its own here: a district test (0680), a master course (0681)
   const tie = q.district || (gb.class?.master ? { role: 'master', class: q.class } : null), whole = !!tie, back = tie?.role === 'test' ? `#/learning/district-tests?ref=${tie.test}` : `#/learning/course-pages/${q.class}`;
   main().innerHTML = head(id ? `Edit ${q.title}` : 'New quiz', whole ? `<a href="${esc(back)}">Back to the ${tie.role === 'test' ? 'district test' : 'master course'}</a>` : `<a href="#/learning/quizzes">Quizzes</a>${gb.class ? ` · ${esc(strip(gb.class.name || gb.class.course))}` : ''}`, id ? '<button class="ghost" id="try">Try it yourself</button>' : '') +
@@ -196,7 +197,7 @@ async function banks() {
   bind('#new', 'click', () => bankForm());
 }
 async function bankForm(b) {
-  const courses = (await sel('courses', 'code,title,active', q => q.order('title')).catch(() => [])).filter(c => c.active !== false);
+  const courses = (await unlessRefused(sel('courses', 'code,title,active', q => q.order('title')), [])).filter(c => c.active !== false);
   dialogForm(b ? 'Bank settings' : 'New question bank', `<label class="full">Name<input name="t" required maxlength="200" value="${esc(b?.title || '')}"></label><label class="full">Course<select name="c"><option value="">Any course</option>${opts(courses, b?.course_code, c => c.title, c => c.code)}</select></label><label class="check full"><input type="checkbox" name="s" ${b?.shared ? 'checked' : ''}> Every teacher in the district may use it</label>`, 'Save', async f => {
     const r = await rpc('save_question_bank', { p_title: f.t.value, p_course_code: f.c.value || null, p_shared: f.s.checked, p_id: b?.id || null }).catch(e => { toast(e.message, 'bad'); }); if (!r) return; closeDialog(); toast('Saved', 'ok'); if (b) bank(b.id); else go(`banks/${r.id}`); });
 }

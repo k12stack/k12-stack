@@ -1104,6 +1104,7 @@ begin
     ('my_registrations()'),
     ('my_relations()'),
     ('my_reports()'),
+    ('my_request_tracker()'),
     ('my_requests()'),
     ('my_rubrics()'),
     ('my_stack_settings(p_stack text)'),

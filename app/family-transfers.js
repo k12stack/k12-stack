@@ -1,13 +1,14 @@
 // The family portal: asking for another campus (0374). The district's own rules come first; the answer and its reason come
 // back here; nobody moves until the adult who asked says yes. An adult sees only the requests they sent themselves.
+import { partFailed } from './parts.js';
 const SAID = { Asked: ['Sent. The district is reading it', 'warn'], Offered: ['A place is offered', 'ok'], 'Not approved': ['Not approved', 'bad'], Accepted: ['You said yes', 'ok'], Declined: ['You said no', ''], Withdrawn: ['Taken back', ''],
   Expired: ['The day to answer has passed', 'bad'], Moved: ['Your student has moved', 'ok'], Stopped: ['Contact the campus office', 'bad'] };
 
 export async function transferCard(box, { rpc, esc, day, pill, toast }) {
   if (!box) return;
-  let r; try { r = await rpc('my_transfers'); } catch { return; }
+  let r; try { r = await rpc('my_transfers'); } catch (e) { return partFailed(box, e, () => transferCard(box, { rpc, esc, day, pill, toast }), 'Asking for another campus'); }
   const reqs = r?.requests || [], kids = r?.students || [];
-  if (!r?.allowed || (!reqs.length && !(r.open && kids.length))) return;
+  if (!r?.allowed || (!reqs.length && !(r.open && kids.length))) { if (box.querySelector?.('[data-redo]')) box.innerHTML = ''; return; }
   const again = () => transferCard(box, { rpc, esc, day, pill, toast });
   const send = async (fn, params, said) => { try { const x = await rpc(fn, params); if (x.allowed === false) return toast(x.reason, 'bad'); toast(said(x), 'ok'); again(); } catch (e) { toast(e.message, 'bad'); } };
   const busy = kids.length && kids.every(k => reqs.some(q => q.student === k.name && ['Asked', 'Offered', 'Accepted'].includes(q.status)));

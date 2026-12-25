@@ -2072,16 +2072,6 @@
         }
       }
     },
-    "Waiting on you: %lld": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pendiente para ti: %lld"
-          }
-        }
-      }
-    },
     "What each choice does": {
       "localizations": {
         "es": {
@@ -3112,12 +3102,12 @@
         }
       }
     },
-    "Lost your phone? Use your spare app. With no spare, ask your System Architect, Superintendent, a chief or the Director of IT for a reset.": {
+    "Lost your phone? Use your spare app. With no spare, ask your district admin, Superintendent, a chief or the Director of IT for a reset.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Perdiste tu teléfono? Usa tu app de reserva. Si no tienes una, pide un restablecimiento al Arquitecto del Sistema, al Superintendente, a un jefe o al Director de TI."
+            "value": "¿Perdiste tu teléfono? Usa tu app de reserva. Si no tienes una, pide un restablecimiento a quien administra K12 Stack en tu distrito, al Superintendente, a un jefe o al Director de TI."
           }
         }
       }
@@ -6722,12 +6712,12 @@
         }
       }
     },
-    "Ask your System Architect if you need a key of your own.": {
+    "Ask your district admin if you need a key of your own.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pregunta a tu Arquitecto del Sistema si necesitas una clave propia."
+            "value": "Pregunta a quien administra K12 Stack en tu distrito si necesitas una clave propia."
           }
         }
       }
@@ -7692,12 +7682,12 @@
         }
       }
     },
-    "No teachers to show. You see the campuses you work at or lead. If you should see one, ask the academic chief or your System Architect to add you to it.": {
+    "No teachers to show. You see the campuses you work at or lead. If you should see one, ask the Curriculum and Instruction office or your district admin to add you.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No hay maestros para mostrar. Ves las escuelas donde trabajas o que diriges. Si deberías ver una, pide al jefe académico o a tu Arquitecto del Sistema que te agregue."
+            "value": "No hay maestros para mostrar. Ves las escuelas donde trabajas o que diriges. Si deberías ver una, pide a la oficina de Currículo e Instrucción o al administrador del distrito que te agregue."
           }
         }
       }
@@ -13128,6 +13118,486 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fuera de K12 Stack"
+          }
+        }
+      }
+    },
+    "This district has no phone sign-in turned on yet. Ask your district admin.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este distrito aún no tiene activado el inicio de sesión en el teléfono. Pregunta a quien administra K12 Stack en tu distrito."
+          }
+        }
+      }
+    },
+    "Your supervisor or your district admin can change it.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu supervisor o quien administra K12 Stack en tu distrito puede cambiarlo."
+          }
+        }
+      }
+    },
+    "Quick actions": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acciones rápidas"
+          }
+        }
+      }
+    },
+    "Request time off or a sub": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pedir tiempo libre o un suplente"
+          }
+        }
+      }
+    },
+    "Fix something in my room": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arreglar algo en mi salón"
+          }
+        }
+      }
+    },
+    "Tech help": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayuda con la tecnología"
+          }
+        }
+      }
+    },
+    "Ask for a bus or trip": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pedir un autobús o un viaje"
+          }
+        }
+      }
+    },
+    "See my leave and pay": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver mis permisos y mi pago"
+          }
+        }
+      }
+    },
+    "Action needed by me": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Necesita algo de mí"
+          }
+        }
+      }
+    },
+    "Action needed by me: %lld": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Necesita algo de mí: %lld"
+          }
+        }
+      }
+    },
+    "Nothing needs you right now.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay nada pendiente para usted por ahora."
+          }
+        }
+      }
+    },
+    "Your to-dos didn't load. Pull down to try again.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus pendientes no cargaron. Desliza hacia abajo para intentar de nuevo."
+          }
+        }
+      }
+    },
+    "Waiting on someone else": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En manos de otra persona"
+          }
+        }
+      }
+    },
+    "Recently completed": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminado hace poco"
+          }
+        }
+      }
+    },
+    "These didn't load: %@. Pull down to try again.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esto no cargó: %@. Desliza hacia abajo para intentar de nuevo."
+          }
+        }
+      }
+    },
+    "The requests you sent didn't load. Pull down to try again.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las solicitudes que enviaste no cargaron. Desliza hacia abajo para intentar de nuevo."
+          }
+        }
+      }
+    },
+    "%@ has this now.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ lo tiene ahora."
+          }
+        }
+      }
+    },
+    "Sent %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviado el %@"
+          }
+        }
+      }
+    },
+    "Last update %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Último cambio el %@"
+          }
+        }
+      }
+    },
+    "Your turn": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Te toca"
+          }
+        }
+      }
+    },
+    "Not approved": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No aprobada"
+          }
+        }
+      }
+    },
+    "Stopped": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detenido"
+          }
+        }
+      }
+    },
+    "Every step is done.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todos los pasos están listos."
+          }
+        }
+      }
+    },
+    "Not approved at step %lld of %lld, %@.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se aprobó en el paso %1$lld de %2$lld, %3$@."
+          }
+        }
+      }
+    },
+    "Closed at step %lld of %lld, %@.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se cerró en el paso %1$lld de %2$lld, %3$@."
+          }
+        }
+      }
+    },
+    "Step %lld of %lld, %@. This is waiting on you.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paso %1$lld de %2$lld, %3$@. Esto te espera a ti."
+          }
+        }
+      }
+    },
+    "Step %lld of %lld, %@. %@ has this now.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paso %1$lld de %2$lld, %3$@. %4$@ lo tiene ahora."
+          }
+        }
+      }
+    },
+    "Step %lld of %lld, %@.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paso %1$lld de %2$lld, %3$@."
+          }
+        }
+      }
+    },
+    "All tools": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todas las herramientas"
+          }
+        }
+      }
+    },
+    "Help and people": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayuda y personas"
+          }
+        }
+      }
+    },
+    "Time off or a sub": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiempo libre o suplente"
+          }
+        }
+      }
+    },
+    "Fix something": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arreglar algo"
+          }
+        }
+      }
+    },
+    "Bus or trip": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autobús o viaje"
+          }
+        }
+      }
+    },
+    "Buy something": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprar algo"
+          }
+        }
+      }
+    },
+    "Ask for it": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pídelo"
+          }
+        }
+      }
+    },
+    "My time and pay": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mi tiempo y mi pago"
+          }
+        }
+      }
+    },
+    "Your leave, hours and pay stubs": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus permisos, tus horas y tus recibos de pago"
+          }
+        }
+      }
+    },
+    "My to-dos": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mis pendientes"
+          }
+        }
+      }
+    },
+    "Everything that needs you": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todo lo que necesita algo de ti"
+          }
+        }
+      }
+    },
+    "Your goals and how your work is going": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus metas y cómo va tu trabajo"
+          }
+        }
+      }
+    },
+    "My requests": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mis solicitudes"
+          }
+        }
+      }
+    },
+    "Where each request you sent stands": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En qué va cada solicitud que enviaste"
+          }
+        }
+      }
+    },
+    "Every screen you have": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todas las pantallas que tienes"
+          }
+        }
+      }
+    },
+    "Nothing by that name. The closest:": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay nada con ese nombre. Lo más parecido:"
+          }
+        }
+      }
+    },
+    "Matches": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resultados"
+          }
+        }
+      }
+    },
+    "Quick requests": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solicitudes rápidas"
+          }
+        }
+      }
+    },
+    "Starts it. Nothing is sent until you say so.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empieza la solicitud. No se envía nada hasta que tú lo digas."
+          }
+        }
+      }
+    },
+    "Opens it.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo abre."
           }
         }
       }

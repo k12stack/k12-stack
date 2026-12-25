@@ -2,7 +2,7 @@
 // place returned) and Connectors (the outside systems a search can reach, and the places a person searches).
 // A search finds where records are. It collects nothing, and this screen never says a search found everything.
 // No model is used.
-import { main, esc, day, when, num, rpc, act, head, card, kpis, table, pill, bind, formDialog, toast, noAccess } from '../ui.js';
+import { main, esc, day, when, num, rpc, act, head, card, kpis, table, pill, bind, formDialog, toast, noAccess, belongsTo } from '../ui.js';
 import { callFunction } from '../cloud.js';
 import { askFor, madeBy } from './public-information-review.js';
 
@@ -12,7 +12,7 @@ const qp = () => new URLSearchParams(location.hash.split('?')[1] || '');
 const here = (view, params) => { const s = new URLSearchParams(params).toString(); return `#/public_information/${view}${s ? '?' + s : ''}`; };
 const plural = (n, one, many) => `${num(n)} ${n === 1 ? one : many}`;
 const again = () => window.dispatchEvent(new HashChangeEvent('hashchange'));
-const noRole = title => { noAccess(title, 'Your role does not include the Public Information Office.', `<p>A records search the office has asked of you or your department is under <a href="${here('department-work')}">Department work</a>.</p>`); };
+const noRole = title => { noAccess(title, belongsTo('Public Information Office'), `<p>A records search the office has asked of you or your department is under <a href="${here('department-work')}">Department work</a>.</p>`); };
 const STATE = { Searched: 'ok', 'Searched by a person': 'ok', 'Not searched': '', Open: 'warn', 'Search running': 'warn', 'Search failed': 'bad', 'Waiting for the department': 'warn' };
 const SRC = { 'k12:core.documents': 'K12 Stack: filed documents', 'microsoft_365:mail': 'Microsoft 365: mail', 'microsoft_365:files': 'Microsoft 365: files' };
 const flags = s => (s.simulated ? ' ' + pill('Simulator', 'warn') : '') + (s.unverified ? ' ' + pill('Connector not proven', 'warn') : '') + (s.truncated ? ' ' + pill('Cut short', 'warn') : '');
@@ -30,7 +30,7 @@ async function runConnector(id, c, part, v) {
   try {
     const r = await callFunction('pir-discovery', '/run', { search: q.id });
     toast(r.status === 'Done' ? `${plural(r.found, 'item', 'items')} found, ${num(r.added)} new to this request.` : 'The search failed. Nothing from it was kept.', r.status === 'Done' ? 'ok' : 'bad');
-  } catch (e) { toast(`The connector service did not answer (${e.message}). The search is waiting; cancel it if it stays that way.`, 'bad'); }
+  } catch (e) { toast("The search didn't get an answer yet. It's still waiting. Cancel it if it stays that way.", 'bad'); }
   again();
 }
 
@@ -88,7 +88,7 @@ async function requestDiscovery(id) {
     'The word comes from the suggested reading. Change it as you see fit; the search is yours.'));
   bind('[data-k12]', 'click', () => formDialog('Search the records in K12 Stack', [words, ...range], 'Search',
     v => act('pir_search_records', { p_request: id, p_terms: v.terms, p_from: v.from || null, p_to: v.to || null }, x => `${plural(x.found, 'item', 'items')} found, ${num(x.added)} new to this request.${x.truncated ? ' More matched than were listed.' : ''}`),
-    'This searches the titles of filed documents, as you: not what is inside a file, and not another stack\'s own records unless that stack has registered a search.'));
+    'This searches the titles of filed documents, as you: not what is inside a file, and not another office\'s own records unless that office has set up a search.'));
   bind('[data-conn]', 'click', (e, b) => { const c = (o.connectors || []).find(x => x.id === b.dataset.conn), part = b.dataset.part;
     formDialog(`Search ${c.name}: ${part}`, [words, ...range, ...(part === 'mail' ? [{ name: 'mailboxes', label: 'Mailboxes to search', type: 'textarea', required: true, full: true, help: 'Email addresses, one to a line. Mail is searched one mailbox at a time.' }] : [])], 'Search',
       v => runConnector(id, c, part, v), `${c.mode === 'simulator' ? 'This is a simulator. It answers with sample data and runs on sample requests only. ' : c.verified ? '' : 'This connector has not been proven against the district\'s tenant; its searches say so. '}It reads; it changes nothing. It brings back where each item is, not the item.`); });
@@ -133,7 +133,7 @@ const pages = {
     const HEALTH = { Healthy: 'ok', Failing: 'bad', 'Not checked': 'warn', Off: '' };
     const conn = c => { const on = c.status === 'on', soon = c.kind_status === 'coming_soon';
       return card(c.name, `<p>${soon ? pill('Not built', '') : pill(on ? 'On' : 'Off', on ? 'ok' : '')} ${on ? pill(c.health, HEALTH[c.health]) : ''}
-          ${on ? (c.mode === 'simulator' ? pill('Simulator: sample data', 'warn') : c.verified_at ? pill('Proven against the tenant', 'ok') : pill('Not proven against a live tenant', 'warn')) : ''} ${c.sample ? SAMPLE : ''}</p>
+          ${on ? (c.mode === 'simulator' ? pill('Simulator: sample data', 'warn') : c.verified_at ? pill('Proven with the district\'s own system', 'ok') : pill('Not proven with a live system yet', 'warn')) : ''} ${c.sample ? SAMPLE : ''}</p>
         <p class="small">${esc(c.note)}</p>
         ${soon ? '' : `<p class="small muted"><b>What it may read.</b> ${esc(c.permissions)}</p>` +
           table(c.parts || [], [{ h: 'Searches', v: p => p.label }, { h: 'What comes back', v: p => p.reads },
@@ -146,9 +146,9 @@ const pages = {
         soon ? '' : (on ? `<button class="ghost" data-check="${esc(c.id)}">Check now</button> ` : '') + (o.architect ? `<button class="ghost" data-set="${esc(c.kind)}">${on ? 'Change' : 'Turn on'}</button>${on ? ` <button class="ghost" data-off="${esc(c.kind)}">Turn off</button>` : ''}
           ${on && c.mode === 'live' ? ` <button class="ghost" data-cred="${esc(c.id)}">Credentials</button>${c.verified_at ? '' : ` <button class="ghost" data-verify="${esc(c.id)}">Record that it was proven</button>`}` : ''}` : '')); };
     main().innerHTML = head('Connectors', 'The outside systems a search can reach, and the places a person searches. A connector reads; it changes nothing in the system it reaches.') +
-      '<p class="small muted">Two keys open a connector: the System Architect turns it on here, and district policy lists it with what it may read (set by the Chief of Staff in Legal settings). Credentials are never kept in the database in the clear, and never shown.</p>' +
+      '<p class="small muted">Two keys open a connector: your district admin turns it on here, and district policy lists it with what it may read (set by the Chief of Staff in Legal settings). Passwords and keys are stored encrypted, and never shown.</p>' +
       card('Inside K12 Stack', table(o.k12 || [], [{ h: 'Searched through the core', v: k => k.label }, { h: 'Belongs to', v: k => k.module === 'core' ? 'Core' : k.module }], { search: false }) +
-        '<p class="small muted">A search runs as the person who asks, and finds what that person may see. A stack\'s own records are covered only where it has registered a search here; until then, ask its department.</p>') +
+        '<p class="small muted">A search runs as the person who asks, and finds what that person may see. An office\'s own records are covered only where it has set up a search here. Until then, ask that office.</p>') +
       (o.connectors || []).map(conn).join('') +
       card('Places a person searches', table(o.sources || [], [{ h: 'Place', html: s => `<b>${esc(s.name)}</b>${s.sample ? ' ' + SAMPLE : ''}${s.retired_at ? ` ${pill('No longer used', '')}<div class="small muted">${esc(s.retired_reason)}</div>` : ''}` },
           { h: 'What is kept there', v: s => s.holds }, { h: 'Kept by', v: s => s.unit_name || '' },
@@ -159,20 +159,20 @@ const pages = {
 
     const kind = k => (o.connectors || []).find(c => c.kind === k), byId = k => (o.connectors || []).find(c => c.id === k);
     bind('[data-set]', 'click', (e, b) => { const c = kind(b.dataset.set);
-      formDialog(`${c.name}`, [{ name: 'mode', label: 'Connect to', type: 'select', required: true, value: c.mode, options: [{ value: 'simulator', label: 'The simulator (sample data)' }, { value: 'live', label: 'The district\'s own tenant' }] },
+      formDialog(`${c.name}`, [{ name: 'mode', label: 'Connect to', type: 'select', required: true, value: c.mode, options: [{ value: 'simulator', label: 'The simulator (sample data)' }, { value: 'live', label: 'The district\'s own system' }] },
           ...(c.fields || []).map(f => ({ name: f, label: f.replace(/_/g, ' '), value: c.config?.[f] || '' }))], c.status === 'on' ? 'Save' : 'Turn on',
         v => act('pir_save_connector', { p_kind: c.kind, p_on: true, p_mode: v.mode, p_config: Object.fromEntries((c.fields || []).filter(f => v[f]).map(f => [f, v[f]])) }, 'Saved.'),
-        'These are public settings: the tenant id, the application id, the region. The client secret is entered under Credentials and is kept encrypted. A different tenant or application is a different connection: it must be checked and proven again.'); });
+        'These settings aren\'t secret. The password is entered under Credentials and is kept encrypted. A different account or application is a different connection: it must be checked and proven again.'); });
     bind('[data-off]', 'click', (e, b) => { const c = kind(b.dataset.off); act('pir_save_connector', { p_kind: c.kind, p_on: false, p_mode: c.mode, p_config: c.config || {} }, 'Turned off.'); });
     bind('[data-check]', 'click', async (e, b) => { b.disabled = true;
       try { const r = await callFunction('pir-discovery', '/check', { connector: b.dataset.check }); toast(r.detail || r.health, r.health === 'Healthy' ? 'ok' : 'bad'); }
-      catch (err) { toast(`The connector service did not answer (${err.message}).`, 'bad'); }
+      catch (err) { toast("We couldn't check that connection just now. Try again in a moment.", 'bad'); }
       again(); });
     bind('[data-cred]', 'click', (e, b) => formDialog('Credentials', [{ name: 'secret', label: 'Client secret', type: 'password', required: true, full: true }], 'Save',
       async v => { try { await callFunction('pir-discovery', '/credentials', { connector: b.dataset.cred, client_secret: v.secret }); document.querySelector('#dlg')?.close(); toast('Saved, encrypted. It is not shown again.', 'ok'); } catch (err) { toast(err.message, 'bad'); } },
-      'It goes to the server, is encrypted there, and is never returned to a browser.'));
+      'It is stored encrypted, and nobody can see it again.'));
     bind('[data-verify]', 'click', (e, b) => formDialog('Record that it was proven', [{ name: 'note', label: 'How it was proven', type: 'textarea', required: true, full: true, help: 'What was searched for, in which mailbox or site, and what a person confirmed came back.' }], 'Record',
-      v => act('pir_verify_connector', { p_id: b.dataset.verify, p_note: v.note }, 'Recorded.'), `${esc(byId(b.dataset.verify)?.name || '')} must have passed a check against the tenant first.`));
+      v => act('pir_verify_connector', { p_id: b.dataset.verify, p_note: v.note }, 'Recorded.'), `${esc(byId(b.dataset.verify)?.name || '')} must have passed a check with the district\'s own system first.`));
     const srcForm = s => formDialog(s ? 'Change a place' : 'Add a place', [{ name: 'name', label: 'Place', required: true, value: s?.name || '', placeholder: 'Personnel files, HR vault' },
         { name: 'unit', label: 'Kept by (optional)', type: 'select', blank: 'No one department', value: s?.unit || '', options: (o.units || []).map(u => ({ value: u.id, label: u.name })) },
         { name: 'holds', label: 'What is kept there', type: 'textarea', required: true, full: true, value: s?.holds || '' }], 'Save',

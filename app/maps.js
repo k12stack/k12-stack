@@ -236,11 +236,11 @@ export async function draw(el, data, opt = {}) {
     map.addLayer({ id: 'trace-fill', type: 'fill', source: 'trace', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': C.brand, 'fill-opacity': 0.15 } });
     map.addLayer({ id: 'trace-line', type: 'line', source: 'trace', filter: ['!=', ['geometry-type'], 'Point'], paint: { 'line-color': C.brand, 'line-width': 2.5 } });
     map.addLayer({ id: 'trace-points', type: 'circle', source: 'trace', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 5, 'circle-color': C.surface, 'circle-stroke-color': C.brand, 'circle-stroke-width': 2.5 } });
-    // Buses (0243) go on top: a dot with its number, in the danger colour when its run is late.
+    // Buses (0243) go on top: a dot with its number, in the danger colour and with the word "late" when its run is late.
     map.addSource('buses', { type: 'geojson', data: g.buses });
     map.addLayer({ id: 'buses', type: 'circle', source: 'buses', paint: { 'circle-radius': 9, 'circle-color': ['case', ['==', ['get', 'late'], true], C.bad, C.ink],
       'circle-stroke-color': C.surface, 'circle-stroke-width': 2 } });
-    map.addLayer({ id: 'bus-names', type: 'symbol', source: 'buses', layout: { ...label, 'text-offset': [0, 1.1] }, paint: { ...ink, 'text-color': C.ink } });
+    map.addLayer({ id: 'bus-names', type: 'symbol', source: 'buses', layout: { ...label, 'text-field': ['case', ['==', ['get', 'late'], true], ['concat', ['get', 'name'], ' late'], ['get', 'name']], 'text-offset': [0, 1.1] }, paint: { ...ink, 'text-color': C.ink } });
     map.on('click', 'stops', e => { const f = e.features && e.features[0]; if (f && opt.onPick && !pin) opt.onPick(f.properties.id); });
     map.on('mouseenter', 'stops', () => { map.getCanvas().style.cursor = 'pointer'; });
     map.on('mouseleave', 'stops', () => { map.getCanvas().style.cursor = ''; });

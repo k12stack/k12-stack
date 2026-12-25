@@ -20,3 +20,4 @@
 .jelines td:first-child { min-width: 260px; }
 .jesum { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: center; margin: 8px 0; }
 @media (max-width: 640px) { .jelines thead { display: none; } .jelines tr { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--line); padding: 8px 0; } .jelines td:first-child, .jelines td.memo { grid-column: 1 / -1; min-width: 0; } }
+@media (max-width: 860px) { .thsort { display: inline-flex; align-items: center; min-height: 44px; } .picklist > div { display: flex; align-items: center; min-height: 44px; font-size: 16px; } }

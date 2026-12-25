@@ -1,5 +1,13 @@
 /* Information Technology inventory: filters, equipment list, supplies, replacement plan. Loaded with the screen
    (app/it-style.js), not with the first page (first-load budget, app/tests/budget.test.mjs). */
+.reqlist { display: grid; gap: 14px; }
+.reqcard { border: 1px solid var(--line); border-radius: 10px; padding: 16px; background: var(--surface); }
+.reqtop { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+.reqtop h3 { margin: 2px 0; font-size: 17px; }
+.reqamt { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.reqact { margin-top: 10px; align-items: flex-end; }
+.reqact .grow { flex: 1; min-width: 220px; }
+@media (max-width: 760px) { .reqtop { flex-direction: column; } }
 .filterbar { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; margin: 4px 0 12px; }
 .filterbar label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink-muted); }
 .filterbar .grow { flex: 1; min-width: 240px; }

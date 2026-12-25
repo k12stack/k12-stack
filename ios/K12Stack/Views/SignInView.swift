@@ -37,7 +37,7 @@ struct SignInView: View {
                                 .foregroundStyle(.secondary)
                         } else if offered.isEmpty {
                             Text(model.demoPeople.isEmpty
-                                 ? "This district has no phone sign-in turned on yet. Ask your district's System Architect."
+                                 ? "This district has no phone sign-in turned on yet. Ask your district admin."
                                  : "This district has no staff sign-in turned on yet. You can try the demo below.")
                                 .foregroundStyle(.secondary)
                         }

@@ -85,7 +85,7 @@ html[data-theme=dark] .hud::before{top:-1px;left:-1px;border-right:0;border-bott
 .g-trend,.g-ups,.g-links{min-height:220px}.g-sites{grid-column:1/4}
 .sitegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:8px;margin-top:10px}
 .site{border:1px solid var(--line);border-radius:4px;padding:9px 10px;background:var(--surface);cursor:pointer;text-align:left;color:var(--ink)}.site:hover{background:var(--hover)}
-.site b{display:block;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.site small{color:var(--muted);font-size:12px}
+.site b{display:block;font-size:13px;font-weight:600;overflow-wrap:break-word}.site small{color:var(--muted);font-size:12px}
 .site.bad{border-color:var(--bad);box-shadow:inset 3px 0 0 var(--bad)}.site.warn{box-shadow:inset 3px 0 0 var(--warn)}
 .site .hb{height:3px;border-radius:2px;background:var(--track);margin-top:7px;overflow:hidden}.site .hb span{display:block;height:100%;background:var(--m-node)}.site.bad .hb span{background:var(--bad)}.site.warn .hb span{background:var(--warn)}
 .noc-filter{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px}.noc-filter label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}.noc-filter .grow{flex:1;min-width:220px}
@@ -148,6 +148,7 @@ html[data-theme=dark] .drawer{background:#06101a}
 .wall .maplegend{font-size:.72em}.wall .maplegend svg{width:1.3em;height:1.3em}.wall .mapctl{display:none}
 .wall .tourlbl{position:absolute;left:1em;top:1em;font-size:.8em;color:var(--ink-2);background:var(--overlay);border:1px solid var(--line);border-radius:6px;padding:.35em .7em}
 @media (max-width:1180px){.noc-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.g-alerts{grid-column:1/3;grid-row:auto;max-height:none}.g-sites{grid-column:1/3}.maplayout{grid-template-columns:1fr}.disc{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:860px){.noc-tabs{flex-wrap:wrap}.noc-filter input,.noc-filter select,.rail input,.rail select,.disc textarea,.disc select{font-size:16px}.mapctl button,.noc .themebtn{min-width:44px;min-height:44px}.noc-tool,.nchip,.drawer button{min-height:44px}.drawer .x{width:44px;height:44px}.rail .chk input{width:24px;height:24px}}
 @media (max-width:760px){.noc{padding:14px}.noc-grid{grid-template-columns:1fr}.g-health,.g-map,.g-alerts,.g-sites{grid-column:1}.g-health{grid-template-columns:1fr;justify-items:center}
 .noc-search input{width:100%}.noc-search{width:100%}.maplayout{grid-template-columns:1fr}.nd .stats{grid-template-columns:repeat(2,1fr)}.g-map,.mapbox{min-height:380px}.wallgrid{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.livedot{animation:none}.drawer{transition:none}}
@@ -483,7 +484,7 @@ body.insertAdjacentHTML('beforeend', `<div class="wallgrid" id="wallgrid">
 <section class="hud g-map"><div class="mapbox" id="wallmap"><span class="tourlbl" id="tourlbl" hidden></span>${legendHtml()}</div></section>
 <aside class="wallside"><section class="hud"><div class="wallnums" id="wallnums"></div></section>
 <section class="hud attn"><h2>Needs attention</h2><div class="wattn" id="wattn"></div></section></aside></div>`);
-noc.insertAdjacentHTML('afterbegin', `<header class="wallhead" id="wallhead"><span class="livedot" id="wlivedot"></span><div><h1>Network</h1><div class="sub" id="wallsub"></div></div>
+noc.insertAdjacentHTML('afterbegin', `<header class="wallhead" id="wallhead"><span class="livedot" id="wlivedot" aria-hidden="true"></span><div><h1>Network</h1><div class="sub" id="wallsub"></div></div>
 <div class="big" id="wallhealth"></div><div class="big" id="walldown"></div><span class="clock" id="wallclock">${clock()}</span>
 <button class="wbtn" id="walltour" type="button" aria-pressed="true">Tour problems: on</button>${THEME_BTN}<button class="wbtn" id="wallexit" type="button">Exit TV mode</button></header>`);
 S.wallMap = new (await NetMap())(document.getElementById('wallmap'), S.topo, { wall: true, mode: S.mode, onSelect: id => openNode(id) });
@@ -644,7 +645,7 @@ main().innerHTML = `<section class="card locked"><h1>Network command center</h1>
 return;
 }
 main().innerHTML = `<div class="noc" id="noc"><header class="noc-top">
-<div class="noc-title"><span class="livedot" id="livedot" title="Live"></span><div><h1>Network command center</h1><p id="nocsub">Loading…</p></div></div>
+<div class="noc-title"><span class="livedot" id="livedot" aria-hidden="true"></span><div><h1>Network command center</h1><p><b id="nocstate">Live</b> · <span id="nocsub">Loading…</span></p></div></div>
 <nav class="noc-tabs" role="tablist">${TABS.map(t => `<button role="tab" data-t="${t}">${t}${t === 'Alerts' ? '<span class="n" id="nocalertn" hidden></span>' : ''}</button>`).join('')}</nav>
 <form class="noc-search" id="nocsearch" role="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
 <input type="search" placeholder="Find a device: hostname, IP, MAC, model" aria-label="Find a device"></form>
@@ -677,7 +678,7 @@ updateLive();
 await render();
 if (/[?&]wall=1/.test(location.search)) enterWall(true); // a TV in kiosk mode: open straight into the wall
 clearInterval(S.timer);
-S.timer = setInterval(() => { refresh(); const dot = document.getElementById('livedot'); if (dot) dot.classList.toggle('stale', Date.now() - (S.lastAt || 0) > 30000); }, 8000);
+S.timer = setInterval(() => { refresh(); const dot = document.getElementById('livedot'); const old = Date.now() - (S.lastAt || 0) > 30000; if (dot) { dot.classList.toggle('stale', old); document.getElementById('nocstate').textContent = old ? 'Not updating' : 'Live'; } }, 8000);
 }
 
 export default { Network: networkPage };

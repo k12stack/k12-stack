@@ -1,7 +1,8 @@
 // Information Technology Stack: tickets tied to time and supplies, devices, supplies that reorder themselves,
 // purchasing in stages (Director, Finance, IT purchaser) with a recommendation at every decision, the team map and access.
-import { main, esc, money, num, day, when, ago, sel, rpc, act, bind, pill, status, bar, table, kpis, head, card, tabs,
-  peopleNames, formDialog, openDialog, formData, toast, $, rec, stackOn, share } from '../ui.js';
+import { main, esc, money, num, day, when, ago, sel, rpc, act, bind, pill, status, bar, table, kpis, head, card, tabs, peopleNames, formDialog, openDialog, formData, toast, $, rec, stackOn, share, problem } from '../ui.js';
+import { unlessRefused } from '../parts.js';
+import { track } from '../progress.js';
 import { saveSheet } from '../sheet.js';
 import { dueStatus, dueClass, dueWord, dueStyles } from '../due.js';
 import { accessPanel } from './access.js';
@@ -23,7 +24,7 @@ let ticketTab = 'Open', ticketCampus = '', lastNearby = null, opened = null;
 
 // ---------- shared loading ----------
 async function caps() {
-  try { return new Set(await rpc('my_capabilities', { p_app: 'technology' })); } catch { return new Set(); }
+  return new Set(await unlessRefused(rpc('my_capabilities', { p_app: 'technology' }), []));
 }
 async function itRecords() {
   const rows = await sel('records', 'id,kind,key,name,data', q => q.in('kind', ['location', 'device', 'item', 'vendor', 'account_code']));
@@ -151,7 +152,7 @@ function reqCard(q, D, recObj, actions) {
     <div class="reqtop"><div><div class="small muted">${esc(q.id)}${p ? ' · ' + esc(p.id) : ''} · ${ago(q.created_at)}</div><h3>${esc(q.title)}</h3>
       <div class="small muted">${[D.R.$name(q.vendor), D.R.$name(q.account)].filter(Boolean).map(esc).join(' · ')}${l && !q.lined ? ` · ${num(l.qty)} at ${money(l.unit_cost, true)}` : ''}</div></div>
       <div class="reqamt">${money(q.amount, true)}</div></div>
-    ${steps(q.outside ? STEP_OUT : STEP_LABELS, q.outside && D.stage(q) === 'order' ? 2 : STEP_AT[D.stage(q)] ?? 0)}
+    ${track({ steps: q.outside ? STEP_OUT : STEP_LABELS, at: q.outside && D.stage(q) === 'order' ? 2 : STEP_AT[D.stage(q)] ?? 0, state: D.stage(q) === 'stopped' ? 'stopped' : 'open' }, `${q.title}: where it stands`)}
     <p class="small">${esc(q.note || '')}${q.requested_by ? ` <span class="muted">Requested by ${esc(D.P[q.requested_by] || '')}.</span>` : ''}${p?.order_confirmation ? ` <span class="muted">${q.outside ? 'Order number' : 'Vendor confirmation'} ${esc(p.order_confirmation)}.</span>` : ''}</p>
     ${recObj ? rec(recObj) : ''}${actions || ''}</article>`;
 }
@@ -293,7 +294,7 @@ const pages = {
         { label: 'With open tickets', value: rows.filter(r => r.open).length, tone: 'warn' }, { label: 'Repair cost to date', value: money(rows.reduce((a, r) => a + r.spent, 0)) }]) +
       table(rows, [{ h: 'Device', html: d => `<b>${esc(d.key)}</b> ${esc(d.name)}<div class="small muted">${esc(d.data?.model || '')} · ${esc(d.data?.serial || '')}</div>` },
         { h: 'Campus', v: d => camp[d.data?.location] || '' }, { h: 'Assigned', v: d => d.data?.assigned || '' }, { h: 'Category', v: d => d.data?.category || '' },
-        { h: 'Age', html: d => d.age == null ? '' : `${bar(d.age, d.data?.life_years || 4, 100)}<span class="small">${d.age.toFixed(1)} of ${d.data?.life_years || 4} yrs</span>` },
+        { h: 'Age', html: d => d.age == null ? '' : `${bar(d.age, d.data?.life_years || 4, 100, 'Past its expected life')}<span class="small">${d.age.toFixed(1)} of ${d.data?.life_years || 4} yrs</span>` },
         { h: 'Warranty', html: d => d.data?.warranty_ends ? (new Date(d.data.warranty_ends) >= new Date() ? pill('Until ' + day(d.data.warranty_ends), 'ok') : pill('Expired', '')) : '' },
         { h: 'Tickets', num: true, v: d => d.open ? `${d.open} open / ${d.n}` : d.n }, { h: 'Repairs', num: true, v: d => money(d.spent) },
         { h: 'Replace at', num: true, v: d => money(d.data?.replacement_cost) }]);
@@ -327,7 +328,7 @@ const pages = {
       formDialog(`Adjust ${r.name}`, [{ name: 'oh', label: 'On hand (count)', type: 'number', value: r.s.on_hand }, { name: 'rp', label: 'Reorder at', type: 'number', value: r.s.reorder_point },
         { name: 'rq', label: 'Order quantity', type: 'number', value: r.s.reorder_qty }], 'Save',
       f => act('adjust_it_stock', { p_item_key: r.key, p_on_hand: +f.oh, p_reorder_point: +f.rp, p_reorder_qty: +f.rq }, 'Stock updated'),
-      'Use this after a physical count. Changes are written to the audit log.'); });
+      'Use this after a physical count. Every change is recorded.'); });
   },
 
   async Purchasing() {
@@ -372,12 +373,12 @@ const pages = {
     const [C, me] = await Promise.all([caps(), rpc('whoami')]);
     let map = '';
     if (C.has('technology.location.view')) {
-      const tl = await rpc('team_locations', { p_app: 'technology' }).catch(e => ({ error: e.message }));
-      map = tl.error ? `<div class="notice">${esc(tl.error)}</div>` : card('Where the team is', `<div class="mapwrap">${teamMap(tl.campuses, tl.team)}
+      const tl = await rpc('team_locations', { p_app: 'technology' }).catch(e => ({ error: e }));
+      map = tl.error ? problem(tl.error) : card('Where the team is', `<div class="mapwrap">${teamMap(tl.campuses, tl.team)}
         <div class="maplist">${tl.team.map(p => `<div class="mapper"><b>${esc(p.name.replace('Demo ', ''))}</b><div class="small muted">${esc(p.title || p.role)}</div>
           <div class="small">${p.sharing ? `${pill('Sharing', 'ok')} ${ago(p.updated_at)}${p.source === 'simulated' ? ' · simulated' : ''}` : pill('Not sharing')}
           · ${p.open} open${p.working_on ? ` · on ${esc(p.working_on)}` : ''}</div></div>`).join('')}</div></div>
-        <p class="small muted">People appear only while they choose to share. Each view of this map is written to the audit log.</p>`);
+        <p class="small muted">People appear only while they choose to share. Each time someone looks at this map, it is recorded.</p>`);
     }
     main().innerHTML = head('Team', 'Who is in the department, what each person can do, and (for people who share it) where they are.') + map +
       (C.has('technology.team.manage') || me.person?.level === 6 ? card('Access', '<div id="access"></div>') : card('Your access', '<div id="access"></div>'));
@@ -387,7 +388,7 @@ const pages = {
   async Automations() {
     const names = ['technology.ticket.opened', 'technology.supply.used', 'procurement.stock.low', 'procurement.requisition.drafted', 'technology.requisition.approved',
       'procurement.po.released', 'technology.order.placed', 'procurement.goods.received', 'core.access.changed'];
-    const ev = await sel('events', 'name,created_at', q => q.in('name', names).order('created_at', { ascending: false }).limit(1000)).catch(() => []);
+    const ev = await unlessRefused(sel('events', 'name,created_at', q => q.in('name', names).order('created_at', { ascending: false }).limit(1000)), []);
     const count = n => ev.filter(e => e.name === n).length, last = n => ev.find(e => e.name === n)?.created_at;
     const rules = [
       ['A ticket is opened', 'Set the response deadline from its priority; recommend a technician by workload, distance and who is already at that campus.', 'technology.ticket.opened', false],
@@ -397,7 +398,7 @@ const pages = {
       ['Finance issues the purchase order', 'Set the money aside in the budget and send the order to whoever has IT purchasing rights.', 'procurement.po.released', false],
       ['The order is placed', 'Record the vendor\'s confirmation and wait for delivery.', 'technology.order.placed', false],
       ['The order is received', 'Restock the supplies and open the invoice for three-way match.', 'procurement.goods.received', false],
-      ['A person\'s access changes', 'Write who changed what, and why, to the audit log.', 'core.access.changed', false],
+      ['A person\'s access changes', 'Record who changed what, and why.', 'core.access.changed', false],
       ['A decision needs a person', 'Recommend approve, review or don\'t approve, with every reason behind the ⓘ. Going against a "don\'t approve" needs a written reason.', null, true]];
     main().innerHTML = head('Automations', 'What the system does on its own, and where it stops for a person. Counts are from this district.') +
       table(rules, [{ h: 'When', html: r => `<b>${esc(r[0])}</b>` }, { h: 'The system', v: r => r[1] }, { h: 'Person decides', html: r => r[3] || /Director|Finance|order is placed/.test(r[0]) ? pill('Yes', 'warn') : pill('No', 'ok') },

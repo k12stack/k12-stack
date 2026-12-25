@@ -775,7 +775,7 @@ struct LearningCampusView: View {
                     }
                     Section {
                         if r.teachers.isEmpty {
-                            Text("No teachers to show. You see the campuses you work at or lead. If you should see one, ask the academic chief or your System Architect to add you to it.").foregroundStyle(.secondary)
+                            Text("No teachers to show. You see the campuses you work at or lead. If you should see one, ask the Curriculum and Instruction office or your district admin to add you.").foregroundStyle(.secondary)
                         }
                         ForEach(r.teachers) { t in
                             if t.items.isEmpty {

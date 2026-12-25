@@ -3,6 +3,7 @@
 // asking, so a list never holds a row they could not open.
 import './lists-style.js';
 import { esc, day, money, num, rpc, status, toast, formDialog, dl, district, always } from './ui.js';
+import { partFailed } from './parts.js';
 import { fiscalYear } from './today.js';
 import { saveCsv } from './download.js';
 
@@ -20,7 +21,7 @@ const html = (v, t) => t === 'status' && v ? status(v) : esc(cell(v, t));
 /** o: { source, screen, columns, sort, base (filters always on), show: [{ value, label, filters }], actions: row => html, open: { k: row => void }, ready: (box, rows), builder, spec, empty } */
 export async function reportList(host, o) {
   if (!host) return null;
-  let src; try { src = (await sources()).find(s => s.source === (o.spec?.source || o.source)); } catch (e) { host.innerHTML = `<div class="empty">${esc(e.message)}</div>`; return null; }
+  let src; try { src = (await sources()).find(s => s.source === (o.spec?.source || o.source)); } catch (e) { partFailed(host, e, () => reportList(host, o)); if (e.kind === 'denied') host.innerHTML = `<div class="empty">${esc(e.message)}</div>`; return null; }
   if (!src) { host.innerHTML = '<div class="empty">You can\'t open this list.</div>'; return null; }
   const by = Object.fromEntries(src.columns.map(c => [c.k, c])), SIZE = 50;
   const fresh = () => ({ source: src.source, columns: o.columns || src.columns.filter(c => c.d).map(c => c.k), filters: [], group: [], sort: o.sort || null });
@@ -85,7 +86,7 @@ export async function reportList(host, o) {
 
   async function draw() {
     const mine = ++turn, box = el('[data-rrows]'); box.setAttribute('aria-busy', 'true');
-    let r; try { r = await rpc('run_report', { p_spec: asked(), p_offset: offset, p_limit: SIZE }); } catch (e) { if (mine === turn) { box.innerHTML = `<div class="empty">${esc(e.message)}</div>`; box.removeAttribute('aria-busy'); } return; }
+    let r; try { r = await rpc('run_report', { p_spec: asked(), p_offset: offset, p_limit: SIZE }); } catch (e) { if (mine === turn) { partFailed(box, e, draw); if (e.kind === 'denied') box.innerHTML = `<div class="empty">${esc(e.message)}</div>`; box.removeAttribute('aria-busy'); } return; }
     if (mine !== turn || !host.isConnected) return;
     const cols = r.columns, sort = spec.sort || {}, acts = !r.grouped && o.actions, opens = { ...(r.rows[0] && 'account' in r.rows[0] && OWN.has(src.source) ? { account: x => import('./account-card.js').then(m => m.openAccount(x.account)) } : {}), ...(r.grouped ? {} : o.open) };
     box.innerHTML = !r.rows.length ? `<div class="empty">${q || spec.filters.length ? 'No match. Change the search or a filter.' : esc(o.empty || 'Nothing here yet.')}</div>` : `<div class="tablewrap" tabindex="0" role="region" aria-label="${esc(src.name)}"><table><thead><tr>${cols.map(c =>

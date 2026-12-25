@@ -26,7 +26,7 @@ export async function storedBytes(a) {
   let buf;
   if (a.sample) { const r = await fetch(`/app/samples/${encodeURIComponent(a.sample)}`); if (!r.ok) throw new Error('This demo paper could not be opened.'); buf = await r.arrayBuffer(); }
   else { const { data, error } = await sb.storage.from(a.bucket || BUCKET).download(a.path); if (error) throw new Error('This file could not be opened. Try again.'); buf = await data.arrayBuffer(); }
-  if (a.sha256 && await sha256(buf.slice(0)) !== a.sha256) throw new Error('The stored file is not the one that was recorded. Do not release it; tell the System Architect.');
+  if (a.sha256 && await sha256(buf.slice(0)) !== a.sha256) throw new Error('The stored file is not the one that was recorded. Don\'t release it. Tell your district admin.');
   return new Uint8Array(buf);
 }
 /** Each page as it is seen: [{ w, h }] in points. */
@@ -39,7 +39,7 @@ export async function pagesOf(doc) {
 export async function store(request, bytes, made = false) {
   if (bytes.length > MOST) throw new Error('This file is over 50 MB. Split the record into smaller files.');
   const hash = await sha256(bytes.slice(0).buffer), path = await rpc('pir_file_path', { p_request: request, p_sha256: hash });
-  if (!path) throw new Error(whyNot('Your role does not prepare records to go out.'));
+  if (!path) throw new Error(whyNot('The Public Information Office prepares records to go out. Ask them if you need this.'));
   const { error } = await sb.storage.from(BUCKET).upload(path, new Blob([bytes], { type: 'application/pdf' }), { contentType: 'application/pdf', upsert: false, madeHere: made });
   if (error && !/exists|Duplicate/i.test(error.message)) throw new Error('The file could not be stored. Try again.');
   return { sha256: hash, bytes: bytes.length };

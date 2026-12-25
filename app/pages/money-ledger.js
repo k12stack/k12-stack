@@ -1,4 +1,5 @@
 // Business and Finance: the ledger, receipts and the bank. Split from money.js so no screen file grows past the size budget (app/tests/budget.test.mjs).
+import '../decide.js';
 import { $, main, esc, money, num, day, when, sel, act, rpc, bind, toast, pill, status, table, kpis, head, card, records, peopleNames, formDialog, sb, decide, opts, tabs, openDialog, explainBtn, toRows, byException } from '../ui.js';
 import { entryPapers } from '../papers.js';
 import { SOURCES, fromSetting } from '../sources.js';
@@ -77,7 +78,7 @@ const pages = {
       (drafts.length ? card(`Drafts waiting to post (${drafts.length})`, table(drafts, [
         { h: 'Entry', html: e => `<button class="linkbtn" data-je="${esc(e.id)}">${esc(e.id)}</button>` }, { h: 'Date', v: e => day(e.entry_date) },
         { h: 'What', html: e => `${esc(e.description)}${/Waiting:/.test(e.description) ? ` ${pill('Nowhere open to post', 'bad')}` : ''}` }, { h: 'Written by', v: e => P[e.created_by] || 'The system' },
-        { h: '', html: e => `<button class="ghost sm" data-post="${esc(e.id)}">Post</button>` }]), drafts.length > 1 ? '<button class="ghost sm" id="poststack">Post a stack</button>' : '') : '') +
+        { h: '', html: e => `<button class="ghost sm" data-post="${esc(e.id)}">Post</button>` }]), drafts.length > 1 ? '<button class="ghost sm" id="poststack">Post several</button>' : '') : '') +
       card('Every entry', '<div class="pad" id="jelist"></div>') +
       card('What posts automatically', table(rules, [
         { h: 'When this happens', k: 'event' },
@@ -105,7 +106,7 @@ const pages = {
           : { verdict: 'Post it', tone: 'ok', summary: 'Every fund balances. Once posted it cannot be edited, only reversed.',
               reasons: funds.map(f => ({ ok: true, text: `Fund ${f} balances.` })) },
         basis: [SOURCES.fasrgCode, SOURCES.ownwork,
-                { kind: 'Built-in control', cite: 'Checked on the server', verified: 'built-in',
+                { kind: 'Built-in control', cite: 'Checked by K12 Stack every time', verified: 'built-in',
                   text: 'A posted entry is never edited or deleted. A correction is a reversing entry, and both stay in the ledger.' }],
         options: bad.length ? [] : [{ label: 'Post it', primary: true,
           what: 'Writes it into the general ledger for good. It can be corrected later by a reversing entry.',
@@ -117,7 +118,7 @@ const pages = {
     bind('[data-je]', 'click', (e, b) => open(b.dataset.je));
     bind('[data-post]', 'click', async (e, b) => askPost(drafts.find(x => x.id === b.dataset.post), await sel('journal_lines', 'account,fund,debit,credit', q => q.eq('entry', b.dataset.post))));
     bind('#poststack', 'click', async () => { const t = await sel('journal_lines', 'entry,debit', q => q.in('entry', drafts.map(d => d.id))), amt = t.reduce((m, l) => { m[l.entry] = (m[l.entry] || 0) + +l.debit; return m; }, {});
-      (await import('../stack.js')).stack({ title: 'Post a stack of drafts', note: 'Each is checked by itself: it has to balance in every fund, its month has to be open, and you cannot post one you wrote.', rows: drafts, amount: d => amt[d.id], button: 'Post the ticked entries', cols: [{ h: 'What', html: d => `<b>${esc(d.description)}</b><div class="muted small">${esc(d.id)}</div>` }, { h: 'Date', v: d => day(d.entry_date) }, { h: 'Written by', v: d => P[d.created_by] || 'The system' }, { h: 'Amount', num: true, v: d => money(amt[d.id] || 0, true) }],
+      (await import('../stack.js')).stack({ title: 'Post several drafts', note: 'Each is checked by itself: it has to balance in every fund, its month has to be open, and you cannot post one you wrote.', rows: drafts, amount: d => amt[d.id], button: 'Post the ticked entries', cols: [{ h: 'What', html: d => `<b>${esc(d.description)}</b><div class="muted small">${esc(d.id)}</div>` }, { h: 'Date', v: d => day(d.entry_date) }, { h: 'Written by', v: d => P[d.created_by] || 'The system' }, { h: 'Amount', num: true, v: d => money(amt[d.id] || 0, true) }],
         run: ids => rpc('post_journal_entries', { p_entries: ids }), said: x => `${x.done} posted.` }); });
 
     // BF-08: entries that repeat every month. The system drafts them; someone else posts them, like any other entry.
@@ -470,7 +471,7 @@ const pages = {
              reasons: [{ ok: true, text: 'The difference is nothing.' },
                        { ok: true, text: `Every one of the ${lines.length} lines is matched to a ledger entry.` },
                        { ok: null, text: 'Once signed, this statement and its matches are settled and cannot be changed.' }] },
-      basis: [{ kind: 'Built-in control', cite: 'Checked on the server', verified: 'built-in',
+      basis: [{ kind: 'Built-in control', cite: 'Checked by K12 Stack every time', verified: 'built-in',
                 text: 'A reconciliation cannot be signed while the bank and the books disagree, or while any statement line is unaccounted for.' },
               { kind: 'District policy', cite: 'Separation of duties', verified: 'built-in',
                 text: 'Whoever released the payments on this statement cannot sign its reconciliation, unless the district has turned on the small-office setting \u2014 which the reconciliation then records.' }],
@@ -510,7 +511,7 @@ const pages = {
       ? card(`Balance sheet as of ${day(STMT.to)}`, lines(bs, '2000-01-01') +
           `<p class="pad small">Assets ${money(assets, true)}. Liabilities and fund balance ${money(other, true)}.
            ${Math.round(assets * 100) === Math.round(other * 100) ? pill('They agree', 'ok') : pill('They do not agree', 'bad')}</p>` +
-          (bs.some(r => r.section === 'fund_balance' && !r.account_key) ? `<p class="muted small pad">The last line is this year's revenue less its spending. It becomes part of fund balance when the year is closed, which this stack does not do yet.</p>` : ''))
+          (bs.some(r => r.section === 'fund_balance' && !r.account_key) ? `<p class="muted small pad">The last line is this year's revenue less its spending. It becomes part of fund balance when the year is closed, which K12 Stack doesn't do yet.</p>` : ''))
       : STMT.tab === T[1]
       ? card(`Revenues, expenditures and the change in fund balance, ${day(STMT.from)} to ${day(STMT.to)}`, lines(os, STMT.from))
       : card(`Budget to actual by function, fiscal year ${fy()}, through ${day(STMT.to)}`, table(ba.filter(r => r.fund === f), [

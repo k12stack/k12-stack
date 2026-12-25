@@ -26,6 +26,20 @@ offered it, and `start_demo` refuses one.
 they tap it: Stacks, then each stack, then its screens. The names are the website's (`AppAreas.swift` against
 `stacks/manifest.js`). The App on the web lists the same stacks under the to-dos, folded when there are more than eight.
 
+**Everyday staff start on five choices (owner, 2026-12-24).** Teachers, coaches, counselors, campus offices, custodians, aides,
+substitutes, drivers and technicians open on Today, Requests, My time & pay, My work, and Directory & tools. Today has one-tap
+requests, then what needs them, what waits on someone else, and what finished in the last two weeks. Everything else they have
+is under All tools: a menu is focus, never a lock, and the server still checks every read and write. Specialists, managers,
+principals, chiefs and the System Architect keep the full menus, with the daily screens first. Who is who, and the one switch
+that turns this off, are in `app/tiers.js`.
+
+**Who has this now (owner, 2026-12-24).** Every request a person sends shows its steps, the person or office that has it, when
+it was sent and when it last moved (`my_request_tracker`, 0740; `app/progress.js`; `RequestTracker.swift`). Each stack answers
+for its own requests, as a provider of kind `request`.
+
+**When something doesn't load (owner, 2026-12-24).** A server that is slow or down is never said as a refusal: "We're having
+trouble loading this right now. Your access hasn't changed. Try again in a moment." A refusal names the office to ask.
+
 ## The rule that decides everything else
 **The App is only an interface.** It owns no table of record, no business rule and no recommendation.
 
@@ -41,14 +55,16 @@ they tap it: Stacks, then each stack, then its screens. The names are the websit
 ## Layout (phone 390, tablet 768, desktop 1280)
 - **Header, one row:** the wordmark and a two-part switch, "My role" and "My employee file", side by side at every
   width. They never stack.
-- **Everything above the first to-do takes no more than 20% of the screen.** More work on screen than headings.
+- **Everything above the first to-do takes no more than 20% of the screen.** More work on screen than headings. For everyday
+  staff the one-tap requests come first instead, and the first to-do follows them.
 - **My role** has two tabs, To-dos and Dashboard. The To-dos tab carries a red count of open to-dos and hides it at
   zero. A person with more than one hat picks it on the line under the header ("Working as"); that calls `switch_hat`.
 - **My employee file** is the person's own records from the Employee and Human Resource stacks: pay stubs, leave,
   absences, training, credentials. It is the same answer `my_day()` gives the Employee Stack.
 - **Under the to-dos:** Help and people (My tickets, How-to guides, Directory; 0358, 0359), then Other systems, the links Technology
   keeps for this person (`my_links`), then the person's stacks. A link opens the other system's own page and is sent nothing.
-- **Assistant bar** pinned to the bottom on both sides: one text field, a microphone, and Ask. No suggestion buttons.
+- **Assistant bar** pinned to the bottom on both sides: one text field, a microphone, and Ask. Under the field, up to four quick
+  requests (on a phone, once the field is in use), and matches as the person types, from the server's own list of their screens.
 - **Theme:** an icon button for dark mode beside the tabs, and Settings next to it, which holds Change user (in the demo) and sign out.
 
 ## To-dos

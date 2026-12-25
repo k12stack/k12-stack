@@ -1,5 +1,6 @@
 // Core › Reporting: the state reporting service (Wave 1, SR-02 and SR-03). Each stack supplies its own rows; Core
 // builds, checks, collects one signature per part, seals and records the receipt. The server decides who may do what.
+import '../decide.js';
 import { main, esc, day, sel, rpc, act, head, card, kpis, table, status, pill, bind, decide, formDialog, peopleNames } from '../ui.js';
 import { todayIso } from '../today.js';
 

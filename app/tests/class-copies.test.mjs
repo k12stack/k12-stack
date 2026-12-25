@@ -2,9 +2,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { outLink } from '../parts.js';
 
 const src = readFileSync(new URL('../class-copies.js', import.meta.url), 'utf8');
-const m = await import('data:text/javascript,' + encodeURIComponent('const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"), when = s => s;\n' + src.replace(/^import .*$/gm, '')));
+globalThis.__outLink = outLink;
+const m = await import('data:text/javascript,' + encodeURIComponent('const outLink = globalThis.__outLink;\nconst esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"), when = s => s;\n' + src.replace(/^import .*$/gm, '')));
 
 test('how far it is, in words', () => {
   assert.equal(m.howFar({ made: 3, total: 12, left: 18 }), '3 of 12 made'); assert.equal(m.howFar({ made: 12, total: 12, left: 0 }), 'All 12 made and shared');

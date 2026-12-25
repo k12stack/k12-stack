@@ -1,12 +1,13 @@
 // Full Social Security, tax ID and bank numbers (0606): the forms that put one in, check it and verify it, and the files made
 // from them (0607, 0608). A number typed here goes to the server once. No answer brings one back, so none is ever drawn.
 import { $, sb, plainError, esc, rpc, table, pill, day, toast, formDialog, openDialog, closeDialog, redraw, money, num } from './ui.js';
+import { part, partFailed } from './parts.js';
 import { withCode } from './mfa.js';
 
 const NAME = { tax: { person: 'Social Security number', vendor: 'Tax ID' }, bank: { person: 'Bank account', vendor: 'Bank account' }, facts: { person: 'Legal name and address', vendor: 'Address for a 1099' } };
 export const MADE_UP = 'This is a practice district. It takes made-up numbers only: a Social Security number that starts with 666, an EIN that starts with 00, a routing number like 990000013.';
 const STATES = 'AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' ');
-const bad = e => { toast(e.message || String(e), 'bad'); return null; };
+const bad = e => { toast(plainError(e), 'bad'); return null; };
 /** Run a call that may need a fresh code, then say what happened. */
 export async function step(call, ok) { try { const r = await withCode(call); if (ok) toast(typeof ok === 'function' ? ok(r) : ok, 'ok'); return r; } catch (e) { return bad(e); } }
 
@@ -55,7 +56,7 @@ export async function numbersDialog(side, owner, name) {
 
 /** An employee's own, drawn into their pay page. */
 export async function myNumbers(host) {
-  const v = await rpc('my_numbers').catch(() => null); if (!host || !v || v.mode === 'off') return;
+  const { v, e } = await part(rpc('my_numbers')); if (e) return partFailed(host, e, () => myNumbers(host), 'Where my pay goes'); if (!host || !v || v.mode === 'off') return;
   const of = k => (v.numbers || []).find(n => n.kind === k && n.status === 'Entered') || (v.numbers || []).find(n => n.kind === k);
   const say = { bank: n => n ? `${n.bank}, ${n.account_type}, ending ${n.last4}${n.status === 'Entered' ? '. Payroll still has to confirm it with you.' : ''}` : 'Paid by check. Add an account to be paid by deposit.', tax: n => n ? `Ending ${n.last4}${n.status === 'Entered' ? '. Payroll still has to check it against your card.' : ''}` : 'Not entered', facts: n => n ? 'On file' : 'Not entered' };
   host.innerHTML = `<section class="card"><div class="cardhead"><h2>Where my pay goes</h2></div><div class="pad">${v.mode === 'made-up' ? `<p class="small muted">${esc(MADE_UP)}</p>` : ''}<dl class="facts">${['bank', 'tax', 'facts'].map(k =>

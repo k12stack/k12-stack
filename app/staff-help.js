@@ -2,6 +2,8 @@
 // links to the district's other systems that Technology keeps. The Employee Stack's screens and Technology's Links screen
 // read these pages; the App's home shows the links. Every write is a server function that checks who you are.
 import { main, $, esc, day, when, rpc, act, bind, pill, status, table, head, card, tabs, formDialog, openDialog, closeDialog, toast, problem } from './ui.js';
+import { outLink } from './parts.js';
+import { track, ticketSteps } from './progress.js';
 
 const list = v => Array.isArray(v) ? v : [];
 const strip = s => String(s || '').replace(/ \((synthetic|demo)\)/g, '');
@@ -21,7 +23,7 @@ export function steps(text) {
   shut();
   return out.join('');
 }
-const linkOut = (address, words) => /^https:\/\//i.test(address || '') ? `<a href="${esc(address)}" target="_blank" rel="noopener noreferrer">${esc(words)}<span class="tsr"> (opens another site)</span></a>` : '';
+const linkOut = (address, words) => /^https:\/\//i.test(address || '') ? outLink(address, words, { extra: '<span class="tsr"> (opens another site)</span>' }) : '';
 
 // ------------------------------------------------------------------ guides offered while a request is written
 const solved = (g, before) => rpc('mark_guide', { p_id: g.id, p_helped: true, p_before_ticket: before });
@@ -52,7 +54,7 @@ export async function openMyTicket(id) {
   let t;
   try { t = list((await rpc('my_it_tickets')).sent).find(x => x.id === id); } catch (e) { return toast(e.message, 'bad'); }
   if (!t) return toast(`${id} isn't one of the tickets you sent.`, 'bad');
-  openDialog(`${t.id} · ${t.title}`, `<div class="facts"><div><span>Status</span>${status(t.status)}</div><div><span>Sent</span>${esc(when(t.created_at))}</div>
+  openDialog(`${t.id} · ${t.title}`, `${track(ticketSteps(t))}<div class="facts"><div><span>Status</span>${status(t.status)}</div><div><span>Sent</span>${esc(when(t.created_at))}</div>
       ${t.place ? `<div><span>Where</span>${esc(t.place)}</div>` : ''}${t.category ? `<div><span>Kind</span>${esc(t.category)}</div>` : ''}</div>
     <p><b>${esc(strip(t.next))}</b></p>${t.detail ? `<p style="white-space:pre-wrap">${esc(t.detail)}</p>` : ''}${t.resolution ? `<p>What was done: ${esc(t.resolution)}</p>` : ''}
     <h3>Replies</h3>${thread(t.replies)}
@@ -79,7 +81,7 @@ export function myTicketsPage(newTicket) {
     main().innerHTML = head('My tickets', 'What you asked IT for, where each one stands, and what was said. You are told when IT answers or fixes it.', '<button class="primary" id="newtk">New tech ticket</button>') +
       (waiting.length ? `<p><b>IT is waiting on your answer:</b> ${waiting.map(t => `<button class="linkbtn" data-tk="${esc(t.id)}">${esc(t.id)}</button>`).join(', ')}</p>` : '') +
       card('Open', table(open, cols, { empty: 'Nothing open.' })) + card('Fixed or closed', table(done, cols, { empty: 'None yet.' })) +
-      `<p class="small muted">${r.works_tickets ? 'Tickets you work are in the Technology stack, under My work. ' : ''}<a href="#/campus/how-to-guides">How-to guides</a> may have the answer already. Work orders are in the Work Order stack.</p>`;
+      `<p class="small muted">${r.works_tickets ? 'Tickets you work are in Technology, under My work. ' : ''}<a href="#/campus/how-to-guides">How-to guides</a> may have the answer already. Repairs to rooms and buildings go in Work Orders.</p>`;
     bind('#newtk', 'click', newTicket);
     bind('[data-tk]', 'click', (e, b) => openMyTicket(b.dataset.tk));
     const want = param('t'); if (want && asked !== location.hash) { asked = location.hash; openMyTicket(want); }

@@ -45,11 +45,13 @@ import { RENTALS_TRANSFERS } from './rentals-transfers-fixtures.js';
 import { FORMS } from './forms-fixtures.js';
 import { CHECKOUT } from './checkout-fixtures.js';
 import { ORDER_LINES } from './order-lines-fixtures.js';
+import { EVERYDAY } from './everyday-fixtures.js';
 
 export const RPC = {
   parts_desk: { kept_by: 'Purchasing', may: false },   // 0510: the demo runs Purchasing, so the shelf is theirs
   ss_no_campus: false,                                 // 0514
   ...SIS,
+  ...EVERYDAY,
   ...FOLLOW_UP,
   ...ORDER_LINES,
   ...ENERGY,

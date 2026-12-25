@@ -2,7 +2,8 @@
 // Upload a PDF, name who signs and in what order, place the fields, send. Signers open a link (no account) and type or
 // draw; when the last one signs, the sealed copy with its certificate is filed once in documents. The server decides
 // everything; this screen only shows it. A stack can open a draft for one of its records with newSignatureDraft().
-import { sb, main, esc, rpc, sel, act, head, card, kpis, table, pill, status, bind, toast, openDialog, closeDialog, formDialog, decide, when, day, problem } from '../ui.js';
+import '../decide.js';
+import { sb, main, esc, rpc, sel, act, head, card, kpis, table, pill, status, bind, toast, openDialog, closeDialog, formDialog, decide, when, day, problem, trouble } from '../ui.js';
 import { KINDS, SIZE, COLORS, openPdf, pageSizes, renderPages, place, fieldLabel, sha256 } from '../sigkit.js';
 
 const BUCKET = 'signature-files';
@@ -26,7 +27,7 @@ async function pdfBytes(e) {
   if (!path) return null;
   if (path.startsWith('sample:')) { const r = await fetch(`/app/samples/${path.slice(7)}`); return r.ok ? r.arrayBuffer() : null; }
   const { data, error } = await sb.storage.from(BUCKET).download(path);
-  if (error) throw new Error(error.message);
+  if (error) throw trouble(error);
   return data.arrayBuffer();
 }
 
@@ -40,7 +41,7 @@ async function listPage() {
     Drafts: x => x.status === 'Draft', Closed: x => ['Declined', 'Voided', 'Expired'].includes(x.status), All: () => true };
   const rows = all.filter(groups[show] || groups.All);
   const k = (label, f, tone) => ({ label, value: `<a href="${base()}?f=${encodeURIComponent(label)}">${all.filter(groups[label]).length}</a>`, tone: f ? tone : '' });
-  main().innerHTML = head('Signatures', 'Get a signature on a document, not just an approval: contracts, offer letters, plans, permission forms. Signers need no account. Every step is in a hash-chained audit trail, and the signed copy is sealed and filed once.',
+  main().innerHTML = head('Signatures', 'Get a signature on a document, not just an approval: contracts, offer letters, plans, permission forms. Signers need no account. Every step is recorded and can\'t be changed, and the signed copy is sealed and filed once.',
       '<button class="ghost" id="seal">District seal</button><button class="primary" id="new">New envelope</button>') +
     kpis([k('Waiting on you', true, 'warn'), k('Out for signature', true, ''), k('Completed', true, 'ok'), k('Drafts', true, ''), k('Closed', false, '')]) +
     card(show === 'All' ? (r.oversee ? 'Every envelope in the district' : 'Your envelopes') : show, table(rows, [
@@ -54,7 +55,7 @@ async function listPage() {
     let c; try { c = await rpc('signature_seal_certificate'); } catch (x) { return toast(x.message, 'bad'); }
     openDialog('The district\'s digital seal', c.subject ? `<p>Every signed copy is sealed with this certificate. PDF readers check the seal and show any change made after it.</p>
       <dl class="facts"><div><dt>Name</dt><dd>${esc(c.subject)}</dd></div><div><dt>Good until</dt><dd>${esc(day(c.not_after))}</dd></div>
-        <div><dt>Certificate SHA-256</dt><dd class="mono small">${esc(c.fingerprint)}</dd></div></dl>
+        <div><dt>Certificate fingerprint</dt><dd class="mono small">${esc(c.fingerprint)}</dd></div></dl>
       <p class="small">It is the district's own certificate, so a reader says the signature is intact but the signer is not yet trusted. To trust it on district computers, add this certificate to Adobe's trusted certificates (Preferences, Signatures, Identities and trusted certificates) or have IT push it to every device.</p>
       <p><button class="primary" id="cer">Download the certificate</button></p>` : `<p>${esc(c.says)}</p>`, d => d.querySelector('#cer')?.addEventListener('click', () => {
         const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([c.cert_pem], { type: 'application/x-pem-file' })); a.download = 'district-document-seal.cer'; a.click(); }));
@@ -92,18 +93,18 @@ async function envelopePage(id) {
       ${e.completed_at ? `<div><dt>Completed</dt><dd>${esc(when(e.completed_at))}</dd></div>` : ''}
       <div><dt>Original</dt><dd>${esc(e.file.name || '')}<div class="small muted mono">SHA-256 ${esc(e.file.sha256 || '')}</div></dd></div>
       ${e.sealed?.sha256 ? `<div><dt>Sealed copy</dt><dd>${esc(when(e.sealed.at))}<div class="small muted mono">SHA-256 ${esc(e.sealed.sha256)}</div></dd></div>
-        <div><dt>Digital seal</dt><dd>${e.sealed.digital ? `${pill('Sealed', 'ok')} ${esc(e.sealed.subject || '')}<div class="small muted mono">Certificate SHA-256 ${esc(e.sealed.fingerprint)}</div>`
-          : pill('Not applied', 'warn') + '<div class="small muted">The district\'s encryption key is not set up, so the copy has its fingerprint and audit trail but no digital seal.</div>'}</dd></div>` : ''}
-      <div><dt>Audit trail</dt><dd>${e.chain_ok ? pill('Intact', 'ok') : pill('Does not check out', 'bad')} <span class="small muted">${e.events.length} entries, each holding the hash of the one before</span></dd></div></dl>`) +
+        <div><dt>Digital seal</dt><dd>${e.sealed.digital ? `${pill('Sealed', 'ok')} ${esc(e.sealed.subject || '')}<div class="small muted mono">Certificate fingerprint ${esc(e.sealed.fingerprint)}</div>`
+          : pill('Not applied', 'warn') + '<div class="small muted">The district\'s encryption key is not set up, so the copy has its fingerprint and signing history but no digital seal.</div>'}</dd></div>` : ''}
+      <div><dt>Signing history</dt><dd>${e.chain_ok ? pill('Intact', 'ok') : pill('Does not check out', 'bad')} <span class="small muted">${e.events.length} entries, each holding the hash of the one before</span></dd></div></dl>`) +
     `</div>` +
-    card('Audit trail', table(e.events, [{ h: '#', k: 'seq', num: true }, { h: 'When', v: x => when(x.at) }, { h: 'What', html: x => `<b>${esc(x.event)}</b>` },
-      { h: 'By', k: 'by' }, { h: 'Detail', k: 'detail' }, { h: 'From', k: 'ip' }, { h: 'Hash', html: x => `<code class="small">${esc(x.hash.slice(0, 12))}…</code>` }], { search: false, limit: 500 })) +
+    card('Signing history', table(e.events, [{ h: '#', k: 'seq', num: true }, { h: 'When', v: x => when(x.at) }, { h: 'What', html: x => `<b>${esc(x.event)}</b>` },
+      { h: 'By', k: 'by' }, { h: 'Detail', k: 'detail' }, { h: 'From', k: 'ip' }, { h: 'Fingerprint', html: x => `<code class="small">${esc(x.hash.slice(0, 12))}…</code>` }], { search: false, limit: 500 })) +
     card('Document', '<div id="doc" class="sigdoc"><p class="loading">Opening the document…</p></div>');
   bind('#signnow', 'click', async () => { try { const r = await rpc('signature_sign_link', { p_envelope: e.id }); location.hash = `#/sign/${r.token}`; } catch (x) { toast(x.message, 'bad'); } });
   bind('#remind', 'click', () => act('signature_remind', { p_envelope: e.id }, r => `Reminded ${r.reminded}. Each got a fresh link.`));
   bind('#void', 'click', () => decide('Void this envelope', { facts: [['Document', esc(e.title)], ['Signed so far', `${e.signed} of ${e.signers}`]],
-    rec: { verdict: 'Void only if it should not be signed', tone: 'warn', summary: 'Voiding stops signing for good; the links say it was voided, with your reason. Signatures already given stay in the audit trail. Send a corrected copy as a new envelope.' },
-    basis: [{ kind: 'Built-in control', cite: 'Checked on the server', verified: 'built-in', text: 'The sender voids their own envelope; a chief or the superintendent may void any in the district.' }],
+    rec: { verdict: 'Void only if it should not be signed', tone: 'warn', summary: 'Voiding stops signing for good; the links say it was voided, with your reason. Signatures already given stay in the signing history. Send a corrected copy as a new envelope.' },
+    basis: [{ kind: 'Built-in control', cite: 'Checked by K12 Stack every time', verified: 'built-in', text: 'The sender voids their own envelope; a chief or the superintendent may void any in the district.' }],
     options: [{ label: 'Void', primary: true, what: 'Stops it and emails everyone who was asked to sign.', when: 'the document is wrong, or no longer needed.',
       run: () => formDialog('Why is it being voided?', [{ name: 'reason', label: 'Reason (signers see it)', required: true, full: true }], 'Void', f => act('signature_void', { p_envelope: e.id, p_reason: f.reason }, 'Voided')) }] }));
   bind('#dl', 'click', async () => {
@@ -167,7 +168,7 @@ async function draftPage(e) {
       const path = await rpc('signature_file_path', { p_envelope: e.id, p_sha256: hash });
       if (!path) throw new Error('This draft can\'t take a file.');
       const { error } = await sb.storage.from(BUCKET).upload(path, file, { contentType: 'application/pdf', upsert: false });
-      if (error && !/exists|Duplicate/i.test(error.message)) throw new Error(error.message);
+      if (error && !/exists|Duplicate/i.test(error.message)) throw trouble(error);
       await rpc('signature_document_set', { p_envelope: e.id, p_fields: { path, sha256: hash, name: file.name, bytes: file.size, pages } });
       toast('PDF added.', 'ok'); envelopePage(e.id);
     } catch (x) { toast(x.message, 'bad'); }
@@ -270,7 +271,7 @@ async function draftPage(e) {
         : { verdict: 'Not ready', tone: 'bad', summary: 'Add the PDF, save at least one signer, and place a signature field for each.' },
       basis: [{ kind: 'Law', cite: 'Tex. Bus. & Com. Code 322.007(d)', verified: '2026-12-10', text: 'If a law requires a signature, an electronic signature satisfies the law.' },
         { kind: 'Law', cite: 'Tex. Bus. & Com. Code 322.005', verified: '2026-12-10', text: 'The parties agree to transact electronically. Each signer agrees on the signing page before signing, and their agreement is recorded.' }],
-      options: [{ label: 'Send now', primary: true, what: 'Emails step 1 and starts the audit trail.', when: 'the document, signers and fields are right.',
+      options: [{ label: 'Send now', primary: true, what: 'Emails step 1 and starts the signing history.', when: 'the document, signers and fields are right.',
         run: async () => { clearTimeout(saveTimer); try { await rpc('signature_fields_save', { p_envelope: e.id, p_list: fields }); } catch { /* the send says what is missing */ } act('signature_send', { p_envelope: e.id }, 'Sent'); } }] });
   });
 }

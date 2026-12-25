@@ -3,7 +3,7 @@
 // Design: docs/design/planning-funding.md.
 import { zone } from '../today.js';
 import '../planning-style.js';
-import { main, esc, day, money, num, rpc, act, head, card, kpis, table, status, pill, bind, checks, openDialog, closeDialog, formDialog, toast, stackOn, noAccess } from '../ui.js';
+import { main, esc, day, money, num, rpc, act, head, card, kpis, table, status, pill, bind, checks, openDialog, closeDialog, formDialog, toast, stackOn, noAccess, belongsTo } from '../ui.js';
 import { saveSheet } from '../sheet.js';
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
@@ -11,7 +11,7 @@ const go = (v, n) => `<a href="#/planning_funding/${v}">${n}</a>`;
 const planLink = (id, n) => go('plans?plan=' + encodeURIComponent(id), n);
 const SAMPLE = pill('Sample data', 'warn');
 const sampleNote = 'These plans, numbers and names are made up for the demo. They are sample data.';
-const NOT_YOURS = 'Your role does not include Planning and Funding.';
+const NOT_YOURS = belongsTo('Planning and Funding');
 const CHAIN = '<div class="pf-chain"><b>Priority</b> › <b>Goal</b> › <b>Objective</b> › <b>Strategy</b> › <b>Action step</b> › <b>Person</b> › <b>Funding</b> › <b>Outcome</b></div>';
 const CATEGORIES = ['Student achievement', 'Student growth', 'Attendance', 'Discipline', 'Graduation and dropout', 'Demographics', 'Special populations', 'Staffing',
   'Stakeholder feedback', 'Campus processes', 'Program evaluation', 'Other'];
@@ -41,7 +41,7 @@ const lawPicker = (title, reqs, chosen, save) => openDialog(title, `<p class="mu
 async function onePlan(id) {
   if (/[?&]paper=1/.test(location.hash)) return (await import('../paper.js')).paperScreen('pf_plan_paper', { p_id: id }, planLink(id, 'Back to the plan'));
   const [p, more, com] = await Promise.all([soft(rpc('pf_plan', { p_id: id }), null), soft(rpc('pf_plan_more', { p_id: id }), {}), soft(rpc('pf_plan_committee', { p_plan: id }), {})]);
-  if (!p) { main().innerHTML = head('Plan', 'This plan is not one you can open, or it does not exist. ' + go('plans', 'Back to plans')); return; }
+  if (!p) { noAccess('Plan', NOT_YOURS, `<p>${go('plans', 'Back to plans')}</p>`); return; }
   const E = p.can_edit, L = p.leads, reqs = p.requirements || [], cites = Object.fromEntries(reqs.map(r => [r.code, r.cite]));
   const addr = (kind, x) => (x.addresses || []).map(c => pill(cites[c] || c)).join(' ') + (E && reqs.length ? ` <a href="#" data-law="${kind}:${x.id}">${(x.addresses || []).length ? 'change' : 'Point at what the law asks'}</a>` : '');
   const gapList = (p.gaps || []).map(g => ({ ok: false, text: g }));
@@ -215,7 +215,7 @@ const yn = v => v === true ? 'Yes' : v === false ? 'No' : 'Not recorded';
 
 async function oneCommittee(id) {
   const c = await soft(rpc('pf_committee', { p_id: id }), null);
-  if (!c) { main().innerHTML = head('Committee', 'This committee is not one you can open, or it does not exist. ' + go('committees', 'Back to committees')); return; }
+  if (!c) { noAccess('Committee', NOT_YOURS, `<p>${go('committees', 'Back to committees')}</p>`); return; }
   const K = c.can_keep, mem = c.members || [], cur = mem.filter(m => !m.ended_on), meets = c.meetings || [], who = (c.people || []).map(p => ({ value: p.id, label: p.name + (p.title ? ', ' + p.title : '') }));
   const law = c.kind === 'District' ? '11.252(e)' : '11.253(g)', rpt = c.kind === 'District' ? 'district performance report' : 'campus rating';
   const flags = m => [m.elected ? pill('Elected') : '', m.special_education ? pill('Special education') : '', m.seat === 'Parent' && m.district_employee ? pill('District employee', 'bad') : '',

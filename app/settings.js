@@ -20,7 +20,7 @@ export function openSettings({ me, label, signOut }) {
       <p class="small muted">${esc(SHARED)}</p>`
       : '<p><a href="/#/me/security">Sign-in security</a></p>'}
     <p>Language ${langBtn()}</p>
-    <p class="small muted">Spanish covers what students and families see, and Teaching and Learning. The other stacks are in English for now.</p>
+    <p class="small muted">Spanish covers what students and families see, and Teaching and Learning. Other screens are in English for now.</p>
     <div id="archrow"></div>
     <p><button type="button" class="ghost" id="signout">${demo ? 'Leave the demo' : 'Sign out'}</button></p>`,
     d => {

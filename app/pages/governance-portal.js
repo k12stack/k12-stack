@@ -4,21 +4,21 @@
 // (0362). Staff see how many times each was opened, never who opened it. A trustee's
 // question becomes a task for Board Services, and the answer goes to every trustee. Nothing here predicts how anyone will vote.
 import '../gov-style.js';
-import { main, esc, day, when, money, num, rpc, act, head, card, kpis, table, pill, bind, openDialog, formDialog, toast, noAccess } from '../ui.js';
+import { main, esc, day, when, money, num, rpc, act, head, card, kpis, table, pill, bind, openDialog, formDialog, toast, noAccess, belongsTo } from '../ui.js';
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
 const SAMPLE = pill('Sample data', 'warn');
 const qp = () => new URLSearchParams(location.hash.split('?')[1] || '');
 const here = (view, params) => { const s = new URLSearchParams(params).toString(); return `#/governance/${view}${s ? '?' + s : ''}`; };
 const plural = (n, one, many) => `${num(n)} ${n === 1 ? one : many}`;
-const noRole = title => { noAccess(title, 'Your role does not include Board Services.'); };
+const noRole = title => { noAccess(title, belongsTo('Board Services')); };
 const short = h => (h || '').slice(0, 12);
 const STATE = { Draft: '', Published: 'ok', Superseded: '', Withdrawn: 'bad' };
 
 // ------------------------------------------------------------------ one packet
 async function packetPage(id) {
   const o = await soft(rpc('governance_packet', { p_packet: id }), null);
-  if (!o || o.allowed === false) { main().innerHTML = head('Packet', `That packet is not available. <a href="${here('packets')}">All packets</a>`); return; }
+  if (!o || o.allowed === false) { noAccess('Packet', belongsTo('Board Services'), `<p><a href="${here('packets')}">All packets</a></p>`); return; }
   const items = o.items || [];
   const ck = await soft(rpc('governance_packet_checks', { p_packet: id }), null);
   main().innerHTML = head(`Packet ${o.version}, ${day(o.meeting.date)} ${o.meeting.kind} meeting`,
@@ -36,7 +36,7 @@ async function packetPage(id) {
         { h: 'Check', html: c => `<b>${esc(c.name)}</b><div class="small muted">${esc(c.why)}</div>` },
         { h: '', html: c => c.ok ? pill('Pass', 'ok') : pill('Look again', 'warn') }, { h: 'Where', html: c => (c.failing || []).map(esc).join('<br>') }], { search: false }) +
       `<p class="small muted">${esc(ck.note)}</p>`) : '') +
-    card('Fingerprint', `<p class="small">A packet is sealed when it is built. Its fingerprint (SHA-256) is <code>${esc(o.fingerprint || '')}</code>.${o.note ? ` Note: ${esc(o.note)}` : ''}</p>`);
+    card('Fingerprint', `<p class="small">A packet is sealed when it is built. Its fingerprint, a code only this exact packet gives, is <code>${esc(o.fingerprint || '')}</code>.${o.note ? ` Note: ${esc(o.note)}` : ''}</p>`);
   bind('[data-paper]', 'click', async (e, b) => { b.disabled = true;
     try { const { openPaper } = await import('../gov-screens.js'); await openPaper(await rpc('board_paper', { p_packet: id, p_document: b.dataset.paper })); } catch (x) { toast(x.message, 'bad'); }
     b.disabled = false; });

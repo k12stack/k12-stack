@@ -128,7 +128,7 @@ final class ServerTests: XCTestCase {
             "ticket_events_list", "ticket_event", "ticket_event_save", "ticket_issue", "ticket_void", "ticket_scan",
             "tr_my_run_stops", "tr_run_riders",
             "work_order_job", "plan_work_order", "reply_work_order", "reopen_work_order", "log_work_order_labor", "remove_work_order_labor",
-            "set_person_trade", "send_work_to_vendor", "close_vendor_job", "match_vendor_invoice", "my_requests", "work_orders_list",
+            "set_person_trade", "send_work_to_vendor", "close_vendor_job", "match_vendor_invoice", "my_requests", "my_request_tracker", "work_orders_list",
             "save_work_order_view", "delete_work_order_view", "stock_app", "save_stock_place", "move_parts", "record_stock_count",
             "decide_stock_count", "building_registers", "save_asbestos_place", "save_asbestos_plan", "record_asbestos_check", "save_building_person",
             "plan_pest_treatment", "pest_sign_given", "close_pest_treatment", "record_building_notice",

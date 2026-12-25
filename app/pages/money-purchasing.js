@@ -1,4 +1,5 @@
 // Business and Finance: purchasing screens. Split from money.js so no screen file grows past the size budget (app/tests/budget.test.mjs).
+import '../decide.js';
 import { sigButton } from '../sigsend.js';
 import { $, main, esc, money, big, num, day, when, sel, act, bind, toast, pill, status, bar, table, kpis, head, card, tabs, records, peopleNames, formDialog, closeDialog, sb, decide, openDialog, rpc, toRows, fileDocument } from '../ui.js';
 import { addPapers } from '../papers.js';
@@ -110,7 +111,7 @@ const pages = {
       const lefts = shares.map(a => ({ ...a, left: (z => z ? +z.available - +a.amount : null)(budget.find(x => x.key === a.key)) })).sort((a, b) => (a.left ?? 1e12) - (b.left ?? 1e12));
       const left = lefts.length ? lefts[0].left : line ? +line.available - +r.amount : null, district = amt(S.board_threshold), tight = lefts.length ? lefts[0].name : R.$name(r.account);
       const close = await (L || await lines()).closeOrders(r.id);
-      decide(`${r.id}: ${r.title}`, {
+      await decide(`${r.id}: ${r.title}`, {
         facts: [['Amount', money(r.amount, true)], ['Vendor', esc(R.$name(r.vendor))], ['Account', lefts.length > 1 ? lefts.map(a => `${esc(a.key)} ${money(a.amount, true)}`).join('<br>') : esc(R.$name(r.account))], ['Requested by', esc(P[r.requested_by] || '')],
           ['Budget left after this', left == null ? 'No budget line found' : money(left)], ['Contract', r.contract ? esc(R.$key(r.contract)) : 'None on file'],
           ['Vendor paperwork', gaps.length ? esc(gaps.map(g => g.sentence).join(' ')) : 'Nothing the district requires is missing']],
@@ -233,7 +234,7 @@ const pages = {
       bind('#vbok', 'click', () => formDialog(`${key}: verify bank details`, [
         { name: 'h', label: 'How the vendor confirmed them', required: true, full: true, placeholder: 'Called the number in the vendor file and spoke to their controller' }], 'Verify',
         d => act('verify_vendor_bank_details', { p_vendor_key: key, p_how_confirmed: d.h }, 'Verified. The hold is off.'),
-        'You cannot verify details you entered, or for a vendor you created. The server checks.'));
+        'You cannot verify details you entered, or for a vendor you created. K12 Stack checks.'));
     };
     const paidBy = async key => { const p = (await one('vendor_profiles', 'payment_method,remittance_email', key))[0] || {}; formDialog(`How ${key} is paid`, [
       { name: 'm', label: 'Paid by', type: 'select', value: p.payment_method || 'check', options: [{ value: 'check', label: 'Check' }, { value: 'ach', label: 'ACH' }, { value: 'card', label: 'Card' }] },

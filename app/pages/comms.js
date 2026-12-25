@@ -1,9 +1,10 @@
 // Communications Stack (Wave 1, CM-02 to CM-06). Messages to an audience, approvals, delivery reports, family
 // languages and emergency alerts. Audiences come from the stacks that own the people; the server decides who may send.
+import '../decide.js';
 import { districtIso } from '../today.js';
-import { main, esc, day, sel, rpc, act, head, card, kpis, table, status, pill, bind, decide, formDialog, peopleNames, toast } from '../ui.js';
+import { main, esc, day, sel, rpc, act, head, card, kpis, table, status, pill, bind, decide, formDialog, peopleNames, toast, loadWords } from '../ui.js';
+import { unlessRefused } from '../parts.js';
 
-const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
 const go = (v, n) => `<a href="#/communications/${v}">${n}</a>`;
 const KINDS = [
   { value: 'staff_all', label: 'All staff' }, { value: 'staff_department', label: 'A department\'s staff' },
@@ -11,13 +12,13 @@ const KINDS = [
   { value: 'guardians_class', label: 'A class\'s families' }, { value: 'guardians_student', label: 'One student\'s family' }];
 // Only the audiences this district can reach now: a class needs class lists
 const canUse = o => KINDS.filter(k => k.value !== 'guardians_class' || o.classes !== false);
-const NO_FAMILIES = 'No family is on file yet. A principal or campus office loads Students, then Parents and guardians, on <a href="#/communications/import">Import</a>. It is the one list every stack uses, so it is never loaded twice.';
+const NO_FAMILIES = 'No family is on file yet. A principal or campus office loads Students, then Parents and guardians, on <a href="#/communications/import">Import</a>. It is the one list everyone uses, so it is never loaded twice.';
 const kindLabel = k => KINDS.find(x => x.value === k)?.label || k;
 const TEXTS = { kind: 'Law not yet supplied', cite: 'C-01: the federal telephone consumer protection law, the FCC ruling on school texts, and the district\'s directory information policy', verified: null,
   text: 'Texts are off until these are supplied. UNVERIFIED — LEGAL REVIEW REQUIRED.' };
 
 async function compose(prefill = {}) {
-  const [auds, o] = await Promise.all([soft(sel('comm_audiences', 'id,name,kind,ref', q => q.order('name')), []), soft(rpc('comm_overview'), {})]);
+  const [auds, o] = await Promise.all([unlessRefused(sel('comm_audiences', 'id,name,kind,ref', q => q.order('name')), []), unlessRefused(rpc('comm_overview'), {})]);
   formDialog('New message', [
     { name: 'title', label: 'Title', value: prefill.title || '', required: true, full: true },
     { name: 'body', label: 'What it says', type: 'textarea', value: prefill.body || '', required: true, full: true },
@@ -33,8 +34,8 @@ async function compose(prefill = {}) {
 
 const pages = {
   async 'Overview'() {
-    const o = await soft(rpc('comm_overview'), {});
-    main().innerHTML = head('Communications', 'Messages to staff and families, with their approvals and what was delivered. Families are reached through Student Records, with parent rights applied; this stack never reads a student record.',
+    const o = await unlessRefused(rpc('comm_overview'), {});
+    main().innerHTML = head('Communications', 'Messages to staff and families, with their approvals and what was delivered. Families are reached through Student Records, with parent rights applied. Communications never opens a student record.',
       '<button class="primary" id="new">New message</button>') +
       kpis([{ label: 'Waiting for approval', value: go('messages?s=Awaiting approval', +o.awaiting || 0), tone: +o.awaiting ? 'warn' : '' },
             { label: 'Scheduled', value: go('messages?s=Scheduled', +o.scheduled || 0) },
@@ -51,7 +52,7 @@ const pages = {
   },
 
   async 'Compose'() {
-    const o = await soft(rpc('comm_overview'), {});
+    const o = await unlessRefused(rpc('comm_overview'), {});
     main().innerHTML = head('Compose', 'Write the message, pick who it goes to, then send it from Messages.', '<button class="primary" id="new">New message</button>') +
       (o.families === false ? `<div class="notice">${NO_FAMILIES}</div>` : '') +
       card('Audiences', table(canUse(o), [{ h: 'Who', k: 'label' }, { h: 'Kind', html: k => `<code>${esc(k.value)}</code>` },
@@ -62,9 +63,9 @@ const pages = {
   async 'Messages'() {
     const want = decodeURIComponent((location.hash.split('?s=')[1] || ''));
     const [msgs, dels, vers, P] = await Promise.all([
-      soft(sel('comm_messages', 'id,kind,title,body,audience,ref,status,practice,recipients,drafted_by,approved_by,sent_at,send_at,drafted_at', q => q.order('drafted_at', { ascending: false })), []),
-      soft(sel('comm_deliveries', 'message,recipient,kind,channel,language,status,reason'), []),
-      soft(sel('comm_message_versions', 'message,language,title,body,machine,drafted_by,approved_at'), []), soft(peopleNames(), {})]);
+      unlessRefused(sel('comm_messages', 'id,kind,title,body,audience,ref,status,practice,recipients,drafted_by,approved_by,sent_at,send_at,drafted_at', q => q.order('drafted_at', { ascending: false })), []),
+      unlessRefused(sel('comm_deliveries', 'message,recipient,kind,channel,language,status,reason'), []),
+      unlessRefused(sel('comm_message_versions', 'message,language,title,body,machine,drafted_by,approved_at'), []), peopleNames()]);
     const failedOf = id => dels.filter(d => d.message === id && d.status === 'Failed');
     const rows = want === 'Failed' ? msgs.filter(m => failedOf(m.id).length) : want ? msgs.filter(m => m.status === want) : msgs;
     main().innerHTML = head('Messages', want ? `Showing: ${esc(want)}. <a href="#/communications/messages">Show all</a>` : 'Every message and what happened to it.', '<button class="primary" id="new">New message</button>') +
@@ -76,8 +77,8 @@ const pages = {
         { h: '', html: m => m.status === 'Draft' ? `<button class="sm primary" data-send="${esc(m.id)}">Send</button> <button class="sm" data-lang="${esc(m.id)}">Add a language</button>`
             : m.status === 'Awaiting approval' ? `<button class="sm primary" data-approve="${esc(m.id)}">Approve</button>` : '' }], { empty: 'No messages yet.' }));
     bind('#new', 'click', () => compose());
-    bind('[data-report]', 'click', (e, a) => { const m = msgs.find(x => x.id === a.dataset.report), d = dels.filter(x => x.message === m.id);
-      decide(`${m.title}: who got it`, { facts: [['Sent to', String(m.recipients ?? 0)], ['Delivered', String(d.filter(x => x.status !== 'Failed').length)], ['Failed', String(failedOf(m.id).length)]],
+    bind('[data-report]', 'click', async (e, a) => { const m = msgs.find(x => x.id === a.dataset.report), d = dels.filter(x => x.message === m.id);
+      await decide(`${m.title}: who got it`, { facts: [['Sent to', String(m.recipients ?? 0)], ['Delivered', String(d.filter(x => x.status !== 'Failed').length)], ['Failed', String(failedOf(m.id).length)]],
         rec: failedOf(m.id).length ? { verdict: 'Some did not arrive', tone: 'warn', summary: 'Each failure has its reason. Fix the address where the person is kept, then send again.' } : { verdict: 'Delivered', tone: 'ok', summary: 'Everyone in the audience was reached.' },
         basis: [], options: [] });
       document.querySelector('#dlg dl.facts')?.insertAdjacentHTML('afterend', table(d, [{ h: 'Recipient', v: x => P[x.recipient] || (x.kind === 'guardian' ? 'A family member' : '') },
@@ -98,7 +99,7 @@ const pages = {
   },
 
   async 'Alerts'() {
-    const [ts, o, P] = await Promise.all([soft(sel('alert_templates', 'id,title,body,written_by,approved_by,approved_at', q => q.order('id')), []), soft(rpc('comm_overview'), {}), soft(peopleNames(), {})]);
+    const [ts, o, P] = await Promise.all([unlessRefused(sel('alert_templates', 'id,title,body,written_by,approved_by,approved_at', q => q.order('id')), []), unlessRefused(rpc('comm_overview'), {}), peopleNames()]);
     main().innerHTML = head('Emergency alerts', 'Alerts are written and approved ahead of time. In an emergency, the people named in Communications settings send one with no approval step and no quiet hours. Practice mode sends only to you.') +
       card('Alert templates', table(ts, [{ h: 'Alert', html: t => `<b>${esc(t.id)}</b> · ${esc(t.title)}<div class="small">${esc(t.body)}</div>` },
         { h: 'Approved', html: t => t.approved_at ? `${esc(P[t.approved_by] || '')} · ${day(t.approved_at)}` : pill('Not yet', 'warn') },
@@ -112,12 +113,12 @@ const pages = {
   },
 
   async 'Audiences'() {
-    const a = await soft(sel('comm_audiences', 'id,name,kind,ref', q => q.order('name')), []);
-    main().innerHTML = head('Audiences', 'Saved audiences. The people in each are worked out when a message is sent, from the stack that keeps them.') +
+    const a = await unlessRefused(sel('comm_audiences', 'id,name,kind,ref', q => q.order('name')), []);
+    main().innerHTML = head('Audiences', 'Saved audiences. The people in each are worked out when a message is sent, from the office that keeps them.') +
       card('', table(a, [{ h: 'Name', k: 'name' }, { h: 'Who', v: x => kindLabel(x.kind) }, { h: 'Which', v: x => x.ref || '' },
         { h: 'People now', html: x => `<button class="sm" data-count="${esc(x.id)}">Count</button>` }], { empty: 'None saved yet. Load them on Import.' }));
     bind('[data-count]', 'click', async (e, b) => { const x = a.find(y => y.id === b.dataset.count);
-      const r = await rpc('preview_audience', { p_kind: x.kind, p_ref: x.ref }).catch(err => ({ allowed: false, reason: err.message }));
+      const r = await rpc('preview_audience', { p_kind: x.kind, p_ref: x.ref }).catch(err => ({ allowed: false, reason: loadWords(err) }));
       if (r?.allowed === false) return toast(r.reason, 'bad');
       b.outerHTML = `<b>${esc(r?.count ?? 0)}</b>`; });
   },

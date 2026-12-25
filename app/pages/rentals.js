@@ -1,7 +1,7 @@
 // Facility Rental Stack: requests, insurance and rate class, approvals, fees and waivers, payments, and the renter portal.
 import { sigButton } from '../sigsend.js';
 import { main, esc, stackOn, money, day, when, rangeStart, rangeEnd, hours, sel, act, rpc, bind, toast, pill, status, table, kpis, head, card, tabs,
-         records, formDialog, openDialog, formData, $ } from '../ui.js';
+         records, formDialog, openDialog, formData, $, problem } from '../ui.js';
 import { todayIso, zone, districtIso } from '../today.js';
 
 const LAYOUTS = ['As is', 'Banquet', 'Theater', 'Classroom', 'Reception', 'Boardroom'];
@@ -170,7 +170,7 @@ const pages = {
   async 'Game tickets'() {
     let L;
     try { L = await rpc('ticket_events_list') || {}; }
-    catch (e) { main().innerHTML = head('Game tickets', esc(e.message)); return; }
+    catch (e) { main().innerHTML = head('Game tickets') + problem(e); return; }
     const kinds = ['Athletics', 'Fine arts', 'Graduation', 'Other'];
     const eventForm = (e = {}) => !(L.campuses || []).length ? toast('Load a school on Schools and buildings first. A ticketed event belongs to a campus.', 'bad') : formDialog(e.id ? 'Change the event' : 'New event', [
       { name: 'title', label: 'Event', required: true, value: e.title || '', placeholder: 'Varsity football vs. Riverside' },

@@ -19,6 +19,7 @@
 // Welcome and invitation emails link to #/d/<district>/family/welcome/<token> and #/d/<district>/family/invite/<token>.
 // Every decision is made by a server function; this file only shows and asks.
 import { sb, $, esc, rpc, toast, day, when, pill, problem, openDialog, closeDialog } from './ui.js';
+import { partLine, partFailed, outLink } from './parts.js';
 import { openTool, linkList } from './cloud.js';
 import { providerButtons, wireProviders } from './signin.js';
 import { familyBus } from './family-bus.js';
@@ -39,7 +40,7 @@ function shell(d, inner, s) {
   const color = d?.color || '#1F4E79';
   $('#app').innerHTML = `<div class="launch-wrap" style="--dc:${esc(color)}"><header class="lnav"><a class="logo" href="${d?.slug ? `#/d/${esc(d.slug)}` : '#/'}">${d?.logo ? `<img src="${esc(d.logo)}" alt="" class="dlogo">` : ''}${esc(d?.district || 'K12 Stack')}</a>${langBtn()}${H.themeBtn}
     <span class="lnav-r">${d?.website ? `<a href="${esc(d.website)}" rel="noopener">District website</a>` : ''}${s ? `${s.user?.email ? ` · ${esc(s.user.email)}` : ''} · <button class="linkbtn" id="pout">Sign out</button>` : ''}</span></header>
-    ${d?.sample ? '<div class="notice">Sample district. Everything here is synthetic.</div>' : ''}${inner}
+    ${d?.sample ? '<div class="notice">Sample district. Everything here is made up.</div>' : ''}${inner}
     <footer class="lfoot">Runs on K12 Stack, free and open-source software the district owns. <a href="https://github.com/k12stack/k12-stack" target="_blank" rel="noopener">Source</a> · <a href="https://k12stack.org/privacy" target="_blank" rel="noopener">Privacy</a> · <a href="https://k12stack.org/terms" target="_blank" rel="noopener">Terms</a></footer></div>`;
   $('#pout')?.addEventListener('click', async () => {
     // What a student wrote without a signal goes at sign out, so they are told first
@@ -75,7 +76,7 @@ function wireSignIn(again, ways = null) {
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(typed)) return toast('Enter a whole email address, like name@example.com.', 'bad');
         if ((await session())?.user?.is_anonymous) await sb.auth.signOut();
         const { error } = await sb.auth.signInWithOtp({ email: typed, options: { shouldCreateUser: true } });
-        if (error) return toast(/rate|seconds/i.test(error.message) ? 'Please wait a minute before asking for another code.' : error.message, 'bad');
+        if (error) return toast(/rate|seconds/i.test(error.message) ? 'Please wait a minute before asking for another code.' : "We couldn't send a code just now. Try again in a moment.", 'bad');
         email = typed;
         f.innerHTML = `<p>We sent a sign-in code to <b>${esc(email)}</b>. Check your spam folder if it isn't there in a minute.</p>
           <label>Code<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required></label>
@@ -86,7 +87,7 @@ function wireSignIn(again, ways = null) {
       const token = String(f.code.value || '').replace(/\D/g, '');
       if (token.length < 6) return toast('Enter the code from the email.', 'bad');
       const { error } = await sb.auth.verifyOtp({ email, token, type: 'email' });
-      if (error) return toast(/expired|invalid/i.test(error.message) ? 'That code didn\'t work or has expired.' : error.message, 'bad');
+      if (error) return toast(/expired|invalid/i.test(error.message) ? 'That code didn\'t work or has expired.' : "We couldn't check that code just now. Try again in a moment.", 'bad');
       again();
     } finally { const b = f.querySelector('button[type=submit]'); if (b) b.disabled = false; }
   });
@@ -104,7 +105,7 @@ export async function portalRoute(helpers) {
   // service limits anonymous sign-ins by address. Only the demo needs one, to find the visitor's own copy.
   let s0 = await session();
   if (!s0 && asked === 'demo') { try { await sb.auth.signInAnonymously(); s0 = true; } catch { /* the lookup below still answers */ } }
-  try { d = await rpc(s0 ? 'district_portals' : 'public_portals', { p_district: asked }); } catch (e) { if (e.kind === 'busy') throw e; d = null; }
+  try { d = await rpc(s0 ? 'district_portals' : 'public_portals', { p_district: asked }); } catch (e) { if (['busy', 'broken'].includes(e.kind)) throw e; d = null; }
   if (!d?.found) return notFound();
   // Once a visitor has opened the demo, "demo" finds their own copy and the answer carries the copy's name. The public
   // lookups only find a copy through "demo", so links and lookups keep that. Booking a room keeps the name it was given.
@@ -144,7 +145,7 @@ function directory(d) {
 
 // ---------------------------------------------------------------- spending (BF-33), only when the district turns it on
 async function spending(d) {
-  let f; try { f = await rpc('public_finance', { p_district: d.slug }); } catch (e) { if (e.kind === 'busy') throw e; f = null; }
+  let f; try { f = await rpc('public_finance', { p_district: d.slug }); } catch (e) { if (['busy', 'broken'].includes(e.kind)) throw e; f = null; }
   if (!f?.open) return shell(d, `<section class="hero"><h1>This page isn't open</h1><p>${esc(d.district)} doesn't publish it here. <a href="#/d/${esc(d.slug)}">See every portal</a>.</p></section>`);
   const usd = n => (+n).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
   shell(d, `<section class="hero"><h1>Spending and budget</h1><p>Fiscal year ${esc(f.fiscal_year)}. ${esc(f.note)}</p></section>
@@ -162,7 +163,7 @@ const clock = t => String(t || '').slice(0, 5);
 const https = u => /^https:\/\/\S+$/.test(u || '') ? u : null;
 async function board(d) {
   await import('./gov-style.js');
-  let b; try { b = await rpc('public_board', { p_district: d.slug }); } catch (e) { if (e.kind === 'busy') throw e; b = null; }
+  let b; try { b = await rpc('public_board', { p_district: d.slug }); } catch (e) { if (['busy', 'broken'].includes(e.kind)) throw e; b = null; }
   if (!b?.open) return shell(d, `<section class="hero"><h1>This page isn't open</h1><p>${esc(d.district)} hasn't chosen where to publish Board agendas and minutes. <a href="#/d/${esc(d.slug)}">See every portal</a>.</p></section>`);
   if (b.mode === 'link') return shell(d, `<section class="hero"><div class="eyebrow">${esc(d.district)}</div><h1>Board meetings</h1>
     <p>${esc(d.district)} keeps its agendas, minutes and recordings on its own website.</p><p><a class="primary big" href="${esc(https(b.url) || '#')}" rel="noopener">Go to the Board page</a></p></section>`);
@@ -184,7 +185,7 @@ async function boardScreen(d, portal) {
   const s = await realSession(), home = `#/d/${d.slug}/${portal}`, q = new URLSearchParams(location.hash.split('?')[1] || ''), ref = q.get('r'), again = () => boardScreen(d, portal);
   let o;
   try { o = await rpc('public_board_screen', { p_district: d.slug, p_screen: portal === 'policies' ? 'Policies' : 'Grievance', p_ref: ref, p_q: q.get('q') }); }
-  catch (e) { if (e.kind === 'busy') throw e; return shell(d, `<section class="hero"><h1>That page isn't here</h1><p>${esc(e.message)} <a href="${esc(home)}">Go back</a>.</p></section>`, s); }
+  catch (e) { if (!['said', 'denied'].includes(e.kind)) throw e; return shell(d, `<section class="hero"><h1>That page isn't here</h1><p>${esc(e.message)} <a href="${esc(home)}">Go back</a>.</p></section>`, s); }
   const v = draw(o, { href: (_, r) => withParams(home, { r }), again, back: ref ? `<a href="${esc(home)}">All policies</a>` : `<a href="#/d/${esc(d.slug)}">${esc(d.district)}</a>` });
   shell(d, v.html + (o.signin ? signInBox(esc(o.signin)) : ''), s);
   const app = $('#app'); v.wire(app); wireSearch(app, home, ref);
@@ -207,7 +208,7 @@ async function trustee(d, packet) {
   const top = '<div class="eyebrow">' + esc(d.district) + '</div><h1>Trustee portal</h1>';
   // In the demo, they look around as its Board President
   let h = null;
-  if (!s && d.sample) { try { h = await rpc('trustee_home', { p_district: d.slug }); } catch (e) { if (e.kind === 'busy') throw e; h = null; } }
+  if (!s && d.sample) { try { h = await rpc('trustee_home', { p_district: d.slug }); } catch (e) { if (['busy', 'broken'].includes(e.kind)) throw e; h = null; } }
   if (!s && !h?.trustee) {
     shell(d, `<section class="hero">${top}<p>Packets, questions for staff, and your own training record.</p>${signInBox('Sign in with the email address Board Services has on file for you.')}</section>`);
     return wireSignIn(() => trustee(d));
@@ -231,7 +232,7 @@ async function trustee(d, packet) {
         <p class="small">${[i.section, i.action_type, i.amount != null ? usd(i.amount) : null, i.funding_source].filter(Boolean).map(esc).join(' · ')}</p>
         ${i.summary ? `<p>${esc(i.summary)}</p>` : ''}${i.background ? `<p>${esc(i.background)}</p>` : ''}${i.recommendation ? `<p><b>Staff recommendation.</b> ${esc(i.recommendation)}</p>` : ''}
         ${(i.documents || []).length ? `<h3>Papers</h3><ul>${i.documents.map(x => `<li>${esc(x.title)} ${x.file ? `<button type="button" class="ghost sm" data-paper="${esc(x.id)}" aria-label="Open ${esc(x.title)}">Open</button>` : '<span class="small">No file is stored for this one. Ask Board Services.</span>'}</li>`).join('')}</ul>` : ''}</section>`).join('') +
-      `<p class="small">Fingerprint (SHA-256) of this packet: <code>${esc(k.fingerprint || '')}</code></p>`, s);
+      `<p class="small">Fingerprint of this packet: <code>${esc(k.fingerprint || '')}</code></p>`, s);
     return wirePapers('trustee_paper', slug, { p_packet: packet });
   }
 
@@ -282,7 +283,7 @@ async function rentals(d) {
       ${signInBox('Sign in to request a space or see your bookings.')}</section>`);
     return wireSignIn(() => rentals(d));
   }
-  let me = {}; try { me = await rpc('whoami'); } catch (e) { if (e.kind === 'busy') throw e; /* new account */ }
+  let me = {}; try { me = await rpc('whoami'); } catch (e) { if (['busy', 'broken'].includes(e.kind)) throw e; /* new account */ }
   if (me.renter_org) { location.hash = '#/facility_rentals'; return; }
   shell(d, `<section class="hero"><div class="eyebrow">${esc(d.district)}</div><h1>Register your group</h1>
     <p>Once. Then request spaces and track your bookings here.</p>
@@ -423,7 +424,8 @@ function sisFamily(h) {
 // Registration (0153): what the campus office is waiting on, yearly re-registration to confirm, and a new child.
 async function registrationCard() {
   const box = $('#regcard'); if (!box) return;
-  let r; try { r = await rpc('my_registrations'); } catch { return; }
+  let r; try { r = await rpc('my_registrations'); } catch (e) { return partFailed(box, e, registrationCard, 'Registration'); }
+  if (box.querySelector('[data-redo]')) box.innerHTML = '';
   if (!r || !r.allowed) return;
   const regs = r.registrations || [];
   if (!regs.length && !r.open) return;
@@ -539,13 +541,13 @@ function bindFamily(d, h) {
 
 // ---------------------------------------------------------------- teaching materials (TEC §26.006) and review requests (§26.0061)
 async function showMaterials(box, sid, q) {
-  let r; try { r = await rpc('family_materials', { p_student: sid, p_q: q || null }); } catch (e) { box.innerHTML = `<p class="small">${esc(e.message)}</p>`; return; }
+  let r; try { r = await rpc('family_materials', { p_student: sid, p_q: q || null }); } catch (e) { box.innerHTML = e.kind === 'denied' ? `<p class="small">${esc(e.message)}</p>` : partLine(e); box.querySelector('[data-redo]')?.addEventListener('click', () => showMaterials(box, sid, q)); return; }
   const cls = r.classes || [];
   box.innerHTML = `<p class="small">${esc(r.basis)}</p>
     ${r.open ? `<p><input type="search" class="matq" aria-label="Search materials" placeholder="Search materials" value="${esc(q || '')}"></p>` : `<p>Materials open ${esc(day(r.opens))} and stay open until ${esc(day(r.closes))}.</p>`}
     ${cls.map(c => `<div class="gradeclass"><h3>${esc(c.class)}</h3>${(c.materials || []).length ? `<ol class="matlist">${c.materials.map(m => `<li><b>${esc(m.title)}</b>
         <span class="small muted">${esc(m.kind.replace(/_/g, ' '))}${m.sboe_approved ? ' · SBOE approved' : ''}${(m.teks || []).length ? ' · TEKS ' + m.teks.map(esc).join(', ') : ''}</span>
-        ${m.summary ? `<div class="small">${esc(m.summary)}</div>` : ''}${(m.links || []).map(l => ` <a class="small" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label || 'Open')}</a>`).join('')}</li>`).join('')}</ol>`
+        ${m.summary ? `<div class="small">${esc(m.summary)}</div>` : ''}${(m.links || []).map(l => ` ${outLink(l.url, l.label || 'Open', { cls: 'small' })}`).join('')}</li>`).join('')}</ol>`
       : '<p class="small">Nothing posted for this class yet.</p>'}</div>`).join('')}
     <p class="small">To review materials in person: ${esc(r.hours || 'contact the campus office')}.</p>
     ${(r.my_requests || []).length ? `<p class="small"><b>Your review requests:</b> ${r.my_requests.map(x => `No. ${esc(x.no)} ${esc(x.subject)}: ${esc(x.status)}${x.outcome ? ' (' + esc(x.outcome) + ')' : ''}`).join('; ')}</p>` : ''}
@@ -619,15 +621,16 @@ function printNotice(n) {
 
 // Learning tools the student can open from their classes (LTI 1.3, under the district's contract with the maker)
 async function studentTools(classes) {
-  const rows = [];
+  const rows = []; let gone = null;
   for (const c of classes) {
-    try { const r = await rpc('class_tools', { p_class: c.id }); for (const l of r.links || []) rows.push({ ...l, cls: c.name }); } catch { /* none */ }
+    try { const r = await rpc('class_tools', { p_class: c.id }); for (const l of r.links || []) rows.push({ ...l, cls: c.name }); } catch (e) { if (e.kind !== 'denied') gone = e; }
   }
   const box = document.getElementById('stools');
-  if (!box || !rows.length) return;
+  if (!box || !rows.length && !gone) return;
   box.hidden = false;
-  document.getElementById('stoollist').innerHTML = `<table class="worktable"><tbody>${rows.map(l => `<tr><td><b>${esc(l.title)}</b><div class="small muted">${esc(l.cls)} · ${esc(l.tool)}</div></td>
+  document.getElementById('stoollist').innerHTML = `${gone ? partLine(gone) : ''}<table class="worktable"><tbody>${rows.map(l => `<tr><td><b>${esc(l.title)}</b><div class="small muted">${esc(l.cls)} · ${esc(l.tool)}</div></td>
     <td><button class="ghost sm" data-tool="${esc(l.id)}">Open</button></td></tr>`).join('')}</tbody></table>`;
+  box.querySelector('[data-redo]')?.addEventListener('click', () => studentTools(classes));
   box.querySelectorAll('[data-tool]').forEach(b => b.addEventListener('click', async () => {
     try { openTool(await rpc('lti_begin_launch', { p_link: b.dataset.tool })); } catch (e) { toast(e.message, 'bad'); }
   }));

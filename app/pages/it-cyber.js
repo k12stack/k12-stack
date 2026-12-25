@@ -253,7 +253,7 @@ function reqDialog(i, C) {
     d.querySelector('#dgo')?.addEventListener('click', () => { tab = GOES_TO[i.check]; cyberPage(); d.close?.(); document.querySelector('#dlg')?.close?.(); });
     d.querySelector('#dna')?.addEventListener('click', () => formDialog(`Doesn't apply: ${i.title}`, [{ name: 'r', label: 'Why it doesn\'t apply', type: 'textarea', full: true, required: i.required }], 'Save',
       f => act('cyber_set_applies', { p_requirement: i.id, p_applies: false, p_reason: f.r || null }, 'Saved. The audit leaves it out and shows your reason.'),
-      i.required ? 'This is required by law, so a reason is required and kept in the audit log.' : ''));
+      i.required ? 'This is required by law, so a reason is required and kept on record.' : ''));
     d.querySelector('#dap')?.addEventListener('click', () => act('cyber_set_applies', { p_requirement: i.id, p_applies: true, p_reason: null }, 'Saved.'));
   });
 }

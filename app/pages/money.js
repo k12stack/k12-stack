@@ -1,5 +1,6 @@
 // Business and Finance: Overview, Budget and Chart of accounts, and the helpers the stack's other page files share
 // (money-purchasing.js, money-payables.js, money-ledger.js). The server decides who may do what.
+import '../decide.js';
 import { $, main, esc, money, big, num, day, when, pct, sel, act, rpc, bind, pill, status, bar, table, kpis, head, card, records, peopleNames, formDialog, decide, explainBtn, toRows, share } from '../ui.js';
 import { SOURCES } from '../sources.js';
 import { fiscalYear, fiscalStart, fiscalEnd, districtIso } from '../today.js';
@@ -135,7 +136,7 @@ const pages = {
           { search: false, empty: 'The checklist is not available.' }) +
         `<p class="pad">${isProp ? '<button class="ghost sm" id="notice">Record the meeting and notice</button> <button class="ghost sm" id="adopt">Record the board\'s adoption</button>' : ''}
           ${isAdopted ? '<button class="ghost sm" id="posted">Record the website posting</button> <button class="ghost sm" id="filed">Record filing with TEA</button> <button class="ghost sm" id="adoc">Download the adopted budget</button>' : ''}</p>` +
-        (ad?.document_sha256 ? `<p class="muted small pad">The adopted budget was archived when it was recorded. Its SHA-256 is <span style="font-variant-numeric:tabular-nums;word-break:break-all">${esc(ad.document_sha256)}</span>. A downloaded copy that hashes to anything else has been changed.</p>` : '') +
+        (ad?.document_sha256 ? `<p class="muted small pad">The adopted budget was archived when it was recorded. Its fingerprint is <span style="font-variant-numeric:tabular-nums;word-break:break-all">${esc(ad.document_sha256)}</span>. A downloaded copy with a different fingerprint has been changed.</p>` : '') +
         `<p class="muted small pad">${law.map(x => esc(x.cite)).join(' · ')}. Checked ${esc(SOURCES.tec44004b.verified)} against the Education Code the owner supplied. The State Board of Education's dates and the Comptroller's notice form are not in that file, so no deadline is computed and the notice's wording is not checked.</p>`);
     main().innerHTML = head("Next year's budget", 'Built in versions before the board adopts it. Each campus and department sees and asks for its own lines, with a reason; finance sees all of them and the roll-up. Nothing here changes this year\'s available budget.',
         '<button class="primary" id="startbv">Start a version</button>') +
@@ -153,7 +154,7 @@ const pages = {
         card('Roll-up', ['fund', 'function', 'organization'].map(k => `<h3 class="dh">By ${k}</h3>` + table(roll.filter(r => r.level === k),
           [{ h: 'Name', k: 'name' }, { h: 'Lines', num: true, v: r => num(r.lines) }, { h: 'Amount', num: true, v: r => money(r.amount, true) }], { search: false })).join(''))
         : card('No version yet', '<p class="pad">Finance starts next year\'s budget from this year\'s adopted budget, from last year\'s actuals, or from zero.</p>')) +
-      card('Positions', `<p class="muted small pad">Salaries are most of the budget. Positions and pay come from the Human Resource Stack, as it announces them: each position's FTE, account and status, and each approved pay rate. Finance estimates a vacancy's cost and proposes new positions. Benefits and retirement use the district's own rates (Settings).</p>` +
+      card('Positions', `<p class="muted small pad">Salaries are most of the budget. Positions and pay come from Human Resources: each position's FTE, account and status, and each approved pay rate. Finance estimates a vacancy's cost and proposes new positions. Benefits and retirement use the district's own rates (Settings).</p>` +
         (proj.length ? table(proj, [{ h: 'Account', html: r => `<b>${esc(r.account_key || 'No account')}</b> <span class="muted">${esc(r.account_name || '')}</span>` },
           { h: 'Filled', num: true, v: r => num(r.filled) }, { h: 'Vacant', num: true, v: r => num(r.vacant) }, { h: 'Proposed', num: true, v: r => num(r.proposed) },
           { h: 'FTE', num: true, v: r => (+r.fte).toFixed(2) }, { h: 'Salaries', num: true, v: r => money(r.salaries, true) },
@@ -164,7 +165,7 @@ const pages = {
               { h: 'Cost for the year', num: true, v: p => p.annual_rate == null ? 'Not estimated' : money(p.annual_rate, true) }, { h: 'Why', k: 'justification' },
               { h: '', html: p => p.status === 'Vacant' && p.rate_source !== 'approved pay rate' ? `<button class="ghost sm" data-est="${esc(p.position)}">Estimate</button>` : '' }],
               { search: false, empty: 'No vacancies or proposals.' })
-          : '<p class="pad">No positions yet. They come from the Human Resource Stack as it announces them; if that stack is off for this district, there are none to show.</p>') +
+          : '<p class="pad">No positions yet. They come from Human Resources. If your district doesn\'t use Human Resources here, there are none to show.</p>') +
         '<p class="pad"><button class="ghost sm" id="newpos">Propose a position</button></p>') +
       card('Organizations', table(orgs, [{ h: 'Code', k: 'code' }, { h: 'Name', k: 'name' }, { h: 'Campus', v: o => R.$name(o.location) || '' }, { h: 'Department', v: o => o.department || '' }],
         { search: false, empty: 'No organization codes mapped yet. Until they are, only finance sees the lines.' }) + '<p class="pad"><button class="ghost sm" id="neworg">Map an organization</button></p>');

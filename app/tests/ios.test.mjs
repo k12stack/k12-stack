@@ -7,6 +7,7 @@ import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import manifest from '../../stacks/manifest.js';
+import { swiftShown } from './spanish-strings.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ios = join(root, 'ios');
@@ -139,7 +140,7 @@ const MAY_CALL = [
   'tr_my_run_stops', 'tr_run_riders',
   // Work orders for a whole district (0360) and the asbestos and pest registers (0361): the stack's own functions.
   'work_order_job', 'plan_work_order', 'reply_work_order', 'reopen_work_order', 'log_work_order_labor', 'remove_work_order_labor',
-  'set_person_trade', 'send_work_to_vendor', 'close_vendor_job', 'match_vendor_invoice', 'my_requests', 'work_orders_list',
+  'set_person_trade', 'send_work_to_vendor', 'close_vendor_job', 'match_vendor_invoice', 'my_requests', 'my_request_tracker', 'work_orders_list',
   'save_work_order_view', 'delete_work_order_view', 'stock_app', 'save_stock_place', 'move_parts', 'record_stock_count',
   'decide_stock_count', 'building_registers', 'save_asbestos_place', 'save_asbestos_plan', 'record_asbestos_check', 'save_building_person',
   'plan_pest_treatment', 'pest_sign_given', 'close_pest_treatment', 'record_building_notice',
@@ -931,13 +932,13 @@ test('a reply for an earlier sign-in is never shown, kept or announced under the
     const end = [next, nextPrivate].filter((n) => n > 0).reduce((a, b) => Math.min(a, b), model.length);
     return model.slice(at, end);
   };
-  for (const name of ['reload', 'loadAreas', 'loadWorkOrders', 'loadITTickets', 'loadSharing', 'loadArrivalNotices']) {
+  for (const name of ['reload', 'loadAreas', 'loadWorkOrders', 'loadITTickets', 'loadMyRequests', 'loadSharing', 'loadArrivalNotices']) {
     const b = body(name);
     assert.match(b, /let generation = signInGeneration/, `${name} notes which sign-in it was asked for`);
     assert.match(b, /stillSignedIn\(generation\)/, `${name} checks the sign-in before it shows what came back`);
   }
   const reset = body('forgetPersonOnScreen');
-  for (const field of ['signInGeneration += 1', 'work = []', 'offers = []', 'entries = []', 'workOrders = nil', 'itTickets = nil',
+  for (const field of ['signInGeneration += 1', 'work = []', 'offers = []', 'entries = []', 'workOrders = nil', 'itTickets = nil', 'requestTracker = nil',
                        'areas = []', 'sharing = nil', 'path = []', 'photoCache.removeAll()']) {
     assert.ok(reset.includes(field), `forgetPersonOnScreen clears ${field}`);
   }
@@ -1033,6 +1034,103 @@ test('the home screen lists Stacks, nested and closed, by the website\'s names',
   assert.match(section, /@State private var showing = false/, 'closed until the person opens it');
   assert.match(section, /NavigationLink\(value: Route\.screen\(screen\)\)/);
   for (const f of appSwift) assert.doesNotMatch(readFileSync(f, 'utf8'), /"Areas"/, f);
+});
+
+// Dec 24: Home starts with what staff ask for most, then who has to act next. The website's Home says the same.
+test('Home has quick actions, to-dos in three groups, and a list that fails without taking the rest with it', () => {
+  const home = code(read('ios/K12Stack/Views/HomeView.swift')), views = code(read('ios/K12Stack/Views/RequestTrackerViews.swift'));
+  const core = code(read('ios/Packages/K12StackCore/Sources/K12StackCore/RequestTracker.swift')), model = code(read('ios/K12Stack/App/AppModel.swift'));
+  assert.ok(home.indexOf('QuickActionsSection()') < home.indexOf('dashboard\n') && home.indexOf('waiting\n') < home.indexOf('RequestsSection()'), 'quick actions first, then what needs me, then the rest');
+  assert.match(home, /\.safeAreaInset\(edge: \.bottom\) \{ askBar \}/, 'the ask bar stays at the bottom');
+  // An action is there only because the server offered it, and it opens the same check card as asking does
+  for (const key of ['people.absence', 'facilities.request', 'technology.request', 'transportation.trip']) assert.ok(core.includes(`return "${key}"`), key);
+  assert.match(core, /offers\.first\(where: \{ \$0\.kind == \.process && \$0\.key == process \}\)/);
+  assert.match(views, /case let \.ask\(offer\):\s*Button \{\s*Task \{ await model\.open\(offer\) \}/);
+  assert.ok(!/Backend|ServerCall|URLSession|openURL/.test(views), 'the section reads the model and calls nothing itself');
+  // An older server hides the list, a signal lost keeps it, and any other failure says it did not load
+  const load = /func loadMyRequests\([\s\S]*?\n    \}/.exec(model)?.[0] ?? '';
+  assert.match(load, /isMissingFunction \{[\s\S]*requestTracker = nil\s*requestsFailed = false[\s\S]*Outbox\.isOffline\(error\)[\s\S]*requestsFailed = true/);
+  // The steps are a shape and a sentence, never a color alone
+  assert.match(views, /isAccessibilitySize/);
+  assert.match(views, /\.accessibilityElement\(children: \.ignore\)\s*\.accessibilityLabel\(spoken\(progress\)\)/);
+  // Every word of it is in Spanish
+  const strings = JSON.parse(read('ios/K12Stack/Resources/Localizable.xcstrings')).strings;
+  const have = new Set(Object.keys(strings).filter((k) => strings[k].localizations?.es?.stringUnit?.value).map((k) => k.replace(/%(?:@|lld)/g, '{}')));
+  const said = [...swiftShown(views), ...[...views.matchAll(/(?:title|text): "((?:[^"\\]|\\\(\w+\))+)"/g)].map((m) => m[1].replace(/\\\(\w+\)/g, '{}')),
+    ...[...core.matchAll(/case \.(?:timeOff|fixRoom|techHelp|bus|leaveAndPay|open|you|stopped|done|closed): return "([A-Z][^"]*)"/g)].map((m) => m[1])];
+  assert.ok(said.length >= 20, said.join(' | '));
+  assert.deepEqual(said.filter((w) => !have.has(w)), []);
+});
+
+// Dec 24: who starts on the everyday order, and the words people type, are one list on the website and the phone
+test('everyday staff and the words search knows are the same on the website and the phone', () => {
+  const swift = read('ios/Packages/K12StackCore/Sources/K12StackCore/EverydayFinder.swift'), tiers = read('app/tiers.js'), places = read('app/me/places.js');
+  const quoted = (text, q) => [...text.matchAll(q === "'" ? /'([^']*)'/g : /"([^"]*)"/g)].map((m) => m[1]);
+  assert.equal(/static let menu: Bool = (\w+)/.exec(swift)?.[1], /export const EVERYDAY_MENU = (\w+)/.exec(tiers)?.[1], 'one switch, the same on both');
+  for (const [phone, web] of [['campus', 'CAMPUS'], ['leads', 'LEADS']])
+    assert.deepEqual(quoted(new RegExp(`static let ${phone}: Set<String> = \\[(.*)\\]`).exec(swift)[1]), quoted(new RegExp(`const ${web} = new Set\\(\\[(.*)\\]\\)`).exec(tiers)[1], "'"), web);
+  const slashes = (s) => s.replaceAll('\\\\', '\\');
+  assert.equal(slashes(/static let field: String = "(.*)"/.exec(swift)[1]), /const FIELD = \/(.*)\/i;/.exec(tiers)[1]);
+  assert.ok(tiers.includes(`!/${slashes(/static let leadTitle: String = "(.*)"/.exec(swift)[1])}/i.test(p.title`));
+  const say = quoted(swift.slice(swift.indexOf('// start of everyday words'), swift.indexOf('// end of everyday words')));
+  const web = places.slice(places.indexOf('const SAY = ['), places.indexOf('/** Everything this person can find'));
+  assert.ok(say.length > 60); assert.deepEqual(say, quoted(web.slice(web.indexOf('\n')), "'"));
+  assert.equal(slashes(/static let go: String = "(.*)"/.exec(swift)[1]), /const GO = \/(.*)\/i;/.exec(places)[1]);
+  assert.deepEqual(quoted(/static let small: Set<String> = \[(.*)\]/.exec(swift)[1]), quoted(/const SMALL = new Set\(\[(.*)\]\)/.exec(places)[1], "'"));
+  // The buttons, the chips and the names in the list are the website's
+  const asks = read('app/me/everyday.js'), tracker = read('ios/Packages/K12StackCore/Sources/K12StackCore/RequestTracker.swift');
+  for (const m of asks.matchAll(/\{ key: '([a-z.]+)', name: '([^']+)', chip: '([^']+)'(.*)\}/g)) {
+    assert.ok(swift.includes(`("${m[1]}", `), m[1]);
+    for (const words of [m[2], m[3]]) assert.ok((/later: true/.test(m[4]) ? swift : tracker).includes(`"${words}"`), words);
+  }
+});
+
+test('Home finds things as the person types, and everyday staff start with what they ask for', () => {
+  const home = code(read('ios/K12Stack/Views/HomeView.swift')), views = code(read('ios/K12Stack/Views/EverydayHomeViews.swift'));
+  const core = code(read('ios/Packages/K12StackCore/Sources/K12StackCore/EverydayFinder.swift')), model = code(read('ios/K12Stack/App/AppModel.swift'));
+  // The same order as the website's Today, and nothing either order had is missing from the other
+  const order = (name) => { const at = home.indexOf(`private var ${name}: some View {`); assert.ok(at > 0, name); return [...home.slice(at, home.indexOf('\n    }\n', at)).matchAll(/^        (\w+)(?=\(|$)/gm)].map((m) => m[1]); };
+  const everyday = order('everydayOrder'), full = order('fullOrder');
+  const first = ['QuickActionsSection', 'waiting', 'RequestsSection', 'HelpAndPeopleSection', 'OtherSystemsSection', 'StacksSection'];
+  assert.deepEqual(everyday.filter((x) => first.includes(x)), first);
+  assert.deepEqual(everyday.filter((x) => x !== 'HelpAndPeopleSection').sort(), [...full].sort(), 'nobody loses a part of Home');
+  assert.deepEqual(full, ['QuickActionsSection', 'PracticePane', 'dashboard', 'secondStepSoon', 'sharingNote', 'workOrders', 'tickets', 'waiting', 'RequestsSection', 'OtherSystemsSection', 'StacksSection']);
+  assert.match(home, /StacksSection\(stacks: model\.areas, title: "All tools"\)/);
+  assert.match(home, /if isEveryday \{ return showsAllWork \? model\.work : Array\(model\.work\.prefix\(5\)\) \}/);
+  // It orders the screen and nothing else: only Home reads it
+  assert.match(model, /everyday: Everyday\.isEveryday\(who\)/);
+  for (const f of appSwift) if (!/HomeView|AppModel/.test(f)) assert.doesNotMatch(code(readFileSync(f, 'utf8')), /isEveryday|\.everyday\b/, f);
+  // Only the server's own lists are searched, and a tap goes through the ways the app already has
+  assert.match(home, /EverydayFinder\.index\(offers: model\.offers, areas: model\.areas, places: places\)/);
+  assert.match(home, /case let \.ask\(offer\): Task \{ await model\.open\(offer\) \}/);
+  assert.match(home, /case let \.screen\(screen\): model\.path\.append\(\.screen\(screen\)\)/);
+  assert.match(home, /typing && !model\.busy && model\.pending == nil && model\.question == nil/, 'an answer to an open question is never taken for a search');
+  assert.ok(!/Backend|ServerCall|URLSession|openURL/.test(views + core), 'nothing is asked of the server for it');
+  assert.match(views, /minHeight: 44/); assert.match(views, /\.accessibilityLabel\("Matches"\)/);
+  const strings = JSON.parse(read('ios/K12Stack/Resources/Localizable.xcstrings')).strings;
+  const said = [...swiftShown(views), ...[...core.matchAll(/case \.\w+: return "([^"]+)"|(?:name|hint): "([A-Z][^"]*)"/g)].map((m) => m[1] ?? m[2]), 'All tools', 'Buy something'];
+  assert.ok(said.length >= 18, said.join(' | '));
+  assert.deepEqual(said.filter((w) => !strings[w]?.localizations?.es?.stringUnit?.value), []);
+});
+
+// 0740: at a campus, time off asks one more thing. The phone asks whatever the server lists, so nothing names the questions
+test('a request asks every question the server lists, and a yes or no is never guessed from one word', () => {
+  const core = 'ios/Packages/K12StackCore/Sources/K12StackCore/';
+  for (const f of [core + 'Assistant.swift', core + 'Offers.swift', 'ios/K12Stack/App/AppModel.swift', 'ios/K12Stack/Intents/Intents.swift', 'ios/K12Stack/Intents/Conversation.swift', 'ios/K12Stack/Views/HomeView.swift', 'ios/K12Stack/Views/Cards.swift'])
+    assert.doesNotMatch(code(read(f)), /needs_sub|leave_type/, f);
+  const words = code(read(core + 'Understand.swift'));
+  assert.match(words, /if let pair = yesOrNo\(choices\) \{ return pickYesOrNo\(pair, said\)\?\.value \}/);
+  const talk = code(read('ios/K12Stack/Intents/Conversation.swift'));
+  assert.ok(Number(/static let questionLimit = (\d+)/.exec(talk)?.[1]) >= 5, 'Siri may ask all of them');
+});
+
+test('everyday staff are sent to their district admin, not to a title they have never heard', () => {
+  for (const f of ['SignInView', 'SignInSecurityViews', 'OutsideViews', 'LearningScreensViews', 'TechnologyScreensViews', 'APISettingsViews']) {
+    const text = code(read(`ios/K12Stack/Views/${f}.swift`));
+    assert.match(text, /your district admin/, f);
+    assert.doesNotMatch(text, /[Aa]sk (?:your|the|your district's) System Architect/, f);
+  }
+  assert.doesNotMatch(code(read('ios/K12Stack/App/AppModel.swift')), /Ask your district's System Architect/);
 });
 
 // Start your district: the first question is asked before there is a district to ask, so the phone holds its answers

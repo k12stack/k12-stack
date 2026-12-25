@@ -4,7 +4,7 @@
 // a person carries the figures into the State's system and says here that it was filed.
 // A route's riders open by name one route at a time (tr_report_route), and Student Records logs the opening.
 import { zone } from './today.js';
-import { main, esc, day, num, money, rpc, act, head, card, kpis, table, pill, bind, tabs, openDialog, formDialog, toast, notYours } from './ui.js';
+import { main, esc, day, num, money, rpc, act, head, card, kpis, table, pill, bind, tabs, openDialog, formDialog, toast, notYours, belongsTo, noAccess } from './ui.js';
 
 export const SERVICES = ['Regular', 'Special', 'Career and technical', 'Private'];
 export const CATEGORIES = ['Type A', 'Type B', 'Type C', 'Type D', 'Passenger car', 'Passenger van', 'Motor bus or activity bus'];
@@ -83,7 +83,7 @@ export const countsHtml = (counts, can) => table(counts || [], [{ h: 'Day', v: c
 export const rpcsFor = t => [...(t === 'Operations' ? ['tr_operations'] : t === 'Records kept' ? ['tr_records_kept'] : t === 'Due dates' ? [] : ['tr_route_services']), 'tr_reports'];
 // How each kind of record is kept (0248): the series from the State's schedule, or that a person classifies it. Nothing here
 // sets a destruction date; Core's disposition asks a person.
-export const keptHtml = k => !k ? notYours('Not yours to read.') : `<p class="muted">${esc(k.says)}</p><p class="muted small">${esc(k.positions)}</p>` +
+export const keptHtml = k => !k ? notYours(belongsTo('Transportation')) : `<p class="muted">${esc(k.says)}</p><p class="muted small">${esc(k.positions)}</p>` +
   table(k.records || [], [{ h: 'Record', html: r => `<b>${esc(r.what)}</b><div class="small muted">${esc(r.note || '')}</div>` },
     { h: 'Series', html: r => `${esc(r.series)}${r.title ? `<div class="small muted">${esc(r.title)}</div>` : ''}` }, { h: 'Kept', v: r => r.period || '' },
     { h: 'Filed', html: r => r.automatic ? `${num(r.classified ?? 0)}` : pill('By a person', 'warn') }], { search: false });
@@ -170,16 +170,16 @@ async function openRoute(route) {
 }
 
 // The screen. The page calls this; a save redraws it through the page, and the tab and year stay as they were.
-export async function screen(soft, notYours) {
+export async function screen(soft, whose) {
   const y = year ? { p_year: year } : {};
   const got = await Promise.all(rpcsFor(tab).map(f => soft(rpc(f, y), null))), rp = got.at(-1);
   const rs = tab === TABS[0] ? got[0] : null, ops = tab === 'Operations' ? got[0] : null, kept = tab === 'Records kept' ? got[0] : null;
-  if (!rp) { main().innerHTML = head('State reports', esc(notYours)); return; }
+  if (!rp) { noAccess('State reports', esc(whose)); return; }
   const years = (rp.years || []).map(s => `<option value="${s.id}" ${s.id === (rp.year?.id) ? 'selected' : ''}>${esc(s.name)}</option>`).join('');
   const body = tab === 'Operations' ? (ops ? operations(ops) : '<div class="empty">No school year is set up yet.</div>')
     : tab === 'Records kept' ? keptHtml(kept) : tab === 'Due dates' ? dueDates(rp) : (rs ? routeServices(rs) : '<div class="empty">No school year is set up yet.</div>');
   main().innerHTML = head('State reports', esc(rp.says), years ? `<select id="ryear" aria-label="School year">${years}</select>` : '') + tabs(TABS, tab) + body;
-  const again = () => screen(soft, notYours), yr = rp.year?.id;
+  const again = () => screen(soft, whose), yr = rp.year?.id;
   bind('[data-tab]', 'click', (e, el) => { tab = el.dataset.tab; again(); });
   bind('#ryear', 'change', (e, el) => { year = el.value; again(); });
   bind('[data-rroute]', 'click', (e, el) => openRoute(el.dataset.rroute));

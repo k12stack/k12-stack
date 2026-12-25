@@ -4,8 +4,9 @@
 // Texas), the same for every district; each rate's publisher, document, dates and last check are in payroll_rate_sources
 // and shown here. Withholding orders still wait for P-06 and show "Pause and confirm". Releasing real money is off
 // outside a demo (decision 0003, G1).
+import '../decide.js';
 import { zone } from '../today.js';
-import { main, esc, day, sel, rpc, act, head, card, kpis, table, status, pill, bind, decide, formDialog, openDialog, toast, peopleNames, money, stackOn } from '../ui.js';
+import { main, esc, day, sel, rpc, act, head, card, kpis, table, status, pill, bind, decide, formDialog, openDialog, toast, peopleNames, money, stackOn, whyNot, belongsTo, noAccess } from '../ui.js';
 
 const toastBad = m => { toast(m, 'bad'); return null; };
 
@@ -29,7 +30,7 @@ async function openRun(id) {
   const [runs, v, P, src] = await Promise.all([
     soft(sel('pay_runs', 'id,pay_group,pay_date,kind,only_person,reissue_of,status,gross,net,drafted_by,approved_by,released_by,entry', q => q.eq('id', id)), []),
     soft(rpc('pay_run_review', { p_run: id, p_show: 'blocked', p_limit: 5 }), null), soft(peopleNames(), {}), rateSources()]);
-  const r = runs[0]; if (!r || !v) return;
+  const r = runs[0]; if (!r || !v) return toast(whyNot(belongsTo('Business and Finance')), 'bad');
   const used = src.filter(s => s.status === 'published' && v.sources.includes(s.id));   // the sources this run's tax and TRS lines name
   v.look = v.counts.new + v.counts.missing + v.counts.changed;
   const blocks = v.counts.blocked + v.whole_run.filter(e => e.blocking).length;
@@ -37,7 +38,7 @@ async function openRun(id) {
                                        { label: 'Submit', primary: !blocks, what: 'Sends it to a Manager in Payroll. You can\'t approve your own run.', run: () => act('submit_pay_run', { p_run: id }, 'Submitted') }]
     : r.status === 'Submitted' ? [{ label: 'Approve', primary: true, what: 'A second person in Payroll approves it. Every exception that says Pause and confirm must be cleared first.', run: () => act('approve_pay_run', { p_run: id }, 'Approved') }, back]
     : r.status === 'Approved' ? [{ label: 'Release', primary: true, what: 'MONEY. Issues the paychecks, files the stubs and posts the entry. Not the drafter, and not whoever hired someone it pays for the first time.', run: () => act('release_pay_run', { p_run: id }, 'Released') }, back] : [];
-  decide(`Pay run ${r.id}`, {
+  await decide(`Pay run ${r.id}`, {
     facts: [['Pay group', esc(r.pay_group)], ['Pay date', day(r.pay_date)], ['Status', status(r.status)], ['Gross', $(r.gross)], ['Net', $(r.net)],
             ['Drafted by', esc(P[r.drafted_by] || '')], ['Approved by', esc(P[r.approved_by] || '')], ['Journal entry', esc(r.entry || '')]],
     rec: blocks ? { verdict: 'Pause and confirm', tone: 'warn', summary: [...new Set([...v.whole_run.filter(e => e.blocking).map(e => e.message), ...v.people.flatMap(p => p.list.filter(e => e.blocking).map(e => `${p.name}: ${e.message}`))])].slice(0, 4).join(' ') }
@@ -52,7 +53,7 @@ async function openRun(id) {
 const pages = {
   async 'Payroll'() {
     const o = await soft(rpc('payroll_overview'), null);
-    if (!o) { main().innerHTML = head('Payroll', 'Payroll staff and the chief over Payroll see this.'); return; }
+    if (!o) { noAccess('Payroll', belongsTo('Payroll')); return; }
     const [adj, src, P] = await Promise.all([soft(sel('pay_adjustments', 'id,person,amount,note,entered_by,approved_by,status,paid_run'), []), rateSources(), soft(peopleNames(), {})]);
     const loaded = ok => ok ? pill('Loaded', 'ok') : pill('Pause and confirm', 'warn');
     const order = { Pending: 0, Approved: 1, Paid: 2 }, waiting = adj.filter(a => a.status === 'Pending');
@@ -66,8 +67,8 @@ const pages = {
         <li>${loaded(o.tax_loaded)} Federal withholding, Social Security and Medicare for this year (IRS Publications 15-T and 15).</li>
         <li>${loaded(o.trs_loaded)} TRS rates for this school year (TRS of Texas).</li>
         <li>${o.social_security === 'unknown' ? pill('Not set', 'warn') : pill('Set', 'ok')} Whether the district takes part in Social Security (a CFO setting).</li>
-        <li>${o.cutover?.signed_at ? pill('Signed', 'ok') + ' on run ' + esc(o.cutover.run) : pill('Not signed', 'warn')} The cut-over: a parallel run with no differences from the old system.${o.cutover?.signed_at ? '' : ' <button class="sm" id="cosign">Sign the cut-over</button>'}</li>
-        <li>${o.demo ? pill('Demo', '') + ' Releases run here on synthetic data only.' : o.release_enabled ? pill('On', 'ok') + ' Real releases are on.' : pill('Off', 'warn') + ' Real releases are off (decision 0003). The chief over Payroll turns them on after the cut-over.'}</li>
+        <li>${o.cutover?.signed_at ? pill('Signed', 'ok') + ' on run ' + esc(o.cutover.run) : pill('Not signed', 'warn')} The switch-over: a parallel run with no differences from the old system.${o.cutover?.signed_at ? '' : ' <button class="sm" id="cosign">Sign the switch-over</button>'}</li>
+        <li>${o.demo ? pill('Demo', '') + ' Releases run here on made-up data only.' : o.release_enabled ? pill('On', 'ok') + ' Real releases are on.' : pill('Off', 'warn') + ' Real releases are off (decision 0003). The chief over Payroll turns them on after the switch-over.'}</li>
         <li>Pay goes by deposit once a person's bank account is verified, and by numbered check until then: ${go('bank-and-tax-files', 'Bank and tax files')}. Withholding orders are recorded, not deducted (P-06).</li></ul>`) +
       card('Where the rates come from', table(src, [{ h: 'Rate', v: s => `${KIND[s.kind] || s.kind}, ${s.covers}` },
         { h: 'Source', html: s => `${esc(s.publisher)}: ${link(s)}` },
@@ -75,7 +76,7 @@ const pages = {
         { h: 'Status', html: s => s.status === 'published' ? pill('Published', 'ok') : pill('Not published yet', 'warn') },
         { h: 'Checked', v: s => day(s.checked) }, { h: 'Next check', v: s => s.next_check ? `${day(s.next_check)}, ${s.checker}` : '' }],
         { search: false, empty: 'No rate sources are loaded.' }) +
-        '<p class="muted small">The same official rates for every district, loaded by migration and never typed in here. Texas Education Agency sets none of them. Updating them each year: docs/knowledge-base/business-finance-sources/payroll-rates-update.md.</p>') +
+        '<p class="muted small">The same official rates for every district. K12 Stack updates them each year, and nobody types them in here. The Texas Education Agency sets none of them.</p>') +
       card('One-time adjustments', (waiting.length > 1 ? `<p class="pad"><button class="primary sm" id="okall">Approve all ${waiting.length} waiting, ${$(waiting.reduce((t, a) => t + +a.amount, 0))}</button></p>` : '') + table([...adj].sort((a, b) => order[a.status] - order[b.status]), [{ h: 'Person', v: a => P[a.person] || '' }, { h: 'Amount', num: true, v: a => $(a.amount) }, { h: 'Why', k: 'note' },
         { h: 'Entered by', v: a => P[a.entered_by] || '' }, { h: 'Status', html: a => status(a.status) + (a.paid_run ? ` in ${esc(a.paid_run)}` : '') },
         { h: '', html: a => a.status === 'Pending' ? `<button class="sm" data-approve="${esc(a.id)}">Approve</button>` : esc(P[a.approved_by] ? `Approved by ${P[a.approved_by]}` : '') }],
@@ -84,7 +85,7 @@ const pages = {
     bind('#draft', 'click', draftDialog);
     // The chief over Payroll signs the cut-over here; it waits in their to-do list until then (0299). The server checks
     // who signs and that the run matches the old system's register.
-    bind('#cosign', 'click', () => formDialog('Sign the payroll cut-over', [{ name: 'run', label: 'Parallel run', required: true,
+    bind('#cosign', 'click', () => formDialog('Sign the payroll switch-over', [{ name: 'run', label: 'Parallel run', required: true,
         value: new URLSearchParams(location.hash.split('?')[1] || '').get('run') || '', help: 'The run compared with the old system, like PR-101.' }], 'Sign',
       f => act('sign_payroll_cutover', { p_run: f.run.trim() }, 'Signed. Real pay releases can now be turned on.'),
       'Sign only when the parallel run matches the old system\'s register line for line.'));
@@ -100,8 +101,8 @@ const pages = {
 
   async 'Pay runs'() {
     const [page, more, pg] = await Promise.all([soft(rpc('pay_runs_page'), null), import('../payroll-review.js'), import('../paged.js')]);
-    if (!page) { main().innerHTML = head('Pay runs', 'Payroll staff and the chief over Payroll see this.'); return; }
-    main().innerHTML = head('Pay runs', 'Draft, submit, approve, release. Three people at least, and each step is checked on the server.',
+    if (!page) { noAccess('Pay runs', belongsTo('Payroll')); return; }
+    main().innerHTML = head('Pay runs', 'Draft, submit, approve, release. Three people at least, and K12 Stack checks each step.',
       '<button class="primary" id="draft">Draft a pay run</button> <button id="back">Back pay</button> <button id="summer">Summer pay owed</button> <button id="totals">Totals for a period</button> <button id="figures">Check figures</button>') +
       card('', table(page.runs, [{ h: 'Run', html: r => `<a href="#/business_office/pay-runs" data-run="${esc(r.id)}">${esc(r.id)}</a>` }, { h: 'Group', k: 'pay_group' },
         { h: 'Pay date', v: r => day(r.pay_date) }, { h: 'Status', html: r => status(r.status) }, { h: 'Gross', num: true, v: r => $(r.gross) }, { h: 'Net', num: true, v: r => $(r.net) },
@@ -240,7 +241,7 @@ async function draftDialog() {
 function totalsDialog() {
   periodDialog('Totals for a period', 'Show totals',
     async f => { const x = await soft(rpc('payroll_period_totals', { p_from: f.from, p_to: f.to }), null);
-      if (!x) return toastBad('Payroll staff and the chief over Payroll see this.');
+      if (!x) return toastBad(whyNot(belongsTo('Payroll')));
       const KIND = { earning: 'Earnings', deduction: 'Deductions', tax: 'Taxes and TRS withheld', employer: 'Paid by the district' };
       openDialog(`Totals, ${day(x.from)} to ${day(x.to)}`, `<p class="muted">${esc(x.label)}</p>` +
         table(x.totals || [], [{ h: 'Kind', v: r => KIND[r.kind] || r.kind }, { h: 'Code', k: 'code' }, { h: 'People', num: true, k: 'people' }, { h: 'Amount', num: true, v: r => $(r.amount) }],

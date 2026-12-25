@@ -1,7 +1,8 @@
 // Student Records Stack: the SIS screens (work order docs/work-orders/2026-12-04-sis.md). Each screen reads one
 // server function and never a student table: restricted fields arrive masked, and a reveal is a logged act.
 import { sigStrip } from '../sigsend.js';
-import { main, esc, day, when, rpc, act, bind, toast, pill, status, table, kpis, head, card, formDialog, openDialog, closeDialog, problem, whyNot } from '../ui.js';
+import { main, esc, day, when, rpc, act, bind, toast, pill, status, table, kpis, head, card, formDialog, openDialog, closeDialog, problem, whyNot, noAccess, belongsTo } from '../ui.js';
+import { part } from '../parts.js';
 import { todayIso, zone, districtIso, nowBox } from '../today.js';
 
 export const list = v => Array.isArray(v) ? v : (typeof v === 'string' ? JSON.parse(v || '[]') : []);
@@ -9,7 +10,7 @@ export const CLASS = { directory: ['Directory', ''], education: ['Education reco
 export const cls = c => pill((CLASS[c] || [c])[0], (CLASS[c] || [])[1]);
 // One overview call per screen; a refusal or an error becomes the page's notice.
 export async function load(title, fn, params = {}) {
-  try { const r = await rpc(fn, params); if (!r || r.allowed === false) { main().innerHTML = head(title) + `<div class="notice">${esc(r?.reason || 'This screen isn\'t part of your role.')}</div>`; return null; } return r; }
+  try { const r = await rpc(fn, params); if (!r || r.allowed === false) { if (r?.reason) main().innerHTML = head(title) + `<div class="notice">${esc(r.reason)}</div>`; else noAccess(title, belongsTo('Student Services')); return null; } return r; }
   catch (e) { main().innerHTML = head(title) + problem(e); return null; }
 }
 // Asks why, reveals one value once, and shows it in a dialog. The server logs it.
@@ -34,7 +35,7 @@ async function protectionPage() {
       'Every student field has a class. Restricted fields are masked until someone with the role asks, with a reason. Exports state a purpose and a destination, and large or sensitive ones wait for a second person.',
       r.can_export ? '<button class="primary" id="newexport">Ask for an export</button>' : '') +
     kpis([{ label: 'Exports waiting', value: waiting.length, tone: waiting.length ? 'warn' : 'ok', sub: 'for a second person' },
-          { label: 'Shares turned on', value: shares.filter(s => s.enabled).length, sub: `of ${shares.length} to other stacks` },
+          { label: 'Shares turned on', value: shares.filter(s => s.enabled).length, sub: `of ${shares.length} to other offices` },
           { label: 'Restricted fields', value: fields.filter(f => f.class === 'restricted' || f.class === 'high').length, sub: 'masked or encrypted' },
           { label: 'Sensitive acts logged', value: log.length, sub: r.manager ? 'latest 100' : 'visible to Student Services' }]) +
     card('Exports', table(exports, [
@@ -45,12 +46,12 @@ async function protectionPage() {
       { h: '', html: x => x.status === 'Waiting' && !x.mine && r.can_approve ? `<button class="ghost sm" data-ok="${x.id}">Approve</button> <button class="ghost sm" data-no="${x.id}">Refuse</button>`
           : x.status === 'Ready' && x.mine ? `<button class="primary sm" data-dl="${x.id}">Download</button>` : '' }],
       { empty: 'No exports yet.' })) +
-    card('What other stacks may read', table(shares, [
+    card('What other offices may read', table(shares, [
       { h: 'Share', html: s => `<b>${esc(s.label)}</b><div class="small muted">to the ${esc(s.consumer)} stack</div>` },
       { h: 'Fields', v: s => list(s.fields).join(', ') }, { h: 'Includes', html: s => list(s.classes).map(cls).join(' ') },
       { h: 'Status', html: s => pill(s.enabled ? 'On' : 'Off', s.enabled ? 'ok' : '') },
       { h: '', html: s => r.manager ? `<button class="ghost sm" data-share="${esc(s.key)}" data-on="${s.enabled ? '' : '1'}">${s.enabled ? 'Turn off' : 'Turn on'}</button>` : '' }],
-      { empty: 'No shares defined.', search: false }) + '<p class="small muted">A stack never reads student tables. It gets a named share with the fewest fields it needs, and never program or disability detail.</p>') +
+      { empty: 'No shares defined.', search: false }) + '<p class="small muted">No other office opens student records themselves. Each gets a named share with the fewest details it needs, and never program or disability detail.</p>') +
     card('Field classes', table(fields, [{ h: 'Field', html: f => `<b>${esc(f.label)}</b><div class="small muted">${esc(f.tbl)}.${esc(f.col)}</div>` },
       { h: 'Class', html: f => cls(f.class) },
       { h: 'On screen', v: f => ({ none: 'Shown', year: 'Year only', last4: 'Last four', initial: 'First letter', hidden: 'Hidden' })[f.mask] }], { search: false })) +
@@ -544,11 +545,11 @@ async function openCase(id, again) {
 
 async function programsPage() {
   const r = await load('Special programs', 'programs_overview'); if (!r) return;
-  let acc = { students: [] }; try { acc = await rpc('my_accommodations'); } catch { /* none */ }
+  const { v: acc, e: noAcc } = await part(rpc('my_accommodations'), { students: [] });
   const cases = list(r.cases), again = programsPage;
   main().innerHTML = head('Special programs', 'Special education, Section 504, emergent bilingual and gifted, in one case file. A case is open only to the people named on it and the administrators over the campus. Teachers see the accommodations to deliver, nothing else.',
       '<button class="primary" id="refer">Refer a student</button>') +
-    (list(acc.students).length ? card('Accommodations for my students', table(list(acc.students), [{ h: 'Student', html: x => `<b>${esc(x.student)}</b>` }, { h: 'Class', v: x => x.class },
+    (noAcc ? card('Accommodations for my students', problem(noAcc)) : list(acc.students).length ? card('Accommodations for my students', table(list(acc.students), [{ h: 'Student', html: x => `<b>${esc(x.student)}</b>` }, { h: 'Class', v: x => x.class },
         { h: 'Deliver', html: x => list(x.accommodations).map(a => `${esc(a.text)} <span class="small muted">${esc(a.applies_to)}</span>`).join('<br>') }], { search: false }) +
         '<p class="small muted">From each student\'s plan. Reading this list is logged.</p>') : '') +
     (r.sees_cases ? kpis([{ label: 'Open cases', value: cases.filter(c => !['Closed', 'Not eligible', 'Exited'].includes(c.status)).length }, { label: 'Deadlines past due', value: cases.filter(c => c.late).length, tone: cases.some(c => c.late) ? 'bad' : 'ok' },
