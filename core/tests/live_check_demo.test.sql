@@ -1,4 +1,4 @@
--- A copy of the demo district names its own bills, orders and runs, whichever way a table names them (0722).
+-- A copy of the demo district names its own bills, orders and runs, whichever way a table names them (0732).
 -- Every seed file the loader names is loaded, so a new sample or a new column that names a record by its number is checked too.
 -- Run: core/tests/run.sh core/tests/live_check_demo.test.sql
 \i supabase/seed/demo.sql
@@ -69,11 +69,11 @@
 \i supabase/seed/demo_vendors.sql
 \i supabase/seed/demo_day_times.sql
 \set TPL 'a0000000-0000-0000-0000-000000000001'
-\set BOX 'b0000000-0000-0000-0000-000000000722'
+\set BOX 'b0000000-0000-0000-0000-000000000732'
 \set loader `grep -o "demo[a-z_]*\.sql" scripts/load-demo.sh | sort -u | tr '\n' ' '`
 \set here `grep -o "^.i supabase/seed/demo[a-z_]*\.sql" core/tests/live_check_demo.test.sql | sed 's#.*/##' | sort -u | tr '\n' ' '`
 select t_ok(:'loader' = :'here' and length(:'loader') > 100, 'Every seed file the loader names is loaded here');
-insert into organizations (id, name, slug, kind, terms_accepted_at, seeded_at) select :'BOX', name, 'sandbox-0722', 'sandbox', now(), now() from organizations where id = :'TPL';
+insert into organizations (id, name, slug, kind, terms_accepted_at, seeded_at) select :'BOX', name, 'sandbox-0732', 'sandbox', now(), now() from organizations where id = :'TPL';
 insert into org_stacks (org_id, stack_id) select :'BOX', stack_id from org_stacks where org_id = :'TPL';
 select set_config('k12.org', :'BOX', false);
 select t_ok(_clone_org(:'TPL', :'BOX', interval '21 days') > 5000, 'The demo district is copied, 21 days on');
@@ -85,14 +85,14 @@ do $$ declare r record; begin
   for r in select c.relname t, x.attname k from pg_constraint o join pg_class c on c.oid = o.conrelid join pg_attribute x on x.attrelid = c.oid and x.attnum = o.conkey[1] join pg_attrdef d on d.adrelid = c.oid and d.adnum = x.attnum
             where c.relnamespace = 'public'::regnamespace and o.contype = 'p' and array_length(o.conkey, 1) = 1 and x.atttypid = 'text'::regtype
               and exists (select 1 from pg_attribute y where y.attrelid = c.oid and y.attname = 'org_id' and not y.attisdropped) loop
-    execute format('insert into ids select %L, %I, org_id from %I where org_id in (%L, %L)', r.t, r.k, r.t, 'a0000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000722');
+    execute format('insert into ids select %L, %I, org_id from %I where org_id in (%L, %L)', r.t, r.k, r.t, 'a0000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000732');
   end loop;
   create index on ids (id); analyze ids;
   -- each text column of the copy that holds, whole, a number that only the original has
   for r in select c.relname t, x.attname k from pg_class c join pg_attribute x on x.attrelid = c.oid
             where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and x.attnum > 0 and not x.attisdropped and x.atttypid = 'text'::regtype
               and exists (select 1 from pg_attribute y where y.attrelid = c.oid and y.attname = 'org_id' and not y.attisdropped) loop
-    execute format('insert into stray select %L, count(*), min(q.%2$I) from %3$I q where q.org_id = ''b0000000-0000-0000-0000-000000000722'' and exists (select 1 from ids i where i.id = q.%2$I and i.org = ''a0000000-0000-0000-0000-000000000001'') having count(*) > 0', r.t || '.' || r.k, r.k, r.t);
+    execute format('insert into stray select %L, count(*), min(q.%2$I) from %3$I q where q.org_id = ''b0000000-0000-0000-0000-000000000732'' and exists (select 1 from ids i where i.id = q.%2$I and i.org = ''a0000000-0000-0000-0000-000000000001'') having count(*) > 0', r.t || '.' || r.k, r.k, r.t);
   end loop;
 end $$;
 select t_ok((select count(*) > 200 from ids where org = :'BOX'), 'The copy has numbers of its own');

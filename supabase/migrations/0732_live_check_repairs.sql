@@ -1,10 +1,10 @@
--- 0722: what opening every Business and Finance screen on the live demo turned up (docs/work-orders/2026-12-24-live-check.md).
+-- 0732: what opening every Business and Finance screen on the live demo turned up (docs/work-orders/2026-12-24-live-check.md).
 -- Functions only: no table, no column, no row and no timed job. Checks: core/tests/live_check.test.sql, stacks/finance/tests/books_as_of.test.sql.
 create or replace function pg_temp.swap(p_fn regprocedure, p_from text, p_to text) returns void language plpgsql as $$
 declare def text := replace(pg_get_functiondef(p_fn), E'\r', ''); n int;
 begin
   n := (length(def) - length(replace(def, p_from, ''))) / length(p_from);
-  if n <> 1 then raise exception '0722: % changed (found % of "%"); update this migration', p_fn, n, left(p_from, 60); end if;
+  if n <> 1 then raise exception '0732: % changed (found % of "%"); update this migration', p_fn, n, left(p_from, 60); end if;
   execute replace(def, p_from, p_to);
 end $$;
 

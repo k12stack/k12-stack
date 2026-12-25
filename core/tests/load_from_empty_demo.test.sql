@@ -66,6 +66,7 @@
 \i supabase/seed/demo_district_tests.sql
 \i supabase/seed/demo_benefits.sql
 \i supabase/seed/demo_vendors.sql
+\i supabase/seed/demo_day_times.sql
 \set TPL 'a0000000-0000-0000-0000-000000000001'
 \set ANA '00000000-0000-0000-0000-0000000000f1'
 insert into auth.users (id, is_anonymous) values (:'ANA', true);

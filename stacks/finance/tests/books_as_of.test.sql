@@ -1,4 +1,4 @@
--- Last month's statement is signed while this month's checks are being written (0722).
+-- Last month's statement is signed while this month's checks are being written (0732).
 -- Run: core/tests/run.sh stacks/finance/tests/books_as_of.test.sql
 \set ANA  '00000000-0000-0000-0000-000000000012'
 \set TESS '00000000-0000-0000-0000-000000000013'
