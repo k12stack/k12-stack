@@ -12,7 +12,9 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case demo_people
     case start_demo
     case end_demo
-    case reset_sandbox
+    // The shared demo (0730): which one is open, and its owner's button
+    case demo_state
+    case start_demo_over
     case my_work
     case my_work_review
     case my_measures

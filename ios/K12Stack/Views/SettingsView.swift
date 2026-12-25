@@ -12,7 +12,6 @@ struct SettingsView: View {
     @State private var language = AppLanguage.english
     /// Setting up an authenticator app, pushed from Sign-in security (or from Set up now on the home screen).
     @State private var settingUp = false
-    @State private var startingOver = false
     /// Signing out with grades or comments that wait for a signal (0686).
     @State private var leavingWork = false
     @State private var securityReload = 0
@@ -44,22 +43,6 @@ struct SettingsView: View {
                                     Label("Back to the demo", systemImage: "arrow.uturn.backward")
                                 }
                             }
-                            if me.privateCopy {
-                                Button {
-                                    startingOver = true
-                                } label: {
-                                    Label("Start over", systemImage: "arrow.counterclockwise")
-                                }
-                                .confirmationDialog("Start over with a fresh copy of the demo district?",
-                                                    isPresented: $startingOver, titleVisibility: .visible) {
-                                    Button("Start over", role: .destructive) {
-                                        Task { await model.startOver() }
-                                    }
-                                    Button("Cancel", role: .cancel) {}
-                                } message: {
-                                    Text("Everything you changed will be deleted.")
-                                }
-                            }
                             Button(me.signedIn ? "Sign out" : "Leave the demo", role: .destructive) {
                                 if SchoolStore.shared.outgoing?.isEmpty ?? true {
                                     dismiss()
@@ -83,6 +66,8 @@ struct SettingsView: View {
                     SignInSecuritySection(settingUp: $settingUp, reloadToken: securityReload)
 
                     ArchitectSection()
+
+                    if model.demoOwner != nil { DemoOwnerSection() }
 
                     SetupSection(doors: doors)
 
@@ -247,6 +232,7 @@ struct SettingsView: View {
                 }
             }
             .task { await doors.load() }
+            .task { await model.loadDemoOwner() }
             .task {
                 campus = model.myRoom?.locationKey ?? ""
                 room = model.myRoom?.room ?? ""
@@ -305,5 +291,48 @@ private struct ArrivalNoticesSection: View {
         working = true
         defer { working = false }
         problem = await model.setArrivalNotices(on)
+    }
+}
+
+/// For the owner of the shared demo, signed in with their own account: start it over before showing it to somebody (0730).
+/// The server decides who that is, so a visitor is never shown this, whoever they play. The website has it on the list of people.
+struct DemoOwnerSection: View {
+    @Environment(AppModel.self) private var model
+    @State private var asking = false
+    @State private var working = false
+    @State private var said: String?
+
+    var body: some View {
+        Section {
+            Button {
+                asking = true
+            } label: {
+                if working {
+                    ProgressView("Starting over. It takes about a minute.")
+                } else {
+                    Label("Start the demo over", systemImage: "arrow.counterclockwise")
+                }
+            }
+            .disabled(working)
+            .confirmationDialog("Start the shared demo over now?", isPresented: $asking, titleVisibility: .visible) {
+                Button("Start the demo over", role: .destructive) {
+                    working = true
+                    Task {
+                        said = await model.startDemoOver()
+                        working = false
+                    }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Everything visitors changed today is deleted, for everybody.")
+            }
+            if let said { Text(said).foregroundStyle(.secondary) }
+        } header: {
+            Text("The shared demo is yours to start over")
+        } footer: {
+            if let opened = model.demoOwner?.openedAt {
+                Text("It opened \(opened.formatted(date: .abbreviated, time: .shortened)). It also starts over by itself every night at 3 AM Central.")
+            }
+        }
     }
 }

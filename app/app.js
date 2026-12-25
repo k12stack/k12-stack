@@ -9,6 +9,7 @@ import { CORE, OPERATIONS, STACK_NAMES, MENUS, MENU_NEEDS, ALIASES } from './sta
 import { logo, themeBtn, settingsBtn } from './brand.js';
 import { stacksOf } from './roles.js';
 import { demoPeople } from './demo-keep.js';
+import { SHARED, watch as watchDemo } from './shared-demo.js';
 
 export { esc, table, rangeStart } from './ui.js';
 // A stack's screens load when it is opened, not before (work order task 7). stacks/manifest.js lists each stack's
@@ -66,7 +67,7 @@ async function signOut() {
   state.me = null;
   if (location.hash && location.hash !== '#/') location.hash = '#/'; else boot();
 }
-// Leaving the demo keeps the visitor's private copy, so choosing a person again finds their changes
+// Leaving the demo changes nothing in it: it is everybody's until 3 AM (0730)
 async function leaveDemo() {
   try { await rpc('end_demo'); } catch (e) { return toast(e.message, 'bad'); }
   state.me = null; if (location.hash !== '#/') location.hash = '#/'; else boot();
@@ -149,7 +150,7 @@ async function openAddress(my, first) {
   // No answer is not "nobody": it goes to notNow, with the person kept as they were
   const me = await asked;
   if (!live()) { followedLink ||= viaLink; return; }
-  state.me = me || {};
+  state.me = me || {}; watchDemo(me);
   // The district's sign-in rules (ID-02): a staff sign-in outside them is refused on the server; say why and sign out.
   // A second sign-in step it still owes (0288, mfa) is a code or set-up screen instead, never a sign-out (app/mfa.js).
   if (state.me.signed_in) {
@@ -197,10 +198,9 @@ async function openAddress(my, first) {
     }
     const p = same || state.personas.find(x => x.stack === want.stack && x.is_default);
     if (!p) return launcher(STACK_NAMES[want.stack] ? `${STACK_NAMES[want.stack]} isn't in this demo yet.` : null);
-    let r; try { r = await becoming(() => rpc('start_demo', { p_persona: p.key })); } catch (e) { if (e.kind !== 'denied') throw e; return live() && launcher(e.message); }
-    if (r?.new_sandbox) toast('Your private copy of the demo district is ready. Change anything: only you can see it.', 'ok');
+    try { await becoming(() => rpc('start_demo', { p_persona: p.key })); } catch (e) { if (e.kind !== 'denied') throw e; return live() && launcher(e.message); }
     if (!live()) return;
-    state.me = await rpc('whoami');
+    state.me = await rpc('whoami'); watchDemo(state.me);
   }
   // In the HR stack, someone without an HR role (an employee) sees only their own records
   const hrSelf = want.stack === 'hr' && (state.me.persona ? ['hr_employee', 'hr_hourly', 'hr_hiring_manager'].includes(state.me.persona)
@@ -260,8 +260,8 @@ function renderShell(stack, menu) {
     </aside>
     <div class="workarea"><div class="topbar"><button class="ghost menu" id="menu" aria-label="Menu" aria-expanded="false">☰</button><span class="crumb">${esc(me.district || '')} · ${esc(STACK_NAMES[stack] || '')}</span>
       ${stack === 'business_office' ? `<form class="topsearch" id="fsearch" role="search"><input type="search" id="fq" placeholder="Search vendors, orders, invoices, checks, accounts or an amount" aria-label="Search Business and Finance"></form>` : ''}
-      ${me.org?.practice ? `<span class="demo">Practice district, made-up data only</span>` : me.org?.kind === 'sandbox'
-        ? `<span class="demo" title="Only you can see this copy. It is deleted after 7 days${me.org.expires_at ? ` (${new Date(me.org.expires_at).toLocaleDateString('en-US', { timeZone: zone.tz })})` : ''}.">Your private sandbox</span><button class="ghost small" id="resetbox" title="Throw away your changes and start from a fresh copy">Start over</button>`
+      ${me.org?.practice ? `<span class="demo">Practice district, made-up data only</span>` : me.org?.shared
+        ? `<span class="demo" title="${esc(SHARED)}">Shared demo · starts over at 3 AM Central</span>`
         : isDistrict(me) ? `<span class="demo" title="The cloud pilot is for operations data. Don't load student records.">Pilot · no student records</span>`
         : `<span class="demo">Synthetic demo data</span>`}${me.person ? `<button class="ghost small" id="scandoc" aria-label="Scan a document">Scan<span class="wide"> a document</span></button>${bellButton()}` : ''}${themeBtn}${settingsBtn}</div><main id="main" tabindex="-1"></main></div>`;
   if (me.architect_until) import('./architect.js').then(m => m.architectBand(me.architect_until));
@@ -280,9 +280,6 @@ function renderShell(stack, menu) {
   $('#fsearch')?.addEventListener('submit', async e => {   // UX-05
     e.preventDefault(); const q = $('#fq').value.trim(); if (!q) return;
     (await import('./finance-search.js')).financeSearch(q);
-  });
-  $('#resetbox')?.addEventListener('click', async () => {
-    if (await (await import('./settings.js')).startOver()) { state.me = {}; location.hash = '#/'; }
   });
 }
 

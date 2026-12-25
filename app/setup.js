@@ -10,7 +10,7 @@ let css = false;
 export const shell = (me, inner) => { document.body.className = 'work setup';
   if (!css) { css = true; document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('./setup.css', import.meta.url).href })); }
   $('#app').innerHTML = `<div class="workarea"><div class="topbar"><a class="logo" href="#/">${logo()}</a><span class="crumb">${esc(me?.org?.name || 'Demo ISD')}</span>${me?.org?.practice
-    ? `<span class="demo">Practice district, made-up data only, deleted after 7 days</span><button class="ghost small" id="todemo">Back to the demo</button>` : ''}${themeBtn}</div><main id="main" tabindex="-1">${inner}</main></div>`;
+    ? `<span class="demo">Practice district, made-up data only, deleted at 3 AM Central</span><button class="ghost small" id="todemo">Back to the demo</button>` : ''}${themeBtn}</div><main id="main" tabindex="-1">${inner}</main></div>`;
   $('#todemo')?.addEventListener('click', async () => { try { await rpc('use_practice', { p_on: false }); location.hash = '#/'; location.reload(); } catch (e) { toast(e.message, 'bad'); } }); };
 const setMain = html => { main().innerHTML = html; };
 const say = e => toast(e.message, 'bad');
@@ -42,7 +42,7 @@ async function starting(me) {
   const list = await sel('setup_stacks', 'app_id,want,win'), names = await sel('stack_catalog', 'app_id,name,sort', q => q.order('sort')), by = Object.fromEntries(list.map(x => [x.app_id, x]));
   const state_ = await rpc('signup_state').catch(() => ({}));
   shell(me, head('Start your district', 'Start with one thing or all of it. Every stack works by itself, and you can add the rest whenever you are ready.') +
-    `<div class="notice" style="border-color:var(--brand);background:var(--brand-subtle)"><b>This is a practice district.</b> Only you can see it, it uses made-up data, and it is deleted after 7 days. ${state_.state === 'open' || state_.state === 'invited' ? 'Your real district starts from <a href="#/start">Sign in</a>.' : 'Real districts can\'t start here yet.'} A file you try is read on your device and is never sent.</div>
+    `<div class="notice" style="border-color:var(--brand);background:var(--brand-subtle)"><b>This is a practice district.</b> Only you can see it, it uses made-up data, and it is deleted at 3 AM Central. ${state_.state === 'open' || state_.state === 'invited' ? 'Your real district starts from <a href="#/start">Sign in</a>.' : 'Real districts can\'t start here yet.'} A file you try is read on your device and is never sent.</div>
     <form id="new" class="card"><fieldset><legend><b>What do you want to do first?</b> Pick as many as you like.</legend><div class="pickgroup">${names.filter(n => by[n.app_id]).map(n =>
       `<label class="pick"><input type="checkbox" name="s" value="${n.app_id}"><span><b>${esc(by[n.app_id].want)}</b><small>${esc(n.name)}</small></span></label>`).join('')}</div><p class="notice cfonote" hidden>${CFO_SAYS}</p></fieldset>
       <p><label>Name your practice district<input name="name" required minlength="2" maxlength="108" placeholder="Smalltown ISD" autocomplete="off"></label></p>

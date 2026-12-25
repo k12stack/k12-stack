@@ -1,5 +1,5 @@
--- A sandbox opens on the whole demo district, not only its first seed file, and still opens weeks after seeding.
--- Opening one copies every district table and moves every date forward by the whole weeks since the district was seeded, so
+-- The shared demo (0730) holds the whole demo district, not only its first seed file, and still starts over weeks after seeding.
+-- Starting it over copies every district table and moves every date forward by the whole weeks since the district was seeded, so
 -- a seed row that copies cleanly on the day it is loaded can still stop every later visitor (0180).
 -- Run: core/tests/run.sh core/tests/sandbox_full_demo.test.sql
 \i supabase/seed/demo.sql
@@ -84,11 +84,13 @@ begin
   reset role;
   update organizations set seeded_at = now() - make_interval(days => p_days) where id = 'a0000000-0000-0000-0000-000000000001';
   insert into auth.users (id, is_anonymous) values (p_user, true);
+  perform set_config('request.jwt.claims', '', false);
+  perform ops.reset_demo();
   set role authenticated;
   perform set_config('request.jwt.claim.sub', '', false);
   perform set_config('request.jwt.claims', jsonb_build_object('sub', p_user, 'is_anonymous', true)::text, false);
   r := start_demo('wo_director');
-  if not (r ->> 'allowed')::boolean or not (r ->> 'new_sandbox')::boolean then raise exception 'no sandbox: %', r; end if;
+  if not (r ->> 'allowed')::boolean or not (r ->> 'shared')::boolean then raise exception 'no demo: %', r; end if;
   reset role;
   -- still inside this visitor's sandbox: can the Public Information Officer open the office? (0182)
   insert into officer_checks select (r ->> 'sandbox')::uuid, check_authority(p.id, 'pir.view', 'public_information_office', null, null)
@@ -107,6 +109,16 @@ select pg_temp.visit('00000000-0000-0000-0000-0000000000a0', 0) as box0 \gset
 select t_ok(pg_temp.same('energy_budgets', :'box0') and pg_temp.same('legal_holds', :'box0') and pg_temp.same('tasks', :'box0') and pg_temp.same('pir_requests', :'box0')
         and pg_temp.same('pir_found', :'box0') and pg_temp.same('pir_reviews', :'box0') and pg_temp.same('work_orders', :'box0'),
             'On the day it is seeded, a sandbox holds every row of the whole demo district');
+-- Making the shared demo leaves out every table's own rules but the ones that give a copy fresh values (0730). It must come out as
+-- the original does, table by table, and with a rule that was forgotten a token would be there twice.
+create function pg_temp.short(p_box uuid) returns table (says text) language plpgsql as $$
+declare t regclass; a bigint; b bigint; begin
+  for t in select k.oid::regclass from pg_class k join pg_attribute x on x.attrelid = k.oid and x.attname = 'org_id' and not x.attisdropped where k.relnamespace = 'public'::regnamespace and k.relkind = 'r'
+              and k.relname not in ('org_members', 'user_org', 'org_stacks', 'import_batches', 'renter_accounts', 'wo_drafts', 'demo_sessions') loop
+    execute format('select count(*) filter (where org_id = $1), count(*) filter (where org_id = $2) from %s', t) into a, b using 'a0000000-0000-0000-0000-000000000001'::uuid, p_box;
+    if a <> b then says := format('%s %s, not %s', t, b, a); return next; end if;
+  end loop; end $$;
+select t_ok(count(*) = 0, 'On that day every table of it has as many rows as the original: ' || coalesce(string_agg(says, '; '), 'all')) from pg_temp.short(:'box0');
 select t_ok((select count(*) = count(distinct hold_no) from legal_holds where org_id = :'box0')
         and not exists (select 1 from legal_holds h where h.org_id = :'box0' and h.source_task is not null and not exists (select 1 from tasks t where t.org_id = :'box0' and t.id = h.source_task))
         -- a hold counsel placed belongs to no task (demo_board_desk.sql)
@@ -159,18 +171,30 @@ select t_ok((select bool_and(coalesce((select v.value from legal_config_values v
                          and exists (select 1 from ai_vendors a where a.org_id = b and a.name = 'Gemma on this device' and a.district_hosted and not a.blocked))
                from unnest(array[:'TPL', :'box0', :'box6', :'box45', :'box200']::uuid[]) b),
             'The demo district and each of those sandboxes list the model on the device as approved, beside the vendor approved before it');
+update organizations set seeded_at = now() - interval '6 days' where id = :'TPL';
+select ops.reset_demo() \g /dev/null
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a6","is_anonymous":true}', false) \g /dev/null
 set role authenticated;
-select t_ok(current_org() = :'box6' and t_allowed(ai_check('Gemma on this device', 'functiongemma-270m-it', 'classification_suggestions', 'suggest', '{}'))
+select t_ok(current_org() = (select id from organizations where shared) and t_allowed(ai_check('Gemma on this device', 'functiongemma-270m-it', 'classification_suggestions', 'suggest', '{}'))
         and t_allowed(ai_check('Gemma on this device', 'functiongemma-270m-it', 'classification_suggestions', 'download', '{}'))
         and t_allowed(ai_check('Anthropic', 'claude', 'drafting', 'draft', '{}'))
         and not t_allowed(ai_check('Some other model', 'x', 'classification_suggestions', 'suggest', '{}')),
             'A staff member in a sandbox may use the model on the device and the vendor approved before it, and no vendor the district has not approved');
 reset role;
 -- The copy takes longer than a signed-in call is normally allowed on the hosted database (0181).
-select t_ok((select count(*) >= 2 and bool_and(exists (select 1 from unnest(p.proconfig) c where c like 'statement_timeout=%')) from pg_proc p
-              where p.pronamespace in ('public'::regnamespace, 'ops'::regnamespace) and p.prosrc ~ '_clone_org\(|ops\.copy_demo\(' and p.proname not in ('_clone_org', 'copy_demo')),
-            'Every function that copies a district carries its own time limit');
+select t_ok(exists (select 1 from pg_proc p, unnest(p.proconfig) c where p.oid = 'start_demo(text)'::regprocedure and c like 'statement_timeout=%'),
+            'Opening the demo carries its own time limit, for the one visitor who comes before the first copy is made');
+
+-- The shared demo refuses personal details (0731). Nothing the made-up district already says is one of them: a visitor who
+-- opens a sample, changes a word and saves it is never refused for the rest.
+create function pg_temp.refused() returns table (tbl text, kind text, words text) language plpgsql as $$
+declare c record; begin
+  for c in select t.oid::regclass as t, a.attname as col from pg_class t join pg_attribute a on a.attrelid = t.oid and not a.attisdropped and a.atttypid in ('text'::regtype, 'jsonb'::regtype)
+            where t.relnamespace = 'public'::regnamespace and t.relkind = 'r' and exists (select 1 from pg_attribute o where o.attrelid = t.oid and o.attname = 'org_id' and not o.attisdropped) loop
+    return query execute format('select %L::text, ops.found_in(l.val), left(l.val, 90) from (select distinct to_jsonb(%I) as j from %s where org_id = $1) x, ops.leaves(x.j) l where length(l.val) between 5 and 100000 and l.val !~ ''^data:'' and ops.found_in(l.val) is not null limit 2',
+      c.t || '.' || c.col, c.col, c.t) using 'a0000000-0000-0000-0000-000000000001'::uuid;
+  end loop; end $$;
+select t_ok(count(*) = 0, 'Nothing the samples say would be refused: ' || coalesce(string_agg(concat_ws(' ', tbl, kind, words), '; '), 'nothing')) from pg_temp.refused();
 
 -- Loading the demo again while visitors' sandboxes exist touches only the demo district (0184). The seed linked every
 -- bank account to every cash account in the database, whichever district each belonged to, so the demo district came
@@ -286,31 +310,13 @@ select t_ok((select count(*) from effects_box) > 0
 select t_ok((select count(*) from bank_cash_accounts where org_id = :'TPL') > 0 and not exists (select 1 from pg_temp.cross_org()),
             'After the demo is loaded again beside four sandboxes, no row in any district points at a row in another');
 
--- A sandbox can be thrown away (0183). A request's history only grows, but deleting the whole sandbox takes its history with it:
--- "Start over" was refused, and sandboxes past their seven days were skipped by the weekly cleanup, from the day the
--- Public Information demo data was loaded.
-create function pg_temp.start_over(p_user uuid) returns jsonb language plpgsql as $$
-declare r jsonb;
-begin
-  set role authenticated;
-  perform set_config('request.jwt.claim.sub', '', false);
-  perform set_config('request.jwt.claims', jsonb_build_object('sub', p_user, 'is_anonymous', true)::text, false);
-  r := reset_sandbox();
-  reset role;
-  return r;
-end $$;
-select t_ok((select count(*) from pir_events where org_id = :'box6') > 0 and t_allowed(pg_temp.start_over('00000000-0000-0000-0000-0000000000a6')), 'A visitor with requests in the sandbox presses Start over');
--- It closes at once, and the job deletes it a few minutes later, history and all (0563)
-select t_ok(not exists (select 1 from org_members where org_id = :'box6') and exists (select 1 from organizations where id = :'box6' and expires_at <= now()), 'Nobody can open the sandbox any more');
-update organizations set expires_at = now() - interval '3 minutes' where id = :'box6';
-select t_ok(ops.clear_demo_copy() = 'cleared one', 'The job deletes it');
-select t_ok(not exists (select 1 from organizations where id = :'box6') and not exists (select 1 from pir_events where org_id = :'box6')
-        and not exists (select 1 from pir_reviews where org_id = :'box6') and not exists (select 1 from legal_holds where org_id = :'box6'),
-            'A visitor starts over: the sandbox and its request history are gone');
-update organizations set expires_at = now() - interval '1 hour' where id = :'box45';
-select ops.purge_demo() \gset
-select t_ok(not exists (select 1 from organizations where id = :'box45') and not exists (select 1 from pir_events where org_id = :'box45'),
-            'A sandbox past its seven days is purged, history and all');
+-- A demo that has ended can be deleted (0183, 0730). A request's history only grows, but deleting the whole demo takes its history with it.
+select t_ok((select count(*) from pir_events where org_id = :'box6') > 0 and (select expires_at <= now() from organizations where id = :'box6') and not exists (select 1 from org_members where org_id = :'box6'), 'A demo that another took the place of has ended, and nobody can open it');
+update organizations set expires_at = now() - interval '1 hour' where id in (:'box6', :'box45');
+update organizations set expires_at = now() where id in (:'box0', :'box200') and not shared;
+select ops.clear_demo_copy() from generate_series(1, 2) \g /dev/null
+select t_ok(not exists (select 1 from organizations where id in (:'box6', :'box45')) and not exists (select 1 from pir_events where org_id in (:'box6', :'box45'))
+        and not exists (select 1 from pir_reviews where org_id in (:'box6', :'box45')) and not exists (select 1 from legal_holds where org_id in (:'box6', :'box45')), 'The job deletes them, history and all');
 select t_ok((select count(*) from pir_events where org_id = :'TPL') > 0 and exists (select 1 from organizations where id = :'box200'),
             'The demo district and the other sandboxes are untouched');
 do $$ begin
@@ -320,5 +326,3 @@ do $$ begin
   exception when check_violation then null; end;
 end $$;
 select t_ok(true, 'In a district that still exists, a request''s history can be neither edited nor removed');
-select t_ok((select bool_and(exists (select 1 from unnest(p.proconfig) c where c like 'statement_timeout=%')) from pg_proc p where p.proname = 'reset_sandbox'),
-            'Starting over carries its own time limit, like opening a sandbox');

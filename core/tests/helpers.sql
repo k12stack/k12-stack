@@ -37,3 +37,11 @@ do $$ begin
         else coalesce((select id from organizations where kind = 'demo' and id is distinct from p_not limit 1), (select id from organizations where id = 'a0000000-0000-0000-0000-000000000001' and id is distinct from p_not), t_starting_district(p_not)) end $f$;
   end if;
 end $$;
+-- The shared demo's job leaves a server alone for its first quarter hour (0730). A test server is always that new.
+do $$ begin
+  if to_regprocedure('ops.just_started()') is not null then
+    create or replace function ops.just_started() returns boolean language sql stable set search_path = pg_catalog as $f$ select coalesce(current_setting('k12.test_door', true), '') = 'just started' $f$;
+    create or replace function ops.server_needs_rest() returns text language sql volatile security definer set search_path = pg_catalog, ops as $f$
+      select case when ops.just_started() then 'the server has just started' else nullif(current_setting('k12.test_rest', true), '') end $f$;
+  end if;
+end $$;

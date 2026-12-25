@@ -4,7 +4,7 @@ Held work, December 23, 2026. Nothing here is live, and real sign-ups are closed
 
 ## What it does
 
-1. The demo has a "Start your district" button. A visitor names what they want to do first and gets a practice district of their own. It holds made-up data, is deleted after 7 days and can never become a real district (0500).
+1. The demo has a "Start your district" button. A visitor names what they want to do first and gets a practice district of their own. It holds made-up data, is deleted at 3 AM Central (0730) and can never become a real district (0500).
 2. The setup board lists, for each stack that is on, what it needs to start, what makes it better and what can wait. Each sheet can be loaded, given to someone or skipped. The data behind it is `stacks/start.js`; `scripts/setup-catalog.mjs` writes it into 0541, and `--check` fails when the two differ.
 3. A file is matched to a sheet by its column names and the shape of its values (0542, `stacks/file-aliases.json`). A person confirms every match. The file is read on the device. To suggest a match the server is told two things (0564): the column names it already knows (`known_headers`), with any other column called "column 7", and the pattern under each column, every letter as `a` and every digit as 9. A file with no line of column names has a person's row there, so a column's own words are never sent. In a practice district nothing else is sent. In a real one the rows go when the person presses Check, with only the matched columns.
 4. A load can be taken back for `load_keep_days` (14). It is refused when something was built on the rows or changed since. Money, pay and official records are corrected, never taken back (0544).

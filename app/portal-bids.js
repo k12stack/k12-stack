@@ -45,7 +45,7 @@ export async function bidsPortal(d, { shell, session, signInBox, wireSignIn }) {
   const href = o => { const p = new URLSearchParams(), t = o.screen || tab; if (t !== TABS[0]) p.set('t', slug(t)); if (o.ref) p.set('ref', o.ref); return `#/d/${d.slug}/bids${[...p].length ? '?' + p : ''}`; };
   let j; try { j = await rpc('bidder_screen', { p_district, p_tab: tab, p_ref: ref }); } catch (e) { return stop(e); }
   if (moved()) return;
-  shell(d, `<section class="hero"><div class="eyebrow">${esc(d.district)}</div><h1>${esc(plain(h.firm))}</h1><p>${esc(plain(h.contact))}${visitor ? '. You are looking at a made-up firm in your own copy of the demo.' : ''}</p></section>
+  shell(d, `<section class="hero"><div class="eyebrow">${esc(d.district)}</div><h1>${esc(plain(h.firm))}</h1><p>${esc(plain(h.contact))}${visitor ? '. You are looking at a made-up firm in the shared demo.' : ''}</p></section>
     <nav class="cptabs" aria-label="Bids">${TABS.map(t => `<a href="${href({ screen: t })}" ${t === tab ? 'aria-current="page"' : ''}>${t}</a>`).join('')}</nav><div id="cpage"></div>`, visitor ? null : s);
   drawScreen(document.querySelector('#cpage'), j, { redraw: again, href, heading: (x, acts) => `<div class="cphead"><h2>${esc(plain(x.title || tab))}</h2>${x.intro ? `<p class="muted">${esc(plain(x.intro))}</p>` : ''}${acts ? `<div>${acts}</div>` : ''}</div>`,
     attach: async (file, a, args) => {

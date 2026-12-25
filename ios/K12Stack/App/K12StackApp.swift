@@ -70,6 +70,10 @@ struct RootView: View {
     /// When the app last went to the background, so a quick switch away and back does not replay the opening.
     @State private var leftAt: Date?
 
+    private var demoOver: Binding<Bool> {
+        Binding(get: { model.demoStartedOver }, set: { model.demoStartedOver = $0 })
+    }
+
     private var offering: Binding<Bool> {
         Binding(get: { model.offered != nil }, set: { showing in if !showing { model.declineOffer() } })
     }
@@ -129,6 +133,18 @@ struct RootView: View {
         } message: { address in
             Text("\(address.url.host() ?? address.url.absoluteString)\n\nAccept this only if your district gave you the link. You will be signed out of the server you use now.")
         }
+        // The shared demo starts over at night, or when its owner says so, and this phone may be in it (0730).
+        .alert("The demo started over", isPresented: demoOver) {
+            Button("OK") {}
+        } message: {
+            Text("You are the same person, and everything is as it was in the morning.")
+        }
+        .task(id: model.sharedDemo) {
+            while model.sharedDemo != nil, !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(300))
+                if !Task.isCancelled, scenePhase == .active { Task { await model.checkDemo() } }
+            }
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background {
                 // Going away: put the opening's plain first frame up now, so coming back starts from it rather
@@ -155,6 +171,7 @@ struct RootView: View {
                 model.mileage.resume()
             }
             if phase == .active { Task { await SchoolStore.shared.sendAll() } }
+            if phase == .active { Task { await model.checkDemo() } }
             if phase == .active, model.phase == .ready {
                 Task { await model.reload() }
                 model.pickUpSharedPhoto()

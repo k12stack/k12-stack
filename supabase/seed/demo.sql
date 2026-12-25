@@ -412,7 +412,7 @@ declare
   r jsonb; req text[] := '{}'; po text[] := '{}'; inv text[] := '{}'; wo text[] := '{}'; res text[] := '{}';
   x record; i int; run text; v_id text;
 begin
-  if exists (select 1 from requisitions where title like '%(demo)') then
+  if exists (select 1 from requisitions where org_id = current_org() and title like '%(demo)') then
     raise notice 'Demo workflows already loaded; skipping Part 2.';
     return;
   end if;
@@ -609,7 +609,7 @@ begin
     raise notice 'Run migration 0010 first; skipping Part 3.';
     return;
   end if;
-  if exists (select 1 from construction_contracts) then
+  if exists (select 1 from construction_contracts where org_id = current_org()) then
     raise notice 'Project Management demo already loaded; skipping Part 3.';
     return;
   end if;

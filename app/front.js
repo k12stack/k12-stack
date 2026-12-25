@@ -4,6 +4,7 @@ import { $, esc, rpc, toast, bind } from './ui.js';
 import { CORE, GROUPS, OPERATIONS, STACK_NAMES } from './stacks.js';
 import { logo, themeBtn } from './brand.js';
 import { roleGroups, roleOf, LENS } from './roles.js';
+import { SHARED, ownerPanel } from './shared-demo.js';
 
 const foot = ({ signupOpen, WIKI }) => `<footer class="lfoot">Free and district-owned. K12 Stack is open source under the AGPL-3.0 license. <a href="https://github.com/k12stack/k12-stack" target="_blank" rel="noopener">Source on GitHub</a> · <a href="${WIKI}" target="_blank" rel="noopener">Guide</a> · <a href="https://www.k12stack.org" target="_blank" rel="noopener">k12stack.org</a> · <a href="#/public">Public bond dashboard</a> · <a href="#/start">${signupOpen ? 'Account sign-in · Start your district' : 'Account sign-in'}</a></footer>`;
 const none = (state, problem) => { if (state.personas.length === 0 && !problem) $('.hero').insertAdjacentHTML('beforeend', '<div class="notice dark">No demo logins are set up. Run <code>supabase/seed/demo.sql</code> in the demo project.</div>'); };
@@ -23,7 +24,8 @@ function roles(ctx, problem) {
     <header class="lnav"><a class="logo" href="#/">${logo()}</a>${themeBtn}<span class="lnav-r">${state.me?.signed_in ? account(state.me) : ''}</span></header>
     <section class="hero"><div class="eyebrow">Demo ISD, a made-up district</div>
       <h1>Whose day do you want to see?</h1>
-      <p>Choose a role, yours or one you\u2019re curious about. You\u2019ll see that person\u2019s to-dos and the work they do. No password, and your changes stay in your own private copy.</p>
+      <p>Choose a role, yours or one you\u2019re curious about. You\u2019ll see that person\u2019s to-dos and the work they do. No password.</p>
+      <p class="small">${esc(SHARED)}</p>
       ${problem ? `<div class="notice dark">${esc(problem)}</div>` : ''}
       ${now ? `<p><button type="button" class="cta" data-role="${esc(now.key)}">Continue as ${esc(label(now))}</button></p>` : ''}
       <p><a class="cta ghost" href="#/setup/new">Start your district</a></p>
@@ -45,9 +47,8 @@ function roles(ctx, problem) {
   bind('[data-role]', 'click', async (e, el) => {
     if (busy) return; busy = true;
     const p = state.personas.find(x => x.key === el.dataset.role), was = el.innerHTML;
-    // The first role a visitor picks makes their private copy of the district, which takes a few seconds: say so
     el.setAttribute('aria-busy', 'true');
-    if (el.matches('.role')) el.querySelector('small').textContent = 'Opening\u2026 the first time takes a few seconds';
+    if (el.matches('.role')) el.querySelector('small').textContent = 'Opening\u2026';
     try {
       // Already this person: nothing to switch
       if (state.me?.persona !== p.key) { const r = await rpc('start_demo', { p_persona: p.key }); if (r && r.allowed === false) throw new Error(r.reason); }
@@ -59,6 +60,7 @@ function roles(ctx, problem) {
   });
   bindAccount();
   none(state, problem);
+  if (state.me?.signed_in) ownerPanel($('.hero'));
 }
 
 // ---------- browse by stack: the Stackverse ----------
