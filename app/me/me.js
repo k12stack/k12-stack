@@ -12,6 +12,7 @@ import { dashboard } from './dash.js';
 import { worker, badge, phoneRow } from './push.js';
 import { modelRow } from './gemma.js';
 import { dueStatus, dueClass, dueWord, dueStyles } from '../due.js';
+import { SHARED, watch as watchDemo } from '../shared-demo.js';
 import { last, keep as keepDemo, forget, people, demoPeople } from '../demo-keep.js';
 import { everyday, FIVE, split } from '../tiers.js';
 import { grouped, requestCard } from '../progress.js';
@@ -72,7 +73,7 @@ async function boot() {
   if (was && me.failed) return answer({ items: [], problem: loadWords(me.failed) });   // no answer just now: what is on screen stays, and says so
   // No answer is not "nobody": the person stays who they are, and the page says so
   if (me.failed) { nameTab('Your work'); $('#app').innerHTML = `<div class="me-wrap"><header class="me-head"><a class="logo" href="/#/" aria-label="K12 Stack: all stacks">${logo()}</a></header><main class="me-main" id="main"><h1>Your work</h1>${problem(me.failed)}<p class="muted">Your place is kept.</p></main></div>`; return; }
-  state.me = me;
+  state.me = me; watchDemo(me);
   if (state.me.architect_until) { location.replace('/#/core'); return; }   // working as System Architect (0354)
   // Your own district: the App is for your work, so use the hat that is not the System Architect
   if (isDistrict(state.me) && !hasPerson(state.me)) {
@@ -84,7 +85,7 @@ async function boot() {
   if (lens && state.me.org?.slug) { location.replace(`/#/d/${/^sandbox-/.test(state.me.org.slug) ? 'demo' : state.me.org.slug}/${lens.kind}`); return; }
   if (!hasPerson(state.me)) {
     forget(); state.work = null;
-    if (was) { location.replace('/#/'); return; }   // their private copy is gone: choose a person again
+    if (was) { location.replace('/#/'); return; }   // they are nobody in the demo now: choose a person again
     return signIn(null, state.me?.signed_in ? await whyNot() : null);
   }
   if (was && was.uid === uid && was.me.person.id === state.me.person.id && was.me.persona === state.me.persona) return answer(work);
@@ -109,7 +110,7 @@ async function signIn(problem = null, ended = null) {
     ${ended ? `<div class="notice">${esc(ended)}</div>` : state.me?.signed_in ? '<div class="notice">You are signed in, but no staff record is linked to this account yet. Ask your district admin, or try the demo below.</div>' : await providerButtons()}
     ${people.length ? `<h2 class="dh">Or try the demo district as</h2><div class="me-personas">${people.map(p =>
       `<button type="button" data-persona="${esc(p.key)}">${esc(p.role_label || p.label)}<span>${esc(p.sees)}</span></button>`).join('')}</div>` : ''}
-    <p class="small muted">No passwords. The demo district is made up, and your copy of it is private to you. <a href="https://github.com/k12stack/k12-stack/wiki" target="_blank" rel="noopener">Guide</a></p></div></main></div>`;
+    <p class="small muted">No passwords. The demo district is made up. ${esc(SHARED)} <a href="https://github.com/k12stack/k12-stack/wiki" target="_blank" rel="noopener">Guide</a></p></div></main></div>`;
   wireProviders($('#app'), () => keep.set('k12.after.path', '/me'));   // the provider returns to /, which sends the person back here
   document.querySelectorAll('[data-persona]').forEach(b => b.addEventListener('click', () => actAs(b.dataset.persona)));
 }
@@ -178,7 +179,7 @@ async function run(what) {
   const { askForm } = await import('./ask-form.js'), at = lastPlace(state.track?.items), known = {};
   if (at.place && proc.facts.some(x => x.key === 'location_key')) {
     try { const c = (await rpc('process_step', { p_key: proc.key, p_op: 'choices', p_args: { fact: 'location_key' } })).answer || []; const hit = c.find(x => strip(x.label) === at.place); if (hit) { known.location_key = hit.value; if (at.room) known.room = at.room; } } catch { /* they choose it themselves */ } }
-  await askForm(proc, { title: ask?.name || proc.title, known, photo: !!ask?.photo,
+  await askForm(proc, { title: ask?.name || proc.title, known, photo: ask?.photo && (isDistrict(state.me) ? 'on' : 'off'),
     sent: async r => { const t = await tracker(); if (state.side === 'role' && ['todo', 'requests'].includes(state.tab)) drawRequests(); return (t.items || []).find(i => String(i.key) === String(r?.id)); } });
 }
 // A link into a stack is a step in this person's work: the demo keeps the same person (app/app.js, boot)

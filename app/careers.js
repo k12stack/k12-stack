@@ -1,7 +1,7 @@
 // The candidate side of hiring: one K12 Stack profile for every district, the application, My applications, and the
 // reference form a reference opens from a link. Jobs are listed on k12stack.org/jobs; this page shows one job and takes
 // the application. Real districts need a verified sign-in (Google, or a code emailed to the candidate); the sample district
-// runs in your private demo sandbox, and its application is filled in with a made-up person so nobody types real details into it.
+// runs in the shared demo, and its application is filled in with a made-up person so nobody types real details into it.
 import './careers-style.js';
 import { sb, $, esc, day, when, money, rpc, toast, pill, problem, trouble } from './ui.js';
 import { providerButtons, wireProviders } from './signin.js';
@@ -95,7 +95,7 @@ export async function careersRoute(helpers) {
 // ---------- the application ----------
 async function applyPage(slug, jobNo) {
   let s = await session();
-  // The sample district: apply inside your own private copy of it, so the shared demo never changes
+  // The sample district: apply inside the shared demo, as a made-up person
   if (slug === 'demo') {
     if (!s) { const { data, error } = await sb.auth.signInAnonymously(); if (error) return shell(`<section class="hero">${problem(trouble(error))}</section>`); s = data.session; }
   }
@@ -246,7 +246,7 @@ function sampleApplication(job) {
     <p class="small">Texas law requires everyone applying to work in a public school to answer these questions (Texas Education Code §22A.055, on the form adopted by the Texas Education Agency). In a real application the affidavit goes to Human Resources only.</p>
     <ol class="aff">${AFFIDAVIT.map((q, i) => `<li><span>${esc(q)}</span><span class="yn"><b>${answers[`q${i + 1}`] ? 'Yes' : 'No'}</b></span></li>`).join('')}</ol>
     <p class="small">Signed: ${esc(a.affidavit?.signed_name || '')}</p></section>
-  <div class="submitbar"><span class="small muted">Goes to your private demo copy only.</span><button class="primary big" type="submit">Send the sample application</button></div></form>`;
+  <div class="submitbar"><span class="small muted">Goes to the demo only.</span><button class="primary big" type="submit">Send the sample application</button></div></form>`;
 }
 function wireSample(job, slug, jobNo) {
   const form = $('#sampleform');
@@ -256,7 +256,7 @@ function wireSample(job, slug, jobNo) {
     try {
       const r = await rpc('submit_application', { p_district: slug, p_job_no: jobNo, p_answers: null, p_files: null, p_letter: null, p_refs: null, p_affidavit: null });
       shell(`<section class="hero"><div class="eyebrow">${esc(job.district)} · ${esc(job.job_no)}</div><h1>Sample application sent</h1>
-        <p>The made-up applicant’s application for <b>${esc(job.title)}</b> (${esc(r.app_no)}) is in your private demo copy. No real school received anything.</p>
+        <p>The made-up applicant’s application for <b>${esc(job.title)}</b> (${esc(r.app_no)}) is in the demo until 3 AM Central. No real school received anything.</p>
         <div class="notice">See the other side: open Hiring as Human Resources to watch it arrive, or switch to “Principal (hiring manager)”.</div>
         <p><a class="cta" href="#/hr/hiring">Open Hiring as HR</a> <a class="btn ghost" href="#/careers/me">What the applicant sees</a> <a class="btn ghost" href="${BOARD}">Back to jobs</a></p></section>`, identity(await session()));
     } catch (err) { btn.disabled = false; toast(err.message, 'bad'); }

@@ -13,6 +13,14 @@ if (!document.getElementById('doccss')) document.head.append(Object.assign(docum
 // Made-up papers for the demo district (scripts/build-doc-samples.py).
 const SAMPLES = [['sample-invoice.pdf', 'An invoice (PDF)'], ['sample-receipt.png', 'A receipt (photo)'], ['sample-packing-slip.xlsx', 'A packing slip (Excel)'],
   ['sample-quote.pdf', 'A quote (PDF)'], ['sample-contract.pdf', 'A contract (PDF)'], ['sample-contract-draft.docx', 'A contract that is not ready (Word)']];
+// The orders two of them name are the demo district's own. A visitor's copy of the district has the same orders under new
+// numbers, so the paper is read with the number this copy gave the order: the visible one with the same total.
+const ORDERS = { 'PO-2304': 41000, 'PO-2305': 474 };
+async function ownOrder(doc) {
+  const [po] = doc.text.match(/\bPO-\d+\b/) || []; if (!ORDERS[po]) return doc;
+  const { data } = await within(sb.from('purchase_orders').select('id').eq('amount', ORDERS[po]).order('id').limit(5), 10, '').catch(() => ({}));
+  return data?.length && !data.some(o => o.id === po) ? { ...doc, text: doc.text.replaceAll(po, data[0].id) } : doc;
+}
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: zone.tz });
 let demo = false;
 
@@ -81,8 +89,9 @@ async function read(source, byHand = false) {
   let file = null;
   try {
     file = typeof source === 'function' ? await within(source(), LIMIT.file, 'The file took too long to open.') : source;
-    const doc = byHand ? await within(asItIs(file), LIMIT.file, 'The file took too long to open.')
+    let doc = byHand ? await within(asItIs(file), LIMIT.file, 'The file took too long to open.')
       : await whileMoving(heard => readDocument(file, t => { heard(); say(t); }), LIMIT.quiet, LIMIT.words);
+    if (demo && SAMPLES.some(([f]) => f === file.name)) doc = await ownOrder(doc);
     if (!here()) return;
     say(byHand ? 'Getting the choices' : 'Working out what it is');
     const r = await within(rpc('recognize_document', { p_text: doc.text, p_name: doc.name, p_sha256: doc.sha256, p_kind: null }), LIMIT.answer, UNREAD);

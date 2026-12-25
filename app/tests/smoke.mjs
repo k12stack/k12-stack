@@ -1952,25 +1952,30 @@ await shot('hr-approve-file');
 await page.click('#dlgform button.primary'); await page.waitForFunction(() => window.__calls.filter(c => c.fn === 'approve_pay_rate_file').length === 2);
 ok(true, 'Pay rates: a second person approves a whole file, 200 at a time');
 
-// Private sandbox: the top bar says so, and Start over throws it away
-ok(/Your private demo/.test(await page.textContent('.topbar')), 'The top bar says this is your private demo');
-page.once('dialog', d => d.accept());
-await page.click('#resetbox');
-await page.waitForFunction(() => window.__calls.some(c => c.fn === 'reset_sandbox'));
-await page.waitForSelector('.role');
-ok(true, 'Start over clears the sandbox and returns to the roles');
+// One shared demo (0730): the top bar says so, a page left open while it starts over opens again as the same person, and
+// only its owner, signed in with their own account, is offered the button that starts it over
+ok(/Shared demo · starts over at 3 AM Central/.test(await page.textContent('.topbar')) && await page.locator('#resetbox').count() === 0, 'The top bar says everybody shares this demo, with nothing to throw away');
+{ const at = page.url();
+  await page.evaluate(() => { sessionStorage.setItem('mock.demo', 'dede-2'); Date.now = (n => () => n() + 120e3)(Date.now); document.dispatchEvent(new Event('visibilitychange')); });
+  await page.waitForFunction(() => /The demo started over\. You are the same person/.test(document.body.textContent)); await settled();
+  ok(page.url() === at && /Shared demo/.test(await page.textContent('.topbar')), 'When the demo has started over, the page opens again as the same person and says so');
+  await page.evaluate(() => sessionStorage.removeItem('mock.demo')); }
+await page.goto(base + '/'); await page.reload(); await page.waitForSelector('.role');
+ok(/Everybody shares this one demo/.test(await page.textContent('.hero')) && await page.locator('#demoover').count() === 0, 'The list of people says so too, and no visitor has the button');
+await page.evaluate(async () => { window.__owner = true; await (await import('/app/shared-demo.js')).ownerPanel(document.querySelector('.hero')); });
+await page.waitForSelector('#demoover'); await shot('shared-demo-owner');
+{ page.once('dialog', d => d.dismiss()); await page.click('#demoover');
+  ok((await calls('start_demo_over')).length === 0, 'Its owner is asked first, and Cancel starts nothing');
+  page.once('dialog', d => d.accept()); await page.click('#demoover'); await page.waitForFunction(() => /It is ready to show/.test(document.body.textContent));
+  ok((await calls('start_demo_over')).length === 1 && await page.isEnabled('#demoover'), 'and a yes starts it over and says when it is ready');
+  await page.evaluate(() => { delete window.__owner; delete window.__demo; }); }
 
 // Phone width: no sideways scroll on the launcher
 await page.setViewportSize({ width: 390, height: 844 });
-// Start over has no room in a phone's top bar, so it is in Settings (Thomas, Dec 22)
+// Change user is in Settings, because a phone's top bar has no room for it (Thomas, Dec 22)
 await page.goto(base + '/#/work_orders'); await page.waitForSelector('#settings'); await settled();
-ok(!await page.locator('#resetbox').isVisible(), 'On a phone the top bar has no Start over');
-await page.click('#settings'); await page.waitForSelector('#dlg[open] #startover'); await shot('phone-settings');
-{ const n = (await calls('reset_sandbox')).length;
-  page.once('dialog', d => d.dismiss()); await page.click('#startover');
-  ok((await calls('reset_sandbox')).length === n, 'Start over asks first, and Cancel deletes nothing');
-  page.once('dialog', d => d.accept()); await page.click('#startover'); await page.waitForSelector('.role');
-  ok((await calls('reset_sandbox')).length === n + 1, 'Start over in Settings clears the private copy and returns to the people'); }
+await page.click('#settings'); await page.waitForSelector('#dlg[open] #changeuser'); await shot('phone-settings');
+ok(/Everybody shares this one demo/.test(await page.textContent('#dlg')) && await page.locator('#dlg #startover').count() === 0, 'Settings says everybody shares the demo, and has no Start over');
 await page.goto(base + '/'); await page.waitForSelector('.role');
 ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'The roles fit a phone screen');
 await shot('phone-launcher');
@@ -2336,7 +2341,7 @@ ok(/Jobs/.test(await page.textContent('.hero h1')), 'The jobs portal opens for t
 { const cards = await page.locator('.joblist .jobcard').count();
   ok(cards === 4 && await page.locator('.joblist .jobcard:has-text("Sample posting")').count() === cards && /jobs aren’t real and nobody is hiring/.test(await page.textContent('#samplejobs')),
      'and lists the demo jobs, each marked as a sample posting'); }
-// After a visitor opens the demo, the server answers with the name of their private copy. Links and lookups keep "demo"
+// After a visitor opens the demo, the server answers with the name of today's demo. Links and lookups keep "demo"
 await page.evaluate(async () => { const { RPC } = await import('/app/tests/rpc-fixtures.js');
   window.__answers = { ...window.__answers, district_portals: { ...RPC.district_portals, slug: 'sandbox-0123456789ab' } }; });
 await page.goto(base + '/#/d/demo'); await page.waitForSelector('.portalcard');

@@ -174,7 +174,6 @@ private struct FamilyYouSection: View {
     @Environment(AppModel.self) private var model
     @State private var language = AppLanguage.english
     @State private var notices = false
-    @State private var startingOver = false
     @State private var leaving = false
 
     var body: some View {
@@ -200,19 +199,6 @@ private struct FamilyYouSection: View {
                 } label: {
                     Label("Change user", systemImage: "person.2")
                 }
-                if model.lens?.privateCopy == true {
-                    Button {
-                        startingOver = true
-                    } label: {
-                        Label("Start over", systemImage: "arrow.counterclockwise")
-                    }
-                    .confirmationDialog("Start over with a fresh copy of the demo district?", isPresented: $startingOver, titleVisibility: .visible) {
-                        Button("Start over", role: .destructive) { Task { await model.startOver() } }
-                        Button("Cancel", role: .cancel) {}
-                    } message: {
-                        Text("Everything you changed will be deleted.")
-                    }
-                }
             }
             Button(model.inDemo ? "Leave the demo" : "Sign out", role: .destructive) {
                 if SchoolStore.shared.outgoing?.isEmpty ?? true { Task { await model.signOut() } } else { leaving = true }
@@ -231,7 +217,7 @@ private struct FamilyYouSection: View {
         } footer: {
             VStack(alignment: .leading, spacing: 6) {
                 Text("A notice says only that there is something new. It never names a child, a grade or an amount.")
-                if model.inDemo { Text("The demo district is made up. Nothing in it is a real person or a real record.") }
+                if model.inDemo { Text("Everybody shares this one demo. You see each other’s changes, and it starts over every night at 3 AM Central. Please don’t type a real person’s details.") }
             }
         }
     }

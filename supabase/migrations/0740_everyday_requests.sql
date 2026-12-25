@@ -5,6 +5,9 @@
 -- /me and for the phone. This file only adds: no table changes, no row changes, nothing is removed, and my_requests() (the
 -- maintenance list that installed phones read) stays as it was. One question is added to asking for time off: a sub.
 --
+-- It is read when a person opens their home page and never on a timer. Each part goes straight to that person's rows by an
+-- index and leaves finished ones older than 14 days alone, so a district with years of history answers as fast as a new one.
+--
 --   A provider of kind 'request' returns the signed-in person's OWN requests and nobody else's:
 --     key, kind ('Time off'), title, detail, steps (their names, in order), at (the step it is on; the number of steps when it
 --     is finished), who (the person or office that has it now), stage (that, in a sentence), state, submitted, updated, link
@@ -27,6 +30,13 @@ begin
     when 'request'     then 'TABLE(key text, kind text, title text, detail text, steps jsonb, at integer, who text, stage text, state text, submitted timestamp with time zone, updated timestamp with time zone, link text)' end$s$);
 end $do$;
 
+-- One person's own rows, found without reading the whole table (work orders asked for by name, tickets and trips already have one)
+create index absences_person on absences (person, ends desc);
+create index sub_jobs_absence on sub_jobs (absence) where absence is not null;
+create index work_orders_created_by_open on work_orders (created_by) where requester is null and kind = 'Corrective';
+create index requisitions_requested_by on requisitions (requested_by) where requested_by is not null;
+create index reservations_requested_by_staff on reservations (requested_by_staff) where requested_by_staff is not null;
+
 -- The first and last day of something, in words
 create function _request_days(p_from date, p_to date) returns text language sql immutable set search_path = public as $$
   select to_char(p_from, 'Dy, FMMon FMDD') || case when p_to > p_from then ' to ' || to_char(p_to, 'Dy, FMMon FMDD') else '' end
@@ -47,7 +57,7 @@ language sql stable security definer set search_path = public as $$
            coalesce(_request_person(hr_supervisor(x.person)), 'Your supervisor') boss
       from absences x join leave_types t on t.org_id = x.org_id and t.id = x.leave_type
       left join lateral (select s.id, s.status, s.assigned_sub, s.assigned_at from sub_jobs s where s.absence = x.id order by s.status = 'Cancelled', s.posted_at desc limit 1) j on true
-     where x.person = current_person_id()),
+     where x.person = current_person_id() and (x.ends >= _access_today() - 14 or x.status = 'Requested')),
   b as (select a.*, a.status = 'Approved' and (not a.wants_sub or a.job in ('Filled', 'No sub needed', 'Cancelled') or a.ends < _access_today()) finished from a)
   select b.id::text, 'Time off', b.leave_name, _request_days(b.starts, b.ends),
          case when b.wants_sub then '["Sent", "Supervisor", "Sub", "Set"]'::jsonb else '["Sent", "Supervisor", "Approved"]'::jsonb end,
@@ -83,6 +93,7 @@ language sql stable security definer set search_path = public as $$
          w.created_at, case when w.status = 'Completed' then w.completed_at else greatest(w.created_at, (select max(u.created_at) from work_order_updates u where u.work_order = w.id)) end, '#/campus/my-requests'
     from work_orders w left join records l on l.id = w.location
    where current_person_id() is not null and (w.requester = current_person_id() or (w.created_by = current_person_id() and w.requester is null and w.kind = 'Corrective'))
+     and (w.status <> 'Completed' or coalesce(w.completed_at, w.created_at) > now() - interval '14 days')
 $$;
 
 -- ===== Tech help =====
@@ -103,7 +114,7 @@ language sql stable security definer set search_path = public as $$
          case when t.status in ('Resolved', 'Closed') then 'done' when t.status = 'Waiting on requester' then 'you' else 'open' end,
          t.created_at, case when t.status in ('Resolved', 'Closed') then t.resolved_at else greatest(t.created_at, (select max(r.at) from it_ticket_replies r where r.ticket = t.id)) end, '#/campus/my-tickets?t=' || t.id
     from it_tickets t left join records l on l.id = t.location
-   where t.requester_person = current_person_id()
+   where t.requester_person = current_person_id() and (t.status not in ('Resolved', 'Closed') or coalesce(t.resolved_at, t.created_at) > now() - interval '14 days')
 $$;
 
 -- ===== A room or a field =====
@@ -119,7 +130,7 @@ language sql stable security definer set search_path = public as $$
          case r.status when 'Requested' then 'open' when 'Denied' then 'stopped' when 'Cancelled' then 'closed' else 'done' end,
          r.created_at, greatest(r.created_at, r.decided_at), '#/facility_rentals/requests'
     from reservations r left join venues v on v.id = r.venue
-   where r.requested_by_staff = current_person_id()
+   where r.requested_by_staff = current_person_id() and (r.status = 'Requested' or greatest(r.created_at, r.decided_at) > now() - interval '14 days')
 $$;
 
 -- ===== A bus =====
@@ -136,7 +147,7 @@ language sql stable security definer set search_path = public as $$
          case t.status when 'Requested' then 'open' when 'Denied' then 'stopped' when 'Cancelled' then 'closed' else 'done' end,
          t.requested_at, greatest(t.requested_at, t.decided_at, t.cancelled_at, t.completed_at), '#/transportation/trips'
     from tr_trips t cross join lateral (select coalesce(_tr_trip_seated(t.id), false) seated) s
-   where t.requested_by = current_person_id()
+   where t.requested_by = current_person_id() and (t.status = 'Requested' or greatest(t.requested_at, t.decided_at, t.cancelled_at, t.completed_at) > now() - interval '14 days')
 $$;
 
 -- ===== A purchase =====
@@ -206,8 +217,10 @@ begin
     exception when others then off := off || jsonb_build_object('source', p.key, 'label', p.label);
     end;
   end loop;
-  select array_agg(l.link) into mine from (select distinct x ->> 'link' link from jsonb_array_elements(items) x) l
-   where exists (select 1 from app_menu_screens s where '#/' || s.stack || '/' || replace(lower(s.screen), ' ', '-') = split_part(l.link, '?', 1) and _app_menu_may(s.stack, s.screen));
+  -- The few screens these links name are picked out first (materialized), so what the menu allows is asked of them alone
+  with l as materialized (select distinct x ->> 'link' link from jsonb_array_elements(items) x),
+  s as materialized (select l.link, m.stack, m.screen from l join app_menu_screens m on '#/' || m.stack || '/' || replace(lower(m.screen), ' ', '-') = split_part(l.link, '?', 1))
+  select array_agg(distinct s.link) into mine from s where _app_menu_may(s.stack, s.screen);
   return jsonb_build_object('allowed', true, 'done_days', keep, 'unavailable', off, 'time_zone', _tz(),
     'open', (select count(*) from jsonb_array_elements(items) x where x ->> 'state' in ('open', 'you')),
     'items', (select coalesce(jsonb_agg(case when x ->> 'link' = any (mine) then x else x || '{"link": null}' end

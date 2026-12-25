@@ -59,25 +59,43 @@ export async function everydayJourneys({ run, ok, fits, base }) {
     await go(page, 'work', 'Teaching and Learning'); await both(page, 'Teacher, My work');
     await go(page, 'tools', 'All tools'); await page.click('.me-all > summary'); ok(await page.locator('.me-all a').count() >= 50, 'Teacher: every screen they have is still there, under All tools', String(await page.locator('.me-all a').count())); await both(page, 'Teacher, Directory and tools');
     await page.goBack(); await page.waitForFunction(() => /^My work/.test(document.title)); ok(true, 'Teacher: Back goes to the place before');
+    await page.locator('#asst-in').fill('work orders'); await page.waitForSelector('#asst-find [role=option]');
+    ok(/Fix something|repair|maintenance/i.test(await page.locator('#asst-find [role=option]').first().innerText()), 'Teacher: "work orders" offers a repair request'); await page.keyboard.press('Escape');
+    // Teaching and Learning opens on Demo ISD's own notice (supabase/seed/demo_record_notice.sql), then the screen; Elevate opens too
+    const LAW = 'the Family Educational Rights and Privacy Act (FERPA), 20 U.S.C. 1232g, and 34 CFR Part 99';
+    await page.goto(`${base}/#/learning`); await page.waitForSelector('#nav a'); if (await page.locator('#role').inputValue() !== 'learning_teacher') { await page.selectOption('#role', 'learning_teacher'); await page.waitForTimeout(100); }
+    await page.evaluate(law => { window.__calls.length = 0; window.__answers = { record_notice: { class: 'student', needs_ack: true, hours: 12, title: 'Before you open a student education record', text: `This is a student education record. The district has attached this law to it: ${law}. Open it only for the work your job requires.`, logged: 'Your acknowledgement is logged.' }, acknowledge_record_notice: { acknowledged: true } }; location.hash = '#/learning/gradebook'; }, LAW);
+    await page.waitForSelector('#noticeok'); const note = await page.innerText('main');
+    ok(/Family Educational Rights and Privacy Act \(FERPA\)/.test(note) && !/not yet named|Pause and confirm/.test(note), 'Teacher: the student record notice names the law, calmly', note.slice(0, 200)); await check(page, 'Teacher, the student record notice');
+    await page.evaluate(() => { window.__answers = { ...window.__answers, record_notice: { needs_ack: false } }; }); await page.click('#noticeok'); await page.waitForFunction(() => !document.querySelector('#noticeok') && document.querySelector('main h1') && !document.querySelector('main .skel'));
+    ok(await page.evaluate(() => window.__calls.some(c => c.fn === 'acknowledge_record_notice')), 'Teacher: their yes is logged before the gradebook opens');
+    await page.evaluate(() => { window.__answers = undefined; }); await page.goto(`${base}/#/elevate`); await page.waitForFunction(() => /elevate/i.test(document.title) || /Elevate/.test(document.querySelector('.crumb')?.textContent || '')); await page.waitForFunction(() => document.querySelector('main h1') && !document.querySelector('main .skel')); await both(page, 'Teacher, Elevate');
   });
 
   await run('Everyday: custodian', async page => {
     await page.setViewportSize(PHONE); await become(page, 'campus_custodian'); await page.waitForSelector('.quick-act');
     ok(await page.locator('.five a').count() === 5, 'Custodian: the same five choices');
     await page.locator('.quick-act', { hasText: 'Fix something' }).click(); await page.waitForSelector('#askform');
-    ok(await page.locator('#askform > label').count() <= 5 && await page.locator('#askform input[type=file]').getAttribute('accept') === 'image/*', 'Custodian: a repair is a few questions and a photo');
+    ok(await page.locator('#askform > label').count() <= 5 && /Photos are off in the demo/.test(await page.innerText('#ask-photo-off')) && await page.locator('#askform input[type=file]').count() === 0, 'Custodian: a repair is a few questions, and the shared demo says photos are off');
     await check(page, 'Custodian, the repair form on a phone');
     await page.fill('#askform input[name=title]', 'Gym lights are out'); await page.selectOption('#askform select[name=location_key]', 'RBE'); await page.fill('#askform input[name=room]', 'Gym');
-    await page.setInputFiles('#ask-photo', { name: 'lights.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') });
-    await page.evaluate(() => { window.__answers = { ...window.__answers, work_order_photo_path: { allowed: true, bucket: 'work-order-photos', path: 'o/WO-1050/x.jpg' }, add_work_order_photo: { allowed: true, id: 'P-1' } }; });
-    await page.click('#ask-send'); await page.waitForFunction(() => /Your photo is with it/.test(document.querySelector('#ask-photo-said')?.innerText || ''));
-    ok((await page.evaluate(() => window.__uploads)).some(u => u.bucket === 'work-order-photos') && (await asked(page, 'submit')).length === 1, 'Custodian: the request goes once, and the photo with it'); await page.click('#ask-done');
+    await page.click('#ask-send'); await page.waitForSelector('.me-sent'); ok((await asked(page, 'submit')).length === 1, 'Custodian: the request goes once'); await page.click('#ask-done');
+    { // In a district of their own a photo goes with it
+      await page.evaluate(() => { window.__answers = { ...window.__answers, work_order_photo_path: { allowed: true, bucket: 'work-order-photos', path: 'o/WO-1050/x.jpg' }, add_work_order_photo: { allowed: true, id: 'P-1' } }; });
+      await page.evaluate(async () => { const { askForm } = await import('/app/me/ask-form.js'); await askForm({ key: 'facilities.request', title: 'Repair', facts: [{ key: 'title', label: 'What is wrong', kind: 'text' }] }, { photo: 'on' }); });
+      await page.fill('#askform input[name=title]', 'Gym lights are out'); ok(await page.locator('#askform input[type=file]').getAttribute('accept') === 'image/*', 'Custodian: in their own district a photo may go with it');
+      await page.setInputFiles('#ask-photo', { name: 'lights.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') });
+      await page.click('#ask-send'); await page.waitForFunction(() => /Your photo is with it/.test(document.querySelector('#ask-photo-said')?.innerText || ''));
+      ok((await page.evaluate(() => window.__uploads)).some(u => u.bucket === 'work-order-photos'), 'Custodian: and it is there when the request is'); await page.click('#ask-done'); }
     await both(page, 'Custodian, Today');
   });
 
   await run('Everyday: campus secretary', async page => {
     await become(page, 'campus_secretary'); await page.waitForSelector('.quick-act');
     ok(/past due/i.test(await page.innerText('#main')) || await page.locator('.me-todo').count() > 0, 'Secretary: what needs them comes first');
+    await go(page, 'requests', 'has this now|Recently completed|Nothing|No requests'); if (await page.locator('.me-req').count()) ok(await page.locator('.me-req .track li').count() >= 2, 'Secretary: a request shows its steps'); await both(page, 'Secretary, Requests');
+    await page.click('#scandoc'); await page.waitForSelector('#dlg .docpick'); await page.locator('#dlg [data-sample]').first().click(); await page.waitForSelector('#dlg .doccard, #dlg .docfail:not([hidden])', { timeout: 60000 });
+    ok(!await page.locator('#dlg .docwait').isVisible().catch(() => false), 'Secretary: a scanned sample is read or says why, and nothing goes on turning'); await page.evaluate(() => document.querySelector('#dlg').close());
     await go(page, 'work', 'Student Records'); await page.locator('.me-work a', { hasText: 'Attendance' }).first().click();
     await page.waitForFunction(() => /^#\/student_records\/attendance/.test(location.hash) && document.querySelector('main h1'));
     if (await page.locator('#role').inputValue() !== 'student_records_office') { await page.selectOption('#role', 'student_records_office'); await page.waitForSelector('.mine a[href="/me#today"]'); }   // the mock forgets who you are on a new page

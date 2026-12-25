@@ -15,8 +15,8 @@
 # work as already done. Starting from empty runs those flows again in the right order.
 #
 # What it does NOT touch: the auth schema and its users, the extensions schema, the cron schema, or the k12_app
-# role (0011 creates it only if missing). Anonymous demo visitors keep their logins; their sandboxes are gone, and
-# start_demo gives each a fresh one on the next click.
+# role (0011 creates it only if missing). Anonymous demo visitors keep their logins and choose a
+# person again. The shared demo (0730) is made new at the end.
 set -euo pipefail
 db="${1:?database name or connection string}"
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -87,26 +87,10 @@ q -c "select 'migrations     = ' || count(*) from supabase_migrations.schema_mig
       union all select 'demo logins     = ' || count(*) from demo_personas
       union all select 'sandboxes       = ' || count(*) from organizations where kind = 'sandbox'"
 
-# A sandbox clone is what every stack does on the first click, and it is what kept breaking. Prove it here rather
-# than finding out by clicking: clone the district, count what landed, then abandon the whole thing.
-echo "== proving a sandbox clone works"
-q -c "
-create or replace function pg_temp.probe() returns text language plpgsql as \$\$
-declare tpl organizations; o uuid; n int;
-begin
-  begin
-    select * into tpl from organizations where kind = 'demo' limit 1;
-    insert into organizations (name, slug, kind, expires_at, terms_accepted_at, public_slug_dashboard, seeded_at)
-      values (tpl.name, 'probe-' || substr(md5(gen_random_uuid()::text), 1, 12), 'sandbox',
-              now() + interval '1 hour', now(), true, now()) returning id into o;
-    insert into org_stacks (org_id, stack_id) select o, stack_id from org_stacks where org_id = tpl.id;
-    perform _clone_org(tpl.id, o, make_interval(days => (current_date - tpl.seeded_at::date)));
-    select count(*) into n from records where org_id = o;
-    raise exception 'PROBE a sandbox clone copied % records', n;
-  exception when others then
-    if sqlerrm like 'PROBE%' then return sqlerrm; end if;
-    return 'SANDBOX CLONE FAILED: ' || sqlerrm;
-  end;
-end \$\$;
-select pg_temp.probe();"
+# The shared demo is what every visitor opens (0730). Make it here rather than find out by clicking that it can't be made.
+echo "== making the demo everybody shares"
+made=$(q -c "set statement_timeout = '10min'; select ops.tend_demo()")
+echo "$made"
+case "$made" in "started over"*) ;; *) echo "It could not be made. Visitors have no demo until it can: read the reason above."; exit 1 ;; esac
+echo "Whoever may start it over from the website has to be added again: insert into ops.demo_keepers (docs/organizations.md)."
 echo "Done."

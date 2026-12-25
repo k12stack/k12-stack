@@ -55,9 +55,9 @@ begin
     perform pg_temp.good(send_work_to_vendor(c, null, 'K-ELEC-3', 'Replace the light panel in Hall C and label the breakers.'), 'vendor'); end if;
   insert into work_order_vendor_jobs (work_order, vendor, po, what, status, sent_by, sent_at, closed_by, closed_at)
     select w.id, p.vendor, p.id, 'Find and fix the cause of the flickering lights.', 'Done', boss, w.created_at, boss, coalesce(w.completed_at, now())
-      from purchase_orders p, lateral (select * from work_orders where org_id = t and category = 'Electrical' and id not in (b, c) order by status = 'Completed' desc, id limit 1) w where p.org_id = t and p.id = 'PO-2302' returning id into j;
+      from purchase_orders p, lateral (select * from work_orders where org_id = t and category = 'Electrical' and id not in (b, c) order by status = 'Completed' desc, id limit 1) w where p.org_id = t and p.id = (select x.id from purchase_orders x join requisitions q on q.id = x.requisition where q.org_id = t and q.title = 'LED tube retrofit, Founders gym (demo)') returning id into j;
   if j is not null then
-    insert into work_order_vendor_invoices (invoice, invoice_no, vendor, po, amount, approved_at, job) select i.id, i.invoice_no, i.vendor, i.po, coalesce(i.pay_amount, i.amount), i.created_at, j from invoices i where i.org_id = t and i.id = 'AP-7102' on conflict (invoice) do nothing; end if;
+    insert into work_order_vendor_invoices (invoice, invoice_no, vendor, po, amount, approved_at, job) select i.id, i.invoice_no, i.vendor, i.po, coalesce(i.pay_amount, i.amount), i.created_at, j from invoices i where i.org_id = t and i.invoice_no = 'BL-1043' on conflict (invoice) do nothing; end if;
 
   -- a truck, a stockroom, what moved, and a count that waits
   perform pg_temp.good(save_stock_place('TRUCK-7', 'Truck 7', 'Truck', null, tech), 'truck');

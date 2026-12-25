@@ -33,7 +33,7 @@ export async function vendorPortal(d, tools) {
   const href = o => { const p = new URLSearchParams(); if (all.length > 1) p.set('v', o.vendor || p_vendor); const t = o.screen || tab; if (t !== TABS[0]) p.set('t', slug(t)); return `#/d/${d.slug}/vendor${[...p].length ? '?' + p : ''}`; };
   let j; try { j = await rpc('vendor_screen', { p_district, p_vendor, p_tab: tab, p_ref: q.get('ref') }); } catch (e) { return stop(e); }
   if (moved()) return;
-  shell(d, `<section class="hero"><div class="eyebrow">${esc(d.district)}</div><h1>${esc(v.name)}</h1><p>${esc(h.name)}${visitor ? '. You are looking at a made-up firm in your own copy of the demo.' : ''}</p>
+  shell(d, `<section class="hero"><div class="eyebrow">${esc(d.district)}</div><h1>${esc(v.name)}</h1><p>${esc(h.name)}${visitor ? '. You are looking at a made-up firm in the shared demo.' : ''}</p>
       ${all.length > 1 ? `<label>Vendor <select id="vven">${all.map(x => `<option value="${esc(x.id)}" ${x.id === p_vendor ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : ''}</section>
     <nav class="cptabs" aria-label="Your account">${TABS.map(t => `<a href="${href({ screen: t })}" ${t === tab ? 'aria-current="page"' : ''}>${t}</a>`).join('')}</nav><div id="vpage"></div>`, visitor ? null : s);
   document.querySelector('#vven')?.addEventListener('change', e => { location.hash = href({ vendor: e.target.value }); });

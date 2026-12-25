@@ -27,9 +27,10 @@ export function factsOf(proc, form) {
   return f;
 }
 
-/** Opens the form. known: what is already known (the room from the last request). photo: a photo may go with it. sent(): after
+/** Opens the form. known: what is already known (the room from the last request). photo: 'on' when a photo may go with it,
+ *  'off' where it would but the demo takes nobody's files (0548). sent(): after
  *  it was sent, so the page can show it. */
-export async function askForm(proc, { title = proc.title, known = {}, photo = false, sent = () => {} } = {}) {
+export async function askForm(proc, { title = proc.title, known = {}, photo = '', sent = () => {} } = {}) {
   const steps = { d: null };
   openDialog(title, '<p class="loading" role="status">Getting the form…</p>', d => { steps.d = d; });
   const d = steps.d, here = () => d.open && d.querySelector('[data-ask]')?.dataset.ask !== undefined;
@@ -48,7 +49,7 @@ export async function askForm(proc, { title = proc.title, known = {}, photo = fa
   const filled = proc.facts.some(x => known[x.key]);
   body.innerHTML = `<span data-ask hidden></span><form class="grid2 me-form" id="askform" novalidate>
     ${must.map(x => field(x, choices[x.key] || [], known)).join('')}
-    ${photo ? '<label class="full" for="ask-photo">Photo (optional)<input id="ask-photo" name="photo_" type="file" accept="image/*"></label>' : ''}
+    ${photo === 'on' ? '<label class="full" for="ask-photo">Photo (optional)<input id="ask-photo" name="photo_" type="file" accept="image/*"></label>' : photo === 'off' ? '<p class="full small muted" id="ask-photo-off">You can add a photo in your own district. Photos are off in the demo, because everybody shares it.</p>' : ''}
     ${may.length ? `<details class="full me-more"><summary>Add more (optional)</summary><div class="grid2">${may.map(x => field(x, choices[x.key] || [], known)).join('')}</div></details>` : ''}
     ${filled ? '<p class="full small muted">The place is from your last request. Change it if this is somewhere else.</p>' : ''}
     <div class="full" id="ask-said" aria-live="polite"></div>

@@ -815,7 +815,7 @@ Nothing due.	No hay nada pendiente.
 Learning tools	Herramientas de aprendizaje
 Work your teacher hasn't graded yet never counts against you.	El trabajo que tu maestro aún no ha calificado nunca cuenta en tu contra.
 Skip to the page	Saltar a la página
-You are looking at a made-up person in your own copy of the demo.	Está viendo a una persona inventada en su propia copia de la demostración.
+You are looking at a made-up person in the shared demo.	Está viendo a una persona inventada en la demostración compartida.
 Change user	Cambiar de usuario
 Your children	Sus hijos
 Everything on one page	Todo en una sola página
@@ -1200,12 +1200,14 @@ District	Distrito
 Account	Cuenta
 You are trying the demo as {x}.	Estás probando la demostración como {x}.
 You are trying the demo as	Estás probando la demostración como
-Start over with a fresh copy of the demo district? Everything you changed will be deleted.	¿Empezar de nuevo con una copia nueva del distrito de demostración? Se borrará todo lo que cambiaste.
-Your private copy was cleared. Choose a person for a fresh one.	Tu copia privada se borró. Elige a una persona para tener una nueva.
-See the demo as anyone in the district. Your changes stay in your own private copy, whoever you choose.	Mira la demostración como cualquier persona del distrito. Tus cambios se quedan en tu propia copia privada, elijas a quien elijas.
+See the demo as anyone in the district.	Mira la demostración como cualquier persona del distrito.
+Everybody shares this one demo. You see each other’s changes, and it starts over every night at 3 AM Central. Please don’t type a real person’s details.	Todos comparten esta única demostración. Cada quien ve los cambios de los demás, y empieza de nuevo cada noche a las 3 AM, hora del centro. Por favor no escriba datos de una persona real.
+The demo started over. You are the same person, and everything is as it was in the morning.	La demostración empezó de nuevo. Sigue siendo la misma persona, y todo está como estaba en la mañana.
+Everybody in this demo sees what you type, so it keeps no personal details. This looks like it has a person's name. Use one of the made-up people, or a name with Sample in it, like Jordan Sample.	Todos en esta demostración ven lo que usted escribe, así que no guarda datos personales. Esto parece tener el nombre de una persona. Use una de las personas inventadas, o un nombre con la palabra Sample, como Jordan Sample.
+Everybody in this demo sees what you type, so it keeps no personal details. This looks like it has a phone number. Use a made-up one, like 281-555-0123.	Todos en esta demostración ven lo que usted escribe, así que no guarda datos personales. Esto parece tener un número de teléfono. Use uno inventado, como 281-555-0123.
+Everybody in this demo sees what you type, so it keeps no personal details. This looks like it has an email address. Use a made-up one that ends in example.org.	Todos en esta demostración ven lo que usted escribe, así que no guarda datos personales. Esto parece tener un correo electrónico. Use uno inventado que termine en example.org.
+Everybody in this demo sees what you type, so it keeps no personal details. This looks like it has a street address. Use a made-up one, like 100 Sample Street.	Todos en esta demostración ven lo que usted escribe, así que no guarda datos personales. Esto parece tener una dirección. Use una inventada, como 100 Sample Street.
 Sign-in security	Seguridad del inicio de sesión
-Start over	Empezar de nuevo
-Deletes what you changed and gives you a fresh copy of the demo district.	Borra lo que cambiaste y te da una copia nueva del distrito de demostración.
 Leave the demo	Salir de la demostración
 {n} min ago	hace {n} min
 {n} day[s] ago	hace {n} día[s]

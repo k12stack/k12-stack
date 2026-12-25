@@ -1,7 +1,7 @@
 // K12 Stack demo app. No build step: plain ES modules.
 // Opens on the demo's people: choose a role and work as that person (app/front.js). The server decides everything.
 import { sb, $, main, esc, rpc, sel, toast, onRerender, closeDialog, head, loading, district,
-  begin, latest, drawn, always, missed, problem, onAgain, SKELETON } from './ui.js';
+  begin, latest, waiting, drawn, always, missed, problem, onAgain, SKELETON } from './ui.js';
 import { titleFor, nameTab } from './titles.js';
 import { fiscal, zone } from './today.js';
 import { bellButton, wireBell } from './notifications.js';
@@ -9,6 +9,7 @@ import { CORE, OPERATIONS, STACK_NAMES, MENUS, MENU_NEEDS, ALIASES } from './sta
 import { logo, themeBtn, settingsBtn } from './brand.js';
 import { stacksOf } from './roles.js';
 import { demoPeople } from './demo-keep.js';
+import { SHARED, watch as watchDemo } from './shared-demo.js';
 
 export { esc, table, rangeStart } from './ui.js';
 // A stack's screens load when it is opened, not before (work order task 7). stacks/manifest.js lists each stack's
@@ -66,7 +67,7 @@ async function signOut() {
   state.me = null;
   if (location.hash && location.hash !== '#/') location.hash = '#/'; else boot();
 }
-// Leaving the demo keeps the visitor's private copy, so choosing a person again finds their changes
+// Leaving the demo changes nothing in it: it is everybody's until 3 AM (0730)
 async function leaveDemo() {
   try { await rpc('end_demo'); } catch (e) { return toast(e.message, 'bad'); }
   state.me = null; if (location.hash !== '#/') location.hash = '#/'; else boot();
@@ -80,24 +81,28 @@ const account = me => me?.signed_in
   : `<a href="#/start" class="signin">${signupOpen() ? 'Sign in · Start your district' : 'Sign in'}</a>`;
 function bindAccount() { $('#signout')?.addEventListener('click', signOut); }
 
-// A change of person is one at a time and always finishes, so two quick choices end on the second one, not on whichever
-// the server answered last
+// A change of person is one at a time and always finishes, so two quick choices end on the second one
 let changing = Promise.resolve();
 const becoming = ask => { const next = changing.then(() => always(ask)); changing = next.catch(() => {}); return next; };
 
-// Every change of address comes through here. It takes the next number (ui.js, begin): the tab and the page say so at once,
-// and an older change that is still waiting for an answer stops there and never draws over this one.
+// Every change of address comes through here and takes the next number (ui.js, begin): the tab and the page say so at once,
+// and an older change still waiting for an answer never draws over this one.
 async function boot() {
   closeDialog();
   const first = door; door = false;
   const my = begin();
   nameTab(titleFor(location.hash));
   if (!sb) { $('#app').innerHTML = `<div class="launch-wrap"><div class="notice dark">Not connected. Set <code>SUPABASE_URL</code> and <code>SUPABASE_PUBLISHABLE_KEY</code> in Vercel, then redeploy.</div></div>`; return; }
-  onTheWay();
+  onTheWay(my);
   try { await openAddress(my, first); } catch (e) { if (latest(my)) notNow(e); } finally { drawn(my); }
 }
 // What shows while the next screen is on its way: the menu already on the new screen, and an empty page under it
-function onTheWay() {
+const front = () => document.querySelector('#app .launch-wrap :is(.rolegrid, .stackgrid)');
+const frame = (more = '') => {
+  document.body.className = 'work opening'; state.at = null;
+  $('#app').innerHTML = `<div class="workarea"><div class="topbar"><a class="logo" href="#/">${logo()}</a>${more}</div><main id="main" tabindex="-1"></main></div>`;
+};
+function onTheWay(my) {
   if (scrollY) scrollTo({ top: 0, behavior: 'instant' });
   const want = route(), side = $('#nav'), at = location.hash, was = state.path, page = at.split('?')[0]; state.path = page;
   // A district's own pages keep their header. Another child or another tab is marked at once, and the last one's page goes
@@ -111,17 +116,15 @@ function onTheWay() {
     side.querySelectorAll('a').forEach(a => { const on = a.getAttribute('href') === `#/${want.stack}/${want.view}` || !want.view && a.getAttribute('href') === `#/${want.stack}/${slug(state.menu?.[0] || '')}`;
       a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
     loading(want.stack);
-  } else if (side || !document.querySelector('#app .launch-wrap .rolegrid, #app .launch-wrap .stackgrid')) {
-    document.body.className = 'work opening'; state.at = null;
-    $('#app').innerHTML = `<div class="workarea"><div class="topbar"><a class="logo" href="#/">${logo()}</a></div><main id="main" tabindex="-1"></main></div>`; loading(want.stack);
+  } else {
+    const wait = () => { frame(); loading(want.stack); };
+    // A front page stays half a second for a quick answer, and longer when what was pressed says it is opening
+    side || !front() ? wait() : setTimeout(() => waiting(my) && front() && !$('#app [aria-busy]') && wait(), 500);
   }
 }
 // No answer just now. The person stays who they are and where they are: nothing is signed out and no role is picked again.
 function notNow(e) {
-  if (!main() || !document.querySelector('#nav')) {
-    document.body.className = 'work opening'; state.at = null;
-    $('#app').innerHTML = `<div class="workarea"><div class="topbar"><a class="logo" href="#/">${logo()}</a>${themeBtn}</div><main id="main" tabindex="-1"></main></div>`;
-  }
+  if (!main() || !document.querySelector('#nav')) frame(themeBtn);
   const who = state.me?.person?.name || state.me?.role_label;
   main().innerHTML = head(titleFor(location.hash).split(' · ')[0]) + problem(e) + (e.kind !== 'busy' ? '' : `<p class="muted">${who ? `You are still ${esc(who)}, and your changes are kept.` : 'Your place in the demo is kept.'}</p>`);
 }
@@ -147,7 +150,7 @@ async function openAddress(my, first) {
   // No answer is not "nobody": it goes to notNow, with the person kept as they were
   const me = await asked;
   if (!live()) { followedLink ||= viaLink; return; }
-  state.me = me || {};
+  state.me = me || {}; watchDemo(me);
   // The district's sign-in rules (ID-02): a staff sign-in outside them is refused on the server; say why and sign out.
   // A second sign-in step it still owes (0288, mfa) is a code or set-up screen instead, never a sign-out (app/mfa.js).
   if (state.me.signed_in) {
@@ -195,10 +198,9 @@ async function openAddress(my, first) {
     }
     const p = same || state.personas.find(x => x.stack === want.stack && x.is_default);
     if (!p) return launcher(STACK_NAMES[want.stack] ? `${STACK_NAMES[want.stack]} isn't in this demo yet.` : null);
-    let r; try { r = await becoming(() => rpc('start_demo', { p_persona: p.key })); } catch (e) { if (e.kind !== 'denied') throw e; return live() && launcher(e.message); }
-    if (r?.new_sandbox) toast('Your private copy of the demo district is ready. Change anything: only you can see it.', 'ok');
+    try { await becoming(() => rpc('start_demo', { p_persona: p.key })); } catch (e) { if (e.kind !== 'denied') throw e; return live() && launcher(e.message); }
     if (!live()) return;
-    state.me = await rpc('whoami');
+    state.me = await rpc('whoami'); watchDemo(state.me);
   }
   // In the HR stack, someone without an HR role (an employee) sees only their own records
   const hrSelf = want.stack === 'hr' && (state.me.persona ? ['hr_employee', 'hr_hourly', 'hr_hiring_manager'].includes(state.me.persona)
@@ -269,8 +271,8 @@ function renderShell(stack, menu) {
     </aside><div class="side-scrim" hidden></div>
     <div class="workarea"><div class="topbar"><button class="ghost menu" id="menu" aria-label="Menu" aria-controls="side" aria-expanded="false">☰</button><span class="crumb">${esc(me.district || '')} · ${esc(STACK_NAMES[stack] || '')}</span>
       ${stack === 'business_office' ? `<form class="topsearch" id="fsearch" role="search"><input type="search" id="fq" placeholder="Search vendors, orders, invoices, checks, accounts or an amount" aria-label="Search Business and Finance"></form>` : ''}
-      ${me.org?.practice ? `<span class="demo">Practice district, made-up data only</span>` : me.org?.kind === 'sandbox'
-        ? `<span class="demo" title="Only you can see this copy. It is deleted after 7 days${me.org.expires_at ? ` (${new Date(me.org.expires_at).toLocaleDateString('en-US', { timeZone: zone.tz })})` : ''}.">Your private demo</span><button class="ghost small" id="resetbox" title="Throw away your changes and start from a fresh copy">Start over</button>`
+      ${me.org?.practice ? `<span class="demo">Practice district, made-up data only</span>` : me.org?.shared
+        ? `<span class="demo" title="${esc(SHARED)}">Shared demo · starts over at 3 AM Central</span>`
         : isDistrict(me) ? `<span class="demo" title="The cloud pilot is for operations data. Don't load student records.">Pilot · no student records</span>`
         : `<span class="demo">Made-up demo data</span>`}${me.person ? `<button class="ghost small" id="scandoc" aria-label="Scan a document">Scan<span class="wide"> a document</span></button>${bellButton()}` : ''}${themeBtn}${settingsBtn}</div><main id="main" tabindex="-1"></main></div>`;
   if (me.architect_until) import('./architect.js').then(m => m.architectBand(me.architect_until));
@@ -290,9 +292,6 @@ function renderShell(stack, menu) {
   $('#fsearch')?.addEventListener('submit', async e => {   // UX-05
     e.preventDefault(); const q = $('#fq').value.trim(); if (!q) return;
     (await import('./finance-search.js')).financeSearch(q);
-  });
-  $('#resetbox')?.addEventListener('click', async () => {
-    if (await (await import('./settings.js')).startOver()) { state.me = {}; location.hash = '#/'; }
   });
 }
 

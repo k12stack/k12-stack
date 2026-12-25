@@ -1,5 +1,5 @@
 # Rebuilds a demo project from empty: drops the application schema, applies every migration from 0001, loads the
-# demo district, then proves a sandbox clone works. Started by hand only, from main.
+# demo district, then makes the shared demo from it. Started by hand only, from main.
 #
 # This is the destructive one. Everything in the application schema goes: the demo district, every visitor
 # sandbox, every row. What it does not touch: the auth schema and its users, extensions, cron, and the k12_app

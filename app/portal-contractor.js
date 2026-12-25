@@ -34,7 +34,7 @@ export async function contractorPortal(d, { shell, session, signInBox, wireSignI
   const href = o => { const p = new URLSearchParams(); if (contracts.length > 1) p.set('c', o.cc || p_cc); const t = o.screen || tab; if (t !== TABS[0]) p.set('t', slug(t)); if (o.ref) p.set('ref', o.ref); return `#/d/${d.slug}/contractor${[...p].length ? '?' + p : ''}`; };
   let j; try { j = await rpc('contractor_screen', { p_district, p_cc, p_tab: tab, p_ref: q.get('ref') }); } catch (e) { return stop(e); }
   if (moved()) return;
-  shell(d, `<section class="hero"><div class="eyebrow">${esc(k.firm)}</div><h1>${esc(k.project)}</h1><p>${esc(h.name)}${visitor ? '. You are looking at a made-up firm in your own copy of the demo.' : ''}</p>
+  shell(d, `<section class="hero"><div class="eyebrow">${esc(k.firm)}</div><h1>${esc(k.project)}</h1><p>${esc(h.name)}${visitor ? '. You are looking at a made-up firm in the shared demo.' : ''}</p>
       ${contracts.length > 1 ? `<label>Project <select id="ccc">${contracts.map(c => `<option value="${esc(c.cc)}" ${c.cc === p_cc ? 'selected' : ''}>${esc(c.project)}</option>`).join('')}</select></label>` : ''}</section>
     <nav class="cptabs" aria-label="Your contract">${TABS.map(t => `<a href="${href({ screen: t })}" ${t === tab ? 'aria-current="page"' : ''}>${t}</a>`).join('')}</nav><div id="cpage"></div>`, visitor ? null : s);
   document.querySelector('#ccc')?.addEventListener('change', e => { location.hash = href({ cc: e.target.value }); });

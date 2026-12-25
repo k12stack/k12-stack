@@ -474,14 +474,6 @@ actor Backend: ServerTransport {
         return DemoPerson.list(from: reply)
     }
 
-    /// Deletes this visitor's private copy of the demo district. It can take longer than other calls (0183), so it waits
-    /// as long as the server allows it.
-    func resetDemoCopy() async throws -> JSONValue {
-        let token = try await accessToken()
-        return try JSONValue.parse(try await Self.send(try endpoints().rpc(.reset_sandbox, args: .object([:]), accessToken: token),
-                                                       on: slowNetwork))
-    }
-
     // MARK: Sign-in
 
     /// The sign-in providers the district turned on, by the names the sign-in service uses.
