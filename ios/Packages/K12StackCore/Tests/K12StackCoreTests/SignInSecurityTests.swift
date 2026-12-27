@@ -235,15 +235,20 @@ final class SignInSecurityTests: XCTestCase {
 
     private let overview = #"""
     {"allowed": true, "role": "it_director", "can": {"set_up": true, "approve": true, "download": true, "run": true}, "fresh": false,
-     "settings": {"schedule": "weekly", "run_hour_utc": 8, "keep_count": 8, "local_copy": "storage",
-                  "storage": {"endpoint": "https://nas.example-district.org", "bucket": "k12-backups", "region": null, "prefix": null,
-                              "has_secret": true, "proposed_by": "Ana Ruiz", "approved_by": "Lee Park", "approved_at": "2026-12-20T15:00:00+00:00", "can_approve": false}},
+     "settings": {"schedule": "weekly", "run_hour_utc": 8, "keep_count": 8},
+     "destinations": [
+       {"id": "d1", "kind": "backup_computer", "label": "Library server, USB drive", "state": "ok", "automatic": false, "keep_count": 10,
+        "last_copy_at": "2026-12-21T16:00:00+00:00", "last_error": null},
+       {"id": "d2", "kind": "onedrive", "label": "District OneDrive", "state": "failing", "automatic": true, "keep_count": 12,
+        "last_copy_at": "2026-12-20T08:05:00+00:00", "last_error": "The OneDrive sign-in has expired or was turned off. Sign in again in Core › Backups."},
+       {"id": "d3", "kind": "s3", "label": "District NAS", "state": "needs_approval", "automatic": true, "keep_count": 8}],
+     "not_included": ["Passwords, authenticator apps and other sign-in secrets.", ""],
      "keys": [{"id": "k1", "label": "IT safe", "approved_by": "Lee Park"}, {"id": "k2", "label": "Offsite", "approved_by": null}],
      "ready_to_run": true,
      "backups": [
        {"id": "b2", "kind": "on_demand", "status": "ready", "requested_at": "2026-12-21T15:00:00+00:00", "requested_by": "Ana Ruiz",
         "finished_at": "2026-12-21T15:04:00+00:00", "tables": 412, "rows": 1204331, "bytes": 38200000, "copied_at": "2026-12-21T15:05:00+00:00",
-        "copy_error": null, "error": null, "downloads": 1},
+        "copy_error": "District OneDrive: The OneDrive sign-in has expired", "error": null, "downloads": 1, "copies_ok": 1, "copies_failed": 1},
        {"id": "b1", "kind": "scheduled", "status": "failed", "requested_at": "2026-12-20T08:00:00+00:00", "error": "No approved backup key."}],
      "events": []}
     """#
@@ -255,12 +260,18 @@ final class SignInSecurityTests: XCTestCase {
         XCTAssertFalse(o.running)
         XCTAssertEqual(o.lastReady?.id, "b2")
         XCTAssertEqual(o.scheduleWords(now: now, calendar: calendar), "Weekly, Sundays at 2:00 AM", "8:00 UTC is 2 AM in Sugar Land in winter")
-        XCTAssertEqual(o.copyWords, "Sent to the district's own storage after each backup.")
+        XCTAssertEqual(o.copyWords, "1 place working, 1 with a failed copy, 1 not ready yet.")
+        XCTAssertEqual(o.places.map(\.kindWords), ["Backup computer (USB drive or network folder)", "OneDrive", "S3-compatible storage"])
+        XCTAssertEqual(o.places[0].howWords, "Fetched by the backup computer when it is on")
+        XCTAssertEqual(o.places[1].howWords, "Automatic after each backup")
+        XCTAssertEqual(o.places.map(\.tone), ["ok", "bad", "warn"])
+        XCTAssertEqual(o.places[2].stateWords, "Waiting for a second person")
+        XCTAssertEqual(o.notIncluded, ["Passwords, authenticator apps and other sign-in secrets."], "empty lines are dropped")
         XCTAssertEqual(o.keepWords, "8 copies kept on the server")
         XCTAssertEqual(o.keyWords, "1 backup key approved, 1 waiting for a second person")
         XCTAssertEqual(o.runs[0].sizeWords, "412 tables, 1,204,331 rows, 38 MB")
         XCTAssertEqual(o.runs[0].kindWords, "Run by Ana Ruiz")
-        XCTAssertEqual(o.runs[0].copyWords, "Copied to the district's storage")
+        XCTAssertEqual(o.runs[0].copyWords, "Sent to 1 place, 1 copy failed: District OneDrive: The OneDrive sign-in has expired")
         XCTAssertEqual(o.runs[1].statusWords, "Failed")
         XCTAssertEqual(o.runs[1].sizeWords, "")
         XCTAssertEqual(o.runs[1].error, "No approved backup key.")
@@ -277,8 +288,8 @@ final class SignInSecurityTests: XCTestCase {
         XCTAssertNotNil(refused.reason)
         XCTAssertEqual(BackupOverview(json: json(#"{"allowed": true, "settings": {"schedule": "daily", "run_hour_utc": 8}}"#)).scheduleWords(now: now, calendar: calendar),
                        "Daily at 2:00 AM")
-        XCTAssertEqual(BackupOverview(json: json(#"{"allowed": true, "settings": {"local_copy": "download"}}"#)).copyWords,
-                       "A backup keeper downloads each copy from the website.")
+        XCTAssertEqual(BackupOverview(json: json(#"{"allowed": true, "settings": {}}"#)).copyWords,
+                       "No places set up yet. A backup keeper downloads each copy from the website.")
     }
 
     func testSizesReadLikeTheFilesApp() {
