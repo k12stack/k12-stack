@@ -68,7 +68,7 @@ begin
   select id into bank from records where org_id = t and kind = 'bank_account' order by key limit 1;
   select id into ops from records where org_id = t and kind = 'account_code' and key = 'SUP';
   insert into payment_runs (org_id, id, run_date, status, total, created_by, released_by, released_at)
-    values (t, 'RUN-DEMO-OLD', today - 400, 'Released', 0, clerk, apm, now() - interval '400 days') on conflict do nothing;
+    values (t, 'RUN-DEMO-OLD', today - 400, 'Released', 2328.85, clerk, apm, now() - interval '400 days') on conflict do nothing;
   for x in select * from (values (1, 'V-LONESTAR', 412.60, 398, 'Issued', null), (2, 'V-COASTAL', 1180.00, 221, 'Issued', null), (3, 'V-BRIGHT', 96.25, 137, 'Issued', null), (4, 'V-LONESTAR', 640.00, 305, 'Voided', 'The check was lost in the mail (demo)')) v(n, vendor, amount, days, status, why) loop
     select id into rid from records where org_id = t and kind = 'vendor' and key = x.vendor;
     if rid is null then select id into rid from (select id, row_number() over (order by key) rn from records where org_id = t and kind = 'vendor') z where rn = x.n; end if;

@@ -170,7 +170,7 @@ const pages = {
         { h: 'Adjusted bank', num: true, v: r => r.adjusted_balance == null ? '' : money(r.adjusted_balance, true) }, { h: 'Book', num: true, v: r => r.book_balance == null ? '' : money(r.book_balance, true) },
         { h: '', html: r => r.statement_date ? (+r.difference === 0 && r.signed ? pill('Reconciled and signed') : pill(r.signed ? `Differs by ${money(r.difference, true)}` : 'Not signed', 'warn')) : '' }], { search: false })) +
       card('Open payables', `<p class="pad">${num(wp.payables.rows.length)} invoices, ${money(wp.payables.total, true)}. ${tie(wp.payables.total, wp.payables.ledger)} <button class="ghost sm" data-csv="ap">Download</button></p>`) +
-      card('Open receivables', `<p class="pad">${num(wp.receivables.rows.length)} receivables; ${money(wp.receivables.total, true)} posted, ${money(wp.receivables.tracked_only, true)} tracked from Facility Rental.
+      card('Open receivables', `<p class="pad">${num(wp.receivables.rows.length)} ${wp.receivables.rows.length === 1 ? 'receivable' : 'receivables'}; ${money(wp.receivables.total, true)} posted, ${money(wp.receivables.tracked_only, true)} tracked from Facility Rental.
         ${tie(wp.receivables.total, wp.receivables.ledger)} <button class="ghost sm" data-csv="ar">Download</button></p>`) +
       card(`Capital assets, fiscal year ${esc(fa.fiscal_year)}`, `<dl class="facts"><div><dt>Beginning</dt><dd>${money(fa.beginning, true)}</dd></div><div><dt>Additions</dt><dd>${money(fa.additions, true)}</dd></div>
         <div><dt>Disposals</dt><dd>${money(fa.disposals, true)}</dd></div><div><dt>Ending</dt><dd>${money(fa.ending, true)}</dd></div></dl><p class="pad muted small">${esc(fa.note)}</p>`);
