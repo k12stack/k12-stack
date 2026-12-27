@@ -7,13 +7,13 @@ const server = createServer(async (req, res) => { let p = decodeURIComponent(req
 const base = `http://127.0.0.1:${server.address().port}`; await mkdir('shots', { recursive: true });
 const b = await chromium.launch();
 const P = { width: 390, height: 844 }, D = { width: 1360, height: 900 };
-async function on(size, scheme, fn) { const page = await (await b.newContext({ viewport: size, colorScheme: scheme, reducedMotion: 'reduce' })).newPage(); page.setDefaultTimeout(15000);
+async function on(size, scheme, fn) { const page = await (await b.newContext({ viewport: size, colorScheme: scheme, reducedMotion: 'reduce' })).newPage(); page.setDefaultTimeout(15000); if (scheme === 'dark') await page.addInitScript(() => { try { localStorage.setItem('theme', 'dark'); } catch {} });
   await page.route('**/app/vendor/supabase-js-*.mjs', async r => r.fulfill({ contentType: 'text/javascript', body: await readFile(join(root, 'app/tests/mock-supabase.js'), 'utf8') }));
   const n = `${size.width < 500 ? 'phone' : 'desk'}-${scheme}`; const shot = (name, full = false) => page.screenshot({ path: `shots/${name}-${n}.jpg`, type: 'jpeg', quality: 60, fullPage: full });
   try { await fn(page, shot); } catch (e) { console.log('shot failed', n, e.message.split('\n')[0]); } await page.context().close(); }
 for (const [s, c] of [[P, 'light'], [P, 'dark'], [D, 'light'], [D, 'dark']]) await on(s, c, async (page, shot) => {
   await page.goto(`${base}/me`); await page.click('[data-persona="campus_teacher"]'); await page.waitForSelector('.me-req'); await page.waitForTimeout(300); await shot('teacher-today'); await shot('teacher-today-full', true);
-  if (c === 'light') { await page.locator('.quick-act').first().click(); await page.waitForSelector('#askform'); await shot('teacher-ask'); await page.click('#ask-no');
+  { await page.locator('.quick-act').first().click(); await page.waitForSelector('#askform'); await shot('teacher-ask'); await page.click('#ask-no');
     await page.locator('#asst-in').click(); await page.locator('#asst-in').fill('sick'); await page.waitForSelector('#asst-find [role=option]'); await shot('teacher-search'); await page.keyboard.press('Escape'); await page.locator('#asst-in').fill('');
     for (const id of ['requests', 'pay', 'work', 'tools']) { await page.click(`.five a[href="#${id}"]`); await page.waitForTimeout(500); await shot(`teacher-${id}`); }
     await page.goto(`${base}/#/transportation`); await page.waitForSelector('#nav a'); await page.waitForTimeout(500); await shot('director-transport'); if (s === P) { await page.click('#menu'); await page.waitForTimeout(300); await shot('director-menu'); }
