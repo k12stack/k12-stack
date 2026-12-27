@@ -6,7 +6,7 @@
 // Where the district simulates its buses (the default), opening or refreshing the tab moves them up to now (tr_simulate_now).
 // The Zonar user name and password go once to the zonar-pull Edge Function, which keeps them encrypted; this never keeps them.
 import { zone } from './today.js';
-import { esc, num, pill, table, card, when, rpc, act, formDialog, openDialog, closeDialog, toast, bind, notYours } from './ui.js';
+import { esc, num, pill, table, card, when, rpc, act, formDialog, openDialog, closeDialog, toast, bind, notYours, belongsTo, whyNot } from './ui.js';
 import { draw as drawMap } from './maps.js';
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
@@ -80,7 +80,7 @@ export const connectionBody = d => { const c = d.connection;
   if (!c) return head + '<p>No Zonar account is connected.</p>';
   return head + `<p>Account <b>${esc(c.account)}</b> at ${esc(c.base_url)}. Connected by ${esc(c.owner || 'someone no longer on record')}${c.saved_at ? `, ${esc(when(c.saved_at))}` : ''}.</p>
     <p>${c.last_error ? `${pill('Last read failed', 'bad')} ${esc(c.last_error)}` : c.last_pull_at ? `Last read ${esc(when(c.last_pull_at))}: ${num(c.positions_last || 0)} positions.` : 'Not read yet.'}</p>
-    <p class="muted small">Use a read-only Zonar account. The user name and password are kept encrypted on the server and are never shown again, here or anywhere.</p>`; };
+    <p class="muted small">Use a read-only Zonar account. The user name and password are stored encrypted and never shown again.</p>`; };
 
 export const ZONAR_FIELDS = [
   { name: 'account', label: 'Zonar account code', required: true, help: 'As Zonar gave it, with no spaces.' },
@@ -94,7 +94,7 @@ export async function draw(el, again) {
   const first = await soft(rpc('tr_live'), null);
   if (first?.simulated) await soft(rpc('tr_simulate_now'), null);   // move the simulated buses up to now, then read
   const d = first?.simulated ? await soft(rpc('tr_live'), first) : first;
-  if (!d) { el.innerHTML = notYours('Your role does not include the Transportation office screens.'); return; }
+  if (!d) { el.innerHTML = notYours(belongsTo('Transportation')); return; }
   const lateBus = new Set((d.runs || []).filter(n => n.state === 'Late').map(n => n.bus));
   el.innerHTML = `<p class="muted">${liveHead(d)}</p>` +
     card('', `<div id="trlive" aria-label="Map of the buses that reported in the last ten minutes" style="height:420px;${MAPBOX}"></div>
@@ -113,7 +113,7 @@ export async function draw(el, again) {
   const byRun = Object.fromEntries((d.runs || []).map(n => [n.run, n])), byUnit = Object.fromEntries((d.units || []).map(u => [u.vehicle, u]));
   el.querySelector('#trlivenow')?.addEventListener('click', () => draw(el, again));
   bind('[data-actual]', 'click', async (e, b) => { const a = await soft(rpc('tr_run_actual', { p_run: b.dataset.actual, p_day: d.day }), null);
-    if (!a) { toast('That run could not be read.', 'bad'); return; }
+    if (!a) { toast(whyNot(belongsTo('Transportation')), 'bad'); return; }
     openDialog(`${a.name}, planned and actual`, actualBody(a)); });
   bind('[data-ack]', 'click', (e, b) => formDialog(`Mark ${byRun[b.dataset.ack]?.name || 'the run'} seen`,
     [{ name: 'note', label: 'What is being done about it? (optional)', type: 'textarea', full: true }], 'Mark seen',
@@ -128,7 +128,7 @@ export async function draw(el, again) {
       if (r.allowed === false) { toast(r.reason || 'Not allowed', 'bad'); return null; }
       closeDialog(); toast('Connected. Set the GPS provider to Zonar in Settings to start reading the buses from it.', 'ok'); return draw(el, again); }
     catch (err) { toast(err.message, 'bad'); return null; } },
-    'Use a read-only Zonar account. The user name and password go to the server once, encrypted there, and are never shown again. Nothing is read from Zonar until the GPS provider in Settings is Zonar.'));
+    'Use a read-only Zonar account. The user name and password are stored encrypted and never shown again. Nothing is read from Zonar until the GPS provider in Settings is Zonar.'));
 
   timer = setInterval(() => { if (!el.isConnected) { clearInterval(timer); timer = null; return; }
     if (!document.querySelector('dialog[open]')) draw(el, again); }, EVERY);

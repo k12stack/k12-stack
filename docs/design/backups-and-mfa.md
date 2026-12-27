@@ -122,7 +122,7 @@ session's, and checks that none appears.
 token hashes, push subscriptions, the seal key, release keys), which a restore re-creates by enrolling again, and the
 backup and MFA tables themselves (`_backup_excluded()`, `_backup_redacted()`). Fields sealed with the district's
 encryption key (`sis_encrypt`) stay sealed: keep the district's encryption key (Vault `k12_sis_key`) with the backup
-private key, or a restore can't open them. Files in Storage (documents, photos) are not in the export yet (backlog).
+private key, or a restore can't open them. Files in Storage were not in the export before Part 3, which adds the district's own folder.
 
 **Consistency.** The export reads table by table, so a row changed during the run may be from slightly different
 moments across tables. A district server's `pg_dump` is one consistent snapshot.
@@ -145,7 +145,7 @@ moments across tables. A district server's `pg_dump` is one consistent snapshot.
 | `POST ?do=run` | the database's hourly schedule (`x-k12-kick`) | Queues what is due in every district (service key lists districts), runs what is queued, copies to the district's storage, deletes copies past `keep_count`. |
 | `POST ?do=request` | a signed-in person | `request_backup()` as the person, then runs it. Answers `{allowed, id}` at once. |
 | `POST ?do=download` `{backup}` | a signed-in person | `backup_download()` as the person, then a signed link valid 60 seconds: `{allowed, url, name, sha256, bytes}`. |
-| `POST ?do=storage-key` `{access_key_id, secret_access_key}` | a signed-in person | Encrypts the access key and saves it through `backup_storage_secret_save()` as the person. |
+| `POST ?do=storage-key` | | Replaced in Part 3 by `?do=place-key`. |
 
 ### Where each part lives
 
@@ -156,4 +156,111 @@ moments across tables. A district server's `pg_dump` is one consistent snapshot.
 | MFA resets: ask, approve, decline | yes | yes |
 | MFA rules for the district | yes | read only |
 | Backups: status, history, run now | yes | yes |
-| Backups: keys, destination, approvals, download | yes | no: bulk district data and security settings stay on the website (founder's rule for extremely sensitive actions); the app says so |
+| Backups: where copies go (read only), what a backup holds | yes | yes (Part 3) |
+| Backups: keys, places, approvals, download | yes | no: bulk district data and security settings stay on the website (founder's rule for extremely sensitive actions); the app says so |
+
+## Part 3. Each district chooses where its copies go (0725, 2026-12-24)
+
+Founder, 2026-12-24: "K12 Stack needs back up options. I don't need to back it up. So just buildout the ability to back
+it up with USB keys or online folders or whatever you think is best but let the district decide how they want to do the
+backups." Part 2's single storage setting becomes a list of **places** (`backup_destinations`), up to six for each
+district, each with its own number of copies kept. The schedule and the server's own copies stay as in Part 2.
+
+**The ways, and why these.**
+
+| Way | Automatic? | Why it is here |
+|---|---|---|
+| Backup computer (`backup_computer`) | On that computer's schedule, when it is on | A web browser can't write to a USB drive on a schedule. A small program on a district computer (`scripts/district-backup-agent.ps1` for Windows, `.sh` for Mac and Linux) fetches each new copy with a **fetch key** and saves it to a USB drive, a network share or a NAS. No cloud account, nothing to register, works for the smallest district. |
+| S3-compatible storage (`s3`) | Yes, after each backup | Part 2's storage, kept: Amazon S3, Backblaze B2, Wasabi, Cloudflare R2, and NAS boxes that speak S3 (Synology, QNAP, TrueNAS, MinIO). Signed with the district's own access key. |
+| Google Drive (`google_drive`) | Yes | Most districts already have Google Workspace. Scope `drive.file`: K12 Stack sees only the files it made. |
+| OneDrive (`onedrive`) | Yes | Most other districts have Microsoft 365. Scope `Files.ReadWrite.AppFolder`: K12 Stack sees only its own app folder (Apps › K12 Stack). |
+| Download by hand | No | Part 2's download, kept, for whoever prefers to carry a copy themselves. |
+
+Not built: **SFTP** (it would need an SSH library in the Edge Function, a new dependency to review, and a NAS that offers
+SFTP nearly always offers S3 or a share the backup computer can reach) and **SharePoint document libraries** (they need
+the broader `Sites.Selected` permission and a per-site grant by the district's Microsoft administrator; OneDrive's app
+folder covers the need with the narrowest permission). Either can be added as another `kind` later.
+
+**Sealed before it leaves (rule R7).** A place only ever receives the `.k12b` file, sealed in the Edge Function to the
+district's approved backup keys (Part 2). Google, Microsoft, the storage company and the backup computer hold
+ciphertext. This is the one allow-listed path by which a district's whole records leave K12 Stack under rule R7: it
+goes only to a place the district itself set up and a second person approved, only as that sealed file, and only
+through the outbound gate (`district_system` for the upload, `credentials` for sign-in tokens). It is not a general
+exception: nothing else may send records out this way, and the PII filter still applies to every other outbound call.
+
+**What a backup now holds.** The district's records (Part 2), plus:
+- its **sign-in accounts**: id, email, phone, created, email confirmed, last sign-in and sign-in providers, for the
+  accounts its own `people` and `account_hats` point to, and no other. Never a password hash, an authenticator secret
+  or a recovery code.
+- its **stored files**: every file in its own folder (`<district id>/...`) of each bucket that keeps files that way
+  (board files, district documents, Elevate visit files, learning files, public records, signature files, work order
+  photos). Left out: `district-backups` itself, `candidate-files` (kept under each applicant's own account, not the
+  district's folder) and `sealed-bids` (nobody opens a bid before the bid opening, 0481). If the files come to more
+  than 40 MB the backup lists them and says so instead of sending them, because an Edge Function holds the whole file
+  in memory; a district that large keeps its files on its own server or asks for a full copy.
+- the **database design** is still not in it: the backup records its version and opens into K12 Stack at that version
+  or later. The screen lists all of this under "What a backup holds".
+
+**Two people, as before.** A place takes copies only after a second backup administrator approves it. Changing a
+place's address, saving a new access key, making a new fetch key or signing in again all need approval again. Every
+change, sign-in, copy (good or failed) and fetch is in the backup log and the audit log.
+
+**Keys and sign-ins are kept encrypted and never shown back.** In `backup_destination_secrets`, which no browser can
+read: an S3 access key or a Google or Microsoft refresh token, encrypted in the Edge Function with
+`TOKEN_ENCRYPTION_KEY` (AES-256-GCM) before the database sees it; for a backup computer, only the SHA-256 of its fetch
+key, which is shown once (`k12bf1.<district>.<place>.<64 hex>`). Microsoft hands back a new refresh token each time;
+the Edge Function saves it, encrypted. A sign-in starts with a one-use state (its hash stored, PKCE verifier encrypted)
+that expires in 15 minutes.
+
+**Isolation (release blocker).** Every service function takes the district and checks it against the place, the
+backup and the key: `core/tests/backup_destinations.test.sql` proves District A can't list, approve, pause, remove,
+change, sign in to, fetch from, or report a copy for District B's places, keys, sign-ins or backups, and that a fetch
+key or sign-in state works only for its own district and place. `supabase/functions/district-backup/places.test.mjs`
+checks the same at the Edge Function, and that each way's copy opens with the district's private key.
+
+**Failures show.** Each place shows its state (needs its key, needs a sign-in, waiting for a second person, paused,
+working, last copy failed with the reason), its last good copy and its last copies; a failed copy notifies the people
+who set up backups and shows at the top of Core › Backups. An expired Google or Microsoft sign-in says so in plain
+words.
+
+**Setting it up.** docs/runbooks/district-backups.md: the one-time app registrations for Google and Microsoft (K12
+Stack's own, once for each server), and the steps a district takes for each way.
+
+### Server functions (Part 3)
+
+| Function | Who | What it does |
+|---|---|---|
+| `save_backup_destination(p_id, p_kind, p_label, p_settings, p_keep_count)` | set up, fresh code | Add (p_id null) or change a place. A changed address drops its approval, key and sign-in. At most six. |
+| `approve_backup_destination(p_id)` | approve, fresh code, not the proposer | Only once its key or sign-in is in. |
+| `set_backup_destination_enabled(p_id, p_enabled)` / `remove_backup_destination(p_id)` | set up, fresh code | Removing deletes its key or sign-in; copies already there stay. |
+| `backup_destination_secret_save(p_id, p_secret_enc)` | set up (through `?do=place-key`) | An S3 place's access key, already encrypted. |
+| `new_backup_fetch_key(p_id)` | set up, fresh code | A backup computer's key, shown once. |
+| `backup_oauth_begin(p_id, p_state_sha256, p_verifier_enc)` | set up (through `?do=connect`) | Starts a Google or Microsoft sign-in. |
+| `_backup_destinations_due`, `_backup_destination_result`, `_backup_oauth_finish`, `_backup_destination_connected`, `_backup_fetch_next`, `_backup_fetch_done`, `_backup_fetch_log` | service only | The Edge Function's side. |
+
+`save_backup_settings` keeps the schedule and server copies; its `storage` choice now says to add a place instead. Part
+2's `approve_backup_storage` and `backup_storage_secret_save` are no longer callable from a browser; a storage place
+saved under Part 2 was moved to a place, keeping its approval and key.
+
+### Edge Function routes (Part 3)
+
+| Route | Caller | Does |
+|---|---|---|
+| `POST ?do=run` | the hourly schedule | As before, then sends each new backup to every approved place, keeping each place's number of copies (only files named `k12stack-backup-YYYYMMDD-HHMM-xxxxxxxx.k12b`, and on Google Drive only files K12 Stack tagged). |
+| `POST ?do=place-key` `{place, access_key_id, secret_access_key}` | a signed-in person | Checks and encrypts an S3 access key, saves it as the person. |
+| `POST ?do=connect` `{place}` | a signed-in person | Starts the sign-in: `{url}` to Google or Microsoft. |
+| `GET ?do=oauth` | the browser, back from Google or Microsoft | Finishes the sign-in and returns to Core › Backups. |
+| `POST ?do=fetch` (header `x-k12-fetch-key`) | a backup computer | The newest copy it doesn't have: `{backup, name, sha256, bytes, keep_count, url}` (link valid five minutes); logged as a download. |
+| `POST ?do=fetched` `{backup, ok, error}` | a backup computer | Records whether the copy arrived and checked out. |
+
+Secrets added (optional; without them the Google Drive and OneDrive choices say they are not switched on):
+`GOOGLE_BACKUP_CLIENT_ID`, `GOOGLE_BACKUP_CLIENT_SECRET`, `MS_BACKUP_CLIENT_ID`, `MS_BACKUP_CLIENT_SECRET`,
+`BACKUP_REDIRECT_URI`.
+
+**Free-plan limits to know.** The hosted project's Storage holds 1 GB on Supabase's Free plan, shared with every other
+bucket: the server's own copies (`keep_count`) count against it. Google's free 15 GB is shared with the account's Gmail
+and Photos; OneDrive's free 5 GB likewise. A Google consent screen left in Testing makes refresh tokens expire after
+seven days: publish it (In production) as the runbook says.
+
+**The nightly whole-database copy (PR 271)** is left as it is and stays off: with no keys or repository set up, each
+night it posts a "not set up yet" notice and stops without failing or sending anything.

@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { gunzipSync } from 'node:zlib';
 import { makeKeyPair, openSegments, readHeader } from '../_shared/backupcrypto.js';
-import { runAll, runRoute, processBackup, download, storageKey, encryptSecret, decryptSecret, checkStorageKey } from './backup.js';
+import { runAll, runRoute, processBackup, download, encryptSecret, decryptSecret, checkStorageKey } from './backup.js';
 
 const ORG = 'a0000000-0000-0000-0000-000000000001';
 const BID = '6f1d7c2e-9a1b-4c3d-8e4f-0a1b2c3d4e5f';
@@ -42,8 +42,9 @@ function fakeDb({ keys, failAt = null, target = null, prune = [] } = {}) {
         return { chunks, next: t <= names.length ? { table: t, offset: off } : null };
       }
       case '_backup_finish': return true;
-      case '_backup_storage_target': return target;
-      case '_backup_copied': return true;
+      case '_backup_destinations_due': return target ? [{ id: 'd0000000-0000-0000-0000-0000000000d1', kind: 's3', keep_count: 3, secret_enc: target.secret_enc,
+        settings: Object.fromEntries(Object.entries({ endpoint: target.endpoint, bucket: target.bucket, region: target.region, prefix: target.prefix }).filter(([, v]) => v)) }] : [];
+      case '_backup_destination_result': return true;
       case '_backups_to_prune': return calls.some(([x]) => x === '_backup_pruned') ? [] : prune;   // marked deleted, so not offered again
       case '_backup_pruned': return args.p_ids.length;
       default: throw new Error('unexpected ' + name);
@@ -107,21 +108,32 @@ test('no key, no backup: a claim without keys fails cleanly', async () => {
   assert.equal(db.calls.find(([n]) => n === '_backup_finish')[1].p_error, 'Stopped while sealing: the district has no approved backup key.');
 });
 
-test('the district\'s own copy goes to its storage, signed, with the saved key', async () => {
+test('the district\'s own copy goes to its S3 storage, signed, with the saved key, and only its own old copies go', async () => {
   const k = await makeKeyPair();
   const secret_enc = await encryptSecret(JSON.stringify({ access_key_id: 'TESTKEYID', secret_access_key: 'test-secret-value-123' }), TOKEN_KEY);
-  assert.match(secret_enc, /^v1:[A-Za-z0-9+/=]+:[A-Za-z0-9+/=]+$/, 'the shape backup_storage_secret_save accepts');
+  assert.match(secret_enc, /^v1:[A-Za-z0-9+/=]+:[A-Za-z0-9+/=]+$/, 'the shape backup_destination_secret_save accepts');
   const db = fakeDb({ keys: [k], target: { endpoint: 'https://nas.district.example', bucket: 'k12-backups', region: 'us-east-1', prefix: 'k12stack', secret_enc } });
   const sent = [];
-  const fetchFn = async (url, init) => { sent.push({ url, init }); return { ok: true, status: 200 }; };
+  const listed = ['k12stack/k12stack-backup-20261101-0800-aaaaaaaa.k12b', 'k12stack/k12stack-backup-20261108-0800-bbbbbbbb.k12b',
+    'k12stack/k12stack-backup-20261115-0800-cccccccc.k12b', 'k12stack/k12stack-backup-20261122-0800-dddddddd.k12b', 'k12stack/payroll-2026.xlsx'];
+  const fetchFn = async (url, init) => {
+    sent.push({ url, init });
+    if (init.method === 'GET') return { ok: true, status: 200, text: async () => `<ListBucketResult>${listed.map((n) => `<Key>${n}</Key>`).join('')}<IsTruncated>false</IsTruncated></ListBucketResult>` };
+    return { ok: true, status: init.method === 'DELETE' ? 204 : 200 };
+  };
   await runAll([ORG], { ...db, tokenKey: TOKEN_KEY, fetchFn });
-  assert.equal(sent.length, 1);
-  assert.match(sent[0].url, /^https:\/\/nas\.district\.example\/k12-backups\/k12stack\/k12stack-backup-\d{12}-6f1d7c2e\.k12b$/);
-  assert.equal(sent[0].init.method, 'PUT');
-  assert.match(sent[0].init.headers.authorization, /^AWS4-HMAC-SHA256 Credential=TESTKEYID\/\d{8}\/us-east-1\/s3\/aws4_request/);
-  assert.notEqual(sent[0].init.headers['x-amz-content-sha256'], 'UNSIGNED-PAYLOAD');
-  assert.deepEqual(Buffer.from(sent[0].init.body), Buffer.from(db.stored.get(`${ORG}/${BID}.k12b`)), 'the same sealed file');
-  assert.deepEqual(db.calls.find(([n]) => n === '_backup_copied')[1], { p_org: ORG, p_backup: BID, p_ok: true });
+  const put = sent.filter((x) => x.init.method === 'PUT');
+  assert.equal(put.length, 1);
+  assert.match(put[0].url, /^https:\/\/nas\.district\.example\/k12-backups\/k12stack\/k12stack-backup-\d{8}-\d{4}-6f1d7c2e\.k12b$/);
+  assert.match(put[0].init.headers.authorization, /^AWS4-HMAC-SHA256 Credential=TESTKEYID\/\d{8}\/us-east-1\/s3\/aws4_request/);
+  assert.notEqual(put[0].init.headers['x-amz-content-sha256'], 'UNSIGNED-PAYLOAD');
+  assert.deepEqual(Buffer.from(put[0].init.body), Buffer.from(db.stored.get(`${ORG}/${BID}.k12b`)), 'the same sealed file');
+  const list = sent.find((x) => x.init.method === 'GET');
+  assert.match(list.url, /\?list-type=2&prefix=k12stack%2F$/);
+  // keep 3: the four listed copies (the new one isn't listed by this pretend storage) leave the three newest; the spreadsheet stays
+  assert.deepEqual(sent.filter((x) => x.init.method === 'DELETE').map((x) => x.url.split('/').pop()), ['k12stack-backup-20261101-0800-aaaaaaaa.k12b']);
+  const r = db.calls.find(([n]) => n === '_backup_destination_result')[1];
+  assert.equal(r.p_ok, true); assert.equal(r.p_dest, 'd0000000-0000-0000-0000-0000000000d1'); assert.equal(r.p_new_secret_enc, null);
 });
 
 test('a refused copy is recorded with the storage\'s status only', async () => {
@@ -129,12 +141,13 @@ test('a refused copy is recorded with the storage\'s status only', async () => {
   const secret_enc = await encryptSecret(JSON.stringify({ access_key_id: 'TESTKEYID', secret_access_key: 'test-secret-value-123' }), TOKEN_KEY);
   const db = fakeDb({ keys: [k], target: { endpoint: 'https://nas.district.example', bucket: 'k12-backups', secret_enc } });
   await runAll([ORG], { ...db, tokenKey: TOKEN_KEY, fetchFn: async () => ({ ok: false, status: 403 }) });
-  const c = db.calls.find(([n]) => n === '_backup_copied')[1];
+  const c = db.calls.find(([n]) => n === '_backup_destination_result')[1];
   assert.equal(c.p_ok, false); assert.equal(c.p_error, "The district's storage answered 403.");
+  assert.doesNotMatch(JSON.stringify(c), /test-secret-value|TESTKEYID/);
   // a private address is refused unless K12 Stack runs on the district's own server
   const db2 = fakeDb({ keys: [k], target: { endpoint: 'https://10.0.0.5', bucket: 'k12-backups', secret_enc } });
   await runAll([ORG], { ...db2, tokenKey: TOKEN_KEY, fetchFn: async () => ({ ok: true, status: 200 }) });
-  assert.match(db2.calls.find(([n]) => n === '_backup_copied')[1].p_error, /refused/);
+  assert.match(db2.calls.find(([n]) => n === '_backup_destination_result')[1].p_error, /refused/);
 });
 
 test('copies past the limit are removed from the district\'s folder only', async () => {
@@ -175,21 +188,13 @@ test('download: the database decides, the link lasts a minute', async () => {
   assert.equal((await download(odd, storage, { backup: BID })).status, 500, 'only a path in the backup layout is signed');
 });
 
-test('the storage access key is checked, encrypted, and saved as the person', async () => {
+test('a storage access key is checked before it is encrypted', async () => {
   assert.equal(checkStorageKey({ access_key_id: 'ab', secret_access_key: 'longenough' }).ok, false);
   assert.equal(checkStorageKey({ access_key_id: 'TESTKEYID', secret_access_key: 'short' }).ok, false);
   assert.equal(checkStorageKey({ access_key_id: 'TEST KEY', secret_access_key: 'longenough' }).ok, false);
   assert.equal(checkStorageKey({ access_key_id: 'TESTKEYID', secret_access_key: 'has spaces in it' }).ok, false);
   assert.equal(checkStorageKey({ access_key_id: 'TESTKEYID', secret_access_key: 'test-secret/value+123=' }).ok, true);
-  let saved = null;
-  const rpc = async (name, args) => { assert.equal(name, 'backup_storage_secret_save'); saved = args.p_secret_enc; return { allowed: true, storage_needs_approval: true }; };
-  const r = await storageKey(rpc, { access_key_id: 'TESTKEYID', secret_access_key: 'test-secret-value-123' }, TOKEN_KEY);
-  assert.equal(r.status, 200);
-  assert.ok(!saved.includes('test-secret'), 'the database never sees the key');
-  assert.deepEqual(JSON.parse(await decryptSecret(saved, TOKEN_KEY)), { access_key_id: 'TESTKEYID', secret_access_key: 'test-secret-value-123' });
-  const bad = await storageKey(rpc, { access_key_id: 'x' }, TOKEN_KEY);
-  assert.equal(bad.status, 400);
-  await assert.rejects(storageKey(rpc, { access_key_id: 'TESTKEYID', secret_access_key: 'test-secret-value-123' }, 'short'), /32 random bytes/);
+  await assert.rejects(encryptSecret('x', 'short'), /32 random bytes/);
 });
 
 test('a claim with a stored file already there fails without overwriting', async () => {

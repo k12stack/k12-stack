@@ -1,7 +1,7 @@
 // The App (docs/design/app.md): one screen for a person's work. It is only an interface. Every row it shows is the
 // answer of a server function a stack or Core already gives, and every action opens the stack's own screen. It keeps
 // no records and decides nothing. The functions it may call are listed in app/tests/me.test.mjs.
-import { sb, $, esc, rpc, sel, toast, day, money, rec, openDialog, closeDialog, problem, onAgain, SKELETON, madeUpHost } from '../ui.js';
+import { sb, $, esc, rpc, sel, toast, day, money, rec, openDialog, closeDialog, problem, onAgain, SKELETON, madeUpHost, loadWords } from '../ui.js';
 import { providerButtons, wireProviders } from '../signin.js';
 import { bellButton, wireBell } from '../notifications.js';
 import { logo, themeBtn, settingsBtn } from '../brand.js';
@@ -14,10 +14,22 @@ import { modelRow } from './gemma.js';
 import { dueStatus, dueClass, dueWord, dueStyles } from '../due.js';
 import { SHARED, watch as watchDemo } from '../shared-demo.js';
 import { last, keep as keepDemo, forget, people, demoPeople } from '../demo-keep.js';
+import { everyday, FIVE, split } from '../tiers.js';
+import { grouped, requestCard } from '../progress.js';
+import { quickActions, quickHtml, requestsHtml, wireGroups, lastPlace, ASKS } from './everyday.js';
 
 const keep = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } },
                set: (k, v) => { try { sessionStorage.setItem(k, v); } catch { /* ignore */ } } };
-const state = { me: null, uid: null, work: null, personas: [], side: keep.get('k12.me.side') === 'file' ? 'file' : 'role', tab: keep.get('k12.me.tab') === 'dash' ? 'dash' : 'todo', edit: false };
+const state = { me: null, uid: null, work: null, personas: [], side: keep.get('k12.me.side') === 'file' ? 'file' : 'role', tab: keep.get('k12.me.tab') === 'dash' ? 'dash' : 'todo', edit: false, got: {} };
+// Every place on this page has an address (/me#requests), so a link, the Back button and the tab's name always agree
+const PLACES = { today: ['role', 'todo'], numbers: ['role', 'dash'], requests: ['role', 'requests'], work: ['role', 'work'], tools: ['role', 'tools'], pay: ['file', null] };
+const NAMES = { today: 'Today', numbers: 'My numbers', requests: 'Requests', work: 'My work', tools: 'Directory and tools', pay: 'My time and pay' };
+const placeNow = () => state.side === 'file' ? 'pay' : Object.keys(PLACES).find(k => PLACES[k][0] === 'role' && PLACES[k][1] === state.tab) || 'today';
+function readPlace() { const p = typeof location === 'undefined' ? null : PLACES[location.hash.slice(1)]; if (!p) return false;
+  state.side = p[0]; if (p[1]) state.tab = p[1]; state.edit = false; keep.set('k12.me.side', state.side); keep.set('k12.me.tab', state.tab); return true; }
+readPlace();
+async function go(id) { if (location.hash !== `#${id}`) history.pushState(null, '', `#${id}`); readPlace(); await shell(); }
+const ev = () => everyday(state.me);
 const isDistrict = me => !!(me && me.signed_in && me.org && me.org.kind === 'district');
 const strip = s => String(s || '').replace(/ \(synthetic\)| \(demo\)/g, '');
 // A staff person the lists can answer for: signed in or in the demo, and not the System Architect (who reads no records).
@@ -25,7 +37,18 @@ const hasPerson = me => !!(me && me.person && (me.person.level ?? 0) < 6);
 
 // The to-do list is asked for as the page opens, beside who this is and not after it. Each answer is checked on the
 // server by itself, so neither needs the other to be right.
-const askWork = () => rpc('my_work').catch(e => ({ items: [], count: 0, problem: e.message, again: e.kind !== 'denied' }));
+const askWork = () => rpc('my_work').catch(e => ({ items: [], count: 0, problem: loadWords(e), again: e.kind !== 'denied' }));
+// What this person may ask for, the screens they have, and where their requests stand: each asked once and kept while they
+// are the same person. A list that didn't come is asked for again the next time it is needed.
+const once = (key, ask) => (state.got[key] ||= ask().catch(e => { delete state.got[key]; throw e; }));
+const procs = () => once('procs', async () => (await rpc('my_processes')).items || []);
+const areas = () => once('areas', async () => { const a = await rpc('my_app_areas'); return Array.isArray(a) ? a : []; });
+async function tracker() {
+  const who = state.me?.person?.id; let t;
+  try { t = await rpc('my_request_tracker'); } catch (e) { t = state.track && !state.track.failed ? state.track : { failed: true, missing: e.kind === 'missing', words: loadWords(e) }; }
+  if (who === state.me?.person?.id) state.track = t;
+  return t;
+}
 onAgain(() => (state.me?.person ? shell() : boot()));
 const nameTab = t => { document.title = `${t} · K12 Stack`; };
 
@@ -40,14 +63,14 @@ async function boot() {
   let session = (await sb.auth.getSession()).data.session, work = null;
   if (session) work = state.side === 'file' ? null : askWork();   // the employee file has no list on it
   else {
-    const { data, error } = await sb.auth.signInAnonymously(); if (error) return signIn(error.message);
+    const { data, error } = await sb.auth.signInAnonymously(); if (error) return signIn("The demo can't open right now. Try again in a moment.");
     session = data.session;
   }
   const uid = session.user.id, list = state.personas.length && !was ? null : demoPeople(sel, state);
   const who = rpc('whoami').catch(e => ({ failed: e }));
   await list;
   const me = await who; state.uid = uid;
-  if (was && me.failed) return answer({ items: [], problem: me.failed.message });   // no answer just now: what is on screen stays, and says so
+  if (was && me.failed) return answer({ items: [], problem: loadWords(me.failed) });   // no answer just now: what is on screen stays, and says so
   // No answer is not "nobody": the person stays who they are, and the page says so
   if (me.failed) { nameTab('Your work'); $('#app').innerHTML = `<div class="me-wrap"><header class="me-head"><a class="logo" href="/#/" aria-label="K12 Stack: all stacks">${logo()}</a></header><main class="me-main" id="main"><h1>Your work</h1>${problem(me.failed)}<p class="muted">Your place is kept.</p></main></div>`; return; }
   state.me = me; watchDemo(me);
@@ -66,7 +89,7 @@ async function boot() {
     return signIn(null, state.me?.signed_in ? await whyNot() : null);
   }
   if (was && was.uid === uid && was.me.person.id === state.me.person.id && was.me.persona === state.me.persona) return answer(work);
-  state.work = null;   // somebody else: nothing of the last person stays on screen
+  state.work = null; state.track = null; state.got = {};   // somebody else: nothing of the last person stays on screen
   await shell(work);
 }
 
@@ -84,7 +107,7 @@ async function signIn(problem = null, ended = null) {
     <h1>Sign in to your work</h1>
     <p class="lead">One sign-in opens your to-dos for your role and your own employee file.</p>
     ${problem ? `<div class="notice">${esc(problem)}</div>` : ''}
-    ${ended ? `<div class="notice">${esc(ended)}</div>` : state.me?.signed_in ? '<div class="notice">You are signed in, but no staff record is linked to this account yet. Ask your district\'s System Architect, or try the demo below.</div>' : await providerButtons()}
+    ${ended ? `<div class="notice">${esc(ended)}</div>` : state.me?.signed_in ? '<div class="notice">You are signed in, but no staff record is linked to this account yet. Ask your district admin, or try the demo below.</div>' : await providerButtons()}
     ${people.length ? `<h2 class="dh">Or try the demo district as</h2><div class="me-personas">${people.map(p =>
       `<button type="button" data-persona="${esc(p.key)}">${esc(p.role_label || p.label)}<span>${esc(p.sees)}</span></button>`).join('')}</div>` : ''}
     <p class="small muted">No passwords. The demo district is made up. ${esc(SHARED)} <a href="https://github.com/k12stack/k12-stack/wiki" target="_blank" rel="noopener">Guide</a></p></div></main></div>`;
@@ -111,7 +134,8 @@ let drawn = 0;   // which drawing of the page is the latest, so a slow answer ne
 async function shell(ask = null) {
   const mine = ++drawn;
   const me = state.me, file = state.side === 'file';
-  nameTab(file ? 'My employee file' : state.tab === 'dash' ? 'My dashboard' : 'My to-dos');
+  const five = ev(); if (!five && ['requests', 'work', 'tools'].includes(state.tab)) state.tab = 'todo';   // the full menu keeps these together under the to-dos
+  nameTab(five ? NAMES[placeNow()] : file ? 'My employee file' : state.tab === 'dash' ? 'My dashboard' : 'My to-dos');
   // "Working as": the demo district's people, or your own hats. Choosing one is the server's switch, not the App's.
   const hats = isDistrict(me) ? (me.hats || []).filter(h => h.level < 6).map(h => ({ v: 'hat:' + h.person, t: h.label, on: h.person === me.person.id }))
     : demoRoles().map(p => ({ v: 'persona:' + p.key, t: p.role_label || p.label, on: p === roleOf(demoRoles.all, state.personas, me.persona) }));
@@ -121,13 +145,13 @@ async function shell(ask = null) {
       <div class="me-switch" role="group" aria-label="Switch between your role and your employee file">
         <button type="button" data-side="role" aria-pressed="${!file}">My role</button>
         <button type="button" data-side="file" aria-pressed="${file}">My employee file</button></div></header>
-    ${file ? '<div class="me-band file">Your own file. You, your supervisor and HR see it.</div>'
+    ${file ? `<div class="me-band file"><span>Your own file. You, your supervisor and HR see it.</span>${five ? tools() : ''}</div>`
       : `<div class="me-band"><label for="actas">Working as</label>${hats.length > 1
           ? `<select id="actas">${hats.map(h => `<option value="${esc(h.v)}" ${h.on ? 'selected' : ''}>${esc(strip(h.t))}</option>`).join('')}</select>`
-          : `<b id="actas">${esc(title)}</b>`}</div>`}
+          : `<b id="actas">${esc(title)}</b>`}${five ? tools() : ''}</div>`}
     <main class="me-main" id="main"></main>
     <div class="me-bar" id="asst"></div></div>`;
-  document.querySelectorAll('[data-side]').forEach(b => b.addEventListener('click', () => { state.side = b.dataset.side; keep.set('k12.me.side', state.side); shell(); }));
+  document.querySelectorAll('[data-side]').forEach(b => b.addEventListener('click', () => { if (b.dataset.side === 'file') return go('pay'); state.side = 'role'; go(placeNow()); }));
   $('select#actas')?.addEventListener('change', async e => {
     const [kind, id] = e.target.value.split(/:(.*)/s);
     if (kind === 'persona') return actAs(id);
@@ -143,50 +167,77 @@ async function shell(ask = null) {
   await filled;
   if (!file && current()) await wireBell();
 }
+if (typeof window !== 'undefined') window.addEventListener('hashchange', () => { if (readPlace() && state.me?.person) shell(); });
+// A button that asks for something, wherever it is on the page
+if (typeof document !== 'undefined') document.addEventListener('click', e => { const b = e.target.closest?.('#main [data-do]'); if (b) run(b.dataset.do); });
+/** Start a request, or go to a place on this page. */
+async function run(what) {
+  const [kind, id] = String(what).split(/:(.*)/s);
+  if (kind === 'go') return go(id);
+  let list; try { list = await procs(); } catch (e) { return toast(loadWords(e), 'bad'); }
+  const proc = list.find(p => p.key === id), ask = ASKS.find(a => a.key === id); if (!proc) return toast('That isn\'t something you can ask for here.', 'bad');
+  const { askForm } = await import('./ask-form.js'), at = lastPlace(state.track?.items), known = {};
+  if (at.place && proc.facts.some(x => x.key === 'location_key')) {
+    try { const c = (await rpc('process_step', { p_key: proc.key, p_op: 'choices', p_args: { fact: 'location_key' } })).answer || []; const hit = c.find(x => strip(x.label) === at.place); if (hit) { known.location_key = hit.value; if (at.room) known.room = at.room; } } catch { /* they choose it themselves */ } }
+  await askForm(proc, { title: ask?.name || proc.title, known, photo: ask?.photo && (isDistrict(state.me) ? 'on' : 'off'),
+    sent: async r => { const t = await tracker(); if (state.side === 'role' && ['todo', 'requests'].includes(state.tab)) drawRequests(); return (t.items || []).find(i => String(i.key) === String(r?.id)); } });
+}
 // A link into a stack is a step in this person's work: the demo keeps the same person (app/app.js, boot)
 if (typeof document !== 'undefined') document.addEventListener('click', e => { if (e.target.closest?.('#main a[href^="/#/"]')) keep.set('k12.from', 'app'); }, true);
 
 function assistant(me) {
+  const five = ev();
   // The assistant: where this person can go in the App, and whatever their stacks let them ask for (assistant.js)
-  const to = (side, tab) => async () => { state.side = side; if (tab) state.tab = tab; keep.set('k12.me.side', side); keep.set('k12.me.tab', state.tab); await shell(); };
+  const to = id => async () => { await go(id); };
   // One bar per person, kept across screens so what it said stays on screen when it takes you somewhere
   if (bar.person === me.person.id) return $('#asst').replaceWith(bar.el);
   bar = { person: me.person.id, el: $('#asst') };
+  // A message that pops up sits above the bar however tall it is
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(([e]) => document.body.style.setProperty('--askbar', `${Math.ceil(e.target.offsetHeight)}px`)).observe(bar.el);
   // Voice is for the demo district only: the browser's own speech recognition may send audio away (voice.js, decision D3)
   mountAssistant(bar.el, { voice: !state.me.signed_in, stacks: () => myStacks(state.me), name: id => STACK_NAMES[id].replace(/ Stack$/, ''), open: link => { keep.set('k12.from', 'app'); location.href = '/' + link; },
     scan: async () => (await import('../doc-scan.js')).scanDocument({ demo: !isDistrict(state.me) }),   // 0310
-    model: () => modelRow($('#model')), reload: () => { if (state.side === 'role' && state.tab === 'todo') shell(); }, go: [
-    { label: 'your to-dos', words: ['to-do', 'to-dos', 'todo', 'todos', 'tasks', 'due', 'waiting on me'], run: to('role', 'todo') },
-    { label: 'your dashboard', words: ['dashboard', 'measures', 'numbers', 'how many'], run: to('role', 'dash') },
-    { label: 'your employee file', words: ['employee file', 'pay stub', 'pay stubs', 'paystub', 'leave balance', 'my pay', 'paid'], run: to('file') }] });
+    procs, areas, run, asks: list => quickActions(list, { all: true }).map(a => ({ ...a, words: a.proc?.say || [] })),
+    places: [{ do: 'go:today', name: five ? 'Today' : 'My to-dos' }, { do: 'go:pay', name: 'My time and pay' }, { do: 'go:numbers', name: 'My numbers' },
+      ...(five ? [{ do: 'go:requests', name: 'My requests' }, { do: 'go:work', name: 'My work' }, { do: 'go:tools', name: 'Directory and tools' }] : [{ do: 'go:requests', name: 'My requests' }])],
+    model: () => modelRow($('#model')), reload: () => { if (state.side === 'role' && ['todo', 'requests'].includes(state.tab)) shell(); }, go: [
+    { label: 'your to-dos', words: ['to-do', 'to-dos', 'todo', 'todos', 'tasks', 'due', 'waiting on me'], run: to('today') },
+    { label: 'your dashboard', words: ['dashboard', 'measures', 'numbers', 'how many'], run: to('numbers') },
+    { label: 'your employee file', words: ['employee file', 'pay stub', 'pay stubs', 'paystub', 'leave balance', 'my pay', 'paid'], run: to('pay') }] });
 }
 const tools = () => `<span class="me-tools">${bellButton()}${themeBtn}${settingsBtn}</span>`;
 
 // ---------- My role: two tabs. To-dos come straight from my_work() (Core, 0208); nothing can be ticked off here. ----------
 const appOf = link => (String(link || '').match(/^#\/([a-z_]+)/) || [])[1];
 const tabCount = n => n ? `<span class="me-count" aria-label="${n} open">${n > 99 ? '99+' : n}</span>` : '';
+// The five everyday choices (app/tiers.js), the same on a phone and at a desk
+const fiveNav = () => { const n = Number(state.work?.count) || 0, at = placeNow();
+  return `<nav class="five" aria-label="My workday">${FIVE.map(p => `<a href="#${p.id}"${p.id === at || (at === 'numbers' && p.id === 'work') ? ' aria-current="page"' : ''}>${esc(p.name)}${p.id === 'today' ? `<span id="fivecount">${tabCount(n)}</span>` : ''}</a>`).join('')}</nav>`; };
 async function roleSide(ask, current) {
-  const dash = state.tab === 'dash', n = Number(state.work?.count) || 0;
-  $('#main').innerHTML = `<h1 class="sr">${dash ? 'My dashboard' : 'My to-dos'}</h1>
+  const dash = state.tab === 'dash', n = Number(state.work?.count) || 0, five = ev();
+  if (five) $('#main').innerHTML = `<h1 class="sr">${NAMES[placeNow()]}</h1>${fiveNav()}<div id="pane">${state.tab === 'todo' ? '' : '<p class="loading" role="status">Loading…</p>'}</div>`;
+  else $('#main').innerHTML = `<h1 class="sr">${dash ? 'My dashboard' : 'My to-dos'}</h1>
     <div class="me-tabs"><div role="tablist" aria-label="My role">
       <button type="button" role="tab" class="me-tab" data-tab="todo" aria-selected="${!dash}">To-dos${tabCount(n)}</button>
       <button type="button" role="tab" class="me-tab" data-tab="dash" aria-selected="${dash}">Dashboard</button></div>${tools()}</div>
     <div id="pane">${dash ? '<p class="loading">Loading…</p>' : ''}</div>`;
   document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { state.tab = b.dataset.tab; state.edit = false; state.goals = false; keep.set('k12.me.tab', state.tab); shell(); }));
-  if (!dash) toDos(state.work, true);
-  const board = dash ? dashboard(state, shell) : null;
+  const list = state.tab === 'todo';
+  if (list) toDos(state.work, true);
+  const board = dash ? dashboard(state, shell) : state.tab === 'requests' ? requestsPage() : state.tab === 'work' ? workPage(current) : state.tab === 'tools' ? toolsPage(current) : null;
   const w = await ask;
   if (!w || !current()) return;
   const now = Number(w.count) || 0, tab = $('[data-tab="todo"]');
   // The list could not be read just now: keep showing the last one, and say so
-  if (w.problem && state.work && !state.work.problem) { if (!dash) checking(w.problem); await board; return; }
+  if (w.problem && state.work && !state.work.problem) { if (list) checking(w.problem); await board; return; }
   const same = state.work && JSON.stringify(state.work) === JSON.stringify(w);
   state.work = w; keepDemo(state.uid, state.me, w);
   badge(now);   // the App's icon shows the same number as the tab
   if (tab) tab.innerHTML = `To-dos${tabCount(now)}`;
-  if (dash) { await board; return; }
+  if ($('#fivecount')) $('#fivecount').innerHTML = tabCount(now);
+  if (!list) { await board; return; }
   if (same) checking(''); else toDos(w);
-  links($('#links'));
+  if (!five) links($('#links'));
 }
 const checking = t => { const c = $('#checking'); if (c) { c.textContent = t; c.hidden = !t; c.className = t ? 'notice' : 'small muted'; } };
 // Signatures wait in this list (0299): a document, your timesheet, an agreement offered to you, and the papers signed
@@ -198,7 +249,7 @@ const workRow = () => { const l = myStacks(state.me); if (!l.length) return '';
   return l.length > 8 ? `<details class="me-stacks"><summary>Stacks <span class="muted">${l.length}</span></summary>${nav}</details>` : `<h2 class="me-workhead">Stacks</h2>${nav}`; };
 // Help for every employee, and the district's other systems (0358, 0359). Technology keeps the list and says who sees each
 // link; a link opens that system's own page, and this page sends it nothing.
-const helpRow = () => `<h2 class="me-helphead">Help and people</h2><nav class="me-help" aria-label="Help and people"><a href="/#/campus/my-tickets">My tickets</a><a href="/#/campus/how-to-guides">How-to guides</a><a href="/#/campus/directory">Directory</a><a href="/#/campus/forms">Forms</a></nav>`;
+const helpRow = l => `<h2 class="me-helphead">Help and people</h2><nav class="me-help" aria-label="Help and people"><a href="/#/campus/my-tickets">My tickets</a><a href="/#/campus/how-to-guides">How-to guides</a><a href="/#/campus/directory">Directory</a><a href="/#/campus/forms">Forms</a>${(l || []).some(a => a.screens?.some(s => s.stack === 'campus' && s.screen === 'District policies')) ? '<a href="/#/campus/district-policies">District policies</a>' : ''}</nav>`;
 async function links(at) {
   let l = []; try { l = await rpc('my_links'); } catch { return; }   // a server without them yet shows none
   l = (Array.isArray(l) ? l : []).filter(x => /^https:\/\//i.test(x.address)); if (!l.length || !at) return;
@@ -213,29 +264,74 @@ function toDos(w, early = false) {
   const row = i => { const where = STACK_NAMES[appOf(i.link)] || (i.stack === 'core' ? 'Core' : ''), st = dueStatus(i.due, { timeZone: w?.time_zone });
     const body = `<b>${esc(strip(i.title))}</b><span>${esc([where, i.due ? 'Due ' + day(i.due) : ''].filter(Boolean).join(' · '))}</span>${i.detail ? `<span>${esc(strip(i.detail))}</span>` : ''}${dueWord(st, i.due)}`;
     return `<a class="me-todo ${dueClass(st)}" href="${i.link ? '/' + esc(i.link) : '#'}" data-source="${esc(i.source)}" data-key="${esc(i.key)}">${body}</a>`; };
-  $('#pane').innerHTML = `${w?.problem ? problem({ message: w.problem, kind: w.again === false ? 'denied' : 'busy' }) : ''}
+  const five = ev(), late = items.filter(i => dueClass(dueStatus(i.due, { timeZone: w?.time_zone })).includes('due-past')).length;
+  $('#pane').innerHTML = `${five ? '<div id="quick"></div>' : ''}${w?.problem ? problem({ message: w.problem, kind: w.again === false ? 'denied' : 'busy' }) : ''}
     <p id="checking" class="small muted" role="status"${early && w ? '' : ' hidden'}>${early && w ? 'Checking for changes…' : ''}</p>
     ${(w?.unavailable || []).length ? `<div class="notice">Not shown right now: ${esc(w.unavailable.map(u => u.label).join('; '))}.</div>` : ''}
-    <div class="me-list">${items.length ? items.map(row).join('') : !w ? '<p class="loading" role="status">Getting your to-dos…</p>' : w.problem ? '' : '<p class="me-empty">Nothing is waiting on you.</p>'}</div>
-    <p class="small muted">A to-do leaves this list when the work is done in its stack. Open one to finish it. A signature you need to give is here too.</p>${helpRow()}<div id="links"></div>${workRow()}
-    <p class="small"><a id="sentdocs" href="/#/signatures">Documents you sent or signed</a></p><div id="phone"></div><div id="model"></div>`;
-  $('#sentdocs')?.addEventListener('click', () => keep.set('k12.from', 'app'));
-  phoneRow($('#phone')); modelRow($('#model'));
-  document.querySelectorAll('.me-list a.me-todo').forEach(a => a.addEventListener('click', e => { e.preventDefault();
-    card(items.find(i => i.source === a.dataset.source && String(i.key) === a.dataset.key)); }));
+    <h2 class="${five ? 'me-grouphead' : 'sr'}">Action needed by me${late ? ` <span class="me-late">${late} past due</span>` : ''}</h2>
+    <div class="me-list">${items.length ? (five ? items.slice(0, 5) : items).map(row).join('') : !w ? '<p class="loading" role="status">Getting your to-dos…</p>' : w.problem ? '' : '<p class="me-empty">Nothing is waiting on you.</p>'}</div>${five && items.length > 5 ? `<button type="button" class="ghost" id="allodos">Show all ${items.length}</button>` : ''}
+    <div id="mine"></div>${five ? '' : '<div id="quick"></div>'}<div id="reqs"></div>
+    <p class="small muted">Open one to finish it. It leaves this list when the work is done. A signature you need to give is here too.</p>${five ? '' : `${helpRow()}<div id="links"></div>${workRow()}${lastRows()}`}`;
+  if (!five) wireLast();
+  fillQuick(); drawRequests(); if (!early) tracker().then(drawRequests);
+  const wire = () => document.querySelectorAll('.me-list a.me-todo').forEach(a => { a.onclick = e => { e.preventDefault(); card(items.find(i => i.source === a.dataset.source && String(i.key) === a.dataset.key)); }; });
+  wire();
+  $('#allodos')?.addEventListener('click', e => { e.target.remove(); $('.me-list').insertAdjacentHTML('beforeend', items.slice(5).map(row).join('')); wire(); document.querySelectorAll('.me-list a.me-todo')[5]?.focus(); });
+}
+
+const lastRows = () => '<p class="small"><a id="sentdocs" href="/#/signatures">Documents you sent or signed</a></p><div id="phone"></div><div id="model"></div>';
+function wireLast() { $('#sentdocs')?.addEventListener('click', () => keep.set('k12.from', 'app')); phoneRow($('#phone')); modelRow($('#model')); }
+
+// ---------- what a person asks for, and where it stands (everyday.js; Core 0740) ----------
+async function fillQuick(all = false) {
+  const at = $('#quick'); if (!at) return;
+  if (state.asks) at.innerHTML = quickHtml(quickActions(state.asks, { all, pay: !all }));   // what it was a moment ago, so the page doesn't move
+  let list; try { list = await procs(); } catch { if (!state.asks) at.innerHTML = quickHtml(quickActions([], { pay: !all })); return; }
+  if ($('#quick') !== at) return;
+  const same = state.asks === list; state.asks = list; if (!same || !at.innerHTML) at.innerHTML = quickHtml(quickActions(list, { all, pay: !all }));
+}
+function drawRequests() {
+  const full = state.tab === 'requests', at = $('#reqs'); if (!at) return;
+  const todos = state.work?.items || [], mine = !full && state.track?.items ? grouped(state.track.items, todos).mine : [];
+  if ($('#mine')) $('#mine').innerHTML = mine.length ? `<div class="me-reqs">${mine.map(r => requestCard(r)).join('')}</div>` : '';
+  at.innerHTML = requestsHtml(state.track, todos, { full }); wireGroups(at);
+  at.querySelector('[data-again]')?.addEventListener('click', async e => { e.target.disabled = true; e.target.textContent = 'Trying again…'; await tracker(); drawRequests(); });
+}
+async function requestsPage() {
+  $('#pane').innerHTML = '<h2 class="me-grouphead">Ask for something</h2><div id="quick"></div><div id="reqs"></div>';
+  drawRequests(); await Promise.all([fillQuick(true), tracker()]); drawRequests();
+}
+// ---------- my work, and everything else. Both are the server's own list of this person's screens (my_app_areas) ----------
+const link = s => `<a href="/#/${esc(s.stack)}/${esc(s.screen.toLowerCase().replace(/[^a-z0-9]+/g, '-'))}">${esc(s.title || s.screen)}</a>`;
+const areaHtml = (a, most = 6) => { const by = new Map(a.screens.map(s => [s.screen, s])), [first, rest] = split(a.screens[0].stack, [...by.keys()], most), top = rest.length ? first : first.slice(0, most), more = rest.length ? rest : first.slice(most);
+  return `<section class="me-area"><h2>${esc(a.area)}</h2><nav class="me-work" aria-label="${esc(a.area)}">${top.map(v => link(by.get(v))).join('')}</nav>${more.length ? `<details class="me-stacks"><summary>More in ${esc(a.area)} <span class="muted">${more.length}</span></summary><nav class="me-work" aria-label="More in ${esc(a.area)}">${more.map(v => link(by.get(v))).join('')}</nav></details>` : ''}</section>`; };
+const OWN = new Set(['campus', 'hr']);   // a person's own pay, leave and help: under My time & pay, and Directory & tools
+async function workPage(current) {
+  let l; try { l = await areas(); } catch (e) { if (current()) $('#pane').innerHTML = problem(e) + workRow(); return; }
+  if (!current()) return;
+  const mine = l.filter(a => a.screens?.length && !a.screens.every(s => OWN.has(s.stack)));
+  $('#pane').innerHTML = `${mine.length ? mine.map(a => areaHtml(a)).join('') : '<p class="me-empty">Your work is on Today: what needs you, and what you asked for.</p>'}
+    <section class="me-area"><h2>How it is going</h2><nav class="me-work" aria-label="How it is going"><a href="#numbers">My numbers</a></nav><p class="small muted">Only you see your own numbers.</p></section>`;
+}
+async function toolsPage(current) {
+  let l = null, failed = null; try { l = await areas(); } catch (e) { failed = e; }
+  if (!current()) return;
+  const n = (l || []).reduce((t, a) => t + (a.screens?.length || 0), 0);
+  $('#pane').innerHTML = `${helpRow(l)}<div id="links"></div>${failed ? problem(failed) + workRow() : n ? `<details class="me-stacks me-all"><summary>All tools <span class="muted">${n}</span></summary>${l.filter(a => a.screens?.length).map(a => areaHtml(a, 99)).join('')}</details>` : ''}${lastRows()}`;
+  links($('#links')); wireLast();
 }
 
 // The card behind a to-do (my_work_review, Core 0210): the stack's own checks, one after another, then its
 // recommendation. The card decides nothing; the way forward is the stack's own screen.
 async function card(i) {
   if (!i) return;
-  let r; try { r = await rpc('my_work_review', { p_source: i.source, p_key: String(i.key) }); } catch (e) { return toast(e.message, 'bad'); }
+  let r; try { r = await rpc('my_work_review', { p_source: i.source, p_key: String(i.key) }); } catch (e) { return toast(loadWords(e), 'bad'); }
   if (r && r.allowed === false) { toast(r.reason, 'bad'); return shell(); }
   const v = r.review, where = STACK_NAMES[appOf(i.link)] || '';
   openDialog(strip(i.title), `${i.detail ? `<p class="small muted">${esc(strip(i.detail))}</p>` : ''}
     ${v?.facts?.length ? `<dl class="facts">${v.facts.map(([k, val]) => `<div><dt>${esc(k)}</dt><dd>${esc(val)}</dd></div>`).join('')}</dl>` : ''}
     ${v?.rec ? rec(v.rec) : '<p class="small muted">This one has no checks to run. Read it, then do the work.</p>'}
-    <div class="me-cardact">${i.link ? `<a class="me-go" href="/${esc(i.link)}">${SIGNING.has(i.source) ? 'Open it to sign' : `Open in ${esc(where || 'its stack')}`}</a>` : ''}
+    <div class="me-cardact">${i.link ? `<a class="me-go" href="/${esc(i.link)}">${SIGNING.has(i.source) ? 'Open it to sign' : `Open${where ? ` in ${esc(where.replace(/ Stack$/, ''))}` : ' it'}`}</a>` : ''}
       <button type="button" class="ghost" id="notnow">Not now</button></div>
     <p class="small muted">Nothing is decided here. ${i.link ? 'The decision is made on that screen, and this to-do leaves your list when it is done.' : 'It leaves your list when it is marked done where it was assigned.'}</p>`,
     d => { d.querySelector('#notnow').addEventListener('click', closeDialog);
@@ -244,7 +340,8 @@ async function card(i) {
 
 // ---------- My employee file: the Employee Stack's own answer, my_day() ----------
 async function employeeFile(current) {
-  $('#main').innerHTML = `<div class="me-tabs"><h1 class="me-tab" id="filename">${esc(strip(state.me.person.name || 'My employee file'))}</h1>${tools()}</div><div id="pane">${SKELETON}<p class="loading" role="status">Getting your file…</p></div>`;
+  const five = ev();
+  $('#main').innerHTML = `${five ? fiveNav() : ''}<div class="me-tabs${five ? ' me-filehead' : ''}"><h1 class="me-tab" id="filename">${esc(strip(state.me.person.name || 'My employee file'))}</h1>${five ? '' : tools()}</div><div id="pane">${SKELETON}<p class="loading" role="status">Getting your file…</p></div>`;
   let d; try { d = await rpc('my_day'); } catch (e) { d = { problem: e }; }
   if (!current()) return;
   const open = (label, view) => `<a href="/#/campus/${view}">${esc(label)}</a>`;
@@ -257,12 +354,15 @@ async function employeeFile(current) {
       <section class="me-sec"><h2>Leave and absences</h2><p class="small muted">Leave you have left${d.leave?.school_year ? ', ' + esc(d.leave.school_year) : ''}</p>
         ${bal.length ? `<div class="me-nums">${bal.map(b => `<div><b>${+b.balance}</b><span>${esc(b.name)}</span></div>`).join('')}</div>` : '<p class="me-empty">No leave balances yet.</p>'}
         ${abs.map(a => `<div class="me-row"><span>${esc(day(a.starts))}${a.ends && a.ends !== a.starts ? ' to ' + esc(day(a.ends)) : ''} · ${esc(a.leave || '')}</span><span>${esc(a.status)}</span></div>`).join('')}
-        <p>${open('Request time off', 'my-day')}</p></section>
+        <p class="me-cardact" id="fileoff">${open('Request time off', 'my-day')}</p></section>
+      ${d.clock || d.time ? `<section class="me-sec"><h2>Time</h2><p class="small muted">${d.clock ? 'Clock in and out, and see your hours.' : 'Your hours, extra duty and comp time.'}</p><p class="me-cardact">${d.clock ? open('Clock in or out', 'my-day') : ''}${open('Timesheets and hours', 'my-hr')}</p></section>` : ''}
       <section class="me-sec"><h2>Training and credentials</h2><p class="small muted">${tr.length ? `${tr.length} to finish` : 'Nothing to finish'}</p>
         ${tr.map(t => `<div class="me-row"><span><b>${esc(t.title)}</b>${t.due ? ' · due ' + esc(day(t.due)) : ''}</span><span>${esc(t.status)}</span></div>`).join('')}
         ${(d.credentials || []).map(c => `<div class="me-row"><span>${esc(c.credential)}</span><span>${c.expires ? 'Expires ' + esc(day(c.expires)) : esc(c.status || '')}</span></div>`).join('')}
-        <p>${open('Open my day in the Employee Stack', 'my-day')}</p></section>
+        <p>${open('See everything about my job', 'my-day')}</p></section>
     </div>`;
+  // Asked for right here where the server says they may; the link to the full screen is what is left otherwise
+  procs().then(l => { const at = $('#fileoff'); if (at && l.some(p => p.key === 'people.absence')) at.innerHTML = '<button type="button" class="primary" data-do="ask:people.absence">Request time off or a sub</button>'; }).catch(() => {});
 }
 
 if (typeof document !== 'undefined' && document.getElementById('app')) { worker(); boot(); }

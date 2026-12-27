@@ -1,7 +1,7 @@
 /* Public Information › Release and the public request page (app/pages/public-information-release.js, app/portal-records.js). Loaded with them. */
 .pirmark { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
 @media (max-width: 900px) { .pirmark { grid-template-columns: 1fr; } .pirside { position: static !important; max-height: none !important; } }
-.pirside { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; }
+.pirside { position: sticky; top: calc(var(--top, 0px) + 12px); max-height: calc(100vh - var(--top, 0px) - 24px); overflow: auto; }
 .pirpages { display: flex; flex-direction: column; gap: 26px; align-items: center; }
 .pirpage { position: relative; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .2), 0 0 0 1px rgb(0 0 0 / .06); max-width: 100%; }
 .pirpage canvas { display: block; width: 100%; height: auto; }

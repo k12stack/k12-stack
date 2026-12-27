@@ -1,6 +1,7 @@
 // Payroll you can check at a glance (0602, 0603): a run beside each person's last check, back pay, pay earned over the summer,
 // what was withheld for others, and the figures that must agree. Opened from the Payroll screens, so it loads only then.
 import { esc, day, rpc, act, table, pill, formDialog, openDialog, money, num, toast, card } from './ui.js';
+import { partLine } from './parts.js';
 import { paged } from './paged.js';
 import { fiscalYear, fiscalEnd, zone } from './today.js';
 
@@ -13,7 +14,7 @@ const moves = p => p.what === 'missing' ? `Paid ${$(p.last_net)} on ${day(p.last
 
 /** Draws a run's totals into `host` and its people into `list`. `openPerson` shows one person; the caller decides how to come back. */
 export async function review(host, list, run, openPerson) {
-  let v; try { v = await rpc('pay_run_review', { p_run: run, p_limit: 1 }); } catch (e) { host.innerHTML = `<p class="muted">${esc(e.message)}</p>`; return null; }
+  let v; try { v = await rpc('pay_run_review', { p_run: run, p_limit: 1 }); } catch (e) { host.innerHTML = e.kind === 'denied' ? `<p class="muted">${esc(e.message)}</p>` : partLine(e); host.querySelector('[data-redo]')?.addEventListener('click', () => review(host, list, run, openPerson)); return null; }
   const c = v.counts;
   host.innerHTML = `<h3 class="dh">This run and the last one${v.prior ? ` (${esc(v.prior.id)}, ${day(v.prior.pay_date)})` : ''}</h3>
     ${table(v.totals, [{ h: 'Total', k: 'name' }, { h: 'This run', num: true, v: t => $(t.now) }, { h: 'Last run', num: true, v: t => v.prior ? $(t.last) : '' }, { h: 'Change', num: true, v: t => v.prior ? signed(t.change) : '' }], { search: false, download: false })}

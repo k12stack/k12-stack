@@ -2,14 +2,14 @@
 // Everything here is assembled from the district's records by fixed rules. No model writes it, nothing predicts, and
 // nothing scores or profiles a trustee. Each risk shows the rule that raised it and the records behind it.
 import '../gov-style.js';
-import { main, esc, day, when, money, num, rpc, act, head, card, kpis, table, pill, bind, formDialog, noAccess } from '../ui.js';
+import { main, esc, day, when, money, num, rpc, act, head, card, kpis, table, pill, bind, formDialog, noAccess, belongsTo, problem } from '../ui.js';
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
 const SAMPLE = pill('Sample data', 'warn');
 const qp = () => new URLSearchParams(location.hash.split('?')[1] || '');
 const go = link => `#/governance/${link}`;
 const plural = (n, one, many) => `${num(n)} ${n === 1 ? one : many}`;
-const noRole = title => { noAccess(title, 'Your role does not include Board Services.'); };
+const noRole = title => { noAccess(title, belongsTo('Board Services')); };
 const inDays = n => n == null ? '' : n < 0 ? `${-n} day${n === -1 ? '' : 's'} ago` : n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`;
 const KINDS = ['Superintendent priority', 'Board priority', 'District initiative', 'Strategic plan commitment', 'Major project', 'Upcoming decision'];
 const sev = s => pill(s, s === 'High' ? 'bad' : 'warn');
@@ -78,8 +78,9 @@ const pages = {
   // ---------------------------------------------------------------- the briefing before a meeting
   async 'Meeting briefing'() {
     const id = qp().get('m');
-    let why = '';
-    const o = await rpc('governance_meeting_briefing', { p_meeting: id || null }).catch(e => { why = e.message; return null; });
+    let why = '', gone = null;
+    const o = await rpc('governance_meeting_briefing', { p_meeting: id || null }).catch(e => { if (e.kind === 'said') why = e.message; else if (e.kind !== 'denied') gone = e; return null; });
+    if (gone) { main().innerHTML = head('Meeting briefing') + problem(gone); return; }
     if (!o && !why) return noRole('Meeting briefing');
     if (!o) { main().innerHTML = head('Meeting briefing', `${esc(why)} ${why === 'No meeting is planned.' ? `<a href="${go('agendas')}">Plan a meeting</a>, or load the Board meeting schedule on <a href="#/governance/import">Import</a>.` : ''}`); return; }
     const m = o.meeting, v = o.overview || {}, mo = o.money || {};

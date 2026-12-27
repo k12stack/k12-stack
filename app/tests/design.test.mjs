@@ -9,7 +9,7 @@ const js = ['app/', 'app/pages/'].flatMap(d => readdirSync(new URL(d, root)).fil
 
 // The design system's colors, copied from k12stack/design-system tokens/tokens.css (RGB channels there, hex here).
 // Change a token there first, then here and in app/styles.css, in the same pull request.
-const TOKENS = {"light": {"--canvas": "#ffffff", "--surface": "#ffffff", "--surface-subtle": "#f5f5f7", "--line": "#e5e5ea", "--line-strong": "#86868b", "--ink": "#1d1d1f", "--ink-secondary": "#424245", "--ink-muted": "#6e6e73", "--brand": "#0066cc", "--brand-hover": "#004f9e", "--brand-subtle": "#e8f2fc", "--on-brand": "#ffffff", "--success": "#007a70", "--warning": "#8a5a00", "--danger": "#c42b1c", "--viz-1": "#257de0", "--viz-2": "#f36015", "--viz-3": "#00a182", "--viz-4": "#bf8300", "--viz-5": "#ea5d96"}, "dark": {"--canvas": "#000000", "--surface": "#1c1c1e", "--surface-subtle": "#161617", "--line": "#2c2c2e", "--line-strong": "#6e6e73", "--ink": "#f5f5f7", "--ink-secondary": "#d1d1d6", "--ink-muted": "#a1a1a6", "--brand": "#38b6ff", "--brand-hover": "#7ccdff", "--brand-subtle": "#0b2a3d", "--on-brand": "#000000", "--success": "#5ad4c8", "--warning": "#e3b341", "--danger": "#ff7b72", "--viz-1": "#338ced", "--viz-2": "#e76624", "--viz-3": "#00a888", "--viz-4": "#d28e05", "--viz-5": "#e24d8b"}};
+const TOKENS = {"light": {"--canvas": "#ffffff", "--surface": "#ffffff", "--surface-subtle": "#f5f5f7", "--line": "#e5e5ea", "--line-strong": "#86868b", "--ink": "#1d1d1f", "--ink-secondary": "#424245", "--ink-muted": "#68686d", "--brand": "#0066cc", "--brand-hover": "#004f9e", "--brand-subtle": "#e8f2fc", "--on-brand": "#ffffff", "--success": "#007a70", "--warning": "#8a5a00", "--danger": "#c42b1c", "--viz-1": "#257de0", "--viz-2": "#f36015", "--viz-3": "#00a182", "--viz-4": "#bf8300", "--viz-5": "#ea5d96"}, "dark": {"--canvas": "#000000", "--surface": "#1c1c1e", "--surface-subtle": "#161617", "--line": "#2c2c2e", "--line-strong": "#6e6e73", "--ink": "#f5f5f7", "--ink-secondary": "#d1d1d6", "--ink-muted": "#a1a1a6", "--brand": "#38b6ff", "--brand-hover": "#7ccdff", "--brand-subtle": "#0b2a3d", "--on-brand": "#000000", "--success": "#5ad4c8", "--warning": "#e3b341", "--danger": "#ff7b72", "--viz-1": "#338ced", "--viz-2": "#e76624", "--viz-3": "#00a888", "--viz-4": "#d28e05", "--viz-5": "#e24d8b"}};
 
 // Named exceptions, each with its reason. Nothing else may carry its own colors or type.
 const OWN_COLORS = {
@@ -37,11 +37,11 @@ test('app/styles.css uses hex only as a token value', () => {
 
 // A stack's own stylesheet (loaded with the stack, outside the first-load budget) sets no colors of its own at all.
 test('a stack stylesheet uses the tokens, never a hex color', () => {
-  for (const f of ['app/gov.css', 'app/it.css', 'app/learning.css', 'app/energy.css', 'app/planning.css', 'app/time.css', 'app/shared-screen.css']) assert.doesNotMatch(read(f), /#[0-9a-fA-F]{3,6}\b/, f);
+  for (const f of ['app/gov.css', 'app/it.css', 'app/learning.css', 'app/energy.css', 'app/planning.css', 'app/time.css', 'app/shared-screen.css', 'app/careers.css', 'app/everyday.css', 'app/campus.css', 'app/hiring.css', 'app/public-bond.css']) assert.doesNotMatch(read(f), /#[0-9a-fA-F]{3,6}\b/, f);
 });
 
 test('no monospace, all caps or gradients, except the network map', () => {
-  for (const f of ['app/styles.css', 'app/gov.css', 'app/it.css', 'app/learning.css', 'app/energy.css', 'app/planning.css', 'app/time.css', 'app/shared-screen.css', ...js]) {
+  for (const f of ['app/styles.css', 'app/gov.css', 'app/it.css', 'app/learning.css', 'app/energy.css', 'app/planning.css', 'app/time.css', 'app/shared-screen.css', 'app/careers.css', 'app/everyday.css', 'app/campus.css', 'app/hiring.css', 'app/public-bond.css', ...js]) {
     if (f === 'app/pages/it-network.js') continue;
     const s = read(f);
     for (const re of [/monospace/, /text-transform:\s*uppercase/, /gradient\(/]) assert.doesNotMatch(s, re, f);

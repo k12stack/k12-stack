@@ -2,6 +2,7 @@
 // server says, and recorded once. The storage rules check the person again on every read and write.
 import './class-style.js';
 import { sb, esc, rpc, plainError, toast } from './ui.js';
+import { outLink } from './parts.js';
 
 export const TAKES = 'image/*,.pdf,.docx,.xlsx,.pptx,.doc,.xls,.ppt,.txt,.csv,.rtf,.odt,.ods,.odp,.mp3,.m4a,.wav,.mp4,.mov,.webm';
 export const size = n => n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
@@ -30,7 +31,7 @@ export async function fileAddress(f, save = false) {
 const says = f => !f.words ? '' : f.words.length > 200 ? `<details class="fwords"><summary>What it says</summary><p data-own>${esc(f.words)}</p></details>` : `<p class="fwords small" data-own>${esc(f.words)}</p>`;
 export const fileList = (files, { remove = false } = {}) => (files || []).length ? `<ul class="cfiles">${files.map(f => `<li><button type="button" class="linkbtn" data-file="${esc(f.id)}">${esc(f.name)}</button>
   <span class="small muted">${ICON[f.ext] || esc(f.ext || '')} · ${size(f.bytes)}</span>${remove ? ` <button type="button" class="linkbtn small" data-nofile="${esc(f.id)}" aria-label="Remove ${esc(f.name)}">Remove</button>` : ''}${says(f)}</li>`).join('')}</ul>` : '';
-export const linkList = (links, { remove = false } = {}) => (links || []).length ? `<ul class="cfiles">${links.map((l, i) => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label || l.url)}</a>
+export const linkList = (links, { remove = false } = {}) => (links || []).length ? `<ul class="cfiles">${links.map((l, i) => `<li>${outLink(l.url, l.label || l.url)}
   <span class="small muted">${l.captions ? 'Video, with captions' : 'Link'}</span>${l.play && !remove ? ` <button type="button" class="ghost sm" data-play="${esc(l.play)}" aria-label="Play here: ${esc(l.label || l.url)}">Play here</button><span class="small muted">It plays from ${esc(l.from || 'another site')}.</span>` : ''}${remove ? ` <button type="button" class="linkbtn small" data-nolink="${i}" aria-label="Remove ${esc(l.label || l.url)}">Remove</button>` : ''}</li>`).join('')}</ul>` : '';
 
 // A video from a service the district switched on (0695). Nothing is asked of that service until someone presses Play.

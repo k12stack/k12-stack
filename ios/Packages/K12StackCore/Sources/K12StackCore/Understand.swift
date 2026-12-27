@@ -77,6 +77,23 @@ public enum Understand {
         return scored[0].hits > scored[1].hits ? scored[0].choice : nil
     }
 
+    /// The two choices of a yes or no question, when that is what the list is ("Yes, find a sub" and "No sub needed").
+    static func yesOrNo(_ choices: [Choice]) -> (yes: Choice, no: Choice)? {
+        guard choices.count == 2, let yes = choices.first(where: { $0.valueText.lowercased() == "yes" }),
+              let no = choices.first(where: { $0.valueText.lowercased() == "no" }) else { return nil }
+        return (yes: yes, no: no)
+    }
+
+    /// A plain yes or no to such a question. The labels' own words don't count one by one: "a sub is needed" shares more
+    /// words with "No sub needed" and means the opposite. Nil asks again.
+    static func pickYesOrNo(_ pair: (yes: Choice, no: Choice), _ text: String) -> Choice? {
+        let said = text.lowercased().trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
+        for choice in [pair.yes, pair.no] where choice.label.lowercased() == said { return choice }
+        if Pattern.test("^(yes|yep|yeah|sure|s[ií])\\b", said) { return pair.yes }
+        if Pattern.test("^(no|nope|nah)\\b", said) { return pair.no }
+        return nil
+    }
+
     // MARK: Which facts
 
     static let kinds: [(pattern: String, kind: String)] = [
@@ -107,9 +124,12 @@ public enum Understand {
         let keys = Set(offer.facts.map(\.key))
 
         for fact in offer.facts {
-            if fact.kind == .choice, let list = choices[fact.key], !list.isEmpty,
-               let named = choiceNamed(in: text, among: list) {
-                facts[fact.key] = named.value
+            if fact.kind == .choice, let list = choices[fact.key], !list.isEmpty {
+                // A yes or no is read out of a sentence only when the whole choice is in it.
+                let named: Choice? = yesOrNo(list) == nil
+                    ? choiceNamed(in: text, among: list)
+                    : list.first { Words.has(text, $0.label.lowercased()) }
+                if let named { facts[fact.key] = named.value }
             }
             if fact.kind == .number,
                let match = Pattern.first("\\$\\s*([\\d,]+(?:\\.\\d+)?)|([\\d,]+(?:\\.\\d+)?)\\s*(?:dollars|bucks)", text) {
@@ -229,6 +249,7 @@ public enum Understand {
         guard !said.isEmpty else { return nil }
         switch fact.kind {
         case .choice:
+            if let pair = yesOrNo(choices) { return pickYesOrNo(pair, said)?.value }
             return pick(choices, said)?.value
         case .number:
             let plain = said.replacingOccurrences(of: ",", with: "")

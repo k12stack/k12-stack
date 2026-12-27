@@ -546,7 +546,7 @@ See fees	Ver cuotas
 Pay fees	Pagar cuotas
 District website	Sitio web del distrito
 Sign out	Cerrar sesión
-Sample district. Everything here is synthetic.	Distrito de muestra. Todo aquí es inventado.
+Sample district. Everything here is made up.	Distrito de muestra. Todo aquí es inventado.
 Runs on K12 Stack, free and open-source software the district owns.	Funciona con K12 Stack, un programa libre y gratuito que es del distrito.
 Source	Código
 Privacy	Privacidad
@@ -557,6 +557,9 @@ or use any email	o use cualquier correo
 Email me a sign-in code	Enviarme un código para entrar
 Enter a whole email address, like name@example.com.	Escriba un correo completo, como nombre@example.com.
 Please wait a minute before asking for another code.	Espere un minuto antes de pedir otro código.
+We couldn't send a code just now. Try again in a moment.	No pudimos enviar un código ahora. Intente de nuevo en un momento.
+We couldn't check that code just now. Try again in a moment.	No pudimos revisar ese código ahora. Intente de nuevo en un momento.
+We couldn't open that sign-in just now. Try again in a moment, or sign in another way.	No pudimos abrir ese inicio de sesión ahora. Intente de nuevo en un momento o entre de otra manera.
 We sent a sign-in code to {x}	Enviamos un código para entrar a {x}
 We sent a sign-in code to	Enviamos un código para entrar a
 Check your spam folder if it isn't there in a minute.	Si no llega en un minuto, revise la carpeta de correo no deseado.
@@ -645,7 +648,7 @@ Version {n}, published {d}. Opening a packet is counted, not named: staff see ho
 Staff recommendation.	Recomendación del personal.
 No file is stored for this one. Ask Board Services.	No hay un archivo guardado para este. Pregunta a Servicios de la Mesa Directiva.
 Papers	Documentos
-Fingerprint (SHA-256) of this packet:	Huella (SHA-256) de este paquete:
+Fingerprint of this packet:	Huella de este paquete:
 Agenda published.	Agenda publicada.
 No agenda yet.	Todavía no hay agenda.
 {n} closed-session left out	{n} de sesión cerrada sin incluir
@@ -1016,6 +1019,9 @@ optional	opcional
 {t} (optional)	{t} (opcional)
 Answer "{x}".	Conteste "{x}".
 # Steps, lists and messages every page shares
+# What a color on a number means, in a word
+Worth a look	Vale la pena revisar
+Needs attention	Necesita atención
 It is not here.	No está aquí.
 It is not available to you, or it is no longer there.	No está disponible para usted o ya no está ahí.
 What	Qué
@@ -1143,6 +1149,8 @@ Not graded	Sin calificar
 This work isn't open to you.	Este trabajo no está abierto para usted.
 # Asking for public records
 No answer from the district just now. Try again in a minute.	El distrito no respondió ahora. Intente de nuevo en un minuto.
+The download took too long. Check your connection and try again.	La descarga tardó demasiado. Revise su conexión e intente de nuevo.
+Your records	Sus documentos
 {x} doesn't take requests here. Write to the district, or bring your request in.	{x} no recibe solicitudes aquí. Escriba al distrito o lleve su solicitud en persona.
 Other ways to ask	Otras formas de pedir
 Ask for the district's records, or see where your request stands. You don't need an account, and you don't have to say why.	Pida los registros del distrito o vea cómo va su solicitud. No necesita una cuenta ni tiene que decir por qué.
@@ -1208,12 +1216,19 @@ Leave the demo	Salir de la demostración
 {n} day[s] ago	hace {n} día[s]
 K12 Stack took too long to answer. Try again in a moment.	K12 Stack tardó demasiado en responder. Se puede intentar de nuevo en un momento.
 You don't have access to that in K12 Stack.	Esta cuenta no tiene acceso a eso en K12 Stack.
+We're having trouble loading this right now. Your access hasn't changed. Try again in a moment.	Ahora no podemos cargar esto. El acceso no ha cambiado. Se puede intentar de nuevo en un momento.
+This screen belongs to the {x} office. Contact {x2} if you need access.	Esta pantalla es de la oficina de {x}. Para pedir acceso, hay que hablar con {x2}.
+This screen belongs to the Public Information Office. Contact the Public Information Office if you need access.	Esta pantalla es de la Oficina de Información Pública. Para pedir acceso, hay que hablar con esa oficina.
+Your sign-in has ended. Sign in again to keep going.	La sesión terminó. Hay que entrar de nuevo para seguir.
+Trying again…	Intentando de nuevo…
+Sample link, for demo only	Enlace de muestra, solo para la demostración
+That didn't save. Try again in a moment.	No se guardó. Se puede intentar de nuevo en un momento.
 Something went wrong in K12 Stack. Try again in a moment. If it keeps happening, tell your district's K12 Stack team.	Algo salió mal en K12 Stack. Se puede intentar de nuevo en un momento. Si sigue pasando, hay que avisar al equipo de K12 Stack del distrito.
 Not allowed	No está permitido
 Total	Total
 Date	Fecha
 Record	Registro
-This file could not be stored: only district staff can file documents.	No se pudo guardar este archivo: solo el personal del distrito puede archivar documentos.
+Only district staff can file documents. Sign in with your staff account.	Solo el personal del distrito puede archivar documentos. Hay que entrar con la cuenta de empleado.
 Dusting off the files	Desempolvando los archivos
 Flipping through the Rolodex	Buscando en el tarjetero
 Sharpening the pencils	Sacando punta a los lápices
@@ -1256,7 +1271,7 @@ You'll be the System Architect (you set up Core) and the Director of each stack 
 Create organization	Crear la organización
 Signed in as {x}	Sesión iniciada como {x}
 {x} is ready.	{x} está listo.
-Spanish covers what students and families see, and Teaching and Learning. The other stacks are in English for now.	El español cubre lo que ven los estudiantes y las familias, y Enseñanza y Aprendizaje. Los demás stacks están en inglés por ahora.
+Spanish covers what students and families see, and Teaching and Learning. Other screens are in English for now.	El español cubre lo que ven los estudiantes y las familias, y Enseñanza y Aprendizaje. Las demás pantallas están en inglés por ahora.
 # Grievances and policies on a district's portal
 This district doesn't take grievances on this page. Ask its Board office how to file.	Este distrito no recibe quejas en esta página. Pregunte en la oficina de la Mesa Directiva cómo presentar una.
 A grievance is a formal complaint. The district hears it, decides in writing, and you can appeal each decision up to the Board of Trustees.	Una queja formal se presenta por escrito. El distrito la escucha, decide por escrito, y usted puede apelar cada decisión hasta llegar a la Mesa Directiva.
@@ -1364,7 +1379,7 @@ Say why the decision should change.	Diga por qué debe cambiar la decisión.
 Give the paper a title.	Póngale un título al documento.
 That file is not where this grievance's papers are kept.	Ese archivo no está donde se guardan los documentos de esta queja.
 That sample paper is not here.	Ese documento de muestra no está aquí.
-The file could not be opened. It may have been removed, or it is not open to you.	No se pudo abrir el archivo. Puede que lo hayan quitado o que no esté abierto para usted.
+We couldn't open that file. It may have been removed. Try again in a moment, or ask Board Services.	No pudimos abrir ese archivo. Puede que lo hayan quitado. Intente de nuevo en un momento o pregunte a la oficina de la Junta.
 The stored file does not match its fingerprint, so it was not opened. Tell Board Services.	El archivo guardado no coincide con su huella, así que no se abrió. Avise a Servicios de la Mesa Directiva.
 This kind of file opens in its own program.	Este tipo de archivo se abre en su propio programa.
 Open it	Abrirlo

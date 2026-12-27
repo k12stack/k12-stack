@@ -47,7 +47,7 @@ async function home() {
 async function keep(file) {
   const sha256 = [...new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()))].map(b => b.toString(16).padStart(2, '0')).join(''), ext = (file.name.split('.').pop() || '').toLowerCase();
   const path = await rpc('document_upload_path', { p_sha256: sha256, p_ext: ext });
-  if (!path) throw new Error('This file could not be stored: only district staff can file documents.');
+  if (!path) throw new Error('Only district staff can file documents. Sign in with your staff account.');
   const { error } = await sb.storage.from('district-documents').upload(path, file, { contentType: file.type || 'application/octet-stream', upsert: false });
   if (error && !/exists|Duplicate/i.test(error.message)) throw new Error('The file could not be stored. Use a PDF, a photo, or a Word, Excel or PowerPoint file.');
   return { sha256, ext, name: file.name };
@@ -128,7 +128,7 @@ async function version(id) {
       <label class="full">A note. Needed when you send it back<textarea name="n" rows="2" maxlength="1000"></textarea></label><div class="full formactions"><button type="button" class="ghost" id="no">Send back</button><button class="primary">Approve and send it out</button></div></form>`) : '');
   const say = ok => act('decide_form', { p_version: id, p_approve: ok, p_note: main().querySelector('[name=n]').value || null, p_read_flags: !!main().querySelector('[name=r]')?.checked }, r => ok ? `Approved.${r.told ? ` ${r.told} told.` : ''}` : 'Sent back.');
   bind('#dec', 'submit', () => say(true)); bind('#no', 'click', () => say(false)); bind('#edit', 'click', () => build(v, v.unit));
-  bind('#send', 'click', () => act('submit_form', { p_version: id }, r => r.told ? 'Sent. A second person in the department approves it.' : 'Sent, but nobody else here can approve it. Ask your chief, or have the System Architect name a Manager.'));
+  bind('#send', 'click', () => act('submit_form', { p_version: id }, r => r.told ? 'Sent. A second person in the department approves it.' : 'Sent, but nobody else here can approve it. Ask your supervisor, or ask your district admin to name a Manager.'));
 }
 
 // ------------------------------------------------------------------ making one

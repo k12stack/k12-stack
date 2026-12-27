@@ -1,6 +1,7 @@
 // Business and Finance: accounts payable and payment runs. Split from money.js so no screen file grows past the size budget (app/tests/budget.test.mjs).
+import '../decide.js';
 import { zone, todayIso } from '../today.js';
-import { $, main, esc, money, num, day, when, sel, act, bind, status, pill, table, head, card, tabs, records, peopleNames, formDialog, decide, rpc, openDialog, closeDialog, explainBtn, kpis, byException, fileDocument, toast } from '../ui.js';
+import { $, main, esc, money, num, day, when, sel, act, bind, status, pill, table, head, card, tabs, records, peopleNames, formDialog, decide, rpc, openDialog, closeDialog, explainBtn, kpis, byException, fileDocument, toast, problem } from '../ui.js';
 import { addPapers } from '../papers.js';
 import { SOURCES, fromSetting } from '../sources.js';
 import { LOOK, AP_OPEN, rules, amt, reason, soft } from './money.js';
@@ -167,8 +168,8 @@ const pages = {
                 ['Paid', day(p.paid_on)], ['Released by', esc(P[run?.released_by] || '')]],
         rec: { verdict: 'Void only if the payment did not reach the vendor', tone: 'warn',
           summary: 'Voiding reverses the payment in the ledger, puts the invoice back as ready to pay, and reopens its purchase order if the payment closed it.',
-          reasons: [{ ok: null, text: 'Whoever released the payment cannot void it. The server checks.' },
-                    { ok: null, text: 'A payment the bank cleared on a signed reconciliation is not voided. Record a correcting entry instead; the server refuses the void and says so.' },
+          reasons: [{ ok: null, text: 'Whoever released the payment cannot void it. K12 Stack checks.' },
+                    { ok: null, text: 'A payment the bank cleared on a signed reconciliation is not voided. Record a correcting entry instead; K12 Stack stops the void and says so.' },
                     { ok: null, text: 'If this month is closed, the reversal goes into the first open month.' }] },
         basis: [SOURCES.ownwork],
         options: [{ label: 'Void the payment', primary: true, what: 'Reverses the payment and keeps its number on the record. The invoice can be paid again.', when: 'the check was lost, stopped or returned, or the ACH came back.',
@@ -199,7 +200,7 @@ const pages = {
           ['Bank details', banks.length ? esc(banks.map(v => `${v.name}: ${v.why}`).join('; ')) : 'Every ACH vendor\'s details are verified']],
         rec: held ? { verdict: 'Not yet', tone: 'bad', summary: banks.length ? 'A vendor in this run has bank details nobody has verified. A second person in Purchasing confirms them with the vendor first.' : 'The district holds payments to vendors with missing paperwork, and this run has some. Fix the paperwork or take the invoice out of the run.',
             reasons: [...banks.map(v => ({ ok: false, text: `${v.name}: ${v.why}` })), ...(vc.holds ? vc.vendors.map(v => ({ ok: false, text: `${v.name}: ${v.gaps.join(' ')}` })) : [])] } : { verdict: 'Release if you did not build it', tone: 'ok', summary: 'Every invoice in the run was matched and approved before it got here. Your job is to be the second person.',
-          reasons: [{ ok: null, text: 'You cannot release a run you built, pay an invoice you approved, or pay a vendor you created. The server checks all three.' }] },
+          reasons: [{ ok: null, text: 'You cannot release a run you built, pay an invoice you approved, or pay a vendor you created. K12 Stack checks all three.' }] },
         basis: [SOURCES.ownwork, SOURCES.gc2251021],
         options: held ? [] : [{ label: 'Release', primary: true, what: 'Payments go out and the ledger posts. This cannot be undone here.', when: 'the total and the run date are what you expect.',
           run: () => act('release_payment_run', { p_run: r.id }, 'Released: payments go out and the ledger posts') }],
@@ -211,7 +212,7 @@ const pages = {
   async 'Payments by year'() {
     const yrs = [0, 1, 2].map(n => +todayIso().slice(0, 4) - n); payYear = payYear || yrs[0];
     const { paged } = await import('../paged.js'), N = await import('../numbers.js');
-    let v; try { v = await rpc('vendor_tax_forms', { p_year: payYear }); } catch (e) { main().innerHTML = head('Payments by year', esc(e.message)); return; }
+    let v; try { v = await rpc('vendor_tax_forms', { p_year: payYear }); } catch (e) { main().innerHTML = head('Payments by year') + problem(e); return; }
     const S = v.states, order = ['Needs a tax number', 'Ready', 'Not reported', 'Left out', 'No limit loaded'].filter(k => S[k]), tone = { Ready: 'ok', 'Needs a tax number': 'warn' };
     main().innerHTML = head('Payments to vendors by calendar year', 'Released payments that were not voided, by the date paid. Services, rents, legal and medical payments are counted toward a 1099; goods and card payments are not.',
         v.limit ? '<button class="primary" id="nec">Make the 1099-NEC file</button> <button id="misc">1099-MISC file</button> <button class="ghost" id="objs">What counts</button>' : '') +

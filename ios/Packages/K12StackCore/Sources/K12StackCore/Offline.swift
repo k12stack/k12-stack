@@ -144,6 +144,8 @@ public struct OfflineCopy: Codable, Sendable, Equatable {
     public var savedAt: Date
     public var name: String
     public var roleLabel: String
+    /// Whether Home starts with the everyday order, so it doesn't move when the signal goes. Nil in an older copy.
+    public var everyday: Bool?
     public var district: String
     public var email: String?
     public var work: JSONValue?

@@ -1,6 +1,7 @@
 // Core › Backups, below the backups (0368): a full copy of the district's records, which one person asks for, a second
 // approves and a third receives; and the reporting copy, counts and amounts for a reporting tool. Loaded with that screen.
 import { esc, rpc, act, toast, pill, table, card, formDialog, openDialog, bind, when, num, day } from './ui.js';
+import { partLine } from './parts.js';
 import { withCode, actWithCode } from './mfa.js';
 
 const TONE = { Waiting: 'warn', 'Being made': 'warn', Ready: 'ok', Failed: 'bad', Refused: 'bad' };
@@ -9,9 +10,10 @@ const words = s => { const t = String(s).replace(/_/g, ' '); return t[0].toUpper
 export async function copies(el) {
   if (!el) return;
   const again = () => copies(el);
-  const [c, r] = await Promise.all([rpc('district_copies_overview').catch(e => ({ problem: e.message })), rpc('reporting_copy_overview').catch(e => ({ problem: e.message }))]);
+  const [c, r] = await Promise.all([rpc('district_copies_overview').catch(e => ({ problem: e })), rpc('reporting_copy_overview').catch(e => ({ problem: e }))]);
   if (!el.isConnected) return;
-  el.innerHTML = (c.problem ? '' : fullCopy(c)) + (r.problem ? '' : reporting(r));
+  el.innerHTML = (c.problem ? '' : fullCopy(c)) + (r.problem ? '' : reporting(r)) + ([c, r].some(x => x.problem && x.problem.kind !== 'denied') ? partLine([c, r].map(x => x.problem).find(x => x && x.kind !== 'denied')) : '');
+  el.querySelector('[data-redo]')?.addEventListener('click', again);
   const find = b => c.copies.find(x => x.id === b.closest('[data-id]').dataset.id);
   const on = (q, f) => bind(q, 'click', (e, b) => f(b), el);
   on('#askcopy', () => formDialog('Ask for a full copy', [

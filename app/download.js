@@ -75,6 +75,6 @@ export async function saveCsv(name, columns, rows, screen = here.view) {
   const url = URL.createObjectURL(new Blob([csvText(columns, rows)], { type: 'text/csv;charset=utf-8' }));
   const a = Object.assign(document.createElement('a'), { href: url, download: `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${new Date().toLocaleDateString('en-CA', { timeZone: zone.tz })}.csv` });
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
-  toast(`${rows.length} ${rows.length === 1 ? 'row' : 'rows'} downloaded. The download is in the audit log.`, 'ok');
+  toast(`${rows.length} ${rows.length === 1 ? 'row' : 'rows'} downloaded. This download was recorded.`, 'ok');
 }
 if (typeof document !== 'undefined') document.addEventListener('click', e => { const b = e.target.closest?.('[data-tdl]'); if (b) download(b); });

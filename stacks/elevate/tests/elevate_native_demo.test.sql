@@ -30,6 +30,9 @@ create function en_keys(p_like text) returns text[] language sql as $$
   select coalesce(array_agg(i ->> 'key' order by i ->> 'key'), '{}') from jsonb_array_elements(my_work() -> 'items') i
    where i ->> 'source' = 'elevate.appraisal' and i ->> 'key' like p_like $$;
 grant execute on function en_as(text), en_keys(text) to authenticated;
+-- The post-conference is due a number of working days after the visit, and a school break stops that count. The visit moves
+-- three weeks back, so it is overdue whatever day this runs.
+update elv_observations set started_at = started_at - interval '21 days' where id = 'e1e00000-0000-0000-0000-0000000000a1';
 set role authenticated;
 
 -- ===== The appraiser =====

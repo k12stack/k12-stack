@@ -8,6 +8,7 @@ import { pickFile, callFunction, PROVIDERS, linkList } from '../cloud.js';
 import { parseCasePackage, parseCaseCsv } from '../teks.js';
 import { parseCSV } from '/stacks/rentals/index.js';
 import { main, esc, rpc, sel, act, pill, table, head, card, kpis, day, when, bind, formDialog, openDialog, closeDialog, toast, tabs, problem } from '../ui.js';
+import { part } from '../parts.js';
 
 const list = v => Array.isArray(v) ? v : [];
 const strip = s => String(s || '').replace(/ \((demo|synthetic)\)/g, '');
@@ -43,10 +44,10 @@ async function classesFor() {
 
 // ---------------------------------------------------------------- My classes
 async function myClasses() {
-  const [c, al] = await Promise.all([classesFor(), rpc('my_grading_alerts').catch(() => ({ items: [] }))]);
+  const [c, { v: al, e: noAlerts }] = await Promise.all([classesFor(), part(rpc('my_grading_alerts'), { items: [] })]);
   const high = list(al.items).filter(i => i.severity === 'high');
   main().innerHTML = head('My classes', 'Post, collect and grade from here. Work you haven\'t graded yet never counts against a student.') +
-    (high.length ? `<div class="alertbar high"><b>${high.length} assignment${high.length === 1 ? '' : 's'} past the ${al.window_days}-day grading window.</b>
+    (noAlerts ? problem(noAlerts) : '') + (high.length ? `<div class="alertbar high"><b>${high.length} assignment${high.length === 1 ? '' : 's'} past the ${al.window_days}-day grading window.</b>
        Families and students are waiting. <a href="#/learning/grading-alerts">See what to grade</a></div>` : '') +
     (c.teaching.length ? `<div class="classgrid">${c.teaching.map(k => `<a class="card classcard" href="#" data-open="${esc(k.id)}">
         <h2>${esc(strip(k.name))}</h2><p class="small">${esc(strip(k.campus))}${k.period ? ` · Period ${esc(k.period)}` : ''}</p>
@@ -69,12 +70,12 @@ async function gradebook() {
   if (g.allowed === false) { main().innerHTML = head('Gradebook') + `<div class="notice">${esc(g.reason)}</div>`; return; }
   const teacher = g.viewer === 'teacher';
   const as = list(g.assignments), st = list(g.students);
-  const due = teacher ? await rpc('grade_posting', { p_class: current }).catch(() => ({})) : {};   // only while Student Records is off
+  const { v: due, e: noPosting } = teacher ? await part(rpc('grade_posting', { p_class: current }), {}) : { v: {} };   // only while Student Records is off
   const overdue = as.filter(a => a.overdue).length;
   main().innerHTML = head('Gradebook', `${esc(strip(g.class.course))} · ${esc(strip(g.class.campus))}${g.class.period ? ` · Period ${esc(g.class.period)}` : ''}${teacher ? '' : ' · <b>read-only, logged</b>'}`,
       `<select id="pick" aria-label="Class">${all.map(x => `<option value="${esc(x.id)}" ${x.id === current ? 'selected' : ''}>${esc(strip(x.name))}</option>`).join('')}</select>
        ${due.here ? '<button class="ghost" id="post">Post grades</button> ' : ''}${teacher && list(g.categories).length ? '<button class="ghost" id="drops">Lowest scores</button> ' : ''}${teacher ? '<button class="primary" id="new">New assignment</button>' : ''}`) +
-    (overdue ? `<div class="alertbar high"><b>${overdue} assignment${overdue === 1 ? '' : 's'} with work waiting more than ${g.window_days} days for a grade.</b> Ungraded work isn't in any average.</div>` : '') +
+    (noPosting ? problem(noPosting) : '') + (overdue ? `<div class="alertbar high"><b>${overdue} assignment${overdue === 1 ? '' : 's'} with work waiting more than ${g.window_days} days for a grade.</b> Ungraded work isn't in any average.</div>` : '') +
     kpis([{ label: 'Students', value: st.length }, { label: 'Assignments', value: as.length },
           { label: 'Below passing', value: `<a href="#" id="low">${st.filter(s => s.average != null && s.average < g.passing).length}</a>`, sub: `under ${g.passing}` },
           { label: 'Missing work', value: `<a href="#" id="miss">${st.reduce((n, s) => n + (+s.missing || 0), 0)}</a>` }]) +
@@ -203,7 +204,7 @@ async function campusView() {
     table(t, [{ h: 'Teacher', html: x => `<b>${esc(strip(x.teacher))}</b>` }, { h: 'Classes', num: true, v: x => x.classes },
       { h: 'Overdue assignments', html: x => +x.overdue_items ? `<a href="#" class="bad" data-t="${esc(x.person)}">${x.overdue_items}</a>` : '0' },
       { h: 'Students waiting', num: true, v: x => x.overdue_students }, { h: 'Oldest', v: x => x.oldest_days ? `${x.oldest_days} days` : '' }],
-      { empty: 'No teachers to show. You see the campuses you work at or lead. If you should see one, ask the academic chief or your System Architect to add you to it.' }) +
+      { empty: 'No teachers to show. You see the campuses you work at or lead. If you should see one, ask the Curriculum and Instruction office or your district admin to add you.' }) +
     '<p class="small muted">The window is a district setting (Settings › Teaching and Learning). Texas sets no statewide deadline for entering grades.</p>';
   bind('#allover', 'click', () => openDialog('Overdue grading at your campus', table(late.flatMap(x => list(x.items).map(i => ({ ...i, teacher: x.teacher }))),
     [{ h: 'Teacher', v: i => strip(i.teacher) }, { h: 'Class', v: i => strip(i.class_name) }, { h: 'Assignment', v: i => i.title }, { h: 'Waiting', num: true, v: i => `${i.days} days` }])));
@@ -287,14 +288,14 @@ let libTier = 'All', libQ = '';
 async function library() {
   const tierKey = { 'All': null, 'District Approved': 'district', 'Campus Shared': 'campus', 'Mine': 'personal' }[libTier];
   const r = await rpc('curriculum_library', { p_q: libQ || null, p_tier: tierKey });
-  let conns = {}; try { conns = (await rpc('my_connections')).connections || {}; } catch { /* none */ }
-  r.conns = conns;
+  const { v: mineOn, e: noConns } = await part(rpc('my_connections'), {});
+  r.conns = mineOn.connections || {};
   const items = list(r.items), approve = list(r.to_approve), mine = list(r.mine_pending), reqs = list(r.requests), agr = list(r.agreements);
   const offered = agr.filter(a => a.mine && a.status === 'offered');
-  main().innerHTML = head('Library', 'District Approved materials, what your campus shares, and your own. Fork anything to make it yours; lineage is kept.',
+  main().innerHTML = head('Library', 'District Approved materials, what your campus shares, and your own. Copy anything to make it yours. Each copy says where it came from.',
       `${r.can_write ? '<button class="primary" id="newitem">New material</button>' : ''}
        ${r.can_approve || r.can_manage ? '<button class="ghost" id="askdev">Ask for materials</button> <button class="ghost" id="offer">Offer an agreement</button>' : ''}`) +
-    (offered.length ? card('Supplemental agreement to sign', offered.map(a => `<div class="needrow"><b>${esc(a.description)}</b>
+    (noConns ? problem(noConns) : '') + (offered.length ? card('Supplemental agreement to sign', offered.map(a => `<div class="needrow"><b>${esc(a.description)}</b>
         <div class="small">${esc(a.scope.map(kindWord).join(' and '))}${a.courses.length ? ' · ' + esc(a.courses.join(', ')) : ''} · ${esc(day(a.starts_on))} to ${esc(day(a.ends_on))}
         ${a.compensation ? ' · ' + esc(a.compensation) : ''} · offered by ${esc(strip(a.offered_by))}</div>
         ${a.extra_duties ? `<div class="small">Extra duties: ${esc(a.extra_duties)}</div>` : ''}
@@ -315,7 +316,7 @@ async function library() {
         <div class="cardhead">${tierPill(i)}${i.sboe_approved ? pill('SBOE approved', 'ok') : ''}</div>
         <h3>${esc(i.title)}</h3><p class="small muted">${esc(kindWord(i.kind))}${i.course ? ' · ' + esc(i.course_title || i.course) : ''} · ${esc(strip(i.owner))}</p>
         ${i.summary ? `<p class="small">${esc(i.summary)}</p>` : ''}
-        <p class="small">${list(i.teks).map(c => `<span class="teks">${esc(c)}</span>`).join(' ')}${+i.forks ? ` · ${i.forks} fork${+i.forks === 1 ? '' : 's'}` : ''}</p></button>`).join('')}</div>`
+        <p class="small">${list(i.teks).map(c => `<span class="teks">${esc(c)}</span>`).join(' ')}${+i.forks ? ` · ${i.forks} cop${+i.forks === 1 ? 'y' : 'ies'}` : ''}</p></button>`).join('')}</div>`
       : '<div class="empty">Nothing in the library matches.</div>');
   bind('[data-tab]', 'click', (e, b) => { libTier = b.dataset.tab; library(); });
   bind('#libq', 'change', (e, el) => { libQ = el.value.trim(); library(); });
@@ -352,11 +353,11 @@ async function openItem(id, lib) {
     ${i.summary ? `<p>${esc(i.summary)}</p>` : ''}${i.body ? `<div class="itembody">${esc(i.body)}</div>` : ''}
     ${list(i.links).length ? `<p>${linkList(i.links)}</p>` : ''}
     <p class="small">TEKS: ${list(i.teks).map(c => `<span class="teks">${esc(c)}</span>`).join(' ') || 'none tagged'}</p>${sealed}
-    ${list(r.lineage).length ? `<p class="small">Forked from ${list(r.lineage).map(a => `${esc(a.title)} (${esc(TIER[a.tier][0])}, ${esc(strip(a.owner))})`).join(' ← ')}</p>` : ''}
+    ${list(r.lineage).length ? `<p class="small">Copied from ${list(r.lineage).map(a => `${esc(a.title)} (${esc(TIER[a.tier][0])}, ${esc(strip(a.owner))})`).join(' ← ')}</p>` : ''}
     ${+r.forks_total ? `<p class="small">${r.forks_total} fork${+r.forks_total === 1 ? '' : 's'}${list(r.forks).length ? ': ' + list(r.forks).map(f => esc(strip(f.owner))).join(', ') : ''}</p>` : ''}
     <details><summary class="small">History</summary>${table(list(r.history), [{ h: 'When', v: h => day(h.at) }, { h: 'What', v: h => h.action }, { h: 'Who', v: h => strip(h.by) },
       { h: 'Note', v: h => h.note || '' }], { search: false })}</details>
-    <div class="formactions">${lib?.can_write ? '<button class="ghost" id="fork">Fork</button>' : ''}
+    <div class="formactions">${lib?.can_write ? '<button class="ghost" id="fork">Make my own copy</button>' : ''}
       ${list(lib?.my_classes).length && i.status === 'active' ? `<select id="usecls" aria-label="Class to use it in">${list(lib.my_classes).map(c => `<option value="${esc(c.id)}">${esc(strip(c.name))}</option>`).join('')}</select><button class="ghost" id="use">Use in class</button>` : ''}
       ${i.mine && i.tier === 'personal' && i.status !== 'pending' ? '<button class="ghost" id="edit">Edit</button>' : ''}
       ${i.mine && i.status !== 'pending' && i.tier === 'personal' ? '<button class="ghost" id="subc">Share with my campus</button>' : ''}
@@ -366,7 +367,7 @@ async function openItem(id, lib) {
         p === 'canva' ? '<button class="ghost sm" id="canva">New Canva design</button> <button class="ghost sm" data-paste="canva">Link a Canva design</button>'
         : `<button class="ghost sm" data-pick="${p}">Attach from ${PROVIDERS[p]}</button> <button class="ghost sm" data-paste="${p}">Paste a ${PROVIDERS[p]} link</button>`).join(' ')}</div>` : ''}`, d => {
     const on = (sel, fn) => d.querySelector(sel)?.addEventListener('click', fn);
-    on('#fork', () => act('fork_curriculum_item', { p_id: id }, 'Forked into your library'));
+    on('#fork', () => act('fork_curriculum_item', { p_id: id }, 'Copied into your library'));
     on('#use', () => act('use_curriculum_item', { p_item: id, p_class: d.querySelector('#usecls').value }, 'Draft assignment created in the gradebook'));
     on('#edit', () => itemForm(i));
     on('#subc', () => act('submit_curriculum_item', { p_id: id, p_tier: 'campus' }, 'Sent to your campus leader'));

@@ -48,6 +48,7 @@ function whoami() {
     person: { id: 'backup', name: person.full_name + ' (System Architect backup)', title: 'System Architect backup', level: 6 }, renter_org: null, chief_of: [], apps: [] };   // 0354
   return { persona, stack: d.stack, role_label: d.role_label, district: 'Demo ISD (synthetic)',
     org: { id: demo(), kind: 'sandbox', shared: true, name: 'Demo ISD (synthetic)', starts_over_at: '2026-12-25T09:00:00Z' },
+    roles: person ? (T.role_assignments || []).filter(a => a.person_id === person.id && !a.ends).map(a => ({ role: a.role, base: (T.roles || []).find(r => r.name === a.role)?.base || a.role, department: a.department_id })) : [],
     person: person && { id: person.id, name: person.full_name, title: person.title, level: person.level },
     renter_org: org && { id: org.id, name: org.name, status: org.status }, chief_of: [],
     lenses: d.guardian_email ? [{ kind: 'family', name: 'Maria Rivera' }] : d.student_local_id ? [{ kind: 'student', name: 'Ben', grade: '10' }] : person ? [{ kind: 'staff', name: person.full_name }] : [],

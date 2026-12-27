@@ -2,6 +2,7 @@
 // and what the job cost. Opened from the list, and by the person who asked for the work from My requests. The server says
 // what each person sees and may do (work_order_job); this words and draws it.
 import { districtIso } from './today.js';
+import { track, repairSteps } from './progress.js';
 import { main, rpc, act, bind, esc, money, num, day, when, ago, pill, status, table, head, opts, formData, formDialog, openDialog, toast, problem } from './ui.js';
 
 const PRIORITIES = ['Low', 'Medium', 'High', 'Emergency'], STATUSES = ['Open', 'Dispatched', 'In progress', 'On hold', 'Completed'];
@@ -110,7 +111,7 @@ export async function requestsScreen(ask) {
   bind('#newreq', 'click', ask);
   bind('[data-req]', 'click', async (e, a) => {
     let j; try { j = await rpc('work_order_job', { p_id: a.dataset.req }); } catch (x) { toast(x.message, 'bad'); return; }
-    openDialog(`${j.id} · ${j.title}`, `<div class="facts"><div><span>Status</span>${status(j.status)}${j.waiting_on ? `<small>Waiting on ${esc(j.waiting_on.toLowerCase())}</small>` : ''}</div><div><span>Priority</span>${prioPill(j.priority)}</div><div><span>Where</span>${esc(j.place)}${j.room ? ' · ' + esc(j.room) : ''}</div>
+    openDialog(`${j.id} · ${j.title}`, `${track(repairSteps(j))}<div class="facts"><div><span>Status</span>${status(j.status)}${j.waiting_on ? `<small>Waiting on ${esc(j.waiting_on.toLowerCase())}</small>` : ''}</div><div><span>Priority</span>${prioPill(j.priority)}</div><div><span>Where</span>${esc(j.place)}${j.room ? ' · ' + esc(j.room) : ''}</div>
       <div><span>With</span>${esc(j.assignee || 'Not assigned yet')}</div>${j.scheduled_for ? `<div><span>Scheduled</span>${when(j.scheduled_for)}</div>` : ''}</div>${j.detail ? `<p>${esc(j.detail)}</p>` : ''}${j.note ? `<p class="muted">Maintenance noted: ${esc(j.note)}</p>` : ''}${updatesHtml(j)}`, d => wireTalk(d, j));
   });
 }

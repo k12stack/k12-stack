@@ -2,7 +2,8 @@
 // courses; everyone takes theirs on My courses. The server marks each question and keeps the right answers until one is
 // answered. The iPhone app has the same two screens (StaffCoursesViews.swift).
 import '../class-style.js';
-import { main, esc, rpc, act, pill, table, head, card, kpis, day, bind, openDialog, toast, opts } from '../ui.js';
+import { main, esc, rpc, act, pill, table, head, card, kpis, day, bind, openDialog, toast, opts, problem } from '../ui.js';
+import { outLink } from '../parts.js';
 import { richText } from '../rich-text.js';
 
 const list = v => Array.isArray(v) ? v : [];
@@ -10,9 +11,9 @@ const strip = s => String(s || '').replace(/ \((demo|synthetic)\)/g, '');
 const at = n => location.hash.split('/')[2 + n] || '';
 const n1 = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 const MINE = '#/campus/my-courses', ALL = '#/hr/staff-courses';
-const get = async (title, ask) => { let r; try { r = await ask(); } catch (e) { r = { allowed: false, reason: e.message }; }
+const get = async (title, ask) => { let r; try { r = await ask(); } catch (e) { main().innerHTML = head(title) + problem(e); return null; }
   if (r?.allowed !== false) return r; main().innerHTML = head(title) + `<div class="notice">${esc(r.reason)}</div>`; return null; };
-const link = u => u ? `<p><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">Open the link</a></p>` : '';
+const link = u => u ? `<p>${outLink(u, 'Open the link')}</p>` : '';
 
 // ---------------------------------------------------------------- taking them
 export async function myCoursesPage() {

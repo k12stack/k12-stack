@@ -1,6 +1,7 @@
 // Connections (0080): Core › Connections for the System Architect, and in Teaching and Learning: Class tools (LTI),
 // Rosters (OneRoster import) and Connections (what is open, and the Claude connector).
-import { main, esc, rpc, act, pill, table, head, card, day, when, bind, formDialog, openDialog, closeDialog, toast } from '../ui.js';
+import { main, esc, rpc, act, pill, table, head, card, day, when, bind, formDialog, openDialog, closeDialog, toast, plainError } from '../ui.js';
+import { partFailed } from '../parts.js';
 import { parseCSV } from '/stacks/rentals/index.js';
 import { openTool, functionUrl, callFunction } from '../cloud.js';
 import { drawScreen, openAt, sharedPage } from '../shared-screen.js';
@@ -84,14 +85,14 @@ export async function connectionsCore() {
  *  server function, which keeps them encrypted; they never pass through a screen that can show them again. */
 async function studentSystem(architect) {
   const box = document.createElement('section'); box.id = 'student-system'; main().append(box);
-  let j; try { j = await rpc('core_app_screen', { p_screen: 'Connections' }); } catch { return box.remove(); }
+  let j; try { j = await rpc('core_app_screen', { p_screen: 'Connections' }); } catch (e) { return e.kind === 'denied' ? box.remove() : partFailed(box, e, () => { box.remove(); studentSystem(architect); }, 'Student system'); }
   if (!box.isConnected || !j?.sections) return box.remove();
   drawScreen(box, j, { redraw: connectionsCore, href: () => '#/core/connections', title: 'Student system', heading: (x, top) => `<h2>Student system</h2><p class="muted">${esc(String(x.intro || '').replace(' The other connections are set on the website.', ''))}</p>${top}`, extras: architect ? {
     after: () => '<p><button type="button" class="ghost" data-keys>Enter the id and secret</button></p>',
     wire: () => box.querySelector('[data-keys]')?.addEventListener('click', () => formDialog('The student system\'s id and secret', [
       { name: 'i', label: 'Id', required: true, full: true }, { name: 's', label: 'Secret', type: 'password', required: true, full: true }], 'Save',
       async f => { try { await callFunction('oneroster-pull', '/student-system-keys', { client_id: f.i, client_secret: f.s }); closeDialog(); toast('Saved. It is kept encrypted and never shown again.', 'ok'); connectionsCore(); }
-        catch (err) { toast(/Not connected|database|fetch/i.test(err.message) ? 'Not connected in this demo.' : err.message, 'bad'); } },
+        catch (err) { toast(/Not connected|database|fetch/i.test(err.message) ? 'Not connected in this demo.' : plainError(err), 'bad'); } },
       'From the student system\'s own settings. It is used only at the token address saved here.')) } : {} });
 }
 
@@ -173,7 +174,7 @@ export async function rosters() {
 // ---------------------------------------------------------------- Teaching and Learning › Connections
 export async function connectionsLearning() {
   const r = await rpc('my_connections'); const cs = r.connections || {};
-  main().innerHTML = head('Connections', 'What your district has connected. The System Architect turns each on, and district policy says what data it may receive.') +
+  main().innerHTML = head('Connections', 'What your district has connected. Your district admin turns each on, and district policy says what data it may receive.') +
     table(Object.keys(NAMES).map(k => ({ k, ...(cs[k] || {}) })), [{ h: 'Connection', html: c => `<b>${esc(NAMES[c.k])}</b><div class="small muted">${esc(WHAT[c.k])}</div>` },
       { h: 'Status', html: c => (c.open ? pill('Open', 'ok') : `${pill('Not available')}<div class="small muted">${esc(list(c.reasons).join(' '))}</div>`) + (c.signed_in ? ` <button class="ghost sm" data-out="${esc(c.k)}">Disconnect</button><div class="small muted">You are signed in.</div>` : '') }], { search: false }) +
     (cs.claude_mcp?.open ? card('Use Claude with K12 Stack', `<ol class="numlist"><li>In Claude, open Settings › Connectors and add a custom connector.</li>

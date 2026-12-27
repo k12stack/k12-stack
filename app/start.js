@@ -8,7 +8,7 @@ import { CFO_SAYS, cfoNote } from './setup.js';
 
 export async function startPage({ state, account, bindAccount, later, open, COMMUNITY }) {
   document.body.className = 'launch';
-  let me = {}; try { me = await rpc('whoami'); } catch (e) { if (e.kind === 'busy') throw e; /* signed out */ }
+  let me = {}; try { me = await rpc('whoami'); } catch (e) { if (['busy', 'broken'].includes(e.kind)) throw e; /* signed out */ }
   state.me = me;
   const shell = inner => `<div class="launch-wrap"><header class="lnav"><a class="logo" href="#/">${logo()}</a>${langBtn()}${themeBtn}<span class="lnav-r">${account(me)}</span></header>${inner}
     <footer class="lfoot"><a href="https://k12stack.org/terms" target="_blank" rel="noopener">Terms of Service</a> · <a href="https://k12stack.org/privacy" target="_blank" rel="noopener">Privacy Policy</a> · <a href="#/">Back to the demo</a></footer></div>`;

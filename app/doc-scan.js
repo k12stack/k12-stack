@@ -5,8 +5,8 @@
 // confirms the kind and every field. The file itself is stored only when they choose an action. Every action is a server
 // function that checks who is signed in and what they may do; a refusal shows the server's reason.
 import { zone } from './today.js';
-import { $, esc, money, rpc, sel, sb, toast, openDialog, closeDialog, formDialog, pill, plainError, within } from './ui.js';
-import { ACCEPT, TYPES, readDocument } from './doc-read.js';
+import { $, esc, money, rpc, sel, sb, toast, openDialog, closeDialog, formDialog, pill, plainError, within, trouble, loadWords } from './ui.js';
+import { ACCEPT, TYPES, readDocument, asItIs } from './doc-read.js';
 
 if (!document.getElementById('doccss')) document.head.append(Object.assign(document.createElement('link'), { id: 'doccss', rel: 'stylesheet', href: new URL('./doc.css', import.meta.url).href }));
 
@@ -27,9 +27,9 @@ let demo = false;
 /** Keep the file in the district's own bucket, where the server says. Returns what the server functions take. */
 async function store(doc) {
   const path = await rpc('document_upload_path', { p_sha256: doc.sha256, p_ext: doc.ext });
-  if (!path) throw new Error('This file could not be stored: only district staff can file documents.');
+  if (!path) throw new Error('Only district staff can file documents. Sign in with your staff account.');
   const { error } = await sb.storage.from('district-documents').upload(path, doc.file, { contentType: TYPES[doc.ext], upsert: false });
-  if (error && !/exists|Duplicate/i.test(error.message)) throw new Error(error.message);
+  if (error && !/exists|Duplicate/i.test(error.message)) throw trouble(error);
   return { sha256: doc.sha256, ext: doc.ext };
 }
 /** Run a step once: the button waits, a refusal shows its reason and the form stays as it was. */
@@ -60,38 +60,55 @@ export function scanDocument({ file = null, demo: d = false } = {}) {
     drop.addEventListener('dragleave', () => drop.classList.remove('over'));
     drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files?.[0]) read(e.dataTransfer.files[0]); });
     dlg.querySelectorAll('[data-sample]').forEach(b => b.addEventListener('click', async () => {
-      read(async () => { const r = await fetch('/app/samples/' + b.dataset.sample); if (!r.ok) throw new Error('That sample is not here.'); return new File([await r.blob()], b.dataset.sample); }); }));
+      read(async () => { const r = await fetch('/app/samples/' + b.dataset.sample); if (!r.ok) throw Object.assign(new Error('That sample is not here right now. Try another one.'), { kind: 'refused' }); return new File([await r.blob()], b.dataset.sample); }); }));
   });
   if (file) read(file);
 }
 
+export const LIMIT = { file: 30, quiet: 45, words: 150, answer: 45 };
+export const UNREAD = "Couldn't read that file automatically. Try again or attach it manually.";
+/** Waits while work goes on: ends when nothing new has been said for `quiet` seconds, so a long scan that moves from page to
+    page is let finish and one that has stopped is not. ask(heard) starts the work and calls heard at each step. */
+export function whileMoving(ask, quiet, most) {
+  let t, end;
+  const stuck = new Promise((_, no) => { end = () => no(Object.assign(new Error(UNREAD), { kind: 'busy' })); });
+  const heard = () => { clearTimeout(t); t = setTimeout(end, quiet * 1000); };
+  heard();
+  return within(Promise.race([ask(heard), stuck]), most, UNREAD).finally(() => clearTimeout(t));
+}
 /** Read a file and say what it is. Every part has a limit (LIMIT, in seconds), so this always ends: with the answer, or with
-    what went wrong, "Try again" and "Choose another file" in the same window. source: the file, or a function that gets it. */
-const LIMIT = { file: 30, words: 150, answer: 45 };
-async function read(source) {
+    what went wrong and what to do next in the same window: try again, attach the file and say what it is by hand, or
+    choose another. source: the file, or a function that gets it. byHand: the words are not read. */
+async function read(source, byHand = false) {
   const dlg = $('#dlg'), box = dlg?.querySelector('.docpick'), wait = dlg?.querySelector('.docwait'), fail = dlg?.querySelector('.docfail');
   const here = () => !wait || (dlg.open && wait.isConnected);   // closed, or something else is open there now: this read is over
-  const say = t => { if (wait) { wait.hidden = false; wait.textContent = t + '…'; } };
+  const say = t => { if (wait && here()) { wait.hidden = false; wait.innerHTML = `<progress aria-hidden="true"></progress> ${esc(t)}…`; } };
   if (box) box.hidden = true;
   if (fail) fail.hidden = true;
   say('Opening the file');
+  let file = null;
   try {
-    const file = typeof source === 'function' ? await within(source(), LIMIT.file, 'The file did not open in time.') : source;
-    let doc = await within(readDocument(file, say), LIMIT.words, 'Reading the words took too long on this device.');
+    file = typeof source === 'function' ? await within(source(), LIMIT.file, 'The file took too long to open.') : source;
+    let doc = byHand ? await within(asItIs(file), LIMIT.file, 'The file took too long to open.')
+      : await whileMoving(heard => readDocument(file, t => { heard(); say(t); }), LIMIT.quiet, LIMIT.words);
     if (demo && SAMPLES.some(([f]) => f === file.name)) doc = await ownOrder(doc);
     if (!here()) return;
-    say('Working out what it is');
-    const r = await within(rpc('recognize_document', { p_text: doc.text, p_name: doc.name, p_sha256: doc.sha256, p_kind: null }), LIMIT.answer, 'K12 Stack did not answer in time.');
-    if (here()) show(doc, r);
+    say(byHand ? 'Getting the choices' : 'Working out what it is');
+    const r = await within(rpc('recognize_document', { p_text: doc.text, p_name: doc.name, p_sha256: doc.sha256, p_kind: null }), LIMIT.answer, UNREAD);
+    if (here()) show(doc, r, byHand);
   } catch (e) {
     if (!here()) return;
     if (wait) wait.hidden = true;
-    if (!fail) { toast(plainError(e), 'bad'); return; }
-    fail.innerHTML = `<p class="notice">${esc(plainError(e))} Nothing was sent or saved.</p><div class="formactions"><button type="button" class="ghost" data-other>Choose another file</button><button type="button" class="primary" data-again-read>Try again</button></div>`;
+    // A file K12 Stack doesn't take, or a person who may not send one in: those words say what to do. Anything else is the plain line
+    const final = ['refused', 'denied'].includes(e.kind), words = final ? e.message : byHand ? loadWords(e) : UNREAD;
+    if (!fail) { toast(words, 'bad'); return; }
+    fail.innerHTML = `<p class="notice">${esc(words)}${final ? '' : ' Nothing was sent or saved.'}</p><div class="formactions"><button type="button" class="ghost" data-other>Choose another file</button>${
+      final ? '' : `${file && !byHand ? '<button type="button" class="ghost" data-byhand>Attach it manually</button>' : ''}<button type="button" class="primary" data-again-read>Try again</button>`}</div>`;
     fail.hidden = false;
     fail.querySelector('[data-other]').addEventListener('click', () => { fail.hidden = true; box.hidden = false; box.querySelector('.docdrop').focus(); });
-    fail.querySelector('[data-again-read]').addEventListener('click', () => read(source));
-    fail.querySelector('[data-again-read]').focus();
+    fail.querySelector('[data-byhand]')?.addEventListener('click', () => read(file, true));
+    fail.querySelector('[data-again-read]')?.addEventListener('click', () => read(file || source, byHand));
+    (fail.querySelector('[data-again-read]') || fail.querySelector('[data-other]')).focus();
   }
 }
 
@@ -99,15 +116,15 @@ const FIELD = { invoice_no: 'Invoice number', quote_no: 'Quote number', merchant
 const shown = (k, v) => ['amount', 'tax'].includes(k) ? money(v, true) : String(v);
 
 /** The one card: what it looks like, why, a way to correct it, and what to do next. */
-function show(doc, r) {
+function show(doc, r, byHand = false) {
   const f = Object.entries(r.fields || {}).filter(([k, v]) => FIELD[k] && v !== '' && !(k === 'tax' && !+v));
   openDialog('Scan a document', `<div class="doccard" data-kind="${esc(r.kind)}">
-      <p class="docsay">${esc(r.say)} ${r.sure === 'sure' ? pill('Clear match', 'ok') : r.sure === 'chosen' ? '' : pill('Please check', 'warn')}</p>
+      <p class="docsay">${byHand ? 'Choose what this is, then fill in the fields yourself.' : esc(r.say)} ${r.sure === 'sure' ? pill('Clear match', 'ok') : r.sure === 'chosen' ? '' : pill('Please check', 'warn')}</p>
       ${r.why?.length ? `<details class="docwhy"><summary>Why K12 Stack thinks so</summary><ul>${r.why.map(w => `<li>${esc(w)}</li>`).join('')}</ul></details>` : ''}
       <label class="dockind">What it is<select id="dockind">${r.kinds.map(k => `<option value="${esc(k.id)}" ${k.id === r.kind ? 'selected' : ''}>${esc(k.name)}</option>`).join('')}</select></label>
       ${f.length ? `<dl class="facts">${f.map(([k, v]) => `<div><dt>${FIELD[k]}</dt><dd>${esc(shown(k, v))}</dd></div>`).join('')}</dl>` : ''}
       ${r.seen ? `<p class="notice">${esc(r.seen)}</p>` : ''}
-      ${doc.pages?.unread ? `<p class="notice">K12 Stack could not read words on ${doc.pages.unread} of ${doc.pages.count} page${doc.pages.count === 1 ? '' : 's'}.</p>` : ''}
+      ${doc.pages?.unread ? `<p class="notice">We couldn't read the words on ${doc.pages.unread} of ${doc.pages.count} page${doc.pages.count === 1 ? '' : 's'}.</p>` : ''}
       <ul class="docacts">${r.actions.map((a, i) => `<li><p class="docask"><b>${esc(a.ask)}</b></p><p class="muted">${esc(a.does)}</p>
         ${a.id === 'none' ? '' : `<button type="button" class="${a.primary ? 'primary' : 'ghost'}" data-act="${i}">${esc(a.label)}</button>`}</li>`).join('')}</ul></div>`, d => {
     d.querySelector('#dockind').addEventListener('change', e => step(async () => show(doc, await rpc('recognize_document', { p_text: doc.text, p_name: doc.name, p_sha256: doc.sha256, p_kind: e.target.value }))));

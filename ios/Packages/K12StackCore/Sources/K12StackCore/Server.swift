@@ -294,6 +294,8 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case close_vendor_job
     case match_vendor_invoice
     case my_requests
+    // Every request the person sent, whichever office has it, and the step it is on
+    case my_request_tracker
     case work_orders_list
     case save_work_order_view
     case delete_work_order_view

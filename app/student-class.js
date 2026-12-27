@@ -3,7 +3,7 @@
 // between a student and one adult anywhere in this file, on purpose (docs/design/lms.md).
 import { zone } from './today.js';
 import './class-style.js';
-import { $, esc, rpc, toast, day, when, pill, openDialog, closeDialog } from './ui.js';
+import { $, esc, rpc, toast, day, when, pill, openDialog, closeDialog, problem } from './ui.js';
 import { richText, plainWords } from './rich-text.js';
 import { fileList, linkList, bindFiles, gather, showPages } from './class-files.js';
 import { drawInk, inkOf } from './work-ink.js';
@@ -50,7 +50,7 @@ function onLeave(form, save) {
 /** The student portal's inner pages. ctx: { d, s, shell } from portal.js. */
 export async function studentPage(ctx, kind, id) {
   const home = `#/d/${ctx.d.slug}/student`, back = '<p><a href="' + esc(home) + '">Back to my classes</a></p>';
-  const page = html => ctx.shell(ctx.d, html, ctx.s), fail = e => page(`${back}<section class="hero"><h1>That didn't open</h1><p>${esc(e.message)}</p></section>`);
+  const page = html => ctx.shell(ctx.d, html, ctx.s), fail = e => page(`${back}<section class="hero"><h1>That didn't open</h1>${problem(e)}</section>`);
   try { return await ({ work: workPage, quiz: quizPage, class: classPage }[kind])({ ...ctx, home, back, page }, id); } catch (e) { fail(e); }
 }
 

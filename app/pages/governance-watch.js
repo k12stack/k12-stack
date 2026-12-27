@@ -3,14 +3,14 @@
 // person verifies it there. A person writes what it means; legal review is recorded by someone else. The policy audit is a
 // word search and says so: every result is "possible" until a person records counsel's answer. No model is used.
 import '../gov-style.js';
-import { main, esc, day, num, rpc, act, head, card, kpis, table, pill, bind, formDialog, noAccess } from '../ui.js';
+import { main, esc, day, num, rpc, act, head, card, kpis, table, pill, bind, formDialog, noAccess, belongsTo } from '../ui.js';
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
 const SAMPLE = pill('Sample data', 'warn');
 const qp = () => new URLSearchParams(location.hash.split('?')[1] || '');
 const here = (view, params) => { const s = new URLSearchParams(params).toString(); return `#/governance/${view}${s ? '?' + s : ''}`; };
 const plural = (n, one, many) => `${num(n)} ${n === 1 ? one : many}`;
-const noRole = title => { noAccess(title, 'Your role does not include Board Services.'); };
+const noRole = title => { noAccess(title, belongsTo('Board Services')); };
 const list = s => (s || '').split(/[,\n]/).map(x => x.trim()).filter(Boolean);
 const KINDS = ['Proposed legislation', 'Enacted law', 'Adopted rule', 'Agency guidance', 'Court decision', 'Model policy update'];
 // What a kind is, in the words a reader needs before acting on it
@@ -42,7 +42,7 @@ const changeBody = v => ({ kind: v.kind, source: v.source || '', other_source: v
 // ------------------------------------------------------------------ one change
 async function changePage(id) {
   const c = await soft(rpc('governance_law_change', { p_id: id }), null);
-  if (!c || c.allowed === false) { main().innerHTML = head('Change in law', `That change is not available. <a href="${here('law-changes')}">All changes</a>`); return; }
+  if (!c || c.allowed === false) { noAccess('Change in law', belongsTo('Board Services'), `<p><a href="${here('law-changes')}">All changes</a></p>`); return; }
   const i = c.impact, open = c.status !== 'Set aside';
   const src = await soft(rpc('governance_law_changes'), { sources: [] });
   main().innerHTML = head(`${c.reference}: ${c.title}`, `${kindPill(c)} ${statePill(c.status)} ${c.sample ? SAMPLE : ''} <a href="${here('law-changes')}">All changes</a>`) +

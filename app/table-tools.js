@@ -23,7 +23,7 @@ function runTable(box) {
 
 // What a cell sorts by: a date, a number or money, or its words.
 const MONEY = /^[-(]?\$?-?[\d,]+(\.\d+)?%?\)?$/;
-const value = td => { const t = (td?.textContent || '').trim(); if (!t) return null;
+const value = td => { let t = td?.textContent || ''; td?.querySelectorAll('.nodl').forEach(w => (t = t.replace(w.textContent, ''))); t = t.trim(); if (!t) return null;
   if (MONEY.test(t)) return (/^[-(]|\$-/.test(t) ? -1 : 1) * +t.replace(/[^\d.]/g, '');
   const d = /^[A-Z][a-z]{2} \d{1,2}, \d{4}/.test(t) ? Date.parse(t) : NaN; return Number.isNaN(d) ? t.toLowerCase() : d; };
 export function sortBy(th) {

@@ -9,7 +9,7 @@ const files = readdirSync(new URL('app/me/', root)).filter(f => f.endsWith('.js'
 const src = files.map(f => readFileSync(new URL('app/me/' + f, root), 'utf8')).join('\n');
 
 // Add a function here only when the demo answers it, in the same pull request that makes the App call it.
-const MAY_CALL = new Set(['whoami', 'switch_hat', 'start_demo', 'end_demo', 'my_work', 'my_work_review', 'my_day', 'my_measures', 'my_measure', 'save_my_measures', 'goals_board', 'save_goal', 'save_measure_target', 'my_thanks', 'send_thanks', 'my_links', 'my_processes', 'process_step',
+const MAY_CALL = new Set(['whoami', 'switch_hat', 'start_demo', 'end_demo', 'my_work', 'my_work_review', 'my_day', 'my_measures', 'my_measure', 'save_my_measures', 'goals_board', 'save_goal', 'save_measure_target', 'my_thanks', 'send_thanks', 'my_links', 'my_processes', 'process_step', 'my_app_areas', 'my_request_tracker',
   'save_push_subscription', 'remove_push_subscription', 'ai_check', 'check_sign_in']);
 
 test('the App calls only the demo\'s own server functions', () => {

@@ -3,8 +3,8 @@ import { zone } from './today.js';
 import { createClient } from './vendor/supabase-js-2.45.4.mjs';
 import { allRows, LONG_READS } from './all-rows.js';
 import { moved, moves } from './demo-keep.js';
-import { steady, plainError, trouble } from './steady.js';
-export { plainError, trouble, within } from './steady.js';
+import { steady, plainError, trouble, loadWords, belongsTo } from './steady.js';
+export { plainError, trouble, within, loadWords, belongsTo, CALM } from './steady.js';
 
 const cfg = (typeof window !== 'undefined' && window.K12_CONFIG) || {};
 export const sb = cfg.supabaseUrl && cfg.supabaseKey ? createClient(cfg.supabaseUrl, cfg.supabaseKey, { global: { fetch: steady((...a) => fetch(...a)) } }) : null;
@@ -43,8 +43,8 @@ export const stackOn = id => !district.apps || district.apps.includes(id);
 // ---------- which screen is being drawn ----------
 // Every change of screen gets the next number. What a screen asked for while it was being drawn is dropped if somebody has
 // moved on, so a slow answer never draws an old screen over the new one. Anything asked for later is always answered.
-const load = { n: 0, drawing: 0, missed: null, denied: false };
-export const begin = () => { load.missed = null; load.denied = false; return (load.drawing = ++load.n); };
+const load = { n: 0, drawing: 0, missed: null, denied: false, last: null };   // last: how a button's own request failed
+export const begin = () => { load.missed = null; load.denied = false; load.last = null; return (load.drawing = ++load.n); };
 export const latest = n => n === load.n, waiting = n => n === load.drawing;
 export const drawn = n => { if (latest(n)) load.drawing = 0; };
 /** Something asked for once and kept for later screens: answered even if the screen that asked is gone. */
@@ -52,11 +52,12 @@ export const always = ask => { const was = load.drawing; load.drawing = 0; try {
 const NEVER = new Promise(() => {});
 /** What this screen could not read, if anything ('busy', 'missing' or 'broken'; a refusal is an answer, not a miss) */
 export const missed = () => load.missed;
-const unanswered = () => load.missed && (load.missed.kind === 'busy' || !load.denied) ? load.missed : null;
+const unanswered = () => !load.drawing && load.last ? (['denied', 'said'].includes(load.last.kind) ? null : load.last) : load.missed && (load.missed.kind === 'busy' || !load.denied) ? load.missed : null;
 function answer(at, fn, error, status) {
   if (at && !latest(at) && !moves(fn)) return NEVER;
   if (!error) return null;
   const e = trouble(error, status);
+  if (!at) load.last = e;
   if (e.kind === 'denied') load.denied = true;
   else if (e.kind !== 'said' && load.missed?.kind !== 'busy') load.missed = e;
   throw e;
@@ -65,30 +66,39 @@ function answer(at, fn, error, status) {
 // ---------- data ----------
 // A failure is thrown in plain words with its kind (steady.js): 'denied' is the only one that is about the person's role.
 export async function rpc(fn, params = {}) {
-  const at = load.drawing; moved(fn);
+  const at = load.drawing; moved(fn); if (!at) load.last = null;
   const { data, error, status } = LONG_READS.has(fn) ? await allRows(() => sb.rpc(fn, params)) : await sb.rpc(fn, params);
   await answer(at, fn, error, status);
-  if (data && data.allowed === false) { load.denied = true; throw Object.assign(new Error(data.reason || data.note || data.status || 'Not allowed'), { kind: 'denied' }); }
+  if (data && data.allowed === false) {
+    const why = data.reason || data.note || data.status || '', no = Object.assign(new Error(why || "You don't have access to that in K12 Stack."), { kind: 'denied', told: !why });
+    load.denied = true; if (!at) load.last = no; throw no;
+  }
   return data;
 }
 export async function sel(table, cols = '*', build = q => q) {
-  const at = load.drawing, { data, error, status } = await allRows(() => build(sb.from(table).select(cols)));
+  const at = load.drawing; if (!at) load.last = null;
+  const { data, error, status } = await allRows(() => build(sb.from(table).select(cols)));
   await answer(at, table, error, status);
   return data || [];
 }
+// Whose screens these are, in plain words for the work: never a person or a chief, which each district decides
+const OFFICES = { work_orders: 'Maintenance', facility_rentals: 'Facility Rentals', projects: 'Construction', energy: 'Energy Management', transportation: 'Transportation', safety: 'Safety and Security',
+  business_office: 'Business and Finance', planning_funding: 'Planning and Funding', hr: 'Human Resources', learning: 'Curriculum and Instruction', student_records: 'Student Services', elevate: 'Educator Effectiveness',
+  technology: 'Technology', governance: 'Board Services', public_information: 'Public Information Office', communications: 'Communications' };
+const officeHere = () => OFFICES[typeof location === 'undefined' ? '' : (String(location.hash || '').match(/^#\/([a-z_]+)/) || [])[1]] || '';
 /** What went wrong, where the content would have been. Trying again is offered for anything but a refusal. */
-export const problem = e => `<div class="notice problem" role="alert"><p>${esc(e?.message || String(e))}</p>${['denied', 'said'].includes(e?.kind) ? '' : '<button type="button" class="ghost sm" data-retry>Try again</button>'}</div>`;
-/** A screen this person's role doesn't open. Said only when the server answered; when it didn't, the screen says that. */
-export function noAccess(title, why, more = '') { const e = unanswered(); main().innerHTML = e ? head(title) + problem(e) : head(title, why) + more; }
+export const problem = (e, office = officeHere()) => `<div class="notice problem" role="alert"><p>${esc(loadWords(e, office))}</p>${['denied', 'said'].includes(e?.kind) ? '' : '<button type="button" class="ghost sm" data-retry>Try again</button>'}</div>`;
+/** A screen this person's role doesn't open (belongsTo). Said only when the server answered; when it didn't, the screen says that. */
+export function noAccess(title, why = belongsTo(officeHere() || 'district'), more = '') { const e = unanswered(); main().innerHTML = e ? head(title) + problem(e) : head(title, why) + more; }
 /** The same for one part of a screen: a refusal reads as before, no answer says so and offers to try again. */
 export const notYours = why => unanswered() ? problem(unanswered()) : `<div class="empty">${esc(why)}</div>`;
 /** The same as a message, for a button */
-export const whyNot = why => unanswered()?.message || why;
+export const whyNot = why => load.last?.kind === 'said' ? load.last.message : unanswered() ? loadWords(unanswered()) : why;
 // A button's step that failed with nobody watching for it: said, never silent
 if (typeof window !== 'undefined') window.addEventListener('unhandledrejection', e => { if (e.reason?.kind) { e.preventDefault(); toast(e.reason.message, 'bad'); } });
 let retry = () => location.reload();
 export const onAgain = fn => (retry = fn);
-if (typeof document !== 'undefined') document.addEventListener('click', e => { const b = e.target.closest?.('[data-retry]'); if (b) { b.disabled = true; b.textContent = 'Trying again…'; retry(); } });
+if (typeof document !== 'undefined') document.addEventListener('click', e => { const b = e.target.closest?.('[data-retry]'); if (!b) return; b.disabled = true; b.textContent = 'Trying again…'; if (b.closest('dialog')) closeDialog(); retry(); });
 // Records (vendors, accounts, locations, items, assets, contracts) by id, for names in tables
 let kept = {};   // names are asked for once a minute, and again after anything is saved
 export async function records(kinds) {
@@ -107,13 +117,31 @@ export async function peopleNames() {
 
 // ---------- feedback ----------
 export function toast(msg, kind = '') {
-  const t = $('#toast'); t.textContent = msg; t.className = kind; t.style.display = 'block';
+  const t = $('#toast'); if (!t) return;
+  t.textContent = msg; t.className = kind; t.style.display = 'block';
   clearTimeout(t._h); t._h = setTimeout(() => (t.style.display = 'none'), 5200);
+  sayInWindow(msg, kind);
 }
+/** An open window covers that message, so it is said inside the window too, above its buttons. */
+function sayInWindow(msg, kind) {
+  const d = document.querySelector('dialog[open]'), body = d?.querySelector('.dlgbody'); if (!body) return;
+  hushWindow(d);
+  if (!msg) return;
+  const p = Object.assign(document.createElement('div'), { className: `full notice ${kind === 'ok' ? 'ok' : 'problem'} dlgsays`, textContent: msg });
+  p.setAttribute('role', kind === 'bad' ? 'alert' : 'status');
+  const buttons = [...body.querySelectorAll('.formactions')].pop();
+  if (buttons) buttons.before(p); else body.prepend(p);
+  p.scrollIntoView?.({ block: 'nearest' });
+}
+const hushWindow = d => d?.querySelectorAll('.dlgsays').forEach(x => x.remove());
 let rerender = async () => {};
 export const onRerender = fn => (rerender = fn), redraw = () => rerender();
 /** Call a server function, say what happened, redraw the screen. Refusals show the server's reason. */
 export async function act(fn, params, ok) {
+  const send = $('#dlg')?.open ? $('#dlg').querySelector('#dlgform button.primary') : null, going = acting(fn, params, ok);
+  return send ? working(send, going) : going;
+}
+async function acting(fn, params, ok) {
   try { const r = await rpc(fn, params); kept = {}; closeDialog(); toast(typeof ok === 'function' ? ok(r) : (ok || 'Saved'), 'ok'); await rerender(); return r; }
   catch (e) { toast(e.message, 'bad'); return null; }
 }
@@ -124,11 +152,16 @@ export const tone = s => /Paid|Released|Approved|Completed|Met|Current|Verified|
   : /Breached|Missed|Stopped|exception|duplicate|Denied|Overdue|Expired|Fail|Suspended|Emergency|Rejected|PM overdue/i.test(s) ? 'bad'
   : /Pending|Requested|At risk|Due|Waiting|Held|second|Needs|On hold|High|Ends within|soon|Never|Draft|In progress|Dispatched/i.test(s) ? 'warn' : '';
 export const status = s => pill(s, tone(s));
-export const bar = (part, whole, warnAt = 90) => { const p = Math.min(100, pct(part, whole));
-  return `<div class="bar" title="${p}%"><span style="width:${p}%" class="${p >= warnAt ? 'hot' : ''}"></span></div>`; };
+/** What a color means, in a word with a small mark beside it: nothing is said by color alone (WCAG 1.4.1). Sorting and downloads skip it. */
+const SAYS = { ok: 'OK', warn: 'Worth a look', bad: 'Needs attention' };
+export const say = (kind, word = SAYS[kind]) => word ? `<span class="say nodl ${kind || ''}">${CK[kind]?.[1] || ''}${esc(word)}</span>` : '';
+/** A bar of how much is used. From warnAt percent it changes color and says why; word replaces that, for a bar that isn't a limit. */
+export const bar = (part, whole, warnAt = 90, word = '') => { const n = pct(part, whole), p = Math.min(100, n), hot = p >= warnAt;
+  return `<div class="bar" role="img" aria-label="${p}%" title="${p}%"><span style="width:${p}%" class="${hot ? 'hot' : ''}"></span></div>${
+    hot ? say('warn', word || (n > 100 ? 'Over the limit' : n === 100 ? 'At the limit' : 'Close to the limit')) : ''}`; };
 
 /** The same with its number beside it, for a column that has nothing else to say how much */
-export const share = (part, whole, warnAt = 90) => `<span class="barpct">${pct(part, whole)}%</span>${bar(part, whole, warnAt)}`;
+export const share = (part, whole, warnAt = 90) => `<span class="barpct">${pct(part, whole)}%</span>${bar(part, whole, warnAt).replace('role="img"', 'aria-hidden="true"')}`;
 
 // A table of records. Past 8 rows it gets a search box, up to three filters (columns with a short list of values) and
 // shows the first `limit` rows with a button for the rest, so the same screen works for a district of 40 staff or 4,000.
@@ -177,7 +210,9 @@ if (typeof document !== 'undefined' && !document.k12Tables) {
 }
 // Same as table() without the search box, for screens that search on their own.
 export const tableFixed = (rows, cols, opts = {}) => table(rows, cols, { ...opts, search: false });
-export const kpis = items => `<div class="kpis">${items.map(k => `<div class="kpi ${k.tone || ''}"><div class="kl">${esc(k.label)}</div><div class="kv">${k.value}</div>${k.sub ? `<div class="ks">${k.sub}</div>` : ''}</div>`).join('')}</div>`;
+// None of something to watch for is not a warning, so a 0 has no color and no word
+export const kpis = items => `<div class="kpis">${items.map(k => { const t = /warn|bad/.test(k.tone) && plainText(k.value) === '0' ? '' : k.tone || '';
+  return `<div class="kpi ${t}"><div class="kl">${esc(k.label)}</div><div class="kv">${k.value}</div>${k.sub ? `<div class="ks">${k.sub}</div>` : ''}${say(t)}</div>`; }).join('')}</div>`;
 export const head = (title, lead, actions = '') => `<div class="pagehead"><div><h1>${esc(title)}</h1>${lead ? `<p class="lead">${lead}</p>` : ''}</div>${actions ? `<div class="actions">${actions}</div>` : ''}</div>`;
 export const card = (title, body, extra = '') => `<section class="card">${title ? `<div class="cardhead"><h2>${esc(title)}</h2>${extra}</div>` : ''}${body}</section>`;
 export const opts = (list, val, label = x => x, value = x => x) => list.map(x => `<option value="${esc(value(x))}" ${value(x) === val ? 'selected' : ''}>${esc(label(x))}</option>`).join('');
@@ -189,10 +224,11 @@ export function bind(selector, ev, fn, root = document) {
     with the reason there is none (every request has a limit), or when a window opens. */
 export function working(el, going) {
   if (typeof going?.then !== 'function') return going;
-  pressed.add(el); el.setAttribute?.('aria-busy', 'true');
+  pressed.set(el, (pressed.get(el) || 0) + 1); el.setAttribute?.('aria-busy', 'true');
   return going.finally(() => rested(el));
 }
-const pressed = new Set(), rested = el => { pressed.delete(el); el.removeAttribute?.('aria-busy'); };
+// how many answers each button waits for: a form may send two things
+const pressed = new Map(), rested = el => { const n = pressed.get(el) - 1; if (n > 0) return pressed.set(el, n); pressed.delete(el); el.removeAttribute?.('aria-busy'); };
 export function tabs(list, current, attr = 'data-tab') {
   return `<div class="tabs">${list.map(t => `<button class="${t === current ? 'on' : ''}" aria-pressed="${t === current}" ${attr}="${esc(t)}">${esc(t)}</button>`).join('')}</div>`;
 }
@@ -200,7 +236,7 @@ export function tabs(list, current, attr = 'data-tab') {
 // ---------- dialog (forms and detail views) ----------
 export function openDialog(title, body, onReady) {
   const d = $('#dlg');
-  pressed.forEach(rested);
+  pressed.forEach((_, el) => { pressed.set(el, 1); rested(el); });
   d.innerHTML = `<div class="dlghead"><h2 id="dlgtitle">${esc(title)}</h2><button class="x" aria-label="Close">×</button></div><div class="dlgbody">${body}</div>`;
   d.querySelector('.x').addEventListener('click', closeDialog);
   d.setAttribute('aria-labelledby', 'dlgtitle');
@@ -234,28 +270,9 @@ export function rec(r, label = 'Recommendation') {
   return `<div class="rec ${esc(r.tone || 'ok')}${list ? ' haschecks' : ''}" style="--n:${list ? (list.match(/<li /g) || []).length : 0}">${list}
 <div class="rechead"><div class="rectext"><span class="reclabel">${esc(label)}</span> <b>${esc(r.verdict)}</b><div class="recsum">${esc(r.summary || '')}</div></div></div></div>`;
 }
-/** A decision with its reasons on screen: the facts, a recommendation, what it rests on, and each choice.
- *  facts [[label, html]] · rec {verdict, tone, summary, reasons} · basis [{kind, cite, text, note, verified}] ·
- *  options [{label, what, when, primary, run}]. A basis line with verified === null turns the recommendation into
- *  "Pause and confirm": nobody is asked to rely on a source that has not been checked. */
-export function decide(title, { facts = [], rec: r, basis = [], options = [] }) {
-  const lines = basis.filter(Boolean);
-  const unchecked = lines.filter(b => b.verified === null);
-  const shown = unchecked.length ? { verdict: 'Pause and confirm', tone: 'warn',
-    summary: `This rests on ${unchecked.map(b => b.cite).join(' and ')}, which has not been checked against the source yet. Confirm it before deciding.`, reasons: r?.reasons } : r;
-  const mark = b => b.verified === null ? pill('Not yet checked', 'warn') : b.verified === 'district' ? pill('District setting')
-    : b.verified === 'built-in' ? pill('Built in') : `<span class="muted small">Checked ${esc(b.verified)}</span>`;
-  openDialog(title, `<dl class="facts">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join('')}</dl>
-    ${rec(shown)}
-    ${lines.length ? `<h3 class="dh">What this decision rests on</h3><ul class="basis">${lines.map(b => `<li><div><b>${esc(b.kind)}</b> · ${esc(b.cite)} ${mark(b)}</div>
-      <div class="small">${esc(b.text)}${b.note ? ` <span class="muted">${esc(b.note)}</span>` : ''}</div></li>`).join('')}</ul>` : ''}
-    <h3 class="dh">Your choices</h3><table class="choices"><tbody>${options.map((o, i) => `<tr><td><button type="button" class="${o.primary ? 'primary' : 'ghost'} sm" data-opt="${i}">${esc(o.label)}</button></td>
-      <td><div>${esc(o.what)}</div>${o.when ? `<div class="small muted">Choose it when: ${esc(o.when)}</div>` : ''}</td></tr>`).join('')}
-      <tr><td><button type="button" class="ghost sm" id="dlgcancel">Decide later</button></td><td><div>Nothing changes. It stays in the list.</div></td></tr></tbody></table>`, d => {
-    d.querySelector('#dlgcancel').addEventListener('click', closeDialog);
-    d.querySelectorAll('[data-opt]').forEach(b => b.addEventListener('click', () => options[+b.dataset.opt].run()));
-  });
-}
+/** A decision with its reasons on screen (app/decide.js, loaded the first time one is opened). */
+let deciding = null; export const decidesWith = fn => (deciding = fn);   // the screens that use it load it with them, so the window opens at once
+export const decide = (...a) => deciding ? deciding(...a) : import('./decide.js').then(m => m.decide(...a));
 if (typeof document !== 'undefined') document.addEventListener('click', e => {
   const b = e.target.closest?.('.infobtn'); if (!b) return;
   const w = document.getElementById(b.getAttribute('aria-controls')); if (!w) return;
@@ -269,29 +286,11 @@ export const explainBtn = (kind, key = '') =>
 if (typeof document !== 'undefined') document.addEventListener('click', async e => {
   const b = e.target.closest?.('[data-explain]'); if (!b) return;
   e.preventDefault();
-  const x = await rpc('explain_number', { p_kind: b.dataset.explain, p_key: b.dataset.key || null }).catch(() => null);
-  if (!x) return openDialog('How this was calculated', '<p class="pad">There is nothing to explain for this number yet.</p>');
-  const sum = (x.inputs || []).reduce((a, i) => a + +i.amount, 0);
-  openDialog(x.label, rec({ verdict: money(x.value, true), tone: 'ok', summary: x.formula,
-      reasons: (x.inputs || []).map(i => ({ ok: null, text: `${i.label}: ${money(i.amount, true)}` })) }, 'How this was calculated') +
-    `<table class="tbl"><tbody>${(x.inputs || []).slice(0, 12).map(i => `<tr><td>${esc(i.label)}</td><td class="num">${money(i.amount, true)}</td></tr>`).join('')}
-      ${(x.inputs || []).length > 12 ? `<tr><td class="muted">and ${(x.inputs.length - 12)} more</td><td></td></tr>` : ''}
-      <tr><td><b>Total</b></td><td class="num"><b>${money(sum, true)}</b></td></tr></tbody></table>` +
-    (x.records?.length ? `<h3 class="pad">The records behind it</h3>` + table(x.records, [
-      { h: 'Record', html: r => `<a href="#/business_office/${esc(r.link)}">${esc(r.id)}</a>` }, { h: 'What', k: 'label' },
-      { h: 'Date', v: r => day(r.date) }, { h: 'Amount', num: true, v: r => money(r.amount, true) }], { search: false, limit: 50 }) : ''));
+  (await import('./explain.js')).explain(b);
 });
 
-/** File a document through the documents service (UX-07): hash it in the browser, store the bytes in the district's
- *  own folder, and record it once by its hash, linked to the records it supports. Returns file_document's answer. */
-export async function fileDocument(file, { title, kind, links = [] }) {
-  const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()))].map(b => b.toString(16).padStart(2, '0')).join('');
-  const path = await rpc('document_upload_path', { p_sha256: hash, p_ext: (file.name.split('.').pop() || '').slice(0, 5) });
-  if (!path) throw new Error('This file could not be stored: only district staff can file documents.');
-  const { error } = await sb.storage.from('district-documents').upload(path, file, { contentType: file.type || 'application/octet-stream', upsert: false });
-  if (error && !/exists|Duplicate/i.test(error.message)) throw trouble(error);   // the same file twice is the same document
-  return rpc('file_document', { p_title: title, p_kind: kind, p_sha256: hash, p_storage_path: path, p_links: links });
-}
+/** File a document through the documents service (app/file-document.js). Returns file_document's answer. */
+export const fileDocument = async (...a) => (await import('./file-document.js')).fileDocument(...a);
 
 // ---------- Loading, with a little whimsy: shown only past a blink, so a fast load never flickers ----------
 const LOADING = {
@@ -337,14 +336,15 @@ if (typeof document !== 'undefined') document.addEventListener('click', e => {
   t?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 
-// The demo's other systems have made-up addresses (.example never leads anywhere), so a link to one says so and stays here
+// The demo's other systems have made-up addresses (.example): a link to one says so and stays here (parts.js, outLink)
 export const madeUpHost = u => { try { return /\.example$/i.test(new URL(u).hostname); } catch { return false; } };
 if (typeof document !== 'undefined') document.addEventListener('click', e => {
   const a = e.target.closest?.('a[href^="http"]'); if (!a || !madeUpHost(a.href)) return;
   e.preventDefault(); const name = a.dataset.name || a.textContent.trim();
-  openDialog(name, `<p>In your district this opens <b>${esc(name)}</b>${a.title ? `: ${esc(a.title.split(' · ')[0].replace(/^./, c => c.toLowerCase()))}` : ''}. The demo district is made up, so there is no page behind it.</p><p class="muted small">Technology keeps this list, and chooses who sees each link.</p>`);
+  openDialog(name, `<p><b>Sample link, for demo only.</b> In your district it opens <b>${esc(name)}</b>${a.title ? `: ${esc(a.title.split(' · ')[0].replace(/^./, c => c.toLowerCase()))}` : ''}.</p>`);
 }, true);
 
+const BUGS = /^(Type|Reference|Range|Syntax)Error$/, SAVING = "That didn't save. Try again in a moment.";
 export function closeDialog() { const d = $('#dlg'); if (d && d.open) d.close(); }
 /** A form in a dialog. fields: [{name,label,type,options,value,required,step,full,help}] */
 export function formDialog(title, fields, submitLabel, onSubmit, note = '') {
@@ -359,6 +359,13 @@ export function formDialog(title, fields, submitLabel, onSubmit, note = '') {
   openDialog(title, `${note ? `<p class="muted">${note}</p>` : ''}<form class="grid2" id="dlgform">${fields.map(field).join('')}
     <div class="full formactions"><button type="button" class="ghost" id="dlgcancel">Cancel</button><button class="primary">${esc(submitLabel)}</button></div></form>`, d => {
     d.querySelector('#dlgcancel').addEventListener('click', closeDialog);
-    d.querySelector('#dlgform').addEventListener('submit', e => { e.preventDefault(); onSubmit(formData(e.target)); });
+    const form = d.querySelector('#dlgform'), send = form.querySelector('button.primary');
+    form.addEventListener('submit', e => {
+      e.preventDefault(); if (pressed.has(send)) return;   // sent already, and still on its way
+      hushWindow(d);
+      const failed = x => toast(x?.kind || !BUGS.test(x?.name) ? x?.message || SAVING : SAVING, 'bad');
+      let going; try { going = onSubmit(formData(e.target)); } catch (x) { return failed(x); }
+      if (typeof going?.then === 'function') working(send, going).catch(failed);
+    });
   });
 }

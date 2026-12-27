@@ -450,7 +450,7 @@ public enum DistrictForms {
     /// What submit_form's answer says: whether anyone was there to be told.
     public static func submittedWords(_ json: JSONValue) -> String {
         CampusScreens.int(json["told"]) > 0 ? "Sent. A second person in the department approves it."
-            : "Sent, but nobody else here can approve it. Ask your chief, or have the System Architect name a Manager."
+            : "Sent, but nobody else here can approve it. Ask your chief, or have your district admin name a Manager."
     }
 
     // MARK: Who answered (form_answers_list)

@@ -2,7 +2,7 @@
 // in and sees their own; Purchasing answers what is open and clears it; only the exact file that was cleared can go out
 // for signature. Every check shows its state, the words it found, the law or policy it rests on and the day it was read.
 // It supports the district's counsel and Purchasing and does not replace them, and says so here.
-import { $, main, esc, money, day, when, rpc, act, bind, toast, pill, table, kpis, head, card, tabs, formDialog, openDialog, sb } from '../ui.js';
+import { $, main, esc, money, day, when, rpc, act, bind, toast, pill, table, kpis, head, card, tabs, formDialog, openDialog, sb, trouble } from '../ui.js';
 
 const base = '#/business_office/contract-review';
 const param = k => new URLSearchParams(location.hash.split('?')[1] || '').get(k);
@@ -16,8 +16,8 @@ const scan = async (id = null) => { const m = await import('../doc-scan.js');
   if (!id) return m.scanDocument({ demo: !!document.querySelector('.topbar .demo') });
   openDialog('Send the corrected copy', `<label class="docdrop"><input type="file" id="newcopy" accept=".pdf,.docx,image/*"><b>Choose the new file</b><span class="muted">A PDF is needed before it can be cleared.</span></label><p class="docwait" role="status" hidden></p>`, d =>
     d.querySelector('#newcopy').addEventListener('change', async e => { const w = d.querySelector('.docwait');
-      try { const { readDocument } = await import('../doc-read.js'); w.hidden = false; await m.contractForm(await readDocument(e.target.files[0], t => { w.textContent = t + '…'; }), id); }
-      catch (x) { toast(x.message, 'bad'); w.hidden = true; } }));
+      try { const { readDocument } = await import('../doc-read.js'); w.hidden = false; await m.contractForm(await m.whileMoving(heard => readDocument(e.target.files[0], t => { heard(); w.textContent = t + '…'; }), m.LIMIT.quiet, m.LIMIT.words), id); }
+      catch (x) { toast(x.kind === 'refused' ? x.message : "Couldn't read that file. Nothing was sent. Choose it again, or save it as a PDF first.", 'bad'); w.hidden = true; e.target.value = ''; } }));
 };
 
 async function list() {
@@ -94,7 +94,7 @@ async function sign(x) {
   const path = await rpc('signature_file_path', { p_envelope: e.id, p_sha256: hash });
   if (!path) throw new Error('That draft cannot take a file.');
   const up = await sb.storage.from('signature-files').upload(path, new Blob([buf], { type: 'application/pdf' }), { contentType: 'application/pdf', upsert: false });
-  if (up.error && !/exists|Duplicate/i.test(up.error.message)) throw up.error;
+  if (up.error && !/exists|Duplicate/i.test(up.error.message)) throw trouble(up.error);
   await rpc('signature_document_set', { p_envelope: e.id, p_fields: { path, sha256: hash, name: `${x.title}.pdf`, bytes: buf.byteLength, pages: await pageSizes(await openPdf(buf.slice(0))) } });
   location.hash = `#/business_office/signatures?e=${e.id}`;
 }

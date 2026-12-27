@@ -2,12 +2,13 @@
 // copy. The server function class-copies talks to Google and Microsoft; this file only asks it, and only after the database says the district
 // has it on. The iPhone app has the same (ClassCopies.swift, ClassCopiesViews.swift).
 import { esc, rpc, toast, openDialog, when } from './ui.js';
+import { outLink } from './parts.js';
 import { callFunction } from './cloud.js';
 
 const list = v => Array.isArray(v) ? v : [];
 const nameOf = p => p === 'microsoft_files' ? 'Microsoft' : 'Google';
 const go = (what, body) => callFunction('class-copies', `?do=${what}`, body);
-const out = (url, words) => `<a class="btn ghost" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(words)}</a>`;
+const out = (url, words) => outLink(url, words, { cls: 'btn ghost' });
 
 /** How far it is, in words */
 export const howFar = c => !c ? '' : c.made < c.total ? `${c.made} of ${c.total} made` : c.left ? `All ${c.total} made. ${c.left} change${c.left === 1 ? '' : 's'} to who can open them still to do.` : `All ${c.total} made and shared`;
@@ -93,4 +94,4 @@ export const deskCopy = w => { const c = w.copy; if (!c?.said) return '';
   return `<div class="${c.behind ? 'notice' : 'notice ok'}"><b data-own>${esc(c.name)}</b><p>${esc(c.said)}</p>${c.url ? `<p>${out(c.url, 'Open the copy')}</p>` : ''}</div>`; };
 /** On the student's page, and in words for their family */
 export const studentCopy = w => { const c = w.copy; if (!c?.said) return '';
-  return `<section class="card"><h2>${w.viewer === 'family' ? 'The file they work in' : c.shared ? 'Your group\'s copy' : 'Your copy'}</h2><p><b data-own>${esc(c.name)}</b></p><p>${esc(c.said)}</p>${c.url ? `<p><a class="btn" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">Open your copy</a></p>` : ''}</section>`; };
+  return `<section class="card"><h2>${w.viewer === 'family' ? 'The file they work in' : c.shared ? 'Your group\'s copy' : 'Your copy'}</h2><p><b data-own>${esc(c.name)}</b></p><p>${esc(c.said)}</p>${c.url ? `<p>${outLink(c.url, 'Open your copy', { cls: 'btn' })}</p>` : ''}</section>`; };

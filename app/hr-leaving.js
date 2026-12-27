@@ -1,6 +1,7 @@
 // People leaving (0350): notice, the last day, End access now, and a pause. Shown on Human Resource › Positions and loaded
 // with it. The server works out who may, when access ends and what the stacks hear; this only asks and shows.
 import { esc, rpc, act, bind, pill, table, card, day, formDialog, openDialog, toast } from './ui.js';
+import { unlessRefused } from './parts.js';
 import { todayIso } from './today.js';
 
 const strip = s => String(s ?? '').replace(' (demo)', '').replace(' (synthetic)', '');
@@ -8,7 +9,7 @@ const list = v => Array.isArray(v) ? v : [];
 const inDays = n => n <= 0 ? 'Today' : n === 1 ? 'Tomorrow' : `In ${n} days`;
 
 export async function loadLeaving() {
-  try { const d = await rpc('people_leaving'); return d?.allowed ? d : null; } catch { return null; /* older database */ }
+  const d = await unlessRefused(rpc('people_leaving')); return d?.allowed ? d : null;
 }
 
 /** The last day by person, so a position can say its holder is leaving. */

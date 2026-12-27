@@ -1,7 +1,7 @@
 // Student Records: transfers between the district's campuses, and athletic teams with their checklist (0374). Loaded with
 // the stack. A family's reason opens only for the people who decide, and each opening is logged by the server.
 import { zone } from '../today.js';
-import { main, esc, day, rpc, bind, toast, pill, status, table, kpis, head, card, formDialog, openDialog, closeDialog, whyNot } from '../ui.js';
+import { main, esc, day, rpc, bind, toast, pill, status, table, kpis, head, card, formDialog, openDialog, closeDialog, whyNot, loadWords } from '../ui.js';
 import { list, load, pick, send } from './sis.js';
 
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: zone.tz });
@@ -79,7 +79,7 @@ async function athleticsPage() {
 }
 
 async function teamPage(id) {
-  let t; try { t = await rpc('athletic_team', { p_team: id }); } catch (e) { t = { reason: e.message }; }
+  let t; try { t = await rpc('athletic_team', { p_team: id }); } catch (e) { t = { reason: e.kind === 'denied' ? '' : loadWords(e) }; }
   if (!t?.allowed) { openTeam = null; toast(t?.reason || whyNot('That team isn’t yours to open.'), 'bad'); return athleticsPage(); }
   const rows = list(t.roster), again = () => teamPage(id), items = rows[0]?.items || [];
   const cell = (r, k) => { const i = r.items.find(x => x.item === k) || {}; const p = pill(i.state || 'Missing', STATE[i.state] || 'bad') + (i.dated ? `<div class="small muted">${esc(day(i.dated))}${i.ends ? ` to ${esc(day(i.ends))}` : ''}</div>` : '');

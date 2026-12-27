@@ -1,0 +1,13 @@
+/* Offer letters, the letterhead and the job cards of the Hiring desk (app/pages/hiring.js). Loaded with it by app/hiring-style.js. */
+.letter { border: 1px solid var(--line); border-radius: 10px; padding: 22px 26px; background: var(--paper); color: var(--paper-ink); margin: 14px 0; font: 15px/1.6 Georgia, 'Times New Roman', serif; }
+.letter header { display: flex; gap: 14px; align-items: center; border-bottom: 4px solid var(--lc); padding-bottom: 12px; margin-bottom: 18px; }
+.letter header img { max-height: 54px; max-width: 160px; }
+.letter header b { display: block; font: 700 18px/1.2 var(--body, system-ui); color: var(--lc); }
+.letter header small { color: var(--paper-muted); font: 12px/1.4 var(--body, system-ui); }
+.letter h3 { font: 600 16px/1.3 var(--body, system-ui); margin: 0 0 10px; }
+.brandrow { display: flex; gap: 18px; align-items: center; }
+.brandlogo { width: 120px; height: 72px; object-fit: contain; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
+.brandlogo.none { display: grid; place-items: center; color: var(--ink-muted); font-size: 13px; }
+.swatches { display: flex; gap: 6px; margin-top: 8px; }
+.swatches i { width: 26px; height: 26px; border-radius: 6px; border: 1px solid var(--line); display: inline-block; }
+.jobgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }

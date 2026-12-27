@@ -1,7 +1,7 @@
 // Public Information Stack, Release (0371): the files that go out for a request, what a person marked to take out and why,
 // a second person's approval, the private link that carries them to the requestor, and the ledger. The marks are made on
 // the page itself (app/pir-kit.js); the record's words are read in this browser and sent nowhere.
-import { main, esc, day, when, num, rpc, act, head, card, kpis, table, pill, bind, formDialog, toast, noAccess } from '../ui.js';
+import { main, esc, day, when, num, rpc, act, head, card, kpis, table, pill, bind, formDialog, toast, noAccess, belongsTo, problem, plainError } from '../ui.js';
 import '../pir-style.js';
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
@@ -11,10 +11,10 @@ const qp = () => new URLSearchParams(location.hash.split('?')[1] || '');
 const here = (view, params) => { const s = new URLSearchParams(params).toString(); return `#/public_information/${view}${s ? '?' + s : ''}`; };
 const plural = (n, one, many) => `${num(n)} ${n === 1 ? one : many}`;
 const again = () => window.dispatchEvent(new HashChangeEvent('hashchange'));
-const noRole = () => { noAccess('Release', 'Your role does not include the Public Information Office.'); };
+const noRole = () => { noAccess('Release', belongsTo('Public Information Office')); };
 const TREAT = { 'As it is': 'Goes out as it is', Pictures: 'Goes out as pictures, marked parts blacked out', Withheld: 'Withheld', Undecided: 'Not decided' };
 const TONE = { Draft: '', 'Waiting for approval': 'warn', Approved: 'ok', 'Pulled back': 'bad' };
-const why = (e, b) => { toast(e.message || String(e), 'bad'); if (b) b.disabled = false; };
+const why = (e, b) => { toast(plainError(e), 'bad'); if (b) b.disabled = false; };
 const law = r => `${esc(r.label)} <span class="small muted">(${esc(r.citation)})</span>`;
 const ask = r => r?.allowed === false ? Promise.reject(new Error(r.reason)) : r;
 const run = async (fn, args, said) => { const r = await ask(await rpc(fn, args)); if (said) toast(said); return r; };
@@ -118,7 +118,7 @@ async function marker(o, fid) {
   const showSays = () => { if (says) says.textContent = reasons.find(x => x.key === pick.value)?.says || 'Only reasons from the legal baseline, or entered by the district\'s counsel, are listed.'; };
   pick?.addEventListener('change', showSays); showSays();
   let k, bytes, doc, layers = [], texts = [], found = [], P;
-  try { k = await kit(); P = await import('../pii-find.js'); bytes = (await k.fileBytes(fid, 'original')).bytes; doc = await k.openPdf(bytes.slice(0)); } catch (e) { host.innerHTML = `<p>${esc(e.message)}</p>`; return; }
+  try { k = await kit(); P = await import('../pii-find.js'); bytes = (await k.fileBytes(fid, 'original')).bytes; doc = await k.openPdf(bytes.slice(0)); } catch (e) { host.innerHTML = problem(e); return; }
   host.innerHTML = '';
   const pct = (el, m) => { el.style.left = m.x * 100 + '%'; el.style.top = m.y * 100 + '%'; el.style.width = m.w * 100 + '%'; el.style.height = m.h * 100 + '%'; return el; };
   const near = (a, b) => a.page === b.page && Math.min(+a.x + +a.w, +b.x + +b.w) - Math.max(+a.x, +b.x) > 0.6 * Math.min(+a.w, +b.w) && Math.min(+a.y + +a.h, +b.y + +b.h) - Math.max(+a.y, +b.y) > 0.5 * Math.min(+a.h, +b.h);

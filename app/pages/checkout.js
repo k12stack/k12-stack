@@ -1,7 +1,7 @@
 // Check-out (0378): devices, books and materials handed to students and taken back, what is lost or damaged, and the
 // yearly count. One screen for the campus office (Student Records) and for Technology (Information Technology); each
 // sees only its own campuses. A keyboard scanner types the tag and presses Enter, so every scan box is a plain text box.
-import { main, esc, day, money, num, rpc, bind, toast, pill, table, kpis, head, card, formDialog, openDialog, closeDialog, $ } from '../ui.js';
+import { main, esc, day, money, num, rpc, bind, toast, pill, table, kpis, head, card, formDialog, openDialog, closeDialog, $, problem, belongsTo, noAccess } from '../ui.js';
 
 const pick = (rows, label = x => x.name) => rows.map(x => ({ value: x.id, label: label(x) }));
 const st = { campus: null, q: '' };
@@ -13,9 +13,10 @@ const due = x => x.overdue ? pill(`Was due ${day(x.due_on)}`, 'bad') : x.due_on 
 const jump = (n, id) => `<button type="button" class="linkbtn" data-jump="${id}">${num(n)}</button>`;
 
 export async function checkoutPage() {
-  let r; try { r = await rpc('checkout_overview', { p_campus: st.campus, p_q: st.q || null }); } catch (e) { r = { allowed: false, reason: e.message }; }
+  let r; try { r = await rpc('checkout_overview', { p_campus: st.campus, p_q: st.q || null }); } catch (e) { r = { allowed: false, reason: e.message, failed: e.kind !== 'denied' && e }; }
+  if (r?.failed) { main().innerHTML = head('Check-out') + problem(r.failed); return; }
   if (r?.allowed === false && st.campus) { st.campus = null; return checkoutPage(); }
-  if (!r?.allowed) { main().innerHTML = head('Check-out') + `<div class="notice">${esc(r?.reason || 'This screen isn’t part of your role.')}</div>`; return; }
+  if (!r?.allowed) { if (r?.reason) main().innerHTML = head('Check-out') + `<div class="notice">${esc(r.reason)}</div>`; else noAccess('Check-out', belongsTo('Technology')); return; }
   O = r; st.campus = r.campus;
   const again = checkoutPage, t = r.totals || {}, open = r.counts.filter(c => c.status === 'Open');
   if (!r.campuses.length) {

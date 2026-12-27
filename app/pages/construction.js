@@ -1,7 +1,7 @@
 // Project Management phase 2: construction contracts, change orders, pay applications, RFIs, submittals, board report.
 // Server rules: supabase/migrations/0010_capital_phase2.sql (TEC 44.0411, CV(LOCAL), Gov't Code 2252.032 and 2251.021).
 import { sigStrip, sigButton } from '../sigsend.js';
-import { main, $, esc, stackOn, money, big, day, when, pct, sel, act, rpc, bind, toast, pill, status, bar, table, kpis, head, card, tabs,
+import { main, $, esc, stackOn, money, big, day, when, pct, sel, act, rpc, bind, toast, pill, status, bar, share, table, kpis, head, card, tabs,
          peopleNames, formDialog, openDialog, formData } from '../ui.js';
 import { saveCsv } from '../csv.js';
 import { todayIso, zone } from '../today.js';
@@ -127,7 +127,7 @@ export async function newContract(project, lineOpts, save = act) {
 export async function sovDialog(c, lines, after) {
   const codes = await sel('cost_codes', 'code,name', q => q.order('code'));
   const row = (l = {}) => `<tr><td><input name="d" aria-label="Line" style="width:100%;min-width:120px" value="${esc(l.description || '')}" placeholder="Mobilization"></td>
-    <td><select name="k" aria-label="Cost code" style="width:130px;min-width:0">${codes.map(x => `<option value="${esc(x.code)}" ${x.code === (l.cost_code || c.cost_code) ? 'selected' : ''}>${esc(x.code)} ${esc(x.name)}</option>`).join('')}</select></td>
+    <td><select name="k" aria-label="Cost code" style="width:100%;min-width:220px">${codes.map(x => `<option value="${esc(x.code)}" ${x.code === (l.cost_code || c.cost_code) ? 'selected' : ''}>${esc(x.code)} ${esc(x.name)}</option>`).join('')}</select></td>
     <td><input name="v" aria-label="Value" type="number" step="0.01" min="0" value="${esc(l.scheduled_value ?? '')}" style="width:110px;min-width:0"></td></tr>`;
   openDialog(`Schedule of values: ${c.id}`, `<p class="muted">List the lines of the contract. They add up to ${money(c.original_amount, true)} before the first pay application. To load a long one, use Schedule of values on Import.</p>
     <form id="sovf"><div class="tablewrap"><table><thead><tr><th scope="col">Line</th><th scope="col">Cost code</th><th scope="col">Value</th></tr></thead><tbody>${(lines.length ? lines : [{}, {}, {}, {}]).map(row).join('')}</tbody></table></div>
@@ -159,7 +159,7 @@ export async function contractDialog(id, after) {
       ${/Active|Substantially/.test(c.status) ? '<button class="ghost sm" id="fa">Accept the work (final)</button>' : ''}</div>
     ${c.status === 'Final accepted' && +c.retainage_held > 0 ? `<div class="notice">The work is accepted and ${money(c.retainage_held)} retainage is still held. After completion it may be held only over a bona fide dispute, with written notice (Gov’t Code 2252.032).</div>` : ''}
     <h3>Schedule of values</h3>${pas.some(p => p.status !== 'Returned') ? '' : `<p><button class="ghost sm" id="sov">${lines.some(l => !l.change_order) ? 'Change the schedule of values' : 'Set up the schedule of values'}</button> <span class="muted small">The lines the contractor bills against. They close once billing starts.</span></p>`}${table(lines, [{ h: '#', k: 'line_no' }, { h: 'Line', html: l => esc(l.description) + (l.change_order ? ' ' + pill('CO') : '') }, { h: 'Cost code', k: 'cost_code' },
-      { h: 'Scheduled', num: true, v: l => money(l.scheduled_value) }, { h: 'Billed', num: true, v: l => money(billed(l)) }, { h: '', html: l => l.scheduled_value > 0 ? bar(billed(l), l.scheduled_value, 101) : '' }])}
+      { h: 'Scheduled', num: true, v: l => money(l.scheduled_value) }, { h: 'Billed', num: true, v: l => money(billed(l)) }, { h: 'Share billed', html: l => l.scheduled_value > 0 ? share(billed(l), l.scheduled_value, 101) : '' }])}
     ${sigStrip({ title: `Construction contract ${c.contract_key}: ${c.vendor}`, stack: 'capital', kind: 'construction_contract', id: c.id, ref: '#/projects/projects', why: 'The contractor and the district sign the contract.' })}
     <h3>Change orders</h3>${table(cos, [{ h: '#', k: 'number' }, { h: 'Change', k: 'title' }, { h: 'Amount', num: true, v: x => money(x.amount) }, { h: '', html: x => status(x.status) },
       { h: '', html: x => sigButton({ title: `Change order ${x.number} on ${c.contract_key}: ${x.title}`, stack: 'capital', kind: 'change_order', id: x.id, ref: '#/projects/change-orders', why: 'The contractor, the architect and the district sign the change order.' }) }], { empty: 'None.' })}

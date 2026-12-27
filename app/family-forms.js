@@ -1,12 +1,13 @@
 // The family portal: forms a campus or department sent about one of your children (0376). A yes or no here is a record of your
 // answer, not a signature. Each adult sees only what they sent themselves; changing your mind adds a new answer beside the old one.
+import { partFailed } from './parts.js';
 import { questions, answersIn, live, missing, hide } from './form-fill.js';
 
 export async function formsCard(box, { rpc, esc, day, pill, toast }) {
   if (!box) return;
-  let r; try { r = await rpc('my_family_forms'); } catch { return; }
+  let r; try { r = await rpc('my_family_forms'); } catch (e) { return partFailed(box, e, () => formsCard(box, { rpc, esc, day, pill, toast }), 'Forms to read and answer'); }
   const forms = Array.isArray(r?.forms) ? r.forms : [];
-  if (!r?.allowed || !forms.length) return;
+  if (!r?.allowed || !forms.length) { if (box.querySelector?.('[data-redo]')) box.innerHTML = ''; return; }
   const again = () => formsCard(box, { rpc, esc, day, pill, toast });
   const said = f => !f.last ? pill('Waiting for your answer', 'warn') : f.last.status === 'Sent back' ? pill('Sent back to you', 'bad')
     : pill(f.consent ? (f.last.says ? 'You said yes' : 'You said no') : 'Answered', f.consent && !f.last.says ? '' : 'ok');

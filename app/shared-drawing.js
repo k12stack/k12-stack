@@ -16,7 +16,7 @@ export async function drawDrawing(host, d, { getFile, step }) {
   const $ = q => host.querySelector(q), page = $('.dwpage'), cv = $('canvas'), svg = $('svg'), hint = $('.dwhint');
   let doc, n = 1, zoom = 1, tool = null, w = 1, h = 1, turn = 0, job = null, spot = null;
   try { const { openPdf } = await import('./sigkit.js'); doc = await openPdf(await (await getFile(d.path)).arrayBuffer()); }
-  catch (e) { host.innerHTML = `<div class="empty">This drawing could not be opened. ${esc(e.message || '')}</div>`; return; }
+  catch (e) { host.innerHTML = '<div class="notice problem" role="alert"><p>We couldn\'t open this drawing. Try again in a moment.</p><button type="button" class="ghost sm" data-part>Try again</button></div>'; $('[data-part]').addEventListener('click', () => drawDrawing(host, d, { getFile, step })); return; }
   const marks = () => { svg.setAttribute('viewBox', `0 0 ${w} ${h}`); svg.innerHTML = d.marks.filter(m => m.page === n).map(m => { const c = TONE[m.tone] || 'none', p = m.points.map(([x, y]) => [x * w, y * h]), name = [m.note, m.about, m.status].filter(Boolean).join(', ');
       return m.kind === 'pin' ? `<g class="dwpin ${c}" tabindex="0" role="img" aria-label="${esc(name || 'A pin')}" data-tip="${esc(name)}"><circle cx="${p[0][0]}" cy="${p[0][1]}" r="11"/><circle class="in" cx="${p[0][0]}" cy="${p[0][1]}" r="4"/><title>${esc(name)}</title></g>`
         : `<g class="dwline" tabindex="0" role="img" aria-label="${esc(name || 'A drawn mark')}" data-tip="${esc(name || 'A drawn mark')}"><polyline points="${p.map(q => q.map(v => v.toFixed(1)).join(',')).join(' ')}"/><title>${esc(name || 'A drawn mark')}</title></g>`; }).join('');

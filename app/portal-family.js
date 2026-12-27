@@ -25,7 +25,7 @@ if (typeof document !== 'undefined') document.addEventListener('k12:lang', e => 
 /** A parent's page. Answers false when this address asks for the whole record on one page, or the person has no child here yet. */
 export async function familyPage({ d, s, shell, visitor }) {
   const q = query(); if (q.get('t') === 'all') return false;
-  let a; try { a = await rpc('family_app'); } catch (e) { if (e.kind === 'busy') throw e; return false; }
+  let a; try { a = await rpc('family_app'); } catch (e) { if (['busy', 'broken'].includes(e.kind)) throw e; return false; }
   const kids = a?.students || []; if (!a?.allowed || !kids.length) return false;
   keepLanguage(a.language); parentHere = true;
   const here = location.hash, page = here.split('?')[0], again = () => location.hash.split('?')[0] === page ? familyPage({ d, s, shell, visitor }) : undefined;
@@ -52,7 +52,7 @@ export async function familyPage({ d, s, shell, visitor }) {
 
 /** The student's calendar, books and, at 18, money. To do, classes and work keep their own pages (portal.js, student-class.js). */
 export async function studentTabs({ d, s, shell, visitor }) {
-  let a; try { a = await rpc('student_app'); } catch (e) { if (e.kind === 'busy') throw e; return { bar: '', drawn: false }; }
+  let a; try { a = await rpc('student_app'); } catch (e) { if (['busy', 'broken'].includes(e.kind)) throw e; return { bar: '', drawn: false }; }
   if (!a?.allowed || !a.screens?.length) return { bar: '', drawn: false };
   const q = query(), mine = (a.screens || []).filter(x => x.screen !== 'Classes'), screen = mine.map(x => x.screen).find(x => slug(x) === q.get('t')) || 'To do', here = location.hash, page = here.split('?')[0];
   const href = o => o.screen === 'Work' ? `#/d/${d.slug}/student/work/${o.ref}` : o.screen === 'Class' ? `#/d/${d.slug}/student/class/${o.ref}` : `#/d/${d.slug}/student${(o.screen || screen) === 'To do' ? '' : '?t=' + slug(o.screen || screen)}`;

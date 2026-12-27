@@ -11,7 +11,7 @@
 .uitems .what { min-width: 0; flex: 1; } .uitems h3 { font-size: 1rem; margin: 0; } .uitems .tools { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .updates { display: grid; gap: 10px; } .update { border-left: 3px solid var(--line); padding: 2px 0 2px 12px; } .update.pinned { border-color: var(--brand); }
 .desk { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start; }
-.deskside { position: sticky; top: 12px; display: grid; gap: 14px; } .deskside .card { margin: 0; }
+.deskside { position: sticky; top: calc(var(--top, 0px) + 12px); display: grid; gap: 14px; } .deskside .card { margin: 0; }
 .desklist { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 12px; } .desklist select { max-width: 100%; min-width: 0; } .desklist button.on { background: var(--ink); color: var(--canvas); }
 .pageframe { position: relative; margin: 0 0 12px; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--paper); } .pageframe img, .pageframe canvas { display: block; width: 100%; height: auto; }
 .pageframe.placing { cursor: crosshair; }
@@ -26,17 +26,17 @@
 .qbox { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin: 0 0 14px; background: var(--surface); min-width: 0; } .qbox legend { padding: 0 6px; } .qtop { margin: 0 0 6px; }
 .qbox.right { box-shadow: inset 3px 0 0 var(--success); } .qbox.part { box-shadow: inset 3px 0 0 var(--warning); } .qbox.wrong { box-shadow: inset 3px 0 0 var(--danger); }
 .qprompt { font-size: 17px; margin-bottom: 10px; } label.qopt { display: flex; flex-direction: row; color: var(--ink); font-size: 16px; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; margin: 6px 0; cursor: pointer; font-weight: 400; min-height: 44px; } .qopt:has(input:checked) { border-color: var(--brand); background: var(--brand-subtle); }
-label.qopt input { margin: 4px 0 0; min-height: 0; width: auto; flex: none; } label.qline { color: var(--ink); font-size: 15px; display: grid; grid-template-columns: minmax(90px, 1fr) 2fr; gap: 10px; align-items: center; margin: 8px 0; } label.qline.full { display: block; } .qline.full textarea { width: 100%; }
+label.qopt input { margin: 4px 0 0; min-height: 0; width: auto; height: auto; flex: none; } label.qline { color: var(--ink); font-size: 15px; display: grid; grid-template-columns: minmax(90px, 1fr) 2fr; gap: 10px; align-items: center; margin: 8px 0; } label.qline.full { display: block; } .qline.full textarea { width: 100%; }
 .qorder { padding-left: 24px; } .qorder li { padding: 6px 0; } .qorder li span { display: inline-block; min-width: 45%; margin-right: 8px; }
-.qclock { position: sticky; top: 0; z-index: 3; background: var(--surface); border-bottom: 1px solid var(--line); padding: 10px 0; display: flex; gap: 14px; justify-content: space-between; align-items: center; } .qclock b { font-variant-numeric: tabular-nums; }
-.qedit { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin: 0 0 12px; background: var(--surface); } .qedit .row { display: flex; gap: 8px; align-items: center; margin: 6px 0; } .qedit .row input[type=text] { flex: 1; min-width: 0; } .qedit .row input[type=radio], .qedit .row input[type=checkbox] { width: auto; min-height: 0; }
+.qclock { position: sticky; top: var(--top, 0px); z-index: 3; background: var(--surface); border-bottom: 1px solid var(--line); padding: 10px 0; display: flex; gap: 14px; justify-content: space-between; align-items: center; } .qclock b { font-variant-numeric: tabular-nums; }
+.qedit { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin: 0 0 12px; background: var(--surface); } .qedit .row { display: flex; gap: 8px; align-items: center; margin: 6px 0; } .qedit .row input[type=text] { flex: 1; min-width: 0; } .qedit .row input[type=radio], .qedit .row input[type=checkbox] { width: auto; height: auto; min-height: 0; }
 .dist { display: grid; gap: 4px; } .dist div { display: grid; grid-template-columns: minmax(0, 1fr) 90px 28px; gap: 8px; align-items: center; font-size: 14px; } .dist i { display: block; height: 8px; border-radius: 4px; background: var(--line-strong); } .dist .right i { background: var(--success); }
 .rubedit .lv { display: grid; grid-template-columns: 70px 1fr 2fr auto; gap: 6px; margin: 4px 0; }
 .scorecol { width: 100px; }
 @media (max-width: 900px) { .desk { grid-template-columns: 1fr; } .deskside { position: static; } }
 @media (max-width: 640px) { .linkadd, label.qline { grid-template-columns: 1fr; } .uitems > li { flex-direction: column; } .rubedit .lv { grid-template-columns: 60px 1fr; } }
 #qf .grid2 > *, .qedit .grid2 > * { min-width: 0; } #qf select, .qedit select { max-width: 100%; width: 100%; }
-.inkbar { position: sticky; top: 0; z-index: 4; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding: 8px 0; margin: 0 0 8px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.inkbar { position: sticky; top: var(--top, 0px); z-index: 4; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding: 8px 0; margin: 0 0 8px; background: var(--surface); border-bottom: 1px solid var(--line); }
 .inkbar [aria-pressed=true] { background: var(--ink); color: var(--canvas); } .inkcolors { display: inline-flex; gap: 4px; } .inkcolors[hidden] { display: none; }
 .swatch { width: 32px; min-width: 32px; height: 32px; min-height: 32px; padding: 0; border-radius: 999px; border: 2px solid var(--line-strong); background: var(--c); } .inkbar .swatch[aria-pressed=true] { background: var(--c); box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); }
 .pageframe svg.ink { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; } .inklight { stroke-opacity: .45; mix-blend-mode: multiply; }
@@ -45,8 +45,11 @@ label.qopt input { margin: 4px 0 0; min-height: 0; width: auto; flex: none; } la
 .ckbox:empty { display: none; } .ckbox details { border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; background: var(--surface); } .ckbox summary { cursor: pointer; font-weight: 600; } .ckbox ul { margin: 10px 0 0; padding-left: 20px; } .ckbox li { margin: 0 0 12px; } .ckbox li p { margin: 0 0 6px; } .ckfix { display: grid; gap: 6px; justify-items: start; } .ckfix label { width: 100%; }
 .fwords { flex-basis: 100%; margin: 2px 0 4px; color: var(--ink-secondary); white-space: pre-wrap; }
 .aloudbtn { margin: 4px 0 8px; } .reading { background: var(--brand-subtle); color: var(--ink); box-shadow: 0 0 0 4px var(--brand-subtle); border-radius: 2px; }
-.aloudbar { position: fixed; inset: auto 0 0 0; z-index: 30; display: flex; flex-wrap: wrap; gap: 10px; align-items: end; justify-content: center; padding: 10px 14px; background: var(--surface); border-top: 1px solid var(--line-strong); }
+.aloudbar { position: fixed; inset: auto 0 0 0; z-index: 30; display: flex; flex-wrap: wrap; gap: 10px; align-items: end; justify-content: center; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line-strong); }
+body:has(.aloudbar) :is(main, .launch-wrap) { padding-bottom: 176px; }   /* the last button can be scrolled clear of it */
 .aloudbar label { display: grid; gap: 2px; font-size: 13px; color: var(--ink-secondary); } .aloudbar select { min-width: 0; width: auto; } @media print { .aloudbar, .aloudbtn { display: none; } }
 .groupbox ul { margin: 6px 0; padding-left: 18px; } .groupbox p { margin: 6px 0 0; } .notice.groupbox .small { color: var(--ink-secondary); } .gradefor { border: 0; margin: 0 0 12px; padding: 0; } .gradefor legend { font-weight: 600; padding: 0; }
 label.gkid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(120px, 1fr); gap: 10px; align-items: center; margin: 6px 0; } #gnames { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; } #gsize { width: 80px; }
 .cvideo { display: block; width: 100%; max-width: 720px; aspect-ratio: 16 / 9; border: 0; border-radius: 8px; margin: 8px 0; background: #000; }
+/* Fingers: colors to draw with are full size, and a mark on a page keeps its size with a wider place to press */
+@media (max-width: 860px) { .swatch { width: 44px; min-width: 44px; height: 44px; min-height: 44px; } .filebtn { min-height: 44px; } .pin::after { content: ""; position: absolute; inset: -10px; } }

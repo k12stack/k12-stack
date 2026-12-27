@@ -155,7 +155,7 @@ struct APISettingsView: View {
             Text("Keys")
         } footer: {
             if !screen.architect, screen.myMode == nil {
-                Text("Ask your System Architect if you need a key of your own.")
+                Text("Ask your district admin if you need a key of your own.")
             }
         }
     }

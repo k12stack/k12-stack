@@ -13,7 +13,7 @@ p { margin: 0; overflow-wrap: anywhere; }
 button, .link { font: inherit; color: var(--ink); background: var(--paper); border: 4px solid var(--edge); border-radius: 1.25rem; min-height: 5rem; min-width: 5rem; padding: .75rem 1.25rem; cursor: pointer; touch-action: manipulation; display: inline-flex; align-items: center; justify-content: center; gap: .75rem; text-decoration: none; }
 button .big { font-size: 2.5rem; line-height: 1; }
 button.go { background: var(--go); color: var(--go-ink); border-color: var(--go); }
-button:disabled { opacity: .55; cursor: default; }
+button:disabled { background: var(--soft); color: var(--ink); border-color: var(--edge); border-style: dashed; cursor: default; }
 button.small, .link.small { min-height: 3rem; min-width: 3rem; font-size: 1.1rem; border-width: 2px; padding: .4rem .9rem; border-radius: .9rem; }
 :is(button, a, canvas, input):focus-visible { outline: 6px solid #1d4ed8; outline-offset: 4px; box-shadow: 0 0 0 4px white; }
 .faces { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 1rem; padding: 0; margin: 0; list-style: none; }

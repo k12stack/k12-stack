@@ -1,4 +1,5 @@
 // Business and Finance: purchasing screens. Split from money.js so no screen file grows past the size budget (app/tests/budget.test.mjs).
+import '../decide.js';
 import { sigButton } from '../sigsend.js';
 import { $, main, esc, money, big, num, day, when, sel, act, bind, toast, pill, status, bar, table, kpis, head, card, tabs, records, peopleNames, formDialog, closeDialog, sb, decide, openDialog, rpc, toRows, fileDocument } from '../ui.js';
 import { addPapers } from '../papers.js';
@@ -66,7 +67,7 @@ const pages = {
         (wait.length > 1 ? `<button class="ghost" id="stack">Approve a stack (${wait.length})</button> ` : '') + '<a class="btn ghost" href="#/campus/shop">Shop agreed prices</a> <button class="ghost" id="nexty">Request for next year</button> <button class="ghost" id="newlines">New request with lines</button> <button class="primary" id="new">New requisition</button>') + tabs(T, reqTab) +
       (reqTab === 'All requests' ? '<div id="reqlist"></div>' : reqTab === 'For next year' ? table(later, [{ h: 'Id', k: 'id' }, { h: 'Year', k: 'fiscal_year', num: true }, { h: 'What', html: x => `<b>${esc(x.title)}</b><div class="muted small">${esc(R.$name(x.vendor))} · ${esc(x.category || '')}</div>` }, { h: 'Written by', v: x => P[x.requested_by] || '' }, { h: 'Amount', num: true, v: x => money(x.amount, true) },
           { h: '', html: x => `<button class="ghost sm" data-nyed="${esc(x.id)}">Change</button> <button class="ghost sm" data-nyrm="${esc(x.id)}">Remove</button>` }], { empty: 'Nothing is waiting for next year. Write August\'s orders now, and send them all on the first day of the fiscal year.' }) + (opens.length ? '<p class="formactions"><button class="primary" id="nysend">Send the ones whose year has started</button></p>' : '')
-      : table(shown, [{ h: 'Id', k: 'id' }, { h: 'What', html: r => `<b>${esc(r.title)}</b><div class="muted small">${esc(R.$name(r.vendor))} · ${esc(R.$name(r.account))}</div>${r.lined ? `<button class="linkbtn" data-lines="${r.id}" aria-label="Lines of ${r.id}">See its lines</button>` : ''}` },
+      : table(shown, [{ h: 'Id', k: 'id' }, { h: 'What', html: r => `<b>${esc(r.title)}</b><div class="muted small">${esc([R.$name(r.vendor), R.$name(r.account)].filter(Boolean).join(' · '))}</div>${r.lined ? `<button class="linkbtn" data-lines="${r.id}" aria-label="Lines of ${r.id}">See its lines</button>` : ''}` },
         { h: 'Requested by', v: r => P[r.requested_by] || '' }, { h: 'Amount', num: true, v: r => money(r.amount) }, { h: 'Status', html: r => status(r.status) },
         { h: 'Check result', html: r => `<span class="small">${esc(r.note || '')}</span>` },
         { h: '', html: r => (r.status === 'Pending approval' ? `<button class="ghost sm" data-ok="${r.id}">Review</button>` : r.status === 'Needs coding' ? `<button class="ghost sm" data-coding="${r.id}">Code</button>` : r.status === 'Returned' ? `<button class="ghost sm" data-again="${r.id}">Fix and send again</button>` : '') + ` <button class="ghost sm" data-copy="${r.id}">Copy</button>` }], { empty: 'Nothing is open. Every request is on the All requests tab.' }));
@@ -110,7 +111,7 @@ const pages = {
       const lefts = shares.map(a => ({ ...a, left: (z => z ? +z.available - +a.amount : null)(budget.find(x => x.key === a.key)) })).sort((a, b) => (a.left ?? 1e12) - (b.left ?? 1e12));
       const left = lefts.length ? lefts[0].left : line ? +line.available - +r.amount : null, district = amt(S.board_threshold), tight = lefts.length ? lefts[0].name : R.$name(r.account);
       const close = await (L || await lines()).closeOrders(r.id);
-      decide(`${r.id}: ${r.title}`, {
+      await decide(`${r.id}: ${r.title}`, {
         facts: [['Amount', money(r.amount, true)], ['Vendor', esc(R.$name(r.vendor))], ['Account', lefts.length > 1 ? lefts.map(a => `${esc(a.key)} ${money(a.amount, true)}`).join('<br>') : esc(R.$name(r.account))], ['Requested by', esc(P[r.requested_by] || '')],
           ['Budget left after this', left == null ? 'No budget line found' : money(left)], ['Contract', r.contract ? esc(R.$key(r.contract)) : 'None on file'],
           ['Vendor paperwork', gaps.length ? esc(gaps.map(g => g.sentence).join(' ')) : 'Nothing the district requires is missing']],
@@ -233,7 +234,7 @@ const pages = {
       bind('#vbok', 'click', () => formDialog(`${key}: verify bank details`, [
         { name: 'h', label: 'How the vendor confirmed them', required: true, full: true, placeholder: 'Called the number in the vendor file and spoke to their controller' }], 'Verify',
         d => act('verify_vendor_bank_details', { p_vendor_key: key, p_how_confirmed: d.h }, 'Verified. The hold is off.'),
-        'You cannot verify details you entered, or for a vendor you created. The server checks.'));
+        'You cannot verify details you entered, or for a vendor you created. K12 Stack checks.'));
     };
     const paidBy = async key => { const p = (await one('vendor_profiles', 'payment_method,remittance_email', key))[0] || {}; formDialog(`How ${key} is paid`, [
       { name: 'm', label: 'Paid by', type: 'select', value: p.payment_method || 'check', options: [{ value: 'check', label: 'Check' }, { value: 'ach', label: 'ACH' }, { value: 'card', label: 'Card' }] },

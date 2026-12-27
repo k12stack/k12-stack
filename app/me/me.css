@@ -117,3 +117,28 @@ a.me-todo b { color: var(--brand); }
 .me-work a, .me-help a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: 6px; color: var(--ink); font-weight: 600; text-decoration: none; }
 .me-sample { margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--surface-subtle); color: var(--ink-secondary); font-size: 12px; font-weight: 600; }
 .me-work a:hover, .me-help a:hover { background: var(--hover); }
+
+/* The everyday home (app/me/everyday.js, Dec 24): quick requests, what waits on whom, and the search over the ask bar */
+.me-band .me-tools { flex: none; margin-left: auto; } .me-band:has(.me-tools) { min-height: 44px; } .me-band.file > span:first-child { min-width: 0; }
+.me .five { margin-bottom: 8px; } .five .me-count { display: inline-block; margin-left: 4px; }
+.me-filehead { border-bottom: 0; margin-bottom: 0; } .me-filehead .me-tab { border-bottom: 0; padding-left: 0; white-space: normal; }
+.me-quick .quick { margin: 8px 0 12px; }
+.me-grouphead, .me-group h2, .me-area h2 { margin: 20px 0 8px; font-size: 18px; line-height: 24px; font-weight: 600; letter-spacing: 0; }
+.me-late { margin-left: 4px; padding: 2px 8px; border-radius: 9999px; background: var(--danger-subtle); color: var(--danger); font-size: 13px; line-height: 18px; white-space: nowrap; }
+.me-reqs { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); } .me-reqs + .me-reqs { margin-top: 12px; }
+@media (min-width: 900px) { .me-reqs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.me-req { min-width: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.me-req > p { margin-top: 0; overflow-wrap: anywhere; } .me-reqtop { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.me-reqtop h3 { min-width: 0; margin: 0; font-size: 16px; line-height: 22px; font-weight: 600; letter-spacing: 0; overflow-wrap: anywhere; } .me-reqtop .pill { flex: none; }
+.me-reqopen { display: inline-flex; align-items: center; min-height: 44px; padding-right: 16px; font-weight: 600; }
+.me-group > button { margin-top: 12px; min-height: 44px; }
+.me-area .me-stacks { margin: 4px 0; } .me-area .me-stacks summary { font-size: 15px; } .me-all .me-area h2 { font-size: 16px; }
+.me-find { max-height: min(50vh, 380px); overflow: auto; margin-bottom: 8px; padding: 4px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); }
+.me-find > p { margin: 6px 10px; } .me-find [role="option"] { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 6px 10px; border-radius: 8px; cursor: pointer; }
+.me-find [role="option"] b { min-width: 0; font-weight: 600; } .me-find [role="option"] span { flex: none; max-width: 45%; text-align: right; font-size: 13px; color: var(--ink-secondary); }
+.me-find [role="option"]:hover, .me-find [aria-selected="true"] { background: var(--brand-subtle); color: var(--ink); } .me-find [aria-selected="true"] { outline: 2px solid var(--brand); outline-offset: -2px; }
+.me-chips { display: flex; gap: 8px; margin-top: 8px; } .me-chips[hidden] { display: none; }
+.me-chips .chip { flex: none; min-height: 44px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 9999px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; } .me-chips .chip:hover { background: var(--hover); }
+@media (max-width: 860px) { .me-bar:not(.on) .me-chips { display: none; } .me-chips { flex-wrap: wrap; } }
+.me-more { margin-top: 12px; } .me-more summary { min-height: 44px; line-height: 44px; font-weight: 600; cursor: pointer; }
+.me-sent .track { margin-top: 16px; }

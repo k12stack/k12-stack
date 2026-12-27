@@ -311,6 +311,8 @@ struct AreaScreenView: View {
 /// stack, then its screens. It starts closed, and opening one stack closes the last.
 struct StacksSection: View {
     let stacks: [AppArea]
+    /// Everyday staff read "All tools", as on the website.
+    var title: LocalizedStringKey = "Stacks"
     @State private var showing = false
     @State private var open: String?
 
@@ -334,7 +336,7 @@ struct StacksSection: View {
                 .padding(.top, 8)
             } label: {
                 HStack {
-                    Label("Stacks", systemImage: "square.stack.3d.up")
+                    Label(title, systemImage: "square.stack.3d.up")
                         .font(.headline)
                     Spacer()
                     Text(verbatim: "\(stacks.count)")

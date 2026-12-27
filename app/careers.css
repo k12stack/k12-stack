@@ -1,0 +1,55 @@
+/* The application, My applications and the reference form (app/careers.js). Loaded with them by app/careers-style.js, not with
+   the first page (first-load budget, app/tests/budget.test.mjs). Tokens only, as in app/styles.css. */
+/* Candidate pages */
+body.careers .launch-wrap { max-width: 980px; }
+.jobhero { border-top: 6px solid var(--dc, var(--brand)); padding-top: 26px; }
+.jobhero h1 { font-size: clamp(30px, 5vw, 46px); margin: 6px 0 10px; }
+.jobfacts { font-size: 18px; margin: 0 0 10px; }
+.jobtext { margin: 10px 0 24px; }
+.jobtext aside { background: var(--surface-subtle); border-radius: 12px; padding: 16px 18px; align-self: start; }
+.appform .card, .appform.card { margin-bottom: 18px; }
+.appform label { display: block; font-weight: 600; font-size: 15px; margin: 10px 0; }
+.appform label input:not([type=checkbox]):not([type=radio]), .appform label select, .appform label textarea { display: block; width: 100%; margin-top: 6px; font: inherit; font-weight: 400; font-size: 16px; padding: 10px 12px; border: 1px solid var(--field-line, var(--line)); border-radius: 8px; background: var(--field, var(--surface)); color: var(--ink); }
+.appform .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
+.appform .grid2 .full { grid-column: 1 / -1; }
+@media (max-width: 640px) { .appform .grid2 { grid-template-columns: 1fr; } }
+.appform label.chk { display: flex; flex-direction: row; gap: 10px; align-items: center; justify-content: flex-start; text-align: left; font-weight: 400; }
+.appform label.chk input { width: auto; margin: 0; }
+.appform .req { color: var(--danger); font-weight: 400; font-size: 13px; }
+.rep { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 14px; border: 1px solid var(--line); border-radius: 10px; padding: 6px 14px 12px; margin: 10px 0; position: relative; }
+.rep .rm { grid-column: 1 / -1; justify-self: end; margin-top: 10px; }
+.rep label { margin: 8px 0 0; font-size: 14px; }
+@media (max-width: 640px) { .rep { grid-template-columns: 1fr; } }
+.filerow { padding: 6px 0; }
+ol.aff { padding-left: 22px; }
+ol.aff li { margin: 12px 0; font-size: 15px; }
+ol.aff li > span:first-child { display: block; }
+.yn { display: flex; gap: 22px; margin-top: 6px; }
+.yn label { display: flex; gap: 6px; align-items: center; font-weight: 400; margin: 0; }
+.submitbar { display: flex; flex-wrap: wrap; gap: 8px 12px; justify-content: flex-end; align-items: center; position: sticky; bottom: 0; background: var(--canvas, var(--bg)); padding: 14px 0 calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+.appcard .cardhead { align-items: flex-start; }
+.appcard h2 { margin: 2px 0; }
+.offerbox { border: 2px solid var(--success); border-radius: 12px; padding: 14px 16px; margin: 12px 0; background: var(--success-subtle); }
+.reflogo { max-height: 60px; display: block; margin-bottom: 10px; }
+
+/* candidate profile: readiness, documents, sections filled from the profile */
+.ready { margin-top: 18px; max-width: 760px; }
+.readybar { height: 10px; border-radius: 6px; background: var(--line); overflow: hidden; }
+.readybar span { display: block; height: 100%; background: var(--success); transition: width .3s ease; }
+.ready p { margin: 10px 0 6px; font-size: 17px; }
+.readylist { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 4px 18px; font-size: 16px; }
+.readylist li { color: var(--ink-muted); }
+.readylist li.ok { color: var(--ink); }
+.readylist li span { display: inline-block; width: 1.2em; font-weight: 700; }
+.readylist li.ok span { color: var(--success); }
+ul.docs li { padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 16px; }
+ul.docs .docact { white-space: nowrap; margin-left: 8px; }
+.appform .upl { display: flex; flex-wrap: wrap; gap: 14px; align-items: end; margin-top: 12px; }
+.appform .upl label { margin: 0; }
+.appform .chips { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 8px 0 6px; }
+.appform .chips .chk { margin: 4px 0; }
+details.fromprofile { margin-top: 6px; }
+details.fromprofile > summary { cursor: pointer; font-size: 17px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2, transparent); }
+details.fromprofile[open] > summary { margin-bottom: 8px; }
+.profcard .cardhead { align-items: flex-start; gap: 16px; }
+@media (prefers-reduced-motion: reduce) { .readybar span { transition: none; } }

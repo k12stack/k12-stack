@@ -8,7 +8,7 @@ const mon = d => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 
 /** Opens the page for an account number. year: the fiscal year it ends in. */
 export async function openAccount(key, year = null) {
   let a; try { a = await rpc('account_page', { p_account: key, p_year: year }); } catch (e) { return toast(e.message, 'bad'); }
-  if (!a) return toast('That account is for the business office to open.', 'bad');
+  if (!a) return toast('That account belongs to the Business and Finance office. Ask them if you need it.', 'bad');
   const credit = ['revenue', 'other_source', 'liability', 'fund_balance'].includes(a.class), net = m => (credit ? -1 : 1) * (+m.debit - +m.credit);
   const before = Object.fromEntries(a.months_before.map(m => [m.month.slice(5, 7), net(m)])), b = a.budget, s = a.segments || {};
   let run = 0, runB = 0;

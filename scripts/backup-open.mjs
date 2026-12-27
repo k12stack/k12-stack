@@ -10,9 +10,9 @@
 // unpack it and follow docs/runbooks/restore-full-backup.md.
 // The file is read into memory whole; for a dump larger than the computer's memory, open it on a bigger one.
 import { readFileSync, writeFileSync, mkdirSync, openSync, writeSync, closeSync } from 'node:fs';
-import { join, basename, resolve } from 'node:path';
+import { join, basename, resolve, dirname } from 'node:path';
 import { gunzipSync } from 'node:zlib';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, createHash } from 'node:crypto';
 import { openSegments, readHeader } from '../app/backupcrypto.js';
 
 const argv = process.argv.slice(2);
@@ -57,14 +57,36 @@ for (const l of text.slice(1, -1)) {
 }
 const rows = [...byTable.values()].reduce((n, r) => n + r.length, 0);
 if (rows !== end.rows) throw new Error(`The backup says ${end.rows} rows but holds ${rows}.`);
+// Not tables (0725): the district's sign-in accounts, its stored files, and a note when its files were too many to send.
+const EXTRA = ['_auth_accounts', '_stored_files', '_stored_files_left_out'];
+let fileCount = 0;
 for (const [t, r] of byTable) {
   if (!/^[a-z_][a-z0-9_]*$/.test(t)) throw new Error('Unexpected table name in the backup: ' + t);
-  writeFileSync(join(outDir, `${t}.ndjson`), r.join('\n') + '\n', { mode: 0o600 });
+  if (t === '_stored_files') {
+    for (const line of r) {
+      const f = JSON.parse(line);
+      const parts = String(f.path || '').split('/');
+      if (!/^[a-z0-9-]{3,63}$/.test(String(f.bucket)) || parts[0] !== desc.org || parts.some((x) => !x || x === '.' || x === '..' || x.includes('\\')))
+        throw new Error('The backup holds a stored file with a name this tool does not trust.');
+      const bytes = Buffer.from(String(f.data_b64 || ''), 'base64');
+      if (bytes.length !== f.bytes || createHash('sha256').update(bytes).digest('hex') !== f.sha256) throw new Error(`The stored file ${f.bucket}/${f.path} does not match its fingerprint.`);
+      const to = join(outDir, 'files', f.bucket, ...parts);
+      mkdirSync(dirname(to), { recursive: true, mode: 0o700 });
+      writeFileSync(to, bytes, { mode: 0o600, flag: 'wx' });
+      fileCount += 1;
+    }
+    continue;
+  }
+  writeFileSync(join(outDir, `${t === '_auth_accounts' ? 'sign-in-accounts' : t === '_stored_files_left_out' ? 'stored-files-left-out' : t}.ndjson`), r.join('\n') + '\n', { mode: 0o600 });
 }
+if (fileCount) console.log(`Stored files: ${fileCount}, in ${join(outDir, 'files')} (one folder for each storage bucket).`);
+if (byTable.has('_auth_accounts')) console.log(`Sign-in accounts: ${byTable.get('_auth_accounts').length}, in sign-in-accounts.ndjson (no passwords or authenticator secrets; see docs/runbooks/district-backups.md).`);
+if (byTable.has('_stored_files_left_out')) console.log('Some stored files were too many to send in this backup: see stored-files-left-out.ndjson.');
 const manifest = { district: desc.org, backup: desc.backup, schema: desc.schema, created: desc.created,
-  sealed_for: header.recipients.map((r) => r.fp), rows, tables: Object.fromEntries([...byTable].map(([t, r]) => [t, r.length])) };
+  sealed_for: header.recipients.map((r) => r.fp), rows, tables: Object.fromEntries([...byTable].filter(([t]) => !EXTRA.includes(t)).map(([t, r]) => [t, r.length])),
+  sign_in_accounts: byTable.get('_auth_accounts')?.length ?? 0, stored_files: fileCount };
 writeFileSync(join(outDir, 'manifest.json'), JSON.stringify(manifest, null, 1) + '\n', { mode: 0o600 });
-console.log(`Opened: ${rows} rows in ${byTable.size} tables, district ${desc.org}, schema ${desc.schema}, into ${outDir}`);
+console.log(`Opened: ${rows} lines, ${Object.keys(manifest.tables).length} tables, district ${desc.org}, schema ${desc.schema}, into ${outDir}`);
 
 const sqlFile = opt('--sql');
 if (sqlFile) {
@@ -83,7 +105,8 @@ if (sqlFile) {
 -- Not in a backup, by design: sign-in secrets and device enrolments (AI keys, connection tokens, PIN, code and token
 -- hashes, push subscriptions, the seal key, release keys); their credential columns are blank. Enrol those again.
 -- Fields sealed with the district's encryption key stay sealed: put the district's key (Vault k12_sis_key) back first.
--- Files in Storage (documents, photos) are not in a district export.
+-- The district's stored files are in the files folder beside this script, and its sign-in accounts in
+-- sign-in-accounts.ndjson: neither is loaded by this script (docs/runbooks/district-backups.md, Restoring).
 \\set ON_ERROR_STOP on
 begin;
 set local session_replication_role = replica;
@@ -132,6 +155,7 @@ insert into public.organizations (id, name, slug)
   values ('${desc.org}', 'Restored district', 'restored-${String(desc.org).slice(0, 8)}') on conflict do nothing;
 `);
   for (const [t, r] of byTable) {
+    if (EXTRA.includes(t)) continue;
     for (let i = 0; i < r.length; i += 1000) {
       const json = '[' + r.slice(i, i + 1000).join(',') + ']';
       let tag; do { tag = 'k12_' + randomBytes(6).toString('hex'); } while (json.includes(D + tag + D));

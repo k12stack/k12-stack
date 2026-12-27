@@ -10,7 +10,7 @@
 .actionsrow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .proveform { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
 .proveform input { font-size: 20px; letter-spacing: .12em; max-width: 220px; }
-.sigbar { position: sticky; top: 0; z-index: 5; display: flex; gap: 10px; align-items: center; padding: 10px 12px; margin: 6px 0 10px;
+.sigbar { position: sticky; top: var(--top, 0px); z-index: 5; display: flex; gap: 10px; align-items: center; padding: 10px 12px; margin: 6px 0 10px;
   background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow-float); }
 .sigbar .grow { flex: 1; }
 .sigdoc { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 12px 0 24px; }
