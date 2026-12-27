@@ -14,6 +14,12 @@ select t_ok((select (n1.*)::text from n1) = (select (x.*)::text from (select (se
 insert into auth.users (id, is_anonymous) values ('d0000000-0000-0000-0000-0000000000fd', true) on conflict do nothing;
 select set_config('request.jwt.claims', '{"sub": "d0000000-0000-0000-0000-0000000000fd", "role": "authenticated", "is_anonymous": true}', false);
 create function pg_temp.as_(p text) returns void language sql as $$ insert into demo_sessions (auth_user_id, persona) values ('d0000000-0000-0000-0000-0000000000fd', p) on conflict (auth_user_id) do update set persona = excluded.persona $$;
+-- After a school break the aide has no work last week. One day of it gives the principal that week, whatever day this runs.
+insert into time_punches (person, punched_at, kind, source, entered_by)
+select a, (wk - 5 + v.at) at time zone _hr_tz(), v.kind, 'Web', a
+  from (select 'd0000000-0000-0000-0000-000000000013'::uuid a, _hr_week_start(_hr_local_today()) wk) x, (values (time '07:30', 'In'), (time '15:30', 'Out')) v(at, kind)
+ where not exists (select 1 from timesheets where person = a and week_start = wk - 7);
+select _hr_timesheet_sync('d0000000-0000-0000-0000-000000000013', _hr_week_start(_hr_local_today()) - 7);
 select pg_temp.as_('campus_principal');
 select team_time_app() as tm \gset
 select t_ok((:'tm'::jsonb ->> 'allowed')::boolean and jsonb_array_length(:'tm'::jsonb -> 'weeks') >= 2, 'The principal finds last week''s timesheets on My team');

@@ -67,6 +67,7 @@
 \i supabase/seed/demo_outside_tools.sql
 \i supabase/seed/demo_benefits.sql
 \i supabase/seed/demo_vendors.sql
+\i supabase/seed/demo_record_notice.sql
 \i supabase/seed/demo_day_times.sql
 \set TPL 'a0000000-0000-0000-0000-000000000001'
 \set BOX 'b0000000-0000-0000-0000-000000000732'

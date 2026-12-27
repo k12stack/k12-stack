@@ -52,6 +52,11 @@ select t_ok(_face_id_step('people.timesheet_sign', 'timesheet:2026-12-13') = 'su
 
 -- ===================================================================== Your weekly timesheet
 reset role;
+-- After a school break the aide has no work last week. One day of it gives these checks their week, whatever day they run.
+insert into time_punches (person, punched_at, kind, source, entered_by)
+select :'AIDE', (_hr_week_start(_hr_local_today()) - 5 + v.at) at time zone _hr_tz(), v.kind, 'Web', :'AIDE' from (values (time '07:30', 'In'), (time '15:30', 'Out')) v(at, kind)
+ where not exists (select 1 from timesheets where person = :'AIDE' and status = 'Open' and week_start + 7 <= _hr_local_today());
+select _hr_timesheet_sync(:'AIDE', _hr_week_start(_hr_local_today()) - 7);
 select min(week_start)::text as wk, min(week_start + 7 + hr_setting_int('hr_time_approval_days', 2))::text as wk_due
   from timesheets where person = :'AIDE' and status = 'Open' and week_start + 7 <= _hr_local_today() \gset
 select _hr_week_start(_hr_local_today())::text as this_week \gset
