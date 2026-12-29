@@ -395,7 +395,7 @@
   "code_requisition(p_req text, p_account_key text, p_make_rule boolean, p_note text)",
   "code_requisition_lines(p_req text, p_lines jsonb)",
   "code_split_invoice(p_invoice text, p_category text, p_accounts jsonb)",
-  "comm_choices(p_q text)",
+  "comm_choices(p_q text, p_saved boolean)",
   "comm_message_report(p_message text)",
   "comm_messages_board(p_show text)",
   "comm_overview()",

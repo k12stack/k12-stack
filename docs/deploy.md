@@ -74,6 +74,8 @@ Then the Chief of Staff lists the connections and the data each may receive in L
 
 `supabase functions deploy teacher-draft --no-verify-jwt` gives a teacher a first draft of quiz questions, a rubric or feedback (0687). It runs as the signed-in teacher and the database checks each ask. It uses only the district's own AI key or model server (Settings, Integrations), never a person's own key. It needs `SUPABASE_SERVICE_ROLE_KEY` (to read that key) and `ALLOWED_ORIGIN`. Until it is deployed, the setting `lms_teacher_drafts` stays off, and the buttons say why. A student's work is never sent.
 
+Who an email comes from (`email-send`): hiring mail from `EMAIL_FROM_ADDRESS`, substitute mail from `SUB_FROM_ADDRESS`, everything else from `EMAIL_NOTICE_FROM_ADDRESS`. Not set, notices come from `EMAIL_FROM_ADDRESS` as before. Verify the address's domain with the mail service first. Every timer and what it sends: docs/timed-jobs.md.
+
 Class notices (0686) add no service. Their run is in the database every 15 minutes, their email waits in the same line as every other email (`email-send`), and a browser that a student or a parent turned on is told through `push-send`.
 
 ### Public Information connector service (optional, 0178)
