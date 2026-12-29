@@ -83,6 +83,9 @@ async function boot() {
   // A parent or a student has no staff side: their own page is the district's family or student page (0553)
   const lens = !hasPerson(state.me) && (state.me?.lenses || []).find(l => l.kind === 'family' || l.kind === 'student');
   if (lens && state.me.org?.slug) { location.replace(`/#/d/${/^sandbox-/.test(state.me.org.slug) ? 'demo' : state.me.org.slug}/${lens.kind}`); return; }
+  // A trustee who tapped a notice in the browser they turned on (0811): their page is the trustee portal
+  const board = state.me?.signed_in && !hasPerson(state.me) ? (await import('../class-push.js')).trusteeHere() : null;
+  if (board) { location.replace(`/#/d/${board}/trustee`); return; }
   if (!hasPerson(state.me)) {
     forget(); state.work = null;
     if (was) { location.replace('/#/'); return; }   // they are nobody in the demo now: choose a person again
